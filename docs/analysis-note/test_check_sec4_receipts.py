@@ -35,16 +35,16 @@ def test_self_test_rejects_every_perturbation():
 
 @pytest.mark.parametrize("name,old,new,label", [
     # Since the short paper's retirement (2026-11-21) the paper's values bind in the note's Table tab:uq and in the primer
-    ("sec3_twod.tex", r"Statistical bootstrap & 0.676 &", r"Statistical bootstrap & 0.686 &",
+    ("sec3_strategy.tex", r"Statistical bootstrap & 0.676 &", r"Statistical bootstrap & 0.686 &",
      "statistical block median (Q_R, S1)"),
     # The background-closure values bind in the note since the targeted round moved the paper's paragraph there
-    ("appB_negweight.tex", r"residuals to $0.11\%$--$0.24\%$ in", r"residuals to $0.11\%$--$0.26\%$ in",
+    ("sec3_strategy.tex", r"residuals to $0.11\%$--$0.24\%$ in", r"residuals to $0.11\%$--$0.26\%$ in",
      "negative-weight residual, highest-W cells (VL151)"),
     ("primer_body.tex", r"\SIrange{16}{31}{\percent}", r"\SIrange{16}{33}{\percent}",
      "other fixed shapes, most affected cell (VL154)"),
-    ("appB_negweight.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
+    ("sec3_strategy.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
      "negative-weight residual, other (E_avail, W) cells (VL151)"),
-    ("appB_negweight.tex", r"plane is $3.5\%$ to $4.1\%$ low", r"plane is $3.5\%$ to $4.3\%$ low",
+    ("sec3_strategy.tex", r"plane is $3.5\%$ to $4.1\%$ low", r"plane is $3.5\%$ to $4.3\%$ low",
      "purity bias, highest-W cells (VL149)"),
 ])
 @needs_receipts
@@ -61,7 +61,8 @@ def test_a_wrong_printed_value_fails(name, old, new, label):
     assert sum(not good for good in rows.values()) == 1, "only the perturbed value's check fails"
 
 
-NOTE = "appB_negweight.tex"  # where the treatments-on-data value prints (App. B) since sec_5d.tex left the build
+NOTE = "sec3_strategy.tex"  # where the treatments-on-data value prints: App. B since sec_5d.tex left the build, and
+# sec3_strategy.tex since the restructure moved App. B there verbatim (DECISION-20261207, PR #2)
 PHRASE = r"and\s+at\s+most"  # the printed phrase before it, across any line wrap
 
 

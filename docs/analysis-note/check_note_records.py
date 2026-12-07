@@ -16,6 +16,8 @@ usage:
   check_note_records.py entry-numbers [--check | --check-aux] [note-dir]   # N2-1: write / check the generated
                                                  # records_entry_numbers.tex; --check-aux compares main_records.aux
   check_note_records.py --self-test-entry-numbers  # stale file and aux mismatch fail; generator = label hook
+  check_note_records.py records-map --check-aux [note-dir]  # main_records' "Part~I follows the note" map vs both aux files
+  check_note_records.py --self-test-records-map  # the built aux files pass; six planted defects each fail
 
 THE RE-BASE (2026-11-22). The probe's base is records-inventory-base-20261122.json, frozen with `inventory --post-move`
 from the journal-voice note at BASE_20261122, with the ledger records-move-ledger-20261122.md and THIN_BASE =
@@ -853,7 +855,7 @@ import subprocess
 PIN_URL_RE = re.compile(r"github\.com/josephbaileyy/MINERvA-OmniFold/(?:tree|blob)/([0-9A-Za-z._/-]+?)/docs/analysis-note")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 RECORD_FILES = ("app_provenance.tex", "app_history.tex", "app_release_records.tex", "app_codebase_records.tex",
-                "main_records.tex")
+                "main_records.tex", "records_noteapp_statmethods.tex", "records_noteapp_supplementary.tex")
 REQUIRED_AT_PIN = ("app_provenance.tex", "app_history.tex")
 HEADING_RE = re.compile(r"\\(?:section|subsection|subsubsection|paragraph)\*?\{")
 
@@ -892,6 +894,46 @@ def plain(text: str) -> str:
     return re.sub(r"\s+", " ", t).strip().lower()
 
 
+def plain_case(text: str) -> str:
+    """plain() without the lower-casing: a heading the note quotes verbatim is compared with its capitals."""
+    t = mask_math(text)
+    t = re.sub(r"\\texttt\{([^{}]*)\}", r"\1", t)
+    t = re.sub(r"\\[A-Za-z]+\*?", " ", t)
+    t = re.sub(r"[{}~]", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def verbatim_headings(text: str) -> list[str]:
+    """Every capitalized phrase printed right after ", " following a NoteRecords2026 citation (`text` is printed
+    text). claims_in_text reads only lowercase phrases (", superseded values: retired material"); a capitalized one
+    is a records heading quoted whole (#3, the former Appendices A and C), so the pin compares it with the full
+    headings, not with words of one. Returns the phrase windows (plain_case, 300 characters), one per citation."""
+    t = norm(text)
+    out = []
+    for m in re.finditer(r"\\cite\{NoteRecords2026\}", t):
+        rest = t[m.end():m.end() + 300]
+        if rest.startswith(", ") and rest[2:3].isupper():
+            out.append(plain_case(rest[2:]))
+    return out
+
+
+def verbatim_heading_fault(window: str, heads: list[str]) -> str:
+    """'' when `window` starts with a whole heading of `heads` followed by , . ; ) or the end -- or by " and " and
+    another capitalized phrase that passes the same test; else the words that matched no heading."""
+    hs = sorted({plain_case(h) for h in heads if h}, key=len, reverse=True)
+    w = window
+    while True:
+        h = next((h for h in hs if w.startswith(h) and (len(w) == len(h) or w[len(h)] in ",.;)" or
+                                                          w[len(h):].startswith(" and "))), None)
+        if h is None:
+            return re.split(r"[,.;)]| and (?=[A-Z])", w)[0]
+        w = w[len(h):]
+        if w.startswith(" and ") and w[5:6].isupper():
+            w = w[5:]
+            continue
+        return ""
+
+
 def headings(texts: list[str]) -> list[str]:
     out = []
     for text in texts:
@@ -902,6 +944,20 @@ def headings(texts: list[str]) -> list[str]:
                 depth += {"{": 1, "}": -1}.get(t[j], 0)
                 j += 1
             out.append(plain(t[m.end():j - 1]))
+    return out
+
+
+def headings_case(texts: list[str]) -> list[str]:
+    """headings() with the capitals kept (for verbatim_heading_fault)."""
+    out = []
+    for text in texts:
+        t = printed(text)
+        for m in HEADING_RE.finditer(t):
+            depth, j = 1, m.end()
+            while j < len(t) and depth:
+                depth += {"{": 1, "}": -1}.get(t[j], 0)
+                j += 1
+            out.append(plain_case(t[m.end():j - 1]).rstrip(". "))  # a paragraph heading ends with its period
     return out
 
 
@@ -1220,6 +1276,15 @@ def pin_check(note: Path) -> tuple[str, list[str]]:
             if not any(part in h for h in heads):
                 fails.append(f"Q4 {fname} names {part!r} after NoteRecords2026, which is no heading's words in the "
                              f"records at {ref[:12]}")
+    # Q4, capitalized: a heading quoted whole after the citation must be a whole heading at the pin, capitals and all.
+    heads_case = headings_case(list(at_pin.values()))
+    for f in closure(note / "main_note.tex"):
+        for window in verbatim_headings(printed(f.read_text(errors="replace"))):
+            n_parts += 1
+            bad = verbatim_heading_fault(window, heads_case)
+            if bad:
+                fails.append(f"Q4 {f.name} names {bad!r} after NoteRecords2026, which is no whole heading of the "
+                             f"records at {ref[:12]}")
     # DECISION-20261121b (Joseph dropped the note-to-records pointers): a note that cites NoteRecords2026 nowhere is
     # allowed; the pin then checks only the bib entry (Q1, Q2) and the records files at the pin (Q3 file existence).
     summary = (f"{len(claims)} citations, {n_tags} tag ({n_numbered} by number) and {n_parts} heading references, "
@@ -1262,6 +1327,9 @@ def pin_self_test() -> int:
             return 1
         (note / "app_provenance.tex").write_text(prov)
         (note / "app_history.tex").write_text(hist)
+        (note / "records_noteapp_statmethods.tex").write_text(
+            "\\subsection{Bias, prior dependence, and numerical stability}\nText.\n"
+            "\\paragraph{Conditions on the decisions.} Text.\n")
         (note / "main_note.tex").write_text("\\documentclass{article}\n\\begin{document}\n\\input{sec_a}\n\\end{document}\n")
         (note / "sec_a.tex").write_text(good_body)
         (note / "technote.bib").write_text(bib("main"))
@@ -1299,6 +1367,14 @@ def pin_self_test() -> int:
              good_body + "Also (Ref.~\\cite{NoteRecords2026}, \\texttt{tag-c}).\n")
         case("heading the records do not have", "Q4 sec_a.tex names 'retired material'", a,
              good_body + "Also (Ref.~\\cite{NoteRecords2026}, superseded values: retired material).\n")
+        whole = ("See the records companion~\\cite{NoteRecords2026}, Bias, prior dependence, and numerical stability, "
+                 "and the records companion~\\cite{NoteRecords2026}, Conditions on the decisions and Bias, prior "
+                 "dependence, and numerical stability.\n")
+        case("whole capitalized headings pass", "PASS", a, good_body + whole)
+        case("capitalized heading, one word changed", "Q4 sec_a.tex names 'Conditions on the tests'", a,
+             good_body + whole.replace("Conditions on the decisions", "Conditions on the tests"))
+        case("capitalized heading the records lack", "Q4 sec_a.tex names 'Further supplementary figures'", a,
+             good_body + "See the records companion~\\cite{NoteRecords2026}, Further supplementary figures.\n")
         case("no citation at all passes (DECISION-20261121b)", "PASS", a, "No citation.\n")
         # N2-1: tag-b is entry R1.1 at the pin a. A consistent numbers file passes; an entry inserted before it after
         # the pin, with the numbers file regenerated from the working tree, makes the posted number differ.
@@ -1334,8 +1410,9 @@ def pin_self_test() -> int:
             failures.append(f"no-git layout: expected SKIP, got {status}: {msgs[:2]}")
     for f in failures:
         print("  FAIL " + f)
-    print(f"RECORDS-PIN SELF-TEST :: {'PASS' if not failures else 'FAIL'} ({fired} of 11 cases as expected: a good pin "
-          "passes; a branch, a non-ancestor, an unknown sha, a missing tag and a missing heading fail; a note with no citation passes; "
+    print(f"RECORDS-PIN SELF-TEST :: {'PASS' if not failures and fired == 14 else 'FAIL'} ({fired} of 14 cases as expected: a good pin "
+          "passes; a branch, a non-ancestor, an unknown sha, a missing tag and a missing heading fail; whole capitalized "
+          "headings pass and a one-word change or an absent capitalized heading fails; a note with no citation passes; "
           "a number cited as at the pin passes and an entry renumbered after the pin fails; "
           "the standalone and no-git layouts skip)")
     return 1 if failures else 0
@@ -1705,6 +1782,139 @@ def self_test(base: Path, new: Path, ledger: Path) -> int:
     return 1 if failures else 0
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# records-map --check-aux (#3, main_records.tex "Part~I follows the note" paragraph; director-note 2026-12-07):
+# after the records build, the paragraph's section map must be the build's, read from main_note.aux and
+# main_records.aux. Fails closed when either aux or the paragraph is missing. CI has no LaTeX: build_all only.
+RMAP_PARA_START = "Part~I follows the note section by section:"
+RMAP_TOC = re.compile(r"\\contentsline \{(part|section)\}\{(?:\\numberline \{([^}]*)\}|([IVXL]+)\\hspace)")
+RMAP_NEWLABEL = re.compile(r"\\newlabel\{([^}]+)\}\{\{([^}]*)\}")
+RMAP_LITERAL = re.compile(r"(?:Sections?|Appendix|Appendices)[~ ](?!\\ref)[0-9A-Z]")
+
+
+def rmap_toc(aux: str):
+    """[(part, number)] in order: part is the current part's roman numeral ('' before any part)."""
+    out, part = [], ""
+    for kind, num, roman in RMAP_TOC.findall(aux):
+        if kind == "part":
+            part = roman
+        else:
+            out.append((part, num))
+    return out
+
+
+def rmap_paragraph(src: str) -> str:
+    i = src.find(RMAP_PARA_START)
+    if i < 0 or src.count(RMAP_PARA_START) != 1:
+        return ""
+    j = src.find("\n", i)
+    return src[i:j if j >= 0 else None]
+
+
+def rmap_check(note: Path) -> list[str]:
+    bad = []
+    na, ra, tex = note / "main_note.aux", note / "main_records.aux", note / "main_records.tex"
+    for f in (na, ra, tex):
+        if not f.exists():
+            return [f"{f.name} is missing (run after the note and records builds)"]
+    naux, raux = na.read_text(errors="replace"), ra.read_text(errors="replace")
+    nlab, rlab = dict(RMAP_NEWLABEL.findall(naux)), dict(RMAP_NEWLABEL.findall(raux))
+    para = rmap_paragraph(tex.read_text(errors="replace"))
+    if not para:
+        return [f"main_records.tex: the paragraph starting {RMAP_PARA_START!r} is missing or appears more than once"]
+    if RMAP_LITERAL.search(para):
+        bad.append(f"the paragraph prints a literal number: {RMAP_LITERAL.search(para).group(0)!r} (use \\ref)")
+    refs = re.findall(r"\\ref\{([^}]+)\}", para)
+    if not refs:
+        bad.append("the paragraph has no \\ref")
+    for r in refs:
+        where = [n for n, d in (("note", nlab), ("records", rlab)) if r in d]
+        if len(where) != 1:
+            bad.append(f"\\ref{{{r}}} resolves in {where or 'neither build'} (expected exactly one)")
+    note_top = [n for _, n in rmap_toc(naux)]
+    numbered = [n for n in note_top if n.isdigit()]
+    appx = [n for n in note_top if not n.isdigit()]
+    rec = rmap_toc(raux)
+    parts = list(dict.fromkeys(p for p, _ in rec if p))
+    part_of = {n: p for p, n in rec}
+
+    def num(lbl, d):
+        return d.get(lbl, "?")
+    # the note side: Sections first..last are all its numbered sections, the named appendix is its only one
+    first, last = num("sec:part-intro", nlab), num("sec:discussion-and-conclusions", nlab)
+    if not numbered or [first, last] != [numbered[0], numbered[-1]]:
+        bad.append(f"note Sections {first}--{last} are not its numbered sections {numbered}")
+    if appx != [num("app:reproducibility", nlab)]:
+        bad.append(f"note appendices {appx} != [Appendix {num('app:reproducibility', nlab)}] the paragraph names")
+    if num("app:negative-weight-background", nlab).split(".")[0] not in numbered:
+        bad.append("app:negative-weight-background is not inside a numbered note section")
+    # the records side: R1..R6 pair one-to-one with the note's sections; the others sit in the parts the text says
+    r_first, r_last = num("recsec:intro", rlab), num("recsec:limitations", rlab)
+    rsecs = [n for _, n in rec]
+    if r_first not in rsecs or r_last not in rsecs or \
+            rsecs.index(r_last) - rsecs.index(r_first) != len(numbered) - 1:
+        bad.append(f"records {r_first}--{r_last} do not pair one-to-one with note sections {numbered}")
+    want = {"recsec:intro": "I", "recsec:limitations": "I", "recsec:negweight": "I", "recsec:repro": "I",
+            "recsec:methods": "I", "recsec:supplementary": "I",
+            "app:statistical-methods": "III", "app:supplementary-results": "III"}
+    for lbl, p in want.items():
+        if part_of.get(num(lbl, rlab)) != p:
+            bad.append(f"{lbl} ({num(lbl, rlab)}) is in Part {part_of.get(num(lbl, rlab))!r}, not Part {p}")
+    if parts != ["I", "II", "III"]:
+        bad.append(f"records parts {parts} != ['I', 'II', 'III']")
+    return bad
+
+
+def records_map_cmd(note: Path) -> int:
+    bad = rmap_check(note)
+    for b in bad:
+        print("  FAIL " + b)
+    print(f"RECORDS-MAP-AUX :: {'PASS' if not bad else 'FAIL'} ({len(bad)} problem(s))")
+    return 1 if bad else 0
+
+
+def records_map_self_test(note: Path) -> int:
+    """The real aux files pass; each planted defect fails."""
+    base = {f: (note / f).read_text(errors="replace") for f in ("main_note.aux", "main_records.aux", "main_records.tex")}
+    para = rmap_paragraph(base["main_records.tex"])
+    mut = [
+        ("note gains Appendix B", "main_note.aux", None,
+         r"\@writefile{toc}{\contentsline {section}{\numberline {B}X}{1}{appendix.B}}" + "\n"),
+        ("records loses Part III", "main_records.aux", "{part}{III\\hspace", "{part}{IIX\\hspace"),
+        ("literal note numbers", "main_records.tex", "Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}",
+         "Sections~1--6"),
+        ("unresolved ref", "main_records.tex", "\\ref{recsec:repro}", "\\ref{recsec:nope}"),
+        ("paragraph missing", "main_records.tex", RMAP_PARA_START, "Part~I is"),
+        ("aux missing", "main_note.aux", "DELETE", None),
+    ]
+    fails = 0
+    with tempfile.TemporaryDirectory() as td:
+        w = Path(td)
+        for f, s in base.items():
+            (w / f).write_text(s)
+        ok0 = not rmap_check(w)
+        print(f"  {'ok' if ok0 else 'FAIL'}  real build passes")
+        fails += not ok0
+        for name, f, old, new in mut:
+            for g, s in base.items():
+                (w / g).write_text(s)
+            if old == "DELETE":
+                (w / f).unlink()
+            elif old is None:
+                (w / f).write_text(base[f] + new)
+            else:
+                if base[f].count(old) < 1:
+                    print(f"  FAIL  {name}: anchor not found")
+                    fails += 1
+                    continue
+                (w / f).write_text(base[f].replace(old, new, 1))
+            caught = bool(rmap_check(w))
+            print(f"  {'caught' if caught else 'MISSED'}  {name}")
+            fails += not caught
+    print(f"RECORDS-MAP-SELFTEST :: {'PASS' if not fails else 'FAIL'} ({len(mut)} mutants, para {len(para)} chars)")
+    return 1 if fails else 0
+
+
 def main(argv: list[str]) -> int:
     args = list(argv)
     ledger = None
@@ -1733,6 +1943,14 @@ def main(argv: list[str]) -> int:
             print(__doc__)
             return 2
         return entry_numbers_cmd(note, mode)
+    if args and args[0] == "records-map":
+        rest = [a for a in args[1:] if a != "--check-aux"]
+        if "--check-aux" not in args[1:] or len(rest) > 1:
+            print(__doc__)
+            return 2
+        return records_map_cmd(Path(rest[0]) if rest else Path(__file__).resolve().parent)
+    if args == ["--self-test-records-map"]:
+        return records_map_self_test(Path(__file__).resolve().parent)
     if args == ["--self-test-entry-numbers"]:
         return entry_numbers_self_test(Path(__file__).resolve().parent)
     if len(args) == 2 and args[0] == "redit-digest":
