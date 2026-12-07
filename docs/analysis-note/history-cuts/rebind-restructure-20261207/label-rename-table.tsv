@@ -1,0 +1,14 @@
+line	old_label	new_label
+1879	audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_method.tex's definition)	audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_datasets.tex's definition)
+2991	B4-4 appB_negweight: bkg_negweight_state.md:608; bkg_negweight_state.md:631; unfold_2d_omnifold_unbinned.py:2220	B4-4 sec3_strategy: bkg_negweight_state.md:608; bkg_negweight_state.md:631; unfold_2d_omnifold_unbinned.py:2220
+2997	B4-5 appB_negweight: appB_negweight.tex:116	B4-5 sec3_strategy: sec3_strategy.tex:211
+3016	B4-9 appA_methods: RE1-REPORT-2.md:151; appB_negweight.tex:83; appB_negweight.tex:86	B4-9 appA_methods: RE1-REPORT-2.md:151; sec3_strategy.tex:178; sec3_strategy.tex:181
+3020	B4-10 appB_negweight: RE1-REPORT-2.md:140	B4-10 sec3_strategy: RE1-REPORT-2.md:140
+3025	B4-11 appB_negweight: OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:42; OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:93	B4-11 sec3_strategy: OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:42; OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:93
+3031	B4-12 appB_negweight: records_r08_negweight.tex:23	B4-12 sec3_strategy: records_r08_negweight.tex:23
+3035	B4-13 appB_negweight: bkg_negweight_state.md:464; bkg_negweight_state.md:465; bkg_negweight_state.md:467; RUNBOOK-20260807-gbdt-closeout.md:95	B4-13 sec3_strategy: bkg_negweight_state.md:464; bkg_negweight_state.md:465; bkg_negweight_state.md:467; RUNBOOK-20260807-gbdt-closeout.md:95
+3055	B4-18 sec2_method: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; EAVAIL_DEFINITION.md:131	B4-18 sec2_datasets: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; EAVAIL_DEFINITION.md:131
+3067	B4-19 sec2_method: M4-DEFINITIONS.md:24	B4-19 sec2_datasets: M4-DEFINITIONS.md:24
+3071	B4-20 sec2_method: M4-DEFINITIONS.md:53	B4-20 sec2_datasets: M4-DEFINITIONS.md:53
+3219	B5-1 appB_negweight: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:58; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:67; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:79; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87	B5-1 sec3_strategy: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:58; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:67; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:79; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87
+3250	B5-3 appB_negweight: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176	B5-3 sec3_strategy: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176

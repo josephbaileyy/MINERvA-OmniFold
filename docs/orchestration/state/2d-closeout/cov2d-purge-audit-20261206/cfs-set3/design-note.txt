@@ -1,0 +1,138 @@
+# cov2d design note: CFS copy of sets 2 and 3 (to the director, before any code), 2026-12-07
+
+## 1. The sources (from committed records; nothing was re-measured on NERSC for this note)
+
+**Set 2: the protected 2D merge.**
+- Path: `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root`.
+- It is on **pscratch** (Lustre), not CFS. It is protected path 7 of the 36 (`prot.txt` 9de02274).
+- One regular file: 171,117,087,867 B, sha256 `220c479efa9751116fd396ea32398de5631f8b755e6b16a94ce090975f011418`,
+  mtime 1783523295, ino 882725391507234642 (`stageF/methods/re2/run/partb_readout/preflight/inputs.stat:2`). The full sha occurs 91 times
+  in committed files.
+- Its purge window opens 2027-01-08 (`cov2d-purge-audit-20261206/README.md:46`). It has no HPSS or CFS copy (the same
+  README; the DECISION).
+- The only other CFS file of that name, `two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root`, is a
+  different 2.14 GB file and is not involved.
+
+**Set 3: `bank_sweep_5d_bkgaware`.**
+- Path: `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware`, protected path 11. It is on
+  pscratch.
+- From A rev 2's listing (`listing-20261206T181445Z/`, f05a00f4, login40 at 2026-12-06T18:14:49Z):
+  - a FLAT directory of 701 regular files (no subdirectories, symlinks or nlink>1), 71,581,937,610 B, the largest
+    2,163,648,810 B;
+  - file mtimes 2026-07-14 13:00–17:56Z; atimes 2026-10-25 00:47Z to 11-08 23:17Z. The oldest gives the 12-20
+    window.
+  - That listing opened the directory O_NOATIME by fd and recorded `dirs_atime_moved: []`.
+- One member (`cv.npz`) is in the 11-10 retention archive; the other 700 have no copy.
+- **Order:** set 3's window (2026-12-20) opens BEFORE set 2's (2027-01-08). The DECISION orders 2 then 3. I propose
+  that set 3 does not wait on set 2's rulings if those take longer.
+
+**Destinations (new, not protected, created by the tool):**
+- `/global/cfs/cdirs/m3246/josephrb/universes-2d-merge-<UTC date>/`
+- `/global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-<UTC date>/` (flat, 701 finals)
+
+DEST_PARENT is the same lookup-only directory as in set 1. Space: about 243 GB against about 9.5 TiB free (A rev 2
+quota).
+
+## 2. Read mode, and what reading moves
+
+**Proposed:** one login connect to saul, as for set 1: root_6_28's python (3.11) under `env -i`, `-I -B -S`, `nice -n
+19`, attached. Each source is read ONCE, with a streaming sha256. The bytes are written to a CFS partial and re-read
+from CFS, then linked. **Login × CFS is not used for any protected path:** the sources are on pscratch, and the CFS
+files the tool reads are its own new copies, which are not among the 36.
+
+**The read path, inside your existing lift (recommended): `eavail139_patch.read_noatime`, carried byte-identical.**
+- Your rev 3.1 lift (f82440e2) has `login | pscratch | eavail139_patch.read_noatime | root_6_28 python 3.11.14 |
+  2048MiB | atime = mtime = 2026-10-23 | SAFE`. bac9e099 repeats it.
+- That read_noatime is the one at ibu-chi's commit eadd05eb, file sha256 `9a502665…`, which I verified with git show
+  | shasum.
+- It STREAMS: each 16 MiB block goes to `sink(b)` (its docstring: "a copy's output fd"), and it returns the sha256.
+  It refuses on any change of mtime, ctime, size, inode or device. It records the atime and does not refuse on it,
+  so the tool adds the fatal check (below).
+- I checked that its five functions (`noatime_flags`, `open_noatime`, `lstat4`, `_fd_state`, `read_noatime`) are
+  byte-identical at eadd05eb and at main. The tool embeds them verbatim, and a carryover test asserts that byte
+  identity against `git show eadd05eb:nd-unfolding/eavail139_patch.py`, as `carryover-697e3099.txt` did for remote.py.
+- **The size band:** the lifted row is 2 GiB.
+  - Set 3's files are up to 2,163,648,810 B, at the band.
+  - Set 2's single file is 171 GB, beyond it. Your rev 4 addition reasoned that "the read path does not depend on
+    size".
+  - Set 1 adds large-file evidence for the same flags on the same node class and filesystem: an own open
+    `O_RDONLY|O_NOATIME|O_NOFOLLOW` on login × pscratch, 12 files of 2.0–30.9 GB, all atimes unchanged to the
+    nanosecond across W-A and W-B. Those atimes were from 2026-10-14, beyond relatime. **Limit:** there was no
+    same-run positive control, and the files are not protected.
+  - **Ask 1:** confirm the lift covers set 2's size under rev 4 conditions 1 and 2 (detection stays on).
+
+**Alternatives.**
+- (i) set 1's own `os.open` code (own-open × pscratch is SAFE only at 4 MiB in the probe tables, so it is a
+  loosening);
+- (ii) a sacrificial-pair run first (old, josephrb-owned, unprotected pscratch files of about 30 GB from
+  select-sac.sh: read_noatime stage plus a plain control), if you want a same-run control at the size;
+- (iii) inside a compute job; but compute × CFS writes go over DVS, which is untested here.
+- **What reading moves (expected).**
+  - Source: nothing. Atime is unchanged by O_NOATIME; size, mtime, ctime and inode are unchanged by a read.
+  - The source directories (`2d-unfolding/`, `bank_sweep_5d_bkgaware/`): nothing, if nothing lists them. Set 2 opens
+    one named file. For set 3, see §3 on the listing.
+  - DEST_PARENT: its mtime and ctime move (the mkdir), recorded as in set 1.
+  - The purge clocks do not change: an unchanged atime leaves the windows at 12-20 and 01-08. Nothing is touched to
+    evade the purge, and the originals still purge on schedule.
+- **Unlike set 1, an atime move is FATAL** (rev 4 conditions 1 and 2):
+  - the source atime is lstat'ed before the open, at every 256 MiB heartbeat during the read, and after the close;
+  - any move stops the run at once with its own rc (proposed 7) and a `PROTECTED-ATIME-MOVED <path> <before> <after>`
+    line, before any link;
+  - the move is reported to you as a condition-(b) incident. The tool makes no attempt to restore an atime.
+
+## 3. Changes from the set-1 script (the reads' carry-ins plus the protected rules)
+
+1. **The record is written AFTER the link, with no clobber** (agy rev-3 defect 1). Order:
+   - verify, then `os.link(partial, final)` (EEXIST is rc 1), then unlink the partial;
+   - write the record to its own temp name, then `os.link(temp, <name>.sha256)` (EEXIST is rc 1, never a rename over
+     an existing record), then unlink the temp.
+   - On resume, a final without a record is rc 1, "a human looks": the source is never re-read to fill a record.
+2. **clean() validates the tag** (defect 4): it removes only names matching
+   `^<name>\.partial\.[A-Za-z0-9.-]+\.[0-9]+$` and the exact temp pattern. Anything else under DEST is rc 1. A DEST
+   fd (`O_DIRECTORY|O_NOFOLLOW`) is held, and clean, open, link and unlink use `dir_fd`.
+3. **Concurrent ENOENT in clean** (defect 3): FileNotFoundError on lstat or unlink of a listed leftover is logged
+   (`leftover-gone`) and skipped.
+4. **lockf errno:** unchanged. Only EAGAIN/EACCES mean "another instance"; any other error is FAIL before a source is
+   read.
+5. **Pins in pass 1** (rc 9, nothing read):
+   - set 2: size 171117087867, mtime 1783523295, ino 882725391507234642, owner = running uid, nlink 1, regular file,
+     its own realpath.
+   - set 3: each of the 701 rows' size, mtime_ns and ctime_ns as in A rev 2's listing (embedded in the script), owner
+     = running uid, nlink 1, regular file.
+6. **Set 2's sha gate:** the streamed source sha256 must equal `220c479e…`, else FAIL before the link. That case also
+   comes to you, since a protected file would differ from its pins.
+7. **The file set for set 3 comes from the committed listing; the tool lists nothing.**
+   - Each file is opened by exact name.
+   - A file added since 12-06 would be missed. A file removed since then fails pass 1.
+   - If you want completeness proven at run time, the alternative is one more A-style fd listing (the reviewed
+     `cov2d_protected_listing.py` method, `dirs_atime_moved` checked) in a separate window after the copy.
+   - **Recommendation:** no run-time listing. The directory is a frozen sweep bank (mtimes 07-14).
+8. **W-B (verify-only)** re-reads the CFS finals and lstats the sources. It does NOT re-read a protected source.
+   Your host rule applies: W-B must run on a host other than W-A's.
+9. **The CFS copies are not added to the protected set by this tool.** If you add them later, later reads follow the
+   table (no login × CFS; dtn or compute via remote.py 697e3099). W-B must finish first, since it reads them from
+   login.
+
+**Script layout:** one template, two generated scripts (`cfs_set2_copy.py`, `cfs_set3_copy.py`, as with
+`make_stream_script.py`). Each is self-contained, pinned by its own sha and launched under its own GO; there is one
+launcher per set. Tests and mutants follow the set-1 harness, plus cases for: atime move at a heartbeat (fatal, rc 7,
+no link); the sha-pin mismatch; record EEXIST; tag-invalid leftover; ENOENT race; final-without-record on resume.
+
+## 4. Fence (per window, from the generated script)
+
+- Set 2's source is EQUAL to protected path 7, and set 3's 701 files are UNDER protected path 11. These are the
+  intended protected reads. The fence lists them as such, each bound to the ruled read mode, and **fails on any
+  other** relation to the 36.
+- The lookup-only class (SRC parents, DEST_PARENT, HOME) and the opened/listed class (DEST, the env, dotfiles,
+  binaries) are as set 1's ruling.
+- Union at main; atime-named files at main for each source path and name. Any record naming the merge or a bank file
+  is listed for you, not waived.
+
+## 5. Asks (with defaults; I keep working meanwhile)
+
+1. Read path: **default** `read_noatime` carried byte-identical from eadd05eb, inside the rev 3.1 lift, with you
+   confirming set 2's 171 GB size under rev 4 conditions 1 and 2. If you want a same-run control at the size first,
+   alternative (ii).
+2. Set 3 not waiting on set 2: **default** yes.
+3. No run-time listing for set 3: **default** yes.
+4. An atime move is fatal (rc 7), with an incident to you: **default** yes.
