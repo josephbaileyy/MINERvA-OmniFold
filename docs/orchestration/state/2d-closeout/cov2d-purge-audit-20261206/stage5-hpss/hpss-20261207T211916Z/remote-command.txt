@@ -1,0 +1,1 @@
+exec timeout -k 10 2400 nice -n 19 bash -s

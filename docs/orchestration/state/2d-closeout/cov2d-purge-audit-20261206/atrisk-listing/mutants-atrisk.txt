@@ -1,0 +1,52 @@
+baseline: rc 0
+KILLED entries stat'ed following links
+KILLED descend into links too
+KILLED directory opens lose O_NOATIME
+KILLED directory opens lose O_NOFOLLOW
+KILLED hook allows any open
+KILLED hook allows write-flag directory opens
+KILLED hook allows listdir
+KILLED hook allows scandir of a path
+KILLED guard self-test skipped
+KILLED subdirectory atime move not recorded
+KILLED root atime move not recorded
+KILLED root type not checked
+KILLED budget not enforced
+KILLED no O_NOATIME accepted
+KILLED list sha not checked
+KILLED symlinked root allowed
+KILLED row drops nlink
+KILLED duplicate roots allowed
+KILLED roots outside P allowed
+KILLED P itself allowed as a root
+KILLED relation check dropped
+KILLED relation: equality not checked
+KILLED relation: under not checked
+KILLED relation: above not checked
+KILLED relation: bare prefix counts as under
+KILLED relation: bare prefix counts as above
+KILLED missing root not recorded
+KILLED a root added
+KILLED main does not install the guard
+KILLED budget does not carry across roots
+KILLED overflow not reported
+KILLED other OSError not recorded
+KILLED protected count not checked
+KILLED launcher lists the protected script
+KILLED launcher writes under purge-audit
+KILLED launcher drops cfsquota
+KILLED launcher GO sha not compared
+KILLED launcher sha format not checked
+KILLED launcher token format not checked
+KILLED launcher usage not checked
+KILLED launcher remote timeout dropped
+KILLED launcher cert margin 1 s
+KILLED launcher check-only connects
+KILLED launcher quota ssh reads the script
+total 44 killed 44; declared expected survivors 0
+MUTANTS OK
+# exit 0
+# sha256 64ffced5cd75bd46cc5a3d43498d9ba1970f873f441d3d5774a6442029b8f77e  cov2d_atrisk_listing.py
+# sha256 29f31b409a1f8e6bca617937bfcdea566c61f8726b9a8f6de393f54e0cf17056  connect_atrisk_listing.sh
+# sha256 fadeb1a03f75306abaf85e08bb76a7b3670cbc90a8abfad2fa6c50df8c7e77d4  test_cov2d_atrisk_listing.py
+# sha256 6ffaa83a16c8d2ece14cab7964c0f7c3f92b639b2edaff818b334e95cc29c28a  mutants_cov2d_atrisk_listing.py
