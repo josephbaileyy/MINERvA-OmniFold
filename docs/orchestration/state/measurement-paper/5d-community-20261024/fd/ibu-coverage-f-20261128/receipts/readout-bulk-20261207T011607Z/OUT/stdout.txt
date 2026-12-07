@@ -1,0 +1,9 @@
+NULL AR23 K=10 full sha256 1f3ab0bd3a9086dd8a8af8543bb78f19777c2bbad8727fc80e6e9d66a4b198b1 -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_AR23_K10_full.json
+NULL AR23 K=10 red sha256 885474854117cc0a62dbd25efa481157887774d2f8d34931a0c6f1f140a8639b -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_AR23_K10_red.json
+NULL AR23 K=5 full sha256 344634084f1281399891000b96f9bc5bce5335bee1d2aabeb8e58060308460b5 -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_AR23_K5_full.json
+NULL AR23 K=5 red sha256 e5749f9a6b31c740a84abcff530479c170af7f9eddd13a795325c3e6956ffaa1 -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_AR23_K5_red.json
+NULL G18 K=10 full sha256 e1f1f5ee16e098485165c23adef223b4846f664e21cee6d54d5cc1c1757af9a7 -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_G18_K10_full.json
+NULL G18 K=10 red sha256 39aa858bdbf7eaa939fd20af0e07c139f5751079bb936a0208fde9967364ceb6 -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_G18_K10_red.json
+NULL G18 K=5 full sha256 898d8173aa911a1a6f83dc29b823ede27d302c87b295087b7591e1a7fe19ea3e -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_G18_K5_full.json
+NULL G18 K=5 red sha256 26efd2de76f8f56912a16b14756b313d159bd29e6a66b800247140e2c25d902a -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.null_G18_K5_red.json
+IBUCOV-F OK -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.json sha256 92415c61ac8e109076cf1f1e3942fc7e1eff27c7b4d425218b45ad0c50669cba
