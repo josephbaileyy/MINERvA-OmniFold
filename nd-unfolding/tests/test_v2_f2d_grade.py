@@ -492,6 +492,58 @@ class Controls(unittest.TestCase):
         self.assertFalse(g.seed_control(f, f, u, u2))
 
 
+class InputsAndSigns(unittest.TestCase):
+    def _rows(self):
+        exp = {"BAND": 2, "HELDOUT-TOY": 1}
+        head = "role\tfile_name\tsha256\tbytes"
+        body = ["BAND\ta.npz\t" + "a" * 64 + "\t10", "BAND\tb.npz\t" + "b" * 64 + "\t11",
+                "HELDOUT-TOY\tc.npz\t" + "c" * 64 + "\t12", "NOT-USED\td.npz\t" + "d" * 64 + "\t13"]
+        found = {"a.npz": ("a" * 64, 10), "b.npz": ("b" * 64, 11), "c.npz": ("c" * 64, 12)}
+        return g.read_inputs("\n".join([head] + body) + "\n"), found, exp
+
+    def test_inputs_pass(self):
+        rows, found, exp = self._rows()
+        self.assertEqual(g.inputs_check(rows, found, exp)["counts"], exp)
+
+    def test_inputs_refusals(self):
+        rows, found, exp = self._rows()
+        for f in ({k: v for k, v in found.items() if k != "a.npz"},          # missing
+                  dict(found, **{"d.npz": ("d" * 64, 13)}),                   # unlisted (a NOT-USED file found)
+                  dict(found, **{"a.npz": ("e" * 64, 10)}),                   # sha256
+                  dict(found, **{"a.npz": ("a" * 64, 9)})):                   # bytes
+            with self.assertRaises(g.Refusal):
+                g.inputs_check(rows, f, exp)
+        with self.assertRaises(g.Refusal):
+            g.inputs_check(rows, found, {"BAND": 2, "HELDOUT-TOY": 2})       # counts
+        with self.assertRaises(g.Refusal):
+            g.inputs_check(rows + [dict(rows[0])], found, {"BAND": 3, "HELDOUT-TOY": 1})   # repeated
+        with self.assertRaises(g.Refusal):
+            g.read_inputs("role\tfile_name\nBAND\n")
+
+    def test_real_inputs_counts(self):
+        p = (Path(__file__).resolve().parents[2] / "docs/orchestration/state/measurement-paper/5d-community-20261024"
+             / "v2-fine2d-closure-20261207/INPUTS.tsv")
+        if not p.exists():
+            self.skipTest("INPUTS.tsv is on the declaration branch")
+        rows = g.read_inputs(p.read_text())
+        found = {r["file_name"]: (r["sha256"], int(r["bytes"])) for r in rows if r["role"] in g.USED_ROLES}
+        self.assertEqual(g.inputs_check(rows, found)["counts"], g.USED_ROLES)
+
+    def test_signs(self):
+        K = 4
+        tested = np.array([True, True, True, False])
+        ok = dict(F=np.ones(K), Xhat=np.ones(K), T=np.ones((3, K)), Ux0=np.ones(K), UTP=np.ones(K), period_mean=1.0)
+        self.assertEqual(g.signs_check(tested, **ok)["tested"], 3)
+        bad_untested = dict(ok, F=np.array([1.0, 1.0, 1.0, -1.0]))
+        self.assertTrue(g.signs_check(tested, **bad_untested)["pass"])
+        for k, v in (("F", np.array([1.0, 0.0, 1.0, 1.0])), ("Xhat", np.array([1.0, np.nan, 1.0, 1.0])),
+                     ("T", np.array([[1.0] * K, [1.0] * K, [1.0, 1.0, -2.0, 1.0]])),
+                     ("Ux0", np.array([np.inf, 1.0, 1.0, 1.0])), ("UTP", np.array([1.0, 1.0, 0.0, 1.0])),
+                     ("period_mean", 0.0), ("period_mean", float("nan"))):
+            with self.assertRaises(g.Refusal):
+                g.signs_check(tested, **dict(ok, **{k: v}))
+
+
 class Families(unittest.TestCase):
     K_MAX = {"C16": 16, "M224": 224, "M224-pub": 224, "P-pT": 14, "P-pz": 16, "P-Eav": 7, "P-q3": 7, "P-W": 6}
 

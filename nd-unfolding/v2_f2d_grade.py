@@ -532,3 +532,60 @@ def verdict(res: dict | None, kind: str) -> str:
     if np.any(res["ungradable"]) or ("resolved" in res and not np.all(res["resolved"])):
         return "INCONCLUSIVE"
     return "PASS"
+
+
+# ------------------------------------------------------------------------------- section 6, controls 1 and 6
+
+USED_ROLES = {"BAND": 254, "CAL-CLOSURE": 220, "CAL-DESCRIPTIVE": 2, "HELDOUT-NULL": 454, "HELDOUT-TOY": 1200}
+
+
+def read_inputs(text: str) -> list[dict]:
+    """INPUTS.tsv as rows (tab-separated, one header line)."""
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    head = lines[0].split("\t")
+    rows = [dict(zip(head, ln.split("\t"))) for ln in lines[1:]]
+    if any(len(r) != len(head) for r in rows):
+        raise Refusal("INPUTS.tsv has a row of the wrong width")
+    return rows
+
+
+def inputs_check(rows: list[dict], found: dict[str, tuple[str, int]], expected=USED_ROLES) -> dict:
+    """Control 1: every used row's file is found once with its sha256 and bytes; the counts per role are §3.2's; no
+    file is missing, repeated or unlisted. ``found`` maps a file name to the (sha256, bytes) measured on it."""
+    used = [r for r in rows if r["role"] in expected]
+    names = [r["file_name"] for r in used]
+    counts = {k: sum(r["role"] == k for r in used) for k in expected}
+    bad = []
+    if counts != dict(expected):
+        bad.append(f"counts per role {counts} != {dict(expected)}")
+    if len(set(names)) != len(names):
+        bad.append("a file name is listed twice")
+    missing = sorted(set(names) - set(found))
+    unlisted = sorted(set(found) - set(names))
+    if missing:
+        bad.append(f"{len(missing)} listed files not found, e.g. {missing[:3]}")
+    if unlisted:
+        bad.append(f"{len(unlisted)} found files not listed, e.g. {unlisted[:3]}")
+    for r in used:
+        got = found.get(r["file_name"])
+        if got is not None and (got[0] != r["sha256"] or int(got[1]) != int(r["bytes"])):
+            bad.append(f"{r['file_name']}: sha256 or bytes differ")
+    if bad:
+        raise Refusal("control 1: " + "; ".join(bad[:10]))
+    return {"pass": True, "counts": counts}
+
+
+def signs_check(tested: np.ndarray, F: np.ndarray, Xhat: np.ndarray, T: np.ndarray, Ux0: np.ndarray,
+                UTP: np.ndarray, period_mean: float) -> dict:
+    """Control 6, before any residual: in every tested bin F_m > 0, X-hat_T,m > 0, T_i,m > 0 (each row of T a truth),
+    all finite; C_model's U x_0 > 0 and C_PL,5D's U T_P > 0 with a positive weighted period mean (section 4.5)."""
+    m = np.asarray(tested, bool)
+    checks = {"F": np.asarray(F, float)[..., m], "Xhat": np.asarray(Xhat, float)[..., m],
+              "T": np.asarray(T, float)[..., m], "Ux0": np.asarray(Ux0, float)[..., m],
+              "UTP": np.asarray(UTP, float)[..., m]}
+    bad = [k for k, v in checks.items() if not (np.all(np.isfinite(v)) and np.all(v > 0))]
+    if not (math.isfinite(period_mean) and period_mean > 0):
+        bad.append("period_mean")
+    if bad:
+        raise Refusal(f"control 6: not finite and positive in a tested bin: {bad}")
+    return {"pass": True, "tested": int(m.sum())}
