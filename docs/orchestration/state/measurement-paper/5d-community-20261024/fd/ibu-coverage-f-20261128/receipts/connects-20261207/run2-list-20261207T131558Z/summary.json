@@ -1,0 +1,24 @@
+{
+ "bytes": 714211432105,
+ "bytes_by_top": {
+  "deploy": 1957068325,
+  "jobs": 241083,
+  "out": 904501,
+  "out-bulk": 134370097,
+  "out-gpurepro": 128108,
+  "out-smoke": 258503,
+  "stage": 712118461488
+ },
+ "elapsed_s": 14,
+ "entries": 44000,
+ "errors": 0,
+ "kinds": {
+  "d": 4261,
+  "f": 39498,
+  "l": 241
+ },
+ "links": 241,
+ "links_outside_root": 0,
+ "root": "/pscratch/sd/j/josephrb/ibucov-f-run2",
+ "xdev": 0
+}
