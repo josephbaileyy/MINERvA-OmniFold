@@ -35,6 +35,8 @@ if a and a[0] == "-q": a = a[1:]
 w = shlex.split(" ".join(a))
 p = lambda x: os.path.join(root, x.lstrip("/"))
 op = w[0]
+if op != "put":
+    sys.stdin.buffer.read()   # the worst case (the director's review): every non-put verb drains its stdin
 if op == "mkdir":
     os.makedirs(p(w[-1]), exist_ok=True)
 elif op == "ls":
@@ -44,7 +46,8 @@ elif op == "ls":
         for n in sorted(os.listdir(d)):
             print("-rw-r-----    1 josephrb  josephrb  %d Dec  7 10:11 %s" % (os.path.getsize(os.path.join(d, n)), n))
     elif os.path.isfile(d):
-        print("-rw-r-----    1 josephrb  josephrb  %d Dec  7 10:11 %s" % (os.path.getsize(d), os.path.basename(d)))
+        if mode == "ls-missing": sys.exit(0)
+        print("-rw-r-----    1 josephrb  josephrb  %d Dec  7 10:11 %s" % (os.path.getsize(d) + (1 if mode == "ls-size" else 0), os.path.basename(d)))
     else:
         sys.exit("no such path")
 elif op == "put":
@@ -71,6 +74,8 @@ else:
 '''
 
 FAKE_QUOTA = r'''#!/bin/bash
+cat > /dev/null   # drains its stdin (the worst case)
+if [ "${FAKE_MODE:-}" = quota-after-fail ] && [ -e "$FAKE_HPSS/home/j/josephrb/ibucovf-fetchbulk-tars-20261206/fetch-bulk-tars-20261206T235621Z.tar" ]; then exit 1; fi
 u=${FAKE_USED:-464.00GiB}
 echo "| User | ..."
 echo "| josephrb usage on HPSS charged to m3246 |  $u |   512.00GiB |          90.6% |          - |           - |              - |"
@@ -80,6 +85,7 @@ FAKE_TAR = r'''#!/usr/bin/python3 -I
 import os, sys, tarfile, time
 mode = os.environ.get("FAKE_MODE", "")
 if sys.argv[1:] == ["--version"]:
+    sys.stdin.buffer.read()   # drains its stdin (the worst case)
     print("bsdtar 3.5.3 - libarchive" if mode == "not-gnu" else "tar (GNU tar) 1.34"); sys.exit(0)
 assert sys.argv[1:] == ["-tvf", "-"], sys.argv
 with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as t:
@@ -188,6 +194,7 @@ def main():
         check("happy: the final name only on HPSS (no part, no pilot)", e.hfiles() == [final], str(e.hfiles()))
         check("happy: the HPSS copy equals bundle.tar", od and e.hfiles() == [final] and
               sha(os.path.join(e.hpss, H.lstrip("/"), final)) == sha(os.path.join(od, "bundle.tar")), o)
+        check("happy: listed with the bundle's size", "listed with 92139520 bytes" in o, o)
         check("happy: rc.txt 0, tvf EQUAL, read-back removed", od and open(os.path.join(od, "rc.txt")).read() == "0\n"
               and "EQUAL to the bundle" in open(os.path.join(od, "tvf-check.txt")).read()
               and not os.path.exists(os.path.join(od, "readback.tar")), o)
@@ -268,6 +275,15 @@ def main():
             check(what + ": rc 1, the part stays, no rename call", rc == 1 and e.hfiles() == [part] and len(e.calls()) == 5, o)
             if m == "get-corrupt":
                 check("read-back differs: readback.tar kept", od and os.path.exists(os.path.join(od, "readback.tar")), o)
+
+        for m, what in (("ls-missing", "the final name is not listed"), ("ls-size", "the listed size differs")):
+            e = env(m); rc, o = e.run(mode=m)
+            check(what + " after the mv: rc 1, not reported as listed", rc == 1 and "listed with" not in o
+                  and "FAILED: the rename or its listing" in o and e.hfiles() == [final], o)
+
+        e = env("quota-after-fail"); rc, o = e.run(mode="quota-after-fail")
+        check("hpssquota fails after the rename and listing: rc 1, not reported as listed",
+              rc == 1 and "listed with" not in o and "FAILED: the rename or its listing" in o and e.hfiles() == [final], o)
 
         e = env("mv-fail"); rc, o = e.run(mode="mv-fail")
         check("mv fails: rc 1, the part stays", rc == 1 and e.hfiles() == [part] and "FAILED: the rename" in o, o)

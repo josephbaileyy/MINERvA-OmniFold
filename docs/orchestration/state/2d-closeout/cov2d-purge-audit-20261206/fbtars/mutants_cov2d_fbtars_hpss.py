@@ -27,9 +27,20 @@ MUTANTS = [
     ("readback-check", '[ "$grc" -eq 0 ] && [ "$crc" -eq 0 ] && [ "$RSH" = "$BSH" ] || bad=1', 'true || bad=1'),
     ("tvf-compare", 'cmp -s "$OUT/tvf-names.txt" "$OUT/expected-tvf.txt"; then', 'true; then'),
     ("mv-gate", 'if [ "$bad" -eq 0 ]; then\n  printf', 'if true; then\n  printf'),
-    ("mv-rc", 'if [ "$mrc" -eq 0 ]; then', 'if true; then'),
+    ("mv-rc", 'if [ "$mrc" -eq 0 ] && [ "$nl" = 1 ]', 'if true && [ "$nl" = 1 ]'),
+    ("mv-listed", '[ "$nl" = 1 ] && [ "$(tail -n 1 "$OUT/mv.txt")" = MV-DONE ]', '[ "$(tail -n 1 "$OUT/mv.txt")" = MV-DONE ]'),
+    ("mv-done", '[ "$nl" = 1 ] && [ "$(tail -n 1 "$OUT/mv.txt")" = MV-DONE ]', '[ "$nl" = 1 ]'),
+    ("stdin-mv", 'hsi -q \\"mv $TARP $TAR\\" < /dev/null"', 'hsi -q \\"mv $TARP $TAR\\""'),
+    ("stdin-mv-ls", 'hsi -q \\"ls -l $TAR\\" < /dev/null"', 'hsi -q \\"ls -l $TAR\\""'),
+    ("stdin-hashcreate", 'hsi -q \\"hashcreate $TARP\\" < /dev/null;', 'hsi -q \\"hashcreate $TARP\\";'),
+    ("stdin-prep-quota", 'q=\\$(hpssquota < /dev/null 2>&1)', 'q=\\$(hpssquota 2>&1)'),
+    ("stdin-prep-mkdir", 'hsi -q "mkdir -p $H" < /dev/null 2>&1', 'hsi -q "mkdir -p $H" 2>&1'),
+    ("stdin-prep-ls", 'ls=\\$(hsi -q "ls -l $H" < /dev/null 2>&1)', 'ls=\\$(hsi -q "ls -l $H" 2>&1)'),
+    ("stdin-prep-get", 'put-pilot" < /dev/null > "\\$d/b"', 'put-pilot" > "\\$d/b"'),
+    ("stdin-prep-rm", 'hsi -q "rm $H/.$R.put-pilot" < /dev/null 2>&1', 'hsi -q "rm $H/.$R.put-pilot" 2>&1'),
+    ("stdin-prep-tar", 'tar --version < /dev/null | head -1', 'tar --version | head -1'),
     ("readback-keep", '[ "$crc" -eq 0 ] && rm -f -- "$OUT/readback.tar"', 'rm -f -- "$OUT/readback.tar"'),
-    ("pilot-rm", 'hsi -q "rm $H/.$R.put-pilot" 2>&1; pr=\\$?', 'pr=0'),
+    ("pilot-rm", 'hsi -q "rm $H/.$R.put-pilot" < /dev/null 2>&1; pr=\\$?', 'pr=0'),
     ("part-name", 'TARP=$H/$R.tar.part', 'TARP=$H/$R.tar'),
     ("prep-exit9", '[ "$prc" -eq 0 ] && [ "$(tail -n 1 "$OUT/prep.txt")" = PREP-OK ] || stop', 'true || stop'),
     ("bundle-uid", 'ti.uid, ti.gid, ti.uname, ti.gname = st.st_size, int(st.st_mtime), 0o644, 0, 0', 'ti.uid, ti.gid, ti.uname, ti.gname = st.st_size, int(st.st_mtime), 0o600, 0, 0'),
@@ -40,6 +51,11 @@ SURVIVORS = {
                     "SHA256SUMS (blob a49fc847 at f710ad58) carry the same 4 sha256 lines (checked: diff rc 0), both pinned "
                     "by blob id, so any member that passes the tars.tsv compare also passes this one; the test cannot "
                     "make them disagree without changing a pin outside the rewritable block",
+    "mv-rc": "a mutual backstop with mv-done: mv.sh runs under set -e, so any remote failure ends before its MV-DONE "
+             "marker AND gives a non-zero ssh rc; either check alone refuses (test quota-after-fail kills the pair; "
+             "a single drop of either cannot be made to pass a real failure)",
+    "mv-done": "the converse of mv-rc (see there); the marker also guards a tool that consumes the rest of mv.sh from "
+               "stdin, which the < /dev/null redirects (mutants stdin-mv, stdin-mv-ls, killed) already prevent",
     "prep-exit9": "a backstop: the remote prep prints its GNU tar version line only after every prep check passed, so a "
                   "failed prep (exit 9 before that line) is still stopped by the next gate (no '^tar (GNU tar)' line); "
                   "mutant gnu-tar, the converse, is killed",

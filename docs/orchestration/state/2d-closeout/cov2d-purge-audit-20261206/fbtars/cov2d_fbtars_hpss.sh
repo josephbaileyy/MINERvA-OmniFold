@@ -20,7 +20,10 @@
 #   4 read-back: `hsi get -` of the part to a local file; cmp with the bundle and its sha256 must be equal.
 #   5 a standard reader: on the login node, `hsi get - | tar -tvf -` (GNU tar); names, sizes and order must equal the
 #     bundle's.
-#   6 only when 2-5 all pass: `hsi mv` part -> H/R.tar, then `hsi ls -l` and hpssquota recorded.
+#   6 only when 2-5 all pass: `hsi mv` part -> H/R.tar, then `hsi ls -l` and hpssquota; "listed" only when one ls row
+#     names the final file with the bundle's size and the remote script reached its end marker.
+# Every hsi/hpssquota/tar call in a script fed to `bash -s` reads /dev/null (only the pilot put reads its own file), so
+#   no remote tool can consume the rest of the script from ssh's stdin (the director's review, 2026-12-07).
 # Exit 0 = archived, verified and renamed; 9 = stopped before writing to HPSS; 1 = stopped or failed after (the part
 # name is left for a human).
 set -u
@@ -144,7 +147,7 @@ TAR=$H/$R.tar; TARP=$H/$R.tar.part
 cat > "$OUT/prep.sh" <<EOF
 set -u; export LC_ALL=C
 for t in hsi hpssquota cmp tar sha256sum; do command -v "\$t" > /dev/null || { echo "no \$t"; exit 9; }; done
-q=\$(hpssquota 2>&1) || { echo "hpssquota failed"; exit 9; }; printf '%s\n' "\$q"
+q=\$(hpssquota < /dev/null 2>&1) || { echo "hpssquota failed"; exit 9; }; printf '%s\n' "\$q"
 tob() { awk -v v="\$1" 'BEGIN { n = v + 0; u = v; sub(/^[0-9.]+/, "", u)
   m = (u == "B") ? 1 : (u == "KiB") ? 1024 : (u == "MiB") ? 1048576 : (u == "GiB") ? 1073741824 : (u == "TiB") ? 1099511627776 : (u == "PiB") ? 1125899906842624 : -1
   if (m < 0 || v !~ /^[0-9.]+[KMGTP]?i?B\$/) { print "BAD"; exit } printf "%.0f\n", n * m }'; }
@@ -154,20 +157,20 @@ quota=\$(tob "\$(printf '%s\n' "\$ql" | awk -F'|' '{ gsub(/ /, "", \$4); print \
 case "\$used\$quota" in *BAD*|"") echo "cannot read the HPSS line: '\$ql'"; exit 9;; esac
 echo "HPSS used \$used of \$quota bytes; need $BSZ"
 [ \$(( used + $BSZ )) -le "\$quota" ] || { echo "does not fit the HPSS quota"; exit 9; }
-hsi -q "mkdir -p $H" 2>&1 || { echo "hsi mkdir"; exit 9; }
-ls=\$(hsi -q "ls -l $H" 2>&1) || { echo "hsi ls"; exit 9; }; printf '%s\n' "\$ls"
+hsi -q "mkdir -p $H" < /dev/null 2>&1 || { echo "hsi mkdir"; exit 9; }
+ls=\$(hsi -q "ls -l $H" < /dev/null 2>&1) || { echo "hsi ls"; exit 9; }; printf '%s\n' "\$ls"
 printf '%s\n' "\$ls" | grep -Eq "(^|[[:space:]/])\.?$R\.(tar|tar\.part|put-pilot)\\\$"; g=\$?
 case "\$g" in 0) echo "$H already holds a name"; exit 9;; 1) echo "no name in $H";; *) echo "grep rc \$g"; exit 9;; esac
 d=\$(mktemp -d /tmp/cov2d-fbtars.XXXXXX) || { echo "mktemp"; exit 9; }
 printf 'cov2d fbtars pilot %s\n' "\$(date -u +%FT%TZ)" > "\$d/p"
 hsi -q "put - : $H/.$R.put-pilot" < "\$d/p" 2>&1; pp=\$?
-hsi -q "get - : $H/.$R.put-pilot" > "\$d/b" 2>/dev/null; pg=\$?
+hsi -q "get - : $H/.$R.put-pilot" < /dev/null > "\$d/b" 2>/dev/null; pg=\$?
 cmp -s "\$d/p" "\$d/b"; pc=\$?
-hsi -q "rm $H/.$R.put-pilot" 2>&1; pr=\$?
+hsi -q "rm $H/.$R.put-pilot" < /dev/null 2>&1; pr=\$?
 rm -f -- "\$d/p" "\$d/b"; rmdir -- "\$d"
 echo "pilot put rc=\$pp get rc=\$pg cmp rc=\$pc rm rc=\$pr"
 [ "\$pp\$pg\$pc\$pr" = 0000 ] || { echo "the pilot failed"; exit 9; }
-tar --version | head -1
+tar --version < /dev/null | head -1
 echo PREP-OK
 EOF
 walled 300 "$OUT/prep.sh" "$OUT/prep.txt" "$OUT/prep.err" 'bash -s'; prc=$?
@@ -182,7 +185,7 @@ echo "put ssh rc=$urc"; cat "$OUT/put.txt" "$OUT/put.err"
 [ "$urc" -eq 0 ] || { echo "STOP: the put failed; the part name $TARP may be left"; fin 1; }
 bad=0
 # 3 hashcreate + hashverify
-printf '%s\n' "hsi -q \"hashcreate $TARP\"; echo \"hashcreate rc=\$?\"" "hsi -q \"hashverify $TARP\"; echo \"hashverify rc=\$?\"" > "$OUT/hash.sh"
+printf '%s\n' "hsi -q \"hashcreate $TARP\" < /dev/null; echo \"hashcreate rc=\$?\"" "hsi -q \"hashverify $TARP\" < /dev/null; echo \"hashverify rc=\$?\"" > "$OUT/hash.sh"
 walled 600 "$OUT/hash.sh" "$OUT/hash.txt" "$OUT/hash.txt" 'bash -s'; hrc=$?
 cat "$OUT/hash.txt"; echo "hash ssh rc=$hrc"
 [ "$hrc" -eq 0 ] && /usr/bin/grep -qx 'hashcreate rc=0' "$OUT/hash.txt" && /usr/bin/grep -qx 'hashverify rc=0' "$OUT/hash.txt" || bad=1
@@ -193,7 +196,7 @@ cmp -s "$OUT/bundle.tar" "$OUT/readback.tar"; crc=$?
 echo "read-back: ssh rc=$grc sha256 $RSH cmp rc=$crc" | tee "$OUT/readback.txt"
 [ "$grc" -eq 0 ] && [ "$crc" -eq 0 ] && [ "$RSH" = "$BSH" ] || bad=1
 # 5 GNU tar -tvf on the login node
-printf '%s\n' "set -o pipefail" "hsi -q \"get - : $TARP\" | tar -tvf -" > "$OUT/tvf.sh"
+printf '%s\n' "set -o pipefail" "hsi -q \"get - : $TARP\" < /dev/null | tar -tvf -" > "$OUT/tvf.sh"
 walled 900 "$OUT/tvf.sh" "$OUT/tvf.txt" "$OUT/tvf.err" 'bash -s'; trc=$?
 awk '{ print $6, $3 }' "$OUT/tvf.txt" > "$OUT/tvf-names.txt"
 nf=$(awk 'NF != 6' "$OUT/tvf.txt" | wc -l | tr -d ' ')
@@ -204,10 +207,16 @@ else
 fi
 # 6 the rename, only when every check passed
 if [ "$bad" -eq 0 ]; then
-  printf '%s\n' "set -e" "hsi -q \"mv $TARP $TAR\"" "hsi -q \"ls -l $TAR\"" "hpssquota" > "$OUT/mv.sh"
+  printf '%s\n' "set -e" "hsi -q \"mv $TARP $TAR\" < /dev/null" "hsi -q \"ls -l $TAR\" < /dev/null" "hpssquota < /dev/null" "echo MV-DONE" > "$OUT/mv.sh"
   walled 300 "$OUT/mv.sh" "$OUT/mv.txt" "$OUT/mv.txt" 'bash -s'; mrc=$?
   cat "$OUT/mv.txt"
-  if [ "$mrc" -eq 0 ]; then echo "renamed to $TAR and listed"; else echo "FAILED: the rename or its listing (rc $mrc)"; bad=1; fi
+  # listed = one `ls -l` row of the final name (basename or full path) with the bundle's size, and the script's end marker
+  nl=$(awk -v s="$BSZ" -v b="$R.tar" -v f="$TAR" 'NF >= 9 && $5 == s && ($NF == b || $NF == f)' "$OUT/mv.txt" | wc -l | tr -d ' ')
+  if [ "$mrc" -eq 0 ] && [ "$nl" = 1 ] && [ "$(tail -n 1 "$OUT/mv.txt")" = MV-DONE ]; then
+    echo "renamed to $TAR and listed with $BSZ bytes"
+  else
+    echo "FAILED: the rename or its listing (ssh rc $mrc, $nl listing rows of $R.tar with $BSZ bytes)"; bad=1
+  fi
 else
   echo "a check failed: the archive stays at the part name $TARP"
 fi

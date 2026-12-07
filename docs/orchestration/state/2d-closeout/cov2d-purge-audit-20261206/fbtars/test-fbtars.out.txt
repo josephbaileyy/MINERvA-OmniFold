@@ -1,6 +1,7 @@
 PASS happy: rc 0
 PASS happy: the final name only on HPSS (no part, no pilot)
 PASS happy: the HPSS copy equals bundle.tar
+PASS happy: listed with the bundle's size
 PASS happy: rc.txt 0, tvf EQUAL, read-back removed
 PASS happy: bundle members are the 4 tars, names/order/uid/mode as stated
 PASS happy: 6 ssh calls (prep, put, hash, read-back, tvf, mv)
@@ -29,7 +30,10 @@ PASS hashverify fails: rc 1, the part stays, no rename call
 PASS read-back differs: rc 1, the part stays, no rename call
 PASS read-back differs: readback.tar kept
 PASS tar -tvf size differs: rc 1, the part stays, no rename call
+PASS the final name is not listed after the mv: rc 1, not reported as listed
+PASS the listed size differs after the mv: rc 1, not reported as listed
+PASS hpssquota fails after the rename and listing: rc 1, not reported as listed
 PASS mv fails: rc 1, the part stays
 PASS a second run after success: rc 9 at prep (one more ssh call), HPSS unchanged
-33 checks, 0 FAIL
+37 checks, 0 FAIL
 ALL PASS
