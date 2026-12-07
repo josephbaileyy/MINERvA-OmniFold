@@ -1,0 +1,151 @@
+### Q1. Verdict: DEFECT
+
+* **Path matching / path merely containing or resembling a pinned path (SOUND):** Exemptions use exact dictionary key lookup against `exempt`, whose keys are only the exact `fetch` and `submit` repository paths from each table entry, compared against exact repository paths returned by `git ls-files`:
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L179-L180):
+    ```python
+            exempt[e["fetch"][0]] = run
+            exempt[e["submit"][0]] = run
+    ```
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L211-L213):
+    ```python
+                    if f in exempt:
+                        self_hits.append((r["path"], f))
+                        continue
+    ```
+  A file whose path merely contains or resembles a pinned path will not satisfy `f in exempt`. (The pre-existing `ATIME_AGREED` check on [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L214) uses `f.endswith(...)`, not the self-record exemption.)
+* **Empty table (SOUND):** Passing `self_records={}` does not fall back to `SELF_RECORDS` and exempts nothing (`check_self(repo, {})` returns `{}`):
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L184-L186):
+    ```python
+    def fence(repo: Path, rows: list[dict], self_records: dict | None = None) -> dict:
+        self_records = SELF_RECORDS if self_records is None else self_records
+        exempt = check_self(repo, self_records)
+    ```
+* **Caller-supplied table (DEFECT):** Because `fence` exposes `self_records: dict | None = None` and passes any non-`None` argument straight to `check_self(repo, self_records)` without validating it against `SELF_RECORDS`, a Python caller of `fence(repo, rows, self_records=...)` can exempt tracked atime-named files that are **not** listed in `SELF_RECORDS` (so long as the caller supplies matching hashes, commit, and closed-shaped files in its custom dict). CLI execution via `main()` ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L236)) calls `fence(a.repo, rows)` with the default `None`; whether any other caller in `make_readset_job.py` or `job_fence_check.py` passes `self_records` cannot be determined from these files.
+
+---
+
+### Q2. Verdict: SOUND
+
+* **Non-terminal job, different job id, or state string with a suffix:** Refused by exact job ID equality and exact membership in `TERMINAL` on a single-row `sacct` file:
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L75-L76):
+    ```python
+    TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "PREEMPTED", "BOOT_FAIL",
+                "DEADLINE"}
+    ```
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L162-L164):
+    ```python
+            rows = [ln.split("|") for ln in (repo / e["sacct"][0]).read_text().splitlines() if ln.strip()]
+            if len(rows) != 1 or len(rows[0]) < 3 or rows[0][0] != e["job"] or rows[0][2] not in TERMINAL:
+                raise Refusal(f"self record not closed: {run} sacct does not show job {e['job']} terminal: {rows}")
+    ```
+  In [sacct-job.txt](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/sacct-job.txt#L1) (`62751622|fdb_a0n|COMPLETED|...`), `rows` has 1 row, `rows[0][0] == "62751622"`, and `rows[0][2] == "COMPLETED"`. A state with a suffix (e.g., `"CANCELLED by ..."`) is not in `TERMINAL` and is refused.
+* **Fetch record lacking an after (or before) value for some path:** Refused by requiring non-empty `before_ns` and `after_ns` dicts and checking every key in `set(before) | set(after)`:
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L165-L171):
+    ```python
+            rec = json.loads((repo / e["fetch"][0]).read_text())
+            before, after = rec.get("before_ns"), rec.get("after_ns")
+            if not isinstance(before, dict) or not isinstance(after, dict) or not before:
+                raise Refusal(f"self record not closed: {run} fetch record has no before_ns/after_ns maps")
+            for p in set(before) | set(after):
+                if not (isinstance(before.get(p), int) and isinstance(after.get(p), int)):
+                    raise Refusal(f"self record not closed: {run} fetch record lacks a before or an after for {p}")
+    ```
+  Matches the structure shown in [atime-fetch-shape.txt](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/atime-fetch-shape.txt#L1-L25) (`before_ns` and `after_ns` dicts with integer timestamps; `n_before 206`, `n_after 206`). (Minor Python edge case: `isinstance(True, int)` is `True` if a value were a JSON boolean, though pinned/valid timestamps are integers.)
+* **Submit-record path missing from the fetch record:** Refused by requiring line 0 to be digits (matching [atime-submit-first-4-lines.txt](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/atime-submit-first-4-lines.txt#L1-L4)) and every subsequent line's path (`parts[2]`) to be present in both `before` and `after`:
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L172-L178):
+    ```python
+            lines = (repo / e["submit"][0]).read_text().splitlines()
+            if not lines or not lines[0].strip().isdigit():
+                raise Refusal(f"self record not closed: {run} submit record has no epoch line")
+            for ln in lines[1:]:
+                parts = ln.split(" ", 2)
+                if len(parts) != 3 or not parts[0].isdigit() or parts[2] not in before or parts[2] not in after:
+                    raise Refusal(f"self record not closed: {run} submit row not closed by the fetch record: {ln!r}")
+    ```
+* **Edited file whose sha no longer matches / file not tracked:** Refused by checking `git ls-files docs/orchestration` and `sha256_file(repo / path) != pin`:
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L146-L155):
+    ```python
+        tracked = set(subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"], capture_output=True,
+                                     text=True, check=True).stdout.splitlines())
+        exempt = {}
+        for run, e in table.items():
+            for key in ("sacct", "fetch", "submit"):
+                path, pin = e[key]
+                if path not in tracked:
+                    raise Refusal(f"self record changed: {run} {key} {path} is not tracked")
+                if sha256_file(repo / path) != pin:
+                    raise Refusal(f"self record changed: {run} {key} {path} does not match its pin")
+    ```
+* **Record different from the one in the named fetch commit:** Refused by requiring `fetch_commit` to be an ancestor of `HEAD` and the blob at `fetch_commit:fetch_path` to match the pinned sha256:
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L157-L161):
+    ```python
+            if subprocess.run(g + ["merge-base", "--is-ancestor", e["fetch_commit"], "HEAD"], capture_output=True).returncode:
+                raise Refusal(f"self record changed: {run} fetch commit {e['fetch_commit']} is not an ancestor of HEAD")
+            at = subprocess.run(g + ["show", f"{e['fetch_commit']}:{e['fetch'][0]}"], capture_output=True)
+            if at.returncode or hashlib.sha256(at.stdout).hexdigest() != e["fetch"][1]:
+                raise Refusal(f"self record changed: {run} fetch record differs from the one its fetch commit holds")
+    ```
+* **Fail-open check (empty input, failed git command, missing key):** None of the tests fail open:
+  * Empty inputs: `table == {}` exempts nothing; empty `sacct` gives `len(rows) != 1` (refusal); `{}` or `{"before_ns": {}, ...}` in `fetch` fails `not isinstance(...) or not before` (refusal); empty `submit` fails `if not lines` (refusal); empty `fetch` file `""` raises `json.JSONDecodeError` (crashes rather than passing). (A 1-line `submit` with only an epoch line and 0 path lines passes `check_self`, though such a file contains no paths to match.)
+  * Failed git commands: `git ls-files` uses `check=True` (raises `CalledProcessError`, does not pass); `merge-base` and `git show` treat any non-zero `returncode` as a `Refusal`.
+  * Missing keys: missing `"sacct"`/`"fetch"`/`"submit"`/`"fetch_commit"`/`"job"` in `table[run]` raises `KeyError` (does not pass); missing `"before_ns"`/`"after_ns"` returns `None` from `.get()` and triggers `Refusal` via `not isinstance(..., dict)`; missing path in `before` or `after` triggers `isinstance(None, int)` `False` and `Refusal`.
+
+Note: Because this review did not run commands and the packet includes only [sacct-job.txt](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/sacct-job.txt), the first 4 lines in [atime-submit-first-4-lines.txt](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/atime-submit-first-4-lines.txt), and the shape summary in [atime-fetch-shape.txt](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/atime-fetch-shape.txt), I cannot verify the actual SHA-256 digests in `SELF_RECORDS` or the shell scripts, `fetch_commit` ancestry, or the remaining 200+ entries in `atime.txt` and `atime.json`.
+
+---
+
+### Q3. Verdict: SOUND
+
+* **Protected-path test and other atime-named files:** Comparing before and after in [nontest.diff](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/nontest.diff#L119-L153) and [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L187-L217), the 36-path protected-path test (`prot`, `hits`, `traversal`) is completely unchanged. Every atime-named file `f not in exempt` executes the exact same `ATIME_AGREED` check and `atime_hits` refusal logic as before (with the refusal message expanded to print full hit counts and lists rather than `[:5]`):
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L207-L217):
+    ```python
+        for f in atime_files:
+            text = (repo / f).read_text(errors="replace")
+            for r in rows:
+                if r["path"] in text:
+                    if f in exempt:
+                        self_hits.append((r["path"], f))
+                        continue
+                    ok = r["path"] in ATIME_AGREED and f.endswith(ATIME_AGREED[r["path"]][0])
+                    (agreed if ok else atime_hits).append((r["path"], f))
+        if hits or atime_hits:
+            raise Refusal(f"fence: protected hits ({len(hits)}) {hits}, atime hits ({len(atime_hits)}) {atime_hits}")
+    ```
+* **Order relative to agreed-hit logic:** The self-record exemption (`if f in exempt: ... continue`) runs **before** the `ATIME_AGREED` check (`ok = ...`). For the pinned `SELF_RECORDS` and `ATIME_AGREED` ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L53-L57), [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L66-L74)), the paths are disjoint: `CLOSURE`'s hit in `fd/receipts-ref-g1/atime/stat-all-20261105T154245Z.txt` is not in `exempt`, so it still appends to `agreed` and assigns `r["read_mode"] = "strict-A"` on [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L219). The order would only matter if an exempt file path also ended with an `ATIME_AGREED` suffix, in which case checking `exempt` first would record it under `self_hits` instead of `agreed` and omit `strict-A` for that file.
+
+---
+
+### Q4. Verdict: SOUND
+
+* [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L224-L226):
+  ```python
+              "atime_hits_remaining": [],
+              "self_exempt_records": len(exempt),
+              "self_exempt_hits_per_file": {f: sum(1 for h in self_hits if h[1] == f) for f in sorted(exempt)}}
+  ```
+* `"atime_hits_remaining": []`: Accurate whenever `fence` returns, because line 216 raises `Refusal` if `atime_hits` is non-empty.
+* `"self_exempt_records": len(exempt)`: Reports `2` for `SELF_RECORDS` (the 2 exempt record files `fetch` and `submit` inserted into `exempt` on lines 179–180), rather than `len(self_records)` (`1` run entry) or `3` (including `sacct`). This matches the file comment calling `atime.json` "fetch record" and `atime.txt` "submit record" ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L60-L61)), though the key name could be misread as the number of `SELF_RECORDS` entries.
+* `"self_exempt_hits_per_file"`: Accurately counts how many `rows` matched `r["path"] in text` for each `f` in `exempt` that appeared in `atime_files`. (Note: for `SELF_RECORDS`, both `atime.json` and `atime.txt` contain `"atime"`; only a hypothetical caller-supplied table listing a file without `"atime"` in its path would skip line 205 and report `0` regardless of file contents.)
+
+---
+
+### Q5. Verdict: DEFECT
+
+* **Exceptions that are not `Refusal` and would crash `main()` instead of refusing:** `main()` catches only `Refusal` ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L237)). In `check_self`:
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L146-L147): `subprocess.run(..., check=True)` raises `subprocess.CalledProcessError` if `git ls-files` fails.
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L154): `sha256_file(repo / path)` raises `FileNotFoundError` if a file is tracked in the git index (`git ls-files`) but missing from the working tree.
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L162), [L165](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L165), [L172](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L172): `.read_text()` raises `UnicodeDecodeError` on non-UTF-8 content, `json.loads(...)` raises `json.JSONDecodeError` on invalid/empty JSON, and line 166 `rec.get("before_ns")` raises `AttributeError` if the parsed JSON root is not a `dict` (e.g., `[]` or `null`).
+  * [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L151), [L157](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L157), [L159](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L159), [L163](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L163): missing keys or malformed entries in a caller-supplied table raise `KeyError` / `ValueError` / `TypeError`.
+* **Docstring / refusal-message mismatches:** `check_self`'s docstring ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L142)) states `"Refuses, naming the file, on: ..."`, but 7 of the 9 `raise Refusal(...)` calls ([L158](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L158), [L161](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L161), [L164](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L164), [L168](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L168), [L171](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L171), [L174](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L174), [L178](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L178)) do not include the file path (`e[key][0]`). Additionally, on [make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L160-L161), if `git show` fails (`at.returncode != 0`, e.g. the file does not exist in `fetch_commit`), the message still claims `"fetch record differs from the one its fetch commit holds"`.
+* **Working-tree vs committed checks:** `check_self` verifies `tracked` via the git index (`git ls-files`, [L146](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L146)) and checks `sha256_file` and file contents on the **working-tree** files ([L154](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L154), [L162](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L162), [L165](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L165), [L172](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L172)), whereas `sacct` and `submit` are not checked in `HEAD` (unlike `build()` and `PROTECTED_CONFIG`, which use `git show HEAD:...`). Because `fence()` itself reads `atime_files` from the working tree ([L208](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L208)), hashing and parsing the working-tree files is consistent with what `fence()` scans; however, staged-but-uncommitted `sacct`/`submit` files (or working-tree files matching `pin` while `HEAD` differs) are accepted without checking `HEAD`.
+
+---
+
+### Defects (most severe first)
+
+1. **MAJOR:** `fence(repo, rows, self_records=None)` ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L184-L186)) allows any Python caller passing a custom `self_records` dict to bypass `SELF_RECORDS` and exempt arbitrary tracked files that pass `check_self` (though CLI `main()` passes `None` and uses `SELF_RECORDS`).
+2. **MINOR:** `check_self` ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L146-L178)) can raise non-`Refusal` exceptions (`CalledProcessError`, `FileNotFoundError`, `UnicodeDecodeError`, `json.JSONDecodeError`, `AttributeError`, `KeyError`) that crash `main()` instead of refusing cleanly.
+3. **MINOR:** `check_self` refusal messages ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L158-L178)) omit the file path despite the docstring claiming `"Refuses, naming the file"`, and line 161 reports `"differs from the one its fetch commit holds"` even when `git show` failed (`at.returncode != 0`).
+4. **MINOR:** `sacct` and `submit` are checked against the git index (`git ls-files`) and working tree (`repo / path`), not verified against `HEAD` ([make_readset.py](file:///Users/josephbailey/second-reads/lr-fence-self-20261207/packet/make_readset.py#L146-L155)), unlike the committed-only checks used in `build()` and `PROTECTED_CONFIG`.
+
+REVISE
