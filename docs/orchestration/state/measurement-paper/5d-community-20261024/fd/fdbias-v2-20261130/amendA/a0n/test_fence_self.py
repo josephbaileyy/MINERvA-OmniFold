@@ -239,6 +239,15 @@ class Fence(unittest.TestCase):
         s = self.run1["submit"][0]
         (self.repo / s).unlink()                                    # still tracked, gone from the tree
         self.refuses(f"self record unreadable: A0-N run 1: {s}: FileNotFoundError")
+        git(self.repo, "reset", "-q", "--hard", self.base)
+        # Errors no file helper names reach check_self's own handler, which must still refuse: a table entry without
+        # its sacct pin, and a fetch record that is valid JSON but not an object (mutants-fence-self-7: f2-unwrap-errors
+        # survived once the helpers took the file errors).
+        t2 = copy.deepcopy(self.table)
+        del t2["A0-N run 1"]["sacct"]
+        self.refuses("self record unreadable: A0-N run 1: KeyError", table=t2)
+        t3 = self.commit_and_repin({p: b"[]\n"})
+        self.refuses("self record unreadable: A0-N run 1: AttributeError", table=t3)
 
     def test_f3_refusals_name_the_file(self):
         p = self.run1["sacct"][0]
