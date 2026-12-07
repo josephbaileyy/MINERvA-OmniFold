@@ -2,8 +2,9 @@
 """FDBIAS Amendment A, A1: the toy driver (DRAFT, IN PROGRESS; NOT BOUND). Design: A1-DESIGN-DRAFT-20261206.md (accepted by
 the director 2026-12-06).
 
-This file holds A1's truth list, its seed ledger (rev 2 §9) and its truth dispatch. The toy item and the capture
-follow in later commits.
+Package v3 (after read a1-2). This file holds A1's truth list, its seed ledger (rev 2 §9), the r-stage (its own process,
+which writes r_k and its record) and the toy-stage (LL5D's unchanged path: the toy item, the central and seed-45
+products, the capture), with the controls; README.md lists each control with its tests.
 - TRUTHS: the 11 build truths in §2's listing (the director's answer 1), k = 1..11.
 - REPLAY: LL5D's g18 and ar23, used only by C-REPLAY, with LL5D's own seeds and ll5d.truths_r.
 - seed(truth, t, n) = 4,800,000 + 1,000·k + t (§9), the same seed in both readings. ledger_check() refuses a duplicate
@@ -30,9 +31,6 @@ TRUTHS = ("nominal", "A7_mnvtune", "W2", "A7_genie_mec", "A7_genie_cv",      # G
           "W1", "W3", "A7_nuwro", "closure_nuwro",                         # NuWro
           "stage0c_gibuu", "A7_gibuu")                                     # GiBUU
 REPLAY = ("g18", "ar23")
-FAMILY = {"nominal": "GENIE", "A7_mnvtune": "GENIE", "W2": "GENIE", "A7_genie_mec": "GENIE", "A7_genie_cv": "GENIE",
-          "W1": "NuWro", "W3": "NuWro", "A7_nuwro": "NuWro", "closure_nuwro": "NuWro",
-          "stage0c_gibuu": "GiBUU", "A7_gibuu": "GiBUU"}
 ADAPTER_OF = {"W1": "I", "stage0c_gibuu": "I", "A7_mnvtune": "II", "A7_genie_cv": "II", "A7_genie_mec": "II",
               "A7_nuwro": "II", "A7_gibuu": "II", "closure_nuwro": "III"}
 NATIVE = ("nominal", "W2", "W3")
@@ -164,27 +162,108 @@ def prepare_r() -> None:
 
 
 def load_inputs_pinned(npz: Path, pin: str):
-    """The r-stage's inputs: a streaming sha256 of the npz must equal the pin BEFORE any decode (read a1-1: the inputs'
-    digest is derived here, never taken from the caller), then s5c_unfold.load_inputs, the producers' own loader."""
+    """The r-stage's inputs, read ONCE (read a1-2): the npz streams into a private copy while its sha256 is taken, the
+    digest must equal the pin BEFORE any decode (read a1-1: derived here, never taken from the caller), and
+    s5c_unfold.load_inputs, the producers' own loader, decodes the private copy, so the bytes hashed are the bytes
+    decoded."""
     import hashlib
-    h = hashlib.sha256()
-    with open(npz, "rb") as f:
-        for b in iter(lambda: f.read(1 << 22), b""):
-            h.update(b)
-    if h.hexdigest() != pin:
-        raise Refusal(f"{npz}: sha256 {h.hexdigest()} is not the pin {pin}")
+    import tempfile
     import s5c_unfold
-    return s5c_unfold.load_inputs(Path(npz))
+    h = hashlib.sha256()
+    with tempfile.TemporaryDirectory(prefix="a1-inputs-") as d:
+        copy = Path(d) / Path(npz).name
+        with open(npz, "rb") as f, open(copy, "xb") as g:
+            for b in iter(lambda: f.read(1 << 22), b""):
+                h.update(b)
+                g.write(b)
+        if h.hexdigest() != pin:
+            raise Refusal(f"{npz}: sha256 {h.hexdigest()} is not the pin {pin}")
+        return s5c_unfold.load_inputs(copy)
 
 
-def _code_shas() -> dict:
-    """The sha256 of every module the r path runs (read a1-1)."""
+AMENDA_REL = str(Path(A1_REL).parent)
+CODE_FILES = {   # every module the r path may run, by its repository path (read a1-1; read a1-2: required at load_r)
+    "fdbias_core": f"{AMENDA_REL}/adapters/fdbias_core.py", "adapter_i": f"{AMENDA_REL}/adapters/adapter_i.py",
+    "adapter_ii": f"{AMENDA_REL}/adapters/adapter_ii.py", "adapter_iii": f"{AMENDA_REL}/adapters/adapter_iii.py",
+    "readset": f"{AMENDA_REL}/manifest/readset.py", "fd_1b_toys": "nd-unfolding/fd_1b_toys.py",
+    "s5e_candidate": "nd-unfolding/s5e_candidate.py", "s5n_pseudo": "nd-unfolding/s5n_pseudo.py",
+    "s5p_truths": "nd-unfolding/s5p_truths.py", "s5c_unfold": "nd-unfolding/s5c_unfold.py"}
+CODE_REQUIRED = ("fdbias_core", "readset", "fd_1b_toys", "s5e_candidate", "s5n_pseudo", "s5c_unfold", "a1_toys")
+
+
+def code_required(truth: str) -> tuple:
+    """The modules every r record of ``truth`` must pin: the r path's core, plus the truth's own adapter."""
+    return CODE_REQUIRED + (() if truth in NATIVE else (f"adapter_{ADAPTER_OF[truth].lower()}",))
+
+
+def code_sha_now(name: str) -> str:
+    """A module's sha256 as it is now: a1_toys is this file; the others are their repository files."""
     import hashlib
-    names = ("fdbias_core", "adapter_i", "adapter_ii", "adapter_iii", "fd_1b_toys", "s5e_candidate", "s5n_pseudo",
-             "s5p_truths", "s5c_unfold", "readset")
-    out = {n: hashlib.sha256(Path(sys.modules[n].__file__).read_bytes()).hexdigest() for n in names if n in sys.modules}
-    out["a1_toys"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    path = Path(__file__) if name == "a1_toys" else REPO / CODE_FILES[name]
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _code_shas(truth: str) -> dict:
+    """The sha256 of every module the r path ran (read a1-1). Each loaded module must be its repository file, and every
+    module code_required(truth) names must be loaded (read a1-2)."""
+    out = {}
+    for name, rel in CODE_FILES.items():
+        mod = sys.modules.get(name)
+        if mod is None:
+            continue
+        if Path(mod.__file__).resolve() != (REPO / rel).resolve():
+            raise Refusal(f"{name} is loaded from {mod.__file__}, not {rel}")
+        out[name] = code_sha_now(name)
+    out["a1_toys"] = code_sha_now("a1_toys")
+    missing = [n for n in code_required(truth) if n not in out]
+    if missing:
+        raise Refusal(f"{truth}: the r path did not load {missing}")
     return out
+
+
+def _git_show(commit: str, rel: str) -> bytes:
+    import subprocess
+    p = subprocess.run(["git", "--no-replace-objects", "-C", str(REPO), "show", f"{commit}:{rel}"], capture_output=True)
+    if p.returncode != 0:
+        raise Refusal(f"git show {commit[:12]}:{rel} failed: {p.stderr.decode()[:200]}")
+    return p.stdout
+
+
+def bound_ratio(truth: str, commit: str) -> tuple:
+    """(ratio pin, rho npz sha256) for ``truth`` as the bound manifest at ``commit`` names them, read with git show,
+    independently of any r record (read a1-2: the actual pin, and a fine truth's rho). The manifest's sha256 must be
+    fdbias_core.MANIFEST_SHA256; a fine ratio's file must hash to its pin, and its rho npz must be one of REAL_RHO."""
+    import hashlib
+    import json
+    if truth == "nominal":
+        return None, None
+    if str(ADAPTERS_DIR) not in sys.path:
+        sys.path.insert(0, str(ADAPTERS_DIR))
+    import fdbias_core as core
+    raw = _git_show(commit, core.readset.MANIFEST_REL)
+    if hashlib.sha256(raw).hexdigest() != core.MANIFEST_SHA256:
+        raise Refusal(f"the ratio manifest at {commit[:12]} is not the core's pinned manifest")
+    rows = core.readset.parse_manifest(raw)
+    if truth not in rows:
+        raise Refusal(f"{truth}: not in the ratio manifest")
+    rel, pin = rows[truth]
+    rho = None
+    if truth in FINE:
+        blob = _git_show(commit, rel)
+        if hashlib.sha256(blob).hexdigest() != pin:
+            raise Refusal(f"{truth}: {rel} at {commit[:12]} is not its pin")
+        rho = (json.loads(blob).get("rho_npz") or {}).get("sha256")
+        if rho not in core.REAL_RHO.values():
+            raise Refusal(f"{truth}: the ratio's rho npz {rho} is not one of the core's REAL_RHO")
+    return pin, rho
+
+
+def rows_digest(inputs: dict) -> str:
+    """The ordered-row digest (read a1-2): sha256 over MCgen as float64 little-endian, C order, so r's row order is bound
+    to the rows the inputs list, not only to the npz's bytes."""
+    import hashlib
+    import numpy as np
+    return hashlib.sha256(np.ascontiguousarray(np.asarray(inputs["MCgen"]), dtype="<f8").tobytes()).hexdigest()
 
 
 def r_stage(truth: str, npz: Path, pin: str, out_dir: Path, external_npz: str | None = None) -> dict:
@@ -217,7 +296,7 @@ def r_stage(truth: str, npz: Path, pin: str, out_dir: Path, external_npz: str | 
            # row order; a same-law pair has equal values (AMENDMENT-A-BUILDSET-DRAFT-20261202.md:93-96)
            "applied_vector_sha256": hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest(),
            "zeros": int(np.sum(r == 0)), "external_npz": external_npz, "rho_npz_sha256": rho,
-           "code_sha256": _code_shas(), "read_set": list(bound.read_set)}
+           "rows_sha256": rows_digest(inputs), "code_sha256": _code_shas(truth), "read_set": list(bound.read_set)}
     with open(out[0], "xb") as f:
         f.write(raw)
     with open(out[1], "x") as f:
@@ -227,9 +306,13 @@ def r_stage(truth: str, npz: Path, pin: str, out_dir: Path, external_npz: str | 
 
 def load_r(npy: Path, rec_path: Path, truth: str, world: dict, expected_record_sha256: str | None = None):
     """The toy-stage's only way to get r_k (read a1-1's fixes). Refuses unless:
-    - the record is this schema, truth and k; its bound_commit is this repository's HEAD; its ratio_pin is 64 hex (None
-      only for nominal); its read_set is non-empty; and, when the binding pins it, the record FILE's sha256 is that pin;
-    - its inputs_sha256 is the world's npz pin, and its rows equal the world's MC rows;
+    - the record is this schema, truth and k; its bound_commit is this repository's HEAD; its ratio_pin is the pin the
+      bound manifest at that commit names (bound_ratio; None only for nominal); its read_set is non-empty; and, when the
+      binding pins it, the record FILE's sha256 is that pin;
+    - its code_sha256 names every module code_required(truth) lists, and each named module's sha256 is the file's now;
+    - a fine truth's external_npz is "A0-N" and its rho_npz_sha256 is the bound ratio's; any other truth has neither;
+    - its inputs_sha256 is the world's npz pin, its rows equal the world's MC rows, and its rows_sha256 is the world's
+      ordered-row digest;
     - the r file's sha256 is the record's r_sha256 (checked before decoding), and its canonical applied-vector sha256
       recomputes;
     - r is float64, finite and >= 0, and > 0 on every REQUIRED row (pass_reco OR pass_truth): rev 2 §7 A0's coverage and
@@ -254,13 +337,29 @@ def load_r(npy: Path, rec_path: Path, truth: str, world: dict, expected_record_s
     pin = rec.get("ratio_pin")
     if not ((truth == "nominal" and pin is None) or (isinstance(pin, str) and re.fullmatch(r"[0-9a-f]{64}", pin))):
         raise Refusal(f"{truth}: ratio_pin {pin!r} is not a 64-hex pin")
+    want_pin, want_rho = bound_ratio(truth, head)
+    if pin != want_pin:
+        raise Refusal(f"{truth}: ratio_pin {pin} is not the bound manifest's {want_pin}")
     if not (isinstance(rec.get("read_set"), list) and rec["read_set"]):
         raise Refusal(f"{truth}: the record's read_set is empty")
+    code = rec.get("code_sha256")
+    if not isinstance(code, dict) or any(n not in code for n in code_required(truth)):
+        raise Refusal(f"{truth}: the record's code_sha256 lacks a required module ({list(code_required(truth))})")
+    stale = sorted(n for n, v in code.items() if (n not in CODE_FILES and n != "a1_toys") or v != code_sha_now(n))
+    if stale:
+        raise Refusal(f"{truth}: the record's code_sha256 is not the code now for {stale}")
+    if truth in FINE:
+        if rec.get("external_npz") != "A0-N" or rec.get("rho_npz_sha256") != want_rho:
+            raise Refusal(f"{truth}: a fine truth's record needs external_npz 'A0-N' and the bound rho {want_rho}")
+    elif rec.get("external_npz") is not None or rec.get("rho_npz_sha256") is not None:
+        raise Refusal(f"{truth}: only a fine truth's record names an external npz or a rho")
     if rec.get("inputs_sha256") != world.get("npz_sha"):
         raise Refusal(f"{truth}: r was made from inputs {rec.get('inputs_sha256')}, not the world's {world.get('npz_sha')}")
     n = int(np.asarray(world["inputs"]["MCgen"]).shape[0])
     if rec.get("rows") != n:
         raise Refusal(f"{truth}: the record has {rec.get('rows')} rows, the world {n}")
+    if rec.get("rows_sha256") != rows_digest(world["inputs"]):
+        raise Refusal(f"{truth}: the record's ordered-row digest is not the world's")
     raw = Path(npy).read_bytes()
     if hashlib.sha256(raw).hexdigest() != rec.get("r_sha256"):
         raise Refusal(f"{truth}: {npy} is not the record's r_sha256")
@@ -389,19 +488,52 @@ def seed_check(central_xsec, seed_xsec, U) -> dict:
     return {"X_T": a}
 
 
+class MeanStream:
+    """A stand-in for numpy's Generator in which every Poisson is its mean: poisson(lam) returns lam (as float), and
+    poisson(1.0, n) returns n ones. It logs every Poisson(1) stream it returns, so C-NODRAW can check them."""
+
+    def __init__(self, log: list):
+        self.log = log
+
+    def poisson(self, lam, size=None):
+        import numpy as np
+        out = np.asarray(lam, float).copy() if size is None else np.full(size, float(lam))
+        if size is not None and float(lam) == 1.0:
+            self.log.append(out)
+        return out
+
+
 def no_draw_check(inputs: dict, bkg: dict, r, s: int, U=None) -> dict:
-    """C-NODRAW (rev 2 §7 A0's no-draw path, applied to A1): the toy path with no universe drawn (the nominal MC as the
-    nature) reproduces the central truth under the comparison rule:
-    |a_i - ref_i| <= 1e-9 |ref_i| + 1e-15 max|ref|, equal support masks, |sum a - sum ref| <= 1e-9 sum ref."""
+    """C-NODRAW (rev 2 §7 A0's no-draw path, applied to A1; 5b as the director ruled 2026-12-07). The toy path
+    (fd_1b_mc.toy_experiment: build_full's pseudo-data, with_mc, and set A's MC and template Poisson(1) streams) runs with
+    no universe drawn (the nominal MC as the nature) and EVERY Poisson at its mean (the pseudo-data's and the bootstrap's
+    Poisson(1) streams). It must give
+    - the truth: mean_experiment's under the comparison rule, |a_i - ref_i| <= 1e-9 |ref_i| + 1e-15 max|ref|, equal
+      support masks, |sum a - sum ref| <= 1e-9 sum ref (and, with U, the same on the 16 integrals, X_T finite, > 0);
+    - the pseudo-data: mean_experiment's observed events and counts, exactly;
+    - the bootstrap weights: every Poisson(1) stream all ones, so the MC and template weights are unchanged, exactly.
+    Unfolds are not compared, because §7 names the central truth and the two paths use different estimator seeds."""
     import numpy as np
+    from unittest import mock
     mc, _, _, _, _ = _nd()
-    ref = np.asarray(mc.mean_experiment(inputs, bkg, r)[1], float).ravel(order="C")
-    a = np.asarray(mc.toy_experiment(inputs, bkg, inputs, bkg, r, s)[1], float).ravel(order="C")
+    exp_m, ref = mc.mean_experiment(inputs, bkg, r)
+    ref = np.asarray(ref, float).ravel(order="C")
+    streams: list = []
+    with mock.patch.object(np.random, "default_rng", lambda *a, **k: MeanStream(streams)):
+        exp_t, a = mc.toy_experiment(inputs, bkg, inputs, bkg, r, s)
+    a = np.asarray(a, float).ravel(order="C")
     mx = float(np.max(np.abs(ref)))
     bins = int(np.sum(np.abs(a - ref) > 1e-9 * np.abs(ref) + 1e-15 * mx))
     masks = bool(np.array_equal(ref > 1e-15 * mx, a > 1e-15 * mx))
     norm = bool(abs(a.sum() - ref.sum()) <= 1e-9 * ref.sum())
-    out = {"bins_out": bins, "masks_equal": masks, "norm_ok": norm, "pass": bins == 0 and masks and norm}
+    pseudo = bool(np.array_equal(np.asarray(exp_t["obs"]), np.asarray(exp_m["obs"]))
+                  and np.array_equal(np.asarray(exp_t["obs_counts"]), np.asarray(exp_m["obs_counts"])))
+    base = mc.with_mc(exp_m, inputs, bkg)
+    ones = bool(len(streams) == 2 and all(np.all(x == 1.0) for x in streams)
+                and all(np.array_equal(np.asarray(exp_t[k]), np.asarray(base[k])) for k in ("w_truth", "w_reco", "tmpl_w")))
+    out = {"bins_out": bins, "masks_equal": masks, "norm_ok": norm, "pseudo_data_equal": pseudo,
+           "bootstrap_weights_one": ones, "poisson1_streams": len(streams),
+           "pass": bins == 0 and masks and norm and pseudo and ones}
     if U is not None:                       # §7 A0: the same rule on the 16 integrals, and X_T finite and positive
         Xr, Xa = np.asarray(U, float) @ ref, np.asarray(U, float) @ a
         xmx = float(np.max(np.abs(Xr)))
@@ -416,6 +548,35 @@ def no_draw_check(inputs: dict, bkg: dict, r, s: int, U=None) -> dict:
 TOY_SCHEMA = "fdbias-a1-toy/1"
 
 
+PIN_KEYS = ("schema", "truth", "applied_vector_sha256", "record_file_sha256", "a1_toys_sha256", "config", "iters",
+            "threads", "input_npz_sha256", "bkg_dump_sha256", "pins_sha256", "flux_table_sha256", "tdw_ref_sha256",
+            "code_sha256")
+
+
+def writer_pins(a, world: dict, truth: str, r, rec_sha) -> dict:
+    """Everything a toy or central product's numbers depend on, beyond its own (reading, seed) or role: the applied
+    vector and its record, this module, LL5D's config, iterations and threads, the input digests and LL5D's code digests
+    (read a1-2: resume and capture staleness pins; the central writer carries them too). JSON round-tripped, so it
+    compares equal to a product's stored meta."""
+    import hashlib
+    import json
+    import numpy as np
+    _, toys, ll5d, ll5d_b, _ = _nd()
+    pins = {"schema": TOY_SCHEMA, "truth": truth,
+            "applied_vector_sha256": hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest(),
+            "record_file_sha256": rec_sha, "a1_toys_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "config": toys.CONFIG, "iters": toys.ITERS, "threads": a.threads, "input_npz_sha256": world.get("npz_sha"),
+            "bkg_dump_sha256": world.get("bkg_sha"), "pins_sha256": getattr(a, "expect_pins_sha256", None),
+            "flux_table_sha256": getattr(a, "expect_flux_table_sha256", None), "tdw_ref_sha256": ll5d.TDW_REF_SHA256,
+            "code_sha256": ll5d_b.code_digests()}
+    assert tuple(pins) == PIN_KEYS
+    return json.loads(json.dumps(pins))
+
+
+def stale_keys(meta: dict, want: dict) -> list:
+    return sorted(k for k, v in want.items() if meta.get(k) != v)
+
+
 def product_name(truth: str, reading: str, s: int) -> str:
     """A replay truth keeps LL5D's own name (so C-REPLAY compares names as well as bytes); a build truth is a1_-tagged."""
     _, _, _, ll5d_b, _ = _nd()
@@ -425,21 +586,36 @@ def product_name(truth: str, reading: str, s: int) -> str:
     return f"a1_{truth}_toy_{reading}_{s}.npz"
 
 
+N_PRIMARY = 300      # rev 2 §8: N = 300 natures per truth (primary)
+N_FALLBACK = 100     # rev 2 §8: N = 100 "only for funding, only on the director's ruling"
+
+
+def declared_n(n: int, fallback_ruling: str | None = None) -> int:
+    """The capture's N is the declared one (read a1-2): N_PRIMARY, or N_FALLBACK only with the director's ruling named."""
+    if n == N_PRIMARY or (n == N_FALLBACK and isinstance(fallback_ruling, str) and fallback_ruling.strip()):
+        return n
+    raise Refusal(f"N = {n!r} is not the declared N ({N_PRIMARY}; {N_FALLBACK} only on the director's named ruling)")
+
+
 def declared_seeds(truth: str, n: int) -> list[int]:
     _, _, ll5d, _, _ = _nd()
     return list(ll5d.TOY_SEEDS[truth])[:n] if truth in REPLAY else [seed(truth, t, n) for t in range(n)]
 
 
 def toy_stage(a, world: dict, truth: str, readings, seeds, U, out_dir: Path, r_files=None, replay_r=None,
-              expected_record_sha256: str | None = None, unfold_fn=None) -> list[str]:
+              expected_record_sha256: str | None = None, unfold_fn=None, preflight=None, s1_path=None) -> list[str]:
     """Writes one product per (reading, seed), in order. A build truth takes ONLY its r-stage files (r_files = (npy,
     record)) and gets r through load_r; a replay truth takes replay_r (ll5d.truths_r's). The meta carries the applied
     vector's sha256 and the record FILE's sha256 that this call computed, and LL5D's writer digests. An existing product
-    is kept only if its meta records the same provenance; otherwise it is refused as stale (read a1-1)."""
+    is kept only if its meta records the same provenance; otherwise it is refused as stale (read a1-1). It writes only
+    under a toy_preflight token of this process (read a1-2, fix 3)."""
     import hashlib
     import json
     import numpy as np
+    require_preflight(preflight)
     _, toys, ll5d, ll5d_b, _ = _nd()
+    if np.asarray(U).shape[0] != 16 or not ll5d.same_functional(np.asarray(U, float), load_s1(s1_path)["U"]):
+        raise Refusal(f"U ({np.asarray(U).shape}) is not S1's functional")      # read a1-2, 1c
     import s5n_pseudo
     seeds = list(seeds)
     readings = list(readings)
@@ -453,10 +629,7 @@ def toy_stage(a, world: dict, truth: str, readings, seeds, U, out_dir: Path, r_f
         r, _, rec_sha = load_r(r_files[0], r_files[1], truth, world, expected_record_sha256)
         base = SEED_BASE + BLOCK * k_of(truth)
         ledger_check([(truth, k_of(truth), s - base, s) for s in seeds])
-    applied = hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest()
-    a1_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    prov = {"schema": TOY_SCHEMA, "truth": truth, "applied_vector_sha256": applied, "record_file_sha256": rec_sha,
-            "a1_toys_sha256": a1_sha}
+    prov = writer_pins(a, world, truth, r, rec_sha)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
@@ -466,17 +639,13 @@ def toy_stage(a, world: dict, truth: str, readings, seeds, U, out_dir: Path, r_f
             if target.exists():
                 with np.load(target, allow_pickle=False) as z:
                     m = json.loads(str(z["meta"]))
-                want = dict(prov, reading=reading, seed=s)
-                if any(m.get(k) != v for k, v in want.items()):
-                    raise Refusal(f"{target.name}: a stale product (its provenance is not this call's)")
+                bad = stale_keys(m, dict(prov, reading=reading, seed=s))
+                if bad:
+                    raise Refusal(f"{target.name}: a stale product (its provenance is not this call's: {bad})")
                 continue
             arrays, extra = toy_item(a, world, truth, reading, s, r, U, unfold_fn)
-            meta = {**prov, "k": None if truth in REPLAY else k_of(truth), "reading": reading, "seed": s,
-                    "config": toys.CONFIG, "iters": toys.ITERS, "estimator_seed": toys.ESTIMATOR_SEED,
-                    "threads": a.threads, **extra, "input_npz_sha256": world.get("npz_sha"),
-                    "bkg_dump_sha256": world.get("bkg_sha"), "pins_sha256": getattr(a, "expect_pins_sha256", None),
-                    "flux_table_sha256": getattr(a, "expect_flux_table_sha256", None),
-                    "tdw_ref_sha256": ll5d.TDW_REF_SHA256, "code_sha256": ll5d_b.code_digests()}
+            meta = {**extra, "k": None if truth in REPLAY else k_of(truth), "reading": reading, "seed": s,
+                    "estimator_seed": toys.ESTIMATOR_SEED, **prov}
             s5n_pseudo.write_product(target, arrays, meta)
             written.append(target.name)
     return written
@@ -495,6 +664,17 @@ def inventory(out_dir: Path, truth: str, reading: str, seeds) -> list[str]:
         raise Refusal(f"{truth}/{reading}: {len(have)} products, not exactly the {len(want)} declared "
                       f"(missing {sorted(set(want) - set(have))[:3]}, extra {sorted(set(have) - set(want))[:3]})")
     return want
+
+
+def load_s1(s1_path) -> dict:
+    """S1 by path and sha (read a1-2): the file's bytes read once through O_NOATIME (fd_1b_mc.via_noatime), and
+    fd_1b_score.load_s1 on them, which refuses unless their sha256 is S1_NPZ_SHA256 and the blocks are the declared set."""
+    import fd_1b_score as fs
+    mc, _, _, _, _ = _nd()
+    if s1_path is None:
+        raise Refusal("S1 is read only by its path (s1_path), never passed in")
+    s1 = mc.via_noatime(fs.load_s1, Path(s1_path))
+    return dict(s1, path=str(s1_path), sha256=fs.S1_NPZ_SHA256)
 
 
 def deltas_from_s1(s1: dict, X_T):
@@ -520,14 +700,15 @@ def central_name(truth: str, role: str) -> str:
 
 
 def central_stage(a, world: dict, truth: str, out_dir: Path, r_files=None, replay_r=None,
-                  expected_record_sha256: str | None = None, unfold_fn=None) -> list[str]:
+                  expected_record_sha256: str | None = None, unfold_fn=None, preflight=None) -> list[str]:
     """§2's per-truth central unfold (seed 42) and seed-45 check, written with toy_stage's provenance rules: a build
     truth's r only through load_r; the computed applied-vector and record-file shas in the meta; a stale product
-    refused."""
+    refused. It writes only under a toy_preflight token of this process."""
     import hashlib
     import json
     import numpy as np
     import s5n_pseudo
+    require_preflight(preflight)
     if truth in REPLAY:
         if replay_r is None or r_files is not None:
             raise Refusal(f"replay {truth}: takes replay_r only")
@@ -536,9 +717,7 @@ def central_stage(a, world: dict, truth: str, out_dir: Path, r_files=None, repla
         if r_files is None or replay_r is not None:
             raise Refusal(f"{truth}: a build truth's r must come from its r-stage files (load_r)")
         r, _, rec_sha = load_r(r_files[0], r_files[1], truth, world, expected_record_sha256)
-    prov = {"schema": TOY_SCHEMA, "truth": truth,
-            "applied_vector_sha256": hashlib.sha256(np.ascontiguousarray(r, dtype="<f8").tobytes()).hexdigest(),
-            "record_file_sha256": rec_sha, "a1_toys_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    prov = writer_pins(a, world, truth, r, rec_sha)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
@@ -547,46 +726,56 @@ def central_stage(a, world: dict, truth: str, out_dir: Path, r_files=None, repla
         if target.exists():
             with np.load(target, allow_pickle=False) as z:
                 m = json.loads(str(z["meta"]))
-            if any(m.get(k) != v for k, v in dict(prov, role=role).items()):
-                raise Refusal(f"{target.name}: a stale product (its provenance is not this call's)")
+            bad = stale_keys(m, dict(prov, role=role))
+            if bad:
+                raise Refusal(f"{target.name}: a stale product (its provenance is not this call's: {bad})")
             continue
         arrays, extra = central_item(a, world, truth, role, r, unfold_fn)
-        s5n_pseudo.write_product(target, arrays, {**prov, "role": role, **extra, "input_npz_sha256": world.get("npz_sha")})
+        s5n_pseudo.write_product(target, arrays, {**extra, "role": role, **prov})
         written.append(target.name)
     return written
 
 
-def _meta(path: Path) -> dict:
-    import json
-    import numpy as np
-    import fd_1b_inv as inv
-    with inv.open_noatime(path) as fh:
-        z = np.load(fh, allow_pickle=False)
-        return json.loads(str(z["meta"]))
-
-
-def capture(out_dir: Path, truth: str, reading: str, n: int, U, s1: dict, applied_vector_sha256: str) -> dict:
+def capture(out_dir: Path, truth: str, reading: str, n: int, U, s1_path, applied_vector_sha256: str,
+            preflight=None, fallback_ruling: str | None = None) -> dict:
     """The capture, ll5d_b.toy_errors' arithmetic, with read a1-1's constraints. U must be S1's functional (16 rows).
     X_T comes from truth k's central and seed-45 products, through seed_check; the deltas come from S1's lateral blocks,
     as remade builds them; f is S1's. The seeds are the declared ones, in order. Every product's meta must record this
     truth, reading, seed and applied vector. Partials of the truth refuse in either reading. C_T is not rebuilt (§2).
-    The covariance rank is reported against 16."""
+    The covariance rank is reported against 16. It runs only under a toy_preflight token of this process. N must be the
+    declared N (declared_n), and BOTH readings must hold exactly the declared products, whichever reading is captured
+    (rev 2 §2: N natures per truth, each unfolded in both readings, seeds shared)."""
     import json
     import numpy as np
     import fd_1b_inv as inv
     import fd_1b_score as fs
-    _, _, ll5d, _, sa = _nd()
+    require_preflight(preflight)
+    _, _, ll5d, ll5d_b, sa = _nd()
+    n = declared_n(n, fallback_ruling)
+    s1 = load_s1(s1_path)
     U = np.asarray(U, float)
     if U.shape[0] != 16 or not ll5d.same_functional(U, s1["U"]):
         raise Refusal(f"U ({U.shape}) is not S1's functional")
-    cen = {}
+    cen, pins = {}, None
     for role in ("central", "seed"):
         path = Path(out_dir) / central_name(truth, role)
-        m = _meta(path)
+        with inv.open_noatime(path) as fh:                       # read once: the meta and the array from one open
+            z = np.load(fh, allow_pickle=False)
+            m = json.loads(str(z["meta"]))
+            cen[role] = np.asarray(z["xsec_flat"], float)
         if (m.get("truth"), m.get("role"), m.get("applied_vector_sha256")) != (truth, role, applied_vector_sha256):
             raise Refusal(f"{path.name}: not this truth's {role} product for this applied vector")
-        with inv.open_noatime(path) as fh:
-            cen[role] = np.asarray(np.load(fh, allow_pickle=False)["xsec_flat"], float)
+        if pins is None:
+            pins = {k: m.get(k) for k in PIN_KEYS}
+            now = json.loads(json.dumps({"code_sha256": ll5d_b.code_digests(), "a1_toys_sha256":
+                                         __import__("hashlib").sha256(Path(__file__).read_bytes()).hexdigest()}))
+            bad = stale_keys(pins, now)
+            if bad:
+                raise Refusal(f"{path.name}: made by other code than this capture's ({bad})")
+        else:
+            bad = stale_keys(m, pins)
+            if bad:
+                raise Refusal(f"{path.name}: its pins are not the central product's ({bad})")
     X_T = seed_check(cen["central"], cen["seed"], U)["X_T"]
     deltas, f = deltas_from_s1(s1, X_T), np.asarray(s1["f"], float)
     seeds = declared_seeds(truth, n)
@@ -594,7 +783,9 @@ def capture(out_dir: Path, truth: str, reading: str, n: int, U, s1: dict, applie
     left = sorted(p.name for p in Path(out_dir).glob(stem + "*.partial-*"))
     if left:
         raise Refusal(f"partial products of {truth} are present: {left[:3]}")
-    names = inventory(out_dir, truth, reading, seeds)
+    if reading not in ll5d.READINGS:
+        raise Refusal(f"reading {reading!r} is not one of {ll5d.READINGS}")
+    names = {rd: inventory(out_dir, truth, rd, seeds) for rd in ll5d.READINGS}[reading]
     X_raw, X_true, draws = [], [], []
     for s in seeds:
         path = Path(out_dir) / product_name(truth, reading, s)
@@ -604,6 +795,9 @@ def capture(out_dir: Path, truth: str, reading: str, n: int, U, s1: dict, applie
             if (m.get("schema"), m.get("truth"), m.get("reading"), m.get("seed"), m.get("applied_vector_sha256")) != \
                     (TOY_SCHEMA, truth, reading, s, applied_vector_sha256):
                 raise Refusal(f"{path.name}: its meta is not this truth, reading, seed and applied vector")
+            bad = stale_keys(m, pins)
+            if bad:
+                raise Refusal(f"{path.name}: its pins are not the central product's ({bad})")
             X_raw.append(U @ np.asarray(z["xsec_flat"], float))
             X_true.append(U @ np.asarray(z["xtrue_flat"], float))
             draws.append(m["draw"])
@@ -612,6 +806,7 @@ def capture(out_dir: Path, truth: str, reading: str, n: int, U, s1: dict, applie
     rank = int(np.linalg.matrix_rank(np.cov(E, rowvar=False, ddof=1))) if E.shape[0] > 1 else 0
     return {"E": E, "X_T": X_T, "f": f, "deltas": deltas, "X_true": np.array(X_true),
             "seeds": np.asarray(seeds, np.int64), "draws": draws, "products": names,
+            "s1": {"path": s1["path"], "sha256": s1["sha256"]}, "n": n, "fallback_ruling": fallback_ruling,
             "cov_rank": rank, "cov_full_rank": rank == 16}
 
 
@@ -724,10 +919,16 @@ def c_sign(X_k, X_0, UT, X_Tk, r_stored) -> dict:
     return {"verdict": "PASS", "cells": int(lhs.size)}
 
 
-def denominator_identities(a, world: dict, d1: dict) -> dict:
+def denominator_identities(a, world: dict) -> dict:
     """LL5D's denominator identities (D1)-(D3) (LL5D §5.1), through ll5d.denominator_controls unchanged, on the world's
-    tdw_ref. A failure is a STOP (a refusal), never repaired."""
+    tdw_ref. D1 is recomputed here by ll5d.load_tdw_ref (the sf1 manifest's digest, the six GEANT tdw read pinned and
+    compared bitwise), never taken from the caller (read a1-2, 5f), and the world's tdw_ref must be the array D1 read.
+    A failure is a STOP (a refusal), never repaired."""
+    import numpy as np
     _, _, ll5d, _, _ = _nd()
+    ref, d1 = ll5d.load_tdw_ref(a)
+    if not np.array_equal(np.asarray(ref), np.asarray(world["tdw_ref"])):
+        raise Refusal("STOP: the world's tdw_ref is not the array D1 reads (ll5d.load_tdw_ref)")
     load = lambda tag: ll5d.verified_weights(world, a, tag)  # noqa: E731
     res = ll5d.denominator_controls(world, world["tdw_ref"], d1, load)
     if not res["passes"]:
@@ -742,17 +943,47 @@ def _git(*args) -> str:
     return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=True).stdout
 
 
-def toy_preflight(a, world: dict, d1: dict, bound_commit: str | None = None) -> dict:
-    """The toy-stage's controls, wired (read a1-1): C-BLIND; the C-ALLOW hook installed; nd-unfolding and A1's directory
-    clean in tracked files, and HEAD equal to the r records' bound commit, so the bound LL5D / FD-1B modules are pinned
-    by commit; and LL5D's denominator identities as a STOP."""
-    blind = c_blind()
-    install_c_allow()
+class Preflight:
+    """A token that only toy_preflight issues, after every control passed. The writers (toy_stage, central_stage) and
+    capture refuse without one issued in this process (read a1-2, fix 3)."""
+    __slots__ = ("head",)
+
+    def __init__(self, head: str):
+        self.head = head
+
+
+_ISSUED: list = []
+
+
+def _tree_state() -> tuple[str, str]:
     dirty = _git("status", "--porcelain", "--untracked-files=no", "--", "nd-unfolding", A1_REL).strip()
     if dirty:
         raise Refusal(f"the tracked tree is not clean: {dirty[:200]}")
+    return dirty, _git("rev-parse", "HEAD").strip()
+
+
+def require_preflight(token) -> None:
+    """Refuses unless ``token`` is a Preflight that toy_preflight issued in this process, the C-ALLOW hook is installed
+    and HEAD is still the token's (the modules are imported once, so the clean-tree check at the preflight stands)."""
+    if not isinstance(token, Preflight) or not any(t is token for t in _ISSUED):
+        raise Refusal("no toy_preflight token of this process: the writers and capture run only after the controls")
+    if not _CALLOW:
+        raise Refusal("the C-ALLOW hook is not installed")
     head = _git("rev-parse", "HEAD").strip()
+    if head != token.head:
+        raise Refusal(f"HEAD {head} moved since toy_preflight ({token.head})")
+
+
+def toy_preflight(a, world: dict, bound_commit: str | None = None) -> dict:
+    """The toy-stage's controls, wired (read a1-1): C-BLIND; the C-ALLOW hook installed; nd-unfolding and A1's directory
+    clean in tracked files, and HEAD equal to the r records' bound commit, so the bound LL5D / FD-1B modules are pinned
+    by commit; and LL5D's denominator identities (D1 recomputed) as a STOP. Returns the token the writers require."""
+    blind = c_blind()
+    install_c_allow()
+    _, head = _tree_state()
     if bound_commit is not None and head != bound_commit:
         raise Refusal(f"HEAD {head} is not the r records' bound commit {bound_commit}")
-    den = denominator_identities(a, world, d1)
-    return {"c_blind": blind, "c_allow": True, "head": head, "denominator": den["passes"]}
+    den = denominator_identities(a, world)
+    token = Preflight(head)
+    _ISSUED.append(token)
+    return {"c_blind": blind, "c_allow": True, "head": head, "denominator": den["passes"], "token": token}
