@@ -72,3 +72,45 @@ Binding authorizes nothing by itself.
 ## Disclosure rule
 
 cov2d's condition 3 applies.
+
+## Amendment note, 2026-12-07: the exempt-P form of the U-A connect is bound (PR #1760)
+
+**Signed** by the director, 2026-12-07T00:26:17Z. This is the note that DECISION-20261206-eavail139-v1-stays-135-o5-diagnostic,
+item 4, said would bind the U1 amendment when #1760 merged.
+
+**What is bound.** PR #1760 merged at `f614fe8b71a49d13b308af576fa3f8287d5f0f01` (2026-12-07T00:22:02Z). The director
+re-hashed these two files at that commit (sha256), under `state/v2-20261130/eavail139/binding-u1/`:
+- `eavail139_u1_connect.template.sh` `c1a77f0397e4c3249abdf7a2df650edf74c704aaab930eb13c10187ccc23febf`
+  (it replaces `21d2fe00`);
+- the filled U-A connect `eavail139_u1_connect_ua.sh`
+  `f1802032fb46a73f82c2297f0130b9c1bb9423070d4ae0fa4f4ef786b79da759` (it replaces `f0b45816`).
+Both are byte-identical to the reviewed head `0a287f96` (`git diff 0a287f96 f614fe8b` on the two paths is empty).
+Every other file of binding U1 is unchanged.
+
+**What the amendment does** (the director's ruling (b), 2026-12-06). U-A's connect may run while binding 3's P job is
+queued or running, by naming P as an exempt pair:
+- `EAV139_EXEMPT_JOBS` may hold at most one `eav139_` pair, named exactly `eav139_b3p`. Any other `eav139_` name
+  (`eav139_u1a` included) or a second pair refuses. Foreign pairs work as before.
+- The pair's job id must be the submission log's single `eav139_b3p` row, checked again before the second fence.
+- `EAV139_COV2D_ACK_FILE` must be a regular file, not a symlink, that carries cov2d's ack id and the pair at word
+  boundaries. Its sha goes into `code.txt` and a copy into OUT.
+
+**Evidence.**
+- The director's closure review of the non-test diff: CLEAN (2026-12-06T03:24Z).
+- cov2d's re-fence of `f1802032` at head `0a287f96`: CLEAR (2026-12-06T03:26Z).
+- Tests: `TestExemptP`, 12 cases on the real submission-log rows (`test-fixtures/eav139-log-20261206/`); the full
+  `test_connect_u1.py`, 23 OK.
+- Mutants: `mutants_u1_exempt_p.py`, 10 of 10 killed in a throwaway clone. The first run left 2 survivors; both were
+  test defects, fixed and disclosed in the receipts (`receipts/local-20261206-exempt-p/`).
+- Local CI at `0a287f96`: 46 steps, 0 failed. Hosted record-checks passed at the merged head `1e07b5ba`.
+- Disclosure: the merge of main into the branch (`1e07b5ba`, a MANIFEST-only conflict) was committed in a shell whose
+  `python3` was 3.14.6, not the usual 3.12.2. ibu-chi re-ran `generate_manifest.py --check --at-sha HEAD` and the
+  pre-commit checks under 3.12.2 at that head: both pass.
+
+**Scope.** This is for future concurrency only. U-A was submitted, ran and was fetched on the bound connect
+`f0b45816`, after P had ended, so no result depends on the amended connect. A later use still needs the director's GO
+and cov2d's single-use ack. Under cov2d's guard rev 9 (installed 2026-12-07T00:04Z), every unended job of ours refuses
+a window unless its exact id and name are in the guard's own list, so the connect's exemption does not by itself open
+a window: cov2d must also list the pair.
+
+Binding authorizes nothing by itself.
