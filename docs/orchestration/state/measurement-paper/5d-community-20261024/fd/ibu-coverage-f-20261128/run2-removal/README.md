@@ -7,7 +7,8 @@ listing's code. The removal package itself (step 3) comes later, on its own GO.
 
 **Nothing here has run.** Before it runs:
 1. the director reviews the shas;
-2. one second-family read, run by the director (done: the agy read below, then this revision and its diff re-read);
+2. one second-family read, run by the director (done: the agy read, this revision, and agy's re-read; the director
+   CLOSED the package at `e65a2864`, see "The closure");
 3. cov2d fences the read set and gives a fresh ack;
 4. the director sends its GO to me and to cov2d directly.
 The OUT is then committed unread.
@@ -21,6 +22,7 @@ The OUT is then committed unread.
 | `test_ibucovf_run2_list.py` | 44 tests, limited to the director's item (f), its review and the agy fixes: nothing outside the root is listed or followed (two swap races included), no regular file is opened (a trap, an `os.open` spy and an audit hook), the output check, and the driver's gates and local wall |
 | `mutants_ibucovf_run2_list.py`, `mutation.txt` | 25 targeted mutants run on a temp copy, and their results |
 | `reads/agy-20261207/report-agy.txt` | the agy read of the first bytes, verbatim (see "The agy read") |
+| `reads/agy-20261207/report-agy-rev2.txt` | agy's re-read of the revision, verbatim (see "The closure") |
 
 ## What the connect does, and what it touches
 
@@ -193,3 +195,36 @@ The director ruled one revision of nine items. Each is fixed in these bytes:
 
 The report's point that the README named test and mutant files absent from the folder concerns the packet, which
 carried only the three reviewed files. Those files are in this folder.
+
+## The closure
+
+The director ran agy's re-read: `gemini-4-hydrogen-high`, 2026-12-07T04:53:24Z to 04:55:53Z, rc 0. It read the three
+files at `e65a2864`, both diffs and the first report. The report is `reads/agy-20261207/report-agy-rev2.txt`
+(`99d2db12afec22c133c682e147210faa32d15b10d8204fed907293a9be798cf9`). The prompt is
+`e4cf6c9aea79e54030ce929222c9f076174a854e174dbaaac5ffe4e58934e0e4` and the run script
+`82bad875997d31fb2593a65d03a214a3169985e2ee28948d19cbb074812d508e`; both stay in
+`~/second-reads/run2-list-rev2-20261207/`.
+- Q1: all eight first-report defects fixed, SOUND.
+- Q2: the descriptor walk, SOUND. Nothing outside the opened tree is listed under any symlink swap, every call is valid
+  in Python 3.6, and no regular file is opened.
+- Q3: the local wall, SOUND.
+- Q4: no new defect, SOUND.
+- Last line: ACCEPT WITH MINOR.
+
+The director ruled no code change for either minor:
+1. `walk()` does not close the open directory descriptors in `frames` before a `SystemExit` unwinds. The process
+   exits, and the kernel closes them.
+2. The `.sh` header's list of exit-3 gates omits perl, while the code exits 3 for a missing `/usr/bin/perl`. The `.sh`
+   bytes stay as they are, and **this README is the reference for the exit codes** (see "Gates").
+
+The director also read `listing()` and `walk()` itself and accepted them.
+
+**The package is CLOSED at `e65a286423835a2c7e643dbe195be5bf49748789`** (the director, 2026-12-07). The director
+hashed all three files from that commit:
+- `ibucovf_run2_list.py` `3f623b5dde814985d72f16f8d5640cb87e2d7bf25f5e8c3799f76efc34d8663e`;
+- `ibucovf_run2_list.sh` `fbacea3c7509dba2d190da52e1011812ecdb17d545e96a4f99f57257cf038dd5`, which is the GO sha;
+- the README `cc2d80ad…`, which this section supersedes.
+
+No byte of the `.py` or the `.sh` changes from here; a changed byte goes back to the director first. The launch line
+is `ibucovf_run2_list.sh <GO sha> <cov2d window token> [--check-only]`, after cov2d's fence and fresh ack and the
+director's GO to me and to cov2d directly.
