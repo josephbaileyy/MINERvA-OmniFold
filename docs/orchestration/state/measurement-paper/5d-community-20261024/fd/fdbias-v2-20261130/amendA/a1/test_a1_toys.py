@@ -80,6 +80,16 @@ class Ledger(unittest.TestCase):
         self.assertEqual(A.ledger_check(A.ledger(300))["rows"], 3300)
         self.assertEqual(A.ledger_check(A.ledger(1000))["max"], 4_811_999)
 
+    def test_ledger_takes_a_retained_subset(self):
+        """ruling B (2026-12-07): the truth count is a parameter. A retained subset keeps each truth's §2 k and seeds,
+        and an exited truth's block is simply unused (rev 2 §9; (b1) §4 item 5)."""
+        sub = ("nominal", "W2", "closure_nuwro", "A7_gibuu")
+        rows = A.ledger(5, truths=sub)
+        self.assertEqual([r[0] for r in rows[::5]], list(sub))
+        self.assertEqual({r[0]: r[1] for r in rows}, {tr: A.TRUTHS.index(tr) + 1 for tr in sub})
+        self.assertEqual({r[3] for r in rows}, {r[3] for r in A.ledger(5) if r[0] in sub})
+        self.assertEqual(A.ledger_check(rows)["rows"], 20)
+
     def test_check_bounds_t(self):
         """read a1-1: ("W1", 6, 1000, 4,807,000) is W3's t = 0 seed and passed the formula check"""
         for row in (("W1", 6, 1000, 4_807_000), ("W1", 6, -1, 4_805_999), ("W1", 6, 1.0, 4_806_001)):

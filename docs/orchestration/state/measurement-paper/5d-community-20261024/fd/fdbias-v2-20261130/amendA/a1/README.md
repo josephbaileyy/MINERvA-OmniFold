@@ -161,13 +161,16 @@ With every Poisson at its mean, C-NODRAW checks:
   holds for production only once §3's check passes" (`../../AMENDMENT-A-BUILDSET-DRAFT-20261202.md:14-19`).
 - (b1) §3's check "covers all 11 build truths", and "the only passing partition is {nominal, A7_mnvtune} plus nine
   singletons" (`:90, :93`; the retained-set memo repeats both at `RETAINED-SET-MEMO-20261203.md:46-50`).
-- So A1 runs all 11 truths' toys. The pair becomes one slot only through §3's signed partition record, never in A1.
+- So A1 runs the toys of the truths it is given. The truth list is a parameter (`ledger(n, truths)`; ruling B,
+  2026-12-07): until (b1) amendment 1 is bound or refused, nothing in A1 assumes 11 retained truths. k stays §2's
+  index, so a retained subset keeps its seeds (`test_ledger_takes_a_retained_subset`). The pair becomes one slot only
+  through §3's signed partition record, never in A1.
 - A1's r record carries `applied_vector_sha256`: the sha256 of the canonical float64 LE bytes in row order, which is
   the operand the partition record holds (`:94-96`).
 
 ## Mutants
 
-`mutants_a1_toys.py` applies rev 2 §7 A1's own-target rule: each of its mutants (118 in v3) names its target
+`mutants_a1_toys.py` applies rev 2 §7 A1's own-target rule: each of its mutants (119 in v3) names its target
 test(s), and it counts as killed only if a target test FAILS. An ERROR in a target (a crash before the assertion) is never a kill
 (the director, 2026-12-07, after read a1-2 found an ERROR-counted kill; runner fixed at 4e5e8262). The dispatch
 subprocess records every step's failure, rather than aborting `setUpClass`.

@@ -24,6 +24,8 @@ MUTANTS = [   # (name, old text, new text, target tests)
     ("order-swapped", 'TRUTHS = ("nominal", "A7_mnvtune", "W2"', 'TRUTHS = ("A7_mnvtune", "nominal", "W2"', ("test_order_is_s2s_listing",)),
     ("ledger-formula-off", "        if not (isinstance(t, int) and 0 <= t < BLOCK) or k != k_of(tr) or s != SEED_BASE + BLOCK * k + t:\n", "        if False:\n",
      ("test_check_refuses_a_row_off_formula_and_a_duplicate", "test_check_bounds_t")),
+    ("ledger-k-by-position", '    return [(tr, k_of(tr), t, seed(tr, t, n)) for tr in truths for t in range(n)]\n',
+     '    return [(tr, i + 1, t, SEED_BASE + BLOCK * (i + 1) + t) for i, tr in enumerate(truths) for t in range(n)]\n', ("test_ledger_takes_a_retained_subset",)),
     ("ledger-t-bound-off", "if not (isinstance(t, int) and 0 <= t < BLOCK) or k != k_of(tr)", "if k != k_of(tr)", ("test_check_bounds_t",)),
     ("duplicate-off", "        if s in seen:\n", "        if False:\n", ("test_check_refuses_a_row_off_formula_and_a_duplicate",)),
     ("range-off", "            if lo <= s <= hi:\n", "            if False:\n", ("test_check_refuses_another_range_and_extra_seeds",)),
