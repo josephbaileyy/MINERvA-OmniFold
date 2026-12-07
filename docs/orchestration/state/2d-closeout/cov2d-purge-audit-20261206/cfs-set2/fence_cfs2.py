@@ -32,7 +32,7 @@ print("M:", MAIN)
 print("protected path 7:", P7)
 print("source:", SRCF)
 print("DEST:", DEST, "| python:", PY)
-lits = sorted(set(re.findall(r'"(/[^"]*)"', st)))
+lits = sorted({x.value for x in ast.walk(ast.parse(st)) if isinstance(x, ast.Constant) and isinstance(x.value, str) and x.value.startswith("/")})
 listdirs = re.findall(r'os\.(?:listdir|scandir|walk)\(([^)]*)\)', st)
 opens = re.findall(r'os\.open\(([^,]+),', st)
 real = re.findall(r'os\.path\.realpath\(([^)]*)\)', st)
@@ -77,12 +77,24 @@ banned = [c for c in calls if c in ("open", "io.open", "os.stat", "os.scandir", 
 strs = [x.value for x in ast.walk(tree) if isinstance(x, ast.Constant) and isinstance(x.value, str)]
 frag = [x for x in strs if re.search(r"unfold|minerva", x, re.I)]
 print("banned calls:", banned or "none", "| string constants with 'unfold'/'minerva':", frag or "none")
+assigns = []
+for node in ast.walk(tree):
+    tg = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.NamedExpr)) else []
+    if isinstance(node, (ast.For, ast.With)):
+        tg = [node.target] if isinstance(node, ast.For) else [i.optional_vars for i in node.items if i.optional_vars is not None]
+    for t in tg:
+        for nm in ast.walk(t):
+            if isinstance(nm, ast.Name) and nm.id in ("src", "p"):
+                assigns.append(ast.get_source_segment(st, node) if isinstance(node, ast.Assign) and len(node.targets) == 1
+                               and isinstance(node.targets[0], ast.Name) else "OTHER: " + ast.get_source_segment(st, node)[:80])
+print("assignments to src/p:", assigns)
 checks = {
     "the source is not path 7 and not under its directory": SRCF != P7 and not SRCF.startswith(P7DIR + "/") and SRC != P7DIR,
     "the script names neither path 7, its directory, nor any of the 36 (no literal)": P7 not in st and "2d-unfolding" not in st
         and not any(q in st for q in prot),
     "the only absolute literals are SRC_DIR, DEST_PARENT, the separator, and one-component suffixes used only as + \"/x\"":
-        all(x in (SRC, DP, "/") or (x.count("/") == 1 and st.count('"%s"' % x) == st.count('+ "%s"' % x)) for x in lits),
+        all(x in (SRC, DP, "/") or (x.count("/") == 1 and st.count('"%s"' % x) == st.count('+ "%s"' % x) and "'%s'" % x not in st) for x in lits),
+    "every assignment to src or p is exactly SRC_DIR + '/' + n (2)": sorted(assigns) == ["p = SRC_DIR + \"/\" + n", "src = SRC_DIR + \"/\" + n"],
     "the only listing is of DEST (its own new dir)": listdirs == ["DEST"],
     "no glob/walk/scandir": not re.search(r"\bglob\b|fnmatch|os\.walk|scandir", st),
     "os.open targets are p (hash_file), src, part, t, shaf, lockp": sorted(set(o.strip() for o in opens)) == sorted({"p", "src", "part", "t", "shaf", "lockp"}),

@@ -42,17 +42,20 @@ def rewrite(src, block):
     return t
 
 
-# the watch: os.open, builtin open, os.stat, os.lstat, os.listdir and os.scandir are wrapped; every call on a path in the
-# case's path-7 fixture directory (any kind, lookups included: realpath goes through os.lstat), and every call other than
-# an lstat on a path under SRC_DIR, is appended to the case's hits file as "<kind> <path>"
-WATCH = ("import builtins as _b\n_bo = _b.open\n_W = %r\n"
-         "def _hit(p, kind):\n    q = str(p)\n"
-         "    if q == _W or q.startswith(_W + '/') or (kind != 'lstat' and q.startswith(SRC_DIR + '/')):\n"
+# the watch: os.open, os.stat, os.lstat, os.listdir, os.scandir, os.access, os.readlink, builtin open and io.open are
+# wrapped. A path is decoded (bytes) and normalised ('..' resolved textually), and a dir_fd call is itself a hit. Every
+# call on a path in the case's path-7 fixture directory (any kind, lookups included: realpath goes through os.lstat), and
+# every call other than an lstat on a path under SRC_DIR, is appended to the case's hits file as "<kind> <path>". The
+# watch's own self-test (below) proves that each wrapper records.
+WATCH = ("import builtins as _b, io as _io\n_bo = _b.open\n_W = %r\n"
+         "def _hit(p, kind, k):\n    q = os.fsdecode(p) if isinstance(p, (bytes, str)) else str(p)\n"
+         "    if '..' in q.split('/'):\n        q = os.path.normpath(q)\n"
+         "    if k.get('dir_fd') is not None or q == _W or q.startswith(_W + '/') or (kind != 'lstat' and q.startswith(SRC_DIR + '/')):\n"
          "        f = _bo(%r, 'a'); f.write(kind + ' ' + q + '\\n'); f.close()\n"
-         "def _wrap(name):\n    f = getattr(os, name)\n    def g(p, *a, **k):\n        _hit(p, name); return f(p, *a, **k)\n"
+         "def _wrap(name):\n    f = getattr(os, name)\n    def g(p, *a, **k):\n        _hit(p, name, k); return f(p, *a, **k)\n"
          "    setattr(os, name, g)\n"
-         "for _n in ('open', 'stat', 'lstat', 'listdir', 'scandir'):\n    _wrap(_n)\n"
-         "def _bopen(p, *a, **k):\n    _hit(p, 'builtin-open'); return _bo(p, *a, **k)\n_b.open = _bopen\n")
+         "for _n in ('open', 'stat', 'lstat', 'listdir', 'scandir', 'access', 'readlink'):\n    _wrap(_n)\n"
+         "def _bopen(p, *a, **k):\n    _hit(p, 'builtin-open', k); return _bo(p, *a, **k)\n_b.open = _bopen\n_io.open = _bopen\n")
 
 
 class Case:
@@ -174,6 +177,20 @@ def main():
         check("the script lists only DEST and never calls builtin open, io.open, os.stat, scandir, walk, glob or str.replace (static)",
               re.findall(r'os\.(?:listdir|scandir|walk)\(([^)]*)\)', src) == ["DEST"] and not re.search(r"\bglob\b|fnmatch", src)
               and not [x for x in calls if x in ("open", "io.open", "os.stat", "os.scandir", "os.walk") or x.endswith(".replace")], calls)
+
+        # the watch's self-test: every wrapped call on the path-7 fixture (by str, bytes and '..' paths) records a hit
+        probe = ("def HOOK(stage, p):\n    if stage == 'before-open':\n"
+                 "        import io\n        w = os.path.dirname(SRC_DIR) + '/p7'; f = w + '/' + FILES[0][0]\n"
+                 "        os.close(os.open(f, os.O_RDONLY)); os.stat(f); os.lstat(SRC_DIR + '/../p7/' + FILES[0][0]); os.listdir(w)\n"
+                 "        list(os.scandir(w)); os.access(f, os.R_OK); open(f, 'rb').close(); io.open(f, 'rb').close()\n"
+                 "        os.lstat(os.fsencode(f))\n        try:\n            os.readlink(f)\n        except OSError:\n            pass\n"
+                 "        d = os.open(w, os.O_RDONLY); os.close(os.open(FILES[0][0], os.O_RDONLY, dir_fd=d)); os.close(d)")
+        c = Case(base, "watch-self-test", hook=probe, watch=True); rc, o = c.run(); h = c.hits()
+        kinds = sorted({x.split(" ", 1)[0] for x in h})
+        check("the watch's self-test: open, stat, lstat (via '..' and bytes), listdir, scandir, access, readlink, builtin open, io.open and dir_fd each record",
+              kinds == sorted(["open", "stat", "lstat", "listdir", "scandir", "access", "readlink", "builtin-open"])
+              and sum(x.startswith("lstat ") for x in h) == 2 and sum(x.startswith("builtin-open ") for x in h) == 2
+              and sum(x.startswith("open ") for x in h) >= 3, (kinds, h))
 
         c = Case(base, "happy", watch=True); before = os.lstat(c.srcp)
         rc, o = c.run()

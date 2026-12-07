@@ -1,5 +1,5 @@
 --- docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/cfs_set1_copy.py	2026-12-07 06:27:48
-+++ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py	2026-12-07 06:43:22
++++ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py	2026-12-07 06:51:07
 @@ -1,62 +1,56 @@
 -"""cov2d CFS copy, set 1 (DECISION-20261207-cfs-copy-three-sets.md): the twelve 2D per-playlist universe event loops
 -/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_<PL>_universes_full.root (171,136,616,965 B;
@@ -241,7 +241,7 @@
 +            HOOK("before-record", part)
 +        s2 = os.lstat(src)
 +        if key(s2) != key(before[n]):
-+            end(1, "%s: the source changed before the link (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
++            end(1, "%s: the source changed after the verify, before the record (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
          write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
          if HOOK:
              HOOK("before-link", part)
@@ -288,7 +288,7 @@
          os._exit(1)
      sys.exit(rc)
 --- docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/connect_cfs_set1.sh	2026-12-07 06:27:48
-+++ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh	2026-12-07 06:43:22
++++ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh	2026-12-07 06:51:07
 @@ -1,10 +1,12 @@
  #!/bin/bash
 -# cov2d CFS copy, set 1: ONE login connect that pipes cfs_set1_copy.py to root_6_28's python3 on saul (`nice -n 19`,
@@ -319,7 +319,7 @@
 -SCRIPT=$HERE/cfs_set1_copy.py
 -SCRIPT_SHA=a2ea1ede28d35fd46e8048136c678310ceb77964c309838ce0e2a89cc48e4851
 +SCRIPT=$HERE/cfs_set2_copy.py
-+SCRIPT_SHA=e4af81f7fea2ecf589571184d4401fef1c3f5209ae6dfad98d4f912ebb4213a0
++SCRIPT_SHA=0714a78929f7d795b80fc1dfaba5fd1df5cab23c3d1c7738cd55a28fc1adc823
  [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
  GOSHA=$1; TOKEN=$2; FLAG=${3:-}
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

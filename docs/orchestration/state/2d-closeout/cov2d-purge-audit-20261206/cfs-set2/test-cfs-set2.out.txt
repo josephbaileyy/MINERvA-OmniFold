@@ -8,6 +8,7 @@ PASS the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 
 PASS the source read opens with NOATIME and O_NOFOLLOW (static)
 PASS the script names neither path 7 nor its directory (static)
 PASS the script lists only DEST and never calls builtin open, io.open, os.stat, scandir, walk, glob or str.replace (static)
+PASS the watch's self-test: open, stat, lstat (via '..' and bytes), listdir, scandir, access, readlink, builtin open, io.open and dir_fd each record
 PASS happy: rc 0 and the DONE line with the pin and atime_moved=0
 PASS happy: the final equals the source and the pin
 PASS happy: no partial or temp file left; the record, SOURCE.SHA256SUMS and the lock file
@@ -101,5 +102,5 @@ PASS launcher battery: rc 3 with its own message, no ssh, no new OUT
 PASS launcher no window lock: rc 3 with its own message, no ssh, no new OUT
 PASS launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT
 PASS launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT
-103 checks, 0 FAIL
+104 checks, 0 FAIL
 ALL PASS

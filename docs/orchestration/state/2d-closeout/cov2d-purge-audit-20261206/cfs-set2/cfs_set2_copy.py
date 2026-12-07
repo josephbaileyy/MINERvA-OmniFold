@@ -285,7 +285,7 @@ def main():
             HOOK("before-record", part)
         s2 = os.lstat(src)
         if key(s2) != key(before[n]):
-            end(1, "%s: the source changed before the link (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
+            end(1, "%s: the source changed after the verify, before the record (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
         write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
         if HOOK:
             HOOK("before-link", part)

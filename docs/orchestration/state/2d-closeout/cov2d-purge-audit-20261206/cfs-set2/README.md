@@ -67,13 +67,16 @@ committed before it is read.
 
 ## Tests, mutants, fence
 
-- `test_cfs_set2.py`: `test-cfs-set2.out.txt`, 103 checks, all pass, run with /usr/bin/python3 3.9.6. The checks
+- `test_cfs_set2.py`: `test-cfs-set2.out.txt`, 104 checks, all pass, run with /usr/bin/python3 3.9.6. The checks
   include:
   - static checks of FILES, PIN and P7_INO against `raw.tsv`, `inputs.stat:2` and `staged.txt`;
   - "the stage path is a symlink to path 7", "… a hard link to path 7", "… has path 7's inode", and "SRC_DIR is a
-    symlink to path 7's directory". Each is refused rc 9 with nothing written. A watch wraps `os.open`, builtin
-    `open`, `os.stat`, `os.lstat`, `os.listdir` and `os.scandir`, and logs any call on the path-7 fixture's directory
-    and any non-lstat call under SRC_DIR. Each of these cases logs nothing;
+    symlink to path 7's directory". Each is refused rc 9 with nothing written.
+  - The watch wraps `os.open`, `os.stat`, `os.lstat`, `os.listdir`, `os.scandir`, `os.access`, `os.readlink`,
+    builtin `open` and `io.open`. Paths are decoded and normalised, and any `dir_fd` call counts. It logs any call on
+    the path-7 fixture's directory and any non-lstat call under SRC_DIR.
+  - Its self-test proves each wrapper records, including through a `..` path, a bytes path and `dir_fd`.
+  - Each of the refusal cases above logs nothing;
   - the watched happy run's only call under SRC_DIR other than an lstat is the one open of the source, and the W-B run
     makes none;
   - size and mtime changes before the open, mid-stream, at the end of the stream, and before the link, each rc 1 with
@@ -86,11 +89,19 @@ committed before it is read.
 - `fence_cfs2.py`: the fence for the GO.
   - Beyond the path relations, it checks by AST that SRC_DIR appears only as `SRC_DIR + "/" + n` (four times),
     `SRC_DIR.strip("/")`, `say(src=SRC_DIR)` and one message tuple, and that `P7_INO` appears only in its gate.
+  - Every string constant starting with "/" (any quote style) must be SRC_DIR, DEST_PARENT, "/" or a one-component
+    suffix appended to DEST. Every assignment to `src` or `p` must be exactly `SRC_DIR + "/" + n`.
   - It forbids builtin `open`, `os.stat`, `os.path.join`, `eval`, `exec`, `compile`, `getattr`, `__import__`, `chr`,
     decoding calls, `str.replace` and `.format`. No string constant may contain "unfold" or "minerva".
-  - Its trial at main is CLEAR. Seven planted defects each gave NOT CLEAR, rc 3: SRC_DIR set to path 7's directory, a
-    literal of path 7, a listing of SRC_DIR, a second use of P7_INO, agy's two dynamic-path edits, and a path built
-    through a message tuple.
+  - Its trial at main is CLEAR. Nine planted defects each gave NOT CLEAR, rc 3:
+    - SRC_DIR set to path 7's directory;
+    - a literal of path 7;
+    - a listing of SRC_DIR;
+    - a second use of P7_INO;
+    - agy's two rev-1 dynamic-path edits;
+    - a path built through a message tuple;
+    - agy's rev-2 split single-quoted literal;
+    - a relative `src + '/../..'` reassignment.
   - It is a static net, not a proof against every obfuscation. The pinned bytes, the second-family read and the
     watched tests carry the rest.
 
@@ -107,3 +118,16 @@ holding. Revision 2 (`diff-rev1-rev2.txt`) answers the findings:
 - **The fence passed a dynamic path to path 7.** Fixed: the AST checks above, with agy's two edits as plants.
 - **The launcher when invoked through a symlink.** Not changed: it is only ever run by its real path in the launch
   worktree. A run through a symlink fails closed (the script is not found and the hash check refuses).
+
+`report-agy-rev2.txt` covers revision 2 (script `e4af81f7`). Verdict: ACCEPT WITH MINOR, with (a)–(e) holding and
+rev-1 findings 1 and 3 fixed. Revision 3 (`diff-rev2-rev3.txt`) answers it:
+- **The pre-record refusal said "before the link".** Fixed: it now says "after the verify, before the record".
+- **The watch could miss `..` paths, bytes paths, `dir_fd`, `io.open`, `os.access` or `os.readlink`, and had no
+  positive control.** Fixed: all of them are wrapped or counted, and the self-test proves each wrapper records.
+- **The fence passed a split single-quoted literal.** Fixed: constants are now collected by AST, and assignments to
+  `src` and `p` are pinned. The edit is a plant.
+- **Declared, not changed: with the lock not honoured, a losing instance may rewrite the `.sha256` record just before
+  its `os.link` fails with EEXIST.** Both records carry the same sha256, which the pin gate forces to be the pin, and
+  the final is never replaced. The record's source-key line could differ only if the source changed between the two
+  instances' reads. The losing instance's own key checks refuse a change after its pass 1, and the winner's W-B
+  re-check of the key refuses any mismatch, so it is "a human looks", never a wrong final.

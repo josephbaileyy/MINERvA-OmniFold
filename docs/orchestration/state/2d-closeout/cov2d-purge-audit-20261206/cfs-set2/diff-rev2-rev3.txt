@@ -1,0 +1,120 @@
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py
+index 969b3c181..b81410cef 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py
+@@ -285,7 +285,7 @@ def main():
+             HOOK("before-record", part)
+         s2 = os.lstat(src)
+         if key(s2) != key(before[n]):
+-            end(1, "%s: the source changed before the link (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
++            end(1, "%s: the source changed after the verify, before the record (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
+         write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
+         if HOOK:
+             HOOK("before-link", part)
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh
+index 20c2e5505..fc21a82d9 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh
+@@ -21,7 +21,7 @@ OUTROOT=/Users/josephbailey/cov2d-data/cfs-set2
+ CAFF="caffeinate -is"
+ # --- end of the block
+ SCRIPT=$HERE/cfs_set2_copy.py
+-SCRIPT_SHA=e4af81f7fea2ecf589571184d4401fef1c3f5209ae6dfad98d4f912ebb4213a0
++SCRIPT_SHA=0714a78929f7d795b80fc1dfaba5fd1df5cab23c3d1c7738cd55a28fc1adc823
+ [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+ GOSHA=$1; TOKEN=$2; FLAG=${3:-}
+ [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/fence_cfs2.py b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/fence_cfs2.py
+index 91440caa8..c3f89d6e2 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/fence_cfs2.py
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/fence_cfs2.py
+@@ -32,7 +32,7 @@ print("M:", MAIN)
+ print("protected path 7:", P7)
+ print("source:", SRCF)
+ print("DEST:", DEST, "| python:", PY)
+-lits = sorted(set(re.findall(r'"(/[^"]*)"', st)))
++lits = sorted({x.value for x in ast.walk(ast.parse(st)) if isinstance(x, ast.Constant) and isinstance(x.value, str) and x.value.startswith("/")})
+ listdirs = re.findall(r'os\.(?:listdir|scandir|walk)\(([^)]*)\)', st)
+ opens = re.findall(r'os\.open\(([^,]+),', st)
+ real = re.findall(r'os\.path\.realpath\(([^)]*)\)', st)
+@@ -77,12 +77,24 @@ banned = [c for c in calls if c in ("open", "io.open", "os.stat", "os.scandir",
+ strs = [x.value for x in ast.walk(tree) if isinstance(x, ast.Constant) and isinstance(x.value, str)]
+ frag = [x for x in strs if re.search(r"unfold|minerva", x, re.I)]
+ print("banned calls:", banned or "none", "| string constants with 'unfold'/'minerva':", frag or "none")
++assigns = []
++for node in ast.walk(tree):
++    tg = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.NamedExpr)) else []
++    if isinstance(node, (ast.For, ast.With)):
++        tg = [node.target] if isinstance(node, ast.For) else [i.optional_vars for i in node.items if i.optional_vars is not None]
++    for t in tg:
++        for nm in ast.walk(t):
++            if isinstance(nm, ast.Name) and nm.id in ("src", "p"):
++                assigns.append(ast.get_source_segment(st, node) if isinstance(node, ast.Assign) and len(node.targets) == 1
++                               and isinstance(node.targets[0], ast.Name) else "OTHER: " + ast.get_source_segment(st, node)[:80])
++print("assignments to src/p:", assigns)
+ checks = {
+     "the source is not path 7 and not under its directory": SRCF != P7 and not SRCF.startswith(P7DIR + "/") and SRC != P7DIR,
+     "the script names neither path 7, its directory, nor any of the 36 (no literal)": P7 not in st and "2d-unfolding" not in st
+         and not any(q in st for q in prot),
+     "the only absolute literals are SRC_DIR, DEST_PARENT, the separator, and one-component suffixes used only as + \"/x\"":
+-        all(x in (SRC, DP, "/") or (x.count("/") == 1 and st.count('"%s"' % x) == st.count('+ "%s"' % x)) for x in lits),
++        all(x in (SRC, DP, "/") or (x.count("/") == 1 and st.count('"%s"' % x) == st.count('+ "%s"' % x) and "'%s'" % x not in st) for x in lits),
++    "every assignment to src or p is exactly SRC_DIR + '/' + n (2)": sorted(assigns) == ["p = SRC_DIR + \"/\" + n", "src = SRC_DIR + \"/\" + n"],
+     "the only listing is of DEST (its own new dir)": listdirs == ["DEST"],
+     "no glob/walk/scandir": not re.search(r"\bglob\b|fnmatch|os\.walk|scandir", st),
+     "os.open targets are p (hash_file), src, part, t, shaf, lockp": sorted(set(o.strip() for o in opens)) == sorted({"p", "src", "part", "t", "shaf", "lockp"}),
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+index 764a56082..3dae2f2c3 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+@@ -42,17 +42,20 @@ def rewrite(src, block):
+     return t
+ 
+ 
+-# the watch: os.open, builtin open, os.stat, os.lstat, os.listdir and os.scandir are wrapped; every call on a path in the
+-# case's path-7 fixture directory (any kind, lookups included: realpath goes through os.lstat), and every call other than
+-# an lstat on a path under SRC_DIR, is appended to the case's hits file as "<kind> <path>"
+-WATCH = ("import builtins as _b\n_bo = _b.open\n_W = %r\n"
+-         "def _hit(p, kind):\n    q = str(p)\n"
+-         "    if q == _W or q.startswith(_W + '/') or (kind != 'lstat' and q.startswith(SRC_DIR + '/')):\n"
++# the watch: os.open, os.stat, os.lstat, os.listdir, os.scandir, os.access, os.readlink, builtin open and io.open are
++# wrapped. A path is decoded (bytes) and normalised ('..' resolved textually), and a dir_fd call is itself a hit. Every
++# call on a path in the case's path-7 fixture directory (any kind, lookups included: realpath goes through os.lstat), and
++# every call other than an lstat on a path under SRC_DIR, is appended to the case's hits file as "<kind> <path>". The
++# watch's own self-test (below) proves that each wrapper records.
++WATCH = ("import builtins as _b, io as _io\n_bo = _b.open\n_W = %r\n"
++         "def _hit(p, kind, k):\n    q = os.fsdecode(p) if isinstance(p, (bytes, str)) else str(p)\n"
++         "    if '..' in q.split('/'):\n        q = os.path.normpath(q)\n"
++         "    if k.get('dir_fd') is not None or q == _W or q.startswith(_W + '/') or (kind != 'lstat' and q.startswith(SRC_DIR + '/')):\n"
+          "        f = _bo(%r, 'a'); f.write(kind + ' ' + q + '\\n'); f.close()\n"
+-         "def _wrap(name):\n    f = getattr(os, name)\n    def g(p, *a, **k):\n        _hit(p, name); return f(p, *a, **k)\n"
++         "def _wrap(name):\n    f = getattr(os, name)\n    def g(p, *a, **k):\n        _hit(p, name, k); return f(p, *a, **k)\n"
+          "    setattr(os, name, g)\n"
+-         "for _n in ('open', 'stat', 'lstat', 'listdir', 'scandir'):\n    _wrap(_n)\n"
+-         "def _bopen(p, *a, **k):\n    _hit(p, 'builtin-open'); return _bo(p, *a, **k)\n_b.open = _bopen\n")
++         "for _n in ('open', 'stat', 'lstat', 'listdir', 'scandir', 'access', 'readlink'):\n    _wrap(_n)\n"
++         "def _bopen(p, *a, **k):\n    _hit(p, 'builtin-open', k); return _bo(p, *a, **k)\n_b.open = _bopen\n_io.open = _bopen\n")
+ 
+ 
+ class Case:
+@@ -175,6 +178,20 @@ def main():
+               re.findall(r'os\.(?:listdir|scandir|walk)\(([^)]*)\)', src) == ["DEST"] and not re.search(r"\bglob\b|fnmatch", src)
+               and not [x for x in calls if x in ("open", "io.open", "os.stat", "os.scandir", "os.walk") or x.endswith(".replace")], calls)
+ 
++        # the watch's self-test: every wrapped call on the path-7 fixture (by str, bytes and '..' paths) records a hit
++        probe = ("def HOOK(stage, p):\n    if stage == 'before-open':\n"
++                 "        import io\n        w = os.path.dirname(SRC_DIR) + '/p7'; f = w + '/' + FILES[0][0]\n"
++                 "        os.close(os.open(f, os.O_RDONLY)); os.stat(f); os.lstat(SRC_DIR + '/../p7/' + FILES[0][0]); os.listdir(w)\n"
++                 "        list(os.scandir(w)); os.access(f, os.R_OK); open(f, 'rb').close(); io.open(f, 'rb').close()\n"
++                 "        os.lstat(os.fsencode(f))\n        try:\n            os.readlink(f)\n        except OSError:\n            pass\n"
++                 "        d = os.open(w, os.O_RDONLY); os.close(os.open(FILES[0][0], os.O_RDONLY, dir_fd=d)); os.close(d)")
++        c = Case(base, "watch-self-test", hook=probe, watch=True); rc, o = c.run(); h = c.hits()
++        kinds = sorted({x.split(" ", 1)[0] for x in h})
++        check("the watch's self-test: open, stat, lstat (via '..' and bytes), listdir, scandir, access, readlink, builtin open, io.open and dir_fd each record",
++              kinds == sorted(["open", "stat", "lstat", "listdir", "scandir", "access", "readlink", "builtin-open"])
++              and sum(x.startswith("lstat ") for x in h) == 2 and sum(x.startswith("builtin-open ") for x in h) == 2
++              and sum(x.startswith("open ") for x in h) >= 3, (kinds, h))
++
+         c = Case(base, "happy", watch=True); before = os.lstat(c.srcp)
+         rc, o = c.run()
+         check("happy: rc 0 and the DONE line with the pin and atime_moved=0",
