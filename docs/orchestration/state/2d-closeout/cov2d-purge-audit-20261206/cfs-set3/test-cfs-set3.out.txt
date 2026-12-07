@@ -1,0 +1,103 @@
+PASS FILES rows equal A rev 2's listing (701 rows: name, size, mtime_ns, ctime_ns; all regular, nlink 1)
+PASS TOTAL is 71,581,937,610 and the listing's sum
+PASS the live block keeps SRC_DIR, DEST_PARENT, HOOK = None, PROGRESS_EVERY = 256 << 20, UID = os.getuid()
+PASS the live block does not touch os.O_NOATIME
+PASS eadd05eb's eavail139_patch.py is the probed file (sha256 9a502665...)
+PASS the carried block is byte-identical to eadd05eb's noatime_flags .. read_noatime (with GUARDED and READS)
+PASS the same block is unchanged at origin/main
+PASS the source is read only through read_noatime(src, sink), once; DEST is the only directory listed
+PASS happy: rc 0 and the DONE line
+PASS happy: 6 finals equal their sources
+PASS happy: no partial or temp file left; 6 records, SOURCE.SHA256SUMS and the lock file
+PASS happy: the start line carries the host and the pid
+PASS happy: each file's 'verified' line comes before its 'copied' line (the verified line precedes the link)
+PASS happy: each verified line carries its source's sha256
+PASS happy: SOURCE.SHA256SUMS lists the 6 source sha256 in order
+PASS happy: each record is two lines, '<sha256>  <name>' and 'source-key ino dev size mtime_ns ctime_ns'
+PASS happy: source atimes, mtimes and ctimes unchanged
+PASS happy: no heartbeat line at the live 2 GiB spacing
+PASS happy: each source's size, inode, device, mtime, ctime and atime recorded in pass1 and source-after
+PASS happy: the source directory's atime, mtime and ctime are recorded before and after
+PASS happy: DEST_PARENT's lstat recorded before and after
+PASS a second run over complete finals (the verify-only launch): 6 resume-skips, rc 0, DONE, sums equal, nothing rewritten
+PASS heartbeat: progress lines in the copy and in the CFS verify (of its partial) of every file (PROGRESS_EVERY 1000)
+PASS heartbeat: the resume re-hash also beats
+PASS size differs: rc 9, nothing written (no DEST)
+PASS mtime_ns differs: rc 9, nothing written (no DEST)
+PASS ctime_ns differs (chmod after the rows were taken): rc 9, nothing written (no DEST)
+PASS a source missing: rc 9, nothing written (no DEST)
+PASS a source is a symlink: rc 9, nothing written (no DEST)
+PASS a source has nlink 2: rc 9, nothing written (no DEST)
+PASS DEST parent missing: rc 9, nothing written (no DEST)
+PASS a source not owned by UID (UID = getuid()+1): rc 9, nothing written (no DEST)
+PASS non-owner: the refusal names the uid
+PASS DEST_PARENT is a symlink: rc 9, nothing written (no DEST)
+PASS DEST_PARENT symlink: refused as not its own realpath
+PASS DEST_PARENT is a file: rc 9, nothing written (no DEST)
+PASS DEST_PARENT file: refused as not a directory
+PASS SRC_DIR reached through a symlink: rc 9 (not its own realpath), nothing written
+PASS SRC_DIR a real directory reached through a symlinked ancestor: rc 9 (not its own realpath), nothing written
+PASS DEST_PARENT a real directory reached through a symlinked ancestor: rc 9 (not its own realpath), nothing written
+PASS a source copied earlier changes (mtime) before the end: rc 1, no SOURCE.SHA256SUMS
+PASS a source changes between pass 1 and its read: rc 1, its partial kept, no final for it
+PASS a source's mtime changes during its read (read_noatime refuses): rc 1, its partial kept, earlier finals kept
+PASS a protected atime moves mid-read (at a heartbeat): rc 7, one PROTECTED-ATIME-MOVED line, its partial kept, no final or record for it, earlier finals kept
+PASS a protected atime moved before its open: rc 7 before any partial of that file
+PASS a protected atime moved after the before-open check, before the read (seen by read_noatime's opening lstat): rc 7, its (empty) partial kept, no final
+PASS a protected atime moved during a read with no heartbeat (seen by read_noatime's closing lstat): rc 7, partial kept, no final
+PASS a protected atime moved after its copy (the end check): rc 7, all 6 finals kept and equal, no sums
+PASS the protected source DIRECTORY's atime moved: rc 7 even though all 6 copied and equal, no sums
+PASS an entry added to the source directory during the run (its mtime moves): rc 1, no sums
+PASS the CFS copy differs from the source: rc 1, no final, no .sha256 for it
+PASS an OSError mid-run: rc 1 and the last line is 'CFS-SET3 FAIL OSError: ...' (no traceback)
+PASS a drop after a verify, before the link: earlier finals and that file's own verified partial, no final
+PASS the rerun resumes: 3 resume-skips, the leftover partial removed and logged, rc 0, every final equals its source
+PASS a crash after the link, before the record: the final exists without a record; the run log's verified line holds its sha256
+PASS the rerun refuses that final: rc 1 'without its .sha256 record' naming the verified line; the source is not re-read
+PASS a record appears before its no-clobber link (EEXIST): rc 1, that record not replaced, the final kept
+PASS a final appears before the link (EEXIST): rc 1 'another instance finished this file', that final not replaced, partial kept
+PASS a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written
+PASS the first instance then completes: rc 0, DONE, 6 finals equal their sources
+PASS stdout closed mid-file (its verify): the process ends rc 1 at its next heartbeat; only its partial, no final, no record
+PASS stdout closed before a verify, no heartbeat (live spacing): rc 1 at the 'verified' line; no final, no record
+PASS resume: a final does not match its record: rc 1 'does not match its .sha256 record', no final overwritten
+PASS resume: a final without its record: rc 1 'without its .sha256', no final overwritten
+PASS resume: the recorded source key differs from the source's: rc 1 'is not the recorded', no final overwritten
+PASS resume: a final is a symlink: rc 1 '2p2h_0_tdw.npy exists and is not a regular file', no final overwritten
+PASS resume: a final is a FIFO: rc 1 'cv.npz exists and is not a regular file', no final overwritten
+PASS resume: an empty record: rc 1 'is empty or malformed', no final overwritten
+PASS resume: a one-line record: rc 1 'is empty or malformed', no final overwritten
+PASS resume: a record is a symlink (to a valid copy): rc 1 'zexp_2_bkgw.npy.sha256 is not a regular file', no final overwritten
+PASS resume: a record is a directory: rc 1 '2p2h_0_bkgw.npy.sha256 is not a regular file', no final overwritten
+PASS resume: a record is a FIFO: rc 1 'cv.npz.sha256 is not a regular file', no final overwritten
+PASS resume: a valid record padded past 4096 bytes: rc 1 'is longer than 4096 bytes', no final overwritten
+PASS resume over complete finals with a SOURCE.SHA256SUMS that differs: rc 1, the file kept
+PASS DEST exists as a file: rc 9 'exists and is not our directory', untouched
+PASS leftover partials and temps with a valid <host>.<pid> tag are removed and logged; rc 0, every final equals its source
+PASS an untagged partial (cv.npz.partial): rc 1 'not a name this tool writes', it is left, no final for that file
+PASS a partial without a pid (cv.npz.partial.otherhost): rc 1 'not a name this tool writes', it is left, no final for that file
+PASS an untagged record temp (cv.npz.sha256.tmp): rc 1 'not a name this tool writes', it is left, no final for that file
+PASS another name under the file's prefix (cv.npz.bak): rc 1 'not a name this tool writes', it is left, no final for that file
+PASS a tag with a slash-free but invalid character (cv.npz.partial.host_x.12): rc 1 'not a name this tool writes', it is left, no final for that file
+PASS a valid tag followed by more (cv.npz.partial.otherhost.12~): rc 1 'not a name this tool writes', it is left, no final for that file
+PASS a leftover name that is not a regular file: rc 1, a human looks
+PASS a listed leftover removed by another instance before its lstat (ENOENT): logged 'leftover-gone', the run goes on, rc 0
+PASS no lock, first held mid-file, before its verify: the second removes the first's partial (logged) and finishes rc 0, DONE
+PASS no lock, first held mid-file, before its verify: the first then fails rc 1 and takes no final; all 6 finals equal their sources, no partial left
+PASS no lock, first held after its verify, before its link: the second removes the first's partial (logged) and finishes rc 0, DONE
+PASS no lock, first held after its verify, before its link: the first then fails rc 1 and takes no final; all 6 finals equal their sources, no partial left
+PASS lockf fails with ENOLCK: its own FAIL text (not 'another instance holds'), rc 1 after the mkdir, no partial
+PASS an uncaught OSError before anything is written: rc 9 and 'CFS-SET3 FAIL PermissionError: ...'
+PASS the launcher pins this script's sha256
+PASS launcher happy: rc 0, ssh called once with the pinned script on stdin
+PASS launcher happy: the remote command is exactly remote-command.txt (root_6_28 python, nice 19, timeout 7200, -I -B -S -)
+PASS launcher happy: OUT holds ssh-rc 0, both shas, window, utc
+PASS launcher check-only: rc 0 with its own message, no ssh, no new OUT
+PASS launcher wrong GO sha: rc 3 with its own message, no ssh, no new OUT
+PASS launcher script edited: rc 3 with its own message, no ssh, no new OUT
+PASS launcher battery: rc 3 with its own message, no ssh, no new OUT
+PASS launcher no window lock: rc 3 with its own message, no ssh, no new OUT
+PASS launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT
+PASS launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT
+101 checks, 0 FAIL
+ALL PASS
