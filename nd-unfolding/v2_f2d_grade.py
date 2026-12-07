@@ -64,6 +64,22 @@ def volume(edges: dict) -> np.ndarray:
     return v
 
 
+def grid_index(coords: np.ndarray, edges: dict) -> np.ndarray:
+    """Flat index of each row on a grid given by its edge arrays: s5p_stage1_inspect.fine_index's rules
+    (s5p_stage1_inspect.py:64-74) with the edges as a parameter. C order over AXES, -1 when a value is outside an
+    axis's range, the last edge of each axis closed. Section 2.3 uses it on the union grid for MCreco and MCgen."""
+    coords = np.asarray(coords)
+    shape = shape_of(edges)
+    idx, inside = [], np.ones(coords.shape[0], bool)
+    for k, a in enumerate(AXES):
+        e = np.asarray(edges[a], float)
+        i = np.searchsorted(e, coords[:, k], side="right") - 1
+        i = np.where(coords[:, k] == e[-1], len(e) - 2, i)
+        inside &= (i >= 0) & (i < len(e) - 1)
+        idx.append(np.clip(i, 0, len(e) - 2))
+    return np.where(inside, np.ravel_multi_index(idx, shape), -1)
+
+
 def axis_indices(edges: dict) -> list[np.ndarray]:
     shp = shape_of(edges)
     return list(np.unravel_index(np.arange(int(np.prod(shp))), shp))

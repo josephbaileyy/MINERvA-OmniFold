@@ -79,6 +79,36 @@ class Grids(unittest.TestCase):
                          [True, False, False, True])
 
 
+    def _coords(self, n=20000, seed=21):
+        rng = np.random.default_rng(seed)
+        cols = []
+        for a in g.AXES:
+            e = np.asarray(g.UNION[a], float)
+            x = rng.uniform(e[0] - 0.1 * (e[-1] - e[0]), e[-1] * 1.1, n)
+            hit = rng.random(n) < 0.2
+            x[hit] = rng.choice(e, hit.sum())          # values exactly on edges, the last edge included
+            cols.append(x)
+        return np.stack(cols, axis=1)
+
+    def test_grid_index_equals_fine_index(self):
+        c = self._coords()
+        self.assertTrue(np.array_equal(g.grid_index(c, g.FINE), g.s1.fine_index(c)))
+
+    def test_union_index_agrees_with_parent(self):
+        """A row's union bin lies in its fine bin; out-of-range rows are -1 on both grids."""
+        c = self._coords(seed=22)
+        u, f = g.grid_index(c, g.UNION), g.s1.fine_index(c)
+        self.assertTrue(np.array_equal(u >= 0, f >= 0))
+        self.assertTrue(np.array_equal(g.union_to_fine()[u[u >= 0]], f[f >= 0]))
+
+    def test_last_edge_closed_and_range(self):
+        top = np.array([[np.asarray(g.UNION[a])[-1] for a in g.AXES]])
+        self.assertEqual(int(g.grid_index(top, g.UNION)[0]), int(np.prod(g.shape_of(g.UNION))) - 1)
+        low = top.copy()
+        low[0, 0] = -1e-9
+        self.assertEqual(int(g.grid_index(low, g.UNION)[0]), -1)
+
+
 class Holm(unittest.TestCase):
     def test_against_independent_formula(self):
         rng = np.random.default_rng(2)
