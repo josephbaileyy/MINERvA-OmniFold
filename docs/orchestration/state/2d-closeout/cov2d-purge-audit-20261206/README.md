@@ -31,10 +31,16 @@ On HPSS, by exact file or member:
   every file's mtime predates the tar. `s1_assembly.npz` is also in B.
 - `nd-unfolding/of_inputs_5d.npz` (`07fccc1a…`) and `s5c-20260924/runs/p2/bkg_dump.npz` (`2addac8f…`): in
   `/home/j/josephrb/mnv-at-risk-20261111/shared_inputs.tar` (retention-20261110/hpss-20261111).
-- B's three files and B′'s 8,027: `s5p-20260926/bank_detector`, `fd-f1-20261027/f1b3/prep`, all of `baseline_flux`,
+- B's three files and B′'s 8,027: `s5p-20260926/bank_detector`, `fd-f1-20261027/f1b3/prep`, 26 of `baseline_flux`'s
+  27 files (corrected 2026-12-07: this line said "all of"),
   `cov2d-inputs-20261104`'s five small files, `cov2d-run-20261104` except `pseudo/`, `2d-closeout-re2-20261023/partb/out`
   (with `ER/xsec.root`), the paper-anc `cov_ptpl_minerva_inclusive_6GeV.root`, `cov2d-re2shapes-20261114`,
   `cov2d-g2r-20261112`'s data, and every `ll5d-*` data file.
+- Not archived by B or B′: `baseline_flux/flux_integral_universes_MEFHC.root` (6,396 B). The rev-2 listing
+  (`listing-20261206T181445Z`) shows 27 files in `baseline_flux`; `stream-list.json` holds 26 of them, and B's
+  `playlist_flux_audit.root` is one of the 26. tier3-design's staged copy of this file
+  (`ibucov-f-run2/stage/flux_integral_universes_MEFHC.root`, sha256 `5eecae84…` in
+  `staged.txt:1`) goes to tape in cov2d's small tape job (`stage5-hpss/`).
 
 Still to archive (B″, a list-only rebuild of B′, planned 2026-12-07): the 537 data files, 3.26 GB, of
 `cov2d-re2shapes-20261115`, `cov2d-cr-g2r-20261116` and `cov2d-xk-g2r-20261116` (window from 2027-01-11).
