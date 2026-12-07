@@ -1,0 +1,31 @@
+commit: e0f25b7e083c0f3802ecc83998a3845a9c87a35f
+  ibucovf_run2_remove.sh           8074f6ed89bc7266c5f76d13a4645bd595707e1fb9335e7e2bd62afcd49839f7
+  ibucovf_run2_remove_payload.py   124e289c90fd192514c505a8f512c2461bfea1a57584bb9fa5d9dde892a8184e
+  REMOVAL-MANIFEST.tsv             e61d9361bb6c6da0f64602262144ba505f1ab684d60190c1b6fef8293ccddee0
+  HELD.tsv                         6e446b4b5b189488306e7de5bb416ae3e2544225079d331becf570b1c5af2d40
+ROOT: /pscratch/sd/j/josephrb/ibucov-f-run2
+absolute string constants in the payload: ['/', '/pscratch/sd/j/josephrb/ibucov-f-run2']
+manifest rows: 43951, 542639999029 B (f+l) | held rows: 50
+cov2d's six sources EQUAL to or UNDER a manifest path: none
+set 2's source from cfs_set2_copy.py at the commit: (not on this commit)
+union at e0f25b7e: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs the 36 + union, removed paths (43951; every relation gates): none
+vs the 36 + union, opened dirs and files (4269; every relation gates): none
+vs the 36 + union, lookup-only ancestors ['/pscratch', '/pscratch/sd', '/pscratch/sd/j', '/pscratch/sd/j/josephrb', '/global/homes/j/josephrb'] (EQUAL/UNDER gate): none
+atime-named files at the commit: 319 | naming ibucov-f-run2: none
+  ibucovf_run2_remove.sh is the stated sha256                                                              OK
+  ibucovf_run2_remove_payload.py is the stated sha256                                                      OK
+  REMOVAL-MANIFEST.tsv is the stated sha256                                                                OK
+  HELD.tsv is the stated sha256                                                                            OK
+  the payload's embedded manifest is REMOVAL-MANIFEST.tsv byte for byte, and its pin is that sha256        OK
+  the payload's embedded held list is HELD.tsv byte for byte, and its pin is that sha256                   OK
+  the payload's only absolute path constant is ROOT (or the separator)                                     OK
+  the payload never lists a directory or walks                                                             OK
+  the payload names no CFS or home path                                                                    OK
+  the driver: one ssh, to saul, the pinned payload on stdin, no CFS path                                   OK
+  every manifest row is kind f/l/d, a size, and a plain relative path                                      OK
+  no '.' row: the root is not removed                                                                      OK
+  no manifest path is held                                                                                 OK
+  none of cov2d's six sources is a manifest path or under one                                              OK
+  each of cov2d's six sources is in HELD.tsv                                                               OK
+FENCE CLEAR (no protected path removed, opened or looked up; cov2d's six sources are held)
