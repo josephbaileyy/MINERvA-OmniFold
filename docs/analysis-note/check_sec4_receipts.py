@@ -4637,6 +4637,265 @@ def half_ulp(printed: str) -> float:
     return 0.5 * 10.0 ** -(len(printed.split(".")[1]) if "." in printed else 0)
 
 
+# Gap 1 of Joseph's work order (2026-12-07, via the desk and the laptop director; director-note's task): Ben's
+# 'Particle-level simulations' subsection (sec2_datasets.tex). Each printed version and setting binds the committed
+# record that names it (history-cuts/gaps-20261207/gen-sources.tsv gives file:line and commit for each). Records are
+# compared with whitespace collapsed, so a re-wrap does not matter and a changed word does.
+GAP1_OVERRIDE = None  # the self-test plants altered records here
+GAP1_FILES = {"genie": "3d-unfolding/genie/setup_genie.sh",
+              "gevgen": "3d-unfolding/genie/run_gevgen.sh",
+              "gmec": "3d-unfolding/genie/sbatch_gevgen_mec.sh",
+              "nuwro_setup": "3d-unfolding/genie/setup_nuwro.sh",
+              "nuwro_run": "3d-unfolding/genie/run_nuwro.sh",
+              "gibuu_setup": "3d-unfolding/genie/setup_gibuu.sh",
+              "gibuu_job": "3d-unfolding/genie/work_gibuu/gibuu_mefhc_numu.job",
+              "gen5d": "3d-unfolding/genie/gen_to_xsec5d.py",
+              "tune": "MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp",
+              "tune2d": "2d-unfolding/receipt_model_chi2_2d.json",
+              "f1": "docs/orchestration/state/measurement-paper/5d-community-20261024/FD-F1-DECLARATION.md",
+              "regcov": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/regcov-20261205/README.md"}
+# Every version string the note's sources print for these two generators (comments excluded), and the one each record
+# names (gen_to_xsec5d.py:522; setup_nuwro.sh:25 v21_09_1; setup_gibuu.sh:14 v2019). "GiBUU 22.3" in a comment of
+# records_noteapp_supplementary.tex:89-92 is GiBUU's -22.3 % integral, not a version (RE1-REPORT-2.md:335).
+GAP1_VERSION = re.compile(r"\b(GiBUU|NuWro)(?:~|\s)+v?(\d[\w.]*\w)")
+GAP1_EXPECT = {"GiBUU": "2019", "NuWro": "21.09"}
+
+
+def gap1() -> dict:
+    if GAP1_OVERRIDE is not None:
+        return GAP1_OVERRIDE
+    return {k: re.sub(r"\s+", " ", (STATE.parents[2] / v).read_text()) for k, v in GAP1_FILES.items()}
+
+
+def _g1_tune(d: dict, s: dict[str, str]) -> bool:
+    """Tune v1 = GENIE 2.12.6 (the shipped prediction of arXiv:2106.16210, = MINERvA:2021owq) on the Valencia MEC base
+    configuration plus MAT reweights (setup_genie.sh:25, :28; receipt_model_chi2_2d.json:32)."""
+    return ('"identity": "GENIE 2.12.6 MINERvA Tune v1 d2sigma/(dpT dp_par) as SHIPPED in the arXiv:2106.16210 ancillary'
+            in d["tune2d"] and "# closest CVMFS ver to MINERvA 2.12.6" in d["genie"]
+            and "export GENIE_TUNE=DefaultPlusValenciaMEC # MINERvA base config (Tune v1 = this + reweights)" in d["genie"]
+            and "eprint = {2106.16210}," in re.sub(r"\s+", " ", s["technote.bib"].split("@article{MINERvA:2021owq,")[1]
+                                                  .split("@")[0]))
+
+
+def _g1_weights(d: dict, s: dict[str, str]) -> bool:
+    """The MnvTunev1 reweighter list of the analysis event loop (runEventLoopOmniFold.cpp:1746-1750): low-recoil 2p2h,
+    RPA, and the GENIE reweighter whose non-resonant-pion reduction records_r02_method.tex:25 names."""
+    t = d["tune"]
+    live = [bool(re.search(r"; " + re.escape(f"MnvTunev1.emplace_back(new PlotUtils::{r}<CVUniverse, MichelEvent>({a}));"), t))
+            for r, a in (("GENIEReweighter", "true, false"), ("LowRecoil2p2hReweighter", ""), ("RPAReweighter", ""))]
+    return (all(live)  # each a live statement after the previous one's ';', not commented out
+            and "the low-recoil 2p2h enhancement fit, and the non-resonant-pion reduction." in text("records_r02_method.tex", s)
+            and "Tune v1 adds MINERvA's empirical low-recoil 2p2h \\emph{enhancement} and RPA to stock Valencia MEC."
+            in text("records_r04_higherdim.tex", s))
+
+
+def _g1_genie(d: dict, s: dict[str, str]) -> bool:
+    """GENIE 2.12.10c build, 2.12.10 tables, DefaultPlusValenciaMEC (setup_genie.sh:25, :27, :28); CH target C12 0.9225
+    + H1 0.0775 by mass (run_gevgen.sh:43)."""
+    g = d["genie"]
+    return ("export GENIE_VER=v2_12_10c # closest CVMFS ver to MINERvA 2.12.6" in g
+            and "export GENIE_XSEC_VER=v2_12_10 " in g and "export GENIE_TUNE=DefaultPlusValenciaMEC " in g
+            and "-t '1000060120[0.9225],1000010010[0.0775]'" in d["gevgen"])
+
+
+def _g1_mec(d: dict, s: dict[str, str]) -> bool:
+    """The bare Default list excludes MEC; +MEC is Default+CCMEC (run_gevgen.sh:38, sbatch_gevgen_mec.sh:29)."""
+    return ("(the bare 'Default' list excludes it)" in d["gevgen"]
+            and "${GEVGEN_LIST:+--event-generator-list \"$GEVGEN_LIST\"}" in d["gevgen"]
+            and 'GEVGEN_LIST="Default+CCMEC" GENIE_WORK=' in d["gmec"])
+
+
+def _g1_nuwro(d: dict, s: dict[str, str]) -> bool:
+    """NuWro v21_09_1 (setup_nuwro.sh:25), labelled NuWro 21.09 (gen_to_xsec5d.py:522); C12 with the five CC channels
+    on (run_nuwro.sh:32-39)."""
+    return ("export NUWRO_VER=v21_09_1" in d["nuwro_setup"] and '"nuwro": "NuWro 21.09"' in d["gen5d"]
+            and "target_type = 0 nucleus_p = 6 nucleus_n = 6 dyn_qel_cc = 1 dyn_res_cc = 1 dyn_dis_cc = 1 "
+                "dyn_coh_cc = 1 dyn_mec_cc = 1 EOF" in d["nuwro_run"])
+
+
+def _g1_gibuu(d: dict, s: dict[str, str]) -> bool:
+    """GiBUU v2019 (setup_gibuu.sh:14), labelled GiBUU 2019 (gen_to_xsec5d.py:522); its jobcard: C12, every CC channel
+    including 2p2h, Fermi motion, the collision term on (gibuu_mefhc_numu.job:93-98, :112-117, :379-384); the
+    transport model is the cited reference's title (technote.bib Buss:2011mx)."""
+    j = d["gibuu_job"]
+    return ("GIBUU_HOME=/cvmfs/nova.opensciencegrid.org/externals/gibuu/v2019/" in d["gibuu_setup"]
+            and '"gibuu": "GiBUU 2019"' in d["gen5d"]
+            and "includeQE = T includeDELTA = T includeRES = T include1pi = T includeDIS = T include2p2hQE = T /" in j
+            and "target_Z=6 target_A=12 " in j and "fermiMotion=.true." in j
+            and "oneBodyProcesses=.true. twoBodyProcesses=.true. threeBodyProcesses=.true. DoJustAbsorptive=.false." in j
+            and "{{Transport-theoretical Description of Nuclear Reactions}}" in s["technote.bib"])
+
+
+def _g1_enu(d: dict, s: dict[str, str]) -> bool:
+    """The GiBUU sample ends at 20 GeV: the jobcard's flux cut (gibuu_mefhc_numu.job:104) is the macro's value."""
+    return "Enu_upper_cut = 20.0 " in d["gibuu_job"] and _fv(s, "cmodel-gibuu-enu") == "20"
+
+
+def _g1_nuwro_ch(d: dict, s: dict[str, str]) -> bool:
+    """The shares' NuWro on CH is (12/13) C12 + (1/13) H per fine cell (regcov README.md:63-64)."""
+    return ("- **NuWro 21.09 on hydrocarbon** (`phase1/mp3b/runA/out_r2/build_k1/nuwro_CH_xsec5d_full.npz`) is built as "
+            "(12/13) C12 + (1/13) H per fine cell" in d["regcov"])
+
+
+def _g1_flux(d: dict, s: dict[str, str]) -> bool:
+    """The generation flux omitted hadron-production weights and stopped at 50 GeV (appD_reproducibility.tex:130;
+    run_gevgen.sh:41, setup_nuwro.sh:15)."""
+    return ("Correct GENIE and NuWro predictions for a generation flux that omitted hadron-production weights, stopped at "
+            "\\SI{50}{GeV}" in text("appD_reproducibility.tex", s) and "-e 0,50 \\" in d["gevgen"]
+            and "range-restricted to [0.5,50] GeV" in d["nuwro_setup"])
+
+
+def _g1_joint(d: dict, s: dict[str, str]) -> bool:
+    """The joint tests' five predictions (records_r07_statistics.tex:370)."""
+    return ("For each of five predictions $G$ (the MINERvA Tune~v1, GENIE~2.12.10 without and with MEC, NuWro~21.09 and "
+            "GiBUU~2019;" in text("records_r07_statistics.tex", s))
+
+
+def _g1_v3(d: dict, s: dict[str, str]) -> bool:
+    """The held-out tunes: GENIE v3.04.00 G18_10a_02_11b and AR23_20i_00_000 (FD-F1-DECLARATION.md:45, :66); AR23 names
+    SuSAv2 MEC and G18 the Valencia (Nieves-Simo-Vacas) MEC (:292, :296-298); the macros print those two tunes."""
+    f = d["f1"]
+    return ("**Two truths,** both Joseph's choice: GENIE v3.04.00 **G18_10a_02_11b** and **AR23_20i_00_000**." in f
+            and "**Software.** genie `v3_04_00`" in f
+            and "`SuSAv2MECPXSec` for 2p2h. G18_10a names `NievesQELCCPXSec` and `NievesSimoVacasMECPXSec`." in f
+            and "G18_10a_02_11b carries the Nieves et al. (Valencia) 2p2h model." in f
+            and (_fv(s, "f1-tune-ar23"), _fv(s, "f1-tune-g18")) == ("AR23\\_20i\\_00\\_000", "G18\\_10a\\_02\\_11b"))
+
+
+def _g1_prior(d: dict, s: dict[str, str]) -> bool:
+    """The coverage tests' truth is a held-out GENIE v3 tune and the prior stays Tune v1 (sec4_closure.tex's own words)."""
+    return ("the simulated truth is a held-out GENIE v3 tune and the prior stays MINERvA Tune v1"
+            in text("sec4_closure.tex", s))
+
+
+GAP1_CLAIMS = (
+    ("gap 1: Tune v1 is GENIE 2.12.6 in its Valencia MEC configuration (receipt_model_chi2_2d.json:32; setup_genie.sh:25, "
+     ":28)", "sec2_datasets.tex",
+     "MINERvA Tune~v1~\\cite{MINERvA:2021owq}, the prior the unfolding starts from, is GENIE 2.12.6~\\cite{Andreopoulos:2009rq} "
+     "in its Valencia meson-exchange-current (MEC) configuration~\\cite{Nieves:2011pp,Gran:2013kda}, with per-event weights "
+     "from the MINERvA Analysis Toolkit.", _g1_tune),
+    ("gap 1: Tune v1's weights: low-recoil 2p2h, RPA, non-resonant pion (runEventLoopOmniFold.cpp:1747-1750; records "
+     "r02:25, r04:186)", "sec2_datasets.tex",
+     "These weights add an empirical enhancement of the low-recoil two-particle--two-hole (2p2h) rate, built to absorb the "
+     "excess that MINERvA isolated at low three-momentum transfer~\\cite{MINERvA:2016lowrecoil}, a random-phase-approximation "
+     "(RPA) correction, and a reduction of non-resonant pion production.", _g1_weights),
+    ("gap 1: standalone GENIE 2.12.10c build, 2.12.10 tables, CH (setup_genie.sh:25, :27; run_gevgen.sh:43)",
+     "sec2_datasets.tex",
+     "The standalone GENIE predictions use the GENIE 2.12.10c build with the 2.12.10 cross-section tables of the same "
+     "configuration, on hydrocarbon and without the Tune~v1 weights.", _g1_genie),
+    ("gap 1: GENIE without MEC = the default list; GENIE + MEC = Default+CCMEC (run_gevgen.sh:38; sbatch_gevgen_mec.sh:29)",
+     "sec2_datasets.tex",
+     "The GENIE prediction keeps GENIE's default channel list, which excludes MEC, and the GENIE + MEC prediction adds the "
+     "Valencia MEC channel.", _g1_mec),
+    ("gap 1: NuWro 21.09 on carbon, five CC channels (setup_nuwro.sh:25; run_nuwro.sh:32-39; gen_to_xsec5d.py:522)",
+     "sec2_datasets.tex",
+     "NuWro 21.09~\\cite{Golan:2012wx} is generated on carbon with its quasielastic, resonant, deep-inelastic, coherent, and "
+     "MEC charged-current channels.", _g1_nuwro),
+    ("gap 1: GiBUU 2019 on carbon, all CC channels with 2p2h, Fermi motion, collision term (setup_gibuu.sh:14; jobcard "
+     ":93-98, :112-117, :379-384)", "sec2_datasets.tex",
+     "GiBUU 2019~\\cite{Buss:2011mx}, a transport model, is generated on carbon with all charged-current channels including "
+     "2p2h, with nucleon Fermi motion, and with its collision term acting on the final-state hadrons.", _g1_gibuu),
+    ("gap 1: the GiBUU sample ends at the jobcard's 20 GeV flux cut (jobcard :104)", "sec2_datasets.tex",
+     "Its sample ends at $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$.", _g1_enu),
+    ("gap 1: the shares' NuWro on CH from C12 and H (regcov README.md:63-64)", "sec2_datasets.tex",
+     "For the regional shares of the five-observable result, NuWro 21.09 is also built on hydrocarbon from its carbon and "
+     "hydrogen predictions.", _g1_nuwro_ch),
+    ("gap 1: the generation flux without hadron-production weights, to 50 GeV (appD:130; run_gevgen.sh:41)",
+     "sec2_datasets.tex",
+     "The GENIE and NuWro samples were generated with a flux that omitted hadron-production weights and stopped at "
+     "\\SI{50}{GeV}, and their predictions are corrected for it (Appendix~\\ref{app:choices-after-results}).", _g1_flux),
+    ("gap 1: all five predictions enter the joint tests (records r07:370)", "sec2_datasets.tex",
+     "All five are compared with the sixteen cells (Sec.~\\ref{sec:sixteen-cell-generator-comparison}) and enter the "
+     "calibrated joint tests (Sec.~\\ref{sec:joint5d}).", _g1_joint),
+    ("gap 1: the held-out tunes are GENIE v3.04.00 AR23 (SuSAv2) and G18 (Valencia) (FD-F1-DECLARATION.md:45, :66, "
+     ":292-298)", "sec2_datasets.tex",
+     "Two held-out GENIE v3.04.00 tunes, which use SuSAv2 (\\fvval{f1-tune-ar23}) and Valencia (\\fvval{f1-tune-g18}) for "
+     "two-particle--two-hole scattering, serve only as simulated truths in the coverage tests, where the prior stays "
+     "MINERvA Tune~v1 (Sec.~\\ref{sec:coverage-tunes}).", lambda d, s: _g1_v3(d, s) and _g1_prior(d, s)),
+)
+GAP1_VERSIONS = "gap 1: every printed GiBUU and NuWro version is its record's (GiBUU 2019, NuWro 21.09) in every note source"
+
+
+def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    d = gap1()
+    out = []
+    for lab, f, sent, fact in GAP1_CLAIMS:
+        n = text(f, sources).count(sent)
+        good = fact(d, sources)
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
+    found: dict[str, set] = {}
+    for f in sorted(k for k in sources if k.endswith(".tex")):
+        for g, v in GAP1_VERSION.findall(text(f, sources)):
+            found.setdefault(g, set()).add(v)
+    good = {g: sorted(v) for g, v in found.items()} == {g: [v] for g, v in GAP1_EXPECT.items()} and _g1_nuwro(d, sources) \
+        and _g1_gibuu(d, sources)
+    out.append((GAP1_VERSIONS, good, f"printed {({g: sorted(v) for g, v in found.items()})} | records {GAP1_EXPECT}"))
+    return out
+
+
+def _gap1_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Gap 1's rows: each altered record, each meaning change in a sentence, and a second printed version must fail."""
+    global GAP1_OVERRIDE
+    caught, ok = 0, True
+    labs = [c[0] for c in GAP1_CLAIMS] + [GAP1_VERSIONS]
+
+    def expect(what: str, trial: dict[str, str], idx: tuple[int, ...]) -> None:
+        nonlocal caught, ok
+        bad = {r[0] for r in gap1_claims(trial) if not r[1]}
+        if {labs[i] for i in idx} <= bad:
+            caught += 1; print(f"  caught      gap 1: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  gap 1: {what} (failing {sorted(bad)})")
+    d0 = gap1()
+    for what, key, old, new, idx in (
+            ("Tune v1 shipped as GENIE 2.12.10", "tune2d", '"identity": "GENIE 2.12.6 MINERvA', '"identity": "GENIE 2.12.10 MINERvA', (0,)),
+            ("another base tune", "genie", "export GENIE_TUNE=DefaultPlusValenciaMEC ", "export GENIE_TUNE=Default ", (0, 2)),
+            ("RPA not in MnvTunev1", "tune", "MnvTunev1.emplace_back(new PlotUtils::RPAReweighter", "// MnvTunev1.emplace_back(new PlotUtils::RPAReweighter", (1,)),
+            ("low-recoil 2p2h not in MnvTunev1", "tune", "MnvTunev1.emplace_back(new PlotUtils::LowRecoil2p2hReweighter", "MnvTunev2.emplace_back(new PlotUtils::LowRecoil2p2hReweighter", (1,)),
+            ("GENIE 2.12.10 without c", "genie", "export GENIE_VER=v2_12_10c ", "export GENIE_VER=v2_12_10 ", (2,)),
+            ("2.12.10c tables", "genie", "export GENIE_XSEC_VER=v2_12_10 ", "export GENIE_XSEC_VER=v2_12_10c ", (2,)),
+            ("a carbon-only GENIE target", "gevgen", "-t '1000060120[0.9225],1000010010[0.0775]'", "-t '1000060120[1.0]'", (2,)),
+            ("+MEC from another list", "gmec", 'GEVGEN_LIST="Default+CCMEC"', 'GEVGEN_LIST="Default+CCMEC+CCRES"', (3,)),
+            ("the Default list includes MEC", "gevgen", "(the bare 'Default' list excludes it)", "(the bare 'Default' list includes it)", (3,)),
+            ("NuWro v19_02_2", "nuwro_setup", "export NUWRO_VER=v21_09_1", "export NUWRO_VER=v19_02_2", (4, 11)),
+            ("NuWro on oxygen", "nuwro_run", "nucleus_p = 6 nucleus_n = 6", "nucleus_p = 8 nucleus_n = 8", (4, 11)),
+            ("NuWro without MEC", "nuwro_run", "dyn_mec_cc = 1", "dyn_mec_cc = 0", (4, 11)),
+            ("NuWro labelled 19.02", "gen5d", '"nuwro": "NuWro 21.09"', '"nuwro": "NuWro 19.02"', (4, 11)),
+            ("GiBUU v2021", "gibuu_setup", "/externals/gibuu/v2019/", "/externals/gibuu/v2021/", (5, 11)),
+            ("GiBUU without 2p2h", "gibuu_job", "include2p2hQE = T", "include2p2hQE = F", (5, 11)),
+            ("GiBUU on Ar40", "gibuu_job", "target_Z=6 target_A=12 ", "target_Z=18 target_A=40 ", (5, 11)),
+            ("GiBUU without the collision term", "gibuu_job", "twoBodyProcesses=.true.", "twoBodyProcesses=.false.", (5, 11)),
+            ("GiBUU cut at 25 GeV", "gibuu_job", "Enu_upper_cut = 20.0 ", "Enu_upper_cut = 25.0 ", (6,)),
+            ("NuWro CH from C12 alone", "regcov", "is built as (12/13) C12 + (1/13) H per fine cell", "is built as C12 per fine cell", (7,)),
+            ("GENIE generated to 100 GeV", "gevgen", "-e 0,50 \\", "-e 0,100 \\", (8,)),
+            ("held-out tunes from v3.02.00", "f1", "both Joseph's choice: GENIE v3.04.00 **G18", "both Joseph's choice: GENIE v3.02.00 **G18", (10,)),
+            ("AR23 with Valencia 2p2h", "f1", "`SuSAv2MECPXSec` for 2p2h.", "`NievesSimoVacasMECPXSec` for 2p2h.", (10,))):
+        if d0[key].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   gap 1 record mutation {old!r} in {key}"); continue
+        d = dict(d0); d[key] = d0[key].replace(old, new)
+        GAP1_OVERRIDE = d
+        try:
+            expect(f"record {key}: {what}", dict(base), idx)
+        finally:
+            GAP1_OVERRIDE = None
+    for what, f, old, new, idx in (
+            ("Tune v1 on GENIE 2.12.10", "sec2_datasets.tex", "is GENIE 2.12.6~\\cite{Andreopoulos:2009rq} in its Valencia", "is GENIE 2.12.10~\\cite{Andreopoulos:2009rq} in its Valencia", (0,)),
+            ("RPA dropped", "sec2_datasets.tex", "a random-phase-approximation (RPA) correction, and a reduction", "and a reduction", (1,)),
+            ("standalone GENIE with the Tune v1 weights", "sec2_datasets.tex", "on hydrocarbon and without the Tune~v1 weights.", "on hydrocarbon and with the Tune~v1 weights.", (2,)),
+            ("NuWro on hydrocarbon", "sec2_datasets.tex", "NuWro 21.09~\\cite{Golan:2012wx} is generated on carbon", "NuWro 21.09~\\cite{Golan:2012wx} is generated on hydrocarbon", (4,)),
+            ("GiBUU without 2p2h", "sec2_datasets.tex", "with all charged-current channels including 2p2h, with nucleon", "with all charged-current channels except 2p2h, with nucleon", (5,)),
+            ("four predictions in the joint tests", "sec2_datasets.tex", "All five are compared with the sixteen cells", "All four are compared with the sixteen cells", (9,)),
+            ("held-out tunes as priors", "sec2_datasets.tex", "where the prior stays MINERvA Tune~v1 (Sec.~\\ref{sec:coverage-tunes})", "where they also serve as priors (Sec.~\\ref{sec:coverage-tunes})", (10,)),
+            ("a second GiBUU version printed", "sec5_xsec.tex", "NuWro 21.09~\\cite{Golan:2012wx} and GiBUU 2019~\\cite{Buss:2011mx} on carbon", "NuWro 21.09~\\cite{Golan:2012wx} and GiBUU 2021~\\cite{Buss:2011mx} on carbon", (11,)),
+            ("a second NuWro version printed", "records_noteapp_supplementary.tex", "NuWro 21.09 & C &", "NuWro 19.02 & C &", (11,)),
+            ("the cmodel-gibuu-enu macro 25", "values_fived16.tex", "\\@namedef{fv@cmodel-gibuu-enu}{20}", "\\@namedef{fv@cmodel-gibuu-enu}{25}", (6,))):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   gap 1 sentence mutation {old!r} in {f}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        expect(f"{f}: {what}", trial, idx)
+    return caught, ok
+
+
 def text(name: str, sources: dict[str, str]) -> str:
     """The source with LaTeX comments (an unescaped % to the end of the line) removed and whitespace collapsed."""
     return _stripped(sources[name])
@@ -4695,6 +4954,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += threed_claims(sources)
     rows += primer_corner_claims(sources)
     rows += audit1_claims(sources)
+    rows += gap1_claims(sources)
     rows += audit2_claims(sources)
     rows += batch3_claims(sources)
     rows += batch3w_claims(sources)
@@ -4883,7 +5143,10 @@ def load() -> dict[str, str]:
                                                "records_noteapp_supplementary.tex", "records_r03_twod.tex", "sec4_closure.tex",
                                                "appD_reproducibility.tex", "sec5_xsec.tex", "sec6_conclusions.tex", "values_fived16.tex",
                                                "values_landed.tex", "main_note.tex",
-                                               "sec_intro.tex", "technote.bib", "main_records.tex")}
+                                               "sec_intro.tex", "technote.bib", "main_records.tex",
+                                               # gap 1's rows (GAP1_CLAIMS) read these three records files
+                                               "records_r02_method.tex", "records_r04_higherdim.tex",
+                                               "records_r07_statistics.tex")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
@@ -7216,6 +7479,8 @@ def self_test() -> int:
     c, o = _r11_self_test(base)
     caught += c; ok = ok and o
     c, o = _cpub_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _gap1_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
