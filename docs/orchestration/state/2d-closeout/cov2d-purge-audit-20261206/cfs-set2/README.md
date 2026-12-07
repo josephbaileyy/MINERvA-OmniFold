@@ -67,7 +67,7 @@ committed before it is read.
 
 ## Tests, mutants, fence
 
-- `test_cfs_set2.py`: `test-cfs-set2.out.txt`, 104 checks, all pass, run with /usr/bin/python3 3.9.6. The checks
+- `test_cfs_set2.py`: `test-cfs-set2.out.txt`, 105 checks, all pass, run with /usr/bin/python3 3.9.6. The checks
   include:
   - static checks of FILES, PIN and P7_INO against `raw.tsv`, `inputs.stat:2` and `staged.txt`;
   - "the stage path is a symlink to path 7", "… a hard link to path 7", "… has path 7's inode", and "SRC_DIR is a
@@ -82,10 +82,18 @@ committed before it is read.
   - size and mtime changes before the open, mid-stream, at the end of the stream, and before the link, each rc 1 with
     no final;
   - a pin mismatch: the CFS verify never starts (no verify heartbeat at a 1000-byte spacing), and there is no record
-    and no final. Also a resume whose record is not the pin;
+    and no final. Also a pin that differs only in its last hex digit, and a resume whose record is not the pin;
   - a drop after the record and before the link, and its rerun;
   - every set-1 case.
-- `mutants_cfs_set2.py`: see `mutants-cfs-set2.txt`.
+- `mutants_cfs_set2.py`: `mutants-cfs-set2.txt`. Baseline PASS (105 checks). 83 mutants: 70 killed, 13 survivors,
+  all declared with a reason in its `SURVIVORS`, and MUTANTS OK. The first run (`mutants-cfs-set2-run1.txt`) left three
+  survivors undeclared:
+  - `pin-gate-hex` (an 8-digit prefix compare) survived because the only mismatch case used `"0" * 64`. A case whose
+    pin differs only in its last hex digit now kills it.
+  - `realpath` and `final-lstat` are backstops in this design, and are declared:
+    - the no-follow component walk and the regular-file lstat refuse every path that realpath would;
+    - with one file, the before-link key check `s3` (mutant `prelink-key` is killed) precedes the end-of-run lstat,
+      with only `os.link` and `os.unlink` between them.
 - `fence_cfs2.py`: the fence for the GO.
   - Beyond the path relations, it checks by AST that SRC_DIR appears only as `SRC_DIR + "/" + n` (four times),
     `SRC_DIR.strip("/")`, `say(src=SRC_DIR)` and one message tuple, and that `P7_INO` appears only in its gate.
@@ -134,8 +142,8 @@ rev-1 findings 1 and 3 fixed. Revision 3 (`diff-rev2-rev3.txt`) answers it:
 
 `report-agy-rev3.txt` is agy's confirm read of revision 3. Verdict: ACCEPT WITH MINOR, with (a)–(e) holding, no
 BLOCKER or MAJOR, and the script and launcher changed only in the refusal message and the re-pinned `SCRIPT_SHA`. agy
-computed that sha256 as `0714a789…`, which matches the pin. After that read, only the test changed
-(`diff-rev3-test.txt`):
+computed that sha256 as `0714a789…`, which matches the pin. After that read, only the test and the mutants file
+changed (`diff-rev3-test.txt`: the self-test fix below, then the mutation run's additions above):
 - **The self-test counted `open` hits with `>= 3`, so it would pass with the `dir_fd` branch broken.** Fixed: the
   `dir_fd` call is asserted by its own hit line, and the open count is exact (4). Positive control: with the
   `dir_fd` branch removed from a scratch copy of the test, the self-test FAILs (rc 1).

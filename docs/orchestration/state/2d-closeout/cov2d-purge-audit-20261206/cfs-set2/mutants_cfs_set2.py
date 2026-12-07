@@ -95,6 +95,13 @@ MUTANTS = [  # (name, file, old, new)
     ("rcmd-nice", "sh", "LC_ALL=C nice -n 19 /global", "LC_ALL=C /global"),
 ]
 SURVIVORS = {
+    "realpath": "a backstop since rev 2: the no-follow walk lstats every component of SRC_DIR and refuses a non-directory "
+                "(cases 'SRC_DIR reached through a symlink' and 'SRC_DIR is a symlink to path 7's directory', rc 9), and the file "
+                "itself is lstat'ed as regular with the listed size (a symlink at the file is refused by both); no path reaches "
+                "realpath that is not already its own realpath",
+    "final-lstat": "a backstop with one file: the before-link key check s3 (cases 'after the record, before the link'; mutant prelink-key is killed) runs on "
+                   "the same source just before os.link; between them are only os.link and os.unlink, where no hook exists, "
+                   "and a change there leaves a final that already equals the pin; W-B's key check against the record refuses it",
     'pass1-reg': "redundant by construction: a non-regular source (a symlink) is refused by the size check beside it and by the realpath check after it (the test's symlink case still refuses with rc 9)",
     'dest-owner': 'the test cannot make a directory owned by another user, and a UID other than ours is refused first by pass 1 (mutant pass1-uid is killed); mutant dest-dir, the type check beside it, is killed',
     'copied-size': 'a backstop: a source whose size changes during the read is refused first by the after-read lstat (mutant after-key is killed); a short read with an unchanged lstat cannot be made in a test',

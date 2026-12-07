@@ -304,6 +304,10 @@ def main():
               rc == 1 and last(o).startswith("CFS-SET2 FAIL PIN MISMATCH") and "incident" in last(o) and '"step": "verified"' not in o
               and '"phase": "verify"' not in o and '"phase": "copy"' in o and NAME not in f and NAME + ".sha256" not in f and has_partial(f), (f, o))
         check("a pin mismatch (watched): the one open of the source; path 7's fixture never touched", h == ["open " + c.srcp], h)
+        c = Case(base, "pin-last-digit"); t = sha(c.srcp); c.pin = t[:-1] + ("1" if t[-1] == "0" else "0")
+        rc, o = c.run(); f = c.finals() or []
+        check("a pin that differs from the streamed sha256 only in its last hex digit: rc 1 'PIN MISMATCH', no record, no final",
+              rc == 1 and last(o).startswith("CFS-SET2 FAIL PIN MISMATCH") and NAME not in f and NAME + ".sha256" not in f, (f, o))
 
         # the director's condition 2: size or mtime changes between the lstat and the end of the stream: FAIL, no link
         def nolink(label, hook, msg, rec=None, **kw):

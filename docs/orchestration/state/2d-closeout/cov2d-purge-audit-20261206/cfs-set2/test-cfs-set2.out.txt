@@ -49,6 +49,7 @@ PASS DEST_PARENT is a file: rc 9, nothing written (no DEST)
 PASS DEST_PARENT file: refused as not a directory
 PASS a pin mismatch: rc 1 'PIN MISMATCH' (an incident), the CFS verify never started (no verify heartbeat at 1000), no record, no final; its partial left
 PASS a pin mismatch (watched): the one open of the source; path 7's fixture never touched
+PASS a pin that differs from the streamed sha256 only in its last hex digit: rc 1 'PIN MISMATCH', no record, no final
 PASS size grows between pass 1 and the open: rc 1 'changed between pass 1 and the open', no final, no copied line
 PASS mtime moves between pass 1 and the open: rc 1 'changed between pass 1 and the open', no final, no copied line
 PASS size grows mid-stream (after the first 1000 bytes): rc 1 'the source changed during the read', no final, no copied line
@@ -102,5 +103,5 @@ PASS launcher battery: rc 3 with its own message, no ssh, no new OUT
 PASS launcher no window lock: rc 3 with its own message, no ssh, no new OUT
 PASS launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT
 PASS launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT
-104 checks, 0 FAIL
+105 checks, 0 FAIL
 ALL PASS
