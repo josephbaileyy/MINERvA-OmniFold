@@ -106,11 +106,13 @@ class Fence(unittest.TestCase):
         self.assertEqual([a["path"] for a in res["atime_agreed"]], [self.M.CLOSURE])
 
     def test_i_one_byte_edit_refuses(self):
-        for key in ("fetch", "submit", "sacct"):
+        # one digit changed inside a value, so the file stays well formed and closed: only the sha check can refuse
+        for key, anchor in (("fetch", b'.npz": '), ("submit", b"\n"), ("sacct", b"|0:0|")):
             p = self.repo / self.run1[key][0]
-            b = bytearray(p.read_bytes())
-            b[-2] = ord("7") if b[-2] != ord("7") else ord("8")
-            p.write_bytes(bytes(b))
+            b = p.read_bytes()
+            i = b.index(anchor) + len(anchor)
+            i = next(j for j in range(i, len(b)) if 48 <= b[j] <= 57)
+            p.write_bytes(b[:i] + (b"8" if b[i:i + 1] != b"8" else b"7") + b[i + 1:])
             self.refuses("self record changed")
             git(self.repo, "checkout", "-q", "--", self.run1[key][0])
 
@@ -123,16 +125,19 @@ class Fence(unittest.TestCase):
 
     def test_iii_protected_path_refuses(self):
         prot = json.loads(git(self.repo, "show", f"HEAD:{self.M.PROTECTED_CONFIG}"))["cov2d_protected_paths"][0]
-        rows = self.rows + [dict(self.rows[0], path=prot.rstrip("/"))]
+        child = prot.rstrip("/") + "/zz-not-named-anywhere.npz"    # under a protected path; no atime file names it
+        rows = self.rows + [dict(self.rows[0], path=child)]
         msg = self.refuses("protected hits (", rows=rows)
-        self.assertIn(prot.rstrip("/"), msg)
+        self.assertIn(child, msg)
+        self.assertIn("atime hits (0)", msg)
 
     def test_iv_fetch_record_missing_an_after_refuses_on_closure(self):
+        # a path the submit record does not name, with a before and no after: only the fetch-record closure refuses
         p = self.run1["fetch"][0]
         rec = json.loads((self.repo / p).read_text())
-        del rec["after_ns"][sorted(rec["after_ns"])[0]]
+        rec["before_ns"]["/pscratch/sd/j/josephrb/zz-open-row.npz"] = 1
         t = self.commit_and_repin({p: json.dumps(rec, indent=1, sort_keys=True).encode()})
-        self.refuses("self record not closed", table=t)
+        self.refuses("fetch record lacks a before or an after", table=t)
 
     def test_iv_submit_row_not_closed_refuses(self):
         p = self.run1["fetch"][0]
@@ -147,7 +152,9 @@ class Fence(unittest.TestCase):
         p = self.run1["sacct"][0]
         t = self.commit_and_repin({p: (self.repo / p).read_bytes().replace(b"|COMPLETED|", b"|RUNNING|")})
         self.refuses("not closed", table=t)
-        t2 = self.commit_and_repin({p: (self.repo / p).read_bytes().replace(b"62751622|", b"62751623|")})
+        orig = subprocess.run(["git", "-C", str(self.repo), "show", f"{self.base}:{p}"], capture_output=True,
+                              check=True).stdout
+        t2 = self.commit_and_repin({p: orig.replace(b"62751622|", b"62751623|")})
         self.refuses("not closed", table=t2)
 
     def test_exact_path_only(self):
