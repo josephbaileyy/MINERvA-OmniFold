@@ -119,5 +119,35 @@ ssh at once (no write).
 - `mutants_cfs_set1.py` (69 mutants: 57 killed, 12 declared survivors with reasons) -> `mutants-cfs-set1.txt`.
 - `report-agy.txt`: agy's read of the first draft (required findings 1–4 and 6 addressed). `report-agy-rev2.txt`: agy's
   read of revision 2 (defects 1, 2, 3 and 5 addressed in revision 3 under the director's rulings; 4 and 6 not required).
+  `report-agy-rev3.txt`: agy's read of revision 3 (verbatim, sha256 `d4cc1ac8495b721228e85fee6dc2ae2cea6321ba3ee753dc91bd57211ec4c86a`).
+
+## Reads
+
+agy (gemini-4-hydrogen-high) read the script three times. Its verdicts were REVISE (first draft, two BLOCKERs),
+REVISE (revision 2) and REVISE (revision 3, no BLOCKER: Q1 and Q3–Q6 SOUND; Q2 and Q7 DEFECT; defects 1 and 2 MAJOR,
+3–5 MINOR). The rev-3 read ran 2026-12-07T03:22:12Z–03:25:31Z with rc 0. The director read the revision-3 diff and
+CLOSED the script at `a2ea1ede…` (launcher `b7bc0a40…`, head `265e0924…`). His ruling on agy's rev-3 defect 1, verbatim:
+
+> 1. "`write_small(shaf, ...)` overwrites `<name>.sha256` before `os.link(part, final)` — MAJOR". Its sequence needs
+> three things at once: the lock not honoured, two live instances on the same file, and the source changing between
+> their two pass-1 stats while keeping its size and whole-second mtime. Then the loser rewrites the record before its
+> link fails, and the record no longer describes the final. RULING: not a blocker and not fixed now. The outcome is
+> fail-closed: the next run's resume re-hash refuses that file at rc 1 ("does not match its .sha256 record"), it is
+> never accepted and never counted in DONE; with an unchanged source both instances write byte-identical records, as
+> agy itself states. The sources have not changed since October and pass 1 pins them to the 11-10 stat. Its two side
+> notes (a record left without a final after a crash; a leftover record ignored until rewritten) are the designed
+> resume behaviour.
+
+His other rulings in the same message:
+- defect 2 (the CERT gate) is carried as a follow-up on the shared gate;
+- defects 3 (clean's FileNotFoundError), 4 (clean's tag check, dir_fd) and 5 (launcher `$0`, same-second OUT) need no
+  change, because each fails closed or DEST is our own 0750 directory.
+
+Defects 1, 3 and 4 go on cov2d's list for the sets 2/3 tool. That tool writes the record AFTER the link from the start.
+
+**`lockf` errno.** Only EAGAIN and EACCES mean "another instance holds". Any other `lockf` error (for example ENOLCK,
+on a filesystem that does not support the lock) stops the run with `lockf on … failed: …`. That happens before any
+source is read or any partial written: rc 9, or rc 1 once DEST or its lock file was created, as on a first run. A
+revision is then needed; the copy does not go on unlocked.
 
 The OUT (`~/cov2d-data/cfs-set1/copy-<UTC>/`) is committed unread.
