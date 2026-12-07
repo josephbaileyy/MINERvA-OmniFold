@@ -87,6 +87,16 @@ if [ "$MODE" = fetch ]; then
       || refuse 3 "job $JID is not a logged $NAME submission"
 fi
 echo "local gates passed: $(printf '%s\n' "$FILES_SHA" | grep -c .) binding files at their shas, M $M, ack $ACK, GO $GO"
+# The family's one submission log, printed before any connect so a wrong or empty log is visible first (follow-up F5,
+# 2026-12-07: an empty log cost one window at the queue fence).
+if [ -e "$LOG" ]; then
+  [ -f "$LOG" ] || refuse 3 "the submission log is not a regular file"
+  LS=$(shasum -a 256 "$LOG") || refuse 3 "the submission log cannot be hashed"
+  LN=$(awk 'NF { n++ } END { print n + 0 }' "$LOG") || refuse 3 "the submission log cannot be read"
+  echo "submission log: $LOG, $LN non-empty line(s), sha256 ${LS%% *}"
+else
+  echo "submission log: $LOG, absent (a submit creates it)"
+fi
 
 # --- power: AC power, OR battery >= 40% with the lid open (ioreg AppleClamshellState = No); anything else, or any
 # text this cannot read, is a local-gate refusal.

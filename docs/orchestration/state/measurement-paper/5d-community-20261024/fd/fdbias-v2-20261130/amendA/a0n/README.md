@@ -27,6 +27,9 @@ A0-N is Amendment A §7's truth-array check (`../../AMENDMENT-A-DRAFT-20261202.m
 | `make_readset.py` | Derives the read set from committed inventories only, and fences it against cov2d's 36 protected paths and every tracked atime-named file. Any hit is a refusal. | DRAFT |
 | `receipts/readset-1.txt` | The builder's first run: **REFUSED, rc 3**. One atime-snapshot hit (below). | |
 | `receipts/readset-2.txt`, `readset.tsv` | After the agreed exception: **rc 0**. 206 rows (201 products, 4 fine-ρ, the bank), 0 fence hits, closure_nuwro `strict-A`. | |
+| `make_readset.py` SELF_RECORDS | The runs' own closed atime records, exempt from the fence by exact path and sha256 (job-run-1; A0 coverage run 2 under the coverage rule, see `cov-run-2/README.md`). Any unreadable record refuses and names its file. | Ruling C, 2026-12-07 |
+| `compare_submit_atimes.py`, `test_compare_submit_atimes.py` | After any later fdb_a0* submit: compares its atime.txt with run 2's on the 201 product rows of readset-job.tsv at M; prints `equal`, or each product path that moved, changed size or is missing. The coverage rule's roots and the later-entry condition are in `cov-run-2/README.md` ("What the Fence sees") and enforced in `_coverage_closable`. | Ruling C, 2026-12-07; read #1806; ruling on cov2d's (a), (b) |
+| `connect-a0cov.sh`, `connect-a0n-job.sh` | Both print the submission log's path, non-empty line count and sha256 before any connect, also under `--check-only` (F5): the log is a launch input. | F5, 2026-12-07 |
 
 ## A0-N §7 premise false for legacy products (part 1 run-1; the director's ruling, 2026-12-06)
 
