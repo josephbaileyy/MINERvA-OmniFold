@@ -1,0 +1,270 @@
+line	col	old	new	why	anchors
+371	18	sec2_method.tex	sec2_datasets.tex	level 2 Compare: 1 anchor(s)	\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T\le\
+585	61	sec2_method.tex	sec2_datasets.tex	level 2 Compare: 1 anchor(s)	\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T\le\
+619	16	sec2_method.tex	sec3_strategy.tex	function clip2d_claims: 2 anchor(s)	In the two-dimensional unfolding of the data, the sign classifier's sc || so no weight is clipped.
+672	5	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	With $V_{\mathrm{stat+syst}}^{\mathrm{infl}}$, the mean offset of the 
+676	5	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	It contributes more of the mean $\chi^2/\mathrm{ndf}$ than the scatter
+687	5	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	Because the inflation was chosen using these same tunes, this is a con
+760	16	sec3_twod.tex	sec3_strategy.tex	function c2_claims: 3 anchor(s)	On the same bootstrap draws, our ten-iteration IBU reproduces the size || The OmniFold statistical covariance is smaller at every eigenvalue ran
+768	16	sec3_twod.tex	sec4_closure.tex	function t2a_claims: 3 anchor(s)	t2a-bias-ndf-ar23 || t2a-bias-ndf-g18
+944	5	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Relative to Ref.~\cite{MINERvA:2021owq}, ten-iteration IBU gives \fvva
+950	5	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	MINERvA's released comparison code counts the selected $\nu_\mu$ charg
+964	5	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Our production convention instead subtracts these events as background
+974	5	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	If we count as signal those of these events whose true muon is in the 
+982	5	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	This reclassification therefore does not account for the 2D shape diff
+1342	81	sec3_twod.tex	sec3_strategy.tex	level 2 Compare: 1 anchor(s)	early (1A--1F), middle (1G--1M), and late (1N--1P) groups
+1630	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	The 3D available-energy spectrum peaks at low recoil. It falls monoton
+1634	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	in the wide $[3,100]~\mathrm{GeV}$ bin.
+1859	46	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	3D and 4D unfoldings & Central values shown in figures. The release pa
+1862	102	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	free to differ from zero. On the sixteen cells, the offsets of the twe
+1866	5	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	the NuWro total-rate decision depends on the target correction;
+1868	5	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	In these four cells, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of
+1872	74	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	have a low fraction of their reconstruction-weighted signal reconstruc
+1875	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	use the GENIE 2.12.10c build, the packaged release closest to the 2.12
+1880	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	estimates the visible recoil energy carried by protons, pions, and pho
+1882	13	sec2_method.tex	sec2_datasets.tex	level 2 Compare: 1 anchor(s)	The true available energy is a sum over final-state protons, charged a
+2102	29	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	pseudo-experiments at each tune draw the data statistics and the flux,
+2106	46	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	They apply the shifts of the reconstructed muon variables and the norm
+2123	91	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	Neither ensemble draws the run-period variations.
+2126	33	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	The sixteen-cell ensemble also omits the energy-response variations, a
+2130	5	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	A fuller coverage test would need these variations and tested shifts f
+2133	63	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	is estimated from the spread of the primary pseudo-experiments' raw er
+2137	30	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The reference is rebuilt at each tune from the event-weight and statis
+2141	5	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The factors are set from the raw pseudo-experiment errors, without the
+2145	94	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The scaling also rescales the covariance contributions from those sour
+2230	99	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	Both ensembles draw the data statistics and the flux, interaction-mode
+2239	67	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Appendix~\ref{app:additional-2d-comparisons} gives the ten-iteration p
+2248	57	sec3_twod.tex	sec5_xsec.tex	level 1 Call: 2 anchor(s)	sec:results-benchmarks || MINERvA's released comparison code counts the selected $\nu_\mu$ charg
+2249	61	sec3_twod.tex	sec5_xsec.tex	level 1 Call: 2 anchor(s)	sec:results-benchmarks || Our production convention instead subtracts these events as background
+2260	57	sec3_twod.tex	sec4_closure.tex	level 1 Call: 1 anchor(s)	\lrval{cov2d-ar23-joint}
+2261	71	sec5_multidim.tex	sec4_closure.tex	level 1 Call: 1 anchor(s)	This test asks whether the reported intervals contain the truth when t
+2263	5	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	Section~\ref{sec:coverage-tunes} gives the per-bin and joint results f
+2264	53	sec3_twod.tex	sec4_closure.tex	level 1 Call: 1 anchor(s)	\lrval{cov2d-ar23-nflagged}
+2265	57	sec3_twod.tex	sec4_closure.tex	level 1 Call: 1 anchor(s)	\lrval{cov2d-ar23-joint}
+2529	5	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	A separate check of the effective response finds an approximately line
+2543	5	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	The GENIE 2.12.6 prediction with MINERvA Tune v1 in Ref.~\cite{MINERvA
+2548	81	sec3_twod.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	At two held-out tunes, joint regions fall short of the coverage criter
+2553	67	sec3_twod.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	Right: $s$ for each playlist before unfolding (data and simulation sta
+2565	5	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 2 anchor(s)	An earlier grading of the same pseudo-experiments gives a mean $\chi^2 || app:regrade-run-period
+2580	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Adding the Valencia MEC contribution, which supplies two-particle--two
+2585	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	\caption{Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes
+2744	111	sec2_method.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	For a neutrino along the beam axis, $q_3^2=p_T^2+(E_\nu-p_\parallel)^2
+2758	40	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Our flux integral is $1.2\%$ below the value quoted in Ref.~\cite{MINE
+2993	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	With exact-split trees, the direct fit produced large excursions in th
+2998	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	Subsequent guidance recommends this subtraction for nontrivial irreduc
+3021	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The 20 paired pseudo-experiments measure the difference between the tw
+3027	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	Purity subtraction corrects the reconstructed bin integral, while the 
+3032	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	How closely finite regularized classifiers follow this identity depend
+3037	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The five-dimensional check is a spot check of two individual variation
+3057	5	sec2_method.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	Using the charged-pion mass instead shifts the \resSixteen{} (Sec.~\re
+3068	5	sec2_method.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	p_T\le\SI{4.5}{GeV/c} .
+3072	5	sec2_method.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	We reject antineutrino candidates and events with more than one dead u
+3225	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The nominal closure criterion was set in advance for the paired develo
+3251	5	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	Here $\sigma_{\mathrm{stat}}$ is from the purity-based statistical cov
+3434	13	sec2_method.tex	sec2_datasets.tex	function _asc_defs: 6 anchor(s)	E_{\mathrm{avail}}^{\mathrm{true}} || \label{eq:available-energy-true}
+3446	62	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	About $70\%$ of the deficit lies at $0.55\le p_T<\SI{1.25}{GeV/c}$, fr
+3449	44	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	The two unfolded results show the same excess over that prediction in 
+3452	37	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	On a common grid built from the bins of the MINERvA low-recoil measure
+3455	49	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_
+3458	86	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Our analysis and Ref.~\cite{MINERvA:2022incl} use different definition
+3553	13	sec2_method.tex	sec3_strategy.tex	function _r7_validity: 2 anchor(s)	\addlinespace Sixteen-cell cross section & || & The covariance gives no calibrated significance for generator compar
+3587	152	sec5_multidim.tex	sec4_closure.tex	level 2 Compare: 1 anchor(s)	These substitutions locate the losses in simulation and are consistent
+3607	10	sec2_method.tex	sec2_datasets.tex	function _r7_wreco: 3 anchor(s)	W^{\mathrm{reco}} &= || \label{eq:transfer-mass-reco}
+3621	5	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	In cells R08 and R14 it is more than twice the per-cell uncertainty fo
+3685	5	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	At low $p_T$ and low $p_\parallel$, it divides about equally between t
+3687	98	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	the low-recoil cell (R04) has about five times the cross section of th
+3690	5	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	range from $\fvval{f-R07}$ (R07) to $\fvval{f-R14}$ (R14) in units of 
+3694	5	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	Three cells select high available energy, low momentum transfer, and l
+3697	93	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	All four select high available energy and low momentum transfer. The f
+3700	99	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	the supported boxes and one unsupported box, absorbed into R09, form s
+3702	62	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	The other four unsupported boxes are omitted and unreported.
+3705	5	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	The sixteen-cell estimator fails both rounding-stability tolerances se
+3719	62	sec3_twod.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	binned IBU at five or ten iterations has a median per-bin spread up to
+3729	63	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	All three lie below the unfolded integrals in every high-$p_T$ cell. I
+3733	97	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	It is largest in 1L and 1M, smaller in 1G and the late playlists, and 
+3738	107	sec3_twod.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The step compares the double ratio formed from yields integrated over 
+3744	90	sec3_twod.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The run-period step across $p_\parallel=8$~GeV/$c$ is visible before u
+3955	76	sec2_method.tex	sec2_datasets.tex	level 2 Compare: 1 anchor(s)	The exposure was taken with forward horn current.
+3996	5	sec2_method.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	We use the flux prediction distributed with MINERvA's public data rele
+3999	5	sec2_method.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	For the medium-energy run periods, the version of the MINERvA Analysis
+4001	108	sec2_method.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	Ref.~\cite{MINERvA:2021owq} reports using the forward-horn-current neu
+4004	50	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Ref.~\cite{MINERvA:2021owq} reports constraining its flux prediction w
+4007	111	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Over 0--100~GeV, the constrained flux that Ref.~\cite{Valencia:2019nue
+4010	95	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	None of the flux constructions we tested gives an integral that rounds
+4013	93	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	These tests leave the $1.2\%$ gap unexplained.
+4111	82	sec5_multidim.tex	sec2_datasets.tex	level 2 Compare: 1 anchor(s)	At high $p_T$ and high $p_\parallel$, a fourth selects
+4123	5	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Relative to MINERvA's published result~\cite{MINERvA:2021owq} summed i
+4126	5	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	As in the comparison without a constructed cross-covariance in Appendi
+4128	89	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	The first three quadrants agree at every assumed correlation, and the 
+4131	94	sec5_multidim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	No joint $\chi^2$ can be formed, since the cross-covariance between th
+4280	146	sec5_multidim.tex	sec4_closure.tex	level 2 Compare: 1 anchor(s)	The initial score uses $\Csub$, with unscaled $V_{\mathrm{stat+syst}}$
+4413	95	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	Rounding-level changes to data inputs shift its outputs by ([0-9.]+) s
+4417	108	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	the distance per bin falls from \\fvval\{c2c1-dibu\} to ([0-9.]+) for 
+4423	92	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	above the reported range, at reconstructed \$p_\\parallel \\geq ([0-9]
+4434	82	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	the ratio is ([0-9.]+) in both the lowest and the highest \$p_T\$ bins
+4437	51	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	the ratio is ([0-9.]+) in both the lowest and the highest \$p_T\$ bins
+4440	57	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	agree with Ref\.~\\cite\{MINERvA:2021owq\} to within \$([0-9.]+)\\%\$,
+4499	51	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	gives a quadratic distance per bin of ([0-9.]+)\.
+4502	45	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	\$\\chi\^2_\{\\mathrm\{norm\}\}=([0-9.]+)\$
+4504	46	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	\$\\chi\^2_\{\\mathrm\{shape\}\}\\simeq([0-9.]+)\$
+4514	43	sec3_twod.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	Statistical bootstrap & ([0-9.]+) &
+4519	45	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	the highest-\$W\$ column of the \$E_\{\\mathrm\{avail\}\}\$--\$W\$ pla
+4522	58	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	reduces the absolute residuals to \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$ i
+4524	67	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	in that column and to at most \$([0-9.]+)\\%\$
+4526	54	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The largest failures are joint cells, at up to \$([0-9.]+)\\%\$ high
+4528	35	appB_negweight.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	shifts the tested integrals by a median of \$[0-9.]+\\%\$ and at most 
+4573	98	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	The median shift is ([0-9.]+) statistical standard deviations and the 
+4590	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	It falls monotonically from \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{
+4596	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Of the integrated cross section, ([0-9]+)\\% lies below \$0\.8~\\mathr
+4599	103	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	The \$\[3,100\]~\\mathrm\{GeV\}\$ bin, which holds ([0-9]+)\\% of the 
+4603	79	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	gives an integral of about \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{c
+4608	5	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	has a standard deviation of about \$([0-9.]+)\\%\$ over the 205 bins\.
+4653	39	sec3_twod.tex	sec5_xsec.tex	level 2 Call: 1 anchor(s)	Three of our \$p_T\$ edges \(([0-9.]+), ([0-9.]+), and \\SI\{([0-9.]+)
+4928	4	alias definition	rewritten	kept ['aA']	
+4930	19	sec3_twod.tex (alias s3)	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	in the median absolute fractional residual, from
+4931	19	sec3_twod.tex (alias s3)	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	from $0.57\%$ to $1.14\%$
+4934	20	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	gives about $\fpeval{100*\tuneVoneTot}\%$ of its
+4935	20	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	of its integrated cross section. About
+4936	20	sec3_twod.tex (alias s3)	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	with the prior-shape term and without the run-period term (Sec.~\ref{s
+4938	20	sec3_twod.tex (alias s3)	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	At two held-out tunes, joint regions fall short of the coverage criter
+4940	20	sec3_twod.tex (alias s3)	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	before unfolding (data and simulation statistical uncertainties)
+4941	20	sec3_twod.tex (alias s3)	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	(bootstrap and simulation-truth uncertainties). Both points
+4942	20	sec3_twod.tex (alias s3)	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	attributes the coverage deficits to bias in those bins
+4943	20	sec3_twod.tex (alias s3)	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	bias in those bins (Appendix~\ref{app:closure-interval-diagnostics}).
+4945	19	sec3_twod.tex (alias s3)	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	It is not a new draw or a coverage fraction, and it rests on an untest
+4947	19	sec3_twod.tex (alias s3)	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	adds $\tau=\fvval{rg-2d-ar23-tau}$ at each tune and gives
+4954	20	sec4_higherdim.tex (alias s4)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	and closes about half of the gap below $0.4~\mathrm{GeV}$
+4955	20	sec4_higherdim.tex (alias s4)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	raises the prediction in all three low-energy bins and closes about ha
+4957	21	sec4_higherdim.tex (alias s4)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	GENIE 2.12.10 closes about half of the gap between
+4958	21	sec4_higherdim.tex (alias s4)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	and the central prediction below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$
+5080	4	alias definition	rewritten	kept ['aD']	
+5082	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	matches $W^{\mathrm{true}}$ to 6~MeV RMS
+5083	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	for 99.5\% of the simulated signal weight
+5084	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	undefined for 0.16\% of the simulated events
+5085	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	for 99.5\% of the simulated signal weight where it is defined. The rec
+5088	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	for 99.5\% of the simulated signal weight where
+5089	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	is nearly a function of $p_T$
+5090	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	$W$ is therefore not an independent variable.
+5091	19	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Our flux integral is $1.2\%$ below
+5092	19	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Our flux integral is $1.2\%$ below
+5093	19	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	within its quoted $3.9\%$ uncertainty
+5094	19	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	would give a ratio of about 0.998.
+5325	4	alias definition	rewritten	kept []	
+5327	20	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	About $70\%$ of the deficit
+5328	20	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	the prediction exceeds the data below
+5329	20	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	show the same excess over that prediction in this
+5330	20	sec4_higherdim.tex (alias s4)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	are $9.2\%$ and $6.0\%$ above the values
+5331	20	sec4_higherdim.tex (alias s4)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	merges two of its $q_3$ bins
+5332	20	sec4_higherdim.tex (alias s4)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	use different definitions of true
+5333	20	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	+ \sum_\gamma E_\gamma .
+5334	20	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	(E_{\pi^\pm}-135\,\mathrm{MeV})
+5426	4	alias definition	rewritten	kept ['bib']	
+5428	18	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	reweighting of the NuMI simulation~\cite{MINERvA:2016iqn} and an in si
+5429	18	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	in the forward- and reverse-horn-current beams and on inverse muon dec
+5430	18	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	the version of the MINERvA Analysis Toolkit that we use loads
+5431	18	sec2_method.tex (alias s2)	sec2_datasets.tex	level 2 Tuple: 5 anchor(s)	reweighting of the NuMI simulation~\cite{MINERvA:2016iqn} and an in si || in the forward- and reverse-horn-current beams and on inverse muon dec
+5432	18	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	reports using the forward-horn-current neutrino--electron
+5433	18	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	reports constraining its flux prediction with the neutrino--electron
+5434	18	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	integrates to $0.4\%$ above ours
+5435	18	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Over 0--100~GeV, the constrained
+5436	18	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	None of the flux constructions we tested gives
+5437	18	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	These tests leave the $1.2\%$ gap unexplained.
+5438	21	sec3_twod.tex (alias s3)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	These tests leave the $1.2\%$ gap unexplained.
+5441	18	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	The exposure was taken with forward horn current.
+5494	4	alias definition	rewritten	kept ['sc']	
+5496	21	sec5_multidim.tex (alias s5)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	$+0.12\%$, $-0.85\%$, and $+2.43\%$, in the order
+5497	21	sec5_multidim.tex (alias s5)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	require each difference to lie within twice its combined uncertainty
+5498	21	sec5_multidim.tex (alias s5)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	agrees below a correlation of 0.98.
+5499	21	sec5_multidim.tex (alias s5)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	which are not public.
+5501	21	sec5_multidim.tex (alias s5)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	At high $p_T$ and high $p_\parallel$, a fourth selects
+5553	4	alias definition	rewritten	kept []	
+5576	16	sec5_multidim.tex (alias s5)	sec5_xsec.tex	function _r11_self_test: 35 anchor(s)	result is 1.13 times that of || removes the common normalization, including
+5578	34	sec5_multidim.tex (alias s5)	sec5_xsec.tex	function _r11_self_test: 35 anchor(s)	result is 1.13 times that of || removes the common normalization, including
+5578	45	sec5_multidim.tex (alias s5)	sec5_xsec.tex	function _r11_self_test: 35 anchor(s)	result is 1.13 times that of || removes the common normalization, including
+5631	4	alias definition	rewritten	kept ['s6']	
+5635	73	sec5_multidim.tex (alias s5)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	gives a low-recoil share of 0.172, also within two uncertainties
+5683	4	alias definition	rewritten	kept ['s6', 'sc']	
+5688	20	sec5_multidim.tex (alias s5)	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	In cells R08 and R14 it is more than twice
+5696	21	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	The two results share data and flux.}
+5697	20	sec2_method.tex (alias s2)	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	& Comparison with generator predictions. & The covariance gives no cal
+5699	20	sec5_multidim.tex (alias s5)	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	consistent with those two mechanisms, but they do not prove them.
+5702	19	sec2_method.tex (alias s2)	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	\label{eq:transfer-mass-reco}
+5831	19	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	event-weight variations, and apply the normalization
+5832	19	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	as surrogates on their unfolded outputs, as Appendix
+5833	19	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	gives the ten-iteration paired tests
+5834	19	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	under this reclassification and under the production convention.
+5841	21	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	gives the per-bin and joint results for the muon cross section.
+5842	21	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	Section~\ref{sec:coverage-tunes} gives the per-bin
+5853	73	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	\label{sec:coverage-tunes}
+5952	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	charged-current events that fall outside the truth phase space as sign
+5954	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	counts the selected $\nu_\mu$ charged-current events
+5955	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	whose true muon is in the reported $p_T$--$p_\parallel$ range
+5957	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	This reclassification therefore does not account for
+5958	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	This reclassification therefore does not
+5959	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	MINERvA's released comparison code counts the selected
+5960	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	falls from \fvval{c2c1-dibu} to
+5961	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	per bin with the same metric, $V_{\mathrm{pub}}$. MINERvA's released
+5963	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	instead subtracts these events as background.
+5964	29	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	Our production convention instead subtracts
+6198	13	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	(0.07, 0.33, and
+6199	13	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	and \SI{0.47}{GeV/c})
+6200	13	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	from its edges 0.075, 0.325, and 0.475.
+6204	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	edges differ by \SI{0.005}{GeV/c}
+6205	13	sec3_twod.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	differ by \SI{0.005}{GeV/c} from
+6208	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	shifted by \SI{0.005}{GeV/c}
+6211	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	edges shifted by \SI
+6369	10	sec2_method.tex	sec2_datasets.tex	level 2 Assign: 1 anchor(s)	\theta_\mu<20^\circ,\quad
+6369	36	sec2_method.tex	sec2_datasets.tex	level 3 Call: 1 anchor(s)	\theta_\mu<20^\circ,\quad
+6459	30	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	at the first tune, and less at the second
+6460	30	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	still clearly nonzero at both tunes
+6461	30	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	this is a consistency check. An independent coverage test
+6657	74	sec3_twod.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	middle (1G--1M), and late
+6691	10	sec5_multidim.tex	sec5_xsec.tex	level 2 Assign: 1 anchor(s)	is much smaller than the reported
+6691	38	sec5_multidim.tex	sec5_xsec.tex	level 3 Call: 1 anchor(s)	is much smaller than the reported
+6725	10	sec5_multidim.tex	sec3_strategy.tex	level 2 Assign: 1 anchor(s)	largest in 1L and 1M
+6725	38	sec5_multidim.tex	sec3_strategy.tex	level 3 Call: 1 anchor(s)	largest in 1L and 1M
+6750	17	sec3_twod.tex	sec3_strategy.tex	level 3 BoolOp: 3 anchor(s)	binned IBU at five or ten iterations has a median per-bin spread up to || The step compares the double ratio formed from yields integrated over 
+6750	42	sec3_twod.tex	sec3_strategy.tex	level 3 BoolOp: 3 anchor(s)	binned IBU at five or ten iterations has a median per-bin spread up to || The step compares the double ratio formed from yields integrated over 
+6792	10	sec3_twod.tex	sec3_strategy.tex	level 2 Assign: 1 anchor(s)	largest in the middle run periods
+6792	34	sec3_twod.tex	sec3_strategy.tex	level 3 Call: 1 anchor(s)	largest in the middle run periods
+6817	10	sec5_multidim.tex	sec5_xsec.tex	level 2 Assign: 1 anchor(s)	about five times
+6817	38	sec5_multidim.tex	sec5_xsec.tex	level 3 Call: 1 anchor(s)	about five times
+6924	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	It falls monotonically from $
+6925	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	peaks at low recoil. It falls
+6926	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	in the wide $[3,100]~\mathrm{GeV}$ bin.
+6927	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	in the lowest bin to $
+6928	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	lies in the $[3,100]~\mathrm{GeV}$ bin.
+6929	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	lies below $0.8~\mathrm{GeV}$
+6930	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	of the 2D result over the 205 reported muon bins.
+6932	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	of about $3.7\%$ over the 205 bins.
+6962	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The release package includes the three one-dimensional projections of 
+6964	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The full 3D and 4D results are not included. &
+6965	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	Central values shown in figures. The release package includes
+6967	13	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	by more than their playlist-to-playlist scatter would give.
+6969	13	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	On the sixteen cells, the offsets of the twelve playlists also differ
+6971	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	the NuWro total-rate decision depends
+6972	13	sec2_method.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	the NuWro total-rate decision depends
+6973	13	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	and passes both the truth and reconstruction selections is reconstruct
+6975	13	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	of the reconstruction-weighted signal that originates in the cell
+6977	13	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	in the other twelve. We report
+6979	13	sec5_multidim.tex	sec2_datasets.tex	level 1 Tuple: 1 anchor(s)	have a low fraction of their reconstruction-weighted signal reconstruc
+6981	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	use the GENIE 2.12.10c build,
+6982	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	with the 2.12.10 cross-section tables of the Valencia
+6983	13	sec4_higherdim.tex	sec5_xsec.tex	level 1 Tuple: 1 anchor(s)	carried by protons, pions, and photons (Sec.
+7058	10	sec2_method.tex	sec2_datasets.tex	level 2 Assign: 1 anchor(s)	a sum over final-state protons, charged and neutral pions, and photons
+7058	36	sec2_method.tex	sec2_datasets.tex	level 3 Call: 1 anchor(s)	a sum over final-state protons, charged and neutral pions, and photons
+7065	13	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	draw the data statistics and the flux, interaction-model, GEANT hadron
+7067	13	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	They apply the shifts of the reconstructed muon variables and the norm
+7069	13	sec3_twod.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	as surrogates on the unfolded result.
+7077	13	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	Neither ensemble draws the run-period variations.
+7079	13	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	also omits the energy-response variations,
+7080	13	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	its primary reading omits the neutron and proton transport bands.
+7082	13	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	would need these variations and tested shifts for the sixteen cells.
+7084	13	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	their own truths at these same tunes, before those surrogates.
+7086	13	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	spread of the primary pseudo-experiments' raw errors
+7088	13	sec5_multidim.tex	sec4_closure.tex	level 1 Tuple: 1 anchor(s)	raw errors relative to their own truths
+7089	13	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	from the event-weight and statistical variations the pseudo-experiment
+7092	13	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	set from the raw pseudo-experiment errors, without the surrogates
+7094	13	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	The scaling also rescales the covariance contributions from those sour
+7096	13	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	transport bands omitted from the primary pseudo-experiments,
+7098	13	sec5_multidim.tex	sec3_strategy.tex	level 1 Tuple: 1 anchor(s)	from those sources and from the neutron and proton transport bands
