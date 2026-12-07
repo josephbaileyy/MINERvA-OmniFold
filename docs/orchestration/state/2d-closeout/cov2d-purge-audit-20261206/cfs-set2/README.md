@@ -1,0 +1,79 @@
+# CFS copy, set 2: the 2D merge's bytes, read from the 12-02 stage copy (cov2d, 2026-12-07)
+
+<!-- absence-ok: this README states what the tool never opens and what its fence found; each statement cites the code line or the fence output that carries it -->
+
+**What and why.** `docs/orchestration/DECISION-20261207-cfs-copy-three-sets.md` set 2 is the protected 2D merge by exact
+bytes: 171,117,087,867 B, sha256 `220c479efa9751116fd396ea32398de5631f8b755e6b16a94ce090975f011418`. Its purge window
+opens 2027-01-08 and it had no HPSS or CFS copy. The copy goes to
+`/global/cfs/cdirs/m3246/josephrb/universes-2d-merge-20261207/`.
+
+**The source is the 12-02 stage copy, not protected path 7 (the director's ruling, 2026-12-07).**
+- Source: `/pscratch/sd/j/josephrb/ibucov-f-run2/stage/runEventLoopOmniFold_MEFHC_universes_full.root`. Tier3-design's
+  12-02 stager copied it from path 7 at the pin (`fd/ibu-coverage-f-20261128/receipts/connects-20261202/stage-20261202T130521Z/staged.txt:18`).
+  Tier3's run-2 listing (`.../connects-20261207/run2-list-20261207T131558Z/raw.tsv`) lists it as a regular file, nlink 1,
+  171117087867 B, mtime 1796218097 (the staging time, 2026-12-02T13:28:17Z).
+- It is not one of cov2d's 36 protected paths, and it has no relation to them or to the union of
+  `cov2d_protected_paths` (see the fence below). Reading it moves no protected atime.
+- The pin's provenance does not rest on the stager: it is path 7's sha256 in
+  `stageF/methods/re2/run/partb_readout/preflight/inputs.stat:2`, which also gives path 7's inode, `882725391507234642`.
+- The director holds the stage copy back from tier3's run-2 removal until set 2 is verified on CFS.
+
+## The gates (the director's conditions (a)–(c) and 1)
+
+- **(a) Path 7 is never named.** The script's only absolute literals are SRC_DIR (the stage directory) and DEST_PARENT,
+  plus one-component suffixes appended to DEST. The source path is only ever `SRC_DIR + "/" + n`. The only listing is
+  of DEST, the tool's own new directory. The stage directory is never listed. `fence_cfs2.py` checks each of these.
+- **(b) The lstat gate, pass 1, before anything is opened or written.** The source must be a regular file, owned by the
+  running uid, with nlink 1 (a hard link to path 7 would have nlink 2), the listed size and mtime, and its own realpath
+  (no symlink anywhere on its path), and its inode must not be `P7_INO`. A miss exits 9 with `CFS-SET2 FAIL LSTAT GATE:
+  … (an incident: the director first)`.
+- **(c) The pin gate.** The streamed source sha256 must equal `PIN` before the CFS partial is verified, recorded or
+  linked. A mismatch exits 1 with `CFS-SET2 FAIL PIN MISMATCH: … no link (an incident: the director first)`, leaving
+  only the partial. A resume refuses a record whose sha256 is not `PIN`. W-B re-hashes the CFS final against that
+  record, so it checks the pin again from disk.
+- **Condition 1.** A lstat-gate miss or a pin mismatch goes to the director as an incident before anything else. The
+  fallback to a path-7 design is not automatic and needs the director's word.
+- **Source key.** A change of inode, device, size, mtime or ctime is rc 1 with no final at each of these points:
+  between pass 1 and the open (fstat after the open), during the stream (lstat after it), and after the verify (a
+  fresh lstat just before the link). An atime move alone is recorded (`"step": "atime-moved"`), not fatal, because the
+  stage copy is not protected.
+
+Everything else is carried byte for byte from set 1's `cfs_set1_copy.py` (`a2ea1ede`, reviewed by agy three times):
+- one instance, by an exclusive `fcntl` lock on `DEST/.cfs-set2.lock`;
+- safe without that lock, through per-process partial and temp names, `os.link` and never a rename, and leftover
+  removal by exact listed names;
+- heartbeats and the `verified` line, so a dead ssh pipe ends the process before it can take a final name;
+- the two-line record (`<sha256>  <name>`, `source-key …`) and resume rules.
+
+The diff against set 1 is in `diff-from-set1.txt`.
+
+## How it runs
+
+`connect_cfs_set2.sh <its sha> <cov2d token>` makes ONE login connect: saul, `nice -n 19`, root_6_28's python under
+`env -i` with `-I -B -S`. It pipes `cfs_set2_copy.py` to that python and holds the ssh for the whole copy. Set 1 moved
+171 GB in 6 min. The local wall is 7500 s, the remote timeout 7200 s, and the cert must have 9000 s left. Each connect
+runs inside a held cov2d window after a rev-9 guard. The OUT goes to `~/cov2d-data/cfs-set2/copy-<UTC>/` and is
+committed before it is read.
+
+- **Done:** `ssh-rc.txt` is `0` AND the last line of `copy.jsonl` is
+  `CFS-SET2 DONE files=1 bytes=171117087867 sha256=220c479e… atime_moved=<n>`.
+- **Verified (W-B):** a second launch of the same launcher sha, under the same GO, from another login node. It
+  re-hashes the CFS final against its record (whose sha256 must be the pin) and checks the source key. It prints one
+  `resume-skip` line and DONE.
+- **Release of the stage copy:** only after W-B. The director tells tier3-design.
+
+## Tests, mutants, fence
+
+- `test_cfs_set2.py`: `test-cfs-set2.out.txt`, 93 checks, all pass, run with /usr/bin/python3 3.9.6. The checks
+  include:
+  - static checks of FILES, PIN and P7_INO against `raw.tsv`, `inputs.stat:2` and `staged.txt`;
+  - "the stage path is a symlink to path 7", "… a hard link to path 7", and "… has path 7's inode". Each is refused
+    rc 9 with nothing opened (an `os.open` wrapper flags any open under SRC_DIR or of the path-7 fixture) and nothing
+    written;
+  - size and mtime changes before the open, mid-stream, at the end of the stream, and before the link, each rc 1 with
+    no final;
+  - a pin mismatch, and a resume whose record is not the pin;
+  - every set-1 case.
+- `mutants_cfs_set2.py`: see `mutants-cfs-set2.txt`.
+- `fence_cfs2.py`: the fence for the GO. Its trial at main is CLEAR. Four planted defects each gave NOT CLEAR, rc 3:
+  SRC_DIR set to path 7's directory, a literal of path 7, a listing of SRC_DIR, and a second use of P7_INO.

@@ -1,0 +1,95 @@
+PASS the listing holds the stage copy once, a regular file with nlink 1
+PASS FILES is the one row (name, size, mtime s) of the stage copy in run2-list-20261207T131558Z/raw.tsv
+PASS inputs.stat:2 is protected path 7 (prot.txt line 7), 171,117,087,867 B
+PASS PIN is inputs.stat:2's sha256 (path 7's)
+PASS P7_INO is inputs.stat:2's inode (path 7's)
+PASS the 12-02 stager recorded the stage copy from path 7 at the pin and size
+PASS the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 256 << 20, UID = os.getuid()
+PASS the source read opens with NOATIME and O_NOFOLLOW (static)
+PASS the script names neither path 7 nor its directory (static)
+PASS happy: rc 0 and the DONE line with the pin and atime_moved=0
+PASS happy: the final equals the source and the pin
+PASS happy: no partial or temp file left; the record, SOURCE.SHA256SUMS and the lock file
+PASS happy: the start line carries the host, the pid and the pin
+PASS happy: pin, then verified, then copied
+PASS happy: SOURCE.SHA256SUMS lists the source sha256
+PASS happy: the record is '<sha256>  <name>' and 'source-key ino dev size mtime_ns ctime_ns'
+PASS happy: source atime and mtime unchanged
+PASS happy: no heartbeat line at the live 2 GiB spacing
+PASS happy: the source's size, inode, device, nlink, mtime, ctime and atime recorded before (pass1) and after (source-after)
+PASS happy: DEST_PARENT's lstat recorded before and after
+PASS a second run over the complete final (the W-B verification): one resume-skip, rc 0, DONE, nothing rewritten
+PASS a resume whose record is not the pin: rc 1 'not the pin', the final kept
+PASS heartbeat: progress lines in the copy and in the CFS verify (PROGRESS_EVERY 1000)
+PASS heartbeat: the resume re-hash also beats
+PASS size differs: rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS mtime differs: rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS the source missing: rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS the source is a symlink: rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS the source has nlink 2: rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS the source not owned by UID (UID = getuid()+1): rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS non-owner: the refusal names the uid
+PASS the stage path is a symlink to path 7: rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS the stage path is a hard link to path 7: rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS hard link to path 7: refused at nlink 2 before the inode test
+PASS the stage path has path 7's inode (nlink 1; P7_INO = the source's inode): rc 9 'LSTAT GATE' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS path 7's inode: the refusal names it
+PASS SRC_DIR reached through a symlink: rc 9 'not its own realpath' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)
+PASS DEST parent missing: rc 9, nothing written (no DEST)
+PASS DEST_PARENT is a symlink: rc 9, nothing written (no DEST)
+PASS DEST_PARENT symlink: refused as not its own realpath, the real dir untouched
+PASS DEST_PARENT a real directory reached through a symlinked ancestor: rc 9, not its own realpath, nothing written
+PASS DEST_PARENT is a file: rc 9, nothing written (no DEST)
+PASS DEST_PARENT file: refused as not a directory
+PASS a pin mismatch: rc 1 'PIN MISMATCH' (an incident), no verify, no record, no final; its partial left
+PASS size grows between pass 1 and the open: rc 1 'changed between pass 1 and the open', no final, no copied line
+PASS mtime moves between pass 1 and the open: rc 1 'changed between pass 1 and the open', no final, no copied line
+PASS size grows mid-stream (after the first 1000 bytes): rc 1 'the source changed during the read', no final, no copied line
+PASS mtime moves mid-stream (after the first 1000 bytes): rc 1 'the source changed during the read', no final, no copied line
+PASS mtime moves at the end of the stream (after the fsync, before the lstat): rc 1 'the source changed during the read', no final, no copied line
+PASS mtime moves after the verify, before the link: rc 1 'the source changed before the link', no final, no copied line
+PASS size grows after the verify, before the link: rc 1 'the source changed before the link', no final, no copied line
+PASS an atime move during the read: rc 0, DONE atime_moved=1, recorded with before/after
+PASS an atime move after the read: rc 0, DONE atime_moved=1, recorded at the end
+PASS the CFS copy differs from the source: rc 1, no final, no .sha256
+PASS an OSError mid-run: rc 1 and the last line is 'CFS-SET2 FAIL OSError: ...' (no traceback)
+PASS a drop mid-file (killed after the copy): its own partial <name>.partial.<host>.<pid>, no final
+PASS the rerun: the leftover partial removed and logged, copied, rc 0, the final equals the source
+PASS a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written
+PASS the first instance then completes: rc 0, DONE, the final equals the source
+PASS stdout closed before the verify: rc 1 at its next heartbeat; only the partial, no final, no record
+PASS stdout closed before the verify: rc 1 at the 'verified' line (no heartbeat); only the partial, no final, no record
+PASS resume: the final does not match its record: rc 1 'does not match its .sha256 record', no final overwritten
+PASS resume: the final without its record: rc 1 'without its .sha256', no final overwritten
+PASS resume: the source key changed (chmod moves ctime): rc 1 'is not the recorded', no final overwritten
+PASS resume: the final is a symlink: rc 1 'runEventLoopOmniFold_MEFHC_universes_full.root exists and is not a regular file', no final overwritten
+PASS resume: the final is a FIFO: rc 1 'runEventLoopOmniFold_MEFHC_universes_full.root exists and is not a regular file', no final overwritten
+PASS resume: an empty record: rc 1 'is empty or malformed', no final overwritten
+PASS resume: a one-line record: rc 1 'is empty or malformed', no final overwritten
+PASS resume: the record is a symlink (to a valid copy): rc 1 'runEventLoopOmniFold_MEFHC_universes_full.root.sha256 is not a regular file', no final overwritten
+PASS resume: the record is a directory: rc 1 'runEventLoopOmniFold_MEFHC_universes_full.root.sha256 is not a regular file', no final overwritten
+PASS resume: the record is a FIFO: rc 1 'runEventLoopOmniFold_MEFHC_universes_full.root.sha256 is not a regular file', no final overwritten
+PASS resume: a valid record padded past 4096 bytes: rc 1 'is longer than 4096 bytes', no final overwritten
+PASS DEST exists as a file: rc 9 'exists and is not our directory', untouched
+PASS leftover partial and temp files of other instances are removed by exact name and logged; rc 0, the final equals the source
+PASS an unrelated name is left alone
+PASS a leftover name that is not a regular file: rc 1, a human looks
+PASS no lock, first held mid-file, before its verify: the second removes the first's partial (logged) and finishes rc 0, DONE
+PASS no lock, first held mid-file, before its verify: the first then fails rc 1 and takes no final; the final equals the source, no partial left
+PASS no lock, first held after its verify and record, before its link: the second removes the first's partial (logged) and finishes rc 0, DONE
+PASS no lock, first held after its verify and record, before its link: the first then fails rc 1 and takes no final; the final equals the source, no partial left
+PASS a final appears before the link (EEXIST): rc 1 'another instance finished this file', that final not replaced
+PASS lockf fails with ENOLCK: its own FAIL text (not 'another instance holds'), rc 1 after the mkdir
+PASS an uncaught OSError before anything is written: rc 9 and 'CFS-SET2 FAIL PermissionError: ...'
+PASS launcher happy: rc 0, ssh called once with the pinned script on stdin
+PASS launcher happy: the remote command is exactly remote-command.txt (nice 19, timeout 7200, python -I -B -S -)
+PASS launcher happy: OUT holds ssh-rc 0, both shas, window, utc
+PASS launcher check-only: rc 0 with its own message, no ssh, no new OUT
+PASS launcher wrong GO sha: rc 3 with its own message, no ssh, no new OUT
+PASS launcher script edited: rc 3 with its own message, no ssh, no new OUT
+PASS launcher battery: rc 3 with its own message, no ssh, no new OUT
+PASS launcher no window lock: rc 3 with its own message, no ssh, no new OUT
+PASS launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT
+PASS launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT
+93 checks, 0 FAIL
+ALL PASS

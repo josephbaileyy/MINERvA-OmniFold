@@ -1,0 +1,59 @@
+#!/bin/bash
+# cov2d CFS copy, set 2: ONE login connect that pipes cfs_set2_copy.py to root_6_28's python3 on saul (`nice -n 19`), as
+# set 1's connect_cfs_set1.sh did. It reads tier3-design's 12-02 stage copy of the 2D merge (not protected path 7) and
+# links the CFS copy only if its streamed sha256 is the pin. Attached: the ssh is held for the whole copy (171 GB; set 1
+# moved 171 GB in 6 min; local wall 7500 s, remote timeout 7200 s); a drop is safe by construction (see cfs_set2_copy.py).
+# Runs only on the director's GO for THIS file's sha, inside cov2d's held window. A lstat-gate miss (rc 9 "LSTAT GATE")
+# or a "PIN MISMATCH" (rc 1) is an incident to the director first.
+# usage: connect_cfs_set2.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
+# OUT=/Users/josephbailey/cov2d-data/cfs-set2/copy-<UTC>/ gets: copy.jsonl (stdout), copy.err, ssh-rc.txt,
+# script-sha256.txt, launcher-sha256.txt, remote-command.txt, window.txt, utc.txt. The OUT is committed before it is read.
+set -u
+set -o noclobber
+HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+SELF=$HERE/$(basename "$0")
+# --- environment-bound constants (the test rewrites only this block)
+SSH=/usr/bin/ssh
+PMSET=pmset
+LOCK=/Users/josephbailey/.cov2d/window.lock
+CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+OUTROOT=/Users/josephbailey/cov2d-data/cfs-set2
+CAFF="caffeinate -is"
+# --- end of the block
+SCRIPT=$HERE/cfs_set2_copy.py
+SCRIPT_SHA=5d5591562753cc7085b5cc8dc94806e1c61386f595310745a55f36e04387761b
+[ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+GOSHA=$1; TOKEN=$2; FLAG=${3:-}
+[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
+l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
+[ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+s=$(shasum -a 256 "$SCRIPT") || { echo "REFUSED: cannot hash the script"; exit 3; }
+[ "${s%% *}" = "$SCRIPT_SHA" ] || { echo "REFUSED: the script is ${s%% *}, not the pinned $SCRIPT_SHA"; exit 3; }
+[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
+case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
+[[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo "REFUSED: the NERSC cert could not be read"; exit 4; }
+left=$(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+[ "$left" -ge 9000 ] || { echo "REFUSED: the NERSC cert has $left s left, under 9000 (the 7500 s wall plus margin)"; exit 4; }
+RCMD='exec timeout -k 10 7200 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -'
+echo "gates passed: launcher $GOSHA, script $SCRIPT_SHA, token $TOKEN, AC, cert ${left}s"
+[ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/copy-$TS
+mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
+echo "OUT=$OUT"
+printf '%s\n' "$RCMD" > "$OUT/remote-command.txt"
+printf '%s\n' "$s" > "$OUT/script-sha256.txt"
+printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
+echo "token $TOKEN" > "$OUT/window.txt"
+echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
+# local wall 7500 s (perl's alarm survives the exec; SIGALRM ends ssh); the remote has its own timeout 7200
+$CAFF perl -e 'alarm 7500; exec @ARGV or exit 127' "$SSH" -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 \
+  -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR saul.nersc.gov "$RCMD" < "$SCRIPT" > "$OUT/copy.jsonl" 2> "$OUT/copy.err"
+rc=$?
+echo "$rc" > "$OUT/ssh-rc.txt"
+echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
+echo "ssh_rc=$rc (output not shown: commit OUT first)"
+exit "$rc"

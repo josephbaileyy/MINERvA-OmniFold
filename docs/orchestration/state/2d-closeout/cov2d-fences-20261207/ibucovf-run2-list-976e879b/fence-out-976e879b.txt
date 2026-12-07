@@ -1,0 +1,11 @@
+py sha 3f623b5dde814985d72f16f8d5640cb87e2d7bf25f5e8c3799f76efc34d8663e | sh sha fbacea3c7509dba2d190da52e1011812ecdb17d545e96a4f99f57257cf038dd5
+ROOT /pscratch/sd/j/josephrb/ibucov-f-run2
+absolute string literals in the .py: ['/', '/pscratch/sd/j/josephrb/ibucov-f-run2']
+remote command: env -i PATH=/usr/bin:/bin timeout -k 10 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -
+lookup-only (lstat via realpath, cd home): ['/pscratch', '/pscratch/sd', '/pscratch/sd/j', '/pscratch/sd/j/josephrb', '/global/homes/j/josephrb']
+vs 36, listed tree + opened (10): none
+vs 36, lookup-only: gating none | protected below them (not listed): 140
+union at main 976e879b: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union: none
+atime-named files at main: 319 | token hits: none
+FENCE CLEAR

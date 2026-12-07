@@ -1,0 +1,14 @@
+lock written 2026-12-07T13:15:29Z: /Users/josephbailey/.cov2d/window.lock
+  token=ACK-COV2D-IBUCOVF-RUN2LIST-20261207T131529Z
+  lane=tier3-design
+  issued_utc=2026-12-07T13:15:29Z
+  launch_by_utc=2026-12-07T14:15:29Z
+busy marker: absent
+local start 2026-12-07T13:15:29Z
+guard host=login08 utc=2026-12-07T13:15:33Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none
+sacct -X -n -P -u josephrb -S 2026-11-23T05:15:33 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 117
+sacct exempt rows: 0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-07T13:15:33Z
+WINDOW HELD: token ACK-COV2D-IBUCOVF-RUN2LIST-20261207T131529Z lane tier3-design launch_by 2026-12-07T14:15:29Z; release at END: cov2d-window-release.sh ACK-COV2D-IBUCOVF-RUN2LIST-20261207T131529Z
