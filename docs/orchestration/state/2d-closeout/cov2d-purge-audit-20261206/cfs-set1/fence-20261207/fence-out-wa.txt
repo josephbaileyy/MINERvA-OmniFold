@@ -1,0 +1,12 @@
+listing calls in the script: ['DEST']
+sources (12): ['runEventLoopOmniFold_1A_universes_full.root', 'runEventLoopOmniFold_1B_universes_full.root', 'runEventLoopOmniFold_1C_universes_full.root', 'runEventLoopOmniFold_1D_universes_full.root', 'runEventLoopOmniFold_1E_universes_full.root', 'runEventLoopOmniFold_1F_universes_full.root', 'runEventLoopOmniFold_1G_universes_full.root', 'runEventLoopOmniFold_1L_universes_full.root', 'runEventLoopOmniFold_1M_universes_full.root', 'runEventLoopOmniFold_1N_universes_full.root', 'runEventLoopOmniFold_1O_universes_full.root', 'runEventLoopOmniFold_1P_universes_full.root']
+python: /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+vs 36, lookup-only dirs ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding', '/global/cfs/cdirs/m3246/josephrb', '/global/homes/j/josephrb']: gating: none | protected below them (never listed): ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root', '/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root']
+vs 36, remote read set (22): none
+vs 36, ancestors (20; lstat by path via realpath, never listed): none
+protected paths under SRC_DIR (never listed; for the record): ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/minerva_paper_anc/cov_ptpl_minerva_inclusive_6GeV.root', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root']
+protected paths under a listed dir (DEST) or the python env: none
+union at main 35d8d8ce: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union: none | union under DEST/env: none
+atime-named files at main: 319 | token hits: none
+FENCE CLEAR

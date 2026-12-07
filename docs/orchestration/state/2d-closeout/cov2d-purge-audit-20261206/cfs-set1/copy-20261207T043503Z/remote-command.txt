@@ -1,0 +1,1 @@
+exec timeout -k 10 7200 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -
