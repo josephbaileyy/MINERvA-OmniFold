@@ -266,6 +266,11 @@ PREFLIGHT_ROOTS = ("deploy", "ns")
 PREFLIGHT_PYTHON_ROOTS = ("here", "sys_prefix", "sys_base_prefix", "sys_exec_prefix")
 
 
+def _canon(p: str) -> str:
+    n = posixpath.normpath(p)
+    return "/" + n.lstrip("/") if n.startswith("/") else n
+
+
 def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, sacct_row: list) -> frozenset:
     """The coverage-job closure rule (ruling C, 2026-12-07): the set of submit-record paths that may close without an
     after-value. Refuses, naming the run and file, unless every term holds; never loosens the rule for other rows."""
@@ -320,16 +325,20 @@ def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, s
         if not (isinstance(legacy, str) and legacy.strip()):
             raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} does not record "
                           f"{', '.join(PREFLIGHT_PYTHON_ROOTS)}, and the entry states no legacy_preflight basis")
-        keys = PREFLIGHT_ROOTS
-    # Every root must be an absolute path other than the filesystem root: a relative or empty root would exclude
-    # nothing, so it refuses (the director's ruling, 2026-12-07, on cov2d's condition (b)).
+        keys = PREFLIGHT_ROOTS + tuple(k for k in PREFLIGHT_PYTHON_ROOTS if k in pre)    # any recorded ones still count
+    # Every root must be absolute, in normal form with exactly one leading "/" (normpath keeps a leading "//", which
+    # would exclude nothing), and not the filesystem root: a root that would exclude nothing refuses (the director's
+    # rulings, 2026-12-07, on cov2d's condition (b) and its "//" finding).
     roots = []
     for k in keys:
         v = pre.get(k)
-        n = posixpath.normpath(v) if isinstance(v, str) and v else ""
+        n = v if isinstance(v, str) else ""
         if not posixpath.isabs(n):
             raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} root {k} {v!r} is not an absolute path")
-        if n.strip("/") == "":
+        if n != posixpath.normpath(n) or n.startswith("//"):
+            raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} root {k} {v!r} is not in normal form "
+                          f"(one leading /, equal to its normpath)")
+        if n == "/":
             raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} root {k} {v!r} is the filesystem root")
         roots.append(n + "/")
     try:
@@ -340,11 +349,12 @@ def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, s
     if not table or table[0] != ["truth", "role", "read_mode", "path", "sha256"]:
         raise Refusal(f"self record changed: {run} {cov['readset'][0]} header {table[0] if table else 'absent'}")
     rows = [dict(zip(table[0], r)) for r in table[1:]]
-    # Opened rows are compared by normalized path, so a spelling such as a//b or a/./b of an opened path stays opened.
-    opened = {posixpath.normpath(r["path"]) for r in rows if r["role"] in ("inputs", "fine-rho")}
+    # Rows are compared in canonical form (normpath, then one leading "/"), so another spelling of a path (a//b,
+    # a/./b, //a/b) is the same path: an opened path stays opened, and a root still covers it.
+    opened = {_canon(r["path"]) for r in rows if r["role"] in ("inputs", "fine-rho")}
     out = set()
     for r in rows:
-        q = posixpath.normpath(r["path"])
+        q = _canon(r["path"])
         if r["role"] == "product" and q not in opened and not any(q + "/" == x or q.startswith(x) for x in roots):
             out.add(r["path"])
     return frozenset(out)

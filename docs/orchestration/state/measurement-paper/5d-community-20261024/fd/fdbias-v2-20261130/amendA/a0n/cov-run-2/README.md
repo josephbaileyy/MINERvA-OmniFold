@@ -47,10 +47,12 @@ them. They close under the coverage rule only, which holds only for an entry wit
 - the block pins both `a0n_coverage.py` and `a0n_job.py` and names `readset-job.tsv`; each, read with `git show` at
   launch M (an ancestor of HEAD), matches its pin, and the binding file binds each of them;
 - the preflight names this job and its roots: `deploy` and `ns`, plus `here`, `sys_prefix`, `sys_base_prefix` and
-  `sys_exec_prefix` unless the entry states a `legacy_preflight` basis (this entry does; see below). Every root must
-  be an absolute path other than `/`: a relative, empty or filesystem-root value refuses;
-- the row is a product row, is not an inputs or fine-ρ path, and sits under no root. Paths are compared after
-  normalization, so another spelling of an opened path (a//b, a/./b) stays opened.
+  `sys_exec_prefix` unless the entry states a `legacy_preflight` basis (this entry does; see below). Even then, any
+  of the four that the preflight records is a root. Every root must be an absolute path in normal form (equal to its
+  normpath, with exactly one leading `/`) other than `/`. A relative, empty, `//`-led, trailing-slash or `..` value
+  refuses, because it would exclude nothing;
+- the row is a product row, is not an inputs or fine-ρ path, and sits under no root. Paths are compared in canonical
+  form (normpath, then one leading `/`), so another spelling of a path (a//b, a/./b, //a/b) is the same path.
 The basis is the job's audit-hook allow-list: exactly the inputs and fine-ρ rows and `/dev/null`
 (`a0n_coverage.py:76-77`), plus the deploy, HERE, sys.prefix, sys.base_prefix, sys.exec_prefix and tmp prefixes
 (`:78`); the shared Fence class is `a0n_job.py:68-110`, and any other read trips it into fence-trips.log.

@@ -18,7 +18,8 @@ The module under test is MAKE_READSET_PATH (default: beside this file), so mutan
 - read #1806 findings 2-3: the two job files and readset-job.tsv must be the pinned ones; an opened row stays opened
   under another spelling of its path; an unreadable record file is named.
 - cov2d's conditions, the director's ruling 2026-12-07: (b) every root is absolute and not the filesystem root;
-  (a) the preflight records HERE and the Python prefixes, which become roots, unless the entry states legacy_preflight.
+  (a) the preflight records HERE and the Python prefixes, which become roots, unless the entry states legacy_preflight
+  (and any it does record are roots even then); rows are compared in canonical form, so //a/b is a/b.
 Run: python3 -I -B test_fence_self.py   (needs >= 10 GB free; about 1.1 GB for the clone, removed on exit)
 """
 import copy
@@ -365,9 +366,13 @@ class Fence(unittest.TestCase):
         return p, t
 
     def test_cov_roots_must_be_absolute_and_not_slash(self):
-        """cov2d's condition (b): a relative or empty root would exclude nothing, so it refuses; so does / or //."""
+        """cov2d's condition (b) and its "//" finding: a root that would exclude nothing refuses: relative, empty, the
+        filesystem root, a leading "//" (normpath keeps it), or any root not equal to its normpath."""
         for v, why in (("fdb-a0cov-run1/deploy", "is not an absolute path"), ("", "is not an absolute path"),
-                       ("/", "is the filesystem root"), ("//", "is the filesystem root")):
+                       ("/", "is the filesystem root"), ("//", "is not in normal form"),
+                       ("//pscratch/sd/j/josephrb", "is not in normal form"),
+                       ("/pscratch/sd/j/josephrb/", "is not in normal form"),
+                       ("/pscratch/sd/j/josephrb/x/..", "is not in normal form")):
             p, t = self.preflight_table(deploy=v)
             self.refuses(f"{p} root deploy {v!r} {why}", table=t)
             git(self.repo, "reset", "-q", "--hard", self.base)
@@ -384,6 +389,12 @@ class Fence(unittest.TestCase):
         res = self.fence(table=t2)
         self.assertEqual((res["hits"], res["atime_hits_remaining"]), (0, []))
 
+    def test_cov_legacy_entry_still_uses_recorded_python_roots(self):
+        """cov2d's second nit: with legacy_preflight set, any Python root the preflight does record is still a root."""
+        _, t = self.preflight_table(sys_exec_prefix="/pscratch/sd/j/josephrb")
+        self.assertIn("legacy_preflight", t["A0 coverage run 2"]["coverage"])
+        self.refuses("row not closed by", table=t)
+
     def test_cov_recorded_python_prefixes_are_roots(self):
         """A recorded Python prefix over the product rows makes them unclosable, as deploy and ns do."""
         _, t = self.preflight_table(drop_legacy=True, here="/zz/deploy/a0n", sys_prefix="/zz/py",
@@ -397,18 +408,21 @@ class Fence(unittest.TestCase):
         return lines, i, lines[i].split(b"\t")[3].decode()
 
     def test_cov_product_row_spelling_an_opened_path_stays_unclosable(self):
-        """A product row whose path is another spelling (a/./b) of an opened row's path, named in the submit record,
-        does not close: opened paths are compared after normalization (read #1806 finding 2)."""
-        lines, i, p = self._inputs_row()
-        var = p.replace("/pscratch/", "/pscratch/./", 1)
-        edits = self.run2_rebind(b"\n".join(lines + [lines[i].replace(b"\tinputs\t", b"\tproduct\t").replace(
-            p.encode(), var.encode())]) + b"\n")
-        sub = self.run2["submit"][0]
-        sl = (self.repo / sub).read_text().splitlines()
-        row = next(ln for ln in sl[1:] if ln.split(" ", 2)[2] == p)
-        edits[sub] = ("\n".join(sl + [row.replace(p, var)]) + "\n").encode()
-        t = self.commit_and_repin(edits, run="A0 coverage run 2")
-        self.assertIn(var, self.refuses("row not closed by", table=t))
+        """A product row whose path is another spelling (a/./b, or //a/b, which normpath keeps) of an opened row's path,
+        named in the submit record, does not close: rows are compared in canonical form (read #1806 finding 2; cov2d's
+        "//" finding)."""
+        for spelling in ("/pscratch/./", "//pscratch/"):
+            lines, i, p = self._inputs_row()
+            var = p.replace("/pscratch/", spelling, 1)
+            edits = self.run2_rebind(b"\n".join(lines + [lines[i].replace(b"\tinputs\t", b"\tproduct\t").replace(
+                p.encode(), var.encode())]) + b"\n")
+            sub = self.run2["submit"][0]
+            sl = (self.repo / sub).read_text().splitlines()
+            row = next(ln for ln in sl[1:] if ln.split(" ", 2)[2] == p)
+            edits[sub] = ("\n".join(sl + [row.replace(p, var)]) + "\n").encode()
+            t = self.commit_and_repin(edits, run="A0 coverage run 2")
+            self.assertIn(var, self.refuses("row not closed by", table=t))
+            git(self.repo, "reset", "-q", "--hard", self.base)
 
     def test_cov_opened_row_spelled_differently_still_opens_its_path(self):
         """An inputs row spelled a/./b still makes the product row a/b unclosable (read #1806 finding 2)."""

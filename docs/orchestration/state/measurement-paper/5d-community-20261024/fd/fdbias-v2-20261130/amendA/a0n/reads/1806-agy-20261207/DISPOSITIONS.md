@@ -44,3 +44,23 @@ with no follow-up issue:
 79c7f527's `cov-preflight-roots-unchecked` and `cov-root-no-rstrip` mutants are replaced, because their code is gone.
 Totals: 33 tests and 35 mutants. make_readset.py is now 4065bcd8…; the connect scripts were refilled (check rc 0):
 connect-a0cov.sh ccd4b361…, connect-a0n-job.sh 041a649f…, in each only the FILES_SHA line changed.
+
+## cov2d's "//" finding and second nit at 57e73985 (the director's ruling, 2026-12-07)
+
+cov2d ACCEPTed 57e73985 with (a) and (b) met, and found that `posixpath.normpath` keeps a leading "//": a root of
+"//pscratch/x" excluded nothing. The director ruled that this goes into this PR now.
+
+- A root must equal its `normpath` and start with exactly one "/" ("is not in normal form"). So `//`, a `//`-led path,
+  a trailing slash and `..` all refuse, as do a relative or empty root ("is not an absolute path") and `/` ("is the
+  filesystem root"). Test: the 7 cases of `test_cov_roots_must_be_absolute_and_not_slash`. Mutant:
+  `cov-roots-normal-form-dropped`.
+- Read-set rows are compared in canonical form (`_canon`: normpath, then one leading "/"), so a `//a/b` spelling of an
+  opened path stays opened and stays under a root. Test: the "//" case added to
+  `test_cov_product_row_spelling_an_opened_path_stays_unclosable`. Mutant: `cov-canon-is-normpath`.
+- cov2d's second nit is taken, because it is stricter and costs one line. With `legacy_preflight` set, any Python root
+  the preflight does record is still a root. Test: `test_cov_legacy_entry_still_uses_recorded_python_roots`. Mutant:
+  `cov-legacy-partial-roots-ignored`.
+
+Run 2's own roots are already in normal form (deploy `/pscratch/sd/j/josephrb/fdb-a0cov-run1/deploy`, ns
+`/pscratch/sd/j/josephrb/fdb-a0cov-run1`). Totals: 34 tests and 38 mutants. make_readset.py is now dafc149a…; by refill
+(check rc 0), connect-a0cov.sh is 4e157bd0… and connect-a0n-job.sh is e3493d4a…, in each only the FILES_SHA line changed.
