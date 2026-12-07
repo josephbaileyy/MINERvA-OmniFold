@@ -1,0 +1,5 @@
+local gates passed: M 6eff18d03b2749779cb8c8da7e7108c4598f3003, readout fa0317ec8705f239ca94c987f832f948cd67064c89323affd5770f011fd78433, core f5534316e02b9b2a3c2cd38576907f73cb866fe4186eb3471f0650067f885f6f, frozen 195143e6af4f07343583d780c2e3401d872e824f95ff3fb9e57f733feca85506, read set     3398 files = #1785
+IBUCOV-F OK -> /Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z/ibucov_f.json sha256 92415c61ac8e109076cf1f1e3942fc7e1eff27c7b4d425218b45ad0c50669cba
+OUTDIR=/Users/josephbailey/ibucov-data/readout-bulk-20261207T011607Z rc=0
+launcher_rc=0
+2026-12-07T01:24:30Z

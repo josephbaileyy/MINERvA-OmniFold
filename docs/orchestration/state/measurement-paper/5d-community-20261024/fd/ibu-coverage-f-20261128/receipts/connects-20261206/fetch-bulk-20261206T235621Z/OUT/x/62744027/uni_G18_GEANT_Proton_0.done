@@ -1,0 +1,1 @@
+{"unit": "uni_G18_GEANT_Proton_0", "kind": "universe", "tune": "G18", "job": "62744027", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 277.674, "sha256": "17e80390ab342953324e50333acdd7ad4e077392df1ebee5a831f1aa54d2f6e5", "root_sha256": "49136c51bb10a5ca24bc2556dccb4a6a5fc3c6cad22286215b7a967187567917"}

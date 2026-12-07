@@ -69,16 +69,44 @@ ACK=${EAV139_COV2D_ACK-}
 GO=${EAV139_DIRECTOR_GO-}
 [[ "$GO" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_DIRECTOR_GO (the director's GO id for this connect) is required"
 # D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name pairs
-# copied from cov2d's ack for THIS connect; empty or unset = none. No eav139_ job is ever exempt.
+# copied from cov2d's ack for THIS connect; empty or unset = none.
+# U1 amendment (the director's ruling (b), 2026-12-06): of our own eav139_ jobs, only binding 3's P job may be exempt,
+# so that U-A can queue while P is queued (binding U1 found their reads disjoint and concurrent running safe). At most
+# ONE eav139_ pair; its name exactly eav139_b3p; its id the submission log's single eav139_b3p row (read from the log,
+# never typed); the pair and the ack id both in cov2d's ack text (EAV139_COV2D_ACK_FILE). Any other eav139_ name (this
+# connect's own included), a second eav139_ pair, a wrong id or an unlogged id refuses. Both squeue fences use EXEMPT.
 EXEMPT=${EAV139_EXEMPT_JOBS-}
 [[ "$EXEMPT" != *$'\n'* && "$EXEMPT" != *$'\t'* && "$EXEMPT" != *$'\r'* ]] \
     || refuse 3 "EAV139_EXEMPT_JOBS holds a newline or tab: single-space-separated id:name pairs only"
 read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
+OWN=()
 for x in "${XS[@]}"; do
   [[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not id:name"
-  [[ "${x#*:}" != eav139_* ]] || refuse 3 "EAV139_EXEMPT_JOBS may not exempt our own job '$x'"
+  if [[ "${x#*:}" == eav139_* ]]; then
+    [ "${x#*:}" = eav139_b3p ] || refuse 3 "EAV139_EXEMPT_JOBS may exempt no eav139_ job but binding 3's P (eav139_b3p): '$x'"
+    OWN+=("$x")
+  fi
 done
+[ "${#OWN[@]}" -le 1 ] || refuse 3 "EAV139_EXEMPT_JOBS holds more than one eav139_ pair: ${OWN[*]}"
 [ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"
+p_pair_logged() {   # the P pair's id is the submission log's single eav139_b3p row (no-op without a P pair)
+  [ "${#OWN[@]}" -eq 1 ] || return 0
+  PJ=${OWN[0]%%:*}            # no log, an empty log or an array id (NNN_k) can never equal the log's single row
+  LP=$(awk '$3 == "eav139_b3p" { print $1 }' "$LOG") || refuse 3 "the submission log could not be read"
+  [ "$LP" = "$PJ" ] || refuse 3 "the P pair's id $PJ is not the submission log's single eav139_b3p row (${LP:-none})"
+}
+ACKF_SHA=none
+if [ "${#OWN[@]}" -eq 1 ]; then
+  p_pair_logged
+  ACKF=${EAV139_COV2D_ACK_FILE-}
+  [ -n "$ACKF" ] && [ -f "$ACKF" ] && [ ! -L "$ACKF" ] \
+      || refuse 3 "EAV139_COV2D_ACK_FILE (cov2d's ack text, a regular file) is required to exempt the P pair"
+  grep -qwF -- "$ACK" "$ACKF" || refuse 3 "the ack file does not name the ack id $ACK"
+  grep -qwF -- "${OWN[0]}" "$ACKF" || refuse 3 "the ack file does not carry the pair ${OWN[0]}"
+  ACKF_SHA=$(shasum -a 256 "$ACKF") || refuse 3 "the ack file's sha256"
+  ACKF_SHA=${ACKF_SHA%% *}
+  echo "P pair ${OWN[0]}: the log's single eav139_b3p row, and in the ack file ($ACKF_SHA)"
+fi
 if [ "$MODE" = fetch ]; then
   [ -f "$LOG" ] || refuse 3 "no submission log"
   awk -v j="$JID" -v n="$NAME" '($1 "") == (j "") && $3 == n { f = 1 } END { exit !f }' "$LOG" \
@@ -141,8 +169,9 @@ exec 7>&1                     # the script's own stdout: a call site's redirecti
 ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
              "${SSH[@]}" "$@"; }
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
-{ printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
+{ printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; echo "ack-file-sha256 $ACKF_SHA"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
+if [ "$ACKF_SHA" != none ]; then cp -p "$ACKF" "$OUT/cov2d-ack.txt" || refuse 3 "copy of the ack file"; fi
 
 case "$MODE" in
 submit)
@@ -320,6 +349,7 @@ print("m3246 CPU: allocated %.1f, charged %.1f, remaining %.1f node-h; this job 
 sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f - 20: STOP and report, no override" % (held, left))' \
       "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/cpu-balance.txt" 2>&1 || refuse 7 "cpu balance: $(tail -1 "$OUT/cpu-balance.txt")"
   echo "$(cat "$OUT/cpu-balance.txt")"
+  p_pair_logged                         # U1 amendment: the P pair is re-checked against the log before the second fence
   squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
   raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed; see submit.err"

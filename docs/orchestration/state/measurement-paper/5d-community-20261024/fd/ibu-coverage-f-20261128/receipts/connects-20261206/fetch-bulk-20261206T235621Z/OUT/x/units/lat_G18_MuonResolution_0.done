@@ -1,0 +1,1 @@
+{"unit": "lat_G18_MuonResolution_0", "kind": "lateral", "tune": "G18", "job": "62744020", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 483.361, "sha256": "2a8f7bdf9414eba2c35e8fbd18335ceab4c8aa49005b0f5b75da03ccc9568564", "root_sha256": "5b0fc938b70e57312580a5b13129c37207da9bc243ceb8c35f747ce688a2fd85"}
