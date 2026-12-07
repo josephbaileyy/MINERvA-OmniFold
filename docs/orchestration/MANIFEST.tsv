@@ -1115,9 +1115,34 @@ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-str
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/cfs_set1_copy.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/connect_cfs_set1.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/copy.err.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/copy.jsonl	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/launch-stdout.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/remote-command.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/script-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/ssh-rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/utc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T043503Z/window.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/copy.err.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/copy.jsonl	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/launch-stdout.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/remote-command.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/script-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/ssh-rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/utc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/copy-20261207T044411Z/window.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/fence-20261207/fence-out-first-draft-from-transcript.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/fence-20261207/fence-out-wa.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/fence-20261207/fence-out-wb.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/fence-20261207/fence_cfs1.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/fence-20261207/guard-wa-20261207T043425Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/fence-20261207/guard-wb-20261207T044334Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/mutants-cfs-set1.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/mutants_cfs_set1.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/report-agy-rev2.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/report-agy-rev3.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/report-agy.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/test-cfs-set1.out.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/test_cfs_set1.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes

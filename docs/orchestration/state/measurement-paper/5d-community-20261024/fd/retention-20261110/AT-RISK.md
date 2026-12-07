@@ -91,6 +91,15 @@ exposure dates computed by the rule below.
     present, with size and mtime equal to the manifest ([`cfs-1a-check-20261111/`](cfs-1a-check-20261111/), PR #1057).
     So the purge of 1A on pscratch would be recoverable from CFS. The "not replaceable from the release" point above
     still holds; the CFS copies are the same bytes.
+  - **Added 2026-12-07 (cov2d, director's GO):** `univ2d_per_playlist`, the 12 per-playlist 2D universe files RPL (i)
+    reads (171,136,616,965 B), is copied to CFS and verified at
+    `/global/cfs/cdirs/m3246/josephrb/universes-2d-per-playlist-20261207/`. Its per-file sha256 list is
+    `SOURCE.SHA256SUMS` there. The copy was made 04:35–04:41Z, and a verify-only re-read from a second login node
+    (login05) ended DONE with 12 resume-skips. The sources' size, inode, mtime, ctime and atime were unchanged before
+    and after
+    ([`cfs-set1/README.md`](../../../../2d-closeout/cov2d-purge-audit-20261206/cfs-set1/README.md)). Anything that
+    needs these inputs after the 12-09 purge reads them from that CFS directory. The pscratch originals were not
+    deleted.
   - Every other group's copies were not checked.
 - **HPSS space.**
   - **Joseph, 2026-11-11 (relayed by the director):** "HPSS usage is 449.3 GB of 512 GB", so about 62.7 GB is free.
