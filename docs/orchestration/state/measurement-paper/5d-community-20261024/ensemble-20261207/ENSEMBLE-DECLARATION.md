@@ -156,6 +156,18 @@ The 1,950 added stat replicas need a new frozen roster, named before their array
   submitted task tables. F0 row 4's tables also hold quarter-MC partners and NuWro reruns, and the 277 recovered A7
   products do not overlap `SHA256SUMS.f0b`, as the B draft found. A task table supplies argv only.
 - **Deduplication.** The model spread adds 4 unique reruns beyond F0, so the deduplicated total is 10,211.
+- **LL5D's pins bind literal paths and mtimes** (limitation-resolver, checked at `fd_1b_toys.py:157-164`).
+  - `check_pins` runs before every item. It requires `pins["bank"] == str(--bank)` and
+    `pins["detector_dir"] == str(--detector-dir)`, and each pinned file's `(st_size, st_mtime_ns)` to equal the record.
+  - The recorded bank and detector directories are `bank_sweep_5d_bkgaware` and `s5p-20260926/bank_detector`, both
+    among the 36 protected paths.
+  - So the bound `ll5d_b` can neither read the originals (protected) nor a staged copy at another path (refused).
+  - The LL5D class is HELD until one of two routes is bound, for tier3-design and the director (§10):
+    - (i) new pins on staged copies, as an amendment to the LL5D binding;
+    - (ii) a retrieval to the literal paths with nanosecond mtimes restored. That needs a real-input premise test of
+      the mtime restore before it can bind, and it touches the protected trees.
+  - The `ll5d_b` package's first fenced, read-only step checks existence, size and mtime_ns of every pinned file,
+    and the pins file's sha256.
 - **The `ll5d_b` replica limit.** It refuses stat ids above 50 (`ll5d_b.py:63,254-256`, from
   `fd_1b_mc.STAT_REPLICAS`), so the held-out-tune replicas need tier3-design's amendment. tier3-design has the exact
   lines.
@@ -367,7 +379,7 @@ packing (4 lanes × 32 CPUs on one GPU node, two waves).
 |---|---|---|---|
 | `s5p_numerics` | `data_b21_j121` (stat) | HPSS cstat (`SHA256SUMS.cstat:1`) | C-FRESH, C-DRIFT, C-BIND, C-F, C-FILE, C-SELF, C-FLOW, C-KEY, C-ROW, C-UNION (a), (b), C-IDX, C-READBACK, and **C-REPEAT**: a second job on another node, bitwise, which tests the control that `DEF=139` relies on |
 | `s5p_universe` | `Flux_0` | committed copy, `s1/readout/s1_assembly/` | the same |
-| `s5p_nullexp` | one A7 calibration seed, F0 row 5 | HPSS f0b | C-FRESH, C-DRIFT, C-RERUN, C-UNION (a), (b), C-IDX, C-READBACK |
+| `s5p_nullexp` | one A7 calibration seed of a FINE (F) hypothesis, F0 row 5, so the embedded `rho_npz.path` is opened (`s5p_truths.py:238-242`) | HPSS f0b | C-FRESH, C-DRIFT, C-RERUN, C-UNION (a), (b), C-IDX, C-READBACK |
 | `s5n_pseudo` (via `s5e_candidate`) | one F0 row-1 product | HPSS f0b | the same, with half-B truth |
 | `pvl_unfold` | one model-spread generator unfold | HPSS pvl_products | the same; `union_xsec` only, if it has no `xtrue_flat` |
 | `ll5d_b` | `ll5d_ar23_toy_all_4761060` | HPSS LL5D `$U` | the same (tier3-design's wrapper) |
@@ -435,6 +447,7 @@ sha256 `07d0e0b6…` still matches `FD-1B-BINDING.md:7`.
 | the sliver-level completeness option (§3.3) | director | not done; caveat stated |
 | the held-out-tune replicas, 2 × 2,000, in this campaign | director | yes, `union_xsec` only (no truth operand) |
 | the restore route for each §2.1 "none" row | director / cov2d | that class is held until a verified copy exists |
+| LL5D's input route: new pins on staged copies (an amendment), or a literal-path retrieval with mtimes (§1) | tier3-design / director | (i), new pins; the LL5D class is held until it is bound |
 
 ## 11. Second read 1: findings and answers
 
