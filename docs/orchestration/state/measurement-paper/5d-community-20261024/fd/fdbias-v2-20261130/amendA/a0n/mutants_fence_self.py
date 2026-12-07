@@ -18,28 +18,30 @@ SRC = HERE / "make_readset.py"
 TEST = HERE / "test_fence_self.py"
 
 MUTANTS = [
-    ("drop-sha-comparison", "            if sha256_file(repo / path) != pin:\n",
-     "            if False:\n", ["test_i_one_byte_edit_refuses"]),
+    ("drop-sha-comparison", "        if sha256_file(repo / path) != pin:\n            raise Refusal(f\"self record changed: {run} {key} "
+     "{path} does not match its pin\")", "        if False:\n            raise Refusal(f\"self record changed: {run} {key} "
+     "{path} does not match its pin\")", ["test_i_one_byte_edit_refuses"]),
     ("widen-path-match-prefix", "                if f in exempt:\n",
      "                if any(f.startswith(x.rsplit('/', 1)[0]) for x in exempt):\n", ["test_exact_path_only"]),
     ("exempt-anything-under-job-run-1", "                if f in exempt:\n",
      "                if '/job-run-1/' in f:\n", ["test_exact_path_only"]),
     ("drop-fetch-closure-check",
-     "            if not (isinstance(before.get(p), int) and isinstance(after.get(p), int)):\n",
-     "            if False:\n", ["test_iv_fetch_record_missing_an_after_refuses_on_closure"]),
+     "        if not (isinstance(before.get(p), int) and isinstance(after.get(p), int)):\n",
+     "        if False:\n", ["test_iv_fetch_record_missing_an_after_refuses_on_closure"]),
     ("drop-submit-closure-check",
-     "            if len(parts) != 3 or not parts[0].isdigit() or parts[2] not in before or parts[2] not in after:\n",
-     "            if len(parts) != 3 or not parts[0].isdigit():\n", ["test_iv_submit_row_not_closed_refuses"]),
+     "        if not (parts[2] in before and parts[2] in after) and parts[2] not in closable:\n",
+     "        if False:\n", ["test_iv_submit_row_not_closed_refuses"]),
     ("drop-sacct-terminal-check",
      "rows[0][0] != e[\"job\"] or rows[0][2] not in TERMINAL:\n",
      "rows[0][0] != e[\"job\"]:\n", ["test_iv_sacct_not_terminal_refuses"]),
     ("drop-sacct-job-check",
      "rows[0][0] != e[\"job\"] or rows[0][2] not in TERMINAL:\n",
      "rows[0][2] not in TERMINAL:\n", ["test_iv_sacct_not_terminal_refuses"]),
-    ("drop-ancestor-check", "        if subprocess.run(g + [\"merge-base\", \"--is-ancestor\", e[\"fetch_commit\"], \"HEAD\"], "
-     "capture_output=True).returncode:\n", "        if False:\n", ["test_fetch_commit_must_be_an_ancestor"]),
-    ("drop-tracked-check", "            if path not in tracked:\n", "            if False:\n",
-     ["test_untracked_record_refuses"]),
+    ("drop-ancestor-check", "    if subprocess.run(g + [\"merge-base\", \"--is-ancestor\", e[\"fetch_commit\"], \"HEAD\"], "
+     "capture_output=True).returncode:\n", "    if False:\n", ["test_fetch_commit_must_be_an_ancestor"]),
+    ("drop-tracked-check", "        if path not in tracked:\n            raise Refusal(f\"self record changed: {run} {key} {path} is "
+     "not tracked\")", "        if False:\n            raise Refusal(f\"self record changed: {run} {key} {path} is not "
+     "tracked\")", ["test_untracked_record_refuses"]),
     ("drop-protected-refusal", "    if hits or atime_hits:\n", "    if atime_hits:\n",
      ["test_iii_protected_path_refuses"]),
     ("refuse-only-first-five", "atime hits ({len(atime_hits)}) {atime_hits}\")",
@@ -74,7 +76,7 @@ MUTANTS = [
     ('cov-rule-for-every-entry', 'if "coverage" in e else frozenset()',
      'if "coverage" in e else frozenset(\n        ln.split(" ", 2)[2] for ln in (repo / submit).read_text().splitlines()[1:])', ['test_cov_rule_is_only_for_coverage_entries']),
     ('cov-opened-rows-closable', 'and r["path"] not in opened and',
-     'and', ['test_cov_missing_after_on_an_opened_row_refuses']),
+     'and', ['test_cov_opened_row_listed_as_product_stays_unclosable']),
 ]
 LINE = re.compile(r"^(test_\w+) \(__main__\.\w+\.\w+\) \.\.\. (ok|FAIL|ERROR)$", re.M)
 

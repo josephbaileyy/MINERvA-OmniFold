@@ -91,10 +91,18 @@ class Fence(unittest.TestCase):
             return self.M.fence(self.repo, rows)
 
     def refuses(self, needle, **kw):
-        with self.assertRaises(self.M.Refusal) as cm:
+        """Asserts a Refusal naming needle. Any other exception is a FAIL, not an ERROR, so a mutant that lets a raw
+        error escape is killed by its target (mutants-fence-self-4: f2-unwrap-errors)."""
+        try:
             self.fence(**kw)
-        self.assertIn(needle, str(cm.exception))
-        return str(cm.exception)
+        except self.M.Refusal as x:
+            msg = str(x)
+        except Exception as x:      # noqa: BLE001 -- the point is to turn any other exception into a test failure
+            self.fail(f"expected a Refusal containing {needle!r}, got {type(x).__name__}: {x}")
+        else:
+            self.fail(f"expected a Refusal containing {needle!r}, got none")
+        self.assertIn(needle, msg)
+        return msg
 
     def commit_and_repin(self, edits, run="A0-N run 1"):
         """Writes {repo path: bytes}, commits them, and returns a table whose pins and fetch commit (and, for a
@@ -265,6 +273,22 @@ class Fence(unittest.TestCase):
         del rec["after_ns"][sorted(rec["after_ns"])[0]]
         t = self.commit_and_repin({p: json.dumps(rec, indent=1).encode()}, run="A0 coverage run 2")
         self.refuses("lacks a before or an after", table=t)
+
+    def test_cov_opened_row_listed_as_product_stays_unclosable(self):
+        """An inputs or fine-rho row closes only by a before and an after, even if the readset also lists its path as a
+        product row: the coverage rule never closes a row the job opens (mutants-fence-self-4: cov-opened-rows-closable)."""
+        rs = self.run2["coverage"]["readset"][0]
+        lines = (self.repo / rs).read_bytes().rstrip(b"\n").split(b"\n")
+        inp = next(ln for ln in lines if b"\tinputs\t" in ln)
+        p = inp.split(b"\t")[3].decode()
+        edits = self.run2_rebind(b"\n".join(lines + [inp.replace(b"\tinputs\t", b"\tproduct\t")]) + b"\n")
+        f = self.run2["fetch"][0]
+        rec = json.loads((self.repo / f).read_text())
+        for k in ("before_ns", "after_ns"):
+            del rec[k][p]
+        edits[f] = json.dumps(rec, indent=1).encode()
+        t = self.commit_and_repin(edits, run="A0 coverage run 2")
+        self.assertIn(p, self.refuses("row not closed by", table=t))
 
     def test_cov_moved_undeclared_refuses(self):
         p = self.run2["fetch"][0]
