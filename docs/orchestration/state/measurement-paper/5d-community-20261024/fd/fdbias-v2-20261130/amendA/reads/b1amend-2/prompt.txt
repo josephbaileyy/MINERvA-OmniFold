@@ -1,0 +1,28 @@
+You are a second-family reader doing a DELTA CLOSURE check of a pre-registered statistical plan amendment. Read-only:
+do not modify any file. Every file you need is in the current directory.
+
+00-DRAFT-b1-amendment-1.md is DRAFT 2. 00-DRAFT1-previous.md is draft 1. read1-report.md is your earlier read of
+draft 1 (verdict NOT READY). read1-DISPOSITIONS.md says how each finding was handled. The bound texts are the other
+files (line numbers in the draft refer to these copies); director-rulings-A-B-20261207.txt holds the director's ruling
+B and its four conditions.
+
+Tasks:
+T1. For each of read 1's findings 1-10 and Q7, say CLOSED or OPEN, with file:line evidence from draft 2 and the bound
+    texts. Check the disposition's factual claims (for example that the retained-set memo :80 holds no "11").
+T2. Read every line of draft 2 that changed from draft 1. Report any NEW defect the changes introduced, using the
+    verdict definitions below. Check every new quotation and line citation against the copies.
+T3. Re-check that draft 2 still meets ruling B's four conditions exactly.
+
+VERDICT DEFINITIONS (pre-stated in the draft's §9; use them exactly):
+- BLOCKER: a sentence that lets a truth leave the build set without a measured production FAIL; a sentence that
+  changes an A0 criterion or tolerance, (b1) §3's exact check or its stops, or rev 2 §7's rule; a sentence that lets the
+  pair be lost, or a family be emptied, without a stop; the §4 standard needing a number that exists only after the
+  release; a quotation or line citation that does not match the bound text; a bound "11" or "nine singletons" that §5's
+  table misses.
+- MAJOR: a gap or ambiguity that two careful readers could resolve differently, with no BLOCKER outcome.
+- MINOR: wording, order or clarity.
+
+OUTPUT: T1 as a table (finding, CLOSED/OPEN, evidence); then a numbered list of any new findings, each tagged
+BLOCKER, MAJOR or MINOR with file:line evidence and a suggested fix; then T3 in one paragraph; then a final line exactly
+of the form
+VERDICT: READY TO BIND | READY AFTER FIXES | NOT READY

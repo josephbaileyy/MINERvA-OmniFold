@@ -1,0 +1,44 @@
+You are an independent second-family reader of a pre-registered statistical plan amendment. READ-ONLY: never write,
+create, edit or delete any file anywhere. Read only files inside the current directory; compute nothing on data files;
+do not open any path named inside the files. Print your whole report to standard output.
+
+Files:
+- 00-DRAFT6-b1-amendment-1.md: the text under review, DRAFT 6, read it whole. Its line citations refer to the copies of
+  the bound texts in this directory.
+- 01-diff-draft4-to-draft6.diff: what changed since draft 4 (drafts 5 and 6).
+- read4-report.txt and read4-DISPOSITIONS.md: the previous reader's (a different model family's) review of draft 4 and
+  how each finding was handled.
+- director-rulings-A-B-20261207.txt: the director's rulings A and B. director-decisions-draft5-20261207.txt: the
+  director's later choice of form S, the questions for you and the BLOCKER definition (quoted again below).
+- The bound texts: rev2-AMENDMENT-A-DRAFT-20261202.md ("rev 2"), b1-AMENDMENT-A-BUILDSET-DRAFT-20261202.md ("(b1)"),
+  S7v3-AMENDMENT-A-S7-PAIRED-DRAFT-20261206.md ("§7 v3"), DECISION-20261203-fdbias-retained-set-r1.md ("R1"),
+  AP1-AMENDMENT-A-P1-PRICING-DRAFT-20261202.md ("A-P1"), RETAINED-SET-MEMO-20261203.md, FD-PLAN.md,
+  FDBIAS-DECLARATION.md, the DECISION-* records, MEMO-20261207-a7nuwro-coverage-fail.md ("memo"), and
+  coverage-job62792852.jsonl (the legacy coverage result; look at it as text only).
+
+Questions:
+Q1. For each of read 4's BLOCKERs 1-2 and MAJORs 3-4 (read4-report.txt, "New findings"), say CLOSED or OPEN in draft 6,
+    with file:line evidence from the draft and the bound texts.
+Q2. Check the §2 trigger against the director's rulings A(1), A(2) and A(3). Can any sentence of draft 6 let a truth exit
+    other than on a ratio-coverage FAIL measured on an identified required row (the union domain) of a valid production
+    vector in the first bound, completed production A0-N run? Can a refusal, an absence, an alignment failure, a
+    legacy or A0-L result, or a choice count as an exit?
+Q3. Criterion V and its qualifying-member table (§4) were written after a legacy result predicting the loss of A7_nuwro.
+    From FD-PLAN's cited lines alone, does each member's qualification follow, closure_nuwro's in particular? Is there a
+    reading of rev 2 :272-273 at least as natural as V under which the outcome for any single loss differs from the
+    table? Name it and the row. Also check the two new sentences in §4 ("V and the predicted loss") against the
+    retained-set memo lines they cite.
+Q4. Check every quotation and line citation in the changed lines (the diff) against the copies.
+
+BLOCKER (the director's definition; use exactly this): a defect by which (i) a truth could exit without a FAIL measured
+on an identified required row of a valid production vector; (ii) a refusal, an absence, an alignment failure or a
+choice could count as an exit; (iii) the text contradicts a bound text it does not say it amends (rev 2, (b1), R1,
+§7 v3), or alters the same-law check, the pair rule or the empty-family stop; (iv) the outcome of some single loss is
+left undetermined; (v) the header misstates when it was written, or a truth or count is hard-coded as the rule.
+Anything else is MAJOR (a gap or ambiguity two careful readers could resolve differently) or MINOR (wording, order,
+clarity). A citation that does not match its source is a BLOCKER only if it falls under (i)-(v); otherwise MAJOR.
+
+OUTPUT: Q1 as a table (finding, CLOSED/OPEN, evidence); then Q2, Q3 and Q4 as short sections; then a numbered list of
+all findings, each tagged BLOCKER, MAJOR or MINOR, with file:line evidence, the BLOCKER clause (i)-(v) it falls under
+if a BLOCKER, and a suggested fix; then a final line exactly of the form
+VERDICT: NO BLOCKER | BLOCKER FOUND
