@@ -73,6 +73,41 @@ until Joseph says so.
    included, and nothing is posted.
 8. **Any push to Overleaf, the posting, and the deposit respin.**
 
+## Amendments, 2026-12-07 (director-note; added before this record first reached `main`)
+
+**A1. Ruling 4 as carried out.** A second-family meaning read of the Sec. 6 sentence (reader account codex-school,
+model gpt-6.2-sol, given only the seven packet files; report sha256
+`2cdd6be83444e6624c434077762e73de022a2087b350e668e6f3fc39d2d2ff4c`, filed with the Sec. 1 port PR) found all three
+limitations supported for the 2D result, and found "also" redundant for two of them: Sec. 6 already states the
+held-out-tune shortfall with the 2D reference (`sec:coverage-tunes`) and the run-period step with the 2D covariance
+section (`sec:muon-cross-section-covariance`). The sentence is therefore narrowed to "The 2D result also depends on the
+starting distribution and on the unfolding algorithm", with its two section references, and it stands in the Sec. 6
+paragraph that opens "The sixteen-cell estimates also depend on the starting distribution and on the algorithm",
+after that paragraph's algorithm sentence and before its rounding sentences. It does not stand in the paragraph
+labeled `sec:limitations-use`, as ruling 4 first said. Nothing the old Sec. 1 clause stated is lost.
+
+**A2. Joseph approves filling the placeholders in Ben's Sec. 1, and a push of that Sec. 1 update to Overleaf.**
+Typed by Joseph in the laptop `desk` session and verified in that session's transcript by the laptop director, which
+relayed it. The session asked him, at 2026-12-07T01:09:38.404Z: "Still open: the fill-in for Ben's placeholders. Say
+'put them in', or tell me what to change." Joseph, at 2026-12-07T01:10:19.026Z:
+
+> yes you can push them to the overleaf
+
+Read narrowly, by both directors:
+- **Covered:** one edit to line 17 of Ben's `sec_intro.tex`, inside his frozen span: "XYZ" becomes the list of models
+  the note compares with, and the bracketed request for a summary becomes sentences that reuse statements already
+  printed in the note (the muon-only integral agrees with the published one to about 1%; adding the Valencia 2p2h
+  contribution to GENIE closes about half of the gap below 0.4 GeV and the origin of the rest is undetermined; all
+  three hydrocarbon predictions lie below the unfolded integrals in every high-$p_T$ cell, with no calibrated
+  significance for the per-cell differences). The edit gets a second-family read before it merges. No other word of
+  Ben's changes; his "a full set of closure tests" stays as he wrote it and goes to him as a suggestion.
+- **Covered:** one push to Overleaf of the Sec. 1 update that carries this fill: Ben's text, fix B, the fill, the
+  Sec. 6 sentence of A1, and the Sec. 4 sentence of #1781 that was waiting on the hold. The push is made only from
+  the merged `note/v1` head, through rewrite-helper's gated procedure, and only if the Overleaf-linked repository holds
+  no commit after `9a7efa484db92484bf0c4a42a156ad2c67c35013`; otherwise it stops and Joseph is asked.
+- **Not covered:** any push of the moves or the appendix cuts. The Overleaf hold stands for them until Joseph says so
+  again. This amends item 8 and the "Unchanged" paragraph above to that extent only.
+
 ## NOT CITABLE FOR
 
 This record authorizes no result, number or claim. It does not approve any heading wording, any condensed text
