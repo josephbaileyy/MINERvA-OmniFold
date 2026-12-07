@@ -793,9 +793,9 @@ class ResultLineNamesItsObjectTest(unittest.TestCase):
               "pet_note": r"struck $\dead{5.678}$ here and $\dead{0.912}$ and $\dead{3.066}$",
               "main_note": "clean posted note", "main_primer": "clean primer"}
     # 2026-11-22: the 1.014 entry is retired (its context no longer prints); 0.912 is keyed to the macro's definition
-    # and to the two appA_methods.tex sentences that print it
+    # and to the two records_noteapp_statmethods.tex sentences that print it
     EXEMPT_SOURCES = {"values.tex": "\\newcommand{\\covTwoDCTwo}{0.912}\n",
-                      "appA_methods.tex": "the two-standard-deviation score is \\covTwoDCTwo{}. The latter\n"
+                      "records_noteapp_statmethods.tex": "the two-standard-deviation score is \\covTwoDCTwo{}. The latter\n"
                                           "& Coverage is \\covTwoDCOne{} and \\covTwoDCTwo{}, respectively. \\\\\n",
                       # 2026-11-17: the 0.377 entry (f70e1d59f, the note's currency batch A) needs its source too
                       # 2026-11-19: the 3.066 entry (DECISION-20261119g) reads its source here too
@@ -1101,14 +1101,14 @@ class ExemptionGuardTest(unittest.TestCase):
         code, line, out = self._run()
         self.assertEqual(code, 0, out)
         self.assertIn("CONTEXT_EXEMPT[('main_note', '0.377')] holds", out)
-        self.assertIn("CONTEXT_EXEMPT[('main_note', '0.912')] holds: appA_methods.tex prints", out)
+        self.assertIn("CONTEXT_EXEMPT[('main_note', '0.912')] holds: records_noteapp_statmethods.tex prints", out)
         self.assertNotIn("CONTEXT_EXEMPT[('main_note', '1.014')]", out)   # retired 2026-11-22
 
     def test_a_context_that_no_longer_prints_FAILS(self):
-        (self.note / "appA_methods.tex").write_text("the two-standard-deviation score, reworded\n")
+        (self.note / "records_noteapp_statmethods.tex").write_text("the two-standard-deviation score, reworded\n")
         code, line, out = self._run()
         self.assertEqual(code, 1, out)
-        self.assertIn("CONTEXT_EXEMPT[('main_note', '0.912')] is STALE: appA_methods.tex no longer contains", out)
+        self.assertIn("CONTEXT_EXEMPT[('main_note', '0.912')] is STALE: records_noteapp_statmethods.tex no longer contains", out)
 
     def test_the_exempt_context_beyond_the_macro_uses_FAILS(self):
         """2026-11-22: the 0.912 exemption is capped by its source. The posted note's closure prints \\covTwoDCTwo
