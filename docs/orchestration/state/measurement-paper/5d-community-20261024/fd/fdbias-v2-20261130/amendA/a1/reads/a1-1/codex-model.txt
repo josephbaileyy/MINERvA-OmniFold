@@ -1,0 +1,3 @@
+model: gpt-6.2-sol
+   4 Threat model: honest mistakes and drift in a single cooperating process, not an in-process adversary (README, Limits).
+ 504                 raise Refusal(f"truth_model: {truth} is not bound in this scope")

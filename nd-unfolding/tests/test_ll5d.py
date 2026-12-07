@@ -93,6 +93,27 @@ REVIEWED_SEED_RANGE_HITS = {
                        ("amendA-2/grok/report.txt", 49, "4,751,000"), ("amendA-2/grok/report.txt", 49, "4,770,999"),
                        ("amendA-2/grok/report.txt", 49, "4,770,100"), ("amendA-2/grok/report.txt", 49, "4,770,600"),
                        ("amendA-2/grok/report.txt", 49, "4,770,500"))},
+    # FDBIAS Amendment A's A1 driver (the director's ruling of 2026-12-07, on the 12-02 case (b) basis). Two bases, exact
+    # lines. (1) a1_toys.py OTHER_RANGES restates rev 2 section 9's occupied ranges as integers A1's ledger must AVOID
+    # (A1's own seeds start at 4,800,000): a citation, not a use. test_a1_toys.py test_every_other_range_is_s9s reads
+    # section 9 from the bound file at its pinned sha and fails if OTHER_RANGES differs. (2) A verbatim record of (1):
+    # receipts printing that test's former docstring, and two read reports; committed records, not edited. A1's
+    # crep-probe takes LL5D's seeds from ll5d.TOY_SEEDS, so it needs no entry.
+    **{f"{_FD}fdbias-v2-20261130/amendA/a1/a1_toys.py:{n}:{t}": "A1's OTHER_RANGES restates rev 2 section 9's "
+       "occupied ranges as integers to avoid (A1's seeds start at 4,800,000; a citation, not a use); "
+       "test_every_other_range_is_s9s ties them to section 9 at its pinned sha"
+       for n, t in ((44, "4_751_000"), (44, "4_759_999"), (45, "4_761_000"), (45, "4_769_999"),
+                    (46, "4,770,100"), (46, "4,770,600"), (46, "4_770_100"), (46, "4_770_600"))},
+    **{f"{_FD}fdbias-v2-20261130/amendA/a1/{r}:{n}:{t}": "a verbatim record of A1's OTHER_RANGES citation (a committed "
+       "receipt or read report, not edited)"
+       for r, n, t in (("receipts/tests-a1-toys-5.txt", 32, "4,770,100"),
+                       ("receipts/tests-a1-toys-5.txt", 32, "4,770,600"),
+                       ("receipts/tests-a1-toys-6.txt", 32, "4,770,100"),
+                       ("receipts/tests-a1-toys-6.txt", 32, "4,770,600"),
+                       ("receipts/tests-a1-toys-7.txt", 32, "4,770,100"),
+                       ("receipts/tests-a1-toys-7.txt", 32, "4,770,600"),
+                       ("reads/a1-1/codex-school2-gpt-6.2-sol-report.txt", 19, "4770600"),
+                       ("reads/a1-1/sonnet-5.5-report.txt", 24, "4,770,600"))},
 }
 
 
