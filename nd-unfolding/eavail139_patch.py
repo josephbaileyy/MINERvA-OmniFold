@@ -1326,7 +1326,42 @@ def check(a) -> dict:
     return {"mode": "check", "target_mev": target, "dumps": [str(p) for p in a.dumps]}
 
 
+@contextlib.contextmanager
+def stdout_to_stderr():
+    """P rev 2 (job 62727334's b5 and mp1 STOPs): stdout carries exactly one JSON object, the driver's contract. While
+    the tool works, everything else bound for stdout goes to stderr, at the Python level AND at fd 1: a shared helper's
+    diagnostics (unfold_nd_omnifold_unbinned.collect_signal_nd's "[INFO] signal: kept=..." line, which the --rows
+    current path reaches) and any C-level output (ROOT). The C stdio buffers are flushed before fd 1 is restored, so
+    no buffered line reaches the real stdout later."""
+    sys.stdout.flush()
+    saved = os.dup(1)
+    try:
+        os.dup2(2, 1)
+        with contextlib.redirect_stdout(sys.stderr):
+            yield
+    finally:
+        try:
+            sys.stderr.flush()
+            _libc_fflush()
+        finally:
+            os.dup2(saved, 1)
+            os.close(saved)
+
+
+def _libc_fflush() -> None:
+    import ctypes
+    ctypes.CDLL(None).fflush(None)
+
+
 def main(argv=None) -> int:
+    with stdout_to_stderr():
+        rc, line = _main(argv)
+    if line is not None:
+        print(line)                                 # the one stdout line, after fd 1 is restored
+    return rc
+
+
+def _main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="mode", required=True)
     n = sub.add_parser("npz")
@@ -1389,22 +1424,21 @@ def main(argv=None) -> int:
         print("[COV2D] a possible condition-(b) event: staged outputs may resolve under a protected path; report this "
               "to cov2d and the director now (exit 5)", file=sys.stderr)
         report_atime()
-        return 5
+        return 5, None
     except (PatchRefused, epm.EavailMassError) as e:
         print(f"[REFUSED] {e}", file=sys.stderr)
         report_atime()
-        return 3
+        return 3, None
     except OSError as e:
         print(f"[REFUSED] I/O error; nothing is at the output path (anything written is under its "
               f"*.eavail139-partial name): {e}", file=sys.stderr)
         report_atime()
-        return 3
+        return 3, None
     except BaseException:
         report_atime()                              # every exit reports the atime rows (read 3, R3-H)
         raise
     body = dict(body, atime_changed=[r["path"] for r in READS if r.get("atime_changed")])   # every mode reports it
-    print(json.dumps(body, sort_keys=True))
-    return 0
+    return 0, json.dumps(body, sort_keys=True)
 
 
 def report_atime() -> None:

@@ -178,20 +178,28 @@ class TestE3(unittest.TestCase):
 
 
 class TestAlign(unittest.TestCase):
-    """The director's guards (2026-12-04): by-value mask, zero sentinels in the re-dump, exact count, order kept; a moved
-    sentinel and a dropped non-sentinel row must both end in a refusal or an E2 failure."""
+    """The director's guards (2026-12-04; the mask revised in P rev 2): by-value mask over every truth coordinate, zero
+    sentinels in the re-dump, exact count, exact index digest, order kept; a moved sentinel and a dropped non-sentinel
+    row must both end in a refusal or an E2 failure. The sentinels sit in q3 (column 3) and W (column 4), as the cv
+    read found them in A1."""
 
-    def pair(self, n=8, sent_rows=(2, 5)):
+    def pair(self, n=8, sent=((2, 3), (5, 4))):
         mc = (np.arange(n * 5, dtype=np.float32).reshape(n, 5) + 1).copy()
-        for r in sent_rows:
-            mc[r, 2] = -9999
-        keep = [i for i in range(n) if i not in sent_rows]
+        for r, c in sent:
+            mc[r, c] = -9999
+        rows = sorted({r for r, _ in sent})
+        keep = [i for i in range(n) if i not in rows]
         zp = {k: np.arange(n, dtype=np.float64) for k in eq.ROW_KEYS}; zp["MCgen"] = mc
         zd = {k: np.arange(n, dtype=np.float64)[keep] for k in eq.ROW_KEYS}; zd["MCgen"] = mc[keep]
         return zp, zd
 
-    def full(self, zp, zd, expect=2):
-        out, n = eq.align_sentinels(zp, zd, 2, expect=expect)
+    @staticmethod
+    def idx(rows):
+        m = np.zeros(8, bool); m[list(rows)] = True
+        return eq.idx_sha256(m)
+
+    def full(self, zp, zd, expect=2, rows=(2, 5)):
+        out, n = eq.align_sentinels(zp, zd, expect=expect, expect_idx=self.idx(rows))
         ok, differ = eq.compare_others({**out, "eavail_pion_mass_mev": 139.57}, {**zd, "eavail_pion_mass_mev": 139.57}, 2)
         return ok, n
 
@@ -199,38 +207,145 @@ class TestAlign(unittest.TestCase):
         zp, zd = self.pair()
         self.assertEqual(self.full(zp, zd), (True, 2))
 
+    def test_p_rev2_sentinels_in_q3_and_w_are_found(self):
+        """job 62727334's cv STOP: the rev-1 mask read only the E_avail column and counted 0 of A1's 2,801."""
+        zp, zd = self.pair()
+        self.assertEqual(int(eq.sentinel_mask(zp["MCgen"]).sum()), 2)
+        self.assertEqual(int(np.sum(np.asarray(zp["MCgen"])[:, 2] == -9999)), 0)   # none in E_avail, as in A1
+
+    def test_a_sentinel_in_the_eavail_column_is_also_masked(self):
+        zp, zd = self.pair(sent=((2, 2), (5, 4)))
+        self.assertEqual(self.full(zp, zd), (True, 2))
+
+    def test_a_row_with_two_sentinels_counts_once(self):
+        zp, zd = self.pair(sent=((2, 3), (2, 4), (5, 4)))
+        self.assertEqual(self.full(zp, zd), (True, 2))
+
+    def test_the_threshold_is_below_minus_9000(self):
+        self.assertEqual(eq.sentinel_mask(np.array([[-9000.0, 0, 0, 0, 0], [-9000.5, 0, 0, 0, 0]], np.float32)).tolist(),
+                         [False, True])
+
     def test_count_must_be_exact(self):
         zp, zd = self.pair()
         with self.assertRaises(eq.Refused):
-            eq.align_sentinels(zp, zd, 2, expect=3)
+            eq.align_sentinels(zp, zd, expect=3, expect_idx=self.idx((2, 5)))
+
+    def test_the_index_digest_must_match(self):
+        zp, zd = self.pair()
+        with self.assertRaisesRegex(eq.Refused, "indices hash"):
+            eq.align_sentinels(zp, zd, expect=2, expect_idx=self.idx((2, 6)))
+
+    def test_the_default_pins_are_the_cv_reads(self):
+        zp, zd = self.pair()
+        with self.assertRaisesRegex(eq.Refused, "not the expected 2801"):
+            eq.align_sentinels(zp, zd)
 
     def test_a_sentinel_in_the_redump_refuses(self):
         zp, zd = self.pair()
-        zd["MCgen"] = zd["MCgen"].copy(); zd["MCgen"][0, 2] = -9999
-        with self.assertRaises(eq.Refused):
-            eq.align_sentinels(zp, zd, 2, expect=2)
+        zd["MCgen"] = zd["MCgen"].copy(); zd["MCgen"][0, 4] = -9999
+        with self.assertRaisesRegex(eq.Refused, "the re-dump has 1"):
+            eq.align_sentinels(zp, zd, expect=2, expect_idx=self.idx((2, 5)))
 
     def test_a_moved_sentinel_row_fails(self):
         zp, zd = self.pair()
-        zp["MCgen"] = zp["MCgen"].copy(); zp["MCgen"][5, 2] = zp["MCgen"][6, 2]; zp["MCgen"][6, 2] = -9999
-        try:
-            ok, _ = self.full(zp, zd)
-        except eq.Refused:
-            ok = False
-        self.assertFalse(ok)
+        zp["MCgen"] = zp["MCgen"].copy(); zp["MCgen"][5, 4] = zp["MCgen"][6, 4]; zp["MCgen"][6, 4] = -9999
+        for rows in ((2, 5), (2, 6)):                       # refused by the digest, or failed by E2 if it matched
+            try:
+                ok, _ = self.full(zp, zd, rows=rows)
+            except eq.Refused:
+                ok = False
+            self.assertFalse(ok)
 
     def test_a_dropped_non_sentinel_row_fails(self):
         zp, zd = self.pair()
         zd = {k: np.delete(np.asarray(v), 0, axis=0) for k, v in zd.items()}     # one more row missing in the re-dump
         zp2 = {k: np.asarray(v) for k, v in zp.items()}
-        zp2["MCgen"] = zp2["MCgen"].copy(); zp2["MCgen"][3, 2] = -9999           # and the patch has 3 sentinels
+        zp2["MCgen"] = zp2["MCgen"].copy(); zp2["MCgen"][3, 3] = -9999           # and the patch has 3 sentinels
         with self.assertRaises(eq.Refused):
-            eq.align_sentinels(zp2, zd, 2, expect=2)                             # count guard
+            eq.align_sentinels(zp2, zd, expect=2, expect_idx=self.idx((2, 5)))   # count guard
         try:
-            ok, _ = self.full(zp2, zd, expect=3)                                 # even with the count matched
+            ok, _ = self.full(zp2, zd, expect=3, rows=(2, 3, 5))                 # even with count and digest matched
         except eq.Refused:
             ok = False
         self.assertFalse(ok)
+
+    def test_the_row_count_must_balance(self):
+        zp, zd = self.pair()
+        zd = {k: np.delete(np.asarray(v), 0, axis=0) for k, v in zd.items()}
+        with self.assertRaisesRegex(eq.Refused, "row counts"):
+            eq.align_sentinels(zp, zd, expect=2, expect_idx=self.idx((2, 5)))
+
+
+CVREAD = Path(__file__).resolve().parent / "receipts/cvread-20261206/cvread.json"
+
+
+class TestCvReadFixture(unittest.TestCase):
+    """P rev 2: the mask's pins are the cv read's real output on A1 and the re-dump (2026-12-06), not typed numbers."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        cls.r = json.loads(CVREAD.read_text())["result"]
+
+    def test_the_index_digest_is_the_reads(self):
+        self.assertEqual(eq.KI76_IDX_SHA256, self.r["redump_overlap"]["any_lt_minus9000"]["idx_sha256"])
+        self.assertEqual(eq.KI76_IDX_SHA256, self.r["alignment_v2_bank"]["sentinel_idx_sha256"])
+
+    def test_the_count_is_the_reads_and_lives_in_q3_and_w(self):
+        any_lt = self.r["redump_overlap"]["any_lt_minus9000"]
+        self.assertEqual(eq.KI76_SENTINELS, any_lt["count"])
+        cols = self.r["v2_cols"]
+        self.assertEqual([c["lt_minus9000"] for c in cols][:3], [0, 0, 0])       # none in pT, pz or E_avail
+        self.assertEqual(sum(c["lt_minus9000"] for c in cols), eq.KI76_SENTINELS)  # disjoint, so the any-mask is the sum
+        self.assertEqual([c["eq_minus9999"] for c in cols], [c["lt_minus9000"] for c in cols])
+        self.assertTrue(all(c["lt_minus9000"] == 0 and c["nonfinite"] == 0 for c in self.r["redump_cols"]))
+        sh = self.r["shapes"]
+        self.assertEqual(sh["v2_MCgen"][0] - eq.KI76_SENTINELS, sh["redump_MCgen"][0])
+        self.assertEqual(any_lt["rows_left"], sh["redump_MCgen"][0])
+
+    def test_the_rows_line_up_after_the_mask(self):
+        any_lt = self.r["redump_overlap"]["any_lt_minus9000"]
+        self.assertTrue(any_lt["MCreco_equal_in_order"] and any_lt["pass_reco_equal_in_order"]
+                        and any_lt["pass_truth_equal_in_order"])
+        self.assertEqual(any_lt["mcgen_differ_per_col"], [0, 0, 0, 0, 0])
+        for c in range(5):                                   # the rev-1 single-column mask finds none in E_avail
+            self.assertEqual(self.r["redump_overlap"][f"col{c}_eq_minus9999"]["count"], self.r["v2_cols"][c]["eq_minus9999"])
+
+
+GUARD_CHILD = r"""
+import ctypes, os, sys
+sys.path.insert(0, sys.argv[1])
+import eavail139_equiv as eq
+def noisy(*a, **k):
+    print("[INFO] truth_denom lateral universe: swapped")
+    os.write(1, b"C-LEVEL-FD1\n")
+    ctypes.CDLL(None).printf(b"C-LEVEL-PRINTF\n")
+    raise eq.Refused("a stand-in refusal")
+eq.load_fence = noisy
+rc = eq.main(["--patched", "p", "--patched-sha256", "0", "--redump", "r", "--redump-sha256", "0", "--omnifile", "o",
+              "--out", sys.argv[2], "--protected-list", "pl"])
+print("[AFTER]", file=sys.stderr)
+sys.exit(rc)
+"""
+
+
+class TestStdoutGuard(unittest.TestCase):
+    """P rev 2 (job 62727334): the unit's stdout is exactly one JSON object; helper output at the Python level, at fd 1
+    or in buffered C stdio goes to stderr."""
+
+    def test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr(self):
+        import json
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            r = subprocess.run([sys.executable, "-c", GUARD_CHILD, str(Path(__file__).resolve().parent),
+                                str(Path(t) / "receipt.json")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout)
+        self.assertEqual(json.loads(r.stdout), {"refused": "Refused: a stand-in refusal", "atime_changed": []})
+        for x in ("[INFO] truth_denom", "C-LEVEL-FD1", "C-LEVEL-PRINTF"):
+            self.assertIn(x, r.stderr)
+        self.assertLess(r.stderr.index("C-LEVEL-PRINTF"), r.stderr.index("[AFTER]"))
 
 
 if __name__ == "__main__":

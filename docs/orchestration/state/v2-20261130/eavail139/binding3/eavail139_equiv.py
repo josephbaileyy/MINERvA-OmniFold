@@ -21,6 +21,8 @@ key, a shape mismatch).
 from __future__ import annotations
 
 import argparse
+import contextlib
+import ctypes
 import hashlib
 import io
 import json
@@ -70,28 +72,45 @@ def compare_eavail(a, b):
 ROW_KEYS = ("MCgen", "MCreco", "pass_reco", "pass_truth", "w_truth", "w_reco")
 
 
-SENTINEL = -9999.0
+SENTINEL_BELOW = -9000.0                     # KNOWN_ISSUES 76's truth sentinel is -9999 in q3 or W (P rev 2)
 KI76_SENTINELS = 2801                         # KNOWN_ISSUES 76: the legacy rows A1 kept (32,849,103 - 32,846,302)
+# P rev 2: the sha256 of A1's sentinel row indices (np.flatnonzero(mask) as '<i8'), from the cv read
+# (receipts/cvread-20261206/cvread.json, result.redump_overlap.any_lt_minus9000.idx_sha256; a test re-reads it)
+KI76_IDX_SHA256 = "18df856acb5d22aa4139b6c6dc3b5e8833aec850d1a5b3d3b057a056c060c972"
 
 
-def align_sentinels(zp, zd, k_col, expect=KI76_SENTINELS):
-    """The 5D CV unit ONLY (binding 3 section 1b; the director, 2026-12-04): binding 1's A1 patch ran with --rows legacy,
-    which keeps the -9999 truth-sentinel rows (KNOWN_ISSUES 76), while a fresh D4 re-dump uses today's collector, which
-    drops them. Guards:
-      1. the mask is defined BY VALUE: rows of the patch whose truth E_avail (MCgen[:, k_col]) equals -9999; the re-dump
-         must contain ZERO such rows; the aligned-out count must be exactly `expect` (2,801);
+def sentinel_mask(mcgen):
+    """P rev 2 (job 62727334's cv STOP; the cv read, 2026-12-06): a legacy row is one whose truth coordinates hold the
+    sentinel in ANY column. The read found it in q3 (1,327 rows) and W (1,474 rows), never in truth E_avail, so the
+    rev-1 mask on the E_avail column counted 0."""
+    return np.any(np.asarray(mcgen) < np.float32(SENTINEL_BELOW), axis=1)
+
+
+def idx_sha256(mask):
+    return hashlib.sha256(np.flatnonzero(mask).astype("<i8").tobytes()).hexdigest()
+
+
+def align_sentinels(zp, zd, expect=KI76_SENTINELS, expect_idx=KI76_IDX_SHA256):
+    """The 5D CV unit ONLY (binding 3 section 1b; the director, 2026-12-04; the mask revised in P rev 2): binding 1's A1
+    patch ran with --rows legacy, which keeps the truth-sentinel rows (KNOWN_ISSUES 76), while a fresh D4 re-dump uses
+    today's collector, which drops them. Guards:
+      1. the mask is defined BY VALUE: rows of the patch with any truth coordinate (MCgen) below -9000; the re-dump
+         must contain ZERO such rows; the aligned-out count must be exactly `expect` (2,801) and the rows' index digest
+         exactly `expect_idx` (the cv read's);
       2. ORDER IS PRESERVED: the patch's non-sentinel rows are kept in their original order (a boolean mask: no sort,
          no join on keys), so E2's bitwise equality on the row arrays is also the proof that the rows line up.
     Anything else refuses. Returns (zp_aligned, n_sentinel)."""
-    ep = np.asarray(zp["MCgen"])[:, k_col]
-    ed = np.asarray(zd["MCgen"])[:, k_col]
-    sent = ep == np.float32(SENTINEL)
-    if int(np.sum(ed == np.float32(SENTINEL))) != 0:
-        raise Refused(f"the re-dump has {int(np.sum(ed == np.float32(SENTINEL)))} sentinel rows; it must have none")
+    sent = sentinel_mask(zp["MCgen"])
+    n_red = int(sentinel_mask(zd["MCgen"]).sum())
+    if n_red != 0:
+        raise Refused(f"the re-dump has {n_red} sentinel rows; it must have none")
     if int(sent.sum()) != expect:
         raise Refused(f"the patch has {int(sent.sum())} sentinel rows (by value), not the expected {expect}")
-    if ep.shape[0] - int(sent.sum()) != ed.shape[0]:
-        raise Refused(f"row counts {ep.shape[0]} (patch) - {int(sent.sum())} sentinel != {ed.shape[0]} (re-dump)")
+    if idx_sha256(sent) != expect_idx:
+        raise Refused(f"the patch's sentinel row indices hash to {idx_sha256(sent)}, not the cv read's {expect_idx}")
+    n_p, n_d = np.asarray(zp["MCgen"]).shape[0], np.asarray(zd["MCgen"]).shape[0]
+    if n_p - int(sent.sum()) != n_d:
+        raise Refused(f"row counts {n_p} (patch) - {int(sent.sum())} sentinel != {n_d} (re-dump)")
     out = dict(zp)
     for k in ROW_KEYS:
         out[k] = np.asarray(zp[k])[~sent]                          # order-preserving
@@ -237,7 +256,35 @@ def denominators_both_paths(omnifile, edges, extras_names):
     return np.asarray(e_p), np.asarray(d4["extras"][k]), h_p, h_d, pt.READS, same_events
 
 
+@contextlib.contextmanager
+def stdout_to_stderr():
+    """P rev 2 (job 62727334): stdout carries exactly one JSON object, the driver's contract. While the unit works,
+    everything else bound for stdout goes to stderr, at the Python level AND at fd 1: the shared collectors' [INFO]
+    lines (collect_truth_denom_nd prints one for a lateral universe) and any C-level output (ROOT). The C stdio
+    buffers are flushed before fd 1 is restored, so no buffered line reaches the real stdout later."""
+    sys.stdout.flush()
+    saved = os.dup(1)
+    try:
+        os.dup2(2, 1)
+        with contextlib.redirect_stdout(sys.stderr):
+            yield
+    finally:
+        try:
+            sys.stderr.flush()
+            ctypes.CDLL(None).fflush(None)
+        finally:
+            os.dup2(saved, 1)
+            os.close(saved)
+
+
 def main(argv=None) -> int:
+    with stdout_to_stderr():
+        rc, line = _main(argv)
+    print(line)                                      # the one stdout line, after fd 1 is restored
+    return rc
+
+
+def _main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--patched", required=True)
     ap.add_argument("--patched-sha256", required=True)
@@ -257,15 +304,14 @@ def main(argv=None) -> int:
         zd = load_pinned(pt, a.redump, a.redump_sha256)
         names = [str(x) for x in np.asarray(zp["axes"]).tolist()]
         k = names.index("eavail")
-        zp, n_sent = align_sentinels(zp, zd, 2 + k) if a.align_sentinels else (zp, 0)
+        zp, n_sent = align_sentinels(zp, zd) if a.align_sentinels else (zp, 0)
         e1 = compare_eavail(np.asarray(zp["MCgen"])[:, 2 + k], np.asarray(zd["MCgen"])[:, 2 + k])
         e2 = compare_others(zp, zd, 2 + k)
         edges = [np.asarray(zp[f"edges_{i}"], float) for i in range(int(zp["nedges"]))]
         e_p, e_d, h_p, h_d, reads, other_differ = denominators_both_paths(a.omnifile, edges, names)
         e3 = e3_result(bin_moves(e_p, e_d, edges[2 + k]), h_p, h_d, zp, zd, other_differ)
     except Exception as e:                    # a refusal of the patch tool's (PatchRefused) included: never a traceback
-        print(json.dumps({"refused": f"{type(e).__name__}: {e}", "atime_changed": []}))
-        return 2
+        return 2, json.dumps({"refused": f"{type(e).__name__}: {e}", "atime_changed": []})
     v = verdict(e1, e2, e3)
     body = {"schema": SCHEMA, "verdict": v, "patched": a.patched, "redump": a.redump, "omnifile": a.omnifile,
             "sentinel_rows_aligned_out": n_sent,
@@ -276,9 +322,9 @@ def main(argv=None) -> int:
     fd = os.open(a.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     with os.fdopen(fd, "w") as f:
         f.write(json.dumps(body, indent=1, sort_keys=True) + "\n")
-    print(json.dumps({"verdict": v, "out": a.out, "atime_changed": body["atime_changed"],
-                      "E1_rows_differing": e1[1], "E3_moved": e3["moved_events"], "E3_unexplained": e3["unexplained_moves"]}))
-    return 0 if v == "PASS" else 3
+    return (0 if v == "PASS" else 3), json.dumps({"verdict": v, "out": a.out, "atime_changed": body["atime_changed"],
+                                                  "E1_rows_differing": e1[1], "E3_moved": e3["moved_events"],
+                                                  "E3_unexplained": e3["unexplained_moves"]})
 
 
 if __name__ == "__main__":

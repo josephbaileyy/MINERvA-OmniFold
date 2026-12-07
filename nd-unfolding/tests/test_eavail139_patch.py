@@ -472,6 +472,20 @@ class TestPatch(unittest.TestCase):
         self.assertEqual(rec["npip_as_read"]["signal"]["n"], n_sig)
         self.assertEqual(len(rec["npip_as_read"]["truth_denom"]["sha256"]), 64)
 
+    def test_p_rev2_npz_current_stdout_is_one_json_object(self):
+        """P rev 2 (job 62727334's b5 and mp1 STOPs): the --rows current path reaches collect_signal_nd, whose
+        "[INFO] signal: kept=..." line went to stdout ahead of the JSON. With the real collector on the stub loop,
+        stdout must be exactly one JSON object and the [INFO] line must be on stderr."""
+        out = self.tmp / "rev2-one-json.npz"
+        r = self.patch("npz", "--dump", self.d1, "--omnifile", self.p["v1"], "--rows", "current", "--out", out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("[INFO] signal: kept=", r.stderr)
+        self.assertNotIn("[INFO]", r.stdout)
+        self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout)
+        body = json.loads(r.stdout)
+        self.assertEqual(body["out"], str(out))
+        self.assertIsInstance(body["atime_changed"], list)
+
     def test_a_non_C_NULL_refusal_does_not_fall_through(self):
         r = self.patch("npz", "--dump", self.d1, "--omnifile", self.p["v2"], self.p["v1"], "--rows", "current",
                        "--out", self.tmp / "fb2.npz")
@@ -934,6 +948,60 @@ def stub_noatime(test):
         real = ep.noatime_flags
         ep.noatime_flags = lambda: os.O_RDONLY | os.O_NOFOLLOW
         test.addCleanup(setattr, ep, "noatime_flags", real)
+
+
+GUARD_CHILD = r"""
+import ctypes, os, sys
+sys.path[:0] = [sys.argv[1], sys.argv[2]]
+import eavail139_patch as ep
+mode = sys.argv[3]
+ep.load_pins = lambda path: None
+def noisy(a):
+    print("[INFO] signal: kept=1 dropped_phase=0")               # a shared helper's print
+    sys.stdout.write("[INFO] a sys.stdout.write\n")
+    os.write(1, b"C-LEVEL-FD1 a write to fd 1\n")              # what ROOT's C++ side does
+    ctypes.CDLL(None).printf(b"C-LEVEL-PRINTF buffered, never flushed by the helper\n")
+    if mode == "refuse":
+        raise ep.PatchRefused("a stand-in refusal")
+    return {"mode": "check", "ok": True}
+ep.check = noisy
+rc = ep.main(["check", "--target-mev", "135", "--pins", "unused.json", "unused.npz"])
+print("[AFTER] main returned", file=sys.stderr)
+sys.exit(rc)
+"""
+
+
+class TestStdoutGuard(unittest.TestCase):
+    """P rev 2 (job 62727334): every stdout write a mode's helpers make, Python-level, fd 1 or buffered C stdio, goes
+    to stderr; stdout carries exactly the one JSON object (or nothing, on a refusal). No PyROOT needed."""
+
+    def child(self, mode):
+        return subprocess.run([sys.executable, "-c", GUARD_CHILD, str(ND), str(ND.parent / "2d-unfolding"), mode],
+                              capture_output=True, text=True, cwd=str(ND))
+
+    def test_a_clean_run_prints_only_the_json(self):
+        r = self.child("ok")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [json.dumps({"atime_changed": [], "mode": "check", "ok": True},
+                                                            sort_keys=True)])
+        for x in ("[INFO] signal: kept=1", "[INFO] a sys.stdout.write", "C-LEVEL-FD1", "C-LEVEL-PRINTF"):
+            self.assertIn(x, r.stderr)
+        self.assertLess(r.stderr.index("C-LEVEL-PRINTF"), r.stderr.index("[AFTER]"))   # flushed inside the guard
+
+    def test_a_refusal_prints_nothing_on_stdout(self):
+        r = self.child("refuse")
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertEqual(r.stdout, "")
+        self.assertIn("[REFUSED] a stand-in refusal", r.stderr)
+        self.assertIn("C-LEVEL-PRINTF", r.stderr)
+
+    def test_fd1_is_restored_after_main(self):
+        r = subprocess.run([sys.executable, "-c", GUARD_CHILD.replace(
+            'print("[AFTER] main returned", file=sys.stderr)', 'print("[AFTER-ON-STDOUT]")'), str(ND),
+            str(ND.parent / "2d-unfolding"), "ok"], capture_output=True, text=True, cwd=str(ND))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines()[-1], "[AFTER-ON-STDOUT]")
+        self.assertEqual(len(r.stdout.splitlines()), 2)
 
 
 class TestSize(unittest.TestCase):

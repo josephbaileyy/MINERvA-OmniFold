@@ -28,10 +28,10 @@ B = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
 HIST = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
-ROOT = "/pscratch/sd/j/josephrb/eav139-b3-p"
+ROOT = "/pscratch/sd/j/josephrb/eav139-b3-p2"
 NAME = "eav139_b3p"
-CFGS = ["config-p-cv", "config-p-mp1", "config-p-b5", "config-p-re1"]
-FAMS = ["cv", "mp1", "b5", "re1"]
+CFGS = ["config-p-cv", "config-p-mp1", "config-p-b5"]
+FAMS = ["cv", "mp1", "b5"]
 
 STUB = textwrap.dedent(r'''
     #!/usr/bin/env python3
@@ -374,7 +374,7 @@ class TestLocalGates(RigCase):
             for bad, want in (("/pscratch/sd/j/josephrb/x/../y.npz", 1), ("/pscratch/sd/j/josephrb//y.npz", 1),
                               ("/pscratch/sd/j/josephrb/./y.npz", 1), ("/pscratch/sd/j/josephrb/y.npz", 0)):
                 c = Path(td) / "c.json"
-                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1", "steps": [{"inputs": [bad]}]}))
+                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b3-p2/mp1", "steps": [{"inputs": [bad]}]}))
                 p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(c)], capture_output=True, text=True)
                 self.assertEqual(p.returncode, want, (bad, p.stdout + p.stderr))
 
@@ -416,7 +416,7 @@ class TestSubmit(RigCase):
         sb = (r.t / "sbatch-copy").read_text()
         self.assertNotRegex(sb, r"__[A-Z_]+__")
         self.assertIn(f"#SBATCH -J {NAME}", sb)
-        self.assertIn("for cfg in config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json; do", sb)
+        self.assertIn("for cfg in config-p-cv.json config-p-mp1.json config-p-b5.json; do", sb)
 
     def test_r3_every_python_in_the_job_script_is_isolated(self):
         """read b3-p-r3: a sitecustomize on an inherited PYTHONPATH must not run before the driver's preflight"""
