@@ -1,0 +1,4 @@
+#!/bin/bash
+D=$HOME/second-reads/pr1-sec6-20261207
+CODEX_HOME=$HOME/.codex-school /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C "$D/packet" --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message "$D/report.md" "$(cat "$D/prompt.txt")" > "$D/run.log" 2> "$D/run.err" < /dev/null
+echo "rc=$?" > "$D/rc.txt"

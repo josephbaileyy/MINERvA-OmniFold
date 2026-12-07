@@ -1,0 +1,1 @@
+get  '<stdout>' : '/home/j/josephrb/ibucovf-fetchbulk-tars-20261206/fetch-bulk-tars-20261206T235621Z.tar.part' (2026/12/06 20:00:55 92139520 bytes, 1471196.1 KBS )

@@ -1,0 +1,224 @@
+### Q1. Assessment of Required Changes (a)–(g)
+
+#### (a) Lock and heartbeat against orphan / rerun races — **PARTLY FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L35), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L42), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L93-L94), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L175-L184), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L219-L221), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L238-L244), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L264-L265), [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/README.md#L31-L32):
+  ```python
+  PROGRESS_EVERY = 2 << 30   # a heartbeat line every 2 GiB read
+  ...
+  ("1G", 20516184032, 1783501371), ("1L", 2004991684, 1783498312), ("1M", 30899666424, 1783509033),
+  ...
+  if n - last >= PROGRESS_EVERY:
+      say(step="progress", file=os.path.basename(p), phase=what, bytes=n); last = n
+  ...
+  lockp = DEST + "/.cfs-set1.lock"   # one instance at a time, held for the process lifetime
+  new = not os.path.lexists(lockp)
+  lk = os.open(lockp, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o640)
+  if new:
+      WROTE[0] = True
+  try:
+      fcntl.lockf(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+  except OSError as e:
+      end(9, "another instance holds %s (%s)" % (lockp, e))
+  say(step="lock", file=lockp)
+  ...
+  except BrokenPipeError:
+      os._exit(1)                        # the ssh pipe is gone: nothing can be reported; stop at once
+  ```
+* **Concrete sequence that can still defeat it:**
+  1. [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/README.md#L31-L32) states: *"There is no receipt that GPFS honours `fcntl` locks between two login-node processes on CFS (the local test proves the logic on APFS only), so the lock is not relied on alone."* It cannot be determined from these files whether CFS on `saul.nersc.gov` propagates `fcntl.lockf` across login nodes.
+  2. If GPFS does not enforce `fcntl.lockf` across login nodes: Process 1 starts on login node A, its SSH session drops mid-copy (e.g., on `1L`, `2,004,991,684` B `< 2 << 30`, so **zero** `progress` heartbeats ever fire during copy or verify; or on any file during the final `< 2 GiB` of copy + `os.fsync(out)` + first `< 2 GiB` of `hash_file(part, "verify")` + `write_small` + `os.rename`, or before `sshd` closes the pipe on a silent network drop). Process 2 is launched on login node B, acquires a node-local `lockf`, reaches line 211 (`O_TRUNC` on `part`) while Process 1 is between lines 239 and 242, and Process 1 renames the truncated `part` to `final`.
+  3. Also, lines 176–179 (`new = not os.path.lexists(lockp)` before `os.open`) have a minor TOCTOU: if Process 1 creates `lockp` between Process 2's line 176 and line 177, Process 2 sets `WROTE[0] = True` even though it did not create the file, and exits `1` instead of `9` when `lockf` fails.
+
+#### (b) Resume ties `.sha256` record to source `ino, dev, size, mtime_ns, ctime_ns` — **FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L72-L73), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L128-L134), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L195-L200), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L241):
+  ```python
+  def key(s):   # fatal if it changes: identity, size, content times (an atime move alone is recorded, not fatal)
+      return (s.st_ino, s.st_dev, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+  ...
+  if rec_key != key(before[pl]):
+      end(1, "%s: the source's key %s is not the recorded %s (a human looks)" % (n, key(before[pl]), rec_key))
+  ...
+  write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
+  ```
+* `read_record` strictly validates the two-line format (`64` lowercase hex + exact filename `n`, and `source-key` with 5 ASCII digits—non-ASCII becomes `\ufffd` via `.decode("ascii", "replace")` so `.isdigit()` rejects it), and `resume-skip` requires `rec_key == key(before[pl])`. Only an intentional forgery of `source-key` in a pre-existing `.sha256` matching the source's current `lstat` could pass it.
+
+#### (c) `lstat`-based file-type checks, `O_NOFOLLOW` regular record, malformed record exit 1, `DEST_PARENT` real dir at realpath — **PARTLY FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L118-L134), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L160-L165), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L190-L195):
+  ```python
+  try:
+      fd = os.open(shaf, os.O_RDONLY | os.O_NOFOLLOW)
+  except OSError as e:
+      end(1, "%s cannot be opened as a record (%s; a human looks)" % (shaf, e))
+  try:
+      if not stat.S_ISREG(os.fstat(fd).st_mode):
+          end(1, "%s is not a regular file (a human looks)" % shaf)
+  ...
+  if not stat.S_ISDIR(dp.st_mode) or os.path.realpath(DEST_PARENT) != DEST_PARENT:
+      end(9, "%s is not a directory that is its own realpath" % DEST_PARENT)
+  ...
+  fs = os.lstat(final)
+  if not stat.S_ISREG(fs.st_mode):
+      end(1, "%s exists and is not a regular file (a human looks)" % final)
+  if not os.path.lexists(shaf):
+      end(1, "%s exists without its .sha256 record (a human looks)" % final)
+  ```
+* `final` (`lstat` + `S_ISREG`), `DEST_PARENT` (`lstat` + `S_ISDIR` + `realpath`), symlinks/directories on `shaf` (`O_NOFOLLOW` + `fstat`), and empty/malformed records (exit `1` with message) are fixed.
+* **Concrete sequence that defeats it (`NEW DEFECT` on `shaf`):** `read_record` does **not** call `os.lstat(shaf)` before `os.open(shaf, os.O_RDONLY | os.O_NOFOLLOW)`. If `shaf` (`<name>.sha256`) is a FIFO (named pipe), `os.path.lexists(shaf)` returns `True` and `os.open` without `O_NONBLOCK` blocks indefinitely before `os.fstat(fd)` is ever reached (until `timeout 7200` kills the process). (Note: `os.open(part, os.O_WRONLY | ...)` at line 211 also lacks a pre-open `lstat`.)
+
+#### (d) Pass 1 uid check before writing; uncaught `OSError` prints `CFS-SET1 FAIL` and exits `1` (`9` if nothing written) — **PARTLY FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L36), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L145-L154), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L258-L274):
+  ```python
+  UID = os.getuid()          # the owner the twelve sources and DEST must have
+  ...
+  if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or int(s.st_mtime) != mtime:
+      end(9, "%s: mode %o uid %d nlink %d size %d mtime %d, expected regular, uid %d, nlink 1, %d, %d"
+  ...
+  except OSError as e:
+      rc, msg = 1, "%s: %s" % (type(e).__name__, e)
+  if rc == 9 and WROTE[0]:
+      rc = 1
+  ```
+* Pass 1 checks `s.st_uid != uid` before anything is written (`exit 9`), and `run()` catches `OSError` (other than `BrokenPipeError`) and prints `CFS-SET1 FAIL <type>: <message>`.
+* **Concrete sequence that defeats exit code `9` when nothing was written (`NEW DEFECT`):** Line 267 hardcodes `rc = 1` instead of `9 if not WROTE[0] else 1` (or `9` before line 268). Any uncaught `OSError` while `WROTE[0]` is `False`—for example, `os.lstat(DEST_PARENT)` in `dparent("before")`, `os.lstat(DEST)`, `os.mkdir(DEST, 0o750)` failing with `EACCES`/`ENOSPC`/`EEXIST`, `os.open(lockp)` failing with `EACCES`/`ELOOP`/`IsADirectoryError`, or `os.open(src)` failing with `EPERM` on a resume run where `DEST` and `.cfs-set1.lock` already existed—exits `1` instead of `9` even though nothing was written.
+
+#### (e) Moved source access time recorded (`atime_moved=<n>`), not fatal — **FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L72-L79), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L231-L232), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L249-L255):
+  ```python
+  def atime_check(p, before, after, when):
+      if after.st_atime_ns != before.st_atime_ns:
+          ATIME_MOVED[0] += 1
+          say(step="atime-moved", file=os.path.basename(p), when=when, before_ns=before.st_atime_ns, after_ns=after.st_atime_ns)
+  ...
+  atime_check(src, before[pl], after, "after-read")
+  before[pl] = after
+  ...
+  end(0, "files=12 bytes=%d atime_moved=%d" % (TOTAL, ATIME_MOVED[0]))
+  ```
+* `key(s)` excludes `st_atime_ns`, `atime_check` logs `step="atime-moved"` and increments `ATIME_MOVED[0]` without failing, and `DONE` includes `atime_moved=<n>`.
+
+#### (f) `write_small` loops on short writes — **FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L100-L113):
+  ```python
+  def write_all(fd, data):
+      v = memoryview(data)
+      while v:
+          k = os.write(fd, v); v = v[k:]
+
+
+  def write_small(p, text):
+      t = p + ".tmp"
+      fd = os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+      try:
+          write_all(fd, text.encode()); os.fsync(fd)
+      finally:
+          os.close(fd)
+      os.rename(t, p)
+  ```
+
+#### (g) Source size, inode, device, mtime, ctime and atime logged before and after — **FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L158-L159), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L250-L251):
+  ```python
+  say(step="pass1", file=name(pl), size=s.st_size, uid=s.st_uid, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,
+      ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
+  ...
+  say(step="source-after", file=name(pl), size=s.st_size, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,
+      ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
+  ```
+
+---
+
+### Q2. The Lock — **PARTLY FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L175-L184), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L264-L265), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L272-L273), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L51-L52), [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/README.md#L31-L32).
+* **Stale lock takeover:** The script uses kernel-managed `fcntl.lockf(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)` and never breaks/unlinks a stale lock file; when a holder exits or is killed, the kernel releases the lock and a rerun safely locks the existing inode.
+* **Lock on a network filesystem:** `DEST` is on CFS (GPFS) and `connect_cfs_set1.sh` connects to `saul.nersc.gov` (multiple login nodes). Per [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/README.md#L31-L32), there is no receipt that GPFS honours `fcntl` locks between two login-node processes on CFS. **It cannot be determined from these files** whether two processes on different `saul` login nodes will both succeed in `fcntl.lockf` and both believe they hold the lock.
+* **Lock file replaced or unlinked while held:** `cfs_set1_copy.py` never unlinks or replaces `.cfs-set1.lock`. However, if an external process unlinks or renames over `.cfs-set1.lock` while Process 1 holds `lk`, Process 1 never re-checks `os.lstat(lockp)` vs `os.fstat(lk)`, so Process 2 will open a new inode and also acquire `fcntl.lockf`.
+* **Heartbeat thread dying while the main thread continues:** There is no heartbeat thread; heartbeats run synchronously on the main thread every `PROGRESS_EVERY = 2 << 30` bytes read. Thus no separate thread can die silently, though the main thread itself performs up to `< 2 GiB` of copy + `os.fsync(out)` + up to `< 2 GiB` of `hash_file(part, "verify")` + `write_small` + `os.rename` (and the entire `1L` copy+verify with zero progress lines) without writing to stdout.
+* **What happens to the lock when the SSH session drops:** Because `ssh -T` allocates no PTY ([connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L51)), no `SIGHUP` is sent. The remote `python3` **keeps holding** the `fcntl.lockf` lock until `sshd` closes its stdout pipe **and** `python3` next executes `say()` or `print("CFS-SET1 ...")`, raising `BrokenPipeError` and terminating via `os._exit(1)` ([cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L264-L265)), at which point the kernel releases the lock (leaving `.cfs-set1.lock` on disk).
+
+---
+
+### Q3. Can a File Reach Its Final Name Without Verified Bytes? — **PARTLY FIXED**
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L189-L203), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L211), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L228-L242):
+  ```python
+  out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640); WROTE[0] = True
+  ...
+  dst_sha, dst_n = hash_file(part, "verify")
+  if dst_sha != src_sha or dst_n != size:
+      end(1, "%s: CFS copy %s (%d bytes) differs from the source %s" % (part, dst_sha, dst_n, src_sha))
+  write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
+  os.rename(part, final)
+  ```
+* Under single-instance execution (where `fcntl.lockf` holds), **no**: a newly copied file is renamed to `final` only after `os.fsync(out)`, `key(after) == key(before[pl])`, `copied == size`, `hash_file(part, "verify") == (src_sha, size)`, and `write_small(shaf, ...)`; and on resume, `final` is skipped only after `read_record` verifies `rec_key == key(before[pl])` and `hash_file(final, "resume-rehash") == (want, size)`.
+* **Remaining path:** If two instances run concurrently because CFS/GPFS does not enforce `fcntl.lockf` across login nodes (unsettled in these files), an orphaned Process 1 between lines 239 and 242 and a rerun Process 2 at line 211 (`O_TRUNC` on `part`) will cause Process 1 to rename a truncated or interleaved `part` to `final`. (Additionally, if `DEST` was pre-populated outside this tool with a forged `.sha256` whose `source-key` matches `src`'s current `key`, `resume-skip` would accept it.)
+
+---
+
+### Q4. Can the Script Print `CFS-SET1 DONE` or Exit `0` Without All 12 Finals Verified? — **FIXED** (subject to Q2 lock assumption)
+* Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L49), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L186-L255), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L258-L274):
+  ```python
+  assert sum(f[1] for f in FILES) == TOTAL and len(FILES) == 12
+  ...
+  for pl, size, mtime in FILES:          # the last lstat: every source unchanged (an atime move recorded)
+      s = os.lstat(SRC_DIR + "/" + name(pl))
+      if key(s) != key(before[pl]):
+          end(1, "%s changed after the copy" % name(pl))
+  ...
+  write_small(DEST + "/SOURCE.SHA256SUMS", "".join("%s  %s\n" % (sums[name(pl)], name(pl)) for pl, _, _ in FILES))
+  ...
+  end(0, "files=12 bytes=%d atime_moved=%d" % (TOTAL, ATIME_MOVED[0]))
+  ```
+* `end(0, ...)` is the sole path to `rc = 0` and `CFS-SET1 DONE`, and is reached only after all 12 entries in `FILES` complete either `resume-skip` or full copy + verify, all 12 sources pass the final `lstat` key check, and `SOURCE.SHA256SUMS` is written atomically with `write_all` + `fsync` + `rename`. (Only concurrent execution per Q2/Q3 or external tampering with `DEST` after verification could invalidate a `final` before `end(0, ...)`, as finals are not re-`lstat`ted at line 245.)
+
+---
+
+### Q5. New Defects Introduced in Revision 2 — **NEW DEFECT**
+1. **Uncaught `OSError` before any write exits `1` instead of `9`:** [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L266-L269):
+   ```python
+       except OSError as e:
+           rc, msg = 1, "%s: %s" % (type(e).__name__, e)
+       if rc == 9 and WROTE[0]:
+           rc = 1
+   ```
+   When `WROTE[0]` is `False` (e.g., `dparent("before")`, `os.lstat(DEST)`, `os.mkdir(DEST)`, `os.open(lockp)`, or `os.open(src)` on resume before writing), an uncaught `OSError` exits `1` instead of `9`, violating requirement (d) and misleading callers into thinking writes may have occurred.
+2. **FIFO at `shaf` blocks indefinitely in `read_record`:** [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L119), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L193-L195) (`os.path.lexists(shaf)` then `os.open(shaf, os.O_RDONLY | os.O_NOFOLLOW)` without a prior `os.lstat(shaf)` or `O_NONBLOCK`), replacing rev 1's `os.path.isfile(shaf)` check with a hang if `shaf` is a FIFO.
+3. **`WROTE[0]` TOCTOU on lock file creation:** [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L176-L183) (`new = not os.path.lexists(lockp)` before `os.open`) can set `WROTE[0] = True` and exit `1` instead of `9` if another instance created `lockp` between lines 176 and 177.
+4. **Minor `read_record` 4096-byte read cap & `lockf` error message:** [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L125) reads at most `4096` bytes without checking for extra trailing data past 4096 bytes; [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L182-L183) reports any `lockf` `OSError` (including e.g. `ENOLCK`/`EOPNOTSUPP`) as `"another instance holds ..."`.
+5. **Launcher exit-code handling:** [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L53-L57) captures `rc=$?`, writes `ssh-rc.txt`, and exits `"$rc"`, so it does not misread `1` or `9` as `0`.
+
+---
+
+### Q6. Launcher Diff (`launcher.diff`) — **FIXED** (no gate weakened; rev 1 launcher defects remain)
+* Relied lines: [launcher.diff](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/launcher.diff#L8-L10):
+  ```diff
+  -SCRIPT_SHA=848d9516fab2974c9c4f8bb332d521ceb8ff698a29b6dda21bac5b544e49053e
+  +SCRIPT_SHA=715e91a65f3cfe782adf889f8a12d21e7d01eba978b0287d8da650ac6002363c
+  ```
+* `launcher.diff` only updates `SCRIPT_SHA` for revision 2 of `cfs_set1_copy.py`; it does **not** weaken any local gate. (Whether `715e91a65f3cfe782adf889f8a12d21e7d01eba978b0287d8da650ac6002363c` matches `cfs_set1_copy.py` cannot be determined without running `shasum`.)
+* Pre-existing revision 1 launcher defects remain unchanged: [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L35-L38) only checks `Valid: ... to` (not `from`) and [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L51-L52) does not bind `ssh` to `$CERT` (`-i` / `-o IdentitiesOnly=yes`); [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L11-L12) and [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L42-L43) still fail closed if invoked via symlink or twice in the same UTC second.
+
+---
+
+### Defects (Most Severe First)
+
+1. **Cross-login-node CFS `fcntl.lockf` coherence unverified and 2 GiB heartbeat leaves multi-minute orphan window — MAJOR**
+   * [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L35), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L42), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L175-L184), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L238-L244), [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/README.md#L31-L32).
+   * If GPFS on `saul` does not enforce `fcntl.lockf` across login nodes, an orphan on node A (which emits zero `progress` lines on `1L` `< 2 GiB` and no heartbeat right before `write_small`/`os.rename`) and a rerun on node B can truncate/corrupt `.partial` and rename a truncated file to `final`.
+
+2. **Uncaught `OSError` before any write exits `1` instead of `9` — MAJOR**
+   * [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L266-L269).
+   * Violates requirement (d): `rc` is hardcoded to `1` in `except OSError` even when `WROTE[0]` is `False`.
+
+3. **`read_record` opens `.sha256` before `lstat`, blocking indefinitely on a FIFO — MAJOR**
+   * [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L119), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L193-L195).
+   * Unlike `final`, `shaf` is not `lstat`-checked for `S_ISREG` before `os.open(..., O_RDONLY | O_NOFOLLOW)`, so a FIFO hangs until `timeout 7200` (same pre-existing gap for `part` at line 211).
+
+4. **`CERT` gate ignores `Valid: from` and is not bound to the `ssh` identity — MAJOR**
+   * [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L35-L38), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L51-L52) (carried over from revision 1).
+
+5. **`WROTE[0]` TOCTOU on `.cfs-set1.lock` creation, 4096-byte cap in `read_record`, and generic `lockf` error message — MINOR**
+   * [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L125), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/cfs_set1_copy.py#L176-L183).
+
+6. **Launcher symlink `$0` resolution and same-second `OUT` collision — MINOR**
+   * [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L11-L12), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev2-20261207/packet/connect_cfs_set1.sh#L42-L43) (carried over from revision 1; both fail closed).
+
+REVISE
