@@ -150,4 +150,88 @@ on a filesystem that does not support the lock) stops the run with `lockf on …
 source is read or any partial written: rc 9, or rc 1 once DEST or its lock file was created, as on a first run. A
 revision is then needed; the copy does not go on unlocked.
 
+## Run, 2026-12-07: copied (W-A) and verified (W-B)
+
+Both runs used the GO DIRECTOR-GO-20261207-CFS-SET1-b7bc0a40, after #1791 merged at `35d8d8ce`. They launched from a
+`new_wt.sh` checkout of `35d8d8ce` (HEAD equal, porcelain empty), with the launcher `b7bc0a40…` and script `a2ea1ede…`
+re-hashed there. Each OUT was committed unread before it was read.
+
+**W-A, the copy (`copy-20261207T043503Z/`).**
+- Window `ACK-COV2D-CFS1-COPY-20261207T0434Z`: guard rev 9 CLEAR on login27 at 04:34:53Z; released at 04:42:59Z.
+- Launched 04:35:03Z, ended 04:41:08Z: **6 min 5 s**, `ssh-rc.txt` 0, `copy.err` empty. The script ran on login22,
+  pid 1598665.
+- Last line: `CFS-SET1 DONE files=12 bytes=171136616965 atime_moved=0`.
+- For each of the 12 files: one `verified` and one `copied` line, with `sha256 == cfs_sha256 ==` the verified sha256,
+  and bytes equal to the pass-1 size. The `pass1` and `source-after` lines agree in size, ino, dev, mtime_ns,
+  ctime_ns and atime_ns. Size and mtime equal the FILES rows (the 11-10 record).
+- The log has zero `removed-leftover` and zero `atime-moved` lines.
+<!-- absence-ok: counts of step kinds in a committed run log, not a claim that a result does not exist -->
+
+**Speed.** The estimate was 25–45 min. The log's own per-phase rate for one file, 1A (13,967,417,576 B, timestamps to
+the second): the copy ran from 04:35:07Z to its last copy heartbeat at 04:35:26Z, **about 19 s, about 0.73 GB/s**. The
+CFS verify ran from 04:35:27Z to 04:35:37Z, **about 11 s, about 1.27 GB/s**.
+
+**The host rule (the director, 2026-12-07), and why.** In the director's words: "the in-run verify re-read each file
+seconds after writing it on the same node, so part of it may have been served from that node's cache rather than from
+CFS storage. W-B is the independent read, and it is strongest from a different login node." So the copy counts as
+verified only when a verify-only run on a host other than login22 ends DONE with 12 resume-skips. A specific node is
+not named in the ssh line, because that would change approved bytes. If three launches had all landed on login22, the
+runs would have stopped and gone back to the director.
+
+**W-B, verify-only (`copy-20261207T044411Z/`).**
+- Window `ACK-COV2D-CFS1-VERIFY-20261207T0443Z`: guard rev 9 CLEAR on login27 at 04:44:02Z; released at 04:47:59Z.
+- Launched 04:44:11Z, ended 04:46:26Z, `ssh-rc.txt` 0, `copy.err` empty. It ran on **login05** (pid 2109097), not
+  login22, so it closes the verification.
+- `dest` was `exists (resume)`. Every progress line is in phase `resume-rehash`.
+- **12 `resume-skip` lines** name 12 distinct files, each with the sha256 of W-A's `copied` line for that file.
+  There is no `copied`, `removed-leftover` or `atime-moved` line.
+- W-B's `pass1` equals its own `source-after` and W-A's `pass1` in all six fields, for all 12. Last line:
+  `CFS-SET1 DONE files=12 bytes=171136616965 atime_moved=0`.
+<!-- absence-ok: counts of step kinds in a committed run log, not a claim that a result does not exist -->
+
+**Set 1 is copied and verified** at `/global/cfs/cdirs/m3246/josephrb/universes-2d-per-playlist-20261207/`. The
+per-file sha256 list is in the repo, in the 12 `copied` lines of `copy-20261207T043503Z/copy.jsonl`. On CFS it is in
+`SOURCE.SHA256SUMS`, plus one `<name>.sha256` record per final. Short shas: 1A `6d805d85`, 1B `123755ab`, 1C
+`672673e5`, 1D `bcf73e4c`, 1E `4c4c6c36`, 1F `4e70170f`, 1G `351ca72d`, 1L `dd7a881c`, 1M `168b6ccc`, 1N `29f1ca5a`,
+1O `b6b1171d`, 1P `d15872ca`.
+
+- **For anything that needs these inputs later** (RPL (i)'s band-size read among them): read them from
+  `/global/cfs/cdirs/m3246/josephrb/universes-2d-per-playlist-20261207/` and check them against its
+  `SOURCE.SHA256SUMS`. The at-risk record points here
+  (`../../../measurement-paper/5d-community-20261024/fd/retention-20261110/AT-RISK.md`, §2 "Other copies", the bullet
+  added 2026-12-07; that file has no sha pin).
+- **The GO is closed.** DIRECTOR-GO-20261207-CFS-SET1-b7bc0a40 is used up: one copy launch and one verify-only launch.
+  No further launch is made under it.
+- **What was NOT done.**
+  - Nothing was deleted anywhere: no source, no CFS file, no record.
+  - The 12 pscratch originals remain and may purge from 2026-12-09.
+  - Sets 2 (the protected 2D merge) and 3 (`bank_sweep_5d_bkgaware`) are not copied yet. They need their own tool and
+    GO (`DECISION-20261207-cfs-copy-three-sets.md`).
+
+**Fence (`fence-20261207/`).** `fence_cfs1.py` (`d9d78e49…`) takes the read set from the two files, not from a diff
+against an earlier run. It found these reads:
+- the script's only listing is `os.listdir(DEST)`; there is no glob, walk or scandir;
+- **opened or listed** (gated on every relation to the 36 protected paths): the 12 sources, DEST, the root_6_28 env
+  and its lib (python lists its `sys.path` dirs), the NERSC home dotfiles, and `timeout`/`env`/`nice`;
+- **looked up by path only** (SRC_DIR, DEST_PARENT, HOME: lstat, realpath, mkdir of a new child, cd), never listed:
+  gated only on EQUAL or UNDER a protected path.
+
+The first draft gated every relation for every path. It said **FENCE NOT CLEAR**
+(`fence-out-first-draft-from-transcript.txt`), because four protected paths lie *below* lookup-only directories: three
+under SRC_DIR, and `two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root` under DEST_PARENT. That draft
+script was overwritten by the split and not kept. Its output was recovered byte-exact from the session transcript:
+sha256 `8cf3ce78…`, equal to the hash taken when it ran.
+
+The split into the two classes is the only change after that draft. The director ruled it right: "A directory that the
+script only resolves through (lstat, realpath, mkdir of a new child, open of a named child) has none of its other
+children read and is not listed, so a protected file below it is untouched; only a directory the script lists (DEST,
+its own new one) or a file it opens belongs in the gated set."
+
+With the split, the fence was CLEAR at `35d8d8ce` for W-A (`fence-out-wa.txt`) and at `faf760cb` for W-B
+(`fence-out-wb.txt`). The set-1 folder is unchanged between those two commits. Each run checked:
+- the union of `cov2d_protected_paths` at main (37 entries in 35 files);
+- 319 atime-named files, with no token hit for the twelve names or the DEST name.
+
+The guard outputs are `guard-wa-…` and `guard-wb-…`. A grep of both OUTs against the 36 protected paths found 0 hits.
+
 The OUT (`~/cov2d-data/cfs-set1/copy-<UTC>/`) is committed unread.
