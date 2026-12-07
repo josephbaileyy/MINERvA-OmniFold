@@ -1,0 +1,1 @@
+{"unit": "uni_G18_GEANT_Neutron_1", "kind": "universe", "tune": "G18", "job": "62744027", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 288.717, "sha256": "e4dc94ebf57ebd3b8846ac3a04c9d3c7309a320ed9411da89bf8a566fd083169", "root_sha256": "3ff1807f0f06ad070a67882e33247b6ad18c8d24d510d0d1b7a16243cd635711"}
