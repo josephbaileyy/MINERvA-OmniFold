@@ -3,7 +3,11 @@
 **Status: nothing has been deleted, and nothing runs before the director's GO.** The order is the director's
 (2026-12-07): the listing PR (#1815), the kept-elsewhere table, the plain-words page for Joseph, then this manifest
 and remover with tests and mutants, ONE second-family read, cov2d's fence and ack, and the director's GO to this lane
-and to cov2d. The manifest waits for Joseph's answer to [`FOR-JOSEPH.md`](FOR-JOSEPH.md).
+and to cov2d.
+
+**Joseph's answer to [`FOR-JOSEPH.md`](FOR-JOSEPH.md)**, typed in the desk session at 2026-12-07T16:14:57.072Z
+(verified in the desk transcript by the director), where desk's question 2 was "Scratch phase 1: 'yes', 'yes to 1
+and 2 only', or 'no'": "1. push. 2. yes". This is not the GO.
 
 ## What is here
 

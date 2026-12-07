@@ -21034,6 +21034,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/run2-removal/mutants_ibucovf_run2_list.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/run2-removal/mutation.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/run2-removal/package/FOR-JOSEPH.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/run2-removal/package/HELD.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/run2-removal/package/KEPT-ELSEWHERE.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/run2-removal/package/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/run2-removal/package/REMOVAL-MANIFEST.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
