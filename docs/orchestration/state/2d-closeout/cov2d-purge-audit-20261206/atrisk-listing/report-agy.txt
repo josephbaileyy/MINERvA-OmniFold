@@ -1,0 +1,50 @@
+Waiting for the mutation test run (`mutants_cov2d_atrisk_listing.py`) to finish.
+### Verification Summary
+- Ran `python3 -I -B test_cov2d_atrisk_listing.py`: 29/29 tests passed.
+- Ran `python3 -I -B mutants_cov2d_atrisk_listing.py`: 40/40 mutants killed (`declared expected survivors 0`, `MUTANTS OK`).
+- Verified `sha256` of [cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py) (`79a9d7d63747cf9e81648f94de7764653f6febe2c0f486a935c1c7c7bc50b992`) and [connect_atrisk_listing.sh](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/connect_atrisk_listing.sh) (`29f31b409a1f8e6bca617937bfcdea566c61f8726b9a8f6de393f54e0cf17056`).
+
+---
+
+### Findings (BLOCKER / MAJOR / MINOR)
+
+No **BLOCKER** or **MAJOR** issues found for the package as configured. All 4 hard requirements hold for the remote script and launcher.
+
+- **MINOR — `guard()` installation in `main()` is untested and unmutated** ([cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py#L204-L208), [test_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/test_cov2d_atrisk_listing.py#L205-L206), [test_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/test_cov2d_atrisk_listing.py#L286-L313)):
+  - *Failure scenario:* `TestMain.run_main` mocks `m.guard` to `lambda: True`, and `TestMainEndToEnd` runs `m.main()` without probing `open()`/`os.listdir()`. If lines 204–208 were deleted from `main()`, all 29 tests would still pass, and no mutant in [mutants_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/mutants_cov2d_atrisk_listing.py) removes `guard()` from `main()`.
+- **MINOR — `related(r, p)` does not resolve symlinks on protected paths `p`, and runs before `realpath(r)`** ([cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py#L196-L203)):
+  - *Failure scenario:* If any path `p` in `PROTECTED` contained a symlink component resolving equal to, under, or above a canonical root `r` (where `os.path.realpath(r) == r`), `related(r, p)` compares literal strings and would return `False`, allowing `r` to list the target of `p`. Additionally, running `related()` before `realpath(r) != r` means a non-canonical `r` with a trailing slash (e.g., `P + "/s5p-20260926/"`) returns `False` from `related()` (`p.startswith(r + "/")` checks `//`) and relies on line 201 to reject it afterwards. (Mitigated for the 3 hardcoded `ROOTS` because the 27 protected directory entries already passed `realpath(r) == r` in the 12-06 parent run, and none of the 8 pscratch file entries in `PROTECTED` lie under `fd-ct-5b-20261030` or `active_universe_5d/standard/merged`.)
+- **MINOR — Launcher runtime gates and non-fatal quota behavior are only checked statically** ([connect_atrisk_listing.sh](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/connect_atrisk_listing.sh#L18-L29), [connect_atrisk_listing.sh](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/connect_atrisk_listing.sh#L45-L51), [test_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/test_cov2d_atrisk_listing.py#L324-L336)):
+  - *Failure scenario:* `TestLauncher` never executes past the SHA check at line 17. A regression in `sed` cert-date parsing, `TZ=UTC date -j` math, `window.lock` grep, AC power matching, `--check-only` exit 0, or quota-SSH failure overriding `$rc` (e.g., via `set -e`) would not be caught by the test suite.
+- **MINOR — Unhandled `OSError` subclasses other than `FileNotFoundError` in `main()`** ([cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py#L215-L227)):
+  - *Failure scenario:* Inherited from parent; if `os.open(..., dir_open_flags())` hits `PermissionError` (`EPERM` from `O_NOATIME` on a directory not owned by `josephrb`, or `EACCES`) or `ELOOP` (TOCTOU symlink), `main()` aborts with an unhandled exception instead of recording a per-root refusal.
+- **MINOR — Untested `main()` overflow path and cross-root budget** ([cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py#L216), [cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py#L223-L227)):
+  - *Failure scenario:* `test_overflow` only calls `list_root()` directly, so `main()` returning exit code `5` with `{"overflow": True}` and subtracting `total` (`MAX_ENTRIES - total`) across roots are never exercised.
+
+---
+
+### Inverted Root Gate Analysis (`related()`, `P` prefix, `realpath`)
+- **Prefix & normalization checks:** Once `os.path.realpath(r) == r` ([cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py#L201)) passes, `r` is guaranteed canonical (no trailing `/`, `//`, `.`, `..`, or symlink components—verified in Python even for nonexistent paths). Together with `r.startswith(P + "/")` (line 192) and `len(set(ROOTS)) == len(ROOTS)` (line 189), `related(r, p)` (lines 124–126) avoids sibling-prefix false positives/negatives (`p + "/"` and `r + "/"`).
+- **Remaining theoretical bypasses:**
+  1. **Symlink inside a `PROTECTED` path `p`:** `related(r, p)` does not check `os.path.realpath(p)`. If a protected path `p` resolved through a symlink to a target overlapping `r`, `related(r, p)` would not catch it.
+  2. **Intermediate-component TOCTOU:** `os.path.realpath(r) != r` runs before `list_root()`'s `os.open(root, dir_open_flags())`. `O_NOFOLLOW` protects the final component `r`, not parent directories in `r` if mutated concurrently.
+
+---
+
+### Vacuous Tests/Mutants & Uncovered Behavior
+- **Syntactic / tautological launcher tests & mutants:** `TestLauncher.test_static` ([test_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/test_cov2d_atrisk_listing.py#L324-L336)) checks exact source substrings, and 7 of the 11 launcher mutants ([mutants_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/mutants_cov2d_atrisk_listing.py#L59-L61), [L67-L71](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/mutants_cov2d_atrisk_listing.py#L67-L71)) are killed solely by those string assertions rather than by executing the script.
+- **Weak assertion in `test_real_moves_are_detected_where_the_os_moves_them`** ([test_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/test_cov2d_atrisk_listing.py#L138-L142)): `set(moved) <= {".", "sub", "sub/deep"}` passes trivially when `moved == []` (though `test_moved_directory_atime_is_reported` and `test_root_atime_move_is_reported` test detection via `pinned()`). Also in `test_constants` ([test_cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/test_cov2d_atrisk_listing.py#L283)), `assertNotIn("atime", " ".join(m.ROOTS))` is redundant with the exact `ROOTS` check at line 277.
+- **Important behaviors with no mutant (and/or no test):**
+  1. `guard()` invocation in `main()` (lines 204–208).
+  2. `main()` `OverflowError` handling (`return 5`, `{"overflow": True}`) and `MAX_ENTRIES - total` budget carryover across roots (lines 216, 223–228).
+  3. `WRITE_FLAGS` individual bits (`O_RDWR`, `O_TRUNC`, `O_APPEND`) and `MAX_ENTRIES` / `PROTECTED_SHA256` pinned values.
+  4. Launcher AC power check, `window.lock` check, `/usr/bin/ssh` check, `ssh-keygen`/`date -j` parsing & `exit 4`, `--check-only` runtime no-connect, and non-fatal quota SSH exit status preservation.
+
+---
+
+### Diff from Parent Verification
+Comparing [cov2d_protected_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_protected_listing.py) -> [cov2d_atrisk_listing.py](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/cov2d_atrisk_listing.py) ([diff-from-protected-listing.txt](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/diff-from-protected-listing.txt)) and [connect_protected_listing.sh](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/connect_protected_listing.sh) -> [connect_atrisk_listing.sh](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/connect_atrisk_listing.sh) ([diff-launcher-from-protected-listing.txt](file:///Users/josephbailey/second-reads/atrisk-listing-20261207/packet/diff-launcher-from-protected-listing.txt)):
+- Both diff files match `diff -u` output exactly.
+- Nothing changed beyond: docstrings/comments, `ROOTS`, `related()` and the inverted root gate, `schema`, `MAX_ENTRIES`, `SCRIPT` filename, `OUT` root (`/Users/josephbailey/cov2d-data/atrisk-listing`), and the quota connect (`cfsquota m3246` added with `alarm 200` raised to `260`).
+
+VERDICT: ACCEPT WITH MINOR

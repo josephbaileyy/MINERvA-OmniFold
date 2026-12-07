@@ -1,0 +1,6 @@
+The ruling the project-disk copy (B) runs under, verbatim from the director's message to cov2d of 2026-12-07
+(uds:/tmp/cc-socks/2361.sock), which asked that this paragraph be committed verbatim in the package:
+
+"Director, 2026-12-07: the project-disk copy of five-observable inputs that have no off-scratch copy (the run-period dumps and merged period files under fd-ct-5b-20261030, about 16 GB; the lateral input npz if they still exist; any non-active file found in active_universe_5d/standard/merged) is covered as a further exception to Joseph's 3 TB rule for his project-disk area, for these copies only and up to 40 GB in total. Reason: each is the sole copy of an input the planned per-event rerun must read, and a copy is not destructive. Joseph is informed and may veto; a veto removes the copies, it does not require a rerun. Anything above 40 GB, and any new PRODUCT written to the project disk, needs a separate ruling."
+
+Same message, (A): "START NOW: the lstat listing package as you describe (a variant of cov2d_protected_listing.py with the new root list; tests, mutants, one second-family read; sha to me before it runs). Add `cfsquota m3246` to the same connect. A du of our project-disk area is NOT needed now."
