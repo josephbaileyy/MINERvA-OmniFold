@@ -1,6 +1,7 @@
-<!-- INTERNAL STATUS (removed before deposit). DRAFT rev 2, 2026-12-07, under
+<!-- INTERNAL STATUS (removed before deposit). DRAFT rev 3, 2026-12-07, under
 docs/orchestration/DECISION-20261207-joseph-fine-grid-replica-release-scope.md. Rev 1 was read by agy
-(gemini-4-hydrogen-high), verdict REVISE with 8 fixes; rev 2 makes them. Nothing has been uploaded; publishing the
+(gemini-4-hydrogen-high), verdict REVISE with 8 fixes; rev 2 made them. agy's re-read of rev 2 was ACCEPT WITH MINOR (3 fixes); rev 3
+makes them. Nothing has been uploaded; publishing the
 deposit is Joseph's act alone. 10,284 of the files are on HPSS tape only; staging them is a later fenced connect with
 its own GO, and a file staged from a tar-verified group is hashed against its pin when it is staged. -->
 
@@ -17,7 +18,7 @@ The measurement unfolds the charged-current muon-neutrino cross section in five 
 
 All are in GeV, with c = 1. The result is reported as a cross section in 16 cells, R00–R15. The 16 cells are made of
 32 coarse boxes, on the edges pT {0, 0.7, 4.5}, p∥ {1.5, 4.5, 60}, E_avail {0, 0.8, 100}, q3 {0, 2.0, 100} and
-W {0, 1.8, 100} (`nd-unfolding/s5p_stage1_inspect.py:46-47`). The box-to-cell map is
+W {0, 1.8, 100} (`nd-unfolding/s5p_stage1_inspect.py:47-48`). The box-to-cell map is
 `nd-unfolding/pv-ladder/readouts/h2_definition.json` (sha256 `b6790761…`, `nd-unfolding/s1_assemble.py:43`).
 
 **How the covariance was built.** The covariance of those 16 numbers was built by repeating the unfolding many times:
@@ -55,8 +56,10 @@ lists the few files that are something else.
 | run periods (C_PL,5D) | unfolds of three subsets of the data taken in different running periods (PA, PB, PC), and of all of it (ALL), each against its own MC truth prediction |
 | model spread (C_model,5D) | unfolds of fake data generated with other neutrino event generators (GENIE with MEC, NuWro, GiBUU), against the default tune (MnvTune v1) |
 | pseudo-experiment, toy | an unfold of a pseudo-data sample drawn from a known truth, used to test closure (does the unfold return the truth?) and coverage (do the error bars cover it at the stated rate?) |
-| G18, AR23 | the two generator truths of the like-for-like coverage toys, as named in the records |
-| F0, A7, s5e, Stage 0c, LL5D, L-5D-PV, MP-1, 5B | the names of the studies that made each set, kept so that each file can be traced to its record |
+| G18, AR23 | two GENIE v3 tunes held out of the analysis, G18_10a_02_11b and AR23_20i_00_000 (`docs/orchestration/state/measurement-paper/5d-community-20261024/FD-1B-DECLARATION.md:38-39`). Each is used as the true model of a set of coverage pseudo-experiments |
+| like-for-like | the coverage test in which the covariance is rebuilt at each of those two truths, by the same recipe, before the toys are graded (`docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md`, its title and the COV2D design it cites) |
+| F0, A7, s5e, Stage 0c, LL5D, L-5D-PV, MP-1, 5B | internal names of the studies that made each set. They carry no physics meaning here; they are kept only so that each file can be traced to its record (§8) |
+| P5 | only the records' name for one file, `k1_p5_rerun.npz` (§7) |
 | POT | protons on target, the data exposure |
 | MAT `CalcCovMx` | the MINERvA Analysis Toolkit's covariance of a band of universes (§5) |
 | HPSS | NERSC's tape archive. A file "on tape" is in a tar there, and must be staged before use |
@@ -93,18 +96,18 @@ None of the tape records is a tested restore to disk.
 
 | ensemble | files | bytes | content | verification | what it is |
 |---|---:|---:|---|---|---|
-| C_stat set A | 50 | 4,703,135 | fine-grid unfold | 20 in git (b1–b20); 30 tape-verified (`mnv-at-risk-20261111/cstat.tar`) | 50 refit bootstrap replicas of the data. b1–b20 are also the seed-42 member of C_seed |
-| central (CV) result | 1 | 95,564 | fine-grid unfold | tape-verified (`central.tar`) | the nominal data unfold. Its sha256 is pinned at `nd-unfolding/s1_assemble.py:49` |
+| C_stat set A | 50 | 4,703,135 | fine-grid unfold | 20 in git (b1–b20); 30 tar-verified (`mnv-at-risk-20261111/cstat.tar`) | 50 refit bootstrap replicas of the data. b1–b20 are also the seed-42 member of C_seed |
+| central (CV) result | 1 | 95,564 | fine-grid unfold | tar-verified (`central.tar`) | the nominal data unfold. Its sha256 is pinned at `nd-unfolding/s1_assemble.py:49` |
 | universes | 175 | 16,814,645 | fine-grid unfold | in git | 38 systematic bands: 36 with 2 universes, one with 3, the flux band with 100 |
 | laterals | 10 | 955,693 | fine-grid unfold | in git | 5 lateral bands × 2 endpoints |
 | C_seed | 80 | 7,527,539 | fine-grid unfold | in git | estimator seeds 45, 48, 51 and 54 × bootstrap replicas 1–20. **Each is bitwise equal to the seed-42 file of the same replica** (§6) |
-| C_resp | 12 | 1,064,159 | 11 fine-grid unfolds; 1 16-cell built matrix | 11 in git; `cresp.npz` tape-verified (`s1_cmodel_cresp_tables.tar`) | species response: 5 species × ±1, plus the zero shift; and the built 16 × 16 block |
-| C_PL,5D | 38 | 3,898,100 | 34 fine-grid unfolds; 4 fine-grid MC truth predictions | tape-verified (`cpl.tar`) | ALL's CV (1 file), and for each of PA, PB and PC its CV plus 10 bootstrap replicas (33 files), plus 4 MC truths (ALL, PA, PB, PC) |
+| C_resp | 12 | 1,064,159 | 11 fine-grid unfolds; 1 16-cell built matrix | 11 in git; `cresp.npz` tar-verified (`s1_cmodel_cresp_tables.tar`) | species response: 5 species × ±1, plus the zero shift; and the built 16 × 16 block |
+| C_PL,5D | 38 | 3,898,100 | 34 fine-grid unfolds; 4 fine-grid MC truth predictions | tar-verified (`cpl.tar`) | ALL's CV (1 file), and for each of PA, PB and PC its CV plus 10 bootstrap replicas (33 files), plus 4 MC truths (ALL, PA, PB, PC) |
 | LL5D toys | 1,200 | 421,937,891 | fine-grid unfold | every member re-read (`mnv-ll5d-unfolds-r2-20261116/toys.tar`) | like-for-like coverage pseudo-experiments: 600 per truth (G18, AR23) |
 | LL5D null roles | 454 | 76,233,291 | fine-grid unfold | every member re-read (`null_roles.tar`) | the unfolds that rebuild the covariance at each of the two truths, 227 per truth |
-| LL5D extras | 8 | 1,135,872 | fine-grid unfold | every member re-read (`extras.tar`) | clipped-mean and data-control unfolds |
-| closure and coverage (F0, 8,545) | 8,545 | 1,581,514,109 | fine-grid unfold | tape-verified (`f0b.tar`) | the pseudo-experiments the 16-cell closure and coverage grading used: A7 calibration 7,176, A7 power 1,147, A7 f4 80, s5e 120, Stage 0c GiBUU 20, NuWro closure 2 (`docs/orchestration/state/measurement-paper/5d-community-20261024/FD-F0-DECLARATION.md`) |
-| model spread | 7 | 766,271 | 6 fine-grid unfolds; 1 16-cell built matrix | the 6 re-read member by member (`mnv-rsn-inputs-20261111/pvl_products.tar`); `cmodel_5d.npz` tape-verified (`s1_cmodel_cresp_tables.tar`) | the six generator fake-data unfolds (`nd-unfolding/pv-ladder/build_cmodel5d.py:54-60`), and the built fractional 16 × 16 C_model,5D |
+| LL5D extras | 8 | 1,135,872 | fine-grid unfold | every member re-read (`extras.tar`) | internal checks of the LL5D machinery: 4 clipped-mean unfolds (`nd-unfolding/ll5d_b.py:275-281`) and 4 procedure-control unfolds (`ll5d_b.py:223-231`) |
+| closure and coverage (F0, 8,545) | 8,545 | 1,581,514,109 | fine-grid unfold | tar-verified (`f0b.tar`) | the pseudo-experiments the 16-cell closure and coverage grading used: A7 calibration 7,176, A7 power 1,147, A7 f4 80, s5e 120, Stage 0c GiBUU 20, NuWro closure 2 (`docs/orchestration/state/measurement-paper/5d-community-20261024/FD-F0-DECLARATION.md`) |
+| model spread | 7 | 766,271 | 6 fine-grid unfolds; 1 16-cell built matrix | the 6 re-read member by member (`mnv-rsn-inputs-20261111/pvl_products.tar`); `cmodel_5d.npz` tar-verified (`s1_cmodel_cresp_tables.tar`) | the six generator fake-data unfolds (`nd-unfolding/pv-ladder/build_cmodel5d.py:54-60`), and the built fractional 16 × 16 C_model,5D |
 | **all rows** | **10,580** | **2,116,646,269** | | 296 in git (28,230,953 B); 1,668 every member re-read (500,067,369 B); 8,616 tar-verified (1,588,347,947 B) | |
 | **distinct files** | **10,578** | **2,116,269,282** | | | the two NuWro-closure files appear in both F0 and the model spread |
 
@@ -129,17 +132,22 @@ None of the tape records is a tested restore to disk.
   (`nd-unfolding/s5p_stage1_inspect.py:105-111`).
 - **Cells.** A cell is the sum of its fine bins' contents (`nd-unfolding/s1_assemble.py:119-122`).
 
-**The keys.** These are listed from each writer's code. The committed files were loaded to check the first case; the
-files on tape were not opened.
+**The keys.** These are listed from each writer's code. The 296 committed files (the first two rows) were loaded: each
+has exactly `xsec_flat` (65,856 float64), `shape` and `meta`. The files on tape were not opened.
 
 | files | keys |
 |---|---|
-| data replicas, central, universes, laterals, seeds, C_resp unfolds (`s5p_numerics.py:214`) | `xsec_flat` (65,856 float64), `shape` (`[14 16 7 7 6]`), `meta` (a JSON string) |
+| data replicas, central, laterals, seeds, C_resp unfolds, C_PL,5D unfolds (`s5p_numerics.py:214`; for C_PL,5D, `fd_ct_periods.py:164-165`) | `xsec_flat` (65,856 float64), `shape` (`[14 16 7 7 6]`), `meta` (a JSON string) |
+| universes (`s5p_universe.py:238`) | `xsec_flat`, `shape`, `meta` |
+| model-spread unfolds (`pv-ladder/pvl_unfold.py:198-201`) | `xsec_flat`, `shape`, `meta`; the two closure files also `xtrue_flat` |
 | A7 pseudo-experiments (`s5p_nullexp.py:352`) | `xsec_flat`, `xtrue_flat` (the truth on the same grid), `meta`; no `shape` |
 | pseudo-data written by `s5n_pseudo.py:427-430` | `xsec_flat`, `shape`, `xtrue_flat`, `meta` |
-| LL5D products (`ll5d_b.py:273`) | `xsec_flat`, `xtrue_flat`, plus the record's own arrays (for the toys, `clip_*` arrays); no `shape` |
+| LL5D toys, 1,200 (`ll5d_b.py:273`) | `xsec_flat`, `xtrue_flat`, `clip_reco_fine`, `clip_truth_wt_fine`, `clip_tdw_fine` (`ll5d_b.py:173-175`), `meta`; no `shape` |
+| LL5D central, seed and block unfolds, 354 (`ll5d_b.py:251`), and clipped-mean unfolds, 4 (`:281`) | `xsec_flat`, `xtrue_flat`, `meta`; no `shape` |
+| LL5D stat replicas, 100 (`ll5d_b.py:259`), and procedure controls, 4 (`:231`) | `xsec_flat`, `meta` only: **no `xtrue_flat`** and no `shape` |
 | C_PL,5D MC truths (`s5p_mc_truth_pred.py:56-58`) | `xsec_flat`, `sumw2_flat`, `nevt_flat`, `shape`, `edges_<axis>`, `meta_json` |
-| `cresp.npz`, `cmodel_5d.npz` | 16 × 16 matrices on R00–R15, not fine-grid arrays |
+| `cresp.npz` (`build_cresp.py:196`, `:205`) | `C_resp`, `C_total_resp`, one `C_resp_<species>` per species, `meta`: 16 × 16 matrices on R00–R15 |
+| `cmodel_5d.npz` (`pv-ladder/build_cmodel5d.py:254`) | `C_model` (fractional), `C_abs`, `S` (the shift vectors s_k), `x` (the nominal cell integrals), `cells`: on R00–R15 |
 
 **The pT edges are not the published ones.** The pT and p∥ axes are this analysis's own two-dimensional muon grid.
 - It differs from MINERvA's published two-dimensional grid at three pT edges: here 0.07, 0.33 and 0.47 GeV; published
@@ -172,8 +180,10 @@ The blocks:
 - **C_model,5D**, fractional (`nd-unfolding/pv-ladder/build_cmodel5d.py:5-10`, `:159-161`):
   - s_k = (U x_k) / (U x_0) − 1, cell by cell, for k = GENIE+MEC, NuWro and GiBUU, where x_0 is the MnvTune v1
     unfold. Then C_model = Σ_k s_k s_kᵀ.
-  - The two closure files of the model-spread set do not enter it. They feed the builder's positive control and
-    closure floor (`build_cmodel5d.py:174-194`).
+  - The two closure files of the model-spread set do not enter it. They feed two of the builder's checks
+    (`build_cmodel5d.py:174-194`): the positive control, which compares the NuWro shift with the bias of the NuWro
+    closure unfold (NuWro fake data unfolded and compared with its own truth); and the closure floor, the largest
+    cell bias of the MnvTune v1 closure unfold against its own truth.
   - GiBUU's shape is applied only for p∥ < 10 GeV (`build_cmodel5d.py:67-69`).
   - The absolute block is C_model_abs = diag(f) C_model diag(f) (`s1_assemble.py:251-252`, used at `:361`).
 - **C_total** = C_e + C_model_abs (`s1_assemble.py:365`).
@@ -188,7 +198,8 @@ The blocks:
     were recorded as e_PA = 0.5334, e_PB = 0.2945 and e_PC = 0.1721, with k = 0.6691
     (`docs/orchestration/state/measurement-paper/5d-community-20261024/FD-CT-5B-REPORT.md:143`;
     `docs/orchestration/state/measurement-paper/5d-community-20261024/fd/readout/fd_ct_5b_periods.json`).
-  - The period bootstrap replicas give only the noise reference.
+  - The period bootstrap replicas give only the noise reference: the scatter the period comparison would show from
+    bootstrap noise alone (`fd_ct_periods.py:328-340`). They do not enter P_rel.
   - The absolute block is diag(f) P_rel diag(f) (`nd-unfolding/fd_cpl_addition.py:196`, `:201`).
 - **The reported 16-cell matrix** = C_e + C_model_abs + C_resp + C_PL,5D
   (`nd-unfolding/fd_supplement_covariances.py:42-43`).
@@ -201,7 +212,7 @@ The blocks:
 - the MINOS factors, `docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz` (`8912376e…`);
 - the exposure shares, in `fd_ct_5b_periods.json`.
 
-These three sha256s are the pins at `s1_assemble.py:43-46`.
+These three sha256s are the pins at `s1_assemble.py:43`, `:45` and `:46`.
 
 **Using another binning.** Use the formulas above with your own `U`: one row per bin of yours, holding `vol_f` for
 each fine bin inside it, where each bin is a union of whole fine bins (§4).
@@ -239,7 +250,7 @@ each fine bin inside it, where each bin is a union of whole fine bins (§4).
 3. **Closure and coverage were tested only at the 16 cells.** The grading of the 8,545 F0 pseudo-experiments and the
    LL5D like-for-like coverage toys were both done on R00–R15. No closure or coverage test has been done at any finer
    binning, the fine two-dimensional muon grid included.
-   <!-- Search: (closure|coverage) within 80 characters of (fine-2D|fine 2D|205 cells|14 x 16|65,856|fine grid|fine-grid), either order (docs/orchestration/CATALOG.md, OUTCOME*, DECISION-*.md) @ 976e879b: 4 lines (CATALOG.md:286 and DECISION-20261207-joseph-fine-grid-replica-release-scope.md:44-46), all saying no such test exists. -->
+   <!-- INTERNAL (removed before deposit). Search: (closure|coverage) within 80 characters of (fine-2D|fine 2D|205 cells|14 x 16|65,856|fine grid|fine-grid), either order (docs/orchestration/CATALOG.md, OUTCOME*, DECISION-*.md) @ 976e879b: 4 lines (CATALOG.md:286 and DECISION-20261207-joseph-fine-grid-replica-release-scope.md:44-46), all saying no such test exists. -->
 4. **The three pT edges** differ from the published grid (§4).
 5. **Low-support bins.** Every partition the analysis reported passed a support rule: a cell is kept only if its
    expected reconstructed signal and its truth-selected weight at the data POT are both at least 1000
@@ -256,7 +267,8 @@ each fine bin inside it, where each bin is a union of whole fine bins (§4).
 - **P5**, `k1_p5_rerun.npz` (sha256 `e36f3b25459e068cec9dba941f7b3aea8f48c6e22c931fde7c9d315e7b1e8de2`, 95,311 B).
   - It is in the repository at
     `docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1b3/prep/k1_p5_rerun.npz`.
-  - Its cell integrals enter the builder's absolute C_model, through the nominal control, and must equal the MnvTune v1
+  - Its cell integrals enter the builder's absolute C_model, through the nominal control (the builder's check that P5
+    and the MnvTune v1 unfold give the same cell integrals), and must equal the MnvTune v1
     unfold's bitwise (`build_cmodel5d.py:216-223`).
   - They do not enter the fractional C_model.
 
@@ -267,7 +279,7 @@ only:
 - the S1 assembly's `SHA256SUMS`;
 - MP-1's `unfold_verify.json`;
 - the archives' `SHA256SUMS.<group>` and stat records;
-- the retention stat run (`fd/retention-20261110/receipts/session.txt`, the sizes for the at-risk groups, taken before
+- the retention stat run (`docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/receipts/session.txt`, the sizes for the at-risk groups, taken before
   archiving);
 - LL5D's pin list (`hpss_ll5d_u_list.tsv`);
 - the pins in `build_cmodel5d.py` and `s1_assemble.py`.
