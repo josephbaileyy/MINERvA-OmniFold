@@ -50,8 +50,10 @@ def role(r: dict) -> tuple[str, str]:
         return "NOT-USED", "LL5D's clipped-mean and procedure-control unfolds (section 3.2)"
     if e == "central (CV) result":
         return "BAND", "F: the data central value, for the lateral surrogate, the data band and control 4"
-    if e in ("C_stat set A", "universes", "laterals"):
-        return "BAND", "control 4 (the 16-cell covariance), and the branch-50 data band printed at the fine-grid binnings (C_e)"
+    if e == "laterals":
+        return "BAND", "control 4; the branch-50 printed band; the data lateral endpoints of C_T and the toys' surrogate; the reference of ibu-chi's lateral products (control 9 (b))"
+    if e in ("C_stat set A", "universes"):
+        return "BAND", "control 4; the branch-50 data band printed at the fine-grid binnings (C_e); the reference of ibu-chi's matching products (control 9 (b))"
     if e == "C_seed":
         return "NOT-USED", "bitwise equal to seed 42: C_seed is zero (section 5)"
     if e == "C_resp":
