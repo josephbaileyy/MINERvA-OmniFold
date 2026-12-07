@@ -1,0 +1,176 @@
+### Defects
+
+#### 1. Concurrent rerun race on `.partial` and `.tmp` after an SSH drop — **BLOCKER**
+* [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/connect_cfs_set1.sh#L51-L52):
+  ```bash
+  $CAFF perl -e 'alarm 7500; exec @ARGV or exit 127' "$SSH" -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 \
+    -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR saul.nersc.gov "$RCMD" < "$SCRIPT" > "$OUT/copy.jsonl" 2> "$OUT/copy.err"
+  ```
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L116-L117), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L134), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L160-L164):
+  ```python
+        final, part, shaf = DEST + "/" + n, DEST + "/" + n + ".partial", DEST + "/" + n + ".sha256"
+        if os.path.lexists(final):        # resume: re-hash what is there against its own record
+  ...
+            out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640); WROTE[0] = True
+  ...
+        dst_sha, dst_n = hash_file(part)
+        if dst_sha != src_sha or dst_n != size:
+            end(1, "%s: CFS copy %s (%d bytes) differs from the source %s" % (part, dst_sha, dst_n, src_sha))
+        write_small(shaf, "%s  %s\n" % (src_sha, n))
+        os.rename(part, final)
+  ```
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L78-L84): `t = p + ".tmp"` opened with `O_TRUNC` and renamed to `p`.
+
+**What goes wrong & under what condition:** Because `-T` disables PTY allocation, an SSH disconnect (network drop, `ServerAlive` timeout, or local `alarm 7500`) does not deliver `SIGHUP` to the remote `python3`. During a file's copy/hash (minutes for 2–31 GB files), `python3` writes nothing to stdout, so it will not hit `BrokenPipeError` until `say(step="copied", ...)` at line 166 (or `timeout 7200`). If `connect_cfs_set1.sh` is rerun inside the same held window while the orphaned `python3` is still running (on the same or another `saul` login node sharing CFS), there is no lock in `DEST` and both processes share the fixed `part` and `.tmp` paths:
+1. If Session 1 passes `hash_file(part)` (line 160) and Session 2 reaches line 134 (`O_TRUNC` on `part`) before Session 1 executes `os.rename(part, final)` (line 164), Session 1 renames a truncated/partially-overwritten `part` to `final` (with `shaf` already written), and Session 2's open fd `out` continues writing into the renamed `final` inode before Session 2 fails `hash_file(part)` with `FileNotFoundError`.
+2. If Session 2 calls `O_TRUNC` while Session 1 is mid-write, both corrupt `part` (sparse hole + interleaved writes). Concurrent `os.mkdir(DEST)` (line 111) or `write_small` (`p + ".tmp"`) can also fail with `FileExistsError` / `FileNotFoundError`.
+
+---
+
+#### 2. `resume-skip` verifies `final` only against `.sha256`, never against the source — **BLOCKER**
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L117-L126):
+  ```python
+        if os.path.lexists(final):        # resume: re-hash what is there against its own record
+            if not os.path.isfile(shaf) or os.path.islink(final):
+                end(1, "%s exists without its .sha256 record (a human looks)" % final)
+            want = open(shaf).read().split()[0]
+            got, got_n = hash_file(final)
+            if got != want or got_n != size:
+                end(1, "%s does not match its .sha256 record (%s, %d bytes)" % (final, got, got_n))
+            sums[n] = want
+            say(step="resume-skip", file=n, sha256=want)
+            continue
+  ```
+
+**What goes wrong & under what condition:** Lines 103–107 permit `DEST` to already exist before the script runs. If `DEST` already holds a `(final, final.sha256)` pair matching each other and matching `size` (e.g., from a prior unrelated copy or if `src` changed while preserving `size` and integer `st_mtime`, since Pass 1 only checks `s.st_size` and `int(s.st_mtime)`), `resume-skip` never hashes `src`, never checks `sha256(src) == sha256(final)`, and still prints `CFS-SET1 DONE`.
+
+---
+
+#### 3. Symlink, file-type, and empty-`.sha256` gaps on resume and destination paths — **MAJOR**
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L109): `if not os.path.isdir(DEST_PARENT):`
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L118-L121):
+  ```python
+            if not os.path.isfile(shaf) or os.path.islink(final):
+                end(1, "%s exists without its .sha256 record (a human looks)" % final)
+            want = open(shaf).read().split()[0]
+            got, got_n = hash_file(final)
+  ```
+
+**What goes wrong & under what condition:**
+* `os.path.islink(final)` rejects symlinks, not directories or FIFOs. If `final` is a FIFO, `hash_file(final)` (`os.open(p, os.O_RDONLY | os.O_NOFOLLOW)`) blocks until `timeout 7200` kills the job; if `final` is a directory, `hash_file(final)` raises an unhandled `IsADirectoryError`.
+* `os.path.isfile(shaf)` and `open(shaf)` follow symlinks (unlike `O_NOFOLLOW` elsewhere), so a symlinked `.sha256` file is accepted and read from its target.
+* If `shaf` is empty or whitespace-only, `.split()[0]` raises an unhandled `IndexError` rather than `end(1, ...)`.
+* `os.path.isdir(DEST_PARENT)` follows symlinks, unlike `src` which enforces `os.path.realpath(p) == p`.
+
+---
+
+#### 4. `O_NOATIME` / source ownership is not checked in Pass 1, and `os.open` / I/O errors bypass `CFS-SET1 FAIL` — **MAJOR**
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L90-L102) (Pass 1)
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L127-L128):
+  ```python
+        fl = os.O_RDONLY | NOATIME | os.O_NOFOLLOW
+        fd = os.open(src, fl)
+  ```
+
+**What goes wrong & under what condition:**
+* Pass 1 checks `S_ISREG`, `st_nlink == 1`, `st_size`, `st_mtime`, and `realpath`, but does not check `s.st_uid == os.getuid()` (required on Linux for `O_NOATIME` without `CAP_FOWNER`). If file `k > 1` is owned by another UID (or `O_NOATIME` returns `EPERM`), Pass 1 succeeds, `DEST` is created, files `1..k-1` are copied, and line 128 crashes mid-run with an uncaught `PermissionError` traceback and no `CFS-SET1 FAIL <reason>` line on stdout. Even if file 1 fails at line 128, `DEST` has already been created at line 111 (`WROTE[0] = True`).
+* Other `OSError` failures (`ENOSPC` on `os.write`/`os.mkdir`, `EIO`, `ELOOP`) similarly exit via unhandled tracebacks rather than printing `CFS-SET1 FAIL <reason>`.
+* If `/pscratch` does not refuse `O_NOATIME` at `open()` yet ignores it and updates `atime` on `read()`, lines 151–154 catch it only *after* reading and copying that file (failing closed, wasting that copy, and having already moved that file's `atime`).
+
+---
+
+#### 5. `CERT` gate only checks expiry (not not-before) and is decoupled from the SSH identity used — **MAJOR**
+* [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/connect_cfs_set1.sh#L17), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/connect_cfs_set1.sh#L35-L38), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/connect_cfs_set1.sh#L51-L52):
+  ```bash
+  CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+  ...
+  end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
+  [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo "REFUSED: the NERSC cert could not be read"; exit 4; }
+  left=$(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+  [ "$left" -ge 9000 ] || { echo "REFUSED: the NERSC cert has $left s left, under 9000 (the 7500 s wall plus margin)"; exit 4; }
+  ```
+
+**What goes wrong & under what condition:**
+* `ssh` is invoked without `-i` or `-o IdentitiesOnly=yes` targeting the key corresponding to `$CERT`; if SSH config or `ssh-agent` presents a different key/cert for `saul.nersc.gov`, the `$CERT` gate can pass while SSH uses an expiring/different cert (or refuse while the active agent cert is valid).
+* Only the `to` field is parsed; a cert whose `Valid: from` is in the future passes the gate and fails at connect time.
+
+---
+
+#### 6. `write_small` ignores short `os.write` returns — **MINOR**
+* [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/cfs_set1_copy.py#L77-L84):
+  ```python
+  def write_small(p, text):
+      t = p + ".tmp"
+      fd = os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+      try:
+          os.write(fd, text.encode()); os.fsync(fd)
+      finally:
+          os.close(fd)
+      os.rename(t, p)
+  ```
+
+**What goes wrong & under what condition:** Unlike lines 141–143, `write_small` does not loop if `os.write` writes fewer bytes than `len(text.encode())`. If a short write occurred on `SOURCE.SHA256SUMS` (line 171), a truncated manifest would be renamed into place and `CFS-SET1 DONE` would still print.
+
+---
+
+#### 7. Launcher path resolution fails if invoked via symlink; same-second rerun collides on `OUT` — **MINOR**
+* [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/connect_cfs_set1.sh#L11-L12), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/connect_cfs_set1.sh#L21):
+  ```bash
+  HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+  SELF=$HERE/$(basename "$0")
+  ...
+  SCRIPT=$HERE/cfs_set1_copy.py
+  ```
+* [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/connect_cfs_set1.sh#L42-L43):
+  ```bash
+  TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/copy-$TS
+  mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
+  ```
+
+**What goes wrong & under what condition:** If `connect_cfs_set1.sh` is invoked via a symlink in another directory, `HERE` resolves the symlink's directory and fails to find `cfs_set1_copy.py` (fails closed, exit 3). Rerunning within the same UTC second collides on `mkdir "$OUT"` (fails closed, exit 3).
+
+---
+
+### Specific Checklist Findings
+
+1. **Final name without `sha256(src) == sha256(dest)`:**
+   * Concurrent rerun race on `part` (Defect 1) can rename a truncated/partially-written `part` to `final` and continue writing into `final`.
+   * Pre-existing `final` + `final.sha256` in `DEST` (or `src` replaced preserving `size` and `int(mtime)`) passes `resume-skip` without hashing `src` (Defect 2).
+   * In a single-process run starting from an empty `DEST`, every newly copied file is fsynced, source `lstat` (6-tuple including `atime_ns`) is rechecked, `part` is re-hashed via `hash_file(part)`, `dst_sha == src_sha` and `dst_n == size` are enforced, `shaf` is written, and only then is `os.rename(part, final)` executed.
+
+2. **`CFS-SET1 DONE` when a file is missing, short, or different:**
+   * `end(0, "files=12 bytes=%d" % TOTAL)` is reached only after all 12 entries in `FILES` pass either `resume-skip` or full copy + verify and all 12 sources pass the final `lstat`.
+   * It can falsely print `DONE` if `resume-skip` accepted a pre-existing mismatched `(final, shaf)` of the right `size` (Defect 2), or with a truncated `SOURCE.SHA256SUMS` on short write (Defect 6). Destination files are not re-`lstat`ted at the end (lines 167–170 only re-`lstat` sources), though single-process control flow wouldn't alter them after line 164.
+
+3. **Symlink & path handling:**
+   * Source side checks `os.lstat`, `S_ISREG`, `os.path.realpath(p) == p`, and opens with `O_NOFOLLOW` (fails closed with exit 9 if any component of `SRC_DIR` is a symlink).
+   * Destination side checks `os.lstat(DEST)` is a dir owned by `getuid()`, opens `part` and `.tmp` with `O_NOFOLLOW`, but follows symlinks on `DEST_PARENT` (`os.path.isdir`) and `shaf` (`os.path.isfile`, `open`), and uses `islink(final)` instead of `S_ISREG` (Defect 3). Launcher `$0` symlink handling fails closed (Defect 7).
+
+4. **`O_NOATIME` use and refusal:**
+   * Uses `os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW` with no fallback. If `open` refuses (`EPERM` when caller UID != `st_uid` or FS rejects `O_NOATIME`), it raises an unhandled `PermissionError` after creating `DEST` (and possibly after copying earlier files) without `CFS-SET1 FAIL` (Defect 4). If `open` succeeds and `atime` moves on read, lines 151–154 and 167–170 check `st_atime_ns` after reading and stop before renaming to `final` (if `lstat` reflects the change).
+
+5. **Rerun/resume after a drop (assuming prior process has already exited; otherwise see Defect 1):**
+   * *During write of `part`*: `final` absent -> line 134 truncates `part` (`O_TRUNC`) and rewrites from scratch.
+   * *After `fsync` (before `write_small(shaf)`) *: `final` absent -> `part` is truncated and recopied from scratch.
+   * *After `.sha256` record (before `os.rename(part, final)`) *: `final` absent -> `part` is truncated and recopied, `shaf` is atomically replaced via `.tmp`, then `part` is renamed to `final`.
+   * *After `os.rename(part, final)`*: `final` exists -> `resume-skip` verifies `final` matches `shaf` and `size`, records `sums[n]`, and skips recopying. (If dropped during `write_small`, `.tmp` is overwritten on rerun.)
+
+6. **Shell quoting, remote delivery, remote exit status, and dropped connections:**
+   * `RCMD` contains only safe ASCII tokens without spaces, quotes, or expansions; works across `sh`/`bash`/`zsh`/`tcsh`.
+   * `$SCRIPT` is piped via `< "$SCRIPT"` to `python3 -I -B -S -`; all imported modules (`hashlib, json, os, stat, sys, time`) are core stdlib, and `main()` is on the last line (176), so a truncated script before line 176 cannot run `main()`.
+   * `connect_cfs_set1.sh` uses `set -u` (no `set -e`), captures `rc=$?` from `$CAFF perl ... ssh ...`, records `ssh-rc.txt`, and exits `$rc`. Connection drop (`255`), local `alarm 7500` (`142`), remote `timeout 7200` (`124`/`137`), or remote `python3` error (`1`/`9`) all yield non-zero `$rc`; the launcher cannot mistake a dropped connection for exit `0`.
+
+7. **Launcher local gates on empty or malformed input:**
+   * Arg count, `GOSHA` (`^[0-9a-f]{64}$`), `TOKEN` (`^ACK-COV2D-[A-Z0-9-]+$`), `shasum` comparisons (empty output cannot match 64-hex), `[ -x "$SSH" ]`, `pmset -g batt` (`"Now drawing from 'AC Power'"*`), and `ssh-keygen -L` timestamp regex (`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$`) all fail closed on empty/missing/malformed input (Note: `[ -x "$SSH" ]` would pass if `$SSH` were edited to a directory, and `$CERT` lacks not-before / SSH identity binding per Defect 5).
+
+---
+
+### Unsettled Questions (Cannot Be Settled From These Three Files Alone)
+
+1. **`/pscratch` `O_NOATIME` and Lustre `atime` behavior on `saul.nersc.gov`:** Whether `/pscratch` honors `O_NOATIME`, refuses it with `EPERM`, or ignores it (and whether `os.lstat` immediately observes any `atime` update before `end(0)` vs. deferred MDS propagation). *Evidence needed:* mount options / direct `O_NOATIME` + `read` + `lstat` test on `/pscratch` on a `saul` login node, or the 11-01 CFS copy receipts referenced in [README.md](file:///Users/josephbailey/second-reads/cfs-set1-20261207/packet/README.md#L22).
+2. **Ancestor symlinks in `SRC_DIR`:** Whether any component of `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding` is a symlink on `saul` (which would cause `realpath(p) != p` to exit 9). *Evidence needed:* `realpath` output for `SRC_DIR` on `saul`.
+3. **Owner UID and permissions of the 12 source files:** Whether all 12 files are owned by the SSH user (required for `O_NOATIME`). *Evidence needed:* `stat` / `retention-20261110/receipts/session.txt`.
+4. **Protocol for `window.lock`:** Whether `/Users/josephbailey/.cov2d/window.lock` is removed/cleared when a window expires or is released (or can retain a `token=...` line alongside an expiry/released state). *Evidence needed:* the cov2d lock-management script/spec.
+5. **Whether `SCRIPT_SHA` matches `cfs_set1_copy.py` and `SSH` cert matches `saul.nersc.gov` identity:** Cannot hash files without running commands. *Evidence needed:* `shasum -a 256` output and laptop `~/.ssh/config` for `saul.nersc.gov`.
+
+REVISE
