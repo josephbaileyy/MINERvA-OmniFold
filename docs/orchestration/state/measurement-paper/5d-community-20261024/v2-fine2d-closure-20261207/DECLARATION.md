@@ -7,6 +7,15 @@
 **Status.** This is the first version-2 study. Joseph asked how long it would take and is willing to start. He may
 still stop it.
 
+**Joseph's decisions of 2026-12-07 (relayed by the director at 21:06Z), which this revision takes as fixed:**
+- 2,000 statistical replicas, confirmed after a pilot;
+- every pseudo-experiment rerun, with the estimator's grid unchanged and an extra histogram on a union grid that
+  holds both pT edge sets, so closure and coverage are declared on MINERvA's edges too;
+- like-for-like replicas at each held-out tune;
+- no per-event weights stored for pseudo-experiments.
+The rerun's interface is ibu-chi's ENSEMBLE-DECLARATION.md §3 and §5 (branch `decl/ensemble-20261207`, `f792d67f`,
+in its second read), summarized in §3.4.
+
 **Revisions.** Rev 1 (c09e883f) was read by codex-school (gpt-6.2-sol). The verdict was REVISE, with 3 BLOCKER, 7
 MAJOR and 2 MINOR findings. Rev 2 makes every fix (§11). Rev 3 takes the director's new scope of 2026-12-07 (§11):
 the binnings are a list, and the rank question has two branches. Revs 2 and 3 have not been re-read.
@@ -38,11 +47,13 @@ the binnings are a list, and the rank question has two branches. Revs 2 and 3 ha
 ## 0. Summary
 
 - **What is tested.** The five-observable result is summed into the bins of each binning on a declared list (§2.4).
-  Every binning on the list is a union of the result's own fine bins. So the saved pseudo-experiments are re-graded,
-  and none is rerun.
-- **The list has seven binnings:**
+  Every binning on the list is a union of bins of the fine grid or of the union grid (§1).
+- **Every pseudo-experiment is rerun** with the same seeds, by the ensemble wrappers (§3.4). A rerun must reproduce
+  its saved arrays bitwise. It adds a histogram on the union grid. The graded files are the reruns.
+- **The list has eight binnings:**
   - the 16 reported cells;
-  - the fine muon grid: 14 bins of pT by 16 bins of p∥, so 224 cells;
+  - the fine muon grid on this analysis's pT edges: 14 bins of pT by 16 bins of p∥, so 224 cells;
+  - the fine muon grid on MINERvA's published pT edges, also 224 cells, from the union grid;
   - the five one-dimensional projections, onto pT, p∥, E_avail, q3 and W.
   - Joseph may add or remove a binning before binding (§2.4).
 - **Two questions are asked at each binning.**
@@ -56,15 +67,15 @@ the binnings are a list, and the rank question has two branches. Revs 2 and 3 ha
   - 8,323 of the 8,545 F0 files enter no test (§3.2).
 - **The rank question has two branches** (§4.3). Both are fixed here, before any number is read.
   - Branch 50 uses the 50 statistical replicas that exist now.
-  - Branch N uses N replicas from the planned per-event ensemble, with N statistical replicas also at each held-out
-    tune.
+  - Branch N uses N = 2,000 replicas from the new measurement, with 2,000 statistical replicas also at each
+    held-out tune.
   - In each branch, a joint coverage statistic is computed only where its conditioning rule holds. With 50 replicas
     it holds at no binning above 18 bins, so never at the fine muon grid.
 - **Outcomes.** Each test family ends PASS, FAIL or INCONCLUSIVE by rules fixed here (§4.6). A FAIL is reported as a
   FAIL. A PASS means no departure was detected at the stated resolution. It is not a bound.
-- **Cost.** One staging connect brings about 2.1 GB from tape. Branch 50 uses no compute-node hours. Branch N needs
-  2N new unfolds at the held-out tunes, beyond the ensemble itself (§8). Grading takes about an hour of laptop time
-  per branch. My estimate for the whole study is 3.5 to 5 million tokens.
+- **Cost.** This study's own connects stage about 2.1 GB from tape and fetch the reruns' outputs. The reruns' node
+  hours belong to the wrapper packages (§8). Grading takes about an hour of laptop time per branch. My estimate for
+  the study, without the wrappers, is 3.5 to 5 million tokens.
 
 ## 1. Terms
 
@@ -75,7 +86,10 @@ the binnings are a list, and the rank question has two branches. Revs 2 and 3 ha
 | bin | one element of a binning. B names a binning and K_B the number of its bins that pass support |
 | muon cell | one (pT, p∥) bin of the fine grid. There are 224 |
 | Ω | the reported domain of the 16-cell result: the 63,168 fine bins that the cell map assigns to a cell (`nd-unfolding/s1_assemble.py:103-115`) |
-| projection | a bin's value: the sum, over the fine bins of that bin inside Ω, of each fine bin's content `x_f × vol_f` |
+| union grid | the fine grid with its pT axis split at both edge sets: 17 pT bins × 16 p∥ × 7 E_avail × 7 q3 × 6 W = 79,968 bins. Its pT edges are 0, 0.07, 0.075, 0.15, 0.25, 0.325, 0.33, 0.4, 0.47, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5 GeV. Each rerun writes it as `union_xsec` (and `union_xtrue`), a density like `xsec_flat` (§3.4) |
+| Ω_u | Ω on the union grid: the union bins outside the four unreported boxes. Since 0.7 GeV is an edge of both sets, Ω_u is exactly the union bins with pT < 0.7, q3 ≥ 2.0 and W < 1.8 removed: 79,968 − 11 × 16 × 7 × 1 × 3 = 76,272 bins **(arithmetic)** |
+| rerun | a pseudo-experiment or replica made again with its recorded arguments and seeds, by an ensemble wrapper around the unchanged writer (§3.4) |
+| projection | a bin's value: the sum, over the fine (or union) bins of that bin inside Ω (or Ω_u), of each bin's content `x_f × vol_f` |
 | statistical replica | an unfold of the data with the data's events resampled (a bootstrap replica, refit each time). Their spread gives C_stat. N is their number |
 | branch | the replica count a coverage family is built with: branch 50 (the present replicas) or branch N (§4.3) |
 | POT | protons on target, the data exposure. Simulated weights are scaled to the data's POT |
@@ -102,9 +116,11 @@ the binnings are a list, and the rank question has two branches. Revs 2 and 3 ha
   - The second is 0.33 GeV here and 0.325 GeV published.
   - The third is 0.47 GeV here and 0.475 GeV published.
 - The p∥ edges are the same.
-- So the six pT bins on either side of those three edges are not the published bins. They hold 96 muon cells. This
-  test says nothing about the published bins. The same holds for the pT projection's six bins there (§2.4).
-- No fine bin is merged, split or re-edged. Every binning on the list is a sum of whole fine bins.
+- So the six pT bins on either side of those three edges are not the published bins. They hold 96 muon cells.
+- **The published bins are tested too, through the union grid** (§2.4, binning M224-pub). Each published pT bin is a
+  sum of whole union pT bins. So is each of this analysis's pT bins.
+- The pT projection uses this analysis's edges only.
+- No fine bin is merged, split or re-edged. Every binning on the list is a sum of whole fine bins or whole union bins.
 
 ### 2.2 The projection is restricted to Ω
 
@@ -153,6 +169,9 @@ the binnings are a list, and the rank question has two branches. Revs 2 and 3 ha
     signal-only form that `nd-unfolding/pv-ladder/h2_definition.py:77-87` uses. It needs no background file.
   - For each binning, its map sends each fine bin inside Ω to its bin and every other fine bin to −1. One pair of
     calls per binning.
+  - For the published-edge muon grid the fine index is recomputed with MINERvA's pT edges in place of this analysis's,
+    by the same code, from the same rows' coordinates. A control comes first: the recomputed index with this
+    analysis's edges must equal `fine_index` row by row.
 - **A reproduction control comes first.** The same two calls with the unmasked coarse-box map must reproduce
   `expected_reco_signal` and `truth_selected` for all 32 boxes. The reference is the committed
   `docs/orchestration/state/s5p/stage1/stage1_inspect.json`. `h2_definition.json:21-26` records a zero discrepancy
@@ -167,32 +186,39 @@ the binnings are a list, and the rank question has two branches. Revs 2 and 3 ha
 
 ### 2.4 The list of binnings
 
-The director set the list on 2026-12-07. Each binning is a union of fine bins, so every saved pseudo-experiment is
-re-graded and none is rerun. The fine edges are `nd-unfolding/s5p_stage1_inspect.py:38-44`.
+The director set the list on 2026-12-07. Each binning is a union of fine bins or of union bins. The fine edges are
+`nd-unfolding/s5p_stage1_inspect.py:38-44`.
 
 | B | binning | bins before support | bins from |
 |---|---|---:|---|
 | C16 | the 16 reported cells | 16 | the cell map of `h2_definition.json` (fine map `930326a3…`), as `s1_assemble.fine_map` builds it |
-| M224 | the fine muon grid | 224 | the (pT, p∥) index of each fine bin |
+| M224 | the fine muon grid, this analysis's pT edges | 224 | the (pT, p∥) index of each fine bin |
+| M224-pub | the fine muon grid, MINERvA's published pT edges (0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, then as ours) | 224 | the union grid: each published pT bin is one or two union pT bins; summed inside Ω_u |
 | P-pT | the pT projection | 14 | the pT index |
 | P-p∥ | the p∥ projection | 16 | the p∥ index |
 | P-Eav | the E_avail projection: edges 0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100 GeV | 7 | the E_avail index |
 | P-q3 | the q3 projection: edges 0, 0.2, 0.4, 0.6, 0.8, 1.2, 2.0, 100 GeV | 7 | the q3 index |
 | P-W | the W projection: edges 0, 1.1, 1.4, 1.8, 2.2, 3.0, 100 GeV | 6 | the W index |
 
-- L is the number of binnings on the list at binding. It is 7 now.
+- L is the number of binnings on the list at binding. It is 8 now.
 - **Joseph may add or remove a binning before binding.** An added binning must be a union of whole fine bins inside
-  Ω, with its map given in the declaration. Every rule of §4 then applies to it unchanged. The per-family level of
+  Ω, or of whole union bins inside Ω_u, with its map given in the declaration. Every rule of §4 then applies to it unchanged. The per-family level of
   §4.6 is 0.01 / L, so it changes with L by that rule alone.
 - After binding the list is fixed. A change then needs a revised declaration, bound before any number is read.
 - **The 16 cells are already on record.** F0 graded closure there at the calibration truths, and LL5D graded
   coverage there at the held-out truths. This study's 16-cell families use different statistics and levels. They do
   not replace those records. A disagreement is reported as it stands.
 - The binnings overlap: each is a different sum of the same files. So their verdicts are strongly dependent.
+- M224 and M224-pub share 128 cells exactly: those whose pT bin has no differing edge. Only the 96 cells next to the
+  three differing edges differ.
 
 ## 3. The inputs
 
-Every input is a row of the release manifest,
+**The graded files are the reruns (§3.4).** Each rerun is made from one saved file, and must reproduce that file's
+arrays bitwise. So the saved files below fix which pseudo-experiments enter, with their truths and seeds. They are
+also the references of the same-seed control (§6, control 9).
+
+Every saved input is a row of the release manifest,
 [`release-finegrid-20261207/RELEASE-MANIFEST.tsv`](../release-finegrid-20261207/RELEASE-MANIFEST.tsv), or one of the
 non-release inputs of §3.3.
 - [`INPUTS.tsv`](INPUTS.tsv) gives each of the 10,580 manifest rows its role. Each row carries its manifest line,
@@ -290,6 +316,28 @@ Of the used files, 1,917 are on tape, with 543,245,218 B.
 - The staging volume is the 1,917 tape files of §3.1 plus `of_inputs_5d.npz`. That is 1,918 files and
   2,091,683,238 B **(arithmetic, from INPUTS.tsv)**.
 
+### 3.4 The reruns
+
+The binding text is ibu-chi's ENSEMBLE-DECLARATION.md §3 and §5. What this test needs from it:
+- **Who reruns what.** The `ll5d_b` wrapper reruns the 1,200 toys, their 454 null roles, and the 2 × 2,000
+  statistical replicas at the held-out tunes (this lane). The `s5p_nullexp`, `s5n_pseudo` and `pv-ladder` wrappers
+  rerun the calibration sets (limitation-resolver). ibu-chi's writer makes the measurement and its 2,000 replicas.
+- **The pattern.** Each wrapper runs the writer's `main()` unchanged, with the saved product's recorded arguments.
+  The writer's product is kept untouched.
+- **The side file.** Each rerun writes `<product-stem>.union.npz`. It holds `union_xsec`, and for a pseudo-experiment
+  `union_xtrue`, as float64 densities of shape (17, 16, 7, 7, 6). It also holds the union edges and a meta record with
+  the code, input and product sha256s and the seeds.
+- **No per-event weights are stored for pseudo-experiments.**
+- **The wrappers' controls,** which run before a product is marked done:
+  - C-RERUN: the rerun's `xsec_flat` and `xtrue_flat` equal the saved product's bitwise, and its meta is equal apart
+    from the per-run fields;
+  - C-UNION: the union histogram, summed over each pT sliver pair and over each unsplit pT bin, equals the fine grid
+    bin by bin, to 1e-12 relative.
+- **The new inputs' rows.** The reruns' outputs are added by a revision that appends their manifest rows and changes
+  no rule. It is bound before any of them is graded.
+- The 2 × 2,000 replicas at the tunes have no saved file. Their control is the count, the recorded seeds, and that
+  their first replicas reproduce LL5D's 50 where the seeds coincide (§4.3).
+
 ## 4. The statistics
 
 **Every statistic below is computed for each binning B on the list, separately and by the same code.** Only U, K and
@@ -299,7 +347,9 @@ the tested bins change from one binning to the next.
 - B is a binning of §2.4. m indexes its K = K_B tested bins.
 - U is the K × 65,856 matrix whose entry (m, f) is `vol_f` when fine bin f lies in bin m and inside Ω. Otherwise it
   is 0. For a file's `x`, X = U x is its projection.
-- α = 0.01 / L is the level of each family (§4.6). With L = 7 it is 0.00143.
+- For M224-pub, U is K × 79,968 on the union grid, with `vol_f` of the union bins inside Ω_u. It acts on
+  `union_xsec` and `union_xtrue` in place of `xsec_flat` and `xtrue_flat`. Every other binning uses the fine arrays.
+- α = 0.01 / L is the level of each family (§4.6). With L = 8 it is 0.00125.
 - For pseudo-experiment i, X_i = U x_i(`xsec_flat`) and T_i = U x_i(`xtrue_flat`).
 - For the toys, X_i first gets LL5D's lateral and normalization surrogate (§4.4). The draws are the ones recorded in
   each toy's meta.
@@ -326,17 +376,17 @@ For each binning, for each set of §3.2 with n pseudo-experiments, in each teste
   - δ_m is the strictest Holm threshold in bias units. A true bias of δ_m would be rejected at Holm's first step with
     a probability of about one half (under the Gaussian model).
   - A bin is **resolved** if δ_m ≤ ρ_m. Here ρ_m is the relative band at the bin: σ_m / F_m at a calibration truth
-    (§4.5), and σ_T,m / X̂_T,m at a held-out tune (§4.4). Both are fixed numbers, built with the 50 present
-    replicas. Neither uses a toy's own truth.
-  - At α = 0.01/7, t*/√n is **(arithmetic)**:
+    (§4.5), and σ_T,m / X̂_T,m at a held-out tune (§4.4). Both are fixed numbers. The first is built from the new
+    measurement (N = 2,000), the second in branch 50. Neither uses a toy's own truth.
+  - At α = 0.01/8, t*/√n is **(arithmetic)**:
 
     | K | n = 16 | n = 20 | n = 40 | n = 300 |
     |---:|---:|---:|---:|---:|
-    | 224 | 1.69 | 1.38 | 0.82 | 0.27 |
-    | 16 | 1.32 | 1.11 | 0.69 | 0.23 |
-    | 14 | 1.31 | 1.09 | 0.68 | 0.23 |
-    | 7 | 1.22 | 1.02 | 0.65 | 0.22 |
-    | 6 | 1.20 | 1.01 | 0.64 | 0.21 |
+    | 224 | 1.71 | 1.39 | 0.83 | 0.27 |
+    | 16 | 1.34 | 1.12 | 0.70 | 0.23 |
+    | 14 | 1.32 | 1.11 | 0.69 | 0.23 |
+    | 7 | 1.23 | 1.04 | 0.65 | 0.22 |
+    | 6 | 1.21 | 1.02 | 0.65 | 0.22 |
 
 - **The sets** are the 11 CAL-CLOSURE sets and, at each held-out tune, each reading (four sets of 300).
 - For the A7 `f4` sets the spread is the scatter of 16 half splits in expectation mode. It is not a data-like spread.
@@ -414,16 +464,17 @@ For each binning, for each set of §3.2 with n pseudo-experiments, in each teste
 - C_T and the data band use the 50 statistical replicas of the release, and LL5D's 50 at each tune.
 - The first condition reads K ≤ 18. So a joint coverage family exists at C16, P-pT, P-p∥, P-Eav, P-q3 and P-W, if
   their K stays at most 18.
-- **At the fine muon grid there is no joint coverage statistic in branch 50**, as a design consequence of the rule,
-  for any K above 18.
+- **At either fine muon grid there is no joint coverage statistic in branch 50**, as a design consequence of the
+  rule, for any K above 18.
+- C_T at M224-pub is built from the reruns of the null roles, which carry the union histogram.
 - Per-cell coverage (§4.4) is graded at every binning.
 
-**Branch N: the planned per-event ensemble.**
-- It uses N statistical replicas of the data, and N statistical replicas at each held-out tune, G18 and AR23. **This
-  is the like-for-like form: C_T must rest on as many replicas as the data covariance.** N is Joseph's choice, 500 or
-  1,000.
-- Those unfolds are planned, not yet made: N itself is still Joseph's choice. They are not part of this study's
-  staging. Its inputs are added by a revision that
+**Branch N: the new measurement, N = 2,000.**
+- It uses the 2,000 statistical replicas of the data, and 2,000 statistical replicas at each held-out tune, G18 and
+  AR23. **This is the like-for-like form: C_T must rest on as many replicas as the data covariance.** Joseph fixed
+  N = 2,000 on 2026-12-07, after a pilot.
+- Those unfolds are planned, not yet made. The ones at the tunes come from the `ll5d_b` wrapper (§3.4). They are not
+  part of this study's staging. Its inputs are added by a revision that
   appends their manifest rows and changes no rule. That revision is bound before branch N is graded.
 - **Its controls**, before any toy error is read in branch N:
   - the counts: exactly N replicas at the data and at each tune. Otherwise branch N is a STOP;
@@ -431,9 +482,9 @@ For each binning, for each set of §3.2 with n pseudo-experiments, in each teste
   - the branch-N replicas are never pooled with the 50 present ones. If the ensemble's first 50 are meant to
     reproduce the present files, they must match bitwise. A mismatch is a STOP;
   - control 5 of §6, run again with the branch-N C_stat(T).
-- The first condition reads K ≤ N − 32: K ≤ 468 at N = 500 and K ≤ 968 at N = 1,000. So with either choice a joint
-  coverage family exists at every binning on the list, the fine muon grid included.
-- The Hartlap factor (N − K − 2) / (N − 1) at K = 224 is 0.55 at N = 500 and 0.77 at N = 1,000 **(arithmetic)**.
+- The first condition reads K ≤ N − 32 = 1,968. So a joint coverage family exists at every binning on the list,
+  both fine muon grids included.
+- The factor (N − K − 2) / (N − 1) at K = 224 is 0.887 **(arithmetic)**.
 - Per-cell coverage is graded again at every binning, with the branch-N C_T.
 - Closure (§4.1, §4.2) is not graded again. It does not depend on N.
 
@@ -483,18 +534,19 @@ has no known truth. The like-for-like test is of C_T, rebuilt at each held-out t
 **The test.**
 - In each bin, the one-sided p-value of under-coverage is P(Binomial(300, p_m(T)) ≤ c_m).
 - Holm's procedure runs over the K bins, at a family-wise error rate of α.
-- At p_m(T) = 0.6827 and α = 0.01/7, Holm's first step rejects a bin if c_m is at most **(exact binomial,
+- At p_m(T) = 0.6827 and α = 0.01/8, Holm's first step rejects a bin if c_m is at most **(exact binomial,
   arithmetic)**:
 
   | K | c_m at most | covered fraction | chance of rejection at a true coverage of 0.60 |
   |---:|---:|---:|---:|
-  | 224 | 168 | 0.560 | 0.09 |
+  | 224 | 167 | 0.557 | 0.07 |
   | 16 or 14 | 173 | 0.577 | 0.22 |
-  | 7 or 6 | 175 | 0.583 | 0.30 |
+  | 7 | 174 | 0.580 | 0.26 |
+  | 6 | 175 | 0.583 | 0.30 |
 
 - **So a PASS means no under-coverage was detected at that resolution.**
 - The joint test of §4.3 at α rejects when c_J ≤ 179 at q = 0.6827, a fraction of 0.597. Its chance of rejection at a
-  true joint content of 0.60 is 0.48 **(arithmetic)**.
+  true joint content of 0.60 is 0.47 **(arithmetic)**.
 - Over-coverage is printed. It carries no verdict.
 - C_resp and C_PL,5D are not in C_T, because the toys do not draw them (`LL5D-DECLARATION.md:268-272`).
 - The verdict covers this C_T, these sampled natures and these surrogates only.
@@ -502,12 +554,14 @@ has no known truth. The like-for-like test is of C_T, rebuilt at each held-out t
 ### 4.5 The data band at each binning
 
 - The data covariance is built at each binning by the release README's recipe with that U
-  (`release-finegrid-20261207/README.md`, §5). It is C_e + C_model_abs + C_resp + C_PL,5D, with F = U x(central).
+  (`release-finegrid-20261207/README.md`, §5), from the new measurement's products and its 2,000 replicas. It is
+  C_e + C_model_abs + C_resp + C_PL,5D, with F = U x(central).
+- Control 4 runs the same code on the saved release files at the 16 cells.
   - The MINOS lateral factors are applied per fine pT bin before U.
   - C_model's ratios need U x_0 > 0 in every tested bin. C_PL,5D's need U T_P > 0 and a positive weighted period
     mean. A tested bin that fails is a STOP before any pseudo-experiment file is opened.
 - **It enters only** the resolution of §4.1 at calibration truths (ρ_m = σ_m / F_m), and the printed ratios of
-  §4.7. The resolution uses the branch-50 build.
+  §4.7.
 - It is not a reported uncertainty. It appears only in the internal receipt and readout (§7.3), and nowhere else.
 
 ### 4.6 Verdicts and multiplicity
@@ -532,8 +586,8 @@ has no known truth. The like-for-like test is of C_T, rebuilt at each held-out t
 - Holm's divisor stays K. An ungradable bin still counts.
 - A rejection needs p strictly below its threshold. The conditioning gates and the resolution pass at equality.
 
-**The level.** Every family is tested at α = 0.01 / L, with L the number of binnings at binding. With L = 7, α =
-0.00143.
+**The level.** Every family is tested at α = 0.01 / L, with L the number of binnings at binding. With L = 8, α =
+0.00125.
 - Holm's procedure applies within each per-cell family. It holds under any dependence between bins.
 - Nothing else is corrected across families. Each verdict is read as its own.
 
@@ -543,19 +597,20 @@ has no known truth. The like-for-like test is of C_T, rebuilt at each held-out t
 |---|---:|---|---|---|---:|---|
 | C16 | 16 | 11 + 0 | 2 + 2 | 2 + 2 | 19 | 2 + 2 |
 | M224 | 224 | 11 + 0 | 2 + 2 | 2 + 0 | 17 | 2 + 2 |
+| M224-pub | 224 | 11 + 0 | 2 + 2 | 2 + 0 | 17 | 2 + 2 |
 | P-pT | 14 | 11 + 0 | 2 + 2 | 2 + 2 | 19 | 2 + 2 |
 | P-p∥ | 16 | 11 + 0 | 2 + 2 | 2 + 2 | 19 | 2 + 2 |
 | P-Eav | 7 | 11 + 1 | 2 + 2 | 2 + 2 | 20 | 2 + 2 |
 | P-q3 | 7 | 11 + 1 | 2 + 2 | 2 + 2 | 20 | 2 + 2 |
 | P-W | 6 | 11 + 1 | 2 + 2 | 2 + 2 | 20 | 2 + 2 |
-| **all** | | | | | **134** | **28** |
+| **all** | | | | | **151** | **32** |
 
 - The calibration joint family is the s5e nominal set where K ≤ 10. The "2" columns are G18 and AR23.
 - The support receipt writes the actual list and its union bound. A smaller K can add a family: a calibration joint
-  family where K ≤ 10, or a branch-50 joint coverage family at M224 where K ≤ 18. The receipt's bound is the one that
+  family where K ≤ 10, or a branch-50 joint coverage family at a muon grid where K ≤ 18. The receipt's bound is the one that
   holds.
 - Suppose every primary null hypothesis were true and every test exact. Then the chance of at least one false FAIL
-  would be at most 134 × 0.00143 = 0.19 in branch 50, and at most 162 × 0.00143 = 0.23 with branch N added (the
+  would be at most 151 × 0.00125 = 0.19 in branch 50, and at most 183 × 0.00125 = 0.23 with branch N added (the
   union bound, **arithmetic**). The binnings are sums of the same files, so the true figure is lower. The study as a
   whole has no 1 % error rate.
 - With two held-out tunes there is no rate across generator truths. There is a per-bin coverage rate within each
@@ -579,17 +634,15 @@ Per binning:
 ## 5. What the test cannot show
 
 <!-- absence-ok: each item states the scope of this test's own design (what it will not test), not that a result elsewhere does not exist -->
-- **No per-event weights.** No present replica kept them. The test covers only binnings of whole fine bins, and only
-  the seven on the list.
-- **Nothing finer than the fine grid,** and no binning whose bins are not unions of fine bins. The published pT bins
-  next to the three differing edges are outside this test (§2.1).
+- **No per-event weights for pseudo-experiments** (Joseph's decision). The test covers only binnings of whole fine or
+  union bins, and only the eight on the list.
+- **Nothing finer than the union grid,** and no binning whose bins are not unions of its bins.
 - **The seeds carry no spread.** The 80 seed files are bitwise equal to the seed-42 files (`S1-REPORT.md:34`). The
   toys use one estimator seed (`LL5D-DECLARATION.md:297-301` checks it at T). So no spread from the estimator seed is
   in any pseudo-experiment spread or in any band.
-- **No joint coverage at the fine muon grid in branch 50** (§4.3). Branch N tests it only when its N-replica
+- **No joint coverage at either fine muon grid in branch 50** (§4.3). Branch N tests it only when its 2,000-replica
   unfolds exist at the data and at both tunes.
-- **Branch N tests C_T at N replicas.** It does not test the per-event weights themselves, or any binning that is not
-  a union of fine bins.
+- **Branch N tests C_T at 2,000 replicas.** It does not test the measurement's per-event weights themselves.
 - **No joint test across binnings.** Each binning is graded on its own.
 - **No coverage at the calibration truths,** because no covariance was rebuilt there (§3.2).
 - **No rate across generator truths,** with two held-out tunes.
@@ -626,13 +679,18 @@ to the director.
    The tolerance is a relative 1e-12.
 - Items 4, 5 and 7 reproduce numbers already on record or already computable. They read no new 16-cell quantity.
 8. **Branch N's controls** (§4.3), before any toy error is read in branch N.
+9. **Same seed.** For every rerun with a saved file, the rerun's `xsec_flat` and `xtrue_flat` equal the saved file's
+   bitwise. The tool checks this itself on the staged saved files, apart from the wrapper's C-RERUN.
+10. **The union grid.** For every rerun, `union_xsec` (and `union_xtrue`), times the union volumes and summed onto
+    this analysis's pT edges, equals `xsec_flat` (and `xtrue_flat`) times the fine volumes, bin by bin, to 1e-10
+    relative. Summed inside Ω_u it equals the Ω sum. The tool checks this itself, apart from the wrapper's C-UNION.
 
 **The order.**
 1. The support receipt is written and committed.
 2. The data band and each C_T at every binning are built for branch 50, with controls 2, 4, 5 and 6. So are the
    simulated references p_m(T) and q(T). Their matrices and sha256s are written. No pseudo-experiment file has been
    opened.
-3. Control 7 opens the CAL-CLOSURE files.
+3. Controls 9 and 10 run on every rerun. Control 7 opens the CAL-CLOSURE files.
 4. Only then is any residual formed for grading, at any binning.
 5. Branch N follows the same order later, from step 2, with control 8 first.
 
@@ -640,7 +698,9 @@ to the director.
 
 ### 7.1 The staging connect, its own fenced package
 
-- **What:** the 1,918 files of §3.3, 2,091,683,238 B.
+- **What:** the 1,918 saved files of §3.3, 2,091,683,238 B. They are the same-seed references and the support input.
+- **A second fetch** brings the reruns' products and side files after they are made. It is part of the same package
+  if they exist at binding, and its own package otherwise.
   - From `mnv-at-risk-20261111`: F0 rows 1-4 out of `f0b.tar`; `central.tar`; 30 of `cstat.tar`; 6 of `cpl.tar`;
     and `of_inputs_5d.npz` out of `shared_inputs`. These groups are tar-verified, not re-read member by member.
   - From `mnv-ll5d-unfolds-r2-20261116`: `toys.tar` and `null_roles.tar`, every member re-read.
@@ -672,8 +732,8 @@ to the director.
 1. The support receipt is committed. Then the matrices of §6's order step 2 are committed with their sha256s, in the
    receipt folder.
 2. One run of the grading tool for branch 50. Its output is committed unread.
-3. **The director reads first:** the control lines, then the table of verdicts, binning by binning (at most 134
-   primary and 134 beside, by §4.6).
+3. **The director reads first:** the control lines, then the table of verdicts, binning by binning (at most 151
+   primary and 151 beside, by §4.6).
 4. A second-family reader checks the readout against this declaration.
 5. Only then are the per-cell numbers and the printed-beside outputs read.
 6. Any wording is Joseph's decision. Nothing goes into the note before it.
@@ -682,16 +742,16 @@ to the director.
 ## 8. Cost
 
 - **Connects:** one staging connect (§7.1). It may run as two sessions, stage-and-hash then fetch, under one GO.
-- **NERSC compute for branch 50:** 0 node-hours. htar and hashing only.
-- **NERSC compute for branch N,** beyond the ensemble at the data: N statistical-replica unfolds at each of the two
-  tunes, 2N in all. At the recorded 0.028559 GPU node-h per unfold (`state/gpu-timing-20261023/REPORT.md:70`), that
-  is about 29 GPU node-h at N = 500 and 57 at N = 1,000 **(arithmetic)**. Only fine-grid outputs are needed. Who
-  produces them is left to the director (§10).
+- **NERSC compute for this study:** 0 node-hours. htar and hashing only.
+- **The reruns' compute belongs to the wrapper packages.** For orientation, at the recorded 0.028559 GPU node-h per
+  unfold (`state/gpu-timing-20261023/REPORT.md:70`), the `ll5d_b` wrapper's 1,654 toys and null roles are about 47
+  GPU node-h, and the 2 × 2,000 replicas at the tunes about 114 **(arithmetic)**. A toy unfold with resampled MC
+  weights may cost more than that record's unit.
 - **Laptop:**
   - support from 32.8 million simulation rows: a few minutes;
   - the matrices and the simulated references (1,000 re-estimates × 2,000 vectors, per binning, tune, reading and
     branch): under an hour;
-  - grading about 1,900 files of about 0.5 MB each at seven binnings: about an hour per branch;
+  - grading about 1,900 files of about 0.5 MB each at eight binnings: about an hour per branch;
   - the mutation campaign: a few hours. It goes to the director first.
 - **Disk:** about 2.1 GB staged, plus the outputs.
 - **Tokens (my estimate):**
@@ -745,31 +805,32 @@ All at main `c539875867909e222510852ed131d202ec67ba0a`.
    decides whether a row for a draft declaration fits that bar.
 3. **Who reads the verdict table first** (§7.3). It is the director, unless the director names another reader.
 4. **The list of binnings** (§2.4). Joseph may add or remove one before binding. The level follows as 0.01 / L.
+   A pT projection on MINERvA's edges would be one possible addition.
 5. **The level.** I chose 0.01 / L per family so that the union bound over the whole list stays near rev 2's 0.17 for
-   one binning (0.19 here). The cost is resolution: at the fine muon grid, a bin under-covering at 0.60 is caught 9 %
-   of the time, against 16 % at 0.01. The other choice is 0.01 per family, with a union bound of 1.34 over the list.
+   one binning (0.19 here). The cost is resolution: at a fine muon grid, a bin under-covering at 0.60 is caught 7 %
+   of the time, against 16 % at 0.01. The other choice is 0.01 per family, with a union bound of 1.51 over the list.
    I recommend 0.01 / L.
-6. **Branch N's unfolds at the tunes.** 2N statistical-replica unfolds at G18 and AR23, fine-grid outputs only. They
-   could join ibu-chi's ensemble production or be a package of their own. The like-for-like rule needs the same N as
-   at the data.
 
 ## 11. Revisions
 
 ### In rev 3
 
-The director's scope of 2026-12-07, with Joseph's direction of one measurement with per-event weights for every
-replica, and statistical replicas raised from 50 to 500 or 1,000:
-1. **The binnings are a list** (§2.4): the 16 cells, the fine muon grid and the five one-dimensional projections.
+The director's scope of 2026-12-07, and Joseph's decisions relayed at 21:06Z (2,000 replicas; every pseudo-experiment
+rerun with a union-grid histogram; like-for-like replicas at the tunes; no per-event weights for pseudo-experiments):
+1. **The binnings are a list** (§2.4): the 16 cells, the fine muon grid on both pT edge sets, and the five
+   one-dimensional projections.
    Every statistic is written per binning (§4). The support rule is applied per bin of each binning (§2.3). Control 2
    checks every map (§6).
-2. **The rank question has two branches** (§4.3). Branch 50 uses the present replicas. Branch N uses N replicas at
-   the data and at each held-out tune. Each has a joint coverage statistic where its conditioning rule holds. Its
+2. **The rank question has two branches** (§4.3). Branch 50 uses the present replicas. Branch N uses 2,000 replicas
+   at the data and at each held-out tune. Each has a joint coverage statistic where its conditioning rule holds. Its
    reference includes the estimation noise of the stat block, by simulation. The per-cell reference does too (§4.4).
 3. **Joint closure** is now computed wherever its conditioning rule holds, at calibration truths included (§4.2).
    Rev 2 ruled it out at every calibration truth. The rule now decides.
 4. **The level** is 0.01 / L per family (§4.6, §10 item 5). The thresholds of §4.1 and §4.4 are recomputed.
-5. Cost, read-out order and limits are updated (§5, §7, §8). Hours replace working days.
-6. Revs 2 and 3 have not had a second read.
+5. **The graded files are reruns** that reproduce the saved files bitwise and add the union histogram (§3.4).
+   Controls 9 and 10 are added (§6).
+6. Cost, read-out order and limits are updated (§5, §7, §8). Hours replace working days.
+7. Revs 2 and 3 have not had a second read.
 
 ### In rev 2
 
