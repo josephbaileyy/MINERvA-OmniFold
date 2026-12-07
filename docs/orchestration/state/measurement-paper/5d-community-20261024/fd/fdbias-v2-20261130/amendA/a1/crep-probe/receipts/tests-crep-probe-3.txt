@@ -1,0 +1,21 @@
+test_guard_refuses_open_listdir_scandir (__main__.Guard.test_guard_refuses_open_listdir_scandir) ... ok
+test_remote_script_runs_guarded_and_clean (__main__.Guard.test_remote_script_runs_guarded_and_clean) ... ok
+test_check_needs_36 (__main__.ListAndCheck.test_check_needs_36) ... ok
+test_check_passes_on_the_real_config (__main__.ListAndCheck.test_check_passes_on_the_real_config) ... ok
+test_check_refuses_a_protected_part_a_path (__main__.ListAndCheck.test_check_refuses_a_protected_part_a_path) ... ok
+test_check_refuses_an_unprotected_part_b_path (__main__.ListAndCheck.test_check_refuses_an_unprotected_part_b_path) ... ok
+test_list_sha (__main__.ListAndCheck.test_list_sha) ... ok
+test_a_link_is_recorded_not_followed (__main__.Probe.test_a_link_is_recorded_not_followed) ... ok
+test_fields_and_types (__main__.Probe.test_fields_and_types) ... ok
+test_part_b_records_only_the_allowed_fields (__main__.Probe.test_part_b_records_only_the_allowed_fields) ... ok
+test_probe_part_a (__main__.Probe.test_probe_part_a) ... ok
+test_probe_part_a_not_regular (__main__.Probe.test_probe_part_a_not_regular) ... ok
+test_no_stat_listing_glob_or_walk_in_the_source (__main__.Static.test_no_stat_listing_glob_or_walk_in_the_source) ... ok
+test_protected_is_cov2ds_nine_verbatim (__main__.Static.test_protected_is_cov2ds_nine_verbatim) ... ok
+test_refused_events (__main__.Static.test_refused_events) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.244s
+
+OK
+RC=0
