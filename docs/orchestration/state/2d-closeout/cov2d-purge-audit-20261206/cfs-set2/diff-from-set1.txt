@@ -1,5 +1,5 @@
---- /Users/josephbailey/cov2d-catalog3-wt/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/cfs_set1_copy.py	2026-12-07 06:27:48
-+++ /Users/josephbailey/cov2d-catalog3-wt/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py	2026-12-07 06:38:19
+--- docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/cfs_set1_copy.py	2026-12-07 06:27:48
++++ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/cfs_set2_copy.py	2026-12-07 06:43:22
 @@ -1,62 +1,56 @@
 -"""cov2d CFS copy, set 1 (DECISION-20261207-cfs-copy-three-sets.md): the twelve 2D per-playlist universe event loops
 -/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_<PL>_universes_full.root (171,136,616,965 B;
@@ -45,8 +45,8 @@
 +streamed sha256 equal to PIN (path 7's sha256 in stageF/methods/re2/run/partb_readout/preflight/inputs.stat:2).
 +Run on a Perlmutter login node by connect_cfs_set2.sh: `python3 -I -B -S -` with this file on stdin. The stage directory
 +is never listed: the file is opened by exact path only.
-+LSTAT GATE (pass 1, before anything is opened or written; a miss exits 9 and is an INCIDENT to the director first): the
-+source is a regular file, owned by the running uid, nlink 1 (a hard link to path 7 would have nlink 2), the listed size
++LSTAT GATE (pass 1, before anything is opened or written; a miss exits 9 and is an INCIDENT to the director first): every
++component of SRC_DIR is a directory, not a symlink (each lstat'ed, none followed, before any lookup inside it); the source is a regular file, owned by the running uid, nlink 1 (a hard link to path 7 would have nlink 2), the listed size
 +and mtime (run2-list-20261207T131558Z/raw.tsv), its own realpath (no symlink anywhere on its path), and its inode is not
 +P7_INO (path 7's inode, inputs.stat:2).
 +PIN GATE: the streamed source sha256 must equal PIN, else FAIL rc 1 before the verify, the record and the link (an
@@ -66,7 +66,7 @@
 +verification (W-B): a resume-skip and DONE.
 +Steps: pass 1 (the lstat gate); DEST_PARENT must be a directory and its own realpath (lstat recorded before and at the
 +end, not gating); copy with a streaming sha256 -> fsync -> source lstat (key) -> the pin gate -> re-read the CFS partial
-+and hash it -> equal: the "verified" line, write the record, source lstat (key) again, link, unlink the partial; then a
++and hash it -> equal: the "verified" line, source lstat (key), write the record, source lstat (key), link, unlink the partial; then a
 +last lstat of the source and SOURCE.SHA256SUMS. The last stdout line is `CFS-SET2 DONE files=1 bytes=171117087867
 +sha256=<PIN> atime_moved=<n>` or `CFS-SET2 FAIL <reason>`.
 +Exit 0 = done; 9 = stopped before writing anything (an uncaught OSError too); 1 = stopped after."""
@@ -106,18 +106,18 @@
  WROTE = [False]
  ATIME_MOVED = [0]
  
-@@ -75,10 +69,6 @@
+@@ -73,10 +67,6 @@
+ 
+ def end(rc, msg):
      raise Stop(rc, msg)
- 
- 
+-
+-
 -def name(pl):
 -    return "runEventLoopOmniFold_%s_universes_full.root" % pl
--
--
- def key(s):   # fatal if it changes: identity, size, content times (an atime move alone is recorded, not fatal)
-     return (s.st_ino, s.st_dev, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
  
-@@ -171,23 +161,25 @@
+ 
+ def key(s):   # fatal if it changes: identity, size, content times (an atime move alone is recorded, not fatal)
+@@ -171,23 +161,34 @@
  
  
  def main():
@@ -127,18 +127,28 @@
      uid = UID
 -    for pl, size, mtime in FILES:          # pass 1: no open, nothing written
 -        p = SRC_DIR + "/" + name(pl)
++    parts = SRC_DIR.strip("/").split("/")   # before any lookup inside SRC_DIR: lstat each component, follow none
++    for i in range(1, len(parts) + 1):
++        q = "/" + "/".join(parts[:i])
+         try:
++            cs = os.lstat(q)
++        except OSError as e:
++            end(9, "LSTAT GATE: lstat %s: %s (an incident: the director first)" % (q, e))
++        if not stat.S_ISDIR(cs.st_mode):
++            end(9, "LSTAT GATE: %s is not its own realpath: %s is not a directory (mode %o; an incident: the director first)" % (SRC_DIR, q, cs.st_mode))
 +    for n, size, mtime in FILES:           # pass 1, the lstat gate: no open, nothing written
 +        p = SRC_DIR + "/" + n
-         try:
++        try:
              s = os.lstat(p)
          except OSError as e:
 -            end(9, "lstat %s: %s" % (p, e))
-+            end(9, "LSTAT GATE: lstat %s: %s (an incident: the director first)" % (p, e))
-         if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or int(s.st_mtime) != mtime:
+-        if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or int(s.st_mtime) != mtime:
 -            end(9, "%s: mode %o uid %d nlink %d size %d mtime %d, expected regular, uid %d, nlink 1, %d, %d"
 -                % (p, s.st_mode, s.st_uid, s.st_nlink, s.st_size, int(s.st_mtime), uid, size, mtime))
++            end(9, "LSTAT GATE: lstat %s: %s (an incident: the director first)" % (p, e))
++        if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or s.st_mtime_ns // 10**9 != mtime:
 +            end(9, "LSTAT GATE: %s: mode %o uid %d nlink %d size %d mtime %d, expected regular, uid %d, nlink 1, %d, %d"
-+                " (an incident: the director first)" % (p, s.st_mode, s.st_uid, s.st_nlink, s.st_size, int(s.st_mtime), uid, size, mtime))
++                " (an incident: the director first)" % (p, s.st_mode, s.st_uid, s.st_nlink, s.st_size, s.st_mtime_ns // 10**9, uid, size, mtime))
 +        if s.st_ino == P7_INO:
 +            end(9, "LSTAT GATE: %s has inode %d, protected path 7's (an incident: the director first)" % (p, s.st_ino))
          if os.path.realpath(p) != p:
@@ -153,7 +163,7 @@
      try:
          dp = os.lstat(DEST_PARENT)
      except OSError as e:
-@@ -203,7 +195,7 @@
+@@ -203,7 +204,7 @@
      else:
          os.mkdir(DEST, 0o750); WROTE[0] = True
          say(step="dest", state="created")
@@ -162,7 +172,7 @@
      try:
          lk = os.open(lockp, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640); WROTE[0] = True
      except FileExistsError:
-@@ -216,30 +208,34 @@
+@@ -216,30 +217,34 @@
          end(9, "lockf on %s failed: %s" % (lockp, e))
      say(step="lock", file=lockp)
      sums = {}
@@ -203,7 +213,7 @@
                  end(1, "%s changed between pass 1 and the open" % src)
              h = hashlib.sha256(); copied = 0; last = 0
              out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640); WROTE[0] = True
-@@ -260,13 +256,16 @@
+@@ -260,22 +265,33 @@
          if HOOK:
              HOOK("after-copy", src)
          after = os.lstat(src)
@@ -224,17 +234,24 @@
          if HOOK:
              HOOK("before-verify", part)
          dst_sha, dst_n = hash_file(part, "verify")
-@@ -276,6 +275,9 @@
+         if dst_sha != src_sha or dst_n != size:
+             end(1, "%s: CFS copy %s (%d bytes) differs from the source %s" % (part, dst_sha, dst_n, src_sha))
+         say(step="verified", file=n, sha256=src_sha)   # a dead pipe ends the process here, before any final name
++        if HOOK:
++            HOOK("before-record", part)
++        s2 = os.lstat(src)
++        if key(s2) != key(before[n]):
++            end(1, "%s: the source changed before the link (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
          write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
          if HOOK:
              HOOK("before-link", part)
-+        s2 = os.lstat(src)
-+        if key(s2) != key(before[n]):
-+            end(1, "%s: the source changed before the link (before %s, now %s); no link" % (src, key(before[n]), key(s2)))
++        s3 = os.lstat(src)
++        if key(s3) != key(before[n]):
++            end(1, "%s: the source changed after the record, before the link (before %s, now %s); no link" % (src, key(before[n]), key(s3)))
          try:
              os.link(part, final)                # never replaces an existing final (os.rename would)
          except FileExistsError:
-@@ -283,18 +285,18 @@
+@@ -283,18 +299,18 @@
          os.unlink(part)
          sums[n] = src_sha
          say(step="copied", file=n, bytes=copied, sha256=src_sha, cfs_sha256=dst_sha)
@@ -261,7 +278,7 @@
  
  
  def run():
-@@ -310,7 +312,7 @@
+@@ -310,7 +326,7 @@
      if rc == 9 and WROTE[0]:
          rc = 1
      try:
@@ -270,8 +287,8 @@
      except BrokenPipeError:
          os._exit(1)
      sys.exit(rc)
---- /Users/josephbailey/cov2d-catalog3-wt/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/connect_cfs_set1.sh	2026-12-07 06:27:48
-+++ /Users/josephbailey/cov2d-catalog3-wt/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh	2026-12-07 06:38:19
+--- docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set1/connect_cfs_set1.sh	2026-12-07 06:27:48
++++ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh	2026-12-07 06:43:22
 @@ -1,10 +1,12 @@
  #!/bin/bash
 -# cov2d CFS copy, set 1: ONE login connect that pipes cfs_set1_copy.py to root_6_28's python3 on saul (`nice -n 19`,
@@ -302,7 +319,7 @@
 -SCRIPT=$HERE/cfs_set1_copy.py
 -SCRIPT_SHA=a2ea1ede28d35fd46e8048136c678310ceb77964c309838ce0e2a89cc48e4851
 +SCRIPT=$HERE/cfs_set2_copy.py
-+SCRIPT_SHA=5d5591562753cc7085b5cc8dc94806e1c61386f595310745a55f36e04387761b
++SCRIPT_SHA=e4af81f7fea2ecf589571184d4401fef1c3f5209ae6dfad98d4f912ebb4213a0
  [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
  GOSHA=$1; TOKEN=$2; FLAG=${3:-}
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

@@ -8,7 +8,7 @@ the 12-02 staged.txt), and its live values of NOATIME, HOOK, PROGRESS_EVERY and 
 The director's set-2 conditions are cases here: the stage path a symlink or a hard link to path 7 (refused, nothing
 read), the file changing size or mtime between the lstat and the end of the stream (FAIL, no link), and a pin mismatch.
 usage: /usr/bin/python3 -I -B test_cfs_set2.py [copy.py] [connect.sh]   (exit 0 = all pass)"""
-import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+import ast, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "cfs_set2_copy.py")
@@ -42,13 +42,22 @@ def rewrite(src, block):
     return t
 
 
-# os.open is wrapped so that any open of a path under the case's SRC_DIR or of its path-7 fixture leaves a flag file
-NOREAD = ("_ro = os.open\ndef _o(p, *a, **k):\n    if str(p).startswith(SRC_DIR + '/') or str(p) == %r:\n"
-          "        open(%r, 'w').close()\n    return _ro(p, *a, **k)\nos.open = _o\n")
+# the watch: os.open, builtin open, os.stat, os.lstat, os.listdir and os.scandir are wrapped; every call on a path in the
+# case's path-7 fixture directory (any kind, lookups included: realpath goes through os.lstat), and every call other than
+# an lstat on a path under SRC_DIR, is appended to the case's hits file as "<kind> <path>"
+WATCH = ("import builtins as _b\n_bo = _b.open\n_W = %r\n"
+         "def _hit(p, kind):\n    q = str(p)\n"
+         "    if q == _W or q.startswith(_W + '/') or (kind != 'lstat' and q.startswith(SRC_DIR + '/')):\n"
+         "        f = _bo(%r, 'a'); f.write(kind + ' ' + q + '\\n'); f.close()\n"
+         "def _wrap(name):\n    f = getattr(os, name)\n    def g(p, *a, **k):\n        _hit(p, name); return f(p, *a, **k)\n"
+         "    setattr(os, name, g)\n"
+         "for _n in ('open', 'stat', 'lstat', 'listdir', 'scandir'):\n    _wrap(_n)\n"
+         "def _bopen(p, *a, **k):\n    _hit(p, 'builtin-open'); return _bo(p, *a, **k)\n_b.open = _bopen\n")
 
 
 class Case:
-    def __init__(self, base, label, size=50000, hook="HOOK = None", progress="2 << 30", uid="os.getuid()", pin=None, p7ino=None):
+    def __init__(self, base, label, size=50000, hook="HOOK = None", progress="2 << 30", uid="os.getuid()", pin=None, p7ino=None,
+                 watch=False):
         self.d = os.path.join(base, label); os.makedirs(self.d)
         self.src = os.path.join(self.d, "src"); os.makedirs(self.src)
         self.parent = os.path.join(self.d, "cfs"); os.makedirs(self.parent)
@@ -61,16 +70,17 @@ class Case:
         self.p7 = os.path.join(self.d, "p7", NAME); os.makedirs(os.path.dirname(self.p7))
         open(self.p7, "wb").write(data); os.utime(self.p7, (self.mt + 10 ** 7, self.mt))   # path 7: the same bytes
         self.size = size
-        self.flag = os.path.join(self.d, "source-opened")
-        self.hook, self.progress, self.uid, self.pin, self.p7ino = hook, progress, uid, pin, p7ino
+        self.flag = os.path.join(self.d, "hits")
+        self.hook, self.progress, self.uid, self.pin, self.p7ino, self.watch = hook, progress, uid, pin, p7ino, watch
 
     def script(self, files=None):
         f = files if files is not None else [(NAME, self.size, self.mt)]
         pin = self.pin if self.pin is not None else sha(self.srcp if os.path.isfile(self.srcp) else self.p7)
         p7ino = self.p7ino if self.p7ino is not None else os.lstat(self.p7).st_ino
         block = ("SRC_DIR = %r\nDEST_PARENT = %r\nNOATIME = 0\n%s\nPROGRESS_EVERY = %s\nUID = %s\nFILES = %r\nTOTAL = %d\n"
-                 "PIN = %r\nP7_INO = %d\n" % (self.src, self.parent, self.hook, self.progress, self.uid, f,
-                                             sum(x[1] for x in f), pin, p7ino))
+                 "PIN = %r\nP7_INO = %d\n" % (self.src, self.parent,
+                                             (WATCH % (os.path.dirname(self.p7), self.flag) if self.watch else "") + self.hook,
+                                             self.progress, self.uid, f, sum(x[1] for x in f), pin, p7ino))
         p = os.path.join(self.d, "copy.py")
         open(p, "w").write(rewrite(PY, block))
         return p
@@ -88,6 +98,13 @@ class Case:
         p = self.script()
         return subprocess.Popen(["/usr/bin/python3", "-I", "-B", "-S", "-"], stdin=open(p), stdout=stdout,
                                 stderr=open(os.path.join(self.d, "popen.err"), "w"))
+
+    def hits(self):
+        """the watch's hits since the last call (the file is consumed)"""
+        if not os.path.exists(self.flag):
+            return []
+        h = open(self.flag).read().splitlines(); os.remove(self.flag)
+        return h
 
     def finals(self):
         return sorted(x for x in os.listdir(self.dest)) if os.path.isdir(self.dest) else None
@@ -153,7 +170,12 @@ def main():
         check("the script names neither path 7 nor its directory (static)", "2d-unfolding" not in src and P7 not in src
               and "MINERvA-OmniFold/" not in src, [l for l in src.splitlines() if "2d-unfolding" in l])
 
-        c = Case(base, "happy"); before = os.lstat(c.srcp)
+        calls = sorted({ast.get_source_segment(src, x.func) for x in ast.walk(ast.parse(src)) if isinstance(x, ast.Call)})
+        check("the script lists only DEST and never calls builtin open, io.open, os.stat, scandir, walk, glob or str.replace (static)",
+              re.findall(r'os\.(?:listdir|scandir|walk)\(([^)]*)\)', src) == ["DEST"] and not re.search(r"\bglob\b|fnmatch", src)
+              and not [x for x in calls if x in ("open", "io.open", "os.stat", "os.scandir", "os.walk") or x.endswith(".replace")], calls)
+
+        c = Case(base, "happy", watch=True); before = os.lstat(c.srcp)
         rc, o = c.run()
         check("happy: rc 0 and the DONE line with the pin and atime_moved=0",
               rc == 0 and last(o) == "CFS-SET2 DONE files=1 bytes=%d sha256=%s atime_moved=0" % (c.size, sha(c.srcp)), o)
@@ -180,7 +202,12 @@ def main():
               and len(sa) == 1 and (sa[0]["ino"], sa[0]["mtime_ns"], sa[0]["atime_ns"]) == (after.st_ino, after.st_mtime_ns, after.st_atime_ns), (p1, sa))
         dp = [r for r in steps(o) if r["step"] == "dest-parent"]
         check("happy: DEST_PARENT's lstat recorded before and after", [r["when"] for r in dp] == ["before", "after"], dp)
+        h = c.hits()
+        check("happy (watched): the only call under SRC_DIR other than an lstat is the one open of the source; path 7's fixture never touched",
+              h == ["open " + c.srcp], h)
         rc2, o2 = c.run()
+        h2 = c.hits()
+        check("the W-B run (watched) opens nothing under SRC_DIR and never touches path 7's fixture", h2 == [], h2)
         check("a second run over the complete final (the W-B verification): one resume-skip, rc 0, DONE, nothing rewritten",
               rc2 == 0 and o2.count('"step": "resume-skip"') == 1 and '"step": "copied"' not in o2
               and last(o2).startswith("CFS-SET2 DONE files=1") and c.finals() == names, o2)
@@ -196,12 +223,11 @@ def main():
         check("heartbeat: the resume re-hash also beats", rc2 == 0 and '"phase": "resume-rehash"' in o2, o2)
 
         def gate9(label, prep, msg="LSTAT GATE", **kw):
-            c = Case(base, label, **kw)
-            c.hook = NOREAD % (c.p7, c.flag) + c.hook
+            c = Case(base, label, watch=True, **kw)
             files = prep(c)
-            rc, o = c.run(files)
-            check(label + ": rc 9 '" + msg + "' (an incident), nothing opened under SRC_DIR or of path 7, nothing written (no DEST)",
-                  rc == 9 and msg in last(o) and "incident" in last(o) and not os.path.exists(c.flag) and not os.path.lexists(c.dest), o)
+            rc, o = c.run(files); h = c.hits()
+            check(label + ": rc 9 '" + msg + "' (an incident), nothing opened under SRC_DIR, path 7's fixture never touched, nothing written (no DEST)",
+                  rc == 9 and msg in last(o) and "incident" in last(o) and h == [] and not os.path.lexists(c.dest), (h, o))
             return c, o
 
         gate9("size differs", lambda c: [(NAME, c.size + 1, c.mt)])
@@ -226,6 +252,11 @@ def main():
         def src_dir_link(c):
             real = c.src + "-real"; os.rename(c.src, real); os.symlink(real, c.src)
         gate9("SRC_DIR reached through a symlink", src_dir_link, msg="not its own realpath")
+        def src_dir_p7(c):
+            shutil.rmtree(c.src); os.symlink(os.path.dirname(c.p7), c.src)
+        c, o = gate9("SRC_DIR is a symlink to path 7's directory", src_dir_p7, msg="not its own realpath")
+        check("SRC_DIR -> path 7's directory: refused on SRC_DIR itself, before any lookup inside it (no pass1 line)",
+              (c.src + " is not its own realpath") in last(o) and '"step": "pass1"' not in o, o)
 
         def stop9(label, prep, **kw):
             c = Case(base, label, **kw); files = prep(c)
@@ -250,16 +281,18 @@ def main():
         check("DEST_PARENT file: refused as not a directory", "is not a directory that is its own realpath" in o, o)
 
         # the pin gate
-        c = Case(base, "pin-mismatch", pin="0" * 64); rc, o = c.run(); f = c.finals() or []
-        check("a pin mismatch: rc 1 'PIN MISMATCH' (an incident), no verify, no record, no final; its partial left",
+        c = Case(base, "pin-mismatch", pin="0" * 64, progress="1000", watch=True); rc, o = c.run(); f = c.finals() or []; h = c.hits()
+        check("a pin mismatch: rc 1 'PIN MISMATCH' (an incident), the CFS verify never started (no verify heartbeat at 1000), no record, no final; its partial left",
               rc == 1 and last(o).startswith("CFS-SET2 FAIL PIN MISMATCH") and "incident" in last(o) and '"step": "verified"' not in o
-              and NAME not in f and NAME + ".sha256" not in f and has_partial(f), (f, o))
+              and '"phase": "verify"' not in o and '"phase": "copy"' in o and NAME not in f and NAME + ".sha256" not in f and has_partial(f), (f, o))
+        check("a pin mismatch (watched): the one open of the source; path 7's fixture never touched", h == ["open " + c.srcp], h)
 
         # the director's condition 2: size or mtime changes between the lstat and the end of the stream: FAIL, no link
-        def nolink(label, hook, msg, **kw):
+        def nolink(label, hook, msg, rec=None, **kw):
             c = Case(base, label, hook=hook, **kw); rc, o = c.run(); f = c.finals() or []
-            check(label + ": rc 1 '" + msg + "', no final, no copied line", rc == 1 and msg in last(o) and NAME not in f
-                  and '"step": "copied"' not in o, (f, o))
+            check(label + ": rc 1 '" + msg + "', no final, no copied line" + ("" if rec is None else ", record " + ("left" if rec else "absent")),
+                  rc == 1 and msg in last(o) and NAME not in f and '"step": "copied"' not in o
+                  and (rec is None or (NAME + ".sha256" in f) == rec), (f, o))
         nolink("size grows between pass 1 and the open",
                "def HOOK(stage, p):\n    if stage == 'before-open':\n        open(p, 'ab').write(b'x')", "changed between pass 1 and the open")
         nolink("mtime moves between pass 1 and the open",
@@ -276,12 +309,14 @@ def main():
         nolink("mtime moves at the end of the stream (after the fsync, before the lstat)",
                "def HOOK(stage, p):\n    if stage == 'after-copy':\n        s = os.lstat(p); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))",
                "the source changed during the read")
-        nolink("mtime moves after the verify, before the link",
-               "def HOOK(stage, p):\n    if stage == 'before-link':\n        q = SRC_DIR + '/' + FILES[0][0]; s = os.lstat(q); os.utime(q, ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))",
-               "the source changed before the link")
-        nolink("size grows after the verify, before the link",
-               "def HOOK(stage, p):\n    if stage == 'before-link':\n        open(SRC_DIR + '/' + FILES[0][0], 'ab').write(b'z')",
-               "the source changed before the link")
+        for stage, what, msg in (("before-record", "after the verify, before the record", "no record, no link"),
+                                 ("before-link", "after the record, before the link", "the source changed after the record, before the link")):
+            nolink("mtime moves " + what,
+                   "def HOOK(stage, p):\n    if stage == %r:\n        q = SRC_DIR + '/' + FILES[0][0]; s = os.lstat(q); os.utime(q, ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))" % stage,
+                   msg, rec=(stage == "before-link"))
+            nolink("size grows " + what,
+                   "def HOOK(stage, p):\n    if stage == %r:\n        open(SRC_DIR + '/' + FILES[0][0], 'ab').write(b'z')" % stage,
+                   msg, rec=(stage == "before-link"))
 
         # an atime move is recorded, not fatal (the stage copy is not protected)
         hook = ("_moved = set()\n_real_lstat = os.lstat\n"
@@ -322,6 +357,16 @@ def main():
         check("the rerun: the leftover partial removed and logged, copied, rc 0, the final equals the source",
               rc2 == 0 and not any(".partial" in x for x in f2) and sum(r["step"] == "removed-leftover" and r["file"].startswith(NAME + ".partial.")
                                                                          for r in steps(o2)) == 1 and sha(c.dstp()) == sha(c.srcp), o2)
+
+        c = Case(base, "drop-before-link", watch=True); fl = os.path.join(c.d, "dropped"); c.hook = hook.replace("'after-copy'", "'before-link'") % (fl, fl)
+        rc1, o1 = c.run(); f1 = c.finals() or []; c.hits()
+        check("a drop after the record, before the link: the record and the partial left, no final",
+              rc1 == 137 and NAME + ".sha256" in f1 and has_partial(f1) and NAME not in f1, (f1, o1))
+        rc2, o2 = c.run(); f2 = c.finals() or []; h2 = c.hits(); a2 = os.lstat(c.srcp)
+        check("its rerun: the partial removed, the source copied again, the record rewritten, rc 0, the final equals the source",
+              rc2 == 0 and '"step": "copied"' in o2 and not any(".partial" in x for x in f2) and sha(c.dstp()) == sha(c.srcp)
+              and open(c.dstp(".sha256")).read() == "%s  %s\nsource-key %d %d %d %d %d\n" % (sha(c.srcp), NAME, a2.st_ino, a2.st_dev, a2.st_size, a2.st_mtime_ns, a2.st_ctime_ns)
+              and h2 == ["open " + c.srcp], (f2, h2, o2))
 
         c = Case(base, "lock-race"); fl, rel = os.path.join(c.d, "held"), os.path.join(c.d, "release")
         c.hook = BLOCK_HOOK % ("after-copy", fl, fl, rel)

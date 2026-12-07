@@ -23,7 +23,10 @@ opens 2027-01-08 and it had no HPSS or CFS copy. The copy goes to
 - **(a) Path 7 is never named.** The script's only absolute literals are SRC_DIR (the stage directory) and DEST_PARENT,
   plus one-component suffixes appended to DEST. The source path is only ever `SRC_DIR + "/" + n`. The only listing is
   of DEST, the tool's own new directory. The stage directory is never listed. `fence_cfs2.py` checks each of these.
-- **(b) The lstat gate, pass 1, before anything is opened or written.** The source must be a regular file, owned by the
+- **(b) The lstat gate, pass 1, before anything is opened or written.** First, every component of SRC_DIR is lstat'ed
+  and must be a directory: no symlink is followed, so nothing can redirect a lookup into `2d-unfolding/`. On NERSC this
+  path is symlink-free: tier3's listing realpath'ed its ROOT `/pscratch/sd/j/josephrb/ibucov-f-run2` and lists `stage`
+  as a directory (`d`). Then the source must be a regular file, owned by the
   running uid, with nlink 1 (a hard link to path 7 would have nlink 2), the listed size and mtime, and its own realpath
   (no symlink anywhere on its path), and its inode must not be `P7_INO`. A miss exits 9 with `CFS-SET2 FAIL LSTAT GATE:
   … (an incident: the director first)`.
@@ -34,8 +37,8 @@ opens 2027-01-08 and it had no HPSS or CFS copy. The copy goes to
 - **Condition 1.** A lstat-gate miss or a pin mismatch goes to the director as an incident before anything else. The
   fallback to a path-7 design is not automatic and needs the director's word.
 - **Source key.** A change of inode, device, size, mtime or ctime is rc 1 with no final at each of these points:
-  between pass 1 and the open (fstat after the open), during the stream (lstat after it), and after the verify (a
-  fresh lstat just before the link). An atime move alone is recorded (`"step": "atime-moved"`), not fatal, because the
+  between pass 1 and the open (fstat after the open), during the stream (lstat after it), after the verify (a fresh
+  lstat before the record is written), and after the record (a fresh lstat just before the link). An atime move alone is recorded (`"step": "atime-moved"`), not fatal, because the
   stage copy is not protected.
 
 Everything else is carried byte for byte from set 1's `cfs_set1_copy.py` (`a2ea1ede`, reviewed by agy three times):
@@ -64,16 +67,43 @@ committed before it is read.
 
 ## Tests, mutants, fence
 
-- `test_cfs_set2.py`: `test-cfs-set2.out.txt`, 93 checks, all pass, run with /usr/bin/python3 3.9.6. The checks
+- `test_cfs_set2.py`: `test-cfs-set2.out.txt`, 103 checks, all pass, run with /usr/bin/python3 3.9.6. The checks
   include:
   - static checks of FILES, PIN and P7_INO against `raw.tsv`, `inputs.stat:2` and `staged.txt`;
-  - "the stage path is a symlink to path 7", "… a hard link to path 7", and "… has path 7's inode". Each is refused
-    rc 9 with nothing opened (an `os.open` wrapper flags any open under SRC_DIR or of the path-7 fixture) and nothing
-    written;
+  - "the stage path is a symlink to path 7", "… a hard link to path 7", "… has path 7's inode", and "SRC_DIR is a
+    symlink to path 7's directory". Each is refused rc 9 with nothing written. A watch wraps `os.open`, builtin
+    `open`, `os.stat`, `os.lstat`, `os.listdir` and `os.scandir`, and logs any call on the path-7 fixture's directory
+    and any non-lstat call under SRC_DIR. Each of these cases logs nothing;
+  - the watched happy run's only call under SRC_DIR other than an lstat is the one open of the source, and the W-B run
+    makes none;
   - size and mtime changes before the open, mid-stream, at the end of the stream, and before the link, each rc 1 with
     no final;
-  - a pin mismatch, and a resume whose record is not the pin;
+  - a pin mismatch: the CFS verify never starts (no verify heartbeat at a 1000-byte spacing), and there is no record
+    and no final. Also a resume whose record is not the pin;
+  - a drop after the record and before the link, and its rerun;
   - every set-1 case.
 - `mutants_cfs_set2.py`: see `mutants-cfs-set2.txt`.
-- `fence_cfs2.py`: the fence for the GO. Its trial at main is CLEAR. Four planted defects each gave NOT CLEAR, rc 3:
-  SRC_DIR set to path 7's directory, a literal of path 7, a listing of SRC_DIR, and a second use of P7_INO.
+- `fence_cfs2.py`: the fence for the GO.
+  - Beyond the path relations, it checks by AST that SRC_DIR appears only as `SRC_DIR + "/" + n` (four times),
+    `SRC_DIR.strip("/")`, `say(src=SRC_DIR)` and one message tuple, and that `P7_INO` appears only in its gate.
+  - It forbids builtin `open`, `os.stat`, `os.path.join`, `eval`, `exec`, `compile`, `getattr`, `__import__`, `chr`,
+    decoding calls, `str.replace` and `.format`. No string constant may contain "unfold" or "minerva".
+  - Its trial at main is CLEAR. Seven planted defects each gave NOT CLEAR, rc 3: SRC_DIR set to path 7's directory, a
+    literal of path 7, a listing of SRC_DIR, a second use of P7_INO, agy's two dynamic-path edits, and a path built
+    through a message tuple.
+  - It is a static net, not a proof against every obfuscation. The pinned bytes, the second-family read and the
+    watched tests carry the rest.
+
+## Second-family read (agy, gemini-4-hydrogen-high)
+
+`report-agy.txt` covers revision 1 (script `5d559156`). Verdict: ACCEPT WITH MINOR, with conditions (a)–(e) all
+holding. Revision 2 (`diff-rev1-rev2.txt`) answers the findings:
+- **SRC_DIR followed a symlink before the realpath check.** Fixed: a no-follow component walk runs before any lookup.
+- **The record was written before the pre-link key check.** Fixed: a key check runs before the record and another
+  before the link.
+- **`int(st_mtime)` is float truncation.** Fixed: `st_mtime_ns // 10**9`.
+- **The tests missed a SRC_DIR listing, builtin open or os.stat, verify-before-pin, and a drop after the record.**
+  Fixed: a static check, the watch, the pin case at a 1000-byte heartbeat, and the drop-before-link case.
+- **The fence passed a dynamic path to path 7.** Fixed: the AST checks above, with agy's two edits as plants.
+- **The launcher when invoked through a symlink.** Not changed: it is only ever run by its real path in the launch
+  worktree. A run through a symlink fails closed (the script is not found and the hash check refuses).

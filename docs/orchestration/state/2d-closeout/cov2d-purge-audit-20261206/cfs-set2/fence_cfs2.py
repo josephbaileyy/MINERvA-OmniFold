@@ -8,6 +8,8 @@
    dir), writes under DEST. SRC_DIR is NEVER listed.
 The director's set-2 condition (a): the script names neither protected path 7 nor its directory, and no path it opens,
 lists or looks up is EQUAL to or UNDER path 7 or 2d-unfolding/. Every protected relation of every path gates.
+This is a static net, not a proof against every obfuscation: the script's bytes are pinned by the launcher and the
+GO, read by a second family, and run under tests that watch every open, stat and listing for path 7's fixture.
 usage: fence_cfs2.py <M sha> <cfs_set2_copy.py> <connect_cfs_set2.sh>   (exit 0 CLEAR, 3 NOT CLEAR)"""
 import ast, json, re, subprocess, sys
 REPO = "/Users/josephbailey/local-research/MINERvA-OmniFold"
@@ -45,6 +47,36 @@ for node in ast.walk(tree):
         p7_uses.append(("Load", ast.get_source_segment(st, node)))
 p7_uses = sorted(p7_uses, key=lambda x: (len(x), x))   # exactly: one Store (the block), one Load, one comparison (the gate)
 print("P7_INO uses in code:", p7_uses)
+# every use of SRC_DIR, by its AST parent: only SRC_DIR + "/" (then + n), SRC_DIR.strip("/"), and src=SRC_DIR in say()
+parent = {}
+for node in ast.walk(tree):
+    for ch in ast.iter_child_nodes(node):
+        parent[ch] = node
+src_uses = []
+for node in ast.walk(tree):
+    if isinstance(node, ast.Name) and node.id == "SRC_DIR" and isinstance(node.ctx, ast.Load):
+        par = parent.get(node)
+        if isinstance(par, ast.BinOp) and isinstance(par.op, ast.Add) and par.left is node and isinstance(par.right, ast.Constant) and par.right.value == "/" \
+                and isinstance(parent.get(par), ast.BinOp) and isinstance(parent[par].right, ast.Name) and parent[par].right.id == "n":
+            src_uses.append("SRC_DIR + '/' + n")
+        elif isinstance(par, ast.Attribute) and par.attr == "strip" and isinstance(parent.get(par), ast.Call) and \
+                [a.value for a in parent[par].args if isinstance(a, ast.Constant)] == ["/"]:
+            src_uses.append("SRC_DIR.strip('/')")
+        elif isinstance(par, ast.keyword) and par.arg == "src":
+            src_uses.append("say(src=SRC_DIR)")
+        elif isinstance(par, ast.Tuple) and isinstance(parent.get(par), ast.BinOp) and isinstance(parent[par].op, ast.Mod) \
+                and isinstance(parent[par].left, ast.Constant) and isinstance(parent[par].left.value, str) and parent[par].right is par:
+            src_uses.append("'message' % (SRC_DIR, ...)")
+        else:
+            src_uses.append("OTHER: " + ast.get_source_segment(st, par))
+print("SRC_DIR uses in code:", src_uses)
+calls = sorted({ast.get_source_segment(st, x.func) for x in ast.walk(tree) if isinstance(x, ast.Call)})
+banned = [c for c in calls if c in ("open", "io.open", "os.stat", "os.scandir", "os.walk", "eval", "exec", "compile", "getattr",
+                                    "__import__", "chr", "bytes.fromhex", "os.fsdecode", "os.path.join")
+          or c.endswith(".replace") or c.endswith(".format") or "base64" in c or "codecs" in c]
+strs = [x.value for x in ast.walk(tree) if isinstance(x, ast.Constant) and isinstance(x.value, str)]
+frag = [x for x in strs if re.search(r"unfold|minerva", x, re.I)]
+print("banned calls:", banned or "none", "| string constants with 'unfold'/'minerva':", frag or "none")
 checks = {
     "the source is not path 7 and not under its directory": SRCF != P7 and not SRCF.startswith(P7DIR + "/") and SRC != P7DIR,
     "the script names neither path 7, its directory, nor any of the 36 (no literal)": P7 not in st and "2d-unfolding" not in st
@@ -55,7 +87,10 @@ checks = {
     "no glob/walk/scandir": not re.search(r"\bglob\b|fnmatch|os\.walk|scandir", st),
     "os.open targets are p (hash_file), src, part, t, shaf, lockp": sorted(set(o.strip() for o in opens)) == sorted({"p", "src", "part", "t", "shaf", "lockp"}),
     "realpath only of the source path p and DEST_PARENT": sorted(real) == ["DEST_PARENT", "p"],
-    "the source path is built only as SRC_DIR + '/' + n": st.count('SRC_DIR + "/" + n') == 4 and "SRC_DIR + " not in st.replace('SRC_DIR + "/" + n', ""),
+    "SRC_DIR is used only as SRC_DIR + '/' + n (x4), SRC_DIR.strip('/'), say(src=SRC_DIR) and one message tuple":
+        sorted(src_uses) == sorted(["SRC_DIR + '/' + n"] * 4 + ["SRC_DIR.strip('/')", "say(src=SRC_DIR)", "'message' % (SRC_DIR, ...)"]),
+    "no builtin open, os.stat, os.path.join, eval/exec/compile, getattr, __import__, chr, decoding, str.replace or .format call": not banned,
+    "no string constant contains 'unfold' or 'minerva' (path 7's directory components)": not frag,
     "P7_INO is used in code only by its assignment and the lstat gate": p7_uses == [("Load",), ("Store",), ("Load", "s.st_ino == P7_INO")],
     "the launcher runs nothing else remotely (one ssh, saul, the pinned script on stdin)": lt.count("saul.nersc.gov") == 1 and lt.count('< "$SCRIPT"') == 1,
 }

@@ -6,8 +6,8 @@ The stage copy is not cov2d-protected and nothing here names path 7: the copy is
 streamed sha256 equal to PIN (path 7's sha256 in stageF/methods/re2/run/partb_readout/preflight/inputs.stat:2).
 Run on a Perlmutter login node by connect_cfs_set2.sh: `python3 -I -B -S -` with this file on stdin. The stage directory
 is never listed: the file is opened by exact path only.
-LSTAT GATE (pass 1, before anything is opened or written; a miss exits 9 and is an INCIDENT to the director first): the
-source is a regular file, owned by the running uid, nlink 1 (a hard link to path 7 would have nlink 2), the listed size
+LSTAT GATE (pass 1, before anything is opened or written; a miss exits 9 and is an INCIDENT to the director first): every
+component of SRC_DIR is a directory, not a symlink (each lstat'ed, none followed, before any lookup inside it); the source is a regular file, owned by the running uid, nlink 1 (a hard link to path 7 would have nlink 2), the listed size
 and mtime (run2-list-20261207T131558Z/raw.tsv), its own realpath (no symlink anywhere on its path), and its inode is not
 P7_INO (path 7's inode, inputs.stat:2).
 PIN GATE: the streamed source sha256 must equal PIN, else FAIL rc 1 before the verify, the record and the link (an
@@ -27,7 +27,7 @@ recorded key; anything else is rc 1 ("a human looks"). A second launch over the 
 verification (W-B): a resume-skip and DONE.
 Steps: pass 1 (the lstat gate); DEST_PARENT must be a directory and its own realpath (lstat recorded before and at the
 end, not gating); copy with a streaming sha256 -> fsync -> source lstat (key) -> the pin gate -> re-read the CFS partial
-and hash it -> equal: the "verified" line, write the record, source lstat (key) again, link, unlink the partial; then a
+and hash it -> equal: the "verified" line, source lstat (key), write the record, source lstat (key), link, unlink the partial; then a
 last lstat of the source and SOURCE.SHA256SUMS. The last stdout line is `CFS-SET2 DONE files=1 bytes=171117087867
 sha256=<PIN> atime_moved=<n>` or `CFS-SET2 FAIL <reason>`.
 Exit 0 = done; 9 = stopped before writing anything (an uncaught OSError too); 1 = stopped after."""
@@ -164,15 +164,24 @@ def main():
     say(step="start", host=os.uname()[1], pid=os.getpid(), src=SRC_DIR, dest=DEST, files=len(FILES), bytes=TOTAL, pin=PIN)
     before = {}
     uid = UID
+    parts = SRC_DIR.strip("/").split("/")   # before any lookup inside SRC_DIR: lstat each component, follow none
+    for i in range(1, len(parts) + 1):
+        q = "/" + "/".join(parts[:i])
+        try:
+            cs = os.lstat(q)
+        except OSError as e:
+            end(9, "LSTAT GATE: lstat %s: %s (an incident: the director first)" % (q, e))
+        if not stat.S_ISDIR(cs.st_mode):
+            end(9, "LSTAT GATE: %s is not its own realpath: %s is not a directory (mode %o; an incident: the director first)" % (SRC_DIR, q, cs.st_mode))
     for n, size, mtime in FILES:           # pass 1, the lstat gate: no open, nothing written
         p = SRC_DIR + "/" + n
         try:
             s = os.lstat(p)
         except OSError as e:
             end(9, "LSTAT GATE: lstat %s: %s (an incident: the director first)" % (p, e))
-        if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or int(s.st_mtime) != mtime:
+        if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or s.st_mtime_ns // 10**9 != mtime:
             end(9, "LSTAT GATE: %s: mode %o uid %d nlink %d size %d mtime %d, expected regular, uid %d, nlink 1, %d, %d"
-                " (an incident: the director first)" % (p, s.st_mode, s.st_uid, s.st_nlink, s.st_size, int(s.st_mtime), uid, size, mtime))
+                " (an incident: the director first)" % (p, s.st_mode, s.st_uid, s.st_nlink, s.st_size, s.st_mtime_ns // 10**9, uid, size, mtime))
         if s.st_ino == P7_INO:
             end(9, "LSTAT GATE: %s has inode %d, protected path 7's (an incident: the director first)" % (p, s.st_ino))
         if os.path.realpath(p) != p:
@@ -272,12 +281,17 @@ def main():
         if dst_sha != src_sha or dst_n != size:
             end(1, "%s: CFS copy %s (%d bytes) differs from the source %s" % (part, dst_sha, dst_n, src_sha))
         say(step="verified", file=n, sha256=src_sha)   # a dead pipe ends the process here, before any final name
+        if HOOK:
+            HOOK("before-record", part)
+        s2 = os.lstat(src)
+        if key(s2) != key(before[n]):
+            end(1, "%s: the source changed before the link (before %s, now %s); no record, no link" % (src, key(before[n]), key(s2)))
         write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
         if HOOK:
             HOOK("before-link", part)
-        s2 = os.lstat(src)
-        if key(s2) != key(before[n]):
-            end(1, "%s: the source changed before the link (before %s, now %s); no link" % (src, key(before[n]), key(s2)))
+        s3 = os.lstat(src)
+        if key(s3) != key(before[n]):
+            end(1, "%s: the source changed after the record, before the link (before %s, now %s); no link" % (src, key(before[n]), key(s3)))
         try:
             os.link(part, final)                # never replaces an existing final (os.rename would)
         except FileExistsError:
