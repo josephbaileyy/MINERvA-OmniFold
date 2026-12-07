@@ -106,11 +106,19 @@ The capture applies `ll5d_b.toy_errors`' arithmetic:
 ## Mutants
 
 `mutants_a1_toys.py` applies rev 2 §7 A1's own-target rule: each of its 66 mutants names its target test(s), and it
-counts as killed only if a target fails. The dispatch subprocess records every step's failure, rather than aborting
-`setUpClass`, so a crash cannot pass for a kill (read a1-1).
+counts as killed only if a target test FAILS. An ERROR in a target (a crash before the assertion) is never a kill
+(the director, 2026-12-07, after read a1-2 found an ERROR-counted kill; runner fixed at 4e5e8262). The dispatch
+subprocess records every step's failure, rather than aborting `setUpClass`.
+
+The scored record for v2 is `receipts/mutants-a1-toys-6.txt`: **63 of 66 killed by a target FAIL**. It re-scores
+receipt 5's mutants on the same code. Three of receipt 5's kills were ERROR-only in their target: `coverage-all-rows`,
+`stage-record-check-off` and `c-sign-shape-off`. Receipt 5 (66 of 66 under the old count) is SUPERSEDED and kept
+as history; see `receipts/SUPERSEDED.md`. Receipts 1–4 are on superseded code and are not re-scored (the director).
 
 ## Reads
 
 - Round 1 (`reads/a1-1/`): codex-school2 said NOT READY and Sonnet 5.5 said READY AFTER FIXES. The director
-  accepted all eight fixes, and v2 implements them.
-- Next: a closure check by each family on its own items, under the stop rule.
+  accepted all the fixes (Sonnet's nine and codex's list overlap), and v2 implements them.
+- Round 2 (`reads/a1-2/`), the closure check by each family on its own items: codex-school2 said NOT CLOSED, and
+  Sonnet 5.5 said CLOSED AFTER FIXES ("no path to a wrong array"). v3 takes the director's A list and both reports'
+  blockers. Round 3 is the closure on the open items; then the director's closure review stands in for round 4.
