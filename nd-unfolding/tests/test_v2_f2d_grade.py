@@ -109,6 +109,68 @@ class Grids(unittest.TestCase):
         self.assertEqual(int(g.grid_index(low, g.UNION)[0]), -1)
 
 
+class Support(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(51)
+        n = 50_000
+        def coords():
+            cols = []
+            for a in g.AXES:
+                e = np.asarray(g.UNION[a], float)
+                x = rng.uniform(e[0], min(e[-1], e[1] + 3 * (e[-2] - e[1]) / 3 + 1e-9), n)
+                hit = rng.random(n) < 0.1
+                x[hit] = rng.choice(e, hit.sum())
+                cols.append(x)
+            return np.stack(cols, axis=1).astype(np.float32)
+        self.rows = {"MCreco": coords(), "MCgen": coords(), "w_reco": rng.random(n), "w_truth": rng.random(n),
+                     "pass_reco": rng.random(n) < 0.8, "pass_truth": rng.random(n) < 0.9}
+        self.bins = g.binnings(self._c16())
+
+    def _c16(self):
+        om = g.omega_mask(g.FINE)
+        idx = g.axis_indices(g.FINE)
+        m = (idx[0] * 7 + idx[2]) % 16
+        return np.where(om, m, -1)
+
+    def _direct_pub(self, coords, w, mask):
+        """Independent: histogramdd on the published pT edges, then drop the bins outside Omega_u's image."""
+        c = np.asarray(coords, float)[mask]
+        edges = [g.PUB_PT] + [g.FINE[a] for a in g.AXES[1:]]
+        H, _ = np.histogramdd(c, bins=[np.asarray(e, float) for e in edges], weights=np.asarray(w)[mask])
+        pt_c = 0.5 * (np.asarray(g.PUB_PT)[:-1] + np.asarray(g.PUB_PT)[1:])
+        q3_c = 0.5 * (np.asarray(g.FINE["q3"])[:-1] + np.asarray(g.FINE["q3"])[1:])
+        W_c = 0.5 * (np.asarray(g.FINE["W"])[:-1] + np.asarray(g.FINE["W"])[1:])
+        cut = (pt_c[:, None, None] < 0.7) & (q3_c[None, :, None] >= 2.0) & (W_c[None, None, :] < 1.8)
+        H[cut[:, None, None, :, :].repeat(16, 1).repeat(7, 2)] = 0.0
+        return H.sum(axis=(2, 3, 4)).ravel()
+
+    def test_union_support_matches_direct_published_histogram(self):
+        reco, truth = g.support_sums(self.rows, self.bins["M224-pub"])
+        r = self.rows
+        self.assertTrue(np.allclose(reco, self._direct_pub(r["MCreco"], r["w_reco"], r["pass_reco"]), rtol=1e-12))
+        self.assertTrue(np.allclose(truth, self._direct_pub(r["MCgen"], r["w_truth"], r["pass_truth"]), rtol=1e-12))
+
+    def test_fine_and_union_agree_on_shared_cells(self):
+        """M224 and M224-pub share the 128 cells whose pT bin has no differing edge."""
+        a, _ = g.support_sums(self.rows, self.bins["M224"])
+        b, _ = g.support_sums(self.rows, self.bins["M224-pub"])
+        same_pt = [(i, j) for i, lo in enumerate(g.OUR_PT[:-1]) for j, lo2 in enumerate(g.PUB_PT[:-1])
+                   if lo == lo2 and g.OUR_PT[i + 1] == g.PUB_PT[j + 1]]
+        for i, j in same_pt:
+            self.assertTrue(np.allclose(a[i * 16:(i + 1) * 16], b[j * 16:(j + 1) * 16], rtol=1e-12))
+        self.assertEqual(len(same_pt) * 16, 128)
+
+    def test_reproduction_control(self):
+        cmap, n = g.s1.coarse_map(g.s1.H2_EDGES)
+        box = g.Binning("H2", "fine", np.asarray(cmap, int), n)
+        reco, truth = g.support_sums(self.rows, box)
+        ref = {"expected_reco_signal": reco.tolist(), "truth_selected": truth.tolist()}
+        self.assertEqual(g.support_reproduction(self.rows, ref), 0.0)
+        ref["truth_selected"][3] *= 1 + 1e-9
+        with self.assertRaises(g.Refusal):
+            g.support_reproduction(self.rows, ref)
+
+
 class Holm(unittest.TestCase):
     def test_against_independent_formula(self):
         rng = np.random.default_rng(2)

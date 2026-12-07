@@ -171,6 +171,35 @@ def support(reco: np.ndarray, truth: np.ndarray) -> np.ndarray:
     return (np.asarray(reco) >= SUPPORT_MIN) & (np.asarray(truth) >= SUPPORT_MIN)
 
 
+def support_sums(rows: dict, b: Binning) -> tuple[np.ndarray, np.ndarray]:
+    """Section 2.3: the two sums per bin of binning b, by s5p_stage1_inspect.sums on b's own grid.
+
+    rows holds MCreco, MCgen (n x 5), w_reco, w_truth, pass_reco, pass_truth, as in of_inputs_5d.npz. Coordinates are
+    converted to float64 as s5p_stage1_inspect does (:256); the indices are on the binning's grid (fine or union)."""
+    edges = FINE if b.grid == "fine" else UNION
+    fr = grid_index(np.asarray(rows["MCreco"]).astype(float), edges)
+    ft = grid_index(np.asarray(rows["MCgen"]).astype(float), edges)
+    reco = s1.sums(b.index, b.n_bins, fr, np.asarray(rows["w_reco"], float), np.asarray(rows["pass_reco"], bool))
+    truth = s1.sums(b.index, b.n_bins, ft, np.asarray(rows["w_truth"], float), np.asarray(rows["pass_truth"], bool))
+    return reco, truth
+
+
+def support_reproduction(rows: dict, reference: dict, rtol: float = 1e-12) -> float:
+    """Section 2.3's first control: the unmasked 32-box map must reproduce stage1_inspect.json's H2 sums."""
+    cmap, n = s1.coarse_map(s1.H2_EDGES)
+    box = Binning("H2", "fine", np.asarray(cmap, int), n)
+    reco, truth = support_sums(rows, box)
+    worst = 0.0
+    for got, key in ((reco, "expected_reco_signal"), (truth, "truth_selected")):
+        ref = np.asarray(reference[key], float)
+        if ref.shape != got.shape:
+            raise Refusal(f"support reproduction: {key} has {ref.size} boxes, not {got.size}")
+        worst = max(worst, float(np.max(np.abs(got - ref) / np.maximum(np.abs(ref), np.finfo(float).tiny))))
+    if worst > rtol:
+        raise Refusal(f"support reproduction misses by {worst:.3e} relative (tolerance {rtol:g})")
+    return worst
+
+
 # ------------------------------------------------------------------------------------------------------ statistics
 def holm(p: np.ndarray, alpha: float) -> np.ndarray:
     """Holm's step-down rejections at family-wise level alpha; the divisor is len(p); rejection needs p < threshold."""
