@@ -1,0 +1,51 @@
+### Q1. Read 2 Findings Status
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| 1 (BLOCKER, clauses (i) and (ii)): Preflight root led by `"//"` excluded nothing (`posixpath.normpath("//x") == "//x"`); `Fence` also preserved `"//"`, risking closure of an openable `/...` row | **CLOSED** | [make_readset.py:337-345](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L337-L345) now validates `n = v if isinstance(v, str) else ""` directly and refuses if `not posixpath.isabs(n)`, `n != posixpath.normpath(n) or n.startswith("//")`, or `n == "/"`. [make_readset.py:271-273,356-360](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L271-L360) canonicalizes read-set rows via `_canon` (collapsing leading slashes to one `/`) before comparing against `opened` and `roots`. [cov-run-2-README.md:51-55](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/cov-run-2-README.md#L51-L55) documents both rules. |
+| 2 (MINOR): Stale `SELF_RECORDS` header comment named only deploy and job roots | **CLOSED** | [make_readset.py:68-70](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L68-L70) now names `deploy`, `ns`, `here`, and `PREFLIGHT_PYTHON_ROOTS` (unless `legacy_preflight` is stated), canonical row comparison, and the normal-form / non-`"/"` root requirements. `FILES_SHA` in [connect-a0cov.sh:53](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/connect-a0cov.sh#L53) and [00-delta-57e73985-to-final.diff:23](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/00-delta-57e73985-to-final.diff#L23) updates the `make_readset.py` pin to `6bdd1239...`. |
+
+---
+
+### Q2. Preflight Roots
+
+In [make_readset.py:334-345](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L334-L345), every key `k` in `keys` sets `v = pre.get(k)` and `n = v if isinstance(v, str) else ""`, then tests `posixpath.isabs(n)`, `n != posixpath.normpath(n) or n.startswith("//")`, and `n == "/"`, appending `n + "/"` to `roots`:
+
+- **missing, `null` (`None`), non-string, empty (`""`), relative, `"."`**: `n` is `""` or lacks a leading `"/"`; `posixpath.isabs(n)` is `False` -> **refuses** (`:338-339`). (If a `PREFLIGHT_PYTHON_ROOTS` key is missing and `legacy_preflight` is absent/blank, `:327-329` refuses earlier; if `legacy_preflight` is set, missing Python keys are omitted from `keys` at `:330`.)
+- **`"/"`**: `isabs` is `True`, equal to `normpath("/")`, not `startswith("//")`, and `n == "/"` is `True` -> **refuses** (`:343-344`).
+- **`"//"` and `"//x"`**: `n.startswith("//")` is `True` -> **refuses** (`:340-342`).
+- **`"///"` and `"///x"`**: both `n != posixpath.normpath(n)` and `n.startswith("//")` are `True` -> **refuses** (`:340-342`).
+- **`"/x/"`, `"/x/."`, `"/x/.."`, `"/x//y"`, `"/x/../y"`**: `posixpath.normpath(n)` yields `"/x"`, `"/x"`, `"/"`, `"/x/y"`, `"/y"` respectively, all `!= n` -> **refuses** (`:340-342`).
+
+**Can any value leave a root that excludes nothing?** No. Any accepted `n` is a `str` that begins with a single `"/"`, equals `posixpath.normpath(n)` (no empty, `"."`, or `".."` segments and no trailing `"/"`), and is not `"/"`. Thus `roots` receives `n + "/"` (e.g. `"/x/"`), and `q + "/" == x or q.startswith(x)` at [make_readset.py:360](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L360) excludes `q == n` and every canonical single-slash path strictly under `n`, and nothing outside `n` (such as `"/xy"`). (The only theoretical oddity would be an embedded NUL byte, which POSIX paths and CLI arguments cannot carry.)
+
+---
+
+### Q3. Row Canonicalization and Agreement
+
+`_canon(p)` ([make_readset.py:271-273](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L271-L273)) computes `n = posixpath.normpath(p)` and returns `"/" + n.lstrip("/") if n.startswith("/") else n`.
+
+- **Escaping `opened` or `roots`:** For any absolute path, `posixpath.normpath` collapses internal `//`, strips trailing `/`, and resolves `.` and `..`, while `"/" + n.lstrip("/")` collapses `"//"` (which `normpath` preserves) to `"/"`. Therefore any spelling variant (`a//b`, `a/./b`, `a/c/../b`, `//a/b`, `///a/b`, `/a/b/`) of an `inputs`/`fine-rho` path or of a path equal to or under a root maps to the same single-slash canonical string as `opened` ([make_readset.py:356](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L356)) and the normalized single-slash `roots` (`:345,359-360`), so it cannot escape either comparison. (As documented in [cov-run-2-README.md:62](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/cov-run-2-README.md#L62), lexical `abspath`/`normpath` does not resolve symlinks; [connect-a0cov.sh:192,248-249](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/connect-a0cov.sh#L192-L249) separately enforces canonical `/pscratch/sd/j/josephrb/` paths with no symlink components before submission.)
+- **Agreement of `opened`, root test, and `out`:** Yes. `opened` and the root test both evaluate `_canon(r["path"])` ([make_readset.py:356,359-360](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L356-L360)), and `out` records the raw `r["path"]` (`:361`) so `_check_one` (`:259`) matches the raw path recorded in `atime.txt` (generated from `readset-job.tsv` in [connect-a0cov.sh:191,251](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/connect-a0cov.sh#L191-L251)). If `atime.txt` recorded a different spelling than `readset-job.tsv`, `parts[2] not in closable` fails closed (`Refusal`).
+
+---
+
+### Q4. Legacy Entries
+
+- **With `legacy_preflight` set, are recorded Python roots still used as roots?** Yes. In [make_readset.py:324-330](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L324-L330), if all four `PREFLIGHT_PYTHON_ROOTS` are present, `keys` includes all four (`:324`); if any are missing and `legacy_preflight` is a non-empty non-whitespace string, `:330` sets `keys = PREFLIGHT_ROOTS + tuple(k for k in PREFLIGHT_PYTHON_ROOTS if k in pre)`. Every recorded Python root therefore enters the validation and `roots.append(n + "/")` loop (`:335-345`) and excludes rows under it (`:360`). (For `"A0 coverage run 2"`, [run2-preflight.json](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/run2-preflight.json) records none of the four, only `"deploy"` and `"ns"`.)
+- **Without `legacy_preflight`, does a preflight lacking any of the four refuse?** Yes. If `not all(k in pre for k in PREFLIGHT_PYTHON_ROOTS)` and `cov.get("legacy_preflight")` is missing or not a non-whitespace `str`, `:327-329` raises `Refusal`.
+
+---
+
+### Q5. Delta Audit and Documentation Accuracy
+
+- **Delta ([00-delta-57e73985-to-final.diff](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/00-delta-57e73985-to-final.diff)):** No line creates a fail-open path, swallows an error, or weakens any check from `57e73985`. Every code change strictly tightens `_coverage_closable`: retaining any recorded `PREFLIGHT_PYTHON_ROOTS` on legacy preflights ([make_readset.py:330](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L330)), rejecting non-normal and `//`-led preflight roots (`:337-344`), and canonicalizing read-set rows via `_canon` (`:271-273,356-360`). The remaining hunks update comments, [cov-run-2-README.md](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/cov-run-2-README.md), and the `make_readset.py` sha256 pin (`6bdd1239...`).
+- **Documentation accuracy:** Both the header comment in [make_readset.py:65-72](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py#L65-L72) and [cov-run-2-README.md:44-77](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/cov-run-2-README.md#L44-L77) accurately state what the code in [make_readset.py](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/make_readset.py), [a0n_coverage.py:76-78,84-86](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/a0n_coverage.py#L76-L86), and [a0n_job.py:68-110](file:///Users/josephbailey/second-reads/lr-1806-agy3-20261207/packet/a0n_job.py#L68-L110) does, including the `legacy_preflight` exception, retention of any recorded Python roots, normal-form root rejection, and canonical-form row comparisons.
+
+---
+
+### Findings
+
+No findings (0 BLOCKER, 0 MAJOR, 0 MINOR).
+
+VERDICT: NO BLOCKER
