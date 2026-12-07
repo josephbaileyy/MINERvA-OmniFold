@@ -1,0 +1,43 @@
+### Q1 — SUPPORTED (Defects: NONE)
+Each filled statement stays within its corresponding body passage, with no added scope, certainty, or qualifiers and no dropped caveats:
+
+- **Model list:** Matches [02-models-sec5-183.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/02-models-sec5-183.txt#L4):
+  > "Figure~\ref{fig:sixteen-cell-generator-residuals} compares the sixteen integrals with three hydrocarbon predictions: GENIE 2.12.10~\cite{Andreopoulos:2009rq} without and with the Valencia meson-exchange current (MEC) contribution~\cite{Nieves:2011pp}, and MINERvA Tune v1~\cite{MINERvA:2021owq}, the unfolding prior."
+  > "We also compare with NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx} on carbon."
+- **2D integral comparison:** Matches [03-integral-1pct.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/03-integral-1pct.txt#L4-L11) (`\ratioTot` = `1.010`, evaluating to `1%` in [01b-line17-as-printed.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/01b-line17-as-printed.txt#L5)):
+  > "The integrals agree to about $\fpeval{round(100*(\ratioTot-1),0)}\%$, although the correlated bin differences yield a much larger distance for shape than for normalization." ([03-integral-1pct.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/03-integral-1pct.txt#L4))
+  > "The muon-only cross section reproduces the integrated cross section of Ruterbories et al.~\cite{MINERvA:2021owq} to about $1\%$, with a correlated shape difference of undetermined origin." ([03-integral-1pct.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/03-integral-1pct.txt#L7))
+- **Valencia 2p2h gap:** Matches [04-2p2h-gap.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/04-2p2h-gap.txt#L4-L7):
+  > "\caption{Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the refined 3D projection and the central prediction below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$." ([04-2p2h-gap.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/04-2p2h-gap.txt#L7))
+  > "The origin of the remaining gap is undetermined." ([04-2p2h-gap.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/04-2p2h-gap.txt#L4))
+- **High-$p_T$ cells and significance:** Matches [03-integral-1pct.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/03-integral-1pct.txt#L7) and [05-highpt-significance.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/05-highpt-significance.txt#L4):
+  > "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell." ([03-integral-1pct.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/03-integral-1pct.txt#L7))
+  > "These per-cell comparisons carry no calibrated significance (Table~\ref{tab:validity})." ([03-integral-1pct.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/03-integral-1pct.txt#L7))
+
+### Q2 — SUPPORTED (Defects: NONE)
+The filled text preserves "about half", the location (`below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$`), the model (`GENIE 2.12.10`), and that `the origin of the remaining gap is undetermined`, matching [04-2p2h-gap.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/04-2p2h-gap.txt#L4-L7):
+
+> "Adding the Valencia MEC contribution, which supplies two-particle--two-hole (2p2h) strength, raises the prediction in all three low-energy bins and closes about half of the gap below $0.4~\mathrm{GeV}$ (Fig.~\ref{fig:modedecomp})." ([04-2p2h-gap.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/04-2p2h-gap.txt#L4))
+> "The origin of the remaining gap is undetermined." ([04-2p2h-gap.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/04-2p2h-gap.txt#L4))
+> "\caption{Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the refined 3D projection and the central prediction below $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$." ([04-2p2h-gap.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/04-2p2h-gap.txt#L7))
+
+### Q3 — SUPPORTED (Defects: NONE)
+No unsupported statistical significance or unsupported localization in the 3 extra hadronic dimensions is implied. The filled text reports only `in every high-$p_T$ cell` and explicitly states `, although the per-cell differences carry no calibrated significance`, matching [02-models-sec5-183.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/02-models-sec5-183.txt#L4), [03-integral-1pct.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/03-integral-1pct.txt#L7), and [05-highpt-significance.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/05-highpt-significance.txt#L4-L10):
+
+> "All three lie below the unfolded integrals in every high-$p_T$ cell." ([02-models-sec5-183.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/02-models-sec5-183.txt#L4))
+> "The bars give no calibrated significance for generator comparisons." ([05-highpt-significance.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/05-highpt-significance.txt#L4))
+> "The covariance gives no calibrated significance for generator comparisons; prior and algorithm dependence, rounding instability, the run-period step, and the joint shortfall at held-out tunes (Sec.~\ref{sec:sixteen-cell-closure-tunes})." ([05-highpt-significance.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/05-highpt-significance.txt#L10))
+
+### Q4 — SUPPORTED (Defects: NONE)
+The filled model list matches the five models/variants compared in the body, distinguishing the three hydrocarbon predictions (also identified as `All three hydrocarbon generator predictions` in the final filled sentence) from the two carbon predictions (`on carbon, NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx}`), matching [02-models-sec5-183.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/02-models-sec5-183.txt#L4) and [05-highpt-significance.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/05-highpt-significance.txt#L4):
+
+> "Figure~\ref{fig:sixteen-cell-generator-residuals} compares the sixteen integrals with three hydrocarbon predictions: GENIE 2.12.10~\cite{Andreopoulos:2009rq} without and with the Valencia meson-exchange current (MEC) contribution~\cite{Nieves:2011pp}, and MINERvA Tune v1~\cite{MINERvA:2021owq}, the unfolding prior." ([02-models-sec5-183.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/02-models-sec5-183.txt#L4))
+> "We also compare with NuWro 21.09~\cite{Golan:2012wx} and GiBUU 2019~\cite{Buss:2011mx} on carbon." ([02-models-sec5-183.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/02-models-sec5-183.txt#L4))
+> "The data are normalized per nucleon of hydrocarbon (CH), so the carbon comparisons also differ in target." ([02-models-sec5-183.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/02-models-sec5-183.txt#L4))
+
+### Q5 — SUPPORTED (Defects: NONE)
+Grammar agrees smoothly with both unchanged lead-ins (`including ...` and `We show that ...`, followed by two standalone sentences as requested by `2-3 sentences` in the original placeholder), and all citations (`[31]`, `[32]`, `[7]`, `[33]`, `[34]`, and `Ref. [7]`) are properly tied with `~` and placed directly on the models/reference they cite, matching [01-line17-before-after.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/01-line17-before-after.txt#L8) and [01b-line17-as-printed.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/01b-line17-as-printed.txt#L2-L10):
+
+> "This allows us to compare the result with a variety of physics models, including GENIE 2.12.10 [31] without and with the Valencia meson-exchange current (MEC) contribution [32], MINERvA Tune v1 [7], and, on carbon, NuWro 21.09 [33] and GiBUU 2019 [34]. We show that the muon-only cross section reproduces the integrated cross section of Ref. [7] to about 1%, with a correlated shape difference of undetermined origin." ([01b-line17-as-printed.txt](file:///Users/josephbailey/second-reads/pr1-fill-20261207/packet/01b-line17-as-printed.txt#L2-L6))
+
+ACCEPT
