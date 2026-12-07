@@ -1,6 +1,6 @@
---- ../cfs-set1/cfs_set1_copy.py	2026-12-06 21:02:54
-+++ cfs_set3_copy.py	2026-12-06 21:29:26
-@@ -1,64 +1,765 @@
+--- ../cfs-set1/cfs_set1_copy.py
++++ cfs_set3_copy.py
+@@ -1,64 +1,777 @@
 -"""cov2d CFS copy, set 1 (DECISION-20261207-cfs-copy-three-sets.md): the twelve 2D per-playlist universe event loops
 -/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_<PL>_universes_full.root (171,136,616,965 B;
 -the only inputs of the protected 2D merge; exposed to purge from 2026-12-09; no other copy) to
@@ -56,7 +56,11 @@
 +DIRECTORY's atime, mtime and ctime are lstat'ed before the first open and after the last close. Any atime move prints
 +`PROTECTED-ATIME-MOVED <path> <before_ns> <after_ns>` and ends the run with rc 7, before any link of the file in hand;
 +the partial in hand is kept, earlier finals stay, nothing tries to restore an atime. A moved directory atime ends the
-+run rc 7 even when every file copied.
++run rc 7 even when every file copied. ON EVERY WAY OUT after pass 1 except DONE (whose end checks have just run) and a
++dead ssh pipe, run() sweeps every pass-1 source and SRC_DIR (lstat only, and every read's own lstats in READS) against
++its pass-1 atime: any move prints its PROTECTED-ATIME-MOVED line and the exit is 7, which outranks 1 and 9 (a refusal,
++an OSError such as a CFS quota or I/O error, any other exception). A dead pipe cannot report: the committed
++check_vs_listing_set3.py compares each OUT's recorded atimes with the listing before the next launch.
 +ONE INSTANCE, AND SAFE IF THE LOCK IS NOT HONOURED (as set 1): an exclusive fcntl lock on DEST/.cfs-set3.lock is the
 +first refusal; only EAGAIN/EACCES mean "another instance holds", any other lockf error is its own FAIL. Each process
 +writes its own `<name>.partial.<host>.<pid>` (O_CREAT|O_EXCL|O_NOFOLLOW) and its own record temp; a final name is taken
@@ -67,15 +71,17 @@
 +`leftover-gone`); any other name is rc 1. All DEST operations use one descriptor of DEST (O_DIRECTORY|O_NOFOLLOW).
 +A heartbeat line every 256 MiB read and a "verified" line (carrying the source sha256) printed after the CFS verify and
 +BEFORE the link make a dead ssh pipe end the process (BrokenPipeError) before it can take a final name.
-+RESUMABLE: a final is skipped only if it is a regular file, its record is a regular two-line file of at most 4096
-+bytes (`<sha256>  <name>` and `source-key <ino> <dev> <size> <mtime_ns> <ctime_ns>`), its re-hash equals the record,
-+and the source's pass-1 key equals the recorded key. A protected source is never re-read on resume. A final without a
-+record is rc 1 ("a human looks"); its recovery is the run log's `verified` line for that file. A second launch over
-+complete finals is the verify-only run: 701 resume-skips and DONE.
++RESUMABLE: whether a final exists is an lstat through the DEST descriptor (only ENOENT means absent; any other error
++is rc 1, so an error can never lead to a re-read of a source). A final is skipped only if it is a regular file, its
++record is a regular two-line file of at most 4096 bytes (`<sha256>  <name>` and `source-key <ino> <dev> <size>
++<mtime_ns> <ctime_ns>`), its re-hash equals the record, and the source's pass-1 key equals the recorded key. A
++protected source is never re-read on resume. A final without a record is rc 1 ("a human looks"); its recovery is the
++run log's `verified` line for that file. A second launch over complete finals is the verify-only run: 701
++resume-skips and DONE.
 +The last stdout line is `CFS-SET3 DONE files=701 bytes=71581937610 copied=<n> resume_skips=<n>` or
 +`CFS-SET3 FAIL <reason>`.
-+Exit 0 = done; 7 = a protected atime moved; 9 = stopped before writing anything (an uncaught OSError too); 1 = stopped
-+after (a partial or the last state is left)."""
++Exit 0 = done; 7 = a protected atime moved (outranks the others); 9 = stopped before writing anything (an uncaught
++OSError too); 1 = stopped after (a partial or the last state is left), or any other exception."""
 +import errno, fcntl, hashlib, json, os, re, stat, sys, time
  
  # --- environment-bound constants (the test rewrites only this block)
@@ -813,12 +819,18 @@
 -assert sum(f[1] for f in FILES) == TOTAL and len(FILES) == 12
 +TAG_RE = r"[A-Za-z0-9.-]+\.[0-9]+"
 +assert len(FILES) == len(set(f[0] for f in FILES)) and sum(f[1] for f in FILES) == TOTAL
++_N = set(f[0] for f in FILES) | {SUMS_NAME, LOCK_NAME}
++# clean()'s `<name>.` prefixes are disjoint: no name is another's (or the sums' or the lock's) plus a dot
++assert not any(x[:i] in _N for x in _N for i in range(len(x)) if x[i] == ".")
  WROTE = [False]
 -ATIME_MOVED = [0]
++BASE = {}            # name -> its pass-1 lstat (the atime baseline); filled by pass 1
++BASE_DIR = [None]    # SRC_DIR's lstat before the first open
++PRINTED = set()      # paths whose PROTECTED-ATIME-MOVED line is printed
  
  
  class Stop(Exception):
-@@ -66,6 +767,105 @@
+@@ -66,6 +779,105 @@
          Exception.__init__(self, msg); self.rc = rc; self.msg = msg
  
  
@@ -924,7 +936,7 @@
  def say(**k):
      k["utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
      print(json.dumps(k, sort_keys=True), flush=True)
-@@ -75,36 +875,31 @@
+@@ -75,36 +887,31 @@
      raise Stop(rc, msg)
  
  
@@ -973,7 +985,7 @@
  
  
  def write_all(fd, data):
-@@ -113,56 +908,74 @@
+@@ -113,56 +920,74 @@
          k = os.write(fd, v); v = v[k:]
  
  
@@ -1074,7 +1086,7 @@
  
  
  def dparent(when):
-@@ -170,23 +983,35 @@
+@@ -170,23 +995,36 @@
      say(step="dest-parent", when=when, atime_ns=d.st_atime_ns, mtime_ns=d.st_mtime_ns, ctime_ns=d.st_ctime_ns, ino=d.st_ino)
  
  
@@ -1097,7 +1109,8 @@
 +    if not stat.S_ISDIR(sd0.st_mode) or os.path.realpath(SRC_DIR) != SRC_DIR:
 +        end(9, "%s is not a directory that is its own realpath" % SRC_DIR)
 +    sd0 = srcdir("before")
-+    before = {}
++    BASE_DIR[0] = sd0
++    before = BASE
 +    for n, size, mtime_ns, ctime_ns in FILES:      # pass 1: lstat only, nothing opened, nothing written
 +        p = SRC_DIR + "/" + n
          try:
@@ -1120,7 +1133,7 @@
              ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
      try:
          dp = os.lstat(DEST_PARENT)
-@@ -203,98 +1028,133 @@
+@@ -203,116 +1041,209 @@
      else:
          os.mkdir(DEST, 0o750); WROTE[0] = True
          say(step="dest", state="created")
@@ -1152,7 +1165,19 @@
 -        clean((n + ".partial.", n + ".sha256.tmp."), exact=(n + ".partial",))
 -        if os.path.lexists(final):        # resume: the final against its record, the source against the recorded key
 -            fs = os.lstat(final)
--            if not stat.S_ISREG(fs.st_mode):
++    copied_n = skipped_n = 0
++    for n, size, mtime_ns, ctime_ns in FILES:
++        src = SRC_DIR + "/" + n
++        part, shaf = n + ".partial." + TAG, n + ".sha256"
++        clean(dfd, n)
++        try:
++            fs = os.lstat(n, dir_fd=dfd)
++        except FileNotFoundError:
++            fs = None
++        except OSError as e:          # only ENOENT means absent: anything else must not lead to a re-read of the source
++            end(1, "lstat %s/%s: %s (a human looks)" % (DEST, n, e))
++        if fs is not None:            # resume: the final against its record, the source's key against the record
+             if not stat.S_ISREG(fs.st_mode):
 -                end(1, "%s exists and is not a regular file (a human looks)" % final)
 -            if not os.path.lexists(shaf):
 -                end(1, "%s exists without its .sha256 record (a human looks)" % final)
@@ -1160,13 +1185,6 @@
 -            if rec_key != key(before[pl]):
 -                end(1, "%s: the source's key %s is not the recorded %s (a human looks)" % (n, key(before[pl]), rec_key))
 -            got, got_n = hash_file(final, "resume-rehash")
-+    copied_n = skipped_n = 0
-+    for n, size, mtime_ns, ctime_ns in FILES:
-+        src = SRC_DIR + "/" + n
-+        part, shaf = n + ".partial." + TAG, n + ".sha256"
-+        clean(dfd, n)
-+        if os.path.lexists(DEST + "/" + n):   # resume: the final against its record, the source's key against the record
-+            if not stat.S_ISREG(os.lstat(n, dir_fd=dfd).st_mode):
 +                end(1, "%s/%s exists and is not a regular file (a human looks)" % (DEST, n))
 +            try:
 +                os.lstat(shaf, dir_fd=dfd)
@@ -1198,12 +1216,12 @@
 +            prog["n"] += len(b)
 +            if prog["n"] - prog["last"] >= PROGRESS_EVERY:
 +                prog["last"] = prog["n"]
-+                say(step="progress", file=n, phase="copy", bytes=prog["n"])
 +                if HOOK:
 +                    HOOK("heartbeat", src)
-+                a = os.lstat(src).st_atime_ns
++                a = os.lstat(src).st_atime_ns      # before the say: a move is seen even if the pipe is gone
 +                if a != a0:
 +                    atime_moved(src, a0, a, "heartbeat")
++                say(step="progress", file=n, phase="copy", bytes=prog["n"])
 +
          try:
 -            f = os.fstat(fd)
@@ -1289,10 +1307,10 @@
 +        say(step="copied", file=n, bytes=size, sha256=src_sha, cfs_sha256=dst_sha)
 +    for n, size, mtime_ns, ctime_ns in FILES:      # the last lstat: every source unchanged, its atime included
 +        s = os.lstat(SRC_DIR + "/" + n)
++        if s.st_atime_ns != before[n].st_atime_ns:      # the atime first: a move outranks a key change
++            atime_moved(SRC_DIR + "/" + n, before[n].st_atime_ns, s.st_atime_ns, "end")
 +        if key(s) != key(before[n]):
 +            end(1, "%s changed after the copy" % n)
-+        if s.st_atime_ns != before[n].st_atime_ns:
-+            atime_moved(SRC_DIR + "/" + n, before[n].st_atime_ns, s.st_atime_ns, "end")
 +        say(step="source-after", file=n, size=s.st_size, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,
              ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
 -    clean(("SOURCE.SHA256SUMS.tmp.",))
@@ -1323,8 +1341,37 @@
 +    end(0, "files=%d bytes=%d copied=%d resume_skips=%d" % (len(FILES), TOTAL, copied_n, skipped_n))
  
  
++def sweep():
++    """the choke point: every source pass 1 saw, and SRC_DIR, against its pass-1 atime, from every read's own lstats
++    (READS) and from a fresh lstat now. Returns ([(path, before_ns, after_ns)], [lstat errors]); never raises OSError."""
++    moved, errs = [], []
++    for n, _, _, _ in FILES:
++        if n not in BASE:
++            continue
++        p, a0 = SRC_DIR + "/" + n, BASE[n].st_atime_ns
++        seen = [e[k]["atime_ns"] for e in READS if e.get("path") == p for k in ("before", "after")
++                if isinstance(e.get(k), dict) and "atime_ns" in e[k]]
++        try:
++            seen.append(os.lstat(p).st_atime_ns)
++        except OSError as e:
++            errs.append("%s: %s" % (p, e))
++        bad = [a for a in seen if a != a0]
++        if bad:
++            moved.append((p, a0, bad[0]))
++    if BASE_DIR[0] is not None:
++        a0 = BASE_DIR[0].st_atime_ns
++        try:
++            a = os.lstat(SRC_DIR).st_atime_ns
++            if a != a0:
++                moved.append((SRC_DIR, a0, a))
++        except OSError as e:
++            errs.append("%s: %s" % (SRC_DIR, e))
++    return moved, errs
++
++
  def run():
-@@ -303,6 +1163,12 @@
+     try:
+         main()
          rc, msg = 1, "main returned without a verdict"
      except Stop as e:
          rc, msg = e.rc, e.msg
@@ -1333,13 +1380,31 @@
 +            print("PROTECTED-ATIME-MOVED %s %d %d" % (e.path, e.before_ns, e.after_ns), flush=True)
 +        except BrokenPipeError:
 +            os._exit(7)
++        PRINTED.add(e.path)
 +        rc, msg = 7, "a protected atime moved (%s, %s): incident to the director; the partial in hand is kept" % (e.path, e.when)
      except BrokenPipeError:
          os._exit(1)                        # the ssh pipe is gone: nothing can be reported; stop at once
      except OSError as e:
-@@ -310,9 +1176,9 @@
+         rc, msg = 9, "%s: %s" % (type(e).__name__, e)   # 9 if nothing was written, else 1 (below)
++    except Exception as e:                 # anything else still passes the atime sweep below
++        rc, msg = 1, "%s: %s" % (type(e).__name__, e)
      if rc == 9 and WROTE[0]:
          rc = 1
++    if rc != 0:                            # every way out but DONE (whose end checks just ran) and a dead pipe
++        moved, errs = sweep()
++        try:
++            for p, a0, a1 in moved:
++                if p not in PRINTED:
++                    print("PROTECTED-ATIME-MOVED %s %d %d" % (p, a0, a1), flush=True)
++                    PRINTED.add(p)
++        except BrokenPipeError:
++            os._exit(7)
++        if moved and rc != 7:
++            msg = ("a protected atime moved (%s, sweep): incident to the director; the partial in hand is kept; "
++                   "the run had stopped with rc %d: %s" % (moved[0][0], rc, msg))
++            rc = 7
++        if errs:
++            msg += "; the atime sweep could not lstat %d path(s): %s" % (len(errs), "; ".join(errs[:3]))
      try:
 -        print("CFS-SET1 %s %s" % ("DONE" if rc == 0 else "FAIL", msg), flush=True)
 +        print("CFS-SET3 %s %s" % ("DONE" if rc == 0 else "FAIL", msg), flush=True)

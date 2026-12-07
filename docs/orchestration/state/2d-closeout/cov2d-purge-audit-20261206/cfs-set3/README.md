@@ -8,8 +8,9 @@ from 2026-12-20; `cv.npz` is in the 11-10 retention archive and the other 700 ha
 `/global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207/` (flat, 701 finals). Set 3 goes before set 2 (the
 protected 2D merge), whose read needs a rev 5 probe row first.
 
-**The rulings this tool follows** (the director, 2026-12-07, on cov2d's set-2/3 design note `design-note.txt` (as sent), sha256
-318a04c3…; the rulings are recorded verbatim beside it in `director-rulings-20261207.txt`):
+**The rulings this tool follows** (the director, 2026-12-07, on cov2d's set-2/3 design note `design-note.txt`, as
+sent, sha256 318a04c3…; the rulings are recorded verbatim beside it in `director-rulings-20261207.txt`, and the
+ruling on agy's read of the first draft in `director-ruling-rev2-20261207.txt`):
 - "ASK 2 (set 3 does not wait on set 2): YES. Set 3 first; its window opens 12-20."
 - "ASK 1, SET 3: COVERED by the existing lift. Row: login | pscratch | eavail139_patch.read_noatime | root_6_28 python
   3.11.14 | 2048MiB | SAFE (reclassify-3.1/table.tsv, cited as f82440e2 and repeated at bac9e099). … set 3's largest
@@ -22,6 +23,21 @@ protected 2D merge), whose read needs a rev 5 probe row first.
   of the file in hand is kept, not removed, and earlier finals stay."
 - Section 3 accepted, with (3.1): "the recovery is the run log's 'verified' line … say so in the README, and keep that
   line's order under test."
+- Revision 2 (agy's read of the first draft, `report-agy.txt`: REVISE, three BLOCKERs by the director's definition):
+  "on EVERY way out of the process after pass 1 except a dead stdout pipe, each source's atime (and SRC_DIR's) has
+  been compared with its pass-1 value, any move has printed its PROTECTED-ATIME-MOVED line, and the exit code is 7
+  (7 outranks 1 and 9)"; the resume existence check through the descriptor; a catch-all for other exceptions; and (C),
+  a check of each OUT's atimes against the listing, run before the next launch.
+
+## Reads
+
+- First draft (script `2a5d2678…`, PR #1803 head `17fce658`): the director's own read, and agy
+  (gemini-4-hydrogen-high, 2026-12-07T05:36:13Z–05:40:49Z, rc 0; `report-agy.txt`, sha256 `60031e5f…`): Q1, Q3, Q5,
+  Q7, Q8 SOUND; Q2, Q4, Q6 DEFECT; REVISE. The director's ruling, verbatim, is `director-ruling-rev2-20261207.txt`.
+  Defects 1–3, 4 and 6 are fixed in revision 2; 5 needed no change and is also closed by the module assert that no
+  name is another's (or `SOURCE.SHA256SUMS`'s or the lock's) plus a dot.
+- Revision 2: re-read on the diff from `2a5d2678…` plus the whole files, under the stop rule set before it (only a
+  BLOCKER by the director's definition reopens).
 
 ## The read path: `read_noatime`, carried byte-identical
 
@@ -50,8 +66,36 @@ records stay; nothing restores an atime. **rc 7 is an incident: it goes to the d
 suspended until the director rules.** A moved directory mtime or ctime (an entry added or removed during the run) is
 rc 1, a human looks.
 
-The tool's atime baseline is its own pass 1, as conditions 1 and 2 require. The readout also compares each `pass1`
-atime_ns with A rev 2's listed atime_ns (from committed records) and reports any difference.
+**Every way out compares the atimes (revision 2, the director's ruling on agy's read).** A refusal by `read_noatime`,
+an OSError (a CFS quota or I/O error on the write is the likeliest failure of this run), a key change, any other
+exception, or a stop before any write all end in `run()`, which then sweeps every source pass 1 saw, and SRC_DIR,
+against its pass-1 atime: from every read's own lstats (`READS`) and from a fresh lstat now (lstat only). Any move
+prints its `PROTECTED-ATIME-MOVED` line (once per path) and the exit is 7, which outranks 1 and 9; the FAIL line then
+reads `a protected atime moved (<path>, sweep): … the run had stopped with rc <n>: <its reason>`. An lstat the sweep
+cannot make is named on the FAIL line and never lowers a 7. The two exceptions: DONE (whose end checks over all 701
+and the directory have just run) and a dead ssh pipe (nothing can be reported; see the next paragraph). Also: the
+heartbeat takes its atime lstat before it prints its line (a move with a dead pipe still exits 7); the end loop
+compares the atime before the key; any other exception is caught (`CFS-SET3 FAIL <type>: <message>`, rc 1, no
+traceback) so that it passes the sweep too.
+
+**Every OUT is checked against the listing before the next launch (the director's (C)).** The tool's atime baseline
+is its own pass 1, as conditions 1 and 2 require, so a move in a run that could not report (a dead pipe) would be
+invisible to the next run. `check_vs_listing_set3.py <OUT>` compares every `pass1` and `source-after` atime_ns in the
+OUT's `copy.jsonl` with the atime_ns A rev 2's listing recorded for that file (the listing's sha256 is pinned), and
+every `src-dir` line's atime_ns with the listing's record of the directory. Exit 0 = every recorded atime present
+equals the listing's; **1 = a difference, the same incident as rc 7** (an `ATIME-DIFFERS` line per path); 3 = only the
+directory's mtime or ctime differs (an entry added or removed since 12-06: a human looks); 2 = it could not run.
+**A short OUT is not an error:** every such line that IS present is compared (a partial log still fails on any
+difference it shows); none at all (a launch that failed at ssh, an OUT with no `copy.jsonl`, a run that stopped in
+pass 1) is nothing to compare; an unparsable last line (a log cut by a dead pipe) is skipped and counted; the counts
+compared are printed. What a short run did not print is verified by the next run's pass 1, which the check on that
+next OUT compares. **The launcher enforces it:** before connecting it runs the check (its sha256 pinned like the
+script's) on every earlier OUT under OUTROOT and refuses with exit 5 unless each exits 0. Each check's output is
+committed in its OUT as `listing-check.txt`, after the OUT itself is committed unread. No file in this folder has
+"atime" in its path, so nothing here joins the atime-named records every lane's fence reads.
+
+**Resume never re-reads a source on an error.** Whether a final exists is an lstat through the DEST descriptor: only
+ENOENT means absent; any other error (EACCES, EIO) is rc 1, a human looks.
 
 ## The file set: the committed listing, nothing listed at run time
 
@@ -68,8 +112,9 @@ moves its mtime and ctime).
 
 ## How it runs
 
-`connect_cfs_set3.sh <its sha> <cov2d token>` is set 1's launcher with only its header, usage, OUTROOT, script name and
-pinned script sha changed: ONE login connect (saul, `nice -n 19`, root_6_28's python under `env -i`, `-I -B -S`, the
+`connect_cfs_set3.sh <its sha> <cov2d token>` is set 1's launcher with its header, usage, OUTROOT, script name and
+pinned script sha changed, and one gate added (revision 2: the listing check of every earlier OUT, above): ONE login
+connect (saul, `nice -n 19`, root_6_28's python under `env -i`, `-I -B -S`, the
 script on stdin), attached, local wall 7500 s, remote `timeout -k 10 7200`, cert at least 9000 s, AC power, a held
 cov2d window. Estimate: under 15 min. Set 1 moved 171 GB in 6 min 5 s with the same three passes per file (read, write,
 CFS re-read); set 3 has 42% of the bytes but 701 files, each with six small CFS metadata operations and one listing of DEST.
@@ -107,8 +152,9 @@ run (W-B): 701 `resume-skip` lines and DONE, reading only the CFS copies and lst
 
 - **Done** means the launcher's `ssh-rc.txt` is `0` AND the last line of `copy.jsonl` is `CFS-SET3 DONE files=701
   bytes=71581937610 copied=701 resume_skips=0` (or copied + resume_skips = 701 after a resumed run). Both are checked
-  only after the OUT is committed unread, and the log is then checked for any `PROTECTED-ATIME-MOVED` line. rc 7 is an
-  incident; rc 9 means nothing was written; rc 1 means a partial or the last state is left.
+  only after the OUT is committed unread, and the log is then checked for any `PROTECTED-ATIME-MOVED` line, and
+  `check_vs_listing_set3.py` is run on the OUT (its output committed as `listing-check.txt`; exit 1 is an incident).
+  rc 7 is an incident; rc 9 means nothing was written; rc 1 means a partial or the last state is left.
 - **Verified** means a second launch of the same launcher sha, under its own window, on a login node other than
   W-A's (the director's host rule), ends DONE with 701 `resume-skip` lines, each sha256 equal to W-A's `copied` line.
 - **The CFS copies are not added to the protected set by this tool.** If they are added later, later reads follow the
@@ -127,7 +173,19 @@ run (W-B): 701 `resume-skip` lines and DONE, reading only the CFS copies and lst
 
 ## Tests and mutants
 
-- `test_cfs_set3.py` (101 checks) -> `test-cfs-set3.out.txt`. Static checks: the 701 FILES rows against the listing; TOTAL; the live
+- `test_cfs_set3.py` (132 checks) -> `test-cfs-set3.out.txt`. Revision 2 adds: an atime move together with (i) a
+  read_noatime refusal, (ii) an OSError on the CFS write, (iii) a key change at the end loop (rc 7 at the end check
+  itself), any other exception (with the directory's atime moved), and a stop before any write (rc 9 outranked), each
+  rc 7 with one PROTECTED-ATIME-MOVED line, the partial kept and no final; the sweep's own lstat failing while the
+  read's closing lstat holds the move; a move caught before the open whose file the sweep then cannot lstat (the
+  handler's own rc 7 stands, so the sweep is not the only path to 7); a dead pipe with an atime moved before a heartbeat (exit 7); (iv) an lstat error
+  on an existing final at resume (rc 1, the source not opened); any other exception alone (rc 1, a FAIL line, no
+  traceback); the name-prefix assert; the listing check on a full equal OUT, planted differences (a pass1, a
+  source-after, the directory's atime), a directory mtime change (exit 3), an OUT with no copy.jsonl, an empty one, a
+  run stopped in pass 1 (299 lines, equal and with a difference), a last line cut mid-line (with and without a
+  difference before it), an unparsable middle line (exit 2), no OUT directory (exit 2) and a wrong listing (exit 2);
+  the launcher passing four short earlier OUTs and refusing (exit 5) after an earlier OUT with a difference or an
+  unparsable middle line, and refusing an edited check. Static checks: the 701 FILES rows against the listing; TOTAL; the live
   block's values; the carried block byte-identical to eadd05eb's (sha256 `9a502665…`) and present at `main`; the
   source read only through one `read_noatime(src, sink)`, DEST the only directory listed, no rename. Run cases on
   small fixtures: happy (record format, the verified-before-copied order, source and directory state before and
@@ -142,9 +200,12 @@ run (W-B): 701 `resume-skip` lines and DONE, reading only the CFS copies and lst
   six invalid names refused, a non-regular leftover, the ENOENT race; `lockf` ENOLCK; an OSError before any write. The
   launcher's gates with a fake ssh. Atime moves are modelled by wrapping `os.lstat` in the test copy, because
   `utime` would also move ctime.
-- `mutants_cfs_set3.py` -> `mutants-cfs-set3.txt` (90 mutants: 74 killed, 16 declared survivors with reasons, 0 not
+- `mutants_cfs_set3.py` -> `mutants-cfs-set3.txt` (119 mutants: 103 killed, 16 declared survivors with reasons, 0 not
   applied): each mutant is one or two exact substitutions in a temp copy, including the verified line moved after the
   link, the record moved before the link, a rename in place of each no-clobber link, each atime check removed, and a
   change to the carried block.
+- For the reader: `diff-rev1-rev2.txt` holds the diffs from revision 1 (#1803 at 17fce658, script `2a5d2678…`,
+  launcher `bf7843e6…`) to revision 2, and `check_vs_listing_set3.py` is new and whole. `diff-from-set1.txt` is the
+  script against set 1's. `carryover-eadd05eb.txt` is regenerated for the revision-2 script.
 
 The OUT (`~/cov2d-data/cfs-set3/copy-<UTC>/`) is committed unread.

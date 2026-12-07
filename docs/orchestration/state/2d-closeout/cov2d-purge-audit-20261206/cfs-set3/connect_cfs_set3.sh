@@ -7,6 +7,8 @@
 # usage: connect_cfs_set3.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
 # OUT=/Users/josephbailey/cov2d-data/cfs-set3/copy-<UTC>/ gets: copy.jsonl (stdout), copy.err, ssh-rc.txt,
 # script-sha256.txt, launcher-sha256.txt, remote-command.txt, window.txt, utc.txt. The OUT is committed before it is read.
+# Before connecting, every earlier OUT under OUTROOT must pass check_vs_listing_set3.py (exit 0): a move in a run that
+# could not report (a dead pipe) is caught there before the next launch (the director's (C), 2026-12-07).
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -18,9 +20,12 @@ LOCK=/Users/josephbailey/.cov2d/window.lock
 CERT=/Users/josephbailey/.ssh/nersc-cert.pub
 OUTROOT=/Users/josephbailey/cov2d-data/cfs-set3
 CAFF="caffeinate -is"
+LISTING=$HERE/../listing-20261206T181445Z/listing.json.gz
 # --- end of the block
 SCRIPT=$HERE/cfs_set3_copy.py
-SCRIPT_SHA=2a5d267873b8d6bc5fb36cbc98cefb6ffc66da0b2ab28fc37f547be3aad2ae39
+SCRIPT_SHA=0d6640350b37b457c0ecbdfc1498a02fb3e864c89732b27543025df8a956626d
+CHECK=$HERE/check_vs_listing_set3.py
+CHECK_SHA=ad14da3885f053e305cc9c91e0e3e23eaadc7d01f9f2ad03e91aa9620c72d162
 [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
 GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
@@ -29,6 +34,15 @@ l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
 s=$(shasum -a 256 "$SCRIPT") || { echo "REFUSED: cannot hash the script"; exit 3; }
 [ "${s%% *}" = "$SCRIPT_SHA" ] || { echo "REFUSED: the script is ${s%% *}, not the pinned $SCRIPT_SHA"; exit 3; }
+c=$(shasum -a 256 "$CHECK") || { echo "REFUSED: cannot hash the atime check"; exit 3; }
+[ "${c%% *}" = "$CHECK_SHA" ] || { echo "REFUSED: the atime check is ${c%% *}, not the pinned $CHECK_SHA"; exit 3; }
+nprev=0
+for d in "$OUTROOT"/copy-*; do
+  [ -e "$d" ] || continue
+  nprev=$((nprev + 1))
+  /usr/bin/python3 -I -B "$CHECK" "$d" "$LISTING"; crc=$?
+  [ "$crc" -eq 0 ] || { echo "REFUSED: the atime check of $d exited $crc (1 = an incident, as rc 7; 3 = a human looks; 2 = could not run)"; exit 5; }
+done
 [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
 batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
 case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
@@ -38,7 +52,7 @@ end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ 
 left=$(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
 [ "$left" -ge 9000 ] || { echo "REFUSED: the NERSC cert has $left s left, under 9000 (the 7500 s wall plus margin)"; exit 4; }
 RCMD='exec timeout -k 10 7200 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -'
-echo "gates passed: launcher $GOSHA, script $SCRIPT_SHA, token $TOKEN, AC, cert ${left}s"
+echo "gates passed: launcher $GOSHA, script $SCRIPT_SHA, atime check $CHECK_SHA on $nprev earlier OUT(s), token $TOKEN, AC, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/copy-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }

@@ -1,12 +1,23 @@
-"""Mutation run of the set-3 CFS copy (cfs_set3_copy.py and connect_cfs_set3.sh): each mutant is one or two exact
-substitutions in a COPY in a temp dir (never the live tree); test_cfs_set3.py, given the copies' paths, must FAIL for
-every mutant not declared below. A baseline run of the unmutated copies must PASS first. The launcher pins the script's
-sha256, so for a script mutant the launcher copy is re-pinned to the mutant (the launcher gate is then not what kills it).
+"""Mutation run of the set-3 CFS copy (cfs_set3_copy.py, connect_cfs_set3.sh, check_vs_listing_set3.py): each mutant
+is one or two exact substitutions in a COPY in a temp dir (never the live tree); test_cfs_set3.py, given the copies'
+paths, must FAIL for every mutant not declared below. A baseline run of the unmutated copies must PASS first. The
+launcher pins the script's and the check's sha256, so for a script or check mutant the launcher copy is re-pinned to
+the mutant (the launcher's sha gate is then not what kills it).
 usage: nice -n 10 /usr/bin/python3 -I -B mutants_cfs_set3.py   (exit 0 = baseline PASS, every undeclared mutant killed)"""
 import hashlib, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PY, SH, TEST = (os.path.join(HERE, f) for f in ("cfs_set3_copy.py", "connect_cfs_set3.sh", "test_cfs_set3.py"))
+PY, SH, CHK, TEST = (os.path.join(HERE, f) for f in ("cfs_set3_copy.py", "connect_cfs_set3.sh", "check_vs_listing_set3.py",
+                                                     "test_cfs_set3.py"))
+HB_NEW = ('                a = os.lstat(src).st_atime_ns      # before the say: a move is seen even if the pipe is gone\n'
+          '                if a != a0:\n                    atime_moved(src, a0, a, "heartbeat")\n')
+HB_SAY = '                say(step="progress", file=n, phase="copy", bytes=prog["n"])\n'
+END_A = ('        if s.st_atime_ns != before[n].st_atime_ns:      # the atime first: a move outranks a key change\n'
+         '            atime_moved(SRC_DIR + "/" + n, before[n].st_atime_ns, s.st_atime_ns, "end")\n')
+END_K = '        if key(s) != key(before[n]):\n            end(1, "%s changed after the copy" % n)\n'
+RESUME = ('        try:\n            fs = os.lstat(n, dir_fd=dfd)\n        except FileNotFoundError:\n            fs = None\n'
+          '        except OSError as e:          # only ENOENT means absent: anything else must not lead to a re-read of the source\n'
+          '            end(1, "lstat %s/%s: %s (a human looks)" % (DEST, n, e))\n')
 
 LINK = ('        if HOOK:\n            HOOK("before-link", part)\n        try:\n'
         '            os.link(part, n, src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)   # never replaces a final\n'
@@ -43,10 +54,11 @@ MUTANTS = [  # (name, file, [(old, new), ...])
     ("atime-before-read", "py", [('        if b4["atime_ns"] != a0:\n', "        if False:\n")]),
     ("atime-after-read", "py", [('        if af["atime_ns"] != a0 or entry["atime_changed"]:', "        if False:")]),
     ("atime-changed-flag", "py", [('        if af["atime_ns"] != a0 or entry["atime_changed"]:', '        if af["atime_ns"] != a0:')]),
-    ("atime-end", "py", [("        if s.st_atime_ns != before[n].st_atime_ns:\n", "        if False:\n")]),
+    ("atime-end", "py", [("        if s.st_atime_ns != before[n].st_atime_ns:      # the atime first: a move outranks a key change\n", "        if False:\n")]),
     ("atime-srcdir", "py", [("    if sd1.st_atime_ns != sd0.st_atime_ns:\n", "    if False:\n")]),
     ("srcdir-changed", "py", [("    if (sd1.st_ino, sd1.st_mtime_ns, sd1.st_ctime_ns) != (sd0.st_ino, sd0.st_mtime_ns, sd0.st_ctime_ns):", "    if False:")]),
-    ("atime-line", "py", [('print("PROTECTED-ATIME-MOVED %s %d %d"', 'print("ATIME-MOVED %s %d %d"')]),
+    ("atime-line", "py", [('print("PROTECTED-ATIME-MOVED %s %d %d" % (e.path', 'print("ATIME-MOVED %s %d %d" % (e.path')]),
+    ("atime-line-sweep", "py", [('print("PROTECTED-ATIME-MOVED %s %d %d" % (p, a0, a1)', 'print("ATIME-MOVED %s %d %d" % (p, a0, a1)')]),
     ("atime-rc7", "py", [('rc, msg = 7, "a protected atime moved', 'rc, msg = 1, "a protected atime moved')]),
     ("atime-uncaught", "py", [("    except AtimeMoved as e:\n", "    except ZeroDivisionError as e:\n")]),
     # the read, the copy, the verify
@@ -86,7 +98,7 @@ MUTANTS = [  # (name, file, [(old, new), ...])
     ("clean-enoent", "py", [("        except FileNotFoundError:\n            say(step=\"leftover-gone\"", "        except ZeroDivisionError:\n            say(step=\"leftover-gone\"")]),
     ("clean-log", "py", [('        say(step="removed-leftover"', '        0 and say(step="removed-leftover"')]),
     # resume
-    ("resume-final-reg", "py", [("            if not stat.S_ISREG(os.lstat(n, dir_fd=dfd).st_mode):\n", "            if False:\n")]),
+    ("resume-final-reg", "py", [("            if not stat.S_ISREG(fs.st_mode):\n", "            if False:\n")]),
     ("resume-no-record", "py", [('            except FileNotFoundError:\n                end(1, "%s/%s exists without', '            except ZeroDivisionError:\n                end(1, "%s/%s exists without')]),
     ("resume-key", "py", [("            if rec_key != key(before[n]):", "            if False:")]),
     ("resume-compare", "py", [("            if got != want or got_n != size:", "            if False:")]),
@@ -111,7 +123,37 @@ MUTANTS = [  # (name, file, [(old, new), ...])
     ("live-progress", "py", [("PROGRESS_EVERY = 256 << 20", "PROGRESS_EVERY = 2 << 30")]),
     ("live-hook", "py", [("\nHOOK = None", "\nHOOK = print")]),
     ("live-row", "py", [("('cv.npz', 2163648810, 1784034785000000000, 1784034785000000000),", "('cv.npz', 2163648810, 1784034785000000000, 1784034785000000001),")]),
+    # revision 2: the sweep in run(), the heartbeat and end-loop order, the resume lstat, the catch-all, the name assert
+    ("sweep-off", "py", [("    if rc != 0:                            # every way out", "    if False:                            # every way out")]),
+    ("sweep-reads", "py", [('seen = [e[k]["atime_ns"] for e in READS if', 'seen = [e[k]["atime_ns"] for e in [] if')]),
+    ("sweep-lstat", "py", [("            seen.append(os.lstat(p).st_atime_ns)\n", "            pass\n")]),
+    ("sweep-dir", "py", [("    if BASE_DIR[0] is not None:\n", "    if False:\n")]),
+    ("sweep-errs", "py", [("        if errs:\n            msg +=", "        if False:\n            msg +=")]),
+    ("sweep-rank", "py", [("        if moved and rc != 7:", "        if moved and rc == 1:")]),
+    ("sweep-printed", "py", [("                if p not in PRINTED:", "                if True:")]),
+    ("printed-add", "py", [("        PRINTED.add(e.path)\n", "")]),
+    ("heartbeat-order", "py", [(HB_NEW + HB_SAY, HB_SAY + HB_NEW)]),
+    ("end-order", "py", [(END_A + END_K, END_K + END_A)]),
+    ("resume-lexists", "py", [(RESUME, '        fs = os.lstat(n, dir_fd=dfd) if os.path.lexists(DEST + "/" + n) else None\n')]),
+    ("resume-oserror-absent", "py", [('            end(1, "lstat %s/%s: %s (a human looks)" % (DEST, n, e))\n', "            fs = None\n")]),
+    ("catchall", "py", [("    except Exception as e:                 # anything else", "    except ZeroDivisionError as e:         # anything else")]),
+    ("name-assert", "py", [("assert not any(x[:i] in _N", "assert True or not any(x[:i] in _N")]),
+    # the atime check against the listing
+    ("chk-file-atime", "chk", [('if r["atime_ns"] != want[n]:', "if False:")]),
+    ("chk-src-after", "chk", [('if step in ("pass1", "source-after"):', 'if step in ("pass1",):')]),
+    ("chk-dir-atime", "chk", [('if r["atime_ns"] != d_a:', "if False:")]),
+    ("chk-dir-mtime", "chk", [('if (r["mtime_ns"], r["ctime_ns"]) != (d_m, d_c):', "if False:")]),
+    ("chk-listing-sha", "chk", [("if raw is None or hashlib.sha256(raw).hexdigest() != LISTING_SHA:", "if raw is None:")]),
+    ("chk-unknown", "chk", [("if n not in want or not isinstance", "if n not in want and not isinstance")]),
+    ("chk-no-out", "chk", [("    if not os.path.isdir(out):\n", "    if False:\n")]),
+    ("chk-truncated-fails", "chk", [("            if i == len(lines):", "            if False:")]),
+    ("chk-any-line-skipped", "chk", [("            if i == len(lines):", "            if True:")]),
+    ("chk-missing-fails", "chk", [('if os.path.isfile(jp) else []', 'if os.path.isfile(jp) else fail("no copy.jsonl")')]),
+    ("chk-exit1", "chk", [("        sys.exit(1)\n", "        sys.exit(0)\n")]),
     # the launcher
+    ("gate-off", "sh", [('[ "$crc" -eq 0 ] ||', "true ||")]),
+    ("check-sha", "sh", [('[ "${c%% *}" = "$CHECK_SHA" ] ||', "true ||")]),
+    ("gate-glob", "sh", [('for d in "$OUTROOT"/copy-*; do', 'for d in "$OUTROOT"/none-*; do')]),
     ("go-sha", "sh", [('[ "${l%% *}" = "$GOSHA" ] ||', "true ||")]),
     ("script-sha", "sh", [('[ "${s%% *}" = "$SCRIPT_SHA" ] ||', "true ||")]),
     ("ac", "sh", [('*) echo "REFUSED: not on AC power"; exit 3 ;;', "*) : ;;")]),
@@ -140,27 +182,26 @@ SURVIVORS = {
 }
 
 
-def run_test(py, sh):
-    r = subprocess.run(["/usr/bin/python3", "-I", "-B", TEST, py, sh], capture_output=True, text=True, timeout=1800)
+def run_test(py, sh, chk):
+    r = subprocess.run(["/usr/bin/python3", "-I", "-B", TEST, py, sh, chk], capture_output=True, text=True, timeout=1800)
     last = (r.stdout.strip().splitlines() or ["(no output)"])[-2:]
     return r.returncode, " | ".join(last)
 
 
 def main():
-    src = {"py": open(PY).read(), "sh": open(SH).read()}
-    pysha = hashlib.sha256(src["py"].encode()).hexdigest()
-    if "SCRIPT_SHA=%s\n" % pysha not in src["sh"]:
-        print("the launcher does not pin this script's sha256: pin it first"); sys.exit(2)
+    src = {"py": open(PY).read(), "sh": open(SH).read(), "chk": open(CHK).read()}
+    pin = {f: hashlib.sha256(src[f].encode()).hexdigest() for f in ("py", "chk")}
+    if "SCRIPT_SHA=%s\n" % pin["py"] not in src["sh"] or "CHECK_SHA=%s\n" % pin["chk"] not in src["sh"]:
+        print("the launcher does not pin this script's and this check's sha256: pin them first"); sys.exit(2)
     d = tempfile.mkdtemp(prefix="cfs3-mut-")
     killed, survived, bad = [], [], []
     try:
-        def place(sub, py_text, sh_text):
+        def place(sub, t):
             dd = os.path.join(d, sub); os.makedirs(dd)
-            p, s = os.path.join(dd, "cfs_set3_copy.py"), os.path.join(dd, "connect_cfs_set3.sh")
-            open(p, "w").write(py_text); open(s, "w").write(sh_text)
-            return p, s
-        p, s = place("baseline", src["py"], src["sh"])
-        rc, tail = run_test(p, s)
+            p, s, c = (os.path.join(dd, f) for f in ("cfs_set3_copy.py", "connect_cfs_set3.sh", "check_vs_listing_set3.py"))
+            open(p, "w").write(t["py"]); open(s, "w").write(t["sh"]); open(c, "w").write(t["chk"])
+            return p, s, c
+        rc, tail = run_test(*place("baseline", src))
         print("baseline: rc %d :: %s" % (rc, tail), flush=True)
         if rc != 0:
             print("BASELINE FAILED: no mutant run"); sys.exit(2)
@@ -171,10 +212,9 @@ def main():
                 t[f] = t[f].replace(old, new)
             if miss or t[f] == src[f]:
                 bad.append(name); print("MUTANT %s: a target does not occur exactly once (not applied)" % name, flush=True); continue
-            if f == "py":
-                t["sh"] = src["sh"].replace(pysha, hashlib.sha256(t["py"].encode()).hexdigest())
-            p, s = place("m-" + name, t["py"], t["sh"])
-            rc, tail = run_test(p, s)
+            if f in pin:
+                t["sh"] = src["sh"].replace(pin[f], hashlib.sha256(t[f].encode()).hexdigest())
+            rc, tail = run_test(*place("m-" + name, t))
             k = rc != 0
             (killed if k else survived).append(name)
             print("MUTANT %-22s %s :: %s" % (name, "KILLED" if k else "SURVIVED", tail), flush=True)
