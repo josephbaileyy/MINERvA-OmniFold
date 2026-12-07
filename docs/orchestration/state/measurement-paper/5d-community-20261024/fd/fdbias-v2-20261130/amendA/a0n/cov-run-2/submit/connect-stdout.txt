@@ -1,0 +1,8 @@
+local gates passed: 30 binding files at their shas, M 788498da18e6db105d3befa68043701c6df342b8, ack ACK-COV2D-FDBA0COVR2-20261207T055916Z, GO DIRECTOR-GO-20261207-FDB-A0COV-13d618e8-R2
+power: AC
+cert: 59358 s left
+fence clear at 06:01:24Z
+pscratch used 89.3%; after the job (+2048914345 bytes and one display unit): 89.4%
+m3246 CPU: allocated 20000.0, charged 19916.2, remaining 83.8 node-h; this job holds 0.25 (limit x 1 node(s)); reserve 20
+submitted job 62792852
+fdb_a0cov submit OK: 2026-12-07T06:01:16Z to 2026-12-07T06:03:26Z
