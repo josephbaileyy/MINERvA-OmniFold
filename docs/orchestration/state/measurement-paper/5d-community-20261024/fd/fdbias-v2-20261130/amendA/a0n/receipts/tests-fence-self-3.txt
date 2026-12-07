@@ -1,0 +1,42 @@
+# test_fence_self.py 2b882f4ff5e8edb7a3b4a59588d962ee9e8dfc8411827c63956f6be3eb5a6738; make_readset.py cfdeb553fe7130d46cd636f86a7ab2d2e57298454f40ad23de79d792adcac372; head 542cd750a02292756556e6fa87e0f2decd73c414 (clean before and after); output last written 2026-12-07T13:34:10Z; Python 3.12.2; nice 19, threads 1
+test_cov_binding_must_bind_the_code (__main__.Fence.test_cov_binding_must_bind_the_code) ... ok
+test_cov_changed_evidence_sha_refuses (__main__.Fence.test_cov_changed_evidence_sha_refuses) ... ok
+test_cov_code_pin_must_match_launch_m (__main__.Fence.test_cov_code_pin_must_match_launch_m) ... ok
+test_cov_missing_after_on_an_opened_row_refuses (__main__.Fence.test_cov_missing_after_on_an_opened_row_refuses) ... ok
+test_cov_moved_undeclared_refuses (__main__.Fence.test_cov_moved_undeclared_refuses) ... ok
+test_cov_nonempty_fence_trips_refuses (__main__.Fence.test_cov_nonempty_fence_trips_refuses) ... ok
+test_cov_nonempty_stop_lines_refuses (__main__.Fence.test_cov_nonempty_stop_lines_refuses) ... ok
+test_cov_product_row_made_non_product_refuses (__main__.Fence.test_cov_product_row_made_non_product_refuses) ... ok
+test_cov_row_under_the_job_root_is_not_closable (__main__.Fence.test_cov_row_under_the_job_root_is_not_closable) ... ok
+test_cov_rule_is_only_for_coverage_entries (__main__.Fence.test_cov_rule_is_only_for_coverage_entries) ... ok
+test_cov_sacct_must_be_completed (__main__.Fence.test_cov_sacct_must_be_completed) ... ok
+test_exact_path_only (__main__.Fence.test_exact_path_only) ... ok
+test_f1_fence_takes_no_table (__main__.Fence.test_f1_fence_takes_no_table) ... ok
+test_f2_unreadable_record_refuses (__main__.Fence.test_f2_unreadable_record_refuses) ... ok
+test_f3_refusals_name_the_file (__main__.Fence.test_f3_refusals_name_the_file) ... FAIL
+test_fetch_commit_must_be_an_ancestor (__main__.Fence.test_fetch_commit_must_be_an_ancestor) ... ok
+test_i_one_byte_edit_refuses (__main__.Fence.test_i_one_byte_edit_refuses) ... ok
+test_ii_second_atime_file_refuses_with_full_list (__main__.Fence.test_ii_second_atime_file_refuses_with_full_list) ... ok
+test_iii_protected_path_refuses (__main__.Fence.test_iii_protected_path_refuses) ... ok
+test_iv_fetch_record_missing_an_after_refuses_on_closure (__main__.Fence.test_iv_fetch_record_missing_an_after_refuses_on_closure) ... ok
+test_iv_sacct_not_terminal_refuses (__main__.Fence.test_iv_sacct_not_terminal_refuses) ... ok
+test_iv_submit_row_not_closed_refuses (__main__.Fence.test_iv_submit_row_not_closed_refuses) ... ok
+test_real_tree_passes (__main__.Fence.test_real_tree_passes) ... ok
+test_untracked_record_refuses (__main__.Fence.test_untracked_record_refuses) ... ok
+
+======================================================================
+FAIL: test_f3_refusals_name_the_file (__main__.Fence.test_f3_refusals_name_the_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/lr-wt/a0cov-rec/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/test_fence_self.py", line 232, in test_f3_refusals_name_the_file
+    msg = self.refuses(f"does not hold {self.run1['fetch'][0]}", table=t2)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/lr-wt/a0cov-rec/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/test_fence_self.py", line 96, in refuses
+    self.assertIn(needle, str(cm.exception))
+AssertionError: 'does not hold docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/fetch/OUT-fetch/out/atime.json' not found in 'self record changed: A0-N run 1 sacct docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/fetch/OUT-fetch/sacct-job.txt does not match its pin'
+
+----------------------------------------------------------------------
+Ran 24 tests in 26.235s
+
+FAILED (failures=1)
+RC=1

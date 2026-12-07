@@ -1,0 +1,23 @@
+{
+ "after_ns": {
+  "/pscratch/sd/j/josephrb/fd-prr-20261108/stage/of_inputs_5d.npz": 1794265950000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz": 1796623440000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz": 1796623445000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz": 1796623450000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz": 1796623463000000000
+ },
+ "before_ns": {
+  "/pscratch/sd/j/josephrb/fd-prr-20261108/stage/of_inputs_5d.npz": 1794265950000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz": 1796559477000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz": 1796559477000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz": 1796559477000000000,
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz": 1796559477000000000
+ },
+ "moved": [
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz",
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz",
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz",
+  "/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz"
+ ],
+ "moved_undeclared": []
+}
