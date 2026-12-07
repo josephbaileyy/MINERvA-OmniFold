@@ -4810,8 +4810,8 @@ GAP1_CLAIMS = (
      "The GENIE and NuWro samples were generated with a flux that omitted hadron-production weights and stopped at "
      "\\SI{50}{GeV}, and their predictions are corrected for it (Appendix~\\ref{app:choices-after-results}).", _g1_flux),
     ("gap 1: all five predictions enter the joint tests (records r07:370)", "sec2_datasets.tex",
-     "All five are compared with the sixteen cells (Sec.~\\ref{sec:sixteen-cell-generator-comparison}) and enter the "
-     "calibrated joint tests (Sec.~\\ref{sec:joint5d}).", _g1_joint),
+     "All five are compared with the sixteen cells and enter the calibrated joint tests "
+     "(Sec.~\\ref{sec:sixteen-cell-generator-comparison}).", _g1_joint),
     ("gap 1: the held-out tunes are GENIE v3.04.00 AR23 (SuSAv2) and G18 (Valencia) (FD-F1-DECLARATION.md:45, :66, "
      ":292-298)", "sec2_datasets.tex",
      "Two held-out GENIE v3.04.00 tunes, which use SuSAv2 (\\fvval{f1-tune-ar23}) and Valencia (\\fvval{f1-tune-g18}) for "
@@ -4836,6 +4836,36 @@ def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         and _g1_gibuu(d, sources)
     out.append((GAP1_VERSIONS, good, f"printed {({g: sorted(v) for g, v in found.items()})} | records {GAP1_EXPECT}"))
     return out
+
+
+GAP4_LAB = ("gap 4: Sec. 5.1's opening restates Sec. 5.3.2's quadrant-sum agreement (agreement rule; three quadrants at "
+            "every assumed correlation; the high-pT, high-p_par quadrant below 0.98), and both copies agree")
+GAP4_S51 = ("three of them at every assumed correlation between the two results and the high-$p_T$, high-$p_\\parallel$ "
+            "quadrant for assumed correlations below 0.98.")
+GAP4_S532 = ("The first three quadrants agree at every assumed correlation, and the high-$p_T$, high-$p_\\parallel$ quadrant "
+             "agrees below a correlation of 0.98.")
+
+
+def gap4_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    t = text("sec5_xsec.tex", sources)
+    a, b = t.count(GAP4_S51), t.count(GAP4_S532)
+    return [(GAP4_LAB, a == 1 and b == 1, f"Sec. 5.1 copy found {a} time(s) | Sec. 5.3.2 copy found {b} time(s)")]
+
+
+def _gap4_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Changing either copy's threshold (or dropping a copy) must fail the gap-4 row."""
+    caught, ok = 0, True
+    for what, old, new in (("Sec. 5.1's threshold changed", "for assumed correlations below 0.98.", "for assumed correlations below 0.95."),
+                           ("Sec. 5.3.2's threshold changed", "agrees below a correlation of 0.98.", "agrees below a correlation of 0.95.")):
+        trial = dict(base)
+        if trial["sec5_xsec.tex"].count(old) != 1:
+            ok = False; print(f"  NOT CAUGHT  gap 4: {what} (plant anchor not found once)"); continue
+        trial["sec5_xsec.tex"] = trial["sec5_xsec.tex"].replace(old, new)
+        if not gap4_claims(trial)[0][1]:
+            caught += 1; print(f"  caught      gap 4: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  gap 4: {what}")
+    return caught, ok
 
 
 def _gap1_self_test(base: dict[str, str]) -> tuple[int, bool]:
@@ -4960,6 +4990,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += primer_corner_claims(sources)
     rows += audit1_claims(sources)
     rows += gap1_claims(sources)
+    rows += gap4_claims(sources)
     rows += audit2_claims(sources)
     rows += batch3_claims(sources)
     rows += batch3w_claims(sources)
@@ -7486,6 +7517,8 @@ def self_test() -> int:
     c, o = _cpub_self_test(base)
     caught += c; ok = ok and o
     c, o = _gap1_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _gap4_self_test(base)
     caught += c; ok = ok and o
     print(f"SELF-TEST ::{'PASS' if ok else 'FAIL'} ({caught} perturbations rejected"
           + (f", {waived} waived BEN-DRAFT {BEN_DRAFT_DATE})" if waived else ")"))
