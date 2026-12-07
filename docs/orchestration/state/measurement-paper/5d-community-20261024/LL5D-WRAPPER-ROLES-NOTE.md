@@ -52,13 +52,17 @@ is at main `371679058`. Seed integers are named by their constant, never written
 
 ## 5. Traps found in the code
 
-- **An existing product is skipped** (`run_unfold`, "an existing product is kept (resumable)", `ll5d_b.py:310-311`).
+- **An existing product is skipped** (`run_unfold`, "an existing product is kept (resumable)", `ll5d_b.py:308-311`).
   So the out directory must be new and empty, or a rerun silently does nothing.
 - **A moved atime gives a nonzero exit with good products** (`ll5d.ATIME_RC`, `ll5d_b.py:324-329`). Nine of the ten bulk
   jobs ended FAILED 8:0 for that declared reason (`bulk/README.md`). Do not read the exit code alone.
 - **Meta fields that can differ on a rerun** without a change of product: `slurm_job`, `seconds_unfold`,
-  `peak_rss_kib` (the interface's per-run fields), and also `threads` and `numpy_version` if the node or the
-  environment differ. Decide before the pilot whether those two are compared.
+  `peak_rss_kib` and `refinement.seconds`. LL5D's rc-129 rerun allowed exactly those four
+  (`fd/receipts-ll5d/bulk/rerun129/package/compare_rerun.py:16-25`, `:37`), and A2 §4 keeps that list. `threads` and
+  `numpy_version` are compared, so the rerun must use the recorded thread count and environment.
+- **The out directory.** The archived argv writes to LL5D's own directory. Replace `--out` with a new empty one, and
+  `--items` with the call's items, and nothing else (A2 §2). Writing into LL5D's directory would skip every saved
+  item and change the digest its readout checks (`ll5d_b.py:468-478`).
 - **Editing `ll5d_b.py` changes `code_sha256`** in every product (`code_digests`, `:333-340`), so no rerun's meta would
   equal its saved product's. A2 uses an attribute override for that reason.
 - **The toy products carry extra arrays** besides `xsec_flat` and `xtrue_flat`. C-RERUN as written compares
