@@ -1,15 +1,18 @@
-# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 5, 2026-12-07; for the director's binding)
+# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 6, 2026-12-07; for the director's binding)
 
 **By** limitation-resolver, on the director's ruling B of 2026-12-07 (option 5 of the A7_nuwro memo, with four
 conditions). **It binds nothing until the director binds it by sha.**
 
-**Draft 5.** Four codex-school2 reads, all NOT READY, every finding taken:
+**Draft 6.** Four codex-school2 reads, all NOT READY, every finding taken:
 - read 1, of draft 1 (`amendA/reads/b1amend-1/report-codex2.md`, sha256 b51582fa…): 7 BLOCKERs, 3 MAJORs;
 - read 2, a delta closure of draft 2 (`amendA/reads/b1amend-2/report-codex2.md`): 1 BLOCKER, 3 findings still open,
   5 MAJORs, 1 MINOR;
 - read 3, a delta closure of draft 3 (`amendA/reads/b1amend-3/report-codex2.md`): 2 BLOCKERs, 2 MAJORs, 2 MINORs;
 - read 4, a delta closure of draft 4 (`amendA/reads/b1amend-4/report-codex2.txt`), the last round: 2 BLOCKERs,
-  2 MAJORs. Draft 5 has had no read.
+  2 MAJORs.
+
+Draft 6 is draft 5 with the director's choice of form S in §4 (2026-12-07): form N's sentence and table column are
+removed, and two sentences give the outcome of the predicted loss under each alternative considered.
 
 `DISPOSITIONS.md` in each read folder maps each finding to its change. Draft 3 narrowed the trigger to ratio coverage
 (§2 gives the reason). Draft 4 made the measurement a recorded value on an identified row of a valid vector. Draft 5
@@ -237,36 +240,39 @@ The other members do not qualify:
 - *At least two members.* Not proposed. A count says nothing about what the members are. (A single member is also no
   proof of adequacy; that is the gates' job, above.)
 
-**The director chooses one form at binding. The hashed text keeps only the chosen form, its sentence and its table
-column below.**
-- **Form S (proposed): necessary and sufficient.** A reduced family that keeps a qualifying member stands, and one that
-  keeps none does not. The director's per-family ruling applies the standard and records the check. A ruling that
-  departs from it needs a fresh amendment. I propose S because it leaves no open choice after the production numbers
-  exist.
-- **Form N: necessary only.** A reduced family that keeps no qualifying member does not stand. One that keeps a
-  qualifying member may stand, by the director's ruling.
+**V and the predicted loss.** For the loss the legacy result predicts (A7_nuwro), the NuWro family stands under V
+(closure_nuwro is kept), under the director's example (W3 is native, retained-set memo :23), under any surviving
+member and under at least two members (three survive), and the share or trace threshold cannot be evaluated before the
+release. Where V's single-loss outcomes differ from these alternatives, V is the stricter: losing A7_genie_mec stops
+under V but stands under the director's example (nominal and W2 are native, retained-set memo :18-19) and under any
+surviving member, and losing A7_gibuu stops under V but stands under any surviving member (under the director's
+example GiBUU fails even with no loss, retained-set memo :30).
 
-Under either form, a family that does not stand stops the amendment, as if it had lost every member. Rev 2's formula
+**The form: necessary and sufficient (form S, the director's choice, 2026-12-07).** A reduced family that keeps a
+qualifying member stands, and one that keeps none does not. The director's per-family ruling applies the standard and
+records the check. A ruling that departs from it needs a fresh amendment. The form leaves no open choice after the
+production numbers exist.
+
+A family that does not stand stops the amendment, as if it had lost every member. Rev 2's formula
 removes the whole prior, and restoring one row needs its own binding ((b1) §7 (iii), :189-192).
 
-**Each family under each single loss.** The slot coefficients a_k = 1/(S·m) are (b1) §2's (:28-41). The table gives
-the outcome under each form; the hashed text keeps one of the two outcome columns. Every outcome is also subject to the
-other stops (the pair rule, every member lost, §3's exact check and its stops) and, later, to the bound validation
-gates.
+**Each family under each single loss.** The slot coefficients a_k = 1/(S·m) are (b1) §2's (:28-41). Every outcome
+is also subject to the other stops (the pair rule, every member lost, §3's exact check and its stops) and, later, to
+the bound validation gates.
 
-| family | lost truth | survivors (a_k) | slots S | qualifying member kept | outcome under form S | outcome under form N |
-|---|---|---|---|---|---|---|
-| GENIE | nominal | A7_mnvtune 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) | may stand, by the director's ruling; the survivor's pre-release evidence must stand alone ((b1) :112-113) |
-| GENIE | A7_mnvtune | nominal 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) | may stand, by the director's ruling; the survivor's pre-release evidence must stand alone ((b1) :112-113) |
-| GENIE | W2 | pair 1/6 each; A7_genie_mec, A7_genie_cv 1/3 each | 3 | A7_genie_mec | stands | may stand, by the director's ruling |
-| GENIE | A7_genie_mec | pair 1/6 each; W2, A7_genie_cv 1/3 each | 3 | none | **does not stand: the amendment stops** | **does not stand: the amendment stops** |
-| GENIE | A7_genie_cv | pair 1/6 each; W2, A7_genie_mec 1/3 each | 3 | A7_genie_mec | stands | may stand, by the director's ruling |
-| NuWro | W1 | W3, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands | may stand, by the director's ruling |
-| NuWro | W3 | W1, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands | may stand, by the director's ruling |
-| NuWro | A7_nuwro | W1, W3, closure_nuwro 1/3 each | 3 | closure_nuwro | stands | may stand, by the director's ruling |
-| NuWro | closure_nuwro | W1, W3, A7_nuwro 1/3 each | 3 | A7_nuwro | stands | may stand, by the director's ruling |
-| GiBUU | stage0c_gibuu | A7_gibuu 1 | 1 | A7_gibuu | stands | may stand, by the director's ruling |
-| GiBUU | A7_gibuu | stage0c_gibuu 1 | 1 | none | **does not stand: the amendment stops** | **does not stand: the amendment stops** |
+| family | lost truth | survivors (a_k) | slots S | qualifying member kept | outcome |
+|---|---|---|---|---|---|
+| GENIE | nominal | A7_mnvtune 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) |
+| GENIE | A7_mnvtune | nominal 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) |
+| GENIE | W2 | pair 1/6 each; A7_genie_mec, A7_genie_cv 1/3 each | 3 | A7_genie_mec | stands |
+| GENIE | A7_genie_mec | pair 1/6 each; W2, A7_genie_cv 1/3 each | 3 | none | **does not stand: the amendment stops** |
+| GENIE | A7_genie_cv | pair 1/6 each; W2, A7_genie_mec 1/3 each | 3 | A7_genie_mec | stands |
+| NuWro | W1 | W3, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands |
+| NuWro | W3 | W1, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands |
+| NuWro | A7_nuwro | W1, W3, closure_nuwro 1/3 each | 3 | closure_nuwro | stands |
+| NuWro | closure_nuwro | W1, W3, A7_nuwro 1/3 each | 3 | A7_nuwro | stands |
+| GiBUU | stage0c_gibuu | A7_gibuu 1 | 1 | A7_gibuu | stands |
+| GiBUU | A7_gibuu | stage0c_gibuu 1 | 1 | none | **does not stand: the amendment stops** |
 
 For several losses, the same three rules apply together: criterion V for each family, every member lost stops, and
 both pair members lost stops. For example, NuWro losing both A7_nuwro and closure_nuwro does not stand.
@@ -383,7 +389,7 @@ truth list as a parameter (ruling B; `a1_toys.ledger(n, truths)`, with a retaine
 
 ## 8. Binding
 
-- **What is hashed:** this text, with the chosen form of §4. Its sha joins C-BLIND's bound set with rev 2's and (b1)'s.
+- **What is hashed:** this text, with form S of §4. Its sha joins C-BLIND's bound set with rev 2's and (b1)'s.
 - **When:** §6's deadline.
 - **What the written release then cites.** Rev 2 §10's list is unchanged (:452-457): (a) the bound sha (now rev 2's,
   (b1)'s and this text's), (b) step 0's recorded GO, and (c) the production A0-N pass for the exact retained set.
