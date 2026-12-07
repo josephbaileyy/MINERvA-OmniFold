@@ -45,12 +45,22 @@ On HPSS, by exact file or member:
 Still to archive (B″, a list-only rebuild of B′, planned 2026-12-07): the 537 data files, 3.26 GB, of
 `cov2d-re2shapes-20261115`, `cov2d-cr-g2r-20261116` and `cov2d-xk-g2r-20261116` (window from 2027-01-11).
 
-Waiting on Joseph (the HPSS quota is 464 of 512 GiB; an increase is outside contact, and a CFS copy needs his word
-under his CFS-area rule; CFS m3246 itself reads 90.51 of 100.00 TiB, about 9.5 TiB free):
-- `nd-unfolding/bank_sweep_5d_bkgaware`: 701 files, 71.6 GB, window from 2026-12-20. One of its files is in the
-  retention archive; the rest are not. It is the s5 sweep's universe bank, rebuilt only from the protected
-  `runEventLoopOmniFold_MEFHC_universes_full.root`.
-- `2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root`: 171,117,087,867 bytes, window from 2027-01-08.
+Copied to the project disk (CFS) on 2026-12-07, under Joseph's word ("you can do it on CFS", "the CFS is fine too";
+`docs/orchestration/DECISION-20261207-cfs-copy-three-sets.md`, CATALOG row 285). These were listed here as "Waiting on
+Joseph" until 2026-12-07. Each copy is verified by sha256 against its source, and no protected atime moved:
+- **Set 1**, the twelve 2D per-playlist universe files (171,136,616,965 bytes), at
+  `/global/cfs/cdirs/m3246/josephrb/universes-2d-per-playlist-20261207/`. A verify-only second pass from another login
+  node confirmed it. Records: `cfs-set1/copy-20261207T043503Z/` and `cfs-set1/copy-20261207T044411Z/`.
+- **Set 2**, `2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root` (171,117,087,867 bytes). It was copied
+  from tier3-design's sha-pinned stage copy (`220c479e…`), so the protected original was not opened. It is at
+  `/global/cfs/cdirs/m3246/josephrb/universes-2d-merge-20261207/`, and a verify-only second pass from another login
+  node confirmed it. Records: `cfs-set2/copy-20261207T182249Z/` and `cfs-set2/copy-20261207T183146Z/`.
+- **Set 3**, `nd-unfolding/bank_sweep_5d_bkgaware` (701 files, 71,581,937,610 bytes), at
+  `/global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207/`. Each file was re-read on CFS and compared with
+  its source sha256 in the same connect; there was no second-node pass. Record: `cfs-set3/copy-20261207T124607Z/`.
+
+The HPSS quota read 464 of 512 GiB at 12-06. CFS m3246 read 90.51 of 100.00 TiB at 12-06 18:14Z
+(`listing-20261206T181445Z/quota.txt`), before the three copies, which add about 414 GB.
 
 Accepted at risk, with the director's default (Joseph may veto):
 - `cov2d-run-20261104/pseudo/` (1,520 files, 93.3 GB): regenerable, recipe below.
