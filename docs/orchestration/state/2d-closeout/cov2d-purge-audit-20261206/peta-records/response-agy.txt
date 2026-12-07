@@ -1,0 +1,23 @@
+cov2d's response to report-agy.txt (agy, gemini-4-hydrogen-high, 2026-12-07 19:52-19:55Z, on cov2d_peta_hpss.sh
+810a7071; VERDICT: ACCEPT WITH MINOR, no BLOCKER or MAJOR; all 17 rows checked against the records, TOTAL recomputed,
+the four declared survivors' reasons judged sound). Revision 2: the whole change is diff-rev1-rev2.txt.
+
+Fixed in revision 2:
+- MINOR 1 (cert floor below the walls): the cert gate is now 9000 s; the six remote walls sum to 8400 s. A new test
+  cert with 2 h left is refused ("under 9000"); the mutant cert-9000 lowers the gate to 3600 and is killed by it.
+- Finding 4.4 (single branches of compound checks): new fake modes and mutants for a hashcreate failure alone
+  (hashcreate-fail; mutant hashcreate-check) and a read-back whose bytes arrive whole while hsi exits non-zero (get-rc,
+  applied only outside the tvf step's pipe; mutant readback-grc).
+- MINOR 4 (receipts pending): the block-size case was added after run 1 (mutants-peta-run1.txt); test-peta.out.txt is
+  the full run with the real end-to-end check and mutants-peta.txt is the full rerun on revision 2.
+
+Not changed, with the reason:
+- MINOR 2 (prep checks sha256sum, unused remotely): carried from fbtars; a harmless extra precondition.
+- MINOR 3 (awk -v record matching assumes plain names): every member name is held to ^[A-Za-z0-9._-]+(/...)*$ before
+  the record lookup, so no name holds a space or a backslash.
+- Finding 4.1 (the bundle's own re-hash, got != man): a backstop for a tarfile fault that no harness can inject without
+  replacing the standard library; the remote read-back cmp and the tvf comparison stand behind it.
+- Finding 4.2/4.3 and the rest of 4.4 (/usr/bin/ssh not executable, the GO-sha format, prep's tool loop, hpssquota's
+  exit status, hsi mkdir, the RSH compare beside cmp, trc/nf beside the tvf cmp): environment faults that fail closed,
+  or checks redundant with a killed neighbour (cmp of the read-back is byte for byte; the tvf names/sizes cmp), carried
+  unchanged from fbtars, whose mutation driver did not list them either.
