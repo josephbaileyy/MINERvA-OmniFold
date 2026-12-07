@@ -4335,7 +4335,7 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
 # or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "37afa1125ae1848e5e32867cb9ee65c285c9fcd90261e37de426130018a6496f"
+CPUB_SHA = "62ac6bb5332d345c78050fe6c4fcdc77352c26b4988c62ce61b5f64353554ac0"
 CPUB_NSITES = 2386
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -4379,7 +4379,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 37afa112, Sec. 1 port)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 62ac6bb5, the moves)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5616,7 +5616,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 37afa112, Sec. 1 port)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 62ac6bb5, the moves)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
