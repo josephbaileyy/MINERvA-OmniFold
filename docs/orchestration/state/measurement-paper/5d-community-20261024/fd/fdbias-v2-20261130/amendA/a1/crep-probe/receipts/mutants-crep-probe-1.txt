@@ -1,0 +1,21 @@
+# mutants_crep_probe.py 42e6499b4a4673759b62afced98f7057d74342fe1a89d63cb08204e47a9d713c on crep_probe.py 0f59c75432c24d57250f1cad577fc2db100284b84c63bb2a1025602b8cb20386; run before commit 36c7fec90d1f2a3a2f4ef01e548f303086ef4955 on the same bytes; output file last written 2026-12-06T13:31:15Z
+baseline: rc=0 failed=[]
+lstat-becomes-stat: KILLED rc=1 occurrences=1 by=['test_a_link_is_recorded_not_followed', 'test_no_stat_listing_glob_or_walk_in_the_source', 'test_probe_part_a_not_regular']
+guard-not-installed: KILLED rc=1 occurrences=1 by=['test_guard_refuses_open_listdir_scandir']
+guard-allows-listdir: KILLED rc=1 occurrences=1 by=['test_guard_refuses_open_listdir_scandir', 'test_refused_events']
+guard-allows-scandir: KILLED rc=1 occurrences=1 by=['test_guard_refuses_open_listdir_scandir', 'test_refused_events']
+guard-allows-open: KILLED rc=1 occurrences=1 by=['test_guard_refuses_open_listdir_scandir', 'test_refused_events']
+selftest-trip-counted: KILLED rc=1 occurrences=1 by=['test_guard_refuses_open_listdir_scandir']
+part-b-drops-a-path: KILLED rc=1 occurrences=1 by=['test_part_b_records_only_the_allowed_fields', 'test_protected_is_cov2ds_nine_verbatim']
+part-b-extra-field: KILLED rc=1 occurrences=1 by=['test_fields_and_types']
+size-check-off: KILLED rc=1 occurrences=1 by=['test_probe_part_a']
+atime-moved-off: KILLED rc=1 occurrences=1 by=['test_probe_part_a']
+age-sign: KILLED rc=1 occurrences=1 by=['test_probe_part_a']
+not-regular-off: KILLED rc=1 occurrences=1 by=['test_probe_part_a_not_regular']
+check-part-a-off: KILLED rc=1 occurrences=1 by=['test_check_refuses_a_protected_part_a_path']
+check-part-b-off: KILLED rc=1 occurrences=1 by=['test_check_refuses_an_unprotected_part_b_path']
+check-36-off: KILLED rc=1 occurrences=1 by=['test_check_needs_36']
+list-sha-off: KILLED rc=1 occurrences=1 by=['test_list_sha']
+absent-as-present: KILLED rc=1 occurrences=1 by=['test_fields_and_types', 'test_probe_part_a']
+TALLY killed=17 survived=0 of 17
+RC=0
