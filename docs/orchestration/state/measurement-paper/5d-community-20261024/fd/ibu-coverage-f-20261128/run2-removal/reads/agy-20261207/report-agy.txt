@@ -1,0 +1,191 @@
+### Q1. Remote mode — **DEFECT**
+
+- **No regular file opens, writes, or deletes:** `remote()` and `walk()` in [ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L62-L117) call only `os.lstat`, `os.realpath`, `os.scandir`, `ent.stat(follow_symlinks=False)`, `os.readlink`, `signal`, `time`, and `sys.stdout.write`/`flush`.
+- **Static symlink to a directory:** Not followed. `ent.stat(follow_symlinks=False)` returns `S_ISLNK` (`kind == "l"`), `os.readlink(p)` reads the link itself, and `p` is not pushed to `stack`:
+  ```python
+  s = ent.stat(follow_symlinks=False)
+  ...
+  k = kind(s.st_mode)
+  ...
+  if k == "l":
+      ...
+      row += "\t%s\t%s" % enc(os.readlink(p))
+  ...
+  if k == "d":
+      ...
+      else:
+          stack.append(p)
+  ```
+  ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L84-L104))
+- **Root being a symlink:** Refused at startup before `walk()` scans anything:
+  ```python
+  st = os.lstat(root)
+  if not stat.S_ISDIR(st.st_mode) or os.path.realpath(root) != root:
+      raise SystemExit("REFUSED: %s is not a real directory reached without a symlink" % root)
+  ```
+  ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L64-L66))
+- **Odd names (newline, tab, backslash, non-UTF-8 bytes):** Handled safely in remote mode. `os.scandir` returns `str` names using surrogateescape for non-UTF-8 bytes; `sorted(it, key=lambda x: x.name)` and `os.path.normpath` operate on `str`; and `enc()` hex-encodes bytes `< 0x20` (including `\n`, `\t`), `0x5C` (`\`), and `>= 0x7F` (including surrogateescaped non-UTF-8 bytes) so only ASCII is emitted:
+  ```python
+  def enc(path):
+      b = os.fsencode(path)
+      if all(0x20 <= c <= 0x7E and c != 0x5C for c in b):
+          return "raw", path
+      return "hex", binascii.hexlify(b).decode()
+  ```
+  ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L33-L37))
+- **Defect — Directory (or root) replaced by a symlink before `os.scandir(d)`:** `walk()` pushes path strings onto `stack` and later passes the path string `d` to `os.scandir(d)` without opening an `O_NOFOLLOW` directory descriptor:
+  ```python
+  d = stack.pop()
+  try:
+      with os.scandir(d) as it:
+          ents = sorted(it, key=lambda x: x.name)
+  ...
+  for ent in ents:
+      p = ent.path
+      if not under(p, root):
+          raise SystemExit("REFUSED: %r is not under %s" % (p, root))
+  ```
+  ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L71-L82))
+  If a directory `d` is replaced by a symlink pointing outside `root` between its parent's scan/lstat and its own `os.scandir(d)` (or if `root` or an ancestor is replaced between lines 64–65 and line 73), `os.scandir(d)` follows the symlink and lists the external directory. Because `ent.path` is prefixed with `d`, `under(p, root)` still passes, and `walk()` will also descend into subdirectories of that external target (as long as `st_dev == st.st_dev`).
+
+---
+
+### Q2. Python 3.6 compatibility in the remote path — **SOUND**
+
+Every syntax construct and library call in [ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L21-L184) is supported in Python 3.6:
+- `with os.scandir(d) as it:` ([line 73](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L73)) was added in Python 3.6 (`ScandirIterator` context manager).
+- Tuple unpacking `(*enc(d), ...)` and `(k, ..., *enc(p))` ([lines 77, 87, 90, 96](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L77-L96)) were added in Python 3.5.
+- `st_mtime_ns`, `os.fsencode`, `os.readlink`, `ent.stat(follow_symlinks=False)`, `signal.SIGALRM`, `signal.alarm`, and `%` formatting are all Python 3.6-compatible. No Python 3.7+ constructs (e.g. f-strings, `:=`, `os.scandir(fd)`) appear in the file, and all `walk()` stdout output is ASCII (safe under `env -i` C locale in Python 3.6).
+
+---
+
+### Q3. The launcher's gates — **SOUND**
+
+All gates in [ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L28-L59) fail closed and precede `mkdir "$OUT"` and `ssh`:
+- **Wrong GO sha:** Blocked at lines 30 and 33–34:
+  ```bash
+  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+  ...
+  SELF=$(shasum -a 256 "$D/$(basename "$0")") && SELF=${SELF%% *} || { echo "REFUSED: self hash"; exit 3; }
+  [ "$SELF" = "$GOSHA" ] || { echo "REFUSED: this script is $SELF, not the GO's $GOSHA"; exit 3; }
+  ```
+- **Off AC power / closed lid:** Blocked on failed commands, empty output, or non-matching state at lines 36–39:
+  ```bash
+  batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 2; }
+  case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 2 ;; esac
+  lid=$("$IOREG" -r -k AppleClamshellState -d 4) || { echo "REFUSED: ioreg failed"; exit 2; }
+  case "$lid" in *'"AppleClamshellState" = No'*) ;; *) echo "REFUSED: the lid is not open"; exit 2 ;; esac
+  ```
+- **Changed `.py`:** Blocked at lines 40–42:
+  ```bash
+  s=$(shasum -a 256 "$PY") && [ "${s%% *}" = "$PY_SHA" ] || { echo "REFUSED: ibucovf_run2_list.py is not $PY_SHA"; exit 3; }
+  ```
+  (Note: because running commands is disallowed, I cannot verify from reading alone whether `PY_SHA` at [line 27](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L27) equals the actual SHA-256 of the current `ibucovf_run2_list.py` bytes on disk.)
+- **Expired or unreadable certificate:** Blocked at lines 43–48 (failed `ssh-keygen` exits 4; unparseable/missing `Valid:` yields `-1`; failed `$PY3` leaves `$left` empty, which makes `[ "$left" -gt 1800 ]` fail closed and exit 4):
+  ```bash
+  cert=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo "REFUSED: the cert could not be read"; exit 4; }
+  left=$(printf '%s\n' "$cert" | "$PY3" -I -B -c '
+  import re, sys, calendar, time
+  m = re.search(r"Valid: from \S+ to (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", sys.stdin.read())
+  print(int(calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) - time.time()) if m else -1)')
+  [ "$left" -gt 1800 ] 2>/dev/null || { echo "REFUSED: the cert has under 30 min left ($left s)"; exit 4; }
+  ```
+  (Note: `Valid: from ...` is not checked, only `to ...`.)
+- **`--check-only`:** Stops before lock check, `mkdir "$OUT"`, and `ssh` at line 50:
+  ```bash
+  [ "$FLAG" = --check-only ] && exit 0
+  ```
+- **Missing/different token or expired `launch_by_utc` in lock file:** Blocked at lines 31 and 51–57 (`$TOKEN` is constrained to `^[A-Z0-9-]+$` after `ACK-COV2D-`, so `grep -qx` has no regex metacharacters, and Python enforces exactly one `launch_by_utc=` line strictly `> time.time()`):
+  ```bash
+  [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+  "$PY3" -I -B -c '
+  import re, sys, calendar, time
+  t = [l[len("launch_by_utc="):] for l in open(sys.argv[1]).read().splitlines() if l.startswith("launch_by_utc=")]
+  m = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)Z?", t[0]) if len(t) == 1 else None
+  sys.exit(0 if m and calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) > time.time() else 1)' "$LOCK" \
+      || { echo "REFUSED: the window lock has no single launch_by_utc still in the future"; exit 3; }
+  ```
+
+---
+
+### Q4. The ssh command line — **DEFECT**
+
+Command in [ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L63-L65):
+```bash
+caffeinate -i "$SSH" -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR -o ServerAliveInterval=60 \
+    "$HOST" "env -i PATH=/usr/bin:/bin timeout 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -" \
+    < "$PY" > "$OUT/raw.tsv" 2> "$OUT/raw.err"
+```
+- **Quoting, stdin, and what runs remotely:** `"$HOST"` and the remote command string are cleanly quoted with no variable expansions or shell metacharacters. `-o ControlPath=none` prevents SSH multiplexing. `env -i` clears environment variables, and `/usr/bin/python3 -I -B -` runs in isolated mode reading only the bytes from stdin (`< "$PY"`). Locally there is a brief TOCTOU window between `shasum "$PY"` ([line 42](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L42)) and `< "$PY"` ([line 65](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L65)); remotely, assuming a standard user `~/.ssh/config` and shell, only the stdin `.py` bytes are executed by Python.
+- **Defect — Bounds on hanging:** `ConnectTimeout=20`, `BatchMode=yes`, `ServerAliveInterval=60` (default `ServerAliveCountMax=3`), `signal.alarm(600)` ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L112)), and `timeout 900` cover normal hangs. However:
+  1. `timeout 900` lacks `-k` (`--kill-after`), so if the child fails to exit on `SIGTERM` (while `sshd` still answers keepalives), `timeout` waits indefinitely; additionally, a Lustre `D`-state kernel wait cannot be interrupted by `SIGALRM` or `SIGTERM`.
+  2. There is no outer local timeout wrapping `ssh` itself if `ssh` stalls after TCP connect before `ServerAliveInterval` activates or if `timeout` never exits.
+
+---
+
+### Q5. The local check — **DEFECT**
+
+- **Lost `XDEV` rows can pass `check()`:** `remote()` does not include the `xdev` count in `END`, and `check()` in [ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L115-L160) only compares `entries`, `dirs`, and `errors` against `END`:
+  ```python
+  sys.stdout.write("END\t%d\t%d\t%d\t%.0f\n" % (n, nd, ne, time.time() - t0))
+  ...
+  if len(end) != 5 or [int(end[1]), int(end[2]), int(end[3])] != [len(seen), kinds.get("d", 0), len(errs)]:
+  ```
+  If an `XDEV` row is lost/omitted, `check()` passes and reports `"xdev": 0`, making an incomplete listing (cross-device directory not descended) appear complete. (Lost `E` or `ERR` rows are caught by line 158.)
+- **Paths outside `root` in `ERR` and `XDEV` rows pass `check()`:** `under(p, root)` is enforced on `E` rows ([line 134](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L134)), but neither `ERR` nor `XDEV` validates paths:
+  ```python
+  elif f[0] == "ERR" and len(f) == 4:
+      errs.append((dec(f[1], f[2]), f[3]))
+  elif f[0] == "XDEV" and len(f) == 3:
+      xdev.append(dec(f[1], f[2]))
+  ```
+  ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L148-L151))
+- **Cut-short listings, repeated `E` paths, and `E` entries without a listed parent directory:** All refused by [lines 125–128](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L125-L128), [136–137](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L136-L137), and [154–156](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L154-L156). (`XDEV` and `ERR` rows are not deduplicated or checked against `dirs`.)
+- **Final `OK` line on failed check or nonzero `ssh` rc:** Cannot happen; [ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L69-L75) exits 6 on nonzero `rc` and exits 7 if `check` or `summary.json` loading fails.
+
+---
+
+### Q6. Other defects — **DEFECT**
+
+1. **`os.readlink(p)` failure emits a malformed `E` row and makes `check()` fail the listing** ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L91-L98)):
+   ```python
+   if k == "l":
+       try:
+           row += "\t%s\t%s" % enc(os.readlink(p))
+       except OSError as e:
+           errors += 1
+           out.write("ERR\t%s\t%s\t%s\n" % (*enc(p), e.strerror or type(e).__name__))
+   out.write(row + "\n")
+   entries += 1
+   ```
+   Because `except OSError` does not `continue`, `walk()` writes a 7-field `E l` row without a link target, which `check()` ([line 138](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L138)) refuses.
+2. **Empty kind `""` accepted by `f[1] in KINDS`** ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L30-L132)):
+   `KINDS = "dflo"` and `f[1] in KINDS` evaluates `"" in "dflo"` as `True`.
+3. **`ROOT` header fields unvalidated** ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L125)):
+   `lines[0].startswith("ROOT\t%s\t" % root)` does not check field count or integer metadata.
+4. **Unchecked `SHA256SUMS` generation** ([ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L72)):
+   `(cd "$OUT" && shasum -a 256 ... > SHA256SUMS)` has no failure check, so `OK` (exit 0) can be printed even if `SHA256SUMS` fails to write.
+5. **Unhandled exceptions in `check()` and `links_outside_root` edge case** ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L44-L45), [132](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L132), [163](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L163), [165](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L165)):
+   Bad hex/encoding raises `binascii.Error`/`ValueError`, non-int `END` elapsed raises `ValueError`, and `isdigit()` accepts Unicode digits like `²` that fail `int()`—contrary to the `check()` docstring (`"raises SystemExit('REFUSED: ...') on any defect"`). Also, `links_outside_root` counts a relative symlink pointing to `root` itself (e.g. `..` from a top-level subdir) as outside `root` because `under(root, root)` is `False`.
+6. **Exit code categorization mismatch** ([ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L14), [35](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L35), [39](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L39)):
+   Missing `$SSH` and closed lid exit `2` (`"usage or power"`), whereas missing `$PY3` exits `3` (`"a local gate"`).
+7. **Unsupported statements in [README.md](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/README.md):**
+   - [Lines 21–22](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/README.md#L21-L22) list `mutants_ibucovf_run2_list.py`, `mutation.txt`, and `test_ibucovf_run2_list.py` in this folder, none of which exist in this directory.
+   - [Lines 33 and 36](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/README.md#L33-L36) claim `"Symlinks are never followed"` and `"Every path it prints must be a normalized path strictly under the root"`, which fail under the `os.scandir(d)` symlink-replacement race, `ROOT` / `scandir(root)` `ERR` printing `root` itself, and unvalidated `ERR`/`XDEV` paths.
+   - [Line 49](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/README.md#L49) (and `.py` [line 11](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L11)) claim `summary.json` records `"counts and bytes per top-level directory only"`, whereas `bytes_by_top` ([lines 146–147](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L146-L147)) records every top-level entry name under `root`, including top-level files and symlinks.
+
+---
+
+### Defects (most severe first)
+
+1. **BLOCKER** — `os.scandir(d)` in `walk()` operates on a pathname rather than an `O_NOFOLLOW`-pinned fd, so replacing a directory (or `root`) with a symlink after its parent scan/initial check causes `walk()` to follow the symlink and list directories outside `root` while `under(p, root)` still passes ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L64-L82), [L104](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L104)).
+2. **BLOCKER** — `END` omits the `XDEV` count and `check()` does not verify `XDEV` rows against `END`, allowing a listing that lost `XDEV` rows to pass `check()` with `xdev: 0` (incomplete listing appearing complete) ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L115), [L150-L151](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L150-L151), [L158](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L158)).
+3. **MAJOR** — `os.readlink(p)` `OSError` falls through to emit a targetless `E l` row, causing `check()` to reject the entire listing ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L91-L98), [L138](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L138)).
+4. **MAJOR** — `check()` does not check `under(p, root)` (or parent-dir/dedup constraints) on `ERR` and `XDEV` rows, nor validate the `ROOT` line's numeric fields ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L125), [L148-L151](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L148-L151)).
+5. **MINOR** — `f[1] in KINDS` with `KINDS = "dflo"` accepts an empty string kind `""` ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L30), [L132](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L132)).
+6. **MINOR** — Remote `timeout 900` lacks `-k`, `ssh` has no outer local timeout, and Lustre `D`-state waits are uninterruptible ([ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L63-L64)).
+7. **MINOR** — `shasum ... > SHA256SUMS` is unchecked before printing `OK` ([ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L72)), and missing `$SSH`/closed lid exit `2` instead of `3` ([lines 35, 39](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.sh#L35-L39)).
+8. **MINOR** — `check()` raises raw exceptions instead of `SystemExit("REFUSED: ...")` on malformed `hex`/encoding/`END` elapsed/Unicode digits, and `links_outside_root` counts links to `root` itself ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L44-L45), [L132](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L132), [L163-L165](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/ibucovf_run2_list.py#L163-L165)).
+9. **MINOR** — [README.md](file:///Users/josephbailey/second-reads/run2-list-20261207/packet/README.md) references test/mutant files not present in this directory, overstates symlink/root-path guarantees, and misstates `bytes_by_top` as top-level directories only.
+
+REVISE

@@ -1,0 +1,173 @@
+### Q1. First-report defects 1 to 8 — **SOUND** (all fixed)
+
+1. **Defect 1 (pathname `os.scandir(d)` symlink race) — Fixed.** `os.scandir` is removed; `walk()` opens `root` with `O_RDONLY | O_DIRECTORY | O_NOFOLLOW` and checks `(fs.st_dev, fs.st_ino) == (st.st_dev, st.st_ino)`, and opens subdirectories by bare `name` with `dir_fd=fd`, while `listing()` uses `os.listdir(fd)`, `os.lstat(name, dir_fd=fd)`, and `os.readlink(name, dir_fd=fd)`:
+   ```python
+   DFLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+   ...
+       names = sorted(os.listdir(fd))
+   ...
+           s = os.lstat(name, dir_fd=fd)
+           k = kind(s.st_mode)
+           target = os.readlink(name, dir_fd=fd) if k == "l" else None
+   ...
+       fd = os.open(root, DFLAGS)
+   ...
+       fs = os.fstat(fd)
+       if (fs.st_dev, fs.st_ino) != (st.st_dev, st.st_ino):
+           os.close(fd)
+           raise SystemExit("REFUSED: %s changed between its lstat and its open" % root)
+   ...
+           cfd = os.open(name, DFLAGS, dir_fd=fd)
+   ```
+   ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L38-L140))
+
+2. **Defect 2 (`END` missing `xdev` count) — Fixed.** `remote()` emits `nx` in `END` and `_check()` verifies all four counts (`entries`, `dirs`, `errors`, `xdev`):
+   ```python
+   sys.stdout.write("END\t%d\t%d\t%d\t%d\t%d\n" % (n, nd, ne, nx, int(time.time() - t0)))
+   ...
+   if len(end) != 6 or not all(num(x) for x in end[1:]):
+       raise SystemExit("REFUSED: the END line is malformed: %r" % lines[-1][:200])
+   rows = [len(seen), kinds.get("d", 0), len(errs), len(xdev)]
+   if [int(x) for x in end[1:5]] != rows:
+       raise SystemExit("REFUSED: END %s does not match the rows (entries, dirs, errors, xdev = %s)" % (end[1:5], rows))
+   ```
+   ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L156), [L216-L220](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L216-L220))
+
+3. **Defect 3 (unreadable symlink emitting targetless `E l` row) — Fixed.** `os.readlink` is inside the `try` block that emits `ERR` and executes `continue`, emitting no `E` row:
+   ```python
+        try:
+            s = os.lstat(name, dir_fd=fd)
+            k = kind(s.st_mode)
+            target = os.readlink(name, dir_fd=fd) if k == "l" else None
+        except OSError as e:
+            n["errors"] += 1
+            err_row(out, p, e)
+            continue
+   ```
+   ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L92-L99))
+
+4. **Defect 4 (`ERR`/`XDEV` path checks and `ROOT` field validation) — Fixed.** `_check()` validates `ROOT`'s 5 fields and 3 ASCII-digit numbers, checks `ERR` paths are `root` or `under(p, root)`, and checks `XDEV` paths are `under(p, root)`, non-repeating, and in `dirs`:
+   ```python
+    r = lines[0].split("\t") if lines else []
+    if len(r) != 5 or r[0] != "ROOT" or r[1] != root or not all(num(x) for x in r[2:]):
+        raise SystemExit("REFUSED: the first line is not this root's ROOT line")
+   ...
+        elif f[0] == "ERR" and len(f) == 4:
+            p = dec(f[1], f[2])
+            if p != root and not under(p, root):
+                raise SystemExit("REFUSED: an ERR path is not the root or under it: %r" % p)
+            errs.append((p, f[3]))
+        elif f[0] == "XDEV" and len(f) == 3:
+            p = dec(f[1], f[2])
+            if not under(p, root) or p in xdev:
+                raise SystemExit("REFUSED: an XDEV path not under the root, or repeated: %r" % p)
+            xdev.add(p)
+   ...
+    for p in xdev:
+        if p not in dirs:
+            raise SystemExit("REFUSED: an XDEV path is not a listed directory: %r" % p)
+   ```
+   ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L173-L175), [L197-L206](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L197-L206), [L212-L214](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L212-L214))
+
+5. **Defect 5 (empty kind accepted) — Fixed.** `KINDS` is now a tuple, so `"" in KINDS` is `False`:
+   ```python
+   KINDS = ("d", "f", "l", "o")
+   ...
+   if f[0] == "E" and len(f) in (7, 9) and f[1] in KINDS and all(num(x) for x in f[2:5]):
+   ```
+   ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L37), [L181](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L181))
+
+6. **Defect 6 (`timeout` without `-k`, no local wall, `D`-state limit) — Fixed.** `timeout -k 10 900` is used remotely, a `SSH_WALL_S=960` `perl` `alarm` wraps `ssh` locally, and the uninterruptible `D`-state wait is documented in `README.md`:
+   ```bash
+   caffeinate -i /usr/bin/perl -e 'alarm shift; exec @ARGV or exit 127' "$SSH_WALL_S" \
+       "$SSH" -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR -o ServerAliveInterval=60 \
+       "$HOST" "env -i PATH=/usr/bin:/bin timeout -k 10 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -" \
+   ```
+   ([ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L67-L69); [README.md](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/README.md#L88-L90))
+
+7. **Defect 7 (unchecked `SHA256SUMS` and mismatched exit codes) — Fixed.** `SHA256SUMS` failure exits `7`, and all local gates exit `3` matching the header:
+   ```bash
+   # Exit codes: 0 OK; 2 usage; 3 a local gate (self sha, ssh, power, lid, python, the .py pin, the window, OUT);
+   #   4 the cert; 6 the connect, the local wall included; 7 the output check, summary.json or SHA256SUMS.
+   ...
+   [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+   [ -x /usr/bin/perl ] || { echo "REFUSED: no /usr/bin/perl for the local wall"; exit 3; }
+   batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
+   case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+   lid=$("$IOREG" -r -k AppleClamshellState -d 4) || { echo "REFUSED: ioreg failed"; exit 3; }
+   case "$lid" in *'"AppleClamshellState" = No'*) ;; *) echo "REFUSED: the lid is not open"; exit 3 ;; esac
+   ...
+   (cd "$OUT" && shasum -a 256 code.txt start_utc.txt end_utc.txt ssh-rc.txt raw.tsv raw.err summary.json check.txt > SHA256SUMS) \
+       || { echo "REFUSED: SHA256SUMS could not be written"; exit 7; }
+   ```
+   ([ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L15-L16), [L38-L43](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L38-L43), [L77-L78](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L77-L78))
+
+8. **Defect 8 (raw exceptions in `check()`, `isdigit()`, `links_outside_root` edge case) — Fixed.** `num()` enforces ASCII digits, `check()` wraps `_check()` to convert `(ValueError, IndexError)` into `SystemExit("REFUSED: ...")`, and `links_outside_root` treats normalized targets equal to `root` as inside:
+   ```python
+   def num(x):
+       return x != "" and all("0" <= c <= "9" for c in x)
+   ...
+   def check(raw, root=ROOT):
+       """Parse and verify a remote output. Returns the summary dict; raises SystemExit('REFUSED: ...') on any defect."""
+       try:
+           return _check(raw, root)
+       except (ValueError, IndexError) as e:      # binascii.Error and UnicodeError are ValueErrors
+           raise SystemExit("REFUSED: a malformed line (%s: %s)" % (type(e).__name__, e))
+   ...
+               "links_outside_root": sum(not (t == root or under(t, root))
+                                         for t in (os.path.normpath(os.path.join(os.path.dirname(p), t))
+                                                   for p, t in links)),
+   ```
+   ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L70-L71), [L161-L166](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L161-L166), [L223-L225](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L223-L225))
+
+---
+
+### Q2. The descriptor walk — **SOUND**
+
+- **Symlink replacement at any moment:** Cannot list, `lstat`, or `readlink` outside the opened root tree.
+  - Before `open(root)`: `os.lstat(root)` and `os.path.realpath(root) != root` reject `root` or any ancestor being a symlink; `os.open(root, DFLAGS)` uses `O_NOFOLLOW` so replacing `root` with a symlink before `open` fails with `OSError`; and `os.fstat(fd)` verifies `(fs.st_dev, fs.st_ino) == (st.st_dev, st.st_ino)`, catching an ancestor swap between `realpath` and `open` ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L117-L127)).
+  - Below `root`: `listing()` operates solely via `fd` (`os.listdir(fd)`, `os.lstat(name, dir_fd=fd)`, `os.readlink(name, dir_fd=fd)`), pushes only `k == "d"` same-device bare names to `kids`, and `walk()` opens each child with `os.open(name, DFLAGS, dir_fd=fd)`. Replacing any subdirectory with a symlink at any moment makes `O_NOFOLLOW` fail (`OSError` -> `ERR` row), and replacing an already-opened ancestor with a symlink does not affect open `fd`s ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L82-L111), [L140-L145](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L140-L145)).
+- **Python 3.6 on Linux compatibility:** `os.open(..., dir_fd=)`, `os.listdir(fd)`, `os.lstat(..., dir_fd=)`, and `os.readlink(..., dir_fd=)`, along with `O_RDONLY`, `O_DIRECTORY`, `O_NOFOLLOW`, `os.fstat`, and `st_mtime_ns`, all exist with these signatures in Python 3.3+ on Linux (and no Python 3.7+ syntax is used). Cannot verify actual execution on the remote Python 3.6.15 binary without running it.
+- **Regular files:** None are opened remotely. Every `os.open` in `walk()` passes `DFLAGS = os.O_RDONLY | O_DIRECTORY | O_NOFOLLOW` ([lines 38, 121, 140](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L38-L140)), so the kernel refuses non-directories (`ENOTDIR`).
+- **Descriptor closing and open count:**
+  - On normal completion and all handled `OSError` paths (`fstat` mismatch, `listdir` error, `lstat`/`readlink` error, child `open` error), every opened descriptor is closed via `os.close(fd)` ([lines 126, 134](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L126-L134)). (Note: `walk()` lacks a `try/finally` around `frames`, so if `SystemExit` is raised inside `walk()` at [line 91](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L91) or `SIGALRM` [line 151](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L151), or `os.fstat` raises at [line 124](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L124), open `fd`s rely on process exit to be closed rather than explicit `os.close`—harmless in `remote()`, minor if `walk()` is called in-process.)
+  - Open descriptors at once: `len(frames)` equals the current DFS depth (`1` at `root`, `depth + 1` at depth `depth`), plus `1` transient duplicated fd during `os.listdir(fd)` in CPython on Linux.
+
+---
+
+### Q3. The local wall around `ssh` — **SOUND**
+
+```bash
+caffeinate -i /usr/bin/perl -e 'alarm shift; exec @ARGV or exit 127' "$SSH_WALL_S" \
+    "$SSH" -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR -o ServerAliveInterval=60 \
+    "$HOST" "env -i PATH=/usr/bin:/bin timeout -k 10 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -" \
+    < "$PY" > "$OUT/raw.tsv" 2> "$OUT/raw.err"
+rc=$?
+date -u +%FT%TZ > "$OUT/end_utc.txt"
+echo "ssh_rc=$rc" > "$OUT/ssh-rc.txt"
+[ "$rc" -eq 0 ] || { echo "REFUSED: the connect returned $rc (142 = the $SSH_WALL_S s local wall; see raw.err)"; exit 6; }
+...
+echo "IBUCOV-F run2 listing OK: $(date -u +%FT%TZ) $counts"
+```
+([ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L67-L81))
+
+- **Quoting:** Single-quoting `'alarm shift; exec @ARGV or exit 127'` preserves `@ARGV`; `"$SSH_WALL_S"`, `"$SSH"`, `"$HOST"`, and the remote command string are cleanly double-quoted; multi-argument `exec @ARGV` invokes `$SSH` directly without a local shell.
+- **Bounding `ssh` & exit code:** POSIX `alarm()` (`ITIMER_REAL`) persists across `exec`, delivering `SIGALRM` (signal 14) to the `ssh` process after `960` s (unless `/usr/bin/ssh` itself masks/handles `SIGALRM`, which cannot be verified from these files alone). Failed `exec` exits `127`. From these files alone without running `caffeinate`, I cannot independently verify whether `caffeinate -i` forwards signal 14 as exit code `142` specifically versus another nonzero code (`README.md` [line 156](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/README.md#L156) states the test with a fake `ssh` ended with rc 6); in either case `rc` is nonzero and `[ "$rc" -eq 0 ]` exits `6`.
+- **Final `OK` line:** Cannot be printed after the wall fires, because any nonzero `$rc` exits `6` at [line 74](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L74) before `check`, `SHA256SUMS`, `summary.json`, and [line 81](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L81).
+
+---
+
+### Q4. Any new defects introduced in revision 2 — **SOUND**
+
+- **Exception paths:** Failure paths exit before producing misleading complete artifacts (`walk()` before `ROOT` exits cleanly; `check()` writes `argv[2]` only after `_check()` succeeds at [lines 240–241](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L240-L241); non-UTF-8 input is caught at [lines 236–239](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L236-L239); `json.dump` uses default `ensure_ascii=True`, so surrogate-escaped non-UTF-8 `bytes_by_top` keys serialize without `UnicodeEncodeError`). Only the minor in-process `walk()` `frames` unwind noted under Q2 exists.
+- **Empty input:** Refused everywhere—`_check("", ROOT)` fails on `len(r) != 5` ([lines 170–175](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L170-L175)), `num("")` returns `False` ([line 71](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L71)), and all empty gate inputs in `ibucovf_run2_list.sh` fail closed.
+- **Exit codes & gates:** Every gate from revision 1 is preserved or tightened; exit codes match the header comments (except the minor omission of `perl` in [ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L15)). Note: without running `shasum`, I cannot verify from these files alone that `PY_SHA` ([line 30](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L30)) matches `ibucovf_run2_list.py` on disk.
+
+---
+
+### Remaining defects
+
+1. **MINOR** — `walk()` ([ibucovf_run2_list.py](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L121-L146)) does not wrap `frames` in `try/finally`, so open directory descriptors in `frames` are not explicitly closed before unwinding if `SystemExit` ([line 91](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L91), [line 151](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L151)) or `os.fstat` error ([line 124](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.py#L124)) occurs (reclaimed on process exit in `remote()`, only affects an in-process caller catching `SystemExit`).
+2. **MINOR** — [ibucovf_run2_list.sh](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L15) omits `perl` from the parenthetical list of exit-3 local gates, whereas [line 39](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/ibucovf_run2_list.sh#L39) exits `3` for missing `/usr/bin/perl` and [README.md](file:///Users/josephbailey/second-reads/run2-list-rev2-20261207/packet/README.md#L133) includes `perl`.
+
+ACCEPT WITH MINOR
