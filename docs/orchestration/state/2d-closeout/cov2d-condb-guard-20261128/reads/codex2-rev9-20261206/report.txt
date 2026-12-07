@@ -1,0 +1,21 @@
+Rev 9 implements option A and fails closed on the rows returned by `sacct`. Every non-exempt row with an unended state forces exit 3. I found no blocker in the delta. [Rev 9 guard](/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a521c516-1aad-4f64-89cb-e3ed26161eec/scratchpad/read-rev9/cov2d_condb_guard-rev9.sh)
+
+### Awk rule order
+
+1. **Lines 111–115** split fields on literal `|` and build the terminal-state and exemption tables. The committed `EXEMPT_PAIRS=''` at line 77 gives zero pairs. `FAMILIES` is printed at line 89.
+2. **Lines 116–117** skip empty lines and reject records with a field count other than three or an invalid ID. `5|odd|name|RUNNING` has four fields and sets `bad` before any exemption or state check. The same happens with `COMPLETED`.
+3. **Lines 118–121** count every row that passes those checks. A configured exemption requires exact string equality on both ID and name. A match increments both the exempt count and the hit count for that pair, then skips state classification.
+4. **Line 122** checks the first word of `State` against the terminal set. `5||RUNNING`, `123_[1-5%2]|odd $name|PENDING`, and `124+0|odd name|RUNNING` each count and set `bad`.
+5. **Lines 123–130** print the counts, set `bad` for any pair with more than one hit, and pass awk’s status to the guard. `GUARD CLEAR` requires awk exit 0. Removing the prefix filter broadens the count as intended. Validation order, exact matching, and duplicate handling are intact.
+
+### Findings
+
+- **MINOR — The format comment overstates validation.** Guard lines 21–24 say every written line is a well-formed row with a numeric ID. Lines 116–117 skip blank lines and accept any suffix after `_` or `+`. A successful listing containing `5_ugh|odd|COMPLETED` clears. The README wording should describe the actual accepted ID pattern and blank-line handling.
+- **MINOR — The refusal summary omits duplicate exemptions.** Guard lines 124 and 128. With the test pin `55555:ibucovf_gpu_bulk_2`, two `55555|ibucovf_gpu_bulk_2|COMPLETED` rows correctly refuse and print the duplicate diagnostic. Both rows are terminal and well formed, so none of the reasons in the final summary applies.
+- **MAJOR — Three fail-open mutants survive the row fixtures.** I replayed 205 row cases and 35 exact output assertions in memory against rev 9 and all three mutants. This was a row-fixture replay; the supplied logs report the full stub, mutation, and wrapper runs. [Stub test](/private/tmp/claude-501/-Users-josephbailey-local-research-MINERvA-OmniFold/a521c516-1aad-4f64-89cb-e3ed26161eec/scratchpad/read-rev9/test_cov2d_condb_guard-rev9.sh)
+  - At guard line 118, skip names containing spaces. Test lines 81–119 have no live name containing a space. `5|odd name|PENDING` refuses in rev 9 and clears in the mutant.
+  - At guard line 118, skip IDs containing `+`. Test line 108 uses a terminal heterogeneous row and checks only the verdict. `124+0|odd_name|RUNNING` refuses in rev 9 and clears in the mutant.
+  - At guard line 121, reset `bad` when an exempt row is seen. Test line 223 puts the exempt row first. With the same `55555` pin, `2|qpsign|PENDING` followed by `55555|ibucovf_gpu_bulk_2|RUNNING` refuses in rev 9 and clears in the mutant.
+- **NOTE — The documented accounting gap remains.** Guard lines 25–27 and 109–110. If `sacct` exits 0 with an empty listing while a held job is omitted, the guard clears. The verdict below applies to the rev 9 change and the rows the query returns.
+
+VERDICT: BIND

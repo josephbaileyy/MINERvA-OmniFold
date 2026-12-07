@@ -351,6 +351,9 @@ docs/orchestration/DECISION-20261205-joseph-ben-freeze-narrowed-to-marker.md	tra
 docs/orchestration/DECISION-20261206-eavail139-v1-stays-135-o5-diagnostic.md	tracked	LIVE	document		20261206	open		route-only	no
 docs/orchestration/DECISION-20261206-fdbias-a0n-s7v3-bound-legacy-pass.md	tracked	LIVE	document		20261206	open		route-only	no
 docs/orchestration/DECISION-20261206-ibucovf-binding3-amendment5-m6.md	tracked	LIVE	document		20261206	open		route-only	no
+docs/orchestration/DECISION-20261207-cfs-copy-three-sets.md	tracked	LIVE	document		20261207	open		route-only	no
+docs/orchestration/DECISION-20261207-joseph-fix-b-and-ben-restructure-in-v1.md	tracked	LIVE	document		20261207	open		route-only	no
+docs/orchestration/DECISION-20261207-joseph-hub-vm-second-director-reader-accounts.md	tracked	LIVE	document		20261207	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -1002,6 +1005,10 @@ docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/README.md	tracke
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/cov2d_condb_guard.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutate_cov2d_condb_guard.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/codex2-rev9-20261206/inputs.sha256	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/codex2-rev9-20261206/prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/codex2-rev9-20261206/report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/codex2-rev9-20261206/run-header.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/test_cov2d_condb_guard.out.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/test_cov2d_condb_guard.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-fence-20261122/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -1097,6 +1104,12 @@ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/README.md	tra
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/cov2d_protected_stream_hpss_b2.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/list-b2.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/make_b2.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-stream-b2-20261207T014435Z/hpss-stderr.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-stream-b2-20261207T014435Z/hpss-stdout.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-stream-b2-20261207T014435Z/rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-stream-b2-20261207T014435Z/script-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-stream-b2-20261207T014435Z/utc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-stream-b2-20261207T014435Z/window.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/connect_protected_listing.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cov2d_protected_hpss.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cov2d_protected_listing.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes

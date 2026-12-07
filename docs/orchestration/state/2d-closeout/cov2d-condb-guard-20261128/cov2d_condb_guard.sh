@@ -1,22 +1,27 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 8b (2026-12-06; rev 8a 2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 9 (2026-12-06; rev 8b 2026-12-06; rev 8a 2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
 # then would misattribute that job's reads.
-# Families (job-name prefixes, matched case-insensitively at the start of JobName):
+# Rev 9 (the director, 2026-12-06, option (A)): the CLOSED WORLD. Every row of the user's listing counts, whatever
+# its JobName: unended and not an exact EXEMPT_PAIRS id:name refuses. A prefix list drifted (the precharge lane's
+# job is -J qpsign, never matched by "precharge"; FDBIAS's fdb_a0n and fdbias_n2* had no entry), and failing closed
+# on an unknown name is the guard's purpose. FAMILIES below is now a label only (printed in the header line), no
+# longer a filter.
+# Families (job-name prefixes, matched case-insensitively at the start of JobName, until rev 9):
 #   rdx geanttw oofvc ptmc precharge ibuchi covfix center2d ibucovf c2dnoise eav139
 # (the director's list of 2026-11-28: geanttw_, oofvc_, ptmc_, precharge_c, ibuchi_, covfix_, center2d, plus rdx_; the
 # prefixes are matched without the trailing "_" or "_c" so a variant spelling refuses rather than slips through;
 # rev 2 adds ibucovf, IBUCOV-F's family, at the director's request of 2026-11-29, before any (F) connect; rev 5 adds
 # c2dnoise, CENTER2D-NOISE b1's family (released by the director 2026-11-30), and eav139, EAVAIL139 Part 2's family,
 # both before their first connect: each reads cov2d-protected inputs).
-# A new family is added by editing FAMILIES below; the change's sha goes to the director before the guard runs.
+# Until rev 9 a new family was added by editing FAMILIES below; since rev 9 no edit is needed for a new name.
 # Reads sacct only (no squeue: standing rule); its parsing is cov2d_fence.sh rev 3's (sha256 in this file's README).
 # CLEAR (exit 0) only if sacct exits 0, every line it writes (stdout and stderr together) is a well-formed
-# JobID|JobName|State row with a numeric JobID, and every row whose JobName starts with a family is in a terminal
-# state. Anything else is exit 3: an unended or unclassifiable matching row, a malformed or stray line, sacct failing,
-# or the start time failing.
+# JobID|JobName|State row with a numeric JobID, and every row (rev 9: of any JobName) is in a terminal state or is
+# an exact exempt pair. Anything else is exit 3: an unended or unclassifiable row, a malformed or stray line, sacct
+# failing, or the start time failing.
 # Known gap, sacct-only by rule: sacct's default listing omits a pending job with no EligibleTime (sbatch --hold,
 # scontrol hold, array tasks held by a %limit) and can lag slurmdbd briefly. Running the guard after the snapshot as
 # well as before narrows it; the director's GO for each family names its window, which covers the rest.
@@ -67,8 +72,9 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # its namespace's staging root under ref_c2c1.tfile_guard, $UNI included as the staged copy, plus deploy, conda and
 # home, and writes only out-bulk, jobs/ and its slurm .out) to EXEMPT_NAMES, pins the four printed jobs, and drops the
 # spent pair 62732369:eav139_u1a (COMPLETED).
+# Rev 9 empties EXEMPT_PAIRS: the four bulk jobs are terminal before it is installed (the director, 2026-12-06).
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'
-EXEMPT_PAIRS='62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4'
+EXEMPT_PAIRS=''
 SELF=$1
 fin() {
   if [ -n "$SELF" ]; then
@@ -102,14 +108,14 @@ user=$(id -un) || { echo "GUARD REFUSED: id -un failed"; fin 3; }
 [ -n "$user" ] || { echo "GUARD REFUSED: empty user"; fin 3; }
 echo "sacct -X -n -P -u $user -S $start -E now -o JobID,JobName,State 2>&1"
 s=$(sacct -X -n -P -u "$user" -S "$start" -E now -o JobID,JobName,State 2>&1) || { echo "GUARD REFUSED: sacct failed"; printf '%s\n' "$s" | sed 's/^/sacct: /'; fin 3; }
-v=$(printf '%s\n' "$s" | awk -F'|' -v fam="^(${FAMILIES})" -v pairs="$EXEMPT_PAIRS" '
+v=$(printf '%s\n' "$s" | awk -F'|' -v pairs="$EXEMPT_PAIRS" '
   BEGIN { split("BOOT_FAIL CANCELLED COMPLETED DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT", t, " ")
           for (i in t) term[t[i]] = 1
           np = split(pairs, P, " ")
           for (k = 1; k <= np; k++) { split(P[k], q, ":"); xid[k] = q[1]; xname[k] = q[2] } }
   /^$/ { next }
   NF != 3 || $1 !~ /^[0-9]+([_+].*)?$/ { print "malformed: " $0; bad = 1; next }
-  tolower($2) ~ fam { n++
+  { n++
     e = 0
     for (k = 1; k <= np; k++) if (xid[k] != "" && ($1 "") == (xid[k] "") && ($2 "") == (xname[k] "")) e = k
     if (e) { x++; hit[e]++; print "exempt: " $0; next }
@@ -119,6 +125,6 @@ v=$(printf '%s\n' "$s" | awk -F'|' -v fam="^(${FAMILIES})" -v pairs="$EXEMPT_PAI
         exit bad }')
 rc=$?
 printf '%s\n' "$v" | sed 's/^/sacct /'
-[ "$rc" -eq 0 ] || { echo "GUARD REFUSED: a family job is queued or running, or a row is unclassifiable or malformed"; fin 3; }
+[ "$rc" -eq 0 ] || { echo "GUARD REFUSED: a job is queued or running and is not an exempt pair, or a row is unclassifiable or malformed"; fin 3; }
 echo "GUARD CLEAR"
 fin 0
