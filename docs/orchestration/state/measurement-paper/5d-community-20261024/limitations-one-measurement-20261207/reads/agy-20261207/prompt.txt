@@ -1,0 +1,62 @@
+You are an independent second-family reader of a limitations table for a particle-physics measurement. READ-ONLY:
+never write, create, edit or delete any file anywhere. Read only files inside the current directory. Run nothing. Do not
+open any path named inside the files. Print your whole report to standard output.
+
+The table is 00-LIMITATIONS-TABLE.md. Its subject is a plan: report ONE five-observable measurement and keep the 2D-only
+result as a cross-check, with these steps:
+- save per-event weights for every data-side unfold (about 1,000 statistical replicas);
+- rerun every pseudo-experiment with an extra union muon-grid histogram;
+- declare closure and coverage at a list of binnings.
+
+The plan as reviewed is in 01-codex-read-prompt.txt. A first reader's report is 01-codex-read-report.txt, and section A
+of the table verifies its 17 rows. Section B adds rows, section C answers the plan's new risks with controls, and
+section D covers the bias term's coverage record.
+
+The table cites the analysis note as note-<file>.tex:<line>, using the line numbers of the original files. Here they are
+note-sec4_closure.tex and so on, with the line numbers unchanged. Other records are copied under the names listed in the
+first column below; the table names them by their repository paths.
+- README.md (release) -> release-README.md; RELEASE-TOTALS.tsv -> release-RELEASE-TOTALS.tsv
+- AMENDMENT-A-DRAFT-20261202.md -> fdbias-AMENDMENT-A.md
+- ENSEMBLE-DECLARATION.md -> ENSEMBLE-DECLARATION-f792d67f.md
+- paper-rows.tsv (limitations register, Q01-Q44) -> register-paper-rows.tsv
+- BRIEF-20260822-oi137-... -> BRIEF-oi137.md; OPEN_ITEMS.md line 232 (OI-137) -> OPEN_ITEMS-OI-137-line232.txt
+- state/ibu-chi2-20261123/{README.md,edges/README.md,resp/README.md} -> ibuchi2-README.md, ibuchi2-edges-README.md,
+  ibuchi2-resp-README.md
+- state/gpu-timing-20261023/REPORT.md -> gpu-timing-REPORT.md
+- the rest under their own file names.
+
+Questions:
+Q1. Citations. For every row, check each cited file:line, or the quoted phrase where a line is not given, against the
+    copy. Does it say what the row says? List every citation that is wrong, missing or misread.
+Q2. Status. For each row in sections A and B, is the status (RESOLVED, PARTLY, FIXABLE, INHERENT) supported by the
+    records? In particular, is any row called INHERENT that a stated rerun or design change could in fact remove? Is any
+    called RESOLVED or FIXABLE that the records show cannot be?
+Q3. Costs and arithmetic. Recompute every number the table derives:
+    - unfold counts;
+    - node-hours at each stated rate;
+    - storage at float32;
+    - Hartlap factors;
+    - rank sums;
+    - the "at least 53 directions" claim.
+    Is each cost traced to a record, or honestly marked "not on record" or "my estimate"?
+Q4. Completeness. Does the note (note-*.tex), KNOWN_ISSUES.md or register-paper-rows.tsv state a limitation of the
+    five-observable result, or of the 2D result, that no row of the table covers? Name each, with file:line.
+Q5. Placement. Is each row's "Belongs" (5D, 2D or both) right? Name any 2D-only limitation placed as 5D or both, or the
+    reverse.
+Q6. The Joseph lines. Each fixable row ends in one yes/no question. Is each one decidable as written, and does it match
+    the fix the row describes?
+Q7. Section C (new risks) and section D. Is each control described accurately against ENSEMBLE-DECLARATION-f792d67f.md
+    and the FDBIAS records? Is each residual it states real?
+
+Severity:
+- BLOCKER = a row that misstates what a record says in a way that would mislead the decision, a wrong status that
+  changes a yes/no decision, or an arithmetic error that changes a cost by more than a factor of two.
+- MAJOR = a gap or ambiguity that two careful readers could resolve differently.
+- MINOR = wording, order or clarity.
+
+OUTPUT:
+- Q1 as a table (row, citation, OK/WRONG, what the copy says).
+- Q2–Q7 as short sections.
+- A numbered list of all findings, each tagged BLOCKER, MAJOR or MINOR, with file:line evidence and a suggested fix.
+- A final line exactly of the form
+VERDICT: NO BLOCKER | BLOCKER FOUND
