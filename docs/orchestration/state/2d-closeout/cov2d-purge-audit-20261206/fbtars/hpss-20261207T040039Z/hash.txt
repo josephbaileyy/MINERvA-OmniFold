@@ -1,0 +1,4 @@
+hashcreate rc=0
+280fb22cccaf3f48963e215a0cf0c1ad (md5) /home/j/josephrb/ibucovf-fetchbulk-tars-20261206/fetch-bulk-tars-20261206T235621Z.tar.part
+hashverify rc=0
+/home/j/josephrb/ibucovf-fetchbulk-tars-20261206/fetch-bulk-tars-20261206T235621Z.tar.part: (md5) OK

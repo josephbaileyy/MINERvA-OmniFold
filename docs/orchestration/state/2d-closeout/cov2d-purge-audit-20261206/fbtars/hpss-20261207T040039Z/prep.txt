@@ -1,0 +1,17 @@
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                             File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                                    home |   38.63GiB |    40.00GiB |          96.6% |    272.88K |       1.00M |          27.3% |
+|                                pscratch |   17.86TiB |    20.00TiB |          89.3% |      6.17M |      10.00M |          61.7% |
+| josephrb usage on HPSS charged to m3246 |  464.00GiB |   512.00GiB |          90.6% |          - |           - |              - |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+HPSS used 498216206336 of 549755813888 bytes; need 92139520
+mkdir: /home/j/josephrb/ibucovf-fetchbulk-tars-20261206
+
+/home/j/josephrb/ibucovf-fetchbulk-tars-20261206:
+no name in /home/j/josephrb/ibucovf-fetchbulk-tars-20261206
+put  '<stdin>' : '/home/j/josephrb/ibucovf-fetchbulk-tars-20261206/.fetch-bulk-tars-20261206T235621Z.put-pilot' ( 40 bytes, 2.0 KBS (cos=4))
+rm: /home/j/josephrb/ibucovf-fetchbulk-tars-20261206/.fetch-bulk-tars-20261206T235621Z.put-pilot (2026/12/06 20:00:45 40 bytes)
+pilot put rc=0 get rc=0 cmp rc=0 rm rc=0
+tar (GNU tar) 1.34
+PREP-OK
