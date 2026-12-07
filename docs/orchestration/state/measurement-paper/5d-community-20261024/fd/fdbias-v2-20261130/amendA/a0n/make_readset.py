@@ -14,7 +14,8 @@ truth. Every path here comes from a committed inventory, never from memory:
 - the four fine-rho npz, from the committed fine ratios' rho_npz fields (amendA/adapters/README.md:181-190);
 - the bank: FD-PRR's staged copy, read only by bank_rowid.py (director (b-i), cov2d's pre-fence agreement, 2026-12-06).
 Every path is tested against cov2d's 36 protected paths (equal, under, over, or protected-is-ancestor) and against every
-tracked atime-named file under docs/orchestration. Any hit is a refusal. A proper ancestor of a read path that sits
+tracked atime-named file under docs/orchestration. Any hit is a refusal, except a hit in a run's OWN closed atime
+record listed in SELF_RECORDS (exact path and sha256, closure parsed by check_self; cov2d's terms, 2026-12-07). A proper ancestor of a read path that sits
 above a protected path (a directory traversed by path lookup, never listed) is REPORTED as an accepted traversal
 relation, not refused (cov2d, 2026-12-06).
 
@@ -54,6 +55,25 @@ ATIME_AGREED = {
               "REF-G1 atime dependence lapsed (audit closed 2026-11-05); cov2d's agreement and the director's ruling "
               "(A), 2026-12-06"),
 }
+# A run's OWN atime records, exempt from the atime-named clause only when CLOSED (cov2d's terms and the director's ruling,
+# 2026-12-07; cov2d 12-06: the clause covers OPEN evidence only). One entry per terminal, fetched run: its job id, the
+# commit holding its fetch, and the exact repo path and sha256 of its sacct row, fetch record (atime.json: a before AND an
+# after for every path) and submit record (atime.txt: before-only rows, closed only by the fetch record). check_self()
+# verifies every pin and parses the closure; a hit in an exempt file is then recorded, never refused. Every other
+# atime-named file still refuses, and the protected test applies to the whole read set unchanged. A later run's records
+# need their own entry, by review.
+A0N = f"{MP}/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n"
+SELF_RECORDS = {
+    "A0-N run 1": {
+        "job": "62751622",
+        "fetch_commit": "a9cdc5fd23b6277bea5250f5fd1144ec61603c88",
+        "sacct": (f"{A0N}/job-run-1/fetch/OUT-fetch/sacct-job.txt", "d1bb80a26b1164db02c4cabf23e4b55c2e7ae80128b3c45c7b44f4562fbc3823"),
+        "fetch": (f"{A0N}/job-run-1/fetch/OUT-fetch/out/atime.json", "b7ca8332071425dfa020013a07c90f09e3d21dd409f7eebc6079b8b7c01ab3dd"),
+        "submit": (f"{A0N}/job-run-1/submit/OUT-submit/atime.txt", "f4efb42c625ddbd19069bc32c8b404ff44596f36152d2552ddc8c5dab9fcf60e"),
+    },
+}
+TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "PREEMPTED", "BOOT_FAIL",
+            "DEADLINE"}
 PROTECTED_CONFIG = f"{MP}/5d-community-20261024/fd/rpd-reco/flux4-20261126/production-config.ready.json"
 COUNTS = {"nominal": 40, "W1": 20, "W2": 20, "W3": 20, "stage0c_gibuu": 20, "closure_nuwro": 1,
           "A7_mnvtune": 16, "A7_genie_cv": 16, "A7_genie_mec": 16, "A7_nuwro": 16, "A7_gibuu": 16}
@@ -114,7 +134,56 @@ def ancestors(p: str) -> list[str]:
     return out
 
 
-def fence(repo: Path, rows: list[dict]) -> dict:
+def sha256_file(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def check_self(repo: Path, table: dict) -> dict:
+    """Verifies each SELF_RECORDS entry and returns {exempt repo path: run name}. Refuses, naming the file, on: an
+    untracked or re-pinned file ("self record changed"); a sacct row that is not this job's or not terminal, a fetch
+    record path without both a before and an after atime, or a submit-record path absent from the fetch record with both
+    values ("self record not closed")."""
+    tracked = set(subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"], capture_output=True,
+                                 text=True, check=True).stdout.splitlines())
+    exempt = {}
+    for run, e in table.items():
+        for key in ("sacct", "fetch", "submit"):
+            path, pin = e[key]
+            if path not in tracked:
+                raise Refusal(f"self record changed: {run} {key} {path} is not tracked")
+            if sha256_file(repo / path) != pin:
+                raise Refusal(f"self record changed: {run} {key} {path} does not match its pin")
+        g = ["git", "-C", str(repo)]
+        if subprocess.run(g + ["merge-base", "--is-ancestor", e["fetch_commit"], "HEAD"], capture_output=True).returncode:
+            raise Refusal(f"self record changed: {run} fetch commit {e['fetch_commit']} is not an ancestor of HEAD")
+        at = subprocess.run(g + ["show", f"{e['fetch_commit']}:{e['fetch'][0]}"], capture_output=True)
+        if at.returncode or hashlib.sha256(at.stdout).hexdigest() != e["fetch"][1]:
+            raise Refusal(f"self record changed: {run} fetch record differs from the one its fetch commit holds")
+        rows = [ln.split("|") for ln in (repo / e["sacct"][0]).read_text().splitlines() if ln.strip()]
+        if len(rows) != 1 or len(rows[0]) < 3 or rows[0][0] != e["job"] or rows[0][2] not in TERMINAL:
+            raise Refusal(f"self record not closed: {run} sacct does not show job {e['job']} terminal: {rows}")
+        rec = json.loads((repo / e["fetch"][0]).read_text())
+        before, after = rec.get("before_ns"), rec.get("after_ns")
+        if not isinstance(before, dict) or not isinstance(after, dict) or not before:
+            raise Refusal(f"self record not closed: {run} fetch record has no before_ns/after_ns maps")
+        for p in set(before) | set(after):
+            if not (isinstance(before.get(p), int) and isinstance(after.get(p), int)):
+                raise Refusal(f"self record not closed: {run} fetch record lacks a before or an after for {p}")
+        lines = (repo / e["submit"][0]).read_text().splitlines()
+        if not lines or not lines[0].strip().isdigit():
+            raise Refusal(f"self record not closed: {run} submit record has no epoch line")
+        for ln in lines[1:]:
+            parts = ln.split(" ", 2)
+            if len(parts) != 3 or not parts[0].isdigit() or parts[2] not in before or parts[2] not in after:
+                raise Refusal(f"self record not closed: {run} submit row not closed by the fetch record: {ln!r}")
+        exempt[e["fetch"][0]] = run
+        exempt[e["submit"][0]] = run
+    return exempt
+
+
+def fence(repo: Path, rows: list[dict], self_records: dict | None = None) -> dict:
+    self_records = SELF_RECORDS if self_records is None else self_records
+    exempt = check_self(repo, self_records)
     prot = [q.rstrip("/") for q in json.loads(show(repo, PROTECTED_CONFIG))["cov2d_protected_paths"]]
     if len(prot) != 36:
         raise Refusal(f"{len(prot)} protected paths, expected 36")
@@ -134,21 +203,27 @@ def fence(repo: Path, rows: list[dict]) -> dict:
     atime_files = [f for f in subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"],
                                              capture_output=True, text=True, check=True).stdout.splitlines()
                    if "atime" in f.lower()]
-    atime_hits, agreed = [], []
+    atime_hits, agreed, self_hits = [], [], []
     for f in atime_files:
         text = (repo / f).read_text(errors="replace")
         for r in rows:
             if r["path"] in text:
+                if f in exempt:
+                    self_hits.append((r["path"], f))
+                    continue
                 ok = r["path"] in ATIME_AGREED and f.endswith(ATIME_AGREED[r["path"]][0])
                 (agreed if ok else atime_hits).append((r["path"], f))
     if hits or atime_hits:
-        raise Refusal(f"fence: protected hits {hits[:5]}, atime hits {atime_hits[:5]}")
+        raise Refusal(f"fence: protected hits ({len(hits)}) {hits}, atime hits ({len(atime_hits)}) {atime_hits}")
     for r in rows:
         r["read_mode"] = "strict-A" if any(a[0] == r["path"] for a in agreed) else "plain"
     return {"protected_paths": len(prot), "atime_files": len(atime_files), "hits": 0,
             "root_traversed": P,
             "traversal_relations_accepted": [{"ancestor": a, "above_protected": q} for a, q in sorted(traversal)],
-            "atime_agreed": [{"path": a[0], "file": a[1], "basis": ATIME_AGREED[a[0]][1]} for a in agreed]}
+            "atime_agreed": [{"path": a[0], "file": a[1], "basis": ATIME_AGREED[a[0]][1]} for a in agreed],
+            "atime_hits_remaining": [],
+            "self_exempt_records": len(exempt),
+            "self_exempt_hits_per_file": {f: sum(1 for h in self_hits if h[1] == f) for f in sorted(exempt)}}
 
 
 def main(argv=None) -> int:

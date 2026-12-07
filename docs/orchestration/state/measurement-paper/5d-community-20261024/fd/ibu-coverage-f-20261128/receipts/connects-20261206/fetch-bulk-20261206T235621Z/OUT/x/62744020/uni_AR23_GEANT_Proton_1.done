@@ -1,0 +1,1 @@
+{"unit": "uni_AR23_GEANT_Proton_1", "kind": "universe", "tune": "AR23", "job": "62744020", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 274.251, "sha256": "bc79374561e0fd6fc9f1e98d8db298b2f494418eb7b8e65417298d594e3fc692", "root_sha256": "cb01dccf671f8aa39c81777aab97a54e1ca1c522cddeced31e83da8878305787"}

@@ -1,0 +1,17 @@
+# test_fence_self.py 8a100d8dc63304c9a75f7745d803da489cbc219abe7e4051308e0acfcbc10e33 on make_readset.py 290e756f71f560bcbc7780cb96c6ef73eafb77b572cc9329ed7047d580163e11, test_fence_self.py 8a100d8dc63304c9a75f7745d803da489cbc219abe7e4051308e0acfcbc10e33; head c2f80116d51ca851baccf99da1cd9f479624d338 (clean before and after); output last written 2026-12-07T02:08:44Z; Python 3.12.2; nice 10, threads 1
+test_exact_path_only (__main__.Fence.test_exact_path_only) ... ok
+test_fetch_commit_must_be_an_ancestor (__main__.Fence.test_fetch_commit_must_be_an_ancestor) ... ok
+test_i_one_byte_edit_refuses (__main__.Fence.test_i_one_byte_edit_refuses) ... ok
+test_ii_second_atime_file_refuses_with_full_list (__main__.Fence.test_ii_second_atime_file_refuses_with_full_list) ... ok
+test_iii_protected_path_refuses (__main__.Fence.test_iii_protected_path_refuses) ... ok
+test_iv_fetch_record_missing_an_after_refuses_on_closure (__main__.Fence.test_iv_fetch_record_missing_an_after_refuses_on_closure) ... ok
+test_iv_sacct_not_terminal_refuses (__main__.Fence.test_iv_sacct_not_terminal_refuses) ... ok
+test_iv_submit_row_not_closed_refuses (__main__.Fence.test_iv_submit_row_not_closed_refuses) ... ok
+test_real_tree_passes (__main__.Fence.test_real_tree_passes) ... ok
+test_untracked_record_refuses (__main__.Fence.test_untracked_record_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 17.768s
+
+OK
+RC=0

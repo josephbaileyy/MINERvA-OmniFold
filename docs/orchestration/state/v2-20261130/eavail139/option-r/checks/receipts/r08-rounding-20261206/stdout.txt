@@ -1,0 +1,1 @@
+R08-ROUNDING :: R08 dev 0.00336 vs 2*sd_pair 0.00083 (ratio 8.1): not covered by rounding-scale fit noise; an open item for v2 [indicative, not a calibrated test: the comparator is the fit's response to rounding-scale perturbations of a fixed input, not to the 139.57 MeV input change]

@@ -1,0 +1,1 @@
+62744044|ibucovf_gpu_bulk_4|COMPLETED|0:0|31871|gpu_regular|m3246_g|billing=128,cpu=128,energy=10990240,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1

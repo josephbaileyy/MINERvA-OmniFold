@@ -1,0 +1,31 @@
+## Q1. Do the cited passages support each limitation for the 2D result?
+
+| Limitation | Finding | Exact evidence |
+|---|---|---|
+| Interval shortfalls at held-out tunes | **SUPPORTED · NONE.** The 2D joint regions fell short at both tested tunes. | `The joint regions fall short of the coverage criterion at both tunes.` — [03-coverage-tunes.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/03-coverage-tunes.txt) |
+| Dependence on the starting distribution | **SUPPORTED · NONE.** The test establishes dependence through changes to the starting shape. Normalization dependence remains untested. | `We report the sensitivity to the starting shape separately as $V_{\mathrm{prior}}$, the sum of outer products of shifts obtained by reweighting the prior to three alternative generator shapes and repeating the unfolding.` `The reweightings vary only the shape of the prior and leave its normalization dependence untested.` — [04-uq-2d-scope.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/04-uq-2d-scope.txt) |
+| Dependence on the unfolding algorithm | **SUPPORTED · NONE.** The same-input comparison establishes algorithm dependence for the tested pair. | `Ten-iteration binned IBU, as used by Ruterbories et al.~\cite{MINERvA:2021owq}, differs from the two-dimensional OmniFold result on the same inputs by more than statistical fluctuations explain.` — [05-results-benchmarks.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/05-results-benchmarks.txt) |
+| Unexplained run-period step | **SUPPORTED · NONE.** The 2D passage reports the step in an unfolded cross-section comparison and states that the underlying inconsistency has no identified cause. | `This spread includes a $(\fvval{rp-pb-unf}\pm\fvval{rp-pb-unf-se})\%$ step at $p_\parallel=8\,\mathrm{GeV}/c$ in the double ratio of unfolded to simulated cross sections for the middle and earliest groups.` `The cause of the inconsistency is unidentified, and these data cannot establish which period, if any, is right.` — [06-muon-cross-section-covariance.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/06-muon-cross-section-covariance.txt) |
+
+## Q2. Is “also” true where the sentence stands?
+
+**MINOR · “Also” works for both dependencies, but is redundant and potentially misleading for the shortfalls and the step.**
+
+- **Starting distribution and algorithm.** Section 6:17 explicitly gives both a sixteen-cell antecedent. `The sixteen-cell estimates also depend on the starting distribution and on the algorithm.` — [02-sec6-context.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/02-sec6-context.txt)
+- **Held-out-tune shortfalls.** The editor’s observation holds. Section 6:21 already summarizes the shortfall and directly cites the 2D test in file 03. Its wording leaves the dimensionality of “the joint regions” implicit, so it supplies no explicit 5D antecedent. Repeating the shortfall as a 2D limitation is redundant. `The held-out-tune coverage test finds that the joint regions are too small for the deviations of the pseudo-experiments from the truth (Secs.~\ref{sec:coverage-tunes} and~\ref{sec:closure-interval-diagnostics}).` — [02-sec6-context.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/02-sec6-context.txt)
+- **Run-period step.** The opening of Section 6:23 already states the unexplained step and cites the 2D covariance passage. That sentence supplies no distinct 5D observation, so “also” can suggest a cross-result comparison that the preceding text has yet to establish. `The run-period step has an uncertainty term but no identified cause (Sec.~\ref{sec:muon-cross-section-covariance}).` — [02-sec6-context.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/02-sec6-context.txt)
+
+## Q3. Does the sentence overclaim?
+
+**NONE for effect size or causal status.** “Also apply” asserts that the limitations are present in 2D, with no claim of equal magnitudes. The causal claim is supported for the same run-period inconsistency documented in the 2D passage. That passage reports a step before unfolding and traces it into an unfolded cross-section comparison. The ambiguity about the earlier 5D antecedents is the defect flagged in Q2.
+
+- `The interval shortfalls at held-out tunes, the dependence on the starting distribution and on the unfolding algorithm, and the unexplained run-period step also apply to the 2D result (Secs.~\ref{sec:coverage-tunes}, \ref{sec:uq-2d-scope}, \ref{sec:results-benchmarks} and~\ref{sec:muon-cross-section-covariance}).` — [01-sec6-hunk.diff](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/01-sec6-hunk.diff)
+- `The data-to-simulation ratio changes between run periods across $p_\parallel=8~\mathrm{GeV}/c$, and this run-period step is already visible before unfolding (Fig.~\ref{fig:runperiod-steps}).` `The cause of the inconsistency is unidentified, and these data cannot establish which period, if any, is right.` — [06-muon-cross-section-covariance.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/06-muon-cross-section-covariance.txt)
+
+## Q4. Does the sentence fit its paragraph?
+
+**MINOR · The placement blurs the paragraph’s focus.** The opening counts three unexplained features of the data. The insertion then mixes one of those features, the run-period step, with coverage and unfolding limitations. Its broader scope makes sense as a transition to the validity table, though the shift comes inside the paragraph devoted to the three features.
+
+- `Three features of the data remain unexplained.` `Table~\ref{tab:validity} gives what each result supports.` — [02-sec6-context.txt](/Users/josephbailey/second-reads/pr1-sec6-20261207/packet/02-sec6-context.txt)
+
+ACCEPT WITH MINOR

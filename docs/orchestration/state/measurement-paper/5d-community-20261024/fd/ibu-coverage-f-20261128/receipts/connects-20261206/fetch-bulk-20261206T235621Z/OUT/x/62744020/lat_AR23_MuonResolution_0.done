@@ -1,0 +1,1 @@
+{"unit": "lat_AR23_MuonResolution_0", "kind": "lateral", "tune": "AR23", "job": "62744020", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 493.773, "sha256": "0f6c976139e240e031c4d3116497caad9c3aadd51e2d44a619ec6e6b3156da63", "root_sha256": "dd1f87b17dbbe8399062ab5be5544e32b32faaeec9142fee578ab031ddbb6ce5"}

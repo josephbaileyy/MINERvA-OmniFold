@@ -1,0 +1,7 @@
+[a0n] python 3.11.14 numpy 1.26.4 O_NOATIME ok
+[a0n] start 2026-12-06T12:17:47Z host nid005511 job 62751622
+[a0n] atime moved (declared fine-rho): /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz 1794230909000000000 -> 1796559498000000000
+[a0n] atime moved (declared fine-rho): /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz 1794230909000000000 -> 1796559498000000000
+[a0n] atime moved (declared fine-rho): /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz 1794937564000000000 -> 1796559498000000000
+[a0n] atime moved (declared fine-rho): /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz 1794231330000000000 -> 1796559498000000000
+RESULT ok products=201 seconds=131.5

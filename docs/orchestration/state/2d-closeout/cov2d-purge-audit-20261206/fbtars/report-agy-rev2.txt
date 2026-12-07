@@ -1,0 +1,76 @@
+Review of [cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh), [script.diff](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/script.diff), [README.md](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/README.md), and [real-hsi-ls-row.txt](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/real-hsi-ls-row.txt):
+
+### Q1. Verdict: **SOUND**
+Requirement (1) is met for every `hsi`, `hpssquota`, and `tar` call inside a `bash -s` script, and no call in any `bash -s` script still inherits `bash -s`'s stdin:
+- `prep.sh` ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L150-L173)):
+  - `q=\$(hpssquota < /dev/null 2>&1) || { echo "hpssquota failed"; exit 9; }; printf '%s\n' "\$q"` (L150)
+  - `hsi -q "mkdir -p $H" < /dev/null 2>&1 || { echo "hsi mkdir"; exit 9; }` (L160)
+  - `ls=\$(hsi -q "ls -l $H" < /dev/null 2>&1) || { echo "hsi ls"; exit 9; }; printf '%s\n' "\$ls"` (L161)
+  - `hsi -q "put - : $H/.$R.put-pilot" < "\$d/p" 2>&1; pp=\$?` (L166)
+  - `hsi -q "get - : $H/.$R.put-pilot" < /dev/null > "\$d/b" 2>/dev/null; pg=\$?` (L167)
+  - `hsi -q "rm $H/.$R.put-pilot" < /dev/null 2>&1; pr=\$?` (L169)
+  - `tar --version < /dev/null | head -1` (L173)
+- `hash.sh` ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L188)):
+  - `printf '%s\n' "hsi -q \"hashcreate $TARP\" < /dev/null; echo \"hashcreate rc=\$?\"" "hsi -q \"hashverify $TARP\" < /dev/null; echo \"hashverify rc=\$?\"" > "$OUT/hash.sh"` (L188)
+- `tvf.sh` ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L199)):
+  - `printf '%s\n' "set -o pipefail" "hsi -q \"get - : $TARP\" < /dev/null | tar -tvf -" > "$OUT/tvf.sh"` (L199) — `tar -tvf -` reads from the pipe connected to `hsi` stdout, not `bash -s`'s stdin.
+- `mv.sh` ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L210)):
+  - `printf '%s\n' "set -e" "hsi -q \"mv $TARP $TAR\" < /dev/null" "hsi -q \"ls -l $TAR\" < /dev/null" "hpssquota < /dev/null" "echo MV-DONE" > "$OUT/mv.sh"` (L210)
+- **Pilot `put` safety:** Safe. `hsi -q "put - : $H/.$R.put-pilot" < "\$d/p" 2>&1; pp=\$?` (L166) redirects stdin from `"\$d/p"` created after `d=\$(mktemp -d /tmp/cov2d-fbtars.XXXXXX) || { echo "mktemp"; exit 9; }` (L164) and `printf 'cov2d fbtars pilot %s\n' "\$(date -u +%FT%TZ)" > "\$d/p"` (L165). It never reads `bash -s`'s stdin; even if writing `"\$d/p"` failed, `< "\$d/p"` fails in the shell before `hsi` executes and sets `pp` non-zero.
+
+### Q2. Verdict: **SOUND**
+Requirement (2) matches the real row format in [real-hsi-ls-row.txt](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/real-hsi-ls-row.txt#L1):
+> `-rw-r-----    1 josephrb  josephrb  3264460800 Dec  6 17:44 cov2d-protected-stream-20261207.tar`
+
+This row has `NF == 9`, byte size in `$5` (`3264460800`), and the basename in `$NF` (`cov2d-protected-stream-20261207.tar`), which matches [cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L210-L219):
+> `printf '%s\n' "set -e" "hsi -q \"mv $TARP $TAR\" < /dev/null" "hsi -q \"ls -l $TAR\" < /dev/null" "hpssquota < /dev/null" "echo MV-DONE" > "$OUT/mv.sh"` (L210)
+> `nl=$(awk -v s="$BSZ" -v b="$R.tar" -v f="$TAR" 'NF >= 9 && $5 == s && ($NF == b || $NF == f)' "$OUT/mv.txt" | wc -l | tr -d ' ')` (L214)
+> `if [ "$mrc" -eq 0 ] && [ "$nl" = 1 ] && [ "$(tail -n 1 "$OUT/mv.txt")" = MV-DONE ]; then` (L215)
+> `  echo "renamed to $TAR and listed with $BSZ bytes"` (L216)
+
+- **Can "listed" be reported when the final file is missing, has another size, or when the rename failed?** No (assuming `hsi` itself does not fabricate an exit-0 `ls -l` row for a missing/wrong-sized file). Under `set -e` (L210), any non-zero exit from `hsi mv` or `hsi ls -l` aborts before `echo MV-DONE` and makes `mrc != 0`. If `ls -l` outputs nothing, an error, or a row with a different size/name, `nl` is `0` (`!= 1`). Neither `hsi -q "mv ..."` nor `hpssquota` nor `MV-DONE` produces a 9+ field row with `$5 == $BSZ` and `$NF == $R.tar` or `$TAR`.
+- **Can a correct rename be reported as FAILED?** Yes:
+  1. Because `hpssquota < /dev/null` executes inside `mv.sh` under `set -e` *after* `hsi mv` and `hsi ls -l` but *before* `echo MV-DONE` (L210), a `hpssquota` failure after a successful rename and listing aborts `mv.sh` (`mrc != 0`, no `MV-DONE`), causing line 218 to report `FAILED` and set `bad=1` (exit 1).
+  2. Likewise, if `hsi ls -l` or the ssh connection fails/times out after `hsi mv` succeeds on HPSS, `mrc != 0` / `nl != 1` / missing `MV-DONE` reports `FAILED` (expected for an unverified listing).
+
+### Q3. Verdict: **SOUND**
+In normal (upload) mode, no; only `--check-only` exits 0 without uploading/verifying/renaming (by design). Every check feeds into `fin "$bad"` ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L53-L224)):
+- `--check-only`: `[ "$FLAG" = --check-only ] && { echo "check-only: no bundle, no connect"; exit 0; }` (L98)
+- Upload rc 0: `[ "$urc" -eq 0 ] || { echo "STOP: the put failed; the part name $TARP may be left"; fin 1; }` (L185)
+- `hashcreate` & `hashverify` rc 0: `[ "$hrc" -eq 0 ] && /usr/bin/grep -qx 'hashcreate rc=0' "$OUT/hash.txt" && /usr/bin/grep -qx 'hashverify rc=0' "$OUT/hash.txt" || bad=1` (L191)
+- Read-back byte-equal + sha256: `[ "$grc" -eq 0 ] && [ "$crc" -eq 0 ] && [ "$RSH" = "$BSH" ] || bad=1` (L197)
+- Tar listing (names, sizes, order): `if [ "$trc" -eq 0 ] && [ "$nf" = 0 ] && cmp -s "$OUT/tvf-names.txt" "$OUT/expected-tvf.txt"; then` ... `else` ... `bad=1` (L203–206)
+- Rename listed: `if [ "$bad" -eq 0 ]; then` (L209) ... `if [ "$mrc" -eq 0 ] && [ "$nl" = 1 ] && [ "$(tail -n 1 "$OUT/mv.txt")" = MV-DONE ]; then` ... `else` ... `bad=1` (L215–218)
+- Exit: `bad=0` (L186) is never reset after any `bad=1`, and `fin "$bad"` (L224) is the only remaining exit.
+
+### Q4. Verdict: **SOUND**
+No failed or truncated ssh session can be mistaken for success at any step ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L176-L219)):
+- Step 1 (`prep`, L176–179): requires `prc -eq 0`, `tail -n 1 "$OUT/prep.txt"` equal to `PREP-OK` (last line of `prep.sh`, L174), and `^tar (GNU tar)`: `[ "$prc" -eq 0 ] && [ "$(tail -n 1 "$OUT/prep.txt")" = PREP-OK ] || stop "prep (see prep.txt)"` (L178).
+- Step 2 (`put`, L183–185): requires `urc -eq 0`; even if a truncated upload somehow returned 0, Steps 3–5 read back `$TARP` and verify hashes, bytes, and tar listing.
+- Step 3 (`hash`, L188–191): requires `hrc -eq 0` and exact lines `hashcreate rc=0` and `hashverify rc=0` in `$OUT/hash.txt` (L191); truncating `hash.sh` or its output omits `hashverify rc=0` or fails `hrc`.
+- Step 4 (`readback`, L193–197): requires `grc -eq 0`, `crc -eq 0` (`cmp -s`), and `RSH = BSH` (L197); truncated output fails `cmp -s` and sha256.
+- Step 5 (`tvf`, L199–206): `set -o pipefail` (L199) catches `hsi get` or `tar` failures (`trc != 0`), and `cmp -s "$OUT/tvf-names.txt" "$OUT/expected-tvf.txt"` (L203) catches any truncation of `tvf.sh` or `tvf.txt` (even if `tvf.sh` truncated after `set -o pipefail` and exited 0 with empty `tvf.txt`).
+- Step 6 (`mv`, L210–218): requires `mrc -eq 0`, `nl = 1`, and `tail -n 1 "$OUT/mv.txt"` equal to `MV-DONE` (the final line of `mv.sh`, L210/L215).
+
+### Q5. Verdict: **SOUND**
+No path deletes, overwrites, or renames anything on HPSS other than this run's own part file (`$TARP`) and pilot file (`$H/.$R.put-pilot`) ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L145-L210)):
+- `TAR=$H/$R.tar; TARP=$H/$R.tar.part` (L145)
+- `prep.sh` runs `hsi -q "ls -l $H"` and aborts (`exit 9`) if any existing entry matches `$R.tar`, `$R.tar.part`, or `put-pilot`:
+  `printf '%s\n' "\$ls" | grep -Eq "(^|[[:space:]/])\.?$R\.(tar|tar\.part|put-pilot)\\\$"; g=\$?` (L162)
+  `case "\$g" in 0) echo "$H already holds a name"; exit 9;; 1) echo "no name in $H";; *) echo "grep rc \$g"; exit 9;; esac` (L163)
+- The only write/delete/rename `hsi` calls are: `mkdir -p $H` (L160), `put - : $H/.$R.put-pilot` (L166), `rm $H/.$R.put-pilot` (L169), `put - : $TARP` (L183), `hashcreate $TARP` (L188), and `mv $TARP $TAR` (L210). (As [README.md](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/README.md#L34-L37) notes, if `hsi ls -l` omits dot names, an earlier leftover `.$R.put-pilot` is overwritten and removed by the pilot itself.)
+
+### Q6. Verdict: **SOUND**
+No interpolated value can break a remote command ([cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L42-L210)):
+- Only `H`, `R` (`TAR`, `TARP`), and `BSZ` are interpolated into remote commands/scripts (`H=/home/j/josephrb/ibucovf-fetchbulk-tars-20261206` L42; `R=fetch-bulk-tars-20261206T235621Z` L43; `BSZ=$(stat -f %z "$OUT/bundle.tar") || stop "stat bundle"` L135). None are user-supplied, and they contain only `[A-Za-z0-9/_.-]` and decimal digits.
+- All remote shell variables inside the `prep.sh` heredoc (`\$t`, `\$q`, `\$1`, `\$ql`, `\$used`, `\$quota`, `\$ls`, `\$g`, `\$d`, `\$pp`, `\$pg`, `\$pc`, `\$pr`) and `hash.sh` (`\$?`) are escaped so they expand only on the remote host, with `used`/`quota` validated to integers by `tob` and `case "\$used\$quota" in *BAD*|""` (L151–159). In L162 (`\\\$` inside `cat <<EOF`), `prep.sh` receives `\$`, which double-quoted `grep -Eq "..."` expands to the regex `$` anchor.
+
+### Q7. Verdict: **SOUND**
+Revision 2 ([script.diff](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/script.diff#L1-L88)) introduced no new defects: it added `< /dev/null` to the remote `hpssquota`, `hsi`, and `tar --version` calls, added `echo MV-DONE` to `mv.sh`, and replaced the exit-code-only rename check with the `awk` `ls -l` row check plus `MV-DONE` end-marker check (matching [real-hsi-ls-row.txt](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/real-hsi-ls-row.txt#L1)). (`hpssquota` running under `set -e` in `mv.sh` already existed in revision 1 at [script.diff](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/script.diff#L74).)
+
+---
+
+### Defects
+- **MINOR:** In [cov2d_fbtars_hpss.sh](file:///Users/josephbailey/second-reads/fbtars-rev2-20261207/packet/cov2d_fbtars_hpss.sh#L210-L218), informational `hpssquota < /dev/null` runs inside `mv.sh` under `set -e` *after* `hsi mv` and `hsi ls -l` and *before* `echo MV-DONE`. If `hpssquota` returns non-zero after a successful rename and listing, `mv.sh` aborts without `MV-DONE`, causing the script to report `FAILED: the rename or its listing` and exit `1`.
+
+ACCEPT WITH MINOR

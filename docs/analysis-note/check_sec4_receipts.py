@@ -3336,6 +3336,10 @@ LIT_CLAIMS = (
 # B3-2: where in pT the Tune v1 deficit lies and that both unfolded results share the excess, from
 # tunev1-integral/pt_profile.py. ASC-1 and ASC-2 bind the comparison with the low-recoil measurement to its producer
 # (nd-unfolding/compare_ascencio_fullcov.py), the published supplement's q3 bins, and RE-1's configuration (e) values.
+# ASC-3 (the director's ruling of 2026-12-06, Joseph's CHOICE C short form via r5) binds the definition qualifier: the
+# reference's open species list (EAVAIL_DEFINITION.md:55), the L7 disclosure (CLAIMS-20261005:123), and Eq. (1)'s
+# closed four-term sum with the 135 MeV charged-pion constant, read from the note itself. The pins are line-cited
+# quotes, not sha pins, so the two living documents stay editable.
 PTPROF_JSON = "note-audit-20261202/tunev1-integral/out/pt_profile.json"
 PTPROF_SHA = "df487f87a951f2d891d72d5bd6d35ba42e1e7aef93c94c16f42ecc8dc0f77c67"
 ASC_PY = "nd-unfolding/compare_ascencio_fullcov.py"
@@ -3346,6 +3350,12 @@ ASC_PINS = (  # (path, first cited line, quoted text, whitespace collapsed)
     (ASC_PY, 17, "q3 super-bins {0-0.2, 0.2-0.4, 0.4-0.6, 0.6-1.2} (exact merges of both sides);"),
     (ASC_PY, 53, "PZ_MU_MAX = 20.0 # their muon momentum cut (GeV); our pz edge aligns exactly"),
     (ASC_RE1, 342, "| 9.2 % and 6.3 % above Ascencio (`:493`) | `--only ascencio` | 9.2, 6.3 | yes | 9.2, 6.0 | **6.0** |"),
+)
+ASC_DEF = "docs/EAVAIL_DEFINITION.md"
+ASC_CLAIMS = "docs/publication/CLAIMS-20261005-claim-to-evidence.md"
+ASC_DEF_PINS = (  # (path, cited line, quoted text, whitespace collapsed)
+    (ASC_DEF, 55, '| species list | **CLOSED** — five species | **OPEN** — "any other final state particles except neutrons" |'),
+    (ASC_CLAIMS, 123, "| L7 / Ascencio | **Disclosure added.** The two analyses define true E_avail differently."),
 )
 CITE_OVERRIDE = None  # the self-test plants an altered record state here
 
@@ -3363,7 +3373,7 @@ def cite_records() -> dict:
         if r["reading"] == "PASS" and all(hashlib.sha256((root / v["path"]).read_bytes()).hexdigest() == v["sha256"]
                                           for v in r["inputs"].values()):
             ptp = r
-    lines = {p: (root / p).read_text().split("\n") for p in (ASC_PY, ASC_RE1)}
+    lines = {p: (root / p).read_text().split("\n") for p in (ASC_PY, ASC_RE1, ASC_DEF, ASC_CLAIMS)}
     supp = re.findall(r"q3:\s*\[([\d.]+)\s*-\s*([\d.]+)\)", (root / ASC_SUPP).read_text())
     return {"ptp": ptp, "lines": lines, "q3_bins": sorted({(float(a), float(b)) for a, b in supp})}
 
@@ -3414,6 +3424,22 @@ def _asc_merge(d: dict) -> bool:
     return _asc_pins(d) and inside == [(0.6, 0.9), (0.9, 1.2)]
 
 
+def _asc_defs(d: dict, s: dict) -> bool:
+    """The reference's species list is open and the L7 disclosure says the definitions differ (line-cited), and Eq. (1)
+    is a closed sum of exactly four terms (protons, charged pions with the 135 MeV constant, neutral pions, photons)."""
+    for p, line, quote in ASC_DEF_PINS:
+        if re.sub(r"\s+", " ", quote) not in re.sub(r"\s+", " ", d["lines"][p][line - 1]):
+            return False
+    t = text("sec2_method.tex", s)
+    i, j = t.find("E_{\\mathrm{avail}}^{\\mathrm{true}}"), t.find("\\label{eq:available-energy-true}")
+    if i < 0 or j < i:
+        return False
+    eq = t[i:j]
+    return (eq.count("\\sum") == 4 and "\\sum_{\\pi^\\pm}(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})" in eq
+            and all(k in eq for k in ("\\sum_p (E_p-938.27\\,\\mathrm{MeV})", "\\sum_{\\pi^0} E_{\\pi^0}",
+                                      "\\sum_\\gamma E_\\gamma")))
+
+
 CITE_CLAIMS = (
     ("B3-2b: about 70% of the Tune v1 deficit lies at 0.55 <= pT < 1.25 GeV/c, from the peak up; Tune v1 above the "
      "data below 0.15 GeV/c (tunev1-integral/pt_profile.py)", "sec3_twod.tex", 'About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, and the prediction exceeds the data below $p_T=\\SI{0.15}{GeV/c}$.',
@@ -3427,6 +3453,10 @@ CITE_CLAIMS = (
     ("ASC-2: [0.6,1.2) merges two of the supplement's q3 bins; pz < 20 stands in for its muon-momentum cut "
      "(compare_ascencio_fullcov.py:11-12, :53)", "sec4_higherdim.tex", 'The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_\\parallel<20~\\mathrm{GeV}/c$ stands in for its muon-momentum cut.',
      lambda d, s: _asc_merge(d)),
+    ("ASC-3: the two analyses define true E_avail differently (EAVAIL_DEFINITION.md:55, the open species list; "
+     "CLAIMS-20261005-claim-to-evidence.md:123, L7; Eq. (1)'s closed four-term sum)", "sec4_higherdim.tex",
+     "Our analysis and Ref.~\\cite{MINERvA:2022incl} use different definitions of true $E_{\\mathrm{avail}}$.",
+     _asc_defs),
 )
 
 
@@ -3725,11 +3755,14 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # the abstract, Sec. 1 up to Ben's marker, and the marker line itself are Ben's. Everything after the marker is edited
 # through the normal batch process. The boundary is the marker's line, found by its text, not a line number: the frozen
 # span is sec_intro.tex from its start through the end of the marker line, plus main_note.tex from the live \title{ line
-# through \end{abstract}. Both are pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
+# through \end{abstract}. Both were pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
 # means Ben's text changed: port his edit, or, if Ben moved his marker, re-pin from the new marker with a record.
+# Re-pinned 2026-12-07 (sec_intro.tex only): Ben moved his marker to the end of Sec. 1 (Overleaf 9a7efa4, sec_intro
+# blob f5560f54, plus fix B, DECISION-20261207 item 1, and the line-17 placeholder fill, A2);
+# RECORD-20261207-ben-marker-moved. main_note.tex is unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_FREEZE_PINS = {
-    "sec_intro.tex": "62b8da6d7a95c1ea781606cebee1f4a40f41bae972f6594b38a91e7af76d76bd",
+    "sec_intro.tex": "8a07267661cc1100c64d05211c5791f3a2cfacbdd148ce94a2f4274fd2de9309",
     "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
 }
 
@@ -3756,6 +3789,78 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     return ("BEN-FREEZE: the title, the abstract and Sec. 1 through Ben's marker equal the pinned bytes (DECISION-20261205)",
             not bad, "both spans equal their pins" if not bad else f"changed or not delimited: {bad}")
 
+
+# Sec. 6's 2D sentence (DECISION-20261207 item 4; director-note's ruling after the second-family read, 2026-12-07,
+# state/note-readability-20261204/pr1-sec6-2d/). Ben's Sec. 1 (9a7efa4) no longer prints "All but the rounding
+# sensitivity also apply to the 2D result". Sec. 6 already states the other two limitations for the 2D result (:21 cites
+# sec:coverage-tunes, :23 sec:muon-cross-section-covariance), so one sentence restores the rest: the 2D result also
+# depends on the starting distribution and on the unfolding algorithm. It stands in the paragraph whose first sentence
+# gives "also" its sixteen-cell antecedent, right after the algorithm sentence (fived16-ibu) and before the rounding
+# sentences, which keep their sixteen-cell subject: the order carries "all but the rounding sensitivity". The row binds
+# the sentence (once), its paragraph and its two neighbours, and that each label it cites is defined exactly once in
+# S6_2D_LABEL_FILE, the 2D section. The moves PR re-binds S6_2D_LABEL_FILE.
+S6_2D_SENTENCE = ("The 2D result also depends on the starting distribution and on the unfolding algorithm "
+                  "(Secs.~\\ref{sec:uq-2d-scope} and~\\ref{sec:results-benchmarks}).")
+S6_2D_OPEN = "The sixteen-cell estimates also depend on the starting distribution and on the algorithm."
+S6_2D_PREV = ("The cell integrals differ from binned iterative Bayesian unfolding on the same inputs by more than the joint "
+              "variations of the two results explain (Sec.~\\ref{sec:fived16-ibu}).")
+S6_2D_NEXT = "Rounding-level input changes move the central values of both the finer cells and the sixteen reported cells"
+S6_2D_LABELS = ("sec:uq-2d-scope", "sec:results-benchmarks")
+S6_2D_LABEL_FILE = "sec3_twod.tex"
+
+
+def s6_2d_row(sources: dict[str, str]) -> tuple[str, bool, str]:
+    n = text("sec6_conclusions.tex", sources).count(S6_2D_SENTENCE)
+    paras = [_stripped(p).strip() for p in re.split(r"\n[ \t]*\n", sources["sec6_conclusions.tex"])]
+    home = [p for p in paras if S6_2D_SENTENCE in p]
+    placed = (len(home) == 1 and home[0].startswith(S6_2D_OPEN)
+              and home[0].count(f"{S6_2D_PREV} {S6_2D_SENTENCE} {S6_2D_NEXT}") == 1)
+    cited = all(f"\\ref{{{lab}}}" in S6_2D_SENTENCE for lab in S6_2D_LABELS)
+    labs = {lab: sources[S6_2D_LABEL_FILE].count(f"\\label{{{lab}}}") for lab in S6_2D_LABELS}
+    good = n == 1 and placed and cited and all(v == 1 for v in labs.values())
+    return ("S6-2D: Sec. 6 says the 2D result also depends on the starting distribution and on the unfolding algorithm, "
+            "citing its 2D sections (DECISION-20261207 item 4)", good,
+            f"sentence found {n} time(s) | placed {placed} | labels in {S6_2D_LABEL_FILE} {labs}")
+
+
+def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """S6-2D: a reworded sentence, a dropped citation, a duplicate, a move to another paragraph or to the end of its
+    own (after the rounding sentences), and a cited label renamed or duplicated in the 2D section must each fail the row; an unrelated edit in Sec. 6
+    must leave it passing. Each plant is (what, file, old, new, must_fail, extra) where extra, if set, is a second
+    (old, new) replace applied after the first. Returns (caught, ok)."""
+    caught, ok = 0, True
+    lab = s6_2d_row(base)[0]
+    s6, s3 = "sec6_conclusions.tex", S6_2D_LABEL_FILE
+    sent = " " + S6_2D_SENTENCE
+    p21 = "because the fit correlates their weights."
+    p17_end = "In the reported cells these shifts are at most 0.054 of the reported standard deviation."
+    for what, f, old, new, must_fail, extra in (
+            ("'also' dropped", s6, "The 2D result also depends", "The 2D result depends", True, None),
+            ("a citation dropped", s6, "(Secs.~\\ref{sec:uq-2d-scope} and~\\ref{sec:results-benchmarks})",
+             "(Sec.~\\ref{sec:results-benchmarks})", True, None),
+            ("the sentence duplicated", s6, sent, sent + sent, True, None),
+            ("moved to another paragraph", s6, sent, "", True, (p21, p21 + sent)),
+            ("moved to the end of its paragraph (after the rounding sentences)", s6, sent, "", True,
+             (p17_end, p17_end + sent)),
+            ("a cited label renamed in the 2D section", s3, "\\label{sec:uq-2d-scope}", "\\label{sec:uq-2d-prior}", True,
+             None),
+            ("a cited label duplicated in the 2D section", s3, "\\label{sec:results-benchmarks}",
+             "\\label{sec:results-benchmarks}\\label{sec:results-benchmarks}", True, None),
+            ("an unrelated word edit in Sec. 6", s6, "The covariances propagate the specified variations.",
+             "The covariances propagate the stated variations.", False, None)):
+        if base[f].count(old) != 1 or (extra and base[f].replace(old, new).count(extra[0]) != 1):
+            ok = False; print(f"  NOT FOUND   s6-2d plant {what}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        if extra:
+            trial[f] = trial[f].replace(*extra)
+        got = dict((r[0], r[1]) for r in evaluate(trial))[lab]
+        if must_fail and not got:
+            caught += 1; print(f"  caught      s6-2d: {what}")
+        elif not must_fail and got:
+            caught += 1; print(f"  passed      s6-2d: {what} (row passes)")
+        else:
+            ok = False; print(f"  WRONG       s6-2d: {what} (row {'passes' if got else 'fails'})")
+    return caught, ok
 
 # Batch R9 (the director's ruling, 2026-12-05, on minerva-lib's flux diagnosis, #1721 and #1722): Sec. 2's flux
 # constraint and Sec. 3's flux-gap sentences. The texts are the reads' final texts (codex-school2 gpt-6.2-sol and
@@ -4204,14 +4309,15 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     return out
 
 
-# C-PUBLISH guard (the director's ruling of 2026-12-05, part (1) of binding (b)). Binding (b) proper waits for order 5's
-# rebuilds. Until then, check_sec4 itself pins the EAVAIL139-V1 C-PUBLISH manifest (#1742, main 624a51cc) and applies
-# its anchor rule in-process: every note_sites anchor must occur exactly once in its file's text(). A note batch that
-# moves an anchor then fails here, not only in record-checks' build_manifest step. The row fails closed: on a
-# missing manifest, a sha mismatch, an empty site list or a site count other than the pinned one.
+# C-PUBLISH guard (the director's ruling of 2026-12-05, part (1) of binding (b)). v1 keeps 135 MeV throughout
+# (DECISION-20261206), so the manifest is the all-LABEL-135 one (#1771), and binding (b) proper is for v2. check_sec4
+# itself pins the EAVAIL139-V1 C-PUBLISH manifest and applies its anchor rule in-process: every note_sites anchor must
+# occur exactly once in its file's text(). A note batch that moves an anchor then fails here, not only in
+# record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
+# or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "d7f72a5e418cf0d372d7f181c7350d21c56cd97ed9dec3151600f1073f852551"
-CPUB_NSITES = 2389
+CPUB_SHA = "37afa1125ae1848e5e32867cb9ee65c285c9fcd90261e37de426130018a6496f"
+CPUB_NSITES = 2386
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4254,7 +4360,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d7f72a5e, #1742)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 37afa112, Sec. 1 port)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -4440,12 +4546,8 @@ CHECKS = [
      r"central-value comparisons of Sec\.~\\ref\{sec:results-xsec\} use, to \\num\{([0-9.]+)e-12\}\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
-    ("Sec. 1.2 release paragraph: EVW2D on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
-     "sec_intro.tex",
-     r"The muon-only weights reproduce our unfolding on the grid with MINERvA's published \$p_T\$ edges to about "
-     r"\$([0-9.]+)\\times10\^\{-12\}\$ of each bin value\.",
-     lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
-     else -1.0, "round"),
+    # Retired 2026-12-07: the Sec. 1.2 release-paragraph row. Ben's Sec. 1 (9a7efa4) prints no number there; the row
+    # above (App. D) still binds the same C-EXACT-PAPER value (RECORD-20261207-ben-marker-moved).
     # H07 (Joseph 2026-11-29): A3R16 V1 on R00-R15, s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json (#1499);
     # R4 = A3's statistic over the data-bootstrap sigma, R2 over the reported sigma (C_rep), R3 in % of f; argmax R08
     ("H07: A3R16 V1 on the sixteen cells, R4 median and max (R08), R2 max, R3 max (record.json)", "sec5_multidim.tex",
@@ -4567,6 +4669,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += cite_claims(sources)
     rows += r7_claims(sources)
     rows.append(ben_freeze_row(sources))
+    rows.append(s6_2d_row(sources))
     rows += r9_claims(sources)
     rows += r10_claims(sources)
     rows += r11_claims(sources)
@@ -5182,12 +5285,12 @@ def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
 
 def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """B3-2b/c and ASC-1/2: each altered record must fail the row it names, and a meaning change in each sentence
+    """B3-2b/c and ASC-1/2/3: each altered record must fail the row it names, and a meaning change in each sentence
     must fail it. Returns (caught, ok)."""
     import copy
     global CITE_OVERRIDE
     caught, ok = 0, True
-    lab = {k: CITE_CLAIMS[i][0] for i, k in enumerate(("B2B", "B2C", "AS1", "AS2"))}
+    lab = {k: CITE_CLAIMS[i][0] for i, k in enumerate(("B2B", "B2C", "AS1", "AS2", "AS3"))}
 
     def failing(trial) -> set[str]:
         return {r[0] for r in evaluate(trial) if not r[1]}
@@ -5199,13 +5302,16 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      cite: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  cite: {what} (failing {sorted(got)})")
-    s3, s4 = "sec3_twod.tex", "sec4_higherdim.tex"
+    s2, s3, s4 = "sec2_method.tex", "sec3_twod.tex", "sec4_higherdim.tex"
     for k, f, old, new in (
             ("B2B", s3, "About $70\\%$ of the deficit", "About $90\\%$ of the deficit"),
             ("B2B", s3, "the prediction exceeds the data below", "the prediction falls below the data below"),
             ("B2C", s3, "show the same excess over that prediction in this", "show a larger excess over that prediction in this"),
             ("AS1", s4, "are $9.2\\%$ and $6.0\\%$ above the values", "are $9.2\\%$ and $6.3\\%$ above the values"),
-            ("AS2", s4, "merges two of its $q_3$ bins", "matches one of its $q_3$ bins")):
+            ("AS2", s4, "merges two of its $q_3$ bins", "matches one of its $q_3$ bins"),
+            ("AS3", s4, "use different definitions of true", "use the same definitions of true"),
+            ("AS3", s2, "+ \\sum_\\gamma E_\\gamma .", "+ \\sum_\\gamma E_\\gamma + \\sum_{\\mathrm{other}} E_{\\mathrm{other}} ."),
+            ("AS3", s2, "(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})", "(E_{\\pi^\\pm}-m_{\\pi^\\pm})")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   cite mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -5234,7 +5340,10 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("the producer's q3 super-bins without the merge", setline(ASC_PY, 17, "0.4-0.6, 0.6-1.2}", "0.4-0.6, 0.6-0.9, 0.9-1.2}"), ("AS1", "AS2")),
             ("the producer's muon cut at 25", setline(ASC_PY, 53, "PZ_MU_MAX = 20.0", "PZ_MU_MAX = 25.0"), ("AS1", "AS2")),
             ("the supplement with three q3 bins in [0.6,1.2)",
-             lambda d: d.__setitem__("q3_bins", sorted(set(d["q3_bins"]) - {(0.6, 0.9)} | {(0.6, 0.8), (0.8, 0.9)})), ("AS2",))):
+             lambda d: d.__setitem__("q3_bins", sorted(set(d["q3_bins"]) - {(0.6, 0.9)} | {(0.6, 0.8), (0.8, 0.9)})), ("AS2",)),
+            ("the reference's species list closed", setline(ASC_DEF, 55, "**OPEN** —", "**CLOSED** —"), ("AS3",)),
+            ("the L7 disclosure says the definitions agree",
+             setline(ASC_CLAIMS, 123, "define true E_avail differently", "define true E_avail identically"), ("AS3",))):
         d = copy.deepcopy(rec)
         plant(d)
         if d == rec:
@@ -5260,13 +5369,13 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "\\title{An AI-Ready Multi-Dimensional Measurement", True),
             ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
             ("the marker removed", si, BEN_MARKER + "\n", "\n", True),
-            ("a second marker after Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
-             BEN_MARKER + " The origin of the remaining gap is undetermined.", True),
-            ("after the marker: Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
-             "The origin of the remaining gap is not determined.", False)):
-        if base[f].count(old) != 1:
+            # Since 9a7efa4 only blank lines follow the marker, so the after-the-marker plants append at EOF (old None).
+            ("a second marker appended after the marker", si, None, "\n" + BEN_MARKER + "\n", True),
+            ("after the marker: an appended sentence", si, None, "\nThis sentence is planted after the marker.\n",
+             False)):
+        if old is not None and base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
-        trial = dict(base); trial[f] = base[f].replace(old, new)
+        trial = dict(base); trial[f] = base[f] + new if old is None else base[f].replace(old, new)
         rows = evaluate(trial)
         failed = {r[0] for r in rows if not r[1]}
         if must_fail and lab in failed:
@@ -5489,7 +5598,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d7f72a5e, #1742)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 37afa112, Sec. 1 port)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -7061,6 +7170,8 @@ def self_test() -> int:
     c, o = _r7_self_test(base)
     caught += c; ok = ok and o
     c, o = _ben_freeze_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _s6_2d_self_test(base)
     caught += c; ok = ok and o
     c, o = _r9_self_test(base)
     caught += c; ok = ok and o

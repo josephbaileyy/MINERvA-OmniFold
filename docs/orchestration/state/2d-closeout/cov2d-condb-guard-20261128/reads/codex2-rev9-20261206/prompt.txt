@@ -1,0 +1,22 @@
+You are a one-family DELTA reader for a small bash guard. Read ONLY the files in this directory. Do not run network commands.
+
+Context: cov2d_condb_guard.sh runs on a cluster login node before and after an atime-snapshot connect. It reads
+`sacct -X -n -P -u <user> -S <14 days ago> -E now -o JobID,JobName,State` and must print "GUARD CLEAR" (exit 0) only
+when no job of the user is queued or running, except jobs exactly named by EXEMPT_PAIRS (id:name, both exact). Rev 8b
+only considered rows whose JobName started with a listed family prefix (FAMILIES); rev 9 (the director's option A,
+"closed world") makes EVERY row count, keeps FAMILIES only as a printed label, and empties EXEMPT_PAIRS.
+
+Files: guard-8b-to-9.diff (the change), cov2d_condb_guard-rev9.sh (the whole rev 9 guard), test-8b-to-9.diff and
+test_cov2d_condb_guard-rev9.sh (the stub test), mutants-8b-to-9.diff and mutants-rev9.txt (83/83 killed),
+test-tail-rev9.txt (327 checks ALL PASS), test-rev9-against-8b.txt (the rev 9 test run against the rev 8b guard: 41
+failures, to show the new cases discriminate), harness-rev9.txt (the window wrapper harness, 71/71).
+
+Question: does the rev 9 change do exactly what is stated, and does it fail closed? Specifically:
+1. Can any unended row of the user's listing, of any JobName (including empty, odd characters, array/het ids, a name
+   containing '|' or spaces), now reach GUARD CLEAR without being an exact exempt pair? Trace the awk rules in order.
+2. Did removing `-v fam` or the `tolower($2) ~ fam` filter break anything else (counts, exempt handling, the
+   more-than-one-row-per-pair check, malformed-row handling, the END block)?
+3. Is any comment, refusal text or README-relevant statement in the guard now false?
+4. Are there gaps in the tests or mutants for the closed-world behaviour (a mutant that would survive)?
+Report: for each finding, a severity (BLOCKER = could clear when a non-exempt job is live, or refuse never; MAJOR;
+MINOR; NOTE), the exact line(s), and a concrete input that shows it. End with one line: VERDICT: BIND or DO NOT BIND.
