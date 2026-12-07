@@ -1,0 +1,1 @@
+{"unit": "lat_AR23_Muon_Energy_MINERvA_1", "kind": "lateral", "tune": "AR23", "job": "62744020", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 492.153, "sha256": "d1a8c3967872879a6dd9a343e0feddaaf6d2b90515f24065d0747e63c71b45c0", "root_sha256": "0d56bff9818ea9cdf33960f8eaee5340cb0619edd88b6ef0ff439cda63c7bfa2"}

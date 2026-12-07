@@ -1,0 +1,1 @@
+{"unit": "uni_G18_MFP_N_1", "kind": "universe", "tune": "G18", "job": "62744027", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 279.854, "sha256": "6b04bf21717464c9b086f7c1181c1656bee750dd177c4cf44c05f018e712ba6a", "root_sha256": "ef50e1c8cc7984c24e565842c0408422610399fcada5d2300ed28b921ce2f2d7"}
