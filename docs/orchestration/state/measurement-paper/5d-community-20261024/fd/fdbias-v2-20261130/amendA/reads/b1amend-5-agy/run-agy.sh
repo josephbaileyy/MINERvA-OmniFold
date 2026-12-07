@@ -1,0 +1,8 @@
+#!/bin/bash
+# Fifth (last) read of LR's (b1) amendment 1 draft 6, by a different family (director, 2026-12-07). agy, gemini-4-hydrogen-high.
+D="$HOME/second-reads/lr-b1amend-r5-agy-20261207"
+cd "$D/packet" || exit 2
+date -u +%FT%TZ > "$D/start-agy.txt"
+/Users/josephbailey/.local/bin/agy -p "$(cat "$D/prompt.txt")" --model gemini-4-hydrogen-high --add-dir "$D/packet" --dangerously-skip-permissions --output-format text > "$D/report-agy.txt" 2> "$D/run-agy.err" < /dev/null
+echo "rc=$?" > "$D/rc-agy.txt"
+date -u +%FT%TZ > "$D/end-agy.txt"
