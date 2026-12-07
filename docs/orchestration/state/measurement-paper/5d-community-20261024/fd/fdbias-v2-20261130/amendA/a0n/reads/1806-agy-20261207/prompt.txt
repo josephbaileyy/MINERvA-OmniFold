@@ -1,0 +1,50 @@
+You are an independent second-family reader of a code change: a fence exemption that lets a repository's atime check
+accept the records of one completed batch job. READ-ONLY: never write, create, edit or delete any file anywhere. Read
+only files inside the current directory. Run nothing. Do not open any path named inside the files. Print your whole
+report to standard output.
+
+Background. `job_fence_check.py` refuses when any tracked atime record shows a read of a path in the read set
+(`readset-job.tsv`, 206 rows) unless a SELF_RECORDS entry in `make_readset.py` exempts that run's own records. This
+change adds the entry "A0 coverage run 2" (job 62792852). Its 5 rows that the job opens (the inputs row and four
+fine-rho rows) close by a before-value and an after-value. Its 201 product rows close with no after-value, only under a
+new rule, `_coverage_closable`, which relies on the job never opening a product row.
+
+Files:
+- 01-PR-1806-body.md: the change's description. Its claims are what you check.
+- 00-nontest.diff: the non-test diff against main (make_readset.py, compare_submit_atimes.py, the two connect
+  templates and their two filled scripts, README.md).
+- Full copies at the PR head: make_readset.py (SELF_RECORDS :80 onward, check_self :164, _check_one :187,
+  _coverage_closable :230, fence :288), compare_submit_atimes.py, a0n_coverage.py (the job's audit-hook allow-list),
+  a0n_job.py (the shared Fence class), job_fence_check.py, readset-job.tsv (identical to its copy at the launch commit
+  M), the four connect scripts, and run 2's two atime records (run2-submit-atime.txt, run2-fetch-atime.json).
+
+Questions:
+Q1. `_coverage_closable`: list each condition it actually enforces, with make_readset.py line numbers, and compare that
+    list term by term with the PR body's list. Can it close a row the job could have opened (an inputs or fine-rho path,
+    or anything under the job's deploy or ns root), or close any row of an entry that has no `coverage` block? Is any
+    condition weaker in code than in the description?
+Q2. SELF_RECORDS and check_self/_check_one: can an entry exempt any record other than its own named files, by exact
+    path? Can it be applied to a different job or run? Does every failure, including an unreadable record, a missing
+    key or an exception, end in a refusal that names the file (fail closed)? Is there any path by which an error is
+    swallowed and the check passes?
+Q3. The claim "the job cannot open a product row": check it against a0n_coverage.py's allow-list (exact paths and read
+    prefixes) and a0n_job.py's Fence class. Is there a read route that the allow-list or the Fence does not cover, or a
+    product row that also falls under an allowed prefix?
+Q4. compare_submit_atimes.py: does it compare exactly the product rows of readset-job.tsv at M? Can it print `equal`
+    when a row moved, or when a row is missing from either record (fail open)?
+Q5. The F5 blocks: do both templates print the submission log's path, its non-empty line count and its sha256 before any
+    connect, including under --check-only? Apart from the F5 block and a FILES_SHA line, does the diff change either
+    filled connect script in any other way?
+Q6. Check every factual claim in the PR body (counts, line numbers, quoted strings, which conditions hold) against the
+    files.
+
+Severity: BLOCKER = a defect by which (i) a read-set row could be closed without the evidence the description says is
+required, or a row the job could have opened could be closed by the coverage rule; (ii) a refusal path fails open; (iii)
+compare_submit_atimes can report `equal` for a moved or missing row; or (iv) a claim in the PR body is false in a way that
+weakens the guarantee the fence gives. MAJOR = a gap or ambiguity that two careful readers could resolve differently.
+MINOR = wording, order or clarity.
+
+OUTPUT: Q1 as a table (term, code line, description says, match yes/no); then Q2-Q6 as short sections; then a numbered
+list of all findings, each tagged BLOCKER, MAJOR or MINOR, with file:line evidence, the BLOCKER clause (i)-(iv) it falls
+under if a BLOCKER, and a suggested fix; then a final line exactly of the form
+VERDICT: NO BLOCKER | BLOCKER FOUND
