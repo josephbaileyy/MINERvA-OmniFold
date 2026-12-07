@@ -1,15 +1,16 @@
-ensemble	files	bytes	tape_only_files	tape_only_bytes
-C_stat set A	50	4703135	30	2821266
-central (CV) result	1	95564	1	95564
-universes	175	16814645	0	0
-laterals	10	955693	0	0
-C_seed	80	7527539	0	0
-C_resp	12	1064159	1	12952
-C_PL,5D	38	3898100	38	3898100
-LL5D toys	1200	421937891	1200	421937891
-LL5D null roles	454	76233291	454	76233291
-LL5D extras	8	1135872	8	1135872
-closure and coverage (F0, 8,545)	8545	1581514109	8545	1581514109
-model spread	7	766271	7	766271
-ALL ROWS	10580	2116646269	10284	2088415316
-ALL DISTINCT FILES (by sha256)	10578	2116269282		
+ensemble	files	bytes	in git	on tape, every member re-read	on tape, tar-verified with one member re-read
+C_stat set A	50	4703135	20	0	30
+central (CV) result	1	95564	0	0	1
+universes	175	16814645	175	0	0
+laterals	10	955693	10	0	0
+C_seed	80	7527539	80	0	0
+C_resp	12	1064159	11	0	1
+C_PL,5D	38	3898100	0	0	38
+LL5D toys	1200	421937891	0	1200	0
+LL5D null roles	454	76233291	0	454	0
+LL5D extras	8	1135872	0	8	0
+closure and coverage (F0, 8,545)	8545	1581514109	0	0	8545
+model spread	7	766271	0	6	1
+ALL ROWS	10580	2116646269	296	1668	8616
+ALL ROWS, bytes by verification			28230953	500067369	1588347947
+ALL DISTINCT FILES (by sha256)	10578	2116269282			

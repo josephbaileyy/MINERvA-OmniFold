@@ -38,19 +38,26 @@ The director checked it by command and ruled the gap closed on 2026-12-07.
    - The copy is on HPSS at `/home/j/josephrb/mnv-at-risk-20261111/s1_cmodel_cresp_tables.tar`.
    - `fd/retention-20261110/hpss-20261111/README.md:10` reads: "ARCHIVE PASS: all ten groups archived, hash-verified
      and retrieval-checked".
+   - That archive's verification is weaker than the first one's. Each tar passed htar CRC verify and hsi hashverify,
+     but only the manifest and the group's one smallest file were retrieved (`:50-53`). The record is "NOT CITABLE
+     FOR ... a full retrieval test" (`:96-98`).
+   - So this file is "on tape, tar-verified with one member re-read". The six products above are "on tape, every
+     member re-read".
 
 The two closure products are also in the same group's `f0b.tar` (`SHA256SUMS.f0b`).
 
 **Not citable for:** a tested restore to scratch, or HPSS residency at any later date. Neither record covers those.
 
-## What stays open
+## P5 has a copy in git
 
-P5 (`/pscratch/sd/j/josephrb/methods-paper/re1-20261022/out/5d/k1_p5_rerun.npz`, `e36f3b25…`) has no verified
-off-scratch copy.
-- The build reads it only for its nominal control (`build_cmodel5d.py:216-219`). It is not a release product.
-- Its planned HPSS copy with gencmp-e2 was deferred (`FD-GENCMP-AMENDMENT-E-ADDENDUM-E2-REPORT.md:286-295`), and no
-  completion record was found.
-- The director ruled that it joins the next fenced copy package to CFS or HPSS.
+P5 is `k1_p5_rerun.npz`, sha256 `e36f3b25459e068cec9dba941f7b3aea8f48c6e22c931fde7c9d315e7b1e8de2`, 95,311 B, the pin
+at `build_cmodel5d.py:53`. It is tracked in the repository at
+`fd/receipts-f1/run/cluster/f1b3/prep/k1_p5_rerun.npz`, with that sha256 and size (by command at `976e879b`).
+- Its cell integrals enter the builder's absolute C_model, through `nominal_control`, and are required to equal
+  tune_v1's bitwise (`build_cmodel5d.py:216-223`). They do not enter the fractional C_model.
+- The first draft of this receipt said P5 had no verified off-scratch copy and was used only as a control. Both were
+  wrong; agy's read of the draft found them.
+- The director withdrew the ruling that P5 joins a copy package (2026-12-07).
 
 ## The miss
 
@@ -64,5 +71,6 @@ Why I missed them:
 - I did not search the committed HPSS manifests for the six sha256 pins. That one search finds the referee-sensitivity
   archive of 2026-11-12, which this lane itself ran.
 
-The rule I apply from now on: an absence-of-copy claim is checked by searching every committed manifest for the file's
-sha256 pins, not by the path or one record's scope.
+The rule I apply from now on: an absence-of-copy claim is checked by searching every committed file for the file's
+sha256 pins (`git grep` of the sha256 over the whole tree), not by the path or one record's scope. The P5 error
+in this receipt's first draft is the same miss again: a sha256 search finds the git copy.
