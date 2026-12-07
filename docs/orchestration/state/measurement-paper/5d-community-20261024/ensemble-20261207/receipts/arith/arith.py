@@ -21,11 +21,13 @@ for N in (2000,):
     caps = cols - 1                                 # the central's weights exist (EVW5D attempt 2)
     lo, hi = caps * GPU * GPU_STEP[0], caps * GPU * GPU_STEP[1]
     print(f"  capture unfolds {caps}: {caps*GPU:.1f} GPU node-h at seconds_unfold, {lo:.1f}-{hi:.1f} at step wall (proxy)")
-    print(f"  held-out tunes, {N} at each of G18 and AR23: {2*N} unfolds, {2*N*GPU:.1f} GPU node-h proxy")
+    print(f"  held-out tunes, {N} at each of G18 and AR23: {2*N} unfolds, {2*N*GPU:.1f} GPU node-h proxy at seconds_unfold,"
+          f" {2*N*GPU*GPU_STEP[0]:.1f}-{2*N*GPU*GPU_STEP[1]:.1f} at step wall; union_xsec side files {2*N*79968*8/1e9:.2f} GB")
 PE = {"F0 rows 1-6": 8545, "model spread beyond F0 row 3 (4 generator unfolds)": 4,
       "LL5D (454 null roles + 1,200 toys + 8 extras)": 1662}
 tot = sum(PE.values())
 print(f"pseudo-experiment and fake-data reruns {tot} (digest-deduplicated): {tot*GPU:.1f} GPU node-h IF the data proxy held"
+      f" ({tot*GPU*GPU_STEP[0]:.1f}-{tot*GPU*GPU_STEP[1]:.1f} at step wall)"
       f" (NOT on record); recorded CPU: A7 0.0250 (207.899/8323), recovery B 0.0232 (6.435/277), LL5D 0.0305 (50.357/1649)")
 UC = 17 * 16 * 7 * 7 * 6
 with_truth = tot - 108                      # draft B: 108 members lack xtrue_flat (100 LL5D stat, 4 LL5D control, 4 PV data-prior)

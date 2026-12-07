@@ -1,0 +1,31 @@
+You are an independent second reader (read 2) of a design declaration in the MINERvA-OmniFold repository.
+READ-ONLY. Never create, modify or delete any file anywhere, except that you may print your report as your final
+answer (it is captured from stdout). Do not run any network or remote command.
+
+The repository at commit cd0fa2dcdedf170c240c3053b17ecb7ff12395fa is copied at /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-2/agy/inputs/repo (some protected paths were
+excluded from the copy on purpose; say "not in copy" if a cited file is missing). The wrapper branch
+writer/ensemble-data-20261207 at 42ab46dae552e05a879cdb79575c4180b208d209 is copied at /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-2/agy/inputs/writer-branch
+(nd-unfolding/ensemble/ensemble_common.py, ensemble_data.py, test_ensemble_data.py and the writer-premise and
+writer-draft receipts). Let D = /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-2/agy/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207.
+
+READ: D/ENSEMBLE-DECLARATION.md (revision 2), the first read's report D/read-1/report.txt (NOT READY, with blocking
+findings), the director's rulings in D/DIRECTIONS-20261207.txt, D/drafts/, D/receipts/, and the merged inventory
+/Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-2/agy/inputs/repo/docs/orchestration/state/ensemble-inputs-inventory-20261207/{INPUTS.tsv,README.md}. Open every file:line the
+declaration cites that bears on a control, a count, a roster, an input or a code behaviour, and check it. The code is
+under /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-2/agy/inputs/repo/nd-unfolding/ (s5p_numerics.py, s5p_universe.py, s5p_nullexp.py, s5n_pseudo.py, s5e_candidate.py,
+fd_ct_period_inputs.py, pv-ladder/pvl_unfold.py, ll5d_b.py, fd_1b_mc.py, s5p_input_dumps.py, evw5d/evw5d.py,
+s5c_unfold.py).
+
+ANSWER:
+1. For EACH first-read finding: is it now answered? (ANSWERED / PARTLY / NOT), with the evidence.
+2. New findings, each BLOCKING or NON-BLOCKING, with file:line and a concrete failure scenario. Check in particular:
+   - §0.1: the definition parameter, C-SAMECODE, C-INPUT, C-REPEAT, and C-BIND on the U-A 139.57 references. Can a
+     139.57 run be accepted with no reference at all? Is pinning each U-A member to its own lane's background dump right?
+   - §1: the roster counts and sources; the hook counts (pvl_unfold 0/1); the period child; members per run.
+   - §2.1: is each NO-COPY row's "read by the rerun?" verdict right, judged from the code paths?
+   - §5: can each control fail? Is any of them circular, comparing a quantity with itself?
+   - §6: does the pilot cover every writer and every control?
+   - the arithmetic in receipts/arith against its cited inputs.
+   - whether ensemble_data.py implements the declaration's data-class controls as written.
+3. A verdict: READY or NOT READY for binding as a design declaration (paper only; no runs authorized by it).
+Plain text, under 200 lines, every claim with path:line.

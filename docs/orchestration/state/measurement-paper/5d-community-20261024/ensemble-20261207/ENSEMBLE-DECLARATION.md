@@ -3,8 +3,9 @@
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: DRAFT FOR BINDING, revision 2.** This revision answers second read 1 (`read-1/report.txt`, NOT READY, eight
-blocking findings) under the director's rulings on it. §11 maps each finding to its answer.
+**STATUS: DRAFT FOR BINDING, revision 3.** Revision 2 answered second read 1 (`read-1/report.txt`, NOT READY, eight
+blocking findings) under the director's rulings. Revision 3 answers second read 2 (`read-2/agy/report.txt`, agy
+gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). §11 maps every finding of both reads to its answer.
 
 **MEASURES:** nothing on NERSC. Its laptop receipts:
 - `receipts/f32/`: the float32 effect on the central result, with full input digests;
@@ -56,16 +57,52 @@ as a revision. So nothing below is wired to either definition.
 - **Production runs on BOTH definitions** (Joseph, relayed by the director on 2026-12-07). Version 2 PUBLISHES on
   `139` only. `135` is the validation and a baseline-and-fallback production, run while compute is cheap. If the `139`
   inputs of a class are bound before that class's production starts, the class goes straight to `139`.
-- **The writer and wrapper shas are the same in both definitions.** Only the manifest changes.
+- **Code identity is per REFERENCE** (second read 2, BF2). This was measured from the committed products' own
+  `code_sha256` (`s1/readout/s1_assembly/`):
+
+  | reference | `s5p_numerics.py` | `unfold_2d_omnifold_unbinned.py` | `s5c_unfold.py` |
+  |---|---|---|---|
+  | `data_b1_j101`, `data_b10_j110` (set A) | `9d7c1232` | `8ebe0277` | `510d749a` |
+  | `S1seed45_b10_j110`, `S1_Flux_0`, `S1_2p2h_0` (seeds, universes) | `7ad8ca0f` | `74a4ed69` | `510d749a` |
+  | `lat_BeamAngleX_0_b-_j-` (lateral) | `7ad8ca0f` | `8ebe0277` | `510d749a` |
+
+  - A member's CODE SET is the `code_sha256` that its reference records. The 135 C-BIND runs it under a producer
+    checkout at exactly that set: the wrapper's `--producer-repo`, whose files it pins against the reference's digests.
+  - A member with no reference (a `139` run, or a stat replica beyond b50) uses its CLASS's set. That set must be
+    unique per class. A class whose references record more than one set declares, in its frozen roster, which set
+    its new members use. The default is the set of the class's majority of references.
+  - The wrapper and `ensemble_common` are one version for every class.
+  - **The deploy is a CODE_PIN per code-record set** (limitation-resolver, with the precedent
+    `fd/receipts-ess/cluster/tool/ess_capture.py:44`).
+    - The writer runs from a clean clone at a commit whose blobs equal the recorded `code_sha256`, with
+      `nd-unfolding/ensemble/` overlaid. The overlay ADDS files only.
+    - The wrappers import only the standard library and numpy, and the hooked functions are byte-identical at those
+      commits.
+    - limitation-resolver's census: every A7 deploy and Stage 0c's `97886770` equal main on the writer files EXCEPT
+      `unfold_2d_omnifold_unbinned.py` (`8ebe0277`; main is `74a4ed69`). LL5D's bound blobs equal main.
+    - Each class's pin is taken from one reference meta per class, read at the pilot, and from its run logs.
+    - A rerun at main against an older-code reference would fail C-BIND on `code_sha256` alone. So an old
+      `code_sha256` is NEVER relocated: the code is pinned instead.
+- **The 139 mode is a wrapper revision** (second read 2, BF1). `ensemble_data.py` at `168c614b` implements `DEF=135`
+  only: it requires `--reference`, and its roster pin is the 135 release manifest.
+  - The `139` mode runs with no reference. It writes `definition` and `input_manifest_sha256` into every meta, runs
+    C-INPUT, and takes a frozen roster on 139 digests.
+  - It is bound with its own tests before any `139` production, and its first run is the `139` pilot leg (§6).
+- **An estimator fix is a new code version** (Joseph: both fixes are tested in parallel, and the decision is due
+  Friday). It has no saved reference on either definition.
+  - It gets its own validation package (§7): C-REPEAT on every writer, every internal control, and a DECLARED
+    comparison with the unfixed result, which is a measurement, not a gate.
+  - The 135 C-BIND evidence still binds the wrapper and the capture: the hooks, the column, the side file and the
+    controls. It does not bind the fixed estimator.
 
 **What reproduction means on 139.57 inputs**, where no saved reference exists:
 
 | control | on `DEF=139` |
 |---|---|
-| **C-SAMECODE** | The writer, wrapper, `ensemble_common` and driver sha256s equal those of the PASSING 135 validation. Any other sha is refused. |
+| **C-SAMECODE** | The member's code set (above) and the wrapper and `ensemble_common` sha256s equal those of that class's PASSING 135 validation. Any other sha is refused. With an estimator fix, the reference is the fix's own validation package instead. |
 | **C-INPUT** | Every input equals its `inputs-139.sha256` pin. Each pin cites the EAVAIL139 binding receipt that made and verified it. A pin without such a receipt is refused, so the class is held. |
-| **C-REPEAT** | A declared subset is rerun at the same seed and argv, in a separate job, on another node: one member per writer plus 1 % of each array, rounded up. It must equal the first run bit for bit on the product's non-meta arrays, on the column and on the side file. This is the measured determinism that C-BIND shows on 135 (`gpu-timing-20261023/REPORT.md`, K-T1 bitwise, 16 of 16). |
-| **C-ANCHOR** | The `139` central unfold is compared with the EAVAIL139 campaign's own recorded central result, the U-A products listed below. It is C-BIND on `139` for those members. |
+| **C-REPEAT** | A declared subset is rerun at the same seed and argv, in a separate job, on ANOTHER node: one member of EVERY production node, that is every array task, plus one member per writer. So every node's output has a repeat witness. Determinism is a property of code, environment and node, and this tests each node. The pilot measures it first (§6). Every repeat must equal the first run bit for bit on the product's non-meta arrays, on the column and on the side file. This is the measured determinism that C-BIND shows on 135 (`gpu-timing-20261023/REPORT.md`, K-T1 bitwise, 16 of 16). |
+| **C-ANCHOR** | C-BIND on `139` for the members that U-A made (below), where U-A's recorded `code_sha256` equals the class's code set. Where it differs, the comparison is reported as a declared difference, not a gate. |
 | unchanged | C-FRESH, C-F, C-FILE, C-SELF, C-FLOW, C-KEY, C-ROW, C-UNION (a) and (b), C-COMPLETE. These compare a run with itself or with its own inputs, so they need no saved reference. |
 
 **Inputs by definition, and the cost of the missing ones:** drafted by this lane's codex-school2 read (`drafts/E139-inputs.txt`, gpt-6.2-sol, high, read-only, at
@@ -73,10 +110,17 @@ as a revision. So nothing below is wired to either definition.
 
 **139.57 MeV references that already exist.** Binding U-A fetched products on the 139.57 inputs, with sha256s in `docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt` (not committed as npz):
 - the central unfold `lane4/out/o5/data_b-_j-.npz` (`5beac1b5…`, line 47);
-- the 50 set-A replicas (lines 3–58, per lane);
-- the CV control and seven universe pilots (lines 60–68).
+- the 50 `data_b<k>_j<100+k>.npz` set-A replicas among lines 3–58, which also hold the lanes' background dumps;
+- the CV control `S1_CV.npz` (line 60), which is a control and not a roster member, and seven universe pilots
+  (lines 61–63, 65–68).
 
-So on `DEF=139`, **C-BIND applies to those members.** Each reads the A1 signal npz and the background dump of the U-A lane that made it. The lanes' background dumps have different sha256s (lines 2, 46, 53, 59, 64), so the pin is per member. Members with no U-A reference use C-REPEAT.
+**The 139 background dump.** U-A's eight lanes wrote background dumps with FIVE distinct sha256s (lines 2, 13, 24, 35,
+46, 53, 59, 64; 24 = 46 and 35 = 53 = 59). They differ only in the dumper's elapsed `seconds` in meta
+(`nd-unfolding/s5c_dump_bkg.py:106`), which the writers then record (`bkg_dump_sha256`).
+- A U-A member's C-BIND uses ITS lane's dump, the one its product's `bkg_dump_sha256` names.
+- Every `139` member with NO U-A reference uses ONE designated dump: lane 4's `d1ea28f5…` (line 46), the O5 central's.
+  It is named in `inputs-139.sha256`, and it must have an off-scratch copy before the `139` production.
+- Members with no U-A reference are accepted under C-SAMECODE, C-INPUT, C-REPEAT and the unchanged controls.
 
 | class | 139.57 inputs | state at `37167905` |
 |---|---|---|
@@ -128,7 +172,7 @@ The summary below cites that table. "Hooks" are the counts of `s5c_unfold.unfold
 | universes | 175 | `s1/tasks-pilot.tsv:3-9`, `s1/tasks-prod.tsv:2-17`; products `s1_assembly/SHA256SUMS:2-176` | `s5p_universe.main` | 1 / 1 | no |
 | laterals | 10 | `state/s5p/s3-latunfold-tasks.tsv:2-11`; products `s1_assembly/SHA256SUMS:277-286` | `s5p_numerics.main` | 1 / 1 | no |
 | C_resp | 11 | `fd/receipts-ct/preserve/INVENTORY.sha256:23-33`; argv reconstructed from `mp1_s1_tables.py:51-58` and `mp1/s1-receipts/verify/unfold_verify.json:3-47` (the literal `unfold-all.tsv` line is not committed) | `s5p_numerics.main` | 1 / 1 | no |
-| run periods | 34 | `SHA256SUMS.cpl:5-38`; `fd/receipts-ct/5b/5b-inputs-steps.tsv:6`, `5b-periods-steps.tsv:2-34` | the CHILD `s5p_numerics.main` that `fd_ct_period_inputs.py:309-324` launches by subprocess; its argv comes from `run/inputs/check_<P>.json` | 1 / 1 | no |
+| run periods | 34 | `SHA256SUMS.cpl:5-38`; `fd/receipts-ct/5b/5b-inputs-steps.tsv:6`, `5b-periods-steps.tsv:2-34` | the CHILD `s5p_numerics.main` that `fd_ct_period_inputs.py:309-324` launches by subprocess; its FILES come from `run/inputs/check_<P>.json` (`fd_ct_period_inputs.py:271-291,316-324`), and its other flags from `fd/receipts-ct/5b/5b-*-steps.tsv` | 1 / 1 | no |
 | F0 row 1, s5e assessment | 120 | `SHA256SUMS.f0b:23-142`; `state/s5e/cand-assess-tasks.tsv:2-9,14-29` | `s5e_candidate.main`, which installs R and calls `s5n_pseudo.main` in-process (negweight-refined) | 1 / 1 | yes, half B |
 | F0 row 2, Stage 0c GiBUU | 20 | `SHA256SUMS.f0b:1-20`; `5d-design-20261023/stage0/tasks-0c.tsv:5-9` | the same | 1 / 1 | yes, half B |
 | F0 row 3, PV closure and floor | 2 | `SHA256SUMS.f0b:21-22`; `pv-ladder/tasks.tsv:30-31` | `pvl_unfold.main` inside the guarded step of `sbatch_pvl.sh:71-83` | **0 / 1** | yes |
@@ -177,10 +221,18 @@ The 1,950 added stat replicas need a new frozen roster, named before their array
   from closure.
 - **`s5n_pseudo`:** its truth is built from half B (`s5n_pseudo.py:170-186`), while the unfold receives half A. Its
   `union_xtrue` is therefore made from half B's truth rows and `xtrue_flat`, not from the unfolding's rows.
+- **`s5p_nullexp`:** the same half-B construction through `s5n_pseudo.build_pseudo` (`s5p_nullexp.py:249`); the
+  quarter-MC rows add their own mask (`:250-251`).
+- **`ll5d_b` toys:** the truth is the toy's own clipped nature, `max(acc["wt"], 0) · r` over the denominator and flux
+  (`ll5d_b.py:141-146,267-269`; `fd_1b_mc.py:293-294,335-336`). Its `union_xtrue` uses those rows. The null roles and
+  the tune stat replicas have no truth operand (tier3-design).
+- **`pvl_unfold` closures:** the numerator is `w_truth · r` over `pass_truth` (`pvl_lib.py:261-263`).
+- Each wrapper names its truth rows in its run record, and C-UNION (b) runs on `union_xtrue` with them.
 
 ## 2. Input read manifest
 
-One row per file each writer reads. That covers inputs, the files named inside them, and the reference products.
+One row per INPUT file each writer reads, including the files named inside other inputs. The reference products are
+NOT in this list; see "reproduction references" below.
 "none" means that no committed record proves a verified copy off scratch. §2.1 lists those rows. Each job checks every
 pin before use, and every read path is tested against the 36 `cov2d_protected_paths`.
 
@@ -191,12 +243,22 @@ the filesystem and the off-scratch copy with its evidence. Of those rows, 2,624 
 This declaration adds no rows to it and removes none. `inputs-135.sha256` (§0.1) is built from it, and §2.1 sorts its
 63 "none" rows.
 
-**The reproduction references** (director's ruling 5) are the committed copies of the seeds, universes and lateral
-unfolds (`s1/readout/s1_assembly/`), plus the HPSS members named per class in §1.
+**The reproduction references** (director's ruling 5; second read 2, BF3) are listed separately from the inputs.
+- Each member's reference sha256 is its row in the frozen roster, `RELEASE-MANIFEST.tsv` (`c4b08f33…`, columns
+  `sha256` and `location`, §1).
+- The bytes are the committed copies in `s1/readout/s1_assembly/` (central, set A b1–b20, seeds, universes, laterals),
+  or the HPSS members of the manifests named per class in §1: `SHA256SUMS.{cstat,cpl,central,f0b,pvl_products}`,
+  `fd/receipts-ct/preserve/INVENTORY.sha256`, and the LL5D `SHA256SUMS.{toys,null_roles,extras}`.
+- A reference retrieved from tape is checked against its roster sha256 before C-BIND.
 
-Two inputs are re-pointed:
+**Re-pointed inputs:**
 - the lateral re-dump reads the CFS copies of the ten merged ROOT files (§8);
-- every other re-pointed input is read from its restored copy, at the pinned sha256.
+- every other re-pointed input is read from its restored copy, at the pinned sha256;
+- EXCEPT inputs whose literal path is bound inside another sha-bound input. These keep their recorded path, staged or
+  retrieved there:
+  - a fine hypothesis JSON's `rho_npz.path` (`s5p_truths.py:238-242`; §5, C-BIND (ii));
+  - LL5D's pins: the bank and the detector directory, at literal path and mtime_ns (`fd_1b_toys.py:157-164`; §1). The
+    LL5D class is held until its route is bound.
 
 ### 2.1 Inputs with no off-scratch copy
 
@@ -213,14 +275,15 @@ read the file? Line numbers refer to `INPUTS.tsv`.
 | 767–777 | `mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_{species}_{m1,p1}.root` and `_zero.root`, 11 files, ≈ 4.84 GB each | NO: only the dumper reads them (`s5p_input_dumps.py:155`). C_resp's rerun reads the 22 `lat_*.npz` dumps, which are in the 3b HPSS tar (`fd/receipts-ct/preserve/INVENTORY.sha256`) | no copy needed while the dumps hold |
 | 327 | `runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root`, 171 GB | NO: only the detector dumper reads it (`s5p_input_dumps.py:79`) | source on CFS, rebuild (director: the twelve per-playlist sources, `DECISION-20261101-joseph-eventloops-copy-to-cfs`) |
 | 1199 | `runEventLoopOmniFold_5D_MEFHC.root` | NO: only the background dumper reads it (`s5c_dump_bkg.py:58`) | no copy needed for the rerun |
-| 1164–1166, 1175–1181 | `nn_P{A,B,C}.npz`, `merged/runEventLoopOmniFold_5D_{ALL,PA,PB,PC}_zero.root` | NO: read only by the period CHECK step (`fd_ct_period_inputs.py` `run_check`), not by `run_unfold` | no copy needed for the rerun |
+| 1164–1166, 1175, 1177, 1179, 1181 | `nn_P{A,B,C}.npz`, `merged/runEventLoopOmniFold_5D_{ALL,PA,PB,PC}_zero.root` (rows 1176, 1178 and 1180 are their `.root.json` receipts, which have copies) | NO: read only by the period CHECK step (`fd_ct_period_inputs.py` `run_check`), not by `run_unfold` | no copy needed for the rerun |
 | 800–803, 1908–1911 | RE-1 `of_inputs_{3d,4d}.npz`, `bkg_{3d,4d}.npz`, `p3.npz`, `p4.npz` | NO: the roster's pv-ladder members are the `L-5D-PV` rung (`pv-ladder/tasks.tsv:26-31`), and the 3D/4D files feed the other rungs and `pvl_ratios.py:89,94` | no copy needed for the rerun |
 | 1912–1916 | `pv-ladder-20261024/gates/{F,J2,J3,J4,J5}.ok` | NO: launcher markers (`sbatch_pvl.sh:34`); the wrapper calls `pvl_unfold.main` itself | no copy needed |
 
 **For the director:** 4 groups (10 files) are READ. Of those, the flux ROOT file, `flux_universes.npz` and the two
 clip-prep files are ON TAPE (cov2d). They need no CFS copy: a job that needs them on disk RETRIEVES them to a new path
 and checks the pin, so the protected originals are never read. The six run-period dumps are in cov2d's package. The 20 s5p lateral npz are read but can only be
-re-dumped. The other 31 rows are not read by any rerun.
+re-dumped. The other 33 rows are not read by any rerun (63 = 10 + 20 + 33). On `DEF=139`, row 1199's
+`runEventLoopOmniFold_5D_MEFHC.root` IS read: U-A's background dumps are made from it.
 
 ## 3. Output format
 
@@ -302,8 +365,9 @@ union denominator re-sums to the fine `denom_nd`. The default is to state the ca
 ## 4. Compute and the job plan
 
 **The account** (director): the GPU account, `m3246_g`. The CPU account had 86.4 node-h at the 12-05 read
-(20,000 − 19,913.6, the 12-05 iris receipt), against ≈ 264 CPU node-h for the pseudo-experiment reruns. Node-hours do
-not drive choices.
+(20,000 − 19,913.6, the 12-05 iris receipt), against ≈ 264 CPU node-h for the pseudo-experiment reruns. `m3246_g` had
+19,607.3 (180,000 − 160,392.7: `state/v2-20261130/eavail139/binding-u1/receipts/submit-ua-20261206/iris.txt:4`).
+Node-hours do not drive choices.
 
 **Rates.** All are proxies until the pilot measures each writer on the GPU account.
 - **Data unfold, on a GPU node's CPUs, packed 4 × 32:** 0.028559 GPU node-h at seconds_unfold, 411.25 s median.
@@ -319,8 +383,11 @@ not drive choices.
 
 **EST totals at the data proxy** (`receipts/arith/`):
 - (A), N = 2,000: 2,310 captures = 66.0 GPU node-h at seconds_unfold, 81.3–84.7 at step wall.
-- Held-out-tune replicas: 2 × 2,000 = 4,000 unfolds = 114.2.
-- (B): 10,211 digest-deduplicated reruns = 291.6, if the data proxy held. It is not on record for these writers.
+- Held-out-tune replicas: 2 × 2,000 = 4,000 unfolds = 114.2, or 140.8–146.7 at step wall. Their `union_xsec` side
+  files take 2.56 GB.
+- (B): 10,211 digest-deduplicated reruns = 291.6, or 359.5–374.4 at step wall, if the data proxy held. No GPU-account
+  rate for these writers is on record; the pilot measures it.
+- The coverage toys that draw every block (Joseph) are an added family. They are priced in their own §7 package.
 
 These are throughput figures, not reservations.
 
@@ -343,8 +410,8 @@ Per precision, the bounds (director's ruling 7):
 
 | stored dtype | C-F, 16 cells | C-F, per non-zero fine cell | C-FILE | C-SELF | C-FLOW |
 |---|---|---|---|---|---|
-| float32 (default) | ≤ 1e-9 rel | ≤ 1e-6 rel | column read back equals the in-memory float32 array bitwise, dtype pinned | the stored column, widened and re-histogrammed by the driver's `histogramdd` + extraction, meets the C-F bounds | `bincount` against `histogramdd` of the same stored column ≤ 1e-12 |
-| float64 | ≤ 1e-14 rel (EVW5D's F_RTOL) | ≤ 1e-12 rel (EVW5D's FLOW_RTOL) | EVW5D's, bitwise | EVW5D's, bit for bit | EVW5D's, ≤ 1e-12 |
+| float32 (default) | ≤ 1e-9 rel | ≤ 1e-6 rel | column read back equals the in-memory float32 array bitwise, dtype pinned | a SECOND code path, EVW5D's row contributions (`evw5d.py:161-176`): each stored row's 1e4 w / (c_f · flux_f · N · POT) summed into its reported cell, with no `histogramdd` and no extraction, against the reference's 16 cells ≤ 1e-9 (second read 2, BF4) | `bincount` against `histogramdd` of the same stored column ≤ 1e-12 |
+| float64 | ≤ 1e-14 rel (EVW5D's F_RTOL) | ≤ 1e-12 rel (EVW5D's FLOW_RTOL) | EVW5D's, bitwise | the same row-contribution path ≤ 1e-14, plus the re-histogrammed result bit for bit | EVW5D's, ≤ 1e-12 |
 
 The float32 bounds are 32× and 18× the measured float32 effect: 3.08e-11 on the 16 cells and 5.50e-8 per fine cell
 (`receipts/f32/`). The float64 per-fine-cell bound is 1e-12 because a per-row re-sum in another order gives 2.83e-14
@@ -357,11 +424,11 @@ The float32 bounds are 32× and 18× the measured float32 effect: 3.08e-11 on th
 | **C-BIND / C-RERUN** | The re-made product's non-meta arrays equal the reference product's bit for bit, with dtype and shape (the reference is the committed or archived copy named in §2). The meta must be equal after removing exactly the per-run fields (`slurm_job`, `slurm_step`, `seconds_load`, `seconds_unfold`, `refinement.seconds`, `peak_rss_kib`) and after one of two treatments of each path field that records an input. **(i)** It is mapped by a per-writer RELOCATION table, from the exact saved spelling to the rerun spelling: the data writers' `bank` and `flux_universe_file`. **(ii)** It is excluded from the comparison ONLY where the same meta records that input's sha256 and the sha256 is compared: `s5p_nullexp` `hypothesis.path` and `alternative.path` beside their `sha256` (`s5p_nullexp.py:343-346`), and `pvl_unfold` `ratio_file` beside `ratio_sha256` (`pvl_unfold.py:190`). The saved metas use three prefixes for these paths (limitation-resolver's census), so an exact string match would test the path, not the input. A file whose sha256 is bound keeps its embedded paths, for example a hypothesis JSON's `rho_npz.path`. So the file it names must be staged at that path or retrieved to it, and its digest is checked by the writer. Precedents: the A7 recovery, 16/16, which also checked distinct files and the new job id (`campaign-state.json:579`); the LL5D rc-129 rerun (`fd/receipts-ll5d/bulk/README.md:89-95`). **For the lateral class only,** `input_npz_sha256` and `bkg_dump_sha256` may differ, as declared in §8. | that class stops, reported unrepaired |
 | **C-DRIFT** | C-BIND / C-RERUN and C-F run on the GPU account's nodes at the production packing, on the weights in the stored dtype. | as C-BIND |
 | **C-F, C-FILE, C-SELF, C-FLOW** | the table above | the column is not accepted |
-| **C-KEY** | The column's row set equals the producer's MC rows by `row_set_sha256`. The ordered key-to-weight association is checked by recomputing, from the column and its own table, the fine-cell sums of `w_unfolded` against the captured `wpush · w_truth` histogram, per cell. A permutation within a cell is caught by C-UNION (b). | the column is not accepted |
+| **C-KEY** | (1) The column's `row_set_sha256` equals the hash of the CAPTURED unfolding's own `pass_truth` rows, not of the table (`ensemble_data.py`, `168c614b`). (2) The ORDERED association: the stored column equals the captured per-row `wpush · w_truth`, cast to the stored dtype, row by row. That catches a permutation anywhere, including within one fine cell, which per-cell sums cannot see (second read 2, BF4). (3) The fine-cell sums of the stored column against the captured histogram, ≤ the C-F fine-cell bound. | the column is not accepted |
 | **C-ROW** | `n_rows` and `entry_sha256` against the column's own table, on every read. A mismatch is refused. | the read is refused |
 | **C-UNION (a)** | For each sliver pair [0.07, 0.075)+[0.075, 0.15), [0.25, 0.325)+[0.325, 0.33) and [0.47, 0.475)+[0.475, 0.55), and every unsplit pT bin: the union histogram × volume, summed over the pair, equals `xsec_flat · vol` (and `xtrue_flat · vol`) bin by bin over (p∥, E_avail, q3, W), to ≤ 1e-12 relative. It holds for ANY row weights, and a constant factor cancels in φ_f; only the within-cell shape of the row weights reaches the union histogram (limitation-resolver). So (a) tests that the two indexings agree, and C-UNION (b) and C-IDX carry the weight. | the side file is not accepted |
 | **C-UNION (b)**, on EVERY side file | A SECOND code path sums the rows directly into MINERvA's 14 pT bins × p∥ × the three hadronic axes. Its per-row weight is φ_f · w recomputed from the captured rows, not from the side file. This is compared per hadronic cell with the side file's projection onto the same bins, to ≤ 1e-12 relative. It runs for `union_xsec` and for `union_xtrue` with the producer's named truth rows. A δ moved between two slivers changes two different published bins, so it fails here. | the side file is not accepted |
-| **C-COMPLETE** | Every member of the class's FROZEN roster (§1) has its done marker, product, side file and, for (A), its column, each verified against the class manifest. A member outside the roster is refused. | the class is incomplete; never filled by substitution |
+| **C-COMPLETE** | Every member of the class's FROZEN roster (§1) has its done marker, product, side file and, for (A), its column, each verified against the class manifest. A member outside the roster is refused. It is a CLASS-level check, made by the class verifier (a §7 package tool), not by a member's wrapper; the pilot runs it on its own seven-member roster (§6). | the class is incomplete; never filled by substitution |
 | **C-IDX** (limitation-resolver) | The rows' fine index (`s5e_trace.flat_index`) reproduces `np.histogramdd`'s unweighted count in every fine cell, exactly. Since φ_f is defined so that the union re-sums, C-UNION (a) on its own mainly tests that the two indexings agree; C-IDX tests the fine indexing against an independent binning. | the side file is not accepted |
 | **C-READBACK** (limitation-resolver) | The side file and the column are checked as read back from disk against the product as written on disk, not against the arrays held in memory. | the side file is not accepted |
 | C-PINS, C-GRID, C-ENTRY | EVW5D's, unchanged | as EVW5D |
@@ -372,24 +439,35 @@ C-UNION (b) against the proj5d per-row projection 6.55e-14 over 205 bins; C-F fl
 
 ## 6. The pilot: its own small binding (director's ruling 6)
 
-**Members:** one member of EVERY writer, each on the GPU account, each into a fresh `--out`, at the production
-packing (4 lanes × 32 CPUs on one GPU node, two waves).
+**Members:** one member of EVERY writer, and of every branch of the data writers, each on the GPU account, each into
+a fresh `--out`, at the production packing (4 lanes × 32 CPUs on one GPU node). Every member also runs a second time
+in a separate job on ANOTHER node, for C-REPEAT (second read 2, BF5).
 
-| writer | member | reference | controls |
-|---|---|---|---|
-| `s5p_numerics` | `data_b21_j121` (stat) | HPSS cstat (`SHA256SUMS.cstat:1`) | C-FRESH, C-DRIFT, C-BIND, C-F, C-FILE, C-SELF, C-FLOW, C-KEY, C-ROW, C-UNION (a), (b), C-IDX, C-READBACK, and **C-REPEAT**: a second job on another node, bitwise, which tests the control that `DEF=139` relies on |
-| `s5p_universe` | `Flux_0` | committed copy, `s1/readout/s1_assembly/` | the same |
-| `s5p_nullexp` | one A7 calibration seed of a FINE (F) hypothesis, F0 row 5, so the embedded `rho_npz.path` is opened (`s5p_truths.py:238-242`) | HPSS f0b | C-FRESH, C-DRIFT, C-RERUN, C-UNION (a), (b), C-IDX, C-READBACK |
-| `s5n_pseudo` (via `s5e_candidate`) | one F0 row-1 product | HPSS f0b | the same, with half-B truth |
-| `pvl_unfold` | one model-spread generator unfold | HPSS pvl_products | the same; `union_xsec` only, if it has no `xtrue_flat` |
-| `ll5d_b` | `ll5d_ar23_toy_all_4761060` | HPSS LL5D `$U` | the same (tier3-design's wrapper) |
+| # | writer | member | reference | branch it tests |
+|---|---|---|---|---|
+| 1 | `s5p_numerics` | `data_b1_j101` (set A; `s2-num-tasks.tsv:6`, cut to `1:101`) | committed, `s1_assembly/data_b1_j101.npz` `95a9f09c…` | data, code set `9d7c1232` |
+| 2 | `s5p_universe` | `S1_2p2h_0` (`s1/tasks-pilot.tsv:5`) | committed `6f2d72b5…` | model universe, code set `7ad8ca0f` |
+| 3 | `s5p_universe` | `S1_Flux_0` (`tasks-pilot.tsv:3`) | committed `17e87273…` | the flux reader; its ROOT file retrieved from tape (§2.1 row 329) |
+| 4 | `s5p_universe` | `S1_MinosEfficiency_0` (`tasks-pilot.tsv:8`) | committed `cddecf18…` | the detector `--weights-dir` and `*_denom_nd.npy` (`s5p_universe.py:86,221`) |
+| 5 | `s5p_nullexp` | one A7 calibration seed of a FINE (F) hypothesis, F0 row 5 | HPSS f0b | the embedded `rho_npz.path` (`s5p_truths.py:238-242`); half-B truth |
+| 6 | `s5n_pseudo` via `s5e_candidate` | one F0 row-1 product | HPSS f0b | half-B truth |
+| 7 | `pvl_unfold` | `L-5D-PV_e_closure_nuwro` (`pv-ladder/tasks.tsv:31`) | HPSS pvl_products | a CLOSURE, so `union_xtrue` from `pvl_lib.py:261-263` is tested |
+| 8 | `ll5d_b` | `ll5d_ar23_toy_all_4761060` and one null role | HPSS LL5D | HELD with the LL5D class until its input route is bound (§1); its own pilot part |
+
+**Controls on every member:** C-FRESH, C-DRIFT, C-BIND or C-RERUN, C-UNION (a) and (b), C-IDX, C-READBACK and
+C-REPEAT. The data members also run C-F, C-FILE, C-SELF, C-FLOW, C-KEY and C-ROW, with member 1 in both dtypes.
+**C-COMPLETE** runs on the pilot's own frozen roster of members 1–7 (or 1–8).
+
+**The `139` pilot leg** is a separate small package, after the wrapper's `139` mode is bound (§0.1):
+- the U-A central `data_b-_j-` and one U-A set-A replica, by C-BIND on `139`, each with its own lane's background dump;
+- one member with no U-A reference, by C-REPEAT and the unchanged controls.
 
 **What it measures:** each writer's GPU-account seconds_unfold and step elapsed, the time to write a column and a side
 file, and the peak RSS.
 
 **The verdict:** PASS only if every control passes. A FAIL stops the campaign before any array, reported unrepaired.
 
-**Joseph's precision check:** if the stat member's 16 cells change under float32 beyond C-F's 1e-9, the campaign stores
+**Joseph's precision check:** if member 1's 16 cells change under float32 beyond C-F's 1e-9, the campaign stores
 float64.
 
 ## 7. Later fenced packages, each with its own GO
@@ -401,6 +479,12 @@ float64.
    never a login × CFS read. Then to HPSS by streamed `tar | hsi put`, with a manifest and a retrieval check.
 4. **The read-set fence:** each job's reads are tested against the 36 `cov2d_protected_paths` before its connect; END
    goes to cov2d.
+5. **The wrapper's `139` mode** (§0.1), with its tests and a read, then the `139` pilot leg (§6).
+6. **The class verifier** that runs C-COMPLETE for a class against its frozen roster and manifest (§5).
+7. **An estimator fix's validation** (§0.1), if Joseph's Friday decision adopts one.
+8. **The LL5D input route** (§1): new pins on staged copies, as an amendment by tier3-design, or a retrieval to the
+   literal paths. Then LL5D's pilot part.
+9. **The coverage-toy family** (Joseph): an added family after the base reruns, with its own roster and price.
 
 ## 8. The lateral re-dump: its own small step, before the lateral class
 
@@ -449,7 +533,9 @@ sha256 `07d0e0b6…` still matches `FD-1B-BINDING.md:7`.
 | the restore route for each §2.1 "none" row | director / cov2d | that class is held until a verified copy exists |
 | LL5D's input route: new pins on staged copies (an amendment), or a literal-path retrieval with mtimes (§1) | tier3-design / director | (i), new pins; the LL5D class is held until it is bound |
 
-## 11. Second read 1: findings and answers
+## 11. Second reads: findings and answers
+
+### Second read 1 (codex-school, at `f792d67f`)
 
 | finding | answer |
 |---|---|
@@ -465,11 +551,28 @@ sha256 `07d0e0b6…` still matches `FD-1B-BINDING.md:7`.
 | 11, attributions | `DIRECTIONS-20261207.txt`; full digests in the f32 receipt; the remote-stage tool cited |
 | 12, erratum and §8 | §8 corrected: both task tables, the actual CV checks, the signal digest measured rather than presupposed |
 
+### Second read 2 (agy, gemini-4-hydrogen-xhigh, at `cd0fa2dc`): findings and answers
+
+Read 2 also marked read 1's findings 1, 2, 4, 6, 7, 8 and 9 PARTLY. Each remainder is one of the items below.
+
+| finding | answer |
+|---|---|
+| BF1, `DEF=139` with no reference | §0.1: the wrapper's `139` mode is a bound revision (§7 item 5) with a `139` pilot leg (§6). C-REPEAT now covers one member of EVERY production node, plus one per writer. `definition` and `input_manifest_sha256` go into every meta in that mode. |
+| BF2, code identity; U-A background dumps | §0.1: code identity is per reference, measured from the committed metas, with a CODE_PIN deploy per code-record set. C-SAMECODE and C-ANCHOR are per member, and an estimator fix gets its own validation (§7 item 7). The U-A background-dump lines are corrected (five digests over eight lanes, from the dumper's `seconds`, `s5c_dump_bkg.py:106`). One designated dump serves members with no U-A reference. `S1_CV` is named as a control. |
+| BF3, references; embedded paths | §2: the references are listed apart from INPUTS.tsv, by the roster's sha256 and the HPSS manifests. Embedded literal paths (`rho_npz.path`, LL5D's pins) keep their path, and LL5D is held (§1, §10). |
+| BF4, C-SELF circular; C-KEY self-referential | §5 and the wrapper at `168c614b`: C-SELF is EVW5D's row-contribution path in both dtypes. C-KEY hashes the captured `pass_truth`, and its ordered row-by-row comparison catches a within-cell permutation. C-READBACK is its own control. C-COMPLETE is a class-level verifier (§7 item 6). C-UNION (a)'s limit is stated (§5). |
+| BF5, pilot coverage | §6: C-REPEAT on every member. A detector universe (`--weights-dir`), the Flux member and a pv-ladder CLOSURE (`union_xtrue`) are added. C-COMPLETE runs on the pilot roster. LL5D is its own pilot part, and the `139` leg is its own package. |
+| NB1, period argv; truth operands | §1: the period files come from `check_<P>.json` and the other flags from the 5b step tables. Truth operands are added for `s5p_nullexp`, the `ll5d_b` toys and the `pvl_unfold` closures. |
+| NB2, §2.1 counts | §2.1: 33 rows are not read (63 = 10 + 20 + 33). The period ROOT rows are listed one by one (the `.root.json` rows 1176, 1178 and 1180 have copies). Row 1199 is read on `DEF=139`. |
+| NB3, arithmetic | `receipts/arith/`: the tunes' side files (2.56 GB) and the step-wall ranges for the tunes and (B). §4: `m3246_g` 19,607.3 (12-06 iris). The coverage toys are priced in their own package. |
+
 ## Receipts
 
 - `receipts/f32/`: `f32_effect.py` (full sha256 pins), `f32-console.txt`, `f32-rc.txt` (rc 0), `SHA256SUMS`.
 - `receipts/arith/`: `arith.py`, `arith-console.txt`.
 - `read-1/`: the second read's report, prompt and command record.
+- `read-2/`: second read 2. `agy/` holds the report, prompt and command record of the run that answered. `attempts/` holds the
+  two codex runs that stopped on usage limits (codex-school out of credits; codex-school2 at its usage limit).
 - `drafts/`: the research draft behind §1 (codex-school2, gpt-6.2-sol, high, read-only), with its prompt and command
   record, reviewed by this lane. §2 cites the merged inventory (#1833) in place of this lane's own input draft.
 - `DIRECTIONS-20261207.txt`.
