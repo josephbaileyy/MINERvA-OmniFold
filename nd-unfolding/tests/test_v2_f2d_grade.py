@@ -492,6 +492,57 @@ class Controls(unittest.TestCase):
         self.assertFalse(g.seed_control(f, f, u, u2))
 
 
+class Maps(unittest.TestCase):
+    def test_real_fine_map_passes(self):
+        import s1_assemble as sa
+        fm = sa.fine_map(g.H2_DEFINITION)
+        out = g.maps_check(fm, g.binnings(fm))
+        self.assertTrue(out["fine_map_sha256"].startswith("930326a3"))
+        self.assertEqual(len(out["binnings"]), 8)
+
+    def test_refusals(self):
+        fm = c16_stand_in()
+        bs = g.binnings(fm)
+        with self.assertRaises(g.Refusal):
+            g.maps_check(fm, bs)                                      # not the pinned map
+        pin = g.fine_map_digest(fm)
+        self.assertTrue(g.maps_check(fm, bs, pinned=pin)["pass"])
+        b = bs["P-W"]
+        hole = b.index.copy()
+        hole[np.flatnonzero(hole >= 0)[0]] = -1
+        over = b.index.copy()
+        over[np.flatnonzero(over >= 0)[0]] = b.n_bins
+        for idx in (hole, over):
+            with self.assertRaisesRegex(g.Refusal, "P-W: not a partition"):
+                g.maps_check(fm, dict(bs, **{"P-W": g.Binning("P-W", "fine", idx, b.n_bins)}), pinned=pin)
+        u = bs["M224-pub"]
+        with self.assertRaisesRegex(g.Refusal, "M224-pub: not a partition"):
+            g.maps_check(fm, dict(bs, **{"M224-pub": g.Binning("M224-pub", "fine", u.index, u.n_bins)}), pinned=pin)
+
+    def test_matrix_and_union_relation(self):
+        from unittest import mock
+        fm = c16_stand_in()
+        bs = g.binnings(fm)
+        pin = g.fine_map_digest(fm)
+        real = g.Binning.matrix
+        with mock.patch.object(g.Binning, "matrix", lambda self, vol, keep=None: 1.5 * real(self, vol, keep)):
+            with self.assertRaisesRegex(g.Refusal, "do not sum to vol"):
+                g.maps_check(fm, bs, pinned=pin)
+        parent = g.union_to_fine()
+        fom, uom = g.omega_mask(g.FINE), g.omega_mask(g.UNION)
+        outside = parent.copy()
+        outside[np.flatnonzero(uom)[0]] = np.flatnonzero(~fom)[0]
+        with mock.patch.object(g, "union_to_fine", lambda: outside):
+            with self.assertRaisesRegex(g.Refusal, "parent outside Omega"):
+                g.maps_check(fm, bs, pinned=pin)
+        moved = parent.copy()
+        i = np.flatnonzero(uom)[0]
+        moved[i] = next(int(j) for j in np.flatnonzero(fom) if j != parent[i])
+        with mock.patch.object(g, "union_to_fine", lambda: moved):
+            with self.assertRaisesRegex(g.Refusal, "daughters' volumes"):
+                g.maps_check(fm, bs, pinned=pin)
+
+
 class InputsAndSigns(unittest.TestCase):
     def _rows(self):
         exp = {"BAND": 2, "HELDOUT-TOY": 1}

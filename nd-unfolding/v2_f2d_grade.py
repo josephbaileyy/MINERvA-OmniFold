@@ -11,8 +11,11 @@ is bound, or any wording.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 from scipy import stats
@@ -369,7 +372,6 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
 
 def freeze_digest(diag: dict) -> str:
     """sha256 of the frozen contents (C-order float64 bytes of pi, then q), written before grading."""
-    import hashlib  # noqa: PLC0415
     h = hashlib.sha256()
     for k in ("pi", "q"):
         h.update(np.ascontiguousarray(diag[k], dtype=np.float64).tobytes())
@@ -589,3 +591,46 @@ def signs_check(tested: np.ndarray, F: np.ndarray, Xhat: np.ndarray, T: np.ndarr
     if bad:
         raise Refusal(f"control 6: not finite and positive in a tested bin: {bad}")
     return {"pass": True, "tested": int(m.sum())}
+
+
+# ------------------------------------------------------------------------------------- section 6, control 2
+
+H2_DEFINITION = Path(__file__).resolve().parent / "pv-ladder" / "readouts" / "h2_definition.json"
+
+
+def fine_map_digest(c16_fine_map: np.ndarray) -> str:
+    """The 16-cell fine map's digest as pinned: sha256 of its int32 little-endian bytes."""
+    return hashlib.sha256(np.ascontiguousarray(c16_fine_map, dtype="<i4").tobytes()).hexdigest()
+
+
+def maps_check(c16_fine_map: np.ndarray, bs: dict[str, Binning], pinned: str | None = None) -> dict:
+    """Control 2: the fine map's pinned digest; every binning a partition of its grid's Omega; on the fine grid each
+    binning's rows summed equal the 16-cell map's row sum (vol_f inside Omega, 0 outside), and on the union grid the
+    same with Omega_u; each union bin inside Omega_u has its parent fine bin inside Omega, and each parent's daughters'
+    volumes sum to its volume."""
+    if pinned is None:
+        pinned = json.loads(H2_DEFINITION.read_text())["fine_map_sha256_int32le"]
+    bad = []
+    if fine_map_digest(c16_fine_map) != pinned:
+        bad.append("the 16-cell fine map's digest is not the pinned one")
+    grids = {"fine": (FINE, omega_mask(FINE)), "union": (UNION, omega_mask(UNION))}
+    for name, b in bs.items():
+        edges, om = grids[b.grid]
+        vol = volume(edges)
+        if b.index.shape != om.shape or not np.array_equal(b.index >= 0, om) or np.any(b.index >= b.n_bins):
+            bad.append(f"{name}: not a partition of its grid's Omega")
+            continue
+        cols = b.matrix(vol).sum(axis=0)
+        if not np.array_equal(cols, np.where(om, vol, 0.0)):
+            bad.append(f"{name}: its rows do not sum to vol inside Omega and 0 outside")
+    fom, uom = grids["fine"][1], grids["union"][1]
+    parent = union_to_fine()
+    if np.any(~fom[parent[uom]]):
+        bad.append("a union bin inside Omega_u has its parent outside Omega")
+    vf = volume(FINE)
+    summed = np.bincount(parent, weights=volume(UNION), minlength=vf.size)
+    if not np.allclose(summed, vf, rtol=1e-12, atol=0.0):
+        bad.append("the union daughters' volumes do not sum to their parent's")
+    if bad:
+        raise Refusal("control 2: " + "; ".join(bad))
+    return {"pass": True, "fine_map_sha256": pinned, "binnings": sorted(bs)}
