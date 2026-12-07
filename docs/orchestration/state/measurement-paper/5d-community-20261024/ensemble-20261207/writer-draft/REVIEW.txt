@@ -18,3 +18,11 @@ Changes:
 4. C-IDX (limitation-resolver): the rows' fine index reproduces histogramdd's unweighted count in every fine cell.
 Tests: 13 in the draft, 14 now (C-IDX and the layout and meta assertions added); tests-console.txt, tests-rc.txt.
 Not tested here: LightGBM, NERSC, bitwise reproduction under production packing. These are the pilot's (§6).
+
+After second read 2 of the declaration (agy, gemini-4-hydrogen-xhigh, finding BF4):
+5. C-SELF was circular in float32 (it repeated C-F). It is now a second code path: EVW5D's row contributions
+   (evw5d.py:161-176), each stored row's 1e4 w / (c_f flux_f N POT) summed into its reported cell with no histogramdd
+   and no extraction, against the reference's 16 cells at F16_RTOL[dtype]. In float64 it also keeps the bitwise check.
+6. C-KEY's row set is now hashed from the CAPTURED unfolding's pass_truth (EVW5D's key), not from the table itself.
+7. C-READBACK is recorded as its own control (the side-file digest as read back).
+Tests: 14, rc 0, with assertions on C-SELF's second path, C-KEY's row set and C-READBACK.

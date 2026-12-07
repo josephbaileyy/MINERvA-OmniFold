@@ -299,6 +299,10 @@ class DataTests(unittest.TestCase):
             self.assertEqual(data.common.sha256_file(out / name), digest)
         self.assertEqual(marker["sha256sums_sha256"], data.common.sha256_file(out / "SHA256SUMS"))
         self.assertTrue(run["controls"]["C-IDX"]["pass"])
+        self.assertTrue(run["controls"]["C-READBACK"]["pass"])
+        # C-SELF's second path (row contributions) ran and agrees at the float64 16-cell bound.
+        self.assertLessEqual(run["controls"]["C-SELF"]["f_from_rows_max_rel"], 1e-14)
+        self.assertTrue(run["controls"]["C-KEY"]["row_set_equal"])
         side = sorted(name for name in marker["products"] if name.endswith((".w.npz", ".union.npz")))
         self.assertEqual(side, ["product/ensemble-columns/data_b-_j-.w.npz",
                                 "product/ensemble-union/data_b-_j-.union.npz"])

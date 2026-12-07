@@ -500,7 +500,7 @@ def write_column(work, entry, weights, record):
     return column_path, column_sha, saved, meta
 
 
-def check_precision(saved, dtype, sample, inputs, maps, extract, ref_xsec, grid):
+def check_precision(saved, dtype, sample, inputs, maps, extract, ref_xsec, grid, fine_index):
     hist, stored_xsec = None, None
 
     def rehist(col64):
@@ -523,10 +523,18 @@ def check_precision(saved, dtype, sample, inputs, maps, extract, ref_xsec, grid)
         return result
 
     fidelity = common.check_f(saved, dtype, rehist, ref_xsec, cells)
-    self_check = {"pass": fidelity["pass"]}
+    # C-SELF by a second code path (EVW5D's row contributions, evw5d.py:161-176): each stored row's
+    # 1e4 w / (c_f flux_f N POT) summed into its reported cell, with no histogramdd and no extraction.
+    nd = len(inputs["edges"])
+    rows, extra = evw.contributions(np.asarray(saved, np.float64), fine_index, maps["comp"], inputs["flux"],
+                                    inputs["n_nucleons"], inputs["data_pot"], maps["good"], fine_map, nd)
+    ref_cells = evw.cell_integrals(ref_xsec, vol, fine_map)
+    rows_rel = evw.max_rel(rows, ref_cells)
+    self_check = {"f_from_rows_max_rel": rows_rel, "rtol": common.F16_RTOL[dtype], **extra,
+                  "pass": bool(rows_rel <= common.F16_RTOL[dtype])}
     if dtype == "float64":
         exact = evw.same_bits(stored_xsec, ref_xsec)
-        self_check = {"xsec_bit_for_bit": exact, "pass": exact}
+        self_check.update(xsec_bit_for_bit=exact, **{"pass": bool(self_check["pass"] and exact)})
     return fidelity, self_check, hist
 
 
@@ -541,13 +549,16 @@ def column_controls(work, inputs, pushes, table, base_mask, edges, jitter, trace
     entry, dtype = table["entry"], record["dtype"]
     column_path, column_sha, saved, meta = write_column(work, entry, weights, record)
     controls["C-F"], controls["C-SELF"], hist = check_precision(
-        saved, dtype, sample, inputs, maps, extract, ref_xsec, grid
+        saved, dtype, sample, inputs, maps, extract, ref_xsec, grid, table["fine_index"]
     )
     fine_index = table["fine_index"]
     controls["C-FLOW"] = evw.check_flow({"fine_index": fine_index, "w_unfolded": saved, "w_prior": prior},
                                         {"ofin": maps["ofin"]}, hist, int(np.count_nonzero(base_mask)))
     weight_rel = evw.max_rel(hist, maps["unf"])
-    row_set_ok = meta["row_set_sha256"] == common.entry_sha256(entry)
+    # The row set from the CAPTURED unfolding's own selection (EVW5D's key), not from the table.
+    captured_rows = np.flatnonzero(inputs["pass_truth"]).astype(np.uint32)
+    row_set_ok = (meta["row_set_sha256"] == common.entry_sha256(captured_rows)
+                  and evw.same_bits(captured_rows, entry))
     ordered_weights = evw.same_bits(saved, weights.astype(dtype, copy=False))
     controls["C-KEY"] = {"row_set_equal": row_set_ok, "ordered_weights_equal": ordered_weights,
                          "fine_weight_max_rel": weight_rel, "rtol": common.F_RTOL[dtype],
@@ -578,6 +589,8 @@ def union_controls(work, coords, weights, fine_index, ref_xsec, edges, flat_inde
     controls["C-UNION (b)"] = check_union_published(readback["union_xsec"], saved_edges, coords,
                                                     weights, fine_index, ref_xsec, edges)
     controls["C-IDX"] = check_fine_index(coords, fine_index, edges)
+    # The union controls above ran on the side file as read back from disk (read_npz_hashed).
+    controls["C-READBACK"] = {"side_file_sha256": read_digest, "pass": read_digest == digest}
     return path, digest
 
 
