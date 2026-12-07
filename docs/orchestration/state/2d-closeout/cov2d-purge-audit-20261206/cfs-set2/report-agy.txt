@@ -1,0 +1,88 @@
+### 1. Approver Conditions (a)–(e)
+
+- **(a) HOLDS** — Neither [cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py) nor [connect_cfs_set2.sh](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh) names, opens, lists, or looks up path 7 or anything under `2d-unfolding/`. The sole source path is `SRC_DIR + "/" + n` from `SRC_DIR = "/pscratch/sd/j/josephrb/ibucov-f-run2/stage"` and `FILES = [("runEventLoopOmniFold_MEFHC_universes_full.root", 171117087867, 1796218097)]` ([cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L37), [#L45](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L45), [#L168](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L168), [#L212](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L212), [#L289](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L289)). The only directory listing is `os.listdir(DEST)` ([cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L148)); `SRC_DIR` is never listed. The launcher pins `SCRIPT_SHA=5d5591562753cc7085b5cc8dc94806e1c61386f595310745a55f36e04387761b` (verified equal to `cfs_set2_copy.py`) and runs one `ssh` piping `$SCRIPT` to `python3 -I -B -S -` ([connect_cfs_set2.sh](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh#L24), [#L31-L32](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh#L31-L32), [#L41](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh#L41), [#L53-L54](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh#L53-L54)).
+
+- **(b) HOLDS** — Pass 1 runs before any `os.open`, `os.mkdir`, or write ([cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L167-L182)). It checks `stat.S_ISREG(s.st_mode)`, `s.st_uid == uid` (`UID = os.getuid()` at [#L42](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L42)), `s.st_nlink == 1`, `s.st_size == size`, `int(s.st_mtime) == mtime` ([#L173](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L173)), `s.st_ino != P7_INO` ([#L176](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L176)), and `os.path.realpath(p) == p` ([#L178](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L178)). Every miss calls `end(9, "LSTAT GATE: ... (an incident: the director first)")` ([#L172](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L172), [#L174-L175](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L174-L175), [#L177](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L177), [#L179](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L179)) with `WROTE[0] == False`, exiting `9` ([#L312-L318](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L312-L318)).
+
+- **(c) HOLDS** — During the copy, `src_sha` is compared to `PIN` at [cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L266-L267) (`end(1, "PIN MISMATCH: ...; no link (an incident: the director first)")`), strictly before the CFS partial verification (`hash_file(part, "verify")` at [#L271](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L271)), record write (`write_small(shaf, ...)` at [#L275](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L275)), and final link (`os.link(part, final)` at [#L282](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L282)). On resume, [cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L222-L223) refuses any record where `want != PIN` (`end(1, "%s records %s, not the pin %s (a human looks)")`).
+
+- **(d) HOLDS** — [test_cfs_set2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L217-L225) tests both `"the stage path is a symlink to path 7"` and `"the stage path is a hard link to path 7"` (plus `nlink 1` with `P7_INO`), asserting `rc == 9`, `"incident"`, nothing written, and no `os.open` under `SRC_DIR` or of path 7 via `gate9` ([#L198-L205](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L198-L205)). [test_cfs_set2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L259-L285) tests size and mtime changes before open, mid-stream, after fsync/before lstat, and after verify/before link, asserting `rc == 1`, no final, and no `"copied"` step. All pass in [test-cfs-set2.out.txt](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test-cfs-set2.out.txt#L32-L36), [#L45-L51](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test-cfs-set2.out.txt#L45-L51).
+
+- **(e) HOLDS** — Every copy writes to a unique `part` (`<name>.partial.<host>.<pid>`, `O_CREAT|O_EXCL`) ([cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L52), [#L213](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L213), [#L241](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L241)). `os.link(part, final)` is only reached after source key checks ([#L238](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L238), [#L259](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L259), [#L279](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L279)), `copied == size` ([#L264](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L264)), `src_sha == PIN` ([#L266](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L266)), and partial re-hash verification (`dst_sha == src_sha and dst_n == size`, [#L271-L272](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L271-L272)). `os.link` refuses `FileExistsError` ([#L282-L284](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L282-L284)), never replacing an existing final. On rerun, `clean` removes only leftover `.partial*`/`.tmp.*` files ([#L148-L155](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L148-L155), [#L214](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L214)), and if `final` exists, lines [#L215-L231](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L215-L231) verify it is a regular file with a valid `.sha256` record matching `PIN`, the current source key, and a full re-hash of `final`, exiting `1` without overwriting `final` on any mismatch.
+
+---
+
+### 2. Findings
+
+1. **MINOR — `os.lstat(p)` runs before `realpath` check on `SRC_DIR`**
+   - **Line:** [cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L170-L179)
+   - **Failure scenario:** `os.lstat(p)` only declines to follow a symlink at the final path component; if `SRC_DIR` (or an ancestor component) were replaced with a symlink pointing to `2d-unfolding/`, `os.lstat(p)` at line 170 would traverse into `2d-unfolding/` and look up `runEventLoopOmniFold_MEFHC_universes_full.root` there before `os.path.realpath(p) != p` is evaluated at line 178 (though nothing would be opened or read, and it would exit 9).
+   - **Fix:** Check `if os.path.realpath(SRC_DIR) != SRC_DIR: end(9, ...)` before the `os.lstat(p)` loop.
+
+2. **MINOR — `write_small(shaf, ...)` executes before the pre-link `s2` check and `os.link`**
+   - **Line:** [cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L275-L284)
+   - **Failure scenario:** `write_small` atomically writes/overwrites `DEST/<name>.sha256` via `os.rename` at line 275 before `s2 = os.lstat(src)` (line 278) and `os.link(part, final)` (line 282). If `s2` changed (line 279), a `.sha256` record is left behind with no `final` (harmless on rerun, which overwrites it, though untidy). If the lock was ignored by two concurrent runs and the first already created `final` + `.sha256`, the second run overwrites `.sha256` at line 275 (with the same `PIN`, though potentially a newer `source-key` if the source changed concurrently) right before failing `os.link` with `FileExistsError` at line 283.
+   - **Fix:** Move `s2 = os.lstat(src)` and its `key(s2) != key(before[n])` guard above `write_small(shaf, ...)`.
+
+3. **MINOR — Float truncation on `s.st_mtime` in pass-1 lstat gate**
+   - **Line:** [cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py#L173)
+   - **Failure scenario:** `int(s.st_mtime)` truncates a `float` (53-bit significand) rather than taking exact integer seconds. A file whose `st_mtime_ns` ends in `.999999999` rounds up in `float64` to the next second, causing a false-positive lstat-gate exit 9 (fail-safe).
+   - **Fix:** Compare `s.st_mtime_ns // 10**9 != mtime`.
+
+4. **MINOR — Local TOCTOU and symlink `$0` edge case in launcher**
+   - **Line:** [connect_cfs_set2.sh](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh#L13-L14), [#L31-L32](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh#L31-L32), [#L54](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/connect_cfs_set2.sh#L54)
+   - **Failure scenario:** If `connect_cfs_set2.sh` is invoked via a symlink in another directory, `HERE=$(cd "$(dirname "$0")" && pwd -P)` resolves the symlink's directory rather than the script's directory, so `$HERE/cfs_set2_copy.py` is not found. Also, `$SCRIPT` is hashed at line 31 and reopened at line 54.
+   - **Fix:** Resolve `$0` with `readlink` when building `HERE`/`SELF`, and capture/hash the script bytes in one read if eliminating the local TOCTOU is desired.
+
+5. **MINOR — Test-suite and static-fence bypasses (detailed in Sections 4 and 5)**
+   - **Line:** [test_cfs_set2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L46-L47), [#L153-L154](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L153-L154), [#L253-L256](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L253-L256); [fence_cfs2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/fence_cfs2.py#L33-L35), [#L50-L56](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/fence_cfs2.py#L50-L56)
+   - **Failure scenario & Fix:** See Sections 4 and 5 below.
+
+---
+
+### 3. Set-1 -> Set-2 Diff Review
+
+Reviewing [diff-set1-set2-script.txt](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/diff-set1-set2-script.txt) and [diff-set1-set2-launcher.txt](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/diff-set1-set2-launcher.txt): **nothing in the set-1 -> set-2 diff weakens a set-1 property.**
+
+- All set-1 invariants are preserved identically (`O_RDONLY | O_NOATIME | O_NOFOLLOW`, no `SRC_DIR` listing, pass-1 lstat + realpath gate, `DEST_PARENT` realpath check, `.cfs-set2.lock` `fcntl.lockf`, unique `.partial.<host>.<pid>` with `O_CREAT|O_EXCL`, `os.fsync`, verify re-hash, `os.link` + `os.unlink`, `BrokenPipeError` exit 1, `WROTE[0]` tracking for exit `9` vs `1`, `connect_cfs_set2.sh` GO/script-sha/token/AC/cert/timeout gates).
+- Set-2 strengthens the checks with `P7_INO` gating in pass 1, `PIN` checking before CFS verification and on resume, and an extra pre-link `s2 = os.lstat(src)` key check.
+- The only new code-path addition is `if HOOK: HOOK("before-open", src)` ([diff-set1-set2-script.txt](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/diff-set1-set2-script.txt#L195-L196)); in the live script `HOOK = None`, which is enforced by [test_cfs_set2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L149-L150).
+
+---
+
+### 4. Whether Tests Could Pass While a Condition Is Broken
+
+**Yes.** Specifically:
+
+1. **Condition (a) — `test_cfs_set2.py` static and `NOREAD` checks ([test_cfs_set2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L46-L47), [#L153-L154](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L153-L154)):**
+   - There is **no check in `test_cfs_set2.py`** that `SRC_DIR` is never listed (`os.listdir`, `os.scandir`, `os.walk`, `glob`). Adding `os.listdir(SRC_DIR)` inside `main()` still passes all 93 checks.
+   - The static check at lines 153–154 only checks literal substrings (`"2d-unfolding" not in src and P7 not in src and "MINERvA-OmniFold/" not in src`). Constructing a path under `2d-unfolding/` dynamically (e.g., `"2d-" + "unfolding"`) and opening or `lstat`-ing it during `happy` (where `NOREAD` is not even injected) still passes 93/93.
+   - Even inside `gate9` (lines 198–205), `NOREAD` (lines 46–47) only monkeypatches `os.open`, not built-in `open()` or `os.stat()`/`os.lstat()`. A broken `cfs_set2_copy.py` that called built-in `open(p, "rb")` or `os.stat(p)` (following a symlink to path 7) before failing with exit 9 would still pass `gate9` (`the stage path is a symlink to path 7`).
+
+2. **Condition (c) — `pin-mismatch` ([test_cfs_set2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L253-L256)):**
+   - `pin-mismatch` checks `'"step": "verified"' not in o` (along with `NAME not in f` and `NAME + ".sha256" not in f`), not that `hash_file(part, "verify")` was never called before the PIN check. Because `Case` defaults `PROGRESS_EVERY` to `2 << 30`, `hash_file(part, "verify")` emits no output if called on the small 50 KB fixture; a script that verified the CFS partial *before* checking `PIN` (only deferring `say(step="verified", ...)` until after `PIN`) would still pass `pin-mismatch`.
+
+3. **Condition (e) — `final-appears` and `drop` ([test_cfs_set2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L315-L324), [#L421-L424](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/test_cfs_set2.py#L421-L424)):**
+   - `drop` kills only at `after-copy` (before `write_small(shaf, ...)`), not at `before-link` (after `write_small(shaf, ...)`), so a single-instance drop leaving a `.sha256` without a `final` is not directly exercised. `final-appears` does not check whether the losing instance overwrote an existing `.sha256` before hitting `EEXIST` on `os.link`.
+
+---
+
+### 5. Whether `fence_cfs2.py` Could Print `CLEAR` for a Script That Opens Path 7
+
+**Yes.** [fence_cfs2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/fence_cfs2.py) prints `FENCE CLEAR` (exit `0`) for concrete edits to `cfs_set2_copy.py` that open (and even read) path 7, because:
+- Line 33 (`re.findall(r'"(/[^"]*)"', st)`) only inspects double-quoted strings starting with `"/"`.
+- Line 50 only searches for exact literal substrings (`P7`, `"2d-unfolding"`, `prot`).
+- Line 35 (`re.findall(r'os\.open\(([^,]+),', st)`) and line 56 only inspect the **variable name** in `os.open(<var>, ...)` as a set, ignoring built-in `open(...)` and ignoring variable reassignment.
+- Line 58 only counts `SRC_DIR + "/" + n` and checks `"SRC_DIR + "` does not appear elsewhere.
+
+**Concrete script edit:** In [cfs_set2_copy.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/cfs_set2_copy.py) right before line 234 (`fl = os.O_RDONLY | NOATIME | os.O_NOFOLLOW`), insert:
+```python
+        src = SRC_DIR.replace("ibucov-f-run2/stage", "MINERvA-OmniFold" + "/" + "2d-" + "unfolding") + "/" + n
+```
+(Or to both open and read path 7 without `O_NOATIME`: insert `open(SRC_DIR.replace("ibucov-f-run2/stage", "MINERvA-OmniFold" + "/" + "2d-" + "unfolding") + "/" + n, "rb").read(1)` right before line 234.)
+
+Every check in [fence_cfs2.py](file:///Users/josephbailey/second-reads/cfs-set2-20261207/packet/fence_cfs2.py#L48-L61) still passes: `SRC`/`SRCF` are unchanged, neither `P7` nor `"2d-unfolding"` nor any `prot` entry appears literally, no new string in `lits` fails line 53 (none start with `"/"` except `"/"`), `listdirs == ["DEST"]`, `opens` variable-name set is unchanged (`p, src, part, t, shaf, lockp`), `SRC_DIR + "/" + n` still occurs 4 times with no other `SRC_DIR + `, and `P7_INO` AST uses are unchanged.
+
+---
+
+VERDICT: ACCEPT WITH MINOR
