@@ -1,18 +1,23 @@
-# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 6, 2026-12-07; for the director's binding)
+# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 7, 2026-12-07; for the director's binding)
 
 **By** limitation-resolver, on the director's ruling B of 2026-12-07 (option 5 of the A7_nuwro memo, with four
 conditions). **It binds nothing until the director binds it by sha.**
 
-**Draft 6.** Four codex-school2 reads, all NOT READY, every finding taken:
+**Draft 7.** Five reads. Four codex-school2 reads, all NOT READY, every finding taken:
 - read 1, of draft 1 (`amendA/reads/b1amend-1/report-codex2.md`, sha256 b51582fa…): 7 BLOCKERs, 3 MAJORs;
 - read 2, a delta closure of draft 2 (`amendA/reads/b1amend-2/report-codex2.md`): 1 BLOCKER, 3 findings still open,
   5 MAJORs, 1 MINOR;
 - read 3, a delta closure of draft 3 (`amendA/reads/b1amend-3/report-codex2.md`): 2 BLOCKERs, 2 MAJORs, 2 MINORs;
-- read 4, a delta closure of draft 4 (`amendA/reads/b1amend-4/report-codex2.txt`), the last round: 2 BLOCKERs,
-  2 MAJORs.
+- read 4, a delta closure of draft 4 (`amendA/reads/b1amend-4/report-codex2.txt`): 2 BLOCKERs, 2 MAJORs.
 
-Draft 6 is draft 5 with the director's choice of form S in §4 (2026-12-07): form N's sentence and table column are
-removed, and two sentences give the outcome of the predicted loss under each alternative considered.
+Then one read by a different family, the last (the director, 2026-12-07):
+- read 5, agy gemini-4-hydrogen-high, of draft 6 (`amendA/reads/b1amend-5-agy/report-agy.txt`): NO BLOCKER;
+  2 MAJORs and 2 MINORs, all four applied in draft 7 on the director's instruction.
+
+Draft 6 was draft 5 with the director's choice of form S in §4 (2026-12-07): form N's sentence and table column were
+removed, and two sentences gave the outcome of the predicted loss under each alternative considered. Draft 7 applies
+read 5's four items, adds §4's "What V decides for the predicted loss", and adds one printed, non-gating diagnostic
+(§4, "The conservative alternative, printed").
 
 `DISPOSITIONS.md` in each read folder maps each finding to its change. Draft 3 narrowed the trigger to ratio coverage
 (§2 gives the reason). Draft 4 made the measurement a recorded value on an identified row of a valid vector. Draft 5
@@ -25,7 +30,8 @@ fetch/OUT-fetch/out/coverage.jsonl`, sha256 f9aeb677…, line 5; PR #1806). That
 production vector will fail the same check. **The trigger in §2 is nevertheless only a failure MEASURED on the
 production vector.** The legacy result triggers nothing, and no truth is named or excluded here. The standard in §4 was
 also chosen after that result. Binding it now fixes it before any production measurement. That does not show the
-legacy result had no bearing on the choice.
+legacy result had no bearing on the choice. What that choice decides for the predicted loss is stated plainly in §4,
+"What V decides for the predicted loss".
 
 Paths are relative to `docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/` unless
 they start with `docs/`. The bound texts it cites, hashed by command at main 6347ec40:
@@ -57,7 +63,9 @@ It amends:
   successful §3 partition"): for a §2 exit only, a reduced set may arise before the partition. For every later loss,
   the timing stays as written;
 - rev 2 §7's failure rule (:266-275), by one addition only: the standard for its per-family ruling (§4 below). The
-  rule itself is unchanged.
+  rule itself is unchanged;
+- (b1)'s list of what the written release cites (:99-100) and rev 2 §10's (:452-457), by one addition: the exit record
+  (§8).
 
 ## 2. The trigger (binds)
 
@@ -120,12 +128,12 @@ or check, the truths whose vectors and the comparisons that depend on it.
 
 **The product ledger (a requirement of this amendment).** The full-set record lists, for each truth, every product of
 its readset with one status: compared, with the comparison's verdict; refused; missing; or not compared, because a
-reference, mapping or input it needs is missing (naming what is missing). Each status other than a passing comparison
-is a FAIL for that truth: §7 v3 :115-117 gives the verdicts for a failed, refused or missing product and a missing or
-mismatched input, and rev 2 :263-264 for an absent reference or mapping. A product with any status is accounted for.
-The record is complete when every expected product has a status and every truth has a ratio-coverage result. An
-incomplete record gives no exit. A canary stop is unchanged (§7 v3 :120-124): only a full-set run that the director
-allows can supply an exit.
+reference, mapping or input it needs is missing, refused or does not match its pin (naming which, and what). Each status
+other than a passing comparison is a FAIL for that truth: §7 v3 :115-117 gives the verdicts for a failed, refused or
+missing product and a missing or mismatched input, and rev 2 :263-264 for an absent reference or mapping. A product with
+any status is accounted for. The record is complete when every expected product has a status and every truth has a
+ratio-coverage result. An incomplete record gives no exit. A canary stop is unchanged (§7 v3 :120-124): only a full-set
+run that the director allows can supply an exit.
 
 **Exit or stop: every FAIL of that run, and only that run.** This rule applies to the verdicts of item 1's run: the
 first bound production A0-N run that completed. It does not apply to legacy results or A0-L verdicts.
@@ -243,10 +251,38 @@ The other members do not qualify:
 **V and the predicted loss.** For the loss the legacy result predicts (A7_nuwro), the NuWro family stands under V
 (closure_nuwro is kept), under the director's example (W3 is native, retained-set memo :23), under any surviving
 member and under at least two members (three survive), and the share or trace threshold cannot be evaluated before the
-release. Where V's single-loss outcomes differ from these alternatives, V is the stricter: losing A7_genie_mec stops
-under V but stands under the director's example (nominal and W2 are native, retained-set memo :18-19) and under any
-surviving member, and losing A7_gibuu stops under V but stands under any surviving member (under the director's
-example GiBUU fails even with no loss, retained-set memo :30).
+release. V differs from these alternatives in both directions: losing A7_genie_mec stops under V but stands under the
+director's example (nominal and W2 are native, retained-set memo :18-19) and under any surviving member, and losing
+A7_gibuu stops under V but stands under any surviving member; losing W3 stands under V but stops under the director's
+example (W3 is NuWro's only native member, :23-26), losing stage0c_gibuu stands under V but stops under at least two
+members, and under the director's example GiBUU fails even with no loss (:30).
+
+**What V decides for the predicted loss.**
+- V's second clause ("or it uses the vertex's own ratio r") is what makes closure_nuwro qualify. So it is what makes
+  NuWro stand if A7_nuwro is lost.
+- Under the narrower reading "reads the vertex's prediction file only", that loss would NOT stand, and the amendment
+  would stop. Under the other readings considered (the director's example, any surviving member, at least two members)
+  it stands.
+- Why both clauses are kept: FD-PLAN's own table distinguished three relations before any A0 result existed: "read
+  **the vertex's prediction**", "uses **the vertex's own r**" and "share the family only" (FD-PLAN :196). V takes the
+  first two and excludes the third. The "own r" sentence for the closure is in the plan's first commit, a619f0a47
+  (2026-10-25 09:34 PDT): `git log --reverse --format='%h %ad' -S"The closure uses **the vertex's own r**" --
+  docs/orchestration/state/measurement-paper/5d-community-20261024/FD-PLAN.md`. The three-way wording of :196 is from
+  9da6e9c5c (2026-10-25 10:07 PDT), the same day: `git blame -L196,196` on that file. In a619f0a47 the NuWro row read
+  "NuWro: the same prediction `475a2871…`" for every member, W1 and W3 included.
+- Two caveats on closure_nuwro. Its "same r" rests on `docs/orchestration/state/measurement-scoping/pv-ladder/
+  DECLARATION.md` §2.2 and §3.2 (sha256 baaf5fa3b8a62cf22663133ec4fd43c84efd62e8a90923dba07573a7e8b2ccf5); FD-PLAN
+  names no prediction sha for the closure (:144, :196). And FD-PLAN :144 describes the noise-free, signal-only closure,
+  while Amendment A's production member uses LL5D toys at that ratio (rev 2 :118-119).
+
+**The conservative alternative, printed (a non-gating diagnostic; binds).** Whenever a family stands through the "own
+r" clause alone (no surviving member reads the vertex's prediction), the release also prints the affected quantities
+with that family's old V_prior row restored beside the new term: the trace and the 16 reporting widths of
+C_new + s_j s_jᵀ, beside those of C_new, labelled "the conservative alternative". V_prior is SᵀS, one row s_j per
+family (FDBIAS-DECLARATION :26), and C_new = C_rep − V_prior + C_bias (FDBIAS-DECLARATION :183), so this is arithmetic
+on the frozen C_new and the pinned s_j that the build already makes, as R-add (C_rep + C_bias, FDBIAS-DECLARATION :194)
+is. It feeds no gate, no G1/G2, no clip gate, no width rule and no V3-CAL, so it is not (b1) §7 (iii)'s restoration
+(:189-192). It joins rev 2's prohibition list (:185): it substitutes for nothing and is not adopted after V3 is seen.
 
 **The form: necessary and sufficient (form S, the director's choice, 2026-12-07).** A reduced family that keeps a
 qualifying member stands, and one that keeps none does not. The director's per-family ruling applies the standard and
@@ -399,7 +435,7 @@ truth list as a parameter (ruling B; `a1_toys.ledger(n, truths)`, with a retaine
 
 ## 9. The read (before binding)
 
-One second-family read, of this text and the bound texts it cites, with these verdicts:
+Reads 1-4 (codex-school2) used these verdicts:
 - **BLOCKER:** any of these:
   - a sentence that lets a truth leave the build set without a measured production FAIL;
   - a sentence that changes an A0 criterion or tolerance, (b1) §3's exact check or its stops, or rev 2 §7's rule;
@@ -410,5 +446,13 @@ One second-family read, of this text and the bound texts it cites, with these ve
 - **MAJOR:** a gap or ambiguity that two careful readers could resolve differently, with no BLOCKER outcome.
 - **MINOR:** wording, order or clarity.
 
-Findings are disposed one by one before the text goes to the director. Read 1 (codex-school2) is disposed in
-`amendA/reads/b1amend-1/DISPOSITIONS.md`.
+Read 5 (agy, gemini-4-hydrogen-high), the last, used the director's BLOCKER definition of 2026-12-07
+(`amendA/reads/b1amend-5-agy/packet-director-decisions-draft5-20261207.txt`): a defect by which (i) a truth could exit
+without a FAIL measured on an identified required row of a valid production vector; (ii) a refusal, an absence, an
+alignment failure or a choice could count as an exit; (iii) the text contradicts a bound text it does not say it
+amends (rev 2, (b1), R1, §7 v3), or alters the same-law check, the pair rule or the empty-family stop; (iv) the outcome
+of some single loss is left undetermined; (v) the header misstates when it was written, or a truth or count is
+hard-coded as the rule. Only a BLOCKER by that definition reopened, and there was no sixth round.
+
+Findings are disposed one by one before the text goes to the director, in each read folder's `DISPOSITIONS.md`
+(`amendA/reads/b1amend-1/` to `b1amend-4/`, and `b1amend-5-agy/`).
