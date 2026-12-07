@@ -38,7 +38,7 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
                     re.M)
 TARGETS = {"job": ("eavail139_b3_job.py", "test_eavail139_b3_job.py"),
            "equiv": ("eavail139_equiv.py", "test_eavail139_equiv.py")}
-SUPPORT = []
+SUPPORT = ["receipts/cvread-20261206/cvread.json"]    # P rev 2: TestCvReadFixture's fixture (the cv read's real output)
 WRAPPER = r"""
 import json, sys, unittest
 sys.path.insert(0, ".")
@@ -176,7 +176,8 @@ def main(argv=None):
         print(f"refusing to overwrite {out}", file=sys.stderr)
         return 2
     rec = {"schema": "eavail139-b3-mutation/1", "harness_sha256": sha(Path(__file__)),
-           "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "controls": {}, "mutants": []}
+           "files": {f: sha(HERE / f) for f in [f for t in TARGETS.values() for f in t] + SUPPORT}, "controls": {},
+           "mutants": []}
     ok = True
     with tempfile.TemporaryDirectory(prefix="eavail139-b3-mut-") as td:
         td = Path(td)
@@ -186,6 +187,7 @@ def main(argv=None):
             for f in name:
                 shutil.copy2(HERE / f, bdir / f)
         for f in SUPPORT + [x.name for x in HERE.glob("config-*.json")]:
+            (bdir / f).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(HERE / f, bdir / f)
         controls = {}
         for t, (src, test) in TARGETS.items():
