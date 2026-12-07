@@ -21,3 +21,10 @@ Fenced files (paths under `docs/orchestration/state/2d-closeout/cov2d-purge-audi
     atime-named tracked file at M.
 - `fence-out-4797ff5a.txt` (sha256 `e848b2c2…`) is its output at M. Exit 0, verdict `FENCE CLEAR`.
 - `report-agy-rev2.txt` (sha256 `f7adb968…`) is agy's rev-2 read ("ACCEPT WITH MINOR"), on which the director accepted rev 2.
+
+## Window
+| token | guard | check-only | connect | released |
+|---|---|---|---|---|
+| ACK-COV2D-CFSSET3WA-20261207T124541Z | CLEAR login31 12:45:44Z (`guard-cfs3wa-…txt`, `wrapper-cfs3wa-…log.txt`) | rc 0 (`checkonly-wa.txt`) | OUT `copy-20261207T124607Z`, ssh_rc 0 | 12:56:23Z (`release-cfs3wa.txt`) |
+
+The OUT and its listing check are in `../../cov2d-purge-audit-20261206/cfs-set3/copy-20261207T124607Z/`.
