@@ -20,7 +20,7 @@ The benchmark against MINERvA uses the two-dimensional (2D) muon kinematics $(p_
 
 \begin{table}[!b]
   \centering\small
-  \caption{Estimators and their uses. The configurations use five OmniFold iterations. The nominal boosted-tree learners use 100 trees, at most eight leaves, and learning rate 0.1. Both reported refined estimators use a 400-tree, 31-leaf background refinement classifier. Deterministic LightGBM builds histograms from all training rows. The reported 2D differential cross-section covariance $\CrepTwoD$ is accompanied by the separate prior-shape term $V_{\mathrm{prior}}$. The sixteen-cell covariance $\CrepFiveD$ includes $V_{\mathrm{prior}}$. Appendix~\ref{app:reproducibility-definitions} gives the deposit notation.}
+  \caption{Estimators and their uses. The configurations use five OmniFold iterations. The nominal boosted-tree learners use 100 trees, at most eight leaves, and learning rate 0.1. Both reported refined estimators use a 400-tree, 31-leaf background refinement classifier. Deterministic LightGBM builds histograms from all training rows. The reported 2D differential cross-section covariance $\CrepTwoD$ is accompanied by the separate prior-shape term $V_{\mathrm{prior}}$. The sixteen-cell covariance $\CrepFiveD$ includes $V_{\mathrm{prior}}$. Refined negative-weight and binned purity subtraction are defined in Sec.~\ref{app:negative-weight-background}. Appendix~\ref{app:reproducibility-definitions} gives the deposit notation.}
   \label{tab:estimators}
   \label{tab:estimators-matrix}
   \label{tab:config-key}
@@ -91,7 +91,7 @@ Table~\ref{tab:validity} states what each result in the following sections suppo
 % sec2_method:105-108
 For the principal results, we give each data event unit weight and append the simulated background with the negative of its exposure-scaled weights. Let $D(x)$ and $B(x)$ be the selected data and background densities in reconstructed coordinates $x$, and let $S(x)$ be the current weighted density of selected simulated signal. The signed measured class targets the first-step ratio $[D(x)-B(x)]/S(x)$ where the net density is positive.
 
-Before the first OmniFold classifier is trained, we convert the signed sample to nonnegative weights. A separate classifier, trained with absolute event weights, estimates the probability $g(x)$ that an event in the signed sample has positive weight. The refinement of Ref.~\cite{Nachman:2025staypositive} replaces the original weight $w$ by $|w|(2g(x)-1)$, and we clip this factor at zero. The absolute-weight sample has density $D+B$, and in the population limit $g=D/(D+B)$, so the clipped weights give the positive part of $D-B$. Where the background exceeds the data, the target is therefore zero. In the two-dimensional unfolding of the data, the sign classifier's score is at least 0.53 for every event, so no weight is clipped. Some checks and diagnostics instead subtract the background with binned purity, weighting data by the estimated signal fraction in each reconstructed bin. We label these purity-subtracted (Sec.~\ref{app:negative-weight-background}).
+Before the first OmniFold classifier is trained, we convert the signed sample to nonnegative weights. A separate classifier, trained with absolute event weights, estimates the probability $g(x)$ that an event in the signed sample has positive weight. The refinement of Ref.~\cite{Nachman:2025staypositive} replaces the original weight $w$ by $|w|(2g(x)-1)$, and we clip this factor at zero. The absolute-weight sample has density $D+B$, and in the population limit $g=D/(D+B)$, so the clipped weights give the positive part of $D-B$. Where the background exceeds the data, the target is therefore zero. In the two-dimensional unfolding of the data, the sign classifier's score is at least 0.53 for every event, so no weight is clipped. Some checks and diagnostics instead subtract the background with binned purity, weighting data by the estimated signal fraction in each reconstructed bin. We label these purity-subtracted.
 
 % appB_negweight:2-120 (App. B folded in, demoted)
 \label{app:negative-weight-background}
@@ -100,7 +100,7 @@ Before the first OmniFold classifier is trained, we convert the signed sample to
 \subsubsection{Estimator}
 \label{sec:negweight-estimator}
 
-Negative-weight subtraction supplies the reconstructed signal target for the first OmniFold step without imposing a subtraction grid. As in Sec.~\ref{app:negative-weight-background}, $D(x)$ is the selected data density and $B(x)$ the exposure-scaled simulated background. The measured class then has signed density
+Negative-weight subtraction supplies the reconstructed signal target for the first OmniFold step without imposing a subtraction grid. The measured class then has signed density
 \begin{equation}
   \rho_1^{\mathrm{neg}}(x)=D(x)-B(x)
   \label{eq:negweight-continuous}
@@ -184,7 +184,7 @@ On data, switching from purity to the refined estimator shifts the integral by $
 
 Each unfolding refits the background correction with its own varied inputs, including a new sign fit for refined subtraction. Systematic variations and bootstrap weights enter before that background correction. The records companion~\cite{NoteRecords2026}, Covariance construction, defines the varied weights, lateral reselection, and independent Poisson multiplicities.
 
-In a matched, full-statistics LightGBM check in two dimensions, the ratios of $\sqrt{\operatorname{tr} V}$ for negative-weight to purity subtraction are $\nwSystRatio$ for the 187-universe systematic ensemble and $\nwStatRatio$ for the statistical ensemble with matched training seeds. The trace ratios quantify agreement only in the aggregate diagonal variance.
+In a matched, full-statistics LightGBM check in two dimensions, the ratios of $\sqrt{\operatorname{tr} V}$ for negative-weight to purity subtraction are $\nwSystRatio$ for the 187-universe systematic ensemble (Sec.~\ref{sec:uq-universes}) and $\nwStatRatio$ for the statistical ensemble with matched training seeds. The trace ratios quantify agreement only in the aggregate diagonal variance.
 
 A common shift from changing the subtraction cancels in a mean-centered covariance. If the change shifts the cross-section vector of member $u$ by $\delta_u$, the centered vector shifts by $\delta_u-\bar\delta$, where $\bar\delta$ is the mean shift within the systematic band or the bootstrap ensemble.
 
@@ -222,7 +222,7 @@ Unbinned measurements have handled backgrounds through event selection, event we
 \label{sec:systematics}
 \label{sec:uq-combine}
 
-The OmniFold covariance gives a smaller median bin uncertainty than $V_{\mathrm{pub}}$, $\uqMedian\%$ compared with $\uqPaper\%$, but a larger fractional uncertainty on the integral, $\uqIntegral\%$ compared with $\uqPaperIntegral\%$. The reported $205\times205$ covariance $\CrepTwoD$ describes the differential cross section obtained with the same estimator as the central value. It is the sum of the systematic, statistical, training-seed, and run-period contributions,
+The OmniFold covariance gives a smaller median bin uncertainty than the covariance $V_{\mathrm{pub}}$ of Ref.~\cite{MINERvA:2021owq}, $\uqMedian\%$ compared with $\uqPaper\%$, but a larger fractional uncertainty on the integral, $\uqIntegral\%$ compared with $\uqPaperIntegral\%$. The reported $205\times205$ covariance $\CrepTwoD$ describes the differential cross section obtained with the same estimator as the central value. It is the sum of the systematic, statistical, training-seed, and run-period contributions,
 \begin{equation}
   \CrepTwoD=V_{\mathrm{syst}}+V_{\mathrm{stat}}+V_{\mathrm{seed}}+\Crun .
   \label{eq:muon-covariance-block-sum}
@@ -296,7 +296,7 @@ The covariance $\CrepFiveD$ follows the 2D construction (Sec.~\ref{sec:muon-cros
   \CrepFiveD = V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}+V_{\mathrm{resp}}+\Crun .
   \label{eq:sixteen-cell-covariance}
 \end{equation}
-The scale factors are \fvval{vf-phi-1}, \fvval{vf-phi-2}, and \fvval{vf-phi-3} for eigenvalue ranks 1--4, 5--8, and 9--16. Each one is the ratio, averaged over the two held-out tunes, of the pseudo-experiment variance to the reference variance in that band. The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments draw, before any surrogate is applied. Joint clipping and differences in statistical resampling can contribute to those ratios.\par The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed observables and for the normalization. The scaling also rescales the covariance contributions from those sources and from the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.
+The scale factors are \fvval{vf-phi-1}, \fvval{vf-phi-2}, and \fvval{vf-phi-3} for eigenvalue ranks 1--4, 5--8, and 9--16. Each one is the ratio, averaged over the two held-out tunes of Sec.~\ref{sec:sixteen-cell-closure-tunes}, of the pseudo-experiment variance to the reference variance in that band. The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments draw, before any surrogate is applied. Joint clipping and differences in statistical resampling can contribute to those ratios.\par The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed observables and for the normalization. The scaling also rescales the covariance contributions from those sources and from the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.
 
 The reported covariance in Eq.~\eqref{eq:sixteen-cell-covariance} gives a median per-cell uncertainty of $\fvval{sigmed-reported}\%$. Flux and prior-shape variations give the largest median contributions. Shifts to reconstructed observables and the spread across run periods also contribute appreciably. Prior-shape sensitivity gives fractional standard deviations above $\fpeval{floor(min(\fvval{sig-C_model-R02},\fvval{sig-C_model-R03},\fvval{sig-C_model-R11}))}\%$ in three high-available-energy cells at low $p_\parallel$ (R02, R03, and R11). Before adding the run-period term, adding the energy-response covariance to $V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}$ increases the per-cell standard deviation by up to about \fvval{sigratio-infl-maxpct}\%. The records companion~\cite{NoteRecords2026}, Sixteen-cell uncertainties and the muon-quadrant comparison, gives the cell-by-cell decomposition and the correlation matrix.
 
