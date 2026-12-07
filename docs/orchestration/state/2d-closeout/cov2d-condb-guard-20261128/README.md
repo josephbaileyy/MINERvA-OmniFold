@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 8b (cov2d, 2026-12-06)
+# cov2d condition-(b) guard, rev 9 (cov2d, 2026-12-06)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -283,3 +283,47 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
   `-v`. Rev 4 adds POSIX `split` and loops over arrays.
   - The first live run prints `matching rows: N`. Check that line against sacct by hand before relying on a CLEAR.
   - It must also print `exempt: 62306686|ibucovf_manifest|…` while that job is live.
+
+**Rev 9 (2026-12-06): the closed world** (the director's option (A)). Every unended row of the user's sacct listing
+refuses unless it is an exact `EXEMPT_PAIRS` id:name, whatever its JobName. `FAMILIES` stays only as a label in the
+header line. Rev 8b was guard sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195580fd0a6cefa3e01a2bbf.
+- **Why.** cov2d's survey of job names at main 803348bb (every `#SBATCH -J`, `--job-name`, `NAME=` and `JOBNAME=`)
+  found live lanes no prefix covered: the precharge lane's job is `-J qpsign`, never matched by `precharge`; FDBIAS's
+  `fdb_a0n` and `fdbias_n2*`; and `rpd_flux*`, `evw*`, `s2r_run`, `ibub_run`, `t3p_*`. A prefix list drifts; failing
+  closed on an unknown name is the guard's purpose. The cost: any unpaired job blocks windows until it is paired or ends.
+- **Logic change.** The awk row rule `tolower($2) ~ fam { ... }` becomes `{ ... }`, and `-v fam` is dropped. The
+  refusal line now reads "a job is queued or running and is not an exempt pair". The window wrapper keys only on
+  `GUARD CLEAR`, so it is unchanged apart from its pin.
+- **Pins.** `EXEMPT_PAIRS` becomes empty: the four bulk pairs are dropped, and rev 9 installs only after sacct shows
+  all four terminal. `EXEMPT_NAMES` is unchanged.
+- **Other users.** As in rev 8b, sacct is asked for the user's own jobs only (`-u $(id -un)`, checked in the argv
+  block); no other user's row is listed.
+- Test cases: names never held by a prefix list (`qpsign`, `fdb_a0n`, `fdbias_n2c`, `rpd_flux2`, `evw5d`, `s2r_run`,
+  `ibub_run`, `t3p_floor`, `cov2dprobe`, `zzq_9`, `x`) refuse RUNNING or PENDING and clear COMPLETED; a row with an
+  empty JobName refuses live; names containing a family later, and other lanes' names, refuse (until rev 8b they
+  were ignored). In a pinned copy, an exact pair clears and a name or id mismatch refuses, as does a pair beside an
+  unknown live name. The spent bulk, U-A, P, smoke, gpurepro, PTMC and manifest pairs refuse while live.
+- Results: 358 checks ALL PASS (test 37e0354c), and 87 of 87 mutants killed, among them "prefix fallback restored",
+  "unended rows printed but not refused", "only RUNNING refuses" and "empty JobName skipped". Run against the rev 8b
+  guard, the rev 9 test fails 41 checks, all closed-world cases, so they tell the two apart. Window wrapper re-pinned
+  to guard b9e72cd3 (wrapper sha256 463f6465), harness 71 of 71 PASS. One-family delta read (codex-school2,
+  gpt-6.2-sol, high) in reads/codex2-rev9-20261206/, committed before it was read.
+- **The delta read** (codex-school2, VERDICT: BIND, no blocker). Its MAJOR finding was in the tests: three fail-open
+  mutants would have survived (a live name with a space, a live heterogeneous id `124+0`, an unknown live row before
+  an exempt row). The four cases (with a live array id) and four mutants were added. Stated limits, not code changes
+  under the director's stop rule, both older than rev 9: the header's "numeric JobID" means digits with an optional
+  `_...` or `+...` suffix, and blank lines are skipped; and the refusal summary line does not name the
+  more-than-one-row-per-pair reason, which the line above it prints.
+- **The state rule** (the director's closure review): the terminal set is exactly BOOT_FAIL CANCELLED COMPLETED
+  DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT, by State's first word and case-sensitive (so "CANCELLED
+  by N" ends); everything else refuses. Two loops on an unknown name test all ten ending forms and seventeen
+  live or ambiguous ones (PENDING RUNNING REQUEUED RESIZING SUSPENDED STOPPED SIGNALING COMPLETING CONFIGURING
+  REQUEUE_HOLD REQUEUE_FED SPECIAL_EXIT REVOKED CANCELLED+ completed Completed NEWSTATE).
+- **The scoped atime rule, narrowed** (the director, 2026-12-06, at the EAVAIL139 A9 HPSS fence). Its
+  atime-named clause now covers only evidence that is still OPEN: a "before" record without its "after", or a
+  lane that still plans a read of that file. A move on a file that only CLOSED evidence names (a completed
+  before/after pair) is declared and recorded, and does not empty `EXEMPT_PAIRS`. The case that set it: the A9
+  archive's content reads move the atimes of three files named in gencmp's closed 11-01 pairs
+  (gen5d/mnvtune_v1_xsec5d.npz in c-atime-before/after.txt; gen5d_fluxfix/nuwro_cv_xsec5d_full.npz and
+  gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz in a1-atime-before/after.txt). Those three already have HPSS copies
+  (the gencmp-e/e2 archives), so archiving them again is redundant but harmless.

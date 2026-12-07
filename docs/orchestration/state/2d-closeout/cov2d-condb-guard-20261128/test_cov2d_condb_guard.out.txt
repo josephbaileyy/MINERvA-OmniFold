@@ -1,7 +1,7 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-12-06T08:59:52Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195580fd0a6cefa3e01a2bbf  cov2d_condb_guard.sh
-# sha256 2d2a7456a44c7a4b2daed58ba2edb60d91668755018a6dd8028be250464c6eaf  test_cov2d_condb_guard.sh
+# run: 2026-12-06T13:38:21Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
+# sha256 37e0354c10e628019964fd883b4e687c0f706aa5bbbdcbb48323944155efb8ff  test_cov2d_condb_guard.sh
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -70,8 +70,83 @@ ok   variant_center2d (exit 3)
 ok   variant_ibucovf (exit 3)
 ok   variant_c2dnoise (exit 3)
 ok   variant_eav139 (exit 3)
-ok   new_families_not_inside (exit 0)
-ok   other_names_running (exit 0)
+ok   names_containing_family (exit 3)
+ok   other_lane_names (exit 3)
+ok   other_lane_names prints 'sacct unended: 3|t3p_floor|RUNNING'
+ok   other_lane_names prints 'sacct matching rows: 5'
+ok   other_lane_names prints 'sacct exempt rows: 0'
+ok   cw_running_qpsign (exit 3)
+ok   cw_pending_qpsign (exit 3)
+ok   cw_completed_qpsign (exit 0)
+ok   cw_running_fdb_a0n (exit 3)
+ok   cw_pending_fdb_a0n (exit 3)
+ok   cw_completed_fdb_a0n (exit 0)
+ok   cw_running_fdbias_n2c (exit 3)
+ok   cw_pending_fdbias_n2c (exit 3)
+ok   cw_completed_fdbias_n2c (exit 0)
+ok   cw_running_rpd_flux2 (exit 3)
+ok   cw_pending_rpd_flux2 (exit 3)
+ok   cw_completed_rpd_flux2 (exit 0)
+ok   cw_running_evw5d (exit 3)
+ok   cw_pending_evw5d (exit 3)
+ok   cw_completed_evw5d (exit 0)
+ok   cw_running_s2r_run (exit 3)
+ok   cw_pending_s2r_run (exit 3)
+ok   cw_completed_s2r_run (exit 0)
+ok   cw_running_ibub_run (exit 3)
+ok   cw_pending_ibub_run (exit 3)
+ok   cw_completed_ibub_run (exit 0)
+ok   cw_running_t3p_floor (exit 3)
+ok   cw_pending_t3p_floor (exit 3)
+ok   cw_completed_t3p_floor (exit 0)
+ok   cw_running_cov2dprobe (exit 3)
+ok   cw_pending_cov2dprobe (exit 3)
+ok   cw_completed_cov2dprobe (exit 0)
+ok   cw_running_zzq_9 (exit 3)
+ok   cw_pending_zzq_9 (exit 3)
+ok   cw_completed_zzq_9 (exit 0)
+ok   cw_running_x (exit 3)
+ok   cw_pending_x (exit 3)
+ok   cw_completed_x (exit 0)
+ok   cw_qpsign_line (exit 3)
+ok   cw_qpsign_line prints 'sacct unended: 1|qpsign|RUNNING'
+ok   cw_qpsign_line prints 'sacct matching rows: 1'
+ok   cw_unknown_all_ended (exit 0)
+ok   cw_unknown_all_ended prints 'sacct matching rows: 3'
+ok   cw_unknown_all_ended prints 'sacct exempt rows: 0'
+ok   cw_one_unknown_live (exit 3)
+ok   cw_empty_name_running (exit 3)
+ok   cw_empty_name_ended (exit 0)
+ok   cw_state_ends_COMPLETED (exit 0)
+ok   cw_state_ends_FAILED (exit 0)
+ok   cw_state_ends_CANCELLED (exit 0)
+ok   cw_state_ends_CANCELLED_by_4242 (exit 0)
+ok   cw_state_ends_TIMEOUT (exit 0)
+ok   cw_state_ends_OUT_OF_MEMORY (exit 0)
+ok   cw_state_ends_NODE_FAIL (exit 0)
+ok   cw_state_ends_PREEMPTED (exit 0)
+ok   cw_state_ends_BOOT_FAIL (exit 0)
+ok   cw_state_ends_DEADLINE (exit 0)
+ok   cw_state_live_PENDING (exit 3)
+ok   cw_state_live_RUNNING (exit 3)
+ok   cw_state_live_REQUEUED (exit 3)
+ok   cw_state_live_RESIZING (exit 3)
+ok   cw_state_live_SUSPENDED (exit 3)
+ok   cw_state_live_STOPPED (exit 3)
+ok   cw_state_live_SIGNALING (exit 3)
+ok   cw_state_live_COMPLETING (exit 3)
+ok   cw_state_live_CONFIGURING (exit 3)
+ok   cw_state_live_REQUEUE_HOLD (exit 3)
+ok   cw_state_live_REQUEUE_FED (exit 3)
+ok   cw_state_live_SPECIAL_EXIT (exit 3)
+ok   cw_state_live_REVOKED (exit 3)
+ok   cw_state_live_CANCELLED+ (exit 3)
+ok   cw_state_live_completed (exit 3)
+ok   cw_state_live_Completed (exit 3)
+ok   cw_state_live_NEWSTATE (exit 3)
+ok   cw_name_with_space (exit 3)
+ok   cw_het_id_live (exit 3)
+ok   cw_array_id_live (exit 3)
 ok   empty (exit 0)
 ok   completed_mix (exit 0)
 ok   cancelled_by (exit 0)
@@ -106,54 +181,26 @@ ok   manifest_unpinned_ended (exit 0)
 ok   manifest_empty_jobid (exit 3)
 ok   manifest_empty_jobid prints 'sacct exempt rows: 0'
 ok   empty_jobid_ended (exit 3)
-ok   committed_bulk1_pending (exit 0)
-ok   committed_bulk1_pending prints 'sacct exempt: 62744020|ibucovf_gpu_bulk_1|PENDING'
-ok   committed_bulk1_pending prints 'sacct exempt rows: 1'
-ok   committed_bulk1_running (exit 0)
-ok   committed_bulk2_pending (exit 0)
-ok   committed_bulk2_pending prints 'sacct exempt: 62744027|ibucovf_gpu_bulk_2|PENDING'
-ok   committed_bulk2_pending prints 'sacct exempt rows: 1'
-ok   committed_bulk2_running (exit 0)
-ok   committed_bulk3_pending (exit 0)
-ok   committed_bulk3_pending prints 'sacct exempt: 62744035|ibucovf_gpu_bulk_3|PENDING'
-ok   committed_bulk3_pending prints 'sacct exempt rows: 1'
-ok   committed_bulk3_running (exit 0)
-ok   committed_bulk4_pending (exit 0)
-ok   committed_bulk4_pending prints 'sacct exempt: 62744044|ibucovf_gpu_bulk_4|PENDING'
-ok   committed_bulk4_pending prints 'sacct exempt rows: 1'
-ok   committed_bulk4_running (exit 0)
-ok   committed_all_four_running (exit 0)
-ok   committed_all_four_running prints 'sacct matching rows: 4'
-ok   committed_all_four_running prints 'sacct exempt rows: 4'
-ok   spent_ua_ended_plus_four (exit 0)
-ok   spent_ua_ended_plus_four prints 'sacct matching rows: 5'
-ok   spent_ua_ended_plus_four prints 'sacct exempt rows: 4'
-ok   committed_id_other_pair_name (exit 3)
-ok   committed_id_other_pair_name prints 'sacct exempt rows: 0'
-ok   committed_id_last_pair_name (exit 3)
-ok   committed_last_id_first_name (exit 3)
-ok   committed_id_name_longer (exit 3)
-ok   committed_id_name_shorter (exit 3)
-ok   committed_name_other_id (exit 3)
-ok   committed_name_upper (exit 3)
-ok   committed_pair_twice (exit 3)
-ok   committed_pair_twice prints 'sacct more than one row for exempt pair 62744020:ibucovf_gpu_bulk_1'
+ok   spent_ibucovf_gpu_bulk_1_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_1_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_2_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_2_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_3_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_3_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_4_running (exit 3)
+ok   spent_ibucovf_gpu_bulk_4_ended (exit 0)
+ok   spent_ibucovf_gpu_bulk_4_ended prints 'sacct exempt rows: 0'
+ok   spent_all_four_bulk_running (exit 3)
+ok   spent_all_four_bulk_running prints 'sacct exempt rows: 0'
 ok   spent_ua_pair_running (exit 3)
-ok   spent_ua_pair_running prints 'sacct exempt rows: 0'
-ok   spent_ua_pair_pending (exit 3)
 ok   spent_ua_pair_ended (exit 0)
 ok   spent_p_pair_running (exit 3)
-ok   spent_p_pair_running prints 'sacct exempt rows: 0'
-ok   spent_p_pair_pending (exit 3)
 ok   spent_smoke_pair_refuses (exit 3)
 ok   spent_gpurepro_pair_refuses (exit 3)
 ok   spent_ptmc_pair_refuses (exit 3)
 ok   spent_pair_refuses (exit 3)
 ok   spent_pair_refuses prints 'sacct exempt rows: 0'
-ok   spent_ended_plus_committed (exit 0)
-ok   committed_plus_new_ibucovf (exit 3)
-ok   committed_plus_new_eav139 (exit 3)
-ok   EXEMPT_PAIRS is one line, value '62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4'
+ok   EXEMPT_PAIRS is one line, empty
 ok   EXEMPT_NAMES is the closed set
 ok   copy with '99999:ibucovf_manifest' made
 ok   exempt_running (exit 0)
@@ -220,6 +267,15 @@ ok   digit_name_pair_running (exit 0)
 ok   digit_name_pair_running prints 'sacct exempt: 77777|eav139_b3p|RUNNING'
 ok   digit_name_pair_running prints 'sacct exempt rows: 1'
 ok   digit_name_pair_other_id (exit 3)
+ok   copy with '55555:ibucovf_gpu_bulk_2' made
+ok   cw_pair_clears (exit 0)
+ok   cw_pair_clears prints 'sacct exempt: 55555|ibucovf_gpu_bulk_2|RUNNING'
+ok   cw_pair_clears prints 'sacct exempt rows: 1'
+ok   cw_pair_plus_unknown (exit 3)
+ok   cw_unknown_before_pair (exit 3)
+ok   cw_pair_id_mismatch (exit 3)
+ok   cw_pair_name_mismatch (exit 3)
+ok   cw_pair_plus_ended (exit 0)
 ok   copy with '' made
 ok   empty_list_live (exit 3)
 ok   empty_list_live prints 'sacct exempt rows: 0'
@@ -283,8 +339,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-22T01:00:13 is 1209600s back (>= 172800)
-ok   start 2026-11-22T01:00:13 is at most 14 days back
+ok   start 2026-11-22T05:38:44 is 1209600s back (>= 172800)
+ok   start 2026-11-22T05:38:44 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
