@@ -1,0 +1,16 @@
+2026-12-06T03:14:04Z
+e9082edf97e2cff5ec680839cdbde643a59d40e7
+control: rc 0, 12 tests, not ok []
+P_NAME_ANY: killed (test_this_connects_own_name_refuses FAIL)
+P_TWO_PAIRS: killed (test_two_pairs_refuse FAIL)
+P_WRONG_ID: killed (test_a_wrong_id_refuses FAIL)
+P_UNLOGGED_ID: killed (test_the_right_name_with_an_unlogged_id_refuses FAIL)
+ACK_PAIR_OFF: killed (test_the_ack_file_must_carry_the_pair FAIL)
+ACK_PAIR_NOT_WORD: killed (test_the_ack_file_must_carry_the_pair FAIL)
+ACK_ID_OFF: killed (test_the_ack_file_must_name_the_ack_id FAIL)
+ACKF_SYMLINK_OK: killed (test_the_ack_file_is_required_and_never_a_symlink FAIL)
+SECOND_RECHECK_OFF: killed (test_the_log_is_rechecked_before_the_second_fence FAIL)
+ACKF_RECEIPT_OFF: killed (test_the_p_pair_passes_with_the_logged_row_and_the_ack_text FAIL)
+mutants: 10/10 killed
+rc=0
+2026-12-06T03:20:03Z

@@ -1,0 +1,117 @@
+{
+ "base": "e9082edf97e2cff5ec680839cdbde643a59d40e7",
+ "control": {
+  "rc": 0,
+  "tests": 12,
+  "not_ok": []
+ },
+ "mutants": {
+  "P_NAME_ANY": {
+   "verdict": "killed",
+   "target": "test_this_connects_own_name_refuses",
+   "target_result": "FAIL",
+   "failed": [
+    "test_any_other_eav139_name_refuses",
+    "test_this_connects_own_name_refuses"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "P_TWO_PAIRS": {
+   "verdict": "killed",
+   "target": "test_two_pairs_refuse",
+   "target_result": "FAIL",
+   "failed": [
+    "test_two_pairs_refuse"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "P_WRONG_ID": {
+   "verdict": "killed",
+   "target": "test_a_wrong_id_refuses",
+   "target_result": "FAIL",
+   "failed": [
+    "test_a_wrong_id_refuses",
+    "test_the_log_is_rechecked_before_the_second_fence",
+    "test_the_right_name_with_an_unlogged_id_refuses"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "P_UNLOGGED_ID": {
+   "verdict": "killed",
+   "target": "test_the_right_name_with_an_unlogged_id_refuses",
+   "target_result": "FAIL",
+   "failed": [
+    "test_the_right_name_with_an_unlogged_id_refuses"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "ACK_PAIR_OFF": {
+   "verdict": "killed",
+   "target": "test_the_ack_file_must_carry_the_pair",
+   "target_result": "FAIL",
+   "failed": [
+    "test_the_ack_file_must_carry_the_pair"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "ACK_PAIR_NOT_WORD": {
+   "verdict": "killed",
+   "target": "test_the_ack_file_must_carry_the_pair",
+   "target_result": "FAIL",
+   "failed": [
+    "test_the_ack_file_must_carry_the_pair"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "ACK_ID_OFF": {
+   "verdict": "killed",
+   "target": "test_the_ack_file_must_name_the_ack_id",
+   "target_result": "FAIL",
+   "failed": [
+    "test_the_ack_file_must_name_the_ack_id"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "ACKF_SYMLINK_OK": {
+   "verdict": "killed",
+   "target": "test_the_ack_file_is_required_and_never_a_symlink",
+   "target_result": "FAIL",
+   "failed": [
+    "test_the_ack_file_is_required_and_never_a_symlink"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "SECOND_RECHECK_OFF": {
+   "verdict": "killed",
+   "target": "test_the_log_is_rechecked_before_the_second_fence",
+   "target_result": "FAIL",
+   "failed": [
+    "test_the_log_is_rechecked_before_the_second_fence"
+   ],
+   "errors": [],
+   "tests": 12
+  },
+  "ACKF_RECEIPT_OFF": {
+   "verdict": "killed",
+   "target": "test_the_p_pair_passes_with_the_logged_row_and_the_ack_text",
+   "target_result": "FAIL",
+   "failed": [
+    "test_the_p_pair_passes_with_the_logged_row_and_the_ack_text"
+   ],
+   "errors": [],
+   "tests": 12
+  }
+ },
+ "summary": {
+  "mutants": 10,
+  "killed": 10
+ }
+}

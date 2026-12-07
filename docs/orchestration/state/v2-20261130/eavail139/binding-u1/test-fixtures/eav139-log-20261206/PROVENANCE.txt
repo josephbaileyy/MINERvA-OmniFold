@@ -1,0 +1,5 @@
+EAV139_LOG.txt: a byte copy of the real EAVAIL139 submission log (the connects' EAV139_LOG), taken
+2026-12-06 after binding 3's P submit (job 62727334, receipt binding3/receipts/submit-20261206/).
+sha256 144f2a32a96c8b64ab2d26b45ec00c79a868ebb6766f1298b06f1c1d3edd76c3, three rows: binding 1's two
+eav139_b1 jobs and P's eav139_b3p row. Used by test_connect_u1.py's TestExemptP (the U1 amendment's P pair:
+the director's ruling (b), 2026-12-06), which reads the rows from this file, never typed.
