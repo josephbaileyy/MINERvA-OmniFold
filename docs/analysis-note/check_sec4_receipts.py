@@ -2,7 +2,7 @@
 """Tie the paper's Sec. IV printed values, and the note values moved from it, to their committed receipts (PRD release
 audit ea939701, G11).
 
-Each check finds one printed value in the note's values.tex, sec3_twod.tex, appC_supplementary.tex, appB_negweight.tex
+Each check finds one printed value in the note's values.tex, sec3_strategy.tex, sec5_xsec.tex, appC_supplementary.tex
 and the other built sources it loads, or in the primer's primer_body.tex, recomputes it
 from the committed receipt that backs it, and compares at the printed precision: |computed - printed| <= half a unit in
 the printed last digit ("round"), or printed - one unit <= computed < printed ("below", for "below X%": true, and tight
@@ -24,12 +24,13 @@ band's C2 as \\covTwoDCTwo in values.tex (the macro the note prints; the paper's
 The targeted round of 2026-11-03 moved the paper's background-closure paragraph (Sec. IV D) to the note, so its four
 bound values (VL149, VL151, VL152) were found in sec_5d.tex's sec:val-negweight, with the residual of the other
 (E_avail, W) cells. sec_5d.tex has not been built since the journal-voice rewrite, and the values print in App. B
-(appB_negweight.tex), where these checks are re-anchored (DECISION-20261127 sec. 6, 2026-11-28). The regularization
+(appB_negweight.tex), where these checks are re-anchored (DECISION-20261127 sec. 6, 2026-11-28); the restructure
+(DECISION-20261207, PR #2) moved App. B verbatim into sec3_strategy.tex. The regularization
 bias's sec_5d copy is dropped, because its App. C check remains.
 
 The short paper (main_paper.tex, paper_body.tex) was retired on 2026-11-21 (docs/POST_PUBLICATION_REORG_PLAN.md, family
 "short paper"). Its five values bind where they still print, from the same receipts: the statistical block median in
-the note's Table tab:uq (sec3_twod.tex); the high-W regularization bias in sec:val-departure and the earlier
+the note's Table tab:uq (sec3_strategy.tex); the high-W regularization bias in sec:val-departure and the earlier
 estimator's lowest 68% coverage under the rate reduction (s5c tier S) in sec:coverage-5d (appA_methods.tex); the
 withheld-shape range and its "about half of the cells" in the primer (primer_body.tex).
 
@@ -244,7 +245,7 @@ def regen_a2_ratios() -> dict:
     return r["ratios"]
 
 
-def regen_a2_edge_ratios():  # the four edge bins sec3_twod.tex:11 names: lowest and highest pT, two highest p_par
+def regen_a2_edge_ratios():  # the four edge bins the edge sentence (sec5_xsec.tex) names: lowest and highest pT, two highest p_par
     r = regen_a2_ratios()
     return r["pt"][0], r["pt"][-1], r["pz"][-2], r["pz"][-1]
 
@@ -285,7 +286,7 @@ def pt_edges_that_differ() -> tuple[list[float], list[float]]:
 
 
 def pt_edges_printed_exact(printed_ours: str, printed_published: str, printed_step: str) -> tuple[bool, str]:
-    """sec3_twod.tex:11 prints our three differing pT edges, the published three and their difference. All must match
+    """The edge sentence (sec5_xsec.tex) prints our three differing pT edges, the published three and their difference. All must match
     the records exactly, and each pair must differ by exactly the printed step in decimal arithmetic (not float)."""
     from decimal import Decimal
     published, ours = pt_edges_that_differ()
@@ -304,7 +305,7 @@ EDGE_STEP_APPC = r"with three interior \$p_T\$ edges \\SI\{([0-9.]+)\}\{GeV/c\} 
 # Every printed copy of the edge step: "$p_T$ edges", an optional parenthetical (sec3's edge list), an optional
 # "differ by"/"shifted by", then the step. Pinned per file, so a reworded or dropped copy also fails.
 EDGE_STEP_COPY = r"\$p_T\$ edges(?: \([^)]*\))?(?: differ by| shifted by)? \\SI\{([0-9.]+)\}\{GeV/c\}"
-EDGE_STEP_COPIES = {"sec2_method.tex": 2, "sec3_twod.tex": 1, "appC_supplementary.tex": 1, "appD_reproducibility.tex": 1}
+EDGE_STEP_COPIES = {"sec3_strategy.tex": 2, "sec5_xsec.tex": 1, "appC_supplementary.tex": 1, "appD_reproducibility.tex": 1}
 EDGE_STEP_ALL = "pT edge step, all 5 printed copies (sec2 x2, sec3, appC, appD) equal sec3's, exactly"
 
 # EVW5D (#1353, #1355): App. D's paragraph on the 5D per-event weights in the release (DECISION-20261125b sec. 3;
@@ -367,7 +368,7 @@ def evw5d_phase_space(d: dict, sources: dict[str, str]) -> bool:
     code, c = d["code"], d["constants"]
     # p_T\le 4.5 since audit batch 4 B4-19 (M4-DEFINITIONS.md:24: MaxPtMu uses <=)
     eq = (r"\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T\le\SI{4.5}{GeV/c} . \label{eq:muon-fiducial}"
-          in text("sec2_method.tex", sources))
+          in text("sec2_datasets.tex", sources))
     return (c["input_npz_sha256"].startswith("07fccc1a")
             and "(`07fccc1a…`) was written by `nn_dump_inputs.py`" in code["inputs"]
             and "sbatch_nn_dump_5d.sh:13-15" in code["inputs"]
@@ -581,7 +582,7 @@ EVW2D_CLAIMS = (
      lambda d, s: ((ps := d["constants"]["constants"]["phase_space"])["pt"] == [0, 4.5] and ps["pz"] == [1.5, 60.0]
                    and ps["theta_max_deg"] == 20.0
                    and (r"\theta_\mu<20^\circ,\quad 1.5<p_\parallel<\SI{60}{GeV/c},\quad p_T\le\SI{4.5}{GeV/c} . "  # B4-19
-                        r"\label{eq:muon-fiducial}") in text("sec2_method.tex", s))),
+                        r"\label{eq:muon-fiducial}") in text("sec2_datasets.tex", s))),
     ("EVW2D: only the two grids compared with unfoldings (constants.json validity and validated_grids)",
      "Only these two grids were compared with full unfoldings.",
      lambda d, s: (sorted(d["constants"]["constants"]["validated_grids"]) == ["ours", "paper"]
@@ -615,7 +616,7 @@ CLIP2D_CLAIMS = (
 
 
 def clip2d_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    t, d = text("sec2_method.tex", sources), evw2d()
+    t, d = text("sec3_strategy.tex", sources), evw2d()
     return [(lab, t.count(s) == 1 and fact(d), f"sentence found {t.count(s)} time(s) | log {fact(d)}")
             for lab, s, fact in CLIP2D_CLAIMS]
 
@@ -668,11 +669,11 @@ def rvf_before_is_crep0(d: dict, sources: dict[str, str]) -> bool:
 
 REGRADE_VF_CLAIMS = (
     ("REGRADE-VF: the mean offset is still resolved at both tunes (bias_resolved yes, B > 3 SE_boot, rule (i))",
-     "sec5_multidim.tex", "With $V_{\\mathrm{stat+syst}}^{\\mathrm{infl}}$, the mean offset of the cells from "
+     "sec4_closure.tex", "With $V_{\\mathrm{stat+syst}}^{\\mathrm{infl}}$, the mean offset of the cells from "
      "the truth is still clearly nonzero at both tunes.",
      lambda d, s: regrade_vf_ok(d) and all(rvf_resolved(rvf(d, t, "rule_i")) for t in ("ar23", "g18"))),
     ("REGRADE-VF: offset larger than scatter at AR23, smaller at G18 (bias_vs_fluctuation, rule (i), 3 SE_boot)",
-     "sec5_multidim.tex", "It contributes more of the mean $\\chi^2/\\mathrm{ndf}$ than the scatter at the first tune, and less at the second.",
+     "sec4_closure.tex", "It contributes more of the mean $\\chi^2/\\mathrm{ndf}$ than the scatter at the first tune, and less at the second.",
      lambda d, s: regrade_vf_ok(d)
      and rvf(d, "ar23", "rule_i")["readings"]["bias_vs_fluctuation"] == "bias larger"
      and rvf(d, "ar23", "rule_i")["B"] - rvf(d, "ar23", "rule_i")["F"] > 3 * rvf(d, "ar23", "rule_i")["se_boot"]["B_minus_F"]
@@ -683,7 +684,7 @@ REGRADE_VF_CLAIMS = (
      lambda d, s: regrade_vf_ok(d) and 0.62 <= rvf_fall(d, "ar23") <= 0.71 and 0.45 <= rvf_fall(d, "g18") <= 0.58
      and rvf_before_is_crep0(d, s)),
     ("REGRADE-VF: circular by construction (declaration sec. 5: same draws; cannot show coverage of C_rep)",
-     "sec5_multidim.tex", "Because the inflation was chosen using these same tunes, this is a consistency check. An independent coverage test would need tunes not used to set the inflation.",
+     "sec4_closure.tex", "Because the inflation was chosen using these same tunes, this is a consistency check. An independent coverage test would need tunes not used to set the inflation.",
      lambda d, s: regrade_vf_ok(d) and "The draws here are the same draws C_e^infl was fitted to." in d["decl"]
      and "- Coverage or calibration of C_rep." in d["decl"]),
 )
@@ -756,7 +757,7 @@ C2_CLAIMS = (
 
 
 def c2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    t, d = text("sec3_twod.tex", sources), c2_records()
+    t, d = text("sec3_strategy.tex", sources), c2_records()
     return [(lab, t.count(s) == 1 and fact(d), f"sentence found {t.count(s)} time(s) | record {fact(d)}")
             for lab, s, fact in C2_CLAIMS]
 
@@ -764,7 +765,7 @@ def c2_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 def t2a_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     """The printed macros equal the record's e-bar' C+ e-bar / ndf at one decimal, every control passed, and the
     mean-error term alone is far above 1 per ndf at both tunes (AR23 first, G18 second, as in the paragraph)."""
-    t, d = text("sec3_twod.tex", sources), t2a_g2r()
+    t, d = text("sec4_closure.tex", sources), t2a_g2r()
     v = dict(re.findall(r"\\@namedef\{fv@(t2a-bias-ndf-(?:ar23|g18))\}\{([0-9.]+)\}", sources["values_fived16.tex"]))
     def fact(x, k):
         sp = x["split"]
@@ -789,7 +790,7 @@ def evw2d_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
             for lab, s, fact in EVW2D_CLAIMS]
 
 
-# The high-p_par open issue in sec3_twod.tex and appC_supplementary.tex (Joseph 2026-11-26, via the director; a PROPOSAL for his wording). Every
+# The high-p_par open issue in sec5_xsec.tex and appC_supplementary.tex (Joseph 2026-11-26, via the director; a PROPOSAL for his wording). Every
 # number and reading is bound to the precharge study's committed outputs (state/precharge-20261125/). The sentence states
 # no cause: the study's declarations make no cause determination.
 PRECHARGE = "precharge-20261125"
@@ -940,13 +941,13 @@ def oofvc_before(d: dict, sources: dict[str, str]) -> bool:
 
 OOFVC_CLAIMS = (
     ("OOFVC: the new sentences follow the existing IBU distance sentence (whose 0.54 is D_IBU_0)",
-     "sec3_twod.tex",
+     "sec5_xsec.tex",
      "Relative to Ref.~\\cite{MINERvA:2021owq}, ten-iteration IBU gives \\fvval{c2c1-dibu} per bin with the same metric, "
      "$V_{\\mathrm{pub}}$. MINERvA's released comparison code counts", lambda d, s: oofvc_before(d, s)),
     ("OOFVC: MINERvA's released comparison code (MAT's Cutter, CCInclusiveSignal.h, MINERvA-101) counts selected nu_mu "
      "CC events outside the phase space as signal, and non-nu_mu-CC events as background; the attribution is decl. "
      "1.1:47's, with no parity claim for the 2021 publication's histograms (decl. 1.1)",
-     "sec3_twod.tex",
+     "sec5_xsec.tex",
      "MINERvA's released comparison code counts the selected $\\nu_\\mu$ charged-current events that fall outside the "
      "truth phase space as signal.",
      lambda d, s: ("| selected ν_μ CC event failing the phase space (true vertex outside the fiducial volume, or θ_μ ≥ 20°, "
@@ -960,7 +961,7 @@ OOFVC_CLAIMS = (
     ("OOFVC: this analysis's production convention subtracts those events as background, where MINERvA's code counts "
      "them as signal (decl. 1.1's table, runEventLoopOmniFold.cpp:1453-1456 @ 57792e42); it defines PTMC's 'the "
      "production convention'",
-     "sec3_twod.tex",
+     "sec5_xsec.tex",
      "Our production convention instead subtracts these events as background.",
      lambda d, s: ("| | this analysis (production) | MINERvA's 2021 code |" in d["decl"]
                    and "| selected ν_μ CC event failing the phase space (true vertex outside the fiducial volume, or θ_μ ≥ 20°, "
@@ -970,7 +971,7 @@ OOFVC_CLAIMS = (
                    and oofvc_ok(d))),
     ("OOFVC: only those with a true muon in the reported range are counted (decl. 1.3 step 3); the two distances "
      "(operands at K = 10; the 'instead of' macros are the production ones)",
-     "sec3_twod.tex",
+     "sec5_xsec.tex",
      "If we count as signal those of these events whose true muon is in the reported $p_T$--$p_\\parallel$ range, "
      "the distance per bin falls from \\fvval{c2c1-dibu} to 0.20 for ten-iteration IBU and rises from \\fvval{c2c1-der} "
      "to 2.21 for the two-dimensional OmniFold result.",
@@ -978,7 +979,7 @@ OOFVC_CLAIMS = (
                    and "Only rows whose true muon is in the grid are included (step 3)." in d["decl"]
                    and d["score"]["controls"]["C-MOVE"]["pass"] is True)),
     ("OOFVC: so it does not account for the 2D shape difference (r_IBU LOWER, r_ER LITTLE CHANGE; decl. 2.4's statement)",
-     "sec3_twod.tex", "This reclassification therefore does not account for the 2D shape difference with "
+     "sec5_xsec.tex", "This reclassification therefore does not account for the 2D shape difference with "
      "Ref.~\\cite{MINERvA:2021owq}.",
      lambda d, s: (oofvc_ok(d) and d["score"]["bands"]["r_IBU"] == "LOWER"
                    and d["score"]["bands"]["r_ER"] == "LITTLE CHANGE"
@@ -1338,7 +1339,7 @@ def _rp_groups(s: dict[str, str]) -> bool:
     return (ok and d["periods"] == {"PA": "1A-1F", "PB": "1G 1L 1M", "PC": "1N-1P"}
             and "The three run-period groups are A = 1A–1F, B = 1G 1L 1M, C = 1N 1O 1P." in d["decl"]
             and "Signs are `-` and `+` together" in d["decl"] and "\"High p∥\" means bands 2 and 3." in d["decl"]
-            and "early (1A--1F), middle (1G--1M), and late (1N--1P) groups" in s["sec3_twod.tex"])
+            and "early (1A--1F), middle (1G--1M), and late (1N--1P) groups" in s["sec3_strategy.tex"])
 
 
 # Sec. 5.4's first sentence (Joseph 2026-11-28, via the director), on the figure's own values file (the data product
@@ -1550,7 +1551,7 @@ def _fig5_caption(s: dict[str, str]) -> bool:
     return same and similar and largest
 
 
-# The 3D spectrum and anchor (sec4_higherdim.tex sec:3d-spectrum and sec:3d-anchor; the director's tidy-up list,
+# The 3D spectrum and anchor (sec5_xsec.tex sec:3d-spectrum and sec:3d-anchor; the director's tidy-up list,
 # 2026-12-01). The 3D product is RE-1's P3, xsec_3d_p3.root (RE1-REPORT-2.md, rows 328, 329 and 343 of its printed-
 # numbers table, with run2/f/numbers.json, run2/readouts/report2_extras.json and the modedecomp table of
 # run2/f/new/f_redraw3d.log). The comparison with the 2D result is RE-2 part C's refined arm (values_table.tsv rows 30
@@ -1626,11 +1627,11 @@ def threed_shares() -> tuple[float, float]:
 
 THREED_CLAIMS = (
     ("3D spectrum: it falls monotonically, from the lowest bin [0, 0.1) (f_redraw3d.log modedecomp, P3)",
-     "sec4_higherdim.tex", "The 3D available-energy spectrum peaks at low recoil. It falls monotonically from $",
+     "sec5_xsec.tex", "The 3D available-energy spectrum peaks at low recoil. It falls monotonically from $",
      lambda d, s: (threed_ok(d) and threed_table(d)[0][:2] == (0.0, 0.1)
                    and all(a[2] > b[2] for a, b in zip(threed_table(d), threed_table(d)[1:])))),
     ("3D spectrum: the last bin is the wide [3, 100] GeV catch bin (f_redraw3d.log modedecomp, P3)",
-     "sec4_higherdim.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.",
+     "sec5_xsec.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.",
      lambda d, s: (threed_ok(d) and threed_table(d)[-1][:2] == (3.0, 100.0)
                    and re.search(r"^\s*6\s+\[3\.00,100\.00\).*<-- catch bin$", d["log"], re.M) is not None)),
 )
@@ -1853,41 +1854,41 @@ def _a1_genie(d: dict) -> bool:
 
 AUDIT1_CLAIMS = (
     # Table tab:validity moved verbatim from sec6 to the end of Sec. 2 (readability R6 F-5, 2026-12-04), so these
-    # two rows and their self-test plants now read sec2_method.tex.
+    # two rows and their self-test plants read sec2_method.tex, and since the restructure (PR #2) its new file.
     ("audit 1 item 1: tab:validity, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
-     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec2_method.tex",
+     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec3_strategy.tex",
      "3D and 4D unfoldings & Central values shown in figures. The release package includes the three one-dimensional "
      "projections of the 3D result. The full 3D and 4D results are not included. &", lambda d, s: _a1_release(d)),
-    ("audit 1 item 2: the twelve playlists' offsets differ between the period groups (R2 CLUSTERED)", "sec5_multidim.tex",
+    ("audit 1 item 2: the twelve playlists' offsets differ between the period groups (R2 CLUSTERED)", "sec3_strategy.tex",
      "free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three "
      "period groups by more than their playlist-to-playlist scatter would give.", lambda d, s: _a1_rpd(d)),
     ("audit 1 item 4: tab:validity, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
-     "sec2_method.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
+     "sec3_strategy.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
     ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
-     "sec5_multidim.tex",
+     "sec2_datasets.tex",
      "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
      "originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, "
      "against \\fvval{h2-stab-rest-min}--\\fvval{h2-stab-rest-max} in the other twelve.", _a1_stability),
-    ("audit 1 item 7b: Table 3's caption, the same stability population", "sec5_multidim.tex",
+    ("audit 1 item 7b: Table 3's caption, the same stability population", "sec2_datasets.tex",
      "have a low fraction of their reconstruction-weighted signal reconstructed in the same cell.", _a1_stability),
     ("audit 1 item 5: the GENIE 2.12.10c build with 2.12.10 cross-section tables (setup_genie.sh:25, :27)",
-     "sec4_higherdim.tex",
+     "sec5_xsec.tex",
      "use the GENIE 2.12.10c build, the packaged release closest to the 2.12.6 of the analysis simulation, with the "
      "2.12.10 cross-section tables of the Valencia meson-exchange-current (MEC) configuration (DefaultPlusValenciaMEC)",
      lambda d, s: _a1_genie(d)),
     ("audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_method.tex's definition)",
-     "sec4_higherdim.tex", "estimates the visible recoil energy carried by protons, pions, and photons (Sec.",
+     "sec5_xsec.tex", "estimates the visible recoil energy carried by protons, pions, and photons (Sec.",
      lambda d, s: "The true available energy is a sum over final-state protons, charged and neutral pions, and photons"
-     in text("sec2_method.tex", s)),
+     in text("sec2_datasets.tex", s)),
 )
 
 
 # The two sentences batch 1 deleted as unsupported must stay out of the built text.
 AUDIT1_ABSENT = (
     ("audit 1 item 6: the deleted 'particularly sensitive to the simulated response' sentence stays out (no record)",
-     "sec5_multidim.tex", "particularly sensitive to the simulated response"),
+     "sec2_datasets.tex", "particularly sensitive to the simulated response"),
     ("audit 1 item 2: the deleted bootstrap-replica comparison stays out (R2 compares playlist-to-playlist scatter)",
-     "sec5_multidim.tex", "by more than the variation among bootstrap replicas"),
+     "sec3_strategy.tex", "by more than the variation among bootstrap replicas"),
 )
 
 
@@ -1906,7 +1907,7 @@ ABSENT_EXEMPT: dict[str, tuple[tuple[str, str], ...]] = {
 ABSENT_MOVED_FROM: dict[str, str] = {
     # batch 3 (B3-12): the regions block moved from Sec. 4.2 to the start of Sec. 5
     "audit 1 item 6: the deleted 'particularly sensitive to the simulated response' sentence stays out (no record)":
-        "sec4_higherdim.tex",
+        "sec5_xsec.tex",
 }
 ABSENT_UNRELATED = "primer_body.tex"  # the self-test's unrelated file: a different document, so the scope spans both
 
@@ -2098,11 +2099,11 @@ def _a2_b5d_eigen(d: dict) -> bool:
 
 AUDIT2_CLAIMS = (
     ("audit 2 S3a: the muon ensemble draws data statistics and the flux, interaction, GEANT and MINOS weight variations "
-     "(COV2D:132-134, 137)", "sec3_twod.tex",
+     "(COV2D:132-134, 137)", "sec4_closure.tex",
      "pseudo-experiments at each tune draw the data statistics and the flux, interaction-model, GEANT hadron-interaction, "
      "and MINOS-efficiency event-weight variations.", lambda d: _a2_cov2d_draws(d)),
     ("audit 2 S3b: it applies the muon-variable shifts and the normalization as surrogates on the unfolded result "
-     "(COV2D:135-136, 170-171; cov2d.py:42)", "sec3_twod.tex",
+     "(COV2D:135-136, 170-171; cov2d.py:42)", "sec4_closure.tex",
      "They apply the shifts of the reconstructed muon variables and the normalization as surrogates on the unfolded result.",
      lambda d: _a2_cov2d_surrogates(d)),
     ("audit 2 A1: both ensembles draw data statistics and the flux, interaction and detector weight variations "
@@ -2119,29 +2120,29 @@ AUDIT2_CLAIMS = (
      "(LL5D:277-279)", "appA_methods.tex",
      "For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts "
      "in relative form without testing them.", lambda d: _a2_ll5d_surrogates(d) and _a2_ll5d_carried(d)),
-    ("audit 2 A5: neither ensemble draws the run-period variations (COV2D:173; LL5D:272)", "sec5_multidim.tex",
+    ("audit 2 A5: neither ensemble draws the run-period variations (COV2D:173; LL5D:272)", "sec4_closure.tex",
      "Neither ensemble draws the run-period variations.", lambda d: _a2_not_drawn(d)),
     ("audit 2 A6: the sixteen-cell ensemble omits C_resp, and its primary reading the GEANT neutron and proton bands "
-     "(LL5D:116, 169-171, 271)", "sec5_multidim.tex",
+     "(LL5D:116, 169-171, 271)", "sec4_closure.tex",
      "The sixteen-cell ensemble also omits the energy-response variations, and its primary reading omits the neutron "
      "and proton transport bands.", lambda d: _a2_resp_geant(d)),
     ("audit 2 A7: a fuller test would need those variations and tested shifts (LL5D:116, 271-272, 279)",
-     "sec5_multidim.tex", "A fuller coverage test would need these variations and tested shifts for the sixteen cells.",
+     "sec4_closure.tex", "A fuller coverage test would need these variations and tested shifts for the sixteen cells.",
      lambda d: _a2_not_drawn(d) and _a2_resp_geant(d) and _a2_ll5d_carried(d)),
     ("audit 2 A8: the inflation is from the primary toys' raw errors against their own truths, before the surrogates "
-     "(B5D:106, 119, 133; b5d_build.py:33, 291-299, 426-427)", "sec5_multidim.tex",
+     "(B5D:106, 119, 133; b5d_build.py:33, 291-299, 426-427)", "sec4_closure.tex",
      "is estimated from the spread of the primary pseudo-experiments' raw errors relative to their own truths at these "
      "same tunes, before those surrogates.", lambda d: _a2_b5d_raw(d) and _a2_b5d_primary(d)),
     ("audit 2 B1: the reference is the drawn event-weight and statistical variations, no surrogate (B5D:113-117; "
-     "b5d_build.py:280-288)", "sec5_multidim.tex",
+     "b5d_build.py:280-288)", "sec3_strategy.tex",
      "The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments "
      "draw, before any surrogate is applied.", lambda d: _a2_b5d_reference(d)),
     ("audit 2 B2: the factors are set from the raw errors, without the surrogates (B5D:119; b5d_build.py:291-299)",
-     "sec5_multidim.tex",
+     "sec3_strategy.tex",
      "The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed "
      "observables and for the normalization.", lambda d: _a2_b5d_raw(d)),
     ("audit 2 B3: the scaling also rescales the covariance from those sources and from the GEANT neutron and proton "
-     "bands the primary toys omit (B5D:141-144; A1:41-45; LL5D:89-90; b5d_build.py:224-233)", "sec5_multidim.tex",
+     "bands the primary toys omit (B5D:141-144; A1:41-45; LL5D:89-90; b5d_build.py:224-233)", "sec3_strategy.tex",
      "The scaling also rescales the covariance contributions from those sources and from the neutron and proton "
      "transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.",
      lambda d: _a2_b5d_enlarges(d) and _a2_b5d_enlarges_np(d) and _a2_resp_geant(d) and _a2_b5d_eigen(d)),
@@ -2149,24 +2150,24 @@ AUDIT2_CLAIMS = (
 
 # The replaced wording, which called the surrogates draws, must stay out of the built text.
 AUDIT2_ABSENT = (
-    ("audit 2: sec3's old list of the surrogates as draws stays out", "sec3_twod.tex",
+    ("audit 2: sec3's old list of the surrogates as draws stays out", "sec4_closure.tex",
      "event-weight variations, the shifts of the reconstructed muon variables, and the normalization."),
-    ("audit 2: 'the muon cross-section ensemble also draws the shifts' stays out", "sec5_multidim.tex",
+    ("audit 2: 'the muon cross-section ensemble also draws the shifts' stays out", "sec4_closure.tex",
      "ensemble also draws the shifts"),
-    ("audit 2: 'a complete coverage test would need all of these' stays out", "sec5_multidim.tex",
+    ("audit 2: 'a complete coverage test would need all of these' stays out", "sec4_closure.tex",
      "a complete coverage test would need all of these"),
-    ("audit 2: 'the spread of the draws at these same tunes' stays out", "sec5_multidim.tex",
+    ("audit 2: 'the spread of the draws at these same tunes' stays out", "sec4_closure.tex",
      "spread of the draws at these same tunes"),
-    ("audit 2: 'sources the pseudo-experiments do not draw, such as' stays out", "sec5_multidim.tex",
+    ("audit 2: 'sources the pseudo-experiments do not draw, such as' stays out", "sec3_strategy.tex",
      "sources the pseudo-experiments do not draw, such as"),
-    ("audit 2: 'recoil energy-response variations' stays out (C_resp is the whole response term)", "sec5_multidim.tex",
+    ("audit 2: 'recoil energy-response variations' stays out (C_resp is the whole response term)", "sec4_closure.tex",
      "recoil energy-response variations"),
     ("audit 2: 'the spread of the raw unfolded results' stays out (the factors use errors against each toy's truth)",
-     "sec5_multidim.tex", "spread of the raw unfolded results"),
+     "sec4_closure.tex", "spread of the raw unfolded results"),
     ("audit 2: 'enlarges those sources, so' stays out (the scaling also enlarges the transport bands)",
-     "sec5_multidim.tex", "enlarges those sources, so"),
+     "sec3_strategy.tex", "enlarges those sources, so"),
     ("audit 2: 'also enlarges those sources and' stays out (L rescales C_e's modes, not each source)",
-     "sec5_multidim.tex", "also enlarges those sources and"),
+     "sec3_strategy.tex", "also enlarges those sources and"),
 )
 
 
@@ -2226,7 +2227,7 @@ def _b3_oofvc_definition(d: dict) -> bool:
 
 BATCH3_CLAIMS = (
     ("batch 3 N3: both ensembles draw the statistics and the named weight variations and apply the surrogates on their "
-     "outputs, as A.4.1 describes (COV2D:132-137; LL5D:156-161; the A.4.1 label heads A1 and A2)", "sec5_multidim.tex",
+     "outputs, as A.4.1 describes (COV2D:132-137; LL5D:156-161; the A.4.1 label heads A1 and A2)", "sec4_closure.tex",
      "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations, and "
      "apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs, as "
      "Appendix~\\ref{app:closure-interval-diagnostics} describes.",
@@ -2235,7 +2236,7 @@ BATCH3_CLAIMS = (
                 and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex", _B3_A1)
                 and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex", _B3_A2))),
     ("batch 3 N1: C.1 gives the ten-iteration paired tests under R and under the production convention (PTMC decl. "
-     "sec. 0; score R_K10, B_K10; the C.1 label heads both arms)", "sec3_twod.tex",
+     "sec. 0; score R_K10, B_K10; the C.1 label heads both arms)", "sec5_xsec.tex",
      "Appendix~\\ref{app:additional-2d-comparisons} gives the ten-iteration paired tests under this reclassification and "
      "under the production convention.",
      lambda s: (_b3_ptmc_k10(ptmc())
@@ -2244,8 +2245,8 @@ BATCH3_CLAIMS = (
     ("batch 3 C.1 lead-in 1: Sec. 3.1 considers an alternative to the production convention (its label heads the OOFVC "
      "signal and background sentences)", "appC_supplementary.tex",
      "Section~\\ref{sec:results-benchmarks} also considers an alternative to the production convention.",
-     lambda s: (_b3_follows(s, "sec:results-benchmarks", "sec3_twod.tex", _B3_OOFVC_SIG)
-                and _b3_follows(s, "sec:results-benchmarks", "sec3_twod.tex", _B3_OOFVC_BKG))),
+     lambda s: (_b3_follows(s, "sec:results-benchmarks", "sec5_xsec.tex", _B3_OOFVC_SIG)
+                and _b3_follows(s, "sec:results-benchmarks", "sec5_xsec.tex", _B3_OOFVC_BKG))),
     ("batch 3 C.1 lead-in 2: R counts as signal the selected nu_mu CC events outside the phase space whose true muon is "
      "in the grid (OOFVC decl. 1.1, 1.3 step 3, ruling 3)", "appC_supplementary.tex",
      "It reclassifies as signal the selected $\\nu_\\mu$ charged-current events outside the truth phase space whose true "
@@ -2256,12 +2257,12 @@ BATCH3_CLAIMS = (
      "The muon cross-section test of Section~\\ref{sec:coverage-tunes} and the sixteen-cell test of "
      "Section~\\ref{sec:closure-interval-diagnostics} each use an ensemble of pseudo-experiments at held-out tunes.",
      lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2())
-                and _b3_follows(s, "sec:coverage-tunes", "sec3_twod.tex", "\\lrval{cov2d-ar23-joint}")
-                and _b3_follows(s, "sec:closure-interval-diagnostics", "sec5_multidim.tex", _B3_CT))),
+                and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ar23-joint}")
+                and _b3_follows(s, "sec:closure-interval-diagnostics", "sec4_closure.tex", _B3_CT))),
     ("batch 3 B3-10: Sec. 3.3 gives the muon cross section's per-bin and joint results (its label heads both)",
-     "sec5_multidim.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section.",
-     lambda s: (_b3_follows(s, "sec:coverage-tunes", "sec3_twod.tex", "\\lrval{cov2d-ar23-nflagged}")
-                and _b3_follows(s, "sec:coverage-tunes", "sec3_twod.tex", "\\lrval{cov2d-ar23-joint}"))),
+     "sec4_closure.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section.",
+     lambda s: (_b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ar23-nflagged}")
+                and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ar23-joint}"))),
     ("batch 3: the AI disclosure points to the replay appendix by label, not a hard-coded number (app:release heads the "
      "replay-package paragraph)", "main_note.tex",
      "For the scope and limits of result replay, see Appendix~\\ref{app:release}.",
@@ -2525,7 +2526,7 @@ _B3W_A1 = "The intervals on data use $\\CrepTwoD$ as defined in Eq.~\\eqref{eq:m
 
 BATCH3W_CLAIMS = (
     ("B3-1 Sec. 3.3: the hidden-variable statistic is the median absolute fractional residual (closure_hidden_var.py:141-143)",
-     "sec3_twod.tex",
+     "sec4_closure.tex",
      "A separate check of the effective response finds an approximately linear rise in the median absolute fractional "
      "residual, from $0.57\\%$ to $1.14\\%$ and $3.43\\%$ across the tested amplitudes (Table~\\ref{tab:validation-inventory}).",
      lambda d, s: _b3w_hidden(d)),
@@ -2539,29 +2540,29 @@ BATCH3W_CLAIMS = (
     # bin sum), on purpose: the spec is the sha-pinned frozen input of the bound run (RE2-BINDING-C-AMENDMENT-1..3) and
     # describes the note at its deploy, as the oo-q row below does. Neither key prints now; this row is the live binding.
     ("B3-2: the Tune v1 share prints the bound area-weighted \\tuneVoneTot (0.8946 -> 0.89), not a literal 0.91",
-     "sec3_twod.tex",
+     "sec5_xsec.tex",
      "The GENIE 2.12.6 prediction with MINERvA Tune v1 in Ref.~\\cite{MINERvA:2021owq} gives about "
      "$\\fpeval{100*\\tuneVoneTot}\\%$ of its integrated cross section.",
      lambda d, s: _b3w_tunev1(s)),
     ("B3-3: joint regions under-cover at both tunes under C_T rebuilt at each tune, with C_model_abs and without C_run "
-     "(score_<T>.json and G2R verdicts; cov2d_blocks.py:144; REGRADE MEASURES)", "sec3_twod.tex",
+     "(score_<T>.json and G2R verdicts; cov2d_blocks.py:144; REGRADE MEASURES)", "sec3_strategy.tex",
      "At two held-out tunes, joint regions fall short of the coverage criterion under a covariance rebuilt at each tune "
      "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
      lambda d, s: _b3w_tested_cov(d)),
     ("B3-5: Fig. 5 right: data and simulation statistics before unfolding; bootstrap and simulation-truth after "
-     "(make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_twod.tex",
+     "(make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
      "Right: $s$ for each playlist before unfolding (data and simulation statistical uncertainties) and after the "
      "five-observable unfolding (bootstrap and simulation-truth uncertainties).",
      lambda d, s: _b3w_fig5_bars(d)),
     ("B3-6: every flagged bin's deficit is attributed to bias (attribution driven_by, both grades), as App. A states",
-     "sec3_twod.tex",
+     "sec4_closure.tex",
      "The per-bin test flags \\lrval{cov2d-ar23-nflagged} and \\lrval{cov2d-g18-nflagged} of the \\lrval{q-ncells} bins, "
      "and attributes the coverage deficits to bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
      lambda d, s: (_b3w_bias(d) and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex",
                                                  "with the deficits attributed to bias in those bins."))),
     ("B3-7b F1: earlier grading, M', tau and M_full at two decimals; a conditional expectation on an untested model "
      "(score_<T>.json; regrade_2d*.json R_chi2, A0; REGRADE-DECLARATION.md:87-113; the App. A label heads it)",
-     "sec3_twod.tex", _B3W_F1,
+     "sec4_closure.tex", _B3W_F1,
      lambda d, s: (_b3w_printed_2d(d, s) and _b3w_model(d)
                    and _b3_follows(s, "app:regrade-run-period", "appA_methods.tex",
                                    "This model is untested, and the run-period term has no generative law."))),
@@ -2576,12 +2577,12 @@ BATCH3W_CLAIMS = (
      lambda d, s: (_b3w_printed_16(d, s) and _b3w_model(d) and _B3W_DECL_16 in d["decl"]
                    and _B3W_DECL_CARRY16 in d["decl"] and _B3W_DECL_F in d["decl"])),
     ("B3-8 Sec. 4: the 2p2h addition closes about half (52%, an unweighted dip sum) of the gap below 0.4 GeV",
-     "sec4_higherdim.tex",
+     "sec5_xsec.tex",
      "Adding the Valencia MEC contribution, which supplies two-particle--two-hole (2p2h) strength, raises the prediction "
      "in all three low-energy bins and closes about half of the gap below $0.4~\\mathrm{GeV}$ (Fig.~\\ref{fig:modedecomp}).",
      lambda d, s: _b3w_dip(d)),
     ("B3-8 Fig. modedecomp caption: about half (52%, an unweighted dip sum) of the gap below 0.4 GeV",
-     "sec4_higherdim.tex",
+     "sec5_xsec.tex",
      "\\caption{Adding the Valencia 2p2h contribution to GENIE 2.12.10 closes about half of the gap between the refined "
      "3D projection and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$.",
      lambda d, s: _b3w_dip(d)),
@@ -2590,24 +2591,24 @@ BATCH3W_CLAIMS = (
 # The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence stood after Ben's marker; batch R8
 # rewrote it (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker), so its form now stays out everywhere.
 BATCH3W_ABSENT = (
-    ("B3-1: 'median signed fractional residual' stays out (the statistic is |residual|)", "sec3_twod.tex",
+    ("B3-1: 'median signed fractional residual' stays out (the statistic is |residual|)", "sec4_closure.tex",
      "median signed fractional residual"),
-    ("B3-2: the literal Tune v1 share 0.91 (an unweighted sum) stays out", "sec3_twod.tex", "\\fpeval{100*0.91}"),
-    ("B3-3: 'The joint intervals of C_rep,2D fall short' stays out (the tested matrix is not C_rep,2D)", "sec3_twod.tex",
+    ("B3-2: the literal Tune v1 share 0.91 (an unweighted sum) stays out", "sec5_xsec.tex", "\\fpeval{100*0.91}"),
+    ("B3-3: 'The joint intervals of C_rep,2D fall short' stays out (the tested matrix is not C_rep,2D)", "sec3_strategy.tex",
      "The joint intervals of $\\CrepTwoD$ fall short"),
-    ("B3-4: the unrecorded cause 'as expected for a more strongly smoothed estimator' stays out", "sec3_twod.tex",
+    ("B3-4: the unrecorded cause 'as expected for a more strongly smoothed estimator' stays out", "sec3_strategy.tex",
      "as expected for a more strongly smoothed estimator"),
-    ("B3-6: 'attributes those deficits to method bias' stays out", "sec3_twod.tex", "attributes those deficits to method bias"),
-    ("B3-7: 'Including the run-period term gives' (M_full without M' and tau) stays out", "sec3_twod.tex",
+    ("B3-6: 'attributes those deficits to method bias' stays out", "sec4_closure.tex", "attributes those deficits to method bias"),
+    ("B3-7: 'Including the run-period term gives' (M_full without M' and tau) stays out", "sec4_closure.tex",
      "Including the run-period term gives"),
-    ("B3-7 r1: 'Adding the run-period term to that grading gives' stays out", "sec3_twod.tex",
+    ("B3-7 r1: 'Adding the run-period term to that grading gives' stays out", "sec4_closure.tex",
      "Adding the run-period term to that grading gives"),
     ("B3-7b F3: M_full as the rescored mean ('to rg-16-full, so that covariance is still too small') stays out",
      "appA_methods.tex", "to \\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}, so that covariance is still too small"),
-    ("B3-8: 'closes $52\\%$ of the integrated gap' (an unweighted dip sum, not an integral) stays out", "sec4_higherdim.tex",
+    ("B3-8: 'closes $52\\%$ of the integrated gap' (an unweighted dip sum, not an integral) stays out", "sec5_xsec.tex",
      "closes $52\\%$ of the integrated gap"),
     ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out, sec_intro.tex included (R8)",
-     "sec4_higherdim.tex", "closes 52\\% of the integrated gap"),
+     "sec5_xsec.tex", "closes 52\\% of the integrated gap"),
 )
 
 
@@ -2740,7 +2741,7 @@ N12_CLAIMS = (
     # against :12), so with M = M_bar and the neutrino on the beam axis the two are identical by algebra.
     ("N1 Sec. 2.2: W from (pT, p_par, q3) alone matches to 6 MeV RMS, 99.5% of the weight in the same fine W bin, 0.16% "
      "of the events (unweighted) undefined "
-     "(w-redundancy README.txt:23-28, :47-49; result-seed20261203/4 S1, both seeds; w_redundancy.py:173-192)", "sec2_method.tex",
+     "(w-redundancy README.txt:23-28, :47-49; result-seed20261203/4 S1, both seeds; w_redundancy.py:173-192)", "sec2_datasets.tex",
      
      "For a neutrino along the beam axis, $q_3^2=p_T^2+(E_\\nu-p_\\parallel)^2$. Taking the root with "
      "$E_\\nu>p_\\parallel$ gives $E_\\nu=p_\\parallel+(q_3^2-p_T^2)^{1/2}$, so $W^{\\mathrm{true}}$ is nearly "
@@ -2754,7 +2755,7 @@ N12_CLAIMS = (
      "variable.", lambda d, s: _n1_w(d)),
     ("N2 Sec. 3.1: our flux 1.2% below Ref. [7]'s; COMPUTED ratio at a common flux ratioTot x 6.2433/6.32 = 0.99753 -> "
      "0.998 (regenA receipt e ratio_integrals_reported, READINGS.md:29; stageA/REPORT.md:158; DETERMINATION.md:23; "
-     "appD_reproducibility.tex:28-29)", "sec3_twod.tex", 
+     "appD_reproducibility.tex:28-29)", "sec5_xsec.tex", 
      "Our flux integral is $1.2\\%$ below the value quoted in Ref.~\\cite{MINERvA:2021owq}, within its "
      "quoted $3.9\\%$ uncertainty (Appendix~\\ref{app:release-weights-16}). Every bin is divided by the same"
      " integral, so using that value would give a ratio of about 0.998.", lambda d, s: _n2_ratio(d, s)),
@@ -2804,7 +2805,7 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 2220, 'make_th2d("hUnfold2D"'),
     ),
     "B4-5": (
-        ("docs/analysis-note/appB_negweight.tex", 116, "It identified negatively weighted simulated events as the natural in-method "
+        ("docs/analysis-note/sec3_strategy.tex", 212, "It identified negatively weighted simulated events as the natural in-method "
                 "subtraction~\\cite{ATLAS:2024jets}."),
     ),
     "B4-6": (
@@ -2823,8 +2824,8 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
     ),
     "B4-9": (
         ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 151, "14 cells exceed 1 σ_stat."),
-        ("docs/analysis-note/appB_negweight.tex", 83, "exceeds $1\\sigma_{\\mathrm{stat}}$ in 14 of the 205 bins"),
-        ("docs/analysis-note/appB_negweight.tex", 86, "does not show which lies closer to truth"),
+        ("docs/analysis-note/sec3_strategy.tex", 179, "exceeds $1\\sigma_{\\mathrm{stat}}$ in 14 of the 205 bins"),
+        ("docs/analysis-note/sec3_strategy.tex", 182, "does not show which lies closer to truth"),
     ),
     "B4-10": (
         ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 140, "C2 is a closure with 20 seeds. It is **not** a coverage test."),
@@ -2989,12 +2990,12 @@ AUDIT4_CLAIMS = (
      lambda d, s: _a4_pins(d, "B4-3") and _a4_gibuu(d)),
     ("B4-4 appB_negweight: bkg_negweight_state.md:608; bkg_negweight_state.md:631; "
      "unfold_2d_omnifold_unbinned.py:2220",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "With exact-split trees, the direct fit produced large excursions in the lowest $p_\\parallel$ bin"
      " that the refinement removed.",
      lambda d, s: _a4_pins(d, "B4-4")),
     ("B4-5 appB_negweight: appB_negweight.tex:116",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "Subsequent guidance recommends this subtraction for nontrivial irreducible "
      "backgrounds~\\cite{Canelli:2025guide}.",
      lambda d, s: _a4_pins(d, "B4-5")),
@@ -3017,23 +3018,23 @@ AUDIT4_CLAIMS = (
      "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.",
      lambda d, s: _a4_pins(d, "B4-9")),
     ("B4-10 appB_negweight: RE1-REPORT-2.md:140",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "The 20 paired pseudo-experiments measure the difference between the two treatments' biases at "
      "nominal truth. This closure is not a coverage test.",
      lambda d, s: _a4_pins(d, "B4-10")),
     ("B4-11 appB_negweight: OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:42; "
      "OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:93",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "Purity subtraction corrects the reconstructed bin integral, while the unbinned learner can "
      "respond to background variation within the bin.",
      lambda d, s: _a4_pins(d, "B4-11")),
     ("B4-12 appB_negweight: records_r08_negweight.tex:23",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "How closely finite regularized classifiers follow this identity depends on the estimator.",
      lambda d, s: _a4_pins(d, "B4-12")),
     ("B4-13 appB_negweight: bkg_negweight_state.md:464; bkg_negweight_state.md:465; "
      "bkg_negweight_state.md:467; RUNBOOK-20260807-gbdt-closeout.md:95",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "The five-dimensional check is a spot check of two individual variations. It ran the "
      "two-dimensional unfolding driver on the five-dimensional input file for one run period, with one"
      " unfolding iteration and the scikit-learn histogram-based learner.",
@@ -3053,7 +3054,7 @@ AUDIT4_CLAIMS = (
      lambda d, s: _a4_pins(d, "B4-17")),
     ("B4-18 sec2_method: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
      "EAVAIL_DEFINITION.md:131",
-     "sec2_method.tex",
+     "sec2_datasets.tex",
      "Using the charged-pion mass instead shifts the \\resSixteen{} (Sec.~\\ref{sec:fived16}) by at most"
      " \\fvval{eav-cellmax} standard deviations in any cell, to first order without retraining.",
      lambda d, s: _a4_pins(d, "B4-18")),
@@ -3064,11 +3065,11 @@ AUDIT4_CLAIMS = (
      "deviations, to first order without retraining.",
      lambda d, s: _a4_pins(d, "B4-18")),
     ("B4-19 sec2_method: M4-DEFINITIONS.md:24",
-     "sec2_method.tex",
+     "sec2_datasets.tex",
      "p_T\\le\\SI{4.5}{GeV/c} .",
      lambda d, s: _a4_pins(d, "B4-19")),
     ("B4-20 sec2_method: M4-DEFINITIONS.md:53",
-     "sec2_method.tex",
+     "sec2_datasets.tex",
      "We reject antineutrino candidates and events with more than one dead upstream discriminator pair"
      " along the projected primary track in every unfolding.",
      lambda d, s: _a4_pins(d, "B4-20")),
@@ -3127,21 +3128,21 @@ AUDIT4_ABSENT = (
     ("B4-1: the withdrawn form stays out: 1+0.1(p_\\parallel-5)", "appA_methods.tex", "1+0.1(p_\\parallel-5)"),
     ("B4-2: the withdrawn form stays out: at the median and \\fvval{ens1-max} at most", "appC_supplementary.tex", "at the median and \\fvval{ens1-max} at most"),
     ("B4-3: the withdrawn form stays out: no rule for weighing the closure trade-off", "appD_reproducibility.tex", "no rule for weighing the closure trade-off"),
-    ("B4-4: the withdrawn form stays out: large excursions at low $p_T$", "appB_negweight.tex", "large excursions at low $p_T$"),
-    ("B4-5: the withdrawn form stays out: recommends this subtraction for nontrivial backgrounds", "appB_negweight.tex", "recommends this subtraction for nontrivial backgrounds"),
+    ("B4-4: the withdrawn form stays out: large excursions at low $p_T$", "sec3_strategy.tex", "large excursions at low $p_T$"),
+    ("B4-5: the withdrawn form stays out: recommends this subtraction for nontrivial backgrounds", "sec3_strategy.tex", "recommends this subtraction for nontrivial backgrounds"),
     ("B4-6: the withdrawn form stays out: excess map (Fig.~\\ref{fig:eavailWexcess}) exactly", "appD_reproducibility.tex", "excess map (Fig.~\\ref{fig:eavailWexcess}) exactly"),
     ("B4-7: the withdrawn form stays out: The deposit identifies the code release", "appD_reproducibility.tex", "The deposit identifies the code release"),
     ("B4-8: the withdrawn form stays out: Descriptive because training and evaluation share the sample", "appA_methods.tex", "Descriptive because training and evaluation share the sample"),
     ("B4-9: the withdrawn form stays out: The refined result is closer to truth in those bins.", "appA_methods.tex", "The refined result is closer to truth in those bins."),
-    ("B4-10: the withdrawn form stays out: too few to test interval coverage", "appB_negweight.tex", "too few to test interval coverage"),
-    ("B4-11: the withdrawn form stays out: the unbinned learner resolves background variation", "appB_negweight.tex", "the unbinned learner resolves background variation"),
-    ("B4-12: the withdrawn form stays out: Finite, regularized classifiers approximate this identity.", "appB_negweight.tex", "Finite, regularized classifiers approximate this identity."),
+    ("B4-10: the withdrawn form stays out: too few to test interval coverage", "sec3_strategy.tex", "too few to test interval coverage"),
+    ("B4-11: the withdrawn form stays out: the unbinned learner resolves background variation", "sec3_strategy.tex", "the unbinned learner resolves background variation"),
+    ("B4-12: the withdrawn form stays out: Finite, regularized classifiers approximate this identity.", "sec3_strategy.tex", "Finite, regularized classifiers approximate this identity."),
     ("B4-13: the withdrawn form stays out: The five-dimensional systematic check covers two individual"
-     " variations", "appB_negweight.tex", "The five-dimensional systematic check covers two individual variations"),
+     " variations", "sec3_strategy.tex", "The five-dimensional systematic check covers two individual variations"),
     ("B4-16: the withdrawn form stays out: recomputes the two-dimensional benchmark numbers", "appD_reproducibility.tex", "recomputes the two-dimensional benchmark numbers"),
     ("B4-17: the withdrawn form stays out: reuse seed sets from estimator development", "appD_reproducibility.tex", "reuse seed sets from estimator development"),
-    ("B4-19: the withdrawn form stays out: p_T<\\SI{4.5}{GeV/c}", "sec2_method.tex", "p_T<\\SI{4.5}{GeV/c}"),
-    ("B4-20: the withdrawn form stays out: events overlapping detector dead time", "sec2_method.tex", "events overlapping detector dead time"),
+    ("B4-19: the withdrawn form stays out: p_T<\\SI{4.5}{GeV/c}", "sec2_datasets.tex", "p_T<\\SI{4.5}{GeV/c}"),
+    ("B4-20: the withdrawn form stays out: events overlapping detector dead time", "sec2_datasets.tex", "events overlapping detector dead time"),
     ("B4-21: the withdrawn form stays out: For the 100 flux universes, they incorporate", "appA_methods.tex", "For the 100 flux universes, they incorporate"),
     ("B4-9b: the withdrawn form stays out: Descriptive comparison at a common statistical scale, "
      "because no common criterion was set in advance", "appA_methods.tex", "Descriptive comparison at a common statistical scale, because no common criterion was set in "
@@ -3221,7 +3222,7 @@ AUDIT5_CLAIMS = (
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:79; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "The nominal closure criterion was set in advance for the paired development check of both "
      "refinements and for the fresh assessment of the sixteen-cell estimator. The overall assessment "
      "failed on numerical stability on data (Table~\\ref{tab:validation-inventory}).",
@@ -3247,18 +3248,18 @@ AUDIT5_CLAIMS = (
      "choices in this row, so they are descriptive.",
      lambda d, s: _a4_pins(d, "B5-2") and _a5_assess(d)),
     ("B5-3 appB_negweight: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176",
-     "appB_negweight.tex",
+     "sec3_strategy.tex",
      "Here $\\sigma_{\\mathrm{stat}}$ is from the purity-based statistical covariance and sets the "
      "per-bin threshold of the flag rule set in advance.",
      lambda d, s: _a4_pins(d, "B5-3")),
 )
 AUDIT5_ABSENT = (
     ("B5-1: the withdrawn form stays out: The comparison is descriptive because no common criterion "
-     "was set in advance", "appB_negweight.tex", "The comparison is descriptive because no common criterion was set in advance"),
+     "was set in advance", "sec3_strategy.tex", "The comparison is descriptive because no common criterion was set in advance"),
     ("B5-1b: the withdrawn form stays out: Descriptive, with no common prespecified criterion", "appA_methods.tex", "Descriptive, with no common prespecified criterion"),
     ("B5-2: the withdrawn form stays out: Descriptive because no common criterion was set in advance.", "appD_reproducibility.tex", "Descriptive because no common criterion was set in advance."),
     ("B5-3: the withdrawn form stays out: serves as a common reference scale for the descriptive "
-     "comparison", "appB_negweight.tex", "serves as a common reference scale for the descriptive comparison"),
+     "comparison", "sec3_strategy.tex", "serves as a common reference scale for the descriptive comparison"),
 )
 
 
@@ -3430,7 +3431,7 @@ def _asc_defs(d: dict, s: dict) -> bool:
     for p, line, quote in ASC_DEF_PINS:
         if re.sub(r"\s+", " ", quote) not in re.sub(r"\s+", " ", d["lines"][p][line - 1]):
             return False
-    t = text("sec2_method.tex", s)
+    t = text("sec2_datasets.tex", s)
     i, j = t.find("E_{\\mathrm{avail}}^{\\mathrm{true}}"), t.find("\\label{eq:available-energy-true}")
     if i < 0 or j < i:
         return False
@@ -3442,19 +3443,19 @@ def _asc_defs(d: dict, s: dict) -> bool:
 
 CITE_CLAIMS = (
     ("B3-2b: about 70% of the Tune v1 deficit lies at 0.55 <= pT < 1.25 GeV/c, from the peak up; Tune v1 above the "
-     "data below 0.15 GeV/c (tunev1-integral/pt_profile.py)", "sec3_twod.tex", 'About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, and the prediction exceeds the data below $p_T=\\SI{0.15}{GeV/c}$.',
+     "data below 0.15 GeV/c (tunev1-integral/pt_profile.py)", "sec5_xsec.tex", 'About $70\\%$ of the deficit lies at $0.55\\le p_T<\\SI{1.25}{GeV/c}$, from the peak of the $p_T$ spectrum upward, and the prediction exceeds the data below $p_T=\\SI{0.15}{GeV/c}$.',
      lambda d, s: _ptp_deficit(d["ptp"])),
     ("B3-2c: both unfolded results share the excess over Tune v1 in that range (OmniFold/published in [0.99, 1.02] "
-     "per bin; excess shares within 0.03)", "sec3_twod.tex", 'The two unfolded results show the same excess over that prediction in this $p_T$ range.',
+     "per bin; excess shares within 0.03)", "sec5_xsec.tex", 'The two unfolded results show the same excess over that prediction in this $p_T$ range.',
      lambda d, s: _ptp_same(d["ptp"])),
     ("ASC-1: 9.2% and 6.0% above the low-recoil measurement on the producer's merged grid (compare_ascencio_fullcov.py"
-     ":17-18; RE1-REPORT-2.md:342)", "sec4_higherdim.tex", 'On a common grid built from the bins of the MINERvA low-recoil measurement~\\cite{MINERvA:2022incl}, the 4D central values are $9.2\\%$ and $6.0\\%$ above the values from Ref.~\\cite{MINERvA:2022incl} in the $q_3$ intervals $[0.4,0.6)$ and $[0.6,1.2)~\\mathrm{GeV}/c$, respectively, for $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$.',
+     ":17-18; RE1-REPORT-2.md:342)", "sec5_xsec.tex", 'On a common grid built from the bins of the MINERvA low-recoil measurement~\\cite{MINERvA:2022incl}, the 4D central values are $9.2\\%$ and $6.0\\%$ above the values from Ref.~\\cite{MINERvA:2022incl} in the $q_3$ intervals $[0.4,0.6)$ and $[0.6,1.2)~\\mathrm{GeV}/c$, respectively, for $E_{\\mathrm{avail}}<0.4~\\mathrm{GeV}$.',
      lambda d, s: _asc_numbers(d)),
     ("ASC-2: [0.6,1.2) merges two of the supplement's q3 bins; pz < 20 stands in for its muon-momentum cut "
-     "(compare_ascencio_fullcov.py:11-12, :53)", "sec4_higherdim.tex", 'The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_\\parallel<20~\\mathrm{GeV}/c$ stands in for its muon-momentum cut.',
+     "(compare_ascencio_fullcov.py:11-12, :53)", "sec5_xsec.tex", 'The interval $[0.6,1.2)$ merges two of its $q_3$ bins, and our cut $p_\\parallel<20~\\mathrm{GeV}/c$ stands in for its muon-momentum cut.',
      lambda d, s: _asc_merge(d)),
     ("ASC-3: the two analyses define true E_avail differently (EAVAIL_DEFINITION.md:55, the open species list; "
-     "CLAIMS-20261005-claim-to-evidence.md:123, L7; Eq. (1)'s closed four-term sum)", "sec4_higherdim.tex",
+     "CLAIMS-20261005-claim-to-evidence.md:123, L7; Eq. (1)'s closed four-term sum)", "sec5_xsec.tex",
      "Our analysis and Ref.~\\cite{MINERvA:2022incl} use different definitions of true $E_{\\mathrm{avail}}$.",
      _asc_defs),
 )
@@ -3484,11 +3485,21 @@ T3_TRUTHS = ("A7_gibuu", "q3")
 T3_ARMS = ("B0", "MU", "MW", "MO", "SO", "OP")
 R7_T3_OVERRIDE = None  # the self-test plants an altered readout here
 R7_GONE = (  # (file, the sentence or phrase R7 replaced), each found 0 times in text()
-    ("sec3_twod.tex", "so the comparison is descriptive"),
-    ("sec2_method.tex", "descriptive shape comparisons"),
-    ("sec2_method.tex", "Descriptive comparison with generator predictions"),
-    ("sec5_multidim.tex", "descriptively, since no 3D covariance is reported"),
-    ("sec5_multidim.tex", "Descriptive comparisons of the cell integrals"),
+    ("sec3_strategy.tex", "so the comparison is descriptive"),
+    ("sec4_closure.tex", "so the comparison is descriptive"),
+    ("sec5_xsec.tex", "so the comparison is descriptive"),
+    ("sec2_datasets.tex", "descriptive shape comparisons"),
+    ("sec3_strategy.tex", "descriptive shape comparisons"),
+    ("sec2_datasets.tex", "Descriptive comparison with generator predictions"),
+    ("sec3_strategy.tex", "Descriptive comparison with generator predictions"),
+    ("sec2_datasets.tex", "descriptively, since no 3D covariance is reported"),
+    ("sec3_strategy.tex", "descriptively, since no 3D covariance is reported"),
+    ("sec4_closure.tex", "descriptively, since no 3D covariance is reported"),
+    ("sec5_xsec.tex", "descriptively, since no 3D covariance is reported"),
+    ("sec2_datasets.tex", "Descriptive comparisons of the cell integrals"),
+    ("sec3_strategy.tex", "Descriptive comparisons of the cell integrals"),
+    ("sec4_closure.tex", "Descriptive comparisons of the cell integrals"),
+    ("sec5_xsec.tex", "Descriptive comparisons of the cell integrals"),
     ("sec6_conclusions.tex", "in several by less than the reported uncertainty"),
     ("sec6_conclusions.tex", "Adding an observable need not add detector information."),
     ("sec6_conclusions.tex", "consistent with a limit set by the weights of the missed events"),
@@ -3539,7 +3550,7 @@ def _r7_several() -> bool:
 
 def _r7_validity(s: dict[str, str]) -> bool:
     """Table tab:validity's sixteen-cell row states that the covariance gives no calibrated significance."""
-    t = text("sec2_method.tex", s)
+    t = text("sec3_strategy.tex", s)
     i = t.find("\\addlinespace Sixteen-cell cross section &")
     row = t[i:t.find("\\\\", i)] if i >= 0 else ""
     return t.count("\\addlinespace Sixteen-cell cross section &") == 1 and (
@@ -3573,7 +3584,7 @@ def _r7_mechanisms(s: dict[str, str]) -> bool:
     d = t3_record()
     return (d is not None and "consistent with a limit set at the misses" in d["labels"]["A7_gibuu"]
             and "consistent with a limit set by step 2's representation" in d["labels"]["q3"]
-            and "These substitutions locate the losses in simulation and are consistent with those two mechanisms, but they do not prove them." in text("sec5_multidim.tex", s))
+            and "These substitutions locate the losses in simulation and are consistent with those two mechanisms, but they do not prove them." in text("sec4_closure.tex", s))
 
 
 def _r7_coarse(s: dict[str, str]) -> bool:
@@ -3593,7 +3604,7 @@ def _r7_transfer(s: dict[str, str]) -> bool:
 
 def _r7_wreco(s: dict[str, str]) -> bool:
     """Eq. eq:transfer-mass-reco is the equation that builds reconstructed W from the other reconstructed inputs."""
-    t = s["sec2_method.tex"]
+    t = s["sec2_datasets.tex"]
     i, j = t.find("W^{\\mathrm{reco}} &="), t.find("\\label{eq:transfer-mass-reco}")
     return t.count("\\label{eq:transfer-mass-reco}") == 1 and 0 <= i < j and "\\end{equation}" not in t[i:j] and (
         "\\bar M q_0^{\\mathrm{reco}}-Q^2_{\\mathrm{reco}}" in t[i:j])
@@ -3607,7 +3618,7 @@ R7_CLAIMS = (
      "sec6_conclusions.tex", 'These per-cell comparisons carry no calibrated significance (Table~\\ref{tab:validity}).',
      _r7_validity),
     ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
-     "sec5_multidim.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
+     "sec5_xsec.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
      lambda s: _r7_twice()),
     ("R7-S2: Eq. transfer-mass-reco builds reconstructed W from the other reconstructed inputs", "sec6_conclusions.tex",
      'The other inputs fix reconstructed $W$ (Eq.~\\eqref{eq:transfer-mass-reco}), so separating events in true $W$ relies on the simulated mapping from reconstructed variables to truth.',
@@ -3671,27 +3682,27 @@ def primer_corner_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]
 
 READABILITY_CLAIMS = [
     ("cells: R00 and R01 hold most of the low-pT, low-p_par quadrant, about equally (f-R00..R03, Table 3 boxes)",
-     "sec5_multidim.tex", "At low $p_T$ and low $p_\\parallel$, it divides about equally between the low-recoil cell (R00) and "
+     "sec5_xsec.tex", "At low $p_T$ and low $p_\\parallel$, it divides about equally between the low-recoil cell (R00) and "
      "the cell with high momentum transfer and high mass (R01).", _about_equal_pair),
-    ("cells: R04 about five times the next cell of the low-pT, high-p_par quadrant (f-R04..R07)", "sec5_multidim.tex",
+    ("cells: R04 about five times the next cell of the low-pT, high-p_par quadrant (f-R04..R07)", "sec5_xsec.tex",
      "the low-recoil cell (R04) has about five times the cross section of the next-largest cell.", _five_times),
     ("cells: R14 the largest and R07 the smallest of the sixteen; four cells per muon quadrant (f-R00..R15, Table 3 boxes)",
-     "sec5_multidim.tex", "range from $\\fvval{f-R07}$ (R07) to $\\fvval{f-R14}$ (R14) in units of $\\fvval{f-unit}\\,\\mathrm{cm}^2$ "
+     "sec5_xsec.tex", "range from $\\fvval{f-R07}$ (R07) to $\\fvval{f-R14}$ (R14) in units of $\\fvval{f-unit}\\,\\mathrm{cm}^2$ "
      "per nucleon. The largest cell, R14, has high momentum transfer and high hadronic mass at high $p_T$ and high "
      "$p_\\parallel$.", _r14_most),
     ("cells: the four low-stability cells are the three high-E_avail, low-q3, low-W cells and R15 (h2-lowstab-cells)",
-     "sec5_multidim.tex", "Three cells select high available energy, low momentum transfer, and low hadronic mass. At high "
+     "sec2_datasets.tex", "Three cells select high available energy, low momentum transfer, and low hadronic mass. At high "
      "$p_T$ and high $p_\\parallel$, a fourth selects high available energy and low momentum transfer at any mass",
      _lowstab_selection),
-    ("cells: Table 3's caption, all four select high E_avail and low q3 (h2-lowstab-cells)", "sec5_multidim.tex",
+    ("cells: Table 3's caption, all four select high E_avail and low q3 (h2-lowstab-cells)", "sec2_datasets.tex",
      "All four select high available energy and low momentum transfer. The first three also select low mass, and R15 spans "
      "the full mass interval.", _lowstab_selection),
-    ("H2: one absorbed unsupported box and the other four omitted (h2-nabsorbed, h2-nunreported)", "sec5_multidim.tex",
+    ("H2: one absorbed unsupported box and the other four omitted (h2-nabsorbed, h2-nunreported)", "sec2_datasets.tex",
      "the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions", _h2_words),
-    ("H2: the other four unsupported boxes (h2-nunreported)", "sec5_multidim.tex",
+    ("H2: the other four unsupported boxes (h2-nunreported)", "sec2_datasets.tex",
      "The other four unsupported boxes are omitted and unreported.", _h2_words),
     ("rounding: fails both tolerances; stab-max is the A3 maximum (s5e assess_receipt A3, ens1-bar-median/max)",
-     "sec5_multidim.tex", "The sixteen-cell estimator fails both rounding-stability tolerances set before the test.",
+     "sec4_closure.tex", "The sixteen-cell estimator fails both rounding-stability tolerances set before the test.",
      _rounding_fails),
     ("abstract: at most two 2D bins fail, each sixteen-cell mean bias within its sigma, the 2D joint never contains the "
      "truth, the sixteen-cell joint rarely does (cov2d-*-nflagged, f1-bsig-ceil, cov2d-*-joint, ll5d-njoint-*)", "main_note.tex",
@@ -3705,7 +3716,7 @@ READABILITY_CLAIMS = [
      "the sixteen cells agree with the muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each of four "
      "muon-momentum regions.", _quadrant_max),
     ("IBU vs OmniFold on the held-out-tune toys: spread and MSE up to about 5% and 10% larger, |bias| somewhat smaller "
-     "(mse_ibub.json, #1460; ibumse-sd-pct, ibumse-mse-pct)", "sec3_twod.tex",
+     "(mse_ibub.json, #1460; ibumse-sd-pct, ibumse-mse-pct)", "sec3_strategy.tex",
      "binned IBU at five or ten iterations has a median per-bin spread up to about \\lrval{ibumse-sd-pct}\\% larger than "
      "OmniFold's and a median mean squared error up to about \\lrval{ibumse-mse-pct}\\% larger, while its median absolute "
      "bias is somewhat smaller", _ibu_mse),
@@ -3715,22 +3726,22 @@ READABILITY_CLAIMS = [
      "1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
      "period.", _rp_groups),
     ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
-     "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_multidim.tex",
+     "within 0.5 sigma_rep (fived16_genresidual_values.json)", "sec5_xsec.tex",
      "All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much "
      "smaller than the reported uncertainty.", _highpt_margins),
     ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
-     "early against the others' exposure-weighted mean (fd_rpd.json R1; FD-RPD-DECLARATION R1)", "sec5_multidim.tex",
+     "early against the others' exposure-weighted mean (fd_rpd.json R1; FD-RPD-DECLARATION R1)", "sec3_strategy.tex",
      "It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. "
      "Each early playlist is compared with the exposure-weighted mean of the other early playlists, so each early value "
      "is a measured deviation, free to differ from zero.", _rpd_playlists),
     ("run period: the step compares double ratios of window-integrated yields (8-15 vs 1.5-8 GeV/c); the late group 5-6% "
-     "above unity in both windows (G4 make_runperiod_figure.py ratio(), recomputed on its pinned inputs)", "sec3_twod.tex",
+     "above unity in both windows (G4 make_runperiod_figure.py ratio(), recomputed on its pinned inputs)", "sec3_strategy.tex",
      "The step compares the double ratio formed from yields integrated over 8--15~GeV/$c$ with that over 1.5--8~GeV/$c$, so "
      "it measures the change between these two windows. It is $+\\fvval{rp-pb-reco}\\%$ for "
      "the middle group and $+\\fvval{rp-pc-reco}\\%$ for the late group. The late group's double ratio is also 5--6\\% above "
      "unity in both windows.", _g4_windows),
     ("Fig. 5 caption: the step persists at similar magnitude after unfolding and is largest in the middle run periods; the "
-     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 21ae56bb)", "sec3_twod.tex",
+     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 21ae56bb)", "sec3_strategy.tex",
      "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
      "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
     ("abstract: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells within "
@@ -3798,7 +3809,8 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
 # gives "also" its sixteen-cell antecedent, right after the algorithm sentence (fived16-ibu) and before the rounding
 # sentences, which keep their sixteen-cell subject: the order carries "all but the rounding sensitivity". The row binds
 # the sentence (once), its paragraph and its two neighbours, and that each label it cites is defined exactly once in
-# S6_2D_LABEL_FILE, the 2D section. The moves PR re-binds S6_2D_LABEL_FILE.
+# S6_2D_LABEL_FILES, the 2D sections. The moves PR (#2) re-bound it: sec:uq-2d-scope is in sec3_strategy.tex and
+# sec:results-benchmarks in sec5_xsec.tex.
 S6_2D_SENTENCE = ("The 2D result also depends on the starting distribution and on the unfolding algorithm "
                   "(Secs.~\\ref{sec:uq-2d-scope} and~\\ref{sec:results-benchmarks}).")
 S6_2D_OPEN = "The sixteen-cell estimates also depend on the starting distribution and on the algorithm."
@@ -3806,7 +3818,7 @@ S6_2D_PREV = ("The cell integrals differ from binned iterative Bayesian unfoldin
               "variations of the two results explain (Sec.~\\ref{sec:fived16-ibu}).")
 S6_2D_NEXT = "Rounding-level input changes move the central values of both the finer cells and the sixteen reported cells"
 S6_2D_LABELS = ("sec:uq-2d-scope", "sec:results-benchmarks")
-S6_2D_LABEL_FILE = "sec3_twod.tex"
+S6_2D_LABEL_FILES = {"sec:uq-2d-scope": "sec3_strategy.tex", "sec:results-benchmarks": "sec5_xsec.tex"}
 
 
 def s6_2d_row(sources: dict[str, str]) -> tuple[str, bool, str]:
@@ -3816,11 +3828,11 @@ def s6_2d_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     placed = (len(home) == 1 and home[0].startswith(S6_2D_OPEN)
               and home[0].count(f"{S6_2D_PREV} {S6_2D_SENTENCE} {S6_2D_NEXT}") == 1)
     cited = all(f"\\ref{{{lab}}}" in S6_2D_SENTENCE for lab in S6_2D_LABELS)
-    labs = {lab: sources[S6_2D_LABEL_FILE].count(f"\\label{{{lab}}}") for lab in S6_2D_LABELS}
+    labs = {lab: sources[S6_2D_LABEL_FILES[lab]].count(f"\\label{{{lab}}}") for lab in S6_2D_LABELS}
     good = n == 1 and placed and cited and all(v == 1 for v in labs.values())
     return ("S6-2D: Sec. 6 says the 2D result also depends on the starting distribution and on the unfolding algorithm, "
             "citing its 2D sections (DECISION-20261207 item 4)", good,
-            f"sentence found {n} time(s) | placed {placed} | labels in {S6_2D_LABEL_FILE} {labs}")
+            f"sentence found {n} time(s) | placed {placed} | labels in {S6_2D_LABEL_FILES} {labs}")
 
 
 def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
@@ -3830,7 +3842,7 @@ def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
     (old, new) replace applied after the first. Returns (caught, ok)."""
     caught, ok = 0, True
     lab = s6_2d_row(base)[0]
-    s6, s3 = "sec6_conclusions.tex", S6_2D_LABEL_FILE
+    s6, lf = "sec6_conclusions.tex", S6_2D_LABEL_FILES
     sent = " " + S6_2D_SENTENCE
     p21 = "because the fit correlates their weights."
     p17_end = "In the reported cells these shifts are at most 0.054 of the reported standard deviation."
@@ -3842,9 +3854,9 @@ def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("moved to another paragraph", s6, sent, "", True, (p21, p21 + sent)),
             ("moved to the end of its paragraph (after the rounding sentences)", s6, sent, "", True,
              (p17_end, p17_end + sent)),
-            ("a cited label renamed in the 2D section", s3, "\\label{sec:uq-2d-scope}", "\\label{sec:uq-2d-prior}", True,
+            ("a cited label renamed in the 2D section", lf["sec:uq-2d-scope"], "\\label{sec:uq-2d-scope}", "\\label{sec:uq-2d-prior}", True,
              None),
-            ("a cited label duplicated in the 2D section", s3, "\\label{sec:results-benchmarks}",
+            ("a cited label duplicated in the 2D section", lf["sec:results-benchmarks"], "\\label{sec:results-benchmarks}",
              "\\label{sec:results-benchmarks}\\label{sec:results-benchmarks}", True, None),
             ("an unrelated word edit in Sec. 6", s6, "The covariances propagate the specified variations.",
              "The covariances propagate the stated variations.", False, None)):
@@ -3875,10 +3887,17 @@ R9_PINS = {
 }
 R9_OVERRIDE = None  # the self-test plants altered records here
 R9_GONE = (  # (file, a replaced or never-licensed phrase), each found 0 times in text()
-    ("sec2_method.tex", "and the neutrino--electron scattering constraint~\\cite{MINERvA:2016iqn,Valencia:2019nue,MINERvA:2021owq}"),
-    ("sec3_twod.tex", "the rest of the difference"),
-    ("sec3_twod.tex", "comes from the flux constraint"),
-    ("sec3_twod.tex", "About a third of the difference"),
+    ("sec2_datasets.tex", "and the neutrino--electron scattering constraint~\\cite{MINERvA:2016iqn,Valencia:2019nue,MINERvA:2021owq}"),
+    ("sec3_strategy.tex", "and the neutrino--electron scattering constraint~\\cite{MINERvA:2016iqn,Valencia:2019nue,MINERvA:2021owq}"),
+    ("sec3_strategy.tex", "the rest of the difference"),
+    ("sec4_closure.tex", "the rest of the difference"),
+    ("sec5_xsec.tex", "the rest of the difference"),
+    ("sec3_strategy.tex", "comes from the flux constraint"),
+    ("sec4_closure.tex", "comes from the flux constraint"),
+    ("sec5_xsec.tex", "comes from the flux constraint"),
+    ("sec3_strategy.tex", "About a third of the difference"),
+    ("sec4_closure.tex", "About a third of the difference"),
+    ("sec5_xsec.tex", "About a third of the difference"),
 )
 
 
@@ -3920,7 +3939,7 @@ def _r9_mat(s: dict[str, str]) -> bool:
             and "For ME playlists, MAT at 35097b65 loads the combined FHC + RHC ν-e + IMD constraint file." in p
             and "None of these sources names the publications behind the RHC ν-e or IMD inputs." in p
             and "R9 (2026-12-05): MAT commit 35097b65ab1680db8058f9ede18fecffdc3a1ea3, FluxReweighter.cxx:504-507 (state/flux-diff-20261205/MAT-CONSTRAINT-PROVENANCE.md)."
-            in s["sec2_method.tex"])
+            in s["sec2_datasets.tex"])
 
 
 def _r9_ref7(s: dict[str, str]) -> bool:
@@ -3933,7 +3952,7 @@ def _r9_ref7(s: dict[str, str]) -> bool:
             and "a measurement of neutrino-electron scattering in the same beam [19]" in r
             and 'Bib [19]: "E. Valencia et al. (MINERvA)' in r and "arXiv:1906.00111 [hep-ex]" in r
             and "eprint  = {2106.16210}" in _r9_bib(s, "MINERvA:2021owq") and "eprint  = {1906.00111}" in _r9_bib(s, "Valencia:2019nue")
-            and "The exposure was taken with forward horn current." in text("sec2_method.tex", s))
+            and "The exposure was taken with forward horn current." in text("sec2_datasets.tex", s))
 
 
 def _r9_rows() -> dict | None:
@@ -3974,24 +3993,24 @@ def _r9_gap(s: dict[str, str]) -> bool:
 
 R9_CLAIMS = (
     ("R9-1: the flux prediction with PPFX (MINERvA:2016iqn is the NuMI flux prediction) and an in situ constraint",
-     "sec2_method.tex", "We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation~\\cite{MINERvA:2016iqn} and an in situ flux constraint.",
+     "sec2_datasets.tex", "We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation~\\cite{MINERvA:2016iqn} and an in situ flux constraint.",
      _r9_ppfx),
     ("R9-2: MAT 35097b65 loads the combined FHC+RHC nu-e + IMD constraint for the ME playlists (MAT-CONSTRAINT-PROVENANCE.md)",
-     "sec2_method.tex", "For the medium-energy run periods, the version of the MINERvA Analysis Toolkit that we use loads a combined constraint based on neutrino--electron scattering in the forward- and reverse-horn-current beams and on inverse muon decay.",
+     "sec2_datasets.tex", "For the medium-energy run periods, the version of the MINERvA Analysis Toolkit that we use loads a combined constraint based on neutrino--electron scattering in the forward- and reverse-horn-current beams and on inverse muon decay.",
      _r9_mat),
-    ("R9-3: Ref. [7] reports using Valencia's FHC nu-e measurement to constrain its flux (REF7-FETCH.txt)", "sec2_method.tex",
+    ("R9-3: Ref. [7] reports using Valencia's FHC nu-e measurement to constrain its flux (REF7-FETCH.txt)", "sec2_datasets.tex",
      "Ref.~\\cite{MINERvA:2021owq} reports using the forward-horn-current neutrino--electron scattering measurement of Ref.~\\cite{Valencia:2019nue} to constrain its flux prediction.",
      _r9_ref7),
-    ("R9-4: the same in Sec. 3 (REF7-FETCH.txt)", "sec3_twod.tex",
+    ("R9-4: the same in Sec. 3 (REF7-FETCH.txt)", "sec5_xsec.tex",
      "Ref.~\\cite{MINERvA:2021owq} reports constraining its flux prediction with the neutrino--electron scattering measurement of Ref.~\\cite{Valencia:2019nue}.",
      _r9_ref7),
-    ("R9-5: Valencia's published constrained flux is 0.4% above ours over 0-100 GeV (candidates.json V vs A)", "sec3_twod.tex",
+    ("R9-5: Valencia's published constrained flux is 0.4% above ours over 0-100 GeV (candidates.json V vs A)", "sec5_xsec.tex",
      "Over 0--100~GeV, the constrained flux that Ref.~\\cite{Valencia:2019nue} published for the exposure of that measurement integrates to $0.4\\%$ above ours.",
      _r9_valencia),
-    ("R9-6: no tested construction rounds to Ref. [7]'s 6.32e-8 (candidates.json, every row)", "sec3_twod.tex",
+    ("R9-6: no tested construction rounds to Ref. [7]'s 6.32e-8 (candidates.json, every row)", "sec5_xsec.tex",
      "None of the flux constructions we tested gives an integral that rounds to the value quoted in Ref.~\\cite{MINERvA:2021owq}.",
      _r9_none_rounds),
-    ("R9-7: the 1.2% gap is left unexplained by those tests (candidates.json ours vs ref7)", "sec3_twod.tex",
+    ("R9-7: the 1.2% gap is left unexplained by those tests (candidates.json ours vs ref7)", "sec5_xsec.tex",
      "These tests leave the $1.2\\%$ gap unexplained.", _r9_gap),
 )
 
@@ -4089,7 +4108,7 @@ def _r10_outcomes(s: dict[str, str]) -> bool:
     return (all(out[k][0] == "agree" == d["quadrants"][k]["outcome"] for k in ("QA", "QB", "QC"))
             and out["QD"][0] == "agree below a correlation" == d["quadrants"]["QD"]["outcome"]
             and abs(qd - d["quadrants"]["QD"]["rho_star"]) < 1e-9 and 0.98 <= qd < 0.99
-            and "At high $p_T$ and high $p_\\parallel$, a fourth selects" in text("sec5_multidim.tex", s))
+            and "At high $p_T$ and high $p_\\parallel$, a fourth selects" in text("sec2_datasets.tex", s))
 
 
 def _r10_nojoint(s: dict[str, str]) -> bool:
@@ -4101,15 +4120,15 @@ def _r10_nojoint(s: dict[str, str]) -> bool:
 
 R10_CLAIMS = (
     ("R10-1: the four quadrant differences from MINERvA's published result, +1.15/+0.12/-0.85/+2.43% (quad4.json, recomputed)",
-     "sec5_multidim.tex", "Relative to MINERvA's published result~\\cite{MINERvA:2021owq} summed into the same four muon quadrants, the sixteen-cell sums differ by $+1.15\\%$, $+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order of Table~\\ref{tab:five-dimensional-regions}.",
+     "sec5_xsec.tex", "Relative to MINERvA's published result~\\cite{MINERvA:2021owq} summed into the same four muon quadrants, the sixteen-cell sums differ by $+1.15\\%$, $+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order of Table~\\ref{tab:five-dimensional-regions}.",
      _r10_diffs),
     ("R10-2: the rho scan and the two-sigma test are fd_gencmp.rule's, as App. C's comparison without a cross-covariance",
-     "sec5_multidim.tex", "As in the comparison without a constructed cross-covariance in Appendix~\\ref{app:sixteen-cell-uncertainties}, we scan the assumed correlation between the two results from 0 to 1 and require each difference to lie within twice its combined uncertainty.",
+     "sec5_xsec.tex", "As in the comparison without a constructed cross-covariance in Appendix~\\ref{app:sixteen-cell-uncertainties}, we scan the assumed correlation between the two results from 0 to 1 and require each difference to lie within twice its combined uncertainty.",
      _r10_rule),
-    ("R10-3: QA-QC agree at every correlation, QD below 0.98 (rho* 0.9815), recomputed", "sec5_multidim.tex",
+    ("R10-3: QA-QC agree at every correlation, QD below 0.98 (rho* 0.9815), recomputed", "sec5_xsec.tex",
      "The first three quadrants agree at every assumed correlation, and the high-$p_T$, high-$p_\\parallel$ quadrant agrees below a correlation of 0.98.",
      _r10_outcomes),
-    ("R10-4: no joint chi2 without MINERvA's universes (quad4 DESIGN.md, the record's rule)", "sec5_multidim.tex",
+    ("R10-4: no joint chi2 without MINERvA's universes (quad4 DESIGN.md, the record's rule)", "sec5_xsec.tex",
      "No joint $\\chi^2$ can be formed, since the cross-covariance between the two results needs MINERvA's universes, which are not public.",
      _r10_nojoint),
 )
@@ -4258,7 +4277,7 @@ def _r11_nuwro(s: dict[str, str]) -> bool:
 
 def _r11_count(s: dict[str, str]) -> bool:
     return ((_fv(s, "ll5d-njoint-min"), _fv(s, "ll5d-njoint-max"), _fv(s, "ll5d-ntoys")) == ("1", "14", "300")
-            and "The initial score uses $\\Csub$, with unscaled $V_{\\mathrm{stat+syst}}$ and without the response and run-period terms." in text("sec5_multidim.tex", s))
+            and "The initial score uses $\\Csub$, with unscaled $V_{\\mathrm{stat+syst}}$ and without the response and run-period terms." in text("sec4_closure.tex", s))
 
 def _r11_four(s: dict[str, str]) -> bool:
     """The paragraph's "four regions" are exactly the regions the v1.3 and v1.2 records carry (the director's scope
@@ -4291,7 +4310,7 @@ R11_SENT = (
 
 
 def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    out, t = [], text("sec5_multidim.tex", sources)
+    out, t = [], text("sec5_xsec.tex", sources)
     for lab, sent, fact in R11_SENT:
         n = t.count(sent)
         try:
@@ -4390,18 +4409,18 @@ def readability_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 
 # (label, source file, regex with one or two captured printed values, computed value(s), mode)
 CHECKS = [
-    # Rounding-level stability on data (s5e assess_receipt.json A3, data_rounding_probe_over_data_sigma), sec5_multidim.tex
-    ("rounding: median data-rounding shift, statistical sigma (s5e assess_receipt A3 median)", "sec5_multidim.tex",
+    # Rounding-level stability on data (s5e assess_receipt.json A3, data_rounding_probe_over_data_sigma), sec4_closure.tex
+    ("rounding: median data-rounding shift, statistical sigma (s5e assess_receipt A3 median)", "sec4_closure.tex",
      r"Rounding-level changes to data inputs shift its outputs by ([0-9.]+) statistical standard deviations at the median",
      lambda: receipt("s5e/cand/assess_receipt.json")["A3"]["data_rounding_probe_over_data_sigma"]["median"], "round"),
-    # OOFVC (oofv-convention-20261126, r3 score.json), sec3_twod.tex
-    ("OOFVC: D_IBU under the convention, K = 10, and D_E_R under it (score.json operands D_IBU_R, D_ER_R)", "sec3_twod.tex",
+    # OOFVC (oofv-convention-20261126, r3 score.json), sec5_xsec.tex
+    ("OOFVC: D_IBU under the convention, K = 10, and D_E_R under it (score.json operands D_IBU_R, D_ER_R)", "sec5_xsec.tex",
      r"the distance per bin falls from \\fvval\{c2c1-dibu\} to ([0-9.]+) for ten-iteration IBU and rises from "
      r"\\fvval\{c2c1-der\} to ([0-9.]+) for the two-dimensional OmniFold result\.",
      lambda: (oofvc()["score"]["operands"]["D_IBU_R"], oofvc()["score"]["operands"]["D_ER_R"]) if oofvc_ok(oofvc())
      else (-1.0, -1.0), "round"),
-    # The high-p_par open issue (precharge-20261125), sec3_twod.tex and appC_supplementary.tex
-    ("high p_par: the reco edge of the excess (merged-comparison.csv rows 60-80 and >=80)", "sec3_twod.tex",
+    # The high-p_par open issue (precharge-20261125), sec5_xsec.tex and appC_supplementary.tex
+    ("high p_par: the reco edge of the excess (merged-comparison.csv rows 60-80 and >=80)", "sec5_xsec.tex",
      r"above the reported range, at reconstructed \$p_\\parallel \\geq ([0-9]+)\$~GeV/\$c\$\.",
      lambda: 60.0 if {x["reco_p_parallel_GeV_c"] for x in highpz()["merged"]} >= {"60–80", "≥80"} else -1.0, "round"),
     ("high p_par: the curvature-tail excess (signed-qp.csv) and the excess at reco >= 60, both signs (merged-comparison.csv)",
@@ -4412,13 +4431,13 @@ CHECKS = [
      r"A constant offset in the fitted curvature accounts for about \$([0-9]+)\\%\$ of the excess between 50 and 80~GeV/\$c\$",
      highpz_b_share, "round"),
     # One printed 1.04 stands for both pT edge bins, so it is bound twice: once to each bin.
-    ("projection ratio, lowest pT bin, and the two highest p_par bins (regenA2)", "sec3_twod.tex",
+    ("projection ratio, lowest pT bin, and the two highest p_par bins (regenA2)", "sec5_xsec.tex",
      r"the ratio is ([0-9.]+) in both the lowest and the highest \$p_T\$ bins, and ([0-9.]+) and ([0-9.]+) in the two "
      r"highest \$p_\\parallel\$ bins", lambda: tuple(regen_a2_edge_ratios()[i] for i in (0, 2, 3)), "round"),
-    ("projection ratio, highest pT bin (regenA2)", "sec3_twod.tex",
+    ("projection ratio, highest pT bin (regenA2)", "sec5_xsec.tex",
      r"the ratio is ([0-9.]+) in both the lowest and the highest \$p_T\$ bins", lambda: regen_a2_edge_ratios()[1],
      "round"),
-    ("projection ratios elsewhere, the bound (regenA2)", "sec3_twod.tex",
+    ("projection ratios elsewhere, the bound (regenA2)", "sec5_xsec.tex",
      r"agree with Ref\.~\\cite\{MINERvA:2021owq\} to within \$([0-9.]+)\\%\$, except at the edges of the phase space",
      regen_a2_max_dev_pct, "below"),
     ("median per-bin ratio (regenA P7, paper's pT edges)", "values.tex",
@@ -4477,12 +4496,12 @@ CHECKS = [
      lambda: float(re.search(r"\[universe-only\] direct inverse: chi\^2 = [0-9.]+,\s+ndf = 205,\s+chi\^2/ndf = ([0-9.]+)",
                              (STATE / "measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/re2shapes/run2/g2r/chi2/"
                               "ours_only_Q.txt").read_text()).group(1)), "round"),
-    ("diagonal-only distance per bin (regenA P4)", "sec3_twod.tex",
+    ("diagonal-only distance per bin (regenA P4)", "sec5_xsec.tex",
      r"gives a quadratic distance per bin of ([0-9.]+)\.",
      lambda: regen_a_tension(r"diagonal-only chi2/ndf =\s*([0-9.]+)"), "round"),
-    ("tension split: chi2_norm (regenA P4)", "sec3_twod.tex", r"\$\\chi\^2_\{\\mathrm\{norm\}\}=([0-9.]+)\$",
+    ("tension split: chi2_norm (regenA P4)", "sec5_xsec.tex", r"\$\\chi\^2_\{\\mathrm\{norm\}\}=([0-9.]+)\$",
      lambda: regen_a_tension(r"chi2_norm\s*=\s*([0-9.]+)"), "round"),
-    ("tension split: chi2_shape (regenA P4)", "sec3_twod.tex",
+    ("tension split: chi2_shape (regenA P4)", "sec5_xsec.tex",
      r"\$\\chi\^2_\{\\mathrm\{shape\}\}\\simeq([0-9.]+)\$",
      lambda: regen_a_tension(r"chi2_shape\s*=\s*([0-9.]+)"), "round"),
     ("total median uncertainty (Q_R)", "values.tex", r"\\newcommand\{\\uqMedian\}\{([0-9.]+)\}", total_median, "round"),
@@ -4492,20 +4511,21 @@ CHECKS = [
      r"\\newcommand\{\\covTwoDCTwo\}\{([0-9.]+)\}", lambda: interim("C2"), "round"),
     ("first-built band, within 1 sigma (VL169)", "values.tex", r"\\newcommand\{\\covTwoDCOne\}\{([0-9.]+)\}",
      lambda: interim("C1"), "round"),
-    ("statistical block median (Q_R, S1)", "sec3_twod.tex", r"Statistical bootstrap & ([0-9.]+) &", stat_median, "round"),
+    ("statistical block median (Q_R, S1)", "sec3_strategy.tex", r"Statistical bootstrap & ([0-9.]+) &", stat_median, "round"),
     # The background-closure values (VL149, VL151, VL152): the targeted round (DECISION-20261103-joseph-retire-density-
     # gate.md item 3b) moved them into sec_5d.tex, which no built document inputs since the journal-voice rewrite. They
-    # print in App. B (appB_negweight.tex), where they are re-anchored (DECISION-20261127 sec. 6, the second PR).
-    ("purity bias, highest-W cells (VL149)", "appB_negweight.tex",
+    # print in App. B (appB_negweight.tex), where they are re-anchored (DECISION-20261127 sec. 6, the second PR); since
+    # the restructure (PR #2), in sec3_strategy.tex.
+    ("purity bias, highest-W cells (VL149)", "sec3_strategy.tex",
      r"the highest-\$W\$ column of the \$E_\{\\mathrm\{avail\}\}\$--\$W\$ plane is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low",
      purity_bias_range, "round"),
-    ("negative-weight residual, highest-W cells (VL151)", "appB_negweight.tex",
+    ("negative-weight residual, highest-W cells (VL151)", "sec3_strategy.tex",
      r"reduces the absolute residuals to \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$ in that column", negweight_highw_range, "round"),
-    ("negative-weight residual, other (E_avail, W) cells (VL151)", "appB_negweight.tex",
+    ("negative-weight residual, other (E_avail, W) cells (VL151)", "sec3_strategy.tex",
      r"in that column and to at most \$([0-9.]+)\\%\$", negweight_other_ew_max, "round"),
-    ("negative-weight residual, joint cells (VL151)", "appB_negweight.tex",
+    ("negative-weight residual, joint cells (VL151)", "sec3_strategy.tex",
      r"The largest failures are joint cells, at up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
-    ("treatments on data (VL152)", "appB_negweight.tex",
+    ("treatments on data (VL152)", "sec3_strategy.tex",
      r"shifts the tested integrals by a median of \$[0-9.]+\\%\$ and at most \$([0-9.]+)\\%\$", data_method_diff, "round"),
     ("regularization bias at high W (VL151)", "appC_supplementary.tex",
      r"reaches \$([0-9.]+)\\%\$ in the highest-\$W\$ column", regularization_max, "round"),
@@ -4550,7 +4570,7 @@ CHECKS = [
     # above (App. D) still binds the same C-EXACT-PAPER value (RECORD-20261207-ben-marker-moved).
     # H07 (Joseph 2026-11-29): A3R16 V1 on R00-R15, s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json (#1499);
     # R4 = A3's statistic over the data-bootstrap sigma, R2 over the reported sigma (C_rep), R3 in % of f; argmax R08
-    ("H07: A3R16 V1 on the sixteen cells, R4 median and max (R08), R2 max, R3 max (record.json)", "sec5_multidim.tex",
+    ("H07: A3R16 V1 on the sixteen cells, R4 median and max (R08), R2 max, R3 max (record.json)", "sec4_closure.tex",
      r"The median shift is ([0-9.]+) statistical standard deviations and the largest is ([0-9.]+), in R08, against "
      r"0\.3 and 1\.0\. These shifts are at most ([0-9.]+) of each cell's reported standard deviation and ([0-9.]+)\\% of "
      r"its cross section\.",
@@ -4567,25 +4587,25 @@ CHECKS = [
      "round"),
     # The 3D spectrum and anchor (RE-1 P3; RE-2 part C refined arm against E_R). The exponents are fixed in the patterns.
     ("3D spectrum: lowest bin and [3, 100] GeV bin (RE1-REPORT-2.md:328-329, run2/f/numbers.json p3)",
-     "sec4_higherdim.tex",
+     "sec5_xsec.tex",
      r"It falls monotonically from \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{cm\}\^2/\(\\mathrm\{GeV\}\\,\\text\{nucleon\}\)\$ "
      r"in the lowest bin to \$([0-9.]+)\\times10\^\{-41\}\\,\\mathrm\{cm\}\^2/\(\\mathrm\{GeV\}\\,\\text\{nucleon\}\)\$ in "
      r"the wide \$\[3,100\]~\\mathrm\{GeV\}\$ bin\.",
      lambda: (threed_value("first"), threed_value("catch")), "round"),
     ("3D spectrum: shares below 0.8 GeV and in the [3, 100] GeV bin (f_redraw3d.log modedecomp, content x width)",
-     "sec4_higherdim.tex",
+     "sec5_xsec.tex",
      r"Of the integrated cross section, ([0-9]+)\\% lies below \$0\.8~\\mathrm\{GeV\}\$ and ([0-9]+)\\% lies in the "
      r"\$\[3,100\]~\\mathrm\{GeV\}\$ bin\.", threed_shares, "round"),
-    ("3D spectrum: Fig. modedecomp caption, the [3, 100] GeV bin's share (f_redraw3d.log modedecomp)", "sec4_higherdim.tex",
+    ("3D spectrum: Fig. modedecomp caption, the [3, 100] GeV bin's share (f_redraw3d.log modedecomp)", "sec5_xsec.tex",
      r"The \$\[3,100\]~\\mathrm\{GeV\}\$ bin, which holds ([0-9]+)\\% of the refined 3D cross section",
      lambda: threed_shares()[1], "round"),
     ("3D anchor: the integral (RE1-REPORT-2.md:343, report2_extras.json total3d.p3) and its change against E_R on the "
-     "205 cells (values_table.tsv row 30, lit-3d-total-change refined_value)", "sec4_higherdim.tex",
+     "205 cells (values_table.tsv row 30, lit-3d-total-change refined_value)", "sec5_xsec.tex",
      r"gives an integral of about \$([0-9.]+)\\times10\^\{-38\}\\,\\mathrm\{cm\}\^2\$ per nucleon, within \$([0-9.]+)\\%\$ "
      r"of the 2D result over the 205 reported muon bins\.",
      lambda: (threed_value("total"), threed_value("change")), "round"),
     ("3D anchor: per-bin SD of the marginal/E_R ratio (values_table.tsv row 32, lit-3d-scatter refined_value)",
-     "sec4_higherdim.tex", r"has a standard deviation of about \$([0-9.]+)\\%\$ over the 205 bins\.",
+     "sec5_xsec.tex", r"has a standard deviation of about \$([0-9.]+)\\%\$ over the 205 bins\.",
      lambda: threed_value("scatter"), "round"),
     # The primer's corner paragraph (VL156, VL157, VL161)
     ("primer corner: data above GENIE CV, GENIE+MEC and NuWro, corner and overall (VL156, VL157; min and max)",
@@ -4630,10 +4650,10 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         else:  # below: true, and no looser than one unit of the printed precision
             good = all(float(p) - 2 * half_ulp(p) <= c < float(p) for c, p in zip(comp, printed))
         rows.append((label, good, f"printed {'/'.join(printed)} | receipt {'/'.join(f'{c:.6g}' for c in comp)} | {mode}"))
-    m = re.findall(EDGE_SENTENCE, text("sec3_twod.tex", sources))
+    m = re.findall(EDGE_SENTENCE, text("sec5_xsec.tex", sources))
     if len(m) != 1:
         rows.append(("pT edges, ours vs published (edges/root_axis.out, Binning.h)", False,
-                     f"edge sentence found {len(m)} times in sec3_twod.tex (expected 1)"))
+                     f"edge sentence found {len(m)} times in sec5_xsec.tex (expected 1)"))
     else:
         o1, o2, o3, step, p1, p2, p3 = m[0]
         good, info = pt_edges_printed_exact([o1, o2, o3], [p1, p2, p3], step)
@@ -4842,11 +4862,11 @@ def ibub_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 
 def load() -> dict[str, str]:
     """The sources the claim rows read, plus every file in the ABSENT scope (absent_scope)."""
-    fixed = {n: (HERE / n).read_text() for n in ("values.tex", "sec3_twod.tex", "appB_negweight.tex",
+    fixed = {n: (HERE / n).read_text() for n in ("values.tex", "sec2_datasets.tex", "sec3_strategy.tex",
                                                "primer_body.tex", "appA_methods.tex",
-                                               "appC_supplementary.tex", "records_r03_twod.tex", "sec2_method.tex",
-                                               "appD_reproducibility.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "values_fived16.tex",
-                                               "sec4_higherdim.tex", "values_landed.tex", "main_note.tex",
+                                               "appC_supplementary.tex", "records_r03_twod.tex", "sec4_closure.tex",
+                                               "appD_reproducibility.tex", "sec5_xsec.tex", "sec6_conclusions.tex", "values_fived16.tex",
+                                               "values_landed.tex", "main_note.tex",
                                                "sec_intro.tex", "technote.bib")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
@@ -4905,37 +4925,37 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
         trial = dict(base); trial[f] = t.replace(old, new)
         return trial
 
-    s3, aA, s4 = "sec3_twod.tex", "appA_methods.tex", "sec4_higherdim.tex"
+    aA = "appA_methods.tex"
     for k, f, old, new in (  # two meaning changes per sentence
-            ("H3", s3, "in the median absolute fractional residual, from", "in the median fractional residual, from"),
-            ("H3", s3, "from $0.57\\%$ to $1.14\\%$", "from $0.57\\%$ to $1.41\\%$"),
+            ("H3", "sec4_closure.tex", "in the median absolute fractional residual, from", "in the median fractional residual, from"),
+            ("H3", "sec4_closure.tex", "from $0.57\\%$ to $1.14\\%$", "from $0.57\\%$ to $1.41\\%$"),
             ("HA", aA, "Fitting the median absolute fractional residual", "Fitting the mean absolute fractional residual"),
             ("HA", aA, "deformation into the unfolded muon distribution.", "deformation into the unfolded hadron distribution."),
-            ("TV1", s3, "gives about $\\fpeval{100*\\tuneVoneTot}\\%$ of its", "gives about $91\\%$ of its"),
-            ("TV1", s3, "of its integrated cross section. About", "of its peak cross section. About"),
-            ("B33", s3, "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
+            ("TV1", "sec5_xsec.tex", "gives about $\\fpeval{100*\\tuneVoneTot}\\%$ of its", "gives about $91\\%$ of its"),
+            ("TV1", "sec5_xsec.tex", "of its integrated cross section. About", "of its peak cross section. About"),
+            ("B33", "sec3_strategy.tex", "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
              "with the run-period term and without the prior-shape term (Sec.~\\ref{sec:coverage-tunes})."),
-            ("B33", s3, "At two held-out tunes, joint regions fall short of the coverage criterion",
+            ("B33", "sec3_strategy.tex", "At two held-out tunes, joint regions fall short of the coverage criterion",
              "At two held-out tunes, joint regions meet the coverage criterion"),
-            ("B35", s3, "before unfolding (data and simulation statistical uncertainties)", "before unfolding (data statistical uncertainties)"),
-            ("B35", s3, "(bootstrap and simulation-truth uncertainties). Both points", "(bootstrap standard deviations). Both points"),
-            ("B36", s3, "attributes the coverage deficits to bias in those bins", "attributes the coverage deficits to scatter in those bins"),
-            ("B36", s3, "bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
+            ("B35", "sec3_strategy.tex", "before unfolding (data and simulation statistical uncertainties)", "before unfolding (data statistical uncertainties)"),
+            ("B35", "sec3_strategy.tex", "(bootstrap and simulation-truth uncertainties). Both points", "(bootstrap standard deviations). Both points"),
+            ("B36", "sec4_closure.tex", "attributes the coverage deficits to bias in those bins", "attributes the coverage deficits to scatter in those bins"),
+            ("B36", "sec4_closure.tex", "bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
              "bias in those bins (Appendix~\\ref{app:release})."),
-            ("F1", s3, "It is not a new draw or a coverage fraction, and it rests on an untested model",
+            ("F1", "sec4_closure.tex", "It is not a new draw or a coverage fraction, and it rests on an untested model",
              "It is a coverage fraction, and it rests on a tested model"),
-            ("F1", s3, "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at each tune and gives", "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at the first tune and gives"),
+            ("F1", "sec4_closure.tex", "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at each tune and gives", "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at the first tune and gives"),
             ("F2", aA, "This model is untested, and the run-period term has no generative law.",
              "This model is tested, and the run-period term has a generative law."),
             ("F2", aA, "to its reported central value.", "to its central value at the data."),
             ("F3", aA, "lowers their mean $\\chi^2/\\mathrm{ndf}$ from", "raises their mean $\\chi^2/\\mathrm{ndf}$ from"),
             ("F3", aA, "Each conditional expectation exceeds 1 by more than three standard errors",
              "Each conditional expectation exceeds 1 by more than ten standard errors"),
-            ("B38", s4, "and closes about half of the gap below $0.4~\\mathrm{GeV}$", "and closes most of the gap below $0.4~\\mathrm{GeV}$"),
-            ("B38", s4, "raises the prediction in all three low-energy bins and closes about half",
+            ("B38", "sec5_xsec.tex", "and closes about half of the gap below $0.4~\\mathrm{GeV}$", "and closes most of the gap below $0.4~\\mathrm{GeV}$"),
+            ("B38", "sec5_xsec.tex", "raises the prediction in all three low-energy bins and closes about half",
              "raises the prediction in two of the three low-energy bins and closes about half"),
-            ("B38c", s4, "GENIE 2.12.10 closes about half of the gap between", "GENIE 2.12.10 closes all of the gap between"),
-            ("B38c", s4, "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. The stacked",
+            ("B38c", "sec5_xsec.tex", "GENIE 2.12.10 closes about half of the gap between", "GENIE 2.12.10 closes all of the gap between"),
+            ("B38c", "sec5_xsec.tex", "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. The stacked",
              "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. The stacked")):
         trial = edit(f, old, new)
         if trial is None:
@@ -5057,21 +5077,21 @@ def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  NOT CAUGHT  N1/N2: {what} (failing {sorted(got)})")
 
-    s2, s3, aD = "sec2_method.tex", "sec3_twod.tex", "appD_reproducibility.tex"
+    aD = "appD_reproducibility.tex"
     for k, f, old, new in (  # the sentences, and the printed inputs N2 recomputes from
-            ("N1", s2, "matches $W^{\\mathrm{true}}$ to 6~MeV RMS", "matches $W^{\\mathrm{true}}$ to 9~MeV RMS"),
-            ("N1", s2, "for 99.5\\% of the simulated signal weight", "for 95.5\\% of the simulated signal weight"),
-            ("N1", s2, "undefined for 0.16\\% of the simulated events", "undefined for 1.6\\% of the simulated events"),
-            ("N1", s2, "for 99.5\\% of the simulated signal weight where it is defined. The recomputed value is undefined for "
+            ("N1", "sec2_datasets.tex", "matches $W^{\\mathrm{true}}$ to 6~MeV RMS", "matches $W^{\\mathrm{true}}$ to 9~MeV RMS"),
+            ("N1", "sec2_datasets.tex", "for 99.5\\% of the simulated signal weight", "for 95.5\\% of the simulated signal weight"),
+            ("N1", "sec2_datasets.tex", "undefined for 0.16\\% of the simulated events", "undefined for 1.6\\% of the simulated events"),
+            ("N1", "sec2_datasets.tex", "for 99.5\\% of the simulated signal weight where it is defined. The recomputed value is undefined for "
              "0.16\\% of the simulated events,", "for 99.5\\% of the simulated events where it is defined. The recomputed "
              "value is undefined for 0.16\\% of the simulated signal weight,"),  # the two bases swapped
-            ("N1", s2, "for 99.5\\% of the simulated signal weight where", "for 99.5\\% of the events where"),
-            ("N1", s2, "is nearly a function of $p_T$", "is exactly a function of $p_T$"),
-            ("N1", s2, "$W$ is therefore not an independent variable.", "$W$ is therefore an independent variable."),
-            ("N2", s3, "Our flux integral is $1.2\\%$ below", "Our flux integral is $2.1\\%$ below"),
-            ("N2", s3, "Our flux integral is $1.2\\%$ below", "Our flux integral is $1.2\\%$ above"),
-            ("N2", s3, "within its quoted $3.9\\%$ uncertainty", "within its quoted $1.4\\%$ uncertainty"),
-            ("N2", s3, "would give a ratio of about 0.998.", "would give a ratio of about 0.988."),
+            ("N1", "sec2_datasets.tex", "for 99.5\\% of the simulated signal weight where", "for 99.5\\% of the events where"),
+            ("N1", "sec2_datasets.tex", "is nearly a function of $p_T$", "is exactly a function of $p_T$"),
+            ("N1", "sec2_datasets.tex", "$W$ is therefore not an independent variable.", "$W$ is therefore an independent variable."),
+            ("N2", "sec5_xsec.tex", "Our flux integral is $1.2\\%$ below", "Our flux integral is $2.1\\%$ below"),
+            ("N2", "sec5_xsec.tex", "Our flux integral is $1.2\\%$ below", "Our flux integral is $1.2\\%$ above"),
+            ("N2", "sec5_xsec.tex", "within its quoted $3.9\\%$ uncertainty", "within its quoted $1.4\\%$ uncertainty"),
+            ("N2", "sec5_xsec.tex", "would give a ratio of about 0.998.", "would give a ratio of about 0.988."),
             ("N2", "values.tex", "\\newcommand{\\ratioTot}{1.010}", "\\newcommand{\\ratioTot}{1.011}"),
             ("N2", aD, "$6.243\\times10^{-8}\\,\\mathrm{cm}^{-2}$ per POT", "$6.244\\times10^{-8}\\,\\mathrm{cm}^{-2}$ per POT"),
             ("N2", aD, "per POT, which is $1.2\\%$ below the value", "per POT, which is $1.3\\%$ below the value"),
@@ -5302,16 +5322,15 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      cite: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  cite: {what} (failing {sorted(got)})")
-    s2, s3, s4 = "sec2_method.tex", "sec3_twod.tex", "sec4_higherdim.tex"
     for k, f, old, new in (
-            ("B2B", s3, "About $70\\%$ of the deficit", "About $90\\%$ of the deficit"),
-            ("B2B", s3, "the prediction exceeds the data below", "the prediction falls below the data below"),
-            ("B2C", s3, "show the same excess over that prediction in this", "show a larger excess over that prediction in this"),
-            ("AS1", s4, "are $9.2\\%$ and $6.0\\%$ above the values", "are $9.2\\%$ and $6.3\\%$ above the values"),
-            ("AS2", s4, "merges two of its $q_3$ bins", "matches one of its $q_3$ bins"),
-            ("AS3", s4, "use different definitions of true", "use the same definitions of true"),
-            ("AS3", s2, "+ \\sum_\\gamma E_\\gamma .", "+ \\sum_\\gamma E_\\gamma + \\sum_{\\mathrm{other}} E_{\\mathrm{other}} ."),
-            ("AS3", s2, "(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})", "(E_{\\pi^\\pm}-m_{\\pi^\\pm})")):
+            ("B2B", "sec5_xsec.tex", "About $70\\%$ of the deficit", "About $90\\%$ of the deficit"),
+            ("B2B", "sec5_xsec.tex", "the prediction exceeds the data below", "the prediction falls below the data below"),
+            ("B2C", "sec5_xsec.tex", "show the same excess over that prediction in this", "show a larger excess over that prediction in this"),
+            ("AS1", "sec5_xsec.tex", "are $9.2\\%$ and $6.0\\%$ above the values", "are $9.2\\%$ and $6.3\\%$ above the values"),
+            ("AS2", "sec5_xsec.tex", "merges two of its $q_3$ bins", "matches one of its $q_3$ bins"),
+            ("AS3", "sec5_xsec.tex", "use different definitions of true", "use the same definitions of true"),
+            ("AS3", "sec2_datasets.tex", "+ \\sum_\\gamma E_\\gamma .", "+ \\sum_\\gamma E_\\gamma + \\sum_{\\mathrm{other}} E_{\\mathrm{other}} ."),
+            ("AS3", "sec2_datasets.tex", "(E_{\\pi^\\pm}-135\\,\\mathrm{MeV})", "(E_{\\pi^\\pm}-m_{\\pi^\\pm})")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   cite mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -5403,22 +5422,22 @@ def _r9_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      r9: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  r9: {what} (failing {sorted(got)})")
-    s2, s3, bib = "sec2_method.tex", "sec3_twod.tex", "technote.bib"
+    bib = "technote.bib"
     for k, f, old, new in (
-            ("1", s2, "reweighting of the NuMI simulation~\\cite{MINERvA:2016iqn} and an in situ", "reweighting of the NuMI simulation~\\cite{Valencia:2019nue} and an in situ"),
-            ("2", s2, "in the forward- and reverse-horn-current beams and on inverse muon decay", "in the forward-horn-current beam and on inverse muon decay"),
-            ("2", s2, "the version of the MINERvA Analysis Toolkit that we use loads", "the MINERvA Analysis Toolkit loads"),
-            ("2", s2, "R9 (2026-12-05): MAT commit 35097b65ab1680db8058f9ede18fecffdc3a1ea3,", "R9 (2026-12-05): MAT commit 35097b66ab1680db8058f9ede18fecffdc3a1ea3,"),
-            ("3", s2, "reports using the forward-horn-current neutrino--electron", "reports using the reverse-horn-current neutrino--electron"),
-            ("4", s3, "reports constraining its flux prediction with the neutrino--electron", "reports constraining its flux prediction with the inverse-muon-decay"),
-            ("5", s3, "integrates to $0.4\\%$ above ours", "integrates to $0.5\\%$ above ours"),
-            ("5", s3, "Over 0--100~GeV, the constrained", "Over 0--120~GeV, the constrained"),
-            ("6", s3, "None of the flux constructions we tested gives", "One of the flux constructions we tested gives"),
-            ("7", s3, "These tests leave the $1.2\\%$ gap unexplained.", "These tests explain the $1.2\\%$ gap."),
-            ("GONE", s3, "These tests leave the $1.2\\%$ gap unexplained.", "These tests leave the $1.2\\%$ gap unexplained. About a third of the difference comes from the flux constraint."),
+            ("1", "sec2_datasets.tex", "reweighting of the NuMI simulation~\\cite{MINERvA:2016iqn} and an in situ", "reweighting of the NuMI simulation~\\cite{Valencia:2019nue} and an in situ"),
+            ("2", "sec2_datasets.tex", "in the forward- and reverse-horn-current beams and on inverse muon decay", "in the forward-horn-current beam and on inverse muon decay"),
+            ("2", "sec2_datasets.tex", "the version of the MINERvA Analysis Toolkit that we use loads", "the MINERvA Analysis Toolkit loads"),
+            ("2", "sec2_datasets.tex", "R9 (2026-12-05): MAT commit 35097b65ab1680db8058f9ede18fecffdc3a1ea3,", "R9 (2026-12-05): MAT commit 35097b66ab1680db8058f9ede18fecffdc3a1ea3,"),
+            ("3", "sec2_datasets.tex", "reports using the forward-horn-current neutrino--electron", "reports using the reverse-horn-current neutrino--electron"),
+            ("4", "sec5_xsec.tex", "reports constraining its flux prediction with the neutrino--electron", "reports constraining its flux prediction with the inverse-muon-decay"),
+            ("5", "sec5_xsec.tex", "integrates to $0.4\\%$ above ours", "integrates to $0.5\\%$ above ours"),
+            ("5", "sec5_xsec.tex", "Over 0--100~GeV, the constrained", "Over 0--120~GeV, the constrained"),
+            ("6", "sec5_xsec.tex", "None of the flux constructions we tested gives", "One of the flux constructions we tested gives"),
+            ("7", "sec5_xsec.tex", "These tests leave the $1.2\\%$ gap unexplained.", "These tests explain the $1.2\\%$ gap."),
+            ("GONE", "sec5_xsec.tex", "These tests leave the $1.2\\%$ gap unexplained.", "These tests leave the $1.2\\%$ gap unexplained. About a third of the difference comes from the flux constraint."),
             ("1", bib, "title   = {{Neutrino flux predictions for the NuMI beam}}", "title   = {{Neutrino flux predictions for the BNB}}"),
             ("3", bib, "eprint  = {1906.00111}", "eprint  = {1906.00112}"),
-            ("3", s2, "The exposure was taken with forward horn current.", "The exposure was taken with reverse horn current.")):
+            ("3", "sec2_datasets.tex", "The exposure was taken with forward horn current.", "The exposure was taken with reverse horn current.")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   r9 mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -5471,14 +5490,14 @@ def _r10_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      r10: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  r10: {what} (failing {sorted(got)})")
-    s5, sc = "sec5_multidim.tex", "appC_supplementary.tex"
+    sc = "appC_supplementary.tex"
     for k, f, old, new in (
-            ("10-1", s5, "$+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order", "$+0.12\\%$, $-0.85\\%$, and $+2.48\\%$, in the order"),
-            ("10-2", s5, "require each difference to lie within twice its combined uncertainty", "require each difference to lie within its combined uncertainty"),
-            ("10-3", s5, "agrees below a correlation of 0.98.", "agrees below a correlation of 0.99."),
-            ("10-4", s5, "which are not public.", "which are public."),
+            ("10-1", "sec5_xsec.tex", "$+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order", "$+0.12\\%$, $-0.85\\%$, and $+2.48\\%$, in the order"),
+            ("10-2", "sec5_xsec.tex", "require each difference to lie within twice its combined uncertainty", "require each difference to lie within its combined uncertainty"),
+            ("10-3", "sec5_xsec.tex", "agrees below a correlation of 0.98.", "agrees below a correlation of 0.99."),
+            ("10-4", "sec5_xsec.tex", "which are not public.", "which are public."),
             ("10-2", sc, "the two low-$p_T$ quadrants agree at every assumed correlation.", "the two low-$p_T$ quadrants agree at most assumed correlations."),
-            ("10-3", s5, "At high $p_T$ and high $p_\\parallel$, a fourth selects", "At high $p_T$ and low $p_\\parallel$, a fourth selects")):
+            ("10-3", "sec2_datasets.tex", "At high $p_T$ and high $p_\\parallel$, a fourth selects", "At high $p_T$ and low $p_\\parallel$, a fourth selects")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   r10 mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -5530,7 +5549,6 @@ def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      r11: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  r11: {what} (failing {sorted(got)})")
-    s5 = "sec5_multidim.tex"
     for k, old, new in (
             (1, "result is 1.13 times that of", "result is 1.12 times that of"),
             (2, "removes the common normalization, including", "keeps the common normalization, including"),
@@ -5553,9 +5571,9 @@ def _r11_self_test(base: dict[str, str]) -> tuple[int, bool]:
             (16, "contained the truth in \\fvval{ll5d-njoint-min} to", "contained the truth in \\fvval{ll5d-njoint-max} to"),
             ("GONE", "This share lies close to the two-uncertainty threshold.", "This share lies close to the two-uncertainty threshold, a kinematic excess."),
             ("GONE", "in each of these four regions is consistent", "in each region is consistent")):
-        if base[s5].count(old) != 1:
+        if base["sec5_xsec.tex"].count(old) != 1:
             ok = False; print(f"  NOT FOUND   r11 mutation {old!r}"); continue
-        trial = dict(base); trial[s5] = base[s5].replace(old, new)
+        trial = dict(base); trial["sec5_xsec.tex"] = base["sec5_xsec.tex"].replace(old, new)
         expect(f"{k}: {old} -> {new}", trial, (k,))
     rec = _r11_load()
 
@@ -5608,11 +5626,11 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      c-publish: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  c-publish: {what} (failing {sorted(got)})")
-    s6, s5 = "sec6_conclusions.tex", "sec5_multidim.tex"
+    s6 = "sec6_conclusions.tex"
     for what, f, old, new in (
             ("a real anchor sentence moved (literal:26, sec6)", s6, "differ from binned iterative Bayesian unfolding on the same inputs",
              "differ from binned iterative Bayesian unfolding on identical inputs"),
-            ("an anchor duplicated (literal:47's 0.172 sentence, sec5)", s5, "gives a low-recoil share of 0.172, also within two uncertainties",
+            ("an anchor duplicated (literal:47's 0.172 sentence, sec5)", "sec5_xsec.tex", "gives a low-recoil share of 0.172, also within two uncertainties",
              "gives a low-recoil share of 0.172, also within two uncertainties (gives a low-recoil share of 0.172, also within two uncertainties)")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   c-publish mutation {old!r}"); continue
@@ -5660,12 +5678,12 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      r7: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  r7: {what} (failing {sorted(got)})")
-    s2, s5, s6, sc = "sec2_method.tex", "sec5_multidim.tex", "sec6_conclusions.tex", "appC_supplementary.tex"
+    s6, sc = "sec6_conclusions.tex", "appC_supplementary.tex"
     for k, f, old, new in (
             ("S1", s6, "in several cells for both GENIE predictions", "in several cells for all three predictions"),
             ("S1", s6, "and more than twice it in R08 and R14", "and more than three times it in R08 and R14"),
             ("S1c", s6, "These per-cell comparisons carry no calibrated", "These per-cell comparisons carry a calibrated"),
-            ("S1b", s5, "In cells R08 and R14 it is more than twice", "In cells R08 and R12 it is more than twice"),
+            ("S1b", "sec5_xsec.tex", "In cells R08 and R14 it is more than twice", "In cells R08 and R12 it is more than twice"),
             ("S2", s6, "The other inputs fix reconstructed $W$", "The other inputs fix true $W$"),
             ("S3a", s6, "recovers about as much of the missing shift", "recovers less of the missing shift"),
             ("S3b", s6, "true weights for every event recover only part of it", "true weights for every event recover all of it"),
@@ -5673,13 +5691,13 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S3d", s6, "including the grid of boxes used to define", "except the grid of boxes used to define"),
             ("S5", s6, "which has not been validated.", "which has been validated."),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
-            ("GONE", "sec3_twod.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
-            ("S1c", s2, "& Comparison with generator predictions. & The covariance gives no calibrated significance",
+            ("GONE", "sec5_xsec.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
+            ("S1c", "sec3_strategy.tex", "& Comparison with generator predictions. & The covariance gives no calibrated significance",
              "& Comparison with generator predictions. & The covariance gives calibrated significance"),
-            ("S3c", s5, "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
+            ("S3c", "sec4_closure.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
             ("S3d", sc, "Coarsening the reporting grid leaves substantial dependence on the starting model.", "Coarsening the reporting grid removes the dependence on the starting model."),
             ("S5", s6, "\n% Search: miss fill; missed events;", "\n\n% Search: miss fill; missed events;"),
-            ("S2", s2, "\\label{eq:transfer-mass-reco}", "\\label{eq:transfer-mass-reco-x}")):
+            ("S2", "sec2_datasets.tex", "\\label{eq:transfer-mass-reco}", "\\label{eq:transfer-mass-reco-x}")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   r7 mutation {old!r}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -5808,18 +5826,18 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
         return trial
 
     for k, f, old, new in (  # two meaning changes per sentence
-            ("N3", "sec5_multidim.tex", "event-weight variations, and apply the normalization", "event-weight variations, and draw the normalization"),
-            ("N3", "sec5_multidim.tex", "as surrogates on their unfolded outputs, as Appendix", "as surrogates on their pseudo-data, as Appendix"),
-            ("N1", "sec3_twod.tex", "gives the ten-iteration paired tests", "gives the five-iteration paired tests"),
-            ("N1", "sec3_twod.tex", "under this reclassification and under the production convention.", "under this reclassification only."),
+            ("N3", "sec4_closure.tex", "event-weight variations, and apply the normalization", "event-weight variations, and draw the normalization"),
+            ("N3", "sec4_closure.tex", "as surrogates on their unfolded outputs, as Appendix", "as surrogates on their pseudo-data, as Appendix"),
+            ("N1", "sec5_xsec.tex", "gives the ten-iteration paired tests", "gives the five-iteration paired tests"),
+            ("N1", "sec5_xsec.tex", "under this reclassification and under the production convention.", "under this reclassification only."),
             ("C1a", "appC_supplementary.tex", "also considers an alternative to the production convention.", "also adopts an alternative to the production convention."),
             ("C1a", "appC_supplementary.tex", "Section~\\ref{sec:results-benchmarks} also considers", "Section~\\ref{sec:coverage-tunes} also considers"),
             ("C1b", "appC_supplementary.tex", "It reclassifies as signal the selected", "It reclassifies as background the selected"),
             ("C1b", "appC_supplementary.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range.", "whatever their true muon."),
             ("A41", "appA_methods.tex", "each use an ensemble of pseudo-experiments at held-out tunes.", "each use an ensemble of pseudo-experiments at the nominal tune."),
             ("A41", "appA_methods.tex", "The muon cross-section test of Section~\\ref{sec:coverage-tunes}", "The muon cross-section test of Section~\\ref{sec:results-benchmarks}"),
-            ("B310", "sec5_multidim.tex", "gives the per-bin and joint results for the muon cross section.", "gives the per-bin results for the muon cross section."),
-            ("B310", "sec5_multidim.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin"),
+            ("B310", "sec4_closure.tex", "gives the per-bin and joint results for the muon cross section.", "gives the per-bin results for the muon cross section."),
+            ("B310", "sec4_closure.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin"),
             ("AI", "main_note.tex", "see Appendix~\\ref{app:release}.", "see Appendix~\\ref{app:result-package}."),
             ("AI", "main_note.tex", "For the scope and limits of result replay,", "For the full result replay,")):
         trial = edit(f, old, new)
@@ -5830,14 +5848,14 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("a subsection between A.4.1's label and A1/A2", "appA_methods.tex", "\\label{app:closure-interval-diagnostics}",
              "\\label{app:closure-interval-diagnostics} \\subsection{Planted}", ("N3",)),
             ("C.1's label renamed", "appC_supplementary.tex", "\\label{app:additional-2d-comparisons}", "\\label{app:planted}", ("N1",)),
-            ("a subsubsection between Sec. 3.3's label and its results", "sec3_twod.tex", "\\label{sec:coverage-tunes}",
+            ("a subsubsection between Sec. 3.3's label and its results", "sec4_closure.tex", "\\label{sec:coverage-tunes}",
              "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310")),
             ("app:release removed", "appD_reproducibility.tex", "\\label{app:release}", "", ("AI",))):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3 plant {what}"); continue
         expect(what, trial, keys)
-    trial = dict(base); trial["sec5_multidim.tex"] = base["sec5_multidim.tex"] + "\n\\label{sec:results-benchmarks}\n"
+    trial = dict(base); trial["sec4_closure.tex"] = base["sec4_closure.tex"] + "\n\\label{sec:results-benchmarks}\n"
     expect("sec:results-benchmarks defined twice", trial, ("C1a",))
     a2, oo, pt = audit2(), oofvc(), ptmc()
     for what, which, plant, keys in (  # records
@@ -5863,7 +5881,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
             OOFVC_OVERRIDE = PTMC_OVERRIDE = AUDIT2_OVERRIDE = None
     trial = dict(base)  # A1's sentence in sec5 and N3's in appA: no row changes
     n3 = BATCH3_CLAIMS[0][2]
-    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"] + "\n" + _B3_A1 + "\n"
+    trial["sec5_xsec.tex"] = base["sec5_xsec.tex"] + "\n" + _B3_A1 + "\n"
     trial["appA_methods.tex"] = base["appA_methods.tex"] + "\n" + n3 + "\n"
     before = {r[0]: r[1] for r in evaluate(dict(base))}
     after = {r[0]: r[1] for r in evaluate(trial)}
@@ -5929,19 +5947,19 @@ def self_test() -> int:
         ok = False
     # The high-p_par claims: each sentence reworded, and each planted record, must be rejected
     # The OOFVC claims: each sentence reworded, and each planted record, must be rejected.
-    for f, old_s, new_s in (("sec3_twod.tex", "charged-current events that fall outside the truth phase space as signal.",
+    for f, old_s, new_s in (("sec5_xsec.tex", "charged-current events that fall outside the truth phase space as signal.",
                              "charged-current events that fall outside the truth phase space as background."),
-                            ("sec3_twod.tex", "counts the selected $\\nu_\\mu$ charged-current events", "counts the selected events"),
-                            ("sec3_twod.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range",
+                            ("sec5_xsec.tex", "counts the selected $\\nu_\\mu$ charged-current events", "counts the selected events"),
+                            ("sec5_xsec.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range",
                              "whose true muon is anywhere outside the reported $p_T$--$p_\\parallel$ range"),
-                            ("sec3_twod.tex", "This reclassification therefore does not account for", "This reclassification therefore accounts for"),
-                            ("sec3_twod.tex", "This reclassification therefore does not", "This convention therefore does not"),
-                            ("sec3_twod.tex", "MINERvA's released comparison code counts the selected", "The MINERvA Analysis Toolkit counts the selected"),
-                            ("sec3_twod.tex", "falls from \\fvval{c2c1-dibu} to", "falls from 0.54 to"),
-                            ("sec3_twod.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. MINERvA's released",
+                            ("sec5_xsec.tex", "This reclassification therefore does not account for", "This reclassification therefore accounts for"),
+                            ("sec5_xsec.tex", "This reclassification therefore does not", "This convention therefore does not"),
+                            ("sec5_xsec.tex", "MINERvA's released comparison code counts the selected", "The MINERvA Analysis Toolkit counts the selected"),
+                            ("sec5_xsec.tex", "falls from \\fvval{c2c1-dibu} to", "falls from 0.54 to"),
+                            ("sec5_xsec.tex", "per bin with the same metric, $V_{\\mathrm{pub}}$. MINERvA's released",
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
-                            ("sec3_twod.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
-                            ("sec3_twod.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
+                            ("sec5_xsec.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
+                            ("sec5_xsec.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
                             ("sec6_conclusions.tex", "results-benchmarks} does not account for it.", "results-benchmarks} accounts for it."),
                             ("sec6_conclusions.tex", "and the reclassification of Sec.",
                              "and the signal convention of MINERvA's released comparison code of Sec.")):
@@ -6175,20 +6193,20 @@ def self_test() -> int:
     edge_labels = ("pT edges, ours vs published (edges/root_axis.out, Binning.h)",
                    "pT edge step in appC_supplementary.tex equals sec3's, exactly")
     for src, old_s, new_s, lab in (
-            ("sec3_twod.tex", "(0.07, 0.33, and", "(0.08, 0.33, and", edge_labels[0]),
-            ("sec3_twod.tex", "and \\SI{0.47}{GeV/c})", "and \\SI{0.48}{GeV/c})", edge_labels[0]),
-            ("sec3_twod.tex", "from its edges 0.075, 0.325, and 0.475.", "from its edges 0.075, 0.325, and 0.48.", edge_labels[0]),
-            ("sec3_twod.tex", "differ by \\SI{0.005}{GeV/c}", "differ by \\SI{0.006}{GeV/c}", edge_labels[0]),
+            ("sec5_xsec.tex", "(0.07, 0.33, and", "(0.08, 0.33, and", edge_labels[0]),
+            ("sec5_xsec.tex", "and \\SI{0.47}{GeV/c})", "and \\SI{0.48}{GeV/c})", edge_labels[0]),
+            ("sec5_xsec.tex", "from its edges 0.075, 0.325, and 0.475.", "from its edges 0.075, 0.325, and 0.48.", edge_labels[0]),
+            ("sec5_xsec.tex", "differ by \\SI{0.005}{GeV/c}", "differ by \\SI{0.006}{GeV/c}", edge_labels[0]),
             ("appC_supplementary.tex", "edges \\SI{0.005}{GeV/c} from", "edges \\SI{0.006}{GeV/c} from", edge_labels[1]),
             # each printed copy of the step, changed or reworded out of the pattern, fails the all-copies row
-            ("sec2_method.tex", "edges differ by \\SI{0.005}{GeV/c}", "edges differ by \\SI{0.006}{GeV/c}", EDGE_STEP_ALL),
-            ("sec3_twod.tex", "differ by \\SI{0.005}{GeV/c} from", "differ by \\SI{0.006}{GeV/c} from", EDGE_STEP_ALL),
+            ("sec3_strategy.tex", "edges differ by \\SI{0.005}{GeV/c}", "edges differ by \\SI{0.006}{GeV/c}", EDGE_STEP_ALL),
+            ("sec5_xsec.tex", "differ by \\SI{0.005}{GeV/c} from", "differ by \\SI{0.006}{GeV/c} from", EDGE_STEP_ALL),
             ("appC_supplementary.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}", EDGE_STEP_ALL),
-            ("sec2_method.tex", "shifted by \\SI{0.005}{GeV/c}", "shifted by \\SI{0.006}{GeV/c}", EDGE_STEP_ALL),
+            ("sec3_strategy.tex", "shifted by \\SI{0.005}{GeV/c}", "shifted by \\SI{0.006}{GeV/c}", EDGE_STEP_ALL),
             ("appD_reproducibility.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Sec",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Sec", EDGE_STEP_ALL),
-            ("sec2_method.tex", "edges shifted by \\SI", "edges moved by \\SI", EDGE_STEP_ALL),
+            ("sec3_strategy.tex", "edges shifted by \\SI", "edges moved by \\SI", EDGE_STEP_ALL),
             ("appD_reproducibility.tex", "three $p_T$ edges \\SI{0.005}", "three $p_T$ bin edges \\SI{0.005}", EDGE_STEP_ALL)):
         t = text(src, base)
         if t.count(old_s) != 1:
@@ -6346,7 +6364,7 @@ def self_test() -> int:
     plant5("no theta_mu gate in the selection",
            lambda d: d["code"].__setitem__("u2d", d["code"]["u2d"].replace("return math.atan2(pt, pz) < MAX_MUON_THETA_RAD", "return True")))
     trial = dict(base)        # Eq. (muon-fiducial) loses the muon-angle cut: the phase-space claim must fail
-    trial["sec2_method.tex"] = base["sec2_method.tex"].replace(r"\theta_\mu<20^\circ,\quad", "")
+    trial["sec2_datasets.tex"] = base["sec2_datasets.tex"].replace(r"\theta_\mu<20^\circ,\quad", "")
     if all(r[1] for r in evw5d_claims(trial)):
         print("  NOT CAUGHT  EVW5D: Eq. (muon-fiducial) without the theta_mu cut"); ok = False
     else:
@@ -6436,9 +6454,9 @@ def self_test() -> int:
     plant3("declaration drops the circularity", lambda d: d.__setitem__("decl", d["decl"].replace("The draws here are the same draws C_e^infl was fitted to.", "")))
     for rf, old_s, new_s in (("appA_methods.tex", "about two thirds at the first", "about three quarters at the first"),
                              ("appA_methods.tex", "by about half at the second", "by about a third at the second"),
-                             ("sec5_multidim.tex", "at the first tune, and less at the second", "at the second tune, and less at the first"),
-                             ("sec5_multidim.tex", "still clearly nonzero at both tunes", "consistent with zero at both tunes"),
-                             ("sec5_multidim.tex", "this is a consistency check. An independent coverage test", "this is a coverage test. An independent coverage test")):
+                             ("sec4_closure.tex", "at the first tune, and less at the second", "at the second tune, and less at the first"),
+                             ("sec4_closure.tex", "still clearly nonzero at both tunes", "consistent with zero at both tunes"),
+                             ("sec4_closure.tex", "this is a consistency check. An independent coverage test", "this is a coverage test. An independent coverage test")):
         t5 = base[rf]
         if t5.count(old_s) != 1:
             print(f"  NOT FOUND   REGRADE-VF mutation {old_s!r}"); ok = False; continue
@@ -6471,10 +6489,10 @@ def self_test() -> int:
     plant4("a G18 control failed", lambda d: next(iter(d["g18"]["controls"].values())).__setitem__("pass", False))
     for old_s, new_s in (("at the first tune and \\fvval{t2a-bias-ndf-g18} at the second", "at the second tune and \\fvval{t2a-bias-ndf-g18} at the first"),
                          ("does not describe the estimator's bias", "describes the estimator's bias")):
-        t5 = base["sec3_twod.tex"]
+        t5 = base["sec4_closure.tex"]
         if t5.count(old_s) != 1:
             print(f"  NOT FOUND   T2A mutation {old_s!r}"); ok = False; continue
-        trial = dict(base); trial["sec3_twod.tex"] = t5.replace(old_s, new_s)
+        trial = dict(base); trial["sec4_closure.tex"] = t5.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  T2A: {old_s} -> {new_s}"); ok = False
         else:
@@ -6507,10 +6525,10 @@ def self_test() -> int:
     for old_s, new_s in (("1.02 times its value", "1.20 times its value"),
                          ("at every eigenvalue rank except the smallest", "at every eigenvalue rank"),
                          ("correlates neighboring bins positively", "correlates neighboring bins negatively")):
-        t3 = base["sec3_twod.tex"]
+        t3 = base["sec3_strategy.tex"]
         if t3.count(old_s) != 1:
             print(f"  NOT FOUND   C2 mutation {old_s!r}"); ok = False; continue
-        trial = dict(base); trial["sec3_twod.tex"] = t3.replace(old_s, new_s)
+        trial = dict(base); trial["sec3_strategy.tex"] = t3.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  C2: {old_s} -> {new_s}"); ok = False
         else:
@@ -6634,7 +6652,7 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      run-period record: {what}")
     for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40, and 1.53", "1.60, 1.41, and 1.53"),
-                                      ("Sec. 3.2's middle group changed", "sec3_twod.tex", "middle (1G--1M), and late", "middle (1G--1L), and late")):
+                                      ("Sec. 3.2's middle group changed", "sec3_strategy.tex", "middle (1G--1M), and late", "middle (1G--1L), and late")):
         trial = dict(base)
         if base[fname].count(old_s) != 1:
             print(f"  NOT FOUND   run-period mutation {old_s!r}"); ok = False; continue
@@ -6668,7 +6686,7 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      generator margins: {what}")
     trial = dict(base)
-    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("is much smaller than the reported", "is larger than the reported")
+    trial["sec5_xsec.tex"] = base["sec5_xsec.tex"].replace("is much smaller than the reported", "is larger than the reported")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[12][0]]:
         print("  NOT CAUGHT  generator margins phrase changed"); ok = False
     else:
@@ -6702,7 +6720,7 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      run-period playlists: {what}")
     trial = dict(base)
-    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("largest in 1L and 1M", "largest in 1G and 1M")
+    trial["sec3_strategy.tex"] = base["sec3_strategy.tex"].replace("largest in 1L and 1M", "largest in 1G and 1M")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[13][0]]:
         print("  NOT CAUGHT  run-period playlists text"); ok = False
     else:
@@ -6726,8 +6744,8 @@ def self_test() -> int:
     for what, old_s, new_s in (("the window phrase", "formed from yields integrated over 8--15", "integrated over 8--15"),
                                ("5--6% changed", "also 5--6\\% above unity", "also 6--7\\% above unity")):
         trial = dict(base)
-        trial["sec3_twod.tex"] = base["sec3_twod.tex"].replace(old_s, new_s)
-        if trial["sec3_twod.tex"] == base["sec3_twod.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[14][0]]:
+        trial["sec3_strategy.tex"] = base["sec3_strategy.tex"].replace(old_s, new_s)
+        if trial["sec3_strategy.tex"] == base["sec3_strategy.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[14][0]]:
             print(f"  NOT CAUGHT  run-period windows text: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      run-period windows text: {what}")
@@ -6769,7 +6787,7 @@ def self_test() -> int:
     else:
         caught += 1; print("  caught      Fig. 5: an installed figure that is not the record's")
     trial = dict(base)
-    trial["sec3_twod.tex"] = base["sec3_twod.tex"].replace("largest in the middle run periods", "largest in the late run periods")
+    trial["sec3_strategy.tex"] = base["sec3_strategy.tex"].replace("largest in the middle run periods", "largest in the late run periods")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[15][0]]:
         print("  NOT CAUGHT  Fig. 5 caption phrase"); ok = False
     else:
@@ -6794,7 +6812,7 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      BEN-DRAFT waiver: the old sentence of row {i} reappeared")
     trial = dict(base)
-    trial["sec5_multidim.tex"] = base["sec5_multidim.tex"].replace("about five times", "about three times")
+    trial["sec5_xsec.tex"] = base["sec5_xsec.tex"].replace("about five times", "about three times")
     if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[1][0]]:
         print("  NOT CAUGHT  readability phrase changed"); ok = False
     else:
@@ -6901,15 +6919,15 @@ def self_test() -> int:
         else:
             caught += 1; print(f"  caught      primer corner planted: {what}")
     for f, old_s, new_s in (
-            ("sec4_higherdim.tex", "It falls monotonically from $", "It falls from $"),
-            ("sec4_higherdim.tex", "peaks at low recoil. It falls", "peaks at low recoil. It mostly falls"),
-            ("sec4_higherdim.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.", "in the wide $[3,50]~\\mathrm{GeV}$ bin."),
-            ("sec4_higherdim.tex", "in the lowest bin to $", "in the second bin to $"),
-            ("sec4_higherdim.tex", "lies in the $[3,100]~\\mathrm{GeV}$ bin.", "lies in the $[1.5,100]~\\mathrm{GeV}$ bin."),
-            ("sec4_higherdim.tex", "lies below $0.8~\\mathrm{GeV}$", "lies below $0.4~\\mathrm{GeV}$"),
-            ("sec4_higherdim.tex", "of the 2D result over the 205 reported muon bins.", "of the 2D result over the 224 muon bins."),
-            ("sec4_higherdim.tex", "\\times10^{-38}\\,\\mathrm{cm}^2$ per nucleon", "\\times10^{-37}\\,\\mathrm{cm}^2$ per nucleon"),
-            ("sec4_higherdim.tex", "of about $3.7\\%$ over the 205 bins.", "of about $3.7\\%$ over the 224 bins."),
+            ("sec5_xsec.tex", "It falls monotonically from $", "It falls from $"),
+            ("sec5_xsec.tex", "peaks at low recoil. It falls", "peaks at low recoil. It mostly falls"),
+            ("sec5_xsec.tex", "in the wide $[3,100]~\\mathrm{GeV}$ bin.", "in the wide $[3,50]~\\mathrm{GeV}$ bin."),
+            ("sec5_xsec.tex", "in the lowest bin to $", "in the second bin to $"),
+            ("sec5_xsec.tex", "lies in the $[3,100]~\\mathrm{GeV}$ bin.", "lies in the $[1.5,100]~\\mathrm{GeV}$ bin."),
+            ("sec5_xsec.tex", "lies below $0.8~\\mathrm{GeV}$", "lies below $0.4~\\mathrm{GeV}$"),
+            ("sec5_xsec.tex", "of the 2D result over the 205 reported muon bins.", "of the 2D result over the 224 muon bins."),
+            ("sec5_xsec.tex", "3.07\\times10^{-38}\\,\\mathrm{cm}^2$ per nucleon", "3.07\\times10^{-37}\\,\\mathrm{cm}^2$ per nucleon"),
+            ("sec5_xsec.tex", "of about $3.7\\%$ over the 205 bins.", "of about $3.7\\%$ over the 224 bins."),
             ("primer_body.tex", "With them supplied, GiBUU too falls short in the corner by about as much as overall.",
              "With them supplied, GiBUU still falls much further short in the corner than overall."),
             ("primer_body.tex", "above them in the corner and \\SIrange", "above them in the catch cell and \\SIrange"),
@@ -6939,28 +6957,28 @@ def self_test() -> int:
             caught += 1; print(f"  caught      primer corner macro: {what}")
     # Audit fix batch 1: each new sentence reworded (often back to its old text), and each planted record, must be rejected.
     for f, old_s, new_s in (
-            ("sec2_method.tex", "The release package includes the three one-dimensional projections of the 3D result.",
+            ("sec3_strategy.tex", "The release package includes the three one-dimensional projections of the 3D result.",
              "The release package includes the 3D result."),
-            ("sec2_method.tex", "The full 3D and 4D results are not included. &", "The 4D result is not included. &"),
-            ("sec2_method.tex", "Central values shown in figures. The release package includes",
+            ("sec3_strategy.tex", "The full 3D and 4D results are not included. &", "The 4D result is not included. &"),
+            ("sec3_strategy.tex", "Central values shown in figures. The release package includes",
              "Central values shown in figures; not deposited. The release package includes"),
-            ("sec5_multidim.tex", "by more than their playlist-to-playlist scatter would give.",
+            ("sec3_strategy.tex", "by more than their playlist-to-playlist scatter would give.",
              "by more than the variation among bootstrap replicas."),
-            ("sec5_multidim.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
+            ("sec3_strategy.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
              "On the sixteen cells, every playlist shares its group's offset and the offsets also differ"),
-            ("sec2_method.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
-            ("sec2_method.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
-            ("sec5_multidim.tex", "and passes both the truth and reconstruction selections is reconstructed",
+            ("sec3_strategy.tex", "the NuWro total-rate decision depends", "the NuWro decision depends"),
+            ("sec3_strategy.tex", "the NuWro total-rate decision depends", "the NuWro shape decision depends"),
+            ("sec2_datasets.tex", "and passes both the truth and reconstruction selections is reconstructed",
              "and passes the truth selection is reconstructed"),
-            ("sec5_multidim.tex", "of the reconstruction-weighted signal that originates in the cell",
+            ("sec2_datasets.tex", "of the reconstruction-weighted signal that originates in the cell",
              "of the selected truth events that originate in the cell"),
-            ("sec5_multidim.tex", "in the other twelve. We report", "in the other twelve. Migrations make their truth "
+            ("sec2_datasets.tex", "in the other twelve. We report", "in the other twelve. Migrations make their truth "
              "integrals particularly sensitive to the simulated response. We report"),
-            ("sec5_multidim.tex", "have a low fraction of their reconstruction-weighted signal reconstructed",
+            ("sec2_datasets.tex", "have a low fraction of their reconstruction-weighted signal reconstructed",
              "have a low fraction of selected truth events reconstructed"),
-            ("sec4_higherdim.tex", "use the GENIE 2.12.10c build,", "use GENIE 2.12.6,"),
-            ("sec4_higherdim.tex", "with the 2.12.10 cross-section tables of the Valencia", "with the 2.12.6 cross-section tables of the Valencia"),
-            ("sec4_higherdim.tex", "carried by protons, pions, and photons (Sec.", "carried by protons, neutrons, pions, and photons (Sec.")):
+            ("sec5_xsec.tex", "use the GENIE 2.12.10c build,", "use GENIE 2.12.6,"),
+            ("sec5_xsec.tex", "with the 2.12.10 cross-section tables of the Valencia", "with the 2.12.6 cross-section tables of the Valencia"),
+            ("sec5_xsec.tex", "carried by protons, pions, and photons (Sec.", "carried by protons, neutrons, pions, and photons (Sec.")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   audit 1 mutation {old_s!r}"); ok = False; continue
@@ -7035,18 +7053,18 @@ def self_test() -> int:
     c, o = _absent_self_test(base, AUDIT1_ABSENT, "audit 1")
     caught += c; ok = ok and o
     trial = dict(base)
-    trial["sec2_method.tex"] = base["sec2_method.tex"].replace("a sum over final-state protons, charged and neutral pions, and photons",
+    trial["sec2_datasets.tex"] = base["sec2_datasets.tex"].replace("a sum over final-state protons, charged and neutral pions, and photons",
                                                                "a sum over final-state protons, neutrons, charged and neutral pions, and photons")
-    if trial["sec2_method.tex"] == base["sec2_method.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[AUDIT1_CLAIMS[6][0]]:
+    if trial["sec2_datasets.tex"] == base["sec2_datasets.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[AUDIT1_CLAIMS[6][0]]:
         print("  NOT CAUGHT  audit 1: sec2's definition changed"); ok = False
     else:
         caught += 1; print("  caught      audit 1: sec2's definition changed")
     for f, old_s, new_s in (  # audit 2: each new sentence, altered in meaning, must fail
-            ("sec3_twod.tex", "draw the data statistics and the flux, interaction-model, GEANT hadron-interaction,",
+            ("sec4_closure.tex", "draw the data statistics and the flux, interaction-model, GEANT hadron-interaction,",
              "draw the data statistics and the flux, interaction-model, GEANT hadron-interaction, prior-shape,"),
-            ("sec3_twod.tex", "They apply the shifts of the reconstructed muon variables and the normalization as surrogates",
+            ("sec4_closure.tex", "They apply the shifts of the reconstructed muon variables and the normalization as surrogates",
              "They draw the shifts of the reconstructed muon variables and the normalization as surrogates"),
-            ("sec3_twod.tex", "as surrogates on the unfolded result.", "as surrogates on the pseudo-data."),
+            ("sec4_closure.tex", "as surrogates on the unfolded result.", "as surrogates on the pseudo-data."),
             ("appA_methods.tex", "and detector event-weight variations. Both apply",
              "and detector event-weight variations and the shifts. Both apply"),
             ("appA_methods.tex", "as surrogates on their unfolded outputs.", "as surrogates before unfolding."),
@@ -7054,28 +7072,28 @@ def self_test() -> int:
              "For the muon cross section these are the reconstructed hadron variables."),
             ("appA_methods.tex", "carries the data result's shifts in relative form without testing them.",
              "remakes the shifts at each tune and tests them."),
-            ("sec5_multidim.tex", "Neither ensemble draws the run-period variations.",
+            ("sec4_closure.tex", "Neither ensemble draws the run-period variations.",
              "Both ensembles draw the run-period variations."),
-            ("sec5_multidim.tex", "also omits the energy-response variations,", "also omits the flux variations,"),
-            ("sec5_multidim.tex", "its primary reading omits the neutron and proton transport bands.",
+            ("sec4_closure.tex", "also omits the energy-response variations,", "also omits the flux variations,"),
+            ("sec4_closure.tex", "its primary reading omits the neutron and proton transport bands.",
              "its primary reading includes the neutron and proton transport bands."),
-            ("sec5_multidim.tex", "would need these variations and tested shifts for the sixteen cells.",
+            ("sec4_closure.tex", "would need these variations and tested shifts for the sixteen cells.",
              "would need nothing further for the sixteen cells."),
-            ("sec5_multidim.tex", "their own truths at these same tunes, before those surrogates.",
+            ("sec4_closure.tex", "their own truths at these same tunes, before those surrogates.",
              "their own truths at these same tunes, after those surrogates."),
-            ("sec5_multidim.tex", "spread of the primary pseudo-experiments' raw errors",
+            ("sec4_closure.tex", "spread of the primary pseudo-experiments' raw errors",
              "spread of the secondary pseudo-experiments' raw errors"),
-            ("sec5_multidim.tex", "raw errors relative to their own truths", "raw errors relative to the data result"),
-            ("sec5_multidim.tex", "from the event-weight and statistical variations the pseudo-experiments draw, before any "
+            ("sec4_closure.tex", "raw errors relative to their own truths", "raw errors relative to the data result"),
+            ("sec3_strategy.tex", "from the event-weight and statistical variations the pseudo-experiments draw, before any "
              "surrogate is applied.", "from the event-weight and statistical variations the pseudo-experiments draw, with the "
              "surrogates applied."),
-            ("sec5_multidim.tex", "set from the raw pseudo-experiment errors, without the surrogates",
+            ("sec3_strategy.tex", "set from the raw pseudo-experiment errors, without the surrogates",
              "set from the pseudo-experiment errors, with the surrogates"),
-            ("sec5_multidim.tex", "The scaling also rescales the covariance contributions from those sources and",
+            ("sec3_strategy.tex", "The scaling also rescales the covariance contributions from those sources and",
              "The scaling leaves the covariance contributions from those sources unchanged and"),
-            ("sec5_multidim.tex", "transport bands omitted from the primary pseudo-experiments,",
+            ("sec3_strategy.tex", "transport bands omitted from the primary pseudo-experiments,",
              "transport bands drawn by the primary pseudo-experiments,"),
-            ("sec5_multidim.tex", "from those sources and from the neutron and proton transport bands",
+            ("sec3_strategy.tex", "from those sources and from the neutron and proton transport bands",
              "from those sources and from the muon transport bands")):
         t = text(f, base)
         if t.count(old_s) != 1:
