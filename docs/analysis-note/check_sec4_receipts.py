@@ -3262,6 +3262,12 @@ AUDIT5_CLAIMS = (
      "Here $\\sigma_{\\mathrm{stat}}$ is from the purity-based statistical covariance and sets the "
      "per-bin threshold of the flag rule set in advance.",
      lambda d, s: _a4_pins(d, "B5-3")),
+    ("#3 main_records: the Part I section map (numbers by \\ref; the map itself is checked against both builds by "
+     "check_note_records.py records-map --check-aux in build_all.sh)",
+     "main_records.tex",
+     "Part~I follows the note section by section: Sections~\\ref{recsec:intro}--\\ref{recsec:limitations} hold detail for the note's Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}, Section~\\ref{recsec:negweight} for its Section~\\ref{app:negative-weight-background}, and Section~\\ref{recsec:repro} for its Appendix~\\ref{app:reproducibility}. Sections~\\ref{recsec:methods} and~\\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\\ref{app:statistical-methods} and~\\ref{app:supplementary-results}.",
+     lambda d, s: not re.search(r"(?:Sections?|Appendix|Appendices)[~ ](?!\\ref)[0-9A-Z]",
+                                text("main_records.tex", s).split("Part~I follows the note", 1)[-1].split(". Part~II", 1)[0])),
 )
 AUDIT5_ABSENT = (
     ("B5-1: the withdrawn form stays out: The comparison is descriptive because no common criterion "
@@ -4877,7 +4883,7 @@ def load() -> dict[str, str]:
                                                "records_noteapp_supplementary.tex", "records_r03_twod.tex", "sec4_closure.tex",
                                                "appD_reproducibility.tex", "sec5_xsec.tex", "sec6_conclusions.tex", "values_fived16.tex",
                                                "values_landed.tex", "main_note.tex",
-                                               "sec_intro.tex", "technote.bib")}
+                                               "sec_intro.tex", "technote.bib", "main_records.tex")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
@@ -5257,6 +5263,8 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
 
 _A5_MUT = (  # (row index in AUDIT5_CLAIMS, old, new)
+    (len(AUDIT5_CLAIMS) - 1, "Section~\\ref{recsec:repro} for its", "Section R10 for its"),
+    (len(AUDIT5_CLAIMS) - 1, "for its Appendix~\\ref{app:reproducibility}.", "for its Appendices A--D."),
     (0, "The overall assessment failed on numerical stability on data", "The overall assessment passed on numerical stability on data"),
     (1, "The overall assessment fails on numerical stability on data.", "The overall assessment passes on numerical stability on data."),
     (1, "passes nominal closure with a pooled pull width of 1.02.", "passes nominal closure with a pooled pull width of 1.20."),
