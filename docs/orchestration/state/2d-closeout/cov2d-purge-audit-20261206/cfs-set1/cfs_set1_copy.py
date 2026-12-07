@@ -5,25 +5,34 @@ the only inputs of the protected 2D merge; exposed to purge from 2026-12-09; no 
 Run on a Perlmutter login node by connect_cfs_set1.sh: `python3 -I -B -S -` with this file on stdin. These twelve are
 not cov2d-protected and are not read by any protected-atime record; their directory is an ANCESTOR of protected paths,
 so it is never listed: each file is opened by exact path only (a path lookup moves no directory atime).
-SOURCE ATIMES ARE LEFT UNCHANGED BY INTENT: every source read is O_RDONLY|O_NOATIME|O_NOFOLLOW with no fallback, and each
-file's atime is checked after. Nothing is touched to evade the purge; once the CFS copies are verified the pscratch
-originals may purge from 12-09, and RPL (i) is told its inputs live on CFS.
-ATTACHED AND RESUMABLE (the director's option ii): a dropped session leaves only `<name>.partial` files (or verified
-finals). A rerun re-hashes any final already present against its `.sha256` record and skips it only if equal; a
-leftover `.partial` is truncated and rewritten. Nothing gets its final name unless source sha256 == CFS sha256.
-Steps: pass 1 lstat of all twelve (regular, nlink 1, size and mtime equal to the 11-10 retention stat; any mismatch
-exits 9 before anything is written); per file: copy with a streaming sha256 -> fsync -> source lstat again (atime, size,
-mtime, ctime, ino unchanged) -> re-read the CFS .partial and hash it -> equal: write <name>.sha256, rename .partial to
-the final name; then a last lstat of all twelve sources and SOURCE.SHA256SUMS. The last stdout line is
-`CFS-SET1 DONE files=12 bytes=171136616965` or `CFS-SET1 FAIL <reason>`.
+SOURCE ATIMES: unchanged by intent (every source read is O_RDONLY|O_NOATIME|O_NOFOLLOW, no fallback); a move is RECORDED
+(step "atime-moved", before and after) and counted in the final line, NOT fatal, because these files are not protected
+and integrity is carried by the sha256 (the director's review). A change of ino, dev, size, mtime or ctime is fatal.
+ONE INSTANCE: an exclusive fcntl lock on DEST/.cfs-set1.lock is held for the process lifetime (a second instance exits
+9, or 1 if it created the lock file). A heartbeat line every PROGRESS_EVERY bytes read (copy, verify, resume re-hash)
+makes a dead ssh pipe end the process at its next line (BrokenPipeError), so an orphan stops within one heartbeat.
+ATTACHED AND RESUMABLE (the director's option ii): a drop leaves only `<name>.partial` files or verified finals. Each
+final's record `<name>.sha256` holds two lines: `<sha256>  <name>` and `source-key <ino> <dev> <size> <mtime_ns>
+<ctime_ns>`, the source state that was hashed. A rerun skips a final only if it is a regular file whose re-hash equals
+the record AND the source's current key equals the recorded key; anything else is rc 1 ("a human looks"), and a final
+is never overwritten. A leftover `.partial` is truncated and rewritten. Nothing gets its final name unless source
+sha256 == CFS sha256. A second launch over complete finals is the from-disk verification: 12 resume-skips and DONE.
+Steps: pass 1 lstat of all twelve (regular, ours, nlink 1, size and mtime equal to the 11-10 retention stat, own
+realpath; any mismatch exits 9 before anything is written); DEST_PARENT must be a directory and its own realpath (its
+lstat is recorded before and at the end, not gating); per file: copy with a streaming sha256 -> fsync -> source lstat
+again -> re-read the CFS .partial and hash it -> equal: write the record, rename .partial to the final name; then a last
+lstat of all twelve and SOURCE.SHA256SUMS. The last stdout line is `CFS-SET1 DONE files=12 bytes=171136616965
+atime_moved=<n>` or `CFS-SET1 FAIL <reason>`; an uncaught OSError prints `CFS-SET1 FAIL <type: message>`.
 Exit 0 = done; 9 = stopped before writing anything; 1 = stopped after (the .partial or the last state is left)."""
-import hashlib, json, os, stat, sys, time
+import fcntl, hashlib, json, os, stat, sys, time
 
 # --- environment-bound constants (the test rewrites only this block)
 SRC_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding"
 DEST_PARENT = "/global/cfs/cdirs/m3246/josephrb"
 NOATIME = os.O_NOATIME
 HOOK = None
+PROGRESS_EVERY = 2 << 30   # a heartbeat line every 2 GiB read
+UID = os.getuid()          # the owner the twelve sources and DEST must have
 # (playlist, size bytes, mtime s) from retention-20261110/receipts/session.txt (FOUND univ2d_per_playlist rows);
 # the test checks these rows against that record before it rewrites them for its small fixtures
 FILES = [
@@ -38,6 +47,12 @@ DEST = DEST_PARENT + "/universes-2d-per-playlist-20261207"
 CHUNK = 8 << 20
 assert sum(f[1] for f in FILES) == TOTAL and len(FILES) == 12
 WROTE = [False]
+ATIME_MOVED = [0]
+
+
+class Stop(Exception):
+    def __init__(self, rc, msg):
+        Exception.__init__(self, msg); self.rc = rc; self.msg = msg
 
 
 def say(**k):
@@ -46,79 +61,139 @@ def say(**k):
 
 
 def end(rc, msg):
-    if rc == 9 and WROTE[0]:
-        rc = 1
-    print("CFS-SET1 %s %s" % ("DONE" if rc == 0 else "FAIL", msg), flush=True)
-    sys.exit(rc)
+    raise Stop(rc, msg)
 
 
 def name(pl):
     return "runEventLoopOmniFold_%s_universes_full.root" % pl
 
 
-def key(s):
-    return (s.st_ino, s.st_dev, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_atime_ns)
+def key(s):   # fatal if it changes: identity, size, content times (an atime move alone is recorded, not fatal)
+    return (s.st_ino, s.st_dev, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
 
 
-def hash_file(p):
-    h = hashlib.sha256(); n = 0
+def atime_check(p, before, after, when):
+    if after.st_atime_ns != before.st_atime_ns:
+        ATIME_MOVED[0] += 1
+        say(step="atime-moved", file=os.path.basename(p), when=when, before_ns=before.st_atime_ns, after_ns=after.st_atime_ns)
+
+
+def hash_file(p, what):
+    h = hashlib.sha256(); n = 0; last = 0
     fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
     try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            end(1, "%s is not a regular file" % p)
         while True:
             b = os.read(fd, CHUNK)
             if not b:
                 break
             h.update(b); n += len(b)
+            if n - last >= PROGRESS_EVERY:
+                say(step="progress", file=os.path.basename(p), phase=what, bytes=n); last = n
     finally:
         os.close(fd)
     return h.hexdigest(), n
+
+
+def write_all(fd, data):
+    v = memoryview(data)
+    while v:
+        k = os.write(fd, v); v = v[k:]
 
 
 def write_small(p, text):
     t = p + ".tmp"
     fd = os.open(t, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
     try:
-        os.write(fd, text.encode()); os.fsync(fd)
+        write_all(fd, text.encode()); os.fsync(fd)
     finally:
         os.close(fd)
     os.rename(t, p)
 
 
+def read_record(shaf, n):
+    """the per-file record: ('<sha256>', (ino, dev, size, mtime_ns, ctime_ns)); anything malformed is rc 1"""
+    try:
+        fd = os.open(shaf, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError as e:
+        end(1, "%s cannot be opened as a record (%s; a human looks)" % (shaf, e))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            end(1, "%s is not a regular file (a human looks)" % shaf)
+        text = os.read(fd, 4096).decode("ascii", "replace")
+    finally:
+        os.close(fd)
+    lines = text.splitlines()
+    ok = len(lines) == 2 and len(lines[0].split()) == 2 and lines[0].split()[1] == n and len(lines[0].split()[0]) == 64 \
+        and all(c in "0123456789abcdef" for c in lines[0].split()[0]) and lines[1].startswith("source-key ") \
+        and len(lines[1].split()) == 6 and all(x.isdigit() for x in lines[1].split()[1:])
+    if not ok:
+        end(1, "%s is empty or malformed (a human looks)" % shaf)
+    return lines[0].split()[0], tuple(int(x) for x in lines[1].split()[1:])
+
+
+def dparent(when):
+    d = os.lstat(DEST_PARENT)   # recorded, not gating: an mkdir moves its mtime/ctime; nothing here lists or reads it
+    say(step="dest-parent", when=when, atime_ns=d.st_atime_ns, mtime_ns=d.st_mtime_ns, ctime_ns=d.st_ctime_ns, ino=d.st_ino)
+
+
 def main():
     say(step="start", host=os.uname()[1], src=SRC_DIR, dest=DEST, files=len(FILES), bytes=TOTAL)
     before = {}
+    uid = UID
     for pl, size, mtime in FILES:          # pass 1: no open, nothing written
         p = SRC_DIR + "/" + name(pl)
         try:
             s = os.lstat(p)
         except OSError as e:
             end(9, "lstat %s: %s" % (p, e))
-        if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_size != size or int(s.st_mtime) != mtime:
-            end(9, "%s: mode %o nlink %d size %d mtime %d, expected regular, nlink 1, %d, %d"
-                % (p, s.st_mode, s.st_nlink, s.st_size, int(s.st_mtime), size, mtime))
+        if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or int(s.st_mtime) != mtime:
+            end(9, "%s: mode %o uid %d nlink %d size %d mtime %d, expected regular, uid %d, nlink 1, %d, %d"
+                % (p, s.st_mode, s.st_uid, s.st_nlink, s.st_size, int(s.st_mtime), uid, size, mtime))
         if os.path.realpath(p) != p:
             end(9, "%s is not its own realpath" % p)
         before[pl] = s
-        say(step="pass1", file=name(pl), size=s.st_size, atime_ns=s.st_atime_ns)
+        say(step="pass1", file=name(pl), size=s.st_size, uid=s.st_uid, atime_ns=s.st_atime_ns)
+    try:
+        dp = os.lstat(DEST_PARENT)
+    except OSError as e:
+        end(9, "no %s (%s)" % (DEST_PARENT, e))
+    if not stat.S_ISDIR(dp.st_mode) or os.path.realpath(DEST_PARENT) != DEST_PARENT:
+        end(9, "%s is not a directory that is its own realpath" % DEST_PARENT)
+    dparent("before")
     if os.path.lexists(DEST):
         d = os.lstat(DEST)
-        if not stat.S_ISDIR(d.st_mode) or d.st_uid != os.getuid():
+        if not stat.S_ISDIR(d.st_mode) or d.st_uid != uid:
             end(9, "%s exists and is not our directory" % DEST)
         say(step="dest", state="exists (resume)")
     else:
-        if not os.path.isdir(DEST_PARENT):
-            end(9, "no %s" % DEST_PARENT)
         os.mkdir(DEST, 0o750); WROTE[0] = True
         say(step="dest", state="created")
+    lockp = DEST + "/.cfs-set1.lock"   # one instance at a time, held for the process lifetime
+    new = not os.path.lexists(lockp)
+    lk = os.open(lockp, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o640)
+    if new:
+        WROTE[0] = True
+    try:
+        fcntl.lockf(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as e:
+        end(9, "another instance holds %s (%s)" % (lockp, e))
+    say(step="lock", file=lockp)
     sums = {}
     for pl, size, mtime in FILES:
         n = name(pl); src = SRC_DIR + "/" + n
         final, part, shaf = DEST + "/" + n, DEST + "/" + n + ".partial", DEST + "/" + n + ".sha256"
-        if os.path.lexists(final):        # resume: re-hash what is there against its own record
-            if not os.path.isfile(shaf) or os.path.islink(final):
+        if os.path.lexists(final):        # resume: the final against its record, the source against the recorded key
+            fs = os.lstat(final)
+            if not stat.S_ISREG(fs.st_mode):
+                end(1, "%s exists and is not a regular file (a human looks)" % final)
+            if not os.path.lexists(shaf):
                 end(1, "%s exists without its .sha256 record (a human looks)" % final)
-            want = open(shaf).read().split()[0]
-            got, got_n = hash_file(final)
+            want, rec_key = read_record(shaf, n)
+            if rec_key != key(before[pl]):
+                end(1, "%s: the source's key %s is not the recorded %s (a human looks)" % (n, key(before[pl]), rec_key))
+            got, got_n = hash_file(final, "resume-rehash")
             if got != want or got_n != size:
                 end(1, "%s does not match its .sha256 record (%s, %d bytes)" % (final, got, got_n))
             sums[n] = want
@@ -128,9 +203,9 @@ def main():
         fd = os.open(src, fl)
         try:
             f = os.fstat(fd)
-            if key(f)[:5] != key(before[pl])[:5]:
+            if key(f) != key(before[pl]):
                 end(1, "%s changed between pass 1 and the open" % src)
-            h = hashlib.sha256(); copied = 0
+            h = hashlib.sha256(); copied = 0; last = 0
             out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640); WROTE[0] = True
             try:
                 while True:
@@ -138,9 +213,9 @@ def main():
                     if not b:
                         break
                     h.update(b); copied += len(b)
-                    v = memoryview(b)
-                    while v:
-                        k = os.write(out, v); v = v[k:]
+                    write_all(out, b)
+                    if copied - last >= PROGRESS_EVERY:
+                        say(step="progress", file=n, phase="copy", bytes=copied); last = copied
                 os.fsync(out)
             finally:
                 os.close(out)
@@ -150,27 +225,49 @@ def main():
             HOOK("after-copy", src)
         after = os.lstat(src)
         if key(after) != key(before[pl]):
-            end(1, "%s: the source changed or its atime moved during the read (before %s, after %s)"
-                % (src, key(before[pl]), key(after)))
+            end(1, "%s: the source changed during the read (before %s, after %s)" % (src, key(before[pl]), key(after)))
+        atime_check(src, before[pl], after, "after-read")
+        before[pl] = after
         src_sha = h.hexdigest()
         if copied != size:
             end(1, "%s: copied %d bytes, expected %d" % (src, copied, size))
         if HOOK:
             HOOK("before-verify", part)
-        dst_sha, dst_n = hash_file(part)
+        dst_sha, dst_n = hash_file(part, "verify")
         if dst_sha != src_sha or dst_n != size:
             end(1, "%s: CFS copy %s (%d bytes) differs from the source %s" % (part, dst_sha, dst_n, src_sha))
-        write_small(shaf, "%s  %s\n" % (src_sha, n))
+        write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
         os.rename(part, final)
         sums[n] = src_sha
         say(step="copied", file=n, bytes=copied, sha256=src_sha, cfs_sha256=dst_sha)
-    for pl, size, mtime in FILES:          # the last lstat: every source unchanged, atime included
+    for pl, size, mtime in FILES:          # the last lstat: every source unchanged (an atime move recorded)
         s = os.lstat(SRC_DIR + "/" + name(pl))
         if key(s) != key(before[pl]):
             end(1, "%s changed after the copy" % name(pl))
+        atime_check(SRC_DIR + "/" + name(pl), before[pl], s, "end")
     write_small(DEST + "/SOURCE.SHA256SUMS", "".join("%s  %s\n" % (sums[name(pl)], name(pl)) for pl, _, _ in FILES))
-    say(step="sources-after", unchanged=len(FILES))
-    end(0, "files=12 bytes=%d" % TOTAL)
+    say(step="sources-after", unchanged=len(FILES), atime_moved=ATIME_MOVED[0])
+    dparent("after")
+    end(0, "files=12 bytes=%d atime_moved=%d" % (TOTAL, ATIME_MOVED[0]))
 
 
-main()
+def run():
+    try:
+        main()
+        rc, msg = 1, "main returned without a verdict"
+    except Stop as e:
+        rc, msg = e.rc, e.msg
+    except BrokenPipeError:
+        os._exit(1)                        # the ssh pipe is gone: nothing can be reported; stop at once
+    except OSError as e:
+        rc, msg = 1, "%s: %s" % (type(e).__name__, e)
+    if rc == 9 and WROTE[0]:
+        rc = 1
+    try:
+        print("CFS-SET1 %s %s" % ("DONE" if rc == 0 else "FAIL", msg), flush=True)
+    except BrokenPipeError:
+        os._exit(1)
+    sys.exit(rc)
+
+
+run()

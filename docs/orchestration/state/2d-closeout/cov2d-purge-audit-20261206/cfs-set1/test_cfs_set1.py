@@ -1,10 +1,11 @@
 """Tests of the set-1 CFS copy: cfs_set1_copy.py run locally on small fixtures, and connect_cfs_set1.sh's gates with a
 fake ssh. No network, no NERSC.
 The copy script under test is a copy whose environment-bound block is rewritten (SRC_DIR, DEST_PARENT, NOATIME=0
-because macOS has no O_NOATIME, HOOK, and FILES/TOTAL for 12 small files); every other byte is the original's. The
-original block's FILES rows are first checked against the committed 11-10 retention record.
+because macOS has no O_NOATIME, HOOK, PROGRESS_EVERY, UID, and FILES/TOTAL for 12 small files); every other byte is the
+original's. The original block's FILES rows are first checked against the committed 11-10 retention record, and its
+live values of NOATIME, HOOK, PROGRESS_EVERY and UID are checked statically.
 usage: /usr/bin/python3 -I -B test_cfs_set1.py [copy.py] [connect.sh]   (exit 0 = all pass)"""
-import hashlib, os, re, shutil, subprocess, sys, tempfile
+import hashlib, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "cfs_set1_copy.py")
@@ -35,7 +36,7 @@ def rewrite(src, block):
 
 
 class Case:
-    def __init__(self, base, label, sizes=None, hook="HOOK = None"):
+    def __init__(self, base, label, sizes=None, hook="HOOK = None", progress="2 << 30", uid="os.getuid()"):
         self.d = os.path.join(base, label); os.makedirs(self.d)
         self.src = os.path.join(self.d, "src"); os.makedirs(self.src)
         self.parent = os.path.join(self.d, "cfs"); os.makedirs(self.parent)
@@ -48,24 +49,55 @@ class Case:
             mt = 1783500000 + i
             os.utime(p, (mt + 10 ** 7, mt))        # atime far after mtime: no relatime update on read
             self.files.append((pl, size, mt))
-        self.hook = hook
+        self.hook, self.progress, self.uid = hook, progress, uid
 
     def script(self, files=None):
         f = files if files is not None else self.files
-        block = ("SRC_DIR = %r\nDEST_PARENT = %r\nNOATIME = 0\n%s\nFILES = %r\nTOTAL = %d\n"
-                 % (self.src, self.parent, self.hook, f, sum(x[1] for x in f)))
+        block = ("SRC_DIR = %r\nDEST_PARENT = %r\nNOATIME = 0\n%s\nPROGRESS_EVERY = %s\nUID = %s\nFILES = %r\nTOTAL = %d\n"
+                 % (self.src, self.parent, self.hook, self.progress, self.uid, f, sum(x[1] for x in f)))
         p = os.path.join(self.d, "copy.py")
         open(p, "w").write(rewrite(PY, block))
         return p
 
-    def run(self, files=None):
+    def run(self, files=None, timeout=300):
         p = self.script(files)
-        r = subprocess.run(["/usr/bin/python3", "-I", "-B", "-S", "-"], stdin=open(p), capture_output=True, text=True,
-                           timeout=300)
+        try:
+            r = subprocess.run(["/usr/bin/python3", "-I", "-B", "-S", "-"], stdin=open(p), capture_output=True, text=True,
+                               timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None, "TIMEOUT after %d s" % timeout
         return r.returncode, r.stdout + r.stderr
+
+    def popen(self, stdout):
+        p = self.script()
+        return subprocess.Popen(["/usr/bin/python3", "-I", "-B", "-S", "-"], stdin=open(p), stdout=stdout,
+                                stderr=open(os.path.join(self.d, "popen.err"), "w"))
 
     def finals(self):
         return sorted(x for x in os.listdir(self.dest)) if os.path.isdir(self.dest) else None
+
+    def srcp(self, pl):
+        return os.path.join(self.src, NAME % pl)
+
+    def dstp(self, pl, ext=""):
+        return os.path.join(self.dest, NAME % pl + ext)
+
+
+def last(o):
+    return (o or "").rstrip().splitlines()[-1] if (o or "").strip() else ""
+
+
+def wait_for(p, secs=60):
+    t = time.time()
+    while not os.path.exists(p) and time.time() - t < secs:
+        time.sleep(0.05)
+    return os.path.exists(p)
+
+
+# a HOOK that, at STAGE for the file whose path holds TAG, creates FLAG and waits (up to 60 s) until REL exists
+BLOCK_HOOK = ("def HOOK(stage, p):\n    if stage == %r and %r in p and not os.path.exists(%r):\n"
+              "        open(%r, 'w').close(); t = time.time()\n"
+              "        while not os.path.exists(%r) and time.time() - t < 60:\n            time.sleep(0.05)")
 
 
 def main():
@@ -79,36 +111,75 @@ def main():
         ns = {"os": os}; exec(blk.replace("os.O_NOATIME", "0"), ns)
         check("FILES rows equal the 11-10 retention record (12 rows, size, mtime)", ns["FILES"] == want and len(want) == 12, (ns["FILES"], want))
         check("TOTAL is 171,136,616,965 and the record's sum", ns["TOTAL"] == 171136616965 == sum(w[1] for w in want))
-        check("the block keeps O_NOATIME and no HOOK in the live script", "NOATIME = os.O_NOATIME\nHOOK = None\n" in blk)
+        live = [l.split("#")[0].strip() for l in blk.splitlines()]
+        check("the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 2 << 30, UID = os.getuid()",
+              all(x in live for x in ("NOATIME = os.O_NOATIME", "HOOK = None", "PROGRESS_EVERY = 2 << 30", "UID = os.getuid()")), live)
         check("the source read opens with NOATIME and O_NOFOLLOW (static)", src.count("fl = os.O_RDONLY | NOATIME | os.O_NOFOLLOW") == 1
               and src.count("fd = os.open(src, fl)") == 1)
 
-        c = Case(base, "happy"); before = {pl: os.lstat(os.path.join(c.src, NAME % pl)) for pl in PLS}
+        c = Case(base, "happy"); before = {pl: os.lstat(c.srcp(pl)) for pl in PLS}
         rc, o = c.run()
-        check("happy: rc 0 and the DONE line", rc == 0 and o.rstrip().splitlines()[-1].startswith("CFS-SET1 DONE files=12"), o)
-        ok = all(sha(os.path.join(c.dest, NAME % pl)) == sha(os.path.join(c.src, NAME % pl)) for pl in PLS)
-        check("happy: 12 finals equal their sources", ok, c.finals())
-        names = sorted([NAME % pl for pl in PLS] + [NAME % pl + ".sha256" for pl in PLS] + ["SOURCE.SHA256SUMS"])
-        check("happy: no .partial or .tmp left; 12 .sha256 records and SOURCE.SHA256SUMS", c.finals() == names, c.finals())
+        check("happy: rc 0 and the DONE line with atime_moved=0",
+              rc == 0 and last(o) == "CFS-SET1 DONE files=12 bytes=%d atime_moved=0" % sum(x[1] for x in c.files), o)
+        check("happy: 12 finals equal their sources", all(sha(c.dstp(pl)) == sha(c.srcp(pl)) for pl in PLS), c.finals())
+        names = sorted([NAME % pl for pl in PLS] + [NAME % pl + ".sha256" for pl in PLS] + ["SOURCE.SHA256SUMS", ".cfs-set1.lock"])
+        check("happy: no .partial or .tmp left; 12 records, SOURCE.SHA256SUMS and the lock file", c.finals() == names, c.finals())
         sums = open(os.path.join(c.dest, "SOURCE.SHA256SUMS")).read()
         check("happy: SOURCE.SHA256SUMS lists the 12 source sha256 in order",
-              sums == "".join("%s  %s\n" % (sha(os.path.join(c.src, NAME % pl)), NAME % pl) for pl in PLS), sums)
-        after = {pl: os.lstat(os.path.join(c.src, NAME % pl)) for pl in PLS}
+              sums == "".join("%s  %s\n" % (sha(c.srcp(pl)), NAME % pl) for pl in PLS), sums)
+        after = {pl: os.lstat(c.srcp(pl)) for pl in PLS}
+        recs_ok = all(open(c.dstp(pl, ".sha256")).read() == "%s  %s\nsource-key %d %d %d %d %d\n"
+                      % (sha(c.srcp(pl)), NAME % pl, after[pl].st_ino, after[pl].st_dev, after[pl].st_size,
+                         after[pl].st_mtime_ns, after[pl].st_ctime_ns) for pl in PLS)
+        check("happy: each record is two lines, '<sha256>  <name>' and 'source-key ino dev size mtime_ns ctime_ns'", recs_ok,
+              open(c.dstp("1A", ".sha256")).read())
         check("happy: source atimes and mtimes unchanged", all((before[p].st_atime_ns, before[p].st_mtime_ns) == (after[p].st_atime_ns, after[p].st_mtime_ns) for p in PLS))
+        check("happy: no heartbeat line at the live 2 GiB spacing", '"step": "progress"' not in o, o)
+        dp = [l for l in o.splitlines() if '"step": "dest-parent"' in l]
+        check("happy: DEST_PARENT's lstat recorded before and after", len(dp) == 2 and '"when": "before"' in dp[0] and '"when": "after"' in dp[1], dp)
+        rc2, o2 = c.run()
+        check("a second run over complete finals (the verification launch): 12 resume-skips, rc 0, DONE, nothing rewritten",
+              rc2 == 0 and o2.count('"step": "resume-skip"') == 12 and '"step": "copied"' not in o2
+              and last(o2).startswith("CFS-SET1 DONE files=12") and c.finals() == names, o2)
 
-        def stop9(label, prep, extra=""):
-            c = Case(base, label); files = prep(c)
+        c = Case(base, "heartbeat", progress="1000"); rc, o = c.run()
+        ph = [l for l in o.splitlines() if '"step": "progress"' in l]
+        check("heartbeat: a progress line per file in the copy and in the CFS verify (PROGRESS_EVERY 1000)",
+              rc == 0 and sum('"phase": "copy"' in l for l in ph) == 12 and sum('"phase": "verify"' in l for l in ph) == 12, o)
+        rc2, o2 = c.run()
+        check("heartbeat: the resume re-hash also beats", rc2 == 0 and o2.count('"phase": "resume-rehash"') == 12, o2)
+
+        def stop9(label, prep, extra="", **kw):
+            c = Case(base, label, **kw); files = prep(c)
             rc, o = c.run(files)
             check(label + ": rc 9, nothing written (no DEST)" + extra, rc == 9 and not os.path.lexists(c.dest) and "CFS-SET1 FAIL" in o, o)
+            return o
 
         stop9("size differs", lambda c: [(pl, s + (1 if pl == "1D" else 0), m) for pl, s, m in c.files])
         stop9("mtime differs", lambda c: [(pl, s, m + (5 if pl == "1M" else 0)) for pl, s, m in c.files])
-        stop9("a source missing", lambda c: (os.remove(os.path.join(c.src, NAME % "1G")), c.files)[1])
+        stop9("a source missing", lambda c: (os.remove(c.srcp("1G")), c.files)[1])
         def mklink(c):
-            p = os.path.join(c.src, NAME % "1B"); real = os.path.join(c.d, "real1B"); os.rename(p, real); os.symlink(real, p); return c.files
+            p = c.srcp("1B"); real = os.path.join(c.d, "real1B"); os.rename(p, real); os.symlink(real, p); return c.files
         stop9("a source is a symlink", mklink)
-        stop9("a source has nlink 2", lambda c: (os.link(os.path.join(c.src, NAME % "1C"), os.path.join(c.d, "extra")), c.files)[1])
+        stop9("a source has nlink 2", lambda c: (os.link(c.srcp("1C"), os.path.join(c.d, "extra")), c.files)[1])
         stop9("DEST parent missing", lambda c: (shutil.rmtree(c.parent), c.files)[1])
+        o = stop9("a source not owned by UID (UID = getuid()+1)", lambda c: c.files, uid="os.getuid() + 1")
+        check("non-owner: the refusal names the uid", "expected regular, uid %d" % (os.getuid() + 1) in o, o)
+        def parent_link(c):
+            real = c.parent + "-real"; os.rename(c.parent, real); os.symlink(real, c.parent); return c.files
+        o = stop9("DEST_PARENT is a symlink", parent_link)
+        check("DEST_PARENT symlink: refused as not its own realpath, the real dir untouched",
+              "is not a directory that is its own realpath" in o and os.listdir(os.path.join(base, "DEST_PARENT is a symlink", "cfs-real")) == [], o)
+        c = Case(base, "parent-ancestor-link"); anc = os.path.join(c.d, "anc-real"); os.makedirs(anc)
+        os.rename(c.parent, os.path.join(anc, "cfs")); os.symlink(anc, os.path.join(c.d, "anc"))
+        c.parent = os.path.join(c.d, "anc", "cfs"); c.dest = os.path.join(c.parent, "universes-2d-per-playlist-20261207")
+        rc, o = c.run()
+        check("DEST_PARENT a real directory reached through a symlinked ancestor: rc 9, not its own realpath, nothing written",
+              rc == 9 and "is not a directory that is its own realpath" in o and os.listdir(os.path.join(anc, "cfs")) == [], o)
+        def parent_file(c):
+            os.rmdir(c.parent); open(c.parent, "w").write("x"); return c.files
+        o = stop9("DEST_PARENT is a file", parent_file)
+        check("DEST_PARENT file: refused as not a directory", "is not a directory that is its own realpath" in o, o)
 
         c = Case(base, "src-dir-symlink"); real = c.src + "-real"; os.rename(c.src, real); os.symlink(real, c.src)
         rc, o = c.run()
@@ -117,9 +188,9 @@ def main():
 
         hook = ("def HOOK(stage, p):\n    if stage == 'before-verify' and '_1P_' in p:\n"
                 "        q = p.replace('.partial', '').replace(DEST, SRC_DIR).replace('_1P_', '_1A_'); s = os.lstat(q)\n"
-                "        os.utime(q, ns=(s.st_atime_ns + 10**9, s.st_mtime_ns))")
+                "        os.utime(q, ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))")
         c = Case(base, "changed-after-copy", hook=hook); rc, o = c.run()
-        check("a source copied earlier changes before the end: rc 1, no SOURCE.SHA256SUMS",
+        check("a source copied earlier changes (mtime) before the end: rc 1, no SOURCE.SHA256SUMS",
               rc == 1 and "changed after the copy" in o and "SOURCE.SHA256SUMS" not in (c.finals() or []), o)
 
         hook = ("def HOOK(stage, p):\n    if stage == 'after-copy' and '_1A_' in p:\n"
@@ -128,15 +199,30 @@ def main():
         check("a source changes between pass 1 and its open: rc 1, no final for it",
               rc == 1 and "changed between pass 1 and the open" in o and NAME % "1B" not in (c.finals() or []), o)
 
-        c = Case(base, "dest-is-file"); open(c.dest, "w").write("x"); rc, o = c.run()
-        check("DEST exists as a file: rc 9, untouched", rc == 9 and open(c.dest).read() == "x", o)
-
         hook = ("def HOOK(stage, p):\n    if stage == 'after-copy' and p.endswith('_1E_universes_full.root'):\n"
-                "        s = os.lstat(p); os.utime(p, ns=(s.st_atime_ns + 10**9, s.st_mtime_ns))")
+                "        s = os.lstat(p); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))")
+        c = Case(base, "changed-during-read", hook=hook); rc, o = c.run(); f = c.finals() or []
+        check("a source's mtime changes during its read: rc 1, its .partial left, no final for it, earlier finals kept",
+              rc == 1 and "changed during the read" in o and NAME % "1E" + ".partial" in f
+              and NAME % "1E" not in f and NAME % "1D" in f, o)
+
+        # a read-driven atime update moves atime ONLY (utime would also move ctime, which is fatal by design), so the
+        # block wraps os.lstat: from the HOOK's call on, the named source reports its atime 1 s later, ctime unchanged
+        hook = ("_moved = set()\n_real_lstat = os.lstat\n"
+                "class _S:\n    def __init__(self, r): self._r = r\n"
+                "    def __getattr__(self, k): return getattr(self._r, k) + (10**9 if k == 'st_atime_ns' else 0)\n"
+                "def _lstat(p, *a, **k):\n    r = _real_lstat(p, *a, **k)\n    return _S(r) if p in _moved else r\n"
+                "os.lstat = _lstat\n"
+                "def HOOK(stage, p):\n    if stage == 'after-copy' and p.endswith('_1E_universes_full.root'):\n        _moved.add(p)\n"
+                "    if stage == 'before-verify' and '_1P_' in p:\n"
+                "        _moved.add(p.replace('.partial', '').replace(DEST, SRC_DIR).replace('_1P_', '_1A_'))")
         c = Case(base, "atime-moved", hook=hook); rc, o = c.run()
-        f = c.finals() or []
-        check("a source atime moves during the read: rc 1, its .partial left, no final for it, earlier finals kept",
-              rc == 1 and "atime moved" in o and NAME % "1E" + ".partial" in f and NAME % "1E" not in f and NAME % "1D" in f, o)
+        mv = [l for l in o.splitlines() if '"step": "atime-moved"' in l]
+        check("atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after",
+              rc == 0 and last(o).endswith("atime_moved=2") and len(mv) == 2
+              and any(NAME % "1E" in l and '"when": "after-read"' in l for l in mv)
+              and any(NAME % "1A" in l and '"when": "end"' in l for l in mv) and all('"before_ns"' in l and '"after_ns"' in l for l in mv), o)
+        check("atime moves: all 12 finals equal their sources", all(sha(c.dstp(pl)) == sha(c.srcp(pl)) for pl in PLS), c.finals())
 
         hook = ("def HOOK(stage, p):\n    if stage == 'before-verify' and '_1F_' in p:\n"
                 "        fd = os.open(p, os.O_WRONLY); os.pwrite(fd, b'Z', 7); os.close(fd)")
@@ -144,6 +230,11 @@ def main():
         f = c.finals() or []
         check("the CFS copy differs from the source: rc 1, no final, no .sha256 for it",
               rc == 1 and "differs from the source" in o and NAME % "1F" not in f and NAME % "1F" + ".sha256" not in f, o)
+
+        hook = "def HOOK(stage, p):\n    if stage == 'after-copy' and '_1C_' in p:\n        raise OSError(5, 'injected EIO')"
+        c = Case(base, "oserror", hook=hook); rc, o = c.run()
+        check("an OSError mid-run: rc 1 and the last line is 'CFS-SET1 FAIL OSError: ...' (no traceback)",
+              rc == 1 and last(o).startswith("CFS-SET1 FAIL OSError: ") and "injected EIO" in last(o) and "Traceback" not in o, o)
 
         hook = ("def HOOK(stage, p):\n    if stage == 'after-copy' and '_1G_' in p and not os.path.exists(%r):\n"
                 "        open(%r, 'w').close(); os._exit(137)")
@@ -154,22 +245,72 @@ def main():
         rc2, o2 = c.run(); f2 = c.finals() or []
         check("the rerun resumes: 6 resume-skips, rc 0, every final equals its source, no .partial",
               rc2 == 0 and o2.count('"step": "resume-skip"') == 6 and not any(x.endswith(".partial") for x in f2)
-              and all(sha(os.path.join(c.dest, NAME % pl)) == sha(os.path.join(c.src, NAME % pl)) for pl in PLS), o2)
+              and all(sha(c.dstp(pl)) == sha(c.srcp(pl)) for pl in PLS), o2)
 
-        c = Case(base, "resume-tampered"); rc, o = c.run()
-        p = os.path.join(c.dest, NAME % "1L"); b = open(p, "rb").read(); open(p, "wb").write(b[:-1] + bytes([b[-1] ^ 1]))
-        rc2, o2 = c.run()
-        check("a rerun finds a final that does not match its record: rc 1, the final is not overwritten",
-              rc == 0 and rc2 == 1 and "does not match its .sha256 record" in o2 and open(p, "rb").read() != open(os.path.join(c.src, NAME % "1L"), "rb").read(), o2)
+        # one instance: a second launch while the first holds the lock
+        c = Case(base, "lock-race"); fl, rel = os.path.join(c.d, "held"), os.path.join(c.d, "release")
+        c.hook = BLOCK_HOOK % ("after-copy", "_1A_", fl, fl, rel)
+        p1 = c.popen(open(os.path.join(c.d, "first.out"), "w"))
+        held = wait_for(fl)
+        rc2, o2 = c.run(timeout=60)
+        open(rel, "w").close(); rc1 = p1.wait(timeout=120); o1 = open(os.path.join(c.d, "first.out")).read()
+        check("a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written",
+              held and rc2 == 9 and "another instance holds" in o2 and '"step": "copied"' not in o2, o2)
+        check("the first instance then completes: rc 0, DONE, 12 finals equal their sources",
+              rc1 == 0 and last(o1).startswith("CFS-SET1 DONE files=12") and all(sha(c.dstp(pl)) == sha(c.srcp(pl)) for pl in PLS), o1)
 
-        c = Case(base, "final-no-record"); rc, o = c.run(); os.remove(os.path.join(c.dest, NAME % "1N" + ".sha256"))
-        rc2, o2 = c.run()
-        check("a rerun finds a final without its .sha256: rc 1", rc2 == 1 and "without its .sha256" in o2, o2)
+        # a dead ssh pipe: the next heartbeat ends the process, leaving only a .partial
+        c = Case(base, "broken-pipe", progress="1000"); fl, rel = os.path.join(c.d, "held"), os.path.join(c.d, "release")
+        c.hook = BLOCK_HOOK % ("before-verify", "_1A_", fl, fl, rel)
+        p1 = c.popen(subprocess.PIPE)
+        held = wait_for(fl); p1.stdout.close(); open(rel, "w").close()
+        try:
+            rc1 = p1.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            p1.kill(); rc1 = "TIMEOUT"
+        f = c.finals() or []
+        check("stdout closed mid-file (1A's verify): the process ends rc 1 at its next heartbeat; only 1A's .partial, no final, no record",
+              held and rc1 == 1 and NAME % "1A" + ".partial" in f and NAME % "1A" not in f and NAME % "1A" + ".sha256" not in f
+              and not any(x.startswith("runEventLoopOmniFold_1B") for x in f), (rc1, f, open(os.path.join(c.d, "popen.err")).read()))
 
-        c = Case(base, "stale-partial"); os.makedirs(c.dest); open(os.path.join(c.dest, NAME % "1A" + ".partial"), "w").write("junk" * 999)
+        # resume refusals: each leaves every final as it was
+        def resumed(label, damage, msg, timeout=300):
+            c = Case(base, label); rc, o = c.run()
+            damage(c)
+            snap = {x: sha(os.path.join(c.dest, x)) for x in c.finals() if os.path.isfile(os.path.join(c.dest, x)) and not os.path.islink(os.path.join(c.dest, x))}
+            rc2, o2 = c.run(timeout=timeout)
+            kept = all(sha(os.path.join(c.dest, x)) == h for x, h in snap.items() if os.path.isfile(os.path.join(c.dest, x)) and not os.path.islink(os.path.join(c.dest, x)))
+            check(label + ": rc 1 '" + msg + "', no final overwritten", rc == 0 and rc2 == 1 and msg in o2 and kept and '"step": "copied"' not in o2, o2)
+            return c
+
+        def tamper(c):
+            p = c.dstp("1L"); b = open(p, "rb").read(); open(p, "wb").write(b[:-1] + bytes([b[-1] ^ 1]))
+        resumed("resume: a final does not match its record", tamper, "does not match its .sha256 record")
+        resumed("resume: a final without its record", lambda c: os.remove(c.dstp("1N", ".sha256")), "without its .sha256")
+        resumed("resume: the source key changed (chmod moves ctime)", lambda c: os.chmod(c.srcp("1M"), 0o600), "is not the recorded")
+        def final_link(c):
+            os.remove(c.dstp("1B")); os.symlink(c.srcp("1B"), c.dstp("1B"))
+        resumed("resume: a final is a symlink", final_link, NAME % "1B" + " exists and is not a regular file")
+        def final_fifo(c):
+            os.remove(c.dstp("1C")); os.mkfifo(c.dstp("1C"))
+        resumed("resume: a final is a FIFO", final_fifo, NAME % "1C" + " exists and is not a regular file", timeout=30)
+        resumed("resume: an empty record", lambda c: open(c.dstp("1D", ".sha256"), "w").close(), "is empty or malformed")
+        resumed("resume: a one-line (old-format) record",
+                lambda c: open(c.dstp("1E", ".sha256"), "w").write(sha(c.srcp("1E")) + "  " + NAME % "1E" + "\n"), "is empty or malformed")
+        def rec_link(c):
+            r = c.dstp("1F", ".sha256"); keep = os.path.join(c.d, "rec-copy"); shutil.copy(r, keep); os.remove(r); os.symlink(keep, r)
+        resumed("resume: a record is a symlink (to a valid copy)", rec_link, "cannot be opened as a record")
+        def rec_dir(c):
+            os.remove(c.dstp("1G", ".sha256")); os.mkdir(c.dstp("1G", ".sha256"))
+        resumed("resume: a record is a directory", rec_dir, NAME % "1G" + ".sha256 is not a regular file")
+
+        c = Case(base, "dest-is-file"); open(c.dest, "w").write("x"); rc, o = c.run()
+        check("DEST exists as a file: rc 9, untouched", rc == 9 and open(c.dest).read() == "x", o)
+
+        c = Case(base, "stale-partial"); os.makedirs(c.dest); open(c.dstp("1A", ".partial"), "w").write("junk" * 999)
         rc, o = c.run()
         check("a stale .partial is truncated and rewritten: rc 0, 1A equals its source",
-              rc == 0 and sha(os.path.join(c.dest, NAME % "1A")) == sha(os.path.join(c.src, NAME % "1A")), o)
+              rc == 0 and sha(c.dstp("1A")) == sha(c.srcp("1A")), o)
 
         # the launcher's gates, with a fake ssh
         L = os.path.join(base, "launcher"); os.makedirs(os.path.join(L, "bin"))
