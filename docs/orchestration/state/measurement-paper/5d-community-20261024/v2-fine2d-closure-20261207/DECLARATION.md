@@ -1,13 +1,16 @@
 # DECLARATION V2-F2D: closure and coverage of the five-observable result on a list of binnings of its fine grid (DRAFT rev 5, 2026-12-07)
 
 **By** the five-observable lane (tier3-design), on the director's word under item 4 of
+[`DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md`](../../../../DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md),
+which replaces item 4 of
 [`DECISION-20261207-joseph-fine-grid-replica-release-scope.md`](../../../../DECISION-20261207-joseph-fine-grid-replica-release-scope.md)
-(the study at `:46-49`; the limits at `:51-57`). For the director's binding.
+(that file's study at `:46-49`; its limits at `:51-57`, which this draft keeps). For the director's binding.
 
 **Status.** This is the first version-2 study. Joseph asked how long it would take and is willing to start. He may
 still stop it.
 
-**Joseph's decisions of 2026-12-07 (relayed by the director at 21:06Z), which this revision takes as fixed:**
+**Joseph's decisions of 2026-12-07 (relayed by the director at 21:06Z, recorded as items 2 to 4 of DECISION-20261207b),
+which this revision takes as fixed:**
 - 2,000 statistical replicas, confirmed after a pilot;
 - every pseudo-experiment rerun, with the estimator's grid unchanged and an extra histogram on a union grid that
   holds both pT edge sets, so closure and coverage are declared on MINERvA's edges too;
@@ -328,8 +331,9 @@ Of the used files, 1,917 are on tape, with 543,245,218 B.
 ### 3.4 The reruns
 
 The binding texts are ibu-chi's ENSEMBLE-DECLARATION.md §3 and §5 and `LL5D-AMENDMENT-A2-STAT2000.md`. Joseph's
-decisions of 2026-12-07 reached this lane in the director's message of 21:06Z. **The director records them in a
-DECISION file, and the inputs revision (below) cites that file and both declarations at their bound shas.**
+decisions are recorded in DECISION-20261207b (items 2 to 5). **The inputs revision (below) cites both declarations at
+their bound shas.** The measurement's products may be single precision (that decision, item 5), so control 10's
+bound follows each product's dtype.
 - **Who reruns what.**
   - The `ll5d_b` wrapper (limitation-resolver) reruns the 1,200 toys and their 454 null roles, and makes the
     2 × 1,950 new tune replicas of A2.
@@ -1013,8 +1017,8 @@ Rev 4 (538581b7) was read by codex-school (gpt-6.2-sol): report sha256 `29caec3d
 
 1. BLOCKER, the product list. §3.5 now names each required product's producer, side-file keys and consumer, with
    the 50 saved data replicas and the NuWro products placed. Omissions are declared now as optional products, and
-   STOP is kept for a required product. The DECISION file and both declarations are cited by the inputs revision at
-   their bound shas (§3.4).
+   STOP is kept for a required product. The header and §3.4 cite DECISION-20261207b, and the inputs revision cites
+   both declarations at their bound shas.
 2. BLOCKER, the split-bin rule. §3.4 states each writer's histograms, the parent's factor φ_f and zero mask, the
    density per daughter, and the coordinates and jitter the writer used. It calls the rule a conservative projection,
    and says that using it for both estimate and truth does not show that the approximation cancels.
