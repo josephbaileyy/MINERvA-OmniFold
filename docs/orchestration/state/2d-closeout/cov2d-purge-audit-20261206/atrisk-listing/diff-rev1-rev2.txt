@@ -1,0 +1,129 @@
+--- ../rev1-cov2d_atrisk_listing.py	2026-12-07 13:02:47
++++ cov2d_atrisk_listing.py	2026-12-07 13:03:12
+@@ -14,7 +14,8 @@
+ Each listed directory's atime is taken before it is opened and again after it is closed; any move is reported.
+ The root gate is the protected listing's, inverted: each root must lie under P (pscratch), be unrelated to every one of
+ the 36 embedded protected paths (not equal, not under one, not above one), be listed once, and be its own realpath.
+-A root that does not exist is recorded as {"missing": true}.
++A root that does not exist is recorded as {"missing": true}; any other OSError on a root as
++{"error": "<type>: <msg>"}.
+ 
+ Output: one JSON object on stdout. Exit 0 = listed; 3 = refused before any listing; 5 = over MAX_ENTRIES.
+ Run (one login connect, on the director's GO and cov2d's ack; pscratch only, no CFS):
+@@ -217,6 +218,9 @@
+         except FileNotFoundError:
+             rec["roots"][r] = {"missing": True}
+             continue
++        except OSError as e:                              # e.g. EACCES/EPERM on a root: record it, list the others
++            rec["roots"][r] = {"error": "%s: %s" % (type(e).__name__, e)}
++            continue
+         except Refusal as e:
+             rec["roots"][r] = {"refused": str(e)}
+             continue
+--- ../rev1-test.py	2026-12-07 13:02:47
++++ test_cov2d_atrisk_listing.py	2026-12-07 13:03:21
+@@ -284,33 +284,71 @@
+ 
+ 
+ MAIN_E2E = textwrap.dedent("""
+-    import importlib.util, sys
++    import importlib.util, os, sys
+     spec = importlib.util.spec_from_file_location("lst", sys.argv[1]); m = importlib.util.module_from_spec(spec)
+     spec.loader.exec_module(m)
+     m.NOATIME = 0
+     m.P = sys.argv[2]
+-    m.ROOTS = [m.P + "/root", m.P + "/gone", m.P + "/root/a.txt"]
+-    sys.exit(m.main())
++    m.ROOTS = [m.P + "/" + r for r in sys.argv[3].split(",")]
++    if len(sys.argv) > 4:
++        m.MAX_ENTRIES = int(sys.argv[4])
++    rc = m.main()
++    try:                                                  # main() must have installed the guard
++        open(os.path.join(m.P, "root", "a.txt"), "rb").close(); sys.stderr.write("GUARD:allowed")
++    except PermissionError:
++        sys.stderr.write("GUARD:refused")
++    sys.exit(rc)
+ """)
+ 
+ 
+ class TestMainEndToEnd(unittest.TestCase):
+-    """main() with the real guard, on a temporary P: a listed root, a missing root and a root that is a file."""
++    """main() with the real guard, on a temporary P."""
++    def setUp(self):
++        self.t = tempfile.TemporaryDirectory()
++        self.base = os.path.realpath(self.t.name)
++        tree(self.base)
++
++    def tearDown(self):
++        locked = os.path.join(self.base, "locked")
++        if os.path.isdir(locked):
++            os.chmod(locked, 0o700)
++        self.t.cleanup()
++
++    def main_(self, roots, cap=None):
++        argv = [sys.executable, "-I", "-B", "-c", MAIN_E2E, MOD, self.base, ",".join(roots)] + ([str(cap)] if cap else [])
++        p = subprocess.run(argv, capture_output=True, text=True)
++        self.assertTrue(p.stderr.endswith("GUARD:refused"), p.stderr)
++        return p.returncode, json.loads(p.stdout)
++
++    def test_overflow_counts_rows_across_roots(self):
++        os.makedirs(os.path.join(self.base, "two"))
++        for i in range(5):
++            open(os.path.join(self.base, "two", "f%d" % i), "wb").close()
++        rc, rec = self.main_(["root", "two"], cap=10)     # 8 rows, then 5: over 10 only if the budget carries
++        self.assertEqual(rc, 5)
++        self.assertEqual(rec["roots"][self.base + "/two"], {"overflow": True, "n": 2})
++        self.assertEqual(rec["roots"][self.base + "/root"]["n"], 8)
++
++    def test_an_unreadable_root_is_recorded_and_the_rest_listed(self):
++        os.makedirs(os.path.join(self.base, "locked"))
++        os.chmod(os.path.join(self.base, "locked"), 0)
++        rc, rec = self.main_(["locked", "root"])
++        self.assertEqual(rc, 0)
++        self.assertTrue(rec["roots"][self.base + "/locked"]["error"].startswith("PermissionError: "), rec)
++        self.assertEqual(rec["roots"][self.base + "/root"]["n"], 8)
++
+     def test_listed_missing_and_refused_roots(self):
+-        with tempfile.TemporaryDirectory() as t:
+-            base = os.path.realpath(t)
+-            tree(base)
+-            p = subprocess.run([sys.executable, "-I", "-B", "-c", MAIN_E2E, MOD, base], capture_output=True, text=True)
+-            self.assertEqual(p.returncode, 0, p.stderr)
+-            rec = json.loads(p.stdout)
+-            self.assertEqual(rec["schema"], "cov2d-atrisk-listing/1")
+-            self.assertEqual(rec["roots"][base + "/gone"], {"missing": True})
+-            self.assertIn("refused", rec["roots"][base + "/root/a.txt"])
+-            got = rec["roots"][base + "/root"]
+-            self.assertEqual(got["n"], 8)
+-            self.assertEqual(rec["n_total"], 8)
+-            self.assertEqual(got["self"][:2], [".", "dir"])
+-            self.assertEqual(rec["guard_trips"], 0)
++        base = self.base
++        rc, rec = self.main_(["root", "gone", "root/a.txt"])
++        self.assertEqual(rc, 0)
++        self.assertEqual(rec["schema"], "cov2d-atrisk-listing/1")
++        self.assertEqual(rec["roots"][base + "/gone"], {"missing": True})
++        self.assertIn("refused", rec["roots"][base + "/root/a.txt"])
++        got = rec["roots"][base + "/root"]
++        self.assertEqual(got["n"], 8)
++        self.assertEqual(rec["n_total"], 8)
++        self.assertEqual(got["self"][:2], [".", "dir"])
++        self.assertEqual(rec["guard_trips"], 0)
+ 
+ 
+ class TestLauncher(unittest.TestCase):
+--- ../rev1-mutants.py	2026-12-07 13:02:47
++++ mutants_cov2d_atrisk_listing.py	2026-12-07 13:03:12
+@@ -54,6 +54,12 @@
+     (S, "missing root not recorded", '            rec["roots"][r] = {"missing": True}', '            pass'),
+     (S, "a root added", '"fd-ct-5b-20261030/dumps", "fd-ct-5b-20261030/merged")]',
+      '"fd-ct-5b-20261030/dumps", "fd-ct-5b-20261030/merged", "fd-ct-5b-20261030/runs")]'),
++    (S, "main does not install the guard", "    try:\n        guard()\n    except Refusal as e:",
++     "    try:\n        pass\n    except Refusal as e:"),
++    (S, "budget does not carry across roots", "list_root(r, rows, MAX_ENTRIES - total, moved)",
++     "list_root(r, rows, MAX_ENTRIES, moved)"),
++    (S, "overflow not reported", 'rec["roots"][r] = {"overflow": True, "n": len(rows)}', 'rec["roots"][r] = {"n": len(rows)}'),
++    (S, "other OSError not recorded", '        except OSError as e:                              # e.g. EACCES/EPERM on a root: record it, list the others\n            rec["roots"][r] = {"error": "%s: %s" % (type(e).__name__, e)}\n            continue\n', ""),
+     (S, "protected count not checked", "    if len(prot) != 36:", "    if False:"),
+     # the launcher
+     (L, "launcher lists the protected script", "SCRIPT=$HERE/cov2d_atrisk_listing.py", "SCRIPT=$HERE/cov2d_protected_listing.py"),

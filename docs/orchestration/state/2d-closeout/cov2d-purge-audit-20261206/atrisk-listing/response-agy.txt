@@ -1,0 +1,31 @@
+cov2d's response to report-agy.txt (agy, gemini-4-hydrogen-high, 2026-12-07 20:59-21:02Z, on cov2d_atrisk_listing.py
+79a9d7d6 and connect_atrisk_listing.sh 29f31b40; VERDICT: ACCEPT WITH MINOR, no BLOCKER or MAJOR; it reran the 29
+tests and the 40 mutants and found the diff from the parent limited to the roots, the gate, the schema, the cap, the
+OUT root and the quota line). Revision 2: the whole change is diff-rev1-rev2.txt. The launcher is unchanged.
+
+Fixed in revision 2:
+- MINOR 1 (main() installing the guard was untested): the end-to-end main() cases now try a plain open after main()
+  returns and require it refused. New mutant "main does not install the guard", killed.
+- MINOR 4 (an OSError other than FileNotFoundError on a root aborted main()): such an error is now recorded for that
+  root as {"error": "<type>: <msg>"} and the other roots are still listed (a guard trip is a PermissionError, so it
+  would be recorded the same way and still counted in guard_trips). New test: a root with mode 000 is recorded as
+  PermissionError and the next root is listed. New mutant "other OSError not recorded", killed.
+- MINOR 5 (main()'s overflow path and the budget carried across roots were untested): new test with a cap of 10 over
+  roots of 8 and 5 rows: rc 5, the second root {"overflow": true, "n": 2}. New mutants "budget does not carry across
+  roots" and "overflow not reported", killed.
+Result: 31 tests OK (test-atrisk.out.txt); 44 mutants, 44 killed, none declared surviving (mutants-atrisk.txt).
+
+Not changed, with the reason:
+- MINOR 2 (related() compares protected paths as strings, not their realpaths): the 27 protected directories were each
+  checked to be their own realpath in the 12-06 run of the parent (listing-20261206T181445Z, 27/27 listed); the other
+  nine protected entries are files, one on CFS, and none lies under fd-ct-5b-20261030 or active_universe_5d. The roots
+  themselves must be their own realpath, so no root can reach a protected path through a link. The fence at the merge
+  commit checks the roots against the 36 and the union again.
+- MINOR 3 and the launcher notes (runtime gates checked only statically): the gate lines (ssh path, AC, window lock,
+  cert parse and margin, check-only exit) are byte for byte the parent launcher's (2e953899), which passed them on its
+  12-06 connect (listing-20261206T181445Z/launcher-sha256.txt names that sha; ssh rc 0); the lock path is the real ~/.cov2d/window.lock, which a test must not write. The static test pins
+  each line and the check-only exit is before the first ssh; the ack procedure runs --check-only before every launch.
+- The weak "moves where the OS moves them" assertion and the redundant "atime" check: carried from the parent; detection
+  itself is pinned by the two pinned() cases, as agy notes.
+- TOCTOU on a parent component between the realpath check and the open: inherited; these directories are josephrb's own
+  and no job writes them.
