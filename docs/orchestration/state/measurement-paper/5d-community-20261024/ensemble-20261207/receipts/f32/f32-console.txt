@@ -1,0 +1,29 @@
+C0 PASS: weights.npz 0fceefcd, constants.npz d2aac066, constants.json 8f009d82 (prefix pins)
+  member entry.npy: stored 131396540 B, raw 131396540 B
+  member truth_pt.npy: stored 131396540 B, raw 131396540 B
+  member truth_pz.npy: stored 131396540 B, raw 131396540 B
+  member truth_eavail.npy: stored 131396540 B, raw 131396540 B
+  member truth_q3.npy: stored 131396540 B, raw 131396540 B
+  member truth_W.npy: stored 131396540 B, raw 131396540 B
+  member w_prior.npy: stored 262792952 B, raw 262792952 B
+  member wpush.npy: stored 262792952 B, raw 262792952 B
+  member w_unfolded.npy: stored 262792952 B, raw 262792952 B
+  member fine_index.npy: stored 131396540 B, raw 131396540 B
+  member reco_partner.npy: stored 32849231 B, raw 32849231 B
+  member meta.npy: stored 2928 B, raw 2928 B
+  weights.npz[entry] dtype uint32 shape (32849103,)
+  weights.npz[truth_pt] dtype float32 shape (32849103,)
+  weights.npz[truth_pz] dtype float32 shape (32849103,)
+  weights.npz[truth_eavail] dtype float32 shape (32849103,)
+  weights.npz[truth_q3] dtype float32 shape (32849103,)
+  weights.npz[truth_W] dtype float32 shape (32849103,)
+  weights.npz[w_prior] dtype float64 shape (32849103,)
+  weights.npz[wpush] dtype float64 shape (32849103,)
+  weights.npz[w_unfolded] dtype float64 shape (32849103,)
+  weights.npz[fine_index] dtype int32 shape (32849103,)
+  weights.npz[reco_partner] dtype bool shape (32849103,)
+  weights.npz[meta] dtype <U700 shape ()
+w_unfolded float32 round trip: max |rel| per row 5.959e-08
+f_R (16 cells): max |rel| 3.080e-11; per cell +3.08e-11 +2.32e-11 -2.21e-11 -6.24e-13 +9.29e-12 +2.40e-11 +2.25e-11 -3.35e-13 -3.59e-13 +5.53e-12 -5.94e-12 +6.56e-12 +1.49e-11 -4.44e-12 -6.19e-12 +3.86e-13
+xsec_flat (10694 non-zero fine cells): max |rel| 5.502e-08
+float64 f_R vs recorded f_cm2_per_nucleon: max |rel| 3.109e-15
