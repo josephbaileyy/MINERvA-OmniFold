@@ -1,9 +1,9 @@
 #!/bin/bash
 # IBUCOV-F close-out: ONE read-only listing connect of /pscratch/sd/j/josephrb/ibucov-f-run2 (the director's rulings,
 # 2026-12-07). ONE ssh to saul.nersc.gov (a Perlmutter login node, pscratch only; no CFS path is named or read) runs
-# ibucovf_run2_list.py from stdin under env -i, timeout, nice 19 and ionice idle. lstat, scandir and readlink only:
-# no file is opened, nothing is written on NERSC. Directory reads move the atime of each directory listed, all inside
-# ibucov-f-run2/; no file's atime moves.
+# ibucovf_run2_list.py from stdin under env -i, timeout -k 10 900, nice 19 and ionice idle. The walk opens directories
+# only (O_DIRECTORY|O_NOFOLLOW, by descriptor) and no regular file; nothing is written on NERSC. Directory reads move
+# the atime of each directory listed, all inside ibucov-f-run2/; no file's atime moves.
 # usage: ibucovf_run2_list.sh <sha256 of this script named in the GO> <cov2d window token> [--check-only]
 #   The GO sha must equal this file's sha256. The token must match ^ACK-COV2D-[A-Z0-9-]+$. Before any connect, cov2d's
 #   window lock must hold exactly the line `token=<token>` (the gate of cov2d_fbtars_hpss.sh), and its
@@ -11,7 +11,9 @@
 #   --check-only runs every local gate except the window lock: no OUT, no connect.
 # OUT = <OUTROOT>/run2-list-<UTC>, created here and must not exist. Commit it unread. The last line prints the
 # listing's entries, errors and xdev counts; errors > 0 or xdev > 0 means the listing is INCOMPLETE (README).
-# Exit codes: 0 OK; 2 usage or power; 3 a local gate; 4 the cert; 6 the connect; 7 the output check.
+# The ssh runs under a local wall of SSH_WALL_S seconds (perl alarm; SIGALRM ends ssh), above the remote 900 + 10 s.
+# Exit codes: 0 OK; 2 usage; 3 a local gate (self sha, ssh, power, lid, python, the .py pin, the window, OUT);
+#   4 the cert; 6 the connect, the local wall included; 7 the output check, summary.json or SHA256SUMS.
 umask 077
 set -C
 # --- environment-bound constants (the test rewrites only this block)
@@ -22,9 +24,10 @@ LOCK=/Users/josephbailey/.cov2d/window.lock
 CERT=/Users/josephbailey/.ssh/nersc-cert.pub
 OUTROOT=/Users/josephbailey/ibucov-data/connects
 PY3=/Users/josephbailey/miniconda3/bin/python3
+SSH_WALL_S=960
 # --- end of the block
 HOST=saul.nersc.gov
-PY_SHA=5f3949b23cb672f4787716a0d436fe1577b7186ba89d8d36d22831b94c7fd3d9
+PY_SHA=3f623b5dde814985d72f16f8d5640cb87e2d7bf25f5e8c3799f76efc34d8663e
 [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: ibucovf_run2_list.sh <GO sha> <window token> [--check-only]"; exit 2; }
 GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
@@ -32,11 +35,12 @@ GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script directory"; exit 3; }
 SELF=$(shasum -a 256 "$D/$(basename "$0")") && SELF=${SELF%% *} || { echo "REFUSED: self hash"; exit 3; }
 [ "$SELF" = "$GOSHA" ] || { echo "REFUSED: this script is $SELF, not the GO's $GOSHA"; exit 3; }
-[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 2; }
-batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 2; }
-case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 2 ;; esac
-lid=$("$IOREG" -r -k AppleClamshellState -d 4) || { echo "REFUSED: ioreg failed"; exit 2; }
-case "$lid" in *'"AppleClamshellState" = No'*) ;; *) echo "REFUSED: the lid is not open"; exit 2 ;; esac
+[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+[ -x /usr/bin/perl ] || { echo "REFUSED: no /usr/bin/perl for the local wall"; exit 3; }
+batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
+case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+lid=$("$IOREG" -r -k AppleClamshellState -d 4) || { echo "REFUSED: ioreg failed"; exit 3; }
+case "$lid" in *'"AppleClamshellState" = No'*) ;; *) echo "REFUSED: the lid is not open"; exit 3 ;; esac
 [ -x "$PY3" ] || { echo "REFUSED: $PY3"; exit 3; }
 PY=$D/ibucovf_run2_list.py
 s=$(shasum -a 256 "$PY") && [ "${s%% *}" = "$PY_SHA" ] || { echo "REFUSED: ibucovf_run2_list.py is not $PY_SHA"; exit 3; }
@@ -60,16 +64,18 @@ mkdir "$OUT" || { echo "REFUSED: $OUT exists or cannot be created"; exit 3; }
 echo "OUT=$OUT"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
 echo "list $PY_SHA driver $SELF token $TOKEN root /pscratch/sd/j/josephrb/ibucov-f-run2 host $HOST" > "$OUT/code.txt"
-caffeinate -i "$SSH" -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR -o ServerAliveInterval=60 \
-    "$HOST" "env -i PATH=/usr/bin:/bin timeout 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -" \
+caffeinate -i /usr/bin/perl -e 'alarm shift; exec @ARGV or exit 127' "$SSH_WALL_S" \
+    "$SSH" -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR -o ServerAliveInterval=60 \
+    "$HOST" "env -i PATH=/usr/bin:/bin timeout -k 10 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -" \
     < "$PY" > "$OUT/raw.tsv" 2> "$OUT/raw.err"
 rc=$?
 date -u +%FT%TZ > "$OUT/end_utc.txt"
 echo "ssh_rc=$rc" > "$OUT/ssh-rc.txt"
-[ "$rc" -eq 0 ] || { echo "REFUSED: the connect returned $rc (see raw.err)"; exit 6; }
+[ "$rc" -eq 0 ] || { echo "REFUSED: the connect returned $rc (142 = the $SSH_WALL_S s local wall; see raw.err)"; exit 6; }
 "$PY3" -I -B "$PY" check "$OUT/raw.tsv" "$OUT/summary.json" > "$OUT/check.txt" 2>&1 \
     || { echo "REFUSED: the output check failed (see check.txt)"; exit 7; }
-(cd "$OUT" && shasum -a 256 code.txt start_utc.txt end_utc.txt ssh-rc.txt raw.tsv raw.err summary.json check.txt > SHA256SUMS)
+(cd "$OUT" && shasum -a 256 code.txt start_utc.txt end_utc.txt ssh-rc.txt raw.tsv raw.err summary.json check.txt > SHA256SUMS) \
+    || { echo "REFUSED: SHA256SUMS could not be written"; exit 7; }
 counts=$("$PY3" -I -B -c 'import json, sys; s = json.load(open(sys.argv[1])); print("entries %d errors %d xdev %d" % (s["entries"], s["errors"], s["xdev"]))' "$OUT/summary.json") \
     || { echo "REFUSED: summary.json unreadable"; exit 7; }
 echo "IBUCOV-F run2 listing OK: $(date -u +%FT%TZ) $counts"

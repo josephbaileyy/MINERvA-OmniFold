@@ -33,3 +33,31 @@ token lock check dropped     KILLED
 launch_by check dropped      KILLED
 check-only connects          KILLED
 killed 13 of 14
+# run 3, after the agy read (the director's ruling of 2026-12-07, fixes 1-9), final bytes: .py 3f623b5dde814985d72f16f8d5640cb87e2d7bf25f5e8c3799f76efc34d8663e
+baseline rc 0
+realpath check dropped           KILLED
+root fstat check dropped         KILLED
+O_NOFOLLOW dropped               KILLED
+path open, not dir_fd            KILLED
+symlinks followed                KILLED
+walk under() dropped             KILLED
+link pushed on stack             KILLED
+file opened in walk              KILLED
+readlink failure keeps E row     KILLED
+check under() dropped            KILLED
+check ERR under() dropped        KILLED
+check XDEV listed-dir dropped    KILLED
+check xdev END count dropped     KILLED
+check ROOT fields dropped        KILLED
+check isdigit for num            KILLED
+check parse not wrapped          KILLED
+check repeat dropped             KILLED
+check orphan dropped             KILLED
+check END count dropped          KILLED
+check single-END dropped         SURVIVED
+GO sha check dropped             KILLED
+token lock check dropped         KILLED
+launch_by check dropped          KILLED
+check-only connects              KILLED
+local wall dropped               KILLED
+killed 24 of 25
