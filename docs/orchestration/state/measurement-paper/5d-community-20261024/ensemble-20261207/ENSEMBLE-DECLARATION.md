@@ -193,10 +193,10 @@ read the file? Line numbers refer to `INPUTS.tsv`.
 
 | rows | files | read by the rerun? | route |
 |---|---|---|---|
-| 329 | `2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root`, 6,396 B | **YES**: `s5p_universe.py:121`, universes class | **copy needed** (small). The class is held until a verified copy exists. |
+| 329 | `2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root`, 6,396 B | **YES**: `s5p_universe.py:121`, universes class | **ON TAPE** (cov2d, 12-07): stage-5 tar `/home/j/josephrb/cov2d-stage5-hpss-20261207/`, sha256 `5eecae84…` equal to the pin, retrieval verified (`state/2d-closeout/cov2d-purge-audit-20261206/stage5-hpss/README.md:12,33-35`, #1831). Route: retrieve to a NEW path and check the pin. |
 | 1157–1162 | `fd-ct-5b-20261030/dumps/lat_P{A,B,C}.npz` and `_bkg.npz` | **YES**: the period child `s5p_numerics.py:165-166`, through `check_<P>.json` (`fd_ct_period_inputs.py:309-324`) | **copy needed**: in cov2d's package (director) |
-| 1875 | `fd-1b-staged-20261102/stage1/in/flux_universes.npz` | **YES**: `fd_1b_mc.py:393-396` when `--flux-table` is given (LL5D) | **copy needed**, or a rebuild from its recorded producer (tier3-design's class) |
-| 1878–1879 | `ll5d-gate-2-{ar23,g18}-20261110/gate-*.clipprep.npz`, 535,686,808 B each | **YES**, for the 4 `clipmean` extras only: `ll5d_b.py:275-278` (`SHA256SUMS.extras`) | **copy needed** for those 4 members (tier3-design's class) |
+| 1875 | `fd-1b-staged-20261102/stage1/in/flux_universes.npz` | **YES**: `fd_1b_mc.py:393-396` when `--flux-table` is given (LL5D) | **ON TAPE**: purge-audit B tar, sha256 `cdc3da78…` equal to the pin, 12,996 B (`state/2d-closeout/cov2d-purge-audit-20261206/protected-hpss-20261206T171351Z/hpss-stdout.txt:30-38`). Route: retrieve to a NEW path and check the pin. |
+| 1878–1879 | `ll5d-gate-2-{ar23,g18}-20261110/gate-*.clipprep.npz`, 535,686,808 B each | **YES**, for the 4 `clipmean` extras only: `ll5d_b.py:275-278` (`SHA256SUMS.extras`) | **ON TAPE**: B′'s stream tar `/home/j/josephrb/cov2d-protected-stream-20261206/` (`state/2d-closeout/cov2d-purge-audit-20261206/stream-list.json`, both at 535,686,808 B; run rc 0, hashverify OK, 8,027 members equal to the list by name, size and order: `state/2d-closeout/cov2d-purge-audit-20261206/protected-stream-20261206T181015Z/hpss-stdout.txt:13,37-42`). That list has no per-member sha256, so the retrieval checks the inventory pins `c567183d…` and `76154b20…`. Route: retrieve to a NEW path. |
 | 778–797 | `s5p-20260926/lateral/lat_*_{0,1}{,_bkg}.npz`, 20 files | YES, `s5p_numerics.py:165-166`, but the files were DELETED on 09-27 (§8) | **no copy possible: re-dump** from the CFS merged ROOT files (§8) |
 | 767–777 | `mp1/s1/merged/runEventLoopOmniFold_5D_MEFHC_{species}_{m1,p1}.root` and `_zero.root`, 11 files, ≈ 4.84 GB each | NO: only the dumper reads them (`s5p_input_dumps.py:155`). C_resp's rerun reads the 22 `lat_*.npz` dumps, which are in the 3b HPSS tar (`fd/receipts-ct/preserve/INVENTORY.sha256`) | no copy needed while the dumps hold |
 | 327 | `runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root`, 171 GB | NO: only the detector dumper reads it (`s5p_input_dumps.py:79`) | source on CFS, rebuild (director: the twelve per-playlist sources, `DECISION-20261101-joseph-eventloops-copy-to-cfs`) |
@@ -205,7 +205,9 @@ read the file? Line numbers refer to `INPUTS.tsv`.
 | 800–803, 1908–1911 | RE-1 `of_inputs_{3d,4d}.npz`, `bkg_{3d,4d}.npz`, `p3.npz`, `p4.npz` | NO: the roster's pv-ladder members are the `L-5D-PV` rung (`pv-ladder/tasks.tsv:26-31`), and the 3D/4D files feed the other rungs and `pvl_ratios.py:89,94` | no copy needed for the rerun |
 | 1912–1916 | `pv-ladder-20261024/gates/{F,J2,J3,J4,J5}.ok` | NO: launcher markers (`sbatch_pvl.sh:34`); the wrapper calls `pvl_unfold.main` itself | no copy needed |
 
-**For the director:** 4 groups (10 files) are READ and need a copy. The 20 s5p lateral npz are read but can only be
+**For the director:** 4 groups (10 files) are READ. Of those, the flux ROOT file, `flux_universes.npz` and the two
+clip-prep files are ON TAPE (cov2d). They need no CFS copy: a job that needs them on disk RETRIEVES them to a new path
+and checks the pin, so the protected originals are never read. The six run-period dumps are in cov2d's package. The 20 s5p lateral npz are read but can only be
 re-dumped. The other 31 rows are not read by any rerun.
 
 ## 3. Output format
