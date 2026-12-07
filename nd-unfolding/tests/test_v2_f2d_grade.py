@@ -327,6 +327,11 @@ class Coverage(unittest.TestCase):
         for i, j in ((8, 0), (-1, 0), (0, 2)):
             with self.assertRaises(g.Refusal):
                 g.stream_root(5, i, j)
+        c0, c1, c2 = np.random.SeedSequence(entropy=[5, 2, 1]).spawn(3)
+        seed, rm, rv = g.streams(g.stream_root(5, 2, 1))
+        self.assertEqual(seed, int(c0.generate_state(1, np.uint32)[0]))
+        self.assertEqual(rm.random(), np.random.default_rng(c1).random())
+        self.assertEqual(rv.random(), np.random.default_rng(c2).random())
 
     def test_diagnostic_large_N_tends_to_fixed(self):
         gauss = self.gauss_rest + self.C_stat
@@ -430,6 +435,12 @@ class Coverage(unittest.TestCase):
         self.assertEqual(g.verdict(out, "coverage-joint"), "INCONCLUSIVE")
         with self.assertRaises(g.Refusal):
             g.coverage_joint(E, self.C_T, None, 0.01, N=2000)
+        scaled = np.diag([1.0, 1e-13] + [1.0] * (self.K - 2))
+        self.assertAlmostEqual(g.corr_eig_ratio(scaled), 1.0, places=12)
+        self.assertFalse(g.full_rank(scaled))
+        self.assertFalse(g.joint_conditioned(scaled))
+        self.assertTrue(g.joint_conditioned(self.C_T))
+        self.assertEqual(g.verdict(g.coverage_joint(E, scaled, 0.68, 0.01, N=2000), "coverage-joint"), "INCONCLUSIVE")
 
 
 class Controls(unittest.TestCase):
@@ -440,6 +451,7 @@ class Controls(unittest.TestCase):
         self.assertEqual(g.compare_rerun(a, {k: v.copy() for k, v in a.items()}, m, m2), [])
         self.assertTrue(g.compare_rerun(a, {"xsec_flat": a["xsec_flat"]}, m, m2))
         self.assertTrue(g.compare_rerun(a, dict(a, xsec_flat=a["xsec_flat"].astype(np.float32)), m, m2))
+        self.assertTrue(g.compare_rerun(a, dict(a, xsec_flat=a["xsec_flat"].view(np.int64)), m, m2))
         self.assertTrue(g.compare_rerun(a, a, m, dict(m2, code_sha256={"x": "b"})))
         self.assertTrue(g.compare_rerun(a, a, m, dict(m2, refinement={"ran": False, "seconds": 3.0})))
         self.assertTrue(g.compare_rerun(a, a, m, dict(m2, threads=8)))

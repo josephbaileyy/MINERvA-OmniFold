@@ -277,6 +277,11 @@ def full_rank(C: np.ndarray) -> bool:
     return bool(lam.max() > 0 and np.sum(lam > RANK_REL * lam.max()) == C.shape[0])
 
 
+def joint_conditioned(C: np.ndarray) -> bool:
+    """The joint family's matrix rules: full numerical rank (RANK_REL) and correlation eigenvalue ratio >= EIG_RATIO."""
+    return full_rank(C) and corr_eig_ratio(C) >= EIG_RATIO
+
+
 def stat_factor(C_stat: np.ndarray) -> np.ndarray:
     """A K x r factor L with L L^T = C_stat (C_stat may be rank deficient)."""
     lam, V = np.linalg.eigh(C_stat)
@@ -357,7 +362,7 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
         Ct = C_rest + np.cov(Y, rowvar=False, ddof=1).reshape(K, K)
         E = fn.simulate(laws, gauss, n_vec, rng_vec)
         pi[ell] = np.mean(np.abs(E) <= np.sqrt(np.clip(np.diag(Ct), 0.0, None)), axis=0)
-        if joint and full_rank(Ct) and corr_eig_ratio(Ct) >= EIG_RATIO:
+        if joint and joint_conditioned(Ct):
             q[ell] = float(np.mean(_joint_inside(E, Ct, cut)))
     return {"pi": pi, "q": q, "n_mat": n_mat, "n_vec": n_vec, "N": N}
 
@@ -401,7 +406,7 @@ def coverage_joint(E: np.ndarray, C_T: np.ndarray, q_used: float | None, alpha: 
     if not coverage_joint_exists(N, K):
         return None
     ratio = corr_eig_ratio(C_T)
-    if ratio < EIG_RATIO or not full_rank(C_T):
+    if not joint_conditioned(C_T):
         return {"conditioned": False, "eig_ratio": ratio, "reject": False}
     if q_used is None:
         raise Refusal("joint coverage graded without its fixed-C_T reference")
