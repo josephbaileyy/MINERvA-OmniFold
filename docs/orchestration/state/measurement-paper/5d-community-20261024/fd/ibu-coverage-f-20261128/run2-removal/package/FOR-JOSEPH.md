@@ -1,30 +1,30 @@
-# For Joseph: removing one scratch directory (DRAFT, 2026-12-07)
+# For Joseph: removing part of one scratch directory, phase 1 (2026-12-07)
 
-**What it is.** `/pscratch/sd/j/josephrb/ibucov-f-run2/` is the working directory of one finished coverage study. It
-holds 39,498 files, 714 GB in all, almost all of it input copies. A read-only listing on 2026-12-07 counted every file
-(0 errors). Nothing has been deleted. Removal needs your answer first, then cov2d's check and the director's go.
+**What it is.** `/pscratch/sd/j/josephrb/ibucov-f-run2/` is the working directory of one finished coverage study:
+39,498 files, 714 GB in all. A read-only listing on 2026-12-07 counted every file (0 errors). Nothing has been deleted.
 
-**What is in it, and where else it is kept:**
-1. **Input copies (712 GB, 19 files).** All but one were copied in from elsewhere, and each copy's checksum was
-   recorded.
-   - The big ones, the ten lateral-systematic files (538 GB) and two 2D files, are copies of files that sit on the
-     project disk (CFS).
-   - The 171 GB universe file is a copy of a scratch file. cov2d copied that file to the project disk today; its record
-     is not yet merged.
-   - Four small inputs (about 0.26 GB in all) are copies of scratch files that no record shows kept anywhere else.
-   - One file (0.14 GB) was generated here, not copied. It is held back from removal until the director rules.
-2. **Run outputs (0.14 GB, 3,462 files).** 3,426 are already saved in the repository, matched by name and size. The
-   other 36 are listed by name.
-3. **A copy of the code (2 GB).** It is the repository exactly as at a commit on main. No file differs from git.
-4. **Small job files** are counted with item 2.
+**Phase 1 removes only files that have a recorded copy elsewhere. Nothing is lost in this phase.** It frees
+543 GB (542,639,999,029 bytes). It needs your answer first, then cov2d's check and the director's go.
 
-**What could not be recovered after removal:**
-- **Never saved, lost for good:** 15 run logs (about 45 MB, the GPU jobs' own log files); the 4 result files of the
-  smoke test; 1 result file of the reproducibility test; 1 copy of a pilot batch script; and 5 temporary submission
-  files. The 4 checksum files and 6 batch scripts left in the 36 have same-size copies saved under other names.
-- **Lost only if their scratch originals are also gone:** the four small inputs in item 1 (about 0.26 GB). This page
-  does not know whether those originals still exist.
-- **Everything else** is kept elsewhere: on the project disk, in the repository, or in the code's own history.
+**What phase 1 removes, and where each kind is kept:**
+1. **Twelve input copies (540.6 GB).** The ten lateral-systematic files and the two 2D input files. Each is a copy
+   of a file on the project disk (CFS). For each one, a record in the repository shows the project-disk file with
+   the same checksum as this copy.
+2. **A copy of the code (2.0 GB, 36,258 files and links).** It is the repository as at a commit on main: every file
+   matches git by name, kind and size. Its `.git` folder is the repository's own history.
+3. **3,426 run outputs and job files (0.09 GB).** Each has a file of the same name and size saved in the repository.
 
-Your answer is yes or no to removing all of it except the one held-back file. A narrower answer works too, for example
-keeping the logs.
+**What phase 1 keeps (171.6 GB, 43 files), and why:**
+- **The 171 GB universe file.** It is the only second copy of a protected original that has no project-disk or tape
+  copy yet. cov2d will copy it to the project disk; it stays until that copy is checked.
+- **One map file (0.14 GB).** Its original is said to be on tape, but no record in the repository yet shows the
+  same checksum. It stays until one does.
+- **Five small inputs (0.26 GB).** Two pseudo-data files, a library build, a flux file and one file generated here.
+  No copy is kept anywhere else. cov2d will put them on tape from these copies; they stay until that is done.
+- **36 small run files (46 MB).** Fifteen job logs, four checksum lists, four smoke-test results, one
+  reproducibility result, seven batch scripts and five temporary submission files. None was ever saved. They stay
+  for a small rescue copy, planned after phase 1.
+
+The folders that hold these files stay, and so does the directory itself.
+
+Your answer is yes or no to phase 1. Removing anything that is kept will be a later question.

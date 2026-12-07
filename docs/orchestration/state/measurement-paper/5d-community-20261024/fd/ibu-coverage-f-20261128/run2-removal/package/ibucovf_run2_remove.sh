@@ -29,7 +29,7 @@ PY3=/Users/josephbailey/miniconda3/bin/python3
 SSH_WALL_S=960
 # --- end of the block
 HOST=saul.nersc.gov
-PY_SHA=5ae6f9399c2518e4ba564d098d7150ac3ead0b50570f16edb0e69f991ce6e96d
+PY_SHA=a9aeb73249ebda8054b89a07109d2dd1e4f388888c33ff837078ce45740f8001
 [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: ibucovf_run2_remove.sh <GO sha> <window token> [--check-only]"; exit 2; }
 GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
@@ -78,7 +78,13 @@ echo "ssh_rc=$rc" > "$OUT/ssh-rc.txt"
     || { echo "REFUSED: the output check failed (see check.txt)"; exit 7; }
 (cd "$OUT" && shasum -a 256 code.txt start_utc.txt end_utc.txt ssh-rc.txt remove.tsv remove.err summary.json check.txt > SHA256SUMS) \
     || { echo "REFUSED: SHA256SUMS could not be written"; exit 7; }
-counts=$("$PY3" -I -B -c 'import json, sys; s = json.load(open(sys.argv[1])); print("done %d absent %d stopped %d of %d complete %s" % (s["done"], s["absent"], s["stopped"], s["rows"], s["complete"]))' "$OUT/summary.json") \
-    || { echo "REFUSED: summary.json unreadable"; exit 7; }
+counts=$("$PY3" -I -B -c '
+import json, sys
+s = json.load(open(sys.argv[1]))
+want = (True, 0) if sys.argv[2] == "0" else (False, 1)
+if (s["complete"], s["stopped"]) != want:
+    sys.exit("the summary (complete %s, stopped %d) does not fit the remote exit %s" % (s["complete"], s["stopped"], sys.argv[2]))
+print("done %d absent %d stopped %d of %d complete %s" % (s["done"], s["absent"], s["stopped"], s["rows"], s["complete"]))' "$OUT/summary.json" "$rc") \
+    || { echo "REFUSED: summary.json unreadable or not what the remote exit says"; exit 7; }
 [ "$rc" -eq 0 ] || { echo "STOPPED: the remover stopped at a mismatch: $counts; the last row of remove.tsv names it"; exit 8; }
 echo "IBUCOV-F run2 removal OK: $(date -u +%FT%TZ) $counts"

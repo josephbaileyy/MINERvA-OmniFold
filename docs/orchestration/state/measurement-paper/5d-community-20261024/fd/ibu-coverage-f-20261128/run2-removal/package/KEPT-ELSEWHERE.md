@@ -22,17 +22,27 @@ For all 18 copies, the listing's size equals the stager's recorded size.
 
 | file(s) | bytes (listed = recorded) | staged from | other copy on record |
 |---|---:|---|---|
-| `stage/laterals/` × 10, the five lateral bands × 2 endpoints | 538,449,103,991 in all | CFS `/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/` | the source itself is on CFS (`2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst` names each sha256) |
+| `stage/laterals/` × 10, the five lateral bands × 2 endpoints | 538,449,103,991 in all | CFS `/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/` | the CFS source, with each staged sha256 on its CFS path's line in `../../../receipts-cov2d/staging/manifest.tsv:2-11` (also `2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst:1-10`) |
 | `runEventLoopOmniFold_MEFHC_universes_full.root` | 171,117,087,867 | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/` | the sha256 is named in cov2d's `2d-closeout/cov2d-purge-audit-20261206/cfs-set3/design-note.txt`; the set-3 copy record is not on main at this head |
-| `runEventLoopOmniFold_MEFHC.root` | 2,144,008,221 | CFS `/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/` | the source is on CFS |
-| `runEventLoopMC_MEFHC.root` | 5,143 | CFS `/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/` | the source is on CFS |
-| `g2r_map.npz` | 143,986,060 | pscratch `/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/` | none found beyond pscratch (67 committed files name the sha256) |
+| `runEventLoopOmniFold_MEFHC.root` | 2,144,008,221 | CFS `/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/` | the CFS source, with the staged sha256 on its CFS path's line in `../../../receipts-cov2d/staging/manifest.tsv:1` |
+| `runEventLoopMC_MEFHC.root` | 5,143 | CFS `/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/` | the CFS source, read with the staged sha256 and passed, in `../../../receipts-ibub/connect/run-61924744/connect-run.log.txt:32` |
+| `g2r_map.npz` | 143,986,060 | pscratch `/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/` | none found beyond pscratch: the committed files that name the sha256 are cov2d's g2r job receipts, not a tape or CFS record. cov2d reports the source is a member of its protected-stream tape archive (the director, 2026-12-07); no committed record of that member's sha256 was found |
 | `data_5721000.root`, `data_5731000.root` | 51,455,930 and 51,502,188 | pscratch `/pscratch/sd/j/josephrb/cov2d-run-20261104/pseudo/{G18,AR23-a2}/b/` | none found beyond pscratch |
 | `libRooUnfold.so` | 17,319,792 | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/unbinned_unfolding/build/` | none found beyond pscratch (a build product of the repository) |
-| `flux_integral_universes_MEFHC.root` | 6,396 | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/` | copies are named in v2 eavail139 fetch receipts |
+| `flux_integral_universes_MEFHC.root` | 6,396 | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/` | none found beyond pscratch: v2 eavail139 fetch receipts hold JSON sidecars that name other scratch copies (`state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane{6,7}/stage/`), not a copy off scratch |
 | **`g2r_map_uni-staged.npz`** | 143,985,900 listed; **no size recorded** | **generated** by the 12-02 remap step from the staged `g2r_map.npz` (`remap.txt:1`, sha256 `bb3c80ed…`) | **none: this file has no source to copy back from** |
 
-**Named for the director's ruling:** `stage/g2r_map_uni-staged.npz`.
+**Phase 1 (the director's ruling, 2026-12-07).** Phase 1 removes only what has a recorded copy elsewhere: the 12 CFS
+copies above whose staged sha256 equals a committed record of the CFS source (checked by `make_removal_manifest.py`),
+deploy/ whole (c), and the 3,426 matched files of (b). Everything else is held, one reason per row, in
+[`HELD.tsv`](HELD.tsv): the other 7 stage files and the 36 unmatched files of (b), and the directories that hold them.
+- `runEventLoopOmniFold_MEFHC_universes_full.root`: its staged sha256 `220c479e…` equals the protected original's
+  pin; that original has no CFS or tape copy yet (the director, from cov2d's records, 2026-12-07). This copy is the
+  source of cov2d's set-2 copy to CFS and stays until cov2d verifies it.
+- `data_5721000.root`, `data_5731000.root`, `libRooUnfold.so`, `flux_integral_universes_MEFHC.root`,
+  `g2r_map_uni-staged.npz`: no kept copy; cov2d will put them on tape from these copies under its own GO.
+
+**Named for the director's ruling (before phase 1):** `stage/g2r_map_uni-staged.npz`.
 - It was staged by no copy: the remap step generated it.
 - Its sha256 is recorded (`remap.txt:1`), but its size is not.
 - It is NOT in the removal manifest until the director rules.

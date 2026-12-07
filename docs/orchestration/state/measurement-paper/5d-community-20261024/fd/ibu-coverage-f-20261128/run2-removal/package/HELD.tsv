@@ -1,0 +1,50 @@
+f	22517	jobs/.submit-0BQhAX	no committed copy (unmatched); for the rescue fetch after phase 1
+f	33057	jobs/.submit-2hJfk6	no committed copy (unmatched); for the rescue fetch after phase 1
+f	24625	jobs/.submit-8BW9am	no committed copy (unmatched); for the rescue fetch after phase 1
+f	31481	jobs/.submit-Alr1KB	no committed copy (unmatched); for the rescue fetch after phase 1
+f	3271	jobs/.submit-wKd0UC	no committed copy (unmatched); for the rescue fetch after phase 1
+f	22517	jobs/ibucovf_gpu_bulk_1-20261206T085225Z.sbatch	no committed copy (unmatched); for the rescue fetch after phase 1
+f	24625	jobs/ibucovf_gpu_bulk_2-20261206T085242Z.sbatch	no committed copy (unmatched); for the rescue fetch after phase 1
+f	33057	jobs/ibucovf_gpu_bulk_3-20261206T085301Z.sbatch	no committed copy (unmatched); for the rescue fetch after phase 1
+f	31481	jobs/ibucovf_gpu_bulk_4-20261206T085320Z.sbatch	no committed copy (unmatched); for the rescue fetch after phase 1
+f	3271	jobs/ibucovf_gpu_smoke-20261206T015945Z.sbatch	no committed copy (unmatched); for the rescue fetch after phase 1
+f	2690	jobs/ibucovf_gpurepro-20261203T235436Z.sbatch	no committed copy (unmatched); for the rescue fetch after phase 1
+f	3994	jobs/ibucovf_pilot.sbatch.62426583	no committed copy (unmatched); for the rescue fetch after phase 1
+f	53803	out-bulk/SHA256SUMS-62744020	no committed copy (unmatched); for the rescue fetch after phase 1
+f	63234	out-bulk/SHA256SUMS-62744027	no committed copy (unmatched); for the rescue fetch after phase 1
+f	90753	out-bulk/SHA256SUMS-62744035	no committed copy (unmatched); for the rescue fetch after phase 1
+f	88786	out-bulk/SHA256SUMS-62744044	no committed copy (unmatched); for the rescue fetch after phase 1
+f	4031727	out-bulk/lane1-62744020.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	4812796	out-bulk/lane1-62744027.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	6841324	out-bulk/lane1-62744035.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	6762923	out-bulk/lane1-62744044.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	4031130	out-bulk/lane2-62744020.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	4813782	out-bulk/lane2-62744027.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	6842867	out-bulk/lane2-62744035.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	6763969	out-bulk/lane2-62744044.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	62273	out-gpurepro/central_G18.root	no committed copy (name only, size differs); for the rescue fetch after phase 1
+f	50980	out-gpurepro/lane1-62555107.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	51166	out-smoke/lane1-62725464.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	51166	out-smoke/lane2-62725464.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	14261	out-smoke/rep_G18_s48_1.npz	no committed copy (name only, size differs); for the rescue fetch after phase 1
+f	63227	out-smoke/rep_G18_s48_1.root	no committed copy (name only, size differs); for the rescue fetch after phase 1
+f	14269	out-smoke/rep_G18_s51_1.npz	no committed copy (name only, size differs); for the rescue fetch after phase 1
+f	63230	out-smoke/rep_G18_s51_1.root	no committed copy (name only, size differs); for the rescue fetch after phase 1
+f	52134	out/lane1-62468058.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	52246	out/lane2-62468058.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	51007	out/lane3-62468058.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	129304	out/lane4-62468058.log	no committed copy (unmatched); for the rescue fetch after phase 1
+f	51455930	stage/data_5721000.root	no kept copy; cov2d will put it on tape from this copy; held until that job ends
+f	51502188	stage/data_5731000.root	no kept copy; cov2d will put it on tape from this copy; held until that job ends
+f	6396	stage/flux_integral_universes_MEFHC.root	no kept copy; cov2d will put it on tape from this copy; held until that job ends
+f	143986060	stage/g2r_map.npz	its source is said to be on tape in cov2d's protected-stream archive, but no committed record of that member's sha256 equal to the staged one was found; held until one is shown
+f	143985900	stage/g2r_map_uni-staged.npz	generated here (remap.txt:1); no kept copy; cov2d will put it on tape from this copy; held until that job ends
+f	17319792	stage/libRooUnfold.so	no kept copy; cov2d will put it on tape from this copy; held until that job ends
+f	171117087867	stage/runEventLoopOmniFold_MEFHC_universes_full.root	the only second copy of the protected original (staged sha256 220c479e...); the source of cov2d's set-2 copy to CFS; held until cov2d verifies that copy on CFS
+d	4096	jobs	holds a held path
+d	4096	out	holds a held path
+d	253952	out-bulk	holds a held path
+d	4096	out-gpurepro	holds a held path
+d	4096	out-smoke	holds a held path
+d	4096	stage	holds a held path
+d	0	.	the root: holds a held path

@@ -11,25 +11,32 @@ and to cov2d. The manifest waits for Joseph's answer to [`FOR-JOSEPH.md`](FOR-JO
 |---|---|
 | [`KEPT-ELSEWHERE.md`](KEPT-ELSEWHERE.md), `kept_elsewhere.py`, `kept-{stage,outputs,deploy}.tsv` | step 2: for each listed path, where else a copy is on record |
 | [`FOR-JOSEPH.md`](FOR-JOSEPH.md) | step 3a: the one-page plain-words question, for the director to send through desk |
-| `make_removal_manifest.py` | writes the three files below from the committed listing (`raw.tsv`, sha256 pinned) |
+| `make_removal_manifest.py` | writes the four files below from committed records, each sha256-pinned |
 | `REMOVAL-MANIFEST.tsv` | the literal-path manifest: `kind<TAB>size<TAB>path relative to the root` |
-| `REMOVAL-TOTALS.txt` | its sha256, counts and bytes by kind, and the held path |
+| `HELD.tsv` | every listed path not in the manifest, with its reason |
+| `REMOVAL-TOTALS.txt` | the input pins, both sha256s, counts and bytes |
 | `ibucovf_run2_remove.py` | the remover's source, with two placeholders for the manifest |
-| `ibucovf_run2_remove_payload.py` | the same source with the manifest filled in: the program the driver sends |
+| `ibucovf_run2_remove_payload.py` | the same source with the manifest and the held list filled in: the program the driver sends |
 | `ibucovf_run2_remove.sh` | the connect driver: gates, ONE ssh, the local check, SHA256SUMS |
 | `test_ibucovf_run2_remove.py`, `mutants_ibucovf_run2_remove.py`, `mutation.txt` | the tests, the mutant runner and its result |
 
-## The manifest
+## The manifest: phase 1 (the director's ruling, 2026-12-07)
 
-- **Source:** `../../receipts/connects-20261207/run2-list-20261207T131558Z/raw.tsv` (sha256 `d03e5ade…`, pinned in
-  the generator), whose END line has 0 errors and 0 xdev.
-- **Order:** every file and symlink, by path; then every directory, deepest first; then the root, last.
-- **Held back until the director rules:** `stage/g2r_map_uni-staged.npz`. It, its ancestor `stage/`, and the root are
-  left out, since an rmdir of a non-empty directory fails. The manifest therefore has no root row: after a complete
-  run, `ibucov-f-run2/stage/g2r_map_uni-staged.npz` is the only thing left.
-- `REMOVAL-TOTALS.txt` gives the counts: 43,998 rows (39,497 files, 241 symlinks, 4,260 directories). The file and
-  link bytes sum to the listing's total less the held file.
-- `python3 -I -B make_removal_manifest.py --check` regenerates the three outputs in memory and refuses unless the
+Phase 1 removes only what has a recorded copy elsewhere, so nothing is lost.
+- **In it:** the 12 stage files copied from CFS (stage/laterals/ x 10, `runEventLoopOmniFold_MEFHC.root`,
+  `runEventLoopMC_MEFHC.root`), each only if a committed record holds its CFS source path and the staged sha256 on
+  one line; deploy/ whole; the 3,426 output and job files with a committed file of the same name and size; and every
+  directory all of whose listed contents are in it (deploy/ and stage/laterals/).
+- **Held, one reason per row, in `HELD.tsv`:** the other 7 stage files, the 36 unmatched output and job files, the
+  6 directories that hold them, and the root.
+- **Inputs, each pinned by sha256 in the generator:** the listing (`raw.tsv`), the stager's `staged.txt`, the two
+  CFS-source records (`../../../receipts-cov2d/staging/manifest.tsv`,
+  `../../../receipts-ibub/connect/run-61924744/connect-run.log.txt`), `kept-outputs.tsv` and `kept-deploy.tsv`.
+- **Order:** files and links by path, then directories deepest first. There is no root row.
+- `REMOVAL-TOTALS.txt` gives the counts and both sha256s: 43,951 rows (39,455 files, 241 symlinks, 4,255
+  directories), freeing 542,639,999,029 B; 50 held rows (43 files, 171,571,433,076 B). Together they are the listing:
+  44,000 entries, 714,211,432,105 B.
+- `python3 -I -B make_removal_manifest.py --check` regenerates the four outputs in memory and refuses unless the
   committed files equal them.
 
 ## The remover
@@ -43,9 +50,12 @@ grammar). For each row in order it:
    `unlink` for a file or link, `rmdir` for a directory, both under the parent's descriptor;
 4. writes one row: `DONE`, `ABSENT` (already gone: passed over), or `STOP <reason>`.
 
-It stops at the first mismatch or error. There is no recursive delete, no shell and no path built from a variable;
+Before any row it refuses if a manifest path is on the held list, is a directory above a held path, or is the
+root while anything is held; at run time it stops on a held path. It stops at the first mismatch or error. There is no recursive delete, no shell and no path built from a variable;
 every path comes from the manifest, whose sha256 is checked before any row. A rerun resumes: rows already removed are
-`ABSENT`. It stops itself after 600 s. Exit status: 0 complete; 3 a STOP row; 1 a REFUSED before any row.
+`ABSENT`. It stops itself after 600 s. Exit status: 0 complete; 3 a STOP row (an lstat, rmdir or unlink error included); 1 a
+REFUSED before any row, or the wall (no END line). Rows are written as UTF-8 bytes. The driver refuses (exit 7) unless
+the summary fits the remote exit: complete with exit 0, one STOP with exit 3.
 
 ## The driver
 

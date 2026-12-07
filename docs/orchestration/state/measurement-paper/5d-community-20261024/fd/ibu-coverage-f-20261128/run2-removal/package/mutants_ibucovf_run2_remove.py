@@ -13,7 +13,7 @@ import tempfile
 
 SRC = sys.argv[1]
 PY, GEN, SH, T = "ibucovf_run2_remove.py", "make_removal_manifest.py", "ibucovf_run2_remove.sh", "test_ibucovf_run2_remove.py"
-OUTS = ("REMOVAL-MANIFEST.tsv", "REMOVAL-TOTALS.txt", "ibucovf_run2_remove_payload.py")
+OUTS = ("REMOVAL-MANIFEST.tsv", "HELD.tsv", "REMOVAL-TOTALS.txt", "ibucovf_run2_remove_payload.py")
 M = [
  ("py", "O_NOFOLLOW dropped", "OPEN_DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW", "OPEN_DIR = os.O_RDONLY | os.O_DIRECTORY"),
  ("py", "kind check dropped", '            if not KINDS[kind](s.st_mode):\n                out("STOP", "kind", rel)\n                stopped = 1\n                break', '            pass'),
@@ -35,13 +35,26 @@ M = [
  ("py", "check STOP-last dropped", '            if i != len(body) - 1:', '            if False:'),
  ("py", "check kind dropped", '        elif f[0] in ("DONE", "ABSENT") and f[1] == kind:', '        elif f[0] in ("DONE", "ABSENT"):'),
  ("py", "check END counts dropped", '    if [int(x) for x in end[1:]] != [done, absent, stopped, len(rows)]:', '    if False:'),
- ("gen", "hold ancestors kept", "        out.update(ancestors(h))", "        pass"),
- ("gen", "hold dropped", "    with_root = not hold", "    with_root = True"),
- ("gen", "dirs shallowest first", '    dirs = sorted((r for r, (k, _) in keep.items() if k == "d"), key=lambda r: (-r.count("/"), r))', '    dirs = sorted((r for r, (k, _) in keep.items() if k == "d"), key=lambda r: (r.count("/"), r))'),
- ("gen", "raw sha pin dropped", '    if hashlib.sha256(data).hexdigest() != RAW_SHA256:', '    if False:'),
+ ("py", "lstat error crashes", '            except OSError as e:\n                out("STOP", f"lstat:{type(e).__name__}", rel)\n                stopped = 1\n                break\n', ''),
+ ("py", "root lstat error crashes", '        except OSError as e:\n            out("STOP", f"lstat:{type(e).__name__}", ".")\n            stopped = 1\n', ''),
+ ("py", "rows written as text", '    sys.stdout.buffer.write(("\\t".join(str(x) for x in fields) + "\\n").encode("utf-8"))', '    sys.stdout.write("\\t".join(str(x) for x in fields) + "\\n")'),
+ ("py", "check truncation allowed", '    if not stopped and len(body) != len(rows):', '    if False:'),
+ ("py", "check STOP reason dropped", '            if not f[1]:', '            if False:'),
+ ("sh", "summary vs exit dropped", 'if (s["complete"], s["stopped"]) != want:', 'if False:'),
+ ("gen", "stage equality dropped", '              and any(src in l and sha in l for l in records[rec]))', '              )'),
+ ("gen", "unmatched outputs kept", '        if f[2] == "matched":', '        if True:'),
+ ("gen", "deploy git-set check dropped", ' or gitset != listed_git or ', ' or '),
+ ("gen", "held ancestors not blocked", '            raise SystemExit(f"REFUSED: the held path {h} is not listed")\n        blocked.update(ancestors(h))', '            raise SystemExit(f"REFUSED: the held path {h} is not listed")'),
+ ("gen", "unlisted held allowed", '        if h not in rows:\n            raise', '        if False:\n            raise'),
+ ("gen", "dirs shallowest first", 'key=lambda r: (-r.count("/"), r))', 'key=lambda r: (r.count("/"), r))'),
  ("gen", "errors/xdev allowed", '    if len(end) != 6 or end[0] != "END" or end[3] != "0" or end[4] != "0":', '    if len(end) != 6 or end[0] != "END":'),
  ("gen", "kind o allowed", '        if kind not in ("d", "f", "l") or not size.isdigit() or enc != "raw":', '        if not size.isdigit() or enc != "raw":'),
  ("gen", "repeat allowed", '        if rel in rows:\n            raise', '        if False:\n            raise'),
+ ("gen", "input pin dropped", '    if hashlib.sha256(data).hexdigest() != PINS[path]:', '    if False:'),
+ ("py", "held overlap dropped", '        if rel in hs or rel in above or (rel == "." and hs):', '        if False:'),
+ ("py", "held-above dropped", '        if rel in hs or rel in above or (rel == "." and hs):', '        if rel in hs or (rel == "." and hs):'),
+ ("py", "held at run time dropped", '        if rel in hs:\n            out("STOP", "held", rel)', '        if False:\n            out("STOP", "held", rel)'),
+ ("py", "held sha check dropped", '    if hashlib.sha256(raw).hexdigest() != HELD_SHA256:', '    if False:'),
  ("sh", "GO sha check dropped", '[ "$SELF" = "$GOSHA" ] || { echo "REFUSED: this script is $SELF, not the GO\'s $GOSHA"; exit 3; }', 'true'),
  ("sh", "payload pin dropped", '[ "${s%% *}" = "$PY_SHA" ] || { echo', 'true || { echo'),
  ("sh", "token lock check dropped", '[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }', 'true'),
@@ -62,7 +75,7 @@ def regenerate(d):
     for o in OUTS:
         os.unlink(os.path.join(d, o))
     subprocess.run([sys.executable, "-I", "-B", GEN], cwd=d, check=True, capture_output=True)
-    h = hashlib.sha256(open(os.path.join(d, OUTS[2]), "rb").read()).hexdigest()
+    h = hashlib.sha256(open(os.path.join(d, OUTS[3]), "rb").read()).hexdigest()
     s = open(os.path.join(d, SH)).read()
     open(os.path.join(d, SH), "w").write(re.sub(r"^PY_SHA=[0-9a-f]{64}$", "PY_SHA=" + h, s, flags=re.M))
 
@@ -71,11 +84,14 @@ with tempfile.TemporaryDirectory() as base:
     def copy(name):
         d = os.path.join(base, name, "run2-removal", "package")
         shutil.copytree(SRC, d)
-        # the generator reads the listing at ../../receipts/...: copy that one file to the same relative place
-        r = os.path.join("receipts", "connects-20261207", "run2-list-20261207T131558Z", "raw.tsv")
-        dst = os.path.join(base, name, r)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(os.path.join(SRC, "..", "..", r), dst)
+        # the generator reads committed inputs outside the package: copy each to the same relative place
+        for r in (os.path.join("..", "..", "receipts", "connects-20261207", "run2-list-20261207T131558Z", "raw.tsv"),
+                  os.path.join("..", "..", "receipts", "connects-20261202", "stage-20261202T130521Z", "staged.txt"),
+                  os.path.join("..", "..", "..", "receipts-cov2d", "staging", "manifest.tsv"),
+                  os.path.join("..", "..", "..", "receipts-ibub", "connect", "run-61924744", "connect-run.log.txt")):
+            dst = os.path.normpath(os.path.join(d, r))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(os.path.normpath(os.path.join(SRC, r)), dst)
         return d
     b = copy("baseline")
     rc0 = run(b)

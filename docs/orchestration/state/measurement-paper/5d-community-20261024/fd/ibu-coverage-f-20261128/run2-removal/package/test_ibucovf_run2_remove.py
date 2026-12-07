@@ -33,28 +33,46 @@ def load(name, path):
 gen = load("gen", HERE / "make_removal_manifest.py")
 
 
-def fill(m, root, data):
-    """Point a fresh remover module at root with manifest bytes data."""
+class M(bytes):
+    """Manifest bytes that carry their held list (bytes) as .held."""
+    held = b""
+
+
+def fill(m, root, data, hdata=None):
+    """Point a fresh remover module at root with manifest bytes data and held bytes (data.held by default)."""
+    hdata = getattr(data, "held", b"") if hdata is None else hdata
     m.ROOT = root
     m.MANIFEST_SHA256 = hashlib.sha256(data).hexdigest()
     m.MANIFEST_B64 = base64.b64encode(zlib.compress(data)).decode()
+    m.HELD_SHA256 = hashlib.sha256(hdata).hexdigest()
+    m.HELD_B64 = base64.b64encode(zlib.compress(hdata)).decode()
     m.WALL_S = 120
 
 
-def remover(root, data):
+def remover(root, data, hdata=None):
     m = load("rm%d" % time.monotonic_ns(), HERE / "ibucovf_run2_remove.py")
-    fill(m, root, data)
+    fill(m, root, data, hdata)
     return m
 
 
-def run(m):
-    buf = io.StringIO()
+def run(m, encoding="ascii"):
+    """remote() with stdout an ASCII text stream over bytes, as Python 3.6's is under env -i; rows go to its buffer."""
+    raw = io.BytesIO()
+    buf = io.TextIOWrapper(raw, encoding=encoding)
     try:
         with contextlib.redirect_stdout(buf):
             rc = m.remote()
     finally:
         signal.alarm(0)
-    return rc, buf.getvalue()
+        buf.flush()
+    return rc, raw.getvalue().decode("utf-8")
+
+
+def proxy_os(m, **over):
+    """Give module m an os whose named functions are replaced."""
+    m.os = type("O", (), {n: getattr(os, n) for n in dir(os) if not n.startswith("__")})
+    for k, v in over.items():
+        setattr(m.os, k, staticmethod(v))
 
 
 def tree(base):
@@ -87,8 +105,17 @@ def rows_of(root):
     return rows
 
 
+def build_for(rows, hold=()):
+    """gen.build with every listed file and link kept except the held ones."""
+    leaves = {r for r, (k, _) in rows.items() if k in ("f", "l")}
+    mdata, hdata, _ = gen.build(rows, leaves - set(hold), {h: "test hold" for h in hold})
+    out_ = M(mdata)
+    out_.held = hdata
+    return out_
+
+
 def manifest_for(root, hold=()):
-    return gen.build(rows_of(root), hold)[0]
+    return build_for(rows_of(root), hold)
 
 
 def outside_intact(test, outside):
@@ -125,10 +152,16 @@ class Remove(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertEqual(sorted(os.listdir(self.root)), ["d1"])
         self.assertEqual(os.listdir(os.path.join(self.root, "d1")), ["b.bin"])
+        n = len(data.decode().splitlines())
+        self.assertEqual(out.splitlines()[-1], "END\t%d\t0\t0\t%d" % (n, n))
+        rc, out = run(remover(self.root, data))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.splitlines()[-1], "END\t0\t%d\t0\t%d" % (n, n))
+        self.assertTrue(Path(self.root, "d1", "b.bin").exists())
 
     def test_size_mismatch_stops_there_and_touches_nothing_after(self):
         Path(self.root, "d1", "b.bin").write_bytes(b"123456")
-        data = gen.build({**rows_of(self.root), "d1/b.bin": ("f", 5)}, ())[0]
+        data = build_for({**rows_of(self.root), "d1/b.bin": ("f", 5)})
         rc, out = run(remover(self.root, data))
         self.assertEqual(rc, 3, out)
         lines = out.splitlines()
@@ -140,7 +173,7 @@ class Remove(unittest.TestCase):
         self.assertTrue(os.path.lexists(os.path.join(self.root, "lnk")))
 
     def test_link_size_mismatch_stops(self):
-        data = gen.build({**rows_of(self.root), "lnk": ("l", 99)}, ())[0]
+        data = build_for({**rows_of(self.root), "lnk": ("l", 99)})
         rc, out = run(remover(self.root, data))
         self.assertEqual(rc, 3, out)
         self.assertIn("STOP\tsize:5\tlnk", out)
@@ -154,6 +187,7 @@ class Remove(unittest.TestCase):
         self.assertEqual(rc, 3, out)
         self.assertEqual(out.splitlines()[0], "STOP\tkind\ta.txt")
         self.assertTrue(os.path.isdir(os.path.join(self.root, "a.txt")))
+        self.assertTrue(Path(self.root, "d1", "b.bin").exists())
 
     def test_file_swapped_for_a_link_is_a_kind_stop_and_the_target_survives(self):
         data = manifest_for(self.root)
@@ -185,7 +219,7 @@ class Remove(unittest.TestCase):
 
     def test_rerun_after_a_stop_resumes(self):
         Path(self.root, "d1", "b.bin").write_bytes(b"123456")
-        data = gen.build({**rows_of(self.root), "d1/b.bin": ("f", 5)}, ())[0]
+        data = build_for({**rows_of(self.root), "d1/b.bin": ("f", 5)})
         m = remover(self.root, data)
         self.assertEqual(run(m)[0], 3)
         Path(self.root, "d1", "b.bin").write_bytes(b"12345")
@@ -227,12 +261,104 @@ class Remove(unittest.TestCase):
                 t[2] = s.st_dev + 1
                 return os.stat_result(t)
             return s
-        m.os = type("O", (), {n: getattr(os, n) for n in dir(os) if not n.startswith("__")})
-        m.os.lstat = staticmethod(fake)
+        proxy_os(m, lstat=fake)
         rc, out = run(m)
         self.assertEqual(rc, 3, out)
         self.assertEqual(out.splitlines()[0], "STOP\tdevice\ta.txt")
         self.assertTrue(Path(self.root, "a.txt").exists())
+        self.assertTrue(Path(self.root, "d1", "b.bin").exists())
+
+    def test_an_lstat_error_is_a_stop_with_an_end_line(self):
+        data = manifest_for(self.root)
+        m = remover(self.root, data)
+        real = os.lstat
+
+        def fake(path, *a, dir_fd=None, **k):
+            if path == "b.bin" and dir_fd is not None:
+                raise PermissionError(13, "denied")
+            return real(path, *a, dir_fd=dir_fd, **k)
+        proxy_os(m, lstat=fake)
+        rc, out = run(m)
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(out.splitlines()[1], "STOP\tlstat:PermissionError\td1/b.bin")
+        self.assertTrue(out.splitlines()[-1].startswith("END\t1\t0\t1\t"))
+        self.assertTrue(Path(self.root, "d1", "b.bin").exists())
+
+    def test_the_wall_ends_the_run_without_an_end_line_and_a_rerun_resumes(self):
+        data = manifest_for(self.root)
+        m = remover(self.root, data)
+        m.WALL_S = 1
+        real = os.unlink
+
+        def slow(name, *a, **k):
+            r = real(name, *a, **k)
+            if name == "a.txt":
+                time.sleep(3)
+            return r
+        proxy_os(m, unlink=slow)
+        with self.assertRaisesRegex(SystemExit, "wall"):
+            run(m)
+        self.assertFalse(Path(self.root, "a.txt").exists())
+        self.assertTrue(Path(self.root, "d1", "b.bin").exists())
+        rc, out = run(remover(self.root, data))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.splitlines()[0], "ABSENT\tf\ta.txt")
+        self.assertFalse(os.path.lexists(self.root))
+
+    def test_an_unlisted_file_in_the_root_stops_at_the_root_rmdir(self):
+        data = manifest_for(self.root)
+        Path(self.root, "extra").write_bytes(b"e")
+        rc, out = run(remover(self.root, data))
+        self.assertEqual(rc, 3, out)
+        self.assertTrue(out.splitlines()[-2].startswith("STOP\tremove:"), out)
+        self.assertTrue(out.splitlines()[-2].endswith("\t."), out)
+        self.assertEqual(os.listdir(self.root), ["extra"])
+
+    def test_a_root_swapped_before_its_rmdir_stops(self):
+        data = manifest_for(self.root)
+        m = remover(self.root, data)
+        real, calls = os.lstat, []
+
+        def fake(path, *a, dir_fd=None, **k):
+            s = real(path, *a, dir_fd=dir_fd, **k)
+            if path == self.root and dir_fd is None:
+                calls.append(1)
+                if len(calls) == 2:
+                    t = list(s[:10])
+                    t[1] = s.st_ino + 1
+                    return os.stat_result(t)
+            return s
+        proxy_os(m, lstat=fake)
+        rc, out = run(m)
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(out.splitlines()[-2], "STOP\troot\t.")
+        self.assertTrue(os.path.isdir(self.root))
+
+    def test_a_root_lstat_error_before_its_rmdir_stops(self):
+        data = manifest_for(self.root)
+        m = remover(self.root, data)
+        real, calls = os.lstat, []
+
+        def fake(path, *a, dir_fd=None, **k):
+            if path == self.root and dir_fd is None:
+                calls.append(1)
+                if len(calls) == 2:
+                    raise PermissionError(13, "denied")
+            return real(path, *a, dir_fd=dir_fd, **k)
+        proxy_os(m, lstat=fake)
+        rc, out = run(m)
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(out.splitlines()[-2], "STOP\tlstat:PermissionError\t.")
+        self.assertTrue(out.splitlines()[-1].endswith("\t1\t%d" % len(data.decode().splitlines())))
+        self.assertTrue(os.path.isdir(self.root))
+
+    def test_a_non_ascii_path_is_written_under_an_ascii_stdout(self):
+        name = "caf\u00e9.txt"
+        Path(self.root, name).write_bytes(b"c")
+        data = manifest_for(self.root)
+        rc, out = run(remover(self.root, data), encoding="ascii")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("DONE\tf\t" + name, out)
 
     def test_root_that_is_a_link_refuses_and_removes_nothing(self):
         data = manifest_for(self.root)
@@ -249,6 +375,35 @@ class Remove(unittest.TestCase):
         os.symlink(os.path.dirname(self.root), alias)
         with self.assertRaisesRegex(SystemExit, "without a link"):
             run(remover(os.path.join(alias, "ibucov-f-run2"), data))
+        self.assertTrue(Path(self.root, "a.txt").exists())
+
+    def test_a_manifest_that_overlaps_the_held_list_refuses(self):
+        full = manifest_for(self.root)
+        held = manifest_for(self.root, hold=("d1/b.bin",)).held
+        for name, data in (("held path", full.replace(b"d\t0\t.\n", b"")),
+                           ("root while held", full)):
+            with self.subTest(name), self.assertRaisesRegex(SystemExit, "held"):
+                run(remover(self.root, data, held))
+        above = b"\n".join(l for l in full.split(b"\n") if not l.endswith(b"\td1/b.bin")).replace(b"d\t0\t.\n", b"")
+        with self.assertRaisesRegex(SystemExit, "d1 is held or holds"):
+            run(remover(self.root, above, b"f\t5\td1/b.bin\tonly the file is named\n"))
+        self.assertTrue(Path(self.root, "a.txt").exists())
+
+    def test_a_held_path_reached_at_run_time_stops(self):
+        held = manifest_for(self.root, hold=("d1/b.bin",)).held
+        m = remover(self.root, manifest_for(self.root, hold=("d1/b.bin",)), held)
+        m.manifest = lambda: [("f", 3, "a.txt"), ("f", 5, "d1/b.bin")]
+        rc, out = run(m)
+        self.assertEqual(rc, 3, out)
+        self.assertEqual(out.splitlines()[1], "STOP\theld\td1/b.bin")
+        self.assertTrue(Path(self.root, "d1", "b.bin").exists())
+
+    def test_a_tampered_held_list_refuses(self):
+        data = manifest_for(self.root, hold=("d1/b.bin",))
+        m = remover(self.root, data)
+        m.HELD_SHA256 = "0" * 64
+        with self.assertRaisesRegex(SystemExit, "held list"):
+            run(m)
         self.assertTrue(Path(self.root, "a.txt").exists())
 
     def test_tampered_or_malformed_manifest_refuses_and_removes_nothing(self):
@@ -297,6 +452,7 @@ class Audit(unittest.TestCase):
                     "data = open(sys.argv[3], 'rb').read()\n"
                     "m.ROOT = sys.argv[2]; m.MANIFEST_SHA256 = hashlib.sha256(data).hexdigest()\n"
                     "m.MANIFEST_B64 = base64.b64encode(zlib.compress(data)).decode()\n"
+                    "m.HELD_SHA256 = hashlib.sha256(b'').hexdigest(); m.HELD_B64 = base64.b64encode(zlib.compress(b'')).decode()\n"
                     "need = os.O_DIRECTORY | os.O_NOFOLLOW\n"
                     "ev_log = []\n"
                     "def hook(ev, args):\n"
@@ -307,11 +463,11 @@ class Audit(unittest.TestCase):
                     "        sys.stderr.write('EVENT %s\\n' % ev); os._exit(9)\n"
                     "    if ev in ('os.remove', 'os.rmdir'):\n"
                     "        ev_log.append((ev, args[0], args[1]))\n"
+                    "raw = io.BytesIO(); buf = io.TextIOWrapper(raw, encoding='ascii')\n"
                     "sys.addaudithook(hook)\n"
-                    "buf = io.StringIO()\n"
                     "with contextlib.redirect_stdout(buf):\n"
                     "    rc = m.remote()\n"
-                    "done = [l.split('\\t')[2] for l in buf.getvalue().splitlines() if l.startswith('DONE')]\n"
+                    "done = [l.split('\\t')[2] for l in raw.getvalue().decode().splitlines() if l.startswith('DONE')]\n"
                     "assert rc == 0 and len(done) == len(ev_log), (rc, len(done), len(ev_log))\n"
                     "for (ev, p, fd), rel in zip(ev_log, done):\n"
                     "    if rel == '.':\n"
@@ -377,6 +533,11 @@ class Check(unittest.TestCase):
             "wrong kind": "\n".join(["DONE\td\t%s" % self.rows[0][2]] + body[1:] + [end]) + "\n",
             "unknown status": "\n".join(["GONE\t%s\t%s" % tuple(self.rows[0][0::2])] + body[1:] + [end]) + "\n",
             "malformed END": "\n".join(body + ["END\tx\t0\t0\t%d" % n]) + "\n",
+            "truncated, no STOP": "\n".join(body[:2] + ["END\t2\t0\t0\t%d" % n]) + "\n",
+            "no rows, no STOP": "END\t0\t0\t0\t%d\n" % n,
+            "STOP with no reason": "\n".join(body[:1] + ["STOP\t\t%s" % self.rows[1][2], "END\t1\t0\t1\t%d" % n]) + "\n",
+            "a short row": "\n".join(["DONE\tf"] + body[1:] + [end]) + "\n",
+            "no final newline": "\n".join(body + [end]),
         }
         for name, text in cases.items():
             with self.subTest(name):
@@ -387,25 +548,33 @@ class Check(unittest.TestCase):
 class Generator(unittest.TestCase):
     def test_order_leaves_then_deepest_directories_then_root(self):
         rows = {"a": ("d", 1), "a/b": ("d", 1), "a/b/f": ("f", 2), "a/l": ("l", 3), "z": ("f", 4), "a/b/c": ("d", 1)}
-        data, _ = gen.build(rows, ())
+        data = build_for(rows)
         self.assertEqual([l.split("\t")[2] for l in data.decode().splitlines()],
                          ["a/b/f", "a/l", "z", "a/b/c", "a/b", "a", "."])
+        self.assertEqual(data.held, b"")
 
     def test_hold_leaves_out_the_path_its_ancestors_and_the_root(self):
         rows = {"a": ("d", 1), "a/b": ("d", 1), "a/b/f": ("f", 2), "a/g": ("f", 3), "y": ("d", 1)}
-        data, totals = gen.build(rows, ("a/b/f",))
+        data = build_for(rows, ("a/b/f",))
         self.assertEqual([l.split("\t")[2] for l in data.decode().splitlines()], ["a/g", "y"])
-        self.assertIn("not in the manifest", totals)
+        self.assertEqual([l.split("\t")[2:] for l in data.held.decode().splitlines()],
+                         [["a/b/f", "test hold"], ["a", "holds a held path"], ["a/b", "holds a held path"],
+                          [".", "the root: holds a held path"]])
+
+    def test_a_file_neither_kept_nor_held_refuses(self):
+        rows = {"a": ("d", 1), "a/f": ("f", 2), "a/g": ("f", 3)}
+        with self.assertRaises(SystemExit):
+            gen.build(rows, {"a/f"}, {})
 
     def test_hold_that_is_not_a_listed_file_refuses(self):
         rows = {"a": ("d", 1), "a/f": ("f", 2)}
         for h in ("a", "nope"):
             with self.subTest(h), self.assertRaises(SystemExit):
-                gen.build(rows, (h,))
+                gen.build(rows, {"a/f"}, {h: "x"})
 
     def test_unlisted_ancestor_refuses(self):
         with self.assertRaises(SystemExit):
-            gen.build({"a/f": ("f", 1)}, ())
+            gen.build({"a/f": ("f", 1)}, {"a/f"}, {})
 
     def raw(self, *e, end="END\t%d\t%d\t0\t0\t1"):
         lines = ["ROOT\t%s\t1\t2\t3" % gen.ROOT] + list(e)
@@ -413,12 +582,7 @@ class Generator(unittest.TestCase):
         return ("\n".join(lines + [end % (len(e), nd) if "%" in end else end]) + "\n").encode()
 
     def parse(self, data):
-        old = gen.RAW_SHA256
-        gen.RAW_SHA256 = hashlib.sha256(data).hexdigest()
-        try:
-            return gen.parse(data)
-        finally:
-            gen.RAW_SHA256 = old
+        return gen.parse(data)
 
     def test_parse_reads_a_good_listing(self):
         r = self.parse(self.raw("E\td\t4096\t1\t2\traw\t%s/a" % gen.ROOT, "E\tf\t5\t1\t1\traw\t%s/a/f" % gen.ROOT))
@@ -441,35 +605,111 @@ class Generator(unittest.TestCase):
                 self.parse(data)
         with self.assertRaisesRegex(SystemExit, "repeats"):
             self.parse(self.raw("E\tf\t5\t1\t1\traw\t%s/f" % R, "E\tf\t5\t1\t1\traw\t%s/f" % R))
-        with self.assertRaises(SystemExit):
-            gen.parse(self.raw("E\tf\t5\t1\t1\traw\t%s/f" % R))    # not the pinned sha256
+        with tempfile.TemporaryDirectory() as td:
+            f = os.path.join(td, "x")
+            Path(f).write_bytes(b"x")
+            gen.PINS[f] = "0" * 64
+            try:
+                with self.assertRaisesRegex(SystemExit, "pinned"):
+                    gen.read(f)
+            finally:
+                del gen.PINS[f]
 
     def test_payload_fills_each_placeholder_once(self):
         t = (HERE / "ibucovf_run2_remove.py").read_text()
-        p = gen.payload(b"f\t1\tx\n", t)
+        p = gen.payload(b"f\t1\tx\n", b"", t)
         self.assertNotIn("__MANIFEST_", p)
-        with self.assertRaises(SystemExit):
-            gen.payload(b"f\t1\tx\n", t + '\nX = "__MANIFEST_B64__"\n')
+        self.assertNotIn("__HELD_", p)
+        for ph in ("__MANIFEST_B64__", "__HELD_B64__"):
+            with self.subTest(ph), self.assertRaises(SystemExit):
+                gen.payload(b"f\t1\tx\n", b"", t + '\nX = "%s"\n' % ph)
 
     def test_committed_outputs_are_the_generators(self):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(gen.main(["--check"]), 0)
 
-    def test_committed_manifest_holds_back_the_staged_remap_file(self):
+    def test_check_refuses_an_output_that_differs(self):
+        real = gen.generate
+        try:
+            gen.generate = lambda: {k: (v + b"x" if k == "REMOVAL-TOTALS.txt" else v) for k, v in real().items()}
+            with self.assertRaisesRegex(SystemExit, "REMOVAL-TOTALS.txt"):
+                gen.main(["--check"])
+        finally:
+            gen.generate = real
+
+    def test_parse_refuses_a_non_numeric_entry_count(self):
+        with self.assertRaises(SystemExit):
+            self.parse(self.raw("E\tf\t5\t1\t1\traw\t%s/f" % gen.ROOT, end="END\tx\t0\t0\t0\t1"))
+
+    def test_payload_check_accepts_a_full_absent_output_of_its_manifest(self):
+        rows = (HERE / "REMOVAL-MANIFEST.tsv").read_text().splitlines()
+        m = load("pay2", HERE / "ibucovf_run2_remove_payload.py")
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, "remove.tsv")
+            Path(p).write_text("".join("ABSENT\t%s\t%s\n" % (l.split("\t")[0], l.split("\t")[2]) for l in rows)
+                               + "END\t0\t%d\t0\t%d\n" % (len(rows), len(rows)))
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(m.check(p, os.path.join(td, "s.json")), 0)
+
+    def test_committed_phase1_manifest_and_held_list(self):
         rows = [l.split("\t") for l in (HERE / "REMOVAL-MANIFEST.tsv").read_text().splitlines()]
         paths = {r[2] for r in rows}
-        self.assertNotIn("stage/g2r_map_uni-staged.npz", paths)
-        self.assertNotIn("stage", paths)
-        self.assertNotIn(".", paths)
-        self.assertIn("stage/g2r_map.npz", paths)
-        self.assertEqual(len(rows), 43998)
+        held = {l.split("\t")[2]: l.split("\t")[3] for l in (HERE / "HELD.tsv").read_text().splitlines()}
+        self.assertEqual(len(rows), 43951)
+        self.assertEqual(len(held), 50)
+        self.assertFalse(paths & set(held))
+        for p in gen.HELD_STAGE:
+            self.assertIn(p, held)
+        for p in gen.STAGE_RECORDS:
+            self.assertIn(p, paths)
+        for d in (".", "stage", "out", "out-bulk", "out-smoke", "out-gpurepro", "jobs"):
+            self.assertIn(d, held)
+        self.assertIn("stage/laterals", paths)
+        self.assertIn("deploy", paths)
+        self.assertEqual(sum(1 for r in held.values() if r.startswith("no committed copy")), 36)
 
-    def test_payload_decodes_to_the_committed_manifest(self):
+    def stage_case(self, records_line):
+        rows = {"stage": ("d", 1), "stage/laterals": ("d", 1)}
+        for p in gen.STAGE_RECORDS:
+            rows[p] = ("f", 7)
+        for p in gen.HELD_STAGE:
+            rows[p] = ("f", 1)
+        staged = ["STAGED\t/global/cfs/x/%s\t%s/%s\t%s\t7" % (os.path.basename(p), gen.ROOT, p, "ab" * 32)
+                  for p in gen.STAGE_RECORDS]
+        recs = {gen.CFS_STAGING: [records_line(p) for p in gen.STAGE_RECORDS], gen.IBUB_LOG: [records_line(p)
+                                                                                             for p in gen.STAGE_RECORDS]}
+        ko = ["path\tlisted_bytes\tstatus\tcommitted_copy\tsize_only_candidates"]
+        kd = ["path\tkind\tlisted_bytes\tstatus"]
+        return gen.select(rows, staged, recs, ko, kd)
+
+    def test_select_keeps_a_stage_file_only_with_an_equal_record(self):
+        keep, held = self.stage_case(lambda p: "/global/cfs/x/%s\t%s" % (os.path.basename(p), "ab" * 32))
+        self.assertEqual(keep, set(gen.STAGE_RECORDS))
+        keep, held = self.stage_case(lambda p: "/global/cfs/x/%s\t%s" % (os.path.basename(p), "cd" * 32))
+        self.assertEqual(keep, set())
+        self.assertTrue(all(held[p].startswith("no committed record") for p in gen.STAGE_RECORDS))
+
+    def test_select_refuses_a_kept_deploy_that_is_not_the_listed_git_set(self):
+        rows = {"deploy": ("d", 1), "deploy/.git": ("d", 1), "deploy/.git/HEAD": ("f", 41), "deploy/a": ("f", 1),
+                "stage": ("d", 1)}
+        for p in gen.HELD_STAGE:
+            rows[p] = ("f", 1)
+        ko = ["path\tlisted_bytes\tstatus"]
+        good = ["path\tkind\tlisted_bytes\tstatus", ".git/HEAD\tf\t41\tthe deploy clone's .git (not a work-tree file)"]
+        keep, _ = gen.select(rows, [], {gen.CFS_STAGING: [], gen.IBUB_LOG: []}, ko, good)
+        self.assertIn("deploy/a", keep)
+        for kd in (good[:1], good + ["a\tf\t1\tthe deploy clone's .git (not a work-tree file)"]):
+            with self.subTest(len(kd)), self.assertRaisesRegex(SystemExit, "kept-deploy"):
+                gen.select(rows, [], {gen.CFS_STAGING: [], gen.IBUB_LOG: []}, ko, kd)
+
+    def test_payload_decodes_to_the_committed_manifest_and_held_list(self):
         m = load("pay", HERE / "ibucovf_run2_remove_payload.py")
         data = (HERE / "REMOVAL-MANIFEST.tsv").read_bytes()
         self.assertEqual(m.MANIFEST_SHA256, hashlib.sha256(data).hexdigest())
         self.assertEqual(m.ROOT, "/pscratch/sd/j/josephrb/ibucov-f-run2")
-        self.assertEqual(len(m.manifest()), 43998)
+        self.assertEqual(len(m.manifest()), 43951)
+        self.assertEqual(m.HELD_SHA256, hashlib.sha256((HERE / "HELD.tsv").read_bytes()).hexdigest())
+        self.assertEqual(len(m.held()), 50)
 
 
 class Py36Grammar(unittest.TestCase):
@@ -486,7 +726,7 @@ class Py36Grammar(unittest.TestCase):
 def small_payload(td):
     """A payload for a two-row manifest under the real ROOT, and the remote output a full run would give."""
     data = b"f\t3\ta.txt\nd\t4096\td1\n"
-    p = gen.payload(data, (HERE / "ibucovf_run2_remove.py").read_text())
+    p = gen.payload(data, b"", (HERE / "ibucovf_run2_remove.py").read_text())
     return p, "DONE\tf\ta.txt\nDONE\td\td1\nEND\t2\t0\t0\t2\n"
 
 
@@ -541,7 +781,7 @@ class Driver(unittest.TestCase):
 
     def fake_ssh(self, sleep_s, text, rc):
         f = Path(self.w.name, "ssh")
-        f.write_text("#!/bin/bash\ncat > /dev/null\ntouch %s\nsleep %d\nprintf '%s'\nexit %d\n"
+        f.write_text("#!/bin/bash\ncat > /dev/null\nprintf '%%s\\n' \"$@\" > %s\nsleep %d\nprintf '%s'\nexit %d\n"
                      % (self.called, sleep_s, text.replace("\t", "\\t").replace("\n", "\\n"), rc))
         os.chmod(f, 0o755)
 
@@ -602,6 +842,22 @@ class Driver(unittest.TestCase):
         (o,) = list(self.out.iterdir())
         self.assertEqual((o / "remove.tsv").read_text(), self.full)
         self.assertTrue((o / "SHA256SUMS").is_file())
+
+    def test_the_remote_command_is_the_fenced_one(self):
+        self.lockfile(self.tok)
+        self.assertEqual(self.run_sh(self.sha, self.tok).returncode, 0)
+        args = self.called.read_text().splitlines()
+        self.assertEqual(args[-2:], ["saul.nersc.gov", "env -i PATH=/usr/bin:/bin timeout -k 10 900 nice -n 19 "
+                                     "ionice -c 3 /usr/bin/python3 -I -B -"])
+        self.assertIn("BatchMode=yes", args)
+        self.assertIn("ControlPath=none", args)
+
+    def test_an_exit_0_with_a_stop_row_is_refused(self):
+        self.fake_ssh(0, "DONE\tf\ta.txt\nSTOP\tkind\td1\nEND\t1\t0\t1\t2\n", 0)
+        self.lockfile(self.tok)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 7, r.stdout + r.stderr)
+        self.assertNotIn("removal OK", r.stdout)
 
     def test_a_remote_stop_is_exit_8_with_the_record_kept(self):
         self.fake_ssh(0, "DONE\tf\ta.txt\nSTOP\tkind\td1\nEND\t1\t0\t1\t2\n", 3)

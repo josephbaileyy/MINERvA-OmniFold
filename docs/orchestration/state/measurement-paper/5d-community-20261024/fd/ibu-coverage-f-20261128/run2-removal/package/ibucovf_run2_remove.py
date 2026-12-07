@@ -12,9 +12,13 @@ Two modes:
   ABSENT and passed over, so a second run resumes where the first stopped. The root is removed last, by rmdir, only
   when it is the manifest's last row; a manifest that holds a path back leaves out that path's ancestors and the root.
   It stops itself after WALL_S seconds (no END line; a rerun resumes). The last line is END with the counts. Exit
-  status: 0 every row done or absent; 3 a STOP row; 1 a REFUSED before any row (the message is on stderr).
-* The placeholders MANIFEST_SHA256 and MANIFEST_B64 are filled by ``make_removal_manifest.py``, which writes the
-  filled copy, ``ibucovf_run2_remove_payload.py``; that copy is the one sent and pinned.
+  status: 0 every row done or absent; 3 a STOP row; 1 a REFUSED before any row, or the wall (the message is on
+  stderr, and there is no END line). Rows are written as UTF-8 bytes.
+* The held list (HELD.tsv) is embedded too. The program refuses before any row if a manifest path is held, or is
+  a directory above a held path, or is the root while anything is held; and it stops on a held path at run time.
+* The placeholders MANIFEST_SHA256, MANIFEST_B64, HELD_SHA256 and HELD_B64 are filled by
+  ``make_removal_manifest.py``, which writes the filled copy, ``ibucovf_run2_remove_payload.py``; that copy is the one
+  sent and pinned.
 * ``check <remove.tsv> <summary.json>`` (local): reads the remote output against the same embedded manifest, and
   writes counts only.
 
@@ -33,13 +37,34 @@ import zlib
 ROOT = "/pscratch/sd/j/josephrb/ibucov-f-run2"
 MANIFEST_SHA256 = "__MANIFEST_SHA256__"
 MANIFEST_B64 = "__MANIFEST_B64__"
+HELD_SHA256 = "__HELD_SHA256__"
+HELD_B64 = "__HELD_B64__"
 WALL_S = 600
 OPEN_DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 KINDS = {"f": stat.S_ISREG, "l": stat.S_ISLNK, "d": stat.S_ISDIR}
 
 
+def plain(rel):
+    return rel == "." or not (rel.startswith("/") or any(p in ("", ".", "..") for p in rel.split("/")))
+
+
+def held():
+    """The held paths, after the sha256 of the decoded bytes is checked."""
+    raw = zlib.decompress(base64.b64decode(HELD_B64))
+    if hashlib.sha256(raw).hexdigest() != HELD_SHA256:
+        raise SystemExit("REFUSED: the embedded held list is not its sha256")
+    out_ = set()
+    for i, line in enumerate(raw.decode("utf-8").splitlines(), 1):
+        f = line.split("\t")
+        if len(f) != 4 or f[0] not in KINDS or not f[1].isdigit() or not plain(f[2]) or not f[3]:
+            raise SystemExit(f"REFUSED: held line {i} is malformed")
+        out_.add(f[2])
+    return out_
+
+
 def manifest():
-    """The rows (kind, size, relative path), after the sha256 of the decoded bytes is checked."""
+    """The rows (kind, size, relative path), after the sha256 of the decoded bytes is checked, and after the check
+    that no row is held, above a held path, or the root while anything is held."""
     raw = zlib.decompress(base64.b64decode(MANIFEST_B64))
     if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA256:
         raise SystemExit("REFUSED: the embedded manifest is not its sha256")
@@ -60,12 +85,19 @@ def manifest():
         raise SystemExit("REFUSED: the root is in the manifest but not once, last, as a directory")
     if len({r[2] for r in rows}) != len(rows):
         raise SystemExit("REFUSED: a manifest path repeats")
+    hs = held()
+    above = {"/".join(h.split("/")[:k]) for h in hs for k in range(1, h.count("/") + 1)}
+    for _kind, _size, rel in rows:
+        if rel in hs or rel in above or (rel == "." and hs):
+            raise SystemExit(f"REFUSED: the manifest path {rel} is held or holds a held path")
     return rows
 
 
 def out(*fields):
-    sys.stdout.write("\t".join(str(x) for x in fields) + "\n")
+    """One row, written as UTF-8 bytes: under env -i, Python 3.6's text stdout is ASCII."""
     sys.stdout.flush()
+    sys.stdout.buffer.write(("\t".join(str(x) for x in fields) + "\n").encode("utf-8"))
+    sys.stdout.buffer.flush()
 
 
 def open_parent(root_fd, parts):
@@ -93,6 +125,7 @@ def remote():
     signal.signal(signal.SIGALRM, wall)
     signal.alarm(WALL_S)
     rows = manifest()
+    hs = held()
     try:
         st = os.lstat(ROOT)
     except FileNotFoundError:   # a rerun after the root itself was removed: every row is already gone
@@ -109,6 +142,10 @@ def remote():
     done = absent = stopped = 0
     for kind, size, rel in rows:
         if rel == ".":
+            break
+        if rel in hs:
+            out("STOP", "held", rel)
+            stopped = 1
             break
         parts = rel.split("/")
         try:
@@ -129,6 +166,10 @@ def remote():
                 out("ABSENT", kind, rel)
                 absent += 1
                 continue
+            except OSError as e:
+                out("STOP", f"lstat:{type(e).__name__}", rel)
+                stopped = 1
+                break
             if not KINDS[kind](s.st_mode):
                 out("STOP", "kind", rel)
                 stopped = 1
@@ -162,6 +203,9 @@ def remote():
         except FileNotFoundError:
             out("ABSENT", "d", ".")
             absent += 1
+        except OSError as e:
+            out("STOP", f"lstat:{type(e).__name__}", ".")
+            stopped = 1
         else:
             if not stat.S_ISDIR(s.st_mode) or (s.st_dev, s.st_ino) != (st.st_dev, st.st_ino):
                 out("STOP", "root", ".")
@@ -185,8 +229,11 @@ def check(path, summary):
     """The remote output against the manifest: rows in manifest order, each DONE or ABSENT of the listed kind, at
     most one STOP and only last, and an END whose counts agree. Writes counts only."""
     rows = manifest()
-    with open(path, encoding="utf-8") as fh:
-        lines = fh.read().splitlines()
+    with open(path, "rb") as fh:
+        text = fh.read().decode("utf-8")
+    if not text.endswith("\n"):
+        raise SystemExit("REFUSED: the output does not end in a newline")
+    lines = text[:-1].split("\n")
     if not lines or not lines[-1].startswith("END\t"):
         raise SystemExit("REFUSED: no END line last")
     end = lines[-1].split("\t")
@@ -203,6 +250,8 @@ def check(path, summary):
         if f[2] != rel:
             raise SystemExit(f"REFUSED: output row {i + 1} is not manifest row {i + 1}")
         if f[0] == "STOP":
+            if not f[1]:
+                raise SystemExit(f"REFUSED: output row {i + 1} is a STOP with no reason")
             if i != len(body) - 1:
                 raise SystemExit("REFUSED: a STOP that is not the last row")
             stopped = 1
@@ -213,7 +262,9 @@ def check(path, summary):
             raise SystemExit(f"REFUSED: output row {i + 1} has status {f[0]} kind {f[1]}")
     if [int(x) for x in end[1:]] != [done, absent, stopped, len(rows)]:
         raise SystemExit("REFUSED: END counts disagree with the rows")
-    complete = not stopped and len(body) == len(rows)
+    if not stopped and len(body) != len(rows):
+        raise SystemExit("REFUSED: fewer output rows than manifest rows, and no STOP")
+    complete = not stopped
     res = {"rows": len(rows), "output_rows": len(body), "done": done, "absent": absent, "stopped": stopped,
            "complete": complete, "manifest_sha256": MANIFEST_SHA256}
     with open(summary, "x") as fh:
