@@ -67,7 +67,8 @@ lists the few files that are something else.
 ## 3. The files, and how each copy was verified
 
 [`RELEASE-MANIFEST.tsv`](RELEASE-MANIFEST.tsv) has one row per file, with these columns:
-- `ensemble`, `set` and `replica_id`;
+- `ensemble`, `set` and `replica_id`. For the 1,200 LL5D toys, `replica_id` is `see file_name`: a toy is
+  identified by the seed of its pseudo-data, which its file name carries;
 - `content`: `fine-grid unfold`, `fine-grid MC truth prediction` or `16-cell built matrix`;
 - `file_name`, `sha256` and `bytes`;
 - `location`: `repo:<path>` in the MINERvA-OmniFold repository, or `hpss:<tar>#<member>`, where the member is the

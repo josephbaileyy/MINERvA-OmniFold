@@ -56,6 +56,10 @@ UNFOLD = "fine-grid unfold"
 TRUTH = "fine-grid MC truth prediction"
 MATRIX = "16-cell built matrix"
 
+# LL5D's seed-range census (nd-unfolding/tests/test_ll5d.py:51, :65): an integer in the range may appear in this
+# folder only inside an LL5D product name. A toy's replica id would be its seed, so toy rows say "see file_name".
+SEED_PATTERN = r"(?<![0-9A-Za-z.,])(47[5-7][0-9]{4}|4,7[5-7][0-9],[0-9]{3}|4_7[5-7][0-9]_[0-9]{3})(?![0-9A-Za-z]|,[0-9])"
+PRODUCT_NAME_PATTERN = r"ll5d_[A-Za-z0-9_]*?_" + SEED_PATTERN + r"\.npz"
 COLUMNS = ("ensemble", "set", "replica_id", "content", "file_name", "sha256", "bytes", "location", "verification",
            "pin", "bytes_record")
 
@@ -288,7 +292,8 @@ def main() -> int:
         r = hpss_rows(LL5D_MAN / f"SHA256SUMS.{grp}", LL5D_HPSS, f"{grp}.tar", st,
                       (LL5D_MAN / f"stat.{grp}.tsv").as_posix(), EVERY, ens,
                       lambda p: re.match(r"ll5d_([a-z0-9]+)_", p.rsplit("/", 1)[1]).group(1),
-                      lambda n: stem(n)[5:], pin_override=ll_pin_of(grp))
+                      (lambda n: "see file_name") if grp == "toys" else (lambda n: stem(n)[5:]),
+                      pin_override=ll_pin_of(grp))
         expect(len(r), n_want, ens)
         rows += r
 
@@ -370,6 +375,12 @@ def main() -> int:
     n_uniq, b_uniq = len(uniq), sum(int(b) for b in uniq.values())
     levels = {v: sum(t[v] for t in tot.values()) for v in (IN_GIT, EVERY, TAR_ONE)}
     lvl_bytes = {v: sum(int(r["bytes"]) for r in rows if r["verification"] == v) for v in levels}
+
+    # The census (test_ll5d.py Seeds) excuses a seed-range token only inside an LL5D product name on the same line.
+    for r in rows:
+        line = "\t".join(r.values())
+        if len(re.findall(SEED_PATTERN, line)) != len(re.findall(PRODUCT_NAME_PATTERN, line)):
+            die(f"{r['file_name']}: a seed-range integer outside an LL5D product name: {line}")
 
     HERE.mkdir(exist_ok=True)
     with open(HERE / "RELEASE-MANIFEST.tsv", "w") as f:
