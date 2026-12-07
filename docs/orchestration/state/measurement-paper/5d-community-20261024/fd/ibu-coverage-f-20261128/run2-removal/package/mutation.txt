@@ -5,7 +5,9 @@
 # phase 1 (the director's ruling), run 5: 45 of 49. Survivors: deploy git-set check and held-above (tests refused for
 #   another reason; tightened); 'held dirs not blocked' was redundant code, removed (manifest and held sha256 unchanged),
 #   which exposed 'held ancestors not blocked' to the tests
-# phase 1, run 6, final bytes:
+# phase 1, run 6: 48 of 48
+# phase 1 + agy's phase-1 re-read (ACCEPT WITH MINOR): 11 tests and 11 mutants added (remote wall, root swap, root gone
+#   before rmdir, malformed held line, power, lid, cert time, existing OUT, check failure); run 7, final bytes:
 baseline rc 0
 O_NOFOLLOW dropped                 KILLED
 kind check dropped                 KILLED
@@ -54,6 +56,17 @@ launch_by check dropped            KILLED
 check-only connects                KILLED
 remote rc 1 taken as a stop        KILLED
 stop reported OK                   KILLED
+remote wall dropped                KILLED
+root swap check dropped            KILLED
+root gone before rmdir crashes     KILLED
+malformed held line allowed        KILLED
+pmset failure ignored              KILLED
+AC gate dropped                    KILLED
+ioreg failure ignored              KILLED
+lid gate dropped                   KILLED
+cert time gate dropped             KILLED
+existing OUT reused                KILLED
+check failure ignored              KILLED
 local wall dropped                 KILLED
-killed 48 of 48
+killed 59 of 59
 rc=0

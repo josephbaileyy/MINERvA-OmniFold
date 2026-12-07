@@ -54,8 +54,8 @@ STAGE_RECORDS = {**{p: CFS_STAGING for p in LATERALS},
                  "stage/runEventLoopMC_MEFHC.root": IBUB_LOG}
 HELD_STAGE = {
     "stage/runEventLoopOmniFold_MEFHC_universes_full.root":
-        "the only second copy of the protected original (staged sha256 220c479e...); the source of cov2d's set-2 "
-        "copy to CFS; held until cov2d verifies that copy on CFS",
+        "the only second copy of the protected original (staged sha256 220c479e...); cov2d's set-2 job copies that "
+        "original to CFS (cfs-set3/design-note.txt:5-8); held until cov2d verifies that copy on CFS",
     "stage/g2r_map.npz":
         "its source is said to be on tape in cov2d's protected-stream archive, but no committed record of that "
         "member's sha256 equal to the staged one was found; held until one is shown",

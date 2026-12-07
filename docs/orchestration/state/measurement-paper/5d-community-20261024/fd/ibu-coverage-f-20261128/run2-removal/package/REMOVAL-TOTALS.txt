@@ -5,7 +5,7 @@ input	../../../receipts-ibub/connect/run-61924744/connect-run.log.txt	467271c72a
 input	kept-outputs.tsv	9bd3f4b55e278bc3512fe0099c0a93dea5339feed520392c2af8b61ccb331692
 input	kept-deploy.tsv	1220a83037ee73f2e018b1eccff66b68dca03bd010c9769510fea7e5caed504f
 manifest	REMOVAL-MANIFEST.tsv	e61d9361bb6c6da0f64602262144ba505f1ab684d60190c1b6fef8293ccddee0
-held	HELD.tsv	9521eec545642aeab999ac2abcaf7b13bdd71dc02f872cd7d140053de7ef648d
+held	HELD.tsv	285c9fe9295d50c1f47e8952b574bce5798c3115921dd17be0cc60e1057be97f
 manifest rows	43951
 manifest files	39455	542639984419 B
 manifest symlinks	241	14610 B (link sizes)

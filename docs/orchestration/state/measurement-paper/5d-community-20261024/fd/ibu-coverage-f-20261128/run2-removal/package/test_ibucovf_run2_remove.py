@@ -352,6 +352,50 @@ class Remove(unittest.TestCase):
         self.assertTrue(out.splitlines()[-1].endswith("\t1\t%d" % len(data.decode().splitlines())))
         self.assertTrue(os.path.isdir(self.root))
 
+    def test_a_root_gone_before_its_rmdir_is_absent_not_a_stop(self):
+        data = manifest_for(self.root)
+        n = len(data.decode().splitlines())
+        m = remover(self.root, data)
+        real, calls = os.lstat, []
+
+        def fake(path, *a, dir_fd=None, **k):
+            if path == self.root and dir_fd is None:
+                calls.append(1)
+                if len(calls) == 2:
+                    raise FileNotFoundError(2, "gone")
+            return real(path, *a, dir_fd=dir_fd, **k)
+        proxy_os(m, lstat=fake)
+        rc, out = run(m)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.splitlines()[-2], "ABSENT\td\t.")
+        self.assertEqual(out.splitlines()[-1], "END\t%d\t1\t0\t%d" % (n - 1, n))
+        self.assertTrue(os.path.isdir(self.root))
+
+    def test_a_root_changed_between_lstat_and_open_refuses_before_any_row(self):
+        data = manifest_for(self.root)
+        before = rows_of(self.root)
+        m = remover(self.root, data)
+        real = os.fstat
+
+        def fake(fd):
+            s = real(fd)
+            t = list(s[:10])
+            t[1] = s.st_ino + 1
+            return os.stat_result(t)
+        proxy_os(m, fstat=fake)
+        with self.assertRaisesRegex(SystemExit, "changed between lstat and open"):
+            run(m)
+        self.assertEqual(rows_of(self.root), before)
+
+    def test_a_malformed_held_line_refuses_before_any_row(self):
+        data = manifest_for(self.root, hold=("d1/b.bin",))
+        for bad in (b"f\t5\td1/b.bin\n", b"x\t5\td1/b.bin\tr\n", b"f\tfive\td1/b.bin\tr\n",
+                    b"f\t5\td1/../b.bin\tr\n", b"f\t5\t/d1/b.bin\tr\n", b"f\t5\td1/b.bin\t\n"):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(SystemExit, "held line 1 is malformed"):
+                    run(remover(self.root, data, bad))
+                self.assertTrue(Path(self.root, "a.txt").exists())
+
     def test_a_non_ascii_path_is_written_under_an_ascii_stdout(self):
         name = "caf\u00e9.txt"
         Path(self.root, name).write_bytes(b"c")
@@ -742,6 +786,10 @@ class Driver(unittest.TestCase):
         subprocess.run(["ssh-keygen", "-q", "-s", str(b / "ca"), "-I", "t", "-n", "u", "-V", "+2h",
                         str(b / "user.pub")], check=True, capture_output=True)
         cls.cert = b / "user-cert.pub"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(b / "short")], check=True)
+        subprocess.run(["ssh-keygen", "-q", "-s", str(b / "ca"), "-I", "t", "-n", "u", "-V", "+20m",
+                        str(b / "short.pub")], check=True, capture_output=True)
+        cls.short = b / "short-cert.pub"
 
     @classmethod
     def tearDownClass(cls):
@@ -759,6 +807,8 @@ class Driver(unittest.TestCase):
             os.chmod(w / f, 0o755)
         (w / "out").mkdir()
         self.lock = w / "window.lock"
+        self.cert_here = w / "cert.pub"
+        self.cert_here.write_bytes(self.cert.read_bytes())
         d = w / "pkg"
         d.mkdir()
         (d / "ibucovf_run2_remove_payload.py").write_text(pay)
@@ -767,7 +817,7 @@ class Driver(unittest.TestCase):
         head, rest = src.split("# --- environment-bound constants (the test rewrites only this block)\n", 1)
         _, tail = rest.split("# --- end of the block\n", 1)
         block = ("SSH=%s\nPMSET=%s\nIOREG=%s\nLOCK=%s\nCERT=%s\nOUTROOT=%s\nPY3=%s\nSSH_WALL_S=3\n"
-                 % (w / "ssh", w / "pmset", w / "ioreg", self.lock, self.cert, w / "out", sys.executable))
+                 % (w / "ssh", w / "pmset", w / "ioreg", self.lock, self.cert_here, w / "out", sys.executable))
         lines = tail.split("\n")
         pins = [i for i, l in enumerate(lines) if l.startswith("PY_SHA=")]
         self.assertEqual(len(pins), 1)
@@ -883,6 +933,94 @@ class Driver(unittest.TestCase):
         self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
         self.assertIn("returned 142", r.stdout)
         self.assertNotIn("removal OK", r.stdout)
+
+
+    def test_usage_and_a_non_hex_go_sha_refuse(self):
+        self.lockfile(self.tok)
+        for args in ((self.sha,), (self.sha, self.tok, "--other"), ("Z" * 64, self.tok), (self.sha[:63], self.tok)):
+            with self.subTest(args=args):
+                self.assertEqual(self.run_sh(*args).returncode, 2)
+        self.assertFalse(self.called.exists())
+
+    def gate(self, name, text, rc):
+        f = Path(self.w.name, name)
+        f.write_text("#!/bin/bash\necho %s\nexit %d\n" % (text, rc))
+        os.chmod(f, 0o755)
+
+    def test_power_gates_refuse(self):
+        self.lockfile(self.tok)
+        self.gate("pmset", "\"Now drawing from 'AC Power'\"", 1)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("pmset failed", r.stdout)
+        self.gate("pmset", "\"Now drawing from 'Battery Power'\"", 0)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("not on AC power", r.stdout)
+        self.assertFalse(self.called.exists())
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_lid_gates_refuse(self):
+        self.lockfile(self.tok)
+        self.gate("ioreg", "\'    | \"AppleClamshellState\" = No\'", 1)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("ioreg failed", r.stdout)
+        self.gate("ioreg", "\'    | \"AppleClamshellState\" = Yes\'", 0)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("lid is not open", r.stdout)
+        self.assertFalse(self.called.exists())
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_a_missing_or_short_cert_refuses_with_exit_4(self):
+        self.lockfile(self.tok)
+        self.cert_here.write_bytes(self.short.read_bytes())
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 4, r.stdout)
+        self.assertIn("under 30 min", r.stdout)
+        self.cert_here.unlink()
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 4, r.stdout)
+        self.assertFalse(self.called.exists())
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_an_existing_out_refuses_before_any_connect(self):
+        self.lockfile(self.tok)
+        t = time.time()
+        for k in range(-2, 30):
+            (self.out / ("run2-remove-" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(t + k)))).mkdir(exist_ok=True)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("exists", r.stdout)
+        self.assertFalse(self.called.exists())
+        self.assertTrue(all(not any(d.iterdir()) for d in self.out.iterdir()))
+
+    def test_an_output_the_check_refuses_is_exit_7(self):
+        self.fake_ssh(0, "garbage\n", 0)
+        self.lockfile(self.tok)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 7, r.stdout + r.stderr)
+        self.assertIn("output check failed", r.stdout)
+        self.assertNotIn("removal OK", r.stdout)
+
+    def test_an_exit_3_with_a_complete_summary_is_refused(self):
+        self.fake_ssh(0, self.full, 3)
+        self.lockfile(self.tok)
+        r = self.run_sh(self.sha, self.tok)
+        self.assertEqual(r.returncode, 7, r.stdout + r.stderr)
+        self.assertIn("not what the remote exit says", r.stdout)
+        self.assertNotIn("STOPPED", r.stdout)
+
+
+class Committed(unittest.TestCase):
+    """The committed driver pins the committed payload."""
+
+    def test_the_driver_pins_the_committed_payload(self):
+        pins = [l for l in (HERE / "ibucovf_run2_remove.sh").read_text().splitlines() if l.startswith("PY_SHA=")]
+        self.assertEqual(len(pins), 1)
+        h = hashlib.sha256((HERE / "ibucovf_run2_remove_payload.py").read_bytes()).hexdigest()
+        self.assertEqual(pins[0], "PY_SHA=" + h)
 
 
 if __name__ == "__main__":

@@ -62,6 +62,17 @@ M = [
  ("sh", "check-only connects", '[ "$FLAG" = --check-only ] && exit 0', 'true'),
  ("sh", "remote rc 1 taken as a stop", '[ "$rc" -eq 0 ] || [ "$rc" -eq 3 ] ||', '[ "$rc" -eq 0 ] || [ "$rc" -eq 3 ] || [ "$rc" -eq 1 ] ||'),
  ("sh", "stop reported OK", '[ "$rc" -eq 0 ] || { echo "STOPPED', 'true || { echo "STOPPED'),
+ ("py", "remote wall dropped", "    signal.alarm(WALL_S)\n", "    signal.alarm(0)\n"),
+ ("py", "root swap check dropped", "    if (rst.st_dev, rst.st_ino) != (st.st_dev, st.st_ino):", "    if False:"),
+ ("py", "root gone before rmdir crashes", '        except FileNotFoundError:\n            out("ABSENT", "d", ".")\n            absent += 1\n', ''),
+ ("py", "malformed held line allowed", "        if len(f) != 4 or f[0] not in KINDS or not f[1].isdigit() or not plain(f[2]) or not f[3]:", "        if len(f) != 4:"),
+ ("sh", "pmset failure ignored", 'batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }', 'batt=$("$PMSET" -g batt)'),
+ ("sh", "AC gate dropped", 'case "$batt" in "Now drawing from \'AC Power\'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac', 'true'),
+ ("sh", "ioreg failure ignored", 'lid=$("$IOREG" -r -k AppleClamshellState -d 4) || { echo "REFUSED: ioreg failed"; exit 3; }', 'lid=$("$IOREG" -r -k AppleClamshellState -d 4)'),
+ ("sh", "lid gate dropped", 'case "$lid" in *\'"AppleClamshellState" = No\'*) ;; *) echo "REFUSED: the lid is not open"; exit 3 ;; esac', 'true'),
+ ("sh", "cert time gate dropped", '[ "$left" -gt 1800 ] 2>/dev/null ||', 'true ||'),
+ ("sh", "existing OUT reused", 'mkdir "$OUT" ||', 'mkdir -p "$OUT" ||'),
+ ("sh", "check failure ignored", '    || { echo "REFUSED: the output check failed (see check.txt)"; exit 7; }', '    || true'),
  ("sh", "local wall dropped", 'caffeinate -i /usr/bin/perl -e \'alarm shift; exec @ARGV or exit 127\' "$SSH_WALL_S" \\\n    "$SSH"', 'caffeinate -i "$SSH"'),
 ]
 
