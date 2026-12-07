@@ -41,3 +41,14 @@ Label rename (the final check_sec4 commit of #2, director-note 2026-12-07):
         /tmp-dir/table.tsv
   /tmp-dir/out.py is byte-identical to this commit's check_sec4_receipts.py; /tmp-dir/table.tsv equals
   label-rename-table.tsv.
+
+Move-induced pointer fixes A1-A3 (director-note's ruling of 2026-12-07 on the moves-PR read triage):
+  The gating reads (codex-school gpt-6.2-sol, report sha256 85c1bcfe...; agy gemini-4-hydrogen-high, 4f936cfb...)
+  found \refs whose label lost the cited text in the move: sec:method/sec:method-algo/sec:omnifold-implementation
+  no longer hold old sec2_method:105-108 (the signed sample, the refinement and binned purity, now the opening of
+  Sec. 3.2), and sec:results no longer holds the 2D uncertainty subsection (now Sec. 3.3.1).
+  apply_afix.py     re-points the six \refs in afix-table.tsv; only the label inside \ref{...} changes; it refuses
+                    unless '<context>\ref{<old>}' occurs once on its line. Output on this commit's parent:
+                    AFIX :: WROTE 6 re-points in 4 files, 0 refused
+  The App. history row is an inventoried RECORD paragraph: R-EDIT-5 in records-move-ledger-20261122.md
+  (46f399bb... -> 345d8bca..., from check_note_records.py redit-digest). Without that row P5 fails.

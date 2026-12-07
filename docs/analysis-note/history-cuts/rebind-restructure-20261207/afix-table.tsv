@@ -1,0 +1,7 @@
+file	line	context_before_ref	old_label	new_label
+sec3_strategy.tex	103	As in Sec.~	sec:omnifold-implementation	app:negative-weight-background
+records_r01_intro.tex	27	These use refined negative-weight subtraction (\S	sec:method-algo	app:negative-weight-background
+records_r02_method.tex	29	subtracted from the reconstructed-data target before unfolding (\S	sec:method	app:negative-weight-background
+records_r02_method.tex	29	enters the purity weight $w_{\mathrm{pur}}(b)$ of \S	sec:method-algo	app:negative-weight-background
+records_r02_method.tex	103	Step 1 targets the background-subtracted data of \S	sec:method-algo	app:negative-weight-background
+app_history.tex	40	as a per-bin median relative $\sigma$ (\S	sec:results	sec:results-uq
