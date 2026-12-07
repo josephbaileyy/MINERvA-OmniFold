@@ -1,10 +1,10 @@
-# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 3, 2026-12-07)
+# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 4, 2026-12-07)
 
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07 that lifting `ll5d_b`'s replica
 limit is a change to a bound writer, owned by this lane and declared as an amendment. For the director's binding.
 **DRAFT: nothing has run.** Rev 1 (486828f0) was read by codex-school2 (gpt-6.2-sol): REVISE, with 1 BLOCKER, 6 MAJOR
 and 2 MINOR findings. Rev 2 (1957f6b2) was read by agy (gemini-4-hydrogen-high): REVISE, with 4 MAJOR and 2 MINOR
-findings. Rev 3 makes every fix (§8).
+findings. Rev 3 (07ee8d7f) was read by agy: REVISE, with 2 MAJOR and 3 MINOR findings. Rev 4 makes every fix (§8).
 
 **Terms.**
 - **LL5D:** the bound held-out coverage study of the 16-cell result (`LL5D-DECLARATION.md`). `ll5d_b.py` is its
@@ -12,10 +12,17 @@ findings. Rev 3 makes every fix (§8).
   rebuild the covariance at a tune: a central unfold, a seed-45 control, 175 universe blocks and the stat replicas.
 - **V2-F2D:** the five-observable lane's declared closure and coverage test on finer binnings, which needs these
   replicas. **ibu-chi** is the lane that writes the measurement and the ensemble interface.
-- **Set A:** the statistical-replica recipe of the reported result (`s1_assemble.py:54`): resampled data, simulation
+- **Set A:** the statistical-replica recipe of the reported result (`s1_assemble.py:11-12`, `:54`, `:316-321`): resampled data, simulation
   and background template, jittered coordinates, and a refitted refinement.
 - **C_T:** the covariance rebuilt at tune T; C_stat(T) is its statistical block.
 - **Configuration (e):** the estimator's recorded setting, used by every unfold here.
+- **Refinement:** the classifier fit that turns the signed background-subtracted event weights into non-negative ones
+  before each unfold. It is refitted for every replica.
+- **`items` and `remade`:** the `ll5d_b` functions that list the roster and rebuild C_T from saved products.
+- **GO:** the director's written go-ahead for a job. **rc-129:** an LL5D bulk lane that crashed with exit code 129 and
+  was rerun. **Packing:** how many unfolds run at once on one node.
+- **The fine-grid axes:** muon transverse momentum pT (14 bins), muon longitudinal momentum p∥ (16), available
+  energy E_avail (7), three-momentum transfer q3 (7) and hadronic invariant mass W (6).
 - **Pins:** the recorded sha256s of the inputs, checked by the writer before an unfold.
 - **Union grid:** the fine grid with its pT axis split at both this analysis's and MINERvA's published edges: 17 pT
   bins (the union of `s5p_stage1_inspect.py:38-44`'s 14-bin edges and the published edges of
@@ -33,7 +40,8 @@ findings. Rev 3 makes every fix (§8).
 - **Branch 50 and branch N:** the V2-F2D declaration's two forms of the tune covariance C_T. Branch 50 uses ids 1 to 50
   and branch N uses ids 1 to 2,000 (`v2-fine2d-closure-20261207/DECLARATION.md` §4.3, on branch
   `lane/v2-fine2d-closure-declaration-20261207` at `2808da74`, PR #1827).
-- The two `ll5d.STAT_SEED` values are named by their constant, under the seed-census rule this lane works under.
+- The two `ll5d.STAT_SEED` values are named by their constant (`ll5d.py:80-82`). This lane does not write those
+  seven-digit integers out, so that a text search for them finds only code and records (its seed census).
   They enter only a two-word entropy (step 2 of §3), which no single-integer stream here shares.
 
 **Under:**
@@ -145,9 +153,10 @@ The construction is unchanged. For tune T and id b, the writer does these steps 
 - **Across tunes and ids.** The jitter of id b at one tune and the observed-row bootstrap of id b + 100 at the other
   also share an integer. They enter different covariances.
 - **Other studies.** Other workflows in the repository use some of the same integers: RE-2's three bootstrap streams at ids 1-300
-  (`FD-GENCMP-XCOV-SCOPING.md:90`), the XCOV study's jitter seeds 101-200 (`nd-unfolding/fd_xcov.py:56`,
-  `fd_xcov_steps.py:386`), the coverage-toy example's two streams (`coverage_toy_nd.py:11`, `:35`), and the C_PL,5D
-  period bootstraps 1001-1010, 2001-2010 and 3001-3010 (`fd_ct_periods.py:59`). None of their outputs
+  (`FD-GENCMP-XCOV-SCOPING.md:90`), the XCOV study's three bootstrap streams at ids 1-100 and its jitter seeds 101-200 (`nd-unfolding/fd_xcov.py:16-19`,
+  `:56`, `fd_xcov_steps.py:386`), the coverage-toy example's seeds 1001 and 10,001,001 (`coverage_toy_nd.py:11`,
+  `:35`), and the C_PL,5D period bootstraps of PA (1001-1010) and PB (2001-2010) (`fd_ct_periods.py:59`). PC's
+  (3001-3010) coincide with none of A2's. None of their outputs
   enters any statistic with these replicas.
 - **Which pairs meet in a statistic.** In V2-F2D, C_stat(T) is the sample covariance of one tune's replicas, so only
   the within-tune pairs enter one statistic. The two tunes' covariances, and the data band, enter separate families.
@@ -175,8 +184,9 @@ the ensemble complete. A failure writes STOP.json and no side file.
 - **The product:** the file name, role `stat`, truth, and item equal to `str(b)` (the file name uses the literal item
   and the check uses `int(item)`, `ll5d_b.py:86`, `:254`); `xsec_flat` is float64 of shape (65,856,) and finite.
 - **The meta:** `stat_seed` = `ll5d.STAT_SEED[T]`, `bootstrap_seed` = b and `jitter_seed` = 100 + b. Every other key
-  equals the id-1 rerun's, except the four per-run fields of the next paragraph and the refinement's data-dependent
-  fields (its counts, sums, ratios, `g_min`, `g_max` and effective sizes, `s5n_pseudo.py:285-305`). So `schema`,
+  equals the id-1 rerun's, except `item`, the four per-run fields of the next paragraph, and the refinement's
+  data-dependent fields: every key of `s5n_pseudo.refinement_evidence` apart from `ran` and `classifier_params`
+  (`s5n_pseudo.py:293-302`), and `n_observed_rows` and `n_template_rows` (`s5e_trace.py:434`). So `schema`,
   `config`, `iters`, `estimator_seed`, `threads`, `numpy_version`, the input, background, pins, flux-table and
   `tdw_ref` sha256s, `code_sha256`, `estimator_params`, `refinement.ran` and `refinement.classifier_params` are all
   compared.
@@ -210,7 +220,8 @@ the ensemble complete. A failure writes STOP.json and no side file.
 - An independent script rebuilds those arrays from the steps of §3 with `numpy.random.default_rng` called directly at
   the declared seeds, and must match them.
 - An independent event-level histogram of the union daughters, from the replica's own unfolded per-event weights at
-  their truth coordinates, must equal the side file at the C-F bound. This is the check the per-product C-F sum
+  their truth coordinates, must equal the side file's `union_xsec` bin by bin, within the C-F bound's relative
+  tolerance for the dtype (1e-12 for float64). This is the check the per-product C-F sum
   cannot make, since it cannot see weight moved between two daughters.
 
 ## 5. Cost
@@ -243,6 +254,15 @@ the ensemble complete. A failure writes STOP.json and no side file.
 same-seed references and where the argv is. It binds nothing.
 
 ## 8. Revisions
+
+**In rev 4.** Rev 3 (07ee8d7f) was read by agy (gemini-4-hydrogen-high, 23:02:32Z to 23:08:22Z):
+1. MAJOR, the roles note. It now gives the three replaced arguments and the per-call directory.
+2. MAJOR, the meta exceptions. `item` is excepted, and the refinement's data-dependent keys are named, with
+   `s5e_trace.py:434`.
+3. MINOR, the seed inventory. PC is removed; XCOV's bootstrap ids 1-100 are added.
+4. MINOR, citations. Set A's lines; the coverage-toy seeds; the pilot's histogram tolerance worded as a comparison.
+5. MINOR, terms. The seed census is explained; refinement, `items`, `remade`, GO, rc-129, packing and the axes are
+   defined; C-RERUN is defined in the note.
 
 **In rev 3.** Rev 2 (1957f6b2) was read by agy (gemini-4-hydrogen-high, 2026-12-07T22:53:07Z to 22:59:16Z):
 1. MAJOR, the per-product controls. Every meta key is compared with the id-1 rerun's apart from named per-run and
