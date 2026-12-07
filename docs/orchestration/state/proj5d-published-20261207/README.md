@@ -22,6 +22,14 @@ The work ran on the laptop only: no NERSC contact, and no replica, universe or p
 
 The exact commands are in `COMMAND.txt` (Python 3.12.2, numpy 1.26.4, uproot 5.6.2). Both scripts exit 0.
 
+**A replaced sha.** The first run's `proj5d-out.json` had sha256 5b2fcd68…, the value in the messages first sent with
+these numbers. That file was replaced by the committed one, f56248ca188c8486a977af7b3111dc745148f520cc709b50ec0abd975a99d31b.
+- Why: the repo's receipt-artifact check refused the first JSONs. They named their inputs by bare filename, and the
+  inputs are not committed.
+- The fix: both scripts now also write each input's full path ("input_paths"), and both were rerun.
+- The add-on's pin of the main JSON's sha moved with it.
+- Both consoles are byte-identical (cmp) to the first runs, so no printed number changed.
+
 ## Inputs
 
 They are not committed here. `INPUTS-MANIFEST.tsv` gives each one's sha256 and size. Each script checks the sha256 of
