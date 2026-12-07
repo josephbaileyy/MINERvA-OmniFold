@@ -31455,6 +31455,9 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/xcov/run/v1-
 docs/orchestration/state/measurement-paper/5d-community-20261024/limitation-plan/external_citations.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/limitation-plan/plan_arithmetic.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/limitation-plan/plan_arithmetic.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/limitations-one-measurement-20261207/reads/codex-limits-read-20261207/SHA256SUMS	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/limitations-one-measurement-20261207/reads/codex-limits-read-20261207/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/limitations-one-measurement-20261207/reads/codex-limits-read-20261207/report.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/GAP-CLOSED.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
