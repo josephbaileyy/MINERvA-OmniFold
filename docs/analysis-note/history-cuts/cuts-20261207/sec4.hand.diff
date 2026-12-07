@@ -1,0 +1,16 @@
+1912a1913,1917
+> # The note's former Apps. A and C, moved by git mv into the records companion (PR #3, FAST-RESTRUCTURE-PLAN
+> # 2026-12-07). They stay in the ABSENT scope by name, so every ABSENT row and every label lookup covers exactly the
+> # text it covered before the cut (the closure of main_note and main_primer then included them). The rest of the
+> # records closure is NOT added: its history files print withdrawn forms on purpose. A missing file fails closed.
+> ABSENT_CUT_FILES = ("records_noteapp_statmethods.tex", "records_noteapp_supplementary.tex")
+1947a1953,1957
+>     for name in ABSENT_CUT_FILES:  # see ABSENT_CUT_FILES: the cut files keep their pre-cut coverage
+>         path = HERE / name
+>         (read if path.exists() else missing).append(path)
+>         if name not in names:
+>             names.append(name)
+4338c4348
+< CPUB_SHA = "62ac6bb5332d345c78050fe6c4fcdc77352c26b4988c62ce61b5f64353554ac0"
+---
+> CPUB_SHA = "f77dcadd4d16204912ec44c06b58b64cff816a9ef5c08d36654122a4f8a51618"

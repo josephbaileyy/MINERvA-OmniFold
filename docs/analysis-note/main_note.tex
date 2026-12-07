@@ -83,7 +83,6 @@ tested Monte Carlo generators underpredict the data.  In addition to presenting 
 \input{part3_reproduction}
 \input{part4_fivedim}
 \FloatBarrier
-\input{part5_validation}
 \input{part6_validity}
 
 \section*{Acknowledgments}
@@ -133,7 +132,7 @@ agent; Google Gemini 3.1 Pro, Google Gemini 3.8 Flash, Google Gemini 4 Hydrogen,
 and auxiliary models that these tools invoke themselves (Claude Haiku 4.5 and 5.5, Gemini 3.5 Flash Lite, and the
 Codex automatic review model, whose underlying model is not recorded). The first author set the scientific questions and approved
 the estimator, the uncertainty construction, the reported claims, and their final wording. Each study was specified in writing before its results were read, unless it is labeled
-descriptive. A result is labeled descriptive when its criterion was not fixed before its results were read, or when its statistic cannot be calibrated. In either case it supports no statistical decision (Table~\ref{tab:validation-inventory}). Routine operational decisions (reviewing code and job packages, approving computing jobs within budgets
+descriptive. A result is labeled descriptive when its criterion was not fixed before its results were read, or when its statistic cannot be calibrated. In either case it supports no statistical decision (the records companion~\cite{NoteRecords2026}, Validation-test inventory). Routine operational decisions (reviewing code and job packages, approving computing jobs within budgets
 the authors set, and merging records) were delegated to a coordinating AI agent under written rules, and each
 decision is recorded in the analysis repository. Results were accepted only after verification against committed
 evidence: criteria specified in advance, independent recomputation by separately written code (for example, the
@@ -143,9 +142,6 @@ methodological discussion. The figures were drawn from the analysis outputs by p
 no image was generated or edited by a generative-AI image tool. AI tools are not authors. The authors take responsibility for the content.
 
 \appendix
-\input{appA_methods}
-\input{appB_negweight}
-\input{appC_supplementary}
 % The record appendices (provenance; superseded values and withdrawn results) and the record parts of the release
 % and codebase appendices left this posted build on 2026-10-21 (DECISION-20261021-joseph-da-and-note-records.md item 2)
 % for the internal records document main_records.tex, which build_all.sh builds and the gates check; the note cites it

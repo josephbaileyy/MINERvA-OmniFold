@@ -1,0 +1,231 @@
+revision 1 -> revision 2 of the set-3 tool (the files at #1803 17fce658 -> revision 2)
+cfs_set3_copy.py: 2a5d267873b8d6bc5fb36cbc98cefb6ffc66da0b2ab28fc37f547be3aad2ae39 -> 0d6640350b37b457c0ecbdfc1498a02fb3e864c89732b27543025df8a956626d
+connect_cfs_set3.sh: bf7843e650f1f4f5edd6c1a27f606c661332c5bd063e6e5929c1f42fb3f6e5e9 -> 97c7ae82a7dd728d0a47c37e0335c4e3f4af2231844866eec3a280773e13d2a4
+check_vs_listing_set3.py is new in revision 2 (whole file in this folder, sha256 ad14da3885f053e305cc9c91e0e3e23eaadc7d01f9f2ad03e91aa9620c72d162)
+
+--- cfs_set3_copy.py@2a5d2678
++++ cfs_set3_copy.py@rev2
+@@ -16,7 +16,11 @@
+ DIRECTORY's atime, mtime and ctime are lstat'ed before the first open and after the last close. Any atime move prints
+ `PROTECTED-ATIME-MOVED <path> <before_ns> <after_ns>` and ends the run with rc 7, before any link of the file in hand;
+ the partial in hand is kept, earlier finals stay, nothing tries to restore an atime. A moved directory atime ends the
+-run rc 7 even when every file copied.
++run rc 7 even when every file copied. ON EVERY WAY OUT after pass 1 except DONE (whose end checks have just run) and a
++dead ssh pipe, run() sweeps every pass-1 source and SRC_DIR (lstat only, and every read's own lstats in READS) against
++its pass-1 atime: any move prints its PROTECTED-ATIME-MOVED line and the exit is 7, which outranks 1 and 9 (a refusal,
++an OSError such as a CFS quota or I/O error, any other exception). A dead pipe cannot report: the committed
++check_vs_listing_set3.py compares each OUT's recorded atimes with the listing before the next launch.
+ ONE INSTANCE, AND SAFE IF THE LOCK IS NOT HONOURED (as set 1): an exclusive fcntl lock on DEST/.cfs-set3.lock is the
+ first refusal; only EAGAIN/EACCES mean "another instance holds", any other lockf error is its own FAIL. Each process
+ writes its own `<name>.partial.<host>.<pid>` (O_CREAT|O_EXCL|O_NOFOLLOW) and its own record temp; a final name is taken
+@@ -27,15 +31,17 @@
+ `leftover-gone`); any other name is rc 1. All DEST operations use one descriptor of DEST (O_DIRECTORY|O_NOFOLLOW).
+ A heartbeat line every 256 MiB read and a "verified" line (carrying the source sha256) printed after the CFS verify and
+ BEFORE the link make a dead ssh pipe end the process (BrokenPipeError) before it can take a final name.
+-RESUMABLE: a final is skipped only if it is a regular file, its record is a regular two-line file of at most 4096
+-bytes (`<sha256>  <name>` and `source-key <ino> <dev> <size> <mtime_ns> <ctime_ns>`), its re-hash equals the record,
+-and the source's pass-1 key equals the recorded key. A protected source is never re-read on resume. A final without a
+-record is rc 1 ("a human looks"); its recovery is the run log's `verified` line for that file. A second launch over
+-complete finals is the verify-only run: 701 resume-skips and DONE.
++RESUMABLE: whether a final exists is an lstat through the DEST descriptor (only ENOENT means absent; any other error
++is rc 1, so an error can never lead to a re-read of a source). A final is skipped only if it is a regular file, its
++record is a regular two-line file of at most 4096 bytes (`<sha256>  <name>` and `source-key <ino> <dev> <size>
++<mtime_ns> <ctime_ns>`), its re-hash equals the record, and the source's pass-1 key equals the recorded key. A
++protected source is never re-read on resume. A final without a record is rc 1 ("a human looks"); its recovery is the
++run log's `verified` line for that file. A second launch over complete finals is the verify-only run: 701
++resume-skips and DONE.
+ The last stdout line is `CFS-SET3 DONE files=701 bytes=71581937610 copied=<n> resume_skips=<n>` or
+ `CFS-SET3 FAIL <reason>`.
+-Exit 0 = done; 7 = a protected atime moved; 9 = stopped before writing anything (an uncaught OSError too); 1 = stopped
+-after (a partial or the last state is left)."""
++Exit 0 = done; 7 = a protected atime moved (outranks the others); 9 = stopped before writing anything (an uncaught
++OSError too); 1 = stopped after (a partial or the last state is left), or any other exception."""
+ import errno, fcntl, hashlib, json, os, re, stat, sys, time
+ 
+ # --- environment-bound constants (the test rewrites only this block)
+@@ -759,7 +765,13 @@
+ TAG = "%s.%d" % (os.uname()[1], os.getpid())   # this process's own partial and temp names
+ TAG_RE = r"[A-Za-z0-9.-]+\.[0-9]+"
+ assert len(FILES) == len(set(f[0] for f in FILES)) and sum(f[1] for f in FILES) == TOTAL
++_N = set(f[0] for f in FILES) | {SUMS_NAME, LOCK_NAME}
++# clean()'s `<name>.` prefixes are disjoint: no name is another's (or the sums' or the lock's) plus a dot
++assert not any(x[:i] in _N for x in _N for i in range(len(x)) if x[i] == ".")
+ WROTE = [False]
++BASE = {}            # name -> its pass-1 lstat (the atime baseline); filled by pass 1
++BASE_DIR = [None]    # SRC_DIR's lstat before the first open
++PRINTED = set()      # paths whose PROTECTED-ATIME-MOVED line is printed
+ 
+ 
+ class Stop(Exception):
+@@ -999,7 +1011,8 @@
+     if not stat.S_ISDIR(sd0.st_mode) or os.path.realpath(SRC_DIR) != SRC_DIR:
+         end(9, "%s is not a directory that is its own realpath" % SRC_DIR)
+     sd0 = srcdir("before")
+-    before = {}
++    BASE_DIR[0] = sd0
++    before = BASE
+     for n, size, mtime_ns, ctime_ns in FILES:      # pass 1: lstat only, nothing opened, nothing written
+         p = SRC_DIR + "/" + n
+         try:
+@@ -1049,8 +1062,14 @@
+         src = SRC_DIR + "/" + n
+         part, shaf = n + ".partial." + TAG, n + ".sha256"
+         clean(dfd, n)
+-        if os.path.lexists(DEST + "/" + n):   # resume: the final against its record, the source's key against the record
+-            if not stat.S_ISREG(os.lstat(n, dir_fd=dfd).st_mode):
++        try:
++            fs = os.lstat(n, dir_fd=dfd)
++        except FileNotFoundError:
++            fs = None
++        except OSError as e:          # only ENOENT means absent: anything else must not lead to a re-read of the source
++            end(1, "lstat %s/%s: %s (a human looks)" % (DEST, n, e))
++        if fs is not None:            # resume: the final against its record, the source's key against the record
++            if not stat.S_ISREG(fs.st_mode):
+                 end(1, "%s/%s exists and is not a regular file (a human looks)" % (DEST, n))
+             try:
+                 os.lstat(shaf, dir_fd=dfd)
+@@ -1078,12 +1097,12 @@
+             prog["n"] += len(b)
+             if prog["n"] - prog["last"] >= PROGRESS_EVERY:
+                 prog["last"] = prog["n"]
+-                say(step="progress", file=n, phase="copy", bytes=prog["n"])
+                 if HOOK:
+                     HOOK("heartbeat", src)
+-                a = os.lstat(src).st_atime_ns
++                a = os.lstat(src).st_atime_ns      # before the say: a move is seen even if the pipe is gone
+                 if a != a0:
+                     atime_moved(src, a0, a, "heartbeat")
++                say(step="progress", file=n, phase="copy", bytes=prog["n"])
+ 
+         try:
+             if HOOK:
+@@ -1127,10 +1146,10 @@
+         say(step="copied", file=n, bytes=size, sha256=src_sha, cfs_sha256=dst_sha)
+     for n, size, mtime_ns, ctime_ns in FILES:      # the last lstat: every source unchanged, its atime included
+         s = os.lstat(SRC_DIR + "/" + n)
++        if s.st_atime_ns != before[n].st_atime_ns:      # the atime first: a move outranks a key change
++            atime_moved(SRC_DIR + "/" + n, before[n].st_atime_ns, s.st_atime_ns, "end")
+         if key(s) != key(before[n]):
+             end(1, "%s changed after the copy" % n)
+-        if s.st_atime_ns != before[n].st_atime_ns:
+-            atime_moved(SRC_DIR + "/" + n, before[n].st_atime_ns, s.st_atime_ns, "end")
+         say(step="source-after", file=n, size=s.st_size, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,
+             ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
+     sd1 = srcdir("after")
+@@ -1157,6 +1176,34 @@
+     end(0, "files=%d bytes=%d copied=%d resume_skips=%d" % (len(FILES), TOTAL, copied_n, skipped_n))
+ 
+ 
++def sweep():
++    """the choke point: every source pass 1 saw, and SRC_DIR, against its pass-1 atime, from every read's own lstats
++    (READS) and from a fresh lstat now. Returns ([(path, before_ns, after_ns)], [lstat errors]); never raises OSError."""
++    moved, errs = [], []
++    for n, _, _, _ in FILES:
++        if n not in BASE:
++            continue
++        p, a0 = SRC_DIR + "/" + n, BASE[n].st_atime_ns
++        seen = [e[k]["atime_ns"] for e in READS if e.get("path") == p for k in ("before", "after")
++                if isinstance(e.get(k), dict) and "atime_ns" in e[k]]
++        try:
++            seen.append(os.lstat(p).st_atime_ns)
++        except OSError as e:
++            errs.append("%s: %s" % (p, e))
++        bad = [a for a in seen if a != a0]
++        if bad:
++            moved.append((p, a0, bad[0]))
++    if BASE_DIR[0] is not None:
++        a0 = BASE_DIR[0].st_atime_ns
++        try:
++            a = os.lstat(SRC_DIR).st_atime_ns
++            if a != a0:
++                moved.append((SRC_DIR, a0, a))
++        except OSError as e:
++            errs.append("%s: %s" % (SRC_DIR, e))
++    return moved, errs
++
++
+ def run():
+     try:
+         main()
+@@ -1168,13 +1215,31 @@
+             print("PROTECTED-ATIME-MOVED %s %d %d" % (e.path, e.before_ns, e.after_ns), flush=True)
+         except BrokenPipeError:
+             os._exit(7)
++        PRINTED.add(e.path)
+         rc, msg = 7, "a protected atime moved (%s, %s): incident to the director; the partial in hand is kept" % (e.path, e.when)
+     except BrokenPipeError:
+         os._exit(1)                        # the ssh pipe is gone: nothing can be reported; stop at once
+     except OSError as e:
+         rc, msg = 9, "%s: %s" % (type(e).__name__, e)   # 9 if nothing was written, else 1 (below)
++    except Exception as e:                 # anything else still passes the atime sweep below
++        rc, msg = 1, "%s: %s" % (type(e).__name__, e)
+     if rc == 9 and WROTE[0]:
+         rc = 1
++    if rc != 0:                            # every way out but DONE (whose end checks just ran) and a dead pipe
++        moved, errs = sweep()
++        try:
++            for p, a0, a1 in moved:
++                if p not in PRINTED:
++                    print("PROTECTED-ATIME-MOVED %s %d %d" % (p, a0, a1), flush=True)
++                    PRINTED.add(p)
++        except BrokenPipeError:
++            os._exit(7)
++        if moved and rc != 7:
++            msg = ("a protected atime moved (%s, sweep): incident to the director; the partial in hand is kept; "
++                   "the run had stopped with rc %d: %s" % (moved[0][0], rc, msg))
++            rc = 7
++        if errs:
++            msg += "; the atime sweep could not lstat %d path(s): %s" % (len(errs), "; ".join(errs[:3]))
+     try:
+         print("CFS-SET3 %s %s" % ("DONE" if rc == 0 else "FAIL", msg), flush=True)
+     except BrokenPipeError:
+--- connect_cfs_set3.sh@bf7843e6
++++ connect_cfs_set3.sh@rev2
+@@ -7,6 +7,8 @@
+ # usage: connect_cfs_set3.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
+ # OUT=/Users/josephbailey/cov2d-data/cfs-set3/copy-<UTC>/ gets: copy.jsonl (stdout), copy.err, ssh-rc.txt,
+ # script-sha256.txt, launcher-sha256.txt, remote-command.txt, window.txt, utc.txt. The OUT is committed before it is read.
++# Before connecting, every earlier OUT under OUTROOT must pass check_vs_listing_set3.py (exit 0): a move in a run that
++# could not report (a dead pipe) is caught there before the next launch (the director's (C), 2026-12-07).
+ set -u
+ set -o noclobber
+ HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+@@ -18,9 +20,12 @@
+ CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+ OUTROOT=/Users/josephbailey/cov2d-data/cfs-set3
+ CAFF="caffeinate -is"
++LISTING=$HERE/../listing-20261206T181445Z/listing.json.gz
+ # --- end of the block
+ SCRIPT=$HERE/cfs_set3_copy.py
+-SCRIPT_SHA=2a5d267873b8d6bc5fb36cbc98cefb6ffc66da0b2ab28fc37f547be3aad2ae39
++SCRIPT_SHA=0d6640350b37b457c0ecbdfc1498a02fb3e864c89732b27543025df8a956626d
++CHECK=$HERE/check_vs_listing_set3.py
++CHECK_SHA=ad14da3885f053e305cc9c91e0e3e23eaadc7d01f9f2ad03e91aa9620c72d162
+ [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+ GOSHA=$1; TOKEN=$2; FLAG=${3:-}
+ [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+@@ -29,6 +34,15 @@
+ [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+ s=$(shasum -a 256 "$SCRIPT") || { echo "REFUSED: cannot hash the script"; exit 3; }
+ [ "${s%% *}" = "$SCRIPT_SHA" ] || { echo "REFUSED: the script is ${s%% *}, not the pinned $SCRIPT_SHA"; exit 3; }
++c=$(shasum -a 256 "$CHECK") || { echo "REFUSED: cannot hash the atime check"; exit 3; }
++[ "${c%% *}" = "$CHECK_SHA" ] || { echo "REFUSED: the atime check is ${c%% *}, not the pinned $CHECK_SHA"; exit 3; }
++nprev=0
++for d in "$OUTROOT"/copy-*; do
++  [ -e "$d" ] || continue
++  nprev=$((nprev + 1))
++  /usr/bin/python3 -I -B "$CHECK" "$d" "$LISTING"; crc=$?
++  [ "$crc" -eq 0 ] || { echo "REFUSED: the atime check of $d exited $crc (1 = an incident, as rc 7; 3 = a human looks; 2 = could not run)"; exit 5; }
++done
+ [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+ batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
+ case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+@@ -38,7 +52,7 @@
+ left=$(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+ [ "$left" -ge 9000 ] || { echo "REFUSED: the NERSC cert has $left s left, under 9000 (the 7500 s wall plus margin)"; exit 4; }
+ RCMD='exec timeout -k 10 7200 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -'
+-echo "gates passed: launcher $GOSHA, script $SCRIPT_SHA, token $TOKEN, AC, cert ${left}s"
++echo "gates passed: launcher $GOSHA, script $SCRIPT_SHA, atime check $CHECK_SHA on $nprev earlier OUT(s), token $TOKEN, AC, cert ${left}s"
+ [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+ TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/copy-$TS
+ mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
