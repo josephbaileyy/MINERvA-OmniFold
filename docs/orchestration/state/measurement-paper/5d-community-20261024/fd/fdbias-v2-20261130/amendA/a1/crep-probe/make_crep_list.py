@@ -4,8 +4,8 @@ committed records only.
 - The source list is LL5D's pinned unfolds list, receipts-ll5d/hpss-u/hpss_ll5d_u_list.tsv. Its sha256 must equal
   ll5d_regrade_capture.py's LIST_SHA, read from that file (the list the run16 capture used).
 - The rows kept:
-  - the 80 C-REPLAY toys: seeds 4,751,000-4,751,019 (g18) and 4,761,000-4,761,019 (ar23), in both readings
-    (rev 2 §7: "the first 20 toys");
+  - the 80 C-REPLAY toys: the first 20 seeds of each generator's LL5D toy block, read from LL5D's own constant
+    ll5d.TOY_SEEDS (g18 and ar23), in both readings (rev 2 §7: "the first 20 toys");
   - every null_roles row (454): the products ll5d_b.remade() reads for X_T and the deltas the capture's E uses.
 - Each row's size and recorded atime come from the hpss-u manifest (u_manifest.raw.tsv.txt: sha256, size,
   atime_before, atime_after, name, read O_NOATIME on 2026-11-16). Each manifest sha256 must equal the list's for the
@@ -24,12 +24,22 @@ FD = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd"
 LIST = FD + "/receipts-ll5d/hpss-u/hpss_ll5d_u_list.tsv"
 MANIFEST = FD + "/receipts-ll5d/hpss-u/u_manifest.raw.tsv.txt"
 CAPTURE = FD + "/regrade-crep-20261121/ll5d_regrade_capture.py"
-SEEDS = {"g18": range(4_751_000, 4_751_020), "ar23": range(4_761_000, 4_761_020)}
 READINGS = ("minus2", "all")
 HEAD = "role\tsha256\tsize\tmanifest_atime_ns\tpath"
 
 
+def seeds(repo: Path) -> dict:
+    """The first 20 of each generator's toy seeds, from LL5D's constant (the director, 2026-12-07: a consumer takes
+    LL5D's seeds from LL5D, so they cannot drift)."""
+    nd = str(repo / "nd-unfolding")
+    if nd not in sys.path:
+        sys.path.insert(0, nd)
+    import ll5d
+    return {t: ll5d.TOY_SEEDS[t][:20] for t in ("g18", "ar23")}
+
+
 def build(repo: Path) -> str:
+    SEEDS = seeds(repo)
     want = re.findall(r'^LIST_SHA = "([0-9a-f]{64})"$', (repo / CAPTURE).read_text(), re.M)
     raw = (repo / LIST).read_bytes()
     if len(want) != 1 or hashlib.sha256(raw).hexdigest() != want[0]:

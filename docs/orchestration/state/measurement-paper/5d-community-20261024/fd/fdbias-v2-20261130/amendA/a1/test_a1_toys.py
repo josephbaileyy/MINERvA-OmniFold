@@ -8,8 +8,10 @@ copy.
   grid, so the tree must be clean and this file tracked.
 Run: python3 -I -B test_a1_toys.py
 """
+import hashlib
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -115,10 +117,22 @@ class Ledger(unittest.TestCase):
         self.assertEqual({n: (lo, hi) for n, lo, hi in A.OTHER_RANGES}["A0-N paired draw"], (4_814_000, 4_814_099))
 
     def test_every_other_range_is_s9s(self):
-        """read a1-2 8b: every range, transcribed from rev 2 §9 (LL5D's G18, AR23 and 4,770,100-4,770,600; the pilot;
-        A2; A0-N's paired draw; V3-CAL from 4,815,000, which A1 closes at the V3 reserve; the V3 reserve)."""
-        want = {(4_751_000, 4_759_999), (4_761_000, 4_769_999), (4_770_100, 4_770_600), (4_812_000, 4_812_099),
-                (4_813_000, 4_813_999), (4_814_000, 4_814_099), (4_815_000, 4_899_999), (4_900_000, 4_999_999)}
+        """read a1-2 8b; the director, 2026-12-07: OTHER_RANGES equals rev 2 §9's ranges as read from the bound file
+        at its pinned sha (A.BOUND), not from a second transcription. Every closed range in §9 that is not inside
+        another (LL5D's three, the pilot, A2, A0-N's paired draw, the V3 reserve), plus V3-CAL from its stated start,
+        which A1 closes just below the V3 reserve."""
+        rel = A.FDBIAS_DIR + "/AMENDMENT-A-DRAFT-20261202.md"
+        raw = (A.repo_root() / rel).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), A.BOUND[rel])
+        text = raw.decode()
+        s9 = text[text.index("\n## 9. Seeds (bound now)"):text.index("\n## 10. ")]
+        num = lambda s: int(s.replace(",", ""))
+        closed = {(num(a), num(b)) for a, b in re.findall(r"(\d,\d{3},\d{3})–(\d,\d{3},\d{3})", s9)}
+        outer = {r for r in closed if not any(o != r and o[0] <= r[0] and r[1] <= o[1] for o in closed)}
+        v3cal = re.findall(r"\| V3-CAL stream seeds \| (\d,\d{3},\d{3}) \+ i,", s9)
+        reserve = re.findall(r"\*\*Reserved now for V3:\*\* (\d,\d{3},\d{3})–", s9)
+        self.assertEqual((len(v3cal), len(reserve), len(outer)), (1, 1, 7))
+        want = outer | {(num(v3cal[0]), num(reserve[0]) - 1)}
         self.assertEqual({(lo, hi) for _, lo, hi in A.OTHER_RANGES}, want)
         self.assertEqual(len(A.OTHER_RANGES), len(want))
 
