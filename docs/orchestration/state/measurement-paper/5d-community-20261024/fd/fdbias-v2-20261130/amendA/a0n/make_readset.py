@@ -65,9 +65,11 @@ ATIME_AGREED = {
 # COVERAGE-JOB CLOSURE (the director's ruling C, 2026-12-07), a separate rule used only by an entry with a "coverage"
 # block: a submit row with no after-value closes only if it is a product row of readset-job.tsv as committed at the
 # launch M (pinned), the code the run deployed is the pinned a0n_coverage.py and a0n_job.py (whose audit hook admits
-# only the inputs and fine-rho rows, a0n_coverage.py:76-78), the row is under neither the run's deploy nor its job root
-# (preflight.json), and the pinned evidence shows a clean run: fence-trips.log and the STOP-lines file 0 bytes,
-# moved_undeclared == [] in the fetch record, and sacct COMPLETED. Every row the job opens closes by the rule above.
+# only the inputs and fine-rho rows, a0n_coverage.py:76-78), the row (in canonical form) is under none of the roots that
+# preflight.json records: deploy and ns, and here and the three Python prefixes (PREFLIGHT_PYTHON_ROOTS), which a coverage
+# entry must record unless it states a legacy_preflight basis; every root must be absolute, in normal form and not "/".
+# The pinned evidence must show a clean run: fence-trips.log and the STOP-lines file 0 bytes, moved_undeclared == [] in
+# the fetch record, and sacct COMPLETED. Every row the job opens closes by the rule above.
 A0N = f"{MP}/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n"
 SELF_RECORDS = {
     "A0-N run 1": {
