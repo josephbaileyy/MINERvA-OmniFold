@@ -1,25 +1,28 @@
-# DECLARATION V2-F2D: closure and coverage of the five-observable result projected onto the fine muon grid (DRAFT, 2026-12-07)
+# DECLARATION V2-F2D: closure and coverage of the five-observable result projected onto the fine muon grid (DRAFT rev 2, 2026-12-07)
 
 **By** the five-observable lane (tier3-design), on the director's word under item 4 of
-[`DECISION-20261207-joseph-fine-grid-replica-release-scope.md`](../../../DECISION-20261207-joseph-fine-grid-replica-release-scope.md).
-For a second-family read, then the director's binding.
+[`DECISION-20261207-joseph-fine-grid-replica-release-scope.md`](../../../../DECISION-20261207-joseph-fine-grid-replica-release-scope.md)
+(the study at `:46-49`; the limits at `:51-57`). For the director's binding.
 
 **Status.** This is the first version-2 study. Joseph asked how long it would take and is willing to start. He may
 still stop it.
+
+**Revisions.** Rev 1 (c09e883f) was read by codex-school (gpt-6.2-sol). The verdict was REVISE, with 3 BLOCKER, 7
+MAJOR and 2 MINOR findings. Rev 2 makes every fix (§11).
 
 **MEASURES:** nothing.
 - No NERSC contact was made for this draft.
 - Nothing was staged.
 - No pseudo-experiment file was opened or summarized.
 - None of the 296 release files in the repository was opened. No projected value was computed.
-- The only arrays computed were the cell map's (§2.2, from `h2_definition.json`) and the role table (§3, from the
-  release manifest's text).
+- Only two things were computed: the cell map's corner (§2.2, from `h2_definition.json`) and the role table (§3,
+  from the release manifest's text).
 
 **CANNOT AUTHORIZE:**
-- any connect, staging or run: each needs its own package, the director's binding and a GO (§7);
-- any sentence in the note, the paper or the deposit README, including a sentence saying such a test is under way
-  (the decision's "What this does not do");
-- the wording "passes closure" or "validated" for any result;
+- any connect, staging or run. Each needs its own package, the director's binding and a GO (§7).
+- any sentence in the note, the paper or the deposit README. That includes a sentence saying such a test is under
+  way (the decision, `:51-57`).
+- the wording "passes closure" or "validated" for any result.
 - a change to the reported 16-cell covariance, the estimator or any reported number.
 
 **CITABLE FOR:**
@@ -33,27 +36,25 @@ still stop it.
 
 ## 0. Summary
 
-- **What is tested.** The five-observable result is summed over its three hadronic observables into the cells of
-  its own fine muon grid: 14 bins of pT by 16 bins of p∥, 224 cells. The test asks two questions at that binning:
-  - **closure:** does the unfolding return the true cross section, on average, in each muon cell?
-  - **coverage:** does the reported one-standard-deviation band contain the truth as often as it should, cell by
-    cell?
+- **What is tested.** The five-observable result is summed over its three hadronic observables. The sums are taken
+  in the cells of the result's own fine muon grid. That grid has 14 bins of pT and 16 bins of p∥, so 224 cells.
+- **Two questions are asked at that binning.**
+  - Closure: does the unfolding return the true cross section, on average, in each muon cell?
+  - Coverage: does the one-standard-deviation band contain the truth as often as the systematic model predicts, cell
+    by cell?
 - **Which cells.** Only cells that pass the analysis's support rule are tested (§2). The rule is computed from the
-  simulation alone, before any pseudo-experiment file is opened.
+  simulation alone. It is computed before any pseudo-experiment file is opened.
 - **Which pseudo-experiments.**
-  - At **calibration truths** (the analysis's own generators and reweightings): 220 F0 pseudo-experiments, for
-    closure only.
-  - At the two **held-out truths** (GENIE v3 tunes G18 and AR23): the 1,200 LL5D toys, for closure and coverage.
-  - 8,323 of the 8,545 F0 files enter no test. Their nuisance draws move the pseudo-data while the saved truth stays
-    fixed, so their mean is not the estimator's bias (§3.2).
-- **The rank question.** The covariance that can be built from the release files has rank at most 201 at any
-  binning. Rebuilt at a held-out truth, it has rank at most 195. **No joint coverage statistic of either covariance
-  is defined at this binning** (§4.3). What is tested instead: per-cell coverage (§4.4), and a joint closure
-  statistic that uses the toys' own covariance (§4.2).
+  - At calibration truths, 220 F0 pseudo-experiments are used. They test closure only.
+  - At the two held-out truths, the 1,200 LL5D toys are used. They test closure and coverage.
+  - 8,323 of the 8,545 F0 files enter no test (§3.2).
+- **The rank question.** No joint coverage statistic is computed at this binning, for any number of tested cells
+  (§4.3). Per-cell coverage is tested instead (§4.4). A joint closure statistic is also tested, with the toys' own
+  covariance (§4.2).
 - **Outcomes.** Each test family ends PASS, FAIL or INCONCLUSIVE by rules fixed here (§4.6). A FAIL is reported as a
-  FAIL.
-- **Cost.** One staging connect for about 2.1 GB from tape. No compute-node hours. About an hour of laptop time to
-  grade. My estimate is 3 to 4.5 million tokens for the whole study (§8).
+  FAIL. A PASS means no departure was detected at the stated resolution. It is not a bound.
+- **Cost.** One staging connect brings about 2.1 GB from tape. No compute-node hours are used. Grading takes about
+  an hour of laptop time. My estimate for the whole study is 3 to 4.5 million tokens (§8).
 
 ## 1. Terms
 
@@ -63,11 +64,15 @@ still stop it.
 | muon cell | one (pT, p∥) bin of the fine grid. There are 224 |
 | Ω | the reported domain of the 16-cell result: the 63,168 fine bins that the cell map assigns to a cell (`nd-unfolding/s1_assemble.py:103-115`) |
 | projection | a muon cell's value: the sum, over the fine bins of that muon cell inside Ω, of each bin's content `x_f × vol_f` |
+| POT | protons on target, the data exposure. Simulated weights are scaled to the data's POT |
+| simulation halves | the simulation split in two by event. Some pseudo-experiments unfold with half A at double weight and draw pseudo-data from half B (`FD-PLAN.md:137-138`) |
+| universe | one simulation with one systematic parameter shifted to one sampled value. A band is the set of universes of one systematic |
+| lateral band | a systematic given as two shifted unfolds of the data (−1σ and +1σ), not as sampled universes |
 | pseudo-experiment (PE), toy | an unfold of pseudo-data drawn from a known truth. Its file holds the unfolded result (`xsec_flat`) and the truth (`xtrue_flat`), both on the fine grid |
-| calibration truth | a truth built from the analysis's own simulation or from the generators that define its model spread |
-| held-out truth | G18_10a_02_11b or AR23_20i_00_000, two GENIE v3 tunes held out of the analysis (`FD-1B-DECLARATION.md:38-39`) |
-| C_T | the covariance rebuilt at a held-out truth T by the reported recipe (LL5D's construction, `LL5D-DECLARATION.md:282-303`) |
-| reported band | at a muon cell, the square root of the diagonal entry of the reported covariance built by the release recipe (§4.5) |
+| calibration truth | a truth built from the analysis's own simulation, or from the generators that define its model spread |
+| held-out truth | G18_10a_02_11b or AR23_20i_00_000. These are two GENIE v3 tunes held out of the analysis (`FD-1B-DECLARATION.md:38-39`) |
+| data band | at a muon cell, σ_m: the square root of the diagonal entry of the reported covariance, built at the data by the release recipe (§4.5) |
+| tune band | at a muon cell and a held-out tune T, σ_T,m: the same from C_T, the covariance rebuilt at T (§4.4) |
 | family | one set of tests that ends in one verdict (§4.6) |
 
 ## 2. The binning
@@ -78,80 +83,88 @@ still stop it.
   - pT edges (GeV): 0, 0.07, 0.15, 0.25, 0.33, 0.4, 0.47, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5.
   - p∥ edges (GeV): 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 15.0, 20.0, 40.0, 60.0.
 - **Three pT edges differ from MINERvA's published two-dimensional grid**
-  (`docs/orchestration/state/ibu-chi2-20261123/edges/README.md:1-10`):
-  - 0.07 GeV here, 0.075 GeV published;
-  - 0.33 GeV here, 0.325 GeV published;
-  - 0.47 GeV here, 0.475 GeV published.
+  (`docs/orchestration/state/ibu-chi2-20261123/edges/README.md:1-10`).
+  - The first is 0.07 GeV here and 0.075 GeV published.
+  - The second is 0.33 GeV here and 0.325 GeV published.
+  - The third is 0.47 GeV here and 0.475 GeV published.
 - The p∥ edges are the same.
-- So the six pT bins on either side of those three edges (96 muon cells) are not the published bins. This test says
-  nothing about the published bins.
+- So the six pT bins on either side of those three edges are not the published bins. They hold 96 muon cells. This
+  test says nothing about the published bins.
 - No muon cell is merged, split or re-edged.
 
 ### 2.2 The projection is restricted to Ω
 
-- The 16-cell result is defined on Ω only. Four of the 32 coarse boxes are unreported
-  (`nd-unfolding/pv-ladder/readouts/h2_definition.json`, key `unreported_boxes`: boxes 2, 6, 10 and 14).
-- Together they are the fine bins with pT < 0.7 GeV, q3 ≥ 2.0 GeV and W < 1.8 GeV: 2,688 fine bins.
+- The 16-cell result is defined on Ω only.
+- Four of the 32 coarse boxes are unreported: boxes 2, 6, 10 and 14 (`nd-unfolding/pv-ladder/readouts/h2_definition.json`,
+  key `unreported_boxes`).
+- Together they are the fine bins with pT < 0.7 GeV, q3 ≥ 2.0 GeV and W < 1.8 GeV. There are 2,688 of them.
 - So each of the 128 muon cells with pT < 0.7 GeV loses 21 of its 294 fine bins (7 E_avail × 1 q3 × 3 W). No muon
   cell lies wholly outside Ω.
-  - Computed from `h2_definition.json` (sha256 `b6790761…`) with `s1_assemble.fine_map`'s construction; the map's
-    sha256 matched `930326a3…`.
+  - This was computed from `h2_definition.json` (sha256 `b6790761…`) with `s1_assemble.fine_map`'s construction. The
+    map's sha256 matched `930326a3…`.
 - **The projection sums only the fine bins inside Ω.** It is the reported result summed over its hadronic
   observables. It is not a muon-only cross section over the whole hadronic phase space.
-- A comparison of this projection with the 2D result would differ by that corner. No such comparison is part of
-  this test.
+- The 2D result has a different hadronic domain. No comparison with it is part of this test.
 
 ### 2.3 The support rule, and where the support numbers come from
 
-- **The rule** is the one every reported partition passed: a cell is kept only if its expected reconstructed signal
-  and its truth-selected weight, at the data POT, are both at least 1000 (`nd-unfolding/s5p_stage1_inspect.py:49`,
-  applied at `:269-276`).
+- **The rule** is the one every reported partition passed. A cell is kept only if two sums at the data POT are both
+  at least 1000 (`nd-unfolding/s5p_stage1_inspect.py:49`, applied at `:269-276`):
+  - the expected reconstructed signal: the reco weights `w_reco` of reco-passing signal events whose
+    reconstructed coordinates fall in the cell;
+  - the truth-selected weight: the truth weights `w_truth` of truth-passing events whose true coordinates fall in the
+    cell.
+- The first sum selects on reconstructed coordinates. It can include events whose true coordinates lie outside the
+  cell or outside Ω.
 - The rule was applied to cells, never to single fine bins. Here it is applied to the 224 muon cells, each restricted
   to Ω as in §2.2.
-- **No per-muon-cell support numbers exist in the records** (§9, search 3).
-  - V-HALF-R declared a (pT, p∥) candidate on fine cells (candidate C6), but only its w_truth precondition ran
+- **The searches found no record of support sums per muon cell** (§9, search 3).
+  - V-HALF-R declared a (pT, p∥) candidate on fine cells, its candidate C6. Only its w_truth precondition ran
     (`docs/orchestration/state/2d-closeout/valid-region-20261107/v-half-r/code/receipts/wtruth-20261111/README.md`).
-    That receipt is not citable for any binning.
-  - The printed 2D result uses 205 bins of this grid (`docs/analysis-note/sec3_strategy.tex:180`). That selection is
-    the 2D analysis's own and is not used here.
+    That precondition computed no per-cell support sum.
+  - The printed 2D result reports 205 of these 224 cells (`docs/analysis-note/sec3_strategy.tex:59`). That selection
+    is the 2D analysis's own and is not used here.
 - **Where they will come from.** The two sums are computed per muon cell from the 5D simulation file
-  `of_inputs_5d.npz`:
-  - sha256 `07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f`, 1,548,438,020 B;
-  - on tape in the `shared_inputs` group of `mnv-at-risk-20261111`, tar-verified
-    (`fd/retention-20261110/hpss-20261111/README.md:65`, `:76`);
-  - read with `s5p_stage1_inspect.mc_properties` unchanged, with a cell map that sends each fine bin inside Ω to its
-    muon cell and every other fine bin to −1.
-- **A reproduction control comes first.** The same code with the coarse-box map must reproduce `expected_reco_signal`
-  and `truth_selected` for all 32 boxes in the committed `docs/orchestration/state/s5p/stage1/stage1_inspect.json`
-  (inputs `07fccc1a…`, `2addac8f…`), to a relative 1e-9. Otherwise STOP.
+  `of_inputs_5d.npz`.
+  - Its sha256 is `07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f`, and it has 1,548,438,020 B.
+  - It is on tape in the `shared_inputs` group of `mnv-at-risk-20261111`, which is tar-verified
+    (`fd/retention-20261110/hpss-20261111/README.md:65`, `:76`).
+  - The sums are the two calls `s5p_stage1_inspect.sums(cmap, n, fr, w_reco, pass_reco)` and
+    `sums(cmap, n, ft, w_truth, pass_truth)`, with the fine indices from `s5p_stage1_inspect.fine_index`. This is the
+    signal-only form that `nd-unfolding/pv-ladder/h2_definition.py:77-87` uses. It needs no background file.
+  - The cell map sends each fine bin inside Ω to its muon cell and every other fine bin to −1.
+- **A reproduction control comes first.** The same two calls with the unmasked coarse-box map must reproduce
+  `expected_reco_signal` and `truth_selected` for all 32 boxes. The reference is the committed
+  `docs/orchestration/state/s5p/stage1/stage1_inspect.json`. `h2_definition.json:21-26` records a zero discrepancy
+  for this same reproduction. Here the tolerance is a relative 1e-12. Otherwise STOP.
 - **Cells that fail the rule** are excluded from every statistic. They are listed by (pT bin, p∥ bin) with their two
   sums. They are not merged with neighbours, because a merge would change the binning under test.
-- **The tested set is fixed before any pseudo-experiment file is opened.** The support receipt (the list of K tested
-  cells and the 224 pairs of sums) is committed first. K is not known now.
+- **The tested set is fixed before any pseudo-experiment file is opened.** The support receipt is committed first.
+  It lists the K tested cells and the 224 pairs of sums. K is not known now.
 
 ## 3. The inputs
 
 Every input is a row of the release manifest,
-[`release-finegrid-20261207/RELEASE-MANIFEST.tsv`](../release-finegrid-20261207/RELEASE-MANIFEST.tsv), except the
-simulation file of §2.3.
-- [`INPUTS.tsv`](INPUTS.tsv) gives each of the 10,580 manifest rows its role, with its manifest line, file name,
-  sha256, bytes, location and verification.
-- [`make_inputs.py`](make_inputs.py) writes it from the manifest's text alone, and stops unless the role counts below
+[`release-finegrid-20261207/RELEASE-MANIFEST.tsv`](../release-finegrid-20261207/RELEASE-MANIFEST.tsv), or one of the
+non-release inputs of §3.3.
+- [`INPUTS.tsv`](INPUTS.tsv) gives each of the 10,580 manifest rows its role. Each row carries its manifest line,
+  file name, sha256, bytes, location and verification.
+- [`make_inputs.py`](make_inputs.py) writes it from the manifest's text alone. It stops unless the role counts below
   hold. `python3 -I make_inputs.py --check` re-derives it.
-- Every staged file is hashed against its manifest sha256 when it is staged, and again when the tool opens it.
+- Every staged file is hashed against its sha256 when it is staged, and again when the tool opens it.
 
 ### 3.1 The roles
 
 | role | files | bytes | what they are | which test |
 |---|---:|---:|---|---|
 | CAL-CLOSURE | 220 | 40,489,025 | F0 rows 1, 2 and 4: s5e nominal (40), W1, W2, W3 and q3 (20 each); Stage 0c GiBUU (20); A7 `f4` at five truths (16 each) | per-cell closure at calibration truths (§4.1) |
-| CAL-DESCRIPTIVE | 2 | 376,987 | F0 row 3: the noise-free NuWro closure and its Tune v1 floor | printed only (§4.7) |
+| CAL-DESCRIPTIVE | 2 | 376,987 | F0 row 3: the noise-free NuWro closure and its Tune v1 floor, taken from their F0 rows | printed only (§4.7) |
 | HELDOUT-TOY | 1,200 | 421,937,891 | LL5D toys: 300 per reading per held-out tune | closure (§4.1, §4.2) and coverage (§4.4) at held-out truths |
-| HELDOUT-NULL | 454 | 76,233,291 | LL5D null roles: the 227 unfolds per tune that rebuild C_T | C_T at the muon cells (§4.4) |
-| BAND | 254 | 24,624,773 | central (1), C_stat (50), universes (175), laterals (10), C_resp species unfolds (8), C_PL,5D period CVs and truths (6), the four C_model unfolds (4) | the reported band (§4.5), and C_model and the carried laterals inside C_T |
-| NOT-USED | 8,450 | 1,552,984,302 | A7 calibration (7,176) and power (1,147); LL5D extras (8); C_seed (80); C_resp cross-talk, zero shift and built matrix (4); C_PL,5D ALL and period bootstrap replicas (32); model-spread closure files and built matrix (3) | none (§3.2) |
+| HELDOUT-NULL | 454 | 76,233,291 | LL5D null roles. Per tune: 226 unfolds that build C_T, and one seed-45 control unfold | C_T at the muon cells (§4.4) |
+| BAND | 254 | 24,624,773 | central (1), C_stat (50), universes (175), laterals (10), C_resp species unfolds (8), C_PL,5D period unfolds and truths (6), the four C_model unfolds (4) | the data band (§4.5), and C_model and the carried laterals inside C_T |
+| NOT-USED | 8,450 | 1,552,984,302 | A7 calibration (7,176) and power (1,147); LL5D extras (8); C_seed (80); C_resp cross-talk, zero shift and built matrix (4); C_PL,5D ALL and period bootstrap replicas (32); the model-spread copies of the two closure files, and the built C_model matrix (3) | none (§3.2) |
 
-Of the used files, 543,245,218 B are on tape. With the simulation file, the staging volume is 2,091,683,238 B.
+Of the used files, 1,917 are on tape, with 543,245,218 B.
 
 ### 3.2 The truths, and which sets are calibration and which held out
 
@@ -159,166 +172,244 @@ Of the used files, 543,245,218 B are on tape. With the simulation file, the stag
 
 | set | n | truth | pseudo-data |
 |---|---:|---|---|
-| s5e nominal | 40 | the simulation's own truth (MnvTune v1) | Poisson, with background and the refinement; no nuisance draws; MC half A unfolds, half B makes pseudo-data |
-| s5e W1 | 20 | NuWro/GENIE reweighting in E_avail | as above |
-| s5e W2 | 20 | GENIE MEC/CV reweighting in (E_avail, W) | as above |
-| s5e W3 | 20 | NuWro/GENIE reweighting in (pT, p∥, E_avail) | as above |
+| s5e nominal | 40 | the simulation's own truth (MnvTune v1) | Poisson, with background and the refinement; no nuisance draws; half A unfolds, half B makes the pseudo-data |
+| s5e W1 | 20 | a NuWro/GENIE reweighting in E_avail | as above |
+| s5e W2 | 20 | a GENIE MEC/CV reweighting in (E_avail, W) | as above |
+| s5e W3 | 20 | a NuWro/GENIE reweighting in (pT, p∥, E_avail) | as above |
 | s5e q3 | 20 | a synthetic q3 tilt within (E_avail, W), amplitude 0.3 | as above |
-| Stage 0c GiBUU | 20 | GiBUU/GENIE shape in E_avail | as above |
-| A7 `f4` × 5 | 16 each | MnvTune v1; GENIE 2.12.10 CV; GENIE MEC; NuWro 21.09; GiBUU 2019. Each is a hybrid: the generator's fine-grid shape and rate on the 109 supported J cells, MnvTune v1 elsewhere | expectation mode: no Poisson and no nuisance draws; 16 MC half splits per truth |
-| NuWro closure, floor | 1 each | the full-5D NuWro/GENIE-CV shape; the Tune v1 truth | noise-free signal-only, all of the MC |
+| Stage 0c GiBUU | 20 | a GiBUU/GENIE shape in E_avail | as above |
+| A7 `f4` × 5 | 16 each | MnvTune v1; GENIE 2.12.10 CV; GENIE MEC; NuWro 21.09; GiBUU 2019. Each is a hybrid: the generator's fine-grid shape and rate on the 109 supported J cells, and MnvTune v1 elsewhere | expectation mode: no Poisson and no nuisance draws; 16 half splits per truth |
+| NuWro closure, floor | 1 each | the full-5D NuWro/GENIE-CV shape; the Tune v1 truth | noise-free and signal-only, with all of the MC |
 
 **Held-out truths** (`LL5D-DECLARATION.md`, §1 and §3):
 
 | set | n | truth | pseudo-data |
 |---|---:|---|---|
-| G18, reading `minus2` | 300 | each toy's own truth: a nature drawn about G18 under the systematic model, without GEANT_Neutron and GEANT_Proton | Poisson on the nature's arrays; unfolded with the nominal simulation, all of the MC (`LL5D-DECLARATION.md:240-248`) |
+| G18, reading `minus2` | 300 | each toy's own truth: a nature drawn about G18 under the systematic model, without GEANT_Neutron and GEANT_Proton | Poisson on the nature's arrays (`LL5D-DECLARATION.md:240-248`). The unfold uses the full nominal simulation. Its MC and background-template weights are resampled Poisson(1) per toy (`nd-unfolding/fd_1b_mc.py:332-338`, `fd_1b_toys.py:302-307`) |
 | G18, reading `all` | 300 | the same, with every band drawn | as above |
 | AR23, `minus2` and `all` | 300 each | the same at AR23 | as above |
 
 - Each toy's `xtrue_flat` is its own nature's truth (`nd-unfolding/ll5d_b.py`, the `toy` role of `run_item`). So a toy's
   error is taken against the truth it was drawn from.
 - The two readings share their seeds and draw streams, so they are correlated (`LL5D-DECLARATION.md:89-94`).
-- `minus2` is the primary reading, as in LL5D (decision item 1 there). `all` is graded beside it.
+- `minus2` is the primary reading, as in LL5D. `all` is graded beside it.
+- The two tunes are held out of the analysis, but they share model ingredients with it and with each other
+  (`LL5D-DECLARATION.md:137-148`).
 
 **Why the A7 calibration and power sets are not used** (8,323 files).
-- They carry nuisance draws on the pseudo-data source with the truth held fixed in every fine bin: one flux universe,
-  every interaction band at one universe, four detector bands at ±1 (`nd-unfolding/s5p_nullexp.py:11-30`).
-- So their mean residual against the saved truth is the estimator's bias plus an offset from those draws. The record
-  puts that offset at several percent, which is not estimator bias (`FD-PLAN.md:243-252`, an inference there).
-- F0 used them only for an offset control, never as bias (`FD-PLAN.md:146`, last column).
-- A joint closure statistic on them would grade that offset. A coverage test on them would compare them with a
-  covariance not rebuilt at their truth, which LL5D's precheck showed is an unlike comparison
-  (`LL5D-DECLARATION.md`, §2).
-- **So the director's premise that each calibration truth gives over 1,300 pseudo-experiments for a joint closure
-  does not hold for closure.** The nuisance-free calibration sets have at most 40 pseudo-experiments, fewer than the
-  cells. No joint closure statistic is defined at any calibration truth (§4.2).
-- An option for the director, not in this draft: carry F0's offset construction to the muon cells for the six power
-  alternatives (§10, item 1).
+- They carry nuisance draws on the pseudo-data source: one flux universe, every interaction band at one universe, and
+  four detector bands at ±1. The truth is held fixed against those draws (`nd-unfolding/s5p_nullexp.py:11-30`).
+- So their mean residual against the saved truth is the estimator's bias plus an offset from the draws. FD-PLAN
+  infers an offset of several percent in the unweighted ensemble, which is not estimator bias (`FD-PLAN.md:243-252`).
+  That inference concerns the unweighted ensemble as a whole, not any muon cell.
+- F0 used the calibration sets only for an offset control (`FD-PLAN.md:146`, last column). That control failed at the
+  16 cells, so F0 left the six power alternatives descriptive and ungraded (`FD-F0-REPORT.md:36-40`, `:144-151`).
+- A closure test on these sets would grade the offset. A coverage test on them would compare them with a covariance
+  not rebuilt at their truth. LL5D's precheck showed that this is an unlike comparison (`LL5D-DECLARATION.md`, §2).
+- **So the premise in the director's brief of 2026-12-07 does not hold for closure.** The brief said each calibration
+  truth has over 1,300 pseudo-experiments for at most 224 cells. Those pseudo-experiments carry the nuisance draws
+  above. The nuisance-free calibration sets have at most 40 pseudo-experiments, fewer than the cells.
+- These files could still measure the A7 nuisance scatter, the offsets and the response to the six alternatives. That
+  would need its own declared design (§10, item 1).
 
 **Other files not used.**
 - LL5D extras (8): clipped-mean and procedure-control unfolds, internal checks of the LL5D machinery.
-- C_seed (80): bitwise equal to the seed-42 files, so C_seed is zero (§5).
-- The C_resp cross-talk and zero-shift unfolds are not summed into C_resp (`nd-unfolding/build_cresp.py:15-16`).
+- C_seed (80): bitwise equal to the seed-42 files, so the seed block is zero (`S1-REPORT.md:34`).
+- The C_resp cross-talk unfolds are built but not summed, and the zero-shift unfold enters only a descriptive ratio
+  (`nd-unfolding/build_cresp.py:10-16`, `:181-187`).
 - The C_PL,5D ALL unfold and truth, and the 30 period bootstrap replicas, are not in P_rel
   (`nd-unfolding/fd_ct_periods.py:328-340`, `:411-426`).
 - The two 16-cell built matrices (`cresp.npz`, `cmodel_5d.npz`) are not needed at the muon cells.
+- The model-spread copies of the two closure files have the same sha256 as their F0 rows. The F0 rows are the ones
+  used.
+
+### 3.3 Inputs that are not release files
+
+| input | pin | use |
+|---|---|---|
+| `of_inputs_5d.npz` | `07fccc1a…`, 1,548,438,020 B, on tape (§2.3) | the support sums |
+| `nd-unfolding/pv-ladder/readouts/h2_definition.json` | `b6790761…`; fine map `930326a3…` | Ω and the 16-cell map |
+| `docs/orchestration/state/s5p/stage1/stage1_inspect.json` | as committed | the support reproduction (§2.3) |
+| the flux constraint weights, `sorted_NuEConstraint_FHC_RHC_IMD.txt` | `e38ad7d2…` (`s1_assemble.py:45`) | the flux block, at the data and at T |
+| the MINOS lateral factors, `minos_rescaled.npz` | `8912376e…` (`s1_assemble.py:46`) | the MINOS lateral endpoints, per fine pT bin, before projection |
+| the period exposure shares | `fd/readout/fd_ct_5b_periods.json:67-78`, at full precision | C_PL,5D |
+| the reported 16-cell covariance | `fd/with-cpl/data-product/fd_data_product_cpl_C_total_plus_C_resp_plus_C_PL5D.csv`, `76730c5b…` | the data-band reproduction (§6) |
+| F0's per-experiment table | `ben-b-20261124/selection-20261124/record/selection/fd_f0b_experiments.npz`, `7384c651…`, the retention pin (`fd/fdbias-v2-20261130/o4/README.md:9-17`) | the 16-cell residual reproduction (§6) |
+
+- The release README lists the cell map, the flux weights, the MINOS factors and the exposure shares
+  (`release-finegrid-20261207/README.md:208-216`).
+- The staging volume is the 1,917 tape files of §3.1 plus `of_inputs_5d.npz`. That is 1,918 files and
+  2,091,683,238 B **(arithmetic, from INPUTS.tsv)**.
 
 ## 4. The statistics
 
 **Notation.**
 - m indexes the K tested muon cells.
-- U is the K × 65,856 matrix whose entry (m, f) is `vol_f` when fine bin f lies in muon cell m and inside Ω, and 0
-  otherwise. For a file's `x`, X = U x is its projection.
+- U is the K × 65,856 matrix whose entry (m, f) is `vol_f` when fine bin f lies in muon cell m and inside Ω. Otherwise
+  it is 0. For a file's `x`, X = U x is its projection.
 - For pseudo-experiment i, X_i = U x_i(`xsec_flat`) and T_i = U x_i(`xtrue_flat`).
-  - For the toys, X_i first gets LL5D's lateral and normalization surrogate, exactly as LL5D's grader applies it,
-    with the draws recorded in each toy's meta (`nd-unfolding/ll5d_b.py:593-614`, `fd_1b_score.surrogate`), on this U.
+- For the toys, X_i first gets LL5D's lateral and normalization surrogate (§4.4). The draws are the ones recorded in
+  each toy's meta.
 - The relative residual is r_i,m = X_i,m / T_i,m − 1.
-- A tested cell with T_i,m ≤ 0 in any pseudo-experiment is a STOP (as F0's control 8).
+- **The estimand is the mean fractional error, E[(X − T) / T].** At the held-out tunes T varies from toy to toy. There
+  it differs from the mean error E[X − T] divided by a fixed truth.
+
+**Error rates are nominal.** The t, F and binomial references below are exact only for independent residuals of the
+stated form: Gaussian for t and F, Bernoulli for the binomial test. The small calibration sets are 16 or 20 half
+splits of one simulation. The toys combine discrete nuisance draws, Poisson counts, clipping and a ratio to a
+fluctuating truth. So every quoted error rate is nominal. No resampling calibration is added.
 
 ### 4.1 Per-cell closure
 
 For each set of §3.2 with n pseudo-experiments, in each tested cell m:
-- b_m = the mean of r_i,m over i: the bias.
-- s_m = the standard deviation of r_i,m over i (ddof 1): the pseudo-experiment spread.
-- d_m = b_m / s_m: **the bias in units of the pseudo-experiment spread.** It is printed.
-- z_m = √n · b_m / s_m: the bias in units of its own standard error. Under no bias it follows Student's t with
-  n − 1 degrees of freedom (assuming normal residuals). Its two-sided p-value is p_m.
-- **The test:** Holm's step-down procedure over the K cells, at a family-wise error rate of 0.01. A cell is
+- b_m is the mean of r_i,m over i: the bias.
+- s_m is the standard deviation of r_i,m over i (ddof 1): the pseudo-experiment spread.
+- d_m = b_m / s_m is **the bias in units of the pseudo-experiment spread.** It is printed.
+- z_m = √n · b_m / s_m is the bias in units of its own standard error. Its reference is Student's t with n − 1
+  degrees of freedom. Its two-sided p-value is p_m.
+- **The test** is Holm's step-down procedure over the K cells, at a family-wise error rate of 0.01. A cell is
   rejected when Holm rejects it.
-- **The resolution:** δ_m = t* · s_m / √n, where t* is the t quantile with n − 1 degrees of freedom at 0.01 / (2K).
-  It is the bias the test detects with probability about one half in that cell.
-  - A cell is **resolved** if δ_m is at most the reported relative band at that cell: ρ_m = σ_m / F_m at a
-    calibration truth (§4.5), and ρ_T,m = σ_T,m / X̂_T,m at a held-out truth (§4.4).
+- **The resolution** is δ_m = t* · s_m / √n, with t* = `scipy.stats.t.isf(0.01 / (2K), n − 1)`.
+  - δ_m is the strictest Holm threshold in bias units. A true bias of δ_m would be rejected at Holm's first step with
+    a probability of about one half (under the Gaussian model).
+  - A cell is **resolved** if δ_m ≤ ρ_m. Here ρ_m is the relative band at the cell: σ_m / F_m at a calibration truth
+    (§4.5), and σ_T,m / X̂_T,m at a held-out tune (§4.4). Both are fixed numbers. Neither uses a toy's own truth.
   - At K = 224, t*/√n is 1.42 for n = 16, 1.18 for n = 20, 0.73 for n = 40 and 0.24 for n = 300 **(arithmetic)**.
-- **The sets:** the 11 CAL-CLOSURE sets, and at each held-out tune each reading (four sets of 300).
-- For the A7 `f4` sets the spread is that of 16 MC half splits in expectation mode. It is not a data-like spread. A
-  FAIL there means the bias exceeds the half-MC estimator's split-to-split scatter.
-- For the s5e and Stage 0c sets the spread is Poisson plus half-MC scatter, with no systematic draws.
+- **The sets** are the 11 CAL-CLOSURE sets and, at each held-out tune, each reading (four sets of 300).
+- For the A7 `f4` sets the spread is the scatter of 16 half splits in expectation mode. It is not a data-like spread.
+- For the s5e and Stage 0c sets the spread is Poisson plus half-split scatter, with no systematic draws.
 - For the toys the spread includes the drawn systematics.
 
 ### 4.2 Joint closure, with the pseudo-experiments' own covariance
 
-- **The statistic** is Hotelling's T² = n · b̄ᵀ S⁻¹ b̄, where b̄ is the K-vector of b_m and S the K × K sample
-  covariance of r_i over the n pseudo-experiments (ddof 1).
-- Under no bias and normal residuals, F = (n − K) / (K (n − 1)) · T² follows an F distribution with K and n − K
-  degrees of freedom. Its p-value is p_joint.
+- **The statistic** is Hotelling's T² = n · b̄ᵀ S⁻¹ b̄. Here b̄ is the K-vector of the b_m, and S is the K × K sample
+  covariance of the r_i (ddof 1).
+- Its reference is F = (n − K) / (K (n − 1)) · T², with K and n − K degrees of freedom. Its p-value is p_joint.
 - **The conditioning rule.** T² is computed only if both hold:
   - n − K ≥ 30;
-  - the sample correlation matrix of r has its smallest eigenvalue at least 1e-10 times its largest.
+  - the smallest eigenvalue of the sample correlation matrix of the r_i is at least 1e-10 times its largest.
   - Otherwise the family is INCONCLUSIVE. No regularized or reduced substitute is computed.
-- **Where it is defined.** Only the toys have n > K + 29: n = 300, so n − K is at least 76 **(arithmetic)**.
-  - The CAL-CLOSURE sets have n ≤ 40, below K + 30 for any K above 10. **No joint closure statistic is defined at
-    any calibration truth.**
+- The F reference is exact for Gaussian residuals before the gate. Conditional on passing the gate it need not be F.
+  This is part of the nominal-rate statement above.
+- **Where it is computed.** It is computed for the four toy sets only: n = 300, so n − K is at least 76
+  **(arithmetic)**.
+<!-- absence-ok: a design choice of this declaration (where the statistic is computed), not a claim that a result does not exist -->
+- **It is not computed at any calibration truth, by design and for any K.** The nuisance-free calibration sets have
+  at most 40 pseudo-experiments.
 - **The test:** FAIL if p_joint < 0.01.
 
-### 4.3 The rank question: no joint coverage statistic is defined at this binning
+### 4.3 The rank question: no joint coverage statistic at this binning
 
-- A covariance built from N vectors by a mean-centred formula has rank at most N − 1. One built from one vector has
-  rank 1 (`release-finegrid-20261207/README.md:236-250`).
-- **The reported covariance** built from the release files has rank at most 201 at any binning: C_e at most 192
-  (C_stat 49, the 38 bands 137, the laterals 5, C_norm 1, C_seed 0), plus C_model 3, C_resp 4 and C_PL,5D 2 (same
-  README, `:247`).
-- **C_T at a held-out truth** has rank at most 195 at any binning: C_stat(T) 49, flux 99, the 33 interaction bands
-  34, the 4 detector bands 4, the carried laterals 5, C_norm 1, and C_model 3 **(arithmetic, from the unfold counts
-  at `LL5D-DECLARATION.md:282-303`)**. In the `minus2` reading it is at most 193.
-- So for any K above 201 (or 195) the matrix is singular. For K at or below those numbers it may be invertible, but
-  its smallest eigenvalues rest on a handful of replicas. A χ² would be dominated by those directions.
+- A covariance built from N vectors by a mean-centred formula has rank at most N − 1. One outer product has rank at
+  most one (`release-finegrid-20261207/README.md:235-250`).
+- **The data covariance** built from the release files has rank at most 201 at any binning **(arithmetic)**.
+  - C_e is at most 192: C_stat 49, the 38 bands 137, the laterals 5, C_norm 1, and C_seed 0.
+  - C_model adds at most 3, C_resp 4 and C_PL,5D 2 (same README, `:247`).
+- **C_T at a held-out tune** has rank at most 195 at any binning **(arithmetic, from the unfold counts at
+  `LL5D-DECLARATION.md:282-303`)**.
+  - The parts are C_stat(T) 49, flux 99, the 33 interaction bands 34, the 4 detector bands 4, the carried laterals
+    5, C_norm 1, and C_model 3.
+  - In the `minus2` reading it is at most 193.
+- So for K above 201 (or 195, or 193) the matrix is singular.
+- For smaller K the bounds alone do not decide whether the matrix can be inverted, or how well conditioned it is.
+  Its smallest eigenvalues would rest on few replicas.
 - A χ² at this binning would need a regularization chosen at this binning. That would be a new procedure, not the
   reported one.
-- **So no joint coverage statistic of the reported covariance, or of C_T, is defined at this binning, for any K.**
-  None is computed.
+- **So, as a design choice, no joint coverage statistic of the data covariance or of C_T is computed at this binning,
+  for any K.**
 - **What is tested instead:**
-  - per-cell coverage of the band at each held-out truth (§4.4);
-  - joint closure with the toys' own covariance, which has rank K (§4.2). It tests whether the estimator is unbiased
-    at that truth. It does not test the reported covariance.
+  - per-cell coverage of the tune band at each held-out tune (§4.4);
+  - joint closure with the toys' own covariance (§4.2). It tests whether the estimator is unbiased at that tune. It
+    does not test any reported covariance.
 - The joint coverage of the 16 cells is on record from LL5D and is not repeated here.
+- Numerical ranks printed beside (§4.7) count the eigenvalues above 1e-12 of the largest, LL5D's cut
+  (`LL5D-DECLARATION.md:451`).
 
-### 4.4 Per-cell coverage at the held-out truths
+### 4.4 Per-cell coverage at the held-out tunes
 
-- **The band is like-for-like.** At each held-out tune T, C_T is rebuilt at the muon cells from the 227 null-role
-  unfolds by LL5D's recipe (`LL5D-DECLARATION.md:282-303`), with this U:
-  - X̂_T: the central unfold at T;
-  - flux: the 100 flux-universe unfolds, weighted by the flux constraint;
-  - interaction and detector: one block per band over that band's universe unfolds;
-  - stat: the sample covariance (ddof 1) of the 50 stat-replica unfolds;
-  - normalization: (0.014 X̂_T)(0.014 X̂_T)ᵀ;
-  - C_model_abs(T) = diag(X̂_T) C_model diag(X̂_T), with C_model the fractional block at the muon cells (§4.5);
-  - laterals carried: Δ_b(T) = Δ_b ∘ (X̂_T / F), and C_lat,b(T) = ¼ Δ_b(T) Δ_b(T)ᵀ (`LL5D-DECLARATION.md:274-280`).
-  - `minus2` is graded against C_T without the GEANT_Neutron and GEANT_Proton blocks. `all` is graded against the
-    full C_T.
-- **The statistic.** For toy i and cell m, t_i,m = (X_i,m − T_i,m) / σ_T,m, with σ_T,m = √(C_T)_mm. The toy is
-  covered in cell m if |t_i,m| ≤ 1. The count of covered toys is c_m out of n = 300.
-- **The test.** In each cell, the one-sided binomial p-value of under-coverage is P(Binomial(300, 0.6827) ≤ c_m).
-  Holm's procedure over the K cells, at a family-wise error rate of 0.01.
-  - At K = 224 a cell is rejected at the strictest Holm step if c_m ≤ 171, a covered fraction of 0.57 or less
-    (exact binomial, **arithmetic**).
-- **Over-coverage** is printed but carries no verdict.
-- A tested cell whose σ_T,m is not positive and finite cannot be graded. It is listed.
+**The tune band is like-for-like.** At each held-out tune T, C_T is rebuilt at the muon cells by LL5D's recipe
+(`nd-unfolding/ll5d_b.py`, `remade`; `LL5D-DECLARATION.md:282-303`), with this U:
+- X̂_T is the central unfold at T. The seed-45 unfold at T must equal it bitwise, as `remade` checks.
+- flux: the 100 flux-universe unfolds, weighted by the flux constraint;
+- interaction and detector: one block per band, over that band's universe unfolds;
+- stat: the sample covariance (ddof 1) of the 50 stat-replica unfolds;
+- normalization: (0.014 X̂_T)(0.014 X̂_T)ᵀ;
+- C_model_abs(T) = diag(X̂_T) C_model diag(X̂_T), with C_model the fractional block at the muon cells (§4.5);
+- the laterals carried: C_lat,b(T) = (v_b ∘ g)(v_b ∘ g)ᵀ, with g = X̂_T / F.
+- `minus2` uses C_T without the GEANT_Neutron and GEANT_Proton blocks. `all` uses the full C_T.
+
+**The lateral vectors keep LL5D's sign.**
+- For lateral band b, δ_b is the fine-grid difference of its data endpoints, x_b(1) − x_b(0). For the MINOS band the
+  factors of §3.3 are applied per fine pT bin before the difference.
+- At the 16 cells LL5D takes v = B[:, k] / √B[k, k], where B is S1's lateral block and k the first index of its
+  largest diagonal entry (`ll5d_b.py:441-447`). That v equals ε_b · U₁₆ δ_b / 2, with ε_b = +1 or −1.
+- At the muon cells v_b = ε_b · U δ_b / 2, with the same ε_b. If B[k, k] = 0, v_b is zero, as in LL5D.
+- So a toy's lateral draw moves the same fine-grid difference in the same direction at both binnings.
+- **The surrogate** is LL5D's: X̂_i = (X_raw,i + Σ_b s_b,i · v_b ∘ g) × (1 + 0.014 z_i), with s_b,i and z_i from the
+  toy's meta (`nd-unfolding/fd_1b_score.py:249-257`, as called at `ll5d_b.py:593-614`, where the lateral term is
+  s_b · Δ_b · g / 2 with Δ_b = 2 v_b).
+
+**The reference is draw-matched.**
+- The question is whether the band covers as often as the systematic model predicts, not whether it reaches a fixed
+  68.27 %. With discrete nuisance draws the two differ (`LL5D-DECLARATION.md:444-467`).
+- In each tested cell, p_m(T) is the probability that |e_m| ≤ σ_T,m under the null.
+  - The null's laws are LL5D's: the drawn bands' centred discrete laws at T, from that reading's bands only, plus one
+    Gaussian for stat, normalization and C_model_abs(T).
+  - They are checked against C_T by `fd_1b_null.check_matched` at 1e-12.
+  - p_m(T) is estimated from 2,000,000 error vectors drawn by `fd_1b_null.simulate`, at LL5D's null seeds
+    (`ll5d.NULL_SEED`).
+  - Only the per-cell contents are used. The joint content that `null_contents` also forms is not computed.
+    <!-- absence-ok: a design choice of this declaration (which null content the tool forms), not a claim that a result does not exist -->
+
+**The statistic.**
+- For toy i and cell m, t_i,m = (X̂_i,m − T_i,m) / σ_T,m, with σ_T,m = √(C_T)_mm.
+- The toy is covered in cell m if |t_i,m| ≤ 1. The number of covered toys is c_m, out of n = 300.
+
+**The test.**
+- In each cell, the one-sided p-value of under-coverage is P(Binomial(300, p_m(T)) ≤ c_m).
+- Holm's procedure runs over the K cells, at a family-wise error rate of 0.01.
+- At p_m(T) = 0.6827 and K = 224, Holm's first step rejects a cell if c_m ≤ 171, a covered fraction of 0.57 or less
+  (exact binomial, **arithmetic**).
+- **So a PASS means no under-coverage was detected at that resolution.** At a true coverage of 0.60, a single cell
+  would be rejected at the first step only about 16 % of the time (the reader's computation).
+- Over-coverage is printed. It carries no verdict.
 - C_resp and C_PL,5D are not in C_T, because the toys do not draw them (`LL5D-DECLARATION.md:268-272`).
+- The verdict covers this C_T, these sampled natures and these surrogates only.
 
-### 4.5 The reported band at the muon cells
+### 4.5 The data band at the muon cells
 
-- The reported covariance is built at the muon cells by the release README's recipe with this U
-  (`release-finegrid-20261207/README.md`, §5): C_e + C_model_abs + C_resp + C_PL,5D, with F = U x(central).
-  - The MINOS lateral factor is applied per fine pT bin before U.
-  - C_model's ratios need U x_0 > 0, and C_PL,5D's need U T_P > 0, in every tested cell. A tested cell that fails
-    is a STOP before any pseudo-experiment file is opened.
-- **It enters only:** the resolution of §4.1 at calibration truths (ρ_m = σ_m / F_m), and the printed ratios of
+- The data covariance is built at the muon cells by the release README's recipe with this U
+  (`release-finegrid-20261207/README.md`, §5). It is C_e + C_model_abs + C_resp + C_PL,5D, with F = U x(central).
+  - The MINOS lateral factors are applied per fine pT bin before U.
+  - C_model's ratios need U x_0 > 0 in every tested cell. C_PL,5D's need U T_P > 0 and a positive weighted period
+    mean. A tested cell that fails is a STOP before any pseudo-experiment file is opened.
+- **It enters only** the resolution of §4.1 at calibration truths (ρ_m = σ_m / F_m), and the printed ratios of
   §4.7.
-- It is not a reported uncertainty. No number from it is reported anywhere.
+- It is not a reported uncertainty. It appears only in the internal receipt and readout (§7.3), and nowhere else.
 
 ### 4.6 Verdicts and multiplicity
 
-**Each family ends in one verdict:**
+**Each family ends in one verdict. FAIL takes precedence over INCONCLUSIVE, and INCONCLUSIVE over PASS.**
 - **FAIL:** a cell is rejected (§4.1, §4.4), or p_joint < 0.01 (§4.2).
-- **INCONCLUSIVE:** no FAIL, and at least one of these: a tested cell is unresolved (§4.1); a tested cell cannot be
-  graded (§4.4); the conditioning rule is not met (§4.2).
-- **PASS:** neither.
-- **A FAIL is reported as a FAIL.** It is not softened, re-binned, re-run or explained away in the readout. Any
-  later look at its cause is a separate, declared study.
+- **INCONCLUSIVE:** no FAIL, and at least one of three things.
+  - A tested cell is unresolved (§4.1).
+  - A tested cell cannot be graded (below).
+  - The conditioning rule is not met (§4.2).
+- **PASS:** neither. It means no departure was detected at the stated resolution.
+- **A FAIL is reported as a FAIL.** It is not softened, re-binned, re-run or explained away in the readout. Any later
+  look at its cause is a separate, declared study.
 
-**The families:**
+**Edge cases, all fixed now.**
+- K = 0 is a STOP.
+- A non-finite estimate or truth in any tested cell of any used file is a STOP.
+- A truth projection T_i,m ≤ 0 in a tested cell is a STOP (as F0's control 8).
+- F_m ≤ 0 or X̂_T,m ≤ 0 in a tested cell is a STOP.
+- A cell whose spread s_m is zero or non-finite, or whose σ_T,m is not positive and finite, cannot be graded. It is
+  given p = 1 and listed as ungradable.
+- Holm's divisor stays K. An ungradable cell still counts.
+- A rejection needs p strictly below Holm's threshold. The conditioning gate and the resolution pass at equality.
+
+**The families.**
 
 | | families | verdicts |
 |---|---|---:|
@@ -326,23 +417,26 @@ For each set of §3.2 with n pseudo-experiments, in each tested cell m:
 | primary | per-cell closure, joint closure and per-cell coverage, at G18 and AR23, reading `minus2` | 6 |
 | beside | the same three at G18 and AR23, reading `all` | 6 |
 
-- Within a family the error rate is controlled at 0.01 by Holm's procedure. Holm's procedure holds under any
-  dependence between cells.
-- Across families nothing is corrected. Each verdict is read as its own.
-- If every primary null hypothesis were true, the chance of at least one false FAIL among the 17 primary families
-  would be at most 0.17 (the union bound, **arithmetic**).
-- With two held-out truths there is no coverage rate (`LL5D-DECLARATION.md:88`).
+- Holm's procedure applies to the per-cell families. It holds under any dependence between cells.
+- Each joint family is one test at 0.01.
+- Nothing is corrected across families. Each verdict is read as its own.
+- Suppose every primary null hypothesis were true and every test exact. Then the chance of at least one false FAIL
+  among the 17 primary families would be at most 0.17 (the union bound, **arithmetic**). The study as a whole has no
+  1 % error rate.
+- With two held-out tunes there is no rate across generator truths. There is a per-cell coverage rate within each tune
+  and reading.
 
 ### 4.7 Printed beside, with no verdict
 
-- per set and cell: b_m, s_m, d_m, and b_m / ρ_m (the bias in units of the reported band);
-- the NuWro closure and its floor: b_m and b_m / ρ_m;
-- per held-out set: the covered fraction at |t| ≤ 2 against 0.9545, the pull mean and the pull standard deviation;
-- per held-out set: the coverage of the data's reported band (σ_m from §4.5) instead of σ_T,m. This is an unlike
-  comparison (the band belongs to the data, not to T) and is printed only;
-- per toy: LL5D's clipped masses (`clip_reco_fine`, `clip_truth_wt_fine`, `clip_tdw_fine`) projected onto the muon
-  cells;
-- the rank and condition number of the reported covariance and of each C_T at the muon cells;
+- per set and cell: b_m, s_m, d_m, and b_m / ρ_m (the bias in units of the relative band);
+- for the NuWro closure and its floor: b_m and b_m / ρ_m;
+- per held-out set: the covered fraction at |t| ≤ 2 against its draw-matched content, the covered fractions against
+  the fixed 68.27 % and 95.45 %, the pull mean and the pull standard deviation;
+- per held-out set: coverage of the data band σ_m in place of σ_T,m. This is an unlike comparison, since the band
+  belongs to the data, not to T. It is printed only;
+- per toy: LL5D's clipped masses (`clip_reco_fine`, `clip_truth_wt_fine`, `clip_tdw_fine`) summed over each muon
+  cell's fine bins inside Ω. They are already bin sums, so no volume weight is applied;
+- the numerical rank and the condition number of the data covariance and of each C_T at the muon cells;
 - the support receipt (§2.3).
 
 ## 5. What the test cannot show
@@ -350,76 +444,82 @@ For each set of §3.2 with n pseudo-experiments, in each tested cell m:
 <!-- absence-ok: each item states the scope of this test's own design (what it will not test), not that a result elsewhere does not exist -->
 - **No per-event weights.** No replica kept them. The test covers only this binning of whole fine bins.
 - **Nothing finer than the fine grid,** and no binning whose bins are not unions of fine bins. The published pT bins
-  next to the three differing edges are not tested (§2.1).
-- **The seeds carry no spread.** The 80 seed files are bitwise equal to the seed-42 files
-  (`S1-REPORT.md:34`). Every unfold here uses one estimator seed. So no spread from the estimator seed is in any
-  pseudo-experiment spread or in any band.
+  next to the three differing edges are outside this test (§2.1).
+- **The seeds carry no spread.** The 80 seed files are bitwise equal to the seed-42 files (`S1-REPORT.md:34`). The
+  toys use one estimator seed (`LL5D-DECLARATION.md:297-301` checks it at T). So no spread from the estimator seed is
+  in any pseudo-experiment spread or in any band.
 - **No joint coverage** at this binning (§4.3).
 - **No coverage at the calibration truths,** because no covariance was rebuilt there (§3.2).
-- **No coverage rate,** with two held-out truths.
-- **C_resp and C_PL,5D are not tested,** and the lateral block is carried, not drawn (`LL5D-DECLARATION.md:268-280`).
-- **The calibration sets use half of the MC** to unfold (`FD-PLAN.md:137-138`). The data result uses all of it. Their
+- **No rate across generator truths,** with two held-out tunes.
+- **C_resp and C_PL,5D are outside the coverage test.** The lateral block is carried and enters the toys through a
+  surrogate. The normalization enters through a surrogate (`LL5D-DECLARATION.md:268-280`).
+- **The calibration sets unfold with half of the MC** (`FD-PLAN.md:137-138`). The data result uses all of it. Their
   bias includes the half-MC part.
-- **The toys draw pseudo-data from the rows of the same simulation that unfolds them** (`LL5D-DECLARATION.md:242-246`).
-  So the simulation's own statistical fluctuations are common to pseudo-data and response, and do not appear in the
-  toys' spread **(inference)**.
+- **The toys' pseudo-data and their unfolding share one simulation bank.** The per-toy Poisson(1) resampling of the
+  unfolding weights puts MC statistical scatter into the toys' spread. A fluctuation of the bank itself is common to
+  pseudo-data and response, and would not appear **(inference)**.
 - **The four unreported boxes are outside Ω** (§2.2). The test says nothing about them.
 - **A PASS at these truths says nothing about other truths,** and nothing about the data's true cross section.
 
 ## 6. Controls and stops
 
-The tool refuses, writing nothing, on any of these. Each refusal is a STOP, reported unrepaired to the director.
+The tool refuses on any of these, writing nothing past the failed step. Each refusal is a STOP, reported unrepaired
+to the director.
 
-1. **Inputs.** Each file's sha256 equals its INPUTS.tsv row. The counts per set equal §3.2. No file is missing,
-   repeated or unlisted.
-2. **The cell map.** Ω's fine map has sha256 `930326a3…`. The muon-cell U sums to the 16-cell U when its rows are
-   grouped by cell.
+1. **Inputs.** Each file's sha256 equals its INPUTS.tsv row or its §3.3 pin. The counts per set equal §3.2. No file is
+   missing, repeated or unlisted.
+2. **The maps.** Ω's fine map has sha256 `930326a3…`. The muon-cell map and the 16-cell map are built independently.
+   The sum of all 224 muon rows must equal the sum of all 16 cell rows, column by column, before any cell is masked.
+   Both equal `vol_f` inside Ω and 0 outside.
 3. **Support reproduction** (§2.3).
-4. **Truths.** Every truth projection is positive in every tested cell (§4).
-5. **The 16-cell reproductions.** The same code with the 16-cell U must reproduce the record before any muon-cell
-   number is formed:
-   - the data covariance: the reported 16 × 16 matrix in `fd/with-cpl/data-product/` (named in
-     `supplement-covariances.json`), to the CSV's printed precision;
-   - C_T and C_T without the two GEANT bands, at each tune: the matrices in
-     `fd/receipts-ll5d/readout/node/readout-<tune>.json`, to a relative 1e-10;
-   - the F0 relative residuals of every CAL-CLOSURE set: the per-experiment table F0 wrote (`FD-F0-DECLARATION.md:332`),
-     to a relative 1e-12.
-   - These reproduce numbers already on record. They read no new 16-cell quantity.
-6. **Denominators** of C_model and C_PL,5D (§4.5).
-7. **The order.** The support receipt and the matrices of §4.4 and §4.5 are written and hashed before the first
-   pseudo-experiment file is opened.
+4. **The data band at the 16 cells.** The same code with the 16-cell U must reproduce the reported covariance CSV of
+   §3.3. The tolerance is 1e-10 of its largest absolute entry, element by element.
+5. **C_T at the 16 cells.** At each tune and reading, the tool's build with the 16-cell U must equal `ll5d_b.remade`'s
+   output on the same staged files, to 1e-12 of the largest absolute entry. This covers C_T, the laws and the lateral
+   vectors.
+6. **Denominators** of C_model and C_PL,5D (§4.5), and the edge cases of §4.6.
+7. **The F0 residuals at the 16 cells.** After items 1-6, and before any muon-cell residual is formed, the CAL-CLOSURE
+   files projected on the 16-cell U must reproduce F0's per-experiment table (§3.3). Rows are matched by set and seed.
+   The tolerance is a relative 1e-12.
+- Items 4, 5 and 7 reproduce numbers already on record or already computable. They read no new 16-cell quantity.
+
+**The order.**
+1. The support receipt is written and committed.
+2. The data band and each C_T at the muon cells are built, with controls 2, 4, 5 and 6. Their matrices and sha256s
+   are written. No pseudo-experiment file has been opened.
+3. Control 7 opens the CAL-CLOSURE files.
+4. Only then is any muon-cell residual formed.
 
 ## 7. The plan after binding
 
 ### 7.1 The staging connect, its own fenced package
 
-- **What:** the 1,917 used release files that are on tape, and `of_inputs_5d.npz`: 1,918 files, 2,091,683,238 B
-  **(arithmetic, from INPUTS.tsv and §2.3)**.
-  - From `mnv-at-risk-20261111`: F0 rows 1, 2 and 4 out of `f0b.tar`; `central.tar`; 30 of `cstat.tar`; 6 of
-    `cpl.tar`; `of_inputs_5d.npz` out of `shared_inputs`. These groups are tar-verified, not member re-read.
+- **What:** the 1,918 files of §3.3, 2,091,683,238 B.
+  - From `mnv-at-risk-20261111`: F0 rows 1-4 out of `f0b.tar`; `central.tar`; 30 of `cstat.tar`; 6 of `cpl.tar`;
+    and `of_inputs_5d.npz` out of `shared_inputs`. These groups are tar-verified, not re-read member by member.
   - From `mnv-ll5d-unfolds-r2-20261116`: `toys.tar` and `null_roles.tar`, every member re-read.
-  - From `mnv-rsn-inputs-20261111`: the six model-spread unfolds, every member re-read. The two F0 NuWro-closure
-    files are taken from here.
-- **How:** htar extracts to scratch, never to CFS. Each staged file is hashed against its pin before it leaves NERSC
-  and again on arrival.
-- **Fence:** cov2d's fence and ack, and the director's GO, before the connect.
-- **Its package** holds the driver, its tests, a second-family read and the sha sent to the director before it runs.
+  - From `mnv-rsn-inputs-20261111`: the four C_model unfolds, every member re-read.
+- **How:** htar extracts to scratch, never to CFS. Each staged file is hashed against its pin before it leaves NERSC.
+  It is hashed again on arrival.
+- **Fence:** cov2d's fence and ack, and the director's GO, come before the connect.
+- **Its package** holds the driver, its tests and a second-family read. Its sha goes to the director before it runs.
 
 ### 7.2 The grading tool
 
-- `nd-unfolding/v2_f2d_grade.py`, with tests on synthetic fixtures:
-  - a planted bias above the resolution gives FAIL; a null fixture gives PASS at the declared rate;
-  - planted under-coverage gives FAIL; a non-positive σ gives INCONCLUSIVE;
-  - the conditioning rule triggers INCONCLUSIVE when n − K < 30;
-  - Holm's procedure matches an independent implementation; the F and binomial p-values match scipy;
-  - the support rule's boundary at 1000; Ω's corner; each control's refusal.
+- `nd-unfolding/v2_f2d_grade.py`, with tests on synthetic fixtures. Size and power are tested separately.
+  - Size: null fixtures give a FAIL rate no higher than the declared level.
+  - Power: a planted bias well above the resolution gives FAIL; planted under-coverage gives FAIL.
+  - A non-positive σ gives an ungradable cell and INCONCLUSIVE. The conditioning rule gives INCONCLUSIVE when n − K < 30.
+  - Holm's procedure matches an independent implementation. The t, F and binomial p-values match scipy.
+  - The support boundary at 1000, Ω's corner, the lateral sign, every edge case and every control's refusal.
 - Mutants: each rule dropped or loosened must be killed by a test.
 - A second-family read of the code. The code's sha goes to the director before it runs.
-- A separate support script (§2.3) runs first, on the simulation file only.
+- A separate support script runs first, on the simulation file only (§2.3).
 
 ### 7.3 The read-out order
 
-1. The support receipt and the matrices (§6, item 7), committed.
+1. The support receipt is committed. Then the matrices of §6's order step 2 are committed with their sha256s, in the
+   receipt folder.
 2. One run of the grading tool. Its output is committed unread.
 3. **The director reads first:** the control lines, then the table of the 23 verdicts.
 4. A second-family reader checks the readout against this declaration.
@@ -428,18 +528,21 @@ The tool refuses, writing nothing, on any of these. Each refusal is a STOP, repo
 
 ## 8. Cost
 
-- **Connects:** one staging connect (§7.1), possibly in two sessions (stage and hash, then fetch) under one GO.
+- **Connects:** one staging connect (§7.1). It may run as two sessions, stage-and-hash then fetch, under one GO.
 - **NERSC compute:** 0 node-hours. htar and hashing only.
-- **Laptop:** support from 32.8 million simulation rows, a few minutes; the matrices, minutes; grading about 1,900
-  files of 0.5 MB each, under an hour. The mutation campaign is a few hours, and goes to the director first.
+- **Laptop:**
+  - support from 32.8 million simulation rows: a few minutes;
+  - the matrices and the draw-matched null (2,000,000 vectors per tune and reading): minutes;
+  - grading about 1,900 files of about 0.5 MB each: under an hour;
+  - the mutation campaign: a few hours. It goes to the director first.
 - **Disk:** about 2.1 GB staged, plus the outputs.
 - **Tokens (my estimate):**
-  - this declaration and its read: 0.4 million;
-  - the tool, tests, mutants and read: 1.5 to 2.5 million;
-  - the staging package and connect: 0.8 to 1.2 million;
+  - this declaration and its reads: 0.5 million;
+  - the tool, its tests, mutants and read: 1.5 to 2.5 million;
+  - the staging package and the connect: 0.8 to 1.2 million;
   - the read-out: 0.2 million;
-  - **in all: about 3 to 4.5 million.**
-- **Elapsed:** about three to five working days of lane time, set mostly by the binding, the fence and the GO.
+  - **in all, about 3 to 4.5 million.**
+- **Elapsed:** about three to five working days of lane time. The binding, the fence and the GO set most of it.
 
 ## 9. Searches
 
@@ -447,31 +550,65 @@ All at main `c539875867909e222510852ed131d202ec67ba0a`.
 
 1. **A completed or declared test of this kind**, in `docs/orchestration/CATALOG.md`, `OUTCOME*` and `DECISION-*.md`
    (289 files): (closure|coverage) within 80 characters of (fine-2D|fine 2D|fine two-dimensional|205 cells|224
-   cells|14 × 16|65,856|fine grid|fine-grid|fine muon|fine-binned|projection|projected), either order: 10 lines.
-   - CATALOG.md:286 and DECISION-20261207-joseph-fine-grid-replica-release-scope.md:7, :44-46: the decision, which
+   cells|14 × 16|65,856|fine grid|fine-grid|fine muon|fine-binned|projection|projected), either order. It found 10 lines.
+   - CATALOG.md:286 and DECISION-20261207-joseph-fine-grid-replica-release-scope.md:7, :44-46 are the decision. It
      says no such test exists.
-   - CATALOG.md:577, :700, :701: a projected wall time or node-hour figure.
-   - DECISION-PACKET-20260918-scalar5d-publication-blockers.md:37, :517: what an earlier covariance did not license.
+   - CATALOG.md:577, :700 and :701 give a projected wall time or node-hour figure.
+   - DECISION-PACKET-20260918-scalar5d-publication-blockers.md:37 says what an earlier covariance did not license.
+     Its line 517 is a proposed support fraction.
    - None is a completed or declared closure or coverage test at this binning.
    - Search: (closure|coverage) within 80 characters of (fine-2D|fine 2D|fine two-dimensional|205 cells|224 cells|14 × 16|65,856|fine grid|fine-grid|fine muon|fine-binned|projection|projected) (CATALOG.md, OUTCOME*, DECISION-*.md) @ c539875867909e222510852ed131d202ec67ba0a: 10 lines, none such a test.
-2. **The same pattern in the note** (`docs/analysis-note/**/*.tex`, 56 files): 13 lines.
-   - `sec5_xsec.tex:159` says such a projection "has not been tested for closure at that binning".
-   - `sec3_strategy.tex:180` and `records_noteapp_statmethods.tex:336` are the 2D result's 205 bins.
+2. **The same pattern in the note** (`docs/analysis-note/**/*.tex`, 56 files). It found 13 lines.
+   - `sec5_xsec.tex:159` is about a nearby case on a different grid. It says central values formed on MINERvA's
+     published muon grid have "not been tested for closure at that binning".
+   - `sec3_strategy.tex:180` and `records_noteapp_statmethods.tex:336` are source comments on the 2D result's 205 bins.
    - The others are other studies' projections (16-cell, (E_avail, W), PET) or the results index.
    - None is a test of this kind.
    - Search: the same pattern (docs/analysis-note/**/*.tex) @ c539875867909e222510852ed131d202ec67ba0a: 13 lines, none such a test.
-3. **Support numbers per fine muon cell**, same files plus the note (345 files): (support|supported|
+3. **Support numbers per fine muon cell**, in the same files plus the note (345 files): (support|supported|
    expected_reco_signal|truth_selected|truth_sel) within 100 characters of (fine muon|14 × 16|224|C6|fine-2D|205
-   bins|205 cells), either order: 2 lines, CATALOG.md:463 and :476, the V-HALF-R design. Its build did not run (§2.3).
+   bins|205 cells), either order. It found 2 lines, CATALOG.md:463 and :476. Both are the V-HALF-R design, whose
+   build did not run (§2.3).
    - Search: (support|supported|expected_reco_signal|truth_selected|truth_sel) within 100 characters of (fine muon|14 × 16|224|C6|fine-2D|205 bins|205 cells) (CATALOG.md, OUTCOME*, DECISION-*.md, docs/analysis-note/**/*.tex) @ c539875867909e222510852ed131d202ec67ba0a: 2 lines, the V-HALF-R design only.
 
 ## 10. Left to the director
 
-1. **The A7 power alternatives** (1,147 files, plus the 7,176 calibration files they need). F0's offset construction
-   could be carried to the muon cells: b_T = b̃_T − O_ref, with O_ref from the calibration and `f4` sets
-   (`FD-PLAN.md:254-266`). It would be per-cell only, since the `f4` noise has rank 15. It adds 1.5 GB of staging and
-   F0's offset control at the muon cells. **I recommend leaving it out:** the correction is first-order and rests on
-   an inference.
-2. **A CATALOG row.** None is added, because the decision bars any statement that the test is under way. The
-   director decides whether a row for a draft declaration fits that bar.
-3. **Who reads the verdict table first** (§7.3): the director, unless the director names another reader.
+1. **The A7 sets.** A separate declared design could use the 8,323 nuisance-drawn files. It could measure the A7
+   nuisance scatter, the offsets and the response to the six power alternatives at the muon cells. F0's offset
+   correction for the alternatives failed its control at the 16 cells (`FD-F0-REPORT.md:36-40`). Carrying that
+   correction to the muon cells would first need its own justification at this binning. It would add 1.5 GB of
+   staging. **I recommend leaving it out of this study.**
+2. **A CATALOG row.** None is added, because the decision bars any statement that the test is under way. The director
+   decides whether a row for a draft declaration fits that bar.
+3. **Who reads the verdict table first** (§7.3). It is the director, unless the director names another reader.
+
+## 11. Revisions in rev 2
+
+Rev 1 was read by codex-school (gpt-6.2-sol): report sha256 `6dd9d923…`, 2026-12-07T20:12:37Z to 20:17:27Z, rc 0,
+VERDICT REVISE. The report is kept outside the repository with its prompt. Each finding and its fix:
+
+1. BLOCKER, the map control. A muon cell spans several of the 16 cells. Control 2 now compares the column sums of the
+   two independently built maps.
+2. BLOCKER, the C_T reference. The LL5D readouts hold no 16 × 16 matrix. Control 5 now compares with
+   `ll5d_b.remade` on the same files. Control 7 now cites F0's committed per-experiment table and runs after the
+   matrices are frozen. Control 4 names the source CSV and a tolerance.
+3. BLOCKER, the support call. `mc_properties` needs a background file. §2.3 now uses the two signal-only `sums` calls,
+   and says that the reco sum selects on reco coordinates.
+4. MAJOR, the references. Error rates are now called nominal. The estimand is named.
+5. MAJOR, the resolution. A PASS is now "no departure detected at the stated resolution". The `f4` FAIL sentence is
+   removed. The band scales are fixed numbers. The tests check size and power separately.
+6. MAJOR, the held-out construction. The lateral sign, the MINOS factors and the seed check are pinned. The
+   resampling of the unfolding weights is stated, and the limit is corrected. The clipped masses take no volume
+   weight.
+7. MAJOR, the coverage target. The reference is now LL5D's draw-matched content. The fixed 68.27 % is printed beside.
+   The resolution is stated, and the verdict's scope.
+8. MAJOR, the edge cases. These are now fixed in §4.6: STOP against ungradable, Holm's divisor, equality and
+   precedence.
+9. MAJOR, the A7 rationale. This now rests on the failed offset control and on the draws, not on a rank. The premise
+   is attributed to the director's brief, not to the decision.
+10. MAJOR, the inputs. The descriptive rows come from their F0 rows. The null roles are 226 plus one control. The
+    non-release inputs are listed in §3.3.
+11. MINOR, the rank wording. It now says "at most", and no joint coverage statistic is computed for any K, as a design
+    choice. The rank cut is stated. "No coverage rate" becomes "no rate across generator truths".
+12. MINOR, the citations. The decision link, `sec3_strategy.tex:59`, `build_cresp.py:10-16`, the decision packet's line
+    517, `sec5_xsec.tex:159` (a different grid), the V-HALF-R wording, the two bands and the terms of §1 are fixed.

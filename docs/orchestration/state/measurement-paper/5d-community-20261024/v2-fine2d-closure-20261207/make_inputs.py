@@ -39,13 +39,13 @@ def role(r: dict) -> tuple[str, str]:
         if s.startswith("s5e/") or s == "Stage 0c GiBUU" or s.startswith("A7 f4/"):
             return "CAL-CLOSURE", "per-cell closure at a calibration truth (section 4.1)"
         if s == "NuWro closure":
-            return "CAL-DESCRIPTIVE", "noise-free closure, printed only (section 4.1)"
+            return "CAL-DESCRIPTIVE", "noise-free closure, printed only (section 4.7)"
         if s.startswith("A7 calibration/") or s.startswith("A7 power/"):
             return "NOT-USED", "nuisance draws with the truth held fixed: the mean is not the bias (section 3.2)"
     if e == "LL5D toys":
         return "HELDOUT-TOY", "closure and per-cell coverage at a held-out tune (sections 4.2-4.4)"
     if e == "LL5D null roles":
-        return "HELDOUT-NULL", "the covariance rebuilt at the held-out tune, C_T (section 4.4)"
+        return "HELDOUT-NULL", "226 unfolds that build C_T at the held-out tune, and one seed-45 control (section 4.4)"
     if e == "LL5D extras":
         return "NOT-USED", "LL5D's clipped-mean and procedure-control unfolds (section 3.2)"
     if e == "central (CV) result":
