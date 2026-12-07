@@ -206,10 +206,14 @@ The 1,950 added stat replicas need a new frozen roster, named before their array
   - The recorded bank and detector directories are `bank_sweep_5d_bkgaware` and `s5p-20260926/bank_detector`, both
     among the 36 protected paths.
   - So the bound `ll5d_b` can neither read the originals (protected) nor a staged copy at another path (refused).
-  - The LL5D class is HELD until one of two routes is bound, for tier3-design and the director (§10):
-    - (i) new pins on staged copies, as an amendment to the LL5D binding;
-    - (ii) a retrieval to the literal paths with nanosecond mtimes restored. That needs a real-input premise test of
-      the mtime restore before it can bind, and it touches the protected trees.
+  - **The director's ruling (2026-12-07, about 23:25Z): route (i).** New pins on staged copies (CFS set 3 or tape),
+    bound as a tier3-design amendment to the LL5D binding.
+    - Every pinned file's CONTENT sha256 must equal the old pin's. Only the path and `mtime_ns` change.
+    - C-RERUN still compares the digests.
+    - The product meta records `pins_sha256` (`ll5d_b.py:318`), which then differs by construction. Like the lateral
+      exception, C-RERUN accepts that ONE field changed, only if the new pins file lists exactly the old file set
+      with equal sha256s and sizes.
+    - The LL5D class stays HELD until the amendment is bound.
   - The `ll5d_b` package's first fenced, read-only step checks existence, size and mtime_ns of every pinned file,
     and the pins file's sha256.
 - **The `ll5d_b` replica limit.** It refuses stat ids above 50 (`ll5d_b.py:63,254-256`, from
@@ -531,7 +535,7 @@ sha256 `07d0e0b6…` still matches `FD-1B-BINDING.md:7`.
 | the sliver-level completeness option (§3.3) | director | not done; caveat stated |
 | the held-out-tune replicas, 2 × 2,000, in this campaign | director | yes, `union_xsec` only (no truth operand) |
 | the restore route for each §2.1 "none" row | director / cov2d | that class is held until a verified copy exists |
-| LL5D's input route: new pins on staged copies (an amendment), or a literal-path retrieval with mtimes (§1) | tier3-design / director | (i), new pins; the LL5D class is held until it is bound |
+| LL5D's input route (§1) | director: DECIDED (i), new pins on staged copies; tier3-design binds the amendment | the class is held until it is bound |
 
 ## 11. Second reads: findings and answers
 

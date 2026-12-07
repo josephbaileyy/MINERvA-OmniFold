@@ -88,3 +88,11 @@ which were copied to the project disk on 11-01 [...] Mark it "source on CFS, reb
 --- director, Joseph's preference (via desk, about 22:2xZ)
 "v2 PUBLISHES on 139.57 MeV only; 135 is validation (the pilot's exact reproduction) plus a 135 production as baseline
 and fallback while compute is cheap; if the 139.57 inputs are ready before production starts, go straight to 139.57."
+
+--- director, LL5D route and readers (about 23:25Z)
+"LL5D: accepted, the default route stands. New pins on staged copies (CFS set-3 or tape), bound as a tier3-design
+amendment. Every file's content sha256 must equal the old pin's; only the path and mtime_ns change, and C-RERUN still
+compares digests."
+"Readers until the pool refills: Grok for read 3 [...] The next reads go to agy's non-Gemini models [...] then
+codex-school after its 23:57Z session reset. [...] If a read is blocking and nothing is left, go ahead on one
+second-family read and record the gap in the PR."
