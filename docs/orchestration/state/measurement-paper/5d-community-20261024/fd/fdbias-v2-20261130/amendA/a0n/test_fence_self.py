@@ -227,7 +227,7 @@ class Fence(unittest.TestCase):
         t = self.commit_and_repin({p: (self.repo / p).read_bytes().replace(b"|COMPLETED|", b"|RUNNING|")})
         self.assertIn(p, self.refuses("not closed", table=t))
         root = git(self.repo, "rev-list", "--max-parents=0", "HEAD").split()[0]
-        t2 = copy.deepcopy(self.table)
+        t2 = copy.deepcopy(t)       # the repinned table, so only the fetch commit can refuse (receipt tests-fence-self-3)
         t2["A0-N run 1"]["fetch_commit"] = root
         msg = self.refuses(f"does not hold {self.run1['fetch'][0]}", table=t2)
         self.assertNotIn("differs", msg)
