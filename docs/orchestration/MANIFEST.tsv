@@ -1039,6 +1039,13 @@ docs/orchestration/state/2d-closeout/cov2d-fences-20261207/cfs-set3-4797ff5a/gua
 docs/orchestration/state/2d-closeout/cov2d-fences-20261207/cfs-set3-4797ff5a/release-cfs3wa.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-fences-20261207/cfs-set3-4797ff5a/report-agy-rev2.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-fences-20261207/cfs-set3-4797ff5a/wrapper-cfs3wa-20261207T124541Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/fence-out-e0f25b7e.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/fence-rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/fence_run2remove.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/guard-run2remove-20261207T173532Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/release-run2remove.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/wrapper-run2remove-20261207T173532Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/carryover-18fc0dfb.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/carryover-697e3099.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
