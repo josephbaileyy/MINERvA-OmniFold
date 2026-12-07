@@ -1,0 +1,289 @@
+### Q1. Concurrent Interleaving on the Same File — **SOUND**
+
+Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L58), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L92-L107), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L221-L222), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L244-L283), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L308-L311):
+```python
+TAG = "%s.%d" % (os.uname()[1], os.getpid())   # this process's own partial and temp names
+...
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            end(1, "%s is not a regular file" % p)
+        while True:
+            b = os.read(fd, CHUNK)
+...
+        final, part, shaf = DEST + "/" + n, DEST + "/" + n + ".partial." + TAG, DEST + "/" + n + ".sha256"
+        clean((n + ".partial.", n + ".sha256.tmp."), exact=(n + ".partial",))
+...
+            out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640); WROTE[0] = True
+...
+        after = os.lstat(src)
+        if key(after) != key(before[pl]):
+            end(1, "%s: the source changed during the read (before %s, after %s)" % (src, key(before[pl]), key(after)))
+...
+        dst_sha, dst_n = hash_file(part, "verify")
+        if dst_sha != src_sha or dst_n != size:
+            end(1, "%s: CFS copy %s (%d bytes) differs from the source %s" % (part, dst_sha, dst_n, src_sha))
+        say(step="verified", file=n, sha256=src_sha)   # a dead pipe ends the process here, before any final name
+        write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
+        if HOOK:
+            HOOK("before-link", part)
+        try:
+            os.link(part, final)                # never replaces an existing final (os.rename would)
+        except FileExistsError:
+            end(1, "%s exists: another instance finished this file; a human looks" % final)
+        os.unlink(part)
+```
+
+With two live instances A and B on the same file `n`:
+- Each live process has a distinct `TAG` (`<host>.<pid>`, assuming distinct node hostnames across nodes and distinct PIDs on the same node) and opens its `part` with `O_CREAT | O_EXCL | O_NOFOLLOW` (even if `TAG` ever collided, `O_EXCL` raises `FileExistsError`). Neither process opens or writes to the other's `part`.
+- `os.link(part, final)` fails with `FileExistsError` if `final` already exists, and never replaces an existing `final`.
+- Walkthrough of B's `clean` removing `part_A`:
+  1. **While A is copying** (lines 245–257): B unlinks `part_A`. A finishes writing to its open `out` fd, closes `out` and `fd`, then calls `hash_file(part_A, "verify")` (line 272). `os.open(part_A, os.O_RDONLY | os.O_NOFOLLOW)` raises `FileNotFoundError`, caught by `run()` (lines 308–311), exiting `1` before `write_small` or `os.link`.
+  2. **While A is verifying** (line 272 / lines 94–106):
+     - If B unlinks `part_A` before A executes `os.open(part_A, ...)` (line 94), `os.open` raises `FileNotFoundError` and A exits `1`.
+     - If B unlinks `part_A` after A opens `part_A` (during the read loop lines 98–104), `hash_file` completes on the open `fd`, A writes `shaf`, and then `os.link(part_A, final)` (line 280) raises `FileNotFoundError` because `part_A` has no directory entry; `run()` catches it and exits `1`.
+  3. **Between A's verify and A's record write** (lines 272–276): B unlinks `part_A`. A writes `shaf`, then `os.link(part_A, final)` raises `FileNotFoundError` and A exits `1`.
+  4. **Between A's record write and A's link** (lines 276–280): Same as (3); `os.link(part_A, final)` raises `FileNotFoundError` and A exits `1`.
+- If B finishes `os.link(part_B, final)` before A reaches line 280, A's `os.link(part_A, final)` raises `FileExistsError` and exits `1` (lines 281–282); `final` holds B's verified bytes. (Note from [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/README.md#L42-L44): GPFS hard-link support within one CFS directory is an unreceipted assumption; if `os.link` is unsupported, it fails closed with `rc 1`.)
+
+---
+
+### Q2. `.sha256` Record Consistency With `final` — **DEFECT**
+
+Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L116-L123), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L183), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L222-L237), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L276-L283):
+```python
+def write_small(p, text):
+    t = p + ".tmp." + TAG
+    fd = os.open(t, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640); WROTE[0] = True
+    try:
+        write_all(fd, text.encode()); os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.rename(t, p)
+...
+        if not stat.S_ISREG(s.st_mode) or s.st_uid != uid or s.st_nlink != 1 or s.st_size != size or int(s.st_mtime) != mtime:
+...
+        clean((n + ".partial.", n + ".sha256.tmp."), exact=(n + ".partial",))
+        if os.path.lexists(final):        # resume: the final against its record, the source against the recorded key
+...
+        write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
+        if HOOK:
+            HOOK("before-link", part)
+        try:
+            os.link(part, final)                # never replaces an existing final (os.rename would)
+        except FileExistsError:
+            end(1, "%s exists: another instance finished this file; a human looks" % final)
+        os.unlink(part)
+```
+
+1. **Two instances writing records:** `write_small(shaf, ...)` executes *before* `os.link(part, final)` and uses `os.rename(t, shaf)`, which unconditionally replaces any existing `<name>.sha256`. Suppose A and B both pass line 223 (`os.path.lexists(final)` is `False`) for file `n`, and between A's pass 1 and B's pass 1 the source's `st_ctime_ns`, sub-second `st_mtime_ns`, `st_ino`, or content changes while keeping `st_size == size` and `int(st_mtime) == mtime` (line 183). A writes `shaf` with `(src_sha_A, key_A)` and succeeds at `os.link(part_A, final)`. B then reaches line 276, overwrites `shaf` with `(src_sha_B, key_B)`, and fails at `os.link(part_B, final)` (`FileExistsError`, lines 280–282). On disk, `final` has A's bytes while `<name>.sha256` describes B's hash and/or `source-key`—causing the subsequent verification rerun (`resume-skip`, lines 229–234) to fail with `rc 1`. (If the source did not change between A and B, both write identical hash and `key`, because `st_atime_ns` is excluded from `key()`.)
+2. **Crash between record and link:** If A writes `shaf` at line 276 and then crashes, times out, or fails at `os.link(part, final)` (e.g., because B's `clean` unlinked `part_A`), `<name>.sha256` is left on disk with no `final`.
+3. **Leftover record with no final:** `clean` (line 222) removes `n + ".partial."`, `n + ".sha256.tmp."`, and `n + ".partial"`, leaving any leftover `<name>.sha256` on disk. If `final` is absent, line 223 skips the resume check, so a rerun ignores the leftover `<name>.sha256` until line 276 overwrites it (or leaves the orphaned record if the rerun stops earlier).
+
+---
+
+### Q3. Cleanup Safety — **SOUND**
+
+Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L156-L165), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L191-L205), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L222), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L293):
+```python
+def clean(prefixes, exact=()):
+    """remove leftover partial/temp files of earlier or other instances, by exact listed names, each logged"""
+    for x in sorted(os.listdir(DEST)):
+        if x in exact or any(x.startswith(q) for q in prefixes):
+            q = DEST + "/" + x
+            s = os.lstat(q)
+            if not stat.S_ISREG(s.st_mode):
+                end(1, "%s is a leftover name but not a regular file (a human looks)" % q)
+            os.unlink(q); WROTE[0] = True
+            say(step="removed-leftover", file=x, size=s.st_size, mtime_ns=s.st_mtime_ns)
+...
+    if not stat.S_ISDIR(dp.st_mode) or os.path.realpath(DEST_PARENT) != DEST_PARENT:
+        end(9, "%s is not a directory that is its own realpath" % DEST_PARENT)
+...
+    if os.path.lexists(DEST):
+        d = os.lstat(DEST)
+        if not stat.S_ISDIR(d.st_mode) or d.st_uid != uid:
+            end(9, "%s exists and is not our directory" % DEST)
+...
+        clean((n + ".partial.", n + ".sha256.tmp."), exact=(n + ".partial",))
+...
+    clean(("SOURCE.SHA256SUMS.tmp.",))
+```
+
+- **Name matching:** Only exact `<n>.partial` or entries starting with `<n>.partial.`, `<n>.sha256.tmp.`, or `SOURCE.SHA256SUMS.tmp.` are matched. It cannot match a final (`<n>`, `SOURCE.SHA256SUMS`), a record (`<n>.sha256`), or `.cfs-set1.lock`. (Because prefix matching does not parse `<host>.<pid>`, any regular file in `DEST` starting with one of those prefixes—or an active partial/temp file of another concurrent instance, per requirement (4)—would be removed.)
+- **Symlinks and directories:** `os.lstat(q)` does not follow symlinks, and `stat.S_ISREG(s.st_mode)` causes any symlink, directory, FIFO, socket, or device to exit `1` without `os.unlink(q)`.
+- **Acting outside `DEST` / following symlinks:** `os.listdir(DEST)` yields single-component child names inside `DEST` (never `.`, `..`, or `/`), `DEST_PARENT` is verified to be a directory equal to its `realpath` (line 195), and `DEST` is verified via `os.lstat(DEST)` to be a directory owned by `uid` (lines 199–200). (Note: `clean` does not pin `DEST` with `O_DIRECTORY | O_NOFOLLOW` / `dir_fd`, so this relies on `DEST` not being replaced in `DEST_PARENT` by an external actor after line 199.)
+
+---
+
+### Q4. Failure Between `os.link` and `os.unlink`, and Link Count 2 on `final` — **SOUND**
+
+Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L94-L97), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L222-L237), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L280-L283):
+```python
+        clean((n + ".partial.", n + ".sha256.tmp."), exact=(n + ".partial",))
+        if os.path.lexists(final):        # resume: the final against its record, the source against the recorded key
+            fs = os.lstat(final)
+            if not stat.S_ISREG(fs.st_mode):
+                end(1, "%s exists and is not a regular file (a human looks)" % final)
+            if not os.path.lexists(shaf):
+                end(1, "%s exists without its .sha256 record (a human looks)" % final)
+            want, rec_key = read_record(shaf, n)
+            if rec_key != key(before[pl]):
+                end(1, "%s: the source's key %s is not the recorded %s (a human looks)" % (n, key(before[pl]), rec_key))
+            got, got_n = hash_file(final, "resume-rehash")
+            if got != want or got_n != size:
+                end(1, "%s does not match its .sha256 record (%s, %d bytes)" % (final, got, got_n))
+            sums[n] = want
+            say(step="resume-skip", file=n, sha256=want)
+            continue
+...
+            os.link(part, final)                # never replaces an existing final (os.rename would)
+        except FileExistsError:
+            end(1, "%s exists: another instance finished this file; a human looks" % final)
+        os.unlink(part)
+```
+
+- **Failure between `os.link` and `os.unlink`:** `shaf` was already written at line 276, and both `part` and `final` point to the verified regular-file inode (`st_nlink == 2`). On rerun, `clean` (line 222) checks `S_ISREG(os.lstat(part).st_mode)` (which passes for `st_nlink == 2`), unlinks `part` (dropping `final`'s link count to `1` without disturbing `final`'s inode/data), and logs `removed-leftover`. Lines 223–237 then validate `shaf`, `rec_key`, and `hash_file(final, "resume-rehash")`, and `resume-skip` the file.
+- **What a rerun does with a `final` that has link count 2:** Unlike source pass 1 (line 183, `s.st_nlink != 1`), the resume path (`os.lstat(final)` at line 224 and `os.fstat(fd)` at line 96) checks only `stat.S_ISREG(...)`, not `st_nlink`. If `final` still has `st_nlink == 2` at line 224 (e.g., from an external hard link not matching `clean`'s names), the rerun verifies `final`'s hash and `rec_key` against `shaf` and `resume-skip`s it (leaving any external hard link untouched).
+
+---
+
+### Q5. Requirements (5) to (8) — **SOUND**
+
+1. **Requirement (5) — 256 MiB heartbeat and post-verify/pre-record-and-link line:**
+   Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L44), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L57), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L103-L104), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L253-L254), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L272-L280):
+   ```python
+   PROGRESS_EVERY = 256 << 20  # a heartbeat line every 256 MiB read
+   ...
+               if n - last >= PROGRESS_EVERY:
+                   say(step="progress", file=os.path.basename(p), phase=what, bytes=n); last = n
+   ...
+                       if copied - last >= PROGRESS_EVERY:
+                           say(step="progress", file=n, phase="copy", bytes=copied); last = copied
+   ...
+           dst_sha, dst_n = hash_file(part, "verify")
+           if dst_sha != src_sha or dst_n != size:
+               end(1, "%s: CFS copy %s (%d bytes) differs from the source %s" % (part, dst_sha, dst_n, src_sha))
+           say(step="verified", file=n, sha256=src_sha)   # a dead pipe ends the process here, before any final name
+           write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
+   ...
+               os.link(part, final)                # never replaces an existing final (os.rename would)
+   ```
+   `say()` flushes on every call (`flush=True`, line 71), emitting `step="progress"` every `256 << 20` bytes read in copy, verify, and resume-rehash, and emitting `step="verified"` after verification and before `write_small(shaf, ...)` and `os.link(part, final)`.
+
+2. **Requirement (6) — uncaught `OSError` exits `9` when nothing was written, else `1`:**
+   Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L118), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L164), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L204), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L208), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L245), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L308-L311):
+   ```python
+       except OSError as e:
+           rc, msg = 9, "%s: %s" % (type(e).__name__, e)   # 9 if nothing was written, else 1 (below)
+       if rc == 9 and WROTE[0]:
+           rc = 1
+   ```
+   Every filesystem creation/deletion (`os.mkdir(DEST)`, `O_CREAT|O_EXCL` on `lockp`, `os.unlink` in `clean`, `O_CREAT|O_EXCL` on `part`, `O_CREAT|O_EXCL` on `t` in `write_small`) sets `WROTE[0] = True` immediately upon success, and any `OSError` before `WROTE[0]` becomes `True` exits `9`, otherwise `1`. (`BrokenPipeError` is caught separately at line 306 and calls `os._exit(1)`.)
+
+3. **Requirement (7) — `lstat`-checked regular record before open; `> 4096` bytes malformed:**
+   Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L128-L146):
+   ```python
+       if not stat.S_ISREG(os.lstat(shaf).st_mode):       # before the open: a FIFO would block it
+           end(1, "%s is not a regular file (a human looks)" % shaf)
+   ...
+           raw = b""
+           while len(raw) <= 4096:            # up to 4097 bytes: one more than a record may hold
+               b = os.read(fd, 4097 - len(raw))
+               if not b:
+                   break
+               raw += b
+       finally:
+           os.close(fd)
+       if len(raw) > 4096:
+           end(1, "%s is longer than 4096 bytes: malformed (a human looks)" % shaf)
+   ```
+   `os.lstat(shaf)` rejects non-regular files (including FIFOs and symlinks) before `os.open`, `os.fstat(fd)` re-checks after `O_NOFOLLOW` open, and reading up to `4097` bytes rejects any record over `4096` bytes with `end(1, ...)`.
+
+4. **Requirement (8) — lock creation learned from `O_EXCL`; only `EAGAIN`/`EACCES` mean "another instance holds":**
+   Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L207-L216):
+   ```python
+       try:
+           lk = os.open(lockp, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640); WROTE[0] = True
+       except FileExistsError:
+           lk = os.open(lockp, os.O_RDWR | os.O_NOFOLLOW)
+       try:
+           fcntl.lockf(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+       except OSError as e:
+           if e.errno in (errno.EAGAIN, errno.EACCES):
+               end(9, "another instance holds %s (%s)" % (lockp, e))
+           end(9, "lockf on %s failed: %s" % (lockp, e))
+   ```
+   `WROTE[0] = True` is set iff the `O_CREAT | O_EXCL` open succeeds, and `e.errno in (errno.EAGAIN, errno.EACCES)` separates contention from other `lockf` errors (converting `rc = 9` to `1` at lines 310–311 if `WROTE[0]` is `True`).
+
+---
+
+### Q6. Can `CFS-SET1 DONE` or Exit `0` Occur Without All 12 Finals Verified? — **SOUND**
+
+Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L59), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L148-L152), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L183-L188), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L223-L237), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L262-L297), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L304-L316), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/connect_cfs_set1.sh#L53-L57):
+```python
+assert sum(f[1] for f in FILES) == TOTAL and len(FILES) == 12
+...
+    for pl, size, mtime in FILES:          # the last lstat: every source unchanged (an atime move recorded)
+        s = os.lstat(SRC_DIR + "/" + name(pl))
+        if key(s) != key(before[pl]):
+            end(1, "%s changed after the copy" % name(pl))
+...
+    write_small(DEST + "/SOURCE.SHA256SUMS", "".join("%s  %s\n" % (sums[name(pl)], name(pl)) for pl, _, _ in FILES))
+    say(step="sources-after", unchanged=len(FILES), atime_moved=ATIME_MOVED[0])
+    dparent("after")
+    end(0, "files=12 bytes=%d atime_moved=%d" % (TOTAL, ATIME_MOVED[0]))
+```
+
+`end(0, ...)` at line 297 is the sole origin of `rc == 0` and `"CFS-SET1 DONE"`, and `connect_cfs_set1.sh` propagates `ssh`'s exact exit code (`exit "$rc"`). Before line 297, all 12 distinct `FILES` entries must pass pass-1 `lstat` checks, either `resume-skip` (strict 2-line record check + `rec_key == key(before[pl])` + full `hash_file(final, "resume-rehash") == (want, size)`) or full copy + `fsync` + source `lstat` key check + `hash_file(part, "verify") == (src_sha, size)` + `os.link(part, final)`, followed by a final `lstat` key check across all 12 sources and `write_small` of `SOURCE.SHA256SUMS`. (In the Q2 race, `final` still holds A's verified bytes; if `src` changed, A fails at line 289 and any verification rerun fails closed at line 233.)
+
+---
+
+### Q7. New Defects Introduced in Revision 3 — **DEFECT**
+
+Relied lines: [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L158-L165), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L276-L282), [script.diff](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/script.diff#L183-L194), [launcher.diff](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/launcher.diff#L8-L10):
+```python
+def clean(prefixes, exact=()):
+    """remove leftover partial/temp files of earlier or other instances, by exact listed names, each logged"""
+    for x in sorted(os.listdir(DEST)):
+        if x in exact or any(x.startswith(q) for q in prefixes):
+            q = DEST + "/" + x
+            s = os.lstat(q)
+            if not stat.S_ISREG(s.st_mode):
+                end(1, "%s is a leftover name but not a regular file (a human looks)" % q)
+            os.unlink(q); WROTE[0] = True
+...
+        write_small(shaf, "%s  %s\nsource-key %d %d %d %d %d\n" % ((src_sha, n) + key(after)))
+        if HOOK:
+            HOOK("before-link", part)
+        try:
+            os.link(part, final)                # never replaces an existing final (os.rename would)
+        except FileExistsError:
+            end(1, "%s exists: another instance finished this file; a human looks" % final)
+```
+
+1. **Unconditional `.sha256` overwrite before `os.link` (MAJOR):** Revision 3 switched from `os.rename(part, final)` to `os.link(part, final)` to avoid overwriting an existing `final` when the lock is not honoured, but left `write_small(shaf, ...)` (which uses `os.rename(t, shaf)`) *before* `os.link(part, final)`. As detailed in Q2, a losing concurrent instance B overwrites `<name>.sha256` before failing with `FileExistsError` on `os.link`, and a failure or `clean` between lines 276 and 280 leaves an orphaned `<name>.sha256` with no `final`.
+2. **Concurrent `ENOENT` abort in `clean` (MINOR):** In `clean` (lines 158–164), if two concurrent instances overlap and one unlinks a partial/temp file (or finishes a file and runs `os.unlink(part)` at line 283) between the other's `os.listdir(DEST)` (line 158) and `os.lstat(q)` / `os.unlink(q)` (lines 161/164), `clean` raises an uncaught `FileNotFoundError` and aborts the run (`rc 9` or `1`) instead of ignoring `ENOENT`.
+3. **Unverifiable without execution:** Because no commands may be run, it cannot be determined from these files whether `SCRIPT_SHA=a2ea1ede28d35fd46e8048136c678310ceb77964c309838ce0e2a89cc48e4851` in [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/connect_cfs_set1.sh#L22) equals the SHA-256 of [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py), nor whether GPFS on `saul.nersc.gov` supports hard links inside `DEST` or honours `fcntl.lockf` across login nodes ([README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/README.md#L31-L32), [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/README.md#L42-L44)).
+
+---
+
+### Defects (Most Severe First)
+
+1. **`write_small(shaf, ...)` overwrites `<name>.sha256` before `os.link(part, final)` — MAJOR**
+   * [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L116-L123), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L276-L282).
+   * A concurrent instance losing the `os.link` race (`FileExistsError`) clobbers `<name>.sha256` first (leaving a mismatched hash/key if source metadata or bytes changed between pass-1 checks while preserving `size` and `int(mtime)`, breaking verification resume), and a failure or `clean` between lines 276 and 280 leaves an orphaned `<name>.sha256` with no `final`.
+
+2. **`CERT` gate ignores `Valid: from` and is not bound to the `ssh` identity — MAJOR**
+   * [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/connect_cfs_set1.sh#L35-L38), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/connect_cfs_set1.sh#L51-L52) (pre-existing from rev 1/rev 2; [README.md](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/README.md#L121) notes it was not required in rev 3).
+
+3. **`clean` aborts on `FileNotFoundError` if a concurrent instance unlinks a listed file first — MINOR**
+   * [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L158-L165).
+
+4. **`clean` prefix match does not validate `<host>.<pid>` tag and does not pin `DEST` via `dir_fd` — MINOR**
+   * [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L158-L164), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L199-L200), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L222), [cfs_set1_copy.py](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/cfs_set1_copy.py#L293).
+
+5. **Launcher `$0` symlink resolution and same-second `OUT` collision (fail-closed) — MINOR**
+   * [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/connect_cfs_set1.sh#L11-L12), [connect_cfs_set1.sh](file:///Users/josephbailey/second-reads/cfs-set1-rev3-20261207/packet/connect_cfs_set1.sh#L42-L43) (pre-existing from rev 1/rev 2).
+
+REVISE
