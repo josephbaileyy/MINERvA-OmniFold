@@ -1,6 +1,7 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-06T09:00:15Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195580fd0a6cefa3e01a2bbf  cov2d_condb_guard.sh
+# run: 2026-12-06T13:38:54Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
+# test sha256 37e0354c10e628019964fd883b4e687c0f706aa5bbbdcbb48323944155efb8ff  test_cov2d_condb_guard.sh
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -12,10 +13,15 @@ KILLED drop family center2d
 KILLED drop family ibucovf
 KILLED drop family c2dnoise
 KILLED drop family eav139
-KILLED family needs trailing _
-KILLED unanchored family
-KILLED case-sensitive match
-KILLED match State not JobName
+KILLED names with spaces skipped
+KILLED heterogeneous ids skipped
+KILLED array ids skipped
+KILLED exempt row resets bad
+KILLED prefix fallback restored
+KILLED unended rows printed but not refused
+KILLED only RUNNING refuses
+KILLED empty JobName skipped
+KILLED unknown names skipped (cw names only)
 KILLED drop NF check
 KILLED drop jobid check
 KILLED loose jobid
@@ -77,18 +83,11 @@ KILLED repeated name allowed
 KILLED malformed pins exit 0
 KILLED closed set widened
 KILLED closed set narrowed
-KILLED closed set loses eav139_u1a
 KILLED closed set loses eav139_b3p
-KILLED closed set loses ibucovf_gpu_bulk_1
 KILLED closed set loses ibucovf_gpu_bulk_2
-KILLED closed set loses ibucovf_gpu_bulk_3
-KILLED closed set loses ibucovf_gpu_bulk_4
-KILLED committed pair 1 id changed
-KILLED committed list emptied
-KILLED committed list loses pair 4
-KILLED committed list loses pair 1
-KILLED committed pair 1 set to the test id
-KILLED committed pairs 1 and 2 swap names
+KILLED committed list keeps bulk pair 1
+KILLED committed list keeps all four bulk pairs
 KILLED committed list keeps the spent U-A pair
-total 89 killed 89
+KILLED committed list set to the test id
+total 87 killed 87
 # exit 0
