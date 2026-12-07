@@ -1,0 +1,47 @@
+node login30 2026-12-07T01:44:39Z lane /pscratch/sd/j/josephrb/cov2d-protected-stream-20261207 target /home/j/josephrb/cov2d-protected-stream-20261207/cov2d-protected-stream-20261207.tar
+pass 1: 537 files, 3264058775 bytes, tar estimate 3265500672
+HPSS used 498216206336 of 549755813888 bytes; the archive needs about 3265500672
+mkdir: /home/j/josephrb/cov2d-protected-stream-20261207
+no archive name in /home/j/josephrb/cov2d-protected-stream-20261207
+pilot: hsi put - / get - round trip OK
+stream rc=0 hsi put rc=0
+stream: 537 members, 3264460800 bytes, sha256 e05a46ae5d5487accb1f2a92cd6181657fdc9c8a50a82f2449c4d5382a849d0d
+hashcreate rc=0
+hashverify rc=0
+read-back: hsi get rc=0 tee rc=0 verify rc=0 tar -tvf rc=0
+read-back: 537 of 537 members equal to the manifest; stream sha256 e05a46ae5d5487accb1f2a92cd6181657fdc9c8a50a82f2449c4d5382a849d0d EQUAL
+tar -tvf: 537 members; EQUAL to the manifest (names, sizes, order)
+originals after: 537 of 537 unchanged
+renamed to /home/j/josephrb/cov2d-protected-stream-20261207/cov2d-protected-stream-20261207.tar and listed
+hpss rc=0 2026-12-07T01:45:33Z
+===== quota-before.txt
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                             File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                                    home |   38.63GiB |    40.00GiB |          96.6% |    272.88K |       1.00M |          27.3% |
+|                                pscratch |   17.86TiB |    20.00TiB |          89.3% |      6.17M |      10.00M |          61.7% |
+| josephrb usage on HPSS charged to m3246 |  464.00GiB |   512.00GiB |          90.6% |          - |           - |              - |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+===== hsi-ls-before.txt
+
+/home/j/josephrb/cov2d-protected-stream-20261207:
+===== pilot.log
+put  '<stdin>' : '/home/j/josephrb/cov2d-protected-stream-20261207/.cov2d-protected-stream-20261207.put-pilot' ( 40 bytes, 1.6 KBS (cos=4))
+pilot put rc=0
+get  '<stdout>' : '/home/j/josephrb/cov2d-protected-stream-20261207/.cov2d-protected-stream-20261207.put-pilot' (2026/12/06 17:44:42 40 bytes, 66.8 KBS )
+pilot get rc=0
+rm: /home/j/josephrb/cov2d-protected-stream-20261207/.cov2d-protected-stream-20261207.put-pilot (2026/12/06 17:44:42 40 bytes)
+pilot rm rc=0
+===== stream.sha256
+e05a46ae5d5487accb1f2a92cd6181657fdc9c8a50a82f2449c4d5382a849d0d
+===== hashverify.log
+/home/j/josephrb/cov2d-protected-stream-20261207/cov2d-protected-stream-20261207.tar.part: (md5) OK
+===== readback.txt
+read-back: 537 of 537 members equal to the manifest; stream sha256 e05a46ae5d5487accb1f2a92cd6181657fdc9c8a50a82f2449c4d5382a849d0d EQUAL
+===== tvf-check.txt
+tar -tvf: 537 members; EQUAL to the manifest (names, sizes, order)
+===== after.txt
+originals after: 537 of 537 unchanged
+===== hsi-ls-after.txt
+/home/j/josephrb/cov2d-protected-stream-20261207:
+-rw-r-----    1 josephrb  josephrb  3264460800 Dec  6 17:44 cov2d-protected-stream-20261207.tar

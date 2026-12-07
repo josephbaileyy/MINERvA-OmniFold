@@ -1,0 +1,1 @@
+{"unit": "lat_AR23_BeamAngleY_0", "kind": "lateral", "tune": "AR23", "job": "62744020", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 499.828, "sha256": "df99f5b73b0043439623e3c8e3f156fc38a48f382edc049e25c6e9c743068a34", "root_sha256": "2450ce49e7053c9f3a03b6b7e487a7255498dca5b85b45cd7dc6bac4f2e9cedc"}

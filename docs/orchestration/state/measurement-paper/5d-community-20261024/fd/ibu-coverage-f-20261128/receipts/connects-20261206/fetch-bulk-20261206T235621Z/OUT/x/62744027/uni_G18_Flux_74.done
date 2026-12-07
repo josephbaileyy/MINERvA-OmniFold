@@ -1,0 +1,1 @@
+{"unit": "uni_G18_Flux_74", "kind": "universe", "tune": "G18", "job": "62744027", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 280.94, "sha256": "c6ef139f195533f267bcae1a585eb154da8e8ceef5530cf02d7569438b7ceddf", "root_sha256": "0860135150b88a1ff9fda0478a9493f0ae014493f22838ed470e0097e21c91ba"}

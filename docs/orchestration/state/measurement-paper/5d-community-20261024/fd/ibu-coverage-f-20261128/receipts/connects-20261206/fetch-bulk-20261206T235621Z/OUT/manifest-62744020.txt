@@ -1,0 +1,1 @@
+GO: the remote manifest names each member once
