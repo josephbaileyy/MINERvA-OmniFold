@@ -83,6 +83,11 @@ class Case:
         return os.path.join(self.dest, NAME % pl + ext)
 
 
+def has_partial(f, pl):
+    """this process's own partial: <name>.partial.<host>.<pid>"""
+    return any(re.match(re.escape(NAME % pl + ".partial.") + r".+\.[0-9]+$", x) for x in f)
+
+
 def last(o):
     return (o or "").rstrip().splitlines()[-1] if (o or "").strip() else ""
 
@@ -112,8 +117,8 @@ def main():
         check("FILES rows equal the 11-10 retention record (12 rows, size, mtime)", ns["FILES"] == want and len(want) == 12, (ns["FILES"], want))
         check("TOTAL is 171,136,616,965 and the record's sum", ns["TOTAL"] == 171136616965 == sum(w[1] for w in want))
         live = [l.split("#")[0].strip() for l in blk.splitlines()]
-        check("the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 2 << 30, UID = os.getuid()",
-              all(x in live for x in ("NOATIME = os.O_NOATIME", "HOOK = None", "PROGRESS_EVERY = 2 << 30", "UID = os.getuid()")), live)
+        check("the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 256 << 20, UID = os.getuid()",
+              all(x in live for x in ("NOATIME = os.O_NOATIME", "HOOK = None", "PROGRESS_EVERY = 256 << 20", "UID = os.getuid()")), live)
         check("the source read opens with NOATIME and O_NOFOLLOW (static)", src.count("fl = os.O_RDONLY | NOATIME | os.O_NOFOLLOW") == 1
               and src.count("fd = os.open(src, fl)") == 1)
 
@@ -123,7 +128,13 @@ def main():
               rc == 0 and last(o) == "CFS-SET1 DONE files=12 bytes=%d atime_moved=0" % sum(x[1] for x in c.files), o)
         check("happy: 12 finals equal their sources", all(sha(c.dstp(pl)) == sha(c.srcp(pl)) for pl in PLS), c.finals())
         names = sorted([NAME % pl for pl in PLS] + [NAME % pl + ".sha256" for pl in PLS] + ["SOURCE.SHA256SUMS", ".cfs-set1.lock"])
-        check("happy: no .partial or .tmp left; 12 records, SOURCE.SHA256SUMS and the lock file", c.finals() == names, c.finals())
+        check("happy: no partial or temp file left; 12 records, SOURCE.SHA256SUMS and the lock file", c.finals() == names, c.finals())
+        st = [l for l in o.splitlines() if '"step": "start"' in l]
+        check("happy: the start line carries the host and the pid", len(st) == 1 and '"pid": ' in st[0] and '"host": ' in st[0], st)
+        order = [(l.split('"step": "')[1].split('"')[0], l.split('"file": "')[1].split('"')[0]) for l in o.splitlines()
+                 if '"step": "verified"' in l or '"step": "copied"' in l]
+        check("happy: each file's 'verified' line comes before its 'copied' line (before the record and the link)",
+              order == [(s_, NAME % pl) for pl in PLS for s_ in ("verified", "copied")], order)
         sums = open(os.path.join(c.dest, "SOURCE.SHA256SUMS")).read()
         check("happy: SOURCE.SHA256SUMS lists the 12 source sha256 in order",
               sums == "".join("%s  %s\n" % (sha(c.srcp(pl)), NAME % pl) for pl in PLS), sums)
@@ -195,7 +206,7 @@ def main():
               rc == 9 and "realpath" in o and not os.path.lexists(c.dest), o)
 
         hook = ("def HOOK(stage, p):\n    if stage == 'before-verify' and '_1P_' in p:\n"
-                "        q = p.replace('.partial', '').replace(DEST, SRC_DIR).replace('_1P_', '_1A_'); s = os.lstat(q)\n"
+                "        q = p.split('.partial.')[0].replace(DEST, SRC_DIR).replace('_1P_', '_1A_'); s = os.lstat(q)\n"
                 "        os.utime(q, ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))")
         c = Case(base, "changed-after-copy", hook=hook); rc, o = c.run()
         check("a source copied earlier changes (mtime) before the end: rc 1, no SOURCE.SHA256SUMS",
@@ -210,8 +221,8 @@ def main():
         hook = ("def HOOK(stage, p):\n    if stage == 'after-copy' and p.endswith('_1E_universes_full.root'):\n"
                 "        s = os.lstat(p); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))")
         c = Case(base, "changed-during-read", hook=hook); rc, o = c.run(); f = c.finals() or []
-        check("a source's mtime changes during its read: rc 1, its .partial left, no final for it, earlier finals kept",
-              rc == 1 and "changed during the read" in o and NAME % "1E" + ".partial" in f
+        check("a source's mtime changes during its read: rc 1, its partial left, no final for it, earlier finals kept",
+              rc == 1 and "changed during the read" in o and has_partial(f, "1E")
               and NAME % "1E" not in f and NAME % "1D" in f, o)
 
         # a read-driven atime update moves atime ONLY (utime would also move ctime, which is fatal by design), so the
@@ -223,7 +234,7 @@ def main():
                 "os.lstat = _lstat\n"
                 "def HOOK(stage, p):\n    if stage == 'after-copy' and p.endswith('_1E_universes_full.root'):\n        _moved.add(p)\n"
                 "    if stage == 'before-verify' and '_1P_' in p:\n"
-                "        _moved.add(p.replace('.partial', '').replace(DEST, SRC_DIR).replace('_1P_', '_1A_'))")
+                "        _moved.add(p.split('.partial.')[0].replace(DEST, SRC_DIR).replace('_1P_', '_1A_'))")
         c = Case(base, "atime-moved", hook=hook); rc, o = c.run()
         mv = [l for l in o.splitlines() if '"step": "atime-moved"' in l]
         check("atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after",
@@ -248,11 +259,12 @@ def main():
                 "        open(%r, 'w').close(); os._exit(137)")
         c = Case(base, "drop"); flag = os.path.join(c.d, "dropped"); c.hook = hook % (flag, flag)
         rc1, o1 = c.run(); f1 = c.finals() or []
-        check("a drop mid-file (killed after 1G's copy): only finals 1A-1F and 1G's .partial exist",
-              rc1 == 137 and NAME % "1G" + ".partial" in f1 and NAME % "1G" not in f1 and NAME % "1F" in f1, o1)
+        check("a drop mid-file (killed after 1G's copy): finals 1A-1F and 1G's own partial <name>.partial.<host>.<pid>",
+              rc1 == 137 and has_partial(f1, "1G") and NAME % "1G" not in f1 and NAME % "1F" in f1, (f1, o1))
         rc2, o2 = c.run(); f2 = c.finals() or []
-        check("the rerun resumes: 6 resume-skips, rc 0, every final equals its source, no .partial",
-              rc2 == 0 and o2.count('"step": "resume-skip"') == 6 and not any(x.endswith(".partial") for x in f2)
+        check("the rerun resumes: 6 resume-skips, the leftover partial removed and logged, rc 0, every final equals its source",
+              rc2 == 0 and o2.count('"step": "resume-skip"') == 6 and not any(".partial" in x for x in f2)
+              and sum('"step": "removed-leftover"' in l and NAME % "1G" + ".partial." in l for l in o2.splitlines()) == 1
               and all(sha(c.dstp(pl)) == sha(c.srcp(pl)) for pl in PLS), o2)
 
         # one instance: a second launch while the first holds the lock
@@ -277,8 +289,8 @@ def main():
         except subprocess.TimeoutExpired:
             p1.kill(); rc1 = "TIMEOUT"
         f = c.finals() or []
-        check("stdout closed mid-file (1A's verify): the process ends rc 1 at its next heartbeat; only 1A's .partial, no final, no record",
-              held and rc1 == 1 and NAME % "1A" + ".partial" in f and NAME % "1A" not in f and NAME % "1A" + ".sha256" not in f
+        check("stdout closed mid-file (1A's verify): the process ends rc 1 at its next heartbeat; only 1A's partial, no final, no record",
+              held and rc1 == 1 and has_partial(f, "1A") and NAME % "1A" not in f and NAME % "1A" + ".sha256" not in f
               and not any(x.startswith("runEventLoopOmniFold_1B") for x in f), (rc1, f, open(os.path.join(c.d, "popen.err")).read()))
 
         # resume refusals: each leaves every final as it was
@@ -307,18 +319,92 @@ def main():
                 lambda c: open(c.dstp("1E", ".sha256"), "w").write(sha(c.srcp("1E")) + "  " + NAME % "1E" + "\n"), "is empty or malformed")
         def rec_link(c):
             r = c.dstp("1F", ".sha256"); keep = os.path.join(c.d, "rec-copy"); shutil.copy(r, keep); os.remove(r); os.symlink(keep, r)
-        resumed("resume: a record is a symlink (to a valid copy)", rec_link, "cannot be opened as a record")
+        resumed("resume: a record is a symlink (to a valid copy)", rec_link, NAME % "1F" + ".sha256 is not a regular file")
         def rec_dir(c):
             os.remove(c.dstp("1G", ".sha256")); os.mkdir(c.dstp("1G", ".sha256"))
         resumed("resume: a record is a directory", rec_dir, NAME % "1G" + ".sha256 is not a regular file")
 
         c = Case(base, "dest-is-file"); open(c.dest, "w").write("x"); rc, o = c.run()
-        check("DEST exists as a file: rc 9, untouched", rc == 9 and open(c.dest).read() == "x", o)
+        check("DEST exists as a file: rc 9 'exists and is not our directory', untouched",
+              rc == 9 and "exists and is not our directory" in o and open(c.dest).read() == "x", o)
 
-        c = Case(base, "stale-partial"); os.makedirs(c.dest); open(c.dstp("1A", ".partial"), "w").write("junk" * 999)
+        c = Case(base, "stale-partial"); os.makedirs(c.dest)
+        junk = [NAME % "1A" + ".partial", NAME % "1A" + ".partial.otherhost.123", NAME % "1B" + ".sha256.tmp.otherhost.9",
+                "SOURCE.SHA256SUMS.tmp.otherhost.7"]
+        for j in junk:
+            open(os.path.join(c.dest, j), "w").write("junk" * 999)
+        open(c.dstp("1C", ".sha256.tmp"), "w").write("old-style temp name, not ours")
+        rc, o = c.run(); f = c.finals() or []
+        rm = sorted(l.split('"file": "')[1].split('"')[0] for l in o.splitlines() if '"step": "removed-leftover"' in l)
+        check("leftover partial and temp files of other instances are removed by exact name and logged; rc 0, 1A equals its source",
+              rc == 0 and rm == sorted(junk) and not any(j in f for j in junk) and sha(c.dstp("1A")) == sha(c.srcp("1A")), (rm, f, o))
+        check("an unrelated name is left alone and does not block the own unique temp name",
+              NAME % "1C" + ".sha256.tmp" in f and sha(c.dstp("1C")) == sha(c.srcp("1C")), f)
+        c = Case(base, "leftover-not-regular"); os.makedirs(os.path.join(c.dest, NAME % "1A" + ".partial.otherhost.5"))
         rc, o = c.run()
-        check("a stale .partial is truncated and rewritten: rc 0, 1A equals its source",
-              rc == 0 and sha(c.dstp("1A")) == sha(c.srcp("1A")), o)
+        check("a leftover name that is not a regular file: rc 1, a human looks", rc == 1 and "is a leftover name but not a regular file" in o, o)
+
+        # the lock not honoured (as on a filesystem whose fcntl locks are node-local): two live instances over one file
+        NOLOCK = "fcntl.lockf = lambda *a, **k: None\n"
+        for stage, label in (("before-verify", "first held mid-file, before its verify"), ("before-link", "first held after its verify and record, before its link")):
+            c = Case(base, "nolock-" + stage); fl, rel = os.path.join(c.d, "held"), os.path.join(c.d, "release")
+            c.hook = NOLOCK + BLOCK_HOOK % (stage, "_1A_", fl, fl, rel)
+            p1 = c.popen(open(os.path.join(c.d, "first.out"), "w"))
+            held = wait_for(fl)
+            first_part = [x for x in (c.finals() or []) if x.startswith(NAME % "1A" + ".partial.")]
+            rc2, o2 = c.run(timeout=120)
+            open(rel, "w").close()
+            try:
+                rc1 = p1.wait(timeout=120)
+            except subprocess.TimeoutExpired:
+                p1.kill(); rc1 = "TIMEOUT"
+            o1 = open(os.path.join(c.d, "first.out")).read(); f = c.finals() or []
+            check("no lock, %s: the second removes the first's partial (logged) and finishes rc 0, DONE" % label,
+                  held and len(first_part) == 1 and rc2 == 0 and last(o2).startswith("CFS-SET1 DONE")
+                  and any('"step": "removed-leftover"' in l and first_part[0] in l for l in o2.splitlines()), (first_part, o2))
+            check("no lock, %s: the first then fails rc 1 and takes no final; all 12 finals equal their sources, no partial left" % label,
+                  rc1 == 1 and '"step": "copied"' not in o1 and all(sha(c.dstp(pl)) == sha(c.srcp(pl)) for pl in PLS)
+                  and not any(".partial" in x for x in f), (rc1, o1[-800:], f))
+
+        hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '_1A_' in p:\n"
+                "        open(p.split('.partial.')[0], 'w').write('another instance')")
+        c = Case(base, "final-appears", hook=hook); rc, o = c.run(); f = c.finals() or []
+        check("a final appears before the link (EEXIST): rc 1 'another instance finished this file', that final not replaced",
+              rc == 1 and "another instance finished this file" in o and open(c.dstp("1A")).read() == "another instance"
+              and has_partial(f, "1A"), (f, o))
+
+        # the verified line: a dead pipe ends the process before the record and the link, even with no heartbeat
+        c = Case(base, "broken-pipe-verified"); fl, rel = os.path.join(c.d, "held"), os.path.join(c.d, "release")
+        c.hook = BLOCK_HOOK % ("before-verify", "_1A_", fl, fl, rel)
+        p1 = c.popen(subprocess.PIPE)
+        held = wait_for(fl); p1.stdout.close(); open(rel, "w").close()
+        try:
+            rc1 = p1.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            p1.kill(); rc1 = "TIMEOUT"
+        f = c.finals() or []
+        check("stdout closed before 1A's verify, no heartbeat (live spacing): rc 1 at the 'verified' line; no record, no final for 1A",
+              held and rc1 == 1 and has_partial(f, "1A") and NAME % "1A" not in f and NAME % "1A" + ".sha256" not in f, (rc1, f))
+
+        # records: a FIFO (lstat before open) and one longer than 4096 bytes
+        resumed("resume: a record is a FIFO", lambda c: (os.remove(c.dstp("1L", ".sha256")), os.mkfifo(c.dstp("1L", ".sha256"))),
+                NAME % "1L" + ".sha256 is not a regular file", timeout=30)
+        def rec_long(c):
+            r_ = c.dstp("1M", ".sha256"); t_ = open(r_).read().rstrip("\n"); open(r_, "w").write(t_ + " " * 5000 + "\n")
+        resumed("resume: a valid record padded past 4096 bytes", rec_long, "is longer than 4096 bytes")
+
+        # errors: lockf other than EAGAIN/EACCES, and an OSError before anything is written
+        c = Case(base, "lockf-enolck", hook="def _nolck(*a, **k):\n    raise OSError(errno.ENOLCK, 'injected ENOLCK')\nfcntl.lockf = _nolck\nHOOK = None")
+        rc, o = c.run()
+        check("lockf fails with ENOLCK: its own FAIL text (not 'another instance holds'), rc 1 after the mkdir",
+              rc == 1 and "lockf on" in last(o) and "injected ENOLCK" in last(o) and "another instance holds" not in o, o)
+        c = Case(base, "oserror-nothing-written", hook=("_ro = os.open\ndef _o(p, *a, **k):\n    if str(p).endswith('.cfs-set1.lock'):\n"
+                                                        "        raise PermissionError(13, 'injected EACCES on the lock file')\n    return _ro(p, *a, **k)\n"
+                                                        "os.open = _o\nHOOK = None"))
+        os.makedirs(c.dest)
+        rc, o = c.run()
+        check("an uncaught OSError before anything is written: rc 9 and 'CFS-SET1 FAIL PermissionError: ...'",
+              rc == 9 and last(o).startswith("CFS-SET1 FAIL PermissionError: ") and os.listdir(c.dest) == [], o)
 
         # the launcher's gates, with a fake ssh
         L = os.path.join(base, "launcher"); os.makedirs(os.path.join(L, "bin"))

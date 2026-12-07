@@ -19,7 +19,7 @@ OUTROOT=/Users/josephbailey/cov2d-data/cfs-set1
 CAFF="caffeinate -is"
 # --- end of the block
 SCRIPT=$HERE/cfs_set1_copy.py
-SCRIPT_SHA=715e91a65f3cfe782adf889f8a12d21e7d01eba978b0287d8da650ac6002363c
+SCRIPT_SHA=a2ea1ede28d35fd46e8048136c678310ceb77964c309838ce0e2a89cc48e4851
 [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
 GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
