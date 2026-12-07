@@ -1,0 +1,88 @@
+# The body restructure into Ben's outline (PR #2, DECISION-20261207), made by restructure_split.py at base
+# faf760cb0573640aae469be1f1445d6d277572fc. Verified by check_move_manifest.py (BODY-MOVES). Landing blobs (git hash-object of each new file as
+# written by the split, i.e. its blob at the pure-move commit):
+# landing sec2_datasets.tex 0b24f026675f61bdf40ea57a0c97df0ae160f419
+# landing sec3_strategy.tex d16181c11e710bcc6c2a70cd13daf5573e021ee1
+# landing sec4_closure.tex 55f65d01b5875ab00ed728885df8ee839263f3c2
+# landing sec5_xsec.tex 96e40a7fe1f8397c5370ad216723128aead01171
+id	from	to	mode	sha256_utf8_no_newline	sentence
+RS-001	-	sec2_datasets.tex:1-1	new line	50b47745795ca919ce64cd7b39a7a0f386b6400da64f143725fc03dace5c0d26	% Body restructure into Ben's outline (DECISION-20261207): lines moved verbatim from faf760cb0573;
+RS-002	-	sec2_datasets.tex:2-2	new line	0c63faaeef28df00eef9783c41c74daaefda466af49f4f343b4eb63558537d02	% history-cuts/move-manifest-restructure-20261207.tsv lists every line's source (BODY-MOVES checks it).
+RS-003	-	sec2_datasets.tex:3-3	new line	067d379cbd0c2e5f987a2193a23f10d0bb2c741d37c27042c4bd8d0348d6824e	\section{Datasets}
+RS-004	sec2_method.tex:2-5 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec2_datasets.tex:4-7	verbatim move	f3d91dfe9323ec69f82dfc8a2dc16501b87473e038922385653e7f9accabf482	\label{sec:part-method}
+RS-005	-	sec2_datasets.tex:8-8	new line	cbd605073f8c7b857e3b7e5abad0049260523c46bad5cf237b7fa7c191c47f89	% J2 (DECISION-20261207 default): the subsection 'Particle-level simulations' of Ben's outline goes
+RS-006	-	sec2_datasets.tex:9-9	new line	0e12eddadc31e7f12542e4f13bb013a6d202477f1420805cf258c88f185335af	% here; it prints no heading until its text exists (brief model descriptions and settings).
+RS-007	-	sec2_datasets.tex:10-10	new line	10e5c7b9998ea68cb588ab14ad6b28872672b8efd46d92977479a9f1e9df56ac	% sec2_method:6-38 (heading renamed from 'MINERvA data, simulation, and event selection')
+RS-008	-	sec2_datasets.tex:11-11	new line	b2546439d21450cd3306e1d61eb5ce5d94cf89c4befb20b214e5af8fb42352d1	\subsection{MINERvA data and detector-level simulations}
+RS-009	sec2_method.tex:7-38 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec2_datasets.tex:12-43	verbatim move	8e39845c1b5d0256d50b16b68aeab16312bbbacf0c0349760afd046b06676b9a	\label{sec:minerva-data}
+RS-010	-	sec2_datasets.tex:44-44	new line	eb4a197cf244c226d578c15d6cc1b0b33431245b52ef9b0c8a5eacdf6b847702	% sec2_method:39-95
+RS-011	sec2_method.tex:39-95 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec2_datasets.tex:45-101	verbatim move	a605e975908a313afce3f83f8ac18338ae60f285ddfda6e96be6ebb00878cd90	\subsection{Observable definitions}
+RS-012	-	sec2_datasets.tex:102-102	new line	9e47acb10ded2a50cb3f326a6ca91978bf3eec50ca82e2a9902f50876a560075	% sec5_multidim:4-45 (the 5D reporting regions, demoted)
+RS-013	sec5_multidim.tex:4-45 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec2_datasets.tex:103-144	verbatim move, demoted 1	c2740f8913118df55f36ee4868b0ad243cc656b56b95179114cfd710b5ef2e8f	\subsection{Reporting regions}
+RS-014	-	sec3_strategy.tex:1-1	new line	50b47745795ca919ce64cd7b39a7a0f386b6400da64f143725fc03dace5c0d26	% Body restructure into Ben's outline (DECISION-20261207): lines moved verbatim from faf760cb0573;
+RS-015	-	sec3_strategy.tex:2-2	new line	0c63faaeef28df00eef9783c41c74daaefda466af49f4f343b4eb63558537d02	% history-cuts/move-manifest-restructure-20261207.tsv lists every line's source (BODY-MOVES checks it).
+RS-016	-	sec3_strategy.tex:3-3	new line	1569c6c8f826ea0131e0a76ddec595f7355f3b168e9c9b6846e59fc33a086651	\section{Measurement strategy}
+RS-017	-	sec3_strategy.tex:4-4	new line	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-018	-	sec3_strategy.tex:5-5	new line	a7f97e57f0c9a82ea4d333ca594a79f17d3ec268c7907d43eb9c892eb1a80d08	% sec2_method:96-104 (heading renamed from 'OmniFold implementation and background subtraction')
+RS-019	-	sec3_strategy.tex:6-6	new line	8e780bdbdcfbf31289a065fa2d570c50d6a557f8f4ae660eff1cc955e52d2be3	\subsection{OmniFold overview}
+RS-020	sec2_method.tex:97-104 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec3_strategy.tex:7-14	verbatim move	f6fcac1c071618442597cd3590cfcadf8a66fbc7920d83b5037484144c044464	\label{sec:omnifold-implementation}
+RS-021	-	sec3_strategy.tex:15-15	new line	67e18a7c286a8abb3fce939fbd55038d8e8e1d3aef28b048e3fbd3c1ebf99762	% sec2_method:109-182 (J3, DECISION-20261207 default: folded under OmniFold overview, demoted)
+RS-022	sec2_method.tex:109-181 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec3_strategy.tex:16-88	verbatim move, demoted 1	dd63ae82a8b4acb8697574c67bc6e402fdf46664abe7a2ee26451b64b32e48fe	\subsection{Estimators and cross-section extraction}
+RS-023	-	sec3_strategy.tex:89-89	new line	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-024	-	sec3_strategy.tex:90-90	new line	8d5773ee6525e77ad6694faffc3ab96be61cc5d9ae6193cccac8b53f2c46b883	\subsection{Background subtraction}
+RS-025	-	sec3_strategy.tex:91-91	new line	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-026	-	sec3_strategy.tex:92-92	new line	ae165f315d1945195dd24f23833b8cf56c0697195c03b61a9c04351b833f7af6	% sec2_method:105-108
+RS-027	sec2_method.tex:105-108 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec3_strategy.tex:93-96	verbatim move	e9056b64a9dfe3b4d40917735aeedebe388595f033b2e42177d4f23949c2fecf	For the principal results, we give each data event unit weight and append the simulated background with the negative of its exposure-scaled weights. Let $D(x)$ 
+RS-028	-	sec3_strategy.tex:97-97	new line	05efcde4d556b4642a687d3917644244ac2e79fa27781e7cc29efc7d43b20c2f	% appB_negweight:2-120 (App. B folded in, demoted)
+RS-029	appB_negweight.tex:2-3 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec3_strategy.tex:98-99	verbatim move	37b388ce631dd890562e197452f9a1a4f5a2f1627c1a891dbf5cc7f167cc21f2	\label{app:negative-weight-background}
+RS-030	appB_negweight.tex:4-120 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec3_strategy.tex:100-216	verbatim move, demoted 1	40d9c0575378b4025ad83ae3e89921e60119a3cb44b21dcff5336986d5483e07	\subsection{Estimator}
+RS-031	-	sec3_strategy.tex:217-217	new line	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-032	-	sec3_strategy.tex:218-218	new line	90ea1dd170506a52e0e362098e7b73859e843e3708286930a37e1b6069ddc4c7	\subsection{Uncertainty quantification}
+RS-033	-	sec3_strategy.tex:219-219	new line	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-034	-	sec3_strategy.tex:220-220	new line	4c12671a8afef0008f45cf2f6ab1eba4dba8aa1664e1d29bd944c2014b0cbc56	% sec3_twod:41-108 (heading renamed from 'Uncertainty and covariance', demoted)
+RS-035	-	sec3_strategy.tex:221-221	new line	a14f43e34c1df5e14df6c2ccfd135d571ab668ebd15f46d8aa91d3a7feedc7ad	\subsubsection{Muon cross section}
+RS-036	sec3_twod.tex:42-108 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec3_strategy.tex:222-288	verbatim move	c9427f62abb40491b51ef388951e06733491b69016874661342aabbe9a0980a8	\label{sec:muon-cross-section-covariance}
+RS-037	-	sec3_strategy.tex:289-289	new line	cdda111f372ff7f392c2e41f08e14efdedc254cab6a652e90ed382b3554c1b34	% sec5_multidim:84-104 (heading renamed from 'Uncertainty budget', demoted)
+RS-038	-	sec3_strategy.tex:290-290	new line	c8316c6d5759f1556932c2782282a585c42165e81d18c06d9c31fcc19f11e8a8	\subsubsection{Five-observable cross section}
+RS-039	sec5_multidim.tex:85-104 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec3_strategy.tex:291-310	verbatim move	3ec21a03f84708122df47ee17bdbc5f3704dfe6454ab024e6d8cb07844bfaaae	\label{sec:fived16-budget}
+RS-040	-	sec4_closure.tex:1-1	new line	50b47745795ca919ce64cd7b39a7a0f386b6400da64f143725fc03dace5c0d26	% Body restructure into Ben's outline (DECISION-20261207): lines moved verbatim from faf760cb0573;
+RS-041	-	sec4_closure.tex:2-2	new line	0c63faaeef28df00eef9783c41c74daaefda466af49f4f343b4eb63558537d02	% history-cuts/move-manifest-restructure-20261207.tsv lists every line's source (BODY-MOVES checks it).
+RS-042	-	sec4_closure.tex:3-3	new line	33ca39a1693ecea3c042e0c730791622201d76650798ecc1957e649eca82968a	\section{Closure tests}
+RS-043	-	sec4_closure.tex:4-4	new line	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-044	-	sec4_closure.tex:5-5	new line	f66a111af34fdd4d88b29a36703038d103dd765a6cb0666c572e36a1a2f8b37c	% sec3_twod:109-129 (heading renamed from 'Closure and interval coverage')
+RS-045	-	sec4_closure.tex:6-6	new line	ee9536cf40e4fb93e77af0081a6c972c11828c6790f8fcda47d501432743a38a	\subsection{Muon cross section}
+RS-046	sec3_twod.tex:110-129 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec4_closure.tex:7-26	verbatim move	3e5f42523d392ea5bb6c24412ff9e35cf42030dbe8859a457784368ebb9eb2fe	\label{sec:muon-cross-section-validation}
+RS-047	-	sec4_closure.tex:27-27	new line	3d4495d8d36ca087f825f3a7b40685f7d96ac5c62da799a7428e9dffe9d6db12	% sec5_multidim:117-175 (heading renamed from 'Validation')
+RS-048	-	sec4_closure.tex:28-28	new line	9c3b7cdae6fb822ee2baf51d78584c9b48bde018a333b722b956e8077b88609a	\subsection{Hadronic observables and the five-observable cross section}
+RS-049	sec5_multidim.tex:118-175 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec4_closure.tex:29-86	verbatim move	691b019c2aa72f826d712939de58c10af5560040a2f2d68e1229251a3e41a5c8	Closure recovers the tested marginal features, with residuals in joint cells and bias at alternative truths. On data, the binned IBU and OmniFold difference sta
+RS-050	-	sec5_xsec.tex:1-1	new line	50b47745795ca919ce64cd7b39a7a0f386b6400da64f143725fc03dace5c0d26	% Body restructure into Ben's outline (DECISION-20261207): lines moved verbatim from faf760cb0573;
+RS-051	-	sec5_xsec.tex:2-2	new line	0c63faaeef28df00eef9783c41c74daaefda466af49f4f343b4eb63558537d02	% history-cuts/move-manifest-restructure-20261207.tsv lists every line's source (BODY-MOVES checks it).
+RS-052	-	sec5_xsec.tex:3-3	new line	ca3e3b299c3c4034faeb2ff4f894c19fcaa56cc69cd502b6a472843f1c25fe57	\section{Cross-section measurement}
+RS-053	-	sec5_xsec.tex:4-4	new line	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-054	-	sec5_xsec.tex:5-5	new line	7ffd52ceacdd0bedd5738396690e762696d2e9a13f3a17e70025054d5025eaed	% sec3_twod:5-40 (heading renamed from 'Unfolded cross section and comparison with the 2021 MINERvA
+RS-055	-	sec5_xsec.tex:6-6	new line	9e98d7beeefd5918d9a820c94a0a1010c52284c94135b44cde203a0b45080752	% measurement'), with sec3_twod:2-3's section labels
+RS-056	-	sec5_xsec.tex:7-7	new line	20dd9df2aec35c03821c13020886ad4dee6587b8bc28c92a447337007f9431c3	\subsection{Comparison with the published muon cross section}
+RS-057	sec3_twod.tex:2-3 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec5_xsec.tex:8-9	verbatim move	c7c2f0af30ab4d9597bbda24c9e8e7f95793dd7b25e1e5dcc195c0db582d0e30	\label{sec:part-2d}
+RS-058	sec3_twod.tex:6-40 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec5_xsec.tex:10-44	verbatim move	fb9419e3bbfa144dde9817eddf5ac1a9a2d22c8706085721f076fe0ca9cb1267	\label{sec:muon-cross-section-comparison}
+RS-059	-	sec5_xsec.tex:45-45	new line	122d6bc3f82444c11a5b55e2540b7899ab1b0f64d5554672ac6bf6f4e566d3cb	% sec4_higherdim:1-65 (the section heading becomes this subsection, its subsections demoted)
+RS-060	-	sec5_xsec.tex:46-46	new line	e1d7bd34330eec86051b4b491dff86201044d1e3821c27df4ea87c02a5189c95	\subsection{Hadronic observables}
+RS-061	sec4_higherdim.tex:2-65 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec5_xsec.tex:47-110	verbatim move, demoted 1	b8db8a30b10a0b8f42c9e5a0b02c2b52c0a7b8f133689d5fc11ec13447219b94	\label{sec:part-higher-dimensional}
+RS-062	-	sec5_xsec.tex:111-111	new line	5d2f797c5365c42d9366245059aaa0024e3407be403b0540aa23f7188a23a735	% sec5_multidim:46-83, 105-116, 176-202 (demoted), with sec5_multidim:2's section label
+RS-063	-	sec5_xsec.tex:112-112	new line	85bc275173a2efac6efef1086b5129be58af821be7c0a7e166f2f88e3e750adf	\subsection{Five-observable cross section}
+RS-064	sec5_multidim.tex:2-3 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec5_xsec.tex:113-114	verbatim move	07094c175742a40eef514d819ba2d4ed9aeba7e32319808d42100a4356b363ef	\label{sec:part-illustrative-multidimensional}
+RS-065	sec5_multidim.tex:46-83 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec5_xsec.tex:115-152	verbatim move, demoted 1	581cbd2a59968e70dc0b1dde84464f6c1b531c0ac096dea9c65353970f645666	\subsection{Sixteen-cell cross section}
+RS-066	sec5_multidim.tex:105-116 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec5_xsec.tex:153-164	verbatim move, demoted 1	1852c445547fc0a7d37edeb5bf9902d9494911db1ce3a326bbc847d55956bc52	\subsection{Projection consistency}
+RS-067	sec5_multidim.tex:176-202 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	sec5_xsec.tex:165-191	verbatim move, demoted 1	55f92d9e26d7b85d6733dc21d5b6b109d8caf19fa825d59a383b63edcaec9d2f	\subsection{Comparison with generator predictions}
+RS-068	sec2_method.tex:1-1 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	2d0b81f9e85889915106e734dbb20a3a0545a2690c0d21a524b494c3ea5d0cf6	\section{Data and unfolding methodology}
+RS-069	sec2_method.tex:6-6 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	d72211aab27c13621702d47d81da6996e6986c27c7ee065fa8e5c4595bfa717b	\subsection{MINERvA data, simulation, and event selection}
+RS-070	sec2_method.tex:96-96 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	c580eb22cd0097dc529e46fcbee1664d8fa5eff828cd47ec4427aeba55adf6eb	\subsection{OmniFold implementation and background subtraction}
+RS-071	sec3_twod.tex:1-1 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	0dcf1a3953e3f0889ff39cb802c103904d23ffc100a36bb7e5478bf4b69e930e	\section{Two-dimensional benchmark against MINERvA}
+RS-072	sec3_twod.tex:4-4 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped blank	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	
+RS-073	sec3_twod.tex:5-5 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	919288c5ad8614130df0e691afbb4cf5f51026e3a4017074b2ca42c6f31726c0	\subsection{Unfolded cross section and comparison with the 2021 MINERvA measurement}
+RS-074	sec3_twod.tex:41-41 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	5531690f50d59f4fd09f9c36fe51347819661f1643fadda69cc12791b8b5591c	\subsection{Uncertainty and covariance}
+RS-075	sec3_twod.tex:109-109 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	dd452495d71541277c5ba0a541623858d527083c7179a7da0ed89ee89702398c	\subsection{Closure and interval coverage}
+RS-076	sec4_higherdim.tex:1-1 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	597ef4b3e33f6b6518ccb983e98cb0ee6f8677840c378c5994fe1543ef111b26	\section{Hadronic observables}
+RS-077	sec5_multidim.tex:1-1 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	ee3ad3753257314a06c6fe14715e9f952446e61fb80c5d1c44045687bb54d26b	\section{Five-observable cross section}
+RS-078	sec5_multidim.tex:84-84 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	da74ef98384f897ed7236800c13769b8f543d28cfe527f5865f710e9f4b3f3f5	\subsection{Uncertainty budget}
+RS-079	sec5_multidim.tex:117-117 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	4e71a914e093fd1226077198f2cf6ceb6eeb531fde2719030e1a791c15abce26	\subsection{Validation}
+RS-080	appB_negweight.tex:1-1 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	6695a741537ae79f3ebb45e3a558f19e2a6da4806f1e798d949e21fb9cf01f22	\section{Negative-weight background subtraction}
