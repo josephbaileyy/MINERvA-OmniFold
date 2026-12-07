@@ -21,7 +21,8 @@ Steps: pass 1 lstat of all twelve (regular, ours, nlink 1, size and mtime equal 
 realpath; any mismatch exits 9 before anything is written); DEST_PARENT must be a directory and its own realpath (its
 lstat is recorded before and at the end, not gating); per file: copy with a streaming sha256 -> fsync -> source lstat
 again -> re-read the CFS .partial and hash it -> equal: write the record, rename .partial to the final name; then a last
-lstat of all twelve and SOURCE.SHA256SUMS. The last stdout line is `CFS-SET1 DONE files=12 bytes=171136616965
+lstat of all twelve and SOURCE.SHA256SUMS. Each source's size, inode, device, mtime, ctime and atime are
+printed in pass 1 (step pass1) and at the end (step source-after). The last stdout line is `CFS-SET1 DONE files=12 bytes=171136616965
 atime_moved=<n>` or `CFS-SET1 FAIL <reason>`; an uncaught OSError prints `CFS-SET1 FAIL <type: message>`.
 Exit 0 = done; 9 = stopped before writing anything; 1 = stopped after (the .partial or the last state is left)."""
 import fcntl, hashlib, json, os, stat, sys, time
@@ -154,7 +155,8 @@ def main():
         if os.path.realpath(p) != p:
             end(9, "%s is not its own realpath" % p)
         before[pl] = s
-        say(step="pass1", file=name(pl), size=s.st_size, uid=s.st_uid, atime_ns=s.st_atime_ns)
+        say(step="pass1", file=name(pl), size=s.st_size, uid=s.st_uid, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,
+            ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
     try:
         dp = os.lstat(DEST_PARENT)
     except OSError as e:
@@ -245,6 +247,8 @@ def main():
         if key(s) != key(before[pl]):
             end(1, "%s changed after the copy" % name(pl))
         atime_check(SRC_DIR + "/" + name(pl), before[pl], s, "end")
+        say(step="source-after", file=name(pl), size=s.st_size, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,
+            ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
     write_small(DEST + "/SOURCE.SHA256SUMS", "".join("%s  %s\n" % (sums[name(pl)], name(pl)) for pl, _, _ in FILES))
     say(step="sources-after", unchanged=len(FILES), atime_moved=ATIME_MOVED[0])
     dparent("after")

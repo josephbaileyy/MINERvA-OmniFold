@@ -9,6 +9,7 @@ PASS happy: SOURCE.SHA256SUMS lists the 12 source sha256 in order
 PASS happy: each record is two lines, '<sha256>  <name>' and 'source-key ino dev size mtime_ns ctime_ns'
 PASS happy: source atimes and mtimes unchanged
 PASS happy: no heartbeat line at the live 2 GiB spacing
+PASS happy: each source's size, inode, device, mtime, ctime and atime recorded before (pass1) and after (source-after)
 PASS happy: DEST_PARENT's lstat recorded before and after
 PASS a second run over complete finals (the verification launch): 12 resume-skips, rc 0, DONE, nothing rewritten
 PASS heartbeat: a progress line per file in the copy and in the CFS verify (PROGRESS_EVERY 1000)
@@ -60,5 +61,5 @@ PASS launcher battery: rc 3 with its own message, no ssh, no new OUT
 PASS launcher no window lock: rc 3 with its own message, no ssh, no new OUT
 PASS launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT
 PASS launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT
-62 checks, 0 FAIL
+63 checks, 0 FAIL
 ALL PASS

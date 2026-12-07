@@ -1,55 +1,57 @@
-baseline: rc 0 :: 62 checks, 0 FAIL | ALL PASS
-MUTANT pass1-size             KILLED :: 62 checks, 1 FAIL: size differs: rc 9, nothing written (no DEST) | FAILED
-MUTANT pass1-mtime            KILLED :: 62 checks, 1 FAIL: mtime differs: rc 9, nothing written (no DEST) | FAILED
-MUTANT pass1-nlink            KILLED :: 62 checks, 1 FAIL: a source has nlink 2: rc 9, nothing written (no DEST) | FAILED
-MUTANT pass1-reg              SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT pass1-uid              KILLED :: 62 checks, 2 FAIL: a source not owned by UID (UID = getuid()+1): rc 9, nothing written (no DEST); non-owner: the refusal names the uid | FAILED
-MUTANT realpath               KILLED :: 62 checks, 1 FAIL: SRC_DIR reached through a symlink: rc 9 (not its own realpath), nothing written | FAILED
-MUTANT dparent-dir            KILLED :: 62 checks, 2 FAIL: DEST_PARENT is a file: rc 9, nothing written (no DEST); DEST_PARENT file: refused as not a directory | FAILED
-MUTANT dparent-realpath       KILLED :: 62 checks, 1 FAIL: DEST_PARENT a real directory reached through a symlinked ancestor: rc 9, not its own realpath, nothing written | FAILED
-MUTANT dparent-log            KILLED :: 62 checks, 1 FAIL: happy: DEST_PARENT's lstat recorded before and after | FAILED
-MUTANT dest-dir               KILLED :: 62 checks, 1 FAIL: DEST exists as a file: rc 9, untouched | FAILED
-MUTANT dest-owner             SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT lock                   KILLED :: 62 checks, 2 FAIL: a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written; the first instance then completes: rc 0, DONE, 12 finals equal their sources | FAILED
-MUTANT lock-nb                KILLED :: 62 checks, 1 FAIL: a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written | FAILED
-MUTANT noatime-flag           KILLED :: 62 checks, 1 FAIL: the source read opens with NOATIME and O_NOFOLLOW (static) | FAILED
-MUTANT open-vs-pass1          KILLED :: 62 checks, 1 FAIL: a source changes between pass 1 and its open: rc 1, no final for it | FAILED
-MUTANT after-key              KILLED :: 62 checks, 1 FAIL: a source's mtime changes during its read: rc 1, its .partial left, no final for it, earlier finals kept | FAILED
+baseline: rc 0 :: 63 checks, 0 FAIL | ALL PASS
+MUTANT pass1-size             KILLED :: 63 checks, 1 FAIL: size differs: rc 9, nothing written (no DEST) | FAILED
+MUTANT pass1-mtime            KILLED :: 63 checks, 1 FAIL: mtime differs: rc 9, nothing written (no DEST) | FAILED
+MUTANT pass1-nlink            KILLED :: 63 checks, 1 FAIL: a source has nlink 2: rc 9, nothing written (no DEST) | FAILED
+MUTANT pass1-reg              SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT pass1-uid              KILLED :: 63 checks, 2 FAIL: a source not owned by UID (UID = getuid()+1): rc 9, nothing written (no DEST); non-owner: the refusal names the uid | FAILED
+MUTANT realpath               KILLED :: 63 checks, 1 FAIL: SRC_DIR reached through a symlink: rc 9 (not its own realpath), nothing written | FAILED
+MUTANT dparent-dir            KILLED :: 63 checks, 2 FAIL: DEST_PARENT is a file: rc 9, nothing written (no DEST); DEST_PARENT file: refused as not a directory | FAILED
+MUTANT dparent-realpath       KILLED :: 63 checks, 1 FAIL: DEST_PARENT a real directory reached through a symlinked ancestor: rc 9, not its own realpath, nothing written | FAILED
+MUTANT dparent-log            KILLED :: 63 checks, 1 FAIL: happy: DEST_PARENT's lstat recorded before and after | FAILED
+MUTANT dest-dir               KILLED :: 63 checks, 1 FAIL: DEST exists as a file: rc 9, untouched | FAILED
+MUTANT dest-owner             SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT lock                   KILLED :: 63 checks, 2 FAIL: a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written; the first instance then completes: rc 0, DONE, 12 finals equal their sources | FAILED
+MUTANT lock-nb                KILLED :: 63 checks, 1 FAIL: a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written | FAILED
+MUTANT noatime-flag           KILLED :: 63 checks, 1 FAIL: the source read opens with NOATIME and O_NOFOLLOW (static) | FAILED
+MUTANT open-vs-pass1          KILLED :: 63 checks, 1 FAIL: a source changes between pass 1 and its open: rc 1, no final for it | FAILED
+MUTANT after-key              KILLED :: 63 checks, 1 FAIL: a source's mtime changes during its read: rc 1, its .partial left, no final for it, earlier finals kept | FAILED
 MUTANT key-ctime              KILLED :: FAIL happy: 12 finals equal their sources :: ['.cfs-set1.lock', 'runEventLoopOmniFold_1A_universes_full.root.partial'] | FAIL happy: no .partial or .tmp left; 12 records, SOURCE.SHA256SUMS and the lock file :: ['.cfs-set1.lock', 'runEventLoopOmniFold_1A_universes_full.root.partial']
-MUTANT atime-count            KILLED :: 62 checks, 1 FAIL: atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after | FAILED
-MUTANT atime-say              KILLED :: 62 checks, 1 FAIL: atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after | FAILED
-MUTANT atime-end              KILLED :: 62 checks, 1 FAIL: atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after | FAILED
-MUTANT heartbeat-copy         KILLED :: 62 checks, 1 FAIL: heartbeat: a progress line per file in the copy and in the CFS verify (PROGRESS_EVERY 1000) | FAILED
-MUTANT heartbeat-hash         KILLED :: 62 checks, 3 FAIL: heartbeat: a progress line per file in the copy and in the CFS verify (PROGRESS_EVERY 1000); heartbeat: the resume re-hash also beats; stdout closed mid-file (1A's verify): the process ends rc 1 at its next heartbeat; only 1A's .partial, no final, no record | FAILED
-MUTANT copied-size            SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT verify                 KILLED :: 62 checks, 1 FAIL: the CFS copy differs from the source: rc 1, no final, no .sha256 for it | FAILED
-MUTANT resume-compare         KILLED :: 62 checks, 1 FAIL: resume: a final does not match its record: rc 1 'does not match its .sha256 record', no final overwritten | FAILED
-MUTANT resume-final-reg       KILLED :: 62 checks, 2 FAIL: resume: a final is a symlink: rc 1 'runEventLoopOmniFold_1B_universes_full.root exists and is not a regular file', no final overwritten; resume: a final is a FIFO: rc 1 'runEventLoopOmniFold_1C_universes_full.root exists and is not a regular file', no final overwritten | FAILED
-MUTANT resume-no-record       KILLED :: 62 checks, 1 FAIL: resume: a final without its record: rc 1 'without its .sha256', no final overwritten | FAILED
-MUTANT resume-key             KILLED :: 62 checks, 1 FAIL: resume: the source key changed (chmod moves ctime): rc 1 'is not the recorded', no final overwritten | FAILED
-MUTANT record-nofollow        KILLED :: 62 checks, 1 FAIL: resume: a record is a symlink (to a valid copy): rc 1 'cannot be opened as a record', no final overwritten | FAILED
-MUTANT record-reg             KILLED :: 62 checks, 1 FAIL: resume: a record is a directory: rc 1 'runEventLoopOmniFold_1G_universes_full.root.sha256 is not a regular file', no final overwritten | FAILED
-MUTANT record-format          KILLED :: 62 checks, 2 FAIL: resume: an empty record: rc 1 'is empty or malformed', no final overwritten; resume: a one-line (old-format) record: rc 1 'is empty or malformed', no final overwritten | FAILED
-MUTANT record-two-lines       KILLED :: 62 checks, 1 FAIL: resume: a one-line (old-format) record: rc 1 'is empty or malformed', no final overwritten | FAILED
-MUTANT hash-reg               SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT part-trunc             KILLED :: 62 checks, 1 FAIL: a stale .partial is truncated and rewritten: rc 0, 1A equals its source | FAILED
-MUTANT final-lstat            KILLED :: 62 checks, 1 FAIL: a source copied earlier changes (mtime) before the end: rc 1, no SOURCE.SHA256SUMS | FAILED
-MUTANT rename-before-verify   SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT write-all-loop         SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT wrapper-oserror        KILLED :: 62 checks, 1 FAIL: an OSError mid-run: rc 1 and the last line is 'CFS-SET1 FAIL OSError: ...' (no traceback) | FAILED
-MUTANT wrapper-brokenpipe     SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT wrote-escalate         SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT fsync                  SURVIVED :: 62 checks, 0 FAIL | ALL PASS
-MUTANT live-uid               KILLED :: 62 checks, 1 FAIL: the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 2 << 30, UID = os.getuid() | FAILED
-MUTANT live-progress          KILLED :: 62 checks, 1 FAIL: the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 2 << 30, UID = os.getuid() | FAILED
-MUTANT go-sha                 KILLED :: 62 checks, 1 FAIL: launcher wrong GO sha: rc 3 with its own message, no ssh, no new OUT | FAILED
-MUTANT script-sha             KILLED :: 62 checks, 1 FAIL: launcher script edited: rc 3 with its own message, no ssh, no new OUT | FAILED
-MUTANT ac                     KILLED :: 62 checks, 1 FAIL: launcher battery: rc 3 with its own message, no ssh, no new OUT | FAILED
-MUTANT window-lock            KILLED :: 62 checks, 1 FAIL: launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT | FAILED
-MUTANT cert-9000              KILLED :: 62 checks, 1 FAIL: launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT | FAILED
-MUTANT check-only             KILLED :: 62 checks, 1 FAIL: launcher check-only: rc 0 with its own message, no ssh, no new OUT | FAILED
-MUTANT rcmd-nice              KILLED :: 62 checks, 1 FAIL: launcher happy: the remote command is exactly remote-command.txt (nice 19, timeout 7200, python -I -B -S -) | FAILED
-50 mutants: 41 killed, 9 survived (9 declared), 0 not applied
+MUTANT atime-count            KILLED :: 63 checks, 1 FAIL: atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after | FAILED
+MUTANT atime-say              KILLED :: 63 checks, 1 FAIL: atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after | FAILED
+MUTANT atime-end              KILLED :: 63 checks, 1 FAIL: atime moves (1E during its read, 1A after it): rc 0, DONE atime_moved=2, both recorded with before/after | FAILED
+MUTANT record-before          KILLED :: PASS happy: source atimes and mtimes unchanged | PASS happy: no heartbeat line at the live 2 GiB spacing
+MUTANT record-after           KILLED :: 63 checks, 1 FAIL: happy: each source's size, inode, device, mtime, ctime and atime recorded before (pass1) and after (source-after) | FAILED
+MUTANT heartbeat-copy         KILLED :: 63 checks, 1 FAIL: heartbeat: a progress line per file in the copy and in the CFS verify (PROGRESS_EVERY 1000) | FAILED
+MUTANT heartbeat-hash         KILLED :: 63 checks, 3 FAIL: heartbeat: a progress line per file in the copy and in the CFS verify (PROGRESS_EVERY 1000); heartbeat: the resume re-hash also beats; stdout closed mid-file (1A's verify): the process ends rc 1 at its next heartbeat; only 1A's .partial, no final, no record | FAILED
+MUTANT copied-size            SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT verify                 KILLED :: 63 checks, 1 FAIL: the CFS copy differs from the source: rc 1, no final, no .sha256 for it | FAILED
+MUTANT resume-compare         KILLED :: 63 checks, 1 FAIL: resume: a final does not match its record: rc 1 'does not match its .sha256 record', no final overwritten | FAILED
+MUTANT resume-final-reg       KILLED :: 63 checks, 2 FAIL: resume: a final is a symlink: rc 1 'runEventLoopOmniFold_1B_universes_full.root exists and is not a regular file', no final overwritten; resume: a final is a FIFO: rc 1 'runEventLoopOmniFold_1C_universes_full.root exists and is not a regular file', no final overwritten | FAILED
+MUTANT resume-no-record       KILLED :: 63 checks, 1 FAIL: resume: a final without its record: rc 1 'without its .sha256', no final overwritten | FAILED
+MUTANT resume-key             KILLED :: 63 checks, 1 FAIL: resume: the source key changed (chmod moves ctime): rc 1 'is not the recorded', no final overwritten | FAILED
+MUTANT record-nofollow        KILLED :: 63 checks, 1 FAIL: resume: a record is a symlink (to a valid copy): rc 1 'cannot be opened as a record', no final overwritten | FAILED
+MUTANT record-reg             KILLED :: 63 checks, 1 FAIL: resume: a record is a directory: rc 1 'runEventLoopOmniFold_1G_universes_full.root.sha256 is not a regular file', no final overwritten | FAILED
+MUTANT record-format          KILLED :: 63 checks, 2 FAIL: resume: an empty record: rc 1 'is empty or malformed', no final overwritten; resume: a one-line (old-format) record: rc 1 'is empty or malformed', no final overwritten | FAILED
+MUTANT record-two-lines       KILLED :: 63 checks, 1 FAIL: resume: a one-line (old-format) record: rc 1 'is empty or malformed', no final overwritten | FAILED
+MUTANT hash-reg               SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT part-trunc             KILLED :: 63 checks, 1 FAIL: a stale .partial is truncated and rewritten: rc 0, 1A equals its source | FAILED
+MUTANT final-lstat            KILLED :: 63 checks, 1 FAIL: a source copied earlier changes (mtime) before the end: rc 1, no SOURCE.SHA256SUMS | FAILED
+MUTANT rename-before-verify   SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT write-all-loop         SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT wrapper-oserror        KILLED :: 63 checks, 1 FAIL: an OSError mid-run: rc 1 and the last line is 'CFS-SET1 FAIL OSError: ...' (no traceback) | FAILED
+MUTANT wrapper-brokenpipe     SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT wrote-escalate         SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT fsync                  SURVIVED :: 63 checks, 0 FAIL | ALL PASS
+MUTANT live-uid               KILLED :: 63 checks, 1 FAIL: the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 2 << 30, UID = os.getuid() | FAILED
+MUTANT live-progress          KILLED :: 63 checks, 1 FAIL: the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 2 << 30, UID = os.getuid() | FAILED
+MUTANT go-sha                 KILLED :: 63 checks, 1 FAIL: launcher wrong GO sha: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT script-sha             KILLED :: 63 checks, 1 FAIL: launcher script edited: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT ac                     KILLED :: 63 checks, 1 FAIL: launcher battery: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT window-lock            KILLED :: 63 checks, 1 FAIL: launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT cert-9000              KILLED :: 63 checks, 1 FAIL: launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT | FAILED
+MUTANT check-only             KILLED :: 63 checks, 1 FAIL: launcher check-only: rc 0 with its own message, no ssh, no new OUT | FAILED
+MUTANT rcmd-nice              KILLED :: 63 checks, 1 FAIL: launcher happy: the remote command is exactly remote-command.txt (nice 19, timeout 7200, python -I -B -S -) | FAILED
+52 mutants: 43 killed, 9 survived (9 declared), 0 not applied
   survivor pass1-reg: redundant by construction: a non-regular source (a symlink) is refused by the size check beside it and by the realpath check after it (the test's symlink case still refuses with rc 9)
   survivor dest-owner: the test cannot make a directory owned by another user, and a UID other than ours is refused first by pass 1 (mutant pass1-uid is killed); mutant dest-dir, the type check beside it, is killed
   survivor copied-size: a backstop: a source whose size changes during the read is refused first by the after-read lstat (mutant after-key is killed); a short read with an unchanged lstat cannot be made in a test

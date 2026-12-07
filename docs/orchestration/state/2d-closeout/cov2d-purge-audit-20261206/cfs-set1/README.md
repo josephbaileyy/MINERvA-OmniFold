@@ -1,6 +1,6 @@
 # CFS copy, set 1: the twelve 2D per-playlist universe event loops (cov2d, 2026-12-07)
 
-**What and why (the director's decision, 2026-12-07; Joseph: "the CFS is fine too").** The twelve
+**What and why (`docs/orchestration/DECISION-20261207-cfs-copy-three-sets.md`, set 1; Joseph: "the CFS is fine too").** The twelve
 `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_<PL>_universes_full.root` files
 (171,136,616,965 B) are the only inputs from which the protected 2D merge `runEventLoopOmniFold_MEFHC_universes_full.root`
 (sha256 `220c479e…`) can be rebuilt, and the only per-playlist form of the 2D universes (RPL (i)). They are exposed to
@@ -42,6 +42,8 @@ other window can open while it writes.
 - **Pass 1 refuses before writing (rc 9)** unless every source is a regular file owned by the running uid, with nlink 1,
   the 11-10 size and mtime, and is its own realpath. DEST_PARENT must be a directory that is its own realpath. Its lstat
   is recorded before the `mkdir` and at the end; it is not a gate, since the `mkdir` moves its mtime and ctime.
+- **Source state before and after (the decision's condition 2).** Each source's size, inode, device, mtime, ctime and
+  atime are printed in pass 1 (`pass1` lines) and after the last lstat (`source-after` lines) in `copy.jsonl`.
 
 ## Done, and verified
 
@@ -85,14 +87,14 @@ ssh at once (no write).
 
 ## Receipts
 
-- `test_cfs_set1.py` (62 checks) -> `test-cfs-set1.out.txt`. It runs the copy on small fixtures. Cases: happy, with the
+- `test_cfs_set1.py` (63 checks) -> `test-cfs-set1.out.txt`. It runs the copy on small fixtures. Cases: happy, with the
   record format and the lock file; the second (verification) run; heartbeats; each pass-1 refusal, including a
   non-owner and three DEST_PARENT forms; source changes before, during and after the read; atime moves recorded with
   rc 0; a CFS corruption; the OSError wrapper; a drop mid-file and the resume; a second instance while the first holds
   the lock; a broken stdout mid-file; and each resume refusal (tampered final, missing, empty, one-line, symlinked or
   directory record, changed source key, final a symlink or FIFO). It also checks the launcher's gates. The FILES rows
   are checked against the 11-10 record, and the live block's NOATIME, HOOK, PROGRESS_EVERY and UID statically.
-- `mutants_cfs_set1.py` (50 mutants: 41 killed, 9 declared survivors with reasons) -> `mutants-cfs-set1.txt`.
+- `mutants_cfs_set1.py` (52 mutants: 43 killed, 9 declared survivors with reasons) -> `mutants-cfs-set1.txt`.
 - `report-agy.txt`: agy's second read of the first draft. Its required findings 1–4 and 6 are addressed above.
 
 The OUT (`~/cov2d-data/cfs-set1/copy-<UTC>/`) is committed unread.

@@ -28,6 +28,8 @@ MUTANTS = [  # (name, file, old, new)
     ("atime-count", "py", "        ATIME_MOVED[0] += 1\n", ""),
     ("atime-say", "py", '        say(step="atime-moved"', '        0 and say(step="atime-moved"'),
     ("atime-end", "py", '        atime_check(SRC_DIR + "/" + name(pl), before[pl], s, "end")\n', ""),
+    ("record-before", "py", "uid=s.st_uid, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,\n            ctime_ns=s.st_ctime_ns, atime_ns", "uid=s.st_uid, atime_ns"),
+    ("record-after", "py", '        say(step="source-after"', '        0 and say(step="source-after"'),
     ("heartbeat-copy", "py", 'say(step="progress", file=n, phase="copy", bytes=copied); last = copied', "last = copied"),
     ("heartbeat-hash", "py", 'say(step="progress", file=os.path.basename(p), phase=what, bytes=n); last = n', "last = n"),
     ("copied-size", "py", "if copied != size:", "if False:"),

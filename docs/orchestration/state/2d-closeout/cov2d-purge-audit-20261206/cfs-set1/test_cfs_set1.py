@@ -135,6 +135,14 @@ def main():
               open(c.dstp("1A", ".sha256")).read())
         check("happy: source atimes and mtimes unchanged", all((before[p].st_atime_ns, before[p].st_mtime_ns) == (after[p].st_atime_ns, after[p].st_mtime_ns) for p in PLS))
         check("happy: no heartbeat line at the live 2 GiB spacing", '"step": "progress"' not in o, o)
+        import json as _j
+        recs = [_j.loads(l) for l in o.splitlines() if l.startswith("{")]
+        def stat_rows(step):
+            return {r["file"]: (r["size"], r["ino"], r["dev"], r["mtime_ns"], r["ctime_ns"], r["atime_ns"]) for r in recs if r.get("step") == step}
+        want_b = {NAME % pl: (before[pl].st_size, before[pl].st_ino, before[pl].st_dev, before[pl].st_mtime_ns, before[pl].st_ctime_ns, before[pl].st_atime_ns) for pl in PLS}
+        want_a = {NAME % pl: (after[pl].st_size, after[pl].st_ino, after[pl].st_dev, after[pl].st_mtime_ns, after[pl].st_ctime_ns, after[pl].st_atime_ns) for pl in PLS}
+        check("happy: each source's size, inode, device, mtime, ctime and atime recorded before (pass1) and after (source-after)",
+              stat_rows("pass1") == want_b and stat_rows("source-after") == want_a, (stat_rows("pass1"), stat_rows("source-after")))
         dp = [l for l in o.splitlines() if '"step": "dest-parent"' in l]
         check("happy: DEST_PARENT's lstat recorded before and after", len(dp) == 2 and '"when": "before"' in dp[0] and '"when": "after"' in dp[1], dp)
         rc2, o2 = c.run()
