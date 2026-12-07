@@ -1,11 +1,15 @@
-# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 2, 2026-12-07; for the director's binding)
+# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 3, 2026-12-07; for the director's binding)
 
 **By** limitation-resolver, on the director's ruling B of 2026-12-07 (option 5 of the A7_nuwro memo, with four
 conditions). **It binds nothing until the director binds it by sha.**
 
-**Draft 2** answers codex-school2's second-family read of draft 1 (`amendA/reads/b1amend-1/report-codex2.md`, sha256
-b51582fa…, verdict NOT READY: 7 BLOCKERs, 3 MAJORs). Every finding is taken. `amendA/reads/b1amend-1/DISPOSITIONS.md`
-maps each one to its change.
+**Draft 3.** Two codex-school2 reads so far, both NOT READY, every finding taken:
+- read 1, of draft 1 (`amendA/reads/b1amend-1/report-codex2.md`, sha256 b51582fa…): 7 BLOCKERs, 3 MAJORs;
+- read 2, a delta closure of draft 2 (`amendA/reads/b1amend-2/report-codex2.md`): 1 BLOCKER, 3 findings still open,
+  5 MAJORs, 1 MINOR.
+
+`DISPOSITIONS.md` in each read folder maps each finding to its change. Draft 3 narrows the trigger to ratio coverage
+(§2 gives the reason).
 
 **Written after the result it is about.** This text was written AFTER the legacy-path coverage result of job 62792852
 was known: A7_nuwro FAILs A0's ratio coverage, with 4 required rows at r = 0 of 32,849,103 (`amendA/a0n/cov-run-2/
@@ -41,47 +45,61 @@ It amends:
 - (b1) §6's first bullet (:158-159) and booking note (:160-162);
 - the order of the retained-set memo's §3 item 5 (:140-145), which R1:13-16 adopts "as written": its "complete and
   sign the all-11 partition" (:142) becomes §3 below;
+- the timing in R1:26-28 and the retained-set memo :103-104 ("only from genuine A0 feasibility failures *after* a
+  successful §3 partition"): for a §2 exit only, a reduced set may arise before the partition. For every later loss,
+  the timing stays as written;
 - rev 2 §7's failure rule (:266-275), by one addition only: the standard for its per-family ruling (§4 below). The
   rule itself is unchanged.
 
 ## 2. The trigger (binds)
 
 A build truth T **exits before the partition** if, and only if, all of these hold:
-1. The bound production A0-N run on the 139.57 inputs (rev 2 §7 and §10, :261-264 and :445, with §7 v3) completed: it
-   compared every product of every truth, including a full-set run that the director allows after a canary stop (§7
-   v3 :120-124).
-2. That run records the verdict FAIL for T, and the FAIL is a measurement made on T's production vector or on T's own
-   production products, under one of these criteria:
-   - ratio coverage (rev 2 :251): a finite, strictly positive ratio on every required row, where the required rows are
-     the union of reco-passing and truth-passing rows, as the director ruled on 2026-12-07 (ruling A(2)) and as (b1)
-     §3 states (:86);
-   - a product of T that fails §7's comparison rule against its own recompute (§7 v3 :106-117; the tolerances of
-     rev 2 :239-244, unchanged), on 139.57 products or through a bound mapping (rev 2 :261-263);
-   - row alignment, its truth-specific part only: T's two weight vectors disagree beyond 1e-12 relative (rev 2
-     :245-247);
-   - the no-draw path (rev 2 :252);
-   - the paired draw (rev 2 :253-257).
-3. The run's output was committed before it was read, and its record is cited by sha.
+1. **The run.** It is the first bound production A0-N run on the 139.57 inputs (rev 2 §7 and §10, :261-264 and :445,
+   with §7 v3), and it completed: its full set ran (including a full-set run that the director allows after a canary
+   stop, §7 v3 :120-124), and it recorded ratio coverage for every truth.
+2. **The measurement.** That run records that T's production vector FAILs ratio coverage (rev 2 :251): some required
+   row lacks a finite, strictly positive ratio. The required rows are the union of reco-passing and truth-passing rows,
+   as the director ruled on 2026-12-07 (ruling A(2)) and as (b1) §3 states (:86). This is computed on T's production
+   vector itself: its applied truth-side multiplier on the aligned production bank.
+3. **The record.** The run's output was committed before it was read, and its record is cited by sha.
+
+**Why ratio coverage only.** It is the one A0-N criterion computed on the production vector itself, so the trigger is
+exactly ruling B(1)'s "a failure MEASURED on the production vector". It is option 5 as the memo framed it and the
+director accepted it ("fails A0's ratio coverage before the partition"). It is a property of the generator's
+prediction against the bank (a cell where the generator predicts nothing), which no rerun changes. The other A0-N
+criteria (§7 v3's product comparison, row alignment, the no-draw path, the paired draw) detect a defect of a product,
+an input, a path or a dispatch. A fresh run or package can repair such a defect. Exiting on one would turn a repairable
+defect into a reduced set, and "a failing truth is reported, never approximated" (rev 2 :267).
 
 **What is NOT a trigger:**
 - the legacy run (job 62792852) or any other legacy-input result;
 - any A0-L verdict;
 - a choice, for any reason;
-- a run that ends in ERROR, is incomplete, or fails on infrastructure; and a canary stop the director does not release
-  to a full set (§7 v3 :122-123). These follow the run's own rules: rerun under its GO, or stop;
-- a shared failure that is not a measurement of T: the bank's ordered row-identifier hash differs from its pin (rev 2
-  :246); a missing or mismatched input; a missing or refused product (§7 v3 :116-117);
-- a FAIL by absence: no same-convention 139.57 product and no bound mapping (rev 2 :263-264, "otherwise that truth
-  fails").
+- a FAIL of T under any other A0-N criterion: §7 v3's product comparison (:106-117), row alignment (rev 2 :245-247),
+  the no-draw path (:252) or the paired draw (:253-257);
+- a refused or missing product (§7 v3 :116-117), and a FAIL by absence: no same-convention 139.57 product and no bound
+  mapping (rev 2 :263-264, "otherwise that truth fails");
+- a run that ends in ERROR, is incomplete, or fails on infrastructure, and a canary stop that the director does not
+  release to a full set (§7 v3 :122-123). These follow the run's own rules: rerun under its GO, or stop.
 
-A FAIL that is not a trigger is still a pre-partition A0-N FAIL. The release then has no valid production pass for that
-truth (rev 2 :457), and, as ruling A(3) reads the bound texts, Amendment A stops. A missing or invalid production vector
-stays (b1) §3's own stop: "A missing or invalid vector for any truth stops" (:91-92).
+**A shared failure voids the run.** If the bank's ordered row-identifier hash differs from its pin (rev 2 :246), or an
+input is missing or mismatched (§7 v3 :116-117), the run gives no exit. It follows its own rules.
+
+**Exit or stop: every FAIL of that run, and only that run.** This rule applies to the verdicts of the first bound
+production A0-N run. It does not apply to legacy results or A0-L verdicts.
+- A truth whose production vector FAILs ratio coverage exits. Any other FAIL that the same run records for that truth
+  goes into the exit record with it. A refusal or absence on that truth's products supplies no exit evidence of its
+  own, and vetoes nothing.
+- A truth whose only FAILs are under other criteria, or are refusals or absences, does not exit. It is a pre-partition
+  A0-N FAIL: the release has no valid production pass for it (rev 2 :457), and, as ruling A(3) reads the bound texts,
+  Amendment A stops.
+- A missing or invalid production vector for a truth that does not exit stays (b1) §3's own stop: "A missing or invalid
+  vector for any truth stops" (:91-92).
 
 **The exit record.** Before §3 runs, the exits are committed by sha in one exit record. For each exiting truth it holds
-the criterion, the measured values copied verbatim from the run's record, the job id, and the run record's sha. If
-there are no exits, the record says so. Every FAIL of that run is either an exit in this record or a stop. None can be
-recorded later as an exclusion.
+the ratio-coverage values copied verbatim from the run's record (required rows, failing rows, r_min, the first failing
+row indices), every other FAIL of that truth in the run, the job id, and the run record's sha. If there are no exits,
+the record says so. No FAIL of that run can be recorded later as an exclusion.
 
 ## 3. (b1) §3 and §4 on the retained set (binds; replaces (b1) :90-96 and :117-120)
 
@@ -132,9 +150,10 @@ Rev 2 says the director rules "on whether the reduced family still stands for it
 reweights do not stand in for a generator-prior row automatically" (:272-273). It does not say what a reduced family
 must keep. This section proposes that standard, bound before any production vector exists.
 
-**Criterion V (an eligibility standard, from committed provenance).** A member qualifies for row j if its truth is row
-j's own C_model,5D vertex prediction, used either directly (the member reads the vertex's prediction) or through the
-vertex's own r, as FD-PLAN :196-198 records. The qualifying members are bound here:
+**Criterion V (an eligibility standard, from committed provenance).** A member qualifies for row j if its truth is
+documented as using row j's own C_model,5D vertex prediction: either it reads the vertex's prediction, or it uses the
+vertex's own ratio r (FD-PLAN :196-198). These truths are hybrids, the generator's shape on the supported cells and
+MnvTune elsewhere (FD-PLAN :146). The qualifying members are bound here:
 
 | family (V_prior row) | qualifying members | provenance |
 |---|---|---|
@@ -151,13 +170,16 @@ The other members do not qualify:
 **Why this standard.**
 - **What replacement claims.** Rev 2 §3 makes one accounting statement: "removing V_prior avoids adding the old prior
   term beside an end-to-end mean-error moment that already includes the mean prior shift" (:147-148). The mean prior
-  contribution in b_k comes from truth k's own generator prior (:140-145). That statement is about row j only for
-  members whose truth is row j's own prediction. A member that shares only the generator's name, through an older
-  sample or a projection, carries the mean prior shift of a different object. This is the reading the standard gives
-  to rev 2 :273.
+  contribution in b_k comes from truth k's own generator prior (:140-145). The reason for the rule: a member whose
+  truth uses row j's own vertex prediction is the one whose mean prior shift is about the same object as row j. A
+  member that shares only the generator's name, through an older sample or a projection, carries the mean prior shift
+  of a different object. Rev 2 does not establish a correspondence between that term and the data-derived s_j
+  (:150-151), so this is the rationale for an eligibility rule, not a proof. It is the reading the standard gives to
+  rev 2 :273.
 - **What it does not claim.** Rev 2 says replacement "does **not** guarantee that C_new covers span(s_j)" (:148-149).
-  Criterion V is eligibility only. Adequacy is still judged by the bound gates: S-SPAN (:152-153), rev 1 §4.2's width
-  rules, (b1) §7's directional hold and V3.
+  Criterion V is eligibility only. Adequacy is still judged by the bound gates: rev 1 §4.2's width rules, the 0.20
+  clip gate ((b1) §5), (b1) §7's directional hold along s_genie_mec (:200-207, :213-225) and V3. S-SPAN itself is a
+  printed, non-gating diagnostic (rev 2 :152-153); only the GENIE hold acts on it.
 - **It is fixed now.** It reads only committed provenance (FD-PLAN). It needs no residual, toy or A0 number, so it
   cannot be tuned to a production result.
 - **It is one clause, per family, with no count.**
@@ -174,7 +196,8 @@ The other members do not qualify:
 - *At least two members.* Not proposed. A count says nothing about what the members are. (A single member is also no
   proof of adequacy; that is the gates' job, above.)
 
-**The director chooses one form at binding; the bound text keeps only the chosen sentence.**
+**The director chooses one form at binding. The hashed text keeps only the chosen form, its sentence and its table
+column below.**
 - **Form S (proposed): necessary and sufficient.** A reduced family that keeps a qualifying member stands, and one that
   keeps none does not. The director's per-family ruling applies the standard and records the check. A ruling that
   departs from it needs a fresh amendment. I propose S because it leaves no open choice after the production numbers
@@ -185,23 +208,24 @@ The other members do not qualify:
 Under either form, a family that does not stand stops the amendment, as if it had lost every member. Rev 2's formula
 removes the whole prior, and restoring one row needs its own binding ((b1) §7 (iii), :189-192).
 
-**Each family under each single loss.** The slot coefficients a_k = 1/(S·m) are (b1) §2's (:28-41). "Outcome" is
-under form S. Every outcome is also subject to the other stops (the pair rule, every member lost, §3's exact check and
-its stops) and, later, to the bound validation gates.
+**Each family under each single loss.** The slot coefficients a_k = 1/(S·m) are (b1) §2's (:28-41). The table gives
+the outcome under each form; the hashed text keeps one of the two outcome columns. Every outcome is also subject to the
+other stops (the pair rule, every member lost, §3's exact check and its stops) and, later, to the bound validation
+gates.
 
-| family | lost truth | survivors (a_k) | slots S | qualifying member kept | outcome under form S |
-|---|---|---|---|---|---|
-| GENIE | nominal | A7_mnvtune 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) |
-| GENIE | A7_mnvtune | nominal 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; as above |
-| GENIE | W2 | pair 1/6 each; A7_genie_mec, A7_genie_cv 1/3 each | 3 | A7_genie_mec | stands |
-| GENIE | A7_genie_mec | pair 1/6 each; W2, A7_genie_cv 1/3 each | 3 | none | **does not stand: the amendment stops** |
-| GENIE | A7_genie_cv | pair 1/6 each; W2, A7_genie_mec 1/3 each | 3 | A7_genie_mec | stands |
-| NuWro | W1 | W3, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands |
-| NuWro | W3 | W1, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands |
-| NuWro | A7_nuwro | W1, W3, closure_nuwro 1/3 each | 3 | closure_nuwro | stands |
-| NuWro | closure_nuwro | W1, W3, A7_nuwro 1/3 each | 3 | A7_nuwro | stands |
-| GiBUU | stage0c_gibuu | A7_gibuu 1 | 1 | A7_gibuu | stands |
-| GiBUU | A7_gibuu | stage0c_gibuu 1 | 1 | none | **does not stand: the amendment stops** |
+| family | lost truth | survivors (a_k) | slots S | qualifying member kept | outcome under form S | outcome under form N |
+|---|---|---|---|---|---|---|
+| GENIE | nominal | A7_mnvtune 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; the survivor's pre-release evidence must stand alone ((b1) :112-113) | may stand, by the director's ruling; as form S for the survivor's evidence |
+| GENIE | A7_mnvtune | nominal 1/4 (lone pair survivor), W2, A7_genie_mec, A7_genie_cv 1/4 each | 4 | A7_genie_mec | stands; as above | may stand, by the director's ruling; as above |
+| GENIE | W2 | pair 1/6 each; A7_genie_mec, A7_genie_cv 1/3 each | 3 | A7_genie_mec | stands | may stand, by the director's ruling |
+| GENIE | A7_genie_mec | pair 1/6 each; W2, A7_genie_cv 1/3 each | 3 | none | **does not stand: the amendment stops** | **does not stand: the amendment stops** |
+| GENIE | A7_genie_cv | pair 1/6 each; W2, A7_genie_mec 1/3 each | 3 | A7_genie_mec | stands | may stand, by the director's ruling |
+| NuWro | W1 | W3, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands | may stand, by the director's ruling |
+| NuWro | W3 | W1, A7_nuwro, closure_nuwro 1/3 each | 3 | A7_nuwro, closure_nuwro | stands | may stand, by the director's ruling |
+| NuWro | A7_nuwro | W1, W3, closure_nuwro 1/3 each | 3 | closure_nuwro | stands | may stand, by the director's ruling |
+| NuWro | closure_nuwro | W1, W3, A7_nuwro 1/3 each | 3 | A7_nuwro | stands | may stand, by the director's ruling |
+| GiBUU | stage0c_gibuu | A7_gibuu 1 | 1 | A7_gibuu | stands | may stand, by the director's ruling |
+| GiBUU | A7_gibuu | stage0c_gibuu 1 | 1 | none | **does not stand: the amendment stops** | **does not stand: the amendment stops** |
 
 For several losses, the same three rules apply together: criterion V for each family, every member lost stops, and
 both pair members lost stops. For example, NuWro losing both A7_nuwro and closure_nuwro does not stand.
@@ -237,8 +261,9 @@ The first production A0-N run attempts all 11 truths. Its inventory is A0-N's ow
 - Rev 2 §9's seeds, A2's case rule ("among the A0 passes", :300), and C-BLIND's bound set, which gains this text's sha
   beside rev 2's and (b1)'s.
 
-**Every "11" and "nine singletons" in the bound texts, and what becomes of it.** "Prospective" rows change under this
-amendment. "Historical" rows record a past result or an analysis already made, and stay as written.
+**Every "11" and "nine singletons" in the bound texts, and what becomes of it.** "Prospective" rows still govern a
+future step; the last column says whether this amendment changes them or keeps them. "Historical" rows record a past
+result or an analysis already made, and stay as written.
 
 | text | line | words | kind | under this amendment |
 |---|---|---|---|---|
@@ -264,7 +289,8 @@ amendment. "Historical" rows record a past result or an analysis already made, a
 | retained-set memo | :51 | "§3 runs first, on all 11" | prospective | on R, after the exit record |
 | retained-set memo | :57 | "(b1) §3 needs an applied vector for all 11 truths" | prospective | for every truth in R; :57-60's "only way round" is this amendment |
 | retained-set memo | :142 | "complete and sign the all-11 partition" | prospective | §3's partition on R, after the exit record |
-| retained-set memo | :79, :113 | "R1, all 11" | prospective | R1 is the set the first production A0-N run attempts; R is conditional |
+| retained-set memo | :79 | the R1 row: label "R1, all 11"; retained "all 11"; §3 "can complete, if the closure dispatch is usable and the all-11 comparison passes" | label and retained: prospective; the §3 cell: historical | R1 is the set the first production A0-N run attempts, and R is conditional; the "all-11 comparison" premise is the 2026-12-03 option analysis, and the prospective check is §3 on R |
+| retained-set memo | :113 | "R1, all 11 truths" | prospective | R1 is the set the first production A0-N run attempts; R is conditional |
 | retained-set memo | :77 | "§3 (all-11 partition)" (the option table's header) | historical | the option analysis of 2026-12-03 (R2 and R3 stay refused as choices) |
 | retained-set memo | :4 | "A0-L run-2's 11 classifications" | historical | a past count |
 | R1 decision | :1, :18 | "R1 (all 11 truths)"; "The retained set is R1: all 11 truths" | prospective | as memo :79 and :113 |
@@ -304,9 +330,11 @@ truth list as a parameter (ruling B; `a1_toys.ledger(n, truths)`, with a retaine
   That is a hypothesis from the code, not checked (memo, observation). The director has not ruled on it. Production
   A0-N measures it. This amendment adds no floor or tolerance: a finite, strictly positive ratio on a required row
   satisfies ratio coverage for that row, as bound, and every required row must satisfy it.
-- **closure_nuwro's production vector** depends on ADAPTER-III (bound in package v2.3) and on a same-convention 139.57
-  product or a bound mapping (rev 2 :261-264). A FAIL by absence is not a trigger (§2). If that case arises, R1:29-30
-  still applies (stop, or a new amendment).
+- **closure_nuwro.** Two different cases, kept apart:
+  - its production vector depends on its dispatch, ADAPTER-III (bound in package v2.3). If that dispatch proves
+    impossible, R1:29-30 still applies (stop, or a new amendment);
+  - its A0-N comparison needs a same-convention 139.57 product or a bound mapping. Without one, the truth FAILs A0-N
+    (rev 2 :263-264). That FAIL is not a trigger (§2), so Amendment A stops (ruling A(3)).
 - **Until this text is bound** (ruling B): no production A0-N, no partition, and nothing assumes 11 retained truths.
   A1's design and receipts continue, with the truth count as a parameter.
 
@@ -317,7 +345,8 @@ truth list as a parameter (ruling B; `a1_toys.ledger(n, truths)`, with a retaine
 - **What the written release then cites.** Rev 2 §10's list is unchanged (:452-457): (a) the bound sha (now rev 2's,
   (b1)'s and this text's), (b) step 0's recorded GO, and (c) the production A0-N pass for the exact retained set.
   (b1)'s list is unchanged (:99-100): that pass, the partition record, the exclusion record and the slot manifest.
-  This amendment adds the exit record. Before the release, only §7's pre-release steps run (rev 2 :459).
+  This amendment adds the exit record: the written release cites it by sha, as it cites the others. Before the
+  release, only §7's pre-release steps run (rev 2 :459).
 
 ## 9. The read (before binding)
 
