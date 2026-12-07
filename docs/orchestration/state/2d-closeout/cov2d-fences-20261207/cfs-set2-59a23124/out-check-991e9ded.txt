@@ -1,0 +1,5 @@
+OUT commit: 991e9dedb75e874256f8326fc7e53088c8d76383
+remove.tsv sha256 equals its SHA256SUMS line: True
+rows (not END): 43951 | END: [['END', '43951', '0', '0', '43951']]
+cov2d's six sources, stage/g2r_map.npz, stage/ or '.' removed, or under a removed path: none
+OUT CHECK CLEAR

@@ -1,0 +1,107 @@
+--- rev1/cov2d_peta_hpss.sh
++++ rev2/cov2d_peta_hpss.sh
+@@ -8,7 +8,7 @@
+ # usage: cov2d_peta_hpss.sh <sha256 of this script named in the GO> <cov2d window token> [--check-only]
+ #
+ # LOCAL (before any connect; a failure exits 9, nothing written to HPSS):
+-#   gates: the GO sha is this file's; /usr/bin/ssh; AC power; the held window's token; the NERSC cert >= 3600 s.
++#   gates: the GO sha is this file's; /usr/bin/ssh; AC power; the held window's token; the NERSC cert >= 9000 s (the remote walls sum to 8400 s).
+ #   records: the three committed digest files (two ALL-FILES.sha256 and remote-sha.txt), each read from git at C_REC
+ #   and pinned by its blob id.
+ #   members: each of the 17 is a regular file (not a link, no link on its path below SRC) whose size equals the members
+@@ -92,7 +92,7 @@
+ end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
+ [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || stop "the NERSC cert could not be read"
+ left=$(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+-[ "$left" -ge 3600 ] || stop "the NERSC cert has $left s left, under 3600"
++[ "$left" -ge 9000 ] || stop "the NERSC cert has $left s left, under 9000 (the remote walls sum to 8400 s)"
+ 
+ # the records, from git, pinned by blob id
+ for x in "M:$REC_M:$BLOB_M" "F:$REC_F:$BLOB_F" "S:$REC_S:$BLOB_S"; do
+--- rev1/test_cov2d_peta_hpss.py
++++ rev2/test_cov2d_peta_hpss.py
+@@ -36,7 +36,7 @@
+ '''
+ 
+ FAKE_HSI = r'''#!/usr/bin/python3 -I
+-import os, shlex, shutil, sys
++import os, shlex, shutil, stat, sys
+ root, mode = os.environ["FAKE_HPSS"], os.environ.get("FAKE_MODE", "")
+ a = sys.argv[1:]
+ if a and a[0] == "-q": a = a[1:]
+@@ -73,10 +73,12 @@
+     else:
+         with open(src, "rb") as f:
+             shutil.copyfileobj(f, sys.stdout.buffer, 1 << 20)
++        # get-rc: the bytes arrive whole but hsi fails, in the read-back only (the tvf step's stdout is a pipe)
++        if mode == "get-rc" and src.endswith(".part") and not stat.S_ISFIFO(os.fstat(1).st_mode): sys.exit(3)
+ elif op == "rm":
+     os.remove(p(w[1]))
+ elif op == "hashcreate":
+-    pass
++    if mode == "hashcreate-fail": sys.exit(1)
+ elif op == "hashverify":
+     if mode == "hashverify-fail": sys.exit(1)
+ elif op == "mv":
+@@ -235,7 +237,7 @@
+     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", os.path.join(d, "ca")], check=True)
+     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", os.path.join(d, "k")], check=True)
+     out = {}
+-    for name, v in (("good", "-5m:+3h"), ("short", "-5m:+10m"), ("under-hour", "-5m:+50m")):
++    for name, v in (("good", "-5m:+3h"), ("short", "-5m:+10m"), ("under-hour", "-5m:+50m"), ("under-floor", "-5m:+2h")):
+         shutil.copy(os.path.join(d, "k.pub"), os.path.join(d, name + ".pub"))
+         subprocess.run(["ssh-keygen", "-q", "-s", os.path.join(d, "ca"), "-I", "t", "-n", "josephrb", "-V", v,
+                         os.path.join(d, name + ".pub")], check=True)
+@@ -329,9 +331,9 @@
+         rc, o = e.run(lock=False)
+         check("lock holds another token: rc 9, no ssh", rc == 9 and e.calls() == [], o)
+ 
+-        for cn in ("short", "under-hour"):
++        for cn in ("short", "under-hour", "under-floor"):
+             e = env("cert-" + cn); e.cert = certs[cn]; rc, o = e.run()
+-            check("cert %s (under 3600 s): rc 9, no ssh" % cn, rc == 9 and "under 3600" in o and e.calls() == [], o)
++            check("cert %s (under 9000 s): rc 9, no ssh" % cn, rc == 9 and "under 9000" in o and e.calls() == [], o)
+ 
+         def rc9(name, setup=None, block=None, repo_=None, want=""):
+             e = env(name.replace(" ", "-").replace("'", ""), block=block, repo_=repo_)
+@@ -404,7 +406,8 @@
+         e = env("put-fail"); rc, o = e.run(mode="put-fail")
+         check("put fails: rc 1, no final name, stops after the put", rc == 1 and final not in e.hfiles() and len(e.calls()) == 2, o)
+ 
+-        for m, what in (("hashverify-fail", "hashverify fails"), ("get-corrupt", "read-back differs"), ("tvf-size", "tar -tvf size differs")):
++        for m, what in (("hashverify-fail", "hashverify fails"), ("hashcreate-fail", "hashcreate fails"), ("get-corrupt", "read-back differs"),
++                        ("get-rc", "read-back rc not 0 with whole bytes"), ("tvf-size", "tar -tvf size differs")):
+             e = env(m); rc, o = e.run(mode=m); od = e.outdir()
+             check(what + ": rc 1, the part stays, no rename call", rc == 1 and e.hfiles() == [part] and len(e.calls()) == 5, o)
+             if m == "get-corrupt":
+--- rev1/mutants_cov2d_peta_hpss.py
++++ rev2/mutants_cov2d_peta_hpss.py
+@@ -13,7 +13,7 @@
+     ("go-sha", '[ "${s%% *}" = "$GOSHA" ] || stop', 'true || stop'),
+     ("ac", '*) stop "not on AC power" ;;', '*) : ;;'),
+     ("lock", '/usr/bin/grep -qx "token=$TOKEN" "$LOCK" || stop', 'true || stop'),
+-    ("cert-3600", '[ "$left" -ge 3600 ]', '[ "$left" -ge 1800 ]'),
++    ("cert-9000", '[ "$left" -ge 9000 ]', '[ "$left" -ge 3600 ]'),
+     ("blob-pin", '[ "$got" = "$b" ] || stop', 'true || stop'),
+     ("block-size", '[ "$sz" = "$sz0" ] || stop', 'true || stop'),
+     ("block-sha", '[ "$sh" = "$sh0" ] || stop', 'true || stop'),
+@@ -34,6 +34,8 @@
+     ("pilot-check", '[ "\\$pp\\$pg\\$pc\\$pr" = 0000 ] ||', 'true ||'),
+     ("gnu-tar", "/usr/bin/grep -q '^tar (GNU tar)' \"$OUT/prep.txt\" || stop", 'true || stop'),
+     ("put-rc", '[ "$urc" -eq 0 ] || {', 'true || {'),
++    ("hashcreate-check", "&& /usr/bin/grep -qx 'hashcreate rc=0' \"$OUT/hash.txt\" ", ""),
++    ("readback-grc", '[ "$grc" -eq 0 ] && [ "$crc" -eq 0 ]', '[ "$crc" -eq 0 ]'),
+     ("hash-check", "/usr/bin/grep -qx 'hashverify rc=0' \"$OUT/hash.txt\" || bad=1", 'true || bad=1'),
+     ("readback-check", '[ "$grc" -eq 0 ] && [ "$crc" -eq 0 ] && [ "$RSH" = "$BSH" ] || bad=1', 'true || bad=1'),
+     ("tvf-compare", 'cmp -s "$OUT/tvf-names.txt" "$OUT/expected-tvf.txt"; then', 'true; then'),
+--- rev1/README.md
++++ rev2/README.md
+@@ -53,7 +53,7 @@
+ - bundle member names are the paths below `SRC`;
+ - the bundle's read-back hashes in 1 MiB chunks (the largest member is 455 MB);
+ - walls for 1.2 GB instead of 89 MB: put and read-back 2400 s, tvf 1800 s, hash 1200 s;
+-- the cert gate is 3600 s instead of 1800 s;
++- the cert gate is 9000 s instead of 1800 s (the six remote walls sum to 8,400 s);
+ - new HPSS and OUT names (`~/cov2d-data/peta/hpss-<UTC>/`).
+ 
+ The fbtars notes carry over unchanged. A FAILED report after the rename means "look": the archive may already be at

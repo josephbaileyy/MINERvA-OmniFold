@@ -1,0 +1,22 @@
+C0 PASS: 8 inputs equal their pins; weights/constants equal SHA256SUMS (31075af6...)
+C1 PASS xsec_flat: 65856 fine cells, max rel diff 2.83e-14 (tol 1e-12), max abs diff 6.00e-52 (max |xsec_flat| 4.917e-38); zero cells exactly zero
+C1 PASS f_R: 16 cells, max rel diff 3.11e-15 (tol 1e-12)
+    rows 32849103: outside the fine grid 2801, in a fine cell outside the good mask 0 (w_unfolded share 0.000e+00); both get 0, as the formula does
+C2 PASS QA: S16 7.991163e-39 (record 7.991163e-39); rows-in-quadrant 7.991163e-39; Spub 7.900316e-39 (record 7.900316e-39); d +1.150% via cells, +1.150% via rows (record +1.150%, tol 0.005 pp)
+C2 PASS QB: S16 6.775117e-39 (record 6.775117e-39); rows-in-quadrant 6.775117e-39; Spub 6.766847e-39 (record 6.766847e-39); d +0.122% via cells, +0.122% via rows (record +0.122%, tol 0.005 pp)
+C2 PASS QC: S16 6.690732e-39 (record 6.690732e-39); rows-in-quadrant 6.690732e-39; Spub 6.748308e-39 (record 6.748308e-39); d -0.853% via cells, -0.853% via rows (record -0.853%, tol 0.005 pp)
+C2 PASS QD: S16 9.192543e-39 (record 9.192543e-39); rows-in-quadrant 9.192543e-39; Spub 8.974644e-39 (record 8.974644e-39); d +2.428% via cells, +2.428% via rows (record +2.428%, tol 0.005 pp)
+bins compared: 205 of 224; left out 19: published value is exactly 0 there (the theta >= 20 deg corners, outside the signal definition); our value in them: max 0.000e+00
+rel = ours/published - 1: median +0.0038, median |rel| 0.0259, max |rel| 0.4167
+in published total-uncertainty units (ours - pub)/sigma_pub: median +0.042, median |.| 0.357, max |.| 2.971; |.|>1: 42, |.|>2: 10
+  top|rel| pT [0,0.075) x p|| [40,60): rel -0.4167, pull_pub -2.45 (ours 1.1164e-43, pub 1.9140e-43 +- 3.26e-44)
+  top|rel| pT [0,0.075) x p|| [15,20): rel -0.3269, pull_pub -2.56 (ours 2.2750e-42, pub 3.3798e-42 +- 4.32e-43)
+  top|rel| pT [0,0.075) x p|| [20,40): rel -0.2836, pull_pub -2.54 (ours 6.2036e-43, pub 8.6595e-43 +- 9.66e-44)
+  top|rel| pT [0,0.075) x p|| [9,10): rel +0.2547, pull_pub +2.17 (ours 2.0973e-41, pub 1.6716e-41 +- 1.96e-42)
+  top|rel| pT [0,0.075) x p|| [7,8): rel +0.2325, pull_pub +2.58 (ours 8.8054e-41, pub 7.1441e-41 +- 6.45e-42)
+  top|pull| pT [1.5,2.5) x p|| [20,40): pull_pub +2.97, rel +0.1655
+  top|pull| pT [1.25,1.5) x p|| [20,40): pull_pub +2.86, rel +0.1466
+  top|pull| pT [0,0.075) x p|| [7,8): pull_pub +2.58, rel +0.2325
+  top|pull| pT [0,0.075) x p|| [15,20): pull_pub -2.56, rel -0.3269
+  top|pull| pT [0,0.075) x p|| [20,40): pull_pub -2.54, rel -0.2836
+integral over the 205 bins: ours 3.0650e-38, published 3.0390e-38 cm^2/nucleon, ratio 1.0085

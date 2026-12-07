@@ -1,0 +1,1 @@
+eaca47c723200bcc0f336c21786ed2b33f9b70b4c276982b3746d401a8f9ad87  /Users/josephbailey/cov2d-set2-launch-wt/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/connect_cfs_set2.sh

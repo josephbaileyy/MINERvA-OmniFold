@@ -1,0 +1,52 @@
+# Independent read: does this plan resolve the measurement's limitations?
+
+You are an independent reviewer for a particle-physics analysis. You are READ-ONLY. Do not edit any file and do not run any git write command (no commit, checkout, reset, fetch or push). Reading files and `git show` / `git grep` are fine.
+
+## The analysis
+The analysis is an unbinned OmniFold unfolding of MINERvA open data: the inclusive charged-current numu cross section on hydrocarbon, at a mean neutrino energy of about 6 GeV. It unfolds five observables: muon pT, muon p_parallel, available hadronic energy E_avail, three-momentum transfer q3, and hadronic invariant mass W computed from the lepton kinematics.
+
+Today the note reports two things:
+- a separate 2D-only (pT, p_par) OmniFold result on 205 bins, with a full covariance, compared with MINERvA's published 2D result;
+- a 5D result reported in 16 merged cells.
+
+The 5D estimator has a fine internal grid of 14 pT x 16 p_par x 7 x 7 x 6 = 65,856 bins. Its covariance today is from 50 statistical replicas plus 175 systematic universes, 10 lateral shifts, 4 response species, 3 run periods and a 3-generator model block. The 5 training seeds are bitwise identical. The resulting rank is at most 201.
+
+The note text is in the git repo at /Users/josephbailey/local-research/MINERvA-OmniFold-Analysis-Note. Read the CURRENT version with `git show origin/main:<file>`; the working tree is stale. The relevant files are main_note.tex, sec2_datasets.tex, sec3_strategy.tex, sec4_closure.tex, sec5_xsec.tex and sec6_conclusions.tex. Sec. 6 and the uncertainty and closure sections state the limitations.
+
+## The plan under review: one measurement, per-event weights for every replica
+1. Report ONE measurement: the 5D result. The 2D-only result becomes a cross-check.
+2. Rerun every replica (about 1,000 statistical replicas plus all systematic unfoldings) on NERSC GPUs, and save per-event unfolded weights for each. Each replica is about 0.036 node-hours, so the compute is small. Storage is about 172 GB at single precision. Users can then form central values, uncertainties and covariances in any binning, usable up to about N/2 bins for N statistical replicas.
+3. Rerun all pseudo-experiments: about 8,545 closure pseudo-experiments over five generator truths, plus like-for-like coverage toys at two held-out tunes, with about 2,000 more for joint coverage at 205 muon bins. Each writes, in addition to the estimator's fine grid, an extra histogram on a UNION muon grid. That grid holds both the analysis pT edges (0.07, 0.33, 0.47) and MINERvA's published edges (0.075, 0.325, 0.475), for both the unfolded result and the truth. Closure and coverage can then be tested exactly on MINERvA's binning as well as ours. Per-event weights of pseudo-experiments are not stored; they are regenerable from their seeds.
+4. Control: a rerun replica or pseudo-experiment with the same seed must reproduce its saved fine-grid result exactly, so earlier gradings carry over.
+5. Declared test binnings: the 16 cells; the 205-bin fine muon grid (per-bin closure and coverage, a joint closure statistic, and joint coverage once the covariance is invertible); and the five 1D projections.
+6. Publish per-fine-bin simulated support information, with a usage rule.
+7. Copy any input sets that exist only on scratch to permanent storage.
+
+The planners' own list of limitations the plan does NOT remove:
+- The result depends on the detector simulation.
+- Model dependence where the detector does not see; the model block has rank 3.
+- The systematic blocks have a fixed small rank.
+- Coverage is shown only against the truths tested.
+- The hadronic observables are defined through simulation truth and calorimetry.
+- The data set is finite, so fine bins stay noisy.
+- No binning finer than about N/2 is usable, and coverage is never literally unbinned.
+- The comparison with MINERvA uses the same data, so it has no significance.
+- The estimator has no seed-to-seed spread by construction.
+- The weights are tied to the simulated sample.
+
+## Your task
+1. From the note itself, list EVERY limitation, caveat or "not established" statement the note makes. Give a file and line for each, and group duplicates.
+2. For each one, classify how the plan treats it: RESOLVED by the plan, PARTLY resolved (say what remains), NOT resolved but fixable (give a concrete fix and its rough cost), or INHERENT (cannot be fixed by more compute or design; say why).
+3. Name any limitation that is missing from the planners' "not removed" list, or wrongly placed in it.
+4. Name any NEW limitation or risk the plan itself introduces. For example: reproduction failing, union-grid efficiency approximation at the shifted edges, storage or publishing, users misusing per-event weights, or the N/2 rule.
+5. Is the plan's claim of "all fixable limitations fixed" true? Answer yes or no, with the top three gaps if no.
+
+Be concrete and cite file:line. Do not invent numbers; if something is not in the note or this prompt, say "not on record".
+
+## Required final message format
+- Verdict: one line.
+- Table: limitation | where (file:line) | status (RESOLVED / PARTLY / FIXABLE / INHERENT) | what remains or the fix.
+- Missing or misplaced items.
+- New risks from the plan.
+- Top three gaps.
+Keep it under 900 words.

@@ -1,0 +1,113 @@
+--- ../base/cov2d_protected_listing.py	2026-12-07 12:52:51
++++ cov2d_atrisk_listing.py	2026-12-07 13:03:12
+@@ -1,18 +1,21 @@
+ #!/usr/bin/env python3
+-"""cov2d purge audit (A): a stat-only listing of cov2d's 27 protected DIRECTORIES (the director, 2026-12-06).
++"""cov2d: a stat-only listing of the five-observable inputs that may have no off-scratch copy (the director, 2026-12-07).
+ 
+-NERSC purges pscratch files per file after 56 days without access. A protected directory's own atime says nothing
+-about the files under it, and no committed record holds those files' atimes. This lists each directory recursively
+-and lstats every entry. It NEVER opens a file.
++Before the project-disk copy (B) under the director's 2026-12-07 ruling (director-ruling-20261207.txt), this lists the
++roots below recursively and lstats every entry, so B's file list, bytes and the 40 GB cap rest on a measurement, not on
++the 11-29 pscratch survey. It NEVER opens a file. None of these roots is a protected path, under one, or above one.
+ 
+-The method is the 12-01 inventory's (cov2d agreed it then): a directory is opened O_RDONLY | O_DIRECTORY | O_NOATIME |
+-O_NOFOLLOW and read with scandir on that descriptor, so its own atime does not move; every entry is stat'ed with
+-follow_symlinks=False (fstatat AT_SYMLINK_NOFOLLOW); a link is recorded as a link and never followed or descended.
+-An audit hook, installed after the imports and before any path is touched, refuses:
++The method is the protected listing's (cov2d_protected_listing.py 19639515, purge audit A rev 2): a directory is opened
++O_RDONLY | O_DIRECTORY | O_NOATIME | O_NOFOLLOW and read with scandir on that descriptor, so its own atime does not
++move; every entry is stat'ed with follow_symlinks=False (fstatat AT_SYMLINK_NOFOLLOW); a link is recorded as a link and
++never followed or descended. An audit hook, installed after the imports and before any path is touched, refuses:
+   - every "open" whose flags are not a read-only O_DIRECTORY | O_NOATIME | O_NOFOLLOW open (so no file is ever opened);
+   - every "os.listdir", and every "os.scandir" of a path (only a descriptor may be scanned).
+ Each listed directory's atime is taken before it is opened and again after it is closed; any move is reported.
+-Each root must be exactly one of the 36 embedded protected paths, a directory, and its own realpath.
++The root gate is the protected listing's, inverted: each root must lie under P (pscratch), be unrelated to every one of
++the 36 embedded protected paths (not equal, not under one, not above one), be listed once, and be its own realpath.
++A root that does not exist is recorded as {"missing": true}; any other OSError on a root as
++{"error": "<type>: <msg>"}.
+ 
+ Output: one JSON object on stdout. Exit 0 = listed; 3 = refused before any listing; 5 = over MAX_ENTRIES.
+ Run (one login connect, on the director's GO and cov2d's ack; pscratch only, no CFS):
+@@ -67,16 +70,14 @@
+ /pscratch/sd/j/josephrb/cov2d-cr-g2r-20261116
+ /pscratch/sd/j/josephrb/cov2d-xk-g2r-20261116
+ """
+-# the 27 protected entries that are directories (U-A's preflight protected_lstat, 827d2f1d, type "dir")
++# the roots (the director to cov2d, 2026-12-07, ibu-chi's inventory COMPLETE): the fd-ct-5b run-period dumps and merged
++# period files, and active_universe_5d/standard/merged (to confirm that nothing non-active is there). The s5p lateral
++# dumps are not listed: removed in a recorded cleanup (state/s5p/campaign-state.json, 2026-09-27T15:05Z entry) and
++# re-dumped from the project-disk source when needed.
+ ROOTS = [P + "/" + r for r in (
+-    "2d-closeout-re2-20261023/partb/out", "cov2d-run-20261104", "MINERvA-OmniFold/2d-unfolding/baseline_flux",
+-    "MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware", "s5p-20260926/bank_detector", "fd-f1-20261027/f1b3/prep",
+-    "fd-1b-inv-20261101/i0/in", "ll5d-calib-20261108", "ll5d-calib-2-20261109", "ll5d-calib-3-20261110",
+-    "ll5d-gate-g18-20261108", "ll5d-gate-ar23-20261108", "ll5d-gate-2-g18-20261110", "ll5d-gate-2-ar23-20261110",
+-    "ll5d-vicheck-20261110", "ll5d-pilot-r1", "ll5d-unfolds-r1", "ll5d-bulk-r1", "ll5d-null-r1", "ll5d-readout-r1",
+-    "cov2d-inputs-20261104", "cov2d-g2r-20261112", "cov2d-g2r-deploy-j1", "cov2d-re2shapes-20261114",
+-    "cov2d-re2shapes-20261115", "cov2d-cr-g2r-20261116", "cov2d-xk-g2r-20261116")]
+-MAX_ENTRIES = 1000000   # 400,000 overflowed inside cov2d-re2shapes-20261115 on 12-06 (e4eb1557); the director: raise it
++    "MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged",
++    "fd-ct-5b-20261030/dumps", "fd-ct-5b-20261030/merged")]
++MAX_ENTRIES = 100000    # the 11-29 survey saw 20 files in the fd-ct-5b roots; the cap only bounds a surprise
+ NOATIME = getattr(os, "O_NOATIME", None)
+ WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+ TRIPS = []
+@@ -121,6 +122,11 @@
+     return [l.strip() for l in PROTECTED.splitlines() if l.strip() and not l.startswith("#")]
+ 
+ 
++def related(r, p):
++    """True if r is p, lies under p, or lies above p."""
++    return r == p or r.startswith(p + "/") or p.startswith(r + "/")
++
++
+ def kind(mode):
+     return ("dir" if stat.S_ISDIR(mode) else "file" if stat.S_ISREG(mode) else "link" if stat.S_ISLNK(mode)
+             else "other")
+@@ -181,13 +187,20 @@
+     if len(prot) != 36:
+         print(json.dumps({"refused": "the protected list holds %d paths, not 36" % len(prot)}))
+         return 3
+-    bad = [r for r in ROOTS if r not in prot]
+-    if bad or len(set(ROOTS)) != len(ROOTS):
+-        print(json.dumps({"refused": "a root is not exactly one protected path", "roots": bad}))
++    if len(set(ROOTS)) != len(ROOTS):
++        print(json.dumps({"refused": "a root is listed twice"}))
+         return 3
++    bad = [r for r in ROOTS if not r.startswith(P + "/")]
++    if bad:
++        print(json.dumps({"refused": "a root is not under " + P, "roots": bad}))
++        return 3
++    bad = [[r, p] for r in ROOTS for p in prot if related(r, p)]
++    if bad:
++        print(json.dumps({"refused": "a root is a protected path, under one, or above one", "pairs": bad}))
++        return 3
+     for r in ROOTS:                                       # lstat and readlink only: no open, no listing
+         if os.path.realpath(r) != r:
+-            print(json.dumps({"refused": "a root has a symlinked component", "root": r}))
++            print(json.dumps({"refused": "a root is not its own realpath (a symlink or a dot component)", "root": r}))
+             return 3
+     try:
+         guard()
+@@ -195,7 +208,7 @@
+         print(json.dumps({"refused": str(e)}))
+         return 3
+     now = time.time()
+-    rec = {"schema": "cov2d-protected-listing/1", "host": socket.gethostname(), "now": int(now),
++    rec = {"schema": "cov2d-atrisk-listing/1", "host": socket.gethostname(), "now": int(now),
+            "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "roots": {}}
+     total = 0
+     for r in ROOTS:
+@@ -205,6 +218,9 @@
+         except FileNotFoundError:
+             rec["roots"][r] = {"missing": True}
+             continue
++        except OSError as e:                              # e.g. EACCES/EPERM on a root: record it, list the others
++            rec["roots"][r] = {"error": "%s: %s" % (type(e).__name__, e)}
++            continue
+         except Refusal as e:
+             rec["roots"][r] = {"refused": str(e)}
+             continue

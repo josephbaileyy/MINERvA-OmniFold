@@ -1,0 +1,196 @@
+--- ../rev1-cov2d_stage5_hpss.sh	2026-12-07 11:42:50
++++ cov2d_stage5_hpss.sh	2026-12-07 11:42:50
+@@ -81,7 +81,7 @@
+ set -o noclobber
+ export LC_ALL=C
+ bail() { echo "STOP (nothing archived): $*"; exit 9; }
+-for t in tar hsi hpssquota sha256sum awk sort cmp stat; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
++for t in tar hsi hpssquota sha256sum awk sort cmp stat readlink mktemp; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
+ [ -x "$PY" ] || bail "no $PY"
+ s=$(printf '%s\n' "$PROTECTED" | sha256sum | cut -d' ' -f1)
+ [ "$s" = "$PROTECTED_SHA256" ] || bail "the embedded protected list differs from its pinned sha256 ($s)"
+@@ -89,6 +89,7 @@
+ [ "$(printf '%s\n' "$PROT" | wc -l)" -eq 36 ] || bail "the protected list does not hold 36 paths"
+ [ "$(printf '%s\n' "$PINS" | wc -l)" -eq "$N_PINS" ] || bail "PINS does not hold $N_PINS lines"
+ [ "$(printf '%s\n' "$PINS" | awk '{ print NF }' | sort -u)" = 4 ] || bail "a PINS line does not hold 4 fields"
++[ -z "$(printf '%s\n' "$PINS" | awk '$2 !~ /^[0-9]+$/ || length($3) != 64 || $3 ~ /[^0-9a-f]/')" ] || bail "a PINS size is not digits or a sha256 is not 64 lowercase hex"
+ [ "$(printf '%s\n' "$FILES" | sort -u | wc -l)" -eq "$N_PINS" ] || bail "PINS names a FILE twice"
+ [ "$(printf '%s\n' "$PINS" | awk '{ t += $2 } END { printf "%.0f\n", t }')" = "$TOTAL" ] || bail "the PINS sizes do not sum to $TOTAL"
+ for f in $FILES; do   # lexical first: each FILE is a direct child of $S and NOT a protected path or under one
+--- ../rev1-connect_stage5_hpss.sh	2026-12-07 11:42:50
++++ connect_stage5_hpss.sh	2026-12-07 11:42:50
+@@ -21,7 +21,7 @@
+ CAFF="caffeinate -is"
+ # --- end of the block
+ SCRIPT=$HERE/cov2d_stage5_hpss.sh
+-SCRIPT_SHA=165e974e089463271bddbf7e138c63edd6e7ff7c459660d892072c4ae0f975d7
++SCRIPT_SHA=4e0e76128179053c1f54b5859ce7f32449dd64b54d7f550dcc45dbc26769751a
+ [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+ GOSHA=$1; TOKEN=$2; FLAG=${3:-}
+ [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+--- ../rev1-test.py	2026-12-07 11:42:50
++++ test_cov2d_stage5_hpss.py	2026-12-07 11:42:50
+@@ -55,9 +55,10 @@
+        [ -n "$STUB_TOUCH_ORIG" ] && python3 -c 'import os,sys,time; t=time.time()+7*86400; os.utime(sys.argv[1], (t, os.lstat(sys.argv[1]).st_mtime))' "$STUB_TOUCH_ORIG"
+        echo "put '$src' : '$dst'";;
+   get) dst=$1; src=$3; cp "$FAKE_HPSS$src" "$dst" || exit 71
++       [ -n "$STUB_GET_RC" ] && exit 3   # the bytes arrived whole, but hsi reports a failure
+        [ -n "$STUB_GET_CORRUPT" ] && printf 'x' >> "$dst"
+        echo "get '$dst' : '$src'";;
+-  hashcreate) [ -f "$FAKE_HPSS$1" ] && echo "abc (md5) $1";;
++  hashcreate) [ -n "$STUB_HC_FAIL" ] && exit 1; [ -f "$FAKE_HPSS$1" ] && echo "abc (md5) $1";;
+   hashverify) [ -n "$STUB_HV_FAIL" ] && exit 1; [ -f "$FAKE_HPSS$1" ] && echo "$1: (md5) OK";;
+   mv) [ -n "$STUB_MV_FAIL" ] && exit 1; mv "$FAKE_HPSS$1" "$FAKE_HPSS$2";;
+   *) exit 65;;
+@@ -78,7 +79,7 @@
+ 
+ 
+ def pins_block(pins):
+-    return "\n".join("%s %d %s rec:%d" % (p, s, h, i + 1) for i, (p, s, h) in enumerate(pins))
++    return "\n".join("%s %s %s rec:%d" % (p, s, h, i + 1) for i, (p, s, h) in enumerate(pins))
+ 
+ 
+ class Harness(unittest.TestCase):
+@@ -270,8 +271,49 @@
+         rc, out = self.run_it(extra=((" rec:3\n", " rec:3 extra\n"),))
+         self.assertEqual(rc, 9, out)
+         self.assertIn("a PINS line does not hold 4 fields", out)
++        self.assertFalse(self.lane().exists())
++
++    def test_pins_size_not_digits_refused_before_mkdir(self):
++        pins = list(self.pins)
++        p, s, h = pins[1]
++        pins[1] = (p, "%dx" % s, h)
++        rc, out = self.run_it(pins=pins)
++        self.assertEqual(rc, 9, out)
++        self.assertIn("a PINS size is not digits or a sha256 is not 64 lowercase hex", out)
++        self.assertFalse(self.lane().exists())
++
++    def test_pins_sha_not_lowercase_hex_refused_before_mkdir(self):
++        for bad in (lambda h: h.upper(), lambda h: h[:-1], lambda h: h[:-1] + "g"):
++            with self.subTest(bad=bad(self.pins[3][2])):
++                pins = list(self.pins)
++                p, s, h = pins[3]
++                pins[3] = (p, s, bad(h))
++                rc, out = self.run_it(pins=pins)
++                self.assertEqual(rc, 9, out)
++                self.assertIn("a PINS size is not digits or a sha256 is not 64 lowercase hex", out)
++                self.assertFalse(self.lane().exists())
++
++    def test_directory_file_refused_before_hpss(self):
++        f = self.orig[1]
++        f.unlink()
++        f.mkdir()
++        rc, out = self.run_it()
++        self.assertEqual(rc, 9, out)
++        self.assertIn("is not a regular file", out)
++        self.assert_nothing_on_hpss()
++
++    def test_protected_list_of_35_refused_before_mkdir(self):
++        rc, out = self.run_it(extra=(("/pscratch/sd/j/josephrb/ll5d-null-r1\n", ""),))
++        self.assertEqual(rc, 9, out)
++        self.assertIn("the protected list does not hold 36 paths", out)
+         self.assertFalse(self.lane().exists())
+ 
++    def test_unreadable_quota_line_refused(self):
++        rc, out = self.run_it(env={"STUB_USED": "lots"})
++        self.assertEqual(rc, 9, out)
++        self.assertIn("cannot read the HPSS line of hpssquota", out)
++        self.assert_nothing_on_hpss()
++
+     def test_duplicate_file_refused_before_mkdir(self):
+         pins = list(self.pins)
+         pins[3] = pins[2]
+@@ -391,7 +433,20 @@
+ 
+     def test_hashverify_failure_not_renamed(self):
+         rc, out = self.run_it(env={"STUB_HV_FAIL": "1"})
++        self.assertEqual(rc, 1, out)
++        self.assertFalse(self.final().exists())
++        self.assertTrue(self.part().exists())
++
++    def test_hashcreate_failure_not_renamed(self):
++        rc, out = self.run_it(env={"STUB_HC_FAIL": "1"})
++        self.assertEqual(rc, 1, out)
++        self.assertFalse(self.final().exists())
++        self.assertTrue(self.part().exists())
++
++    def test_get_rc_failure_not_renamed_even_with_whole_bytes(self):
++        rc, out = self.run_it(env={"STUB_GET_RC": "1"})
+         self.assertEqual(rc, 1, out)
++        self.assertIn("retrieval cmp: identical", out)
+         self.assertFalse(self.final().exists())
+         self.assertTrue(self.part().exists())
+ 
+@@ -436,12 +491,12 @@
+     def tearDownClass(cls):
+         cls.t.cleanup()
+ 
+-    def launch(self, cert="good", lockok=True, gosha=None, batt="", extra=(), script_edit=False):
++    def launch(self, cert="good", lockok=True, gosha=None, batt="", extra=(), script_edit=False, token="ACK-COV2D-STAGE5-TEST"):
+         L = self.L
+         s = LSRC.read_text()
+         a, b = "# --- environment-bound constants (the test rewrites only this block)\n", "# --- end of the block\n"
+         self.assertEqual((s.count(a), s.count(b)), (1, 1))
+-        blk = 'SSH=%s\nPMSET=%s\nLOCK=%s\nCERT=%s\nOUTROOT=%s\nCAFF=""\n' % (self.ssh, self.pm, self.lock, self.certs[cert], self.outroot)
++        blk = 'SSH=%s\nPMSET=%s\nLOCK=%s\nCERT=%s\nOUTROOT=%s\nCAFF=""\n' % (self.ssh, self.pm, self.lock, self.certs.get(cert, cert), self.outroot)
+         s = s.split(a)[0] + a + blk + b + s.split(b, 1)[1]
+         # the copy pins SRC (a mutant copy of the script must not be killed by the launcher's pin alone; the real
+         # launcher's pin of the real script is test_launcher_pins_this_script)
+@@ -465,7 +520,7 @@
+             if os.path.exists(os.path.join(L, f)):
+                 os.remove(os.path.join(L, f))
+         gs = gosha or hashlib.sha256(Path(sp).read_bytes()).hexdigest()
+-        r = subprocess.run(["/bin/bash", sp, gs, "ACK-COV2D-STAGE5-TEST"] + list(extra), capture_output=True, text=True, env=env, timeout=120)
++        r = subprocess.run(["/bin/bash", sp, gs, token] + list(extra), capture_output=True, text=True, env=env, timeout=120)
+         return r.returncode, r.stdout + r.stderr, os.path.exists(os.path.join(L, "args.txt"))
+ 
+     def outs(self):
+@@ -493,7 +548,10 @@
+                                      ("battery", dict(batt="1"), 3, "not on AC power"),
+                                      ("no window lock", dict(lockok=False), 3, "no held cov2d window"),
+                                      ("lock holds another token", dict(lockok="other"), 3, "no held cov2d window"),
+-                                     ("cert under 3600 s", dict(cert="short"), 4, "under 3600")):
++                                     ("cert under 3600 s", dict(cert="short"), 4, "under 3600"),
++                                     ("GO sha not 64 hex", dict(gosha="xyz"), 2, "not 64 hex"),
++                                     ("token not a cov2d ack token", dict(token="ACK-OTHER-1"), 2, "not a cov2d ack token"),
++                                     ("cert unreadable", dict(cert=os.path.join(self.L, "no-such-cert.pub")), 4, "could not be read")):
+             with self.subTest(label):
+                 n0 = len(self.outs())
+                 rc, o, called = self.launch(**kw)
+--- ../rev1-mutants.py	2026-12-07 11:42:50
++++ mutants_cov2d_stage5_hpss.py	2026-12-07 11:42:50
+@@ -45,6 +45,14 @@
+     ("S", "PINS count not checked", '[ "$(printf \'%s\\n\' "$PINS" | wc -l)" -eq "$N_PINS" ] || bail', 'true || bail'),
+     ("S", "PINS field count not checked", '[ "$(printf \'%s\\n\' "$PINS" | awk \'{ print NF }\' | sort -u)" = 4 ] || bail', 'true || bail'),
+     ("S", "duplicate FILE accepted", '[ "$(printf \'%s\\n\' "$FILES" | sort -u | wc -l)" -eq "$N_PINS" ] || bail', 'true || bail'),
++    ("S", "PINS size/sha format not checked", '[ -z "$(printf \'%s\\n\' "$PINS" | awk \'$2 !~ /^[0-9]+$/ || length($3) != 64 || $3 ~ /[^0-9a-f]/\')" ] || bail', 'true || bail'),
++    ("S", "PINS sha: uppercase accepted", '|| $3 ~ /[^0-9a-f]/', '|| $3 ~ /[^0-9a-fA-F]/'),
++    ("S", "PINS sha: length not checked", '|| length($3) != 64 ', ''),
++    ("S", "non-regular FILE accepted", "    if not stat.S_ISREG(st0.st_mode):\n", "    if False:\n"),
++    ("S", "protected list count not checked", '[ "$(printf \'%s\\n\' "$PROT" | wc -l)" -eq 36 ] || bail', 'true || bail'),
++    ("S", "unreadable quota line accepted", 'case "$used$quota" in *BAD*|"") bail', 'case "$used$quota" in NEVER) bail'),
++    ("S", "hashcreate rc ignored", '[ "$hc" -eq 0 ] && [ "$hv" -eq 0 ] || bad=1', '[ "$hv" -eq 0 ] || bad=1'),
++    ("S", "hsi get rc ignored", '[ "$gr" -eq 0 ] || bad=1', 'true'),
+     ("S", "TOTAL not checked", '| awk \'{ t += $2 } END { printf "%.0f\\n", t }\')" = "$TOTAL" ] || bail', '| awk \'{ t += $2 } END { printf "%.0f\\n", t }\')" = "$TOTAL" ] || true'),
+     # stdin: every remote tool reads /dev/null (the script itself is bash's stdin)
+     ("S", "stdin: quota before", 'hpssquota' + DN + ' > "$O/quota-before.txt"', 'hpssquota > "$O/quota-before.txt"'),
+@@ -64,6 +72,9 @@
+     ("L", "launcher: window token not required", '[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || {', 'true || {'),
+     ("L", "launcher: cert margin 1 s", '[ "$left" -ge 3600 ]', '[ "$left" -ge 1 ]'),
+     ("L", "launcher: check-only connects", '[ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }', ':'),
++    ("L", "launcher: GO sha format not checked", '[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || {', 'true || {'),
++    ("L", "launcher: token format not checked", '[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || {', 'true || {'),
++    ("L", "launcher: cert parse not checked", '[[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || {', 'true || {'),
+     ("L", "launcher: no remote timeout", "RCMD='exec timeout -k 10 2400 nice -n 19 bash -s'", "RCMD='exec nice -n 19 bash -s'"),
+ ]
+ # Declared expected survivors (not counted as failures): no harness can force them, or they remove one of two
+@@ -71,8 +82,6 @@
+ EXPECTED = [
+     ("S", "fstat not compared (a race between lstat and open)", "        if ident(os.fstat(fd)) != ident(st0):\n", "        if False:\n"),
+     ("S", "short read accepted (redundant: the pin compare checks the bytes read against the pinned size)", "    if n != st0.st_size:\n", "    if False:\n"),
+-    ("S", "non-regular FILE accepted (os.read of a directory raises; a FIFO would block: realpath and lstat run first)",
+-     "    if not stat.S_ISREG(st0.st_mode):\n", "    if False:\n"),
+     ("S", "staged copies checked against the run's own digests, not the pins (redundant: the staging step already "
+           "compared every FILE's bytes with its pin, and the staged copy is written from those bytes)",
+      'sha256sum --strict -c "$O/pins.sha256" > "$O/staged-check.log"', 'sha256sum --strict -c "$O/staged.sha256" > "$O/staged-check.log"'),

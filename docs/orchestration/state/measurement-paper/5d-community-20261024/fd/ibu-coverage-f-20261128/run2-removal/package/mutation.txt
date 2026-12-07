@@ -1,0 +1,72 @@
+# mutants_ibucovf_run2_remove.py on a temp copy outside the tree, baseline first (2026-12-07)
+# rev 1, run 1: 31 of 35 killed; the 4 survivors were test gaps (another check refused first); tests tightened
+# rev 1, run 2: 35 of 35 killed
+# rev 2 (agy's fixes), run 3: 40 of 41 (root lstat error untested; test added); run 4: 41 of 41
+# phase 1 (the director's ruling), run 5: 45 of 49. Survivors: deploy git-set check and held-above (tests refused for
+#   another reason; tightened); 'held dirs not blocked' was redundant code, removed (manifest and held sha256 unchanged),
+#   which exposed 'held ancestors not blocked' to the tests
+# phase 1, run 6: 48 of 48
+# phase 1 + agy's phase-1 re-read (ACCEPT WITH MINOR): 11 tests and 11 mutants added (remote wall, root swap, root gone
+#   before rmdir, malformed held line, power, lid, cert time, existing OUT, check failure); run 7, final bytes:
+baseline rc 0
+O_NOFOLLOW dropped                 KILLED
+kind check dropped                 KILLED
+size check dropped                 KILLED
+size checked for files only        KILLED
+device check dropped               KILLED
+lstat follows links                KILLED
+no stop: continue                  KILLED
+recursive delete of dirs           KILLED
+path-based unlink                  KILLED
+manifest sha check dropped         KILLED
+dotdot allowed                     KILLED
+repeat allowed                     KILLED
+root anywhere                      KILLED
+root realpath check dropped        KILLED
+root removed though held           KILLED
+STOP exits 1                       KILLED
+check order dropped                KILLED
+check STOP-last dropped            KILLED
+check kind dropped                 KILLED
+check END counts dropped           KILLED
+lstat error crashes                KILLED
+root lstat error crashes           KILLED
+rows written as text               KILLED
+check truncation allowed           KILLED
+check STOP reason dropped          KILLED
+summary vs exit dropped            KILLED
+stage equality dropped             KILLED
+unmatched outputs kept             KILLED
+deploy git-set check dropped       KILLED
+held ancestors not blocked         KILLED
+unlisted held allowed              KILLED
+dirs shallowest first              KILLED (the generator refuses)
+errors/xdev allowed                KILLED
+kind o allowed                     KILLED
+repeat allowed                     KILLED
+input pin dropped                  KILLED
+held overlap dropped               KILLED
+held-above dropped                 KILLED
+held at run time dropped           KILLED
+held sha check dropped             KILLED
+GO sha check dropped               KILLED
+payload pin dropped                KILLED
+token lock check dropped           KILLED
+launch_by check dropped            KILLED
+check-only connects                KILLED
+remote rc 1 taken as a stop        KILLED
+stop reported OK                   KILLED
+remote wall dropped                KILLED
+root swap check dropped            KILLED
+root gone before rmdir crashes     KILLED
+malformed held line allowed        KILLED
+pmset failure ignored              KILLED
+AC gate dropped                    KILLED
+ioreg failure ignored              KILLED
+lid gate dropped                   KILLED
+cert time gate dropped             KILLED
+existing OUT reused                KILLED
+check failure ignored              KILLED
+local wall dropped                 KILLED
+killed 59 of 59
+rc=0
