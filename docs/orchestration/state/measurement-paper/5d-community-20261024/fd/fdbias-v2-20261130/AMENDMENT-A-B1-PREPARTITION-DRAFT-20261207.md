@@ -1,17 +1,20 @@
-# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 4, 2026-12-07; for the director's binding)
+# FDBIAS Amendment A, (b1) amendment 1: truths that fail production A0 before the partition (draft 5, 2026-12-07; for the director's binding)
 
 **By** limitation-resolver, on the director's ruling B of 2026-12-07 (option 5 of the A7_nuwro memo, with four
 conditions). **It binds nothing until the director binds it by sha.**
 
-**Draft 4.** Three codex-school2 reads so far, all NOT READY, every finding taken:
+**Draft 5.** Four codex-school2 reads, all NOT READY, every finding taken:
 - read 1, of draft 1 (`amendA/reads/b1amend-1/report-codex2.md`, sha256 b51582fa…): 7 BLOCKERs, 3 MAJORs;
 - read 2, a delta closure of draft 2 (`amendA/reads/b1amend-2/report-codex2.md`): 1 BLOCKER, 3 findings still open,
   5 MAJORs, 1 MINOR;
-- read 3, a delta closure of draft 3 (`amendA/reads/b1amend-3/report-codex2.md`): 2 BLOCKERs, 2 MAJORs, 2 MINORs.
+- read 3, a delta closure of draft 3 (`amendA/reads/b1amend-3/report-codex2.md`): 2 BLOCKERs, 2 MAJORs, 2 MINORs;
+- read 4, a delta closure of draft 4 (`amendA/reads/b1amend-4/report-codex2.txt`), the last round: 2 BLOCKERs,
+  2 MAJORs. Draft 5 has had no read.
 
 `DISPOSITIONS.md` in each read folder maps each finding to its change. Draft 3 narrowed the trigger to ratio coverage
-(§2 gives the reason). Draft 4 makes the measurement a recorded value on an identified row of a valid vector, and
-defines a shared failure.
+(§2 gives the reason). Draft 4 made the measurement a recorded value on an identified row of a valid vector. Draft 5
+requires rev 2's full alignment check, scopes each failure by what depends on it, and states the product ledger as a
+requirement of this amendment.
 
 **Written after the result it is about.** This text was written AFTER the legacy-path coverage result of job 62792852
 was known: A7_nuwro FAILs A0's ratio coverage, with 4 required rows at r = 0 of 32,849,103 (`amendA/a0n/cov-run-2/
@@ -57,19 +60,24 @@ It amends:
 
 A build truth T **exits before the partition** if, and only if, all of these hold:
 1. **The run.** It is the first bound production A0-N run on the 139.57 inputs (rev 2 §7 and §10, :261-264 and :445,
-   with §7 v3), and it completed: its full set ran (including a full-set run that the director allows after a canary
-   stop, §7 v3 :120-124), and it recorded ratio coverage for every truth.
+   with §7 v3) that completed: its full set ran (including a full-set run that the director allows after a canary
+   stop, §7 v3 :120-124), its record is complete (the product ledger below), and it recorded ratio coverage for every
+   truth. A run that gives no exit under the run rules below and is rerun under its GO is not that run.
 2. **The measurement.** That run records that T's production vector FAILs ratio coverage (rev 2 :251): on at least
    one identified required row, the vector holds a recorded value that is not finite or is ≤ 0. The required rows are
    the union of reco-passing and truth-passing rows, as the director ruled on 2026-12-07 (ruling A(2)) and as (b1) §3
    states (:86). This is computed on T's production vector itself: its applied truth-side multiplier on the aligned
-   production bank. **The vector must be valid:** it has a value for every row of the bank, in the bank's pinned row
-   order (the ordered row-identifier hash equals its pin, rev 2 :246), with the bound dtype ((b1) :87). Every input
-   bound before the comparison matches its pin: the production bank, its ordered row ids, masks, base weights, the
-   cell map and the dispatch code ((b1) :83-84). Any other input the dispatch reads matches the pin its bound package
-   gives it. A missing row, a shape or dtype mismatch, an alignment that cannot be verified, or a missing or
-   mismatched input of the vector supplies no measurement. Such a vector is "missing or invalid", and (b1) §3's stop
-   applies (:91-92): the truth does not exit and the amendment stops.
+   production bank. **The vector must be valid:**
+   - it has a value for every row of the bank, and the vector itself has the bound dtype ((b1) :87);
+   - it passes rev 2's row-alignment check in full (:245-247): the sha256 of the ordered row-identifier list equals the
+     bank's pinned list, and the recomputed per-row truth-weight vector agrees with the adapter's to 1e-12 relative;
+   - every input it is computed from is present and matches its pin: the production bank, its ordered row ids, masks,
+     base weights, the cell map and the dispatch code ((b1) :83-84), and any other input the dispatch reads, at the pin
+     its bound package gives it.
+
+   A missing row, a shape or dtype mismatch, a failed or unverifiable alignment check, or a missing or mismatched input
+   supplies no measurement. Such a vector is "missing or invalid", and (b1) §3's stop applies (:91-92): the truth does
+   not exit and the amendment stops. A row-alignment FAIL is therefore never carried into an exit record.
 3. **The record.** The run's output was committed before it was read, and its record is cited by sha.
 
 **Why ratio coverage only.** It is the one A0-N criterion computed on the production vector itself, so the trigger is
@@ -78,8 +86,10 @@ director accepted it ("fails A0's ratio coverage before the partition", memo :17
 dispatch fixed, it is a property of that vector, and a rerun recomputes the same values. (In the legacy result, the
 4 failing rows have r = 0, each in a fine cell with ρ = 0, with the memo's rounding caveat, memo :116-120.) The other
 A0-N criteria (§7 v3's product comparison, row alignment, the no-draw path, the paired draw) check a product, an
-input, a path or a dispatch against a pin or an independent recompute. Their FAIL is reported, never approximated (rev 2 :267), and, as
-ruling A(3) reads the bound texts, it stops Amendment A. Option 5 as accepted gives an exit on coverage only.
+input, a path or a dispatch against a pin or an independent recompute. Their FAIL is reported, never approximated
+(rev 2 :267). Alone, it is not an exit. The exit-or-stop rule below decides the outcome: a truth with such a FAIL and
+no ratio-coverage FAIL on a valid vector stops Amendment A, as ruling A(3) reads the bound texts. Option 5 as accepted
+gives an exit on coverage only.
 
 **What is NOT a trigger:**
 - the legacy run (job 62792852) or any other legacy-input result;
@@ -92,24 +102,33 @@ ruling A(3) reads the bound texts, it stops Amendment A. Option 5 as accepted gi
 - a run that ends in ERROR, is incomplete, or fails on infrastructure, and a canary stop that the director does not
   release to a full set (§7 v3 :122-123). These follow the run's own rules: rerun under its GO, or stop.
 
-**A shared failure voids the run.** A shared failure is one that every truth's coverage depends on: the bank's ordered
-row-identifier hash differs from its pin (rev 2 :246); or the bank, its masks, base weights, cell map or dtype differ
-from their pins ((b1) :83-84, :87). Then the run gives no exit for any truth. It follows its own rules.
+**The scope of a failure is what depends on it.** The run's record names, for each missing, mismatched or failed input
+or check, the truths whose vectors and the comparisons that depend on it.
+- *An input every truth's vector depends on* (the production bank, its ordered row ids, masks, base weights, the cell
+  map, the dtype, the dispatch code; (b1) :83-84, :87), missing or not matching its pin, or a row-identifier hash that
+  differs from the pinned list (rev 2 :246): the run gives no exit for any truth, and it follows its own rules (rerun
+  under its GO, or stop).
+- *An input of some truths' vectors only*, missing or not matching its pin: each of those vectors is invalid (item 2),
+  and (b1) §3's stop applies (:91-92).
+- *A comparison input only* (a product, its 139.57 reference or bound mapping, or an input of the recompute), missing,
+  refused or not matching its pin: a FAIL for every truth whose comparison depends on it (§7 v3 :115-117; rev 2
+  :263-264), however many truths that is, all of them included. The vectors stay valid and coverage stays measured.
+  The FAIL supplies no exit evidence of its own; the exit-or-stop rule decides the outcome.
 
-**A failure that touches some truths only** is a FAIL for every truth it touches (§7 v3 :115-117), and is kept as that
-truth's FAIL. If it is an input of a truth's production vector, that vector is invalid (item 2 above) and the truth
-stops. If it touches only that truth's comparison (a missing or refused product, a missing 139.57 reference or
-mapping), it is an A0-N FAIL that supplies no exit evidence of its own; the next rule decides the outcome.
+**The product ledger (a requirement of this amendment).** The full-set record lists, for each truth, every product of
+its readset with one status: compared, with the comparison's verdict; refused; missing; or not compared, because a
+reference, mapping or input it needs is missing (naming what is missing). Each status other than a passing comparison
+is a FAIL for that truth: §7 v3 :115-117 gives the verdicts for a failed, refused or missing product and a missing or
+mismatched input, and rev 2 :263-264 for an absent reference or mapping. A product with any status is accounted for.
+The record is complete when every expected product has a status and every truth has a ratio-coverage result. An
+incomplete record gives no exit. A canary stop is unchanged (§7 v3 :120-124): only a full-set run that the director
+allows can supply an exit.
 
-**The full-set record accounts for every expected product.** For each truth it lists each product of the readset as
-compared, refused or missing, with its verdict (§7 v3 :115-117), and it records ratio coverage for every truth. A
-record that does not account for every expected product is incomplete: it gives no exit.
-
-**Exit or stop: every FAIL of that run, and only that run.** This rule applies to the verdicts of the first bound
-production A0-N run. It does not apply to legacy results or A0-L verdicts.
-- A truth whose production vector FAILs ratio coverage exits. Any other FAIL that the same run records for that truth
-  goes into the exit record with it. A refusal or absence on that truth's products supplies no exit evidence of its
-  own, and vetoes nothing.
+**Exit or stop: every FAIL of that run, and only that run.** This rule applies to the verdicts of item 1's run: the
+first bound production A0-N run that completed. It does not apply to legacy results or A0-L verdicts.
+- A truth whose valid production vector FAILs ratio coverage exits. Any other FAIL that the same run records for that
+  truth goes into the exit record with it (a row-alignment FAIL cannot: it makes the vector invalid, item 2). A
+  refusal or absence on that truth's products supplies no exit evidence of its own, and vetoes nothing.
 - A truth whose only FAILs are under other criteria, or are refusals or absences, does not exit. It is a pre-partition
   A0-N FAIL: the release has no valid production pass for it (rev 2 :457), and, as ruling A(3) reads the bound texts,
   Amendment A stops.
