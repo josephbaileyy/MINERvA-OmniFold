@@ -30,6 +30,10 @@ consume the rest of the script. The real-system evidence that `hsi` does not eat
 redirect is defence in depth. The test's fakes drain stdin on every verb but put, which models the worst case; the
 unchanged first draft (`b2d91060`) fails that test. Step 6 reports "listed" only when one `ls -l` row names the final
 file with the bundle's size and the remote script reached its `MV-DONE` marker (from the director's review).
+`mv.sh` runs `hpssquota` after the `mv` and the `ls -l`, under `set -e`, before `MV-DONE`. So if `hpssquota` fails
+there, the run reports FAILED (rc 1, not "listed") although the rename has succeeded (agy's second read, minor;
+the director: no change). **That FAILED means "look": the archive is then already at its final name.** Check it
+with `hsi ls -l` before any rerun; a rerun would refuse, since the final name exists.
 
 **Leftover pilot.** The prep refuses a target directory that already holds the archive, part or pilot name. The real
 `hsi ls -l` may not list dot names, so a pilot `.fetch-bulk-tars-….put-pilot` left by an earlier failed run might not be
