@@ -4777,8 +4777,8 @@ GAP1_CLAIMS = (
     ("gap 1: Tune v1 is GENIE 2.12.6 in its Valencia MEC configuration (receipt_model_chi2_2d.json:32; setup_genie.sh:25, "
      ":28)", "sec2_datasets.tex",
      "MINERvA Tune~v1~\\cite{MINERvA:2021owq}, the prior the unfolding starts from, is GENIE 2.12.6~\\cite{Andreopoulos:2009rq} "
-     "in its Valencia meson-exchange-current (MEC) configuration~\\cite{Nieves:2011pp,Gran:2013kda}, with per-event weights "
-     "from the MINERvA Analysis Toolkit.", _g1_tune),
+     "in its Valencia meson-exchange-current (MEC) configuration~\\cite{Nieves:2011pp,Gran:2013kda}, with the per-event weights "
+     "that the analysis event loop applies.", _g1_tune),
     ("gap 1: Tune v1's weights: low-recoil 2p2h, RPA, non-resonant pion (runEventLoopOmniFold.cpp:1747-1750; records "
      "r02:25, r04:186)", "sec2_datasets.tex",
      "These weights add an empirical enhancement of the low-recoil two-particle--two-hole (2p2h) rate, built to absorb the "
@@ -4796,10 +4796,11 @@ GAP1_CLAIMS = (
      "sec2_datasets.tex",
      "NuWro 21.09~\\cite{Golan:2012wx} is generated on carbon with its quasielastic, resonant, deep-inelastic, coherent, and "
      "MEC charged-current channels.", _g1_nuwro),
-    ("gap 1: GiBUU 2019 on carbon, all CC channels with 2p2h, Fermi motion, collision term (setup_gibuu.sh:14; jobcard "
+    ("gap 1: GiBUU 2019 on carbon, the six channels enabled incl. 2p2h, Fermi motion, collision term on (setup_gibuu.sh:14; jobcard "
      ":93-98, :112-117, :379-384)", "sec2_datasets.tex",
-     "GiBUU 2019~\\cite{Buss:2011mx}, a transport model, is generated on carbon with all charged-current channels including "
-     "2p2h, with nucleon Fermi motion, and with its collision term acting on the final-state hadrons.", _g1_gibuu),
+     "GiBUU 2019~\\cite{Buss:2011mx}, a transport model, is generated on carbon with its quasielastic, $\\Delta$, "
+     "higher-resonance, single-pion background, deep-inelastic, and 2p2h channels enabled, with nucleon Fermi motion, and "
+     "with its collision term enabled.", _g1_gibuu),
     ("gap 1: the GiBUU sample ends at the jobcard's 20 GeV flux cut (jobcard :104)", "sec2_datasets.tex",
      "Its sample ends at $E_\\nu=\\fvval{cmodel-gibuu-enu}~\\mathrm{GeV}$.", _g1_enu),
     ("gap 1: the shares' NuWro on CH from C12 and H (regcov README.md:63-64)", "sec2_datasets.tex",
@@ -4810,12 +4811,13 @@ GAP1_CLAIMS = (
      "The GENIE and NuWro samples were generated with a flux that omitted hadron-production weights and stopped at "
      "\\SI{50}{GeV}, and their predictions are corrected for it (Appendix~\\ref{app:choices-after-results}).", _g1_flux),
     ("gap 1: all five predictions enter the joint tests (records r07:370)", "sec2_datasets.tex",
-     "All five are compared with the sixteen cells and enter the calibrated joint tests "
+     "All five are compared with the sixteen cells, GiBUU in the eight cells its sample covers, and enter the calibrated "
+     "joint tests "
      "(Sec.~\\ref{sec:sixteen-cell-generator-comparison}).", _g1_joint),
     ("gap 1: the held-out tunes are GENIE v3.04.00 AR23 (SuSAv2) and G18 (Valencia) (FD-F1-DECLARATION.md:45, :66, "
      ":292-298)", "sec2_datasets.tex",
      "Two held-out GENIE v3.04.00 tunes, which use SuSAv2 (\\fvval{f1-tune-ar23}) and Valencia (\\fvval{f1-tune-g18}) for "
-     "two-particle--two-hole scattering, serve only as simulated truths in the coverage tests, where the prior stays "
+     "two-particle--two-hole scattering, serve as simulated truths in the coverage tests, where the prior stays "
      "MINERvA Tune~v1 (Sec.~\\ref{sec:coverage-tunes}).", lambda d, s: _g1_v3(d, s) and _g1_prior(d, s)),
 )
 GAP1_VERSIONS = "gap 1: every printed GiBUU and NuWro version is its record's (GiBUU 2019, NuWro 21.09) in every note source"
@@ -4918,7 +4920,7 @@ def _gap1_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("RPA dropped", "sec2_datasets.tex", "a random-phase-approximation (RPA) correction, and a reduction", "and a reduction", (1,)),
             ("standalone GENIE with the Tune v1 weights", "sec2_datasets.tex", "on hydrocarbon and without the Tune~v1 weights.", "on hydrocarbon and with the Tune~v1 weights.", (2,)),
             ("NuWro on hydrocarbon", "sec2_datasets.tex", "NuWro 21.09~\\cite{Golan:2012wx} is generated on carbon", "NuWro 21.09~\\cite{Golan:2012wx} is generated on hydrocarbon", (4,)),
-            ("GiBUU without 2p2h", "sec2_datasets.tex", "with all charged-current channels including 2p2h, with nucleon", "with all charged-current channels except 2p2h, with nucleon", (5,)),
+            ("GiBUU without 2p2h", "sec2_datasets.tex", "deep-inelastic, and 2p2h channels enabled, with nucleon", "and deep-inelastic channels enabled, with nucleon", (5,)),
             ("four predictions in the joint tests", "sec2_datasets.tex", "All five are compared with the sixteen cells", "All four are compared with the sixteen cells", (9,)),
             ("held-out tunes as priors", "sec2_datasets.tex", "where the prior stays MINERvA Tune~v1 (Sec.~\\ref{sec:coverage-tunes})", "where they also serve as priors (Sec.~\\ref{sec:coverage-tunes})", (10,)),
             ("a second GiBUU version printed", "sec5_xsec.tex", "NuWro 21.09~\\cite{Golan:2012wx} and GiBUU 2019~\\cite{Buss:2011mx} on carbon", "NuWro 21.09~\\cite{Golan:2012wx} and GiBUU 2021~\\cite{Buss:2011mx} on carbon", (11,)),
