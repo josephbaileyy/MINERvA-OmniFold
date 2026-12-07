@@ -23,7 +23,10 @@ findings. Rev 3 (07ee8d7f) was read by agy: REVISE, with 2 MAJOR and 3 MINOR fin
   was rerun. **Packing:** how many unfolds run at once on one node.
 - **The fine-grid axes:** muon transverse momentum pT (14 bins), muon longitudinal momentum p∥ (16), available
   energy E_avail (7), three-momentum transfer q3 (7) and hadronic invariant mass W (6).
-- **Pins:** the recorded sha256s of the inputs, checked by the writer before an unfold.
+- **Pins:** the recorded sha256s of the inputs, checked by the writer before an unfold. The **flux table** is one
+  such input, passed as `--flux-table`, whose sha256 the writer checks and records (`ll5d_b.py:318`, `:698-700`).
+  **`tdw_ref`** is the reference array of truth-level weights, from the `GEANT_Neutron_0` bank, against which the
+  writer checks the six GEANT banks (`ll5d.py:91`, `:255-278`).
 - **Union grid:** the fine grid with its pT axis split at both this analysis's and MINERvA's published edges: 17 pT
   bins (the union of `s5p_stage1_inspect.py:38-44`'s 14-bin edges and the published edges of
   `docs/orchestration/state/ibu-chi2-20261123/edges/README.md:8-10`) × 16 × 7 × 7 × 6 = 79,968 bins. The fine grid has
@@ -263,6 +266,8 @@ same-seed references and where the argv is. It binds nothing.
 4. MINOR, citations. Set A's lines; the coverage-toy seeds; the pilot's histogram tolerance worded as a comparison.
 5. MINOR, terms. The seed census is explained; refinement, `items`, `remade`, GO, rc-129, packing and the axes are
    defined; C-RERUN is defined in the note.
+
+**After rev 4's read** (agy, ACCEPT WITH MINOR, `09cca440`): the flux table and `tdw_ref` are defined in the terms.
 
 **In rev 3.** Rev 2 (1957f6b2) was read by agy (gemini-4-hydrogen-high, 2026-12-07T22:53:07Z to 22:59:16Z):
 1. MAJOR, the per-product controls. Every meta key is compared with the id-1 rerun's apart from named per-run and
