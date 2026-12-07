@@ -1,0 +1,56 @@
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+index 3dae2f2c3..0e5ba9447 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+@@ -46,7 +46,8 @@ def rewrite(src, block):
+ # wrapped. A path is decoded (bytes) and normalised ('..' resolved textually), and a dir_fd call is itself a hit. Every
+ # call on a path in the case's path-7 fixture directory (any kind, lookups included: realpath goes through os.lstat), and
+ # every call other than an lstat on a path under SRC_DIR, is appended to the case's hits file as "<kind> <path>". The
+-# watch's own self-test (below) proves that each wrapper records.
++# watch's own self-test (below) proves that each wrapper records; the dir_fd call is asserted by its own hit line
++# ("open <name>") and the open count is exact (the probe's three plus the script's one open of the source).
+ WATCH = ("import builtins as _b, io as _io\n_bo = _b.open\n_W = %r\n"
+          "def _hit(p, kind, k):\n    q = os.fsdecode(p) if isinstance(p, (bytes, str)) else str(p)\n"
+          "    if '..' in q.split('/'):\n        q = os.path.normpath(q)\n"
+@@ -190,7 +191,7 @@ def main():
+         check("the watch's self-test: open, stat, lstat (via '..' and bytes), listdir, scandir, access, readlink, builtin open, io.open and dir_fd each record",
+               kinds == sorted(["open", "stat", "lstat", "listdir", "scandir", "access", "readlink", "builtin-open"])
+               and sum(x.startswith("lstat ") for x in h) == 2 and sum(x.startswith("builtin-open ") for x in h) == 2
+-              and sum(x.startswith("open ") for x in h) >= 3, (kinds, h))
++              and ("open " + os.path.basename(c.srcp)) in h and sum(x.startswith("open ") for x in h) == 4, (kinds, h))
+ 
+         c = Case(base, "happy", watch=True); before = os.lstat(c.srcp)
+         rc, o = c.run()
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/mutants_cfs_set2.py b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/mutants_cfs_set2.py
+index a657a0fbe..ea871188f 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/mutants_cfs_set2.py
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/mutants_cfs_set2.py
+@@ -95,6 +95,13 @@ MUTANTS = [  # (name, file, old, new)
+     ("rcmd-nice", "sh", "LC_ALL=C nice -n 19 /global", "LC_ALL=C /global"),
+ ]
+ SURVIVORS = {
++    "realpath": "a backstop since rev 2: the no-follow walk lstats every component of SRC_DIR and refuses a non-directory "
++                "(cases 'SRC_DIR reached through a symlink' and 'SRC_DIR is a symlink to path 7's directory', rc 9), and the file "
++                "itself is lstat'ed as regular with the listed size (a symlink at the file is refused by both); no path reaches "
++                "realpath that is not already its own realpath",
++    "final-lstat": "a backstop with one file: the before-link key check s3 (cases 'after the record, before the link'; mutant prelink-key is killed) runs on "
++                   "the same source just before os.link; between them are only os.link and os.unlink, where no hook exists, "
++                   "and a change there leaves a final that already equals the pin; W-B's key check against the record refuses it",
+     'pass1-reg': "redundant by construction: a non-regular source (a symlink) is refused by the size check beside it and by the realpath check after it (the test's symlink case still refuses with rc 9)",
+     'dest-owner': 'the test cannot make a directory owned by another user, and a UID other than ours is refused first by pass 1 (mutant pass1-uid is killed); mutant dest-dir, the type check beside it, is killed',
+     'copied-size': 'a backstop: a source whose size changes during the read is refused first by the after-read lstat (mutant after-key is killed); a short read with an unchanged lstat cannot be made in a test',
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+index 0e5ba9447..3ee34bfbf 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+@@ -304,6 +304,10 @@ def main():
+               rc == 1 and last(o).startswith("CFS-SET2 FAIL PIN MISMATCH") and "incident" in last(o) and '"step": "verified"' not in o
+               and '"phase": "verify"' not in o and '"phase": "copy"' in o and NAME not in f and NAME + ".sha256" not in f and has_partial(f), (f, o))
+         check("a pin mismatch (watched): the one open of the source; path 7's fixture never touched", h == ["open " + c.srcp], h)
++        c = Case(base, "pin-last-digit"); t = sha(c.srcp); c.pin = t[:-1] + ("1" if t[-1] == "0" else "0")
++        rc, o = c.run(); f = c.finals() or []
++        check("a pin that differs from the streamed sha256 only in its last hex digit: rc 1 'PIN MISMATCH', no record, no final",
++              rc == 1 and last(o).startswith("CFS-SET2 FAIL PIN MISMATCH") and NAME not in f and NAME + ".sha256" not in f, (f, o))
+ 
+         # the director's condition 2: size or mtime changes between the lstat and the end of the stream: FAIL, no link
+         def nolink(label, hook, msg, rec=None, **kw):
