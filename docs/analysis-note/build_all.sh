@@ -282,6 +282,14 @@ echo "=== records entry numbers vs the records build (every posted number is the
 python3 check_note_records.py entry-numbers --check-aux
 
 echo
+echo "=== records section map vs both builds (main_records.tex 'Part~I follows the note' paragraph) ==="
+# #3 (director-note 2026-12-07): the paragraph's section numbers are \ref'd, and its map -- the note's Sections 1-6 and
+# appendix, the records' R1-R10 in Part I and the former note appendices in Part III -- is read from main_note.aux and
+# main_records.aux. Fails closed when either aux is missing. The self-test first proves six planted defects fail.
+python3 check_note_records.py --self-test-records-map
+python3 check_note_records.py records-map --check-aux
+
+echo
 echo "=== Sec. IV printed values vs committed receipts ==="
 # PRD release audit ea939701, G11 (2026-10-08): the Sec. IV percentages the release cannot recompute are tied to
 # their receipts in docs/orchestration/state/. The self-test first proves every printed value, moved by one unit,
