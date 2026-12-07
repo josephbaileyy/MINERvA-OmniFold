@@ -4,39 +4,64 @@
 # ibucovf_run2_list.py from stdin under env -i, timeout, nice 19 and ionice idle. lstat, scandir and readlink only:
 # no file is opened, nothing is written on NERSC. Directory reads move the atime of each directory listed, all inside
 # ibucov-f-run2/; no file's atime moves.
-# usage: ibucovf_run2_list.sh [--check-only]   (--check-only: the local gates only; no OUT, no connect)
-# OUT = /Users/josephbailey/ibucov-data/connects/run2-list-<UTC>, created here and must not exist. Commit it unread.
+# usage: ibucovf_run2_list.sh <sha256 of this script named in the GO> <cov2d window token> [--check-only]
+#   The GO sha must equal this file's sha256. The token must match ^ACK-COV2D-[A-Z0-9-]+$. Before any connect, cov2d's
+#   window lock must hold exactly the line `token=<token>` (the gate of cov2d_fbtars_hpss.sh), and its
+#   `launch_by_utc=` line must be a UTC time not yet passed (cov2d-window-guard.sh writes both).
+#   --check-only runs every local gate except the window lock: no OUT, no connect.
+# OUT = <OUTROOT>/run2-list-<UTC>, created here and must not exist. Commit it unread. The last line prints the
+# listing's entries, errors and xdev counts; errors > 0 or xdev > 0 means the listing is INCOMPLETE (README).
 # Exit codes: 0 OK; 2 usage or power; 3 a local gate; 4 the cert; 6 the connect; 7 the output check.
 umask 077
 set -C
-[ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --check-only ]; } || { echo "REFUSED: usage: ibucovf_run2_list.sh [--check-only]"; exit 2; }
-[ "$(command -v ssh)" = /usr/bin/ssh ] || { echo "REFUSED: ssh is not /usr/bin/ssh"; exit 2; }
-batt=$(pmset -g batt) || { echo "REFUSED: pmset failed"; exit 2; }
-case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 2 ;; esac
-lid=$(ioreg -r -k AppleClamshellState -d 4) || { echo "REFUSED: ioreg failed"; exit 2; }
-case "$lid" in *'"AppleClamshellState" = No'*) ;; *) echo "REFUSED: the lid is not open"; exit 2 ;; esac
+# --- environment-bound constants (the test rewrites only this block)
+SSH=/usr/bin/ssh
+PMSET=pmset
+IOREG=ioreg
+LOCK=/Users/josephbailey/.cov2d/window.lock
+CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+OUTROOT=/Users/josephbailey/ibucov-data/connects
 PY3=/Users/josephbailey/miniconda3/bin/python3
-[ -x "$PY3" ] || { echo "REFUSED: $PY3"; exit 3; }
-D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script directory"; exit 3; }
-PY=$D/ibucovf_run2_list.py
+# --- end of the block
+HOST=saul.nersc.gov
 PY_SHA=5f3949b23cb672f4787716a0d436fe1577b7186ba89d8d36d22831b94c7fd3d9
+[ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: ibucovf_run2_list.sh <GO sha> <window token> [--check-only]"; exit 2; }
+GOSHA=$1; TOKEN=$2; FLAG=${3:-}
+[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
+D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script directory"; exit 3; }
+SELF=$(shasum -a 256 "$D/$(basename "$0")") && SELF=${SELF%% *} || { echo "REFUSED: self hash"; exit 3; }
+[ "$SELF" = "$GOSHA" ] || { echo "REFUSED: this script is $SELF, not the GO's $GOSHA"; exit 3; }
+[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 2; }
+batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 2; }
+case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 2 ;; esac
+lid=$("$IOREG" -r -k AppleClamshellState -d 4) || { echo "REFUSED: ioreg failed"; exit 2; }
+case "$lid" in *'"AppleClamshellState" = No'*) ;; *) echo "REFUSED: the lid is not open"; exit 2 ;; esac
+[ -x "$PY3" ] || { echo "REFUSED: $PY3"; exit 3; }
+PY=$D/ibucovf_run2_list.py
 s=$(shasum -a 256 "$PY") && [ "${s%% *}" = "$PY_SHA" ] || { echo "REFUSED: ibucovf_run2_list.py is not $PY_SHA"; exit 3; }
-SELF=$(shasum -a 256 "$0" | cut -d' ' -f1) || { echo "REFUSED: self hash"; exit 3; }
-left=$(TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" 2>/dev/null) || { echo "REFUSED: the cert could not be read"; exit 4; }
-left=$(printf '%s\n' "$left" | "$PY3" -I -B -c '
+cert=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo "REFUSED: the cert could not be read"; exit 4; }
+left=$(printf '%s\n' "$cert" | "$PY3" -I -B -c '
 import re, sys, calendar, time
 m = re.search(r"Valid: from \S+ to (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", sys.stdin.read())
 print(int(calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) - time.time()) if m else -1)')
 [ "$left" -gt 1800 ] 2>/dev/null || { echo "REFUSED: the cert has under 30 min left ($left s)"; exit 4; }
 echo "local gates passed: list $PY_SHA, driver $SELF, cert $left s left"
-[ "$#" -eq 0 ] || exit 0
-OUT=/Users/josephbailey/ibucov-data/connects/run2-list-$(date -u +%Y%m%dT%H%M%SZ)
+[ "$FLAG" = --check-only ] && exit 0
+[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+"$PY3" -I -B -c '
+import re, sys, calendar, time
+t = [l[len("launch_by_utc="):] for l in open(sys.argv[1]).read().splitlines() if l.startswith("launch_by_utc=")]
+m = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)Z?", t[0]) if len(t) == 1 else None
+sys.exit(0 if m and calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S")) > time.time() else 1)' "$LOCK" \
+    || { echo "REFUSED: the window lock has no single launch_by_utc still in the future"; exit 3; }
+OUT=$OUTROOT/run2-list-$(date -u +%Y%m%dT%H%M%SZ)
 mkdir "$OUT" || { echo "REFUSED: $OUT exists or cannot be created"; exit 3; }
 echo "OUT=$OUT"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
-echo "list $PY_SHA driver $SELF root /pscratch/sd/j/josephrb/ibucov-f-run2 host saul.nersc.gov" > "$OUT/code.txt"
-caffeinate -i ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR -o ServerAliveInterval=60 \
-    saul.nersc.gov "env -i PATH=/usr/bin:/bin timeout 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -" \
+echo "list $PY_SHA driver $SELF token $TOKEN root /pscratch/sd/j/josephrb/ibucov-f-run2 host $HOST" > "$OUT/code.txt"
+caffeinate -i "$SSH" -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR -o ServerAliveInterval=60 \
+    "$HOST" "env -i PATH=/usr/bin:/bin timeout 900 nice -n 19 ionice -c 3 /usr/bin/python3 -I -B -" \
     < "$PY" > "$OUT/raw.tsv" 2> "$OUT/raw.err"
 rc=$?
 date -u +%FT%TZ > "$OUT/end_utc.txt"
@@ -45,4 +70,6 @@ echo "ssh_rc=$rc" > "$OUT/ssh-rc.txt"
 "$PY3" -I -B "$PY" check "$OUT/raw.tsv" "$OUT/summary.json" > "$OUT/check.txt" 2>&1 \
     || { echo "REFUSED: the output check failed (see check.txt)"; exit 7; }
 (cd "$OUT" && shasum -a 256 code.txt start_utc.txt end_utc.txt ssh-rc.txt raw.tsv raw.err summary.json check.txt > SHA256SUMS)
-echo "IBUCOV-F run2 listing OK: $(date -u +%FT%TZ)"
+counts=$("$PY3" -I -B -c 'import json, sys; s = json.load(open(sys.argv[1])); print("entries %d errors %d xdev %d" % (s["entries"], s["errors"], s["xdev"]))' "$OUT/summary.json") \
+    || { echo "REFUSED: summary.json unreadable"; exit 7; }
+echo "IBUCOV-F run2 listing OK: $(date -u +%FT%TZ) $counts"
