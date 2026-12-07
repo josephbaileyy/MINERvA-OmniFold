@@ -174,6 +174,7 @@ def test_the_absent_scope_walks_again_when_an_input_changes(tmp_path, monkeypatc
     """The cached closure is reused only while its files and its missing inputs are unchanged."""
     monkeypatch.setattr(chk, "HERE", tmp_path)
     monkeypatch.setattr(chk, "ABSENT_DRIVERS", ("main_note", "main_primer"))
+    monkeypatch.setattr(chk, "ABSENT_CUT_FILES", ())  # the walk alone; the cut files are tested at the end
     chk._SCOPE_CACHE.clear()
     (tmp_path / "main_note.tex").write_text("\\input{a}\n")
     (tmp_path / "main_primer.tex").write_text("\\input{p}\n")
@@ -190,6 +191,13 @@ def test_the_absent_scope_walks_again_when_an_input_changes(tmp_path, monkeypatc
     assert "c.tex" in chk.absent_scope()
     (tmp_path / "b.tex").unlink()  # a file of the closure removed re-walks too
     assert "b.tex" not in chk.absent_scope()
+    # #3: the cut appendices keep their pre-cut ABSENT coverage. They are appended after the closure, and a cut
+    # file that is missing still names itself, so absent_row's "unloaded scope file" rule fails closed on it.
+    monkeypatch.setattr(chk, "ABSENT_CUT_FILES", ("cut.tex",))
+    chk._SCOPE_CACHE.clear()
+    assert chk.absent_scope()[-1] == "cut.tex"
+    (tmp_path / "cut.tex").write_text("X\n")
+    assert chk.absent_scope()[-1] == "cut.tex"
     chk._SCOPE_CACHE.clear()
 
 
