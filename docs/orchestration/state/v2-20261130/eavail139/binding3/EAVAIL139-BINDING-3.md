@@ -353,9 +353,9 @@ then `fill_connect_b3.py fill`):
 - `test_connect_b3p.py`: three families, and the quota literals recomputed for the new NEED_BYTES (17.966 passes,
   17.967 refuses).
 
-**Mutants.** The equiv tool has 11 new ones (`REV2_*` in `mutants_eavail139_b3.py`, each killed by its named test), run
-with the full 83 driver and equiv mutants. The patch tool has 5 new ones (`P_REV2_*` in `eavail139_mutation.py`), and
-`P_REPORT_ATIME_OFF` is re-anchored on `_main`'s `return 3, None`. These six ran against the full patch test file. The
+**Mutants.** The equiv tool has 11 new ones (`REV2_*` in `mutants_eavail139_b3.py`, each killed by its named test). The
+full runner, 94 driver and equiv mutants, killed 94 of 94 (`receipts/local-20261207/mutants-b3-rev2-run.txt`). The patch tool has 5 new ones (`P_REV2_*` in `eavail139_mutation.py`), and
+`P_REPORT_ATIME_OFF` is re-anchored on `_main`'s `return 3, None`. These six ran against the full patch test file and killed 6 of 6 (`receipts/local-20261207/mutants-patch-rev2-run.txt`). The
 other 208 patch mutants were NOT re-run. Their anchors sit outside `main` and still occur exactly once (`--check`:
 214, none bad), but this is a stated limit, not a measurement.
 
