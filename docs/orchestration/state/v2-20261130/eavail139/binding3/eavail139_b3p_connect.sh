@@ -1,6 +1,6 @@
 #!/bin/bash
 # EAVAIL139 binding 3: the P job's connects (EAVAIL139-BINDING-3.md): one compute job running the four family drivers
-# (cv unit, mp1, b5, re1) concurrently. Each connect runs on its own GO, after a separate, unpiped cert check and a fresh
+# (cv unit, mp1, b5; P rev 2 dropped re1) concurrently. Each connect runs on its own GO, after a separate, unpiped cert check and a fresh
 # cov2d ack.
 #   submit OUT M   local gates; the cert; the fence (no job of ours pending or running; no unlogged eav139_ job);
 #                  showquota (used + NEED_BYTES + one display unit must stay <= 90%); every pscratch input refused if any
@@ -32,24 +32,23 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding3
-ROOT=/pscratch/sd/j/josephrb/eav139-b3-p
+ROOT=/pscratch/sd/j/josephrb/eav139-b3-p2
 NAME=eav139_b3p
 LIMIT=04:00:00
 LIMIT_S=14400
-PAR=4
-NEED_BYTES=29632563575
+PAR=3
+NEED_BYTES=26027552745
 PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
-CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json"
+CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
 FILES_SHA="328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
-18a820cc8fc083abca557fa1c8fc59f36212af67db94f1a6329b2dcb553e5936 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
-faabdcc783ebc7e583b1752a03f3b9893a74b67eb52136d2881404edf400e010 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
+9ac0b8ec6f6f38826c919be82b5fb62289ae4eebdfdd39a11585a64ade4c78d5 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
+75b401db777f557e7b990b34579cf5c30e3d49f200371a151033c2805236d120 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-7b22448dc05db2a0ddd4a9bf73f0746870f3e00b7ea0af3680be06dbf25d2d9b docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-cd2b17de454848ab8bc2b1d6fe95d935653e91abd47d322512840a04af59a6c2 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-09a60e08655fa7a2c61a95156d8ffcbecd0103b0f0ae18723b1b9d89f73c60ee docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json
-516fee11d0dec414b3706c6bfccad677d31cfbff4638e474ddb6cc034bfb386d docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-re1.json"
+f7744387c1106822845da8d075e8e691bed2f0f8a3c7a56069b3678adc59b374 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+ec6e0b2d7e510ed886abcdc0c17a2cb71a7fdd11239cfa0b9dd1843b7fbfdad2 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+cff731b04fb7bbfb1cb2e47899221d17c068858bd058cd2c2a601b5f494507d7 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
