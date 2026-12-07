@@ -2,7 +2,7 @@
 """Tie the paper's Sec. IV printed values, and the note values moved from it, to their committed receipts (PRD release
 audit ea939701, G11).
 
-Each check finds one printed value in the note's values.tex, sec3_strategy.tex, sec5_xsec.tex, appC_supplementary.tex
+Each check finds one printed value in the note's values.tex, sec3_strategy.tex, sec5_xsec.tex, records_noteapp_supplementary.tex
 and the other built sources it loads, or in the primer's primer_body.tex, recomputes it
 from the committed receipt that backs it, and compares at the printed precision: |computed - printed| <= half a unit in
 the printed last digit ("round"), or printed - one unit <= computed < printed ("below", for "below X%": true, and tight
@@ -31,7 +31,7 @@ bias's sec_5d copy is dropped, because its App. C check remains.
 The short paper (main_paper.tex, paper_body.tex) was retired on 2026-11-21 (docs/POST_PUBLICATION_REORG_PLAN.md, family
 "short paper"). Its five values bind where they still print, from the same receipts: the statistical block median in
 the note's Table tab:uq (sec3_strategy.tex); the high-W regularization bias in sec:val-departure and the earlier
-estimator's lowest 68% coverage under the rate reduction (s5c tier S) in sec:coverage-5d (appA_methods.tex); the
+estimator's lowest 68% coverage under the rate reduction (s5c tier S) in sec:coverage-5d (records_noteapp_statmethods.tex); the
 withheld-shape range and its "about half of the cells" in the primer (primer_body.tex).
 
   python3 check_sec4_receipts.py              # exit 0 only if every check passes
@@ -305,7 +305,7 @@ EDGE_STEP_APPC = r"with three interior \$p_T\$ edges \\SI\{([0-9.]+)\}\{GeV/c\} 
 # Every printed copy of the edge step: "$p_T$ edges", an optional parenthetical (sec3's edge list), an optional
 # "differ by"/"shifted by", then the step. Pinned per file, so a reworded or dropped copy also fails.
 EDGE_STEP_COPY = r"\$p_T\$ edges(?: \([^)]*\))?(?: differ by| shifted by)? \\SI\{([0-9.]+)\}\{GeV/c\}"
-EDGE_STEP_COPIES = {"sec3_strategy.tex": 2, "sec5_xsec.tex": 1, "appC_supplementary.tex": 1, "appD_reproducibility.tex": 1}
+EDGE_STEP_COPIES = {"sec3_strategy.tex": 2, "sec5_xsec.tex": 1, "records_noteapp_supplementary.tex": 1, "appD_reproducibility.tex": 1}
 EDGE_STEP_ALL = "pT edge step, all 5 printed copies (sec2 x2, sec3, appC, appD) equal sec3's, exactly"
 
 # EVW5D (#1353, #1355): App. D's paragraph on the 5D per-event weights in the release (DECISION-20261125b sec. 3;
@@ -680,7 +680,7 @@ REGRADE_VF_CLAIMS = (
      and rvf(d, "g18", "rule_i")["readings"]["bias_vs_fluctuation"] == "fluctuation larger"
      and rvf(d, "g18", "rule_i")["F"] - rvf(d, "g18", "rule_i")["B"] > 3 * rvf(d, "g18", "rule_i")["se_boot"]["B_minus_F"]),
     ("REGRADE-VF: B falls by about two thirds at AR23 and about half at G18 (rule (i) vs before, which is C_rep,0 on the same draws)",
-     "appA_methods.tex", "With $\\CrepFiveD$, the offset's contribution to the mean $\\chi^2/\\mathrm{ndf}$ falls by about two thirds at the first tune and by about half at the second",
+     "records_noteapp_statmethods.tex", "With $\\CrepFiveD$, the offset's contribution to the mean $\\chi^2/\\mathrm{ndf}$ falls by about two thirds at the first tune and by about half at the second",
      lambda d, s: regrade_vf_ok(d) and 0.62 <= rvf_fall(d, "ar23") <= 0.71 and 0.45 <= rvf_fall(d, "g18") <= 0.58
      and rvf_before_is_crep0(d, s)),
     ("REGRADE-VF: circular by construction (declaration sec. 5: same draws; cannot show coverage of C_rep)",
@@ -1068,24 +1068,24 @@ PTMC_CLAIMS = (
     # facts are split across rows 1-5 unchanged, the caveat row is unchanged, and row 6 binds the new comparability
     # clause to the test above's N and rank differing from the arms'.
     ("PTMC: R is OOFVC's counting with one shared refinement, at K = 10 (decl. sec. 0, 2.1)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "We also ran the paired test at ten iterations with this reclassification and with one shared refinement of "
      "both unfoldings.",
      lambda d, s: (ptmc_row2(d) and "**R** is OOFVC's reclassification" in d["decl"]
                    and "- Here both methods consume one w̃, so δ carries no refit-to-refit noise." in d["decl"])),
     ("PTMC: R's T, q95, max at 1 dp, 200 replicas, rank 50 (score.json R_K10)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "It gives $T=128.5$, against 74.9 at the 95th percentile and 130.7 at the maximum of 200 paired replicas in the 50 "
      "retained modes.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal")
                    and [_1dp(d["score"]["readings"]["R_K10"][x]) for x in ("T", "q95", "max")] == ["128.5", "74.9", "130.7"])),
     ("PTMC: R reads marginal, q95 < T <= max (decl. sec. 4)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "This value is above the 95th percentile but not above the maximum.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "R_K10", "marginal") and "| q̂₉₅ < T_R ≤ max̂ | **marginal** |" in d["decl"])),
     ("PTMC: B is the production convention in the separate refits of the T = c2c1-T (read 2, 382.8) test, T at 1 dp, "
      "from the same draws with the same N and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 2.1; sec. 5: each arm has its own modes)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "With the production convention and the separate-refit protocol of the $T=\\fvval{c2c1-T}$ test, the paired test "
      "gives $T=129.1$ from the same bootstrap draws, with the same numbers of replicas and retained modes.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ") and _1dp(d["score"]["readings"]["B_K10"]["T"]) == "129.1"
@@ -1094,14 +1094,14 @@ PTMC_CLAIMS = (
                    and "REF-C2C1's own products at the same seeds, N and rank" in d["decl"]
                    and "each arm has its own covariance, retained modes and\nbars." in d["decl"])),
     ("PTMC: B's q95 and max at 1 dp, and B reads differ, T > max (decl. sec. 4)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "Its 95th percentile is 76.9 and its maximum is 97.8, so this value is above the maximum.",
      lambda d, s: (ptmc_row2(d) and _arm(d, "B_K10", "differ")
                    and [_1dp(d["score"]["readings"]["B_K10"][x]) for x in ("q95", "max")] == ["76.9", "97.8"]
                    and "| T_R > max̂ | **differ** |" in d["decl"])),
     ("PTMC: the T = c2c1-T (read 2, 382.8) test's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank) differ from both arms' 200 and 50, so "
      "its T is not comparable (DECISION-20261201-ptmc-note-sentence sec. 3)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "The $T=\\fvval{c2c1-T}$ test used \\fvval{c2c1-nrep} replicas and 75 modes, so its $T$ is not directly comparable "
      "with these values.",
      lambda d, s: (ptmc_row2(d) and d["c2c1"]["K10"]["C2-R1"]["rank"] == 75
@@ -1112,7 +1112,7 @@ PTMC_CLAIMS = (
     ("PTMC: the caveat, deliberately narrower than decl. sec. 5 row 2's 'not isolated to the convention' (Amendment 1): "
      "the arms differ in refinement protocol, so the comparison cannot determine whether the convention changed the "
      "reading (decl. sec. 5 does not license attributing it to the convention, or the convention as the cause)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "The two arms also differ in refinement protocol, so this comparison cannot determine whether the counting "
      "convention changed the reading.",
      lambda d, s: (ptmc_row2(d) and "so the change of reading is not isolated to the convention." in d["decl"]
@@ -1131,7 +1131,7 @@ def ptmc_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 
 
 def highpz_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
-    t, d = text("appC_supplementary.tex", sources), highpz()
+    t, d = text("records_noteapp_supplementary.tex", sources), highpz()
     return [(lab, t.count(s) == 1 and fact(d), f"sentence found {t.count(s)} time(s) | record {fact(d)}")
             for lab, s, fact in HIGHPZ_CLAIMS]
 
@@ -1910,6 +1910,11 @@ ABSENT_MOVED_FROM: dict[str, str] = {
         "sec5_xsec.tex",
 }
 ABSENT_UNRELATED = "primer_body.tex"  # the self-test's unrelated file: a different document, so the scope spans both
+# The note's former Apps. A and C, moved by git mv into the records companion (PR #3, FAST-RESTRUCTURE-PLAN
+# 2026-12-07). They stay in the ABSENT scope by name, so every ABSENT row and every label lookup covers exactly the
+# text it covered before the cut (the closure of main_note and main_primer then included them). The rest of the
+# records closure is NOT added: its history files print withdrawn forms on purpose. A missing file fails closed.
+ABSENT_CUT_FILES = ("records_noteapp_statmethods.tex", "records_noteapp_supplementary.tex")
 
 
 # The walk reads and comment-strips every scope file, and evaluate() asks for the scope on each ABSENT row and label
@@ -1945,6 +1950,11 @@ def absent_scope() -> list[str]:
             read.append(path)
             if path.name not in names:
                 names.append(path.name)
+    for name in ABSENT_CUT_FILES:  # see ABSENT_CUT_FILES: the cut files keep their pre-cut coverage
+        path = HERE / name
+        (read if path.exists() else missing).append(path)
+        if name not in names:
+            names.append(name)
     _SCOPE_CACHE[key] = (read, missing, _scope_stamp(read, missing), names)
     return list(names)
 
@@ -2107,17 +2117,17 @@ AUDIT2_CLAIMS = (
      "They apply the shifts of the reconstructed muon variables and the normalization as surrogates on the unfolded result.",
      lambda d: _a2_cov2d_surrogates(d)),
     ("audit 2 A1: both ensembles draw data statistics and the flux, interaction and detector weight variations "
-     "(COV2D:132-137; LL5D:156-161)", "appA_methods.tex",
+     "(COV2D:132-137; LL5D:156-161)", "records_noteapp_statmethods.tex",
      "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations.",
      lambda d: _a2_cov2d_draws(d) and _a2_ll5d_draws(d)),
     ("audit 2 A2: both apply the normalization and shifts as surrogates on their unfolded outputs (COV2D:135-136, "
-     "170-171; LL5D:159-160, 248)", "appA_methods.tex",
+     "170-171; LL5D:159-160, 248)", "records_noteapp_statmethods.tex",
      "Both apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs.",
      lambda d: _a2_cov2d_surrogates(d) and _a2_ll5d_surrogates(d)),
-    ("audit 2 A3: for the muon cross section the shifts are the muon variables (cov2d.py:42)", "appA_methods.tex",
+    ("audit 2 A3: for the muon cross section the shifts are the muon variables (cov2d.py:42)", "records_noteapp_statmethods.tex",
      "For the muon cross section these are the reconstructed muon variables.", lambda d: _a2_cov2d_surrogates(d)),
     ("audit 2 A4: for the sixteen cells the surrogate carries the data result's shifts, relative, untested "
-     "(LL5D:277-279)", "appA_methods.tex",
+     "(LL5D:277-279)", "records_noteapp_statmethods.tex",
      "For the sixteen cells they are the reconstructed observables, and the surrogate carries the data result's shifts "
      "in relative form without testing them.", lambda d: _a2_ll5d_surrogates(d) and _a2_ll5d_carried(d)),
     ("audit 2 A5: neither ensemble draws the run-period variations (COV2D:173; LL5D:272)", "sec4_closure.tex",
@@ -2233,27 +2243,27 @@ BATCH3_CLAIMS = (
      "Appendix~\\ref{app:closure-interval-diagnostics} describes.",
      lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2()) and _a2_cov2d_surrogates(audit2())
                 and _a2_ll5d_surrogates(audit2())
-                and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex", _B3_A1)
-                and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex", _B3_A2))),
+                and _b3_follows(s, "app:closure-interval-diagnostics", "records_noteapp_statmethods.tex", _B3_A1)
+                and _b3_follows(s, "app:closure-interval-diagnostics", "records_noteapp_statmethods.tex", _B3_A2))),
     ("batch 3 N1: C.1 gives the ten-iteration paired tests under R and under the production convention (PTMC decl. "
      "sec. 0; score R_K10, B_K10; the C.1 label heads both arms)", "sec5_xsec.tex",
      "Appendix~\\ref{app:additional-2d-comparisons} gives the ten-iteration paired tests under this reclassification and "
      "under the production convention.",
      lambda s: (_b3_ptmc_k10(ptmc())
-                and _b3_follows(s, "app:additional-2d-comparisons", "appC_supplementary.tex", _B3_PTMC_R)
-                and _b3_follows(s, "app:additional-2d-comparisons", "appC_supplementary.tex", _B3_PTMC_B))),
+                and _b3_follows(s, "app:additional-2d-comparisons", "records_noteapp_supplementary.tex", _B3_PTMC_R)
+                and _b3_follows(s, "app:additional-2d-comparisons", "records_noteapp_supplementary.tex", _B3_PTMC_B))),
     ("batch 3 C.1 lead-in 1: Sec. 3.1 considers an alternative to the production convention (its label heads the OOFVC "
-     "signal and background sentences)", "appC_supplementary.tex",
+     "signal and background sentences)", "records_noteapp_supplementary.tex",
      "Section~\\ref{sec:results-benchmarks} also considers an alternative to the production convention.",
      lambda s: (_b3_follows(s, "sec:results-benchmarks", "sec5_xsec.tex", _B3_OOFVC_SIG)
                 and _b3_follows(s, "sec:results-benchmarks", "sec5_xsec.tex", _B3_OOFVC_BKG))),
     ("batch 3 C.1 lead-in 2: R counts as signal the selected nu_mu CC events outside the phase space whose true muon is "
-     "in the grid (OOFVC decl. 1.1, 1.3 step 3, ruling 3)", "appC_supplementary.tex",
+     "in the grid (OOFVC decl. 1.1, 1.3 step 3, ruling 3)", "records_noteapp_supplementary.tex",
      "It reclassifies as signal the selected $\\nu_\\mu$ charged-current events outside the truth phase space whose true "
      "muon is in the reported $p_T$--$p_\\parallel$ range.",
      lambda s: _b3_oofvc_definition(oofvc())),
     ("batch 3 A.4.1 lead-in: the 2D test (Sec. 3.3) and the sixteen-cell test (Sec. 5.x.3) each use pseudo-experiments at "
-     "held-out tunes (COV2D, LL5D draw tables; each label heads its test)", "appA_methods.tex",
+     "held-out tunes (COV2D, LL5D draw tables; each label heads its test)", "records_noteapp_statmethods.tex",
      "The muon cross-section test of Section~\\ref{sec:coverage-tunes} and the sixteen-cell test of "
      "Section~\\ref{sec:closure-interval-diagnostics} each use an ensemble of pseudo-experiments at held-out tunes.",
      lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2())
@@ -2531,7 +2541,7 @@ BATCH3W_CLAIMS = (
      "residual, from $0.57\\%$ to $1.14\\%$ and $3.43\\%$ across the tested amplitudes (Table~\\ref{tab:validation-inventory}).",
      lambda d, s: _b3w_hidden(d)),
     ("B3-1 App. A: the hidden-variable fit uses the median absolute fractional residual (closure_hidden_var.py:141-143)",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "Fitting the median absolute fractional residual versus $A$ gives the leakage of the hidden resolution deformation "
      "into the unfolded muon distribution.",
      lambda d, s: _b3w_hidden(d)),
@@ -2558,22 +2568,22 @@ BATCH3W_CLAIMS = (
      "sec4_closure.tex",
      "The per-bin test flags \\lrval{cov2d-ar23-nflagged} and \\lrval{cov2d-g18-nflagged} of the \\lrval{q-ncells} bins, "
      "and attributes the coverage deficits to bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
-     lambda d, s: (_b3w_bias(d) and _b3_follows(s, "app:closure-interval-diagnostics", "appA_methods.tex",
+     lambda d, s: (_b3w_bias(d) and _b3_follows(s, "app:closure-interval-diagnostics", "records_noteapp_statmethods.tex",
                                                  "with the deficits attributed to bias in those bins."))),
     ("B3-7b F1: earlier grading, M', tau and M_full at two decimals; a conditional expectation on an untested model "
      "(score_<T>.json; regrade_2d*.json R_chi2, A0; REGRADE-DECLARATION.md:87-113; the App. A label heads it)",
      "sec4_closure.tex", _B3W_F1,
      lambda d, s: (_b3w_printed_2d(d, s) and _b3w_model(d)
-                   and _b3_follows(s, "app:regrade-run-period", "appA_methods.tex",
+                   and _b3_follows(s, "app:regrade-run-period", "records_noteapp_statmethods.tex",
                                    "This model is untested, and the run-period term has no generative law."))),
     ("B3-7b F2: C' = earlier covariance plus C_run carried by x_T / x_R (x_R = E_R); M' +- SE, tau, M_full; more than "
-     "three SE; the model, no generative law, not a draw or coverage fraction, not the data matrix", "appA_methods.tex",
+     "three SE; the model, no generative law, not a draw or coverage fraction, not the data matrix", "records_noteapp_statmethods.tex",
      _B3W_F2,
      lambda d, s: (_b3w_printed_2d(d, s) and _b3w_model(d) and _b3w_carry2d(d)
-                   and text("appA_methods.tex", s).count(_B3W_A1 + " " + _B3W_F2) == 1)),
+                   and text("records_noteapp_statmethods.tex", s).count(_B3W_A1 + " " + _B3W_F2) == 1)),
     ("B3-7b F3: sixteen cells: orig -> M' -> M_full ranges at two decimals, endpoints paired, tau range, more than three "
      "SE; C' adds C_resp(T) and C_PL,5D(T) by the same two-sided carry (regrade16.json; LL5D readouts)",
-     "appA_methods.tex", _B3W_F3,
+     "records_noteapp_statmethods.tex", _B3W_F3,
      lambda d, s: (_b3w_printed_16(d, s) and _b3w_model(d) and _B3W_DECL_16 in d["decl"]
                    and _B3W_DECL_CARRY16 in d["decl"] and _B3W_DECL_F in d["decl"])),
     ("B3-8 Sec. 4: the 2p2h addition closes about half (52%, an unweighted dip sum) of the gap below 0.4 GeV",
@@ -2604,7 +2614,7 @@ BATCH3W_ABSENT = (
     ("B3-7 r1: 'Adding the run-period term to that grading gives' stays out", "sec4_closure.tex",
      "Adding the run-period term to that grading gives"),
     ("B3-7b F3: M_full as the rescored mean ('to rg-16-full, so that covariance is still too small') stays out",
-     "appA_methods.tex", "to \\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}, so that covariance is still too small"),
+     "records_noteapp_statmethods.tex", "to \\fvval{rg-16-full-min}--\\fvval{rg-16-full-max}, so that covariance is still too small"),
     ("B3-8: 'closes $52\\%$ of the integrated gap' (an unweighted dip sum, not an integral) stays out", "sec5_xsec.tex",
      "closes $52\\%$ of the integrated gap"),
     ("B3-8, Sec. 1's form: 'closes 52\\% of the integrated gap' stays out, sec_intro.tex included (R8)",
@@ -2940,7 +2950,7 @@ def _a4_tilt(d: dict, s: dict) -> bool:
     g = lambda k: f"{float(a[k]):g}"
     want = (f"The tested weights are $1+{g('amplitude')}\\exp[-((p_T-{g('pt0')})/{g('sigma')})^2]$ and "
             f"$(p_\\parallel/{g('pz-ref')})^{{{g('alpha')}}}$, with momenta expressed in $\\mathrm{{GeV}}/c$.")
-    return text("appA_methods.tex", s).count(want) == 1
+    return text("records_noteapp_statmethods.tex", s).count(want) == 1
 
 
 def _a4_ens1(d: dict, s: dict) -> bool:
@@ -2969,7 +2979,7 @@ def _a4_gibuu(d: dict) -> bool:
 AUDIT4_CLAIMS = (
     ("B4-1 appA_methods: unfold_2d_omnifold_unbinned.py:1200; unfold_2d_omnifold_unbinned.py:1202; "
      "unfold_2d_omnifold_unbinned.py:1203",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "The tested weights are $1+0.2\\exp[-((p_T-0.4)/0.1)^2]$ and $(p_\\parallel/5)^{0.1}$, with momenta"
      " expressed in $\\mathrm{GeV}/c$.",
      lambda d, s: _a4_pins(d, "B4-1") and _a4_tilt(d, s)),
@@ -2977,7 +2987,7 @@ AUDIT4_CLAIMS = (
      "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:22; "
      "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:24; "
      "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:28",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      "An ensemble-averaged variant passes the stability test on pseudo-data, with mean median and "
      "maximum shifts of \\fvval{ens1-median} and \\fvval{ens1-max}. It worsens closure for the GiBUU "
      "$E_{\\mathrm{avail}}$ shape and was therefore not adopted.",
@@ -3009,12 +3019,12 @@ AUDIT4_CLAIMS = (
      "The deposit's manifests record the input digests for replay and the five-axis products.",
      lambda d, s: _a4_pins(d, "B4-7")),
     ("B4-8 appA_methods: unbinned_gof.py:13; VALIDATION_LEDGER.md:1855",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "Descriptive because the OmniFold weights were not cross-fitted and the null does not repeat the "
      "full unfolding",
      lambda d, s: _a4_pins(d, "B4-8")),
     ("B4-9 appA_methods: RE1-REPORT-2.md:151; sec3_strategy.tex:178; sec3_strategy.tex:181",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.",
      lambda d, s: _a4_pins(d, "B4-9")),
     ("B4-10 sec3_strategy: RE1-REPORT-2.md:140",
@@ -3074,19 +3084,19 @@ AUDIT4_CLAIMS = (
      " along the projected primary track in every unfolding.",
      lambda d, s: _a4_pins(d, "B4-20")),
     ("B4-21 appA_methods: s1_assemble.py:13; unified_throw_cov.py:719; unified_throw_cov.py:1047",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "For the 100 flux universes in the 2D and sixteen-cell covariances, they incorporate the "
      "neutrino--electron scattering and inverse-muon-decay constraints. Both the five-axis covariance "
      "$V_Z$ and the projection $V_{EW}$ built from it weight the flux universes equally.",
      lambda d, s: _a4_pins(d, "B4-21")),
     ("B4-9b appA_methods: RE1-REPORT-2.md:149; RE1-REPORT-2.md:151; RE1-REPORT-2.md:152",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "Flag rule set in advance, raised by an absolute mean difference above $1\\sigma_{\\mathrm{stat}}$ "
      "in any bin or above 0.5\\% of the integrated truth",
      lambda d, s: _a4_pins(d, "B4-9b")),
     ("B4-14 appA_methods: DESIGN.md:40; DESIGN.md:57; DESIGN.md:58; DESIGN.md:59; DESIGN.md:60; "
      "fd_ct_periods.py:422; fd_ct_periods.py:423; fd_ct_periods.py:425; fd_ct_periods.py:426",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "For each group $X$ we divide the unfolded result bin by bin by that group's simulated truth to "
      "form $r_X$. Its displacement vector is $d_X=x\\,(r_X/\\bar r-1)$, taken bin by bin, where $\\bar "
      "r=\\sum_Y e_Yr_Y$ is the mean ratio weighted by the exposure shares $e_Y$ and $x$ is the pooled "
@@ -3097,7 +3107,7 @@ AUDIT4_CLAIMS = (
      "RECORD-20261005-s5p-joint-5d-inference-result.md:28; "
      "RECORD-20261005-s5p-joint-5d-inference-result.md:34; RECORD-20261008-kappa-breakdown.md:5; "
      "RECORD-20261008-kappa-breakdown.md:110",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "\\item \\emph{Subcell composition.} The calibration simulates the MINERvA Tune~v1 composition "
      "below the fine grid and tests only shifts of $\\pm\\jtMoneKappa\\,\\delta_{\\mathrm{fine}}$ along the"
      " measured refinement direction. A rejection carries over to the generator prediction only if "
@@ -3125,15 +3135,15 @@ AUDIT4_CLAIMS = (
      lambda d, s: _a4_pins(d, "B4-21p")),
 )
 AUDIT4_ABSENT = (
-    ("B4-1: the withdrawn form stays out: 1+0.1(p_\\parallel-5)", "appA_methods.tex", "1+0.1(p_\\parallel-5)"),
-    ("B4-2: the withdrawn form stays out: at the median and \\fvval{ens1-max} at most", "appC_supplementary.tex", "at the median and \\fvval{ens1-max} at most"),
+    ("B4-1: the withdrawn form stays out: 1+0.1(p_\\parallel-5)", "records_noteapp_statmethods.tex", "1+0.1(p_\\parallel-5)"),
+    ("B4-2: the withdrawn form stays out: at the median and \\fvval{ens1-max} at most", "records_noteapp_supplementary.tex", "at the median and \\fvval{ens1-max} at most"),
     ("B4-3: the withdrawn form stays out: no rule for weighing the closure trade-off", "appD_reproducibility.tex", "no rule for weighing the closure trade-off"),
     ("B4-4: the withdrawn form stays out: large excursions at low $p_T$", "sec3_strategy.tex", "large excursions at low $p_T$"),
     ("B4-5: the withdrawn form stays out: recommends this subtraction for nontrivial backgrounds", "sec3_strategy.tex", "recommends this subtraction for nontrivial backgrounds"),
     ("B4-6: the withdrawn form stays out: excess map (Fig.~\\ref{fig:eavailWexcess}) exactly", "appD_reproducibility.tex", "excess map (Fig.~\\ref{fig:eavailWexcess}) exactly"),
     ("B4-7: the withdrawn form stays out: The deposit identifies the code release", "appD_reproducibility.tex", "The deposit identifies the code release"),
-    ("B4-8: the withdrawn form stays out: Descriptive because training and evaluation share the sample", "appA_methods.tex", "Descriptive because training and evaluation share the sample"),
-    ("B4-9: the withdrawn form stays out: The refined result is closer to truth in those bins.", "appA_methods.tex", "The refined result is closer to truth in those bins."),
+    ("B4-8: the withdrawn form stays out: Descriptive because training and evaluation share the sample", "records_noteapp_statmethods.tex", "Descriptive because training and evaluation share the sample"),
+    ("B4-9: the withdrawn form stays out: The refined result is closer to truth in those bins.", "records_noteapp_statmethods.tex", "The refined result is closer to truth in those bins."),
     ("B4-10: the withdrawn form stays out: too few to test interval coverage", "sec3_strategy.tex", "too few to test interval coverage"),
     ("B4-11: the withdrawn form stays out: the unbinned learner resolves background variation", "sec3_strategy.tex", "the unbinned learner resolves background variation"),
     ("B4-12: the withdrawn form stays out: Finite, regularized classifiers approximate this identity.", "sec3_strategy.tex", "Finite, regularized classifiers approximate this identity."),
@@ -3143,13 +3153,13 @@ AUDIT4_ABSENT = (
     ("B4-17: the withdrawn form stays out: reuse seed sets from estimator development", "appD_reproducibility.tex", "reuse seed sets from estimator development"),
     ("B4-19: the withdrawn form stays out: p_T<\\SI{4.5}{GeV/c}", "sec2_datasets.tex", "p_T<\\SI{4.5}{GeV/c}"),
     ("B4-20: the withdrawn form stays out: events overlapping detector dead time", "sec2_datasets.tex", "events overlapping detector dead time"),
-    ("B4-21: the withdrawn form stays out: For the 100 flux universes, they incorporate", "appA_methods.tex", "For the 100 flux universes, they incorporate"),
+    ("B4-21: the withdrawn form stays out: For the 100 flux universes, they incorporate", "records_noteapp_statmethods.tex", "For the 100 flux universes, they incorporate"),
     ("B4-9b: the withdrawn form stays out: Descriptive comparison at a common statistical scale, "
-     "because no common criterion was set in advance", "appA_methods.tex", "Descriptive comparison at a common statistical scale, because no common criterion was set in "
+     "because no common criterion was set in advance", "records_noteapp_statmethods.tex", "Descriptive comparison at a common statistical scale, because no common criterion was set in "
      "advance"),
-    ("B4-14: the withdrawn form stays out: subtract the exposure-weighted mean of the three ratios", "appA_methods.tex", "subtract the exposure-weighted mean of the three ratios"),
+    ("B4-14: the withdrawn form stays out: subtract the exposure-weighted mean of the three ratios", "records_noteapp_statmethods.tex", "subtract the exposure-weighted mean of the three ratios"),
     ("B4-15: the withdrawn form stays out: must shift the result by at most twice the last measured "
-     "refinement change", "appA_methods.tex", "must shift the result by at most twice the last measured refinement change"),
+     "refinement change", "records_noteapp_statmethods.tex", "must shift the result by at most twice the last measured refinement change"),
 )
 
 
@@ -3233,7 +3243,7 @@ AUDIT5_CLAIMS = (
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:79; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87",
-     "appA_methods.tex",
+     "records_noteapp_statmethods.tex",
      "Prespecified nominal closure criterion for both refinements in paired development and for the "
      "sixteen-cell estimator in its fresh assessment & Negative weights reduce the high-$W$ bias. The "
      "sixteen-cell estimator passes nominal closure with a pooled pull width of 1.02. The overall "
@@ -3256,7 +3266,7 @@ AUDIT5_CLAIMS = (
 AUDIT5_ABSENT = (
     ("B5-1: the withdrawn form stays out: The comparison is descriptive because no common criterion "
      "was set in advance", "sec3_strategy.tex", "The comparison is descriptive because no common criterion was set in advance"),
-    ("B5-1b: the withdrawn form stays out: Descriptive, with no common prespecified criterion", "appA_methods.tex", "Descriptive, with no common prespecified criterion"),
+    ("B5-1b: the withdrawn form stays out: Descriptive, with no common prespecified criterion", "records_noteapp_statmethods.tex", "Descriptive, with no common prespecified criterion"),
     ("B5-2: the withdrawn form stays out: Descriptive because no common criterion was set in advance.", "appD_reproducibility.tex", "Descriptive because no common criterion was set in advance."),
     ("B5-3: the withdrawn form stays out: serves as a common reference scale for the descriptive "
      "comparison", "sec3_strategy.tex", "serves as a common reference scale for the descriptive comparison"),
@@ -3588,7 +3598,7 @@ def _r7_mechanisms(s: dict[str, str]) -> bool:
 
 
 def _r7_coarse(s: dict[str, str]) -> bool:
-    t = text("appC_supplementary.tex", s)
+    t = text("records_noteapp_supplementary.tex", s)
     return ("Coarsening the reporting grid leaves substantial dependence on the starting model." in t
             and "including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells." in t)
 
@@ -3721,7 +3731,7 @@ READABILITY_CLAIMS = [
      "OmniFold's and a median mean squared error up to about \\lrval{ibumse-mse-pct}\\% larger, while its median absolute "
      "bias is somewhat smaller", _ibu_mse),
     ("high p_par: the excess in each run-period group, 1.60/1.40/1.53 (stat only), each >= 3 sigma above 1 (rp_readout.json "
-     "item 2, #1468)", "appC_supplementary.tex",
+     "item 2, #1468)", "records_noteapp_supplementary.tex",
      "The excess is present in each of the early, middle, and late run-period groups, with data-to-prediction ratios of "
      "1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
      "period.", _rp_groups),
@@ -4090,7 +4100,7 @@ def _r10_rule(s: dict[str, str]) -> bool:
     line = "lo, hi = 2 * abs(s16 - slow), 2 * np.sqrt(s16 ** 2 + slow ** 2)"
     return (r["quad4"] is not None and r["qcode"] is not None and line in r["qcode"] and line in _gencmp_rule_src()
             and "agree |d| <= 2|s16 - spub|; agree below a correlation |d| <= 2 sqrt(s16^2 + spub^2)" in r["quad4"]["rule"]
-            and "Without this constructed cross-covariance, the two low-$p_T$ quadrants agree at every assumed correlation." in text("appC_supplementary.tex", s))
+            and "Without this constructed cross-covariance, the two low-$p_T$ quadrants agree at every assumed correlation." in text("records_noteapp_supplementary.tex", s))
 
 
 def _r10_outcomes(s: dict[str, str]) -> bool:
@@ -4335,7 +4345,7 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
 # or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "62ac6bb5332d345c78050fe6c4fcdc77352c26b4988c62ce61b5f64353554ac0"
+CPUB_SHA = "f77dcadd4d16204912ec44c06b58b64cff816a9ef5c08d36654122a4f8a51618"
 CPUB_NSITES = 2386
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -4424,10 +4434,10 @@ CHECKS = [
      r"above the reported range, at reconstructed \$p_\\parallel \\geq ([0-9]+)\$~GeV/\$c\$\.",
      lambda: 60.0 if {x["reco_p_parallel_GeV_c"] for x in highpz()["merged"]} >= {"60–80", "≥80"} else -1.0, "round"),
     ("high p_par: the curvature-tail excess (signed-qp.csv) and the excess at reco >= 60, both signs (merged-comparison.csv)",
-     "appC_supplementary.tex",
+     "records_noteapp_supplementary.tex",
      r"About ([0-9]+) of the roughly ([0-9]+) excess tracks, counting both charges, lie in the tails of the fitted muon curvature",
      lambda: (highpz_tails(), highpz_excess()), "round"),
-    ("high p_par: test B's share of the 50-80 excess (test-b.json epsilon S2, test1.json fold)", "appC_supplementary.tex",
+    ("high p_par: test B's share of the 50-80 excess (test-b.json epsilon S2, test1.json fold)", "records_noteapp_supplementary.tex",
      r"A constant offset in the fitted curvature accounts for about \$([0-9]+)\\%\$ of the excess between 50 and 80~GeV/\$c\$",
      highpz_b_share, "round"),
     # One printed 1.04 stands for both pT edge bins, so it is bound twice: once to each bin.
@@ -4459,15 +4469,15 @@ CHECKS = [
     ("pull RMS, prose rounding (regenA P1a)", "values.tex",
      r"\\newcommand\{\\pullRMSr\}\{([0-9.]+)\}", lambda: regen_a_pull("rms"), "round-3dp-source"),
     # appC's IBU bias sentence (Joseph's wording, 2026-11-25), bound to IBUB's committed readouts at both held-out tunes
-    ("IBUB IBU median absolute bias, range over the tunes and K = 5, 10", "appC_supplementary.tex",
+    ("IBUB IBU median absolute bias, range over the tunes and K = 5, 10", "records_noteapp_supplementary.tex",
      r"its median absolute bias is ([0-9.]+)--([0-9.]+)\\%, against", lambda: ibub_median_range("IBU"), "round"),
-    ("IBUB OmniFold median absolute bias, range over the tunes", "appC_supplementary.tex",
+    ("IBUB OmniFold median absolute bias, range over the tunes", "records_noteapp_supplementary.tex",
      r"against ([0-9.]+)--([0-9.]+)\\% for OmniFold", lambda: ibub_median_range("OF"), "round"),
-    ("IBUB cells where IBU's bias is smaller, range, of the reported cells", "appC_supplementary.tex",
+    ("IBUB cells where IBU's bias is smaller, range, of the reported cells", "records_noteapp_supplementary.tex",
      r"it is smaller in ([0-9]+)--([0-9]+) of the ([0-9]+) cells", lambda: ibub_smaller_cells(), "round"),
-    ("IBUB pseudo-experiments (C-COMPLETE units, both tunes)", "appC_supplementary.tex",
+    ("IBUB pseudo-experiments (C-COMPLETE units, both tunes)", "records_noteapp_supplementary.tex",
      r"over the same ([0-9]+) pseudo-experiments", lambda: ibub_units(), "round"),
-    ("A5 ten smallest-lambda modes' share, appC:7", "appC_supplementary.tex",
+    ("A5 ten smallest-lambda modes' share, appC:7", "records_noteapp_supplementary.tex",
      r"The ten smallest-eigenvalue modes carry \$([0-9.]+)\\%\$ of the distance", lambda: 100 * regen_a45("5")["share10_smallest"],
      "round"),
     ("A5 ten smallest-lambda modes' share, records_r03:18", "records_r03_twod.tex",
@@ -4491,7 +4501,7 @@ CHECKS = [
     # (2d-unfolding/re2/partc/re2c_values_spec.tsv) still cites N/app_statmethods.tex:782 with 23.23, on purpose: the
     # spec is the frozen input of the bound run and describes the note at its deploy, 903fb78b (test_re2c.py checks it
     # there, #1325). The sentence prints here now, and this row is the live binding.
-    ("Q_R direct-inverse distance per bin vs the published central value (G2R run 2, oo-q)", "appA_methods.tex",
+    ("Q_R direct-inverse distance per bin vs the published central value (G2R run 2, oo-q)", "records_noteapp_statmethods.tex",
      r"Its direct inverse gives a distance of ([0-9.]+) per reported bin against the central value of Ref\.~\\cite\{MINERvA:2021owq\}",
      lambda: float(re.search(r"\[universe-only\] direct inverse: chi\^2 = [0-9.]+,\s+ndf = 205,\s+chi\^2/ndf = ([0-9.]+)",
                              (STATE / "measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/re2shapes/run2/g2r/chi2/"
@@ -4527,9 +4537,9 @@ CHECKS = [
      r"The largest failures are joint cells, at up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
     ("treatments on data (VL152)", "sec3_strategy.tex",
      r"shifts the tested integrals by a median of \$[0-9.]+\\%\$ and at most \$([0-9.]+)\\%\$", data_method_diff, "round"),
-    ("regularization bias at high W (VL151)", "appC_supplementary.tex",
+    ("regularization bias at high W (VL151)", "records_noteapp_supplementary.tex",
      r"reaches \$([0-9.]+)\\%\$ in the highest-\$W\$ column", regularization_max, "round"),
-    ("an earlier estimator's 68% coverage under the rate reduction (s5c tier S)", "appA_methods.tex",
+    ("an earlier estimator's 68% coverage under the rate reduction (s5c tier S)", "records_noteapp_statmethods.tex",
      r"The lowest empirical coverage for the \$68\\%\$ intervals is ([0-9.]+)\.", tilt_coverage68_min, "round"),
     ("other fixed shapes, most affected cell (VL154)", "primer_body.tex",
      r"the effect is \\SIrange\{([0-9.]+)\}\{([0-9.]+)\}\{\\percent\} in the worst cell", shapes_range, "round"),
@@ -4579,7 +4589,7 @@ CHECKS = [
     ("H07 in Sec. 6.1: the reported-cell shifts at most R2 max (record.json)", "sec6_conclusions.tex",
      r"In the reported cells these shifts are at most ([0-9.]+) of the reported standard deviation\.",
      lambda: a3r16_v1(("R2_z_over_sigma_tot", "max")), "round"),
-    ("H07 in Table 7: the sixteen cells' R4 max (record.json)", "appA_methods.tex",
+    ("H07 in Table 7: the sixteen cells' R4 max (record.json)", "records_noteapp_statmethods.tex",
      r"The sixteen reported cells also fail, with shifts up to ([0-9.]+) statistical standard deviations\.",
      lambda: a3r16_v1(("R4_over_sigma_data", "max")), "round"),
     ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
@@ -4658,8 +4668,8 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         o1, o2, o3, step, p1, p2, p3 = m[0]
         good, info = pt_edges_printed_exact([o1, o2, o3], [p1, p2, p3], step)
         rows.append(("pT edges, ours vs published (edges/root_axis.out, Binning.h)", good, info))
-        m2 = re.findall(EDGE_STEP_APPC, text("appC_supplementary.tex", sources))
-        rows.append(("pT edge step in appC_supplementary.tex equals sec3's, exactly", len(m2) == 1 and m2[0] == step,
+        m2 = re.findall(EDGE_STEP_APPC, text("records_noteapp_supplementary.tex", sources))
+        rows.append(("pT edge step in records_noteapp_supplementary.tex equals sec3's, exactly", len(m2) == 1 and m2[0] == step,
                      f"appendix C prints {m2} | sec3 step {step}"))
         found = {f: re.findall(EDGE_STEP_COPY, text(f, sources)) for f in EDGE_STEP_COPIES}
         good = all(len(found[f]) == n for f, n in EDGE_STEP_COPIES.items()) and \
@@ -4747,7 +4757,7 @@ def mode_split_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         return len(low) == 1 and word == ORDINAL[len(high) + 1]
 
     rows = []
-    m = re.findall(MODE_CAPTION, text("appC_supplementary.tex", sources))
+    m = re.findall(MODE_CAPTION, text("records_noteapp_supplementary.tex", sources))
     lab = "A5/A4 Fig. 14 caption: count and panels at the highest p_par"
     if len(m) != 1:
         rows.append((lab, False, f"caption found {len(m)} times (expected 1)"))
@@ -4756,7 +4766,7 @@ def mode_split_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         letters = panel_letters(spec)
         good = (NUM_WORD.get(word.lower()) == len(letters) and letters == a4["modes_share_gt_half"] == high_letters)
         rows.append((lab, good, f"printed {word} {letters} | A4 {a4['modes_share_gt_half']} A5 {high_letters}"))
-    m = re.findall(MODE_APPC7, text("appC_supplementary.tex", sources))
+    m = re.findall(MODE_APPC7, text("records_noteapp_supplementary.tex", sources))
     lab = "A5 appC:7: count, decade bound, the other mode"
     if len(m) != 1:
         rows.append((lab, False, f"sentence found {len(m)} times (expected 1)"))
@@ -4841,7 +4851,7 @@ def ibub_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     iterations, "differs significantly" is reading == DIFFER at each, and "smaller on average" is IBU's median absolute
     bias below OmniFold's at each tune and iteration count."""
     lab = "IBUB appC: tunes, iterations, DIFFER at each, IBU's median below OmniFold's"
-    m = re.findall(IBUB_SENTENCE, text("appC_supplementary.tex", sources))
+    m = re.findall(IBUB_SENTENCE, text("records_noteapp_supplementary.tex", sources))
     if len(m) != 1:
         return [(lab, False, f"sentence found {len(m)} times (expected 1)")]
     both, w1, w2, verb, side = m[0]
@@ -4863,8 +4873,8 @@ def ibub_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 def load() -> dict[str, str]:
     """The sources the claim rows read, plus every file in the ABSENT scope (absent_scope)."""
     fixed = {n: (HERE / n).read_text() for n in ("values.tex", "sec2_datasets.tex", "sec3_strategy.tex",
-                                               "primer_body.tex", "appA_methods.tex",
-                                               "appC_supplementary.tex", "records_r03_twod.tex", "sec4_closure.tex",
+                                               "primer_body.tex", "records_noteapp_statmethods.tex",
+                                               "records_noteapp_supplementary.tex", "records_r03_twod.tex", "sec4_closure.tex",
                                                "appD_reproducibility.tex", "sec5_xsec.tex", "sec6_conclusions.tex", "values_fived16.tex",
                                                "values_landed.tex", "main_note.tex",
                                                "sec_intro.tex", "technote.bib")}
@@ -4925,7 +4935,7 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
         trial = dict(base); trial[f] = t.replace(old, new)
         return trial
 
-    aA = "appA_methods.tex"
+    aA = "records_noteapp_statmethods.tex"
     for k, f, old, new in (  # two meaning changes per sentence
             ("H3", "sec4_closure.tex", "in the median absolute fractional residual, from", "in the median fractional residual, from"),
             ("H3", "sec4_closure.tex", "from $0.57\\%$ to $1.14\\%$", "from $0.57\\%$ to $1.41\\%$"),
@@ -5490,7 +5500,7 @@ def _r10_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      r10: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  r10: {what} (failing {sorted(got)})")
-    sc = "appC_supplementary.tex"
+    sc = "records_noteapp_supplementary.tex"
     for k, f, old, new in (
             ("10-1", "sec5_xsec.tex", "$+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order", "$+0.12\\%$, $-0.85\\%$, and $+2.48\\%$, in the order"),
             ("10-2", "sec5_xsec.tex", "require each difference to lie within twice its combined uncertainty", "require each difference to lie within its combined uncertainty"),
@@ -5678,7 +5688,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             caught += 1; print(f"  caught      r7: {what}")
         else:
             ok = False; print(f"  NOT CAUGHT  r7: {what} (failing {sorted(got)})")
-    s6, sc = "sec6_conclusions.tex", "appC_supplementary.tex"
+    s6, sc = "sec6_conclusions.tex", "records_noteapp_supplementary.tex"
     for k, f, old, new in (
             ("S1", s6, "in several cells for both GENIE predictions", "in several cells for all three predictions"),
             ("S1", s6, "and more than twice it in R08 and R14", "and more than three times it in R08 and R14"),
@@ -5830,12 +5840,12 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("N3", "sec4_closure.tex", "as surrogates on their unfolded outputs, as Appendix", "as surrogates on their pseudo-data, as Appendix"),
             ("N1", "sec5_xsec.tex", "gives the ten-iteration paired tests", "gives the five-iteration paired tests"),
             ("N1", "sec5_xsec.tex", "under this reclassification and under the production convention.", "under this reclassification only."),
-            ("C1a", "appC_supplementary.tex", "also considers an alternative to the production convention.", "also adopts an alternative to the production convention."),
-            ("C1a", "appC_supplementary.tex", "Section~\\ref{sec:results-benchmarks} also considers", "Section~\\ref{sec:coverage-tunes} also considers"),
-            ("C1b", "appC_supplementary.tex", "It reclassifies as signal the selected", "It reclassifies as background the selected"),
-            ("C1b", "appC_supplementary.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range.", "whatever their true muon."),
-            ("A41", "appA_methods.tex", "each use an ensemble of pseudo-experiments at held-out tunes.", "each use an ensemble of pseudo-experiments at the nominal tune."),
-            ("A41", "appA_methods.tex", "The muon cross-section test of Section~\\ref{sec:coverage-tunes}", "The muon cross-section test of Section~\\ref{sec:results-benchmarks}"),
+            ("C1a", "records_noteapp_supplementary.tex", "also considers an alternative to the production convention.", "also adopts an alternative to the production convention."),
+            ("C1a", "records_noteapp_supplementary.tex", "Section~\\ref{sec:results-benchmarks} also considers", "Section~\\ref{sec:coverage-tunes} also considers"),
+            ("C1b", "records_noteapp_supplementary.tex", "It reclassifies as signal the selected", "It reclassifies as background the selected"),
+            ("C1b", "records_noteapp_supplementary.tex", "whose true muon is in the reported $p_T$--$p_\\parallel$ range.", "whatever their true muon."),
+            ("A41", "records_noteapp_statmethods.tex", "each use an ensemble of pseudo-experiments at held-out tunes.", "each use an ensemble of pseudo-experiments at the nominal tune."),
+            ("A41", "records_noteapp_statmethods.tex", "The muon cross-section test of Section~\\ref{sec:coverage-tunes}", "The muon cross-section test of Section~\\ref{sec:results-benchmarks}"),
             ("B310", "sec4_closure.tex", "gives the per-bin and joint results for the muon cross section.", "gives the per-bin results for the muon cross section."),
             ("B310", "sec4_closure.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin"),
             ("AI", "main_note.tex", "see Appendix~\\ref{app:release}.", "see Appendix~\\ref{app:result-package}."),
@@ -5845,9 +5855,9 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT FOUND   batch 3 mutation {old!r}"); continue
         expect(f"{k}: {old} -> {new}", trial, (k,))
     for what, f, old, new, keys in (  # pointer structure
-            ("a subsection between A.4.1's label and A1/A2", "appA_methods.tex", "\\label{app:closure-interval-diagnostics}",
+            ("a subsection between A.4.1's label and A1/A2", "records_noteapp_statmethods.tex", "\\label{app:closure-interval-diagnostics}",
              "\\label{app:closure-interval-diagnostics} \\subsection{Planted}", ("N3",)),
-            ("C.1's label renamed", "appC_supplementary.tex", "\\label{app:additional-2d-comparisons}", "\\label{app:planted}", ("N1",)),
+            ("C.1's label renamed", "records_noteapp_supplementary.tex", "\\label{app:additional-2d-comparisons}", "\\label{app:planted}", ("N1",)),
             ("a subsubsection between Sec. 3.3's label and its results", "sec4_closure.tex", "\\label{sec:coverage-tunes}",
              "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310")),
             ("app:release removed", "appD_reproducibility.tex", "\\label{app:release}", "", ("AI",))):
@@ -5882,7 +5892,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
     trial = dict(base)  # A1's sentence in sec5 and N3's in appA: no row changes
     n3 = BATCH3_CLAIMS[0][2]
     trial["sec5_xsec.tex"] = base["sec5_xsec.tex"] + "\n" + _B3_A1 + "\n"
-    trial["appA_methods.tex"] = base["appA_methods.tex"] + "\n" + n3 + "\n"
+    trial["records_noteapp_statmethods.tex"] = base["records_noteapp_statmethods.tex"] + "\n" + n3 + "\n"
     before = {r[0]: r[1] for r in evaluate(dict(base))}
     after = {r[0]: r[1] for r in evaluate(trial)}
     if before == after:
@@ -6037,11 +6047,11 @@ def self_test() -> int:
                          ("cannot determine whether the counting convention changed the reading.",
                           "shows that the counting convention changed the reading."),
                          ("The two arms also differ in refinement protocol", "The two arms share one refinement protocol")):
-        t = text("appC_supplementary.tex", base)
+        t = text("records_noteapp_supplementary.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   PTMC mutation {old_s!r}"); ok = False; continue
         trial = dict(base)
-        trial["appC_supplementary.tex"] = t.replace(old_s, new_s)
+        trial["records_noteapp_supplementary.tex"] = t.replace(old_s, new_s)
         if all(r[1] for r in evaluate(trial)):
             print(f"  NOT CAUGHT  PTMC: {old_s} -> {new_s}"); ok = False
         else:
@@ -6123,11 +6133,11 @@ def self_test() -> int:
                          ("fitted at lower $p_\\parallel$", "fitted at higher $p_\\parallel$"),
                          ("highest muon momenta remains possible", "highest muon momenta is excluded"),
                          ("confined to the highest muon momenta", "confined to the highest energies")):
-        t = text("appC_supplementary.tex", base)
+        t = text("records_noteapp_supplementary.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   high p_par mutation {old_s!r}"); ok = False; continue
         trial = dict(base)
-        trial["appC_supplementary.tex"] = t.replace(old_s, new_s)
+        trial["records_noteapp_supplementary.tex"] = t.replace(old_s, new_s)
         if all(r[1] for r in highpz_claims(trial)):
             print(f"  NOT CAUGHT  high p_par: {old_s} -> {new_s}"); ok = False
         else:
@@ -6191,17 +6201,17 @@ def self_test() -> int:
                 print(f"  caught      {label}: {p} -> {bad}")
     # The pT-edge rows (not in CHECKS): each printed edge or step, changed, must be rejected.
     edge_labels = ("pT edges, ours vs published (edges/root_axis.out, Binning.h)",
-                   "pT edge step in appC_supplementary.tex equals sec3's, exactly")
+                   "pT edge step in records_noteapp_supplementary.tex equals sec3's, exactly")
     for src, old_s, new_s, lab in (
             ("sec5_xsec.tex", "(0.07, 0.33, and", "(0.08, 0.33, and", edge_labels[0]),
             ("sec5_xsec.tex", "and \\SI{0.47}{GeV/c})", "and \\SI{0.48}{GeV/c})", edge_labels[0]),
             ("sec5_xsec.tex", "from its edges 0.075, 0.325, and 0.475.", "from its edges 0.075, 0.325, and 0.48.", edge_labels[0]),
             ("sec5_xsec.tex", "differ by \\SI{0.005}{GeV/c}", "differ by \\SI{0.006}{GeV/c}", edge_labels[0]),
-            ("appC_supplementary.tex", "edges \\SI{0.005}{GeV/c} from", "edges \\SI{0.006}{GeV/c} from", edge_labels[1]),
+            ("records_noteapp_supplementary.tex", "edges \\SI{0.005}{GeV/c} from", "edges \\SI{0.006}{GeV/c} from", edge_labels[1]),
             # each printed copy of the step, changed or reworded out of the pattern, fails the all-copies row
             ("sec3_strategy.tex", "edges differ by \\SI{0.005}{GeV/c}", "edges differ by \\SI{0.006}{GeV/c}", EDGE_STEP_ALL),
             ("sec5_xsec.tex", "differ by \\SI{0.005}{GeV/c} from", "differ by \\SI{0.006}{GeV/c} from", EDGE_STEP_ALL),
-            ("appC_supplementary.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}",
+            ("records_noteapp_supplementary.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}", EDGE_STEP_ALL),
             ("sec3_strategy.tex", "shifted by \\SI{0.005}{GeV/c}", "shifted by \\SI{0.006}{GeV/c}", EDGE_STEP_ALL),
             ("appD_reproducibility.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Sec",
@@ -6219,14 +6229,14 @@ def self_test() -> int:
             caught += 1; print(f"  caught      {lab}: {old_s} -> {new_s}")
     # The eigenmode-split rows (not in CHECKS): each word, letter or exponent changed must be rejected.
     for src, old_s, new_s in (
-            ("appC_supplementary.tex", "Five of the six eigenvectors of $V_{\\mathrm{pub}}$", "Four of the six eigenvectors of $V_{\\mathrm{pub}}$"),
-            ("appC_supplementary.tex", "in panels (a) and (c)--(f), concentrate", "in panels (a) and (c)--(e), concentrate"),
-            ("appC_supplementary.tex", "in panels (a) and (c)--(f), concentrate", "in panels (a), (b) and (d)--(f), concentrate"),
-            ("appC_supplementary.tex", "contributors, five are concentrated", "contributors, four are concentrated"),
-            ("appC_supplementary.tex", "\\lambda_{\\max}\\lesssim10^{-8}$, while", "\\lambda_{\\max}\\lesssim10^{-9}$, while"),
-            ("appC_supplementary.tex", "\\lambda_{\\max}\\lesssim10^{-8}$, while", "\\lambda_{\\max}\\lesssim10^{-7}$, while"),
-            ("appC_supplementary.tex", "while the sixth lies", "while the fifth lies"),
-            ("appC_supplementary.tex", "eigenvalue of $6\\times10^{-5}$", "eigenvalue of $5\\times10^{-5}$"),
+            ("records_noteapp_supplementary.tex", "Five of the six eigenvectors of $V_{\\mathrm{pub}}$", "Four of the six eigenvectors of $V_{\\mathrm{pub}}$"),
+            ("records_noteapp_supplementary.tex", "in panels (a) and (c)--(f), concentrate", "in panels (a) and (c)--(e), concentrate"),
+            ("records_noteapp_supplementary.tex", "in panels (a) and (c)--(f), concentrate", "in panels (a), (b) and (d)--(f), concentrate"),
+            ("records_noteapp_supplementary.tex", "contributors, five are concentrated", "contributors, four are concentrated"),
+            ("records_noteapp_supplementary.tex", "\\lambda_{\\max}\\lesssim10^{-8}$, while", "\\lambda_{\\max}\\lesssim10^{-9}$, while"),
+            ("records_noteapp_supplementary.tex", "\\lambda_{\\max}\\lesssim10^{-8}$, while", "\\lambda_{\\max}\\lesssim10^{-7}$, while"),
+            ("records_noteapp_supplementary.tex", "while the sixth lies", "while the fifth lies"),
+            ("records_noteapp_supplementary.tex", "eigenvalue of $6\\times10^{-5}$", "eigenvalue of $5\\times10^{-5}$"),
             ("records_r03_twod.tex", "contributors, one lies in", "contributors, two lie in"),
             ("records_r03_twod.tex", "modes, the five in the", "modes, the three in the"),
             ("records_r03_twod.tex", "\\lesssim10^{-8}$). The", "\\lesssim10^{-9}$). The"),
@@ -6248,11 +6258,11 @@ def self_test() -> int:
                          ("at five and ten iterations", "at five and twenty iterations"),
                          ("iterations differs significantly from", "iterations differs slightly from"),
                          ("somewhat smaller on average", "somewhat larger on average")):
-        t = text("appC_supplementary.tex", base)
+        t = text("records_noteapp_supplementary.tex", base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   IBUB mutation {old_s!r}"); ok = False; continue
         trial = dict(base)
-        trial["appC_supplementary.tex"] = t.replace(old_s, new_s)
+        trial["records_noteapp_supplementary.tex"] = t.replace(old_s, new_s)
         if ibub_claims(trial)[0][1]:
             print(f"  NOT CAUGHT  IBUB: {old_s} -> {new_s}"); ok = False
         else:
@@ -6452,8 +6462,8 @@ def self_test() -> int:
     plant3("G18 fall 0.30", lambda d: ev(d, "g18/minus2", "rule_i").__setitem__("B", 0.70 * ev(d, "g18/minus2", "before")["B"]))
     plant3("before is not C_rep,0 (M_full 3.0)", lambda d: ev(d, "ar23/minus2", "before").__setitem__("M_full", 3.0))
     plant3("declaration drops the circularity", lambda d: d.__setitem__("decl", d["decl"].replace("The draws here are the same draws C_e^infl was fitted to.", "")))
-    for rf, old_s, new_s in (("appA_methods.tex", "about two thirds at the first", "about three quarters at the first"),
-                             ("appA_methods.tex", "by about half at the second", "by about a third at the second"),
+    for rf, old_s, new_s in (("records_noteapp_statmethods.tex", "about two thirds at the first", "about three quarters at the first"),
+                             ("records_noteapp_statmethods.tex", "by about half at the second", "by about a third at the second"),
                              ("sec4_closure.tex", "at the first tune, and less at the second", "at the second tune, and less at the first"),
                              ("sec4_closure.tex", "still clearly nonzero at both tunes", "consistent with zero at both tunes"),
                              ("sec4_closure.tex", "this is a consistency check. An independent coverage test", "this is a coverage test. An independent coverage test")):
@@ -6651,7 +6661,7 @@ def self_test() -> int:
             print(f"  NOT CAUGHT  run-period record: {what}"); ok = False
         else:
             caught += 1; print(f"  caught      run-period record: {what}")
-    for what, fname, old_s, new_s in (("a printed ratio changed", "appC_supplementary.tex", "1.60, 1.40, and 1.53", "1.60, 1.41, and 1.53"),
+    for what, fname, old_s, new_s in (("a printed ratio changed", "records_noteapp_supplementary.tex", "1.60, 1.40, and 1.53", "1.60, 1.41, and 1.53"),
                                       ("Sec. 3.2's middle group changed", "sec3_strategy.tex", "middle (1G--1M), and late", "middle (1G--1L), and late")):
         trial = dict(base)
         if base[fname].count(old_s) != 1:
@@ -7065,12 +7075,12 @@ def self_test() -> int:
             ("sec4_closure.tex", "They apply the shifts of the reconstructed muon variables and the normalization as surrogates",
              "They draw the shifts of the reconstructed muon variables and the normalization as surrogates"),
             ("sec4_closure.tex", "as surrogates on the unfolded result.", "as surrogates on the pseudo-data."),
-            ("appA_methods.tex", "and detector event-weight variations. Both apply",
+            ("records_noteapp_statmethods.tex", "and detector event-weight variations. Both apply",
              "and detector event-weight variations and the shifts. Both apply"),
-            ("appA_methods.tex", "as surrogates on their unfolded outputs.", "as surrogates before unfolding."),
-            ("appA_methods.tex", "For the muon cross section these are the reconstructed muon variables.",
+            ("records_noteapp_statmethods.tex", "as surrogates on their unfolded outputs.", "as surrogates before unfolding."),
+            ("records_noteapp_statmethods.tex", "For the muon cross section these are the reconstructed muon variables.",
              "For the muon cross section these are the reconstructed hadron variables."),
-            ("appA_methods.tex", "carries the data result's shifts in relative form without testing them.",
+            ("records_noteapp_statmethods.tex", "carries the data result's shifts in relative form without testing them.",
              "remakes the shifts at each tune and tests them."),
             ("sec4_closure.tex", "Neither ensemble draws the run-period variations.",
              "Both ensembles draw the run-period variations."),
