@@ -1,0 +1,11 @@
+9ff130e294f4e2bccacdcc8ccf626738daa809bd2df566e6503c06383bbd1553  prompt.txt
+516151bfc4f083ed24da07ffcee75ecfef85b6ce1535ca05f6e22bb40288f2e9  run-codex2.sh
+b51582fa481417e4717457f9be83c1c57e1df7a2c0623568f38f03cd79ad796e  report-codex2.md
+93ff7811a209e2a8479230bbb9b6bc19f7f311d3af383ec350c1db2a7e7d5494  rc-codex2.txt
+f17cfb5ed05dab9f44266a6d3e40e4a115e2a39d6efcbfc62dc0b02007a8a7bc  start-codex2.txt
+7338959baa1177daff2e89fb165770f0ee9b5754f317fafd58ffaae3d3f6df99  end-codex2.txt
+605df4f021fd7c17333f7ee854a66b5e9624ec8bd8b9ca8ef04a80ce1bcc48bd  codex-model.txt
+0da0f383ec7013a04915a05f412b54d40bc643c1fe5a953874908e4167618be2  packet/director-rulings-A-B-20261207.txt
+# not committed: the reader's stderr transcript (it carries the reader's tool output, including bound-text copies)
+# def7526700f6e82d4cb7fb0d980605416352f298a538c0e8f34a825dbba9317f  run-codex2.err (354073 bytes; codex-model.txt is its 'model:' line)
+# c46db1bb9a6b03d9ea540258780cd6b1b270f77f0d7b87e1ea93ef005169aa02  run-codex2.out (stdout; *.out is gitignored)
