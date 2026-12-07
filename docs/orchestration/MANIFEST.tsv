@@ -1161,6 +1161,25 @@ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/d
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/diff-rev1-rev2.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/diff-test-from-protected-listing.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/director-ruling-20261207.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/check-only.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/fence-atrisk-a9446654.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/fence-trial-18b9bd44.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/fence_atrisk.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/guard-20261207T224144Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/launch.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/release-20261207.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/go-20261207/wrapper-20261207T224144Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/listing-err.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/listing.json.gz	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/listing.json.sha256	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/quota-err.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/quota.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/remote-command.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/script-sha256.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/ssh-rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/utc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/listing-20261207T224313Z/window.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/mutants-atrisk-run1.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/mutants-atrisk.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/atrisk-listing/mutants_cov2d_atrisk_listing.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
