@@ -1,0 +1,1 @@
+put  '<stdin>' : '/home/j/josephrb/ibucovf-fetchbulk-tars-20261206/fetch-bulk-tars-20261206T235621Z.tar.part' ( 92139520 bytes, 18204.1 KBS (cos=4))
