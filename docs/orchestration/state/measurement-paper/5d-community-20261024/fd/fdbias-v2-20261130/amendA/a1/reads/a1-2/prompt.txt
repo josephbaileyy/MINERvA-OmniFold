@@ -1,0 +1,18 @@
+You are doing a CLOSURE review of a code package for a particle-physics analysis (MINERvA, FDBIAS Amendment A, step A1: "the toy driver"). Read ONLY the files in the directory `in/` beside this prompt. Do not run anything that writes files. Cite file:line for every claim.
+
+Round 1: you reviewed version 1 of this package. Your round-1 report is in/round1-your-report.txt. The author then made version 2 and the project director accepted all your fixes as the work order. Files:
+- in/a1_toys.py, in/test_a1_toys.py, in/mutants_a1_toys.py, in/README.md: version 2 (under review).
+- in/a1_toys.v1.py, in/test_a1_toys.v1.py: version 1, as you read it. in/a1_toys.v1-to-v2.diff: the code diff.
+- in/mutants-a1-toys-5.txt and in/tests-a1-toys-3.txt: the version-2 mutant and test receipts (run by the author on the clean committed head; you cannot rerun them).
+- Unchanged from round 1: in/rev2-s2.txt, in/rev2-s3.txt, in/rev2-s7-A0-A1.txt, in/rev2-s9.txt (the bound amendment's text), in/b1-s1-s2.txt (the bound build-set amendment excerpt), in/A1-DESIGN-DRAFT-20261206.md, and the bound modules A1 imports unchanged: in/ll5d_b.py, in/fd_1b_toys.py, in/fd_1b_score.py, in/fdbias_core.py.
+
+Decisions made since round 1 (rulings by the project director; do not re-argue them, but say if the code fails to implement them):
+(R1) A0 coverage: r must be finite and > 0 on every REQUIRED row (pass_reco OR pass_truth); r = 0 on rows that are neither is allowed. load_r enforces this; it is not a reason to refuse zeros elsewhere.
+(R2) C-SIGN tolerance, a prospective choice: |lhs - r| <= 1e-12*|r| + 1e-15*max|r| (anchored to the stored r, with A0's floor).
+(R3) The round-1 design decisions stand: two processes per truth (r-stage, toy-stage); C-REPLAY on NERSC is a later separate package.
+
+STOP RULE for this round. Report only:
+(a) For EACH item you raised in round 1 (number them as in your report; split a question's answer into its separate defects), one line: CLOSED, PARTIAL or OPEN, then the evidence in version 2 (file:line) or the concrete input or state that still breaks it.
+(b) NEW BLOCKERS: defects that version 2's changes introduced, or that a version-2 path makes reachable, that would let A1 produce a wrong array, a wrong refusal decision, or a receipt that passes with a control removed. Name the input or state. Do not raise style points, LOW items, or new suggestions outside your round-1 items.
+
+End with exactly one line: OVERALL: CLOSED | CLOSED AFTER FIXES (list) | NOT CLOSED (blockers).
