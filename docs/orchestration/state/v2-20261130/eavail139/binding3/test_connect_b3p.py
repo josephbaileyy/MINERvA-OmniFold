@@ -471,14 +471,15 @@ class TestSubmit(RigCase):
             self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), sc)
 
     def test_quota_boundary_is_pinned_in_bytes(self):
-        """read b3-p-r2: pinned by LITERALS, not the filled constant. used + 29,632,563,575 B (NEED_BYTES with b5_ALL
-        and the deploy clone) + 0.001 TiB (one printed unit) <= 0.90 x (20.00 - 0.01) TiB (the quota one printed unit
-        lower): 17.963 TiB passes, 17.964 refuses. A NEED_BYTES of 24 GiB, or one without the 2,001,541,374 B clone,
-        passes 17.964 and fails this test."""
-        r = self.make({"showquota": quota("17.963")})
+        """read b3-p-r2: pinned by LITERALS, not the filled constant. used + 26,027,552,745 B (P rev 2's NEED_BYTES:
+        three families, re1 dropped; b5_ALL and the deploy clone included) + 0.001 TiB (one printed unit) <= 0.90 x
+        (20.00 - 0.01) TiB (the quota one printed unit lower): 17.966 TiB passes, 17.967 refuses. (Rev 1, with re1:
+        29,632,563,575 B, 17.963 / 17.964.) A NEED_BYTES of 21 GiB, or one without the 2,001,541,374 B clone, passes
+        17.967 and fails this test."""
+        r = self.make({"showquota": quota("17.966")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
-        r = self.make({"showquota": quota("17.964")})
+        r = self.make({"showquota": quota("17.967")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("no override", out)
@@ -800,7 +801,7 @@ class TestFetch(RigCase):
             (root / f"driver-{CFGS[2]}.log").symlink_to(root / "nowhere.log")
 
         def link_out(root):
-            (root / FAMS[3] / "out").rmdir(); (root / "o").mkdir(); (root / FAMS[3] / "out").symlink_to(root / "o")
+            (root / FAMS[2] / "out").rmdir(); (root / "o").mkdir(); (root / FAMS[2] / "out").symlink_to(root / "o")
         for build in (link_log, dangling_log, link_out):
             rc, _ = self._collect(build)
             self.assertEqual(rc, 9, build.__name__)
