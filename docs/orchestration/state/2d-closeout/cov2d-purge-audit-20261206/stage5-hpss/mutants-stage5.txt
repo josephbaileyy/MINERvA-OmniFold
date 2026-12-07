@@ -1,0 +1,67 @@
+# mutants_cov2d_stage5_hpss.py on script 4e0e7612 / launcher 1a675be2; nice -n 10 /usr/bin/python3 -I -B (3.9.6), temp copies, 2026-12-07
+baseline: rc 0 :: OK
+KILLED FILE opened without O_NOATIME
+KILLED FILE opened following links
+KILLED atime not compared
+KILLED realpath check dropped
+KILLED protected list sha not checked
+KILLED existing lane accepted
+KILLED staged step failure ignored
+KILLED tar made from the FILES' tree
+KILLED local tar listing not compared
+KILLED quota not enforced
+KILLED existing archive name accepted
+KILLED hsi put failure ignored
+KILLED hashverify ignored
+KILLED retrieved tar cmp ignored
+KILLED final FILES check ignored
+KILLED rename failure ignored
+KILLED renamed despite a failed check
+KILLED pin not compared
+KILLED pin size not compared
+KILLED pin sha not compared
+KILLED protected check dropped
+KILLED protected check: only equality
+KILLED under-stage check dropped
+KILLED direct-child check dropped
+KILLED PINS count not checked
+KILLED PINS field count not checked
+KILLED duplicate FILE accepted
+KILLED PINS size/sha format not checked
+KILLED PINS sha: uppercase accepted
+KILLED PINS sha: length not checked
+KILLED non-regular FILE accepted
+KILLED protected list count not checked
+KILLED unreadable quota line accepted
+KILLED hashcreate rc ignored
+KILLED hsi get rc ignored
+KILLED TOTAL not checked
+KILLED stdin: quota before
+KILLED stdin: hsi mkdir
+KILLED stdin: hsi ls before
+KILLED stdin: hsi put
+KILLED stdin: hashcreate
+KILLED stdin: hashverify
+KILLED stdin: hsi get
+KILLED stdin: hsi mv
+KILLED stdin: hsi ls after
+KILLED stdin: quota after
+KILLED launcher: GO sha not compared
+KILLED launcher: script pin not compared
+KILLED launcher: AC not required
+KILLED launcher: window token not required
+KILLED launcher: cert margin 1 s
+KILLED launcher: check-only connects
+KILLED launcher: GO sha format not checked
+KILLED launcher: token format not checked
+KILLED launcher: cert parse not checked
+KILLED launcher: no remote timeout
+EXPECTED-SURVIVOR fstat not compared (a race between lstat and open)
+EXPECTED-SURVIVOR short read accepted (redundant: the pin compare checks the bytes read against the pinned size)
+EXPECTED-SURVIVOR staged copies checked against the run's own digests, not the pins (redundant: the staging step already compared every FILE's bytes with its pin, and the staged copy is written from those bytes)
+EXPECTED-SURVIVOR extracted-member sha ignored (redundant: the retrieved tar is cmp'ed byte for byte with the local tar first)
+EXPECTED-SURVIVOR extracted members checked against the run's own digests (redundant with the cmp and the staging pin compare)
+EXPECTED-SURVIVOR extracted count ignored (redundant with the cmp and the member sha)
+total 56 killed 56; declared expected survivors 6 (6 survived)
+MUTANTS OK
+rc=0
