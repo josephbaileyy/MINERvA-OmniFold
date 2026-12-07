@@ -161,12 +161,40 @@ def sha256_file(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def _unreadable(run: str, path: str, x: Exception) -> Refusal:
+    return Refusal(f"self record unreadable: {run}: {path}: {type(x).__name__}: {x}")
+
+
+def _sha(repo: Path, path: str, run: str) -> str:
+    """A self-record file's sha256; a read failure refuses and names the run and the file (F3; read #1806 finding 3)."""
+    try:
+        return sha256_file(repo / path)
+    except OSError as x:
+        raise _unreadable(run, path, x) from x
+
+
+def _read(repo: Path, path: str, run: str) -> str:
+    try:
+        return (repo / path).read_text()
+    except (OSError, UnicodeDecodeError) as x:
+        raise _unreadable(run, path, x) from x
+
+
+def _json(repo: Path, path: str, run: str):
+    text = _read(repo, path, run)
+    try:
+        return json.loads(text)
+    except ValueError as x:
+        raise _unreadable(run, path, x) from x
+
+
 def check_self(repo: Path, table: dict) -> dict:
     """Verifies each SELF_RECORDS entry and returns {exempt repo path: run name}. Every refusal names the run and the
     file: an untracked or re-pinned file, or a fetch commit that is not an ancestor or does not hold the fetch record
     ("self record changed"); a sacct row that is not this job's or not terminal, a fetch record path without both a
     before and an after atime, or a submit-record path absent from the fetch record with both values ("self record not
-    closed"). Any other error while reading a record is a refusal too ("self record unreadable"), never a crash."""
+    closed"); a file that cannot be read or parsed ("self record unreadable: <run>: <file>"). Any other error, such as a
+    malformed table entry, is a refusal too ("self record unreadable: <run>"), never a crash."""
     try:
         tracked = set(subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"], capture_output=True,
                                      text=True, check=True).stdout.splitlines())
@@ -189,7 +217,7 @@ def _check_one(repo: Path, tracked: set, run: str, e: dict) -> dict:
         path, pin = e[key]
         if path not in tracked:
             raise Refusal(f"self record changed: {run} {key} {path} is not tracked")
-        if sha256_file(repo / path) != pin:
+        if _sha(repo, path, run) != pin:
             raise Refusal(f"self record changed: {run} {key} {path} does not match its pin")
     sacct, fetch, submit = e["sacct"][0], e["fetch"][0], e["submit"][0]
     g = ["git", "-C", str(repo)]
@@ -201,10 +229,10 @@ def _check_one(repo: Path, tracked: set, run: str, e: dict) -> dict:
                       f"(git show rc {at.returncode})")
     if hashlib.sha256(at.stdout).hexdigest() != e["fetch"][1]:
         raise Refusal(f"self record changed: {run} {fetch} differs from the one fetch commit {e['fetch_commit']} holds")
-    rows = [ln.split("|") for ln in (repo / sacct).read_text().splitlines() if ln.strip()]
+    rows = [ln.split("|") for ln in _read(repo, sacct, run).splitlines() if ln.strip()]
     if len(rows) != 1 or len(rows[0]) < 3 or rows[0][0] != e["job"] or rows[0][2] not in TERMINAL:
         raise Refusal(f"self record not closed: {run} {sacct} does not show job {e['job']} terminal: {rows}")
-    rec = json.loads((repo / fetch).read_text())
+    rec = _json(repo, fetch, run)
     before, after = rec.get("before_ns"), rec.get("after_ns")
     if not isinstance(before, dict) or not isinstance(after, dict) or not before:
         raise Refusal(f"self record not closed: {run} {fetch} has no before_ns/after_ns maps")
@@ -212,7 +240,7 @@ def _check_one(repo: Path, tracked: set, run: str, e: dict) -> dict:
         if not (isinstance(before.get(p), int) and isinstance(after.get(p), int)):
             raise Refusal(f"self record not closed: {run} {fetch} lacks a before or an after for {p}")
     closable = _coverage_closable(repo, tracked, run, e, rec, rows[0]) if "coverage" in e else frozenset()
-    lines = (repo / submit).read_text().splitlines()
+    lines = _read(repo, submit, run).splitlines()
     if not lines or not lines[0].strip().isdigit():
         raise Refusal(f"self record not closed: {run} {submit} has no epoch line")
     for ln in lines[1:]:
@@ -235,7 +263,7 @@ def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, s
         path, pin = cov[key]
         if path not in tracked:
             raise Refusal(f"self record changed: {run} coverage {key} {path} is not tracked")
-        if sha256_file(repo / path) != pin:
+        if _sha(repo, path, run) != pin:
             raise Refusal(f"self record changed: {run} coverage {key} {path} does not match its pin")
     for key in ("fence_trips", "stop_lines"):
         path, pin = cov[key]
@@ -249,6 +277,11 @@ def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, s
     g = ["git", "-C", str(repo)]
     if subprocess.run(g + ["merge-base", "--is-ancestor", m, "HEAD"], capture_output=True).returncode:
         raise Refusal(f"self record changed: {run} coverage launch M {m} is not an ancestor of HEAD")
+    missing = sorted({"a0n_coverage.py", "a0n_job.py"} - {posixpath.basename(c) for c in cov["code"]})
+    if missing:     # the rule rests on these two files' audit-hook allow-list (read #1806 finding 2)
+        raise Refusal(f"self record changed: {run} coverage code does not pin {missing}")
+    if posixpath.basename(cov["readset"][0]) != "readset-job.tsv":
+        raise Refusal(f"self record changed: {run} coverage readset {cov['readset'][0]} is not readset-job.tsv")
     pins = dict(cov["code"])
     pins[cov["readset"][0]] = cov["readset"][1]
     blobs = {}
@@ -260,27 +293,34 @@ def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, s
             raise Refusal(f"self record changed: {run} {path} at launch M {m} does not match its pin")
         blobs[path] = b.stdout
     bound = {}
-    for ln in (repo / cov["binding"][0]).read_text().splitlines():
+    for ln in _read(repo, cov["binding"][0], run).splitlines():
         f = ln.split()
         if len(f) == 2:
             bound[f[1]] = f[0]
     for path, pin in pins.items():
         if bound.get(path) != pin:
             raise Refusal(f"self record not closed: {run} {cov['binding'][0]} does not bind {path} at {pin}")
-    pre = json.loads((repo / cov["preflight"][0]).read_text())
-    if pre.get("job") != e["job"]:
+    pre = _json(repo, cov["preflight"][0], run)
+    if not isinstance(pre, dict) or pre.get("job") != e["job"]:
         raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} is not job {e['job']}")
-    roots = [posixpath.normpath(pre["deploy"]), posixpath.normpath(pre["ns"])]
-    text = blobs[cov["readset"][0]].decode()
-    head, *body = [ln.split("\t") for ln in text.splitlines() if ln]
-    if head != ["truth", "role", "read_mode", "path", "sha256"]:
-        raise Refusal(f"self record changed: {run} {cov['readset'][0]} header {head}")
-    rows = [dict(zip(head, r)) for r in body]
-    opened = {r["path"] for r in rows if r["role"] in ("inputs", "fine-rho")}
+    if not all(isinstance(pre.get(k), str) and pre[k] for k in ("deploy", "ns")):
+        raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} lacks a deploy or an ns root")
+    # A root's prefix test uses root.rstrip("/") + "/", so a root of "/" covers every path (read #1806 finding 2).
+    roots = [posixpath.normpath(pre["deploy"]).rstrip("/") + "/", posixpath.normpath(pre["ns"]).rstrip("/") + "/"]
+    try:
+        text = blobs[cov["readset"][0]].decode()
+    except UnicodeDecodeError as x:
+        raise _unreadable(run, cov["readset"][0], x) from x
+    table = [ln.split("\t") for ln in text.splitlines() if ln]
+    if not table or table[0] != ["truth", "role", "read_mode", "path", "sha256"]:
+        raise Refusal(f"self record changed: {run} {cov['readset'][0]} header {table[0] if table else 'absent'}")
+    rows = [dict(zip(table[0], r)) for r in table[1:]]
+    # Opened rows are compared by normalized path, so a spelling such as a//b or a/./b of an opened path stays opened.
+    opened = {posixpath.normpath(r["path"]) for r in rows if r["role"] in ("inputs", "fine-rho")}
     out = set()
     for r in rows:
         q = posixpath.normpath(r["path"])
-        if r["role"] == "product" and r["path"] not in opened and not any(q == x or q.startswith(x + "/") for x in roots):
+        if r["role"] == "product" and q not in opened and not any(q + "/" == x or q.startswith(x) for x in roots):
             out.add(r["path"])
     return frozenset(out)
 

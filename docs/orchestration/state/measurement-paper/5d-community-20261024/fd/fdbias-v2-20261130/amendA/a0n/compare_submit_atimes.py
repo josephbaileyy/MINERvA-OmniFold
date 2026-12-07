@@ -32,9 +32,10 @@ def product_paths(repo: Path, m: str, readset: str) -> list[str]:
     b = subprocess.run(["git", "-C", str(repo), "show", f"{m}:{readset}"], capture_output=True)
     if b.returncode:
         raise Refusal(f"launch M {m} does not hold {readset} (git show rc {b.returncode})")
-    head, *body = [ln.split("\t") for ln in b.stdout.decode().splitlines() if ln]
-    if head != HEAD:
-        raise Refusal(f"{readset} at {m}: header {head}")
+    rows = [ln.split("\t") for ln in b.stdout.decode().splitlines() if ln]
+    if not rows or rows[0] != HEAD:
+        raise Refusal(f"{readset} at {m}: header {rows[0] if rows else 'absent (empty file)'}")
+    body = rows[1:]
     paths = []
     for r in body:
         if len(r) != len(HEAD):
@@ -46,14 +47,19 @@ def product_paths(repo: Path, m: str, readset: str) -> list[str]:
     return paths
 
 
+def digits(s: str) -> bool:
+    """ASCII digits only: str.isdigit() also accepts characters such as superscripts that int() refuses."""
+    return s.isascii() and s.isdigit()
+
+
 def load(p: Path) -> dict[str, tuple[int, int]]:
     lines = p.read_text().splitlines()
-    if not lines or not lines[0].strip().isdigit():
+    if not lines or not digits(lines[0].strip()):
         raise Refusal(f"{p}: first line is not an epoch")
     rows = {}
     for ln in lines[1:]:
         f = ln.split(" ", 2)
-        if len(f) != 3 or not f[0].isdigit() or not f[1].isdigit() or not f[2]:
+        if len(f) != 3 or not digits(f[0]) or not digits(f[1]) or not f[2]:
             raise Refusal(f"{p}: malformed row {ln!r}")
         if f[2] in rows:
             raise Refusal(f"{p}: {f[2]} appears twice")
@@ -90,7 +96,7 @@ def main(argv=None) -> int:
             print(f"{p}: sha256 {hashlib.sha256(p.read_bytes()).hexdigest()}")
         print(f"{len(paths)} product rows from {a.readset} at {a.m}")
         diff = compare(paths, base, new)
-    except (Refusal, OSError, UnicodeDecodeError) as x:
+    except (Refusal, OSError, ValueError) as x:     # ValueError includes UnicodeDecodeError
         print(f"REFUSED: {x}", file=sys.stderr)
         return 2
     print("\n".join(diff) if diff else "equal")

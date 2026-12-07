@@ -15,6 +15,9 @@ The module under test is MAKE_READSET_PATH (default: beside this file), so mutan
 - F1 (no table parameter; no non-test file names it), F2 (an unreadable record refuses, never crashes), F3 (refusals
   name the file; a fetch commit that does not hold the record is not called "differs").
 - the coverage-job closure rule for run 2 (ruling C): one test per term.
+- read #1806 findings 2-3: the two job files and readset-job.tsv must be the pinned ones; preflight roots must exist;
+  a root of "/" covers every row; an opened row stays opened under another spelling of its path; an unreadable record
+  file is named.
 Run: python3 -I -B test_fence_self.py   (needs >= 10 GB free; about 1.1 GB for the clone, removed on exit)
 """
 import copy
@@ -226,9 +229,14 @@ class Fence(unittest.TestCase):
                 self.assertNotIn("self_records", f.read_text(), f.name)
 
     def test_f2_unreadable_record_refuses(self):
+        """F2, and F3 for read failures (read #1806 finding 3): the refusal names the run AND the file."""
         p = self.run1["fetch"][0]
         t = self.commit_and_repin({p: b"{not json"})
-        self.refuses("self record unreadable: A0-N run 1: JSONDecodeError", table=t)
+        self.refuses(f"self record unreadable: A0-N run 1: {p}: JSONDecodeError", table=t)
+        git(self.repo, "reset", "-q", "--hard", self.base)
+        s = self.run1["submit"][0]
+        (self.repo / s).unlink()                                    # still tracked, gone from the tree
+        self.refuses(f"self record unreadable: A0-N run 1: {s}: FileNotFoundError")
 
     def test_f3_refusals_name_the_file(self):
         p = self.run1["sacct"][0]
@@ -324,6 +332,68 @@ class Fence(unittest.TestCase):
         pre["ns"] = "/pscratch/sd/j/josephrb"                       # every product path is under it
         t = self.commit_and_repin({p: json.dumps(pre, indent=1).encode()}, run="A0 coverage run 2")
         self.refuses("row not closed by", table=t)
+
+    def test_cov_code_must_pin_both_job_files(self):
+        t = copy.deepcopy(self.table)
+        c = t["A0 coverage run 2"]["coverage"]
+        del c["code"][next(k for k in c["code"] if k.endswith("/a0n_job.py"))]
+        self.refuses("coverage code does not pin ['a0n_job.py']", table=t)
+
+    def test_cov_readset_must_be_readset_job(self):
+        t = copy.deepcopy(self.table)
+        c = t["A0 coverage run 2"]["coverage"]
+        other = c["readset"][0].replace("readset-job.tsv", "readset.tsv")
+        c["readset"] = (other, sha(self.repo / other))
+        self.refuses(f"coverage readset {other} is not readset-job.tsv", table=t)
+
+    def test_cov_preflight_must_name_both_roots(self):
+        p = self.run2["coverage"]["preflight"][0]
+        pre = json.loads((self.repo / p).read_text())
+        del pre["ns"]
+        t = self.commit_and_repin({p: json.dumps(pre, indent=1).encode()}, run="A0 coverage run 2")
+        self.refuses(f"{p} lacks a deploy or an ns root", table=t)
+
+    def test_cov_root_slash_covers_every_row(self):
+        p = self.run2["coverage"]["preflight"][0]
+        pre = json.loads((self.repo / p).read_text())
+        pre["deploy"] = "/"
+        t = self.commit_and_repin({p: json.dumps(pre, indent=1).encode()}, run="A0 coverage run 2")
+        self.refuses("row not closed by", table=t)
+
+    def _inputs_row(self):
+        rs = self.run2["coverage"]["readset"][0]
+        lines = (self.repo / rs).read_bytes().rstrip(b"\n").split(b"\n")
+        i = next(k for k, ln in enumerate(lines) if b"\tinputs\t" in ln)
+        return lines, i, lines[i].split(b"\t")[3].decode()
+
+    def test_cov_product_row_spelling_an_opened_path_stays_unclosable(self):
+        """A product row whose path is another spelling (a/./b) of an opened row's path, named in the submit record,
+        does not close: opened paths are compared after normalization (read #1806 finding 2)."""
+        lines, i, p = self._inputs_row()
+        var = p.replace("/pscratch/", "/pscratch/./", 1)
+        edits = self.run2_rebind(b"\n".join(lines + [lines[i].replace(b"\tinputs\t", b"\tproduct\t").replace(
+            p.encode(), var.encode())]) + b"\n")
+        sub = self.run2["submit"][0]
+        sl = (self.repo / sub).read_text().splitlines()
+        row = next(ln for ln in sl[1:] if ln.split(" ", 2)[2] == p)
+        edits[sub] = ("\n".join(sl + [row.replace(p, var)]) + "\n").encode()
+        t = self.commit_and_repin(edits, run="A0 coverage run 2")
+        self.assertIn(var, self.refuses("row not closed by", table=t))
+
+    def test_cov_opened_row_spelled_differently_still_opens_its_path(self):
+        """An inputs row spelled a/./b still makes the product row a/b unclosable (read #1806 finding 2)."""
+        lines, i, p = self._inputs_row()
+        var = p.replace("/pscratch/", "/pscratch/./", 1)
+        inp = lines[i]
+        lines[i] = inp.replace(p.encode(), var.encode())
+        edits = self.run2_rebind(b"\n".join(lines + [inp.replace(b"\tinputs\t", b"\tproduct\t")]) + b"\n")
+        f = self.run2["fetch"][0]
+        rec = json.loads((self.repo / f).read_text())
+        for k in ("before_ns", "after_ns"):
+            del rec[k][p]
+        edits[f] = json.dumps(rec, indent=1).encode()
+        t = self.commit_and_repin(edits, run="A0 coverage run 2")
+        self.assertIn(p, self.refuses("row not closed by", table=t))
 
     def test_cov_rule_is_only_for_coverage_entries(self):
         t = copy.deepcopy(self.table)

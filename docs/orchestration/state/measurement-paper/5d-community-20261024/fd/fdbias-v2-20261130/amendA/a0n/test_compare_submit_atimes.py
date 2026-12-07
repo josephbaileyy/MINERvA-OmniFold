@@ -79,6 +79,21 @@ class T(unittest.TestCase):
         rc, _, err = self.run_case(BASE, readset="absent.tsv")
         self.assertEqual(rc, 2)
 
+    def test_empty_readset_and_non_ascii_digits_refuse(self):
+        """Read #1806 finding 4: an empty readset blob and a non-ASCII digit refuse with rc 2, never a crash."""
+        g = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t.invalid"]
+        (self.repo / "empty.tsv").write_text("")
+        subprocess.run(g + ["add", "empty.tsv"], check=True)
+        subprocess.run(g + ["commit", "-q", "-m", "e"], check=True)
+        m2 = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        rc, _, err = self.run_case(BASE, m=m2, readset="empty.tsv")
+        self.assertEqual(rc, 2)
+        self.assertIn("absent (empty file)", err)
+        for new in ("1\n100 1\u00b2 /s/p2.npz\n", "\u00b9\n100 10 /s/p2.npz\n"):
+            rc, out, err = self.run_case(new)
+            self.assertEqual(rc, 2, new)
+            self.assertIn("REFUSED", err)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -18,7 +18,7 @@ SRC = HERE / "make_readset.py"
 TEST = HERE / "test_fence_self.py"
 
 MUTANTS = [
-    ("drop-sha-comparison", "        if sha256_file(repo / path) != pin:\n            raise Refusal(f\"self record changed: {run} {key} "
+    ("drop-sha-comparison", "        if _sha(repo, path, run) != pin:\n            raise Refusal(f\"self record changed: {run} {key} "
      "{path} does not match its pin\")", "        if False:\n            raise Refusal(f\"self record changed: {run} {key} "
      "{path} does not match its pin\")", ["test_i_one_byte_edit_refuses"]),
     ("widen-path-match-prefix", "                if f in exempt:\n",
@@ -57,8 +57,8 @@ MUTANTS = [
      '    if False:\n        raise Refusal(f"self record changed: {run} fetch commit {e[\'fetch_commit\']} does not hold {fetch} "\n', ['test_f3_refusals_name_the_file']),
     ('f3-sacct-path-dropped', 'raise Refusal(f"self record not closed: {run} {sacct} does not show job',
      'raise Refusal(f"self record not closed: {run} sacct does not show job', ['test_f3_refusals_name_the_file']),
-    ('cov-drop-role-check', '        if r["role"] == "product" and r["path"] not in opened and not any(',
-     '        if r["path"] not in opened and not any(', ['test_cov_product_row_made_non_product_refuses']),
+    ('cov-drop-role-check', '        if r["role"] == "product" and q not in opened and not any(',
+     '        if q not in opened and not any(', ['test_cov_product_row_made_non_product_refuses']),
     ('cov-drop-evidence-pin', 'pin:\n            raise Refusal(f"self record changed: {run} coverage {key} {path} does not match its pin")',
      'pin and False:\n            raise Refusal(f"self record changed: {run} coverage {key} {path} does not match its pin")', ['test_cov_changed_evidence_sha_refuses']),
     ('cov-drop-empty-check', '        if pin != EMPTY_SHA256 or (repo / path).stat().st_size != 0:\n',
@@ -71,12 +71,28 @@ MUTANTS = [
      '        if False:\n', ['test_cov_code_pin_must_match_launch_m']),
     ('cov-drop-binding-check', '        if bound.get(path) != pin:\n',
      '        if False:\n', ['test_cov_binding_must_bind_the_code']),
-    ('cov-drop-roots', ' and not any(q == x or q.startswith(x + "/") for x in roots):\n',
+    ('cov-drop-roots', ' and not any(q + "/" == x or q.startswith(x) for x in roots):\n',
      ':\n', ['test_cov_row_under_the_job_root_is_not_closable']),
     ('cov-rule-for-every-entry', 'if "coverage" in e else frozenset()',
      'if "coverage" in e else frozenset(\n        ln.split(" ", 2)[2] for ln in (repo / submit).read_text().splitlines()[1:])', ['test_cov_rule_is_only_for_coverage_entries']),
-    ('cov-opened-rows-closable', 'and r["path"] not in opened and',
+    ('cov-opened-rows-closable', 'and q not in opened and',
      'and', ['test_cov_opened_row_listed_as_product_stays_unclosable']),
+    # read #1806 findings 2-3
+    ('cov-code-keys-unchecked', '    if missing:     # the rule', '    if False:     # the rule',
+     ['test_cov_code_must_pin_both_job_files']),
+    ('cov-readset-name-unchecked', 'if posixpath.basename(cov["readset"][0]) != "readset-job.tsv":', 'if False:',
+     ['test_cov_readset_must_be_readset_job']),
+    ('cov-preflight-roots-unchecked', 'if not all(isinstance(pre.get(k), str) and pre[k] for k in ("deploy", "ns")):',
+     'if False:', ['test_cov_preflight_must_name_both_roots']),
+    ('cov-root-no-rstrip', 'posixpath.normpath(pre["deploy"]).rstrip("/") + "/"', 'posixpath.normpath(pre["deploy"]) + "/"',
+     ['test_cov_root_slash_covers_every_row']),
+    ('cov-opened-compare-raw', 'r["role"] == "product" and q not in opened and',
+     'r["role"] == "product" and r["path"] not in opened and',
+     ['test_cov_product_row_spelling_an_opened_path_stays_unclosable']),
+    ('cov-opened-not-normalized', 'opened = {posixpath.normpath(r["path"]) for r in rows if',
+     'opened = {r["path"] for r in rows if', ['test_cov_opened_row_spelled_differently_still_opens_its_path']),
+    ('f3-read-unnamed', 'return Refusal(f"self record unreadable: {run}: {path}: {type(x).__name__}: {x}")',
+     'return Refusal(f"self record unreadable: {run}: {type(x).__name__}: {x}")', ['test_f2_unreadable_record_refuses']),
 ]
 # verbosity=2 puts a test docstring's first line on its own line before " ... ok"; the optional group takes it.
 LINE = re.compile(r"^(test_\w+) \(__main__\.\w+\.\w+\)(?:\n[^\n]*)? \.\.\. (ok|FAIL|ERROR)$", re.M)

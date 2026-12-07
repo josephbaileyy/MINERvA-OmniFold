@@ -44,17 +44,28 @@ and an after-read in the fetch file. The 201 product rows have no after-read, be
 them. They close under the coverage rule only, which holds only for an entry with a `coverage` block and only when:
 - the binding file, the preflight, fence-trips.log and STOP-LINES.txt match their pins, and the last two are 0 bytes;
 - the fetch record's `moved_undeclared` is `[]`, and sacct says COMPLETED;
-- `a0n_coverage.py`, `a0n_job.py` and `readset-job.tsv`, read with `git show` at launch M (an ancestor of HEAD), match
-  their pins, and the binding file binds each of them;
-- the row is a product row, is not an inputs or fine-ρ path, and sits under neither the job's deploy root nor its
-  namespace (the preflight's `deploy` and `ns`).
+- the block pins both `a0n_coverage.py` and `a0n_job.py` and names `readset-job.tsv`; each, read with `git show` at
+  launch M (an ancestor of HEAD), matches its pin, and the binding file binds each of them;
+- the preflight names this job and both roots, `deploy` and `ns`;
+- the row is a product row, is not an inputs or fine-ρ path, and sits under neither root. Paths are compared after
+  normalization, so another spelling of an opened path (a//b, a/./b) stays opened, and a root of `/` covers every row.
 The basis is the job's audit-hook allow-list: exactly the inputs and fine-ρ rows and `/dev/null`
 (`a0n_coverage.py:76-77`), plus the deploy, HERE, sys.prefix, sys.base_prefix, sys.exec_prefix and tmp prefixes
 (`:78`); the shared Fence class is `a0n_job.py:68-110`, and any other read trips it into fence-trips.log.
 
-Measured on this branch (`job_fence_check.py`, rc 0): rows 206, atime files 321, hits 0, self-exempt records 4, hits per
+What the Fence sees, and the condition for any later coverage entry (the agy read of #1806, finding 1). The Fence
+hooks Python's `open`, `os.listdir` and `os.scandir` audit events. It does not see a child process, C-level I/O, an
+open relative to a `dir_fd`, or a symlink inside an allowed prefix (it tests `abspath`, not `realpath`). The pinned
+`a0n_coverage.py` and `a0n_job.py` contain none of these (the read's Q3). The rule excludes the preflight's `deploy`
+and `ns` roots. HERE lies inside deploy, the job's out and tmp lie inside ns, and the Python prefixes
+(`/global/homes/...`, `connect-a0cov.sh:76`) hold no product row. The preflight does not record HERE or the Python
+prefixes, so `_coverage_closable` cannot check them. **Before any later entry uses the coverage rule,** that job's
+preflight must record HERE and the three Python prefixes, and `_coverage_closable` must exclude them as roots.
+
+Measured on this branch (`job_fence_check.py` at db063cec, rc 0): rows 206, atime files 324, hits 0, self-exempt records 4, hits per
 self-record file: this run's submit 206 and fetch 5, job-run-1's 206 and 206. The coverage rule closes exactly the 201
 product rows, the before/after pairs close the other 5, and no row is left open.
 
 A later fdb_a0* submit that records these rows checks the claim again: `../compare_submit_atimes.py` compares its
-atime.txt with this run's on the 201 product rows of readset-job.tsv at M, and prints `equal` or each moved path.
+atime.txt with this run's on the 201 product rows of readset-job.tsv at M. It prints `equal`, or each product path that
+moved, changed size or is missing from either record; a malformed input refuses with rc 2.
