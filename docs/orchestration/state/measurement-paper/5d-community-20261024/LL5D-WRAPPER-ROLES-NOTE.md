@@ -3,7 +3,8 @@
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07. This note is input to
 limitation-resolver's wrapper. It binds nothing. The binding texts are ENSEMBLE-DECLARATION.md §3 and §5 (ibu-chi),
 `LL5D-AMENDMENT-A2-STAT2000.md` (ids above 50), and the V2-F2D declaration (what the grader needs). Every line cited
-is at main `371679058`. Seed integers are named by their constant, never written out.
+is at main `371679058`. The `ll5d.STAT_SEED`, `TOY_SEEDS` and `NULL_SEED` values are named by their constant, under this
+lane's seed-census rule.
 
 ## 1. The roster, per held-out truth (`ll5d_b.items`, `nd-unfolding/ll5d_b.py:89-96`)
 

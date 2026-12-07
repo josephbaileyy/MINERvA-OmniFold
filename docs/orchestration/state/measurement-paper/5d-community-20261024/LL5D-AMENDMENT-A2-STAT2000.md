@@ -1,11 +1,29 @@
-# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 2, 2026-12-07)
+# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 3, 2026-12-07)
 
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07 that lifting `ll5d_b`'s replica
 limit is a change to a bound writer, owned by this lane and declared as an amendment. For the director's binding.
 **DRAFT: nothing has run.** Rev 1 (486828f0) was read by codex-school2 (gpt-6.2-sol): REVISE, with 1 BLOCKER, 6 MAJOR
-and 2 MINOR findings. Rev 2 makes every fix (§8).
+and 2 MINOR findings. Rev 2 (1957f6b2) was read by agy (gemini-4-hydrogen-high): REVISE, with 4 MAJOR and 2 MINOR
+findings. Rev 3 makes every fix (§8).
 
 **Terms.**
+- **LL5D:** the bound held-out coverage study of the 16-cell result (`LL5D-DECLARATION.md`). `ll5d_b.py` is its
+  writer; its "bound readout" is the declared grading of its saved products. Its **null roles** are the unfolds that
+  rebuild the covariance at a tune: a central unfold, a seed-45 control, 175 universe blocks and the stat replicas.
+- **V2-F2D:** the five-observable lane's declared closure and coverage test on finer binnings, which needs these
+  replicas. **ibu-chi** is the lane that writes the measurement and the ensemble interface.
+- **Set A:** the statistical-replica recipe of the reported result (`s1_assemble.py:54`): resampled data, simulation
+  and background template, jittered coordinates, and a refitted refinement.
+- **C_T:** the covariance rebuilt at tune T; C_stat(T) is its statistical block.
+- **Configuration (e):** the estimator's recorded setting, used by every unfold here.
+- **Pins:** the recorded sha256s of the inputs, checked by the writer before an unfold.
+- **Union grid:** the fine grid with its pT axis split at both this analysis's and MINERvA's published edges: 17 pT
+  bins (the union of `s5p_stage1_inspect.py:38-44`'s 14-bin edges and the published edges of
+  `docs/orchestration/state/ibu-chi2-20261123/edges/README.md:8-10`) × 16 × 7 × 7 × 6 = 79,968 bins. The fine grid has
+  14 × 16 × 7 × 7 × 6 = 65,856.
+- **C-F bound:** the interface's check that each fine bin's union daughters, times their volumes, sum to the fine
+  bin's value times its volume. ibu-chi's message of 2026-12-07 gives a relative 1e-12 for float64 products and 1e-6
+  for float32; ENSEMBLE-DECLARATION §5 is the binding text.
 - **Held-out tune:** G18_10a_02_11b (G18) or AR23_20i_00_000 (AR23), two GENIE v3 tunes held out of the analysis.
   `ll5d_b` unfolds pseudo-data made at each of them.
 - **Statistical replica:** one unfold of a resampled copy of the pseudo-data and simulation. The spread of the
@@ -15,7 +33,8 @@ and 2 MINOR findings. Rev 2 makes every fix (§8).
 - **Branch 50 and branch N:** the V2-F2D declaration's two forms of the tune covariance C_T. Branch 50 uses ids 1 to 50
   and branch N uses ids 1 to 2,000 (`v2-fine2d-closure-20261207/DECLARATION.md` §4.3, on branch
   `lane/v2-fine2d-closure-declaration-20261207` at `2808da74`, PR #1827).
-- Seeds are named by their constants (`ll5d.STAT_SEED[T]` and so on), never written out, by this project's rule.
+- The two `ll5d.STAT_SEED` values are named by their constant, under the seed-census rule this lane works under.
+  They enter only a two-word entropy (step 2 of §3), which no single-integer stream here shares.
 
 **Under:**
 - [`LL5D-DECLARATION.md`](LL5D-DECLARATION.md) §4, whose stat row reads "replicas b = 1–50 by
@@ -60,13 +79,20 @@ above 50.
 - The archived stat commands are in the LL5D lane logs: for example G18's ids 1 to 13 in one call
   (`fd/receipts-ll5d/bulk/node/lanes/node02-lane0.time.extract.txt:28`) and AR23's id 1 in another
   (`fd/receipts-ll5d/pilot-r2/lanes/lane0.time:88`). Both write to LL5D's own output directory.
-- The wrapper takes the argv of the archived call that made id 1 at the same tune. **It replaces exactly two
-  arguments: `--items` (the ids of this call) and `--out` (a new, empty directory of the ensemble).** It refuses if
-  any other argument would differ.
-- **Why `--out` must change.** `run_unfold` skips an item whose product already exists, before it calls `run_item`
-  (`ll5d_b.py:308-311`). A rerun into LL5D's directory would compare the saved files with themselves. And
-  `products_digest` hashes every stat file in the directory, whatever the limit (`:468-478`), and the bound readout
-  checks that digest (`:502`, `:660`). New ids there would change it.
+- The wrapper takes the argv of the archived call that made id 1 at the same tune. **It replaces exactly three
+  arguments:**
+  - `--items`: the ids of this call;
+  - `--out`: a new, empty directory for this call alone. The wrapper refuses if it exists. Products that pass §4 are
+    then moved into the ensemble's directory, which must not already hold that name;
+  - `--manifest`: the path of the wrapper's own deploy copy of the manifest file. The archived path was under a
+    deploy directory marked for removal (`fd/receipts-ll5d/bulk/README.md:111`). `--expect-manifest-sha256` is
+    unchanged, and the writer checks the copy against it (`ll5d.py:259`).
+  - It refuses if any other argument would differ.
+- **Why `--out` must be new for each call.** `run_unfold` skips an item whose product already exists, before it
+  calls `run_item`, and exits 0 (`ll5d_b.py:308-311`). A rerun into LL5D's directory would compare the saved files
+  with themselves, and a retry into a used directory would skip silently. And `products_digest` hashes every stat
+  file in the directory, whatever the limit (`:468-478`). LL5D's null step writes that digest (`:502`) and its
+  readout checks it (`:660`). New ids there would change it.
 - **LL5D's saved files are read-only comparison inputs.** They are never in, or copied into, the output directory.
 
 **Why not edit `ll5d_b.py`.** Every product's meta records `code_sha256`: the sha256 of a fixed list of source files,
@@ -75,16 +101,17 @@ above 50.
 its saved product.
 
 **What this needs from ENSEMBLE-DECLARATION** (restated so that this text can be checked on its own):
-1. the wrapper runs the writer's `main()` unchanged, with the recorded argv apart from the two replacements above;
-2. the side file `<product-stem>.union.npz` holds `union_xsec` and a meta naming the product's sha256 and the
-   wrapper's own code sha256;
+1. the wrapper runs the writer's `main()` unchanged, with the recorded argv apart from the three replacements above;
+2. the side file `<product-stem>.union.npz` holds `union_xsec`, float64 of shape (17, 16, 7, 7, 6), and a meta naming
+   the product's sha256 and the wrapper's own code sha256;
 3. a failed control writes STOP.json and no side file.
 
 ## 3. The replicas and their seeds
 
 The construction is unchanged. For tune T and id b, the writer does these steps in order (`ll5d_b.py:253-260`;
-`fd_1b_mc.py:338-347`):
-1. **Jitter.** Every coordinate array of the simulation and of the background template is copied in float64 and
+`fd_1b_mc.py:340-349`):
+1. **Jitter.** Every coordinate array of the simulation, of the background template, and the `measured` array (not
+   used in this path) is copied in float64 and
    moved by a uniform amount within half of its local float32 spacing. A value on a grid edge of its axis is not
    moved. The generator is `numpy.random.default_rng(fd_1b_mc.JITTER_OFFSET + b)`, that is seed 100 + b, restarted
    for each coordinate array (`s5p_numerics.py:79-87`; `s5e_trace.py:351-368`).
@@ -115,9 +142,12 @@ The construction is unchanged. For tune T and id b, the writer does these steps 
   Only the Poisson realization of step 2 differs, through `ll5d.STAT_SEED[T]`. This was already so for ids 1-50.
 - **The data.** If ibu-chi's writer uses the same scheme, as like for like requires, each data replica b shares
   those four seeds with replica b at each tune.
+- **Across tunes and ids.** The jitter of id b at one tune and the observed-row bootstrap of id b + 100 at the other
+  also share an integer. They enter different covariances.
 - **Other studies.** Other workflows in the repository use some of the same integers: RE-2's three bootstrap streams at ids 1-300
   (`FD-GENCMP-XCOV-SCOPING.md:90`), the XCOV study's jitter seeds 101-200 (`nd-unfolding/fd_xcov.py:56`,
-  `fd_xcov_steps.py:386`), and the coverage-toy example's seeds (`coverage_toy_nd.py:11`). None of their outputs
+  `fd_xcov_steps.py:386`), the coverage-toy example's two streams (`coverage_toy_nd.py:11`, `:35`), and the C_PL,5D
+  period bootstraps 1001-1010, 2001-2010 and 3001-3010 (`fd_ct_periods.py:59`). None of their outputs
   enters any statistic with these replicas.
 - **Which pairs meet in a statistic.** In V2-F2D, C_stat(T) is the sample covariance of one tune's replicas, so only
   the within-tune pairs enter one statistic. The two tunes' covariances, and the data band, enter separate families.
@@ -129,7 +159,9 @@ The construction is unchanged. For tune T and id b, the writer does these steps 
 - **A bound on its effect on C_stat (arithmetic).** Let ρ be the correlation between replicas b and b + 100 in some
   bin pair. For a sample covariance (ddof 1) of N replicas with P such pairs, the expected value of each element
   changes by at most 2P / (N (N − 1)) times the product of the two standard deviations. With P = 1,900 and
-  N = 2,000 that is 9.5 × 10⁻⁴, for any ρ. This bounds the mean of C_stat only, not its full distribution.
+  N = 2,000 that is 3,800 / 3,998,000 = 9.505 × 10⁻⁴, for any ρ. This holds for replicas that are identically
+  distributed given the tune's one Poisson realization. It bounds the mean of C_stat only, not its full
+  distribution.
 
 ## 4. Controls
 
@@ -137,10 +169,21 @@ The wrapper runs the per-product controls before it marks a product done, and th
 the ensemble complete. A failure writes STOP.json and no side file.
 
 **Per product:**
-- the file name, role `stat`, truth and item equal the call's; `xsec_flat` has shape (65,856,) and is finite;
-- the meta: `stat_seed` = `ll5d.STAT_SEED[T]`, `bootstrap_seed` = b, `jitter_seed` = 100 + b; the input, background,
-  pins and flux-table sha256s equal those of the id-1 rerun; `code_sha256` equal to the id-1 rerun's;
-- the side file's meta names this product's sha256.
+- **The exit.** A nonzero exit other than `ll5d.ATIME_RC` (8, `ll5d.py:103`) is a STOP. On exit 8 the products are
+  checked as usual, and the `atime-*.json` file the writer leaves (`ll5d_b.py:324-329`) is kept and reported to the
+  director.
+- **The product:** the file name, role `stat`, truth, and item equal to `str(b)` (the file name uses the literal item
+  and the check uses `int(item)`, `ll5d_b.py:86`, `:254`); `xsec_flat` is float64 of shape (65,856,) and finite.
+- **The meta:** `stat_seed` = `ll5d.STAT_SEED[T]`, `bootstrap_seed` = b and `jitter_seed` = 100 + b. Every other key
+  equals the id-1 rerun's, except the four per-run fields of the next paragraph and the refinement's data-dependent
+  fields (its counts, sums, ratios, `g_min`, `g_max` and effective sizes, `s5n_pseudo.py:285-305`). So `schema`,
+  `config`, `iters`, `estimator_seed`, `threads`, `numpy_version`, the input, background, pins, flux-table and
+  `tdw_ref` sha256s, `code_sha256`, `estimator_params`, `refinement.ran` and `refinement.classifier_params` are all
+  compared.
+- **The id-1 rerun is the reference only after it passes the reproduction below.** Until then no id above 50 is
+  marked done.
+- **The side file:** `union_xsec` present, float64, shape (17, 16, 7, 7, 6) and finite; its meta names this product's
+  sha256 and the wrapper's code sha256; and the C-F bound holds, with exact zeros under a zero fine bin.
 
 **Ids 1 to 50: reproduction, member by member,** as LL5D's rc-129 rerun comparator did
 (`fd/receipts-ll5d/bulk/rerun129/package/compare_rerun.py:6-25`, `:37`):
@@ -153,17 +196,22 @@ the ensemble complete. A failure writes STOP.json and no side file.
 **The roster:** exactly ids 1 to 2,000 per tune, each once, and no other stat file in the output directory.
 
 **The override is scoped.** Tests of the wrapper's actual entry point, with a stub unfold:
-- ids 51 and 2,000 reach `run_item` at both tunes, and id 2,001 is refused;
-- a non-stat role, and a call at the data truth, leave `ll5d_b.STAT_REPLICAS` at ids 1 to 50;
-- after a call that fails inside `run_item`, the attribute is back at ids 1 to 50.
+- ids 51 and 2,000 pass the check at `ll5d_b.py:255` and reach the stub unfold at both tunes; id 2,001 is refused at
+  `:255`;
+- a non-stat role, and a stat call at the data truth (which the writer refuses at `:301-302`), leave
+  `ll5d_b.STAT_REPLICAS` at ids 1 to 50 before and after;
+- after an eligible call that succeeds, and after one that fails inside `run_item`, the attribute is back at ids 1
+  to 50.
 
 **A pilot** of ids 51 and 2,000 at both tunes runs before production.
-- The wrapper records, for each pilot item, the sha256 of the replica's arrays after step 3: the observed rows and
-  counts, and the simulation and template weights.
+- The wrapper wraps `fd_1b_mc._unfold_one64` read-only, as the interface wraps the estimator, and records for each
+  pilot item the sha256 of the arrays it receives after step 3: `obs`, `obs_counts`, `w_truth`, `w_reco`, `tmpl_w`,
+  `MCgen`, `MCreco` and `tmpl`. So the jitter of every coordinate array the unfold uses is covered.
 - An independent script rebuilds those arrays from the steps of §3 with `numpy.random.default_rng` called directly at
   the declared seeds, and must match them.
-- The union histogram's event weights are the replica's own unfolded per-event weights at their truth coordinates.
-  It is checked against `xsec_flat` at ENSEMBLE-DECLARATION §5's C-F bound for the product's dtype.
+- An independent event-level histogram of the union daughters, from the replica's own unfolded per-event weights at
+  their truth coordinates, must equal the side file at the C-F bound. This is the check the per-product C-F sum
+  cannot make, since it cannot see weight moved between two daughters.
 
 ## 5. Cost
 
@@ -176,7 +224,7 @@ the ensemble complete. A failure writes STOP.json and no side file.
   How many ran at once on a node is not part of this count.
 - **The production estimate** comes from the stat pilot, at the packing the wrapper's package intends.
 - **Storage:** each saved fine-grid stat product is about 94 KB. The side file holds 79,968 float64 values (the
-  union grid's 17 × 16 × 7 × 7 × 6 bins), 0.64 MB before compression. So the 3,900 take roughly 0.4 to 2.9 GB
+  union grid of the terms), 0.64 MB before compression. So the 3,900 take roughly 0.4 to 2.9 GB
   **(arithmetic; the side file's compression is not known)**. No per-event weights are stored for them.
 
 ## 6. Left to the director
@@ -184,7 +232,7 @@ the ensemble complete. A failure writes STOP.json and no side file.
 1. Bind this amendment after ENSEMBLE-DECLARATION and before the `ll5d_b` wrapper's package, so the wrapper can cite
    it.
 2. **The coinciding seeds of §3.** Two choices:
-   - accept them. The bound of §3 limits their effect on the mean of C_stat to 9.5 × 10⁻⁴. I recommend this.
+   - accept them. The bound of §3 limits their effect on the mean of C_stat to 9.505 × 10⁻⁴. I recommend this.
    - or ask ibu-chi and this lane for a disjoint jitter offset above id 50, in the data and the tunes together. The
      wrapper would then override `fd_1b_mc.JITTER_OFFSET` for ids above 50, and the meta's `jitter_seed` would record
      the new value. That needs a revision of this amendment and of ibu-chi's declaration.
@@ -195,6 +243,22 @@ the ensemble complete. A failure writes STOP.json and no side file.
 same-seed references and where the argv is. It binds nothing.
 
 ## 8. Revisions
+
+**In rev 3.** Rev 2 (1957f6b2) was read by agy (gemini-4-hydrogen-high, 2026-12-07T22:53:07Z to 22:59:16Z):
+1. MAJOR, the per-product controls. Every meta key is compared with the id-1 rerun's apart from named per-run and
+   data-dependent fields; dtype and the canonical item are checked; the id-1 rerun must reproduce first; the exit
+   code 8 rule is stated; the side file and the C-F bound are per product (§4).
+2. MAJOR, the arguments. `--manifest` is the third replaced argument, with its digest unchanged. Each call writes to
+   its own new directory, and passing products are moved into the ensemble's (§2).
+3. MAJOR, the links and citations. Main is merged, so the decision's link resolves. The C-F bound and the union
+   grid's source are stated in the terms. `fd_1b_mc.py:340-349`, `coverage_toy_nd.py:11`, `:35` and `:502`/`:660`
+   are corrected.
+4. MAJOR, the pilot. The hook on `_unfold_one64` and the eight arrays are named. The override tests name the check
+   line and cover a successful call.
+5. MINOR, the seeds. The seed-census rule is stated as this lane's; the STAT_SEED stream is a two-word entropy. The
+   `measured` array, the cross-tune pairs and the period bootstraps are listed. The bound is 9.505 × 10⁻⁴.
+6. MINOR, the terms. LL5D, V2-F2D, set A, null roles, C_T, configuration (e), pins, the union grid and the C-F bound
+   are defined.
 
 **In rev 2.** Rev 1 (486828f0) was read by codex-school2 (gpt-6.2-sol). Each finding and its fix:
 1. BLOCKER, the output directory. `--items` and `--out` are the only arguments replaced. The output directory is new
