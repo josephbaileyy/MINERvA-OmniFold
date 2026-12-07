@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mutant receipt for a1_toys.py, under rev 2 §7 A1's OWN-TARGET rule (read a1-1): a mutant counts as killed only if
-one of ITS named target tests fails. Each mutant is one textual change (every occurrence) to a COPY in a temporary
+one of ITS named target tests FAILS: an ERROR (a crash, an exception before the assertion) never counts, nor does a
+failure of a non-target test (the director, 2026-12-07, after read a1-2 found an ERROR-counted kill). Each mutant is one textual change (every occurrence) to a COPY in a temporary
 directory, never the live tree; test_a1_toys.py runs against the copy (A1_TOYS_PATH; A1_TOYS_REPO names this
 repository, since the copy lies outside it). The unmutated copy runs first and must pass.
 Run: python3 -I -B mutants_a1_toys.py [name ...]
@@ -96,7 +97,9 @@ def run_tests(copy: Path):
     env = dict(os.environ, A1_TOYS_PATH=str(copy), A1_TOYS_REPO=str(REPO), OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     p = subprocess.run([sys.executable, "-I", "-B", str(HERE / "test_a1_toys.py")], capture_output=True, text=True,
                        env=env, cwd=str(HERE), timeout=1800)
-    return p.returncode, sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", p.stderr, re.M)))
+    fails = sorted(set(re.findall(r"^FAIL: (\w+)", p.stderr, re.M)))
+    errors = sorted(set(re.findall(r"^ERROR: (\w+)", p.stderr, re.M)))
+    return p.returncode, fails, errors
 
 
 def main(argv=None) -> int:
@@ -104,8 +107,8 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory() as t:
         copy = Path(t) / "a1_toys.py"
         copy.write_text(SRC)
-        rc, failed = run_tests(copy)
-        print("baseline: rc=%d failed=%s" % (rc, failed), flush=True)
+        rc, failed, errored = run_tests(copy)
+        print("baseline: rc=%d failed=%s errored=%s" % (rc, failed, errored), flush=True)
         if rc != 0:
             print("RC=2 (the unmutated copy must pass)")
             return 2
@@ -117,13 +120,15 @@ def main(argv=None) -> int:
                 print("%s: NOT APPLIED (text absent)" % name, flush=True)
                 continue
             copy.write_text(SRC.replace(old, new))
-            rc, failed = run_tests(copy)
+            rc, failed, errored = run_tests(copy)
             hit = sorted(set(targets) & set(failed))
             ok = bool(hit)
             killed += ok
-            verdict = "KILLED" if ok else ("SURVIVED" if rc == 0 else "NOT-BY-TARGET")
-            print("%s: %s rc=%d occurrences=%d targets=%s by=%s" % (name, verdict, rc, n, list(targets), failed), flush=True)
-        print("TALLY killed-by-target=%d other=%d of %d" % (killed, len(todo) - killed, len(todo)))
+            verdict = "KILLED" if ok else ("SURVIVED" if rc == 0 else
+                                           "TARGET-ERROR-ONLY" if set(targets) & set(errored) else "NOT-BY-TARGET")
+            print("%s: %s rc=%d occurrences=%d targets=%s fail=%s error=%s" % (name, verdict, rc, n, list(targets), failed,
+                                                                          errored), flush=True)
+        print("TALLY killed-by-target-FAIL=%d other=%d of %d" % (killed, len(todo) - killed, len(todo)))
         return 0 if killed == len(todo) else 1
 
 
