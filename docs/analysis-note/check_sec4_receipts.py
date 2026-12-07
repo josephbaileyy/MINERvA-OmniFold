@@ -2240,14 +2240,14 @@ BATCH3_CLAIMS = (
      "outputs, as A.4.1 describes (COV2D:132-137; LL5D:156-161; the A.4.1 label heads A1 and A2)", "sec4_closure.tex",
      "Both ensembles draw the data statistics and the flux, interaction-model, and detector event-weight variations, and "
      "apply the normalization and shifts of reconstructed variables as surrogates on their unfolded outputs, as "
-     "Appendix~\\ref{app:closure-interval-diagnostics} describes.",
+     "the records companion~\\cite{NoteRecords2026}, Interval diagnostics for closure tests, describes.",
      lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2()) and _a2_cov2d_surrogates(audit2())
                 and _a2_ll5d_surrogates(audit2())
                 and _b3_follows(s, "app:closure-interval-diagnostics", "records_noteapp_statmethods.tex", _B3_A1)
                 and _b3_follows(s, "app:closure-interval-diagnostics", "records_noteapp_statmethods.tex", _B3_A2))),
     ("batch 3 N1: C.1 gives the ten-iteration paired tests under R and under the production convention (PTMC decl. "
      "sec. 0; score R_K10, B_K10; the C.1 label heads both arms)", "sec5_xsec.tex",
-     "Appendix~\\ref{app:additional-2d-comparisons} gives the ten-iteration paired tests under this reclassification and "
+     "The records companion~\\cite{NoteRecords2026}, Additional two-dimensional comparisons, gives the ten-iteration paired tests under this reclassification and "
      "under the production convention.",
      lambda s: (_b3_ptmc_k10(ptmc())
                 and _b3_follows(s, "app:additional-2d-comparisons", "records_noteapp_supplementary.tex", _B3_PTMC_R)
@@ -2507,7 +2507,7 @@ _B3W_F1 = ("An earlier grading of the same pseudo-experiments gives a mean $\\ch
            "test whose pseudo-experiments also varied along that term, the conditional expectation given these "
            "pseudo-experiments adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at each tune and gives \\fvval{rg-2d-ar23-full} and "
            "\\fvval{rg-2d-g18-full}, still far above 1. It is not a new draw or a coverage fraction, and it rests on an "
-           "untested model (Appendix~\\ref{app:regrade-run-period}).")
+           "untested model (the records companion~\\cite{NoteRecords2026}, Rescoring with the run-period term).")
 _B3W_F2 = ("\\paragraph{Rescoring with the run-period term.}\\label{app:regrade-run-period} The run-period values in "
            "Sec.~\\ref{sec:coverage-tunes} rescore the same pseudo-experiments at each tune against $C'$, the earlier "
            "grading's covariance rebuilt at that tune plus the run-period term. The run-period term is carried to each "
@@ -2538,7 +2538,7 @@ BATCH3W_CLAIMS = (
     ("B3-1 Sec. 3.3: the hidden-variable statistic is the median absolute fractional residual (closure_hidden_var.py:141-143)",
      "sec4_closure.tex",
      "A separate check of the effective response finds an approximately linear rise in the median absolute fractional "
-     "residual, from $0.57\\%$ to $1.14\\%$ and $3.43\\%$ across the tested amplitudes (Table~\\ref{tab:validation-inventory}).",
+     "residual, from $0.57\\%$ to $1.14\\%$ and $3.43\\%$ across the tested amplitudes (the records companion~\\cite{NoteRecords2026}, Validation-test inventory).",
      lambda d, s: _b3w_hidden(d)),
     ("B3-1 App. A: the hidden-variable fit uses the median absolute fractional residual (closure_hidden_var.py:141-143)",
      "records_noteapp_statmethods.tex",
@@ -2567,7 +2567,7 @@ BATCH3W_CLAIMS = (
     ("B3-6: every flagged bin's deficit is attributed to bias (attribution driven_by, both grades), as App. A states",
      "sec4_closure.tex",
      "The per-bin test flags \\lrval{cov2d-ar23-nflagged} and \\lrval{cov2d-g18-nflagged} of the \\lrval{q-ncells} bins, "
-     "and attributes the coverage deficits to bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
+     "and attributes the coverage deficits to bias in those bins (the records companion~\\cite{NoteRecords2026}, Interval diagnostics for closure tests).",
      lambda d, s: (_b3w_bias(d) and _b3_follows(s, "app:closure-interval-diagnostics", "records_noteapp_statmethods.tex",
                                                  "with the deficits attributed to bias in those bins."))),
     ("B3-7b F1: earlier grading, M', tau and M_full at two decimals; a conditional expectation on an untested model "
@@ -3235,7 +3235,7 @@ AUDIT5_CLAIMS = (
      "sec3_strategy.tex",
      "The nominal closure criterion was set in advance for the paired development check of both "
      "refinements and for the fresh assessment of the sixteen-cell estimator. The overall assessment "
-     "failed on numerical stability on data (Table~\\ref{tab:validation-inventory}).",
+     "failed on numerical stability on data (the records companion~\\cite{NoteRecords2026}, Validation-test inventory).",
      lambda d, s: _a4_pins(d, "B5-1") and _a5_assess(d)),
     ("B5-1b appA_methods: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:58; "
@@ -3643,7 +3643,7 @@ R7_CLAIMS = (
      "These simulation tests point to the missed-event weights at the hybrid and to the truth-level classifier's representation of the change in momentum transfer at the tilt, but they do not prove those mechanisms (Sec.~\\ref{sec:fived16-prr}).",
      _r7_mechanisms),
     ("R7-S3d: coarser grids keep substantial dependence on the starting model, the sixteen cells' boxes included "
-     "(app:bias-prior-stability)", "sec6_conclusions.tex", 'Coarser reporting grids also leave substantial dependence on the starting model, including the grid of boxes used to define the sixteen cells (Appendix~\\ref{app:bias-prior-stability}).',
+     "(app:bias-prior-stability)", "sec6_conclusions.tex", 'Coarser reporting grids also leave substantial dependence on the starting model, including the grid of boxes used to define the sixteen cells (the records companion~\\cite{NoteRecords2026}, Bias, prior dependence, and numerical stability).',
      _r7_coarse),
     ("R7-S5: the GiBUU hybrid points to the missed-event transfer, not validated (Tier 3 MO; the absence search stays "
      "on the next line)", "sec6_conclusions.tex", 'The GiBUU hybrid result points to this transfer, which has not been validated.',
@@ -4133,7 +4133,7 @@ R10_CLAIMS = (
      "sec5_xsec.tex", "Relative to MINERvA's published result~\\cite{MINERvA:2021owq} summed into the same four muon quadrants, the sixteen-cell sums differ by $+1.15\\%$, $+0.12\\%$, $-0.85\\%$, and $+2.43\\%$, in the order of Table~\\ref{tab:five-dimensional-regions}.",
      _r10_diffs),
     ("R10-2: the rho scan and the two-sigma test are fd_gencmp.rule's, as App. C's comparison without a cross-covariance",
-     "sec5_xsec.tex", "As in the comparison without a constructed cross-covariance in Appendix~\\ref{app:sixteen-cell-uncertainties}, we scan the assumed correlation between the two results from 0 to 1 and require each difference to lie within twice its combined uncertainty.",
+     "sec5_xsec.tex", "As in the comparison without a constructed cross-covariance in the records companion~\\cite{NoteRecords2026}, Sixteen-cell uncertainties and the muon-quadrant comparison, we scan the assumed correlation between the two results from 0 to 1 and require each difference to lie within twice its combined uncertainty.",
      _r10_rule),
     ("R10-3: QA-QC agree at every correlation, QD below 0.98 (rho* 0.9815), recomputed", "sec5_xsec.tex",
      "The first three quadrants agree at every assumed correlation, and the high-$p_T$, high-$p_\\parallel$ quadrant agrees below a correlation of 0.98.",
@@ -4950,8 +4950,8 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("B35", "sec3_strategy.tex", "before unfolding (data and simulation statistical uncertainties)", "before unfolding (data statistical uncertainties)"),
             ("B35", "sec3_strategy.tex", "(bootstrap and simulation-truth uncertainties). Both points", "(bootstrap standard deviations). Both points"),
             ("B36", "sec4_closure.tex", "attributes the coverage deficits to bias in those bins", "attributes the coverage deficits to scatter in those bins"),
-            ("B36", "sec4_closure.tex", "bias in those bins (Appendix~\\ref{app:closure-interval-diagnostics}).",
-             "bias in those bins (Appendix~\\ref{app:release})."),
+            ("B36", "sec4_closure.tex", "bias in those bins (the records companion~\\cite{NoteRecords2026}, Interval diagnostics for closure tests).",
+             "bias in those bins (the records companion~\\cite{NoteRecords2026}, Covariance construction)."),
             ("F1", "sec4_closure.tex", "It is not a new draw or a coverage fraction, and it rests on an untested model",
              "It is a coverage fraction, and it rests on a tested model"),
             ("F1", "sec4_closure.tex", "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at each tune and gives", "adds $\\tau=\\fvval{rg-2d-ar23-tau}$ at the first tune and gives"),
@@ -5837,7 +5837,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
     for k, f, old, new in (  # two meaning changes per sentence
             ("N3", "sec4_closure.tex", "event-weight variations, and apply the normalization", "event-weight variations, and draw the normalization"),
-            ("N3", "sec4_closure.tex", "as surrogates on their unfolded outputs, as Appendix", "as surrogates on their pseudo-data, as Appendix"),
+            ("N3", "sec4_closure.tex", "as surrogates on their unfolded outputs, as the records companion", "as surrogates on their pseudo-data, as the records companion"),
             ("N1", "sec5_xsec.tex", "gives the ten-iteration paired tests", "gives the five-iteration paired tests"),
             ("N1", "sec5_xsec.tex", "under this reclassification and under the production convention.", "under this reclassification only."),
             ("C1a", "records_noteapp_supplementary.tex", "also considers an alternative to the production convention.", "also adopts an alternative to the production convention."),
