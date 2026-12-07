@@ -1,0 +1,5 @@
+#!/bin/bash
+R=$HOME/second-reads/pr1-fill-20261207
+cd "$R/packet" || exit 2
+"$HOME/.local/bin/agy" --model gemini-4-hydrogen-high --dangerously-skip-permissions --print-timeout 20m0s -p "$(cat "$R/prompt.txt")" > "$R/report-agy.md" 2> "$R/run-agy.err" < /dev/null
+echo "rc=$?" > "$R/rc-agy.txt"
