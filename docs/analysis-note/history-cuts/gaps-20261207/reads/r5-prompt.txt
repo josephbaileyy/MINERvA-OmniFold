@@ -1,0 +1,13 @@
+Read only the files in the current directory; do not open any other path.
+
+Context: a physics analysis note (an unbinned OmniFold unfolding of MINERvA public neutrino data, with a five-observable result) is rewriting its final section. You are advising the lead author before any draft exists.
+Files:
+  note.txt          the printed text of the whole note as it now stands (pdftotext)
+  sec6-current.txt  the current final section, "Discussion and conclusions", as printed
+  ben-ask.txt       the co-author's request for the section, and the lead author's decision on its title
+Questions:
+Q1. Plan the new section within ben-ask.txt: how many paragraphs, and what each says, in order. Base it only on what note.txt supports.
+Q2. Which statements of the current section must a reader of the conclusions still get, so that no result reads stronger than the note's evidence? Which can be left to the body of the note? Cite the note page for each.
+Q3. The current section uses labels such as "descriptive" and "carry no calibrated significance", and states many limitations. Comparable published measurements (unbinned or machine-learning unfoldings at colliders, and accelerator-neutrino cross-section measurements) may not label their results this way. From your general knowledge of that literature (say clearly that it is from memory and unverified here), how do such papers typically word their conclusions and limits? Should this note use such labels in its conclusions? Would a sentence saying that related publications do not label results this way be appropriate, and how should it be worded if so?
+Q4. Where would the limitations, as the note states them, read as more alarming than the evidence supports, and where as weaker? Cite pages.
+Answer rules: page per point; plain language; do not invent results or numbers that are not in note.txt; mark anything from outside the files as such. End with one line: SUMMARY: <your recommended paragraph plan in one line>.
