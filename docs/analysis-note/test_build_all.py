@@ -172,6 +172,17 @@ mode = "self" if "--self-test-pin" in sys.argv[1:] else "check"
 sys.exit(1 if os.environ.get("BUILD_TEST_PIN_FAIL") == mode else 0)
 """
 
+# The body move-manifest check (check_move_manifest.py, build_all.sh step 8c, 2026-12-07) reads git objects the sandbox
+# does not have; it is stubbed like the others, and its own behaviour is tested by its --self-test (13 planted
+# defects, a baseline and a later-edit control).
+FAKE_MOVES = r"""#!/usr/bin/env python3
+import os, sys
+with open(os.environ["BUILD_TEST_LOG"], "a") as fh:
+    fh.write("moves: reached with args %r\n" % (sys.argv[1:],))
+mode = "self" if "--self-test" in sys.argv[1:] else "check"
+sys.exit(1 if os.environ.get("BUILD_TEST_MOVES_FAIL") == mode else 0)
+"""
+
 # The sixteen-cell values generator and the Supplemental Material check (build_all.sh step 10, since 2026-10-27 and
 # 2026-10-29) read committed readouts the sandbox does not have; they are stubbed like the others, and their own
 # behaviour is tested by their --self-test (CI's "five-observable values fresh" step and make_supplemental.py's).
@@ -225,6 +236,7 @@ class BuildAllHarness(unittest.TestCase):
         self._install(self.sandbox / "check_frozen_numbers.py", FAKE_FROZEN)
         self._install(self.sandbox / "check_body_pointers.py", FAKE_BODY_LINT)
         self._install(self.sandbox / "check_note_records.py", FAKE_PIN)
+        self._install(self.sandbox / "check_move_manifest.py", FAKE_MOVES)
         self._install(self.sandbox / "make_values_fived16.py", FAKE_VALUES)
         self._install(self.sandbox / "make_values_landed.py", FAKE_LANDED)
         self._install(self.sandbox / "make_supplemental.py", FAKE_SUPPLEMENTAL)
@@ -251,7 +263,7 @@ class BuildAllHarness(unittest.TestCase):
             os.utime(str(lg), (old, old))
 
     def run_build(self, mode, containment_rc="0", drop_latexmk=False, sec4_fail="", bodylint_fail="", pin_fail="",
-                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail=""):
+                  values_fail="", supplemental_fail="", landed_fail="", frozen_fail="", moves_fail=""):
         env = dict(os.environ)
         # NERSC exports `module` as a Bash function and recreates it through
         # BASH_ENV.  If either reaches the fixture shell, build_all.sh loads the
@@ -271,6 +283,7 @@ class BuildAllHarness(unittest.TestCase):
         env["BUILD_TEST_SUPPLEMENTAL_FAIL"] = supplemental_fail   # likewise for make_supplemental.py
         env["BUILD_TEST_LANDED_FAIL"] = landed_fail       # "check": make_values_landed.py --check exits 1
         env["BUILD_TEST_FROZEN_FAIL"] = frozen_fail       # "check" or "self": that frozen-numbers call exits 1
+        env["BUILD_TEST_MOVES_FAIL"] = moves_fail         # "check" or "self": that body move-manifest call exits 1
         # A minimal PATH plus the shim dir, so the fake latexmk is the only one reachable.
         base = "/usr/bin:/bin:/usr/sbin:/sbin"
         env["PATH"] = base if drop_latexmk else "%s:%s" % (self.bin, base)
@@ -395,6 +408,23 @@ class TestTheHappyPath(BuildAllHarness):
                 self.assertNotEqual(0, proc.returncode, proc.stdout)
                 self.assertIn("pin: reached", self.calls)
                 self.assertNotIn("latexmk: fake invoked", self.calls)
+
+    def test_a_failing_body_move_check_fails_the_build_before_any_latexmk(self):
+        """Step 8c (2026-12-07): a move manifest that does not prove the restructure, or a failing self-test, stops the
+        build before any LaTeX run."""
+        for which in ("check", "self"):
+            with self.subTest(moves_fails=which):
+                self.log.write_text("")
+                proc = self.run_build("build", moves_fail=which)
+                self.assertNotEqual(0, proc.returncode, proc.stdout)
+                self.assertIn("moves: reached", self.calls)
+                self.assertNotIn("latexmk: fake invoked", self.calls)
+
+    def test_the_body_move_self_test_runs_before_its_verdict(self):
+        self.run_build("build")
+        self.assertIn("moves: reached with args ['--check']", self.calls)
+        self.assertLess(self.calls.index("moves: reached with args ['--self-test']"),
+                        self.calls.index("moves: reached with args ['--check']"))
 
     def test_a_failing_values_or_supplemental_check_fails_the_build_before_any_latexmk(self):
         """A stale values_fived16.tex or Supplemental Material file must stop the build before any LaTeX run."""
