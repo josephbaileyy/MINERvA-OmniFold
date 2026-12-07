@@ -1,0 +1,114 @@
+node login05 2026-12-07T21:19:20Z lane /pscratch/sd/j/josephrb/cov2d-stage5-hpss-20261207 target /home/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar
+staged 5 FILES with O_NOATIME, every atime unchanged, every pin equal
+staged files: 5; tar bytes: 264284160; tar sha256 08986cca1b8affbd6a5a9013390809fd0ca7d40f92b7a6a5b614d02482faef37
+HPSS used 513817675039 of 549755813888 bytes; the archive needs 264284160
+mkdir: /home/j/josephrb/cov2d-stage5-hpss-20261207
+no archive name in /home/j/josephrb/cov2d-stage5-hpss-20261207
+hsi put rc=0
+put  '/pscratch/sd/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar' : '/home/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar.part' ( 264284160 bytes, 1013597.2 KBS (cos=4))
+hashcreate rc=0
+hashverify rc=0
+hsi get rc=0
+retrieval cmp: identical
+retrieved and equal to the pinned digests: 5 of 5; files extracted: 5
+renamed to /home/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar and listed
+hpss rc=0 2026-12-07T21:19:34Z
+===== originals.json
+[
+ {
+  "atime_after_ns": 1796574573000000000,
+  "atime_before_ns": 1796574573000000000,
+  "ctime_ns": 1796216805000000000,
+  "ino": 882727843866437388,
+  "mtime_ns": 1796216805000000000,
+  "path": "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/flux_integral_universes_MEFHC.root",
+  "sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb",
+  "size": 6396,
+  "staged": "ibucov-f-run2/stage/flux_integral_universes_MEFHC.root"
+ },
+ {
+  "atime_after_ns": 1796558181000000000,
+  "atime_before_ns": 1796558181000000000,
+  "ctime_ns": 1796216805000000000,
+  "ino": 882727843866437390,
+  "mtime_ns": 1796216805000000000,
+  "path": "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/libRooUnfold.so",
+  "sha256": "0b34e1e39102b0dddc5923dad7f69e59c70cd6a2fcbcef07728b72cf2933fefd",
+  "size": 17319792,
+  "staged": "ibucov-f-run2/stage/libRooUnfold.so"
+ },
+ {
+  "atime_after_ns": 1796586900000000000,
+  "atime_before_ns": 1796586900000000000,
+  "ctime_ns": 1796216805000000000,
+  "ino": 882727843866437391,
+  "mtime_ns": 1796216805000000000,
+  "path": "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/data_5731000.root",
+  "sha256": "7f2b1e7165ce2e0f3433fdcc3ccfb9e27d05d29bbe7e3cbca879efc6d6fad645",
+  "size": 51502188,
+  "staged": "ibucov-f-run2/stage/data_5731000.root"
+ },
+ {
+  "atime_after_ns": 1796590202000000000,
+  "atime_before_ns": 1796590202000000000,
+  "ctime_ns": 1796216805000000000,
+  "ino": 882727843866437392,
+  "mtime_ns": 1796216805000000000,
+  "path": "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/data_5721000.root",
+  "sha256": "82c33320ceb9ce96967850148f97cbf873654609f0f8e1ac31b1491d5dd72eee",
+  "size": 51455930,
+  "staged": "ibucov-f-run2/stage/data_5721000.root"
+ },
+ {
+  "atime_after_ns": 1796583229000000000,
+  "atime_before_ns": 1796583229000000000,
+  "ctime_ns": 1796218102000000000,
+  "ino": 882727843866448756,
+  "mtime_ns": 1796218102000000000,
+  "path": "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map_uni-staged.npz",
+  "sha256": "bb3c80ed8ad4b1ae09f11e7991d8111f685315b23985a6dcfb83b3bc5deab2b3",
+  "size": 143985900,
+  "staged": "ibucov-f-run2/stage/g2r_map_uni-staged.npz"
+ }
+]===== originals-after.txt
+UNCHANGED /pscratch/sd/j/josephrb/ibucov-f-run2/stage/flux_integral_universes_MEFHC.root atime_ns=1796574573000000000
+UNCHANGED /pscratch/sd/j/josephrb/ibucov-f-run2/stage/libRooUnfold.so atime_ns=1796558181000000000
+UNCHANGED /pscratch/sd/j/josephrb/ibucov-f-run2/stage/data_5731000.root atime_ns=1796586900000000000
+UNCHANGED /pscratch/sd/j/josephrb/ibucov-f-run2/stage/data_5721000.root atime_ns=1796590202000000000
+UNCHANGED /pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map_uni-staged.npz atime_ns=1796583229000000000
+===== quota-before.txt
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                             File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                                    home |   38.63GiB |    40.00GiB |          96.6% |    272.88K |       1.00M |          27.3% |
+|                                pscratch |   17.37TiB |    20.00TiB |          86.8% |      6.17M |      10.00M |          61.7% |
+| josephrb usage on HPSS charged to m3246 |  478.53GiB |   512.00GiB |          93.5% |          - |           - |              - |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+===== hsi-ls-before.txt
+
+/home/j/josephrb/cov2d-stage5-hpss-20261207:
+===== retrieve.log
+ibucov-f-run2/stage/flux_integral_universes_MEFHC.root: OK
+ibucov-f-run2/stage/libRooUnfold.so: OK
+ibucov-f-run2/stage/data_5731000.root: OK
+ibucov-f-run2/stage/data_5721000.root: OK
+ibucov-f-run2/stage/g2r_map_uni-staged.npz: OK
+===== hashverify.log
+/home/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar.part: (md5) OK
+===== hsi-ls-after.txt
+/home/j/josephrb/cov2d-stage5-hpss-20261207:
+-rw-------    1 josephrb  josephrb   264284160 Dec  7 13:19 cov2d-stage5-20261207.tar
+===== pins.sha256
+5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb  ibucov-f-run2/stage/flux_integral_universes_MEFHC.root
+0b34e1e39102b0dddc5923dad7f69e59c70cd6a2fcbcef07728b72cf2933fefd  ibucov-f-run2/stage/libRooUnfold.so
+7f2b1e7165ce2e0f3433fdcc3ccfb9e27d05d29bbe7e3cbca879efc6d6fad645  ibucov-f-run2/stage/data_5731000.root
+82c33320ceb9ce96967850148f97cbf873654609f0f8e1ac31b1491d5dd72eee  ibucov-f-run2/stage/data_5721000.root
+bb3c80ed8ad4b1ae09f11e7991d8111f685315b23985a6dcfb83b3bc5deab2b3  ibucov-f-run2/stage/g2r_map_uni-staged.npz
+===== staged.sha256
+5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb  ibucov-f-run2/stage/flux_integral_universes_MEFHC.root
+0b34e1e39102b0dddc5923dad7f69e59c70cd6a2fcbcef07728b72cf2933fefd  ibucov-f-run2/stage/libRooUnfold.so
+7f2b1e7165ce2e0f3433fdcc3ccfb9e27d05d29bbe7e3cbca879efc6d6fad645  ibucov-f-run2/stage/data_5731000.root
+82c33320ceb9ce96967850148f97cbf873654609f0f8e1ac31b1491d5dd72eee  ibucov-f-run2/stage/data_5721000.root
+bb3c80ed8ad4b1ae09f11e7991d8111f685315b23985a6dcfb83b3bc5deab2b3  ibucov-f-run2/stage/g2r_map_uni-staged.npz
+===== tar.sha256
+08986cca1b8affbd6a5a9013390809fd0ca7d40f92b7a6a5b614d02482faef37
