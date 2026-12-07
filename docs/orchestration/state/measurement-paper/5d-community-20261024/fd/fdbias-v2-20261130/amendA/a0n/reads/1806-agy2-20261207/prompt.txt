@@ -1,0 +1,43 @@
+You are an independent second-family reader of a code change: a fence exemption that lets a repository's atime check
+accept the records of one completed batch job. READ-ONLY: never write, create, edit or delete any file anywhere. Read
+only files inside the current directory. Run nothing. Do not open any path named inside the files. Print your whole
+report to standard output.
+
+Background. `make_readset.py`'s SELF_RECORDS entry "A0 coverage run 2" (job 62792852) lets 201 product rows of
+`readset-job.tsv` close with no after-value under the rule `_coverage_closable`, which rests on the job never opening a
+product row. A first read of this change (read1-report.txt; its dispositions are read1-DISPOSITIONS.md) found NO
+BLOCKER and 4 findings, all taken. The fence's owner, cov2d, then accepted the entry for run 2 with two conditions,
+and the director ruled that both go into this change (conditions-and-ruling-20261207.txt).
+
+Files:
+- 00-nontest-diff-db063cec-to-final.diff: every non-test change since db063cec, the head the first read and the
+  director saw. It covers make_readset.py, compare_submit_atimes.py, both connect scripts (FILES_SHA line only), the
+  package README and the run's README.
+- Full copies at the final head: make_readset.py (SELF_RECORDS; _sha/_read/_json; check_self; _check_one;
+  PREFLIGHT_ROOTS and PREFLIGHT_PYTHON_ROOTS; _coverage_closable), compare_submit_atimes.py, a0n_coverage.py (the job;
+  its preflight at :84-85 and its audit-hook allow-list at :76-78), a0n_job.py (the Fence class), connect-a0cov.sh,
+  readset-job.tsv, cov-run-2-README.md, and run 2's committed preflight (run2-preflight.json).
+
+Questions:
+Q1. For each of read 1's findings 1-4, say CLOSED or OPEN at the final head, with file:line evidence.
+Q2. Condition (b): for every value a preflight root could take (missing, null, a non-string, empty, relative, ".",
+    "/", "//", "/./", a path with a trailing slash, or a path with ".." components), does `_coverage_closable` either
+    refuse or exclude exactly that directory's subtree? Can any value leave a root that excludes nothing (fail open)?
+Q3. Condition (a): can any coverage entry other than one stating `legacy_preflight` close a product row when its
+    preflight lacks `here` or a Python prefix? Are recorded prefixes really used as roots? Is the grandfathering a
+    field of the entry, with no job-id test in the function, as the ruling requires? Check the `legacy_preflight` basis
+    text against a0n_coverage.py:84-85, run2-preflight.json and connect-a0cov.sh:76.
+Q4. Does any line of the diff create a new fail-open path, swallow an error, or weaken a check that db063cec had? Check
+    the F3 helpers, the code-key and readset-name checks, the opened-path normalization, and compare_submit_atimes.py.
+Q5. Do the READMEs and read1-DISPOSITIONS.md state what the code does? Name any claim that the code contradicts.
+
+Severity: BLOCKER = a defect by which (i) a read-set row could be closed without the evidence the rule requires, or a
+row the job could have opened could be closed; (ii) a refusal path fails open; (iii) compare_submit_atimes can report
+`equal` for a moved or missing row; or (iv) the code does not do what cov2d's conditions and the director's ruling
+require. MAJOR = a gap or ambiguity that two careful readers could resolve differently. MINOR = wording, order or
+clarity.
+
+OUTPUT: Q1 as a table (finding, CLOSED/OPEN, evidence); then Q2-Q5 as short sections; then a numbered list of all
+findings, each tagged BLOCKER, MAJOR or MINOR, with file:line evidence, the BLOCKER clause (i)-(iv) it falls under if a
+BLOCKER, and a suggested fix; then a final line exactly of the form
+VERDICT: NO BLOCKER | BLOCKER FOUND
