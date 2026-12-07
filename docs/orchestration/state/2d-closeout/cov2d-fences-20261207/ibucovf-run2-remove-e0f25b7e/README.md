@@ -34,3 +34,17 @@ A trial at #1820's head `55db3d79` was also CLEAR. Six planted defects, run agai
 CLEAR. The window token `ACK-COV2D-IBUCOVF-RUN2REMOVE-20261207T173532Z` (lane tier3-design) has launch_by
 2026-12-07T18:35:32Z. cov2d's set-2 copy and tape jobs do not share this window. The release is recorded at tier3's
 END.
+
+**Use and release.** Under the director's GO `IBUCOVF-RUN2-REMOVE-8074f6ed`, tier3-design made one connect from
+17:38:24Z to 17:41:01Z, rc 0. Its OUT was committed unread at `991e9dedb75e874256f8326fc7e53088c8d76383` (PR #1822,
+`receipts/connects-20261207/run2-remove-20261207T173824Z/`). Before releasing, cov2d checked that OUT from git:
+- `SHA256SUMS` verifies, 8 of 8;
+- `ssh-rc.txt` holds `ssh_rc=0`, and `remove.err` is empty;
+- `code.txt` names the GO's driver and payload and this token;
+- `check.txt` reads "CHECK OK: 43951 done, 0 absent, 0 stopped, of 43951; complete True";
+- `remove.tsv` matches REMOVAL-MANIFEST.tsv at `e0f25b7e` row for row (43,951 DONE, same kinds and paths, manifest
+  order, and END 43951 0 0 43951);
+- no HELD.tsv path appears in `remove.tsv`, and neither does `.`. None of cov2d's six sources, `stage/g2r_map.npz` or
+  `stage/` appears.
+
+The window was released at 17:43:36Z (`release-run2remove.txt`).
