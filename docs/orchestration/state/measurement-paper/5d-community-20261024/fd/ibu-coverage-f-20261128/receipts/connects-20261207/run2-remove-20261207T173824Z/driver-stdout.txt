@@ -1,0 +1,4 @@
+local gates passed: payload 124e289c90fd192514c505a8f512c2461bfea1a57584bb9fa5d9dde892a8184e, driver 8074f6ed89bc7266c5f76d13a4645bd595707e1fb9335e7e2bd62afcd49839f7, cert 81596 s left
+OUT=/Users/josephbailey/ibucov-data/connects/run2-remove-20261207T173824Z
+IBUCOV-F run2 removal OK: 2026-12-07T17:41:02Z done 43951 absent 0 stopped 0 of 43951 complete True
+driver_rc=0
