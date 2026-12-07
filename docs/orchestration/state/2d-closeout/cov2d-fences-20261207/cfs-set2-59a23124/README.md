@@ -21,3 +21,12 @@ Launch commit M is `59a23124acd1d849e732f9d4db60d5b834524968`, the merge of #181
 **Window.** The guard (`guard-cfs2-…txt`, `wrapper-cfs2-…log.txt`) gave GUARD CLEAR. The window token is
 `ACK-COV2D-CFS-SET2-20261207T182043Z`, lane cov2d, launch_by 2026-12-07T19:20:43Z. `check-only-cfs2.txt` holds the
 launcher's `--check-only` output (rc 0, no connect).
+
+**Use and release (GO `CFS-SET2-eaca47c7`).**
+- W-A ran in the window above, from 18:22:49Z to 18:28:28Z on login09, and ended DONE. The window was released at
+  18:30:18Z (`release-cfs2-wa.txt`).
+- W-B had a fresh guard (`guard-cfs2-wb-…txt`, `wrapper-cfs2-wb-…log.txt`, GUARD CLEAR on login32) and token
+  `ACK-COV2D-CFS-SET2-WB-20261207T183134Z`. It ran from 18:31:46Z to 18:33:58Z on login01 and ended DONE with one
+  resume-skip. Its window was released at 18:35:25Z (`release-cfs2-wb.txt`).
+
+The OUTs are in `../../cov2d-purge-audit-20261206/cfs-set2/copy-20261207T182249Z/` and `copy-20261207T183146Z/`.
