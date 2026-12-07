@@ -1,0 +1,27 @@
+cov2d's response to report-agy.txt (agy, gemini-4-hydrogen-high, 2026-12-07 19:39-19:41Z, on script 165e974e and
+launcher 943a1935; VERDICT: ACCEPT WITH MINOR, no BLOCKER or MAJOR). Revision 2 (script 4e0e7612, launcher 1a675be2);
+the whole change is diff-rev1-rev2.txt.
+
+Fixed in revision 2:
+- MINOR 1 (tool check): readlink and mktemp join the command -v loop. The rest it names (cut, grep, wc, tee, find, xargs,
+  rmdir) are coreutils/findutils on every Perlmutter login node and are used the same way by B, which ran there.
+- MINOR 2 (PINS format): a new gate before the lane is made refuses a size that is not digits or a sha256 that is not
+  64 lowercase hex. Tests: a size "<n>x"; a sha256 uppercased, one character short, or with a "g". Mutants: the gate
+  dropped, uppercase accepted, the length not checked.
+- MINOR 5 and finding 4 (S_ISREG): a test now puts a directory at a FILE's path and expects "is not a regular file"
+  (rc 9, nothing on HPSS); the mutant moved from EXPECTED to MUTANTS.
+- Finding 4, gates not listed: new tests and mutants for the 36-count of the protected list (a list of 35, re-pinned),
+  an unreadable hpssquota line, a hashcreate failure alone, an hsi get failure whose bytes arrived whole (so only the
+  get rc catches it), and the launcher's GO-sha format, token format and an unreadable cert.
+
+Not changed, with the reason:
+- MINOR 3 (no own log for hsi mkdir; an early put failure skips quota-after.txt): carried unchanged from B; both go to
+  hpss.log through tee, and after a put failure the run stops and names the .part that may be left; no decision
+  needs the quota after it.
+- MINOR 4 (a symlinked $0; two launches in one UTC second): carried unchanged from the set-2 launcher, which ran twice;
+  the launcher is run by its path in the worktree, and a second launch in the same second fails closed (mkdir refuses,
+  rc 3, no connect).
+- Finding 4, the rest (tools missing, PY missing, O_NOATIME unavailable, the canonical-path case, the staged-list count,
+  hsi mkdir/ls failure, tar -x and the retrieve cleanup, the launcher's argument count, ssh/pmset missing, mkdir OUT,
+  the local alarm and caffeinate): each refuses or fails closed on an environment fault rather than on input this tool
+  is given; they are carried from B and the set-2 launcher, and the mutation drivers there did not list them either.

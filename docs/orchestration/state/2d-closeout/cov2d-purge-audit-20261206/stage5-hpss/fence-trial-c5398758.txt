@@ -1,0 +1,31 @@
+# fence_stage5.py e3697ac9b157a10546f98e3d5aea564295eb02e6ddac07cd7505dcf3904b40bf trial at main c539875867909e222510852ed131d202ec67ba0a on script 4e0e7612 / launcher 1a675be2 (rc 0):
+M: c539875867909e222510852ed131d202ec67ba0a
+FILES: ['/pscratch/sd/j/josephrb/ibucov-f-run2/stage/flux_integral_universes_MEFHC.root', '/pscratch/sd/j/josephrb/ibucov-f-run2/stage/libRooUnfold.so', '/pscratch/sd/j/josephrb/ibucov-f-run2/stage/data_5731000.root', '/pscratch/sd/j/josephrb/ibucov-f-run2/stage/data_5721000.root', '/pscratch/sd/j/josephrb/ibucov-f-run2/stage/g2r_map_uni-staged.npz']
+S: /pscratch/sd/j/josephrb/ibucov-f-run2/stage | LANE: /pscratch/sd/j/josephrb/cov2d-stage5-hpss-20261207 | H: /home/j/josephrb/cov2d-stage5-hpss-20261207 | python: /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+lines using $PROT: ['[ "$(printf \'%s\\n\' "$PROT" | wc -l)" -eq 36 ] || bail "the protected list does not hold 36 paths"', 'hit=0; while IFS= read -r q; do [ "$f" = "$q" ] && hit=1; [ "${f#"$q"/}" != "$f" ] && hit=1; done <<< "$PROT"']
+listing commands: ['ne=$(grep -c \': OK$\' "$O/retrieve.log"); nall=$(( $(cd "$T/x" && find . -type f | wc -l) ))', '( cd "$T" && find . -mindepth 1 -depth -type d -print0 | xargs -0 -r rmdir -- ) && rmdir -- "$T" \\']
+python os.open first arguments: ['path', 'dst']
+  PINS: 5 lines of 4 fields, each FILE a direct child of S                                             OK
+  the embedded protected list equals the 36 (prot.txt), in order                                       OK
+  PROT is assigned once from the pinned list and feeds only the count and the lexical refusal loop     OK
+  the only listings are two `find .` inside the mktemp retrieve dir under LANE                         OK
+  python opens only path (each FILE), dst (LANE/stage) and nothing else                                OK
+  LANE and H are new names under P and /home/j/josephrb                                                OK
+  the launcher runs nothing else remotely (one ssh, saul, the pinned script on stdin)                  OK
+vs 36, remote read/write set (15; every relation gates): none
+vs 36, lookup-only ['/pscratch/sd/j/josephrb/ibucov-f-run2/stage', '/pscratch/sd/j/josephrb', '/global/homes/j/josephrb'] (gating EQUAL/UNDER): none
+vs 36, ancestors (17; lstat by path via readlink -f, never listed; gating EQUAL/UNDER): none
+protected paths under S, LANE or the python env: none
+union at M c5398758: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union: none | union under S/LANE/env: none
+atime-named files at M: 319 | gating token hits (ibucov-f-run2/stage, cov2d-stage5-hpss-20261207): none
+FENCE CLEAR (no protected path opened, listed, written or looked up)
+
+# plant 'prot' (a copy of the script: a PINS path with ../ into the protected cov2d-run-20261104): rc 3 expected
+FENCE NOT CLEAR: ['PINS: 5 lines of 4 fields, each FILE a direct child of S']
+
+# plant 'lane' (a copy of the script: LANE under the protected cov2d-inputs-20261104): rc 3 expected
+FENCE NOT CLEAR: [('UNDER-PROTECTED', '/pscratch/sd/j/josephrb/cov2d-inputs-20261104/stage5', '/pscratch/sd/j/josephrb/cov2d-inputs-20261104')]
+
+# plant 'find' (a copy of the script: an ls of S added): rc 3 expected
+FENCE NOT CLEAR: ['the only listings are two `find .` inside the mktemp retrieve dir under LANE']
