@@ -279,6 +279,10 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 #              printed as "C2 = 0.912"; since then (appA_methods.tex, re-pointed 2026-11-22, each context checked by
 #              eye in main_note.pdf) as "the two-standard-deviation score is 0.912" and, in the validation table,
 #              "Coverage is 0.679 and 0.912, respectively". Only those two contexts are removed.
+#              2026-12-07 (cuts, #3): appA_methods.tex became records_noteapp_statmethods.tex, input by main_records
+#              only, so main_note's closure prints \covTwoDCTwo 0 times and the CONTEXT_MACRO cap exempts nothing in
+#              main_note.pdf; the source is re-pointed, not deleted, because the fixtures in test_build_all.py exercise
+#              the staleness guard through this entry. Deleting it with a fixture rewrite is on the follow-up list.
 # Each entry is (build, literal): (regex of the declared context in that build's PDF text, source file, the source
 # text that prints it); source and text may instead be equal-length tuples, each pair required to hold (0.912: the
 # live macro's definition and each source sentence that prints it). An entry in CONTEXT_MACRO is also capped by its
@@ -318,7 +322,7 @@ UNIT_REQUIRED = {"0.564": "%", "1.008": "%", "0.563": "%", "2.26": "%", "3.65": 
 #              main_note; a 3.066 anywhere else, the struck total included, is still a hit.
 CONTEXT_EXEMPT = {
     ("main_note", "0.912"): (r"(?:two-\s*standard-\s*deviation\s+score\s+is|Coverage\s+is\s+[0-9.]+\s+and)\s+0\.912(?!\d|\.\d)",
-                             ("values.tex", "appA_methods.tex", "appA_methods.tex"),
+                             ("values.tex", "records_noteapp_statmethods.tex", "records_noteapp_statmethods.tex"),
                              (r"\newcommand{\covTwoDCTwo}{0.912}",
                               r"the two-standard-deviation score is \covTwoDCTwo{}",
                               r"Coverage is \covTwoDCOne{} and \covTwoDCTwo{}, respectively")),

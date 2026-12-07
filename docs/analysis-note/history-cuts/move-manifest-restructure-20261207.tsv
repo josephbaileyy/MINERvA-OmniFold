@@ -86,3 +86,4 @@ RS-077	sec5_multidim.tex:1-1 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped
 RS-078	sec5_multidim.tex:84-84 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	da74ef98384f897ed7236800c13769b8f543d28cfe527f5865f710e9f4b3f3f5	\subsection{Uncertainty budget}
 RS-079	sec5_multidim.tex:117-117 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	4e71a914e093fd1226077198f2cf6ceb6eeb531fde2719030e1a791c15abce26	\subsection{Validation}
 RS-080	appB_negweight.tex:1-1 @51e8bc9c27f86545d44e931ac8fd8e3f9465ac87	-	dropped heading	6695a741537ae79f3ebb45e3a558f19e2a6da4806f1e798d949e21fb9cf01f22	\section{Negative-weight background subtraction}
+# note/v1 copy: the row base is note/v1's 51e8bc9c27f86545d44e931ac8fd8e3f9465ac87 (an ancestor here) in place of main's faf760cb0573640aae469be1f1445d6d277572fc; every move-source file has the same blob at both commits (checked by director-note, 2026-12-07).

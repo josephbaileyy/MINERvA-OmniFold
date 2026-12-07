@@ -59,7 +59,7 @@ def checked_annotations(rho: list[list[float]]) -> list[list[str]]:
         re.findall(r"\\@namedef\{fv@(corr-R\d\d-R\d\d)\}\{((?:\$\-\$)?\d\.\d\d)\}", values)
     )
     expected_keys = [[f"corr-{cell}-{column}" for column in CELLS[:i]] for i, cell in enumerate(CELLS)]
-    tex = (NOTE / "appC_supplementary.tex").read_text()
+    tex = (NOTE / "records_noteapp_supplementary.tex").read_text()
     old_table = re.search(
         r"\\label\{tab:sixteen-cell-correlations\}(.*?)\\end\{table\}",
         tex if rf"\label{{{LABEL}}}" not in tex else "",

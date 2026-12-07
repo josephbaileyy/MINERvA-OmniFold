@@ -1,0 +1,59 @@
+line	row_label	old_home	new_home	asserted_text_identical
+682	REGRADE-VF: B falls by about two thirds at AR23 and about half at G18 (rule (i) vs before, which is C_rep,0 on the same draws)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+1070	PTMC: R is OOFVC's counting with one shared refinement, at K = 10 (decl. sec. 0, 2.1)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+1076	PTMC: R's T, q95, max at 1 dp, 200 replicas, rank 50 (score.json R_K10)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+1082	PTMC: R reads marginal, q95 < T <= max (decl. sec. 4)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+1086	PTMC: B is the production convention in the separate refits of the T = c2c1-T (read 2, 382.8) test, T at 1 dp, from the same draws with the same N and rank (decl. sec. 0: 'at the same seeds, N and rank'; sec. 2.1; sec. 5: each arm has its own modes)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+1096	PTMC: B's q95 and max at 1 dp, and B reads differ, T > max (decl. sec. 4)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+1102	PTMC: the T = c2c1-T (read 2, 382.8) test's 300 replicas (c2c1-nrep) and 75 modes (read-2 rank) differ from both arms' 200 and 50, so its T is not comparable (DECISION-20261201-ptmc-note-sentence sec. 3)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+1112	PTMC: the caveat, deliberately narrower than decl. sec. 5 row 2's 'not isolated to the convention' (Amendment 1): the arms differ in refinement protocol, so the comparison cannot determine whether the convention changed the reading (decl. sec. 5 does not license attributing it to the convention, or the convention as the cause)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+2109	audit 2 A1: both ensembles draw data statistics and the flux, interaction and detector weight variations (COV2D:132-137; LL5D:156-161)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2113	audit 2 A2: both apply the normalization and shifts as surrogates on their unfolded outputs (COV2D:135-136, 170-171; LL5D:159-160, 248)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2117	audit 2 A3: for the muon cross section the shifts are the muon variables (cov2d.py:42)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2119	audit 2 A4: for the sixteen cells the surrogate carries the data result's shifts, relative, untested (LL5D:277-279)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2245	batch 3 C.1 lead-in 1: Sec. 3.1 considers an alternative to the production convention (its label heads the OOFVC signal and background sentences)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+2250	batch 3 C.1 lead-in 2: R counts as signal the selected nu_mu CC events outside the phase space whose true muon is in the grid (OOFVC decl. 1.1, 1.3 step 3, ruling 3)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+2255	batch 3 A.4.1 lead-in: the 2D test (Sec. 3.3) and the sixteen-cell test (Sec. 5.x.3) each use pseudo-experiments at held-out tunes (COV2D, LL5D draw tables; each label heads its test)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2533	B3-1 App. A: the hidden-variable fit uses the median absolute fractional residual (closure_hidden_var.py:141-143)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2569	B3-7b F2: C' = earlier covariance plus C_run carried by x_T / x_R (x_R = E_R); M' +- SE, tau, M_full; more than three SE; the model, no generative law, not a draw or coverage fraction, not the data matrix	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2574	B3-7b F3: sixteen cells: orig -> M' -> M_full ranges at two decimals, endpoints paired, tau range, more than three SE; C' adds C_resp(T) and C_PL,5D(T) by the same two-sided carry (regrade16.json; LL5D readouts)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2606	B3-7b F3: M_full as the rescored mean ('to rg-16-full, so that covariance is still too small') stays out	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2970	B4-1 appA_methods: unfold_2d_omnifold_unbinned.py:1200; unfold_2d_omnifold_unbinned.py:1202; unfold_2d_omnifold_unbinned.py:1203	appA_methods.tex	records_noteapp_statmethods.tex	yes
+2976	B4-2 appC_supplementary: OUTCOME-20261109-ens1-stab-pass-bias-worse.md:19; OUTCOME-20261109-ens1-stab-pass-bias-worse.md:22; OUTCOME-20261109-ens1-stab-pass-bias-worse.md:24; OUTCOME-20261109-ens1-stab-pass-bias-worse.md:28	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+3011	B4-8 appA_methods: unbinned_gof.py:13; VALIDATION_LEDGER.md:1855	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3016	B4-9 appA_methods: RE1-REPORT-2.md:151; sec3_strategy.tex:178; sec3_strategy.tex:181	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3076	B4-21 appA_methods: s1_assemble.py:13; unified_throw_cov.py:719; unified_throw_cov.py:1047	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3082	B4-9b appA_methods: RE1-REPORT-2.md:149; RE1-REPORT-2.md:151; RE1-REPORT-2.md:152	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3087	B4-14 appA_methods: DESIGN.md:40; DESIGN.md:57; DESIGN.md:58; DESIGN.md:59; DESIGN.md:60; fd_ct_periods.py:422; fd_ct_periods.py:423; fd_ct_periods.py:425; fd_ct_periods.py:426	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3096	B4-15 appA_methods: RECORD-20261005-s5p-joint-5d-inference-result.md:26; RECORD-20261005-s5p-joint-5d-inference-result.md:28; RECORD-20261005-s5p-joint-5d-inference-result.md:34; RECORD-20261008-kappa-breakdown.md:5; RECORD-20261008-kappa-breakdown.md:110	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3128	B4-1: the withdrawn form stays out: 1+0.1(p_\parallel-5)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3129	B4-2: the withdrawn form stays out: at the median and \fvval{ens1-max} at most	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+3135	B4-8: the withdrawn form stays out: Descriptive because training and evaluation share the sample	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3136	B4-9: the withdrawn form stays out: The refined result is closer to truth in those bins.	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3146	B4-21: the withdrawn form stays out: For the 100 flux universes, they incorporate	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3147	B4-9b: the withdrawn form stays out: Descriptive comparison at a common statistical scale, because no common criterion was set in advance	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3150	B4-14: the withdrawn form stays out: subtract the exposure-weighted mean of the three ratios	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3151	B4-15: the withdrawn form stays out: must shift the result by at most twice the last measured refinement change	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3230	B5-1b appA_methods: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:58; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:67; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:79; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3259	B5-1b: the withdrawn form stays out: Descriptive, with no common prespecified criterion	appA_methods.tex	records_noteapp_statmethods.tex	yes
+3723	high p_par: the excess in each run-period group, 1.60/1.40/1.53 (stat only), each >= 3 sigma above 1 (rp_readout.json item 2, #1468)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4426	high p_par: the curvature-tail excess (signed-qp.csv) and the excess at reco >= 60, both signs (merged-comparison.csv)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4430	high p_par: test B's share of the 50-80 excess (test-b.json epsilon S2, test1.json fold)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4462	IBUB IBU median absolute bias, range over the tunes and K = 5, 10	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4464	IBUB OmniFold median absolute bias, range over the tunes	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4466	IBUB cells where IBU's bias is smaller, range, of the reported cells	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4468	IBUB pseudo-experiments (C-COMPLETE units, both tunes)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4470	A5 ten smallest-lambda modes' share, appC:7	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4494	Q_R direct-inverse distance per bin vs the published central value (G2R run 2, oo-q)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+4530	regularization bias at high W (VL151)	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+4532	an earlier estimator's 68% coverage under the rate reduction (s5c tier S)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+4582	H07 in Table 7: the sixteen cells' R4 max (record.json)	appA_methods.tex	records_noteapp_statmethods.tex	yes
+5833	C1a	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+5834	C1a	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+5835	C1b	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+5836	C1b	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+5837	A41	appA_methods.tex	records_noteapp_statmethods.tex	yes
+5838	A41	appA_methods.tex	records_noteapp_statmethods.tex	yes
+5848	a subsection between A.4.1's label and A1/A2	appA_methods.tex	records_noteapp_statmethods.tex	yes
+5850	C.1's label renamed	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
+6654	a printed ratio changed	appC_supplementary.tex	records_noteapp_supplementary.tex	yes
