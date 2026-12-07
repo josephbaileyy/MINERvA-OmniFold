@@ -1,0 +1,23 @@
+diff --git a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+index 3dae2f2c3..0e5ba9447 100644
+--- a/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
++++ b/docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-set2/test_cfs_set2.py
+@@ -46,7 +46,8 @@ def rewrite(src, block):
+ # wrapped. A path is decoded (bytes) and normalised ('..' resolved textually), and a dir_fd call is itself a hit. Every
+ # call on a path in the case's path-7 fixture directory (any kind, lookups included: realpath goes through os.lstat), and
+ # every call other than an lstat on a path under SRC_DIR, is appended to the case's hits file as "<kind> <path>". The
+-# watch's own self-test (below) proves that each wrapper records.
++# watch's own self-test (below) proves that each wrapper records; the dir_fd call is asserted by its own hit line
++# ("open <name>") and the open count is exact (the probe's three plus the script's one open of the source).
+ WATCH = ("import builtins as _b, io as _io\n_bo = _b.open\n_W = %r\n"
+          "def _hit(p, kind, k):\n    q = os.fsdecode(p) if isinstance(p, (bytes, str)) else str(p)\n"
+          "    if '..' in q.split('/'):\n        q = os.path.normpath(q)\n"
+@@ -190,7 +191,7 @@ def main():
+         check("the watch's self-test: open, stat, lstat (via '..' and bytes), listdir, scandir, access, readlink, builtin open, io.open and dir_fd each record",
+               kinds == sorted(["open", "stat", "lstat", "listdir", "scandir", "access", "readlink", "builtin-open"])
+               and sum(x.startswith("lstat ") for x in h) == 2 and sum(x.startswith("builtin-open ") for x in h) == 2
+-              and sum(x.startswith("open ") for x in h) >= 3, (kinds, h))
++              and ("open " + os.path.basename(c.srcp)) in h and sum(x.startswith("open ") for x in h) == 4, (kinds, h))
+ 
+         c = Case(base, "happy", watch=True); before = os.lstat(c.srcp)
+         rc, o = c.run()

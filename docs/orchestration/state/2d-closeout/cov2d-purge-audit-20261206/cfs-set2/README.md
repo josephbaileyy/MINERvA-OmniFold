@@ -131,3 +131,21 @@ rev-1 findings 1 and 3 fixed. Revision 3 (`diff-rev2-rev3.txt`) answers it:
   the final is never replaced. The record's source-key line could differ only if the source changed between the two
   instances' reads. The losing instance's own key checks refuse a change after its pass 1, and the winner's W-B
   re-check of the key refuses any mismatch, so it is "a human looks", never a wrong final.
+
+`report-agy-rev3.txt` is agy's confirm read of revision 3. Verdict: ACCEPT WITH MINOR, with (a)–(e) holding, no
+BLOCKER or MAJOR, and the script and launcher changed only in the refusal message and the re-pinned `SCRIPT_SHA`. agy
+computed that sha256 as `0714a789…`, which matches the pin. After that read, only the test changed
+(`diff-rev3-test.txt`):
+- **The self-test counted `open` hits with `>= 3`, so it would pass with the `dir_fd` branch broken.** Fixed: the
+  `dir_fd` call is asserted by its own hit line, and the open count is exact (4). Positive control: with the
+  `dir_fd` branch removed from a scratch copy of the test, the self-test FAILs (rc 1).
+- **Declared, not changed (test and fence only; the launcher pins the script by sha256, so neither can make the
+  copy wrong):**
+  - the watch does not record `os.listdir(fd)` or `os.scandir(fd)` (the fence requires the only listing to be of
+    `DEST`);
+  - the fence still finds `os.open` targets by regex;
+  - its assignment pin does not cover function parameters;
+  - its literal net does not catch a path built by `"/".join(...)`, or by joining fragments that are not one
+    constant.
+
+  Each gap needs an edit to the script. Any edit changes its sha256, and the launcher then refuses to run it.
