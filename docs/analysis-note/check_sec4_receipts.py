@@ -5827,7 +5827,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
     for k, f, old, new in (  # two meaning changes per sentence
             ("N3", "sec4_closure.tex", "event-weight variations, and apply the normalization", "event-weight variations, and draw the normalization"),
-            ("N3", "sec4_closure.tex", "as surrogates on their unfolded outputs, as Appendix", "as surrogates on their pseudo-data, as Appendix"),
+            ("N3", "sec4_closure.tex", "as surrogates on their unfolded outputs, as the records companion", "as surrogates on their pseudo-data, as the records companion"),
             ("N1", "sec5_xsec.tex", "gives the ten-iteration paired tests", "gives the five-iteration paired tests"),
             ("N1", "sec5_xsec.tex", "under this reclassification and under the production convention.", "under this reclassification only."),
             ("C1a", "appC_supplementary.tex", "also considers an alternative to the production convention.", "also adopts an alternative to the production convention."),
