@@ -7,6 +7,8 @@
 \input{preamble}
 % The compression's moved App. A tables use tabularx and \RaggedRight, as the note does (main_note.tex).
 \usepackage{tabularx}
+\usepackage{xltabular}% the former note Appendices A and C (PR #3) use xltabular
+\usepackage{placeins}% and \FloatBarrier
 \usepackage{ragged2e}
 \NOTEtrue
 \input{values}
@@ -67,7 +69,7 @@ Records of the analysis note on unbinned OmniFold of MINERvA charged-current inc
 
 \noindent This document gives the supporting detail, the provenance and the audit record of the analysis note on unbinned OmniFold of MINERvA charged-current inclusive data.
 It is built from the same sources as the note, at the same commit.
-Part~I follows the note section by section: Sections R1--R6 hold detail for the note's Sections 1--6, and Sections R7--R10 hold detail for its Appendices A--D.
+Part~I follows the note section by section: Sections~\ref{recsec:intro}--\ref{recsec:limitations} hold detail for the note's Sections~\ref{sec:part-intro}--\ref{sec:discussion-and-conclusions}, Section~\ref{recsec:negweight} for its Section~\ref{app:negative-weight-background}, and Section~\ref{recsec:repro} for its Appendix~\ref{app:reproducibility}. Sections~\ref{recsec:methods} and~\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\ref{app:statistical-methods} and~\ref{app:supplementary-results}.
 Part~II holds the provenance of the repository records behind the note's statements, the audit trail of superseded values and withdrawn results, the record of how the note's numbers and statements are checked, and an estimator registry and results index that \texttt{tools/registry/results\_index.py} generates from the repository and that is regenerated, never edited.
 Each passage of Part~I was moved from an earlier version of the note, and a comment beside it in the source names the file, line and commit it came from.
 Section, table, figure and equation numbers that begin with R are this document's own; every other number, such as a section, appendix, table, figure or equation number with no R, is the analysis note's, in the note built from the same commit.
@@ -165,6 +167,22 @@ gives each receipt's own status field (or, lacking one, its schema) and its verd
 tables are printed for attributed rows only; unattributed rows are listed by receipt. Values are given to six significant digits; the receipt holds the full value.
 
 \input{records_results_index}
+% The analysis note's former Appendices A (statistical methods) and C (supplementary figures and tables), moved here
+% unchanged by git mv in PR #3 (FAST-RESTRUCTURE-PLAN 2026-12-07). Appended at the END so that no posted R-entry
+% number moves (ENTRY-NUMBERS-AUX).
+\part{The analysis note's former Appendices A and C}
+% Inside this group the result names print as they did in the note: main_note.tex:14-19 (its \newcommand lines as
+% \providecommand, since records may define them).
+\begingroup
+\renewcommand{\resFiveAxis}{fine-grid purity diagnostic}
+\renewcommand{\resSixteen}{sixteen-cell cross section}
+\providecommand{\resJoint}{coarse-grid generator tests}
+\providecommand{\ResFiveAxis}{Fine-grid purity diagnostic}
+\providecommand{\ResSixteen}{Sixteen-cell cross section}
+\providecommand{\ResJoint}{Coarse-grid generator tests}
+\input{records_noteapp_statmethods}
+\input{records_noteapp_supplementary}
+\endgroup
 
 \printbibliography
 

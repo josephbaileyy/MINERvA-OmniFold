@@ -287,10 +287,10 @@ TRUTH_LABEL = {"nominal": ("the simulation prior", "simulation prior"),
 # or without the block and under C_total alone. The sentences that say what the earlier covariance C_e listed are
 # declared with the "cleared" kinds and bind to the C_e-era readouts (f0bce, f0bcenopl, f0ce). Every sentence a PROPOSAL.
 LISTED_CLAIMS = [
-    ("appC_supplementary.tex", "simulated truths: the GiBUU hybrid, which uses", {"kind": "both"}),
-    ("appC_supplementary.tex", "Under $\\CrepFiveDzero$, the synthetic $q_3$ tilt, a momentum", {"kind": "cleared"}),
-    ("appC_supplementary.tex", "omitting the run-period term also flagged the separate GiBUU", {"kind": "cleared-nopl"}),
-    ("appA_methods.tex", "Under $\\CrepFiveDzero$, the $q_3$ tilt was also flagged", {"kind": "cleared"}),
+    ("records_noteapp_supplementary.tex", "simulated truths: the GiBUU hybrid, which uses", {"kind": "both"}),
+    ("records_noteapp_supplementary.tex", "Under $\\CrepFiveDzero$, the synthetic $q_3$ tilt, a momentum", {"kind": "cleared"}),
+    ("records_noteapp_supplementary.tex", "omitting the run-period term also flagged the separate GiBUU", {"kind": "cleared-nopl"}),
+    ("records_noteapp_statmethods.tex", "Under $\\CrepFiveDzero$, the $q_3$ tilt was also flagged", {"kind": "cleared"}),
     # the compiled note's own fake-data and PRR sentences (Gemini read r1, finding 1)
     ("sec4_closure.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
     ("sec4_closure.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
@@ -2426,10 +2426,10 @@ def self_test():
     # The "ce-more" and "keys" plants left with their only sentences (sec_q3_fived16.tex, removed 2026-11-28 under
     # DECISION-20261127 sec. 6): no built source states those rules now, so check_listed_claims has nothing to bind.
     for what, name, anchor, edit in (
-            ("adds the q3 tilt to the without-block clearing", "appC_supplementary.tex",
+            ("adds the q3 tilt to the without-block clearing", "records_noteapp_supplementary.tex",
              "omitting the run-period term also flagged the separate GiBUU",
              lambda t: t.replace(r"GiBUU $\Eavail$ shape through the high-$p_\parallel$ cell of that pair (R06),", r"GiBUU $\Eavail$ shape and the $q_3$ tilt through the high-$p_\parallel$ cell of that pair (R06),", 1)),
-            ("names an extra truth in the merged inventory", "appA_methods.tex",
+            ("names an extra truth in the merged inventory", "records_noteapp_statmethods.tex",
              r"Under $\CrepFiveDzero$, the $q_3$ tilt was also flagged",
              lambda t: t.replace(r"the $q_3$ tilt was also flagged.", r"the $q_3$ tilt was also flagged, as was the NuWro hybrid truth.", 1)),):
         planted = dict(texts, **{name: edit(texts[name])})
