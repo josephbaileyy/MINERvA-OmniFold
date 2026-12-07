@@ -1,0 +1,103 @@
+Closure report on A1 version 2. I read the files in `in/` and ran nothing, so the mutant and test receipts are taken as written.
+
+**(a) Round-1 items**
+
+Q1 FIDELITY
+- 1a (toy_item/central_item arrays and meta). CLOSED. The calls are unchanged (in/a1_toys.py:342-360, 363-378). The replay and central tests still compare bit for bit against `run_item` (in/test_a1_toys.py:360-377).
+- 1b (r_T > 0 refusal missing). CLOSED under R1. `load_r` refuses r <= 0 on every row with pass_reco OR pass_truth, and allows zeros elsewhere (in/a1_toys.py:273-276). The test covers a required zero, a non-required zero, and a truth-only row (in/test_a1_toys.py:326-338). Mutants `coverage-off`, `coverage-truth-ignored` and `coverage-all-rows` are each killed by their own target test (in/mutants-a1-toys-5.txt:29-31).
+- 1c (nothing ties U to S1's functional). PARTIAL. `capture` checks `same_functional` (in/a1_toys.py:580). `toy_stage` and `toy_item` never do, and U only feeds the U·T STOP there (in/a1_toys.py:356). A 16-row U that is not S1's can pass or fail the STOP, and `capture` does not re-run the STOP on the products.
+- 1d (r shape vs world not checked). CLOSED. `load_r` checks `rows == n` and `r.shape == (n,)` (in/a1_toys.py:262, 268).
+
+Q2 THE SPLIT
+- 2a (forged or edited record). CLOSED as the director scoped it. There is a record-file pin, `expected_record_sha256` (in/a1_toys.py:246-247). It is forwarded by `toy_stage` and `central_stage` (in/a1_toys.py:453, 538) and mutant-tested (in/mutants-a1-toys-5.txt:17). Its default is None, so an unpinned call still accepts a self-consistent forged pair.
+- 2b (inputs_sha256 caller-supplied). CLOSED. `load_inputs_pinned` hashes the npz by streaming and compares to the pin before any decode (in/a1_toys.py:166-177). The record stores that pin (in/a1_toys.py:215).
+- 2c (r for another truth). CLOSED. The record's truth and k are checked (in/a1_toys.py:249), and `ratio_pin` must be 64-hex, or None only for nominal (in/a1_toys.py:254-256). This is a format check only, not a comparison to the bound pin.
+- 2d (stale bound_commit). CLOSED at `load_r`, which requires `bound_commit == HEAD` (in/a1_toys.py:251-253). The no-C-CLEAN part is only partly closed; see fix 3 below.
+- 2e (fine ratio without external_npz). PARTIAL. The record now stores `external_npz` and `rho_npz_sha256` (in/a1_toys.py:219). `load_r` never validates them for FINE truths. Only `r_stage` refuses a fine truth without "A0-N" (in/a1_toys.py:125).
+- 2f (empty read set). CLOSED (in/a1_toys.py:257-258; test in/test_a1_toys.py:342).
+- 2g (row count). CLOSED (in/a1_toys.py:261-263).
+- 2h (toy_stage not using load_r, mismatched pair labelled with a false hash). CLOSED. `toy_stage` and `central_stage` get r only through `load_r` (in/a1_toys.py:453, 538). The applied-vector sha in the meta is computed from the r actually used (in/a1_toys.py:456).
+- 2i (resume reuses stale products). CLOSED. An existing product's meta must equal the provenance (schema, truth, applied sha, record-file sha, a1_toys sha, reading, seed), or the call refuses (in/a1_toys.py:466-471, 547-552). The test covers it (in/test_a1_toys.py:541-543), and the mutants `stage-stale-ok` and `central-stale-ok` are killed.
+- 2j (r_record_sha256 hashed a re-serialized dict). CLOSED. The meta now carries `record_file_sha256`, the sha of the file's raw bytes (in/a1_toys.py:245, 458).
+- 2k (missing from the record). PARTIAL.
+  - The record file sha, `external_npz`, `rho_npz_sha256`, the module shas and the a1_toys sha are now present (in/a1_toys.py:180-187, 219-220).
+  - The row-id list sha and the inputs' dtype are not in the record. Row order is bound only indirectly, by the inputs pin.
+
+Q3 SEEDS
+- 3a (ledger_check did not bound t). CLOSED (in/a1_toys.py:84; in/test_a1_toys.py:61-65; mutant `ledger-t-bound-off` killed).
+- 3b (nothing in the toy path calls ledger_check). CLOSED. `toy_stage` calls it for build truths (in/a1_toys.py:455), and `stage-ledger-off` is killed.
+
+Q4 CAPTURE AND §2
+- 4a (X_T, deltas and f unconstrained). CLOSED. X_T comes from the central and seed-45 products through `seed_check` (in/a1_toys.py:583-590). The deltas are built from S1's laterals and f is S1's (in/a1_toys.py:591). X_T finiteness and positivity are still not checked at `capture`.
+- 4b (seed order and block). CLOSED. `capture` uses `declared_seeds` and the exact `inventory` (in/a1_toys.py:592-597).
+- 4c (meta not verified, stale product passes). CLOSED. Each product's schema, truth, reading, seed and applied sha are checked (in/a1_toys.py:604-606). Central products are checked the same way (in/a1_toys.py:586). The mutants `capture-meta-off` and `capture-central-off` are killed. The draw is still not recomputed from the seed.
+- 4d (partial-product glob per reading). CLOSED. The glob covers all readings of the truth (in/a1_toys.py:593-596).
+- 4e (reporting truths not re-checked at capture). OPEN, low. They are covered only by the per-toy STOP.
+
+Q5 CONTROLS
+- 5a (C-REPLAY not pinning modules). PARTIAL. See fix 3.
+- 5b (C-NODRAW bypasses the draw and nature path). OPEN. `no_draw_check` still calls `toy_experiment(inputs, bkg, inputs, bkg, r, s)` directly (in/a1_toys.py:399).
+- 5c (C-NODRAW missing the 16 integrals and X_T finite and positive). PARTIAL.
+  - Both are added (in/a1_toys.py:405-410).
+  - The pass direction of `integrals_out` is tested only with U given (in/test_a1_toys.py:638-639).
+  - The failing direction is untested: the 1e-6 bump case omits U (in/test_a1_toys.py:643-648).
+  - No mutant drops `integrals_out == 0` from `pass`.
+- 5d (C-NODRAW mask and floor untested). PARTIAL. A mask test and a mutant now exist (in/test_a1_toys.py:588-601; `no-draw-masks-off` killed). No mutant drops the 1e-15 floor.
+- 5e (paired band removal). OPEN. The expected set is still `ll5d.REMOVED` itself (in/test_a1_toys.py:403).
+- 5f (D1 supplied by the caller). OPEN. D1 is still the caller's dict (in/a1_toys.py:727-733). D2's failure is untested (in/test_a1_toys.py:569-586).
+- 5g (reporting-truth finiteness and positivity). OPEN, low. There is no +inf test and no `isfinite` mutant. The tests use reading "all" only.
+- 5h (clipping order). CLOSED. `test_clipping_order_composite_then_clip` gives independent expected values (in/test_a1_toys.py:618-633). It exercises `ll5d_b.nature_inputs`, which is the inherited code.
+- 5i (inventory regexes did not discriminate). OPEN, cosmetic. The message still always contains "missing" and "extra" (in/a1_toys.py:495-496). The inventory mutants are still killed by behavior.
+- 5j (covariance rank). OPEN. Only the False case is tested (in/test_a1_toys.py:475). A mutant hardcoding `cov_full_rank = False` survives.
+
+Q6 C-ALLOW AND C-BLIND
+- 6a (basename guard defeated by untracked, renamed or symlinked copies). OPEN. The guard is unchanged (in/a1_toys.py:660) and the content test is unchanged (in/test_a1_toys.py:709-728).
+- 6b (hook never installed on the path). PARTIAL. `toy_preflight` installs it (in/a1_toys.py:750), but nothing in `toy_stage`, `central_stage` or `capture` requires that preflight ran.
+- 6c ("ancestor of HEAD" is the wrong test). CLOSED. `second_entry(freeze_commit, pinned_freeze)` requires equality with the binding's pin, then a commit object that is HEAD's ancestor (in/a1_toys.py:664-678). The pin and ancestor mutants are killed, and a non-equal pin is tested (in/test_a1_toys.py:674).
+- 6d (C-BLIND not pinning the bound modules, and not called). PARTIAL. See fix 3.
+
+Q7 C-SIGN
+- 7a (non-finite lhs gave a false PASS). CLOSED. There is an explicit non-finite-lhs refusal, and the miss test is written as `~(<= tol)`, so NaN counts as a miss (in/a1_toys.py:719-721). The overflow case is tested (in/test_a1_toys.py:774-778), and `c-sign-lhs-off` is killed.
+- 7b (UT <= 0 or X_Tk <= 0 unflagged). CLOSED (in/a1_toys.py:709-710; in/test_a1_toys.py:764-767).
+- 7c (zero-r tolerance). The code CLOSES it per R2 (in/a1_toys.py:721). The test is PARTIAL; see (b) item 1.
+- 7d (shapes unchecked). CLOSED (in/a1_toys.py:705; mutant `c-sign-shape-off` killed).
+- 7e (no mutant for the sigma/rho non-finite branch or a tighter tolerance). OPEN. There is no test with X_0 = 0 and no mutant for that branch (in/a1_toys.py:714-715). `c-sign-loose` covers only a looser tolerance.
+
+Q8 TESTS AND MUTANTS
+- 8a (ledger t bounds). CLOSED.
+- 8b (OTHER_RANGES entries). OPEN. Only the pilot and A0-N entries are asserted (in/test_a1_toys.py:81-83).
+- 8c (declared_seeds). PARTIAL. It is exercised through `capture` for both branches (in/test_a1_toys.py:448-475, 485), but no mutant targets it.
+- 8d (FAMILY). OPEN. It is still unused and untested (in/a1_toys.py:33-35).
+- 8e (ADAPTER_OF). OPEN. The routes are checked for only 4 truths (in/test_a1_toys.py:172).
+- 8f (`load_r` clauses). PARTIAL.
+  - Mutants now exist for isfinite, `rows`, `k`, applied sha, read_set, pin and commit.
+  - The dtype clause alone has no test.
+  - The shape clause alone has no test.
+  - The schema clause alone has no mutant.
+- 8g (r_stage guards). OPEN. There is no mutant for the `not _PREPARED_R` guard or for the `fd_1b_c2` half of the ll5d guard (in/a1_toys.py:196-199).
+- 8h (`r_for` isfinite). OPEN. The mutant drops the whole shape-or-finite line, and the test uses a shape-only case (in/test_a1_toys.py:277-282).
+- 8i (capture iteration order, hardcoded rank). OPEN.
+- 8j (ut_stop isfinite, per-reading application). OPEN.
+
+**Fix list 1–9**
+1. CLOSED (2h, 2i).
+2. PARTIAL (2d, 2e, 2k).
+3. PARTIAL. `toy_preflight` (in/a1_toys.py:745-758) runs C-BLIND, installs C-ALLOW, checks a clean tracked tree, checks HEAD against the bound commit, and runs the denominator STOP. But `toy_stage`, `central_stage` and `capture` do not call it or check that it ran. README:46-48 says the toy-stage runs it. A caller can write products with no C-BLIND, no hook, no clean-tree check and no denominator identities.
+4. CLOSED under R1.
+5. CLOSED (7a, 7b); 7c and 7e are noted above.
+6. CLOSED.
+7. CLOSED.
+8. CLOSED.
+9. PARTIAL. The mutant receipt is 66 of 66 killed (in/mutants-a1-toys-5.txt:69), but the survivors in 5c, 5d, 5g, 5j, 7e and 8b–8j remain.
+
+**(b) NEW BLOCKERS**
+1. The C-SIGN floor term is untested. R2's `1e-15*max|r|` is not exercised by any test, and there is no mutant for removing it (in/mutants_a1_toys.py:84-88).
+   - The zero-r case builds X0z = UT, so lhs is exactly 0. Both ratio terms are the same float, so lhs is 0 with or without the floor (in/test_a1_toys.py:769-773).
+   - A mutant that deletes the floor therefore passes `test_c_sign`, and the receipt cannot show the control is live.
+   - Fix: add a cell with stored r = 0 and a lhs of about 1e-16 that must PASS, plus a `c-sign-floor-off` mutant targeting it.
+2. The negative-r control is not behavior-tested. The negative-r test uses all rows at -1 (in/test_a1_toys.py:258-265).
+   - With `np.any(r < 0)` removed, that input is refused by A0 coverage instead. `load-negative-ok` is "killed" only because the message regex "non-negative" fails (in/mutants-a1-toys-5.txt:26).
+   - A negative r on a non-required row alone is untested. With the control removed it would be accepted silently.
+   - Fix: add a case with r[8] = -0.5 (row 8 is not required) that must refuse.
+
+OVERALL: CLOSED AFTER FIXES (1. make `toy_stage`, `central_stage` and `capture` require or perform the `toy_preflight` controls; 2. validate `external_npz` and `rho_npz_sha256` for FINE truths in `load_r`, and call `same_functional` in `toy_stage`; 3. add the C-SIGN floor test and mutant, and a negative-r-on-a-non-required-row test; 4. add the missing tests and mutants: `integrals_out` failing direction, no-draw floor, ut_stop isfinite and per-reading application, cov_full_rank pass direction, capture order, `load_r` dtype, shape and schema-alone clauses, r_stage guards and the `fd_1b_c2` half, `r_for` isfinite, c_sign sigma/rho non-finite branch and a tighter tolerance, OTHER_RANGES entries, ADAPTER_OF entries, declared_seeds, D2 failure, and removal of the unused FAMILY; 5. close or explicitly waive 5b, 5e, 5f and 6a with the director's recorded decision. The code itself shows no path to a wrong array. README:114-115 says "eight fixes" where the round-1 list has nine.)
