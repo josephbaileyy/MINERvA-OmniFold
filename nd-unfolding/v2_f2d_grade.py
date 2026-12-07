@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 3, sections 2 and 4).
+"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 5, sections 2 and 4).
 
 The declaration is docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/.
 This module holds pure functions only: the eight binnings' maps on the fine and union grids, per-cell and joint
-closure, the simulated coverage reference with a re-estimated stat block, per-cell and joint coverage, the family
+closure, the fixed-C_T coverage reference and the estimation-noise diagnostic, per-cell and joint coverage, the family
 list, and the verdict rule. File reading, the controls of section 6 and the run driver come in later commits.
 
 MEASURES: arithmetic on arrays it is given. CANNOT AUTHORIZE: a run, a verdict on real files before the declaration
@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy import stats
 
+import fd_1b_null as fn
 import s5p_stage1_inspect as s1
 
 AXES = s1.AXES
@@ -31,8 +32,11 @@ P0 = math.erf(1 / math.sqrt(2))
 JOINT_MARGIN = 30          # n - K >= 30 (closure); N - K - 2 >= 30 (coverage)
 EIG_RATIO = 1e-10          # smallest / largest eigenvalue of a correlation matrix
 RANK_REL = 1e-12           # LL5D's numerical-rank cut
-N_OUTER = 1000             # re-estimates of the stat block
-N_INNER = 2000             # error vectors per re-estimate
+REF_N = 2_000_000          # error vectors of the fixed-C_T reference (fd_1b_null.N_MC)
+SE_MARGIN = 3              # Monte Carlo standard errors subtracted from each content, as LL5D
+DIAG_MATRICES = 1000       # simulated stat blocks of the estimation-noise diagnostic
+DIAG_VECTORS = 20_000      # error vectors per simulated block
+N_TOYS = 300               # toys per tune and reading
 SUPPORT_MIN = s1.SUPPORT_MIN
 
 # the unreported boxes: pT < 0.7, q3 >= 2.0, W < 1.8 (h2_definition.json, unreported_boxes 2, 6, 10, 14)
@@ -226,16 +230,6 @@ def full_rank(C: np.ndarray) -> bool:
     return bool(lam.max() > 0 and np.sum(lam > RANK_REL * lam.max()) == C.shape[0])
 
 
-def _draw(laws, gauss_rest: np.ndarray, L_stat: np.ndarray, n: int, rng: np.random.Generator) -> np.ndarray:
-    dim = gauss_rest.shape[0]
-    E = rng.multivariate_normal(np.zeros(dim), gauss_rest, size=n, method="eigh") if np.any(gauss_rest) \
-        else np.zeros((n, dim))
-    E += rng.standard_normal((n, L_stat.shape[1])) @ L_stat.T
-    for law in laws:
-        E += law.values[rng.choice(law.probs.size, size=n, p=law.probs)]
-    return E
-
-
 def stat_factor(C_stat: np.ndarray) -> np.ndarray:
     """A K x r factor L with L L^T = C_stat (C_stat may be rank deficient)."""
     lam, V = np.linalg.eigh(C_stat)
@@ -244,65 +238,129 @@ def stat_factor(C_stat: np.ndarray) -> np.ndarray:
     return V[:, keep] * np.sqrt(lam[keep])
 
 
-def coverage_reference(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, seed: np.random.SeedSequence,
-                       joint: bool, n_outer: int = N_OUTER, n_inner: int = N_INNER) -> dict:
-    """Sections 4.3-4.4: per-cell content p_m and joint content q with the stat block re-estimated from N vectors.
+def stream_root(null_seed: int, binning_index: int, branch_index: int) -> np.random.SeedSequence:
+    """Section 4.3: the root for tune/reading k (its ll5d.NULL_SEED entry), binning i (0-7) and branch j (0, 1)."""
+    if not 0 <= binning_index < len(BINNINGS) or branch_index not in (0, 1):
+        raise Refusal(f"no stream root for binning {binning_index}, branch {branch_index}")
+    return np.random.SeedSequence(entropy=[int(null_seed), int(binning_index), int(branch_index)])
 
-    C_T = sum of the laws' covariances + gauss_rest + C_stat. Each outer step draws N stat vectors, forms their
-    sample covariance (ddof 1) as C_T*'s stat block, and grades n_inner error vectors drawn from the laws, gauss_rest
-    and C_stat against sigma* and C_T*. Returns the contents and whether every C_T* met the conditioning rule.
+
+def streams(root: np.random.SeedSequence) -> tuple[int, np.random.Generator, np.random.Generator]:
+    """Child 0: the fixed reference's integer seed; child 1: the matrices; child 2: the error-vector blocks."""
+    c0, c1, c2 = root.spawn(3)
+    return int(c0.generate_state(1, np.uint32)[0]), np.random.default_rng(c1), np.random.default_rng(c2)
+
+
+def _joint_inside(E: np.ndarray, C_T: np.ndarray, cut: float) -> np.ndarray:
+    chi2, ndf = fn.chi2_nonnull(E, C_T)
+    if ndf != C_T.shape[0]:
+        raise Refusal(f"joint content on a matrix of numerical rank {ndf} < {C_T.shape[0]}")
+    return chi2 <= cut
+
+
+def fixed_reference(laws, gauss: np.ndarray, C_T: np.ndarray, seed: int, joint: bool, n_mc: int = REF_N) -> dict:
+    """Sections 4.3-4.4: pi_m(T) and q(T) with C_T held fixed, each minus SE_MARGIN Monte Carlo errors, clipped.
+
+    The vectors are fd_1b_null.simulate's, drawn in its chunks from default_rng(seed), so the per-bin contents equal
+    null_contents' p_cell at the same seed. The per-bin path forms no inverse and runs at any K, K = 1 included. The
+    joint content is formed only when ``joint`` (the family exists and C_T passed its gates).
     """
-    from fd_1b_null import chi2_ppf  # noqa: PLC0415  (fd_1b_inv via fd_1b_null; kept lazy for import cost)
+    fn.check_matched(laws, gauss, C_T)
+    K = C_T.shape[0]
+    sigma = np.sqrt(np.clip(np.diag(C_T), 0.0, None))
+    cut = fn.chi2_ppf(P0, K) if joint else None
+    rng = np.random.default_rng(seed)
+    inside, jin, done = np.zeros(K), 0, 0
+    while done < n_mc:
+        m = min(fn.CHUNK, n_mc - done)
+        E = fn.simulate(laws, gauss, m, rng)
+        inside += np.sum(np.abs(E) <= sigma, axis=0)
+        if joint:
+            jin += int(np.sum(_joint_inside(E, C_T, cut)))
+        done += m
+    p = inside / n_mc
+    se = np.sqrt(p * (1 - p) / n_mc)
+    out = {"p_cell": p, "se_cell": se, "p_used": np.clip(p - SE_MARGIN * se, 0.0, 1.0), "seed": seed, "n_mc": n_mc,
+           "q_joint": None, "se_joint": None, "q_used": None}
+    if joint:
+        q = jin / n_mc
+        sq = math.sqrt(q * (1 - q) / n_mc)
+        out.update(q_joint=q, se_joint=sq, q_used=min(max(q - SE_MARGIN * sq, 0.0), 1.0), chi2_cut=cut)
+    return out
+
+
+def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, rng_mat: np.random.Generator,
+                     rng_vec: np.random.Generator, joint: bool, n_mat: int = DIAG_MATRICES,
+                     n_vec: int = DIAG_VECTORS) -> dict:
+    """Section 4.3's estimation-noise contents, frozen before any toy error is formed.
+
+    Matrix l: N vectors from a Gaussian with covariance C_stat; their sample covariance (ddof 1) replaces C_stat in
+    C_T, giving C_T*(l). Block l of the vector stream: n_vec error vectors from the additive model with the delivered
+    C_stat. pi[l, m] is their content in bin m against C_T*(l)'s diagonal (every matrix); q[l] their joint content
+    against C_T*(l), NaN for a matrix that fails the full-rank or correlation-eigenvalue rule, or when not ``joint``.
+    """
     C_rest = gauss_rest + sum((law.cov() for law in laws), np.zeros_like(gauss_rest))
+    gauss = gauss_rest + C_stat
     K = C_rest.shape[0]
     L = stat_factor(C_stat)
-    cut = chi2_ppf(P0, K)
-    outer, inner = seed.spawn(2)
-    rng_o, rng_i = np.random.default_rng(outer), np.random.default_rng(inner)
-    inside, jin, cond_ok, total = np.zeros(K), 0, True, 0
-    for _ in range(n_outer):
-        Y = rng_o.standard_normal((N, L.shape[1])) @ L.T
-        Cs = np.cov(Y, rowvar=False, ddof=1).reshape(K, K)
-        Ct = C_rest + Cs
-        sig = np.sqrt(np.diag(Ct))
-        E = _draw(laws, gauss_rest, L, n_inner, rng_i)
-        inside += np.sum(np.abs(E) <= sig, axis=0)
-        if joint:
-            if corr_eig_ratio(Ct) < EIG_RATIO or not full_rank(Ct):
-                cond_ok = False
-            else:
-                chi2 = np.sum(E * np.linalg.solve(Ct, E.T).T, axis=1)
-                jin += int(np.sum(chi2 <= cut))
-        total += n_inner
-    return {"p_cell": inside / total, "q_joint": (jin / total) if joint else None, "all_conditioned": cond_ok,
-            "chi2_cut": cut, "n": total}
+    cut = fn.chi2_ppf(P0, K) if joint else None
+    pi, q = np.empty((n_mat, K)), np.full(n_mat, np.nan)
+    for ell in range(n_mat):
+        Y = rng_mat.standard_normal((N, L.shape[1])) @ L.T
+        Ct = C_rest + np.cov(Y, rowvar=False, ddof=1).reshape(K, K)
+        E = fn.simulate(laws, gauss, n_vec, rng_vec)
+        pi[ell] = np.mean(np.abs(E) <= np.sqrt(np.clip(np.diag(Ct), 0.0, None)), axis=0)
+        if joint and full_rank(Ct) and corr_eig_ratio(Ct) >= EIG_RATIO:
+            q[ell] = float(np.mean(_joint_inside(E, Ct, cut)))
+    return {"pi": pi, "q": q, "n_mat": n_mat, "n_vec": n_vec, "N": N}
 
 
-def coverage_cells(E: np.ndarray, sigma: np.ndarray, p_ref: np.ndarray, alpha: float) -> dict:
-    """Section 4.4: covered counts c_m (|e| <= sigma), one-sided binomial p of under-coverage, Holm."""
+def freeze_digest(diag: dict) -> str:
+    """sha256 of the frozen contents (C-order float64 bytes of pi, then q), written before grading."""
+    import hashlib  # noqa: PLC0415
+    h = hashlib.sha256()
+    for k in ("pi", "q"):
+        h.update(np.ascontiguousarray(diag[k], dtype=np.float64).tobytes())
+    return h.hexdigest()
+
+
+def noise_tails(diag: dict, c_cells: np.ndarray, c_joint: int | None, n: int = N_TOYS) -> dict:
+    """After grading: the mean binomial tail over matrices, per bin (all matrices) and joint (passing ones only)."""
+    T = stats.binom.cdf(np.asarray(c_cells)[None, :], n, diag["pi"])
+    out = {"cell_tail": T.mean(axis=0), "cell_se": T.std(axis=0, ddof=1) / math.sqrt(T.shape[0]),
+           "joint_tail": None, "joint_se": None, "joint_divisor": int(np.sum(np.isfinite(diag["q"])))}
+    if c_joint is not None and out["joint_divisor"] > 0:
+        tj = stats.binom.cdf(c_joint, n, diag["q"][np.isfinite(diag["q"])])
+        out["joint_tail"] = float(tj.mean())
+        out["joint_se"] = float(tj.std(ddof=1) / math.sqrt(tj.size)) if tj.size > 1 else None
+    return out
+
+
+def coverage_cells(E: np.ndarray, sigma: np.ndarray, p_used: np.ndarray, alpha: float) -> dict:
+    """Section 4.4: covered counts c_m (|e| <= sigma), P(Binomial(n, pi_m) <= c_m), Holm. A nominal plug-in test."""
     E = np.asarray(E, float)
     n, K = E.shape
     sigma = np.asarray(sigma, float)
     gradable = np.isfinite(sigma) & (sigma > 0)
     c = np.sum(np.abs(E) <= np.where(gradable, sigma, np.inf), axis=0)
-    p = np.where(gradable, stats.binom.cdf(c, n, np.asarray(p_ref, float)), 1.0)
+    p = np.where(gradable, stats.binom.cdf(c, n, np.asarray(p_used, float)), 1.0)
     return {"c": c, "p": p, "reject": holm(p, alpha), "ungradable": ~gradable}
 
 
-def coverage_joint(E: np.ndarray, C_T: np.ndarray, q_ref: float, alpha: float, N: int,
-                   all_conditioned: bool) -> dict | None:
-    """Section 4.3: joint coverage; None when the family does not exist (N - K - 2 < 30)."""
+def coverage_joint(E: np.ndarray, C_T: np.ndarray, q_used: float | None, alpha: float, N: int) -> dict | None:
+    """Section 4.3: joint coverage against the fixed-C_T reference; None when the family does not exist."""
     E = np.asarray(E, float)
     n, K = E.shape
     if not coverage_joint_exists(N, K):
         return None
     ratio = corr_eig_ratio(C_T)
-    if ratio < EIG_RATIO or not full_rank(C_T) or not all_conditioned:
+    if ratio < EIG_RATIO or not full_rank(C_T):
         return {"conditioned": False, "eig_ratio": ratio, "reject": False}
-    from fd_1b_null import chi2_ppf  # noqa: PLC0415
-    chi2 = np.sum(E * np.linalg.solve(C_T, E.T).T, axis=1)
-    cJ = int(np.sum(chi2 <= chi2_ppf(P0, K)))
-    p = float(stats.binom.cdf(cJ, n, q_ref))
+    if q_used is None:
+        raise Refusal("joint coverage graded without its fixed-C_T reference")
+    cJ = int(np.sum(_joint_inside(E, C_T, fn.chi2_ppf(P0, K))))
+    p = float(stats.binom.cdf(cJ, n, q_used))
+    chi2, _ = fn.chi2_nonnull(E, C_T)
     return {"conditioned": True, "eig_ratio": ratio, "c": cJ, "p": p, "reject": p < alpha,
             "chi2_hartlap": chi2 * (N - K - 2) / (N - 1)}
 
@@ -322,7 +380,6 @@ CAL_SETS = {"s5e-nominal": 40, "s5e-W1": 20, "s5e-W2": 20, "s5e-W3": 20, "s5e-q3
             "a7f4-tune": 16, "a7f4-genie": 16, "a7f4-mec": 16, "a7f4-nuwro": 16, "a7f4-gibuu": 16}
 TUNES = ("G18", "AR23")
 READINGS = {"minus2": True, "all": False}
-N_TOYS = 300
 
 
 def family_list(K: dict[str, int], N_by_branch: dict[str, int]) -> list[Family]:

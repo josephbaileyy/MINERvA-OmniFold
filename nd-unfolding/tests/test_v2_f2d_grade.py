@@ -164,22 +164,6 @@ class Coverage(unittest.TestCase):
         self.C_T = self.gauss_rest + self.C_stat + self.laws[0].cov()
         self.K = K
 
-    def test_large_N_matches_fixed_reference(self):
-        """With N very large the re-estimated reference equals LL5D's fixed-C_T content."""
-        from fd_1b_null import null_contents
-        ref = g.coverage_reference(self.laws, self.gauss_rest, self.C_stat, 200_000, np.random.SeedSequence(1),
-                                   joint=True, n_outer=20, n_inner=20_000)
-        fixed = null_contents(self.laws, self.gauss_rest + self.C_stat, self.C_T, n_mc=400_000, seed=2)
-        self.assertTrue(np.allclose(ref["p_cell"], fixed["p_cell"], atol=0.01))
-        self.assertAlmostEqual(ref["q_joint"], fixed["q_joint"], delta=0.01)
-
-    def test_small_N_lowers_joint_content(self):
-        big = g.coverage_reference(self.laws, self.gauss_rest, self.C_stat, 100_000, np.random.SeedSequence(3),
-                                   joint=True, n_outer=20, n_inner=5_000)
-        small = g.coverage_reference(self.laws, self.gauss_rest, self.C_stat, 40, np.random.SeedSequence(3),
-                                     joint=True, n_outer=200, n_inner=500)
-        self.assertLess(small["q_joint"], big["q_joint"] - 0.01)
-
     def test_inverse_wishart_factor(self):
         rng = np.random.default_rng(9)
         K, N = 16, 50
@@ -207,12 +191,142 @@ class Coverage(unittest.TestCase):
         got = {K: max(k for k in range(301) if stats.binom.cdf(k, 300, 0.6827) < a / K) for K in (224, 16, 7, 6)}
         self.assertEqual(got, {224: 167, 16: 173, 7: 174, 6: 175})
 
+    def test_per_bin_equals_null_contents(self):
+        """Same seed and chunking: the per-bin contents equal null_contents' p_cell, and the joint content too."""
+        from fd_1b_null import null_contents
+        gauss = self.gauss_rest + self.C_stat
+        ref = g.fixed_reference(self.laws, gauss, self.C_T, seed=11, joint=True, n_mc=250_000)
+        nc = null_contents(self.laws, gauss, self.C_T, n_mc=250_000, seed=11)
+        self.assertTrue(np.array_equal(ref["p_cell"], nc["p_cell"]))
+        self.assertEqual(ref["q_joint"], nc["q_joint"])
+
+    def test_margin_and_clip(self):
+        ref = g.fixed_reference(self.laws, self.gauss_rest + self.C_stat, self.C_T, seed=12, joint=True, n_mc=50_000)
+        se = np.sqrt(ref["p_cell"] * (1 - ref["p_cell"]) / 50_000)
+        self.assertTrue(np.allclose(ref["p_used"], np.clip(ref["p_cell"] - 3 * se, 0, 1), rtol=0, atol=1e-15))
+        self.assertLess(ref["q_used"], ref["q_joint"])
+
+    def test_k1_needs_no_inversion(self):
+        laws = [Discrete.two_point(np.array([0.3]))]
+        gauss = np.array([[0.5]])
+        C_T = gauss + laws[0].cov()
+        ref = g.fixed_reference(laws, gauss, C_T, seed=13, joint=False, n_mc=100_000)
+        self.assertEqual(ref["p_cell"].shape, (1,))
+        self.assertIsNone(ref["q_joint"])
+
+    def test_streams(self):
+        a = g.streams(g.stream_root(5, 2, 1))
+        b = g.streams(g.stream_root(5, 2, 1))
+        self.assertEqual(a[0], b[0])
+        self.assertEqual(a[1].random(), b[1].random())
+        seeds = {g.streams(g.stream_root(5, i, j))[0] for i in range(8) for j in (0, 1)}
+        self.assertEqual(len(seeds), 16)
+        for i, j in ((8, 0), (-1, 0), (0, 2)):
+            with self.assertRaises(g.Refusal):
+                g.stream_root(5, i, j)
+
+    def test_diagnostic_large_N_tends_to_fixed(self):
+        gauss = self.gauss_rest + self.C_stat
+        fixed = g.fixed_reference(self.laws, gauss, self.C_T, seed=14, joint=True, n_mc=400_000)
+        d = g.noise_diagnostic(self.laws, self.gauss_rest, self.C_stat, 200_000, np.random.default_rng(1),
+                               np.random.default_rng(2), joint=True, n_mat=10, n_vec=20_000)
+        self.assertTrue(np.allclose(d["pi"].mean(axis=0), fixed["p_cell"], atol=0.01))
+        self.assertAlmostEqual(float(np.nanmean(d["q"])), fixed["q_joint"], delta=0.01)
+
+    def test_diagnostic_small_N_lowers_joint_content(self):
+        big = g.noise_diagnostic(self.laws, self.gauss_rest, self.C_stat, 100_000, np.random.default_rng(3),
+                                 np.random.default_rng(4), joint=True, n_mat=20, n_vec=5_000)
+        small = g.noise_diagnostic(self.laws, self.gauss_rest, self.C_stat, 40, np.random.default_rng(3),
+                                   np.random.default_rng(4), joint=True, n_mat=200, n_vec=500)
+        self.assertLess(np.nanmean(small["q"]), np.nanmean(big["q"]) - 0.01)
+
+    def test_diagnostic_gates_and_divisor(self):
+        """A rank-deficient C_T*(l) is dropped from the joint tail only; with none passing the joint tail is None."""
+        d = g.noise_diagnostic([], np.zeros((self.K, self.K)), self.C_stat, 3, np.random.default_rng(5),
+                               np.random.default_rng(6), joint=True, n_mat=20, n_vec=500)
+        self.assertTrue(np.all(np.isnan(d["q"])))
+        self.assertTrue(np.all(np.isfinite(d["pi"])))
+        t = g.noise_tails(d, np.full(self.K, 200), 190)
+        self.assertEqual(t["joint_divisor"], 0)
+        self.assertIsNone(t["joint_tail"])
+        self.assertEqual(t["cell_tail"].shape, (self.K,))
+
+    def test_tails_average_binomial_tails(self):
+        pi = np.array([[0.6, 0.7], [0.7, 0.6], [0.65, 0.65]])
+        d = {"pi": pi, "q": np.array([0.6, np.nan, 0.7])}
+        t = g.noise_tails(d, np.array([190, 200]), 185)
+        self.assertAlmostEqual(t["cell_tail"][0], np.mean(stats.binom.cdf(190, 300, pi[:, 0])), places=14)
+        self.assertEqual(t["joint_divisor"], 2)
+        self.assertAlmostEqual(t["joint_tail"], np.mean(stats.binom.cdf(185, 300, [0.6, 0.7])), places=14)
+
+    def test_freeze_digest(self):
+        d = {"pi": np.full((2, 3), 0.5), "q": np.array([0.6, np.nan])}
+        h = g.freeze_digest(d)
+        self.assertEqual(h, g.freeze_digest({k: v.copy() for k, v in d.items()}))
+        d["pi"][0, 0] = 0.5000000001
+        self.assertNotEqual(h, g.freeze_digest(d))
+
+    def test_plugin_size_near_count_boundaries(self):
+        """Section 7.2: the size of the plug-in test, with p_used from REF_N vectors, at contents whose threshold
+        count sits at, just above and just below a boundary. Exact over the reference estimate's normal law."""
+        from scipy.optimize import brentq
+        n, a, nmc = 300, g.level(8) / 224, g.REF_N
+        z = np.linspace(-6, 6, 2001)
+        w = stats.norm.pdf(z)
+        w /= w.sum()
+        for k0 in (160, 167, 175):
+            pi_b = brentq(lambda p: stats.binom.cdf(k0, n, p) - a, 0.3, 0.95)
+            for pi in (pi_b - 1e-4, pi_b, pi_b + 1e-4):
+                se = math.sqrt(pi * (1 - pi) / nmc)
+                size = 0.0
+                for zi, wi in zip(z, w):
+                    ph = pi + zi * se
+                    pu = min(max(ph - 3 * math.sqrt(ph * (1 - ph) / nmc), 0.0), 1.0)
+                    k = int(stats.binom.ppf(a, n, pu))
+                    while k >= 0 and stats.binom.cdf(k, n, pu) >= a:
+                        k -= 1
+                    size += wi * (stats.binom.cdf(k, n, pi) if k >= 0 else 0.0)
+                self.assertLessEqual(size, a * 1.0001, (k0, pi))
+
+    def test_end_to_end_size(self):
+        """Sets of 300 toys from the additive model with C_T exact: the per-bin FAIL rate stays within the level."""
+        gauss = self.gauss_rest + self.C_stat
+        ref = g.fixed_reference(self.laws, gauss, self.C_T, seed=15, joint=True, n_mc=200_000)
+        sig = np.sqrt(np.diag(self.C_T))
+        rng = np.random.default_rng(16)
+        a, sets = 0.05, 400
+        fails = sum(g.verdict(g.coverage_cells(g.fn.simulate(self.laws, gauss, 300, rng), sig, ref["p_used"], a),
+                              "coverage-cells") == "FAIL" for _ in range(sets))
+        self.assertLessEqual(fails / sets, a + 3 * math.sqrt(a * (1 - a) / sets))
+
+    def test_diagnostic_tail_against_its_discrete_reference(self):
+        """Sets sharing one estimated block, drawn from the diagnostic's own model: the per-bin tail is
+        super-uniform (P(tail <= u) <= u up to Monte Carlo error), as a discrete lower tail is, not uniform."""
+        K, N, sets = 2, 40, 150
+        C_stat, gauss_rest = np.eye(K) * 0.6, np.eye(K) * 0.4
+        L = g.stat_factor(C_stat)
+        rng = np.random.default_rng(17)
+        tails = []
+        for s in range(sets):
+            Ct = gauss_rest + np.cov(rng.standard_normal((N, K)) @ L.T, rowvar=False, ddof=1)
+            E = rng.multivariate_normal(np.zeros(K), gauss_rest + C_stat, size=300)
+            c = np.sum(np.abs(E) <= np.sqrt(np.diag(Ct)), axis=0)
+            d = g.noise_diagnostic([], gauss_rest, C_stat, N, np.random.default_rng(100 + s),
+                                   np.random.default_rng(1000 + s), joint=False, n_mat=60, n_vec=2_000)
+            tails.append(g.noise_tails(d, c, None)["cell_tail"][0])
+        tails = np.array(tails)
+        for u in (0.1, 0.25, 0.5):
+            self.assertLessEqual(np.mean(tails <= u), u + 3 * math.sqrt(u * (1 - u) / sets))
+
     def test_joint_gate(self):
         E = np.zeros((300, self.K))
-        self.assertIsNone(g.coverage_joint(E, self.C_T, 0.68, 0.01, N=self.K + 31, all_conditioned=True))
-        self.assertIsNotNone(g.coverage_joint(E, self.C_T, 0.68, 0.01, N=self.K + 32, all_conditioned=True))
-        out = g.coverage_joint(E, self.C_T, 0.68, 0.01, N=2000, all_conditioned=False)
+        self.assertIsNone(g.coverage_joint(E, self.C_T, 0.68, 0.01, N=self.K + 31))
+        self.assertIsNotNone(g.coverage_joint(E, self.C_T, 0.68, 0.01, N=self.K + 32))
+        sing = np.ones((self.K, self.K))
+        out = g.coverage_joint(E, sing, 0.68, 0.01, N=2000)
         self.assertEqual(g.verdict(out, "coverage-joint"), "INCONCLUSIVE")
+        with self.assertRaises(g.Refusal):
+            g.coverage_joint(E, self.C_T, None, 0.01, N=2000)
 
 
 class Families(unittest.TestCase):
