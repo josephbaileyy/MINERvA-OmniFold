@@ -4,6 +4,11 @@
 no input opened. **It binds nothing.** The ruling is the director's (rev 2 §7: "the director rules before A3"). A
 second-family read comes before it.
 
+**Draft 2** answers agy's second-family read (`reads/a7nuwro-memo-1/report-agy.txt`, sha256 b9072a08…, verdict
+REVISE, no BLOCKER). All seven MINOR findings are taken: three citation fixes, the precedence framing in (a), the
+single read in (c), option 2 made consistently conditional, and two added options (4 and 5). The recommendation moves
+from option 2 to option 5.
+
 **The result** (`a0n/cov-run-2/fetch/OUT-fetch/out/coverage.jsonl`, job 62792852, PR #1806): 11 truths, PASS 10, FAIL 1.
 A7_nuwro: `"required": 32849103, "required_r_le_0_or_nonfinite": 4, "required_nonfinite": 0, "required_r_min": 0.0,
 "first_row_indices": [3507725, 9226331, 12393683, 18551873]`. The other ten PASS. NuWro's other members are W1
@@ -14,7 +19,8 @@ unless they start with `docs/` or `nd-unfolding/`. Shas below were hashed by com
 
 ## (a) The bound texts
 
-**Rev 2** (`FB/AMENDMENT-A-DRAFT-20261202.md`, sha256 105d826a…, bound by DECISION-20261202-fdbias-buildset-amendment-bound:7).
+**Rev 2** (`FB/AMENDMENT-A-DRAFT-20261202.md`, sha256 105d826a…; its header, :1, reads "bound 2026-12-02 by the
+director", and DECISION-20261202-fdbias-buildset-amendment-bound:7 cites it as bound at that sha).
 - :58-61, the families: "NuWro: W1, W3, A7_nuwro, closure_nuwro".
 - :251, A0's criterion: "**Ratio coverage:** finite, strictly positive ratios on every required reco-passing **and**
   truth-passing row."
@@ -36,12 +42,13 @@ unless they start with `docs/` or `nd-unfolding/`. Shas below were hashed by com
   decision)".
 - :85-87, the operands: "each truth's applied truth-side multiplier from the bound production dispatch … compared on
   the non-empty union of truth-passing and reco-passing rows of the production bank".
-- :88-89: "The check stops on ±Inf, NaN, **a non-positive multiplier**, a shape or dtype mismatch, or an incomplete
+- :88-89: "The check stops on ±Inf, NaN, a non-positive multiplier, a shape or dtype mismatch, or an incomplete
   comparison."
 - :90-92: "the check covers **all 11 build truths**. … A missing or invalid vector for any truth stops."
 - :93-94: "Anything else stops for a ruling: another match (in any family), a split pair, or any stop above."
-- :117-119, §4 items 1-3: "§3's check runs first, on all 11 truths. If it cannot be completed, stop. … If it passes,
+- :117-120, §4 items 1-3: "§3's check runs first, on all 11 truths. If it cannot be completed, stop. … If it passes,
   later A0 feasibility failures follow §2's general rule. Rev 2 §7's ruling on a family that loses members applies".
+- :8: (b1) amends rev 2 ("weighting (bound `105d826a`, file `AMENDMENT-A-DRAFT-20261202.md`, "rev 2")").
 
 **DECISION-20261203-fdbias-retained-set-r1** (`docs/orchestration/`).
 - :18-19: "The retained set is R1: all 11 truths … as the conditional path through the bound amendment."
@@ -52,21 +59,27 @@ unless they start with `docs/` or `nd-unfolding/`. Shas below were hashed by com
 - :29-30: if closure_nuwro's dispatch proves impossible, "the disposition (stop, or a new amendment to (b1)) comes back
   to the director". The memo it adopts says the same at `FB/amendA/RETAINED-SET-MEMO-20261203.md`:103-109 ("only from
   genuine A0 feasibility failures *after* a successful §3 partition"; otherwise "stop or defer, not a reduced set by
-  choice").
+  choice"). The same memo's §1, `RETAINED-SET-MEMO-20261203.md`:57-60, says: "An option that drops any of them *before*
+  §3 cannot complete §3, and under (b1) §4 item 2 that stops the amendment. The only way round is a new amendment to
+  (b1), which is not proposed here." Its plan expected NuWro's zero-ρ coverage check in legacy A0-N (:135-136) and
+  feasibility losses only after the signed partition (:142-143).
 
 **Where the partition stands.** It has not been signed. DECISION-20261206-fdbias-a0n-s7v3-bound-legacy-pass:56-61
 lists "the partition and slot manifest" among what the release still needs, waiting on EAVAIL139's 139.57 products.
 Search: `git ls-files docs/orchestration | grep -i partition` @ 26cb807d returns only s5c/b1/partition_scan_{1,2}.json
 and an s5p packing file. None of them is FDBIAS's partition record.
 
-**Do the texts make this a STOP or a partial loss? They pull in different directions.**
+**Do the texts make this a STOP or a partial loss? Read alone, rev 2 §7 gives a partial loss. The later texts settle
+precedence, and they give a STOP unless (b1) is amended.** (Draft 1 said the texts "pull in different directions"; the
+second read showed that understates how far the bound texts already settle it.)
 - *Rev 2 §7 alone:* A7_nuwro is a failing truth in a family that keeps W1, W3 and closure_nuwro. That makes it a
   recorded partial loss: survivors at equal shares, and the director rules before A3 on the reduced NuWro row.
-- *(b1) §3-§4 and R1:26-28:* the failure arrives **before** the partition. §3 must cover all 11 and stops on a
-  non-positive multiplier. R1 admits a reduced set only after a successful partition. Read to the letter, A7_nuwro's
-  vector, if its production multiplier is 0 on union rows, is "invalid". The §3 check then "stops for a ruling"
-  (:93-94), and §4 item 2 says that if the check "cannot be completed, stop". Attrition under rev 2 §7 is not
-  reachable, because §4 item 3 opens it only after §3 passes.
+- *(b1) §3-§4 and R1:26-28, which govern:* (b1) amends rev 2 (:8), and R1:26-28 places rev 2 §7's attrition after a
+  successful partition. The failure arrives **before** the partition. §3 must cover all 11 and stops on a
+  non-positive multiplier. If A7_nuwro's production multiplier is 0 on union rows, its vector is "invalid". The §3
+  check then "stops for a ruling" (:93-94), and §4 item 2 says that if the check "cannot be completed, stop".
+  Attrition under rev 2 §7 is not reachable, because §4 item 3 opens it only after §3 passes. The retained-set memo
+  (:57-60) names the only way round: a new amendment to (b1).
 - *A caveat on timing.* §3's operands are **production** vectors on the **production** bank (139.57), and they do not
   exist yet. This run measured the legacy path (recompute.py's producer on the pinned of_inputs). The production
   dispatch for A7_nuwro is adapter (ii), `FB/amendA/adapters/adapter_ii.py`. It pins the same `nd-unfolding/s5p_truths.py`
@@ -103,7 +116,8 @@ and an s5p packing file. None of them is FDBIAS's partition record.
 - **What 4 counts.** `a0n/a0n_coverage.py` `coverage_row` (:42-54) counts **MC rows** of the pinned bank (of
   32849103) with r not finite or r ≤ 0. For A7_nuwro, r = `s5p_truths.hypothesis_weight(…, 1.0)` → `fine_weight`,
   which sets r = rho at the row's fine cell, or 1 off the grid (:245-259), and refuses negatives. So the 4 rows have
-  **r = 0 exactly**, and each sits in a fine cell with rho = 0.
+  **r = 0 exactly**, and each sits in a fine cell with rho = 0. (Rounding could also give r = 0 for 0 < rho ≤ 2^-54,
+  as the second read noted; rho_min is recorded as 0.0.)
 - **Consistent, not contradictory.** The units differ (grid cells against MC rows), and 5,853 is the count of all
   fallback cells, not of zero cells. A small number of rho = 0 cells holding 4 of 32.8 M rows fits both records.
   Neither record is wrong. My resume note's pairing of the two, as if they measured the same thing, was wrong.
@@ -115,11 +129,15 @@ and an s5p packing file. None of them is FDBIAS's partition record.
   rho = 0, which (from (b)) must be a fallback cell where MnvTune has content (D > 0) and NuWro's remainder is 0.
 - **Not known:** which of pass_reco or pass_truth holds for each row, the fine-cell index, and that cell's coarse cell.
   Search: `git grep -F 3507725` @ 26cb807d finds only this run's coverage.jsonl, its out.tar and the run README.
-- **The single read that would tell us (not requested):** one cov2d-fenced, read-only job on the pinned of_inputs and
-  the pinned `rho-nuwro_cv-F.npz` (c5e10bd0…). For the 4 indices it would print pass_reco, pass_truth, the 5D gen
-  point, its fine-cell flat index, rho there, and that coarse cell's N_c and resolved share. It could also count all
-  rho = 0 fine cells. It is about one debug-minute, but it reads protected-adjacent inputs, so it needs the full fence,
-  an ack and a GO.
+- **The single read that would tell us (not requested).** Draft 1 overstated what one read gives; corrected here:
+  - *Minimal:* the pinned of_inputs only, at the 4 indices: pass_reco and pass_truth. This alone tests the intersection
+    reading of rev 2 :251.
+  - *For the cell:* add the 5D gen point and the pinned `rho-nuwro_cv-F.npz` (c5e10bd0…). That gives the fine-cell flat
+    index and rho there, and lets the job count all rho = 0 fine cells. The npz holds only `rho` (`s5p_truths.py`:339).
+  - *For the coarse cell:* N_c and D_c per coarse cell are already committed (`null-nuwro_cv-F.json`
+    numerator/denominator_cell_integrals, :228-717). The per-cell resolved share would also need the two gen5d npz
+    files that the json names as numerator and denominator (:3-10).
+  - Each is about one debug-minute on pscratch inputs, and each needs the full fence, an ack and a GO.
 
 ## (d) Options, and what each means for V_prior and the build-set text
 
@@ -130,32 +148,50 @@ and an s5p packing file. None of them is FDBIAS's partition record.
    - Text: no amendment. But it **conflicts with** (b1) §3 :90-92 (all 11 before signing) and §4 items 1-3, and with
      R1:26-28 (a reduced set only after a successful partition). Taking it means a ruling that a pre-partition A0
      failure counts as attrition, which no bound text says.
-2. **Amend (b1) to a 10-truth partition** (A7_nuwro excluded on the measured failure, before signing).
-   - V_prior: the same as option 1. NuWro becomes {W1, W3, closure_nuwro}, and rev 2 §7's ruling on whether it stands
-     is still required.
-   - Text: a narrow amendment to (b1) §3 :90-94 (completeness over 10 truths; the passing partition becomes {nominal,
-     A7_mnvtune} plus eight singletons). It needs a draft, reads under the read cap and a binding. Every other "11" in
-     rev 2 §9, A2 and the price scales by rev 2 :275 ("the inventory and price scale to the truths retained"). The
-     exclusion is a **measured** feasibility failure, recorded in a committed run, not a choice, so R1:22-23's concern
-     about chosen exclusions does not apply. It can be written conditionally: A7_nuwro is excluded if its **production**
-     vector has a non-positive multiplier on union rows, which the production A0-N pass then tests.
-3. **Stop** (or defer) Amendment A.
+2. **A conditional amendment to (b1) naming A7_nuwro**: A7_nuwro is excluded before signing **if its production
+   vector** has a non-positive multiplier on union rows; the production A0-N pass then tests it.
+   - V_prior: if the condition holds, the same as option 1. NuWro becomes {W1, W3, closure_nuwro}, and rev 2 §7's
+     ruling on whether it stands is still required. If it does not hold, all 11 go to §3 as bound.
+   - Text: amends (b1) §3 :90-94 and §4 item 1 :117 ("all 11 truths"). If the condition holds, completeness runs over
+     10 truths and the passing partition becomes {nominal, A7_mnvtune} plus eight singletons. It needs a draft, reads
+     under the read cap and a binding. Every other "11" in rev 2 §9, A2 and the price scales by rev 2 :275. The trigger
+     is a feasibility failure measured on the production vector, not a choice, so R1:22-23's concern about chosen
+     exclusions does not apply. The legacy run predicts that failure but does not measure it.
+   - Risk (second read): a truth-specific amendment now is piecemeal. closure_nuwro on 139.57 is also open (R1:29-30),
+     and another truth could fail at production A0-N.
+3. **Stop** Amendment A.
    - V_prior: no reduced family is built. FDBIAS's bias block is not converted to an uncertainty by this amendment, and
      the v1 treatment stands.
-   - Text: none. This is (b1) §4 item 2 read to the letter.
-4. *Not recommended:* redefine A0's criterion to allow r = 0 where the generator predicts nothing (amendment 6's
+   - Text: none. This is (b1) §4 item 2 read to the letter, if the production vector fails.
+4. **Defer any (b1) amendment until the production vectors exist** and production A0-N / §3 have run (added at the
+   second read).
+   - V_prior: nothing changes now. The legacy FAIL is recorded, and production A0-N, A1 and later steps assume no
+     11-truth set. If the production vector fails, the choice among 2, 3 and 5 is made then, on measured evidence.
+   - Text: none now. The cost is that the 139.57 pass would arrive with no bound rule for this case, so a ruling and
+     possibly an amendment would sit on the critical path after EAVAIL139.
+5. **A general structural amendment to (b1) §3-§4** (added at the second read). Any truth whose production vector fails
+   A0's ratio coverage before the partition exits under rev 2 §7, and the partition and completeness run over the
+   retained truths. No truth is named and no count is hard-coded; losing both pair members still stops.
+   - V_prior: as option 2 for A7_nuwro if it fails, and the same rule covers any other pre-partition A0 failure
+     (closure_nuwro included). Rev 2 §7's per-family ruling applies to each reduced family.
+   - Text: amends (b1) §3 :90-94 and §4 items 1-3 :117-120, with one draft, its reads and a binding, before production
+     A0-N.
+6. *Not recommended:* redefine A0's criterion to allow r = 0 where the generator predicts nothing (amendment 6's
    reading, `s5p_truths.py`:253-254). It would be a criterion change made after the result. (b1) §3 also stops on a
    non-positive multiplier, so it would need a second amendment, and zero-weight rows reach LL5D's toy denominators.
 
 ## Recommendation
 
-**Option 2.** It is the only path that keeps every bound text true as written: (b1)'s all-truth completeness, R1's "no
-reduced set by choice", and rev 2 §7's per-family ruling. It is also the honest description of what happened: a
-measured A0 feasibility failure that arrived before the partition, a case the texts did not foresee. The amendment
-should be conditional on the production vector (the legacy run predicts it but does not measure it), and rev 2 §7's
-NuWro ruling follows it. If the director prefers not to amend, option 3 is the letter of (b1) §4. Option 1 needs a
-reading that no bound text supports. The single read in (c) is not needed to choose among these, because every option
-treats the 4 rows as a FAIL. It would matter only if the director wanted the intersection reading of rev 2 :251 tested.
+**Option 5** (draft 1 recommended option 2; changed after the second read). The bound texts already say what happens
+now: a pre-partition failure stops, and the only way round is a new amendment to (b1) (`RETAINED-SET-MEMO`:57-60). If
+an amendment is made, the general form beats a truth-specific one. It keeps (b1)'s exact same-law check, R1's "no
+reduced set by choice" and rev 2 §7's per-family ruling. It triggers only on a failure measured on the production
+vector, which the legacy run predicts but does not measure. It also covers closure_nuwro or any other truth that fails
+at production A0-N, so no second amendment is needed. Binding it before the 139.57 pass keeps a ruling off the
+critical path. If the director does not want to amend before production evidence exists, option 4 (defer) is sound,
+with option 3 (stop) as the letter of (b1) §4 if the production vector fails and no amendment is made. Option 1 needs a
+reading that no bound text supports. None of (c)'s reads is needed to choose: every option treats the 4 rows as a FAIL
+under the union domain, and only the minimal read would bear on the intersection reading of rev 2 :251.
 
 *Observation, not a finding:* A7_genie_cv PASSes with required_r_min 1.73e-11. By the producer in (b), a fallback cell
 whose remainder is a floating-point residue would give a tiny positive rho. This is a hypothesis from the code, not
