@@ -1,0 +1,186 @@
+### Q1. First-read BLOCKERs, MAJOR, and full post-pass-1 exit enumeration — **SOUND**
+
+All three BLOCKERs and the MAJOR from [first-read-report.md](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/first-read-report.md#L163-L170) are closed in revision 2:
+
+1. **First-read BLOCKER 1 (`except PatchRefused` ignoring `READS[-1]`):** Closed. [cfs_set3_copy.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1110-L1113) calls `end(1, ...)`, which raises `Stop(1, ...)`, caught in `run()` ([lines 1211–1212](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1211-L1212)). Because `rc != 0`, `run()` calls `sweep()` ([line 1229](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1229)), which inspects every `before`/`after` entry in `READS` for each file in `BASE` plus a fresh `os.lstat` ([lines 1183–1195](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1183-L1195)), prints `PROTECTED-ATIME-MOVED` ([line 1233](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1233)), and overrides `rc` to `7` ([lines 1237–1240](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1237-L1240)).
+2. **First-read BLOCKER 2 (end-of-run `key` before `st_atime_ns`):** Closed. [cfs_set3_copy.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1148-L1152) now checks `s.st_atime_ns != before[n].st_atime_ns` at lines 1149–1150 before `key(s) != key(before[n])` at lines 1151–1152 (and any `end(1, ...)` still passes through `sweep()` in `run()`).
+3. **First-read BLOCKER 3 (`except OSError` in `run()` and heartbeat `say` before `lstat`):** Closed.
+   - `except OSError` in `run()` ([lines 1222–1223](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1222-L1223)) now falls through to `if rc != 0: moved, errs = sweep()` ([lines 1228–1242](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1228-L1242)), checking `READS` and fresh `os.lstat`s and promoting `rc` (whether `9` or `1`) to `7` with `PROTECTED-ATIME-MOVED`.
+   - At the heartbeat in `sink()`, `os.lstat(src).st_atime_ns` and `if a != a0: atime_moved(...)` ([lines 1102–1104](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1102-L1104)) now execute before `say(step="progress", ...)` ([line 1105](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1105)), so a move already visible at the heartbeat raises `AtimeMoved` and exits `os._exit(7)` ([line 1217](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1217)) even if the stdout pipe is dead.
+4. **First-read MAJOR (resume `os.path.lexists(DEST + "/" + n)`):** Closed at [lines 1065–1071](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1065-L1071), using `os.lstat(n, dir_fd=dfd)` where only `FileNotFoundError` yields `fs = None` and any other `OSError` calls `end(1, ...)`.
+
+#### Enumeration of every way the process can end after pass 1 (`line 1028`)
+
+Pass 1 populates `BASE_DIR[0] = sd0` ([line 1014](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1014)) and `BASE[n] = s` for all 701 files ([lines 1015–1028](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1015-L1028)). From line 1029 onward:
+
+- **Pre-loop `end(...)` calls and `OSError`s (`lines 1029–1058`):**
+  - `end(9, ...)` at [line 1032](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1032), [line 1034](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1034), [line 1039](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1039), [line 1056](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1056), [line 1057](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1057); `end(1, ...)` at [line 1047](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1047); `OSError` on `dparent`, `lstat(DEST)`, `mkdir`, `open(DEST)`, `fstat`, `open(LOCK_NAME)`.
+  - All enter `run()` as `Stop` (rc `9` or `1`) or `OSError` (rc `9`, promoted to `1` at [line 1227](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1227) if `WROTE[0]`). Because `rc != 0`, `sweep()` runs, compares all 701 files in `BASE` and `SRC_DIR`, prints `PROTECTED-ATIME-MOVED`, and promotes `rc` to `7` over `1` and `9`.
+- **Per-file `clean()` and resume-branch `end(...)` / `OSError`s (`lines 1064–1087`):**
+  - `clean()` `end(1, ...)` ([lines 981, 985](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L981-L985)) or `OSError`; resume `os.lstat` `end(1, ...)` ([line 1070](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1070)); non-regular final ([line 1073](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1073)); missing `.sha256` ([line 1077](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1077)) or `OSError` ([line 1075](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1075)); `read_small`/`read_record` `end(1, ...)` ([lines 941, 945, 948, 958, 969](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L941-L969)) or `OSError`; `rec_key` mismatch ([line 1081](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1081)); `hash_at` `end(1, ...)` ([line 904](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L904)) or `OSError`; rehash mismatch ([line 1084](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1084)).
+  - All enter `sweep()` (`rc != 0`), compare every readable source in `BASE` and `SRC_DIR`, and promote `rc` to `7` with `PROTECTED-ATIME-MOVED` if any moved.
+- **Copy branch before/during `read_noatime`, write, and `fsync` (`lines 1088–1116`):**
+  - `os.lstat(src)` before open ([line 1089](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1089)): move raises `AtimeMoved` -> prints `PROTECTED-ATIME-MOVED` ([line 1215](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1215)) and sets `rc = 7`; `sweep()` still runs at line 1229 to check all remaining sources and `SRC_DIR`.
+  - Heartbeat `os.lstat(src)` ([lines 1102–1104](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1102-L1104)): runs before `say(...)`; move raises `AtimeMoved` -> `rc = 7` (or `os._exit(7)` on dead pipe at line 1217) + `sweep()`.
+  - `PatchRefused` from `read_noatime` ([lines 1111–1113](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1111-L1113)): `end(1, ...)` -> `Stop(1, ...)` -> `sweep()` checks `READS` (including `READS[-1]["before"]` and `["after"]`) + fresh `os.lstat`s on all 701 + `SRC_DIR` -> `PROTECTED-ATIME-MOVED` and `rc = 7` win over `1`.
+  - `OSError` during `read_noatime` (read), `write_all` (write in `sink`), `os.fsync(out)` ([line 1114](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1114)), or `os.close(out)` ([line 1116](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1116)): `read_noatime`'s `finally:` ([lines 862–868](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L862-L868)) populates `entry["after"]`, `run()` catches `OSError` ([line 1222](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1222)), converts `9` to `1` if `WROTE[0]` ([line 1227](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1227)), and calls `sweep()` -> compares `READS` + fresh `os.lstat`s -> `PROTECTED-ATIME-MOVED` and `rc = 7` win over `1` and `9`.
+- **Copy branch after `read_noatime` (`lines 1117–1146`):**
+  - `atime_moved` ([lines 1122, 1124](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1122-L1124)) -> `AtimeMoved` (`rc = 7` + `sweep()`); `end(1, ...)` ([lines 1119, 1126, 1128, 1133, 1140](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1119-L1140), `hash_at` line 904, `new_small` line 934) and any `OSError` -> `sweep()` -> `PROTECTED-ATIME-MOVED` and `rc = 7` win.
+- **End-of-run checks and `SOURCE.SHA256SUMS` (`lines 1147–1176`):**
+  - `for n, ... in FILES:` ([lines 1147–1154](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1147-L1154)): checks `s.st_atime_ns != before[n].st_atime_ns` -> `atime_moved` (`rc = 7` + `sweep()`) *before* `key(s)` mismatch -> `end(1, ...)` (`sweep()` compares remaining files + `SRC_DIR` and promotes to `7` if any moved).
+  - `srcdir("after")` ([lines 1155–1159](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1155-L1159)): checks `st_atime_ns` (`rc = 7` + `sweep()`) *before* `(ino, mtime_ns, ctime_ns)` (`end(1, ...)` + `sweep()`).
+  - `SOURCE.SHA256SUMS` (`clean`, `lstat`, `read_small`, `end(1, ...)` at [line 1169](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1169), `new_small`, `dparent("after")`): any `Stop(1, ...)` or `OSError` triggers `sweep()`.
+  - `end(0, ...)` ([line 1176](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1176)): all 701 files and `SRC_DIR` have just passed the end-of-run `lstat` checks at lines 1147–1159, so `rc = 0` skips `sweep()` and exits `0`.
+- **Exception handlers in `run()` (`lines 1207–1247`):**
+  - `Stop` ([lines 1211–1212](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1211-L1212)): `rc = e.rc` (`9` -> `1` if `WROTE[0]`); if `rc != 0`, `sweep()` runs, prints `PROTECTED-ATIME-MOVED`, sets `rc = 7`.
+  - `AtimeMoved` ([lines 1213–1219](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1213-L1219)): prints `PROTECTED-ATIME-MOVED` (or `os._exit(7)` on `BrokenPipeError`), adds `e.path` to `PRINTED`, sets `rc = 7`; `sweep()` still runs for all other paths.
+  - `BrokenPipeError` ([lines 1220–1221](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1220-L1221)): `os._exit(1)` (the stated dead-stdout-pipe exception; also at [line 1246](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1246) `os._exit(rc or 1)` preserves `7` if `rc == 7`).
+  - `OSError` ([lines 1222–1223](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1222-L1223)): `rc = 9` (or `1` if `WROTE[0]`), then `sweep()` promotes to `7` if any moved.
+  - `Exception` ([lines 1224–1225](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1224-L1225)): any other `Exception` sets `rc = 1`, then `sweep()` promotes to `7` if any moved. (Only `BaseException` outside `Exception`—e.g. `KeyboardInterrupt`—or a non-`BrokenPipeError` `OSError` on the final `print` at line 1244 is outside those handlers.)
+
+Quoted lines relied upon:
+```python
+1102:                 a = os.lstat(src).st_atime_ns      # before the say: a move is seen even if the pipe is gone
+1103:                 if a != a0:
+1104:                     atime_moved(src, a0, a, "heartbeat")
+1105:                 say(step="progress", file=n, phase="copy", bytes=prog["n"])
+...
+1149:         if s.st_atime_ns != before[n].st_atime_ns:      # the atime first: a move outranks a key change
+1150:             atime_moved(SRC_DIR + "/" + n, before[n].st_atime_ns, s.st_atime_ns, "end")
+1151:         if key(s) != key(before[n]):
+1152:             end(1, "%s changed after the copy" % n)
+...
+1222:     except OSError as e:
+1223:         rc, msg = 9, "%s: %s" % (type(e).__name__, e)   # 9 if nothing was written, else 1 (below)
+1224:     except Exception as e:                 # anything else still passes the atime sweep below
+1225:         rc, msg = 1, "%s: %s" % (type(e).__name__, e)
+1226:     if rc == 9 and WROTE[0]:
+1227:         rc = 1
+1228:     if rc != 0:                            # every way out but DONE (whose end checks just ran) and a dead pipe
+1229:         moved, errs = sweep()
+1230:         try:
+1231:             for p, a0, a1 in moved:
+1232:                 if p not in PRINTED:
+1233:                     print("PROTECTED-ATIME-MOVED %s %d %d" % (p, a0, a1), flush=True)
+1234:                     PRINTED.add(p)
+1235:         except BrokenPipeError:
+1236:             os._exit(7)
+1237:         if moved and rc != 7:
+1238:             msg = ("a protected atime moved (%s, sweep): incident to the director; the partial in hand is kept; "
+1239:                    "the run had stopped with rc %d: %s" % (moved[0][0], rc, msg))
+1240:             rc = 7
+```
+
+---
+
+### Q2. The sweep choke point — **SOUND**
+
+- **Only `os.lstat` on protected sources:** `sweep()` ([cfs_set3_copy.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1179-L1204)) performs no `open`, `listdir`, or `read`; it only reads in-memory `FILES`, `BASE`, `READS`, and `BASE_DIR`, and calls `os.lstat(p)` ([line 1190](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1190)) and `os.lstat(SRC_DIR)` ([line 1199](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1199)).
+- **Cannot raise to hide a detected move or lower `7` to `1`:**
+  - Both `os.lstat` calls are inside `try ... except OSError as e:` ([lines 1189–1192](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1189-L1192), [lines 1198–1203](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1198-L1203)). `READS` lookups guard dict structure with `.get(...)` and `isinstance(e.get(k), dict) and "atime_ns" in e[k]` ([lines 1187–1188](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1187-L1188)).
+  - Even if `os.lstat(p)` fails during `sweep()`, any move already recorded in `READS` is collected in `seen` beforehand ([lines 1187–1195](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1187-L1195)).
+  - If `AtimeMoved` was already caught ([line 1213](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1213)), `PROTECTED-ATIME-MOVED` for `e.path` was already printed at line 1215, `rc` is `7`, `if moved and rc != 7:` ([line 1237](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1237)) never lowers `7`, `BrokenPipeError` during sweep printing calls `os._exit(7)` ([line 1236](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1236)), and `errs` only appends to `msg` without altering `rc` ([lines 1241–1242](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1241-L1242)).
+- **When a file cannot be `lstat`'ed during `sweep()`:**
+  - `errs.append("%s: %s" % (p, e))` ([line 1192](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1192), and similarly line 1203 for `SRC_DIR`).
+  - `run()` appends `"; the atime sweep could not lstat %d path(s): %s" % (len(errs), "; ".join(errs[:3]))` to `msg` ([lines 1241–1242](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1241-L1242)), printed on the final `CFS-SET3 FAIL ...` line.
+  - The exit code remains `7` if any move was detected (either before `sweep()` or in `moved` from `READS`/other `lstat`s), or otherwise the `rc` that stopped the run (`1` or `9`).
+
+Quoted lines:
+```python
+1187:         seen = [e[k]["atime_ns"] for e in READS if e.get("path") == p for k in ("before", "after")
+1188:                 if isinstance(e.get(k), dict) and "atime_ns" in e[k]]
+1189:         try:
+1190:             seen.append(os.lstat(p).st_atime_ns)
+1191:         except OSError as e:
+1192:             errs.append("%s: %s" % (p, e))
+...
+1241:         if errs:
+1242:             msg += "; the atime sweep could not lstat %d path(s): %s" % (len(errs), "; ".join(errs[:3]))
+```
+
+---
+
+### Q3. Resume existence test — **SOUND**
+
+[cfs_set3_copy.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1065-L1072) tests existence with `os.lstat(n, dir_fd=dfd)`, treats only `FileNotFoundError` (`ENOENT`) as absent (`fs = None`), and calls `end(1, ...)` on any other `OSError`, never reaching `read_noatime`:
+
+```python
+1065:         try:
+1066:             fs = os.lstat(n, dir_fd=dfd)
+1067:         except FileNotFoundError:
+1068:             fs = None
+1069:         except OSError as e:          # only ENOENT means absent: anything else must not lead to a re-read of the source
+1070:             end(1, "lstat %s/%s: %s (a human looks)" % (DEST, n, e))
+1071:         if fs is not None:            # resume: the final against its record, the source's key against the record
+1072:             if not stat.S_ISREG(fs.st_mode):
+```
+
+---
+
+### Q4. Preservation of previously SOUND parts — **SOUND**
+
+Per [diff-rev1-to-rev2.txt](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/diff-rev1-to-rev2.txt#L1-L178) and [cfs_set3_copy.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py):
+
+- **Single read via `read_noatime`:** Carried block ([lines 792–878](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L792-L878)), uniqueness assert ([line 767](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L767)), resume `continue` ([line 1087](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1087)), and single `read_noatime(src, sink)` call ([line 1111](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1111)) are unchanged.
+- **Final-name rule:** `dst_sha == src_sha and dst_n == size` ([lines 1131–1133](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1131-L1133)) and `say(step="verified", file=n, sha256=src_sha)` ([line 1134](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1134)) still precede `os.link(part, n, ...)` ([line 1138](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1138)); `FileExistsError` -> `end(1, ...)`, no `rename`/`replace`, `new_small` still uses `O_CREAT|O_EXCL` + `os.link` ([lines 926–935](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L926-L935)).
+- **`clean()`:** [Lines 973–990](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L973-L990) are unchanged, and [lines 768–770](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L768-L770) add a module-level prefix-disjointness assertion across `FILES`, `SUMS_NAME`, and `LOCK_NAME` (`_N = set(f[0] for f in FILES) | {SUMS_NAME, LOCK_NAME}`).
+- **Lock:** [Lines 1048–1058](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1048-L1058) are unchanged.
+- **Last line and exit code `0` conditions:** `end(0, ...)` is still called only at [line 1176](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1176) after all 701 finals, end-of-run source and `SRC_DIR` checks, and `SOURCE.SHA256SUMS`; `rc == 0` bypasses `if rc != 0:` ([line 1228](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1228)) and prints `CFS-SET3 DONE ...` ([line 1244](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1244)).
+
+---
+
+### Q5. `check_vs_listing_set3.py` — **DEFECT** (MINOR edge cases only)
+
+- **Reads only local files:** Only `os.path.abspath(__file__)` ([line 23](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L23)), `lp` (`listing.json.gz`, [lines 39–41](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L39-L41)), `out` ([line 45](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L45)), and `jp` (`out/copy.jsonl`, [lines 48, 83](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L48-L83)) are touched; `ROOT` ([line 26](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L26)) is only used as a JSON dict key ([line 42](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L42)) and in output strings ([lines 68, 74](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L68-L74)).
+- **Short/partial OUTs & counts:** An absent or recordless `copy.jsonl` (`n_file = n_dir = truncated = 0`), a partial pass 1, or a cut last line (`i == len(lines)` raising `ValueError`, [lines 56–59](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L56-L59)) exits `0` only when `differs` and `dir_changed` are both empty, printing `file_records=... dir_records=... truncated_last_line=... copy_jsonl=... out=...` ([lines 82–92](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L82-L92)).
+- **No masking by early return, duplicate name, or missing key:**
+  - The loop ([lines 51–77](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L51-L77)) has no early return and appends every difference to `differs` (`list`) or `dir_changed` (`list`), so a duplicate filename with a later agreeing record cannot overwrite an earlier difference.
+  - Missing `"file"`, unlisted `"file"`, or missing `"atime_ns"` on `pass1`/`source-after` ([lines 64–65](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L64-L65)), and any missing `"atime_ns"`/`"mtime_ns"`/`"ctime_ns"` on `src-dir` ([lines 70–71](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L70-L71)) call `fail(...)` (exit `2`). `differs` (exit `1`) takes precedence over `dir_changed` (exit `3`) ([lines 84–90](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L84-L90)).
+- **MINOR edge cases (non-fail-closed exit `2` corners on non-standard inputs):**
+  1. [Line 52](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L52): `if not line.startswith("{"): continue` (intended to skip `PROTECTED-ATIME-MOVED` and `CFS-SET3 ...` lines) would silently skip a corrupt middle line in `copy.jsonl` that does not start with `{`, rather than exiting `2` (`cfs_set3_copy.py`'s `say()` always emits `json.dumps(dict)` starting with `{`).
+  2. [Line 48](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L48) (`and` [line 39](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L39)): `os.path.isfile(jp)` is `False` if `copy.jsonl` is a dangling symlink or directory (treating it as absent and exiting `0`), while an unreadable regular file (`PermissionError`) raises an unhandled exception (traceback rc `1` instead of rc `2`).
+  3. [Lines 64, 70](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L64-L70): `isinstance(..., int)` accepts `bool`, and an unhashable `"file"` value (e.g., list/dict in malformed JSON) raises `TypeError` at `n not in want` (rc `1` instead of `2`).
+
+Quoted lines:
+```python
+52:         if not line.startswith("{"):
+53:             continue
+54:         try:
+55:             r = json.loads(line)
+56:         except ValueError:
+57:             if i == len(lines):           # the last line, cut mid-line (a dead pipe): skipped and counted
+58:                 truncated = 1
+59:                 continue
+60:             fail("copy.jsonl line %d (not the last) does not parse" % i)
+```
+
+---
+
+### Q6. Launcher diff — **DEFECT** (MINOR edge case only)
+
+- **Pinning & pre-connect gate:** [connect_cfs_set3.sh](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L25-L45) pins both `SCRIPT_SHA` (`0d664035...`, [lines 25–26, 35–36](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L25-L36)) and `CHECK_SHA` (`ad14da38...`, [lines 27–28, 37–38](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L27-L38)), runs `check_vs_listing_set3.py` on every `"$OUTROOT"/copy-*` before any connect ([lines 39–45](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L39-L45)), and refuses with `exit 5` if `crc` is not `0` ([lines 43–44](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L43-L44)). (Per the instruction not to run anything, I could not run `shasum -a 256` to verify `SCRIPT_SHA`, `CHECK_SHA`, or `LISTING_SHA` against the file contents.)
+- **Skip cases:**
+  - *Empty glob:* Without `nullglob`, `"$OUTROOT"/copy-*` stays literal and `[ -e "$d" ] || continue` ([line 41](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L41)) iterates 0 times (`nprev=0`).
+  - *Path with spaces:* `"$OUTROOT"/copy-*`, `"$d"`, `"$CHECK"`, and `"$LISTING"` are all double-quoted ([lines 40–44](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L40-L44)).
+  - *Failure of check to start:* There is no `set -e`, and `[ "$crc" -eq 0 ]` ([line 44](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L44)) treats `126`, `127`, or any nonzero status as refusal (`exit 5`).
+  - *Symlinked OUT (MINOR):* A valid symlink to an OUT directory passes `[ -e "$d" ]` and is checked, **but a dangling symlink** matching `"$OUTROOT"/copy-*` fails `[ -e "$d" ]` at [line 41](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L41) and is skipped instead of failing (note the launcher itself creates OUTs with `mkdir "$OUT"` at [line 58](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L58), not symlinks).
+- **Other launcher changes:** Per [diff-rev1-to-rev2.txt](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/diff-rev1-to-rev2.txt#L179-L230), only comments ([lines 10–11](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L10-L11)), `LISTING` ([line 23](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L23)), `SCRIPT_SHA`/`CHECK`/`CHECK_SHA` ([lines 26–28](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L26-L28)), the sha/OUT checks ([lines 37–45](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L37-L45)), and the `gates passed:` message ([line 55](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L55)) changed.
+
+---
+
+### Q7. Any other defect introduced by revision 2 — **SOUND**
+
+No other defects found beyond the MINOR edge cases noted in Q5 and Q6 (and the pre-existing MINOR edge case that a non-`BrokenPipeError` `OSError` or encoding error on the final `print` at [cfs_set3_copy.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/cfs_set3_copy.py#L1244) is uncaught, after `sweep()` and `PROTECTED-ATIME-MOVED` have already run).
+
+---
+
+### Defects (most severe first)
+
+1. **MINOR** — **`check_vs_listing_set3.py` skips any line not starting with `{` ([check_vs_listing_set3.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L52-L53)).**
+   Designed to skip `PROTECTED-ATIME-MOVED` and `CFS-SET3 ...` lines, this would silently skip a corrupted middle line whose leading `{` was missing or altered rather than exiting `2` (cannot occur on uncorrupted `say()` output, which always begins with `{`).
+2. **MINOR** — **`check_vs_listing_set3.py` handling of non-regular/unreadable `copy.jsonl` and malformed JSON types ([check_vs_listing_set3.py](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L48), [lines 64, 70](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/check_vs_listing_set3.py#L64-L70)).**
+   A dangling symlink or directory at `copy.jsonl` evaluates `os.path.isfile(jp)` as `False` (exiting `0` with `copy_jsonl=absent`), an unreadable `copy.jsonl` raises unhandled `PermissionError`, `isinstance(..., int)` accepts `bool`, and a non-hashable `"file"` value raises `TypeError` (traceback rc `1` instead of rc `2`).
+3. **MINOR** — **`connect_cfs_set3.sh` skips dangling symlinks matching `OUTROOT/copy-*` ([connect_cfs_set3.sh](file:///Users/josephbailey/second-reads/cfs-set3-rev2-20261207/packet/connect_cfs_set3.sh#L40-L41)).**
+   `[ -e "$d" ] || continue` skips a broken symlink rather than passing it to `check_vs_listing_set3.py` (using `[ -e "$d" ] || [ -L "$d" ]` would fail closed with rc `5`). Not triggered by launcher-created `mkdir` OUTs.
+
+ACCEPT WITH MINOR

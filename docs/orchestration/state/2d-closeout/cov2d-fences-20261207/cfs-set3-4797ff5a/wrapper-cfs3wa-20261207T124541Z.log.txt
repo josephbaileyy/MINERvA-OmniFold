@@ -1,0 +1,14 @@
+lock written 2026-12-07T12:45:41Z: /Users/josephbailey/.cov2d/window.lock
+  token=ACK-COV2D-CFSSET3WA-20261207T124541Z
+  lane=cov2d
+  issued_utc=2026-12-07T12:45:41Z
+  launch_by_utc=2026-12-07T13:45:41Z
+busy marker: absent
+local start 2026-12-07T12:45:41Z
+guard host=login31 utc=2026-12-07T12:45:44Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none
+sacct -X -n -P -u josephrb -S 2026-11-23T04:45:44 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 117
+sacct exempt rows: 0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-07T12:45:44Z
+WINDOW HELD: token ACK-COV2D-CFSSET3WA-20261207T124541Z lane cov2d launch_by 2026-12-07T13:45:41Z; release at END: cov2d-window-release.sh ACK-COV2D-CFSSET3WA-20261207T124541Z

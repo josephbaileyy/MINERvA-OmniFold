@@ -1,0 +1,4 @@
+gates passed: launcher 97c7ae82a7dd728d0a47c37e0335c4e3f4af2231844866eec3a280773e13d2a4, script 0d6640350b37b457c0ecbdfc1498a02fb3e864c89732b27543025df8a956626d, atime check ad14da3885f053e305cc9c91e0e3e23eaadc7d01f9f2ad03e91aa9620c72d162 on 0 earlier OUT(s), token ACK-COV2D-CFSSET3WA-20261207T124541Z, AC, cert 35068s
+OUT=/Users/josephbailey/cov2d-data/cfs-set3/copy-20261207T124607Z
+ssh_rc=0 (output not shown: commit OUT first)
+launcher_rc=0
