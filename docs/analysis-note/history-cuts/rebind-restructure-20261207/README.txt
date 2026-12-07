@@ -21,3 +21,23 @@ Files:
   absent_homes.py   how the H-ABS homes were proposed (run at 15574024; it reads that checker, so it does not rerun
                     at a later head). absent-homes.tsv is its output.
   where.py          the count helper used for each H-ANCHOR evidence line.
+
+Label rename (the final check_sec4 commit of #2, director-note 2026-12-07):
+  13 evaluate() row labels still named a pre-move file (appB_negweight, sec2_method). Only the file name or line
+  inside the label changes; no row, home, anchor, check or info string changes.
+  Citing sites first: git grep -F on each label prefix hits only check_sec4_receipts.py (no record, DECISION file,
+  KNOWN_ISSUES row, test or receipt), so no label is pinned and none is kept.
+  rename_labels.py  makes label-rename-table.tsv and the patched file from the input file; its rules are asserted:
+                    the label's home word = the stem of the row's own home argument; a cited appB_negweight.tex:N =
+                    basename:line of the item's A4_PINS entry at the same position (every other token must already
+                    equal its pin); audit 1 item 13 names the file its lambda reads.
+  labels2.py        prints every evaluate() row as flag, label, repr(info).
+  prove.py          before/after: same row count, order, flags and info strings; the labels differ exactly per the
+                    table. Output on this commit's parent and this commit:
+                    LABEL-RENAME-PROOF :: PASS (301 rows, same order/flags/info; 13 label texts differ, all per
+                    table; distinct labels 299 before and after)
+  Reproduce (from docs/analysis-note, at this commit's parent):
+    python3 history-cuts/rebind-restructure-20261207/rename_labels.py check_sec4_receipts.py /tmp-dir/out.py \
+        /tmp-dir/table.tsv
+  /tmp-dir/out.py is byte-identical to this commit's check_sec4_receipts.py; /tmp-dir/table.tsv equals
+  label-rename-table.tsv.

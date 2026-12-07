@@ -1876,7 +1876,7 @@ AUDIT1_CLAIMS = (
      "use the GENIE 2.12.10c build, the packaged release closest to the 2.12.6 of the analysis simulation, with the "
      "2.12.10 cross-section tables of the Valencia meson-exchange-current (MEC) configuration (DefaultPlusValenciaMEC)",
      lambda d, s: _a1_genie(d)),
-    ("audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_method.tex's definition)",
+    ("audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_datasets.tex's definition)",
      "sec5_xsec.tex", "estimates the visible recoil energy carried by protons, pions, and photons (Sec.",
      lambda d, s: "The true available energy is a sum over final-state protons, charged and neutral pions, and photons"
      in text("sec2_datasets.tex", s)),
@@ -2988,13 +2988,13 @@ AUDIT4_CLAIMS = (
      "Prespecified rounding tolerances and a prespecified rule that closure bias be no worse at all 17"
      " truths. The averaged fit failed that rule at the GiBUU $E_{\\mathrm{avail}}$ shape.",
      lambda d, s: _a4_pins(d, "B4-3") and _a4_gibuu(d)),
-    ("B4-4 appB_negweight: bkg_negweight_state.md:608; bkg_negweight_state.md:631; "
+    ("B4-4 sec3_strategy: bkg_negweight_state.md:608; bkg_negweight_state.md:631; "
      "unfold_2d_omnifold_unbinned.py:2220",
      "sec3_strategy.tex",
      "With exact-split trees, the direct fit produced large excursions in the lowest $p_\\parallel$ bin"
      " that the refinement removed.",
      lambda d, s: _a4_pins(d, "B4-4")),
-    ("B4-5 appB_negweight: appB_negweight.tex:116",
+    ("B4-5 sec3_strategy: sec3_strategy.tex:211",
      "sec3_strategy.tex",
      "Subsequent guidance recommends this subtraction for nontrivial irreducible "
      "backgrounds~\\cite{Canelli:2025guide}.",
@@ -3013,26 +3013,26 @@ AUDIT4_CLAIMS = (
      "Descriptive because the OmniFold weights were not cross-fitted and the null does not repeat the "
      "full unfolding",
      lambda d, s: _a4_pins(d, "B4-8")),
-    ("B4-9 appA_methods: RE1-REPORT-2.md:151; appB_negweight.tex:83; appB_negweight.tex:86",
+    ("B4-9 appA_methods: RE1-REPORT-2.md:151; sec3_strategy.tex:178; sec3_strategy.tex:181",
      "appA_methods.tex",
      "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.",
      lambda d, s: _a4_pins(d, "B4-9")),
-    ("B4-10 appB_negweight: RE1-REPORT-2.md:140",
+    ("B4-10 sec3_strategy: RE1-REPORT-2.md:140",
      "sec3_strategy.tex",
      "The 20 paired pseudo-experiments measure the difference between the two treatments' biases at "
      "nominal truth. This closure is not a coverage test.",
      lambda d, s: _a4_pins(d, "B4-10")),
-    ("B4-11 appB_negweight: OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:42; "
+    ("B4-11 sec3_strategy: OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:42; "
      "OUTCOME-20260925-s5c-purity-background-bias-at-high-W.md:93",
      "sec3_strategy.tex",
      "Purity subtraction corrects the reconstructed bin integral, while the unbinned learner can "
      "respond to background variation within the bin.",
      lambda d, s: _a4_pins(d, "B4-11")),
-    ("B4-12 appB_negweight: records_r08_negweight.tex:23",
+    ("B4-12 sec3_strategy: records_r08_negweight.tex:23",
      "sec3_strategy.tex",
      "How closely finite regularized classifiers follow this identity depends on the estimator.",
      lambda d, s: _a4_pins(d, "B4-12")),
-    ("B4-13 appB_negweight: bkg_negweight_state.md:464; bkg_negweight_state.md:465; "
+    ("B4-13 sec3_strategy: bkg_negweight_state.md:464; bkg_negweight_state.md:465; "
      "bkg_negweight_state.md:467; RUNBOOK-20260807-gbdt-closeout.md:95",
      "sec3_strategy.tex",
      "The five-dimensional check is a spot check of two individual variations. It ran the "
@@ -3052,7 +3052,7 @@ AUDIT4_CLAIMS = (
      "The low-capacity recovery test used development seeds. The refined-estimator tests at three "
      "withheld truth shapes used separate assessment seeds that later entered estimator development.",
      lambda d, s: _a4_pins(d, "B4-17")),
-    ("B4-18 sec2_method: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
+    ("B4-18 sec2_datasets: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
      "EAVAIL_DEFINITION.md:131",
      "sec2_datasets.tex",
      "Using the charged-pion mass instead shifts the \\resSixteen{} (Sec.~\\ref{sec:fived16}) by at most"
@@ -3064,11 +3064,11 @@ AUDIT4_CLAIMS = (
      "The charged-pion mass would shift the sixteen cells by at most \\fvval{eav-cellmax} standard "
      "deviations, to first order without retraining.",
      lambda d, s: _a4_pins(d, "B4-18")),
-    ("B4-19 sec2_method: M4-DEFINITIONS.md:24",
+    ("B4-19 sec2_datasets: M4-DEFINITIONS.md:24",
      "sec2_datasets.tex",
      "p_T\\le\\SI{4.5}{GeV/c} .",
      lambda d, s: _a4_pins(d, "B4-19")),
-    ("B4-20 sec2_method: M4-DEFINITIONS.md:53",
+    ("B4-20 sec2_datasets: M4-DEFINITIONS.md:53",
      "sec2_datasets.tex",
      "We reject antineutrino candidates and events with more than one dead upstream discriminator pair"
      " along the projected primary track in every unfolding.",
@@ -3216,7 +3216,7 @@ def _a5_pull(d: dict) -> bool:
 
 
 AUDIT5_CLAIMS = (
-    ("B5-1 appB_negweight: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; "
+    ("B5-1 sec3_strategy: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:57; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:58; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:67; "
      "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
@@ -3247,7 +3247,7 @@ AUDIT5_CLAIMS = (
      "prespecified numerical-stability criterion on data. No prespecified criterion governed the "
      "choices in this row, so they are descriptive.",
      lambda d, s: _a4_pins(d, "B5-2") and _a5_assess(d)),
-    ("B5-3 appB_negweight: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176",
+    ("B5-3 sec3_strategy: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176",
      "sec3_strategy.tex",
      "Here $\\sigma_{\\mathrm{stat}}$ is from the purity-based statistical covariance and sets the "
      "per-bin threshold of the flag rule set in advance.",
