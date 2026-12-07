@@ -1,4 +1,4 @@
-C0 PASS: weights.npz 0fceefcd, constants.npz d2aac066, constants.json 8f009d82 (prefix pins)
+C0 PASS: weights.npz, constants.npz and constants.json equal their full sha256 pins
   member entry.npy: stored 131396540 B, raw 131396540 B
   member truth_pt.npy: stored 131396540 B, raw 131396540 B
   member truth_pz.npy: stored 131396540 B, raw 131396540 B

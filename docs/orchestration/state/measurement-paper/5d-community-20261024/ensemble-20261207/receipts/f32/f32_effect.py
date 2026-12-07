@@ -9,7 +9,9 @@ import hashlib, json, sys, zipfile
 from pathlib import Path
 import numpy as np
 
-PINS = {"weights.npz": "0fceefcd", "constants.npz": "d2aac066", "constants.json": "8f009d82"}
+PINS = {"weights.npz": "0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6",
+        "constants.npz": "d2aac0664f8677b29414a0be9cfdf570af54f3df80a851297ccef21ebdf98e01",
+        "constants.json": "8f009d828163161418e94997428c80a8c723fa3a015fcb63165861aa3312c3aa"}
 
 def sha(p):
     h = hashlib.sha256()
@@ -21,9 +23,9 @@ def sha(p):
 inp = Path(sys.argv[1])
 for n, pre in PINS.items():
     s = sha(inp / n)
-    if not s.startswith(pre):
+    if s != pre:
         print(f"C0 FAIL {n} {s}"); sys.exit(3)
-print("C0 PASS: weights.npz 0fceefcd, constants.npz d2aac066, constants.json 8f009d82 (prefix pins)")
+print("C0 PASS: weights.npz, constants.npz and constants.json equal their full sha256 pins")
 with zipfile.ZipFile(inp / "weights.npz") as z:
     for i in z.infolist():
         print(f"  member {i.filename}: stored {i.compress_size} B, raw {i.file_size} B")

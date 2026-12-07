@@ -1,0 +1,30 @@
+You are a research assistant for a physics-analysis repository (MINERvA-OmniFold). Read-only: do not modify any file. The working directory is a git worktree. Work only from committed code and records (git grep, git show, file reads).
+
+CONTEXT: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md declares a campaign that reruns every existing unfolding under pass-through hooks on s5c_unfold.unfold and omnifold_nn_core.omnifold_loop, to capture per-event weights. Read its second-read report ensemble-20261207/read-1/report.txt, findings 3, 6 and 8. The director's rulings:
+- (3) bind each producer's entry point and its SINGLE-MEMBER invocation; install the hooks INSIDE the process that runs the unfold, never in a parent; a product whose meta lacks the full argv takes it from its committed task table, named per class;
+- (8) pin the member roster per class, and name the classes or roles that write no xtrue_flat.
+
+TASK: for EACH class, produce one row with these fields:
+ - class, member count, and the EXACT roster source (the committed file:line ranges that list the members, e.g. a task .tsv or a SHA256SUMS);
+ - the entry point the task table runs (script and function), and whether it calls the unfold in-process or via subprocess (cite path:line). For a subprocess launcher (e.g. fd_ct_period_inputs.py:309-324), give the child's command, which is the one to wrap;
+ - a single-member invocation: the exact argv for ONE member, derived from the committed task line (cite file:line). Say where a task line covers several members (e.g. --pairs=-:-,1:-,2:- in state/s5p/s2-num-tasks.tsv:2) and how to restrict it to one;
+ - whether the product meta records the full argv (cite the writer's meta code);
+ - the number of s5c_unfold.unfold and omnifold_loop calls per member (cite code);
+ - whether the writer skips an existing output (cite path:line), and what forces a fresh output;
+ - whether the product holds xtrue_flat (cite the writer's arrays dict);
+ - the meta fields that record file paths, which change when inputs are relocated (cite).
+Classes:
+ - central; stat replicas b1-b50 (set A, data_b{b}_j{100+b});
+ - the 80 seed products;
+ - 175 universes (S1, s5p_universe);
+ - 10 laterals (s3-latunfold-tasks.tsv);
+ - 11 C_resp (mp1s1_*);
+ - 34 run periods (fd-ct-5b unf/ALL,PA,PB,PC);
+ - F0 row 1 (s5e assess, 120);
+ - row 2 (Stage 0c GiBUU, 20);
+ - row 3 (pvl closure, 2);
+ - row 4 (A7 f4, 80);
+ - rows 5-6 (A7 cal 7,176 and pow 1,147);
+ - model spread (pvl, 6);
+ - LL5D (454 null roles, 1,200 toys, 8 extras).
+OUTPUT: a markdown table with one row per class, then a list of problems found (e.g. a roster with no committed source). Never guess; write "unknown" where a record does not settle it.

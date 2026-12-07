@@ -1,0 +1,90 @@
+DIRECTIONS received by ibu-chi-squared-issue for the ENSEMBLE declaration, 2026-12-07 (verbatim excerpts)
+
+Sources: cross-session messages from the director (uds:/tmp/cc-socks/2361.sock) and from tier3-design
+(uds:/tmp/cc-socks/8424.sock), copied from this session's transcript. They are messages, not committed records. They
+are committed here so that the declaration's attributions have a record (second read 1, finding 11). The UTC times
+quoted inside the messages are the senders'.
+
+--- director, DESIGN ADDITION (evening of 2026-12-07)
+"DESIGN ADDITION from Joseph ("why can't we do pseudo experiments on their pt edges?"): the declaration now also covers
+RERUNNING the pseudo-experiments (the 8,545 closure set and the 1,200 like-for-like toys with their null roles), and
+every unfolding, data replicas and pseudo-experiments alike, writes an EXTRA histogram on a union muon grid holding
+both edge sets [...] The estimator's own fine grid and its per-cell completeness stay UNCHANGED: each event keeps its
+own cell's correction, exactly as in your proj5d tool, and the within-cell approximation is then measured by closure on
+the published edges. No per-event weights are stored for pseudo-experiments."
+
+--- director, after the inventory
+"ACCOUNT: the pseudo-experiment rerun is about 264 CPU node-hours by your records, and the CPU account had 86.4 at the
+12-05 read, so it must run on the GPU account, where no rate for these writers is on record and Joseph's rule asks a
+reproduction test per move. [...] The NERSC allocation year ends about 2027-01-19 (the next one starts 01-20), and
+Joseph has said node-hours should not drive choices, so size for completeness."
+"LATERALS: write the re-dump as its own small step (source on the project disk; binding test = re-unfold equals the
+saved latunf xsec_flat; the dump's alignment check), and list the FD-1B-DECLARATION.md:99 sentence as a record
+conflict to correct in the same PR by an erratum line, not by editing the bound declaration."
+
+--- director, three controls (independent read of the plan)
+"1. DRIFT: the exact-reproduction control (C-BIND) is run on the account and node type actually used (GPU account) and
+on the weights in the precision actually STORED. [...] 2. ROW ALIGNMENT: every weight column carries the row count and
+a digest of the shared entry column it was written against [...] 3. UNION GRID: [...] the union-grid histogram, summed
+over each pair of pT slivers (and over the hadronic axes as you define it), equals the corresponding fine-grid bins of
+the same unfolding [...] for unfolded result and truth."
+
+--- director, Joseph's decisions (21:06Z message)
+"Decided by Joseph today, for the declaration: 2,000 statistical replicas (confirmed after the pilot); single precision
+for stored columns unless the pilot shows it changes the 16 cells; pseudo-experiment per-event weights NOT stored;
+products may go on the project disk."
+"SPLIT, my ruling [...]: you own the wrapper pattern and the data classes. tier3-design takes the ll5d_b wrapper and the
+held-out-tune replicas (its campaign's code). limitation-resolver takes the s5p_nullexp, s5n_pseudo and pv-ladder
+wrappers"
+
+--- director, the sliver caveat
+"the union histogram weights each row by its FINE cell's factor phi_f, so in the six pT slivers the split between the
+two union cells is exact only if completeness is uniform inside the straddling fine cell [...] for pseudo-experiments
+union_xtrue is built with the same formula from truth rows, so unfolded and truth share the approximation and the
+closure comparison is like for like; the DATA projection onto MINERvA's edges keeps the caveat until a sliver-level
+completeness is computed. If computing completeness on the union grid from the same inputs is cheap, propose it as an
+option with its cost; default is to state the caveat."
+
+--- director, rulings on second read 1 (about 21:18Z)
+"1. ROW KEY: one kinematics table PER INPUT DIGEST, each column keyed to its own table's `entry` and carrying that
+table's digest. No event map across dumps. Classes that read the central dump share the central table. Price the extra
+tables in the declaration.
+2. C-UNION: keep (a); make the independent shifted-edge check (your (b): the per-row sum into the published bins by a
+second code path) a control on EVERY stored union histogram, per hadronic cell, with the truth operand named per
+producer (s5n_pseudo's half-B truth included).
+3. DRIVER: bind each producer's entry point and its single-member invocation; the hooks are installed inside the
+unfolding process, never in a parent. A product whose meta lacks the full argv takes it from its committed task table,
+and the declaration names that file per class.
+4, 5. INPUTS and OFF-SCRATCH: add the missing inputs to §2, each with its off-scratch copy or "none" [...] Use the
+committed copies of the lateral unfolds, seeds and universes as the reproduction references.
+6. PILOT: one member of EVERY writer (so s5n_pseudo and pvl_unfold join), fresh --out, production packing. A wrapper
+refuses an existing output.
+7. PRECISION: as the reader says; dtype pinned and read back; state both bounds (16 cells, fine cells) per precision.
+8. ROSTER: pinned per class, with the classes that have no xtrue_flat named and excluded from closure. The ll5d_b
+replica-id limit of 50 is a change to a bound writer: tier3-design owns it and declares it as an amendment"
+
+--- tier3-design, truth operands (about 21:25Z)
+"toy: truth = the toy's own xtrue_flat, its nature's truth (and union_xtrue on the union grid) [...] the null roles have
+no truth operand (central at T, seed-45 control, flux, interaction and detector bands, stat). They enter C_T only. [...]
+The 2 x 2,000 tune stat replicas also have no truth operand. They enter C_stat(T) only."
+
+--- director, available-energy definition (about 21:33Z)
+"WHICH available-energy definition does the ensemble's PRODUCTION run on? [...] The declaration should be written so
+that the input set is a parameter (a pinned manifest per definition), not hard-wired to 135."
+"(c) what the reproduction control means on 139.57 inputs, where no saved reference exists (I suggest: same writer and
+wrapper shas as the 135 validation, plus the C-UNION and C-ROW controls, plus a same-seed repeat of a declared subset)."
+
+--- director, the inventory and Joseph's answers (evening)
+"A standing Codex lane built the full input inventory from committed records: PR #1833 [...] Use it as §2's input list;
+for each NO-COPY row tell me in your milestone message whether the rerun READS it (a copy is needed) or only a re-dump
+would (no copy needed while the source exists)."
+"My question about the 139.57 MeV inputs (a, b) is now the Codex lane's TASK-2 (a records report) [...] Keep (c) and the
+parameterised input set in the declaration. Joseph's answers today: production with BOTH 135 and 139.57; test both
+estimator fixes (tie-preserving training and the higher-capacity refinement) in parallel, decision Friday; coverage
+toys drawing every block as an added family after the base reruns."
+"the 171 GB runEventLoopOmniFold_5D_MEFHC_universes_full_bkgaware.root is rebuilt from its twelve per-playlist sources,
+which were copied to the project disk on 11-01 [...] Mark it "source on CFS, rebuild" rather than a copy candidate."
+
+--- director, Joseph's preference (via desk, about 22:2xZ)
+"v2 PUBLISHES on 139.57 MeV only; 135 is validation (the pilot's exact reproduction) plus a 135 production as baseline
+and fallback while compute is cheap; if the 139.57 inputs are ready before production starts, go straight to 139.57."

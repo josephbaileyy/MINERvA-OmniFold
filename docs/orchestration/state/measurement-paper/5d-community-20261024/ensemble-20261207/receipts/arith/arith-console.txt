@@ -1,10 +1,8 @@
-weight column: float64 0.2628 GB, float32 0.1314 GB; kinematics once 1.2154 GB
-N=50: columns 361; float64 96.1 GB, float32 48.6 GB; capture unfolds 360: GPU 10.3 node-h EST (CPU 8.2)
-      held-out tunes, N at each of G18, AR23: 100 unfolds, GPU 2.9 node-h EST at the data rate
-N=500: columns 811; float64 214.3 GB, float32 107.8 GB; capture unfolds 810: GPU 23.1 node-h EST (CPU 18.5)
-      held-out tunes, N at each of G18, AR23: 1000 unfolds, GPU 28.6 node-h EST at the data rate
-N=1000: columns 1311; float64 345.7 GB, float32 173.5 GB; capture unfolds 1310: GPU 37.4 node-h EST (CPU 29.9)
-      held-out tunes, N at each of G18, AR23: 2000 unfolds, GPU 57.1 node-h EST at the data rate
-pseudo-experiment reruns 10207: EST 291.5 GPU node-h if the data rate held (NOT on record); recorded CPU rates: A7 0.0250 (207.899/8323), LL5D 0.0305 (50.357/1649)
-  CPU EST at the recorded rates: 264.3 CPU node-h
-union-grid histogram, hadronic axes kept: 17 x 16 x 7 x 7 x 6 = 79968 cells, 0.64 MB float64; x2 (unfolded and truth) over 10207 PE products: 13.06 GB
+column: float32 0.1314 GB, float64 0.2628 GB; one kinematics table <= 1.2154 GB
+kinematics tables: 1 central + 25 more (upper bound 30.4 GB extra)
+N=2000: 2311 columns, float32: 303.7 GB + kinematics <= 31.6 GB = <= 335.3 GB
+N=2000: 2311 columns, float64: 607.3 GB + kinematics <= 31.6 GB = <= 638.9 GB
+  capture unfolds 2310: 66.0 GPU node-h at seconds_unfold, 81.3-84.7 at step wall (proxy)
+  held-out tunes, 2000 at each of G18 and AR23: 4000 unfolds, 114.2 GPU node-h proxy
+pseudo-experiment and fake-data reruns 10211 (digest-deduplicated): 291.6 GPU node-h IF the data proxy held (NOT on record); recorded CPU: A7 0.0250 (207.899/8323), recovery B 0.0232 (6.435/277), LL5D 0.0305 (50.357/1649)
+union array: 79968 cells, 0.640 MB float64; PE side files 10211 x union_xsec + 10103 x union_xtrue (EST) = 13.00 GB; data side files: 2311 x 0.640 MB = 1.48 GB
