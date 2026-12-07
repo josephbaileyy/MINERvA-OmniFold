@@ -1,0 +1,150 @@
+M: 4797ff5ace67c5c68466b24bea0198631319030f
+path 11: /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware
+SRC_DIR: /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware | EQUAL path 11: True
+DEST: /global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207 | python: /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+listing calls in the script: ['dfd']
+os.open first arguments: ['path', 'n', 't', 'n', 'DEST', 'LOCK_NAME', 'LOCK_NAME', 'part']
+read_noatime callers' first arguments: ['path', 'src']
+realpath calls: ['SRC_DIR', 'DEST_PARENT']
+  SRC_DIR is path 11                                                                         OK
+  the only listing is of the DEST descriptor                                                 OK
+  no glob/walk/scandir                                                                       OK
+  os.open targets are path (in open_noatime), DEST, or names under the DEST descriptor       OK
+  read_noatime is called only on src (plus its own def)                                      OK
+  realpath only of SRC_DIR and DEST_PARENT                                                   OK
+  the check runs nothing and connects nowhere (no subprocess/socket/system/popen/exec)       OK
+sources (701) vs 36: 701 UNDER path 11 (intended); other relations: none
+SRC_DIR vs 36 (lookup only): ['EQUAL'] | other than EQUAL path 11: none
+protected paths under SRC_DIR other than path 11 (never listed; a source among them is in the 701): none
+vs 36, other remote read set (10): none
+vs 36, lookup-only ['/global/cfs/cdirs/m3246/josephrb', '/global/homes/j/josephrb'] (gating EQUAL/UNDER): none
+vs 36, ancestors (20; lstat by path, never listed; gating EQUAL/UNDER): none
+protected paths under DEST or the python env: none
+union at M 4797ff5a: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union: sources other than UNDER path 11: none | SRC_DIR other than EQUAL: none | rest: none | under DEST/env: none
+atime-named files at M: 319
+  token path11:bank_sweep_5d_bkgaware: 121 file(s)
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-A-60990199-85418.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-A-60990199-85466.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-A-60990199-85578.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-B-60990199-85423.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-B-60990199-85680.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-B-60990199-85681.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-Dnom-60990199-85579.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p2/records/unf/atime-Dnom-60990199-85671.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60990199-85418.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60990199-85466.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60990199-85578.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1942808.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1942998.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1943000.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1943001.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1943054.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1943058.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1943067.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991405-1943072.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909280.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909470.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909471.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909553.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909560.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909566.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909575.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991413-1909580.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991415-1140899.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-A-60991415-1140906.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60990199-85423.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60990199-85680.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60990199-85681.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991415-1140952.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991415-1140971.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991415-1140984.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991415-1140985.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991415-1140989.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991415-1140992.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484474.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484602.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484832.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484922.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484930.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484940.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484943.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991418-1484945.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991419-2251512.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991419-2251517.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991419-2251877.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-B-60991419-2251879.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60990199-85579.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60990199-85671.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991419-2251731.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991419-2251811.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991419-2251880.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991419-2251885.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2331747.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2331873.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2331907.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2331912.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2332022.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2332024.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2332026.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991420-2332033.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1935992.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1936038.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1936085.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1936189.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1936200.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/precheck-fd/p3/records/unf/atime-Dnom-60991421-1936208.json
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/envtest/r1_atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/g2r/envtest/r1_atime-pre.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/atime-post/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/node/node_atime-pre.tsv.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804395.json.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804396.json.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804397.json.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-ar23-toy-61255888-804398.json.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/node/atime-pre.tsv.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/bulk/rerun129/post/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-1-invalid/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-1-invalid/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-2/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-2/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-2/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-3/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-3/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/calib-3/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-post-2.sh
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-ar23/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-post-2.sh
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-2-g18/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-ar23/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-ar23/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-ar23/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-g18/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-g18/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/gate-g18/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/node/node_atime-pre.tsv.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/post/atime-post-2.sh
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/null/post/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-post-2.sh
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r1/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-post-2.sh
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/pilot-r2/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/readout/node/node_atime-pre.tsv.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/readout/post/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/vicheck/atime-post.raw.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/vicheck/atime-post.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/vicheck/atime-pre.tsv
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/atime/stat-20261105T153402Z.txt
+    docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/atime/stat-all-20261105T154245Z.txt
+    docs/orchestration/state/v2-20261130/eavail139/scoping-order3/eavail139_order3_atime.py
+atime-named files naming DEST (gating): none
+atime-named files naming path 11: expected (they record the very atimes this run keeps; a move is rc 7 here and exit 1 in the check); listed above for the record
+FENCE CLEAR (intended: 701 files UNDER path 11 by read_noatime; SRC_DIR EQUAL path 11, lookup only)
