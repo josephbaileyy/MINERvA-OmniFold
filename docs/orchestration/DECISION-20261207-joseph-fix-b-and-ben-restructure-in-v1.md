@@ -4,11 +4,17 @@
 Joseph's decisions, recorded for him. Items 3 to 6 are director decisions inside the note area, under Joseph's
 2026-11-30 delegation (his reserved acts are publishing and outside contact).
 
-**Joseph's words**, 2026-12-07 about 00:05Z, said directly to the laptop director and recorded by it:
+**Joseph's words**, 2026-12-06T23:58:50Z (the stamp of his message in the laptop director's session transcript,
+read there by command), said directly to the laptop director and recorded by it:
 
 > you can apply the fix to bens red note
 
 > the edits Ben are suggesting are for v1
+
+**Correction, 2026-12-07.** The first commit of this record (`3d14b754`, signed 2026-12-07T00:03:52Z by the hub VM's
+clock) dated Joseph's words "2026-12-07 about 00:05Z". That time was typed by the laptop director from its sense of
+elapsed time and was wrong; the transcript stamp above replaces it. Joseph's decisions are therefore dated 2026-12-06;
+the record keeps its signing date, 2026-12-07, in its title and file name. Nothing else in the record changed.
 
 ## What Joseph decided
 
