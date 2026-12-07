@@ -78,23 +78,26 @@ MUTANTS = [
     ('cov-opened-rows-closable', 'and r["path"] not in opened and',
      'and', ['test_cov_opened_row_listed_as_product_stays_unclosable']),
 ]
-LINE = re.compile(r"^(test_\w+) \(__main__\.\w+\.\w+\) \.\.\. (ok|FAIL|ERROR)$", re.M)
+# verbosity=2 puts a test docstring's first line on its own line before " ... ok"; the optional group takes it.
+LINE = re.compile(r"^(test_\w+) \(__main__\.\w+\.\w+\)(?:\n[^\n]*)? \.\.\. (ok|FAIL|ERROR)$", re.M)
+RAN = re.compile(r"^Ran (\d+) tests? in ", re.M)
 
 
 def run(path):
     env = dict(os.environ, MAKE_READSET_PATH=str(path), OMP_NUM_THREADS="1")
     p = subprocess.run([sys.executable, "-I", "-B", str(TEST)], capture_output=True, text=True, env=env, timeout=1800)
-    return p.returncode, dict(LINE.findall(p.stderr)), p.stderr
+    ran = RAN.search(p.stderr)
+    return p.returncode, dict(LINE.findall(p.stderr)), p.stderr, int(ran.group(1)) if ran else -1
 
 
 def main():
     with tempfile.TemporaryDirectory(prefix="mut-fence-self-") as d:
         cp = Path(d) / "make_readset.py"
         shutil.copyfile(SRC, cp)
-        rc, res, err = run(cp)
+        rc, res, err, ran = run(cp)
         bad = sorted(t for t, s in res.items() if s != "ok")
-        print(f"baseline: rc={rc} tests={len(res)} not_ok={bad}")
-        if rc != 0 or bad or not res:
+        print(f"baseline: rc={rc} tests={len(res)} ran={ran} not_ok={bad}")
+        if rc != 0 or bad or not res or len(res) != ran:  # every test that ran must be parsed
             print(err[-3000:])
             print("RESULT baseline-failed")
             return 1
@@ -106,11 +109,11 @@ def main():
                 print(f"{name}: NOT APPLIED occurrences={n}")
                 continue
             cp.write_text(src.replace(old, new))
-            rc, res, _ = run(cp)
+            rc, res, _, _ = run(cp)
             failed = sorted(t for t, s in res.items() if s == "FAIL")
             errored = sorted(t for t, s in res.items() if s == "ERROR")
             hit = [t for t in targets if res.get(t) == "FAIL"]
-            verdict = "KILLED" if hit else "SURVIVED"
+            verdict = "KILLED" if hit else "UNPARSED" if any(t not in res for t in targets) else "SURVIVED"
             killed += bool(hit)
             print(f"{name}: {verdict} rc={rc} targets={targets} target_fail={hit} fail={failed} error={errored}")
         print(f"TALLY killed-by-target-FAIL={killed} of {len(MUTANTS)}")
