@@ -295,3 +295,72 @@ until then this ruling is the citation):**
   12-09 18:00Z.
 - **The wave-2 critical path:** 2c → 2a admission (G2/G4 against the fetched 2c references, shas from those receipts)
   → 2b.
+
+## 9. P revision 2 (2026-12-07, eav139 lane): the amendment after job 62727334's STOP
+
+**It authorizes nothing.** It amends §1b, §3 and §6b for the P job only. A rev-2 submit needs, as rev 1 did, the
+director's review and GO naming the merge sha, and then cov2d's fence and window. Rev 1 (job 62727334, 555 s on one
+node, receipt `receipts/fetch-20261206/`, PR #1756) STOPped on all four families, with no P product admitted.
+
+| family | rev-1 STOP (`receipts/fetch-20261206/STOP-LINES.txt`) | cause | rev 2 |
+|---|---|---|---|
+| cv | `equiv-cv5d`: "the patch has 0 sentinel rows (by value), not the expected 2801" | §1b's mask read only the truth E_avail column. The cv read (`cvread/`, `receipts/cvread-20261206/cvread.json`) found A1's 2,801 sentinel rows in q3 (1,327) and W (1,474) and none in E_avail | the mask is `any(MCgen < -9000, axis=1)` (below) |
+| mp1 | `patch-mp1_em_p1`: "stdout is not one JSON object" | the patch tool's `--rows current` path calls `collect_signal_nd`, which prints `[INFO] signal: kept=...` on stdout (`unfold_nd_omnifold_unbinned.py:521`) ahead of the JSON. Binding 1's `--rows legacy` path never reached that print | the stdout guard (below) |
+| b5 | `patch-b5_PA`: the same | the same | the same |
+| re1 | `patch-re1_3d`: exit 1, and the 3D omnifile's atime moved (reported to cov2d) | the 3D/4D omnifiles predate `MC_npip` (OI-210) | **dropped** |
+
+**The stdout guard (both tools: `nd-unfolding/eavail139_patch.py`, `eavail139_equiv.py`).** While `main` works, Python's
+`sys.stdout` and fd 1 both point at stderr. Before fd 1 is restored, C stdio is flushed (`fflush(NULL)`), so no buffered
+ROOT line can reach the real stdout later. Only after the restore does `main` print the one JSON line; a refusal
+prints nothing (patch tool) or its one `refused` JSON (equiv tool). The driver's strict `json.loads(stdout)` is
+unchanged: it caught this defect. `[INFO]` lines now land in each step's `*.stderr.txt`. The driver reads stderr only
+for `[ATIME]`, `[LEFT-IN-PLACE]` and `[COV2D]` lines, and an `[INFO]` line matches none of them.
+
+**The 5D CV unit's alignment rule, revised** (it replaces §1b's first bullet; the other bullets stand):
+- the mask is defined BY VALUE: rows of the patch with ANY truth coordinate (any `MCgen` column) below −9000;
+- the re-dump must contain ZERO such rows; the aligned-out count must be exactly 2,801, and the sha256 of the rows'
+  indices (`np.flatnonzero(mask)` as `<i8`) must be the cv read's `18df856a…` (`eavail139_equiv.KI76_IDX_SHA256`,
+  copied from `cvread.json` by command; `TestCvReadFixture` re-reads it from the fixture);
+- the patch's row count minus 2,801 must equal the re-dump's; order is preserved as before.
+
+What the cv read already shows for this unit (`cvread.json`, `redump_overlap.any_lt_minus9000`). After this mask,
+A1's remaining 32,846,302 rows equal the re-dump's in order in MCreco, pass_reco and pass_truth, and no MCgen column
+differs, E_avail included. So E1 should count 0 differing rows. Not yet measured: E2 on w_truth, w_reco and the
+non-row arrays, and E3 (the denominators re-read through both paths). Only the job measures those.
+
+**The P set is now 15 patches** (MP-1 11, 5B 4) plus three equivalence units (5D CV against A1, MP-1 em_p1, 5B PA),
+in three family configs run concurrently (PAR = 3), under a NEW job root `eav139-b3-p2`. Rev 1's root `eav139-b3-p`,
+with its unadmitted candidates, is left untouched, and nothing in rev 2 reads it. RE-1's 3D/4D at 139.57 needs a
+replacement route, a separate package (OI-210).
+
+**Bytes changed against M = `95800673`** (every config sha by command; `make_config_b3.py` at the clean rev-2 commit,
+then `fill_connect_b3.py fill`):
+- `eavail139_patch.py`, `eavail139_equiv.py`: the guard; `eavail139_equiv.py`: the mask.
+- `config-p-{cv,mp1,b5}.json`: only the job root and those two code shas differ from rev 1. `config-p-re1.json` is
+  removed. `protected-list.txt` is byte-identical.
+- `eavail139_b3p_connect.template.sh`: ROOT. Filled `eavail139_b3p_connect.sh`: ROOT, PAR 3, NEED_BYTES 26,027,552,745
+  (was 29,632,563,575), CONFIGS, FILES_SHA. `fill_connect_b3.py`: CONFIGS, PAR, the patched-path root.
+- `eavail139_b3p.sbatch.template`: comments only. The driver `eavail139_b3_job.py` is unchanged (`32885249`).
+
+**Tests (fail at `a08982da`, pass at rev 2; receipts under `receipts/local-20261207/`).**
+- `test_eavail139_patch.py`, 4 new tests (PyROOT). One runs the real collector on the stub loop through `npz --rows
+  current`: stdout is exactly one JSON object and the `[INFO] signal: kept=` line is on stderr. Three are
+  `TestStdoutGuard` cases: a child whose mode writes through `print`, `sys.stdout.write`, `os.write(1)` and
+  unflushed libc `printf`, on a clean run and on a refusal, with fd 1 restored afterwards.
+- `test_eavail139_equiv.py`, 14 tests new or rewritten. `TestAlign` now uses the q3/W layout and adds the
+  E_avail-column case, a two-sentinel row, the strict threshold, the digest, the default pins and the row balance.
+  `TestCvReadFixture` checks the pins against the read. `TestStdoutGuard` is the equiv tool's guard.
+- `test_connect_b3p.py`: three families, and the quota literals recomputed for the new NEED_BYTES (17.966 passes,
+  17.967 refuses).
+
+**Mutants.** The equiv tool has 11 new ones (`REV2_*` in `mutants_eavail139_b3.py`, each killed by its named test), run
+with the full 83 driver and equiv mutants. The patch tool has 5 new ones (`P_REV2_*` in `eavail139_mutation.py`), and
+`P_REPORT_ATIME_OFF` is re-anchored on `_main`'s `return 3, None`. These six ran against the full patch test file. The
+other 208 patch mutants were NOT re-run. Their anchors sit outside `main` and still occur exactly once (`--check`:
+214, none bad), but this is a stated limit, not a measurement.
+
+**Price (basis: rev 1's measured steps, from the fetched stdout and steps.json).** Rev 1 charged 0.154 node-h
+(555 s). Measured rev-1 steps: patch b5_PA 184.3 s (16.8 M rows); patch mp1_em_p1 354.2 s (32.8 M rows); re-dump
+cv5d 430.1 s (32.8 M rows). Rev 2 runs 3 families on one node. The longest is MP-1: 11 patches × about 354 s, one
+re-dump of about 430 s, the unit's E3 re-read and the check, about 1.3 h. **Expected about 1.3-1.5 node-h; held 4.00
+(the -t limit is unchanged).** The iris gate and the quota gate apply as before.
