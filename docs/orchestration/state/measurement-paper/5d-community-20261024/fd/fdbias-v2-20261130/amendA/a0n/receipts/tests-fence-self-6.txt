@@ -1,0 +1,48 @@
+test_cov_binding_must_bind_the_code (__main__.Fence.test_cov_binding_must_bind_the_code) ... ok
+test_cov_changed_evidence_sha_refuses (__main__.Fence.test_cov_changed_evidence_sha_refuses) ... ok
+test_cov_code_must_pin_both_job_files (__main__.Fence.test_cov_code_must_pin_both_job_files) ... ok
+test_cov_code_pin_must_match_launch_m (__main__.Fence.test_cov_code_pin_must_match_launch_m) ... ok
+test_cov_legacy_entry_still_uses_recorded_python_roots (__main__.Fence.test_cov_legacy_entry_still_uses_recorded_python_roots)
+cov2d's second nit: with legacy_preflight set, any Python root the preflight does record is still a root. ... ok
+test_cov_missing_after_on_an_opened_row_refuses (__main__.Fence.test_cov_missing_after_on_an_opened_row_refuses) ... ok
+test_cov_moved_undeclared_refuses (__main__.Fence.test_cov_moved_undeclared_refuses) ... ok
+test_cov_nonempty_fence_trips_refuses (__main__.Fence.test_cov_nonempty_fence_trips_refuses) ... ok
+test_cov_nonempty_stop_lines_refuses (__main__.Fence.test_cov_nonempty_stop_lines_refuses) ... ok
+test_cov_opened_row_listed_as_product_stays_unclosable (__main__.Fence.test_cov_opened_row_listed_as_product_stays_unclosable)
+An inputs or fine-rho row closes only by a before and an after, even if the readset also lists its path as a ... ok
+test_cov_opened_row_spelled_differently_still_opens_its_path (__main__.Fence.test_cov_opened_row_spelled_differently_still_opens_its_path)
+An inputs row spelled a/./b still makes the product row a/b unclosable (read #1806 finding 2). ... ok
+test_cov_preflight_must_name_both_roots (__main__.Fence.test_cov_preflight_must_name_both_roots) ... ok
+test_cov_preflight_must_record_here_and_python_prefixes (__main__.Fence.test_cov_preflight_must_record_here_and_python_prefixes)
+cov2d's condition (a): without legacy_preflight, a preflight lacking HERE or a Python prefix refuses; one ... ok
+test_cov_product_row_made_non_product_refuses (__main__.Fence.test_cov_product_row_made_non_product_refuses) ... ok
+test_cov_product_row_spelling_an_opened_path_stays_unclosable (__main__.Fence.test_cov_product_row_spelling_an_opened_path_stays_unclosable)
+A product row whose path is another spelling (a/./b, or //a/b, which normpath keeps) of an opened row's path, ... ok
+test_cov_readset_must_be_readset_job (__main__.Fence.test_cov_readset_must_be_readset_job) ... ok
+test_cov_recorded_python_prefixes_are_roots (__main__.Fence.test_cov_recorded_python_prefixes_are_roots)
+A recorded Python prefix over the product rows makes them unclosable, as deploy and ns do. ... ok
+test_cov_roots_must_be_absolute_and_not_slash (__main__.Fence.test_cov_roots_must_be_absolute_and_not_slash)
+cov2d's condition (b) and its "//" finding: a root that would exclude nothing refuses: relative, empty, the ... ok
+test_cov_row_under_the_job_root_is_not_closable (__main__.Fence.test_cov_row_under_the_job_root_is_not_closable) ... ok
+test_cov_rule_is_only_for_coverage_entries (__main__.Fence.test_cov_rule_is_only_for_coverage_entries) ... ok
+test_cov_sacct_must_be_completed (__main__.Fence.test_cov_sacct_must_be_completed) ... ok
+test_exact_path_only (__main__.Fence.test_exact_path_only) ... ok
+test_f1_fence_takes_no_table (__main__.Fence.test_f1_fence_takes_no_table) ... ok
+test_f2_unreadable_record_refuses (__main__.Fence.test_f2_unreadable_record_refuses)
+F2, and F3 for read failures (read #1806 finding 3): the refusal names the run AND the file. ... ok
+test_f3_refusals_name_the_file (__main__.Fence.test_f3_refusals_name_the_file) ... ok
+test_fetch_commit_must_be_an_ancestor (__main__.Fence.test_fetch_commit_must_be_an_ancestor) ... ok
+test_i_one_byte_edit_refuses (__main__.Fence.test_i_one_byte_edit_refuses) ... ok
+test_ii_second_atime_file_refuses_with_full_list (__main__.Fence.test_ii_second_atime_file_refuses_with_full_list) ... ok
+test_iii_protected_path_refuses (__main__.Fence.test_iii_protected_path_refuses) ... ok
+test_iv_fetch_record_missing_an_after_refuses_on_closure (__main__.Fence.test_iv_fetch_record_missing_an_after_refuses_on_closure) ... ok
+test_iv_sacct_not_terminal_refuses (__main__.Fence.test_iv_sacct_not_terminal_refuses) ... ok
+test_iv_submit_row_not_closed_refuses (__main__.Fence.test_iv_submit_row_not_closed_refuses) ... ok
+test_real_tree_passes (__main__.Fence.test_real_tree_passes) ... ok
+test_untracked_record_refuses (__main__.Fence.test_untracked_record_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 39.146s
+
+OK
+RC=0

@@ -1,0 +1,40 @@
+{
+ "deploy": "/pscratch/sd/j/josephrb/fdb-a0cov-run1/deploy",
+ "end_utc": "2026-12-07T06:04:47Z",
+ "host": "nid006534",
+ "inputs": {
+  "axes": [
+   "pt",
+   "pz",
+   "eavail",
+   "q3",
+   "W"
+  ],
+  "noatime": true,
+  "objects": [
+   "axes"
+  ],
+  "path": "/pscratch/sd/j/josephrb/fd-prr-20261108/stage/of_inputs_5d.npz",
+  "rows": 32849103,
+  "sha256_ok": true
+ },
+ "job": "62792852",
+ "ns": "/pscratch/sd/j/josephrb/fdb-a0cov-run1",
+ "numpy": "1.26.4",
+ "platform": "Linux-6.4.0-150600.23.143_15.0.50-cray_shasta_c-x86_64-with-glibc2.38",
+ "python": "3.11.14",
+ "start_utc": "2026-12-07T06:03:50Z",
+ "truths": [
+  "A7_genie_cv",
+  "A7_genie_mec",
+  "A7_gibuu",
+  "A7_mnvtune",
+  "A7_nuwro",
+  "W1",
+  "W2",
+  "W3",
+  "closure_nuwro",
+  "nominal",
+  "stage0c_gibuu"
+ ]
+}

@@ -1,0 +1,2 @@
+reader: agy 1.5.25, model gemini-4-hydrogen-high (Antigravity, Google AI Pro account; Gemini session 62% / weekly 74% remaining before the run, openusage 17:08:59Z)
+run-agy.err: 0 bytes (sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)

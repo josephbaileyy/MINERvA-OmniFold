@@ -1,0 +1,12 @@
+test_empty_readset_and_non_ascii_digits_refuse (__main__.T.test_empty_readset_and_non_ascii_digits_refuse)
+Read #1806 finding 4: an empty readset blob and a non-ASCII digit refuse with rc 2, never a crash. ... ok
+test_equal (__main__.T.test_equal) ... ok
+test_moved_size_and_missing (__main__.T.test_moved_size_and_missing) ... ok
+test_readset_is_read_at_m_not_the_working_tree (__main__.T.test_readset_is_read_at_m_not_the_working_tree) ... ok
+test_refusals (__main__.T.test_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.418s
+
+OK
+RC=0

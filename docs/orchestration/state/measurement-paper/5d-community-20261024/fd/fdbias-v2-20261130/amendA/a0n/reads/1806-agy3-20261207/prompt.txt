@@ -1,0 +1,42 @@
+You are an independent second-family reader of a code change: a fence exemption that lets a repository's atime check
+accept the records of one completed batch job. READ-ONLY: never write, create, edit or delete any file anywhere. Read
+only files inside the current directory. Run nothing. Do not open any path named inside the files. Print your whole
+report to standard output.
+
+Background. `make_readset.py`'s SELF_RECORDS entry "A0 coverage run 2" (job 62792852) lets 201 product rows of
+`readset-job.tsv` close with no after-value under the rule `_coverage_closable`, which rests on the job never opening a
+product row. The previous read (read2-report.txt) saw head 57e73985 and found one BLOCKER: a preflight root led by
+"//" excluded nothing, because posixpath.normpath keeps a leading "//". It also found one MINOR: a stale header comment.
+The fence's owner had found the same "//" defect, and the director ruled the fix in
+(conditions-and-ruling-20261207.txt). read2-DISPOSITIONS.md says how both were handled.
+
+Files:
+- 00-delta-57e73985-to-final.diff: what changed since the head read 2 saw. This is the main object of this read.
+- 01-nontest-diff-db063cec-to-final.diff: the whole non-test change since the head the director first read, for context.
+- Full copies at the final head: make_readset.py (_canon; PREFLIGHT_ROOTS, PREFLIGHT_PYTHON_ROOTS; _coverage_closable;
+  the SELF_RECORDS header comment and the run-2 entry), a0n_coverage.py (the job: preflight at :84-85, audit-hook
+  allow-list at :76-78), a0n_job.py (the Fence), connect-a0cov.sh, readset-job.tsv, cov-run-2-README.md and run 2's
+  preflight (run2-preflight.json).
+
+Questions:
+Q1. Read 2's BLOCKER and MINOR: CLOSED or OPEN at the final head, with file:line evidence.
+Q2. Roots: for every value a preflight root could take (missing, null, a non-string, empty, relative, ".", "/", "//",
+    "///", "//x", "///x", "/x/", "/x/.", "/x/..", "/x//y", "/x/../y"), does `_coverage_closable` either refuse or
+    exclude exactly that directory's subtree? Can any value leave a root that excludes nothing?
+Q3. Rows: `_canon` maps each read-set path to a canonical form before the opened-row and root comparisons. Can a path
+    spelled differently from an opened row's path, or from a root, escape either comparison? Do `opened`, the root
+    test and `out` (which keeps the raw path, as the submit record names it) agree?
+Q4. Legacy entries: with `legacy_preflight` set, are any Python roots the preflight does record still used as roots?
+    Without it, does a preflight lacking any of the four refuse?
+Q5. Does any line of the delta create a new fail-open path, swallow an error, or weaken a check the previous head had?
+    Do the header comment and cov-run-2-README.md state what the code does?
+
+Severity: BLOCKER = a defect by which (i) a read-set row could be closed without the evidence the rule requires, or a
+row the job could have opened could be closed; (ii) a refusal path fails open; or (iii) the code does not do what the
+fence owner's conditions and the director's rulings require. MAJOR = a gap or ambiguity that two careful readers could
+resolve differently. MINOR = wording, order or clarity.
+
+OUTPUT: Q1 as a table (finding, CLOSED/OPEN, evidence); then Q2-Q5 as short sections; then a numbered list of all
+findings, each tagged BLOCKER, MAJOR or MINOR, with file:line evidence, the BLOCKER clause (i)-(iii) it falls under if
+a BLOCKER, and a suggested fix; then a final line exactly of the form
+VERDICT: NO BLOCKER | BLOCKER FOUND
