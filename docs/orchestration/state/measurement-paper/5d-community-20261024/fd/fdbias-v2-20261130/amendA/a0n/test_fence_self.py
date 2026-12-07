@@ -12,11 +12,15 @@ The module under test is MAKE_READSET_PATH (default: beside this file), so mutan
   missing one after-value; a submit row the fetch record does not close; a sacct row that is not terminal.
 - the exact path only: a copy of the fetch record elsewhere under job-run-1/ is not exempt.
 - an untracked exempt record, and a fetch commit that is not an ancestor of HEAD, refuse.
+- F1 (no table parameter; no non-test file names it), F2 (an unreadable record refuses, never crashes), F3 (refusals
+  name the file; a fetch commit that does not hold the record is not called "differs").
+- the coverage-job closure rule for run 2 (ruling C): one test per term.
 Run: python3 -I -B test_fence_self.py   (needs >= 10 GB free; about 1.1 GB for the clone, removed on exit)
 """
 import copy
 import hashlib
 import importlib.util
+import inspect
 import json
 import os
 import shutil
@@ -25,6 +29,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 MOD = Path(os.environ.get("MAKE_READSET_PATH", HERE / "make_readset.py"))
@@ -68,6 +73,7 @@ class Fence(unittest.TestCase):
         cls.rows = [dict(zip(hd, ln.split("\t"))) for ln in lines[1:] if ln]
         cls.table = cls.M.SELF_RECORDS
         cls.run1 = cls.table["A0-N run 1"]
+        cls.run2 = cls.table["A0 coverage run 2"]
 
     @classmethod
     def tearDownClass(cls):
@@ -78,7 +84,11 @@ class Fence(unittest.TestCase):
         git(self.repo, "clean", "-fdq", "--", "docs/orchestration")
 
     def fence(self, rows=None, table=None):
-        return self.M.fence(self.repo, copy.deepcopy(rows or self.rows), self_records=table)
+        rows = copy.deepcopy(rows or self.rows)
+        if table is None:
+            return self.M.fence(self.repo, rows)
+        with mock.patch.object(self.M, "SELF_RECORDS", table):
+            return self.M.fence(self.repo, rows)
 
     def refuses(self, needle, **kw):
         with self.assertRaises(self.M.Refusal) as cm:
@@ -86,23 +96,44 @@ class Fence(unittest.TestCase):
         self.assertIn(needle, str(cm.exception))
         return str(cm.exception)
 
-    def commit_and_repin(self, edits):
-        """Writes {repo path: bytes}, commits them, and returns a table whose pins and fetch commit name the edit."""
+    def commit_and_repin(self, edits, run="A0-N run 1"):
+        """Writes {repo path: bytes}, commits them, and returns a table whose pins and fetch commit (and, for a
+        coverage entry, launch M and evidence pins) name the edit, so only the term under test can refuse."""
         for p, b in edits.items():
             (self.repo / p).write_bytes(b)
         git(self.repo, "add", "--", *edits)
         git(self.repo, "commit", "-q", "-m", "edit")
+        head = git(self.repo, "rev-parse", "HEAD").strip()
         t = copy.deepcopy(self.table)
-        e = t["A0-N run 1"]
-        e["fetch_commit"] = git(self.repo, "rev-parse", "HEAD").strip()
+        e = t[run]
+        e["fetch_commit"] = head
         for key in ("sacct", "fetch", "submit"):
             e[key] = (e[key][0], sha(self.repo / e[key][0]))
+        cov = e.get("coverage")
+        if cov:
+            for key in ("binding", "preflight", "fence_trips", "stop_lines"):
+                cov[key] = (cov[key][0], sha(self.repo / cov[key][0]))
+            if cov["readset"][0] in edits or any(c in edits for c in cov["code"]):
+                cov["launch_m"] = head
+                cov["readset"] = (cov["readset"][0], sha(self.repo / cov["readset"][0]))
+                cov["code"] = {c: sha(self.repo / c) for c in cov["code"]}
         return t
+
+    def run2_rebind(self, readset_bytes):
+        """Edits for a changed readset-job.tsv whose new sha the run's binding file also binds (so only the row's
+        role decides)."""
+        rs, bd = self.run2["coverage"]["readset"][0], self.run2["coverage"]["binding"][0]
+        new = hashlib.sha256(readset_bytes).hexdigest()
+        old = self.run2["coverage"]["readset"][1]
+        bind = (self.repo / bd).read_bytes()
+        self.assertEqual(bind.count(old.encode()), 1)
+        return {rs: readset_bytes, bd: bind.replace(old.encode(), new.encode())}
 
     def test_real_tree_passes(self):
         res = self.fence()
-        self.assertEqual((res["hits"], res["atime_hits_remaining"], res["self_exempt_records"]), (0, [], 2))
-        self.assertEqual(res["self_exempt_hits_per_file"], {self.run1["fetch"][0]: 206, self.run1["submit"][0]: 206})
+        self.assertEqual((res["hits"], res["atime_hits_remaining"], res["self_exempt_records"]), (0, [], 4))
+        self.assertEqual(res["self_exempt_hits_per_file"], {self.run1["fetch"][0]: 206, self.run1["submit"][0]: 206,
+                                                            self.run2["fetch"][0]: 5, self.run2["submit"][0]: 206})
         self.assertEqual([a["path"] for a in res["atime_agreed"]], [self.M.CLOSURE])
 
     def test_i_one_byte_edit_refuses(self):
@@ -137,7 +168,7 @@ class Fence(unittest.TestCase):
         rec = json.loads((self.repo / p).read_text())
         rec["before_ns"]["/pscratch/sd/j/josephrb/zz-open-row.npz"] = 1
         t = self.commit_and_repin({p: json.dumps(rec, indent=1, sort_keys=True).encode()})
-        self.refuses("fetch record lacks a before or an after", table=t)
+        self.refuses("lacks a before or an after", table=t)
 
     def test_iv_submit_row_not_closed_refuses(self):
         p = self.run1["fetch"][0]
@@ -146,7 +177,7 @@ class Fence(unittest.TestCase):
         del rec["before_ns"][gone], rec["after_ns"][gone]
         t = self.commit_and_repin({p: json.dumps(rec, indent=1, sort_keys=True).encode()})
         self.assertIn(gone, (self.repo / self.run1["submit"][0]).read_text())
-        self.refuses("submit row not closed", table=t)
+        self.refuses("row not closed by", table=t)
 
     def test_iv_sacct_not_terminal_refuses(self):
         p = self.run1["sacct"][0]
@@ -178,6 +209,102 @@ class Fence(unittest.TestCase):
         t["A0-N run 1"]["fetch_commit"] = git(self.repo, "rev-parse", "HEAD").strip()
         git(self.repo, "checkout", "-q", self.base)
         self.refuses("not an ancestor of HEAD", table=t)
+
+    # ---- F1 to F3 (the agy read of #1801; the director's ruling 2026-12-07)
+    def test_f1_fence_takes_no_table(self):
+        self.assertEqual(list(inspect.signature(self.M.fence).parameters), ["repo", "rows"])
+        for f in sorted(HERE.glob("*.py")):
+            if not f.name.startswith(("test_", "mutants_")):
+                self.assertNotIn("self_records", f.read_text(), f.name)
+
+    def test_f2_unreadable_record_refuses(self):
+        p = self.run1["fetch"][0]
+        t = self.commit_and_repin({p: b"{not json"})
+        self.refuses("self record unreadable: A0-N run 1: JSONDecodeError", table=t)
+
+    def test_f3_refusals_name_the_file(self):
+        p = self.run1["sacct"][0]
+        t = self.commit_and_repin({p: (self.repo / p).read_bytes().replace(b"|COMPLETED|", b"|RUNNING|")})
+        self.assertIn(p, self.refuses("not closed", table=t))
+        root = git(self.repo, "rev-list", "--max-parents=0", "HEAD").split()[0]
+        t2 = copy.deepcopy(self.table)
+        t2["A0-N run 1"]["fetch_commit"] = root
+        msg = self.refuses(f"does not hold {self.run1['fetch'][0]}", table=t2)
+        self.assertNotIn("differs", msg)
+
+    # ---- the coverage-job closure rule (ruling C, 2026-12-07): one test per term
+    def test_cov_product_row_made_non_product_refuses(self):
+        rs = self.run2["coverage"]["readset"][0]
+        lines = (self.repo / rs).read_bytes().split(b"\n")
+        i = next(k for k, ln in enumerate(lines) if b"\tproduct\t" in ln)
+        gone = lines[i].split(b"\t")[3].decode()
+        lines[i] = lines[i].replace(b"\tproduct\t", b"\tnot-a-product\t")
+        t = self.commit_and_repin(self.run2_rebind(b"\n".join(lines)), run="A0 coverage run 2")
+        self.assertIn(gone, self.refuses("row not closed by", table=t))
+
+    def test_cov_changed_evidence_sha_refuses(self):
+        for key in ("fence_trips", "stop_lines", "binding", "preflight"):
+            t = copy.deepcopy(self.table)
+            c = t["A0 coverage run 2"]["coverage"]
+            c[key] = (c[key][0], hashlib.sha256(b"other").hexdigest())
+            self.refuses(f"coverage {key} {c[key][0]} does not match its pin", table=t)
+
+    def test_cov_nonempty_fence_trips_refuses(self):
+        p = self.run2["coverage"]["fence_trips"][0]
+        t = self.commit_and_repin({p: b"[STOP] fence: open read '/x' pid 1\n"}, run="A0 coverage run 2")
+        self.refuses(f"coverage fence_trips {p} is not empty", table=t)
+
+    def test_cov_nonempty_stop_lines_refuses(self):
+        p = self.run2["coverage"]["stop_lines"][0]
+        t = self.commit_and_repin({p: b"[STOP] x\n"}, run="A0 coverage run 2")
+        self.refuses(f"coverage stop_lines {p} is not empty", table=t)
+
+    def test_cov_missing_after_on_an_opened_row_refuses(self):
+        p = self.run2["fetch"][0]
+        rec = json.loads((self.repo / p).read_text())
+        del rec["after_ns"][sorted(rec["after_ns"])[0]]
+        t = self.commit_and_repin({p: json.dumps(rec, indent=1).encode()}, run="A0 coverage run 2")
+        self.refuses("lacks a before or an after", table=t)
+
+    def test_cov_moved_undeclared_refuses(self):
+        p = self.run2["fetch"][0]
+        rec = json.loads((self.repo / p).read_text())
+        rec["moved_undeclared"] = ["/pscratch/sd/j/josephrb/zz.npz"]
+        t = self.commit_and_repin({p: json.dumps(rec, indent=1).encode()}, run="A0 coverage run 2")
+        self.refuses("moved_undeclared is not []", table=t)
+
+    def test_cov_sacct_must_be_completed(self):
+        p = self.run2["sacct"][0]
+        t = self.commit_and_repin({p: (self.repo / p).read_bytes().replace(b"|COMPLETED|", b"|FAILED|")},
+                                  run="A0 coverage run 2")
+        self.refuses("is FAILED, not COMPLETED", table=t)
+
+    def test_cov_code_pin_must_match_launch_m(self):
+        t = copy.deepcopy(self.table)
+        c = t["A0 coverage run 2"]["coverage"]
+        job = next(k for k in c["code"] if k.endswith("/a0n_job.py"))
+        c["code"][job] = hashlib.sha256(b"other").hexdigest()
+        self.refuses(f"{job} at launch M", table=t)
+
+    def test_cov_binding_must_bind_the_code(self):
+        bd = self.run2["coverage"]["binding"][0]
+        job = next(k for k in self.run2["coverage"]["code"] if k.endswith("/a0n_job.py"))
+        b = (self.repo / bd).read_bytes()
+        pin = self.run2["coverage"]["code"][job].encode()
+        t = self.commit_and_repin({bd: b.replace(pin, b"0" * 64)}, run="A0 coverage run 2")
+        self.refuses(f"does not bind {job}", table=t)
+
+    def test_cov_row_under_the_job_root_is_not_closable(self):
+        p = self.run2["coverage"]["preflight"][0]
+        pre = json.loads((self.repo / p).read_text())
+        pre["ns"] = "/pscratch/sd/j/josephrb"                       # every product path is under it
+        t = self.commit_and_repin({p: json.dumps(pre, indent=1).encode()}, run="A0 coverage run 2")
+        self.refuses("row not closed by", table=t)
+
+    def test_cov_rule_is_only_for_coverage_entries(self):
+        t = copy.deepcopy(self.table)
+        del t["A0 coverage run 2"]["coverage"]                    # the run-1 rule alone cannot close run 2
+        self.refuses("row not closed by", table=t)
 
 
 if __name__ == "__main__":

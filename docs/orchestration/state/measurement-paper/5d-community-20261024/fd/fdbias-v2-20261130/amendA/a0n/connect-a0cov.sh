@@ -50,7 +50,7 @@ b1ec73b490e870c778aedb38d2af288050588350e3a27775cf9a677c7abb0b43 docs/orchestrat
 c356787cd4893261cc57d64ba73fd8d789d6c4d9de572c5b9f2be101e1bffabd docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/make_readset_job.py
 476e6b0d084a01ef2b35b58fc98f22276485713331a10b13afb52c66f060cc0d docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/make_replay.py
 7f254f1e7843b5d63003319b59bb9d40cca049e6f18cb7d6204b79471f7fa973 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job_fence_check.py
-290e756f71f560bcbc7780cb96c6ef73eafb77b572cc9329ed7047d580163e11 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/make_readset.py
+cfdeb553fe7130d46cd636f86a7ab2d2e57298454f40ad23de79d792adcac372 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/make_readset.py
 58f37bbe7a1cda0a2cda09ca84dc7338e5c1a110719b11c3611d039eb4b4f1bd docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/connect-a0n.sh
 805bcd08218dd675900794cc2a1f6a73f803ea8e435f2641bc8eb4adb2e0fa23 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/readset.tsv
 24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582 nd-unfolding/omnifold_nn_core.py
@@ -116,6 +116,16 @@ if [ "$MODE" = fetch ]; then
       || refuse 3 "job $JID is not a logged $NAME submission"
 fi
 echo "local gates passed: $(printf '%s\n' "$FILES_SHA" | grep -c .) binding files at their shas, M $M, ack $ACK, GO $GO"
+# The family's one submission log, printed before any connect so a wrong or empty log is visible first (follow-up F5,
+# 2026-12-07: an empty log cost one window at the queue fence).
+if [ -e "$LOG" ]; then
+  [ -f "$LOG" ] || refuse 3 "the submission log is not a regular file"
+  LS=$(shasum -a 256 "$LOG") || refuse 3 "the submission log cannot be hashed"
+  LN=$(awk 'NF { n++ } END { print n + 0 }' "$LOG") || refuse 3 "the submission log cannot be read"
+  echo "submission log: $LOG, $LN non-empty line(s), sha256 ${LS%% *}"
+else
+  echo "submission log: $LOG, absent (a submit creates it)"
+fi
 
 # --- power: AC power, OR battery >= 40% with the lid open (ioreg AppleClamshellState = No); anything else, or any
 # text this cannot read, is a local-gate refusal.

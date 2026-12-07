@@ -62,6 +62,12 @@ ATIME_AGREED = {
 # verifies every pin and parses the closure; a hit in an exempt file is then recorded, never refused. Every other
 # atime-named file still refuses, and the protected test applies to the whole read set unchanged. A later run's records
 # need their own entry, by review.
+# COVERAGE-JOB CLOSURE (the director's ruling C, 2026-12-07), a separate rule used only by an entry with a "coverage"
+# block: a submit row with no after-value closes only if it is a product row of readset-job.tsv as committed at the
+# launch M (pinned), the code the run deployed is the pinned a0n_coverage.py and a0n_job.py (whose audit hook admits
+# only the inputs and fine-rho rows, a0n_coverage.py:76-78), the row is under neither the run's deploy nor its job root
+# (preflight.json), and the pinned evidence shows a clean run: fence-trips.log and the STOP-lines file 0 bytes,
+# moved_undeclared == [] in the fetch record, and sacct COMPLETED. Every row the job opens closes by the rule above.
 A0N = f"{MP}/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n"
 SELF_RECORDS = {
     "A0-N run 1": {
@@ -70,6 +76,23 @@ SELF_RECORDS = {
         "sacct": (f"{A0N}/job-run-1/fetch/OUT-fetch/sacct-job.txt", "d1bb80a26b1164db02c4cabf23e4b55c2e7ae80128b3c45c7b44f4562fbc3823"),
         "fetch": (f"{A0N}/job-run-1/fetch/OUT-fetch/out/atime.json", "b7ca8332071425dfa020013a07c90f09e3d21dd409f7eebc6079b8b7c01ab3dd"),
         "submit": (f"{A0N}/job-run-1/submit/OUT-submit/atime.txt", "f4efb42c625ddbd19069bc32c8b404ff44596f36152d2552ddc8c5dab9fcf60e"),
+    },
+    "A0 coverage run 2": {
+        "job": "62792852",
+        "fetch_commit": "97e43f5e3feb6cda4f6b8e9f472534129f00fa77",
+        "sacct": (f"{A0N}/cov-run-2/fetch/OUT-fetch/sacct-job.txt", "d828a687aaf2901883b6a7c1a0d6a77cc66144777039572f6d329097393a5e87"),
+        "fetch": (f"{A0N}/cov-run-2/fetch/OUT-fetch/out/atime.json", "107754f35d6e7b33b55ecfffc47779364187bd147eeef123dabe097dfa79fe67"),
+        "submit": (f"{A0N}/cov-run-2/submit/OUT-submit/atime.txt", "298294e8d356c6c4b1821b590a2cbee0b02afe8415dccabcf472abb25ae52dd6"),
+        "coverage": {
+            "launch_m": "788498da18e6db105d3befa68043701c6df342b8",
+            "readset": (f"{A0N}/readset-job.tsv", "1e5937473e96a66eabc536abc9f3b2b2845fb9bd0661fa784afba31cc3f0dd3d"),
+            "code": {f"{A0N}/a0n_coverage.py": "83e9032c1b4a3b927f90d8d1036b93bedc4498ea7f9c9215e90fb7a1a80097d0",
+                     f"{A0N}/a0n_job.py": "2e3c3e7586e33d52ef149c833e2459e0d1540abab0b1ccdf0833ccf7b3d229a3"},
+            "binding": (f"{A0N}/cov-run-2/submit/OUT-submit/binding-files.sha256", "f48b23b1fef0b6413cb2febabf61e9b0890b722c8a9f0b5b6c8a7363f2285149"),
+            "preflight": (f"{A0N}/cov-run-2/fetch/OUT-fetch/out/preflight.json", "3453fb257797d4e2cf0fcc4fe9d12c276b66f7d3fb19a5a513f02997474ef033"),
+            "fence_trips": (f"{A0N}/cov-run-2/fetch/OUT-fetch/out/fence-trips.log", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+            "stop_lines": (f"{A0N}/cov-run-2/fetch/OUT-fetch/STOP-LINES.txt", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+        },
     },
 }
 TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "PREEMPTED", "BOOT_FAIL",
@@ -139,51 +162,131 @@ def sha256_file(p: Path) -> str:
 
 
 def check_self(repo: Path, table: dict) -> dict:
-    """Verifies each SELF_RECORDS entry and returns {exempt repo path: run name}. Refuses, naming the file, on: an
-    untracked or re-pinned file ("self record changed"); a sacct row that is not this job's or not terminal, a fetch
-    record path without both a before and an after atime, or a submit-record path absent from the fetch record with both
-    values ("self record not closed")."""
-    tracked = set(subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"], capture_output=True,
-                                 text=True, check=True).stdout.splitlines())
+    """Verifies each SELF_RECORDS entry and returns {exempt repo path: run name}. Every refusal names the run and the
+    file: an untracked or re-pinned file, or a fetch commit that is not an ancestor or does not hold the fetch record
+    ("self record changed"); a sacct row that is not this job's or not terminal, a fetch record path without both a
+    before and an after atime, or a submit-record path absent from the fetch record with both values ("self record not
+    closed"). Any other error while reading a record is a refusal too ("self record unreadable"), never a crash."""
+    try:
+        tracked = set(subprocess.run(["git", "-C", str(repo), "ls-files", "docs/orchestration"], capture_output=True,
+                                     text=True, check=True).stdout.splitlines())
+    except (OSError, subprocess.SubprocessError) as x:
+        raise Refusal(f"self record unreadable: git ls-files: {type(x).__name__}: {x}") from x
     exempt = {}
     for run, e in table.items():
-        for key in ("sacct", "fetch", "submit"):
-            path, pin = e[key]
-            if path not in tracked:
-                raise Refusal(f"self record changed: {run} {key} {path} is not tracked")
-            if sha256_file(repo / path) != pin:
-                raise Refusal(f"self record changed: {run} {key} {path} does not match its pin")
-        g = ["git", "-C", str(repo)]
-        if subprocess.run(g + ["merge-base", "--is-ancestor", e["fetch_commit"], "HEAD"], capture_output=True).returncode:
-            raise Refusal(f"self record changed: {run} fetch commit {e['fetch_commit']} is not an ancestor of HEAD")
-        at = subprocess.run(g + ["show", f"{e['fetch_commit']}:{e['fetch'][0]}"], capture_output=True)
-        if at.returncode or hashlib.sha256(at.stdout).hexdigest() != e["fetch"][1]:
-            raise Refusal(f"self record changed: {run} fetch record differs from the one its fetch commit holds")
-        rows = [ln.split("|") for ln in (repo / e["sacct"][0]).read_text().splitlines() if ln.strip()]
-        if len(rows) != 1 or len(rows[0]) < 3 or rows[0][0] != e["job"] or rows[0][2] not in TERMINAL:
-            raise Refusal(f"self record not closed: {run} sacct does not show job {e['job']} terminal: {rows}")
-        rec = json.loads((repo / e["fetch"][0]).read_text())
-        before, after = rec.get("before_ns"), rec.get("after_ns")
-        if not isinstance(before, dict) or not isinstance(after, dict) or not before:
-            raise Refusal(f"self record not closed: {run} fetch record has no before_ns/after_ns maps")
-        for p in set(before) | set(after):
-            if not (isinstance(before.get(p), int) and isinstance(after.get(p), int)):
-                raise Refusal(f"self record not closed: {run} fetch record lacks a before or an after for {p}")
-        lines = (repo / e["submit"][0]).read_text().splitlines()
-        if not lines or not lines[0].strip().isdigit():
-            raise Refusal(f"self record not closed: {run} submit record has no epoch line")
-        for ln in lines[1:]:
-            parts = ln.split(" ", 2)
-            if len(parts) != 3 or not parts[0].isdigit() or parts[2] not in before or parts[2] not in after:
-                raise Refusal(f"self record not closed: {run} submit row not closed by the fetch record: {ln!r}")
-        exempt[e["fetch"][0]] = run
-        exempt[e["submit"][0]] = run
+        try:
+            exempt.update(_check_one(repo, tracked, run, e))
+        except Refusal:
+            raise
+        except (OSError, subprocess.SubprocessError, UnicodeDecodeError, ValueError, KeyError, IndexError, TypeError,
+                AttributeError) as x:
+            raise Refusal(f"self record unreadable: {run}: {type(x).__name__}: {x}") from x
     return exempt
 
 
-def fence(repo: Path, rows: list[dict], self_records: dict | None = None) -> dict:
-    self_records = SELF_RECORDS if self_records is None else self_records
-    exempt = check_self(repo, self_records)
+def _check_one(repo: Path, tracked: set, run: str, e: dict) -> dict:
+    for key in ("sacct", "fetch", "submit"):
+        path, pin = e[key]
+        if path not in tracked:
+            raise Refusal(f"self record changed: {run} {key} {path} is not tracked")
+        if sha256_file(repo / path) != pin:
+            raise Refusal(f"self record changed: {run} {key} {path} does not match its pin")
+    sacct, fetch, submit = e["sacct"][0], e["fetch"][0], e["submit"][0]
+    g = ["git", "-C", str(repo)]
+    if subprocess.run(g + ["merge-base", "--is-ancestor", e["fetch_commit"], "HEAD"], capture_output=True).returncode:
+        raise Refusal(f"self record changed: {run} fetch commit {e['fetch_commit']} is not an ancestor of HEAD")
+    at = subprocess.run(g + ["show", f"{e['fetch_commit']}:{fetch}"], capture_output=True)
+    if at.returncode:
+        raise Refusal(f"self record changed: {run} fetch commit {e['fetch_commit']} does not hold {fetch} "
+                      f"(git show rc {at.returncode})")
+    if hashlib.sha256(at.stdout).hexdigest() != e["fetch"][1]:
+        raise Refusal(f"self record changed: {run} {fetch} differs from the one fetch commit {e['fetch_commit']} holds")
+    rows = [ln.split("|") for ln in (repo / sacct).read_text().splitlines() if ln.strip()]
+    if len(rows) != 1 or len(rows[0]) < 3 or rows[0][0] != e["job"] or rows[0][2] not in TERMINAL:
+        raise Refusal(f"self record not closed: {run} {sacct} does not show job {e['job']} terminal: {rows}")
+    rec = json.loads((repo / fetch).read_text())
+    before, after = rec.get("before_ns"), rec.get("after_ns")
+    if not isinstance(before, dict) or not isinstance(after, dict) or not before:
+        raise Refusal(f"self record not closed: {run} {fetch} has no before_ns/after_ns maps")
+    for p in set(before) | set(after):
+        if not (isinstance(before.get(p), int) and isinstance(after.get(p), int)):
+            raise Refusal(f"self record not closed: {run} {fetch} lacks a before or an after for {p}")
+    closable = _coverage_closable(repo, tracked, run, e, rec, rows[0]) if "coverage" in e else frozenset()
+    lines = (repo / submit).read_text().splitlines()
+    if not lines or not lines[0].strip().isdigit():
+        raise Refusal(f"self record not closed: {run} {submit} has no epoch line")
+    for ln in lines[1:]:
+        parts = ln.split(" ", 2)
+        if len(parts) != 3 or not parts[0].isdigit():
+            raise Refusal(f"self record not closed: {run} {submit} row is malformed: {ln!r}")
+        if not (parts[2] in before and parts[2] in after) and parts[2] not in closable:
+            raise Refusal(f"self record not closed: {run} {submit} row not closed by {fetch}: {ln!r}")
+    return {fetch: run, submit: run}
+
+
+EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+
+
+def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, sacct_row: list) -> frozenset:
+    """The coverage-job closure rule (ruling C, 2026-12-07): the set of submit-record paths that may close without an
+    after-value. Refuses, naming the run and file, unless every term holds; never loosens the rule for other rows."""
+    cov = e["coverage"]
+    for key in ("binding", "preflight", "fence_trips", "stop_lines"):
+        path, pin = cov[key]
+        if path not in tracked:
+            raise Refusal(f"self record changed: {run} coverage {key} {path} is not tracked")
+        if sha256_file(repo / path) != pin:
+            raise Refusal(f"self record changed: {run} coverage {key} {path} does not match its pin")
+    for key in ("fence_trips", "stop_lines"):
+        path, pin = cov[key]
+        if pin != EMPTY_SHA256 or (repo / path).stat().st_size != 0:
+            raise Refusal(f"self record not closed: {run} coverage {key} {path} is not empty")
+    if rec.get("moved_undeclared") != []:
+        raise Refusal(f"self record not closed: {run} {e['fetch'][0]} moved_undeclared is not []")
+    if sacct_row[2] != "COMPLETED":
+        raise Refusal(f"self record not closed: {run} {e['sacct'][0]} is {sacct_row[2]}, not COMPLETED")
+    m = cov["launch_m"]
+    g = ["git", "-C", str(repo)]
+    if subprocess.run(g + ["merge-base", "--is-ancestor", m, "HEAD"], capture_output=True).returncode:
+        raise Refusal(f"self record changed: {run} coverage launch M {m} is not an ancestor of HEAD")
+    pins = dict(cov["code"])
+    pins[cov["readset"][0]] = cov["readset"][1]
+    blobs = {}
+    for path, pin in pins.items():
+        b = subprocess.run(g + ["show", f"{m}:{path}"], capture_output=True)
+        if b.returncode:
+            raise Refusal(f"self record changed: {run} launch M {m} does not hold {path} (git show rc {b.returncode})")
+        if hashlib.sha256(b.stdout).hexdigest() != pin:
+            raise Refusal(f"self record changed: {run} {path} at launch M {m} does not match its pin")
+        blobs[path] = b.stdout
+    bound = {}
+    for ln in (repo / cov["binding"][0]).read_text().splitlines():
+        f = ln.split()
+        if len(f) == 2:
+            bound[f[1]] = f[0]
+    for path, pin in pins.items():
+        if bound.get(path) != pin:
+            raise Refusal(f"self record not closed: {run} {cov['binding'][0]} does not bind {path} at {pin}")
+    pre = json.loads((repo / cov["preflight"][0]).read_text())
+    if pre.get("job") != e["job"]:
+        raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} is not job {e['job']}")
+    roots = [posixpath.normpath(pre["deploy"]), posixpath.normpath(pre["ns"])]
+    text = blobs[cov["readset"][0]].decode()
+    head, *body = [ln.split("\t") for ln in text.splitlines() if ln]
+    if head != ["truth", "role", "read_mode", "path", "sha256"]:
+        raise Refusal(f"self record changed: {run} {cov['readset'][0]} header {head}")
+    rows = [dict(zip(head, r)) for r in body]
+    opened = {r["path"] for r in rows if r["role"] in ("inputs", "fine-rho")}
+    out = set()
+    for r in rows:
+        q = posixpath.normpath(r["path"])
+        if r["role"] == "product" and r["path"] not in opened and not any(q == x or q.startswith(x + "/") for x in roots):
+            out.add(r["path"])
+    return frozenset(out)
+
+
+def fence(repo: Path, rows: list[dict]) -> dict:
+    exempt = check_self(repo, SELF_RECORDS)
     prot = [q.rstrip("/") for q in json.loads(show(repo, PROTECTED_CONFIG))["cov2d_protected_paths"]]
     if len(prot) != 36:
         raise Refusal(f"{len(prot)} protected paths, expected 36")

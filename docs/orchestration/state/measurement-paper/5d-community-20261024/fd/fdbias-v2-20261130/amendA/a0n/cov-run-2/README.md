@@ -32,9 +32,29 @@ is the family's one running log.
   - Under rev 2 §7's failure rule, the FAIL is reported as measured, with no approximation. The ruling is the
     director's.
 
-## Open records
+## The atime records and their closure (director's ruling C, 2026-12-07)
 
-`submit/OUT-submit/atime.txt` and `fetch/OUT-fetch/out/atime.json` are this run's atime records. They are not in
-`../make_readset.py`'s SELF_RECORDS, which names job-run-1 only, so the fence refuses at any later M until an entry
-for run 2 is added. Measured on this branch with both records tracked: `job_fence_check.py` rc 3, "atime hits
-(211)", every hit in these two files, protected hits 0. This branch must not merge to main before that entry lands.
+`submit/OUT-submit/atime.txt` (206 rows) and `fetch/OUT-fetch/out/atime.json` (5 rows) are this run's atime records.
+Before the entry below, the fence refused at any later M: `job_fence_check.py` rc 3, "atime hits (211)": 206 in the
+submit file plus 5 in the fetch file (union 206 paths), protected hits 0.
+
+`../make_readset.py` SELF_RECORDS now names this run ("A0 coverage run 2"), with every sha computed by command. The
+5 rows the job opens (the inputs and the four fine-ρ files) close as job-run-1's do: a before-read in the submit file
+and an after-read in the fetch file. The 201 product rows have no after-read, because the coverage job never opens
+them. They close under the coverage rule only, which holds only for an entry with a `coverage` block and only when:
+- the binding file, the preflight, fence-trips.log and STOP-LINES.txt match their pins, and the last two are 0 bytes;
+- the fetch record's `moved_undeclared` is `[]`, and sacct says COMPLETED;
+- `a0n_coverage.py`, `a0n_job.py` and `readset-job.tsv`, read with `git show` at launch M (an ancestor of HEAD), match
+  their pins, and the binding file binds each of them;
+- the row is a product row, is not an inputs or fine-ρ path, and sits under neither the job's deploy root nor its
+  namespace (the preflight's `deploy` and `ns`).
+The basis is the job's audit-hook allow-list: exactly the inputs and fine-ρ rows and `/dev/null`
+(`a0n_coverage.py:76-77`), plus the deploy, HERE, sys.prefix, sys.base_prefix, sys.exec_prefix and tmp prefixes
+(`:78`); the shared Fence class is `a0n_job.py:68-110`, and any other read trips it into fence-trips.log.
+
+Measured on this branch (`job_fence_check.py`, rc 0): rows 206, atime files 321, hits 0, self-exempt records 4, hits per
+self-record file: this run's submit 206 and fetch 5, job-run-1's 206 and 206. The coverage rule closes exactly the 201
+product rows, the before/after pairs close the other 5, and no row is left open.
+
+A later fdb_a0* submit that records these rows checks the claim again: `../compare_submit_atimes.py` compares its
+atime.txt with this run's on the 201 product rows of readset-job.tsv at M, and prints `equal` or each moved path.
