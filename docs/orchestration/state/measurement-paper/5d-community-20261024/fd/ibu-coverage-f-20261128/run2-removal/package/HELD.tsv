@@ -40,7 +40,7 @@ f	6396	stage/flux_integral_universes_MEFHC.root	no kept copy; cov2d will put it 
 f	143986060	stage/g2r_map.npz	its source is said to be on tape in cov2d's protected-stream archive, but no committed record of that member's sha256 equal to the staged one was found; held until one is shown
 f	143985900	stage/g2r_map_uni-staged.npz	generated here (remap.txt:1); no kept copy; cov2d will put it on tape from this copy; held until that job ends
 f	17319792	stage/libRooUnfold.so	no kept copy; cov2d will put it on tape from this copy; held until that job ends
-f	171117087867	stage/runEventLoopOmniFold_MEFHC_universes_full.root	the only second copy of the protected original (staged sha256 220c479e...); cov2d's set-2 job copies that original to CFS (cfs-set3/design-note.txt:5-8); held until cov2d verifies that copy on CFS
+f	171117087867	stage/runEventLoopOmniFold_MEFHC_universes_full.root	the only second copy of the protected original (staged sha256 220c479e...). It stays until a copy of those bytes on the project disk has been made and checked; the plan approved on 2026-12-07 is to make that copy from this file, so that the protected original is not opened.
 d	4096	jobs	holds a held path
 d	4096	out	holds a held path
 d	253952	out-bulk	holds a held path

@@ -23,7 +23,7 @@ For all 18 copies, the listing's size equals the stager's recorded size.
 | file(s) | bytes (listed = recorded) | staged from | other copy on record |
 |---|---:|---|---|
 | `stage/laterals/` × 10, the five lateral bands × 2 endpoints | 538,449,103,991 in all | CFS `/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/` | the CFS source, with each staged sha256 on its CFS path's line in `../../../receipts-cov2d/staging/manifest.tsv:2-11` (also `2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst:1-10`) |
-| `runEventLoopOmniFold_MEFHC_universes_full.root` | 171,117,087,867 | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/` | the sha256 is named in cov2d's design for its set-2 copy to CFS (`2d-closeout/cov2d-purge-audit-20261206/cfs-set3/design-note.txt:5-8`), which copies the protected original, not this copy; no record of that CFS copy is on main at this head |
+| `runEventLoopOmniFold_MEFHC_universes_full.root` | 171,117,087,867 | pscratch `/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/` | the sha256 is named in cov2d's design for its set-2 copy to CFS (`2d-closeout/cov2d-purge-audit-20261206/cfs-set3/design-note.txt:5-8`); no record of a CFS copy is on main at this head |
 | `runEventLoopOmniFold_MEFHC.root` | 2,144,008,221 | CFS `/global/cfs/cdirs/m3246/josephrb/two-d-followup-20261010/xr-input/` | the CFS source, with the staged sha256 on its CFS path's line in `../../../receipts-cov2d/staging/manifest.tsv:1` |
 | `runEventLoopMC_MEFHC.root` | 5,143 | CFS `/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/` | the CFS source, read with the staged sha256 and passed, in `../../../receipts-ibub/connect/run-61924744/connect-run.log.txt:32` |
 | `g2r_map.npz` | 143,986,060 | pscratch `/pscratch/sd/j/josephrb/cov2d-g2r-20261112/prepare/` | none found beyond pscratch: the committed files that name the sha256 are cov2d's g2r job receipts, not a tape or CFS record. cov2d reports the source is a member of its protected-stream tape archive (the director, 2026-12-07); no committed record of that member's sha256 was found |
@@ -37,8 +37,9 @@ copies above whose staged sha256 equals a committed record of the CFS source (ch
 deploy/ whole (c), and the 3,426 matched files of (b). Everything else is held, one reason per row, in
 [`HELD.tsv`](HELD.tsv): the other 7 stage files and the 36 unmatched files of (b), and the directories that hold them.
 - `runEventLoopOmniFold_MEFHC_universes_full.root`: its staged sha256 `220c479e…` equals the protected original's
-  pin; that original has no CFS or tape copy yet (the director, from cov2d's records, 2026-12-07). cov2d's set-2
-  job copies that original to CFS (`cfs-set3/design-note.txt:5-8`); this copy stays until cov2d verifies the CFS copy.
+  pin; that original has no CFS or tape copy yet (the director, from cov2d's records, 2026-12-07). It stays until a
+  copy of those bytes on the project disk has been made and checked; the plan approved on 2026-12-07 is to make that
+  copy from this file, so that the protected original is not opened.
 - `data_5721000.root`, `data_5731000.root`, `libRooUnfold.so`, `flux_integral_universes_MEFHC.root`,
   `g2r_map_uni-staged.npz`: no kept copy; cov2d will put them on tape from these copies under its own GO.
 

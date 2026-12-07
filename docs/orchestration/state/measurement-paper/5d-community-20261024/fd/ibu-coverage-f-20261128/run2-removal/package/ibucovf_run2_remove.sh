@@ -29,7 +29,7 @@ PY3=/Users/josephbailey/miniconda3/bin/python3
 SSH_WALL_S=960
 # --- end of the block
 HOST=saul.nersc.gov
-PY_SHA=bdff51c3383ac0166fe1d0d1efb2dbcdbd85452e70ab2f2a6b649e135732fba8
+PY_SHA=124e289c90fd192514c505a8f512c2461bfea1a57584bb9fa5d9dde892a8184e
 [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: ibucovf_run2_remove.sh <GO sha> <window token> [--check-only]"; exit 2; }
 GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

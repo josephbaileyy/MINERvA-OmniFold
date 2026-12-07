@@ -17,7 +17,8 @@
 
 **What phase 1 keeps (171.6 GB, 43 files), and why:**
 - **The 171 GB universe file.** It is the only second copy of a protected original that has no project-disk or tape
-  copy yet. cov2d will copy the original to the project disk; this copy stays until that copy is checked.
+  copy yet. It stays until a copy of those bytes on the project disk has been made and checked; the
+  plan approved on 2026-12-07 is to make that copy from this file, so that the protected original is not opened.
 - **One map file (0.14 GB).** Its original is said to be on tape, but no record in the repository yet shows the
   same checksum. It stays until one does.
 - **Five small inputs (0.26 GB).** Two pseudo-data files, a library build, a flux file and one file generated here.
