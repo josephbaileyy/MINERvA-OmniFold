@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for build_manifest.py: the pattern expansion, the exactly-once anchors, the section-5 prefixes, the coverage
-and refusal rules, and that the committed manifest is a fresh build (--check)."""
+and refusal rules, that the committed manifest is a fresh build (--check), and that GROUPS is the input
+closure of the two drivers."""
+import re
 import subprocess
 import sys
 import tempfile
@@ -88,6 +90,49 @@ class TestBuild(unittest.TestCase):
             rows[0]["macros"] = "no-such-macro-anywhere"
         with self.assertRaisesRegex(bm.Fail, "matches nothing defined"):
             bm.build(self._items(m), strict=False)
+
+
+class TestGroupsClosure(unittest.TestCase):
+    """GROUPS["note"] / GROUPS["records"] equal the .tex input closure of main_note.tex / main_records.tex
+    (check_frozen_numbers.input_closure: comments stripped, recursive, every input must exist), minus the files that
+    print no prose of their own. The exclusions are listed here, and each must still be in a closure, so the list
+    cannot rot into covering a file that left. A part wrapper is excluded only if its uncommented text is \\input lines
+    alone. Added for the restructure PRs (#2 moves, #3/#4 cuts; laptop director's condition, 2026-12-07)."""
+    NO_PROSE = {"preamble", "estimator_names", "records_entry_numbers", "values", "values_fived16", "values_inference",
+                "values_landed"}
+    DRIVER_NOT_LISTED = {"note": set(), "records": {"main_records"}}  # as GROUPS was built: main_note listed, main_records not
+    WRAPPER = re.compile(r"part\d+_\w+")
+    INPUT_ONLY = re.compile(r"\s*(\\input\{[^}]+\}\s*)*")
+
+    def closure(self, driver):
+        sys.path.insert(0, str(bm.AN))
+        import check_frozen_numbers as cfn
+        missing = []
+        names = {p.stem for p in cfn.input_closure(bm.AN, driver, missing)}
+        self.assertEqual(missing, [], f"{driver}: inputs that do not exist")
+        return names
+
+    def expected(self, group, driver):
+        names = self.closure(driver)
+        wrappers = set()
+        for n in names:
+            if self.WRAPPER.fullmatch(n):
+                text = re.sub(r"(?<!\\)%.*", "", (bm.AN / f"{n}.tex").read_text(encoding="utf-8"))
+                self.assertTrue(self.INPUT_ONLY.fullmatch(text), f"{n}.tex holds more than \\input lines")
+                wrappers.add(n)
+        return names - self.NO_PROSE - wrappers - self.DRIVER_NOT_LISTED[group]
+
+    def test_the_exclusions_are_still_in_a_closure(self):
+        both = self.closure("main_note") | self.closure("main_records")
+        self.assertEqual(self.NO_PROSE - both, set())
+
+    def test_note_group_is_the_note_closure(self):
+        self.assertEqual(set(bm.GROUPS["note"]), self.expected("note", "main_note"))
+        self.assertEqual(len(bm.GROUPS["note"]), len(set(bm.GROUPS["note"])), "a name listed twice")
+
+    def test_records_group_is_the_records_closure(self):
+        self.assertEqual(set(bm.GROUPS["records"]), self.expected("records", "main_records"))
+        self.assertEqual(len(bm.GROUPS["records"]), len(set(bm.GROUPS["records"])), "a name listed twice")
 
 
 if __name__ == "__main__":

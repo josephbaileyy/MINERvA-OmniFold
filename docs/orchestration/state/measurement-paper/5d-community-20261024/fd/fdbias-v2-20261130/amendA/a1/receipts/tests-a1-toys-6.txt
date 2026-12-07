@@ -1,0 +1,98 @@
+test_c_allow_primary_refuses_second_entry_needs_an_ancestor_commit (__main__.Controls.test_c_allow_primary_refuses_second_entry_needs_an_ancestor_commit) ... ok
+test_c_blind (__main__.Controls.test_c_blind) ... ok
+test_c_sign (__main__.Controls.test_c_sign) ... ok
+test_every_tracked_copy_of_a_table_has_a_guarded_name (__main__.Controls.test_every_tracked_copy_of_a_table_has_a_guarded_name)
+Independent of the basename rule: every tracked .npz with a table's size is hashed, and each file whose ... ok
+test_prepare_runs_once (__main__.Controls.test_prepare_runs_once) ... ok
+test_ut_stop_refuses_a_nonfinite_cell (__main__.Controls.test_ut_stop_refuses_a_nonfinite_cell)
+read a1-2 8j: U·T must be finite as well as positive (an inf cell would pass "> 0" alone). ... ok
+test_a_fine_ratio_is_refused_without_a0n (__main__.Dispatch.test_a_fine_ratio_is_refused_without_a0n) ... ok
+test_adapter_routes (__main__.Dispatch.test_adapter_routes) ... ok
+test_load_r_refuses_a_wrong_inputs_sha_truth_or_file (__main__.Dispatch.test_load_r_refuses_a_wrong_inputs_sha_truth_or_file)
+the director, 2026-12-06: the toy-stage refuses an r file whose sha or inputs sha is wrong ... ok
+test_load_r_round_trip (__main__.Dispatch.test_load_r_round_trip) ... ok
+test_local_truths_give_a_finite_r (__main__.Dispatch.test_local_truths_give_a_finite_r) ... ok
+test_prepare_runs_once (__main__.Dispatch.test_prepare_runs_once) ... ok
+test_r_for_refuses_a_bad_shape (__main__.Dispatch.test_r_for_refuses_a_bad_shape) ... ok
+test_r_stage_never_loads_cov2d (__main__.Dispatch.test_r_stage_never_loads_cov2d)
+the director, 2026-12-06: at the r-stage process's exit, no 2d-unfolding/cov2d module is loaded ... ok
+test_r_stage_record (__main__.Dispatch.test_r_stage_record) ... ok
+test_r_stage_refuses_where_ll5d_is_loaded (__main__.Dispatch.test_r_stage_refuses_where_ll5d_is_loaded)
+this test process has LL5D's path loaded (through the World fixture), so the r-stage must refuse here ... ok
+test_record_carries_the_canonical_applied_vector_sha (__main__.Dispatch.test_record_carries_the_canonical_applied_vector_sha) ... ok
+test_same_law_pair_has_equal_applied_vectors (__main__.Dispatch.test_same_law_pair_has_equal_applied_vectors)
+(b1) §1/§3's premise, on synthetic inputs through the bound dispatch: nominal and A7_mnvtune apply the ... ok
+test_bounds (__main__.Ledger.test_bounds) ... ok
+test_check_bounds_t (__main__.Ledger.test_check_bounds_t)
+read a1-1: ("W1", 6, 1000, 4,807,000) is W3's t = 0 seed and passed the formula check ... ok
+test_check_passes_at_300_and_1000 (__main__.Ledger.test_check_passes_at_300_and_1000) ... ok
+test_check_refuses_a_row_off_formula_and_a_duplicate (__main__.Ledger.test_check_refuses_a_row_off_formula_and_a_duplicate) ... ok
+test_check_refuses_another_range_and_extra_seeds (__main__.Ledger.test_check_refuses_another_range_and_extra_seeds) ... ok
+test_every_other_range_is_s9s (__main__.Ledger.test_every_other_range_is_s9s)
+read a1-2 8b: every range, transcribed from rev 2 §9 (LL5D's G18, AR23 and 4,770,100-4,770,600; the pilot; ... ok
+test_formula (__main__.Ledger.test_formula) ... ok
+test_ledger_takes_a_retained_subset (__main__.Ledger.test_ledger_takes_a_retained_subset)
+ruling B (2026-12-07): the truth count is a parameter. A retained subset keeps each truth's §2 k and seeds, ... ok
+test_order_is_s2s_listing (__main__.Ledger.test_order_is_s2s_listing) ... ok
+test_other_ranges_are_s9s (__main__.Ledger.test_other_ranges_are_s9s) ... ok
+test_coverage_required_zero_refuses_zero_elsewhere_passes (__main__.LoadR.test_coverage_required_zero_refuses_zero_elsewhere_passes) ... ok
+test_dtype_alone_and_shape_alone (__main__.LoadR.test_dtype_alone_and_shape_alone)
+read a1-2 8f: a float32 r, and a (10, 1) float64 r, each with a consistent r_sha256 and every other field ... ok
+test_dtype_and_nonfinite (__main__.LoadR.test_dtype_and_nonfinite) ... ok
+test_each_record_field (__main__.LoadR.test_each_record_field) ... ok
+test_good (__main__.LoadR.test_good) ... ok
+test_provenance_fields (__main__.LoadR.test_provenance_fields)
+read a1-2: the actual ratio pin, code_sha256 required and current, a fine truth's external npz and rho, and the ... ok
+test_fd_1b_c2_alone_refuses (__main__.RStageGuards.test_fd_1b_c2_alone_refuses) ... ok
+test_r_for_refuses_a_nonfinite_r (__main__.RStageGuards.test_r_for_refuses_a_nonfinite_r) ... ok
+test_unprepared_refuses (__main__.RStageGuards.test_unprepared_refuses) ... ok
+test_every_truth_has_its_route (__main__.Routes.test_every_truth_has_its_route) ... ok
+test_capture_equals_ll5d_b_toy_errors_bitwise (__main__.ToyItem.test_capture_equals_ll5d_b_toy_errors_bitwise)
+A1's capture is ll5d_b.toy_errors' E, bit for bit, with X_T read independently from the central product's ... ok
+test_capture_full_rank_is_flagged_true (__main__.ToyItem.test_capture_full_rank_is_flagged_true)
+read a1-2 5j: with 17 toys the 16-cell covariance can be full rank, and capture reports it so. ... ok
+test_capture_needs_the_declared_n_and_both_readings (__main__.ToyItem.test_capture_needs_the_declared_n_and_both_readings)
+read a1-2: capture runs only at the declared N (the fallback N only with the director's ruling named), and ... ok
+test_capture_refusals (__main__.ToyItem.test_capture_refusals) ... ok
+test_central_and_seed_items_equal_ll5d_b_run_item_bitwise (__main__.ToyItem.test_central_and_seed_items_equal_ll5d_b_run_item_bitwise) ... ok
+test_clipping_order_composite_then_clip (__main__.ToyItem.test_clipping_order_composite_then_clip)
+Single universes each at weight 1 against a CV weight of 3: each is positive alone, but the composite ... ok
+test_denominator_identities (__main__.ToyItem.test_denominator_identities) ... ok
+test_inputs_are_read_once (__main__.ToyItem.test_inputs_are_read_once)
+read a1-2 (read once): the npz is streamed once into a private copy while hashed; the loader decodes that ... ok
+test_inventory_refusals (__main__.ToyItem.test_inventory_refusals) ... ok
+test_no_draw_check (__main__.ToyItem.test_no_draw_check) ... ok
+test_no_draw_masks_separate_from_the_bins (__main__.ToyItem.test_no_draw_masks_separate_from_the_bins)
+One bin just below the support threshold (1e-15 max) in the reference and just above it in the toy: within ... ok
+test_no_draw_norm_separates_from_the_bins (__main__.ToyItem.test_no_draw_norm_separates_from_the_bins)
+Every bin just inside its tolerance, all deviating upward: the bins pass, the normalization does not ... ok
+test_no_draw_poisson_at_mean (__main__.ToyItem.test_no_draw_poisson_at_mean)
+5b (the director 2026-12-07): every Poisson at its mean through the toy path. Passing: the pseudo-data equal ... ok
+test_paired_band_removal (__main__.ToyItem.test_paired_band_removal)
+Both readings share the seed's draw; minus2's universes are all's less exactly the two GEANT bands that ... ok
+test_r_enters_the_truth_only (__main__.ToyItem.test_r_enters_the_truth_only) ... ok
+test_reading_refused (__main__.ToyItem.test_reading_refused) ... ok
+test_replay_equals_ll5d_b_run_item_bitwise (__main__.ToyItem.test_replay_equals_ll5d_b_run_item_bitwise)
+The local analogue of C-REPLAY: A1's item at a replay truth is LL5D's product, arrays and meta. ... ok
+test_s1_by_path_and_u_is_s1s_functional_in_toy_stage (__main__.ToyItem.test_s1_by_path_and_u_is_s1s_functional_in_toy_stage)
+read a1-2 (1c, and S1 by path): S1 is read once from its path through fd_1b_mc.via_noatime with ... ok
+test_seed_blocks (__main__.ToyItem.test_seed_blocks) ... ok
+test_seed_check (__main__.ToyItem.test_seed_check) ... ok
+test_staleness_pins_on_resume_and_at_capture (__main__.ToyItem.test_staleness_pins_on_resume_and_at_capture)
+read a1-2: a product is resumed only if EVERY writer pin matches (threads, input digests, LL5D's code digests, ... ok
+test_toy_preflight (__main__.ToyItem.test_toy_preflight) ... ok
+test_toy_stage_build_truth_needs_its_r_files (__main__.ToyItem.test_toy_stage_build_truth_needs_its_r_files) ... ok
+test_toy_stage_meta_and_resume (__main__.ToyItem.test_toy_stage_meta_and_resume) ... ok
+test_toy_truth_must_be_finite (__main__.ToyItem.test_toy_truth_must_be_finite)
+read a1-2 5g: a toy whose clipped truth holds +inf refuses before the U·T STOP and before any unfold. ... ok
+test_ut_stop (__main__.ToyItem.test_ut_stop) ... ok
+test_ut_stop_needs_16_rows (__main__.ToyItem.test_ut_stop_needs_16_rows) ... ok
+test_ut_stop_on_a_zero_cell (__main__.ToyItem.test_ut_stop_on_a_zero_cell) ... ok
+test_writers_and_capture_require_a_preflight_token (__main__.ToyItem.test_writers_and_capture_require_a_preflight_token)
+read a1-2 fix 3: no product is written, and no capture runs, without a token toy_preflight issued in this ... ok
+
+----------------------------------------------------------------------
+Ran 67 tests in 15.759s
+
+OK
+RC=0

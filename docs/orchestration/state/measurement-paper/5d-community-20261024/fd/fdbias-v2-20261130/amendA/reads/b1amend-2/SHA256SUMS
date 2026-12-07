@@ -1,0 +1,9 @@
+35f1eb05e9346ccf836336896a04b51637ff3ed328c333979bea1dad357e0c34  prompt.txt
+12ae273c03f77c56456b11a0553a0534b25f35d58fbaa3d40de4da6543e281c3  run-codex2.sh
+721a9bd743071dd8bb47765ac580f4f5d8ed19cf74de6690fbd6149eb02c2f3a  report-codex2.md
+93ff7811a209e2a8479230bbb9b6bc19f7f311d3af383ec350c1db2a7e7d5494  rc-codex2.txt
+cd0861d413b3fa62350edf8a04ea8ed27a2d57738b0ce9bed867aca670d72bd7  start-codex2.txt
+d115b5d3f71b7ae34fc28bb2741d055253ffc3ec9101ed35456a7aafabee4061  end-codex2.txt
+605df4f021fd7c17333f7ee854a66b5e9624ec8bd8b9ca8ef04a80ce1bcc48bd  codex-model.txt
+# not committed: 4b1c2c4d80c2690d4b85da0a966bf71777cc194d85e236257d792d7e00708857  run-codex2.err (311711 bytes; the reader's transcript)
+# not committed: c29a0102db6926f8403df6b991a483ef47aba017335fefa4fe0c1692c9a4e22b  run-codex2.out (stdout; *.out is gitignored)

@@ -1,0 +1,11 @@
+carryover proof: the read path in cfs_set3_copy.py (sha256 0d6640350b37b457c0ecbdfc1498a02fb3e864c89732b27543025df8a956626d)
+eadd05eb resolves to eadd05eb7d3cc08714ca1bb8cd63d1fdbbb0ccc8
+git show eadd05eb:nd-unfolding/eavail139_patch.py | sha256 = 9a502665ed7ae4daaf9fc7d7112b0c3cebefeda2d18d91c5829082f2085daf06
+expected (the probed file, rev 3.1 row)         = 9a502665ed7ae4daaf9fc7d7112b0c3cebefeda2d18d91c5829082f2085daf06
+segment: from 'def noatime_flags() -> int:' to before 'def sha256(path) -> str:' (3888 bytes, lines 68-152 of the file)
+carried block between the markers: 3888 bytes, sha256 0be0352ab3ada34c0385d3a820a60d295f2d6cd8121241b95cda9347894f945f
+segment sha256:                              0be0352ab3ada34c0385d3a820a60d295f2d6cd8121241b95cda9347894f945f
+diff eadd05eb segment vs carried block: EMPTY
+origin/main (6347ec40e10845a4658e8f81e40fbafd6bed0734): the carried block occurs in nd-unfolding/eavail139_patch.py at line 79: YES (byte-identical)
+defs in the carried block: noatime_flags, open_noatime, lstat4, _fd_state, read_noatime
+other module-level names: GUARDED, READS

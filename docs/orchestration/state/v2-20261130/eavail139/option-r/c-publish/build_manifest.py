@@ -38,14 +38,14 @@ REPO = HERE.parents[6]
 AN = REPO / "docs/analysis-note"
 DECL = REPO / "docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md"
 GROUPS = {
-    "note": "sec_intro sec2_method sec3_twod sec4_higherdim sec5_multidim sec6_conclusions appA_methods appB_negweight "
-            "appC_supplementary appD_reproducibility main_note".split(),
+    "note": "sec_intro sec2_datasets sec3_strategy sec4_closure sec5_xsec sec6_conclusions "
+            "appD_reproducibility main_note".split(),
     "primer": ["primer_body"],
     "records": "records_earlier_labels records_r01_intro records_r02_method records_r03_twod sec_tension "
                "records_r04_higherdim sec_fps records_r05_sixteen records_r06_limitations sec_q1_limitations "
                "records_r07_statistics records_r08_negweight records_r09_supplementary records_r10_reproducibility "
                "app_release_records app_codebase_records app_provenance app_history app_verification records_estimators "
-               "records_results_index".split(),
+               "records_results_index records_noteapp_statmethods records_noteapp_supplementary".split(),
 }
 DISPOSITIONS = ("REBUILD", "LABEL-135", "WITHHOLD", "UNAFFECTED")
 ITEM_COLS = ["item_id", "kind", "macros", "literal_sites", "files", "s5_ref", "clause", "disposition", "receipt",

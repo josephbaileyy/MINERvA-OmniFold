@@ -1,0 +1,30 @@
+You are an adversarial second reader from a different model family. Your working directory holds a packet of plain-text
+copies; read only these files. Do not run code. Do not use the network.
+
+MEMO.md is a records-only memo. It asks a project director to rule on one failed feasibility check: truth A7_nuwro fails
+"ratio coverage", with 4 required rows having r = 0. Verify the memo against the packet. The memo's paths map to packet
+files as follows:
+  FB/AMENDMENT-A-DRAFT-20261202.md          -> rev2-AMENDMENT-A-DRAFT-20261202.md  ("rev 2")
+  FB/AMENDMENT-A-BUILDSET-DRAFT-20261202.md -> b1-AMENDMENT-A-BUILDSET-DRAFT-20261202.md  ("(b1)")
+  DECISION-*.md, RETAINED-SET-MEMO-20261203.md, null-nuwro_cv-F.json -> same names
+  nd-unfolding/s5p_truths.py -> s5p_truths.py.txt; a0n/a0n_coverage.py -> a0n_coverage.py.txt;
+  adapters/adapter_ii.py -> adapter_ii.py.txt; the run's coverage.jsonl -> coverage.jsonl;
+  campaign-state.json line 287 -> campaign-state-line287.txt (that single line only).
+Line numbers cited in MEMO.md refer to the original files, which are byte-identical to these copies.
+
+Answer each question with SOUND or DEFECT, then the evidence (file:line, quoted). Severity for each defect: BLOCKER
+(misstates a bound text or a number, or the ruling would rest on a falsehood), MAJOR, or MINOR.
+Q1. Every quotation and file:line in MEMO.md section (a): is it exact and in context? Is anything omitted that changes
+    the meaning, e.g. another clause of rev 2 or (b1) that governs a failure arriving before the partition?
+Q2. The memo says rev 2 §7 alone makes this a recorded partial loss, while (b1) §3-§4 and the R1 decision stop before
+    the partition. Is that reading right, and is the divergence real? Does any text in the packet already resolve it?
+Q3. Section (b): from s5p_truths.py.txt fine_ratio/fine_weight and a0n_coverage.py.txt, is it right that 5853 counts
+    fine grid cells on fallback (whatever their rho), that rho = 0 arises only on fallback cells of a coarse cell with
+    zero remainder, and that the 4 rows have r exactly 0? Are the two counts consistent?
+Q4. Section (c): is everything claimed as known actually in the packet, and is the proposed single read the right one?
+Q5. Section (d): are the options' consequences stated correctly against the texts, and is an option missing? Is the
+    recommendation (option 2) defensible, and is the memo honest about what is predicted versus measured (legacy
+    against production vectors)?
+Q6. The reading of rev 2 line 251 ("reco-passing **and** truth-passing") against the checker's union: is the memo's
+    treatment right?
+End with one line: VERDICT: ACCEPT, REVISE (no BLOCKER), or BLOCK.

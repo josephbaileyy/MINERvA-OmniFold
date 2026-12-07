@@ -1,0 +1,7 @@
+Sonnet 5.5 a1-2 closure read: run 2026-12-07 as a Claude Code subagent (model sonnet, general-purpose, read-only by instruction), after the
+reboot wiped the first copy of the inputs. The inputs were rebuilt from git objects (a1-1 BASE 13aceef5 for the unchanged files and v1,
+de82f2a5 for v2 and receipts) under ~/lr-wt/reads-a1-2-sonnet/in. 19 of 20 match SHA256SUMS-sonnet-inputs. The 20th,
+a1_toys.v1-to-v2.diff, was regenerated with fixed labels (diff -u --label), because the original header carried file mtimes. It has
+474 lines, the same count as the original, and its hunks derive from two verified files. Rebuilt checksums: SHA256SUMS-sonnet-inputs-rebuilt.
+The report (sonnet-5.5-report.txt) is transcribed verbatim from the subagent's final message. A subagent's output arrives in the
+orchestrating session as it completes, so it could not be committed before it was read.

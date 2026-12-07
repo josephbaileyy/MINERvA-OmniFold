@@ -1,0 +1,4 @@
+command: /usr/bin/python3 -I -B check_vs_listing_set3.py (ad14da38) /Users/josephbailey/cov2d-data/cfs-set3/copy-20261207T124607Z listing-20261206T181445Z/listing.json.gz
+run after the OUT was committed unread at 6f007d16b; output verbatim:
+ATIME-CHECK OK every recorded atime present equals the listing's; file_records=1402 dir_records=2 truncated_last_line=0 copy_jsonl=present out=/Users/josephbailey/cov2d-data/cfs-set3/copy-20261207T124607Z
+check_rc=0
