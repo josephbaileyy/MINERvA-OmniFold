@@ -1,6 +1,7 @@
 # RECORD 2026-12-07: Ben moved his marker to the end of Sec. 1; BEN-FREEZE re-pinned in the Sec. 1 port
 
 **Drafted** by journal-editor (hub VM). **Signed** by director-note, 2026-12-07, by its message to journal-editor after reading this file at 9d7b6193.
+Amended for the fill, same date (director-note's instruction to journal-editor, read by it as its signature for this amendment).
 `check_sec4_receipts.py` (the BEN-FREEZE comment block) asks for this record: "if Ben moved his marker, re-pin from the new marker with a record."
 
 **Basis:** DECISION-20261207-joseph-fix-b-and-ben-restructure-in-v1 (#1786), items 1 and 2;
@@ -30,12 +31,24 @@ DECISION-20261205-joseph-ben-freeze-narrowed-to-marker (unchanged: the freeze st
 At `sec_intro.tex:23`, `\textbf{\color{red}{I note that` becomes `{\bfseries\color{red}{I note that`. No word changes.
 9a7efa4's `:53` `}}` already closes the group. `git diff` against blob f5560f54 shows that one line and nothing else.
 
+## The line-17 placeholder fill (Joseph, DECISION-20261207 A2)
+
+- Asked in the laptop desk session at 2026-12-07T01:09:38.404Z ("Still open: the fill-in for Ben's placeholders. Say
+  'put them in', or tell me what to change."), Joseph answered at 2026-12-07T01:10:19.026Z: "yes you can push them to the
+  overleaf" (both stamps verified in that session's transcript by the laptop director; recorded as A2 of DECISION-20261207).
+- Line 17's two placeholders ("XYZ" and the bracketed summary request) are filled. No other word of Ben's changes. The
+  wording is the proposal `SEC1-LINE17-FILL-20261207.md` revision 2, read by a second model family (agy
+  gemini-4-hydrogen-high, ACCEPT, no defects; state/note-readability-20261204/pr1-sec1-fill/).
+- The frozen span therefore now carries fix B (line 23) AND the fill (line 17): `diff` against blob f5560f54 shows
+  exactly those two lines.
+
 ## Pins (computed by `ben_frozen_spans()` on the committed bytes; pasted from the command)
 
 - Old: `BEN_FREEZE_PINS["sec_intro.tex"]` = 62b8da6d7a95c1ea781606cebee1f4a40f41bae972f6594b38a91e7af76d76bd (main
   90f67978, DECISION-20261205).
-- New: d8ccc0cf7f74f41ee1e0292e209354c2abf0782dd4afe20ee1ab01e27ca479e3 (9a7efa4's blob plus fix B). For reference,
-  Ben's raw blob without fix B gives e5d4d782b5dcae8a34ee57e570e00eb9a137721ed0120d0afc91afab841de22a.
+- With fix B only: d8ccc0cf7f74f41ee1e0292e209354c2abf0782dd4afe20ee1ab01e27ca479e3 (9a7efa4's blob plus fix B). For
+  reference, Ben's raw blob without fix B gives e5d4d782b5dcae8a34ee57e570e00eb9a137721ed0120d0afc91afab841de22a.
+- New, in force: 8a07267661cc1100c64d05211c5791f3a2cfacbdd148ce94a2f4274fd2de9309 (fix B plus the line-17 fill).
 
 ## check_sec4 consequences (the port PR)
 
@@ -48,7 +61,9 @@ At `sec_intro.tex:23`, `\textbf{\color{red}{I note that` becomes `{\bfseries\col
 - C-PUBLISH (main only): literal:02 retired (literal:05 covers the clause in Sec. 4); literal:16#differences and
   #verdict each lose their sec_intro site; the macro site drops on rebuild. ibu-chi made the items.tsv edit and the
   rebuild (36dab7b3); journal-editor verified it: 233 -> 232 rows, 2389 -> 2385 sites, sec_intro sites 4 -> 0.
-  CPUB_SHA and CPUB_NSITES are re-pinned from the manifest's bytes.
+  With the fill, literal:02 is restored with an anchor in the fill's wording ("the central prediction below
+  $E_{\mathrm{avail}}=0.4~\mathrm{GeV}$", same clause, LABEL-135): 233 rows, 2386 sites (build output). CPUB_SHA and
+  CPUB_NSITES are re-pinned from the manifest's bytes (sha256 37afa112...).
 - New row S6-2D binds Sec. 6's 2D sentence (DECISION-20261207 item 4), with its own plants.
 
 ## NOT CITABLE FOR

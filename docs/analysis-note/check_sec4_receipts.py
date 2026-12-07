@@ -3758,10 +3758,11 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # through \end{abstract}. Both were pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
 # means Ben's text changed: port his edit, or, if Ben moved his marker, re-pin from the new marker with a record.
 # Re-pinned 2026-12-07 (sec_intro.tex only): Ben moved his marker to the end of Sec. 1 (Overleaf 9a7efa4, sec_intro
-# blob f5560f54, plus fix B, DECISION-20261207 item 1); RECORD-20261207-ben-marker-moved. main_note.tex is unchanged.
+# blob f5560f54, plus fix B, DECISION-20261207 item 1, and the line-17 placeholder fill, A2);
+# RECORD-20261207-ben-marker-moved. main_note.tex is unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_FREEZE_PINS = {
-    "sec_intro.tex": "d8ccc0cf7f74f41ee1e0292e209354c2abf0782dd4afe20ee1ab01e27ca479e3",
+    "sec_intro.tex": "8a07267661cc1100c64d05211c5791f3a2cfacbdd148ce94a2f4274fd2de9309",
     "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
 }
 
@@ -4315,8 +4316,8 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
 # or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "679c501a4dee414de6ec3a79825b6c4d4dee1b91d3a2a764a721e05566878754"
-CPUB_NSITES = 2385
+CPUB_SHA = "37afa1125ae1848e5e32867cb9ee65c285c9fcd90261e37de426130018a6496f"
+CPUB_NSITES = 2386
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4359,7 +4360,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 679c501a, Sec. 1 port)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 37afa112, Sec. 1 port)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5597,7 +5598,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 679c501a, Sec. 1 port)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 37afa112, Sec. 1 port)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
