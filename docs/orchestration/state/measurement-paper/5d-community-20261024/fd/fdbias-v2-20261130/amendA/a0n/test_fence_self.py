@@ -15,9 +15,10 @@ The module under test is MAKE_READSET_PATH (default: beside this file), so mutan
 - F1 (no table parameter; no non-test file names it), F2 (an unreadable record refuses, never crashes), F3 (refusals
   name the file; a fetch commit that does not hold the record is not called "differs").
 - the coverage-job closure rule for run 2 (ruling C): one test per term.
-- read #1806 findings 2-3: the two job files and readset-job.tsv must be the pinned ones; preflight roots must exist;
-  a root of "/" covers every row; an opened row stays opened under another spelling of its path; an unreadable record
-  file is named.
+- read #1806 findings 2-3: the two job files and readset-job.tsv must be the pinned ones; an opened row stays opened
+  under another spelling of its path; an unreadable record file is named.
+- cov2d's conditions, the director's ruling 2026-12-07: (b) every root is absolute and not the filesystem root;
+  (a) the preflight records HERE and the Python prefixes, which become roots, unless the entry states legacy_preflight.
 Run: python3 -I -B test_fence_self.py   (needs >= 10 GB free; about 1.1 GB for the clone, removed on exit)
 """
 import copy
@@ -351,13 +352,42 @@ class Fence(unittest.TestCase):
         pre = json.loads((self.repo / p).read_text())
         del pre["ns"]
         t = self.commit_and_repin({p: json.dumps(pre, indent=1).encode()}, run="A0 coverage run 2")
-        self.refuses(f"{p} lacks a deploy or an ns root", table=t)
+        self.refuses(f"{p} root ns None is not an absolute path", table=t)
 
-    def test_cov_root_slash_covers_every_row(self):
+    def preflight_table(self, drop_legacy=False, **set_keys):
+        """A committed preflight with set_keys changed, and the repinned table (legacy_preflight dropped if asked)."""
         p = self.run2["coverage"]["preflight"][0]
         pre = json.loads((self.repo / p).read_text())
-        pre["deploy"] = "/"
+        pre.update(set_keys)
         t = self.commit_and_repin({p: json.dumps(pre, indent=1).encode()}, run="A0 coverage run 2")
+        if drop_legacy:
+            del t["A0 coverage run 2"]["coverage"]["legacy_preflight"]
+        return p, t
+
+    def test_cov_roots_must_be_absolute_and_not_slash(self):
+        """cov2d's condition (b): a relative or empty root would exclude nothing, so it refuses; so does / or //."""
+        for v, why in (("fdb-a0cov-run1/deploy", "is not an absolute path"), ("", "is not an absolute path"),
+                       ("/", "is the filesystem root"), ("//", "is the filesystem root")):
+            p, t = self.preflight_table(deploy=v)
+            self.refuses(f"{p} root deploy {v!r} {why}", table=t)
+            git(self.repo, "reset", "-q", "--hard", self.base)
+
+    def test_cov_preflight_must_record_here_and_python_prefixes(self):
+        """cov2d's condition (a): without legacy_preflight, a preflight lacking HERE or a Python prefix refuses; one
+        that records all four, none over a product row, passes."""
+        t = copy.deepcopy(self.table)
+        del t["A0 coverage run 2"]["coverage"]["legacy_preflight"]
+        p = self.run2["coverage"]["preflight"][0]
+        self.refuses(f"{p} does not record here, sys_prefix, sys_base_prefix, sys_exec_prefix", table=t)
+        _, t2 = self.preflight_table(drop_legacy=True, here="/zz/deploy/a0n", sys_prefix="/zz/py",
+                                     sys_base_prefix="/zz/py-base", sys_exec_prefix="/zz/py-exec")
+        res = self.fence(table=t2)
+        self.assertEqual((res["hits"], res["atime_hits_remaining"]), (0, []))
+
+    def test_cov_recorded_python_prefixes_are_roots(self):
+        """A recorded Python prefix over the product rows makes them unclosable, as deploy and ns do."""
+        _, t = self.preflight_table(drop_legacy=True, here="/zz/deploy/a0n", sys_prefix="/zz/py",
+                                    sys_base_prefix="/zz/py-base", sys_exec_prefix="/pscratch/sd/j/josephrb")
         self.refuses("row not closed by", table=t)
 
     def _inputs_row(self):

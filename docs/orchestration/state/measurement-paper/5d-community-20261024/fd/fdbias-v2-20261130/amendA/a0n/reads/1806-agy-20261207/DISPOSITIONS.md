@@ -20,3 +20,27 @@ Non-test bytes changed: `make_readset.py` (cfdeb553… -> a14bf96a…), `compare
 (1c57d291… -> 0c346b5b…) and `connect-a0n-job.sh` (6faaea5e… -> 55675e86…). In each connect script only the
 `make_readset.py` FILES_SHA line changed (fill, then check: rc 0 for both). Also changed: the a0n README and
 `cov-run-2/README.md`. Neither connect script runs again without a new binding and GO (the director, 2026-12-07).
+
+## After the read: cov2d's two conditions and the director's ruling (2026-12-07)
+
+cov2d reviewed 79c7f527: ACCEPT for run 2, with two MINOR conditions. The director ruled that both fold into this PR,
+with no follow-up issue:
+
+- **(b), because it fails open.** `_coverage_closable` refuses unless every root is an absolute path (`posixpath.isabs`)
+  that, after `normpath`, is not the filesystem root. A relative or empty root refuses ("is not an absolute path"),
+  as does `/` or `//` ("is the filesystem root"). Before this, a relative root such as "fdb/" excluded nothing. This
+  replaces 79c7f527's "a root of / covers every row" with a refusal. Test: `test_cov_roots_must_be_absolute_and_not_slash`
+  (relative, empty, `/`, `//`); a missing `ns` refuses in `test_cov_preflight_must_name_both_roots`. Mutants:
+  `cov-roots-isabs-dropped` and `cov-roots-slash-dropped`.
+- **(a), finding 1's README condition, now in code.** A coverage entry refuses unless its preflight records `here`,
+  `sys_prefix`, `sys_base_prefix` and `sys_exec_prefix` (PREFLIGHT_PYTHON_ROOTS), which then become roots too. The only
+  exception is an entry that states a `legacy_preflight` basis. Run 2's entry is grandfathered by that field, by name,
+  with its basis: `a0n_coverage.py:84-85` at M records only the deploy and ns roots; HERE is inside deploy; out and
+  tmp are inside ns; PYTHON is under /global/homes. The function holds no job-id test. Tests:
+  `test_cov_preflight_must_record_here_and_python_prefixes` (refuses without the field, and passes with all four
+  recorded away from the products) and `test_cov_recorded_python_prefixes_are_roots`. Mutants:
+  `cov-python-roots-legacy-ok` and `cov-python-roots-not-used`.
+
+79c7f527's `cov-preflight-roots-unchecked` and `cov-root-no-rstrip` mutants are replaced, because their code is gone.
+Totals: 33 tests and 35 mutants. make_readset.py is now 4065bcd8…; the connect scripts were refilled (check rc 0):
+connect-a0cov.sh ccd4b361…, connect-a0n-job.sh 041a649f…, in each only the FILES_SHA line changed.

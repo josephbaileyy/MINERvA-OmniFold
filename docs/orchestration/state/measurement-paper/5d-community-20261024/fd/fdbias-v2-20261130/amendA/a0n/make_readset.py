@@ -92,6 +92,13 @@ SELF_RECORDS = {
             "preflight": (f"{A0N}/cov-run-2/fetch/OUT-fetch/out/preflight.json", "3453fb257797d4e2cf0fcc4fe9d12c276b66f7d3fb19a5a513f02997474ef033"),
             "fence_trips": (f"{A0N}/cov-run-2/fetch/OUT-fetch/out/fence-trips.log", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
             "stop_lines": (f"{A0N}/cov-run-2/fetch/OUT-fetch/STOP-LINES.txt", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+            # Grandfathered (the director's ruling, 2026-12-07, on cov2d's condition (a)): this job's preflight predates
+            # PREFLIGHT_PYTHON_ROOTS: of the job's roots it records deploy and ns only.
+            "legacy_preflight": "a0n_coverage.py at launch M 788498da records the deploy and ns roots in preflight.json "
+                                "(:84-85), not HERE or the Python prefixes. "
+                                "HERE lies inside deploy, the job's out and tmp inside ns, and PYTHON is under "
+                                "/global/homes (connect-a0cov.sh:76), where no product row lies. cov2d ACCEPT and "
+                                "the director's ruling, 2026-12-07.",
         },
     },
 }
@@ -253,6 +260,10 @@ def _check_one(repo: Path, tracked: set, run: str, e: dict) -> dict:
 
 
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+PREFLIGHT_ROOTS = ("deploy", "ns")
+# What else the job's audit hook lets it read (a0n_coverage.py:78). A coverage entry needs them recorded, unless the
+# entry states a legacy_preflight basis (the director's ruling, 2026-12-07, on cov2d's condition (a)).
+PREFLIGHT_PYTHON_ROOTS = ("here", "sys_prefix", "sys_base_prefix", "sys_exec_prefix")
 
 
 def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, sacct_row: list) -> frozenset:
@@ -303,10 +314,24 @@ def _coverage_closable(repo: Path, tracked: set, run: str, e: dict, rec: dict, s
     pre = _json(repo, cov["preflight"][0], run)
     if not isinstance(pre, dict) or pre.get("job") != e["job"]:
         raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} is not job {e['job']}")
-    if not all(isinstance(pre.get(k), str) and pre[k] for k in ("deploy", "ns")):
-        raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} lacks a deploy or an ns root")
-    # A root's prefix test uses root.rstrip("/") + "/", so a root of "/" covers every path (read #1806 finding 2).
-    roots = [posixpath.normpath(pre["deploy"]).rstrip("/") + "/", posixpath.normpath(pre["ns"]).rstrip("/") + "/"]
+    keys = PREFLIGHT_ROOTS + PREFLIGHT_PYTHON_ROOTS
+    if not all(k in pre for k in PREFLIGHT_PYTHON_ROOTS):
+        legacy = cov.get("legacy_preflight")
+        if not (isinstance(legacy, str) and legacy.strip()):
+            raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} does not record "
+                          f"{', '.join(PREFLIGHT_PYTHON_ROOTS)}, and the entry states no legacy_preflight basis")
+        keys = PREFLIGHT_ROOTS
+    # Every root must be an absolute path other than the filesystem root: a relative or empty root would exclude
+    # nothing, so it refuses (the director's ruling, 2026-12-07, on cov2d's condition (b)).
+    roots = []
+    for k in keys:
+        v = pre.get(k)
+        n = posixpath.normpath(v) if isinstance(v, str) and v else ""
+        if not posixpath.isabs(n):
+            raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} root {k} {v!r} is not an absolute path")
+        if n.strip("/") == "":
+            raise Refusal(f"self record not closed: {run} {cov['preflight'][0]} root {k} {v!r} is the filesystem root")
+        roots.append(n + "/")
     try:
         text = blobs[cov["readset"][0]].decode()
     except UnicodeDecodeError as x:

@@ -46,9 +46,11 @@ them. They close under the coverage rule only, which holds only for an entry wit
 - the fetch record's `moved_undeclared` is `[]`, and sacct says COMPLETED;
 - the block pins both `a0n_coverage.py` and `a0n_job.py` and names `readset-job.tsv`; each, read with `git show` at
   launch M (an ancestor of HEAD), matches its pin, and the binding file binds each of them;
-- the preflight names this job and both roots, `deploy` and `ns`;
-- the row is a product row, is not an inputs or fine-ρ path, and sits under neither root. Paths are compared after
-  normalization, so another spelling of an opened path (a//b, a/./b) stays opened, and a root of `/` covers every row.
+- the preflight names this job and its roots: `deploy` and `ns`, plus `here`, `sys_prefix`, `sys_base_prefix` and
+  `sys_exec_prefix` unless the entry states a `legacy_preflight` basis (this entry does; see below). Every root must
+  be an absolute path other than `/`: a relative, empty or filesystem-root value refuses;
+- the row is a product row, is not an inputs or fine-ρ path, and sits under no root. Paths are compared after
+  normalization, so another spelling of an opened path (a//b, a/./b) stays opened.
 The basis is the job's audit-hook allow-list: exactly the inputs and fine-ρ rows and `/dev/null`
 (`a0n_coverage.py:76-77`), plus the deploy, HERE, sys.prefix, sys.base_prefix, sys.exec_prefix and tmp prefixes
 (`:78`); the shared Fence class is `a0n_job.py:68-110`, and any other read trips it into fence-trips.log.
@@ -58,9 +60,11 @@ hooks Python's `open`, `os.listdir` and `os.scandir` audit events. It does not s
 open relative to a `dir_fd`, or a symlink inside an allowed prefix (it tests `abspath`, not `realpath`). The pinned
 `a0n_coverage.py` and `a0n_job.py` contain none of these (the read's Q3). The rule excludes the preflight's `deploy`
 and `ns` roots. HERE lies inside deploy, the job's out and tmp lie inside ns, and the Python prefixes
-(`/global/homes/...`, `connect-a0cov.sh:76`) hold no product row. The preflight does not record HERE or the Python
-prefixes, so `_coverage_closable` cannot check them. **Before any later entry uses the coverage rule,** that job's
-preflight must record HERE and the three Python prefixes, and `_coverage_closable` must exclude them as roots.
+(`/global/homes/...`, `connect-a0cov.sh:76`) hold no product row. This job's preflight does not record HERE or the Python
+prefixes. **For any later coverage entry this is enforced in code** (the director's ruling, 2026-12-07, on cov2d's
+condition (a)): `_coverage_closable` refuses unless the preflight records `here`, `sys_prefix`, `sys_base_prefix` and
+`sys_exec_prefix`, and excludes them as roots. The only exception is an entry that states a `legacy_preflight` basis.
+This run's entry does, by name, with the basis above.
 
 Measured on this branch (`job_fence_check.py` at db063cec, rc 0): rows 206, atime files 324, hits 0, self-exempt records 4, hits per
 self-record file: this run's submit 206 and fetch 5, job-run-1's 206 and 206. The coverage rule closes exactly the 201
