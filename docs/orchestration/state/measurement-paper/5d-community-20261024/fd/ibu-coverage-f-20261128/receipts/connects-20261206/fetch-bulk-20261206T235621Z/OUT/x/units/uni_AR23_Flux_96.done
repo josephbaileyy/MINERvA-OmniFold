@@ -1,0 +1,1 @@
+{"unit": "uni_AR23_Flux_96", "kind": "universe", "tune": "AR23", "job": "62744020", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 276.772, "sha256": "615b2bf7f858d15ae424f9005bf824fcc23dadd1e4228d153ed0d22b2e466d22", "root_sha256": "98de63d81719f125eb556ac2e99862922d46fbc8bd4c0300a626e2583317b538"}

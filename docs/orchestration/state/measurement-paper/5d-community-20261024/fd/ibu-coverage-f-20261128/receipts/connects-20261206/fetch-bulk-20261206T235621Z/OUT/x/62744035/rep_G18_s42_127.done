@@ -1,0 +1,1 @@
+{"unit": "rep_G18_s42_127", "kind": "replica", "tune": "G18", "job": "62744035", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 178.405, "sha256": "7e99f13aa82b2e36bc171992f97d755953a1e02a5eab117b14d7710e38efe883", "root_sha256": "a84617a8fdad8d50532b13454d7148de065faf7fb625b4aa21c8824694636712"}

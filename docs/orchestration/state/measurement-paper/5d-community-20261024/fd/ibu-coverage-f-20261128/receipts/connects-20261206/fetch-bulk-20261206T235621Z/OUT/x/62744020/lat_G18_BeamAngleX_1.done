@@ -1,0 +1,1 @@
+{"unit": "lat_G18_BeamAngleX_1", "kind": "lateral", "tune": "G18", "job": "62744020", "deploy_head": "6eff18d03b2749779cb8c8da7e7108c4598f3003", "verdict": "PASS", "seconds": 493.855, "sha256": "50588a1759e675c488fc612e43d8a09a5716ddf96a3ac24edb4d04d678ebfbd7", "root_sha256": "febe97d2976c2116d985668d99104331db6ce264dc1ab053798038456ed8d263"}
