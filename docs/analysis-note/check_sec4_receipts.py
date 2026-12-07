@@ -3755,11 +3755,13 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # the abstract, Sec. 1 up to Ben's marker, and the marker line itself are Ben's. Everything after the marker is edited
 # through the normal batch process. The boundary is the marker's line, found by its text, not a line number: the frozen
 # span is sec_intro.tex from its start through the end of the marker line, plus main_note.tex from the live \title{ line
-# through \end{abstract}. Both are pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
+# through \end{abstract}. Both were pinned by sha256 at main 90f67978 (the bytes R8 was drafted on). A changed pin
 # means Ben's text changed: port his edit, or, if Ben moved his marker, re-pin from the new marker with a record.
+# Re-pinned 2026-12-07 (sec_intro.tex only): Ben moved his marker to the end of Sec. 1 (Overleaf 9a7efa4, sec_intro
+# blob f5560f54, plus fix B, DECISION-20261207 item 1); RECORD-20261207-ben-marker-moved. main_note.tex is unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_FREEZE_PINS = {
-    "sec_intro.tex": "62b8da6d7a95c1ea781606cebee1f4a40f41bae972f6594b38a91e7af76d76bd",
+    "sec_intro.tex": "d8ccc0cf7f74f41ee1e0292e209354c2abf0782dd4afe20ee1ab01e27ca479e3",
     "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
 }
 
@@ -3785,6 +3787,73 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
            if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
     return ("BEN-FREEZE: the title, the abstract and Sec. 1 through Ben's marker equal the pinned bytes (DECISION-20261205)",
             not bad, "both spans equal their pins" if not bad else f"changed or not delimited: {bad}")
+
+
+# Sec. 6's 2D-limitations sentence (DECISION-20261207 item 4; director-note's wording, ruling R2, and placement ruling,
+# 2026-12-07). Ben's Sec. 1 (9a7efa4) no longer prints "All but the rounding sensitivity also apply to the 2D result",
+# so the fact is restored in Sec. 6: one sentence at the end of the "Three features of the data remain unexplained"
+# paragraph, just before its table pointer, because the run-period step is first stated in that paragraph. The row binds
+# the sentence (once), its place, and that each label it cites is defined exactly once in S6_2D_LABEL_FILE, the 2D
+# section whose passages support each limitation for the 2D result. The moves PR re-binds S6_2D_LABEL_FILE.
+S6_2D_SENTENCE = ("The interval shortfalls at held-out tunes, the dependence on the starting distribution and on the "
+                  "unfolding algorithm, and the unexplained run-period step also apply to the 2D result "
+                  "(Secs.~\\ref{sec:coverage-tunes}, \\ref{sec:uq-2d-scope}, \\ref{sec:results-benchmarks} "
+                  "and~\\ref{sec:muon-cross-section-covariance}).")
+S6_2D_OPEN = "Three features of the data remain unexplained."
+S6_2D_NEXT = " Table~\\ref{tab:validity} gives what each result supports."
+S6_2D_LABELS = ("sec:coverage-tunes", "sec:uq-2d-scope", "sec:results-benchmarks", "sec:muon-cross-section-covariance")
+S6_2D_LABEL_FILE = "sec3_twod.tex"
+
+
+def s6_2d_row(sources: dict[str, str]) -> tuple[str, bool, str]:
+    n = text("sec6_conclusions.tex", sources).count(S6_2D_SENTENCE)
+    paras = [_stripped(p).strip() for p in re.split(r"\n[ \t]*\n", sources["sec6_conclusions.tex"])]
+    home = [p for p in paras if S6_2D_SENTENCE in p]
+    placed = len(home) == 1 and home[0].startswith(S6_2D_OPEN) and home[0].endswith(S6_2D_SENTENCE + S6_2D_NEXT)
+    cited = all(f"\\ref{{{lab}}}" in S6_2D_SENTENCE for lab in S6_2D_LABELS)
+    labs = {lab: sources[S6_2D_LABEL_FILE].count(f"\\label{{{lab}}}") for lab in S6_2D_LABELS}
+    good = n == 1 and placed and cited and all(v == 1 for v in labs.values())
+    return ("S6-2D: Sec. 6 says the held-out-tune, starting-distribution/algorithm and run-period limitations also apply "
+            "to the 2D result, citing its 2D sections (DECISION-20261207 item 4)", good,
+            f"sentence found {n} time(s) | placed {placed} | labels in {S6_2D_LABEL_FILE} {labs}")
+
+
+def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """S6-2D: a reworded sentence, a dropped citation, a duplicate, a move to another paragraph or past the table
+    pointer, and a cited label renamed or duplicated in the 2D section must each fail the row; an edit elsewhere in Sec. 6
+    must leave it passing. Returns (caught, ok)."""
+    caught, ok = 0, True
+    lab = s6_2d_row(base)[0]
+    s6, s3 = "sec6_conclusions.tex", S6_2D_LABEL_FILE
+    sent = " " + S6_2D_SENTENCE
+    for what, f, old, new, must_fail in (
+            ("'also' dropped", s6, "step also apply to the 2D result", "step apply to the 2D result", True),
+            ("a citation dropped", s6, ", \\ref{sec:uq-2d-scope}, \\ref{sec:results-benchmarks} and~",
+             ", \\ref{sec:results-benchmarks} and~", True),
+            ("the sentence duplicated", s6, sent + S6_2D_NEXT, sent + sent + S6_2D_NEXT, True),
+            ("moved past the table pointer", s6, sent + S6_2D_NEXT, S6_2D_NEXT + sent, True),
+            ("moved to the previous paragraph", s6, sent + S6_2D_NEXT, S6_2D_NEXT, True),
+            ("a cited label renamed in the 2D section", s3, "\\label{sec:uq-2d-scope}", "\\label{sec:uq-2d-prior}", True),
+            ("a cited label duplicated in the 2D section", s3, "\\label{sec:coverage-tunes}",
+             "\\label{sec:coverage-tunes}\\label{sec:coverage-tunes}", True),
+            ("a word edit elsewhere in Sec. 6", s6, "The sixteen-cell estimates also depend on the starting",
+             "The sixteen-cell estimates additionally depend on the starting", False)):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   s6-2d plant {what}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        if what == "moved to the previous paragraph":
+            p21 = "because the fit correlates their weights."
+            if trial[f].count(p21) != 1:
+                ok = False; print(f"  NOT FOUND   s6-2d plant {what} (target)"); continue
+            trial[f] = trial[f].replace(p21, p21 + sent)
+        got = dict((r[0], r[1]) for r in evaluate(trial))[lab]
+        if must_fail and not got:
+            caught += 1; print(f"  caught      s6-2d: {what}")
+        elif not must_fail and got:
+            caught += 1; print(f"  passed      s6-2d: {what} (row passes)")
+        else:
+            ok = False; print(f"  WRONG       s6-2d: {what} (row {'passes' if got else 'fails'})")
+    return caught, ok
 
 
 # Batch R9 (the director's ruling, 2026-12-05, on minerva-lib's flux diagnosis, #1721 and #1722): Sec. 2's flux
@@ -4241,8 +4310,8 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
 # or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "055e54f4615859cb21de2e4d888a123dd57c336b1ea0bc6228b605a9b2bc59e0"
-CPUB_NSITES = 2389
+CPUB_SHA = "679c501a4dee414de6ec3a79825b6c4d4dee1b91d3a2a764a721e05566878754"
+CPUB_NSITES = 2385
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4285,7 +4354,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 055e54f4, #1771)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 679c501a, Sec. 1 port)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -4471,12 +4540,8 @@ CHECKS = [
      r"central-value comparisons of Sec\.~\\ref\{sec:results-xsec\} use, to \\num\{([0-9.]+)e-12\}\.",
      lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
      else -1.0, "round"),
-    ("Sec. 1.2 release paragraph: EVW2D on the published pT edges against Tier 1's e (run.json C-EXACT-PAPER max_rel)",
-     "sec_intro.tex",
-     r"The muon-only weights reproduce our unfolding on the grid with MINERvA's published \$p_T\$ edges to about "
-     r"\$([0-9.]+)\\times10\^\{-12\}\$ of each bin value\.",
-     lambda: 1e12 * evw2d()["run"]["controls"]["C-EXACT-PAPER"]["max_rel"] if evw2d_exact(evw2d(), "C-EXACT-PAPER")
-     else -1.0, "round"),
+    # Retired 2026-12-07: the Sec. 1.2 release-paragraph row. Ben's Sec. 1 (9a7efa4) prints no number there; the row
+    # above (App. D) still binds the same C-EXACT-PAPER value (RECORD-20261207-ben-marker-moved).
     # H07 (Joseph 2026-11-29): A3R16 V1 on R00-R15, s5e/cand/a3-r16-rounding-20261128/receipts/run2/record.json (#1499);
     # R4 = A3's statistic over the data-bootstrap sigma, R2 over the reported sigma (C_rep), R3 in % of f; argmax R08
     ("H07: A3R16 V1 on the sixteen cells, R4 median and max (R08), R2 max, R3 max (record.json)", "sec5_multidim.tex",
@@ -4598,6 +4663,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += cite_claims(sources)
     rows += r7_claims(sources)
     rows.append(ben_freeze_row(sources))
+    rows.append(s6_2d_row(sources))
     rows += r9_claims(sources)
     rows += r10_claims(sources)
     rows += r11_claims(sources)
@@ -5297,13 +5363,13 @@ def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "\\title{An AI-Ready Multi-Dimensional Measurement", True),
             ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
             ("the marker removed", si, BEN_MARKER + "\n", "\n", True),
-            ("a second marker after Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
-             BEN_MARKER + " The origin of the remaining gap is undetermined.", True),
-            ("after the marker: Sec. 1.2", si, "The origin of the remaining gap is undetermined.",
-             "The origin of the remaining gap is not determined.", False)):
-        if base[f].count(old) != 1:
+            # Since 9a7efa4 only blank lines follow the marker, so the after-the-marker plants append at EOF (old None).
+            ("a second marker appended after the marker", si, None, "\n" + BEN_MARKER + "\n", True),
+            ("after the marker: an appended sentence", si, None, "\nThis sentence is planted after the marker.\n",
+             False)):
+        if old is not None and base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
-        trial = dict(base); trial[f] = base[f].replace(old, new)
+        trial = dict(base); trial[f] = base[f] + new if old is None else base[f].replace(old, new)
         rows = evaluate(trial)
         failed = {r[0] for r in rows if not r[1]}
         if must_fail and lab in failed:
@@ -5526,7 +5592,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 055e54f4, #1771)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 679c501a, Sec. 1 port)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -7098,6 +7164,8 @@ def self_test() -> int:
     c, o = _r7_self_test(base)
     caught += c; ok = ok and o
     c, o = _ben_freeze_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _s6_2d_self_test(base)
     caught += c; ok = ok and o
     c, o = _r9_self_test(base)
     caught += c; ok = ok and o

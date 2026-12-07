@@ -208,6 +208,7 @@ def test_the_sec1_form_stays_out_after_r8_and_a_stale_exemption_is_reported(monk
     row = chk.absent_row(lab[0], lab[1], phrase, src)
     assert row[1] and "STALE exemption" in row[2] and "sec_intro.tex" in row[2]
     monkeypatch.delitem(chk.ABSENT_EXEMPT, phrase)
-    assert src["sec_intro.tex"].count("closes about half of the gap") == 1
-    src["sec_intro.tex"] = src["sec_intro.tex"].replace("closes about half of the gap", "closes 52\\% of the integrated gap")
+    # Ben's Sec. 1 (Overleaf 9a7efa4) no longer prints the about-half form, so the 52% form is planted by appending it.
+    assert src["sec_intro.tex"].count("closes about half of the gap") == 0
+    src["sec_intro.tex"] += "\nValencia two-particle--two-hole scattering closes 52\\% of the integrated gap.\n"
     assert not chk.absent_row(lab[0], lab[1], phrase, src)[1]
