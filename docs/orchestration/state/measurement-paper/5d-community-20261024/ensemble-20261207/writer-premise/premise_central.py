@@ -15,9 +15,11 @@ sys.path.insert(0, str(nd)); sys.path.insert(0, str(nd / "ensemble"))
 import ensemble_common as ec
 import s5e_trace
 
-PINS = {"weights.npz": "0fceefcd", "constants.npz": "d2aac066", "constants.json": "8f009d82"}
-for n, pre in PINS.items():
-    if not ec.sha256_file(inp / n).startswith(pre):
+PINS = {"weights.npz": "0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6",
+        "constants.npz": "d2aac0664f8677b29414a0be9cfdf570af54f3df80a851297ccef21ebdf98e01",
+        "constants.json": "8f009d828163161418e94997428c80a8c723fa3a015fcb63165861aa3312c3aa"}
+for n, pin in PINS.items():
+    if ec.sha256_file(inp / n) != pin:
         print(f"C0 FAIL {n}"); sys.exit(3)
 if ec.sha256_file(out1) != "f56248ca188c8486a977af7b3111dc745148f520cc709b50ec0abd975a99d31b":
     print("C0 FAIL proj5d-out.json"); sys.exit(3)
