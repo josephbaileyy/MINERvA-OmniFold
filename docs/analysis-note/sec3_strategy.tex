@@ -16,32 +16,17 @@ Truth signal events without a selected reconstructed partner enter the second st
 \label{sec:estimators-and-extraction}
 \label{sec:method-config}
 
-The benchmark against MINERvA uses the two-dimensional (2D) muon kinematics $(p_T,p_\parallel)$. The three-dimensional (3D), four-dimensional (4D), and five-dimensional (5D) unfoldings add $E_{\mathrm{avail}}$, $q_3$, and $W$ in sequence at both reconstruction and truth level. Table~\ref{tab:estimators} gives the settings for the principal results. The 2D covariance uses the analysis edges in Sec.~\ref{sec:muon-cross-section-comparison}.
+The benchmark against MINERvA uses the two-dimensional (2D) muon kinematics $(p_T,p_\parallel)$. The three-dimensional (3D), four-dimensional (4D), and five-dimensional (5D) unfoldings add $E_{\mathrm{avail}}$, $q_3$, and $W$ in sequence at both reconstruction and truth level. The 2D covariance uses the analysis edges in Sec.~\ref{sec:muon-cross-section-comparison}.
 
-\begin{table}[!b]
-  \centering\small
-  \caption{Estimators and their uses. The configurations use five OmniFold iterations. The nominal boosted-tree learners use 100 trees, at most eight leaves, and learning rate 0.1. Both reported refined estimators use a 400-tree, 31-leaf background refinement classifier. Deterministic LightGBM builds histograms from all training rows. The reported 2D differential cross-section covariance $\CrepTwoD$ is accompanied by the separate prior-shape term $V_{\mathrm{prior}}$. The sixteen-cell covariance $\CrepFiveD$ includes $V_{\mathrm{prior}}$. Refined negative-weight and binned purity subtraction are defined in Sec.~\ref{app:negative-weight-background}. Appendix~\ref{app:reproducibility-definitions} gives the deposit notation.}
-  \label{tab:estimators}
-  \label{tab:estimators-matrix}
-  \label{tab:config-key}
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}
-                      >{\raggedright\arraybackslash}p{0.27\textwidth}
-                      >{\raggedright\arraybackslash}p{0.45\textwidth}@{}}
-    \toprule
-    Result or control & Learner and subtraction & Quantity or diagnostic \\
-    \midrule
-    Muon benchmark (\estTwoD{}) & Seeded LightGBM, central seed 42, refined negative weights & Muon grid of Ref.~\cite{MINERvA:2021owq} for the central-value comparison. Our grid supplies the \lrval{q-ncells}-bin $\CrepTwoD$ (three $p_T$ edges differ by \SI{0.005}{GeV/c}, Sec.~\ref{sec:results-xsec}). \\
-    Recoil extensions (\estMultiD{}) & Deterministic LightGBM, refined negative weights & 3D and 4D central values on fine grids. \ResSixteen{} on merged regions with reported covariance $\CrepFiveD$. \\
-    \ResJoint{} & Variant of the \estMultiD{} with refined negative weights & Shrinkage-based quadratic distances on \jtNcells{} supported coarse cells (\jtNcellsGiBUU{} for GiBUU), the records companion~\cite{NoteRecords2026}, Joint generator tests. \\
-    \midrule
-    \EstPurity{} & Seeded nominal LightGBM in 2D--5D, seed 42 in 2D, binned purity weights & Injected-feature closures, classifier-family cross-check, and \resFiveAxis{} on the five-axis grid and its $E_{\mathrm{avail}}$--$W$ projection, with the covariance $V_Z$ used only as a scale, since it was not validated for statistical tests (the records companion~\cite{NoteRecords2026}, Higher-dimensional projections and supporting diagnostics). \\
-    % V_Z "not validated for statistical tests": appC_supplementary.tex:66 (sec:eavailw-adopted, "It did not meet the requirements for inference"); ISSUES.md:989. Search: configuration (a); (a) central value: LightGBM, seed 42 in 2D; (a) central-value estimator; configuration 1 (note, before register batch b5); LightGBM seed-42 matched CV (2D); LightGBM, 100 trees, 8 leaves, learning rate 0.1, --seed 42, purity subtraction; production 5D estimator (lgbm, five iterations, seed 42); purity baseline @ b447fb41798d
-    \EstDetPurity{} & Deterministic LightGBM, binned purity weights & Background-subtraction bias and 5D statistical coverage. \\
-    \EstLowCap{} & Deterministic LightGBM, refined negative weights using 100 trees and eight leaves for refinement & Background-subtraction bias and generator-sized available-energy change. \\
-    \EstExact{} & Scikit-learn gradient-boosted trees with exact splits, binned purity weights & 2D cross-check on our muon grid, the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq} with three $p_T$ edges shifted by \SI{0.005}{GeV/c}. \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\phantomsection
+\label{sec:estimator-uses}
+The \estTwoD{}, seeded LightGBM with central seed 42 and refined negative weights, gives the muon benchmark. Its central value is compared on the muon grid of Ref.~\cite{MINERvA:2021owq}. Our grid supplies the \lrval{q-ncells}-bin covariance $\CrepTwoD$ (three $p_T$ edges differ by \SI{0.005}{GeV/c}, Sec.~\ref{sec:results-xsec}), which is accompanied by the separate prior-shape term $V_{\mathrm{prior}}$. The \estMultiD{}, deterministic LightGBM with refined negative weights, gives the recoil extensions: the 3D and 4D central values on fine grids, and the \resSixteen{} on merged regions with the reported covariance $\CrepFiveD$, which includes $V_{\mathrm{prior}}$. A variant of it with refined negative weights gives the \resJoint{}, shrinkage-based quadratic distances on \jtNcells{} supported coarse cells (\jtNcellsGiBUU{} for GiBUU; the records companion~\cite{NoteRecords2026}, Joint generator tests). Both reported refined estimators use a 400-tree, 31-leaf background refinement classifier.
+
+Four further estimators give diagnostics and checks. The \estPurity{}, seeded nominal LightGBM in 2D--5D (seed 42 in 2D) with binned purity weights, gives the injected-feature closures, the classifier-family cross-check, and the \resFiveAxis{} on the five-axis grid and its $E_{\mathrm{avail}}$--$W$ projection. Its covariance $V_Z$ is used only as a scale, since it was not validated for statistical tests (the records companion~\cite{NoteRecords2026}, Higher-dimensional projections and supporting diagnostics).
+% V_Z "not validated for statistical tests": appC_supplementary.tex:66 (sec:eavailw-adopted, "It did not meet the requirements for inference"); ISSUES.md:989. Search: configuration (a); (a) central value: LightGBM, seed 42 in 2D; (a) central-value estimator; configuration 1 (note, before register batch b5); LightGBM seed-42 matched CV (2D); LightGBM, 100 trees, 8 leaves, learning rate 0.1, --seed 42, purity subtraction; production 5D estimator (lgbm, five iterations, seed 42); purity baseline @ b447fb41798d
+The \estDetPurity{}, deterministic LightGBM with binned purity weights, is used for the background-subtraction bias and the 5D statistical coverage. The \estLowCap{}, deterministic LightGBM with refined negative weights using 100 trees and eight leaves for refinement, is used for the background-subtraction bias and the generator-sized available-energy change. The \estExact{}, scikit-learn gradient-boosted trees with exact splits and binned purity weights, gives a 2D cross-check on our muon grid.
+
+All these configurations use five OmniFold iterations. The nominal boosted-tree learners use 100 trees, at most eight leaves, and learning rate 0.1. Deterministic LightGBM builds histograms from all training rows. Section~\ref{app:negative-weight-background} defines refined negative-weight and binned purity subtraction, and Appendix~\ref{app:reproducibility-definitions} gives the deposit notation.
 
 \phantomsection
 \label{sec:method-xsec}
@@ -66,23 +51,16 @@ The 3D and 4D results are reported as central values only. The \resSixteen{} giv
 % disclosed within the paper's methods section"); wording as the director proposed. The longer draft is
 % MINERvA-Agentic-Research/study/APS-AI-METHODS-DRAFT-20261116.md, "Proposed Methods paragraph".
 
-Table~\ref{tab:validity} states what each result in the following sections supports and its key limit.
+\paragraph{What the results support.} \phantomsection\label{sec:result-uses} The 2D muon cross section supports a benchmark of the integral with propagated uncertainties, and shape comparisons. Its \lrval{q-ncells} bin values are released with $\CrepTwoD$, with $V_{\mathrm{prior}}$ separately, and with per-event weights (Appendix~\ref{app:release-weights-2d}). It shares inputs with Ref.~\cite{MINERvA:2021owq}. Its covariance gives no calibrated significance for generator comparisons. The joint intervals fall short at held-out tunes (Sec.~\ref{sec:coverage-tunes}), and the statistical term has no separate coverage test (the records companion~\cite{NoteRecords2026}, Two-dimensional statistical intervals).
+% Search: (carried with the claim from sec4_closure.tex:23, gap 3) coverage test of the quoted 2D statistical block (Q_R block, S1); held-out-MC re-test; KNOWN_ISSUES 85; statband-retest; coverage_fixed_truth/n2; COV2D; REGRADE (the primer's search at 0d919b1a, rerun; REGRADE-DECLARATION.md grades the COV2D toys against C_T + C_run(T), the full covariance, not the statistical block) @ caae27166e85
 
-\begingroup
-\setlength{\LTcapwidth}{\textwidth}
-\begin{xltabular}{\textwidth}{@{}>{\footnotesize\RaggedRight\arraybackslash\hsize=0.75\hsize}X
-                                 >{\footnotesize\RaggedRight\arraybackslash\hsize=1.15\hsize}X >{\footnotesize\RaggedRight\arraybackslash\hsize=1.00\hsize}X >{\footnotesize\RaggedRight\arraybackslash\hsize=1.10\hsize}X@{}}
-  \caption{Reported results, what is released, what each supports, and its key limit. The records companion~\cite{NoteRecords2026}, Summary of higher-dimensional validation, gives the higher-dimensional validation tests in detail.}
-  \label{tab:validity}\label{tab:result-status}\\
-    \toprule Result & Released & Supported use & Key limit \\
-    \midrule \endfirsthead \toprule Result & Released & Supported use & Key limit \\
-    \midrule \endhead \bottomrule \endlastfoot 2D muon cross section & \lrval{q-ncells} bin values and $\CrepTwoD$, with $V_{\mathrm{prior}}$ separately; per-event weights (Appendix~\ref{app:release-weights-2d}). & Benchmark of the integral with propagated uncertainties, and shape comparisons. & Shares inputs with Ref.~\cite{MINERvA:2021owq}, and the covariance gives no calibrated significance for generator comparisons; joint intervals fall short at held-out tunes (Sec.~\ref{sec:coverage-tunes}); the statistical term has no separate coverage test (the records companion~\cite{NoteRecords2026}, Two-dimensional statistical intervals). \\
-    \addlinespace 3D and 4D unfoldings & Central values shown in figures. The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results are not included. & Normalization and projection checks. & No covariance, so no significance for generator comparisons; joint recovery unestablished (Sec.~\ref{sec:higher-dimensional-closure}). \\
+The 3D and 4D unfoldings support normalization and projection checks. They are shown as central values in figures. The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results are not included. With no covariance, they give no significance for generator comparisons, and their joint recovery is not established (Sec.~\ref{sec:higher-dimensional-closure}).
 % Search: s_proj (limitation-resolver's search, carried from sec4_higherdim.tex Sec. 4.5 at ae84584de); estimator-seed magnitude criterion; L2 (computed only for 361090f9/7e4636a3, DECISION-20260920-joseph-adopts-z-cv-under-the-6.4-exception.md:36-38; OUTCOME-20260922-L2-sproj-measured-and-the-pair-is-not-code-comparable.md:3-5) @ 0d919b1a
-    \addlinespace Sixteen-cell cross section & Sixteen integrals and $\CrepFiveD$; per-event weights (Appendix~\ref{app:release-weights-16}). & Comparison with generator predictions. & The covariance gives no calibrated significance for generator comparisons; prior and algorithm dependence, rounding instability, the run-period step, and the joint shortfall at held-out tunes (Sec.~\ref{sec:sixteen-cell-closure-tunes}). \\
-    \addlinespace \ResJoint{} & Decisions on ten hybrid hypotheses. & Tests of the specified predictions within the calibrated simulation model. & Six conditions, including an unmeasured false-rejection rate for null data and the absence of a dedicated calorimetric recoil-energy-scale variation (the records companion~\cite{NoteRecords2026}, Conditions on the decisions); the NuWro total-rate decision depends on the target correction; no physical exclusion of a generator. \\
-\end{xltabular}
-\endgroup
+
+The sixteen-cell cross section supports comparison with generator predictions. Its sixteen integrals are released with $\CrepFiveD$ and per-event weights (Appendix~\ref{app:release-weights-16}). The covariance gives no calibrated significance for generator comparisons. The comparison is subject to prior and algorithm dependence, rounding instability, the run-period step, and the joint shortfall at held-out tunes (Sec.~\ref{sec:sixteen-cell-closure-tunes}).
+
+The \resJoint{} support tests of the specified predictions within the calibrated simulation model, through decisions on ten hybrid hypotheses. They do not physically exclude a generator. The decisions carry six conditions, including an unmeasured false-rejection rate for null data and the absence of a dedicated calorimetric recoil-energy-scale variation (the records companion~\cite{NoteRecords2026}, Conditions on the decisions), and the NuWro total-rate decision depends on the target correction. The records companion~\cite{NoteRecords2026}, Summary of higher-dimensional validation, gives the higher-dimensional validation tests in detail.
+% Search: (carried with the claim from sec5_xsec.tex:191, gap 3) rejection rate null; null rejection rate; processed like the data (docs/analysis-note, docs/orchestration incl. state/2d-closeout; M2-AUDIT.md:187 "None of rejection rates under null pseudo-data processed like the data"; appA sec:joint5d-conditions item 4 "No rejection rate has been measured") @ 2cf2fc2aa
 
 % PASS2: Numbers: the supplied source prints the quantitative values as literals, including the numerical arguments of \SI. The published POT here (1.061 x 10^21) is the same literal value that sec_experiment.tex writes as 10.61 x 10^20. The seven q_3 bins are confirmed in the original note's Appendix D.1.2, whose TeX is not in inputs2. References: all retained references have targets in this file or new-labels.md. The former selection-features, observable-definitions, and 3D-configuration tables (tab:selection-features, tab:observables-impl, tab:3d-configs) and the separate driver subsection (sec:method-driver) have no retained equivalent floats or heading here. The corner plot is assigned to Appendix C.2. The migration plot (fig:migration) is absent from the rewritten section and has no destination in the supplied label map. Figure asset: control_plots.pdf is listed in figures.txt, but not staged in inputs2.
 
@@ -180,7 +158,7 @@ In the 20 paired background-inclusive pseudo-experiments of Sec.~\ref{sec:muon-c
 % "exceeds 1 sigma_stat in 14 of the 205 cells, at most 5.45 sigma_stat ... a closure with 20 pseudo-experiments, not a
 % coverage test"); it does not show which lies closer to truth, so the "smaller residual" sentence is removed.
 
-On data, switching from purity to the refined estimator shifts the integral by $-0.139\%$. The median absolute bin shift is $0.44\%$ and the maximum is $10.1\%$. The shifts exceed $\sigma_{\mathrm{stat}}$ in 43 of 205 bins and are below half the purity-based total standard deviation in every bin. Table~\ref{tab:estimators} gives the subtraction treatment for each reported result.
+On data, switching from purity to the refined estimator shifts the integral by $-0.139\%$. The median absolute bin shift is $0.44\%$ and the maximum is $10.1\%$. The shifts exceed $\sigma_{\mathrm{stat}}$ in 43 of 205 bins and are below half the purity-based total standard deviation in every bin. Section~\ref{sec:estimator-uses} gives the subtraction treatment for each reported result.
 
 Each unfolding refits the background correction with its own varied inputs, including a new sign fit for refined subtraction. Systematic variations and bootstrap weights enter before that background correction. The records companion~\cite{NoteRecords2026}, Covariance construction, defines the varied weights, lateral reselection, and independent Poisson multiplicities.
 

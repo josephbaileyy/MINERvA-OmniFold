@@ -305,8 +305,8 @@ EDGE_STEP_APPC = r"with three interior \$p_T\$ edges \\SI\{([0-9.]+)\}\{GeV/c\} 
 # Every printed copy of the edge step: "$p_T$ edges", an optional parenthetical (sec3's edge list), an optional
 # "differ by"/"shifted by", then the step. Pinned per file, so a reworded or dropped copy also fails.
 EDGE_STEP_COPY = r"\$p_T\$ edges(?: \([^)]*\))?(?: differ by| shifted by)? \\SI\{([0-9.]+)\}\{GeV/c\}"
-EDGE_STEP_COPIES = {"sec3_strategy.tex": 2, "sec5_xsec.tex": 1, "records_noteapp_supplementary.tex": 1, "appD_reproducibility.tex": 1}
-EDGE_STEP_ALL = "pT edge step, all 5 printed copies (sec2 x2, sec3, appC, appD) equal sec3's, exactly"
+EDGE_STEP_COPIES = {"sec3_strategy.tex": 1, "sec5_xsec.tex": 1, "records_noteapp_supplementary.tex": 1, "appD_reproducibility.tex": 1}
+EDGE_STEP_ALL = "pT edge step, all 4 printed copies (sec3, sec5, records appC, appD) equal sec3's, exactly"
 
 # EVW5D (#1353, #1355): App. D's paragraph on the 5D per-event weights in the release (DECISION-20261125b sec. 3;
 # C-COMPLETE option (a), DECISION-20261126). Every number and claim in it is bound to EVW5D attempt 2's receipts and to
@@ -1855,15 +1855,18 @@ def _a1_genie(d: dict) -> bool:
 AUDIT1_CLAIMS = (
     # Table tab:validity moved verbatim from sec6 to the end of Sec. 2 (readability R6 F-5, 2026-12-04), so these
     # two rows and their self-test plants read sec2_method.tex, and since the restructure (PR #2) its new file.
-    ("audit 1 item 1: tab:validity, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
+    # Gap 3 (2026-12-07, Ben's "avoid large tables"): the table became the prose paragraphs at sec:result-uses; the
+    # rows bind the same facts in the prose.
+    ("audit 1 item 1: sec:result-uses, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
      "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec3_strategy.tex",
-     "3D and 4D unfoldings & Central values shown in figures. The release package includes the three one-dimensional "
-     "projections of the 3D result. The full 3D and 4D results are not included. &", lambda d, s: _a1_release(d)),
+     "The 3D and 4D unfoldings support normalization and projection checks. They are shown as central values in figures. "
+     "The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results "
+     "are not included.", lambda d, s: _a1_release(d)),
     ("audit 1 item 2: the twelve playlists' offsets differ between the period groups (R2 CLUSTERED)", "sec3_strategy.tex",
      "free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three "
      "period groups by more than their playlist-to-playlist scatter would give.", lambda d, s: _a1_rpd(d)),
-    ("audit 1 item 4: tab:validity, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
-     "sec3_strategy.tex", "the NuWro total-rate decision depends on the target correction;", lambda d, s: _a1_nuwro(d)),
+    ("audit 1 item 4: sec:result-uses, the NuWro total-rate decision depends on the target correction (DECISION-20261020:7-10)",
+     "sec3_strategy.tex", "the NuWro total-rate decision depends on the target correction.", lambda d, s: _a1_nuwro(d)),
     ("audit 1 item 6: the four low-stability cells' stability population (h2_definition.py:72, :83, :86; H2 decl. :168)",
      "sec2_datasets.tex",
      "In these four cells, \\fvval{h2-lowstab-min}--\\fvval{h2-lowstab-max} of the reconstruction-weighted signal that "
@@ -3565,12 +3568,14 @@ def _r7_several() -> bool:
 
 
 def _r7_validity(s: dict[str, str]) -> bool:
-    """Table tab:validity's sixteen-cell row states that the covariance gives no calibrated significance."""
+    """The sixteen-cell paragraph of sec:result-uses (formerly Table tab:validity's sixteen-cell row) states that the
+    covariance gives no calibrated significance."""
     t = text("sec3_strategy.tex", s)
-    i = t.find("\\addlinespace Sixteen-cell cross section &")
-    row = t[i:t.find("\\\\", i)] if i >= 0 else ""
-    return t.count("\\addlinespace Sixteen-cell cross section &") == 1 and (
-        "& The covariance gives no calibrated significance for generator comparisons;" in row)
+    lead = "The sixteen-cell cross section supports comparison with generator predictions."
+    i = t.find(lead)
+    j = t.find("(Sec.~\\ref{sec:sixteen-cell-closure-tunes}).", i) if i >= 0 else -1
+    return t.count(lead) == 1 and j > i and (
+        "The covariance gives no calibrated significance for generator comparisons." in t[i:j])
 
 
 def _r7_hybrid() -> bool:
@@ -3630,8 +3635,8 @@ R7_CLAIMS = (
     ("R7-S1: below 1 sigma_rep in >= 3 high-pT cells for each GENIE prediction; above 2 sigma_rep for all three in "
      "R08 and R14 only (fived16_genresidual_values.json)", "sec6_conclusions.tex", 'The differences are smaller than the per-cell reported uncertainty in several cells for both GENIE predictions, and more than twice it in R08 and R14 for all three (Sec.~\\ref{sec:sixteen-cell-generator-comparison}).',
      lambda s: _r7_several()),
-    ("R7-S1c: the per-cell comparisons carry no calibrated significance (tab:validity's sixteen-cell row)",
-     "sec6_conclusions.tex", 'These per-cell comparisons carry no calibrated significance (Table~\\ref{tab:validity}).',
+    ("R7-S1c: the per-cell comparisons carry no calibrated significance (sec:result-uses, the sixteen-cell paragraph)",
+     "sec6_conclusions.tex", 'These per-cell comparisons carry no calibrated significance (Sec.~\\ref{sec:result-uses}).',
      _r7_validity),
     ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
      "sec5_xsec.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
@@ -4351,7 +4356,7 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
 # or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "f77dcadd4d16204912ec44c06b58b64cff816a9ef5c08d36654122a4f8a51618"
+CPUB_SHA = "29e985bf4a5059a5a67286ca9944b8e9e1990702cba908b54c4368d2ab4b65af"
 CPUB_NSITES = 2386
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -4395,7 +4400,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 f77dcadd, the cuts)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 29e985bf, tables to prose)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5634,7 +5639,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 f77dcadd, the cuts)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 29e985bf, tables to prose)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -5710,8 +5715,8 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5", s6, "which has not been validated.", "which has been validated."),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
             ("GONE", "sec5_xsec.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
-            ("S1c", "sec3_strategy.tex", "& Comparison with generator predictions. & The covariance gives no calibrated significance",
-             "& Comparison with generator predictions. & The covariance gives calibrated significance"),
+            ("S1c", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons. The comparison is",
+             "The covariance gives calibrated significance for generator comparisons. The comparison is"),
             ("S3c", "sec4_closure.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
             ("S3d", sc, "Coarsening the reporting grid leaves substantial dependence on the starting model.", "Coarsening the reporting grid removes the dependence on the starting model."),
             ("S5", s6, "\n% Search: miss fill; missed events;", "\n\n% Search: miss fill; missed events;"),
@@ -6221,10 +6226,10 @@ def self_test() -> int:
             ("sec5_xsec.tex", "differ by \\SI{0.005}{GeV/c} from", "differ by \\SI{0.006}{GeV/c} from", EDGE_STEP_ALL),
             ("records_noteapp_supplementary.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq}", EDGE_STEP_ALL),
-            ("sec3_strategy.tex", "shifted by \\SI{0.005}{GeV/c}", "shifted by \\SI{0.006}{GeV/c}", EDGE_STEP_ALL),
+            ("sec3_strategy.tex", "three $p_T$ edges differ by", "three $p_T$ bin edges differ by", EDGE_STEP_ALL),
             ("appD_reproducibility.tex", "edges \\SI{0.005}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Sec",
              "edges \\SI{0.006}{GeV/c} from those of Ref.~\\cite{MINERvA:2021owq} (Sec", EDGE_STEP_ALL),
-            ("sec3_strategy.tex", "edges shifted by \\SI", "edges moved by \\SI", EDGE_STEP_ALL),
+            ("sec3_strategy.tex", "edges differ by \\SI", "edges moved by \\SI", EDGE_STEP_ALL),
             ("appD_reproducibility.tex", "three $p_T$ edges \\SI{0.005}", "three $p_T$ bin edges \\SI{0.005}", EDGE_STEP_ALL)):
         t = text(src, base)
         if t.count(old_s) != 1:
@@ -6977,9 +6982,9 @@ def self_test() -> int:
     for f, old_s, new_s in (
             ("sec3_strategy.tex", "The release package includes the three one-dimensional projections of the 3D result.",
              "The release package includes the 3D result."),
-            ("sec3_strategy.tex", "The full 3D and 4D results are not included. &", "The 4D result is not included. &"),
-            ("sec3_strategy.tex", "Central values shown in figures. The release package includes",
-             "Central values shown in figures; not deposited. The release package includes"),
+            ("sec3_strategy.tex", "The full 3D and 4D results are not included.", "The 4D result is not included."),
+            ("sec3_strategy.tex", "They are shown as central values in figures. The release package includes",
+             "They are shown as central values in figures; not deposited. The release package includes"),
             ("sec3_strategy.tex", "by more than their playlist-to-playlist scatter would give.",
              "by more than the variation among bootstrap replicas."),
             ("sec3_strategy.tex", "On the sixteen cells, the offsets of the twelve playlists also differ",
