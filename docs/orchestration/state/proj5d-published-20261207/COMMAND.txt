@@ -1,0 +1,4 @@
+cd /Users/josephbailey/ibu-chi-ops/proj5d-published-20261207 && nice -n 10 /Users/josephbailey/miniconda3/bin/python3 -I proj5d_published.py inputs proj5d-out.json > console.txt 2>&1
+cd /Users/josephbailey/ibu-chi-ops/proj5d-published-20261207 && nice -n 10 /Users/josephbailey/miniconda3/bin/python3 -I proj5d_addon.py inputs proj5d-out.json proj5d-addon-out.json > addon-console.txt 2>&1
+# Python 3.12.2, numpy 1.26.4, uproot 5.6.2. Final runs 2026-12-07T20:27:26Z-20:27:34Z, rc 0 both.
+# First runs 20:17:21Z and 20:21:39Z printed byte-identical console output (cmp). The rerun only adds "input_paths" to the two JSONs, so that each input is cited by its full path.
