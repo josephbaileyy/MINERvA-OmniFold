@@ -988,11 +988,12 @@ OOFVC_CLAIMS = (
                    "this scale it does not move the OmniFold central value's"
                    and "| LOWER | LITTLE CHANGE or INTERMEDIATE | The reclassification moves the binned IBU's distance; at "
                    "this scale it does not move the OmniFold central value's |" in d["decl"])),
-    ("OOFVC: Sec. 6's sentence (r_ER LITTLE CHANGE) names what was tested, Sec. 3.1's reclassification R, which only "
+    ("OOFVC: the results-benchmarks sentence (r_ER LITTLE CHANGE; Sec. 6 no longer names it, re-bound 2026-12-07) names "
+     "what was tested, Sec. 3.1's reclassification R, which only "
      "approximates the released code's convention (decl. 1.3 ruling 3, PTMC caveat (i)); no parity claim for the 2021 "
-     "publication's histograms (decl. 1.1:47)", "sec6_conclusions.tex",
-     "The 2D shape difference with Ref.~\\cite{MINERvA:2021owq} also has no identified cause, and the reclassification "
-     "of Sec.~\\ref{sec:results-benchmarks} does not account for it.",
+     "publication's histograms (decl. 1.1:47)", "sec5_xsec.tex",
+     "This reclassification therefore does not account for the 2D shape difference with "
+     "Ref.~\\cite{MINERvA:2021owq}.",
      lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)
                    and "The exploratory README's caution stands: this is the convention of MINERvA's released comparison "
                    "code. Parity with\nthe 2021 publication's final production histograms has not been established." in d["decl"]
@@ -1001,6 +1002,14 @@ OOFVC_CLAIMS = (
                    and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
                    and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
                    "(OOFVC ruling 3);" in ptmc()["decl"])),
+    # Sec. 6 (Conclusions, 2026-12-07) keeps the claim without naming the test: the cause is not identified. The one
+    # tested cause, the reclassification, leaves the OmniFold distance unchanged (r_ER LITTLE CHANGE, controls pass).
+    ("OOFVC in Sec. 6: the 2D shape difference's cause not identified (r_ER LITTLE CHANGE: the tested reclassification "
+     "does not account for it)", "sec6_conclusions.tex",
+     "A separate unfolding of the two muon momenta alone reproduces the integrated cross section of Ruterbories "
+     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference whose cause we have not "
+     "identified.",
+     lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
 )
 
 
@@ -3317,9 +3326,10 @@ _LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements che
              "MicroBooNE:2021sfa,NOvA:2024zmr}. Some compare extracted cross sections with the known fake-data truths using "
              "the extraction covariance~\\cite{T2K:2020jav,MicroBooNE:2021sfa}, and a separate T2K study compares bin means "
              "and spreads from nominal-model toys with bin values and errors from a fit to the nominal prediction~\\cite{"
-             "T2K:2025kdk}. In Secs.~\\ref{sec:coverage-tunes} and~\\ref{sec:sixteen-cell-closure-tunes}, we count how often "
-             "the joint uncertainty region contains the true cross section across repeated pseudo-experiments at generator "
-             "tunes held out when setting the covariance, a rate we did not find in the measurements we examined.")
+             "T2K:2025kdk}. Here we also count how often the joint uncertainty region contains the true cross section across "
+             "repeated pseudo-experiments at generator tunes held out when setting the covariance (Secs.~\\ref{"
+             "sec:coverage-tunes} and~\\ref{sec:sixteen-cell-closure-tunes}), a rate we did not find in the measurements we "
+             "examined.")
 
 
 def lit() -> dict:
@@ -3347,7 +3357,7 @@ def _lit_fact(d: dict, s: dict) -> bool:
 
 
 LIT_CLAIMS = (
-    ("LIT Sec. 6.2: the literature passage, its Search line @ the read records' commit, and the four new bib entries' "
+    ("LIT Sec. 6: the literature passage, its Search line @ the read records' commit, and the four new bib entries' "
      "INSPIRE DOIs", "sec6_conclusions.tex", _LIT_TEXT, lambda d, s: _lit_fact(d, s)),
 )
 
@@ -3633,10 +3643,11 @@ def _r7_wreco(s: dict[str, str]) -> bool:
 
 R7_CLAIMS = (
     ("R7-S1: below 1 sigma_rep in >= 3 high-pT cells for each GENIE prediction; above 2 sigma_rep for all three in "
-     "R08 and R14 only (fived16_genresidual_values.json)", "sec6_conclusions.tex", 'The differences are smaller than the per-cell reported uncertainty in several cells for both GENIE predictions, and more than twice it in R08 and R14 for all three (Sec.~\\ref{sec:sixteen-cell-generator-comparison}).',
+     "R08 and R14 only (fived16_genresidual_values.json; Sec. 6 no longer prints it, the fived16-gen-descriptive copy)",
+     "sec5_xsec.tex", 'In several cells the difference is much smaller than the reported uncertainty. In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
      lambda s: _r7_several()),
     ("R7-S1c: the per-cell comparisons carry no calibrated significance (sec:result-uses, the sixteen-cell paragraph)",
-     "sec6_conclusions.tex", 'These per-cell comparisons carry no calibrated significance (Sec.~\\ref{sec:result-uses}).',
+     "sec6_conclusions.tex", 'The reported cell uncertainties give the scale of these differences but cannot assign them a statistical significance (Sec.~\\ref{sec:sixteen-cell-generator-comparison}).',
      _r7_validity),
     ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
      "sec5_xsec.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
@@ -3645,16 +3656,17 @@ R7_CLAIMS = (
      'The other inputs fix reconstructed $W$ (Eq.~\\eqref{eq:transfer-mass-reco}), so separating events in true $W$ relies on the simulated mapping from reconstructed variables to truth.',
      _r7_wreco),
     ("R7-S3a: at the GiBUU hybrid the missed-event arm recovers about as much as every event's true weight (Tier 3 "
-     "readout b0362c38, MO vs OP)", "sec6_conclusions.tex", 'At the GiBUU hybrid, giving the events that fail the selection their true weights recovers about as much of the missing shift as giving every event its true weight.',
+     "readout b0362c38, MO vs OP; the fived16-prr copy)", "sec4_closure.tex", 'At the GiBUU hybrid, giving the events that fail the selection their true weights lowers $\\rho$ about as much as giving every event its true weight.',
      lambda s: _r7_hybrid()),
-    ("R7-S3b: at the q3 tilt every event's true weight recovers only part (Tier 3 readout b0362c38, OP vs B0)",
-     "sec6_conclusions.tex", 'At the $q_3$ tilt, true weights for every event recover only part of it.',
+    ("R7-S3b: at the q3 tilt every event's true weight recovers only part (Tier 3 readout b0362c38, OP vs B0; the "
+     "fived16-prr copy)",
+     "sec4_closure.tex", 'At the tilt, true weights for every event remove only part of the shortfall, and $\\rho$ stays well above zero, consistent with a limit set by the second, truth-level step.',
      lambda s: _r7_tilt()),
-    ("R7-S3c: the two mechanisms, pointed to and not proved (Tier 3 labels; Sec. fived16-prr)", "sec6_conclusions.tex",
-     "These simulation tests point to the missed-event weights at the hybrid and to the truth-level classifier's representation of the change in momentum transfer at the tilt, but they do not prove those mechanisms (Sec.~\\ref{sec:fived16-prr}).",
+    ("R7-S3c: the two mechanisms, pointed to and not proved (Tier 3 labels; Sec. fived16-prr)", "sec4_closure.tex",
+     "The two truths therefore point to different limits: the weights assigned to missed events, and the truth-level classifier's representation of a change in momentum transfer. These substitutions locate the losses in simulation and are consistent with those two mechanisms, but they do not prove them.",
      _r7_mechanisms),
     ("R7-S3d: coarser grids keep substantial dependence on the starting model, the sixteen cells' boxes included "
-     "(app:bias-prior-stability)", "sec6_conclusions.tex", 'Coarser reporting grids also leave substantial dependence on the starting model, including the grid of boxes used to define the sixteen cells (the records companion~\\cite{NoteRecords2026}, Bias, prior dependence, and numerical stability).',
+     "(app:bias-prior-stability, the records copy)", "records_noteapp_supplementary.tex", 'Coarsening the reporting grid leaves substantial dependence on the starting model. In a precision study with generator-sized departures, all three grids miss the $5\\%$ model-component and $75\\%$ recovery targets, including the \\fvval{h2-nsupported} supported joint boxes used to define the sixteen cells.',
      _r7_coarse),
     ("R7-S5: the GiBUU hybrid points to the missed-event transfer, not validated (Tier 3 MO; the absence search stays "
      "on the next line)", "sec6_conclusions.tex", 'The GiBUU hybrid result points to this transfer, which has not been validated.',
@@ -3834,10 +3846,16 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
 # sec:results-benchmarks in sec5_xsec.tex.
 S6_2D_SENTENCE = ("The 2D result also depends on the starting distribution and on the unfolding algorithm "
                   "(Secs.~\\ref{sec:uq-2d-scope} and~\\ref{sec:results-benchmarks}).")
-S6_2D_OPEN = "The sixteen-cell estimates also depend on the starting distribution and on the algorithm."
-S6_2D_PREV = ("The cell integrals differ from binned iterative Bayesian unfolding on the same inputs by more than the joint "
-              "variations of the two results explain (Sec.~\\ref{sec:fived16-ibu}).")
-S6_2D_NEXT = "Rounding-level input changes move the central values of both the finer cells and the sixteen reported cells"
+# Re-bound 2026-12-07 (Sec. 6 "Conclusions"): the sentence stands in the third paragraph, after the sentence that gives
+# "also" its sixteen-cell antecedent (prior retention, fived16-prr, and the algorithm difference, fived16-ibu) and before
+# the rounding sentences, so the order still carries "all but the rounding sensitivity".
+S6_2D_OPEN = ("\\phantomsection \\label{sec:multidimensional-limitations}\\label{sec:limitations}"
+              "\\label{sec:execsummary-limitations} Agreement in the total rate, the quadrant sums, and the marginal projections did not establish recovery of "
+              "the joint cells.")
+S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution (Sec.~\\ref{sec:fived16-prr}), and they "
+              "differ from binned iterative Bayesian unfolding on the same inputs by more than their shared variations "
+              "explain (Sec.~\\ref{sec:fived16-ibu}).")
+S6_2D_NEXT = "Rounding-level input changes move the central values beyond the stability tolerances set in advance"
 S6_2D_LABELS = ("sec:uq-2d-scope", "sec:results-benchmarks")
 S6_2D_LABEL_FILES = {"sec:uq-2d-scope": "sec3_strategy.tex", "sec:results-benchmarks": "sec5_xsec.tex"}
 
@@ -3856,6 +3874,32 @@ def s6_2d_row(sources: dict[str, str]) -> tuple[str, bool, str]:
             f"sentence found {n} time(s) | placed {placed} | labels in {S6_2D_LABEL_FILES} {labs}")
 
 
+H07_USES_LAB = "H07 in sec:result-uses: the reported cells' rounding shifts at most R2 max (record.json)"
+
+
+def _h07_uses_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """The sec:result-uses rounding sentence: a decimal shift of the printed R2 max, the reported sigma read as the
+    statistical one (R4's), and the pointer to the calibration section dropped must each fail its row. Returns
+    (caught, ok)."""
+    caught, ok = 0, True
+    f = "sec3_strategy.tex"
+    for what, old, new in (
+            ("0.054 printed as 0.54", "by at most 0.054 of their reported", "by at most 0.54 of their reported"),
+            ("the reported sigma read as the statistical one", "of their reported standard deviations (Sec.",
+             "of their statistical standard deviations (Sec."),
+            ("the calibration pointer dropped",
+             "of their reported standard deviations (Sec.~\\ref{sec:higher-dimensional-calibration}).",
+             "of their reported standard deviations.")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   h07-uses plant {old!r}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        if not dict((r[0], r[1]) for r in evaluate(trial))[H07_USES_LAB]:
+            caught += 1; print(f"  caught      h07-uses: {what}")
+        else:
+            ok = False; print(f"  NOT CAUGHT  h07-uses: {what}")
+    return caught, ok
+
+
 def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """S6-2D: a reworded sentence, a dropped citation, a duplicate, a move to another paragraph or to the end of its
     own (after the rounding sentences), and a cited label renamed or duplicated in the 2D section must each fail the row; an unrelated edit in Sec. 6
@@ -3866,7 +3910,8 @@ def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
     s6, lf = "sec6_conclusions.tex", S6_2D_LABEL_FILES
     sent = " " + S6_2D_SENTENCE
     p21 = "because the fit correlates their weights."
-    p17_end = "In the reported cells these shifts are at most 0.054 of the reported standard deviation."
+    p17_end = ("In the reported cells these shifts are at most 0.054 of the reported standard deviation and 0.35\\% of the "
+               "cell cross section.")
     for what, f, old, new, must_fail, extra in (
             ("'also' dropped", s6, "The 2D result also depends", "The 2D result depends", True, None),
             ("a citation dropped", s6, "(Secs.~\\ref{sec:uq-2d-scope} and~\\ref{sec:results-benchmarks})",
@@ -3879,8 +3924,8 @@ def _s6_2d_self_test(base: dict[str, str]) -> tuple[int, bool]:
              None),
             ("a cited label duplicated in the 2D section", lf["sec:results-benchmarks"], "\\label{sec:results-benchmarks}",
              "\\label{sec:results-benchmarks}\\label{sec:results-benchmarks}", True, None),
-            ("an unrelated word edit in Sec. 6", s6, "The covariances propagate the specified variations.",
-             "The covariances propagate the stated variations.", False, None)):
+            ("an unrelated word edit in Sec. 6", s6, "The covariances propagate the specified variations,",
+             "The covariances propagate the stated variations,", False, None)):
         if base[f].count(old) != 1 or (extra and base[f].replace(old, new).count(extra[0]) != 1):
             ok = False; print(f"  NOT FOUND   s6-2d plant {what}"); continue
         trial = dict(base); trial[f] = base[f].replace(old, new)
@@ -4356,8 +4401,12 @@ def r11_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # record-checks' build_manifest step. The row fails closed: on a missing manifest, a sha mismatch, an empty site list
 # or a site count other than the pinned one.
 CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
-CPUB_SHA = "29e985bf4a5059a5a67286ca9944b8e9e1990702cba908b54c4368d2ab4b65af"
-CPUB_NSITES = 2386
+# Re-pinned 2026-12-07 (Sec. 6 Conclusions): literal:46's three Tier 3 sites move to their fived16-prr copies (net 0),
+# and the rebuild adds the six sec2_datasets.tex prints of cmodel-gibuu-enu, f1-tune-ar23 and f1-tune-g18 that gap 1
+# (bfb5bae2) added; and literal:28 gains sec3_strategy.tex's "at most 0.054" (sec:result-uses, 6ec8d188): 2386 + 6 + 1
+# = 2393.
+CPUB_SHA = "b3df047cea6201a08bdf631cc222411190490eed4c7188246696f21956bb05c1"
+CPUB_NSITES = 2393
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4400,7 +4449,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 29e985bf, tables to prose)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 b3df047c, Sec. 6 Conclusions)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -4597,8 +4646,14 @@ CHECKS = [
      r"its cross section\.",
      lambda: a3r16_v1(("R4_over_sigma_data", "median"), ("R4_over_sigma_data", "max"), ("R2_z_over_sigma_tot", "max"),
                        ("R3_pct_of_f", "max")), "round"),
-    ("H07 in Sec. 6.1: the reported-cell shifts at most R2 max (record.json)", "sec6_conclusions.tex",
-     r"In the reported cells these shifts are at most ([0-9.]+) of the reported standard deviation\.",
+    ("H07 in Sec. 6: the reported-cell shifts at most R2 max and R3 max (record.json)", "sec6_conclusions.tex",
+     r"In the reported cells these shifts are at most ([0-9.]+) of the reported standard deviation and ([0-9.]+)\\% of "
+     r"the cell cross section\.",
+     lambda: a3r16_v1(("R2_z_over_sigma_tot", "max"), ("R3_pct_of_f", "max")), "round"),
+    # sec:result-uses' sixteen-cell paragraph (director-note, 2026-12-07, agy fresh-reader fix): the same R2 max.
+    ("H07 in sec:result-uses: the reported cells' rounding shifts at most R2 max (record.json)", "sec3_strategy.tex",
+     r"Rounding-level input changes move the reported cells by at most ([0-9.]+) of their reported standard deviations "
+     r"\(Sec\.~\\ref\{sec:higher-dimensional-calibration\}\)\.",
      lambda: a3r16_v1(("R2_z_over_sigma_tot", "max")), "round"),
     ("H07 in Table 7: the sixteen cells' R4 max (record.json)", "records_noteapp_statmethods.tex",
      r"The sixteen reported cells also fail, with shifts up to ([0-9.]+) statistical standard deviations\.",
@@ -5935,7 +5990,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 29e985bf, tables to prose)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 b3df047c, Sec. 6 Conclusions)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -5999,15 +6054,15 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  r7: {what} (failing {sorted(got)})")
     s6, sc = "sec6_conclusions.tex", "records_noteapp_supplementary.tex"
     for k, f, old, new in (
-            ("S1", s6, "in several cells for both GENIE predictions", "in several cells for all three predictions"),
-            ("S1", s6, "and more than twice it in R08 and R14", "and more than three times it in R08 and R14"),
-            ("S1c", s6, "These per-cell comparisons carry no calibrated", "These per-cell comparisons carry a calibrated"),
+            ("S1", "sec5_xsec.tex", "In several cells the difference is much smaller", "In every cell the difference is much smaller"),
+            ("S1", "sec5_xsec.tex", "In cells R08 and R14 it is more than twice the per-cell", "In cells R08 and R14 it is more than three times the per-cell"),
+            ("S1c", s6, "but cannot assign them a statistical significance", "and assign them a statistical significance"),
             ("S1b", "sec5_xsec.tex", "In cells R08 and R14 it is more than twice", "In cells R08 and R12 it is more than twice"),
             ("S2", s6, "The other inputs fix reconstructed $W$", "The other inputs fix true $W$"),
-            ("S3a", s6, "recovers about as much of the missing shift", "recovers less of the missing shift"),
-            ("S3b", s6, "true weights for every event recover only part of it", "true weights for every event recover all of it"),
-            ("S3c", s6, "but they do not prove those mechanisms", "and they prove those mechanisms"),
-            ("S3d", s6, "including the grid of boxes used to define", "except the grid of boxes used to define"),
+            ("S3a", "sec4_closure.tex", "lowers $\\rho$ about as much as giving every event", "lowers $\\rho$ less than giving every event"),
+            ("S3b", "sec4_closure.tex", "true weights for every event remove only part of the shortfall", "true weights for every event remove all of the shortfall"),
+            ("S3c", "sec4_closure.tex", "The two truths therefore point to different limits", "The two truths therefore establish different limits"),
+            ("S3d", sc, "including the \\fvval{h2-nsupported} supported joint boxes", "except the \\fvval{h2-nsupported} supported joint boxes"),
             ("S5", s6, "which has not been validated.", "which has been validated."),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
             ("GONE", "sec5_xsec.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
@@ -6279,9 +6334,9 @@ def self_test() -> int:
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
                             ("sec5_xsec.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
                             ("sec5_xsec.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
-                            ("sec6_conclusions.tex", "results-benchmarks} does not account for it.", "results-benchmarks} accounts for it."),
-                            ("sec6_conclusions.tex", "and the reclassification of Sec.",
-                             "and the signal convention of MINERvA's released comparison code of Sec.")):
+                            ("sec6_conclusions.tex", "whose cause we have not identified.", "whose cause we have identified."),
+                            ("sec5_xsec.tex", "This reclassification therefore does not account for the 2D shape",
+                             "The signal convention of MINERvA's released comparison code therefore does not account for the 2D shape")):
         t = text(f, base)
         if t.count(old_s) != 1:
             print(f"  NOT FOUND   OOFVC mutation {old_s!r}"); ok = False; continue
@@ -7509,6 +7564,8 @@ def self_test() -> int:
     c, o = _ben_freeze_self_test(base)
     caught += c; ok = ok and o
     c, o = _s6_2d_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _h07_uses_self_test(base)
     caught += c; ok = ok and o
     c, o = _r9_self_test(base)
     caught += c; ok = ok and o
