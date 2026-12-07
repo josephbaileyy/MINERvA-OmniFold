@@ -1,0 +1,16 @@
+# mutants_fence_self.py 16baf2736f455f4fb58513cb40ef96f130accf54e1a18166e7f45bb78c361fb3 on make_readset.py 290e756f71f560bcbc7780cb96c6ef73eafb77b572cc9329ed7047d580163e11; head 7f175a701e98dcb03bcc426a228c8b05c95a2ce0 (clean before and after); output last written 2026-12-07T01:33:09Z; Python 3.12.2; nice 10, threads 1
+baseline: rc=0 tests=10 not_ok=[]
+drop-sha-comparison: SURVIVED rc=1 targets=['test_i_one_byte_edit_refuses'] target_fail=[] fail=[] error=['test_i_one_byte_edit_refuses']
+widen-path-match-prefix: KILLED rc=1 targets=['test_exact_path_only'] target_fail=['test_exact_path_only'] fail=['test_exact_path_only'] error=[]
+exempt-anything-under-job-run-1: KILLED rc=1 targets=['test_exact_path_only'] target_fail=['test_exact_path_only'] fail=['test_exact_path_only'] error=[]
+drop-fetch-closure-check: SURVIVED rc=0 targets=['test_iv_fetch_record_missing_an_after_refuses_on_closure'] target_fail=[] fail=[] error=[]
+drop-submit-closure-check: KILLED rc=1 targets=['test_iv_submit_row_not_closed_refuses'] target_fail=['test_iv_submit_row_not_closed_refuses'] fail=['test_iv_submit_row_not_closed_refuses'] error=[]
+drop-sacct-terminal-check: KILLED rc=1 targets=['test_iv_sacct_not_terminal_refuses'] target_fail=['test_iv_sacct_not_terminal_refuses'] fail=['test_iv_sacct_not_terminal_refuses'] error=[]
+drop-sacct-job-check: SURVIVED rc=0 targets=['test_iv_sacct_not_terminal_refuses'] target_fail=[] fail=[] error=[]
+drop-ancestor-check: KILLED rc=1 targets=['test_fetch_commit_must_be_an_ancestor'] target_fail=['test_fetch_commit_must_be_an_ancestor'] fail=['test_fetch_commit_must_be_an_ancestor'] error=[]
+drop-tracked-check: KILLED rc=1 targets=['test_untracked_record_refuses'] target_fail=['test_untracked_record_refuses'] fail=['test_untracked_record_refuses'] error=[]
+drop-protected-refusal: SURVIVED rc=0 targets=['test_iii_protected_path_refuses'] target_fail=[] fail=[] error=[]
+refuse-only-first-five: KILLED rc=1 targets=['test_exact_path_only'] target_fail=['test_exact_path_only'] fail=['test_exact_path_only'] error=[]
+skip-self-check: KILLED rc=1 targets=['test_i_one_byte_edit_refuses', 'test_iv_fetch_record_missing_an_after_refuses_on_closure'] target_fail=['test_i_one_byte_edit_refuses', 'test_iv_fetch_record_missing_an_after_refuses_on_closure'] fail=['test_fetch_commit_must_be_an_ancestor', 'test_i_one_byte_edit_refuses', 'test_iv_fetch_record_missing_an_after_refuses_on_closure', 'test_iv_sacct_not_terminal_refuses', 'test_iv_submit_row_not_closed_refuses', 'test_untracked_record_refuses'] error=[]
+TALLY killed-by-target-FAIL=8 of 12
+RC=1
