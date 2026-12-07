@@ -1,0 +1,6 @@
+START=2026-12-07T13:15:58Z
+local gates passed: list 3f623b5dde814985d72f16f8d5640cb87e2d7bf25f5e8c3799f76efc34d8663e, driver fbacea3c7509dba2d190da52e1011812ecdb17d545e96a4f99f57257cf038dd5, cert 33276 s left
+OUT=/Users/josephbailey/ibucov-data/connects/run2-list-20261207T131558Z
+IBUCOV-F run2 listing OK: 2026-12-07T13:16:16Z entries 44000 errors 0 xdev 0
+rc=0
+END=2026-12-07T13:16:16Z

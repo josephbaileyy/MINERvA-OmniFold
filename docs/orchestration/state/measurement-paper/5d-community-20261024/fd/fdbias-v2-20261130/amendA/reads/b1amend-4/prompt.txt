@@ -1,0 +1,30 @@
+You are a second-family reader doing a DELTA CLOSURE check of a pre-registered statistical plan amendment. Read-only:
+do not modify any file. Every file you need is in the current directory.
+
+00-DRAFT-b1-amendment-1.md is DRAFT 4. 00-DRAFT3-previous.md is draft 3. read3-report.md is your earlier delta read of
+draft 3 (verdict NOT READY). read3-DISPOSITIONS.md says how each finding was handled. The bound texts are the other
+files (line numbers in the draft refer to these copies); director-rulings-A-B-20261207.txt holds the director's ruling
+B and its four conditions.
+
+Tasks:
+T1. For each OPEN item and each new finding 1-6 of read 3, say CLOSED or OPEN, with file:line evidence from draft 4 and the bound
+    texts. Check the dispositions' factual claims. Also judge draft 4's definition of the measurement and of a valid vector: is
+    it consistent with ruling B and option 5, and does any sentence still let a non-coverage FAIL, a missing row or an
+    invalid vector become an exit? Is the split between a shared failure and a failure touching some truths complete?
+T2. Read every line of draft 4 that changed from draft 3. Report any NEW defect the changes introduced, using the
+    verdict definitions below. Check every new quotation and line citation against the copies.
+T3. Re-check that draft 4 still meets ruling B's four conditions exactly.
+
+VERDICT DEFINITIONS (pre-stated in the draft's §9; use them exactly):
+- BLOCKER: a sentence that lets a truth leave the build set without a measured production FAIL; a sentence that
+  changes an A0 criterion or tolerance, (b1) §3's exact check or its stops, or rev 2 §7's rule; a sentence that lets the
+  pair be lost, or a family be emptied, without a stop; the §4 standard needing a number that exists only after the
+  release; a quotation or line citation that does not match the bound text; a bound "11" or "nine singletons" that §5's
+  table misses.
+- MAJOR: a gap or ambiguity that two careful readers could resolve differently, with no BLOCKER outcome.
+- MINOR: wording, order or clarity.
+
+OUTPUT: T1 as a table (finding, CLOSED/OPEN, evidence); then a numbered list of any new findings, each tagged
+BLOCKER, MAJOR or MINOR with file:line evidence and a suggested fix; then T3 in one paragraph; then a final line exactly
+of the form
+VERDICT: READY TO BIND | READY AFTER FIXES | NOT READY
