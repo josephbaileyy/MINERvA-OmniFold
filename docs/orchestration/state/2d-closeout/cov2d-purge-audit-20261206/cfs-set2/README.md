@@ -157,3 +157,24 @@ changed (`diff-rev3-test.txt`: the self-test fix below, then the mutation run's 
     constant.
 
   Each gap needs an edit to the script. Any edit changes its sha256, and the launcher then refuses to run it.
+
+## Runs (GO `CFS-SET2-eaca47c7`, 2026-12-07)
+
+Both runs used the launcher `eaca47c7…` from `~/cov2d-set2-launch-wt` at `59a23124` (the merge of #1819). The fence
+and the windows are in `../../cov2d-fences-20261207/cfs-set2-59a23124/`. Each OUT was committed unread. Its folder's
+SHA256SUMS lists the copied files, which are byte-identical to the OUT. The OUT's `copy.err` is committed as
+`copy.err.txt`.
+
+| run | OUT | host | utc | ssh rc | last line |
+|---|---|---|---|---|---|
+| W-A (copy) | `copy-20261207T182249Z/` | login09 | 18:22:49Z–18:28:28Z | 0 | `CFS-SET2 DONE files=1 bytes=171117087867 sha256=220c479e… atime_moved=0` |
+| W-B (verify) | `copy-20261207T183146Z/` | login01 | 18:31:46Z–18:33:58Z | 0 | the same DONE line |
+
+- **W-A:**
+  - pass1: inode `882727748269865615` (not path 7's `882725391507234642`), nlink 1, the listed size and mtime;
+  - `pin`: equal;
+  - `verified`, then `copied` with the CFS sha256 equal to the pin;
+  - `source-after`: the key is unchanged (`sources-after` unchanged=1, atime_moved 0).
+- **W-B:** one `resume-skip`, with the CFS final re-hashed against its record and equal to the pin. There is no
+  `copied` line. The source key is unchanged, and atime_moved is 0.
+- **Release of the stage copy:** the director tells tier3-design. It needs its own decision.

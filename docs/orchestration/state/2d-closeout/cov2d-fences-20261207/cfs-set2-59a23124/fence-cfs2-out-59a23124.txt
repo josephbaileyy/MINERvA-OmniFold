@@ -1,0 +1,33 @@
+M: 59a23124acd1d849e732f9d4db60d5b834524968
+protected path 7: /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/runEventLoopOmniFold_MEFHC_universes_full.root
+source: /pscratch/sd/j/josephrb/ibucov-f-run2/stage/runEventLoopOmniFold_MEFHC_universes_full.root
+DEST: /global/cfs/cdirs/m3246/josephrb/universes-2d-merge-20261207 | python: /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+absolute string literals in the script: ['/', '/.cfs-set2.lock', '/SOURCE.SHA256SUMS', '/global/cfs/cdirs/m3246/josephrb', '/pscratch/sd/j/josephrb/ibucov-f-run2/stage', '/universes-2d-merge-20261207']
+listing calls: ['DEST'] | os.open first arguments: ['p', 't', 'shaf', 'lockp', 'lockp', 'src', 'part'] | realpath calls: ['p', 'DEST_PARENT']
+P7_INO uses in code: [('Load',), ('Store',), ('Load', 's.st_ino == P7_INO')]
+SRC_DIR uses in code: ['say(src=SRC_DIR)', "SRC_DIR + '/' + n", "SRC_DIR + '/' + n", "SRC_DIR.strip('/')", "SRC_DIR + '/' + n", "SRC_DIR + '/' + n", "'message' % (SRC_DIR, ...)"]
+banned calls: none | string constants with 'unfold'/'minerva': none
+assignments to src/p: ['p = SRC_DIR + "/" + n', 'src = SRC_DIR + "/" + n']
+  the source is not path 7 and not under its directory                                                 OK
+  the script names neither path 7, its directory, nor any of the 36 (no literal)                       OK
+  the only absolute literals are SRC_DIR, DEST_PARENT, the separator, and one-component suffixes used only as + "/x" OK
+  every assignment to src or p is exactly SRC_DIR + '/' + n (2)                                        OK
+  the only listing is of DEST (its own new dir)                                                        OK
+  no glob/walk/scandir                                                                                 OK
+  os.open targets are p (hash_file), src, part, t, shaf, lockp                                         OK
+  realpath only of the source path p and DEST_PARENT                                                   OK
+  SRC_DIR is used only as SRC_DIR + '/' + n (x4), SRC_DIR.strip('/'), say(src=SRC_DIR) and one message tuple OK
+  no builtin open, os.stat, os.path.join, eval/exec/compile, getattr, __import__, chr, decoding, str.replace or .format call OK
+  no string constant contains 'unfold' or 'minerva' (path 7's directory components)                    OK
+  P7_INO is used in code only by its assignment and the lstat gate                                     OK
+  the launcher runs nothing else remotely (one ssh, saul, the pinned script on stdin)                  OK
+vs 36, remote read set (11; every relation gates): none
+vs 36, lookup-only ['/pscratch/sd/j/josephrb/ibucov-f-run2/stage', '/global/cfs/cdirs/m3246/josephrb', '/global/homes/j/josephrb'] (gating EQUAL/UNDER): none
+vs 36, ancestors (20; lstat by path via realpath, never listed; gating EQUAL/UNDER): none
+protected paths under SRC_DIR, DEST or the python env: none
+paths EQUAL to or UNDER path 7 or 2d-unfolding/ among all of the above: none
+union at M 59a23124: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union: none | union under SRC_DIR/DEST/env: none
+atime-named files at M: 319 | gating token hits (ibucov-f-run2/stage, universes-2d-merge-20261207): none
+atime-named files naming the bare basename (path 7's records; not gating): 1
+FENCE CLEAR (no protected path opened, listed or looked up; path 7 never named)
