@@ -1,0 +1,39 @@
+1888	sec5_multidim.tex	NONE	phrase never in the file's history (by -S)	particularly sensitive to the simulated response
+1890	sec5_multidim.tex	sec3_strategy.tex	removed in 0958a0ed; 1 of 1 '+' lines found there (verbatim line)	by more than the variation among bootstrap replicas
+2152	sec3_twod.tex	NONE	removed in 3248386e; '+' lines found in {} of 1	event-weight variations, the shifts of the reconstructed muo
+2154	sec5_multidim.tex	sec4_closure.tex	removed in 3248386e; 1 of 1 '+' lines found there (40-char window)	ensemble also draws the shifts
+2156	sec5_multidim.tex	sec4_closure.tex	removed in 3248386e; 1 of 1 '+' lines found there (40-char window)	a complete coverage test would need all of these
+2158	sec5_multidim.tex	sec4_closure.tex	removed in 3248386e; 1 of 1 '+' lines found there (40-char window)	spread of the draws at these same tunes
+2160	sec5_multidim.tex	sec3_strategy.tex	removed in 3248386e; 1 of 1 '+' lines found there (40-char window)	sources the pseudo-experiments do not draw, such as
+2162	sec5_multidim.tex	sec4_closure.tex	removed in 3248386e; 1 of 1 '+' lines found there (40-char window)	recoil energy-response variations
+2165	sec5_multidim.tex	sec4_closure.tex	removed in d2a958d9; 1 of 1 '+' lines found there (40-char window)	spread of the raw unfolded results
+2167	sec5_multidim.tex	sec3_strategy.tex	removed in d2a958d9; 1 of 1 '+' lines found there (40-char window)	enlarges those sources, so
+2169	sec5_multidim.tex	sec3_strategy.tex	removed in 366b07aa; 1 of 1 '+' lines found there (40-char window)	also enlarges those sources and
+2593	sec3_twod.tex	sec4_closure.tex	removed in 941a8026; 1 of 1 '+' lines found there (verbatim line)	median signed fractional residual
+2595	sec3_twod.tex	NONE	removed in 941a8026; '+' lines found in {} of 1	\fpeval{100*0.91}
+2596	sec3_twod.tex	sec3_strategy.tex	removed in 941a8026; 1 of 1 '+' lines found there (verbatim line)	The joint intervals of $\CrepTwoD$ fall short
+2598	sec3_twod.tex	sec3_strategy.tex	removed in 941a8026; 1 of 1 '+' lines found there (verbatim line)	as expected for a more strongly smoothed estimator
+2600	sec3_twod.tex	NONE	removed in 941a8026; '+' lines found in {} of 1	attributes those deficits to method bias
+2601	sec3_twod.tex	NONE	removed in 941a8026; '+' lines found in {} of 1	Including the run-period term gives
+2603	sec3_twod.tex	NONE	phrase never in the file's history (by -S)	Adding the run-period term to that grading gives
+2607	sec4_higherdim.tex	sec5_xsec.tex	removed in 941a8026; 1 of 2 '+' lines found there (verbatim line)	closes $52\%$ of the integrated gap
+2610	sec4_higherdim.tex	NONE	phrase never in the file's history (by -S)	closes 52\% of the integrated gap
+3130	appB_negweight.tex	sec3_strategy.tex	removed in 3d4e662d; 1 of 1 '+' lines found there (40-char window)	large excursions at low $p_T$
+3131	appB_negweight.tex	sec3_strategy.tex	removed in 3d4e662d; 1 of 1 '+' lines found there (verbatim line)	recommends this subtraction for nontrivial backgrounds
+3136	appB_negweight.tex	sec3_strategy.tex	removed in 3d4e662d; 1 of 1 '+' lines found there (40-char window)	too few to test interval coverage
+3137	appB_negweight.tex	sec3_strategy.tex	removed in 3d4e662d; 1 of 1 '+' lines found there (verbatim line)	the unbinned learner resolves background variation
+3138	appB_negweight.tex	sec3_strategy.tex	removed in 3d4e662d; 1 of 1 '+' lines found there (40-char window)	Finite, regularized classifiers approximate this identity.
+3140	appB_negweight.tex	sec3_strategy.tex	removed in 3d4e662d; 1 of 1 '+' lines found there (verbatim line)	The five-dimensional systematic check covers two individual 
+3143	sec2_method.tex	NONE	removed in 3d4e662d; '+' lines found in {} of 0	p_T<\SI{4.5}{GeV/c}
+3144	sec2_method.tex	sec2_datasets.tex	removed in 3d4e662d; 1 of 1 '+' lines found there (verbatim line)	events overlapping detector dead time
+3257	appB_negweight.tex	sec3_strategy.tex	removed in b460d30f; 1 of 1 '+' lines found there (verbatim line)	The comparison is descriptive because no common criterion wa
+3261	appB_negweight.tex	sec3_strategy.tex	removed in b460d30f; 1 of 1 '+' lines found there (verbatim line)	serves as a common reference scale for the descriptive compa
+3487	sec3_twod.tex	sec5_xsec.tex	removed in 2842fa28; 1 of 1 '+' lines found there (verbatim line)	so the comparison is descriptive
+3488	sec2_method.tex	sec3_strategy.tex	removed in 2842fa28; 1 of 1 '+' lines found there (verbatim line)	descriptive shape comparisons
+3489	sec2_method.tex	sec3_strategy.tex	removed in 2842fa28; 1 of 1 '+' lines found there (verbatim line)	Descriptive comparison with generator predictions
+3490	sec5_multidim.tex	sec5_xsec.tex	removed in 2842fa28; 1 of 1 '+' lines found there (verbatim line)	descriptively, since no 3D covariance is reported
+3491	sec5_multidim.tex	sec5_xsec.tex	removed in 2842fa28; 1 of 1 '+' lines found there (40-char window)	Descriptive comparisons of the cell integrals
+3878	sec2_method.tex	sec2_datasets.tex	removed in dbee8735; 1 of 1 '+' lines found there (verbatim line)	and the neutrino--electron scattering constraint~\cite{MINER
+3879	sec3_twod.tex	NONE	phrase never in the file's history (by -S)	the rest of the difference
+3880	sec3_twod.tex	NONE	phrase never in the file's history (by -S)	comes from the flux constraint
+3881	sec3_twod.tex	NONE	phrase never in the file's history (by -S)	About a third of the difference
