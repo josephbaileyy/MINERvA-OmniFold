@@ -157,6 +157,17 @@ class Closure(unittest.TestCase):
         self.assertEqual(out["p"][1], 1.0)
         self.assertEqual(g.verdict(out, "closure-cells"), "INCONCLUSIVE")
 
+    def test_invalid_band_is_unresolved_but_tested(self):
+        """Section 4.6 (rev 6): a band that is not positive and finite leaves the bin unresolved; its test still runs."""
+        rng = np.random.default_rng(31)
+        r = rng.normal(0.5, 0.1, size=(40, 3))
+        out = g.closure_cells(r, 0.01, np.array([np.inf, 0.0, np.nan]))
+        self.assertFalse(np.any(out["resolved"]))
+        self.assertTrue(np.all(out["reject"]))
+        self.assertEqual(g.verdict(out, "closure-cells"), "FAIL")
+        out = g.closure_cells(rng.normal(0, 0.1, size=(40, 3)), 0.01, np.array([np.inf, 1.0, 1.0]))
+        self.assertEqual(g.verdict(out, "closure-cells"), "INCONCLUSIVE")
+
     def test_resolution_table(self):
         """Section 4.1's table at alpha = 0.01/8."""
         a = g.level(8)

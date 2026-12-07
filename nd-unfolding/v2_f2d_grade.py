@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 5, sections 2 and 4).
+"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 6, sections 2 and 4).
 
 The declaration is docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/.
 This module holds pure functions only: the eight binnings' maps on the fine and union grids, per-cell and joint
@@ -203,7 +203,9 @@ def closure_cells(r: np.ndarray, alpha: float, rho: np.ndarray) -> dict:
     p = np.where(gradable, 2 * stats.t.sf(np.abs(z), n - 1), 1.0)
     rej = holm(p, alpha)
     delta = t_star(alpha, K, n) * s / math.sqrt(n)
-    resolved = gradable & (delta <= np.asarray(rho, float))
+    rho = np.asarray(rho, float)
+    band_ok = np.isfinite(rho) & (rho > 0)          # section 4.6: no resolution without a positive, finite band
+    resolved = gradable & band_ok & (delta <= np.where(band_ok, rho, -np.inf))
     return {"b": b, "s": s, "d": d, "z": z, "p": p, "reject": rej, "delta": delta, "resolved": resolved,
             "ungradable": ~gradable}
 
