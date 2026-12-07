@@ -61,7 +61,7 @@ was given to the plan as desk relayed it; he may amend any item below, and an am
 - The ensemble's design declaration, its writers and the pilot: the ibu-chi lane (it wrote the central per-event
   writer). Closure, coverage and the like-for-like wrapper: the five-observable lane. The pseudo-experiment wrappers
   and the priced limitations table: the limitation-resolver lane. Fences, windows and copies: cov2d.
-- The costs quoted to Joseph before this decision: 0.0236 CPU node-hours per unfolding
-  (`state/measurement-paper/phase1/mp1/S1-REPORT.md`), a recorded GPU-account timing
+- The costs quoted to Joseph before this decision: 6.04 CPU node-hours for 256 unfoldings, 0.0236 each
+  (`state/measurement-paper/5d-community-20261024/S1-REPORT.md`), a recorded GPU-account timing
   (`state/gpu-timing-20261023/REPORT.md`), and the allocation balances of the 2026-12-05 iris read
   (`DECISION-20261205-ibucovf-binding3-amendment5-bound.md`, `DECISION-20261205-eavail139-binding3-p-bound.md`).
