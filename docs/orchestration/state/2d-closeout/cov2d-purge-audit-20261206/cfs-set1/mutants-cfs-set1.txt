@@ -1,0 +1,35 @@
+baseline: rc 0 :: 36 checks, 0 FAIL | ALL PASS
+MUTANT pass1-size             KILLED :: 36 checks, 1 FAIL: size differs: rc 9, nothing written (no DEST) | FAILED
+MUTANT pass1-mtime            KILLED :: 36 checks, 1 FAIL: mtime differs: rc 9, nothing written (no DEST) | FAILED
+MUTANT pass1-nlink            KILLED :: 36 checks, 1 FAIL: a source has nlink 2: rc 9, nothing written (no DEST) | FAILED
+MUTANT pass1-reg              SURVIVED :: 36 checks, 0 FAIL | ALL PASS
+MUTANT realpath               KILLED :: 36 checks, 1 FAIL: SRC_DIR reached through a symlink: rc 9 (not its own realpath), nothing written | FAILED
+MUTANT dest-dir               KILLED :: 36 checks, 1 FAIL: DEST exists as a file: rc 9, untouched | FAILED
+MUTANT dest-owner             SURVIVED :: 36 checks, 0 FAIL | ALL PASS
+MUTANT noatime-flag           KILLED :: 36 checks, 1 FAIL: the source read opens with NOATIME and O_NOFOLLOW (static) | FAILED
+MUTANT open-vs-pass1          KILLED :: 36 checks, 1 FAIL: a source changes between pass 1 and its open: rc 1, no final for it | FAILED
+MUTANT after-key              KILLED :: 36 checks, 1 FAIL: a source atime moves during the read: rc 1, its .partial left, no final for it, earlier finals kept | FAILED
+MUTANT copied-size            SURVIVED :: 36 checks, 0 FAIL | ALL PASS
+MUTANT verify                 KILLED :: 36 checks, 1 FAIL: the CFS copy differs from the source: rc 1, no final, no .sha256 for it | FAILED
+MUTANT resume-compare         KILLED :: 36 checks, 1 FAIL: a rerun finds a final that does not match its record: rc 1, the final is not overwritten | FAILED
+MUTANT resume-record          KILLED :: 36 checks, 1 FAIL: a rerun finds a final without its .sha256: rc 1 | FAILED
+MUTANT part-trunc             KILLED :: 36 checks, 1 FAIL: a stale .partial is truncated and rewritten: rc 0, 1A equals its source | FAILED
+MUTANT final-lstat            KILLED :: 36 checks, 1 FAIL: a source copied earlier changes before the end: rc 1, no SOURCE.SHA256SUMS | FAILED
+MUTANT rename-before-verify   SURVIVED :: 36 checks, 0 FAIL | ALL PASS
+MUTANT wrote-escalate         SURVIVED :: 36 checks, 0 FAIL | ALL PASS
+MUTANT fsync                  SURVIVED :: 36 checks, 0 FAIL | ALL PASS
+MUTANT go-sha                 KILLED :: 36 checks, 1 FAIL: launcher wrong GO sha: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT script-sha             KILLED :: 36 checks, 1 FAIL: launcher script edited: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT ac                     KILLED :: 36 checks, 1 FAIL: launcher battery: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT lock                   KILLED :: 36 checks, 1 FAIL: launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT | FAILED
+MUTANT cert-9000              KILLED :: 36 checks, 1 FAIL: launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT | FAILED
+MUTANT check-only             KILLED :: 36 checks, 1 FAIL: launcher check-only: rc 0 with its own message, no ssh, no new OUT | FAILED
+MUTANT rcmd-nice              KILLED :: 36 checks, 1 FAIL: launcher happy: the remote command is exactly remote-command.txt (nice 19, timeout 7200, python -I -B -S -) | FAILED
+26 mutants: 20 killed, 6 survived (6 declared), 0 not applied
+  survivor pass1-reg: redundant by construction: a non-regular source (a symlink) is refused by the size check beside it and by the realpath check after it (the test's symlink case still refuses with rc 9)
+  survivor dest-owner: the test cannot make a directory owned by another user; the check refuses a DEST that is not ours (mutant dest-dir, the type check beside it, is killed)
+  survivor copied-size: a backstop: a source whose size changes during the read is refused first by the after-read lstat (mutant after-key is killed); a short read with an unchanged lstat cannot be made in a test
+  survivor rename-before-verify: ordering inside one success path: with both steps succeeding the end state is the same; a crash between them is the only difference (a final without .sha256 refuses on rerun, which the test resume-record case covers)
+  survivor wrote-escalate: a backstop: every exit-9 path runs before the first write, so the escalation to 1 never fires in a reachable state; it guards a future edit
+  survivor fsync: durability on a crash of the node is not observable in a local test; the CFS re-read and hash after the copy is the check that the bytes are there
+MUTANTS OK

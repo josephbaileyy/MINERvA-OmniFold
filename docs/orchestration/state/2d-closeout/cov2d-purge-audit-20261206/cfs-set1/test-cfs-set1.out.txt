@@ -1,0 +1,38 @@
+PASS FILES rows equal the 11-10 retention record (12 rows, size, mtime)
+PASS TOTAL is 171,136,616,965 and the record's sum
+PASS the block keeps O_NOATIME and no HOOK in the live script
+PASS the source read opens with NOATIME and O_NOFOLLOW (static)
+PASS happy: rc 0 and the DONE line
+PASS happy: 12 finals equal their sources
+PASS happy: no .partial or .tmp left; 12 .sha256 records and SOURCE.SHA256SUMS
+PASS happy: SOURCE.SHA256SUMS lists the 12 source sha256 in order
+PASS happy: source atimes and mtimes unchanged
+PASS size differs: rc 9, nothing written (no DEST)
+PASS mtime differs: rc 9, nothing written (no DEST)
+PASS a source missing: rc 9, nothing written (no DEST)
+PASS a source is a symlink: rc 9, nothing written (no DEST)
+PASS a source has nlink 2: rc 9, nothing written (no DEST)
+PASS DEST parent missing: rc 9, nothing written (no DEST)
+PASS SRC_DIR reached through a symlink: rc 9 (not its own realpath), nothing written
+PASS a source copied earlier changes before the end: rc 1, no SOURCE.SHA256SUMS
+PASS a source changes between pass 1 and its open: rc 1, no final for it
+PASS DEST exists as a file: rc 9, untouched
+PASS a source atime moves during the read: rc 1, its .partial left, no final for it, earlier finals kept
+PASS the CFS copy differs from the source: rc 1, no final, no .sha256 for it
+PASS a drop mid-file (killed after 1G's copy): only finals 1A-1F and 1G's .partial exist
+PASS the rerun resumes: 6 resume-skips, rc 0, every final equals its source, no .partial
+PASS a rerun finds a final that does not match its record: rc 1, the final is not overwritten
+PASS a rerun finds a final without its .sha256: rc 1
+PASS a stale .partial is truncated and rewritten: rc 0, 1A equals its source
+PASS launcher happy: rc 0, ssh called once with the pinned script on stdin
+PASS launcher happy: the remote command is exactly remote-command.txt (nice 19, timeout 7200, python -I -B -S -)
+PASS launcher happy: OUT holds ssh-rc 0, both shas, window, utc
+PASS launcher check-only: rc 0 with its own message, no ssh, no new OUT
+PASS launcher wrong GO sha: rc 3 with its own message, no ssh, no new OUT
+PASS launcher script edited: rc 3 with its own message, no ssh, no new OUT
+PASS launcher battery: rc 3 with its own message, no ssh, no new OUT
+PASS launcher no window lock: rc 3 with its own message, no ssh, no new OUT
+PASS launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT
+PASS launcher cert under 9000 s: rc 4 with its own message, no ssh, no new OUT
+36 checks, 0 FAIL
+ALL PASS
