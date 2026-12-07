@@ -128,7 +128,7 @@ With every Poisson at its mean, C-NODRAW checks:
 | exact inventory | `test_inventory_refusals` (missing, extra, partial) |
 | covariance rank | `cov_full_rank` False with 3 toys (`test_capture_equals_ll5d_b_toy_errors_bitwise`) and True with 17 (`test_capture_full_rank_is_flagged_true`) |
 | C-ALLOW | `test_c_allow_primary_refuses_second_entry_needs_an_ancestor_commit`; `test_every_tracked_copy_of_a_table_has_a_guarded_name` (by content) |
-| C-BLIND | `test_c_blind` (rev 2 `105d826a…` and (b1) `00e934e5…`) |
+| C-BLIND | `test_c_blind` (rev 2 `105d826a…`, (b1) `00e934e5…` and the (b1) amendment 1 `f896693f…`, bound 2026-12-07) |
 | C-SIGN, F3's disposition | `test_c_sign`: PASS; INVALID on a 1e-11 miss, 1 + σ ≤ 0, a NaN, UT or X_Tk ≤ 0, a shape mismatch, a non-finite σ (X_0 = 0), and a non-finite lhs. The tolerance is anchored to the stored r with A0's floor: 1e-12·\|r\| + 1e-15·max\|r\|, a prospective choice ruled 2026-12-06. The floor itself: a stored zero with lhs at half the floor passes and at twice the floor misses (read a1-2, Sonnet) |
 | the split | `test_r_stage_never_loads_cov2d`, `test_r_stage_refuses_where_ll5d_is_loaded`, `test_load_r_refuses_a_wrong_inputs_sha_truth_or_file`, `test_r_stage_record`, `test_load_r_round_trip` |
 

@@ -818,6 +818,8 @@ BOUND = {   # C-BLIND: the bound texts A1 implements (sha256 from the files; pre
         "105d826accfb0fdd53d9e4d7d89844d1ecc3e4af8b287eef4ce08cac851246ab",
     FDBIAS_DIR + "/AMENDMENT-A-BUILDSET-DRAFT-20261202.md":  # option (b1), DECISION-20261202-fdbias-buildset-amendment-bound
         "00e934e56d8d4613357c98293be69e5ed9e567cd9196d8571d68f4a478f19b5b",
+    FDBIAS_DIR + "/AMENDMENT-A-B1-PREPARTITION-DRAFT-20261207.md":  # (b1) amendment 1, form S,
+        "f896693f8a71d157d1aeb20ea10922a0955d5e17597db901b553e1f170e3fd73",  # DECISION-20261207-fdbias-b1-prepartition-amendment-bound
 }
 # C-ALLOW: F0b's and F1's per-experiment tables (rev 2 §6: 7384c651…, 997c7dae…). Every tracked copy carries one of
 # these basenames (a test checks that by content).

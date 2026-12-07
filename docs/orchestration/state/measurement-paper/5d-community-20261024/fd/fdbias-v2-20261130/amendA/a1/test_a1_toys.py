@@ -833,7 +833,7 @@ class ToyItem(World):
 
     def test_toy_preflight(self):
         res = A.toy_preflight(self.ns(), self.world())
-        self.assertEqual((res["c_blind"], res["c_allow"], res["denominator"]), ({"bound_texts": 2}, True, True))
+        self.assertEqual((res["c_blind"], res["c_allow"], res["denominator"]), ({"bound_texts": 3}, True, True))
         self.assertIsInstance(res["token"], A.Preflight)
         with self.assertRaisesRegex(A.Refusal, "bound commit"):
             A.toy_preflight(self.ns(), self.world(), bound_commit="0" * 40)
@@ -1156,7 +1156,7 @@ class Controls(unittest.TestCase):
         self.assertTrue(p.stdout.strip().splitlines()[-1].startswith("refused: prepare() has already run"), p.stdout)
 
     def test_c_blind(self):
-        self.assertEqual(A.c_blind(), {"bound_texts": 2})
+        self.assertEqual(A.c_blind(), {"bound_texts": 3})
         rel = next(iter(A.BOUND))
         with mock.patch.dict(A.BOUND, {rel: "0" * 64}):
             with self.assertRaisesRegex(A.Refusal, "C-BLIND"):
