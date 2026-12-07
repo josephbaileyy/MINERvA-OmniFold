@@ -1,0 +1,242 @@
+--- fbtars/cov2d_fbtars_hpss.sh (main, blob 691b8bee)
++++ peta-records/cov2d_peta_hpss.sh
+@@ -1,17 +1,21 @@
+ #!/bin/bash
+-# cov2d: a durable second copy on HPSS of IBUCOV-F fetch-bulk's 4 raw transport tars (the director, 2026-12-07).
+-# The tars are LOCAL files (~/ibucov-data/connects/fetch-bulk-20261206T235621Z/tar/, 89 MB); nothing on pscratch or CFS
+-# is read or written, so no protected path is involved. Runs only on the director's GO for this script's sha, inside
+-# cov2d's held window.
+-# usage: cov2d_fbtars_hpss.sh <sha256 of this script named in the GO> <cov2d window token> [--check-only]
++# cov2d: a durable copy on HPSS of tier3-design's 17 LOCAL-only record files of the 11-30/12-01 pscratch manifest and
++# removal (the director, 2026-12-07). The files are LOCAL (~/ibucov-data/connects/{manifest-fetch-20261130T200328Z,
++# remove-fetch-20261201T110248Z, remove-submit-20261201T065340Z}/, 1,221,190,522 B); they are read, never moved or
++# changed. Nothing on pscratch or CFS is read or written, so no protected path is involved. Runs only on the director's
++# GO for this script's sha, inside cov2d's held window. A variant of cov2d_fbtars_hpss.sh (fbtars/); the differences are
++# in diff-from-fbtars.txt.
++# usage: cov2d_peta_hpss.sh <sha256 of this script named in the GO> <cov2d window token> [--check-only]
+ #
+ # LOCAL (before any connect; a failure exits 9, nothing written to HPSS):
+-#   gates: the GO sha is this file's; /usr/bin/ssh; AC power; the held window's token; the NERSC cert >= 1800 s.
+-#   records: tars.tsv at tier3's receipt commit and SHA256SUMS at f710ad58, each read from git and pinned by its blob id.
+-#   members: each <jid>.tar is a regular file (not a link) whose size and sha256 equal BOTH records.
+-#   bundle: one GNU-format tar of the 4 (names fetch-bulk-20261206T235621Z/<jid>.tar, uid/gid 0, mode 0644, the file's
+-#   mtime), written to OUT; read back with tarfile and every member re-hashed against the records; its size and sha256
+-#   recorded. --check-only stops after the member checks (no OUT, no bundle, no connect).
++#   gates: the GO sha is this file's; /usr/bin/ssh; AC power; the held window's token; the NERSC cert >= 9000 s (the remote walls sum to 8400 s).
++#   records: the three committed digest files (two ALL-FILES.sha256 and remote-sha.txt), each read from git at C_REC
++#   and pinned by its blob id.
++#   members: each of the 17 is a regular file (not a link, no link on its path below SRC) whose size equals the members
++#   block and whose sha256 equals both the members block and its record's line.
++#   bundle: one GNU-format tar of the 17 (names = the paths below SRC, uid/gid 0, mode 0644, the file's mtime), written
++#   to OUT; read back with tarfile and every member re-hashed against the records; its size and sha256 recorded.
++#   --check-only stops after the member checks (no OUT, no bundle, no connect).
+ # REMOTE (saul login node; each ssh call under a local wall):
+ #   1 prep (exit 9 on failure): hsi/hpssquota present; hpssquota: used + bundle size fits the quota; hsi mkdir -p H;
+ #     H holds none of the names; a stdin put/get pilot round trip, removed after.
+@@ -23,7 +27,7 @@
+ #   6 only when 2-5 all pass: `hsi mv` part -> H/R.tar, then `hsi ls -l` and hpssquota; "listed" only when one ls row
+ #     names the final file with the bundle's size and the remote script reached its end marker.
+ # Every hsi/hpssquota/tar call in a script fed to `bash -s` reads /dev/null (only the pilot put reads its own file), so
+-#   no remote tool can consume the rest of the script from ssh's stdin (the director's review, 2026-12-07).
++#   no remote tool can consume the rest of the script from ssh's stdin.
+ # Exit 0 = archived, verified and renamed; 9 = stopped before writing to HPSS; 1 = stopped or failed after (the part
+ # name is left for a human).
+ set -u
+@@ -31,22 +35,46 @@
+ export LC_ALL=C COPYFILE_DISABLE=1
+ # --- environment-bound constants (the test rewrites only this block)
+ SSH=/usr/bin/ssh
+-SRC=/Users/josephbailey/ibucov-data/connects/fetch-bulk-20261206T235621Z/tar
+-OUTROOT=/Users/josephbailey/cov2d-data/fbtars
++SRC=/Users/josephbailey/ibucov-data/connects
++OUTROOT=/Users/josephbailey/cov2d-data/peta
+ LOCK=/Users/josephbailey/.cov2d/window.lock
+ CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+ REPO=/Users/josephbailey/local-research/MINERvA-OmniFold
+ PMSET=pmset
+ # --- end of the block
++# --- members and records (the test's synthetic cases rewrite only this block; its static check reads the real one)
++C_REC=652b55648f26c08e3a60bafe68bf602930c2b609
++RB=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128
++REC_M=$RB/pscratch-manifest/receipts/fetch-20261130T200328Z/ALL-FILES.sha256
++BLOB_M=c768f31ee5d057ad4764edc98959a5f6ef083b12
++REC_F=$RB/pscratch-removal/receipts/fetch-r1-20261201T110248Z/ALL-FILES.sha256
++BLOB_F=593643f1accea7545eeaaf9b6408ada335df4e3e
++REC_S=$RB/pscratch-removal/receipts/submit-r1-20261201/remote-sha.txt
++BLOB_S=4af2a12a524ea55132e284317729435c3ecd4848
++N_MEMBERS=17
++TOTAL=1221190522
++# <path below SRC> <size> <sha256> <record M|F|S> <the record's name for it>
++MEMBERS='manifest-fetch-20261130T200328Z/out.tar 455290880 1e5da8d74747b5044044ad60e8a5c7b18d4879b69909168c73c619167be19e21 M ./out.tar
++manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.entries.tsv 48404360 46fd118d7db637a4ae6242c17ba7d6fad64d48fa30b428403c092bc776af2bd0 M ./out/pet-final-design-20260925.cfs.entries.tsv
++manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest 57797776 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 M ./out/pet-final-design-20260925.cfs.manifest
++manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest.twin 57797776 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 M ./out/pet-final-design-20260925.cfs.manifest.twin
++manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.sha256 57797776 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 M ./out/pet-final-design-20260925.cfs.sha256
++manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.entries.tsv 48404238 ba43ae4acb5b5b6096dbddf06382d2e18a4c869d233504d2c05f553ff5d0c9ec M ./out/pet-final-design-20260925.entries.tsv
++manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.scratch.sha256 57797776 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 M ./out/pet-final-design-20260925.scratch.sha256
++manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.entries.tsv 18974573 0ff35f274fa8477b2cdc5d08d7549e8801a79152f8ae4bb5a1ce9f039b81e44d M ./out/pet-improvement-20260922.cfs.entries.tsv
++manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest 22311179 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 M ./out/pet-improvement-20260922.cfs.manifest
++manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest.twin 22311179 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 M ./out/pet-improvement-20260922.cfs.manifest.twin
++manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.sha256 22311179 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 M ./out/pet-improvement-20260922.cfs.sha256
++manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.entries.tsv 18974572 0671ef09676f737b020bff1cbd6bad4043801ac4a37de76e09561bfb17f8ac25 M ./out/pet-improvement-20260922.entries.tsv
++manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.scratch.sha256 22311179 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 M ./out/pet-improvement-20260922.scratch.sha256
++remove-fetch-20261201T110248Z/out.tar 57886720 a716473059909775f7c5b60f657c23acc2cab5c75050374c93facf586aea7926 F out.tar
++remove-fetch-20261201T110248Z/out/removal.log 57869547 495b76118bcd0ce2f6a19f928efc329b8d5c8702275b836fc725213b75fa38b1 F out/removal.log
++remove-fetch-20261201T110248Z/removal-list.tsv 97474906 2039fb9791a7de84bbb64f9287ee7812ba5f5f4b32950864e82f7bce2ab2d152 F removal-list.tsv
++remove-submit-20261201T065340Z/removal-list.tsv 97474906 2039fb9791a7de84bbb64f9287ee7812ba5f5f4b32950864e82f7bce2ab2d152 S removal-list.tsv'
++# --- end of the members block
+ HOST=saul.nersc.gov
+-H=/home/j/josephrb/ibucovf-fetchbulk-tars-20261206
+-R=fetch-bulk-tars-20261206T235621Z
+-JIDS="62744020 62744027 62744035 62744044"
+-RD=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/connects-20261206/fetch-bulk-20261206T235621Z
+-C_TSV=2cd97bc8282da944985bf26bbc2c85cecef80a83     # tier3's receipt commit (#1785): tars.tsv
+-TSV_BLOB=ce212a3e8b51c165c70787abcfbdefe64822030a
+-C_SUMS=f710ad583d6fe13d6b6fbacbb6fbd594a455cf86    # the OUT committed unread: SHA256SUMS with the tar lines
+-SUMS_BLOB=a49fc8479cfecf3f8dfd5b038d05bc7173170c8d
++H=/home/j/josephrb/ibucovf-peta-records-20261201
++R=ibucovf-peta-records-20261130-20261201
+ PY=/usr/bin/python3
+ 
+ stop() { echo "STOP (nothing written to HPSS): $*"; exit 9; }
+@@ -64,37 +92,44 @@
+ end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
+ [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || stop "the NERSC cert could not be read"
+ left=$(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+-[ "$left" -ge 1800 ] || stop "the NERSC cert has $left s left, under 1800"
++[ "$left" -ge 9000 ] || stop "the NERSC cert has $left s left, under 9000 (the remote walls sum to 8400 s)"
+ 
+ # the records, from git, pinned by blob id
+-for x in "$C_TSV:$RD/tars.tsv:$TSV_BLOB" "$C_SUMS:$RD/SHA256SUMS:$SUMS_BLOB"; do
+-  IFS=: read -r c p b <<< "$x"
+-  got=$(git -C "$REPO" rev-parse --verify -q "$c:$p") || stop "git cannot resolve $c:$p"
+-  [ "$got" = "$b" ] || stop "$c:$p is blob $got, not $b"
++for x in "M:$REC_M:$BLOB_M" "F:$REC_F:$BLOB_F" "S:$REC_S:$BLOB_S"; do
++  IFS=: read -r k p b <<< "$x"
++  got=$(git -C "$REPO" rev-parse --verify -q "$C_REC:$p") || stop "git cannot resolve $C_REC:$p"
++  [ "$got" = "$b" ] || stop "$C_REC:$p is blob $got, not $b"
+ done
+-TSV=$(git -C "$REPO" show "$C_TSV:$RD/tars.tsv") || stop "git show tars.tsv"
+-SUMS=$(git -C "$REPO" show "$C_SUMS:$RD/SHA256SUMS") || stop "git show SHA256SUMS"
++RECM=$(git -C "$REPO" show "$C_REC:$REC_M") || stop "git show $REC_M"
++RECF=$(git -C "$REPO" show "$C_REC:$REC_F") || stop "git show $REC_F"
++RECS=$(git -C "$REPO" show "$C_REC:$REC_S") || stop "git show $REC_S"
+ 
+-# the members: regular, not a link, size and sha256 equal both records
+-MAN=""
+-for j in $JIDS; do
+-  f=$SRC/$j.tar
++# the members: regular, not a link (nor a link on the path below SRC), size and sha256 equal the block and the record
++[ -d "$SRC" ] && [ ! -L "$SRC" ] || stop "$SRC is not a directory"
++MAN=""; n=0; sum=0
++while read -r m sz0 sh0 k e; do
++  [[ "$m" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] && [[ ! "/$m/" =~ /\.\.?/ ]] || stop "member name '$m' is not a plain relative path"
++  q=$SRC
++  IFS=/ read -r -a parts <<< "$m"
++  for c in "${parts[@]}"; do q=$q/$c; [ ! -L "$q" ] || stop "$q is a symlink"; done
++  f=$SRC/$m
+   [ -f "$f" ] && [ ! -L "$f" ] || stop "$f is not a regular file"
+   sz=$(stat -f %z "$f") || stop "stat $f"
++  [ "$sz" = "$sz0" ] || stop "$m is $sz bytes; the members block says $sz0"
+   sh=$(shasum -a 256 "$f") || stop "hash $f"; sh=${sh%% *}
+-  rows=$(printf '%s\n' "$TSV" | awk -F'\t' -v n="OUT/tar/$j.tar" '$1 == n' | wc -l | tr -d ' ')
+-  [ "$rows" = 1 ] || stop "tars.tsv has $rows rows for $j"
+-  t=$(printf '%s\n' "$TSV" | awk -F'\t' -v n="OUT/tar/$j.tar" '$1 == n {print $2" "$3}')
+-  [ "$t" = "$sz $sh" ] || stop "$j.tar is $sz $sh; tars.tsv says $t"
+-  rows=$(printf '%s\n' "$SUMS" | awk -v n="./OUT/tar/$j.tar" '$2 == n' | wc -l | tr -d ' ')
+-  [ "$rows" = 1 ] || stop "SHA256SUMS has $rows rows for $j"
+-  u=$(printf '%s\n' "$SUMS" | awk -v n="./OUT/tar/$j.tar" '$2 == n {print $1}')
+-  [ "$u" = "$sh" ] || stop "$j.tar is $sh; SHA256SUMS says $u"
+-  echo "member $j.tar: $sz bytes, sha256 $sh (equal to tars.tsv and SHA256SUMS)"
+-  MAN="$MAN$j.tar $sz $sh"$'\n'
+-done
+-[ "$(printf '%s' "$MAN" | wc -l | tr -d ' ')" = 4 ] || stop "not 4 members"
+-echo "local gates passed: script $GOSHA, token $TOKEN, AC, cert ${left}s, records $TSV_BLOB/$SUMS_BLOB"
++  [ "$sh" = "$sh0" ] || stop "$m is $sh; the members block says $sh0"
++  case "$k" in M) REC=$RECM;; F) REC=$RECF;; S) REC=$RECS;; *) stop "member $m: record '$k' unknown";; esac
++  rows=$(printf '%s\n' "$REC" | awk -v n="$e" '$2 == n' | wc -l | tr -d ' ')
++  [ "$rows" = 1 ] || stop "record $k has $rows rows for $e"
++  u=$(printf '%s\n' "$REC" | awk -v n="$e" '$2 == n {print $1}')
++  [ "$u" = "$sh" ] || stop "$m is $sh; record $k says $u"
++  echo "member $m: $sz bytes, sha256 $sh (equal to the members block and record $k)"
++  MAN="$MAN$m $sz $sh"$'\n'; n=$((n + 1)); sum=$((sum + sz))
++done <<< "$MEMBERS"
++[ "$n" = "$N_MEMBERS" ] || stop "$n members, not $N_MEMBERS"
++[ "$sum" = "$TOTAL" ] || stop "the members hold $sum bytes, not $TOTAL"
++[ "$(printf '%s' "$MAN" | awk '{print $1}' | sort -u | wc -l | tr -d ' ')" = "$N_MEMBERS" ] || stop "a member is listed twice"
++echo "local gates passed: script $GOSHA, token $TOKEN, AC, cert ${left}s, records $BLOB_M/$BLOB_F/$BLOB_S, $n members, $sum bytes"
+ [ "$FLAG" = --check-only ] && { echo "check-only: no bundle, no connect"; exit 0; }
+ 
+ TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/hpss-$TS
+@@ -114,22 +149,25 @@
+     for name, size, sha in man:
+         p = os.path.join(src, name)
+         st = os.lstat(p)
+-        ti = tarfile.TarInfo("fetch-bulk-20261206T235621Z/" + name)
++        ti = tarfile.TarInfo(name)
+         ti.size, ti.mtime, ti.mode, ti.uid, ti.gid, ti.uname, ti.gname = st.st_size, int(st.st_mtime), 0o644, 0, 0, "", ""
+         with open(p, "rb") as f:
+             t.addfile(ti, f)
+ got = []
+ with tarfile.open(bundle, "r:") as t:
+     for m in t:
+-        h = hashlib.sha256(t.extractfile(m).read()).hexdigest()
+-        got.append([m.name.rsplit("/", 1)[-1], str(m.size), h])
+-        print("bundle member %s %d %s" % (m.name, m.size, h))
++        h = hashlib.sha256()
++        f = t.extractfile(m)
++        for b in iter(lambda: f.read(1 << 20), b""):
++            h.update(b)
++        got.append([m.name, str(m.size), h.hexdigest()])
++        print("bundle member %s %d %s" % (m.name, m.size, h.hexdigest()))
+ if got != man:
+     sys.exit("the bundle's members differ from the records")
+ with open(exp, "x") as f:
+     for name, size, sha in man:
+-        f.write("fetch-bulk-20261206T235621Z/%s %s\n" % (name, size))
+-print("bundle: 4 members equal to the records")
++        f.write("%s %s\n" % (name, size))
++print("bundle: %d members equal to the records" % len(man))
+ PYEOF
+ cat "$OUT/bundle.txt"
+ BSZ=$(stat -f %z "$OUT/bundle.tar") || stop "stat bundle"
+@@ -161,8 +199,8 @@
+ ls=\$(hsi -q "ls -l $H" < /dev/null 2>&1) || { echo "hsi ls"; exit 9; }; printf '%s\n' "\$ls"
+ printf '%s\n' "\$ls" | grep -Eq "(^|[[:space:]/])\.?$R\.(tar|tar\.part|put-pilot)\\\$"; g=\$?
+ case "\$g" in 0) echo "$H already holds a name"; exit 9;; 1) echo "no name in $H";; *) echo "grep rc \$g"; exit 9;; esac
+-d=\$(mktemp -d /tmp/cov2d-fbtars.XXXXXX) || { echo "mktemp"; exit 9; }
+-printf 'cov2d fbtars pilot %s\n' "\$(date -u +%FT%TZ)" > "\$d/p"
++d=\$(mktemp -d /tmp/cov2d-peta.XXXXXX) || { echo "mktemp"; exit 9; }
++printf 'cov2d peta pilot %s\n' "\$(date -u +%FT%TZ)" > "\$d/p"
+ hsi -q "put - : $H/.$R.put-pilot" < "\$d/p" 2>&1; pp=\$?
+ hsi -q "get - : $H/.$R.put-pilot" < /dev/null > "\$d/b" 2>/dev/null; pg=\$?
+ cmp -s "\$d/p" "\$d/b"; pc=\$?
+@@ -180,24 +218,24 @@
+ 
+ fin() { echo "rc=$1 end $(date -u +%FT%TZ)"; echo "$1" > "$OUT/rc.txt"; exit "$1"; }
+ # 2 put
+-walled 900 "$OUT/bundle.tar" "$OUT/put.txt" "$OUT/put.err" "hsi -q \"put - : $TARP\""; urc=$?
++walled 2400 "$OUT/bundle.tar" "$OUT/put.txt" "$OUT/put.err" "hsi -q \"put - : $TARP\""; urc=$?
+ echo "put ssh rc=$urc"; cat "$OUT/put.txt" "$OUT/put.err"
+ [ "$urc" -eq 0 ] || { echo "STOP: the put failed; the part name $TARP may be left"; fin 1; }
+ bad=0
+ # 3 hashcreate + hashverify
+ printf '%s\n' "hsi -q \"hashcreate $TARP\" < /dev/null; echo \"hashcreate rc=\$?\"" "hsi -q \"hashverify $TARP\" < /dev/null; echo \"hashverify rc=\$?\"" > "$OUT/hash.sh"
+-walled 600 "$OUT/hash.sh" "$OUT/hash.txt" "$OUT/hash.txt" 'bash -s'; hrc=$?
++walled 1200 "$OUT/hash.sh" "$OUT/hash.txt" "$OUT/hash.txt" 'bash -s'; hrc=$?
+ cat "$OUT/hash.txt"; echo "hash ssh rc=$hrc"
+ [ "$hrc" -eq 0 ] && /usr/bin/grep -qx 'hashcreate rc=0' "$OUT/hash.txt" && /usr/bin/grep -qx 'hashverify rc=0' "$OUT/hash.txt" || bad=1
+ # 4 read-back to a local file
+-walled 900 /dev/null "$OUT/readback.tar" "$OUT/readback.err" "hsi -q \"get - : $TARP\""; grc=$?
++walled 2400 /dev/null "$OUT/readback.tar" "$OUT/readback.err" "hsi -q \"get - : $TARP\""; grc=$?
+ RSH=$(shasum -a 256 "$OUT/readback.tar"); RSH=${RSH%% *}
+ cmp -s "$OUT/bundle.tar" "$OUT/readback.tar"; crc=$?
+ echo "read-back: ssh rc=$grc sha256 $RSH cmp rc=$crc" | tee "$OUT/readback.txt"
+ [ "$grc" -eq 0 ] && [ "$crc" -eq 0 ] && [ "$RSH" = "$BSH" ] || bad=1
+ # 5 GNU tar -tvf on the login node
+ printf '%s\n' "set -o pipefail" "hsi -q \"get - : $TARP\" < /dev/null | tar -tvf -" > "$OUT/tvf.sh"
+-walled 900 "$OUT/tvf.sh" "$OUT/tvf.txt" "$OUT/tvf.err" 'bash -s'; trc=$?
++walled 1800 "$OUT/tvf.sh" "$OUT/tvf.txt" "$OUT/tvf.err" 'bash -s'; trc=$?
+ awk '{ print $6, $3 }' "$OUT/tvf.txt" > "$OUT/tvf-names.txt"
+ nf=$(awk 'NF != 6' "$OUT/tvf.txt" | wc -l | tr -d ' ')
+ if [ "$trc" -eq 0 ] && [ "$nf" = 0 ] && cmp -s "$OUT/tvf-names.txt" "$OUT/expected-tvf.txt"; then
