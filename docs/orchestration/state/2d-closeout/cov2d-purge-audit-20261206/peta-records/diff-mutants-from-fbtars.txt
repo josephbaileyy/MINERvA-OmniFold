@@ -1,0 +1,97 @@
+--- fbtars/mutants_cov2d_fbtars_hpss.py (main)
++++ peta-records/mutants_cov2d_peta_hpss.py
+@@ -1,20 +1,31 @@
+-"""Mutation run of cov2d_fbtars_hpss.sh: each mutant is one exact substitution in a COPY in a temp dir (never the live
+-tree); the test (test_cov2d_fbtars_hpss.py, given the copy's path) must FAIL for every mutant not declared below.
+-A baseline run of the unmutated copy must PASS first.
+-usage: nice -n 10 /usr/bin/python3 -I -B mutants_cov2d_fbtars_hpss.py   (exit 0 = baseline PASS, every mutant killed)"""
++"""Mutation run of cov2d_peta_hpss.sh: each mutant is one exact substitution in a COPY in a temp dir (never the live
++tree); the test (test_cov2d_peta_hpss.py, given the copy's path, with PETA_TEST_REAL=0: the real end-to-end run is
++skipped, its static real-input checks still run) must FAIL for every mutant not declared below. A baseline run of the
++unmutated copy must PASS first.
++usage: nice -n 10 /usr/bin/python3 -I -B mutants_cov2d_peta_hpss.py   (exit 0 = baseline PASS, every mutant killed)"""
+ import os, shutil, subprocess, sys, tempfile
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+-SCRIPT = os.path.join(HERE, "cov2d_fbtars_hpss.sh")
+-TEST = os.path.join(HERE, "test_cov2d_fbtars_hpss.py")
++SCRIPT = os.path.join(HERE, "cov2d_peta_hpss.sh")
++TEST = os.path.join(HERE, "test_cov2d_peta_hpss.py")
+ 
+ MUTANTS = [
+     ("go-sha", '[ "${s%% *}" = "$GOSHA" ] || stop', 'true || stop'),
+     ("ac", '*) stop "not on AC power" ;;', '*) : ;;'),
+     ("lock", '/usr/bin/grep -qx "token=$TOKEN" "$LOCK" || stop', 'true || stop'),
+-    ("cert-1800", '[ "$left" -ge 1800 ]', '[ "$left" -ge 1 ]'),
+-    ("tsv-compare", '[ "$t" = "$sz $sh" ] || stop', 'true || stop'),
+-    ("sums-compare", '[ "$u" = "$sh" ] || stop', 'true || stop'),
++    ("cert-9000", '[ "$left" -ge 9000 ]', '[ "$left" -ge 3600 ]'),
++    ("blob-pin", '[ "$got" = "$b" ] || stop', 'true || stop'),
++    ("block-size", '[ "$sz" = "$sz0" ] || stop', 'true || stop'),
++    ("block-sha", '[ "$sh" = "$sh0" ] || stop', 'true || stop'),
++    ("rec-rows", '[ "$rows" = 1 ] || stop', 'true || stop'),
++    ("rec-compare", '[ "$u" = "$sh" ] || stop', 'true || stop'),
++    ("rec-letter", "*) stop \"member $m: record '$k' unknown\";;", '*) REC=$RECM;;'),
++    ("n-members", '[ "$n" = "$N_MEMBERS" ] || stop', 'true || stop'),
++    ("total", '[ "$sum" = "$TOTAL" ] || stop', 'true || stop'),
++    ("dup", '|| stop "a member is listed twice"', '|| true'),
++    ("name-dotdot", '&& [[ ! "/$m/" =~ /\\.\\.?/ ]] ||', '||'),
++    ("comp-symlink", '[ ! -L "$q" ] || stop "$q is a symlink"', 'true || stop "$q is a symlink"'),
++    ("src-dir", '[ -d "$SRC" ] && [ ! -L "$SRC" ] || stop', '[ -d "$SRC" ] || stop'),
+     ("not-link", '[ -f "$f" ] && [ ! -L "$f" ] || stop', '[ -f "$f" ] || stop'),
+     ("check-only-exit", '[ "$FLAG" = --check-only ] && { echo "check-only: no bundle, no connect"; exit 0; }', ':'),
+     ("quota-fit", '|| { echo "does not fit the HPSS quota"; exit 9; }', '|| true'),
+@@ -23,6 +34,8 @@
+     ("pilot-check", '[ "\\$pp\\$pg\\$pc\\$pr" = 0000 ] ||', 'true ||'),
+     ("gnu-tar", "/usr/bin/grep -q '^tar (GNU tar)' \"$OUT/prep.txt\" || stop", 'true || stop'),
+     ("put-rc", '[ "$urc" -eq 0 ] || {', 'true || {'),
++    ("hashcreate-check", "&& /usr/bin/grep -qx 'hashcreate rc=0' \"$OUT/hash.txt\" ", ""),
++    ("readback-grc", '[ "$grc" -eq 0 ] && [ "$crc" -eq 0 ]', '[ "$crc" -eq 0 ]'),
+     ("hash-check", "/usr/bin/grep -qx 'hashverify rc=0' \"$OUT/hash.txt\" || bad=1", 'true || bad=1'),
+     ("readback-check", '[ "$grc" -eq 0 ] && [ "$crc" -eq 0 ] && [ "$RSH" = "$BSH" ] || bad=1', 'true || bad=1'),
+     ("tvf-compare", 'cmp -s "$OUT/tvf-names.txt" "$OUT/expected-tvf.txt"; then', 'true; then'),
+@@ -47,10 +60,9 @@
+ ]
+ # declared expected survivors, with the reason the test cannot (or need not) kill them
+ SURVIVORS = {
+-    "sums-compare": "the second record check is redundant by construction: tars.tsv (blob ce212a3e at 2cd97bc8) and "
+-                    "SHA256SUMS (blob a49fc847 at f710ad58) carry the same 4 sha256 lines (checked: diff rc 0), both pinned "
+-                    "by blob id, so any member that passes the tars.tsv compare also passes this one; the test cannot "
+-                    "make them disagree without changing a pin outside the rewritable block",
++    "not-link": "redundant by construction: the component walk just before it lstats every component of the member's "
++                "path, the member itself last, and refuses a symlink (mutant comp-symlink is killed by the member and "
++                "directory symlink cases); a regular-file check remains beside it",
+     "mv-rc": "a mutual backstop with mv-done: mv.sh runs under set -e, so any remote failure ends before its MV-DONE "
+              "marker AND gives a non-zero ssh rc; either check alone refuses (test quota-after-fail kills the pair; "
+              "a single drop of either cannot be made to pass a real failure)",
+@@ -63,17 +75,18 @@
+ 
+ 
+ def run_test(path):
+-    r = subprocess.run(["/usr/bin/python3", "-I", "-B", TEST, path], capture_output=True, text=True, timeout=1800)
++    env = dict(os.environ, PETA_TEST_REAL="0")
++    r = subprocess.run(["/usr/bin/python3", "-I", "-B", TEST, path], capture_output=True, text=True, timeout=1800, env=env)
+     last = (r.stdout.strip().splitlines() or ["(no output)"])[-2:]
+     return r.returncode, " | ".join(last)
+ 
+ 
+ def main():
+     src = open(SCRIPT).read()
+-    d = tempfile.mkdtemp(prefix="fbtars-mut-")
++    d = tempfile.mkdtemp(prefix="peta-mut-")
+     killed, survived, bad = [], [], []
+     try:
+-        base = os.path.join(d, "cov2d_fbtars_hpss.sh")
++        base = os.path.join(d, "cov2d_peta_hpss.sh")
+         open(base, "w").write(src)
+         rc, tail = run_test(base)
+         print("baseline: rc %d :: %s" % (rc, tail), flush=True)
+@@ -82,7 +95,7 @@
+         for name, old, new in MUTANTS:
+             if src.count(old) != 1:
+                 bad.append(name); print("MUTANT %s: the target occurs %d times (not applied)" % (name, src.count(old)), flush=True); continue
+-            p = os.path.join(d, "m-" + name, "cov2d_fbtars_hpss.sh"); os.makedirs(os.path.dirname(p))
++            p = os.path.join(d, "m-" + name, "cov2d_peta_hpss.sh"); os.makedirs(os.path.dirname(p))
+             open(p, "w").write(src.replace(old, new))
+             rc, tail = run_test(p)
+             k = rc != 0

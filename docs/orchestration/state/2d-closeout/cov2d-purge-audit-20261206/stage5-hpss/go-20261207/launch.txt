@@ -1,0 +1,4 @@
+gates passed: launcher 1a675be2b1e154740e4b7573cc6612fc8da87cf9640675a0b6543f1e4f701d0d, script 4e0e76128179053c1f54b5859ce7f32449dd64b54d7f550dcc45dbc26769751a, token ACK-COV2D-STAGE5-HPSS-20261207, AC, cert 68345s
+OUT=/Users/josephbailey/cov2d-data/stage5-hpss/hpss-20261207T211916Z
+ssh_rc=0 (output not shown: commit OUT first)
+rc=0

@@ -1,0 +1,49 @@
+--- ../base/connect_protected_listing.sh	2026-12-07 12:52:51
++++ connect_atrisk_listing.sh	2026-12-07 12:56:06
+@@ -1,14 +1,14 @@
+ #!/bin/bash
+-# cov2d purge audit (A): ONE login connect that pipes cov2d_protected_listing.py to root_6_28's python3 (3.11; the audit
++# cov2d at-risk listing: ONE login connect that pipes cov2d_atrisk_listing.py to root_6_28's python3 (3.11; the audit
+ # hook needs >= 3.8) on saul, pscratch only. Stat-only: O_NOATIME directory descriptors, lstat of every entry, no file
+ # opened, nothing written remotely. Runs only on the director's GO for this script's sha and inside cov2d's held window.
+-# usage: connect_protected_listing.sh <sha256 of cov2d_protected_listing.py named in the GO> <cov2d window token> [--check-only]
+-# OUT=/Users/josephbailey/cov2d-data/purge-audit/listing-<UTC>/ gets: listing.json (stdout), listing.err, ssh-rc.txt,
+-# script-sha256.txt, launcher-sha256.txt, remote-command.txt, utc.txt, quota.txt/quota.err (showquota and
+-# showquota m3246, the CFS project quota). The OUT is committed before it is read.
++# usage: connect_atrisk_listing.sh <sha256 of cov2d_atrisk_listing.py named in the GO> <cov2d window token> [--check-only]
++# OUT=/Users/josephbailey/cov2d-data/atrisk-listing/listing-<UTC>/ gets: listing.json (stdout), listing.err, ssh-rc.txt,
++# script-sha256.txt, launcher-sha256.txt, remote-command.txt, utc.txt, quota.txt/quota.err (showquota, showquota m3246
++# and cfsquota m3246, the CFS project quota). The OUT is committed before it is read.
+ set -u
+ HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+-SCRIPT=$HERE/cov2d_protected_listing.py
++SCRIPT=$HERE/cov2d_atrisk_listing.py
+ [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
+ GOSHA=$1; TOKEN=$2; FLAG=${3:-}
+ [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+@@ -27,8 +27,8 @@
+ RCMD='exec timeout -k 10 900 env -i PATH=/usr/bin:/bin LC_ALL=C /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S -'
+ echo "gates passed: script $GOSHA, token $TOKEN, AC, cert ${left}s"
+ [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+-TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=/Users/josephbailey/cov2d-data/purge-audit/listing-$TS
+-mkdir -p /Users/josephbailey/cov2d-data/purge-audit && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
++TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=/Users/josephbailey/cov2d-data/atrisk-listing/listing-$TS
++mkdir -p /Users/josephbailey/cov2d-data/atrisk-listing && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
+ echo "OUT=$OUT"
+ printf '%s\n' "$RCMD" > "$OUT/remote-command.txt"
+ printf '%s\n' "$s" > "$OUT/script-sha256.txt"
+@@ -40,10 +40,10 @@
+   -o ServerAliveInterval=15 -o LogLevel=ERROR saul.nersc.gov "$RCMD" < "$SCRIPT" > "$OUT/listing.json" 2> "$OUT/listing.err"
+ rc=$?
+ echo "$rc" > "$OUT/ssh-rc.txt"
+-# the CFS m3246 quota, read in the same window (the director, 2026-12-06): showquota for the user and the project;
+-# recorded only, never fatal (the listing's rc stands)
+-perl -e 'alarm 200; exec @ARGV or exit 127' /usr/bin/ssh -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 \
+-  -o LogLevel=ERROR saul.nersc.gov 'timeout 60 showquota; echo "showquota rc=$?"; timeout 60 showquota m3246; echo "showquota m3246 rc=$?"' \
++# the CFS m3246 quota, read in the same window (the director, 2026-12-06 and 2026-12-07): showquota for the user and the
++# project, and cfsquota m3246; recorded only, never fatal (the listing's rc stands)
++perl -e 'alarm 260; exec @ARGV or exit 127' /usr/bin/ssh -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 \
++  -o LogLevel=ERROR saul.nersc.gov 'timeout 60 showquota; echo "showquota rc=$?"; timeout 60 showquota m3246; echo "showquota m3246 rc=$?"; timeout 60 cfsquota m3246; echo "cfsquota m3246 rc=$?"' \
+   < /dev/null > "$OUT/quota.txt" 2> "$OUT/quota.err"
+ echo "quota ssh rc=$?" >> "$OUT/quota.txt"
+ echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"

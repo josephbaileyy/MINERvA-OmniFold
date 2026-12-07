@@ -1,0 +1,233 @@
+### Q1. Citations
+
+| Row | Citation | OK / WRONG | What the copy says |
+|---|---|---|---|
+| Cost B1 | `S1-REPORT.md:8,145` | **WRONG** (minor line error) | `:8` says `6.04 CPU node-h`; `:137` (not `:145`) gives `256 unfolds` and `6.04167`. `:145` is about the pilot's 1,500 s re-pricing line. |
+| Cost B0 | `ENSEMBLE-DECLARATION-f792d67f.md` §4 (`:166-186`); `gpu-timing-REPORT.md:22,30` | **OK** | `:166-186` matches accounts, CPU balance (`86.4`), rates (`0.028559`, `0.0250`, `0.0305`), and EST totals (`37.4`, `57.1`, `291.5`). `gpu-timing-REPORT.md:22,30` matches `411.25 s`, `0.028559 GPU node-h`, and `16 products` bitwise (`:29-30`). |
+| Cost B2 | B0 (`fd/receipts-ll5d/bulk/run/sacct-bulk-utc.txt`) | **OK** | `ENSEMBLE-DECLARATION-f792d67f.md:177-178` gives `50.357 / 1,649 = 0.0305`. (`sacct-bulk-utc.txt` itself is not in packet.) |
+| Cost B3 | `FD-F1-REPORT.md:136,143` | **OK** | `:143` gives `1.327500 node-h` total for 42 products (`:139`); `:136` gives `0.310000` for production `F1b′` (`gevgen`). |
+| Cost B4 | `fdbias-AMENDMENT-A.md:384,398` | **OK** | `:384` gives `207.94 node-h` for `N = 300`; `:398` gives director-reported CPU balance `~141.6 node-h`. |
+| Cost B5 | `note-appD_reproducibility.tex:28`; `note-sec3_strategy.tex:12`; `release-RELEASE-TOTALS.tsv` | **WRONG** (misread count) | `32,849,103` matches both `.tex` lines. `RELEASE-TOTALS.tsv` lists `12 C_resp` and `38 C_PL,5D` *files*, which `release-README.md:105-106` states include 1 built matrix and 4 MC truth predictions (so only `11` and `34` unfolds), and `6 model-spread` are fake-data unfolds (`ENSEMBLE-DECLARATION-f792d67f.md:83`), giving `1,231` data-side unfolds, not `1,242`. |
+| Base | `release-RELEASE-TOTALS.tsv`; `DECISION-20261207-joseph-fine-grid-replica-release-scope.md:49`; `fdbias-AMENDMENT-A.md:396-397` | **OK** (see Q3 for arithmetic) | `1,200 + 454 + 8 + 8,545 = 10,207` matches `RELEASE-TOTALS.tsv:9-12`. Decision `:49` gives `~320 CPU node-h` and `0.8–1.4 TB`. Amendment A `:396-397` matches GPU/Delta approval dates. |
+| A1 | `note-sec3_strategy.tex:33-34`; `note-sec5_xsec.tex:159`; `note-appD_reproducibility.tex:25-28` | **OK** | `:33-34` separates 2D benchmark (`\estTwoD{}`) and recoil extensions (central values for 3D/4D); `sec5_xsec:159` and `appD:25-28` state deposited weights are CV only and give no uncertainty. |
+| A2 | `note-sec5_xsec.tex:11-18,159`; `note-sec4_closure.tex:9` | **OK** | `sec5_xsec:11,18` state shifted-edge uncertainty borrowing; `:159` states no closure test on published grid; `sec4_closure:9` reads verbatim `"All closure and coverage tests use our analysis grid."` |
+| A3 | `note-sec3_strategy.tex:79,230,299`; `note-sec4_closure.tex:15-22,78-83`; `note-sec5_xsec.tex:118-131`; `note-sec6_conclusions.tex:21`; `DECISION-20261207-fdbias-a7nuwro-coverage-fail.md` rulings 5–6; `fdbias-AMENDMENT-A.md:148-149` | **OK** (macro values) | All cited statements match. Note: `1–14 of 300`, `13.5`, and `21.8` are printed via `\fvval`/`\lrval` macros whose `values_*.tex` files are not in the packet (`0 of 300` is corroborated at `note-main_note.tex:68`). |
+| A4 | `note-sec3_strategy.tex:230,286,294-299`; `note-sec4_closure.tex:78`; `OUTCOME-20261105-fd-stab-none-pass.md` | **OK** | `:230` matches verbatim; `:286,294-299` match omitted terms and 5D construction; `sec4_closure:78` matches omitted toy draws; `OUTCOME` (`:20,26`) confirms `NONE_PASS`. |
+| A5 | `note-sec3_strategy.tex:268-275,305-307`; `note-sec6_conclusions.tex:21-23`; `note-appD_reproducibility.tex:122-123`; `FD-1B-DECLARATION.md:32` | **OK** | All cited lines match, including `"containment holds by construction"` (`appD:123`) and data-seen constraint (`FD-1B-DECLARATION.md:32`). |
+| A6 | `note-sec4_closure.tex:28,36-52`; `note-sec5_xsec.tex:157`; `note-sec6_conclusions.tex:15,32` | **OK** | `sec4_closure:38` gives `W` marginal meeting criterion while `(E_avail, W)` peak cells are `2.2%–9.4%` low; `sec6_conclusions:15` states `W^reco` is fixed by the other inputs. |
+| A7 | `note-sec3_strategy.tex:12,283`; `note-sec4_closure.tex:44-57` (`:56`); `note-sec6_conclusions.tex:17,29`; `KNOWN_ISSUES.md` 77 | **WRONG** (line number & truncated quote) | The quote `"No tested change … brings either bias below the criteria"` is at `sec4_closure:54`, not `:56` (which is `\label{sec:gbdt-model-dependence}`), and `:54` adds `"with the uninflated covariance, or the GiBUU hybrid's bias below them with \CrepFiveD"` (`q3` tilt passes under `C_rep`, `:49`). `ρ` values (`0.125`, `0.179`) are `\fvval` macros in `:52`. Rest OK. |
+| A8 | `note-sec3_strategy.tex:12,286`; `note-sec4_closure.tex:61-65`; `note-sec5_xsec.tex:39`; `OUTCOME-20261105-fd-stab-none-pass.md` | **OK** (`:65` blank) | `sec4_closure:61-64` matches (`:65` is blank). Note `OUTCOME` (`:26`) gives `0.528 / 4.22` for rounding-spread stability of cross-fitting, not algorithm bias. |
+| A9 | `note-sec3_strategy.tex:266,294`; `note-sec4_closure.tex:72`; `note-appD_reproducibility.tex:135-136`; `OUTCOME-20261108-rs1-rounding-mechanism.md`; `CATALOG.md:517`; `release-README.md:227-234` | **OK** (minor unverified / unstated detail) | Note lines and `release-README` match. `OUTCOME-20261108-rs1` supports K1 and K5 on `"this pseudo-experiment"` (`:128`), without naming it `"GiBUU-like"`. `CATALOG.md` is not in the packet. |
+| A10 | `note-sec3_strategy.tex:83,94,178-206`; `note-sec4_closure.tex:9-13,41-44,83` | **OK** | `sec3_strategy:83` states hybrid tests lack recoil-energy-scale variation; `:178-206` cover background checks (`:191` one run period 5D spot check); `sec4_closure:9` states same detector sim & one-period signal tests. |
+| A11 | `note-sec2_datasets.tex:21-28,51-97`; `note-sec5_xsec.tex:54`; `DECISION-20261130-joseph-eavail-139-for-v2.md` | **OK** (decision not in packet) | Note lines match all observable definition caveats. `DECISION-20261130` is not in packet (`fdbias-AMENDMENT-A.md` §10 confirms `139.57 MeV` for v2). |
+| A12 | `note-sec2_datasets.tex:103-111`; `note-sec3_strategy.tex:59`; `note-appD_reproducibility.tex:28,77`; `release-README.md:256-261` | **OK** | All cited counts (19 of 224, 2,801 outside) and support/completeness rules match. |
+| A13 | `note-sec3_strategy.tex:256-262,281`; `note-sec5_xsec.tex:36-41,159` | **OK** | Shared inputs, missing MINERvA universes, and ill-conditioned `V_pub` match. |
+| A14 | `note-sec2_datasets.tex:12-17,37`; `note-sec5_xsec.tex:11,24,36-39,65,85`; `note-sec6_conclusions.tex:23` | **WRONG** (minor line off-by-one) | `sec5_xsec:65` is a `%` comment line; the undetermined `0.10 <= E_avail < 0.20 GeV` gap is at `sec5_xsec:64`. All other citations match. |
+| A15 | `note-sec3_strategy.tex:37,61,79-83`; `note-sec5_xsec.tex:105,163,172-184`; `note-appD_reproducibility.tex:77` | **OK** | All cited lines match 3D/4D/purity/shares/generator comparisons. |
+| A16 | `note-sec3_strategy.tex:83`; `note-sec5_xsec.tex:172,190`; `note-sec6_conclusions.tex:21`; `KNOWN_ISSUES.md` 82, 97 | **OK** | Matches null rate unmeasured, carbon target, GiBUU 20 GeV cutoff, and post hoc coarse-projection check. |
+| A17 | `note-main_note.tex:47,134-140`; `note-appD_reproducibility.tex:8,22,73,95-145` | **OK** | Deposit snapshot pending, prespecification rule, replay limits, and choices table all match. |
+| B1 | `release-README.md:235-250` | **OK** | `:247` states `C_e <= 196 (192)` and full reported `<= 205 (201)` at any binning. |
+| B2 | `OPEN_ITEMS-OI-137-line232.txt`; `BRIEF-oi137.md:31`; `register-paper-rows.tsv` Q20 (`n61`) | **OK** (`n61` not in packet) | `BRIEF-oi137.md:31` matches verbatim; Q20 matches (`"No finite-ensemble correction"`). (`n61` not in packet.) |
+| B3 | `release-README.md:173,238-246` | **OK** | Rank bounds (`137`, `1` each, `1`, `3`, `4`, `2`) and first `100 Flux entries` (`:173`) match. |
+| B4 | `release-README.md:180-188`; `build_cmodel5d.py:5-10,67-69`; `FD-F1-REPORT.md`; `note-records_r06_limitations.tex:114`; `FD-F1-DECLARATION.md:292-296`; `fdbias-AMENDMENT-A.md` §2 | **WRONG** (misread) | `FD-F1-DECLARATION.md:292-300` states **only G18** overlaps `GENIE+MEC` (Valencia 2p2h); **AR23** uses `SuSAv2` (`"is not the Valencia family"`, `:300`) and overlaps *G18* via CCQE (`NievesQELCCPXSec`). Saying `"Both overlap the GENIE+MEC direction"` misreads `:292-300`. Rest OK. |
+| B5 | `release-README.md:227-234`; `S1-REPORT.md:478-482`; `KNOWN_ISSUES.md` 80 | **OK** | All-row binning (`by construction`), zero `C_seed`, and `~37%` bootstrap variance match. |
+| B6 | `note-sec4_closure.tex:15`; `FD-1B-DECLARATION.md:45`; `register-paper-rows.tsv` Q37 | **OK** | Verbatim/exact match across all three records. |
+| B7 | `note-sec6_conclusions.tex:11` | **OK** | Verbatim match. |
+| B8 | `note-sec3_strategy.tex:79` | **OK** | Matches 2D row of `tab:validity`. |
+| B9 | `note-appD_reproducibility.tex:28`; `DECISION-20261207-fdbias-a7nuwro-coverage-fail.md` | **OK** | `:20-21` confirms 4 of 32,849,103 rows have ratio `0` for `A7_nuwro`. |
+| B10 | `note-sec4_closure.tex:9`; `register-paper-rows.tsv` Q38 | **OK** | Verbatim match. |
+| B11 | `release-README.md:256-261` | **OK** | Support rule applied to cells, never to single fine bins. |
+| B12 | `ENSEMBLE-DECLARATION-f792d67f.md:156-157,210` | **OK** | Verbatim match (`φ_f` per fine cell; C-UNION (b) runs only on pilot's data replica). |
+| B13 | `release-README.md:251-254` | **OK** | Closure/coverage tested only at 16 cells. |
+| B14 | `release-README.md:255`; `ibuchi2-edges-README.md:1-12`; `KNOWN_ISSUES.md` 103 | **OK** (minor omission) | Matches; note KI 103 (`line 93`) also lists two 3D marginal χ² values (`appC_supplementary.tex:255,259`) alongside 2D. |
+| B15 | `note-sec4_closure.tex:17`; `DECISION-20261207-joseph-fine-grid-replica-release-scope.md:44,46`; `CATALOG.md:286` | **OK** (`CATALOG.md` not in packet) | `0 of 300` corroborated via `note-main_note.tex:68`; Decision `:44,46` match. |
+| B16 | `note-sec6_conclusions.tex:29` | **OK** | Verbatim quotes match. |
+| B17 | `note-sec6_conclusions.tex:15`; `note-sec4_closure.tex:38` | **OK** | Matches `W^reco` dependency and `(E_avail, W)` failure. |
+| B18 | `—` | **OK** | Correctly marked as having no record citation. |
+| B19 | `ibuchi2-resp-README.md:6`; `ibuchi2-README.md:58` | **OK** | `0.747` vs `0.861` (`:30` of `resp/README.md`) and reco overflow explanation (`:58`) match. |
+| B20 | `KNOWN_ISSUES.md` 75; `register-paper-rows.tsv` Q27 | **OK** | KI 75 (`line 65`) confirms candidate R (`400/31`) cuts paired bias `>80%` and failed on numerical floor; Q27 matches. |
+| B21 | `KNOWN_ISSUES.md` 81, 82, 97, 101, 102 | **OK** (one cross-ref note) | All five KIs match. (The `p∥ < 10 GeV` `C_model` domain is in `build_cmodel5d.py:67-69`, not KI 82.) |
+| B22 | `KNOWN_ISSUES.md` 85, 91, 92, 93, 94, 104; Q21–Q23; `note-sec3_strategy.tex:256` | **WRONG** (misapplied KI 104 & stale KI 85 framing) | **KI 104 (`line 94`) is NOT a 2D-only row**: it applies to the 5D fine-grid `V_Z`, `V_EW`, and `covariance_eavailW.npz`! Also, KI 85's `1.6×` band was the earlier `VL170` band, not the quoted `S1` block (`KI 85`, `line 75`). |
+| C1 | `note-sec4_closure.tex:72`; `ENSEMBLE-DECLARATION-f792d67f.md:171,180,205-206`, `receipts/f32/` | **OK** | Matches `0.80` stat σ, GPU-CPU bitwise 16 products, float32 effects (`5.50e-8`, `3.08e-11`), and unrecorded pseudo-writer GPU rate. |
+| C2 | `ENSEMBLE-DECLARATION-f792d67f.md:207-209` | **OK** | C-KEY (`:208`) and C-ROW (`:209`) match (`:207` is C-F). |
+| C3 | `ENSEMBLE-DECLARATION-f792d67f.md:210` | **OK** | C-UNION (a) and (b) match. |
+| C4 | `note-sec3_strategy.tex:299` | **OK** | Scale factors per eigenvalue band on 16 cells. |
+| C5 | `OPEN_ITEMS-OI-137-line232.txt` | **OK** | Records the finite-`N` precision bias hazard. |
+| C6 | `ENSEMBLE-DECLARATION-f792d67f.md:154,197`; `DECISION-20261207-cfs-copy-three-sets.md` | **OK** (decision not in packet; minor omission) | `:197` (`myquota`) and `:154` (`13.1 GB`) match. (`ENSEMBLE-DECLARATION` §7 `:239-240` does name CFS and HPSS as the permanent copy route.) |
+| C7 | `note-sec6_conclusions.tex:21` | **OK** | Verbatim match. |
+| D | `DECISION-20261207-fdbias-a7nuwro-coverage-fail.md` rulings 1–6; `fdbias-AMENDMENT-A.md:24-30,44-46` | **WRONG** (minor line range; false "not on record" for V3) | Rulings 1–6, `r_min = 1.73e-11` (`:59`), and `:44-46` match. `(d′) PERSISTS` and `χ² 396–610` are at `fdbias-AMENDMENT-A.md:22-27` (`:28-30` is D1). **Line 176 falsely says V3's cost is "not on record"**—`fdbias-AMENDMENT-A.md:399,404` states `about 77 node-h` for V3 (two families at 300 draws). |
+
+---
+
+### Q2. Status
+
+Most statuses in Sections A and B are well-supported by the records, with the following issues:
+1. **A8 (`FIXABLE → PARTLY`)**: Under the table's own definition (`00-LIMITATIONS-TABLE.md:83`), `PARTLY` means *"the plan removes part of it, and the rest is stated."* The plan as written (items 1–7) includes neither an IBU-vs-OmniFold algorithm term nor cross-fitting, so it removes no part of A8. The status should be `FIXABLE (algorithm term) + INHERENT (which method is closer)`.
+2. **A16 (`FIXABLE → FIXABLE (null, recoil) + INHERENT (joint power)`)**: Calling "joint power" `INHERENT` misstates `note-sec5_xsec.tex:190`, which only says the 10 already-tested hybrid hypotheses add no rejection beyond coarse projections, and explicitly adds: *"Whether the joint information helps to distinguish more similar models remains open."* Column 5 of A16 itself prices a power ensemble (`9–20 node-h`). Thus incremental joint power on more similar models is `FIXABLE`, not `INHERENT`.
+3. **A10 (`PARTLY → PARTLY`)**: Like A8, the plan as written does not add `C_resp` draws to toys or a recoil-energy-scale band (it only broadens binnings and keeps the existing F0/LL5D toy draws, which in LL5D's `all` reading already include n/p transport). So `FIXABLE (C_resp in toys, recoil band) + INHERENT (single detector simulation)` is more accurate than `PARTLY`.
+4. **A3 (`PARTLY FIXABLE`), A4 (`PARTLY FIXABLE`), A9 (`PARTLY FIXABLE`)**: These use a hybrid label outside the four defined status words (`RESOLVED`, `PARTLY`, `FIXABLE`, `INHERENT`). Substantively, the distinctions in A3 (success not assured even after bias term/fresh truths), A4 (block-model approximation inherent; full toy draws fixable, noting `C_PL` and `C_resp` enter as surrogates unless redesigned), and A9 (zero seed spread inherent to deterministic config; tie-preserving stabilisation fixable) are supported.
+5. **B2 (`FIXABLE by design, with a residual`)**: `FIXABLE` by shrinkage/regularization + condition-number reporting is supported, though proposing a single Hartlap factor ignores `BRIEF-oi137.md` §4 & §8, which show no single Hartlap factor applies to a mixed block sum.
+6. **B22 (`2D-only rows`)**: `KNOWN_ISSUES.md` 104 is a 5D exploratory fine-grid issue (`V_Z`/`V_EW`), not a 2D-only row with cost 0.
+
+No row called `INHERENT` (other than A16's "joint power") could be removed by a stated rerun or design change, and no row called `RESOLVED` is shown impossible by the records (provided A2/B14 declare MINERvA's grid as noted).
+
+---
+
+### Q3. Costs and Arithmetic
+
+Recomputation of every derived number:
+- **Unfold counts**:
+  - **B5 data-side unfolds**: Table sums `1,000 + 1 + 175 + 10 + 12 + 38 + 6 = 1,242`. However, `release-README.md:105-106` shows `C_resp` has `11` unfolds (+ 1 matrix) and `C_PL,5D` has `34` unfolds (+ 4 MC truths), and `ENSEMBLE-DECLARATION-f792d67f.md:83` classifies the `6` model-spread unfolds as fake-data unfolds, not data-side unfolds. Correct data-side count (without 80 seeds) is **`1,231`** (`1,230` new captures + CV), matching `ENSEMBLE-DECLARATION:142`'s `1,311 - 80 = 1,231`.
+  - **Base campaign**: `1,242 + 10,207 + 2,000 = 13,449` sums correctly, **but double-counts the 2,000 new toys**: `ENSEMBLE-DECLARATION:185-186` gives `386.0` GPU node-h for `(A) + 2N (= 2,000) held-out-tune replicas + (B) (= 10,207)`. Adding `2,000 × 0.0305 = 61.0` CPU node-h on top (`386.0 + 61.0 = 447`) both double-counts the 2,000 held-out-tune joint-coverage runs (`57.1` GPU node-h already inside `386.0`) and adds CPU node-h to GPU node-h.
+  - **FDBIAS A3**: `11 × (2 × 300 + 4) = 6,644` items; `6,644 × 0.031298 = 207.94` node-h. Exact.
+  - **B1 extra replicas**: `1,000 - 50 = 950`. Exact.
+- **Node-hours at stated rates**:
+  - B1 rate: `6.04167 / 256 = 0.02360` CPU node-h/unfold (`13,449 × 0.0236 = 317.4 ≈ 317`; `1,000 × 0.0236 = 23.6`; `950 × 0.0236 = 22.42 ≈ 22.4`; `80 × 0.0236 = 1.89 ≈ 1.9`; `2 × 0.0236 = 0.047 ≈ 0.05`). All exact.
+  - Prompt rate (`0.036`, marked "not on record"): `13,449 × 0.036 = 484.2 ≈ 484`; `1,000 × 0.036 = 36`. Exact.
+  - B0 GPU-CPU rate (`0.028559 = 411.2535 / 3600 / 4`): `1,310 × 0.028559 = 37.41 ≈ 37.4`; `2,000 × 0.028559 = 57.12 ≈ 57.1`; `10,207 × 0.028559 = 291.50 ≈ 291.5`; sum `386.0`. Exact.
+  - B2 LL5D rate (`0.0305 = 50.357 / 1,649`): `300 × 0.0305 = 9.15 ≈ 9.2`; `60 × 0.0305 = 1.83 ≈ 1.8`; `2,000 × 0.0305 = 61.0`. Exact.
+  - B3 (`FD-F1-REPORT.md:143`): `1.3275 ≈ 1.33`. Exact.
+- **Storage at float32**:
+  - `32,849,103 × 4 B = 131.396 MB ≈ 131.4 MB` per unfold; `1,000 × 131.4 MB = 131.4 GB`; `1,242 × 131.4 MB = 163.2 GB` (`1,231 × 131.4 MB = 161.8 GB`). Arithmetic exact in decimal GB (note `ENSEMBLE-DECLARATION` §3 recommends float64, doubling storage to `345.7 GB` with seeds / `~325 GB` without).
+  - Union side files (C6): `17 × 16 × 7 × 7 × 6 = 79,968` bins × `8 B` (float64) × `2` histograms × `10,207` = `13.06 GB ≈ 13.1 GB`. Exact.
+- **Hartlap factors** (`(N - 1) / (N - p - 2)` at `N = 1,000`):
+  - `p = 205`: `999 / 793 = 1.2598 ≈ 1.26`.
+  - `p = 272`: `999 / 726 = 1.3760 ≈ 1.38`.
+  - `p = 500`: `999 / 498 = 2.0060 ≈ 2.01`.
+  All exact.
+- **Rank sums** (B1 & B3):
+  - Systematic blocks: `137 (bands) + 5 (laterals) + 1 (C_norm) + 3 (C_model) + 4 (C_resp) + 2 (C_PL) = 152`.
+  - With `N = 1,000` (`C_stat ≤ 999`) and `C_seed = 0`: `999 + 152 = 1,151`. Exact.
+- **"At least 53 directions" claim** (B3):
+  - At `205` bins, `205 - 152 = 53` orthogonal directions lie in the null space of the systematic covariance (`rank ≤ 152`), carrying statistical uncertainty only. Exact.
+- **Record-tracing of costs**: Every rate is traced to a record (or marked "not on record" / "my estimate"), **except Section D falsely marks V3's cost as "not on record"** when `fdbias-AMENDMENT-A.md:399,404` records `about 77 node-h`. (Also `S1-REPORT.md:145` should be `:137`.)
+
+---
+
+### Q4. Completeness
+
+Limitations stated in `note-*.tex`, `KNOWN_ISSUES.md`, or `register-paper-rows.tsv` not covered (or misclassified) in `00-LIMITATIONS-TABLE.md`:
+1. **Unweighted flux universes in `V_Z` / `V_EW` (`KNOWN_ISSUES.md` 104, line 94)**: The exploratory 5D fine-grid covariance (`V_Z`, `V_EW`, `covariance_eavailW.npz`) weights the 100 flux universes equally rather than by the `ν-e + IMD` constraint weights. Misplaced into B22 ("2D-only rows").
+2. **`C_resp` omitted physics (`register-paper-rows.tsv` Q16, line 17, status `open`)**: `C_resp` omits neutron and muon deposits, as well as species, energy-dependence, and resolution effects beyond a uniform scale shift. (A4/A10 mention omitted response generally without naming these specific omissions.)
+3. **Run-period block noise & width uncertainty (`register-paper-rows.tsv` Q18, line 19; `note-records_r06_limitations.tex:73`)**: `C_PL,5D` is not corrected for bootstrap noise (dominated by replica noise in some cells), and with 3 period groups its size is poorly determined (`0.73–2.56`). Missing from A5 and B3.
+4. **16-cell merging rule timing (`note-sec2_datasets.tex:105`)**: The box-merging rule used simulation only, *"although earlier data unfolds and uncertainty diagnostics had already been examined"* (omitted from `tab:choices-after-results` and A17).
+5. **Minor scope/inherent/record caveats**:
+   - `Q06` (`register-paper-rows.tsv:7`): data from an earlier production of the MINERvA open-data release.
+   - `Q12` (`register-paper-rows.tsv:13`; `KNOWN_ISSUES.md` 77, line 67): no reporting definition meets the frozen useful-precision target (`10–13%` envelope).
+   - `Q14` (`register-paper-rows.tsv:15`; `note-records_r06_limitations.tex:112`): coverage pooled over bins is not a simultaneous probability over all bins.
+   - `Q24` (`register-paper-rows.tsv:25`; `note-sec3_strategy.tex:254`; `note-records_r06_limitations.tex:107`): 2D published flux uncertainty is larger (`4.01%` vs `3.55%`) for a reason the released inputs cannot determine.
+   - `Q40` (`register-paper-rows.tsv:41`): generator-comparison `χ²` sensitivity to flux correlations.
+   - `KNOWN_ISSUES.md` 26 (line 23; `note-sec2_datasets.tex:67-68`): the inherited `1.17` `E_avail^reco` scale factor has no upstream or local justification (`±10%` band proposed at `OI-31`).
+   - `KNOWN_ISSUES.md` J36 (line 22) & `note-records_r06_limitations.tex:51`: global POT scaling vs per-playlist flux differences (`~0.2%` effect).
+   - `note-sec4_closure.tex:15,19`: 2D coverage toys omit the simulation-statistics part of `V_stat`, and the 2D `C_run` rescore rests on an untested generative law.
+
+---
+
+### Q5. Placement (`Belongs`)
+
+- **B22 (`Belongs: 2D`) misplaces a 5D issue as 2D-only**: `KNOWN_ISSUES.md` 104 (`V_Z`, `V_EW`, `covariance_eavailW.npz` unweighted flux universes) is a **5D** exploratory fine-grid issue (`note-sec3_strategy.tex:37`, `note-sec5_xsec.tex:105`, `note-appD_reproducibility.tex:77`), not a 2D-only row that leaves when 2D becomes a cross-check.
+- **A15 (`Belongs: both`) misplaces 5D/3D/4D items as `both`**: Everything described in A15 (legacy 3D/4D central values, fine-grid purity `V_Z`/`V_EW`, 5D regional shares at `sec5_xsec:184`, and 16-cell generator comparisons at `sec5_xsec:172`) belongs to **5D** (and 3D/4D), not 2D.
+- **Minor placement nuances**:
+  - **A11 (`Belongs: 5D`)**: The muon fiducial cuts (`sec2_datasets:21-28`) apply to `both`, while the hadronic observable definitions are `5D`.
+  - **A12 (`Belongs: 5D`)**: The 19 unreported corner muon cells (`sec3_strategy:59`) and finite-sample limits apply to `both`; the 4 omitted boxes, 2,801 out-of-grid events, and fine-cell completeness apply to `5D`.
+  - **B9 (`Belongs: 5D`)**: 2D OmniFold weights are also tied to the same `32,849,103` simulated sample (`appD:25`), so this applies to `both` if 2D stays as a cross-check.
+  - **B14 (`KI 103 2D`)**: `KNOWN_ISSUES.md` 103 also lists two 3D marginal χ² values (`appC_supplementary.tex:255,259`).
+  - **B21 (`Belongs: both`)**: The cited `KNOWN_ISSUES.md` items (81, 82, 97, 101, 102) are all 5D/(E_avail,W)/3D generator comparison defects (only relevant to 2D if 2D's `C_model` uses GiBUU, which is not shown in the packet).
+
+---
+
+### Q6. The Joseph Lines
+
+Checking whether each Joseph line is a decidable yes/no question matching the row's fix:
+- **Not yes/no questions**:
+  - **A15**: `"Remove the legacy 3D/4D/purity results from the paper, or keep them labelled descriptive?"` is an A-or-B choice, not a yes/no question (and omits regional shares and generator comparisons).
+  - **C4**: `"Declare either an inflation rule for any binning, or drop the inflation in favour of the bias term (A3a)?"` is an either/or choice, not a yes/no question (and omits that A3a is held and untested at new binnings).
+  - **C5**: `"See B2: a finite-sample correction or shrinkage..."` is a cross-reference statement, not a question.
+- **Multiple / bundled choices**:
+  - **A3**: Asks **two** yes/no questions `(a)` and `(b)`; `(a)` (`"Finish and include the FDBIAS bias term?"`) bundles finishing/testing the held v2 amendment with unconditionally including it before V3 passes.
+  - **B2**: `"Declare a finite-sample correction (or shrinkage) and a condition-number report..."` bundles two distinct alternatives (Hartlap vs shrinkage), leaving the choice undecided even on a "yes" (`BRIEF-oi137.md` §8 advises against a single Hartlap factor on a block sum).
+- **Mismatches / ambiguities with the row's fix**:
+  - **A1**: Uses `~1,242` instead of the corrected `1,231` data-side count (without seeds) or `1,311` (with seeds per `ENSEMBLE-DECLARATION`).
+  - **A10**: `"Add a dedicated recoil-energy-scale band?"` does not specify whether to add it to the hybrid generator tests (`sec3_strategy:83`, as col. 5 implies) or to the 5D covariance.
+  - **A14**: Asks about `"the three unexplained features"`, whereas A14's Limitation column lists **four** (`flux gap, muon shape, high-momentum tracks and low-recoil excess`), and `sec6_conclusions:23` lists three (`run-period step [A5], 2D shape difference, high-p_par tracks`).
+  - **A16**: Asks only about the null ensemble, omitting the power ensemble (`9–20 node-h` in col. 5).
+  - **C1**: `"until the pilot is bitwise on the production nodes?"` oversimplifies `C-DRIFT`, which is bitwise for `C-BIND`/`C-RERUN` but uses tolerances (`≤ 1e-14` / `1e-12`) for `C-F` and `C-UNION` (`ENSEMBLE-DECLARATION:206,210`).
+- **Well-formed and matching**: A2, A4, A5, A6, A7, A8, A9, A11, A12, A13, A17, B3, B4 (aside from "one or two"), B12, B19, B20, B21, C2, C3, C6, C7, D.
+
+---
+
+### Q7. Section C (New Risks) and Section D
+
+- **Section C accuracy vs `ENSEMBLE-DECLARATION-f792d67f.md`**:
+  - **C1**: Control (`C-DRIFT`, `:206`), GPU-CPU bitwise 16 products (`:171`), float32 effects (`5.50e-8`, `3.08e-11`, `:132-133`), and unrecorded pseudo-writer GPU rates (`:180`) are accurately described. **Real residual**: pseudo-experiment writers are not yet tested bitwise on `m3246_g`, and the pilot (`§6`, `:216-221`) covers `s5p_numerics`, `s5p_nullexp`, and `ll5d_b`, omitting `s5p_universe`, `s5n_pseudo`, and `pvl_unfold` (each class is still gated by `C-BIND`/`C-RERUN`). Also note `ENSEMBLE-DECLARATION` §3 recommends `float64` (unlike the prompt's `float32`).
+  - **C2**: `C-KEY` (`:208`) and `C-ROW` (`:209`) are accurately described. **Real residual**: `C-F` sums weights per fine cell, so permuting rows inside a single fine cell leaves `C-F` unchanged.
+  - **C3**: `C-UNION (a)` and `(b)` (`:210`) are accurately described. **Real residual**: `(b)` runs only on the pilot's data replica, and neither `(a)` nor `(b)` tests uniformity of `φ_f` inside split fine cells (B12).
+  - **C4 & C5**: Accurately marked `"None yet"` in `ENSEMBLE-DECLARATION-f792d67f.md`. Residuals are real (16-cell inflation has no rule for new binnings; `N/2` ensures neither conditioning nor coverage).
+  - **C6**: Accurately notes `myquota` checks scratch (`:197`) and union files add `13.1 GB` (`:154`). **Inaccuracy/omission**: `ENSEMBLE-DECLARATION` §7 item 3 (`:239-240`) *does* specify CFS and HPSS as the permanent copy route (only available quota and public deposit host limits are unrecorded), and C6 quotes `163–172 GB` (`float32`) whereas B0 §3 recommends `float64` (`345.7 GB` at `N=1,000` with seeds, or `~325 GB` without).
+  - **C7**: Accurately notes `release-README.md` covers only the binned set (no per-event replica rules yet). Residual is real (`note-sec6_conclusions.tex:21`).
+- **Section D accuracy vs `DECISION-20261207-fdbias-a7nuwro-coverage-fail.md` and `fdbias-AMENDMENT-A.md`**:
+  - Accurately summarizes job 62792852 (`10 PASS`, `A7_nuwro FAIL` with 4 zero ratios, `A7_genie_cv` `r_min = 1.73e-11`), rulings 1–6 (hold until general amendment to `(b1)` §3–§4 is bound), ratio coverage unchanged by this campaign, V3 generalization test (`:44-46`), and `(d′) PERSISTS` (`χ² 396–610` vs `37–40`).
+  - **Error**: Line 176 (and lines 183–185) claim `"V3's cost is not on record in the files read"`, whereas `fdbias-AMENDMENT-A.md:399,404` records V3's cost as **`about 77 node-h`** (two families at 300 draws). Note also that building `C_bias` at new declared binnings (e.g., 205 muon bins) requires every bin's `X_{T,k}` to be finite and positive (`fdbias-AMENDMENT-A.md:79`), and `A3` is a separate `207.94 node-h` campaign.
+
+---
+
+### Numbered List of All Findings
+
+1. **MAJOR — B22 misclassifies `KNOWN_ISSUES.md` 104 (5D fine-grid `V_Z`/`V_EW` unweighted flux) as 2D-only.**
+   - Evidence: `00-LIMITATIONS-TABLE.md:148` puts `KNOWN_ISSUES.md 104` under B22 (`Belongs: 2D`, `"None applies to the five-observable result... Cost 0 if 2D becomes a cross-check"`). `KNOWN_ISSUES.md:94` states KI 104 is *"Confined to the scale-only fine-grid family (`V_Z`, its projection `V_EW` and the deposit's `covariance_eavailW.npz`)"*, which are 5D exploratory products (`note-sec3_strategy.tex:37`, `note-sec5_xsec.tex:105`, `note-appD_reproducibility.tex:77`).
+   - Fix: Remove `KNOWN_ISSUES.md 104` from B22 and state it as a 5D exploratory-product limitation (until dropped or rebuilt).
+
+2. **MAJOR — B4 misreads `FD-F1-DECLARATION.md:292-296` on AR23 overlapping `GENIE+MEC`.**
+   - Evidence: `00-LIMITATIONS-TABLE.md:130` says of G18 and AR23: `"Both overlap the GENIE+MEC direction (FD-F1-DECLARATION.md:292-296)."`. `FD-F1-DECLARATION.md:292-300` (and `FD-F1-REPORT.md:94-97`) state only **G18** uses Valencia 2p2h (`NievesSimoVacasMECPXSec`, overlapping `GENIE+MEC`), while **AR23** uses `SuSAv2MECPXSec` (`"AR23's 2p2h is not the Valencia family"`, `:300`) and overlaps *G18* via `NievesQELCCPXSec`.
+   - Fix: Correct B4 to state that G18 overlaps `GENIE+MEC` (Valencia 2p2h) while AR23 shares CCQE (`NievesQELCCPXSec`) with G18 (and cites `:292-300`).
+
+3. **MAJOR — A16 calls "joint power" `INHERENT`, contradicting `note-sec5_xsec.tex:190` and A16's own column 5.**
+   - Evidence: `00-LIMITATIONS-TABLE.md:118` gives status `FIXABLE (null, recoil) + INHERENT (joint power)`, while column 5 prices `"Null and power ensembles: not on record; my estimate 9–20 node-h at B2"` and `note-sec5_xsec.tex:190` states *"Whether the joint information helps to distinguish more similar models remains open."*
+   - Fix: Change A16 status to `FIXABLE (null, power, recoil)` (noting only that the 10 already-tested hypotheses are already rejected in coarse projections) and include the power ensemble in the Joseph line.
+
+4. **MAJOR — Section D falsely claims V3's cost is "not on record".**
+   - Evidence: `00-LIMITATIONS-TABLE.md:176,183-185` state `V3's cost is not on record`, whereas `fdbias-AMENDMENT-A.md:399,403-404` states `V3 (two families at 300 draws, about 77 node-h)`.
+   - Fix: Replace `"not on record"` in Section D and lines 183–185 with `about 77 node-h (two families at 300 draws, AMENDMENT-A-DRAFT-20261202.md:399,404)`.
+
+5. **MAJOR — Base campaign cost arithmetic double-counts the 2,000 held-out-tune runs and mixes GPU and CPU node-hours.**
+   - Evidence: `00-LIMITATIONS-TABLE.md:71-72` adds `61.0` CPU node-h (`2,000 × 0.0305` at B2) on top of B0's `386.0` GPU node-h (`ENSEMBLE-DECLARATION-f792d67f.md:184-186`) to get `447`. B0's `386.0` already includes `57.1` GPU node-h (`:185`) for `2N = 2,000` held-out-tune replicas (`ll5d_b --role stat` for 205-bin joint coverage, `:85,88`).
+   - Fix: Keep B0's `386.0 GPU node-h` without adding `61.0` CPU node-h (or explicitly note if an extra 2,000 nuisance toys beyond `2N` is intended, and do not sum GPU and CPU node-hours without conversion).
+
+6. **MAJOR — B5 / A1 data-side unfold count (`1,242`) misreads `release-RELEASE-TOTALS.tsv`.**
+   - Evidence: `00-LIMITATIONS-TABLE.md:63-64` counts `12 C_resp`, `38 C_PL,5D`, and `6 model-spread` as data-side unfolds (`= 1,242`). `release-README.md:105-106` specifies `C_resp` has `11` unfolds (+ 1 matrix) and `C_PL,5D` has `34` unfolds (+ 4 MC truths); `ENSEMBLE-DECLARATION-f792d67f.md:83` puts the `6` model-spread unfolds in §1(B) (fake-data), giving `1,231` data-side unfolds without seeds (`161.8 GB` at float32).
+   - Fix: Update B5 (and A1) to `1,231` data-side unfolds (`161.8 GB` at float32, or note `ENSEMBLE-DECLARATION` §3's recommended `float64` at `~325–346 GB`).
+
+7. **MAJOR — A8 status `PARTLY` conflicts with the table's definition of `PARTLY`.**
+   - Evidence: `00-LIMITATIONS-TABLE.md:83` defines `PARTLY` as `"the plan removes part of it, and the rest is stated"`, and `:110` assigns `PARTLY` to A8 even though the plan (items 1–7) includes neither an IBU-vs-OmniFold term nor cross-fitting. (Similarly A10's plan items do not add `C_resp` draws or a recoil band.)
+   - Fix: Mark A8 as `FIXABLE (algorithm term) + INHERENT (which method is closer)` (and clarify A10 as `FIXABLE + INHERENT`).
+
+8. **MAJOR — A15 is placed as `Belongs: both` instead of `5D`.**
+   - Evidence: `00-LIMITATIONS-TABLE.md:117` lists legacy 3D/4D central values, fine-grid purity `V_Z`/`V_EW`, 5D regional shares (`note-sec5_xsec.tex:184`), and 16-cell generator comparisons (`:172`), all of which belong to 5D (and 3D/4D), not 2D.
+   - Fix: Change A15 `Belongs` from `both` to `5D`.
+
+9. **MAJOR — Completeness gaps from `register-paper-rows.tsv` and `note-*.tex`.**
+   - Evidence: Missing from the table: (a) `register-paper-rows.tsv` Q16 (`line 17`, `open`): `C_resp` omits neutron/muon deposits, energy-dependence, and resolution effects beyond a uniform scale; (b) `register-paper-rows.tsv` Q18 (`line 19`) & `note-records_r06_limitations.tex:73`: `C_PL,5D` is uncorrected for bootstrap noise (dominated by replica noise in some cells) and its size is poorly determined (`0.73–2.56`); (c) `note-sec2_datasets.tex:105`: the 16-cell merging rule was committed after earlier data unfolds and uncertainty diagnostics were examined (absent from A17 / `tab:choices-after-results`).
+   - Fix: Add Q16 to A4/A10, Q18 to A5/B3, and `sec2_datasets:105` to A17.
+
+10. **MAJOR — Joseph-line formatting and decidability defects (A3, A14, A15, B2, C4, C5).**
+    - Evidence: `00-LIMITATIONS-TABLE.md:92,105,116,117,128,157,158`. A15 (`"Remove..., or keep..."`) and C4 (`"Declare either..., or drop..."`) are either/or choices; C5 (`"See B2:..."`) is not a question; A3 asks two questions and conflates finishing/testing held v2 FDBIAS with unconditionally including it; A14 asks about `"the three unexplained features"` when column 1 lists four; B2 bundles `"finite-sample correction (or shrinkage)"` despite `BRIEF-oi137.md` §8 arguing against a single Hartlap factor for a block sum.
+    - Fix: Rewrite each as a single unambiguous yes/no question matching one concrete fix.
+
+11. **MINOR — Citation line-number and text inaccuracies (Cost B1, A7, A9, A14, B14, C2, C6, D).**
+    - Evidence:
+      - Cost B1 (`00-LIMITATIONS-TABLE.md:46`): cites `S1-REPORT.md:145` instead of `:137` for `256 unfolds = 6.04167 node-h`.
+      - A7 (`:109`): cites `sec4_closure:56` instead of `:54` for `"No tested change …"`, and omits the `:54` qualifier (`with the uninflated covariance...`).
+      - A9 (`:111`): describes RS1's pseudo-experiment as `"GiBUU-like"`, which is not stated in `OUTCOME-20261108-rs1-rounding-mechanism.md`.
+      - A14 (`:116`): cites `sec5_xsec:65` (a `%` comment) instead of `:64`.
+      - B14 (`:140`): notes KI 103 as `2D`, omitting its two 3D marginal χ² values (`KNOWN_ISSUES.md` 103).
+      - C1 (`:154`): Joseph line says `"bitwise"` for the whole pilot, whereas `C-DRIFT` uses `1e-14`/`1e-12` tolerances for `C-F`/`C-UNION` (`ENSEMBLE-DECLARATION-f792d67f.md:206,210`).
+      - C2 (`:155`): cites `B0 :207-209` (`:207` is `C-F`; `C-KEY`/`C-ROW` are `:208-209`).
+      - C6 (`:159`): states a permanent home is `"not on record"`, whereas `ENSEMBLE-DECLARATION-f792d67f.md:239-240` names CFS and HPSS as the permanent copy route (only quota and public deposit limits are unrecorded), and omits `float64` sizes (`345.7 GB` with seeds).
+      - D (`:175`): cites `AMENDMENT-A-DRAFT-20261202.md:24-30` instead of `:22-27` for `(d′) PERSISTS` and `χ² 396–610`.
+    - Fix: Correct each line number and phrasing against the cited record.
+
+12. **MINOR — Minor completeness and placement items.**
+    - Evidence: `Q06`, `Q12` (`KI 77`), `Q14` (`note-records_r06_limitations.tex:112`), `Q24` (`sec3_strategy:254`, `note-records_r06_limitations.tex:107`), `Q40`, `KI 26` (`1.17` `E_avail^reco` scale, `sec2_datasets:67-68`), `KI J36` / `note-records_r06_limitations.tex:51` (`~0.2%` playlist flux difference), and `sec4_closure:15,19` (2D omission of simulation-statistics in toys; untested `C_run` rescore law) are omitted; A11 (`5D`), A12 (`5D`), B9 (`5D`), and B21 (`both`) have minor 2D/5D scope overlaps; A10's Joseph line doesn't specify covariance vs hybrid tests; A3/A4/A9 use `"PARTLY FIXABLE"` outside the four defined status terms.
+    - Fix: Add brief notes or scope qualifiers where appropriate, and harmonize status terms with lines 82–85.
+
+VERDICT: NO BLOCKER
