@@ -38,7 +38,7 @@ REPO = HERE.parents[6]
 AN = REPO / "docs/analysis-note"
 DECL = REPO / "docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md"
 GROUPS = {
-    "note": "sec_intro sec2_method sec3_twod sec4_higherdim sec5_multidim sec6_conclusions appA_methods appB_negweight "
+    "note": "sec_intro sec2_datasets sec3_strategy sec4_closure sec5_xsec sec6_conclusions appA_methods "
             "appC_supplementary appD_reproducibility main_note".split(),
     "primer": ["primer_body"],
     "records": "records_earlier_labels records_r01_intro records_r02_method records_r03_twod sec_tension "

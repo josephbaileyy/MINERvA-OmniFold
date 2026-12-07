@@ -143,6 +143,16 @@ python3 check_note_records.py pin
 echo "=== records move (every record, pointer and ledger probe holds) ==="
 python3 check_note_records.py probe records-inventory-base-20261122.json .
 
+# (8c) The body restructure into Ben's outline (2026-12-07; DECISION-20261207): history-cuts/move-manifest-restructure-
+# 20261207.tsv proves that each new body file is its base commit's lines, verbatim or with only the sectioning command
+# demoted, plus declared new lines (new headings, source comments, blank separators) and nothing else, and that every
+# line of every removed source file lands exactly once, proved between the base commit and the new files' landing
+# blobs, so later edits of the moved text do not fail it. Source and git only; without docs/orchestration/ (the
+# standalone note repository) the verdict is SKIP; in the canonical checkout a missing manifest, base or blob FAILS.
+echo "=== body move manifest (new body files = base lines verbatim + declared new lines; every removed line once) ==="
+python3 check_move_manifest.py --self-test
+python3 check_move_manifest.py --check
+
 # (9) N2-1 (note register round n2, director rulings 2026-10-26): the posted note cites records entries by number
 # through \recentry{<tag>}; the numbers are generated from app_provenance.tex into records_entry_numbers.tex, which
 # preamble.tex inputs. A stale file stops the build here, before any PDF or deposit export is made. The self-test

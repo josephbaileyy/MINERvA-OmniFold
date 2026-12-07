@@ -38,3 +38,23 @@ App. G's Section R1, which P9 requires to keep its numbered entry whether or not
 | R-RENAME-8 | b1ce9e7f72d8a4e2bff4a5c568dc5e3c4209a25ab7a40315e5a7bd60cd800fab | ac572b062c869d6bc176ea636f5df769ec3480aa47bdcaeb60fa27bac764b9c7 | M-20261127-V | DECISION-20261127-joseph-note-symbols-records-rename-orphans.md sec. 5 |
 | R-RENAME-9 | 75c6083bc3f2ac56af0d77222625e2ec2c0241f8df79729f88eb8d39bbeb4846 | 7fc3f2eb5d99e6c98d37770a32639f8b02bb886c5dd99a07ecc4a96288cd2845 | M-20261127-V | DECISION-20261127-joseph-note-symbols-records-rename-orphans.md sec. 5 |
 | R-RENAME-10 | 882e70da4502d026827889d15d01293447e4cf295fa375e85f28c5caeb154ab9 | f66eea45385ccbb62c19c41ec5b049069061e3aeb38879020af3feed69e213e0 | M-20261127-V | DECISION-20261127-joseph-note-symbols-records-rename-orphans.md sec. 5 |
+
+## R-FIX rows (Joseph, DECISION-20261027-joseph-absence-audit-items-3-4.md item 2; check_note_records.py P5)
+
+The restructure into Ben's outline (PR #2) moved App. B's text into Sec. 3. The two record headings below printed
+"From App. 3.2" and "From App. 3.2.1". Each is corrected in place to "From Sec. ...".
+
+| id | old sha256 | new sha256 | reason | authority |
+|---|---|---|---|---|
+| R-FIX-6 | be09d75dc948653717e5b7957cb25e1894709bd22b1406ec80c2794be80cd44e | 8b3edf8adda24545a30f131c2424b2075ff19d08e24253b20fc08055c9b96b06 | App. history, the heading "From App.~\ref{app:negweight}, the extended-fiducial footing and the measured size of the choice": the restructure (PR #2) moved the target from App. B into Sec. 3, so the heading printed "From App. 3.2"; pointer word only, App.~ -> Sec.~ (the \ref is unchanged). It is an R-FIX, not an R-EDIT, because the word App. is not a pointer token | DECISION-20261207-joseph-fix-b-and-ben-restructure-in-v1.md (the restructure into Ben's outline); DECISION-20261119c-joseph-note-compression-outline.md item 3 (records-document pointers follow the new structure), with R-EDIT-4 and R-FIX-5 of records-move-ledger.md as precedent; director-note's ruling of 2026-12-07 (records J5, PR #2) |
+| R-FIX-7 | 3328eecf16246322d55aa74bc58ed76e169e0ce2c913e95acf43abc424317752 | 1f386ce66cdd9907684ee2b3af276824bc3179cffbe32349544164ebbdcc1fcc | App. history, the heading "From App.~\ref{sec:negweight-estimator}, the continuous estimand": the restructure (PR #2) moved the target from App. B into Sec. 3, so the heading printed "From App. 3.2.1"; pointer word only, App.~ -> Sec.~ (the \ref is unchanged). It is an R-FIX, not an R-EDIT, because the word App. is not a pointer token | DECISION-20261207-joseph-fix-b-and-ben-restructure-in-v1.md (the restructure into Ben's outline); DECISION-20261119c-joseph-note-compression-outline.md item 3 (records-document pointers follow the new structure), with R-EDIT-4 and R-FIX-5 of records-move-ledger.md as precedent; director-note's ruling of 2026-12-07 (records J5, PR #2) |
+
+## R-EDIT rows (director ruling 2026-10-26; check_note_records.py P5)
+
+The restructure (PR #2) moved the 2D uncertainty subsection out of the section that `sec:results` heads (the old
+Sec. 3, now Sec. 5.1) into Sec. 3.3.1. The App. history row below cited `sec:results` for the published 2D per-bin
+uncertainty, which Sec. 5.1 no longer holds; its pointer now names `sec:results-uq` (Sec. 3.3.1).
+
+| id | old sha256 | new sha256 | reason | authority |
+|---|---|---|---|---|
+| R-EDIT-5 | 46f399bb29c871f740816beeb9a11b45f9b0af06808636068cdd40e0988d1b31 | 345d8bcacafdc15a85acaba2be8d7e115bac44afd1900fb155723a36b97d0173 | App. history, struck-values table, the row "The published 2D total, as a per-bin median relative $\sigma$ (\S\ref{sec:results}, Table~\ref{tab:uq}, and the article)": the restructure (PR #2) moved the uncertainty subsection that holds Table uq out of the old Sec. 3 into Sec. 3.3.1, so \S\ref{sec:results} now printed 5.1; the pointer is retargeted to sec:results-uq. Pointer token only (\ref{sec:results} -> \ref{sec:results-uq}) | director-note's ruling of 2026-12-07 on the moves-PR read triage (A3: move-induced pointer defects fixed in PR #2); DECISION-20261119c-joseph-note-compression-outline.md item 3 (records-document pointers follow the new structure), with R-EDIT-4 of records-move-ledger.md as precedent |

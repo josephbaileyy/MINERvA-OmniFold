@@ -1,0 +1,141 @@
+% Body restructure into Ben's outline (DECISION-20261207): lines moved verbatim from faf760cb0573; history-cuts/move-manifest-restructure-20261207.tsv lists every line's source (BODY-MOVES checks it).
+\section{Datasets}
+\label{sec:part-method}
+
+% Bibliography mappings for keys introduced in this section: Andreopoulos:2009rq         arXiv:0905.2517 GEANT4:2002zbu              doi:10.1016/S0168-9002(03)01368-8 Nachman:2025staypositive    doi:10.1103/yx16-h7n9
+
+% J2 (DECISION-20261207 default): the subsection 'Particle-level simulations' of Ben's outline goes here; it prints no heading until its text exists (brief model descriptions and settings). sec2_method:6-38 (heading renamed from 'MINERvA data, simulation, and event selection')
+\subsection{MINERvA data and detector-level simulations}
+\label{sec:minerva-data}
+\label{sec:experiment}
+
+MINERvA was a fine-grained scintillator detector in the NuMI beam at Fermilab, immediately upstream of the MINOS near detector~\cite{MINERvA:2013zvz}. The central scintillator tracker provides the hydrocarbon target and reconstructs the interaction vertex and outgoing charged tracks. The tracker and electromagnetic calorimeter measure energy deposited by the hadronic recoil. The downstream MINOS spectrometer measures the charge and momentum of muons matched to MINERvA tracks. The exposure was taken with forward horn current. We use the flux prediction distributed with MINERvA's public data release, which includes the PPFX hadron-production reweighting of the NuMI simulation~\cite{MINERvA:2016iqn} and an in situ flux constraint. For the medium-energy run periods, the version of the MINERvA Analysis Toolkit that we use loads a combined constraint based on neutrino--electron scattering in the forward- and reverse-horn-current beams and on inverse muon decay. Ref.~\cite{MINERvA:2021owq} reports using the forward-horn-current neutrino--electron scattering measurement of Ref.~\cite{Valencia:2019nue} to constrain its flux prediction.
+% Flux wording (Joseph 2026-11-29, via rewrite-helper; the director's check): the flux used is MINERvA-101/MAT's pTmu_reweightedflux_integrated, the 0-100 GeV nu-e-constrained integral (stageA/REPORT.md sec. 3.5; M4-DEFINITIONS.md:184), not the paper's quoted normalization (App. D.1). R9 (2026-12-05): MAT commit 35097b65ab1680db8058f9ede18fecffdc3a1ea3, FluxReweighter.cxx:504-507 (state/flux-diff-20261205/MAT-CONSTRAINT-PROVENANCE.md).
+
+\phantomsection
+\label{sec:evloop}
+The analyzed files span twelve run periods and contain $1.0574\times10^{21}$ protons on target (POT), compared with $1.061\times10^{21}$ POT in Ref.~\cite{MINERvA:2021owq}. Our selection yields $4\,119\,797$ reconstructed data events. We use GENIE 2.12.6~\cite{Andreopoulos:2009rq} to generate the reference sample. We apply MINERvA Tune v1 as an event weight using the MINERvA Analysis Toolkit. Simulated events pass through the Geant4-based MINERvA detector simulation~\cite{GEANT4:2002zbu}. We apply the same reconstruction and selection to simulation and data. Simulated event weights include the scaling to the data exposure.
+
+\phantomsection
+\label{sec:selection}
+The signal follows the inclusive charged-current (CC) $\nu_\mu$ definition on hydrocarbon of Ref.~\cite{MINERvA:2021owq}. The true vertex must lie within the central tracker fiducial volume, $5980<z<\SI{8422}{mm}$ and within an apothem of \SI{850}{mm}. This volume contains $3.2353\times10^{30}$ nucleons. The true muon must satisfy
+\begin{equation}
+  \theta_\mu<20^\circ,\quad
+  1.5<p_\parallel<\SI{60}{GeV/c},\quad
+  p_T\le\SI{4.5}{GeV/c} .
+  \label{eq:muon-fiducial}
+\end{equation}
+The reconstructed selection requires a vertex in the same fiducial volume and a muon at $\theta_\mu<20^\circ$ matched to a successfully fitted MINOS track. We reject antineutrino candidates and events with more than one dead upstream discriminator pair along the projected primary track in every unfolding. The simulated background includes selected neutral-current events, other-flavor or wrong-sign CC interactions, interactions outside the fiducial volume, and CC $\nu_\mu$ events that enter the reconstructed sample from outside the true muon phase space. On the 2D reconstructed grid, this background accounts for \SI{2.91}{\percent} of the selected data yield, ranging from \SI{2.72}{\percent} to \SI{3.23}{\percent} across run periods.
+
+\phantomsection
+\label{sec:controlplots}
+Figure~\ref{fig:control} compares data and simulation at reconstruction level. Appendix~\ref{app:higher-dimensional-projections} gives the correlations among the observables (Fig.~\ref{fig:control-corner}).
+
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=\textwidth]{control_plots}
+  \caption{The data yield is about \SI{12}{\percent} higher than the sum of simulated signal and background at the data exposure, and the data-to-simulation ratio in $p_T$ rises from 0.88 in the lowest bin to about 1.2 above \SI{1}{GeV/c}. The panels show reconstructed $p_T$, $p_\parallel$, $E_{\mathrm{avail}}$, $q_3$, and $W$ before unfolding. Axis breaks mark the compressed final bins in $E_{\mathrm{avail}}$, $q_3$, and $W$, each with upper edge 100 in the units shown.}
+  \label{fig:control}
+\end{figure}
+
+% sec2_method:39-95
+\subsection{Observable definitions}
+\label{sec:observable-definitions}
+\label{sec:eavailw-definitions}
+
+At truth and reconstruction level, the muon observables are $p_T=p_\mu\sin\theta_\mu$ and $p_\parallel=p_\mu\allowbreak\cos\theta_\mu$, with $\theta_\mu$ measured from the beam axis. The reconstructed values use the MINERvA--MINOS matched muon.
+
+\phantomsection
+\label{sec:3d-method}
+\label{sec:eavail-definition}
+The true available energy is a sum over final-state protons, charged and neutral pions, and photons,
+% amsmath defers one display label. Its saved label command writes the legacy alias.
+\begin{equation}
+  \begin{aligned}[b]
+    E_{\mathrm{avail}}^{\mathrm{true}}
+    &= \sum_p (E_p-938.27\,\mathrm{MeV})\\
+    &\quad + \sum_{\pi^\pm}(E_{\pi^\pm}-135\,\mathrm{MeV})
+           + \sum_{\pi^0} E_{\pi^0} + \sum_\gamma E_\gamma .
+  \end{aligned}
+  \label{eq:available-energy-true}
+  \csname ltx@label\endcsname{eq:eavail-implemented}
+\end{equation}
+The sum counts proton kinetic energy and the full energy of neutral pions and photons. Following the MINERvA analysis software, the charged-pion term subtracts \SI{135}{MeV}, the neutral-pion mass. The charged-pion mass is \SI{139.57}{MeV}. Using the charged-pion mass instead shifts the \resSixteen{} (Sec.~\ref{sec:fived16}) by at most \fvval{eav-cellmax} standard deviations in any cell, to first order without retraining. Neutrons and all other species outside the sum are omitted, so $E_{\mathrm{avail}}$ captures only part of the hadronic energy transfer. The reconstructed quantity uses the tracker and electromagnetic calorimeter (ECAL) deposits after removing energy attributed to the muon,
+% A1 (Joseph 2026-11-29, batch 6): 135 MeV is MINERvA101 CVUniverse's mass_pion (3d-unfolding/genie/genie_to_xsec3d.py:42, "matches CVUniverse mass_pion=135 MeV"); 139.57 MeV is the toolkit's charged-pion mass (MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h:259, "const double mpi = 139.57;  // MeV"), the PDG value at this precision.
+% 2026-11-25 (Joseph: phrase the pion constant and W^true alike, both MINERvA software conventions; CVUniverse.h mass_pion=135, GetTrueExperimentersW): 135 MeV is the neutral-pion mass (docs/EAVAIL_DEFINITION.md sec. 3); the cell shift is eav-cellmax (values_fived16.tex), ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md sec. 7, kept per DECISION-20261101-joseph-eavail-keep-135.md item 1.
+\begin{equation}
+  E_{\mathrm{avail}}^{\mathrm{reco}} =
+  1.17 \sum_d \bigl(E_{\mathrm{dep}}^d-E_{\mu,\mathrm{dep}}^d\bigr),
+  \label{eq:available-energy-reco}
+  \csname ltx@label\endcsname{eq:eavail-reco-implemented}
+\end{equation}
+where $d$ runs over the tracker and ECAL. The reconstruction retains negative values of this estimator.
+
+The true magnitude of the three-momentum transfer is $q_3^{\mathrm{true}}=\sqrt{Q^2+(E_\nu-E_\mu)^2}$, with $Q^2=-(k-k')^2$ evaluated from the generator neutrino and muon four-momenta $k$ and $k'$. \phantomsection\label{sec:eavailw-axis}Following the MINERvA analysis software, we compute the true hadronic invariant mass from the true neutrino and muon kinematics as if the neutrino had scattered on a free nucleon at rest,
+%
+\begin{equation}
+  W^{\mathrm{true}} = \bigl[
+    M^2+2M(E_\nu-E_\mu)-4E_\nu E_\mu\sin^2(\theta_\mu/2)
+  \bigr]^{1/2},
+  \label{eq:hadronic-mass-true}
+\end{equation}
+where $M$ is the struck proton or neutron mass when identified, and otherwise the effective nucleon mass $\bar M=(1.5M_n+M_p)/2.5$ that also enters the reconstructed $W$. The last term is $Q^2$ with the muon mass neglected, unlike the exact $Q^2$ in $q_3^{\mathrm{true}}$. This $W^{\mathrm{true}}$ depends only on the lepton kinematics. In a nucleus, this $W$ differs from the invariant mass of the produced hadrons, which nuclear motion, binding, and final-state interactions change. Events with a negative radicand account for $4.9\times10^{-5}$ of the simulated signal weight and are excluded from the five-observable truth sample and its normalization. For a neutrino along the beam axis, $q_3^2=p_T^2+(E_\nu-p_\parallel)^2$. Taking the root with $E_\nu>p_\parallel$ gives $E_\nu=p_\parallel+(q_3^2-p_T^2)^{1/2}$, so $W^{\mathrm{true}}$ is nearly a function of $p_T$, $p_\parallel$, and $q_3^{\mathrm{true}}$. The differences come from the per-event nucleon mass and from the small angle between the generator neutrino direction and the beam axis. In simulation, $W$ recomputed from those three with $\bar M$ matches $W^{\mathrm{true}}$ to 6~MeV RMS. It falls in the same fine $W$ bin (Table~\ref{tab:reproducibility-bin-edges}) for 99.5\% of the simulated signal weight where it is defined. The recomputed value is undefined for 0.16\% of the simulated events, those with $q_3^{\mathrm{true}}<p_T$, which occur because the neutrino direction differs from the beam axis. At truth level, $W$ is therefore not an independent variable.
+
+The four detector quantities used in reconstruction are the transverse and longitudinal muon momenta $p_T$ and $p_\parallel$, the available hadronic energy $E_{\mathrm{avail}}$, and the calorimetric recoil $q_0^{\mathrm{reco}}$. The calorimetric recoil is read from a separate energy-transfer estimate and combines with the muon kinematics to give $q_3^{\mathrm{reco}}$ and $W^{\mathrm{reco}}$ through
+\begin{equation}
+  \begin{aligned}[b]
+    E_\nu^{\mathrm{reco}} &= E_\mu+q_0^{\mathrm{reco}},\\
+    Q^2_{\mathrm{reco}} &=
+      \max\{0,\,2E_\nu^{\mathrm{reco}}(E_\mu-p_\parallel)-m_\mu^2\},\\
+    q_3^{\mathrm{reco}} &= \sqrt{Q^2_{\mathrm{reco}}+(q_0^{\mathrm{reco}})^2},\\
+    W^{\mathrm{reco}} &=
+      \sqrt{\max\{0,\,\bar M^2+2\bar M q_0^{\mathrm{reco}}-Q^2_{\mathrm{reco}}\}},
+  \end{aligned}
+  \label{eq:transfer-mass-reco}
+  \csname ltx@label\endcsname{eq:shared-reco-inputs}
+\end{equation}
+where $m_\mu$ is the muon mass. The inputs $(p_T,p_\parallel,q_3^{\mathrm{reco}})$ fix $W^{\mathrm{reco}}$, including its assignment to zero for \SI{1.5}{\percent} of simulated events, so $W$ adds no independent detector input.
+
+% sec5_multidim:4-45 (the 5D reporting regions, demoted)
+\subsubsection{Reporting regions}
+\label{sec:five-dimensional-reporting}
+
+The sixteen reporting regions retain muon and recoil information while merging boxes that the detector poorly separates. We start from the existing coarse grid. Its four muon quadrants separate lower and higher $p_T$ and $p_\parallel$ at $\fvval{h2-mid-pt}$ and $\fvval{h2-mid-pz}~\mathrm{GeV}/c$, within $[0,4.5]$ and $[1.5,60]~\mathrm{GeV}/c$, respectively. Within each quadrant the edges $(\fvval{h2-edges-eavail})~\mathrm{GeV}$, $(\fvval{h2-edges-q3})~\mathrm{GeV}/c$, and $(\fvval{h2-edges-W})~\mathrm{GeV}$ separate the lower and higher available energy, momentum transfer, and mass regions.
+
+The initial grid has \fvval{h2-nboxes} boxes, of which \fvval{h2-nsupported} are supported: each has expected reconstructed signal yield and selected truth weight of at least 1000 at the data exposure. In simulation, the bin purity is the fraction of the signal reconstructed in a box whose truth is also in that box. We repeatedly take the least pure supported box below $\tau=0.1$ and join it to the neighbor that gives the highest purity among rectangular unions. The rule was committed before its single application. It used only simulation, although earlier data unfolds and uncertainty diagnostics had already been examined.\par After \fvval{h2-nmerge} merges, the supported boxes and one unsupported box, absorbed into R09, form sixteen supported regions (R00--R15), all meeting the bin-purity threshold. The sixteen cells cover only part of the five-observable phase space. The other four unsupported boxes are omitted and unreported.
+
+The bin-purity cut acts on reconstructed events. Events can still migrate between cells. Three cells select high available energy, low momentum transfer, and low hadronic mass. At high $p_T$ and high $p_\parallel$, a fourth selects high available energy and low momentum transfer at any mass (Table~\ref{tab:five-dimensional-regions}). In these four cells, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of the reconstruction-weighted signal that originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, against \fvval{h2-stab-rest-min}--\fvval{h2-stab-rest-max} in the other twelve. We report the integrated cross section per nucleon in each retained region.
+
+\begin{table}[H]
+  \centering
+  \caption{Definitions of the sixteen reporting regions. The $p_T$, $p_\parallel$, and $q_3$ intervals are in $\mathrm{GeV}/c$, and the $E_{\mathrm{avail}}$ and $W$ intervals are in $\mathrm{GeV}$. The rows are grouped by muon quadrant. Four cells (\fvval{h2-lowstab-cells}) have a low fraction of their reconstruction-weighted signal reconstructed in the same cell. All four select high available energy and low momentum transfer. The first three also select low mass, and R15 spans the full mass interval.}
+  \label{tab:five-dimensional-regions}
+  \label{tab:fived16-cells-def}
+
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Cell & $p_T$ & $p_\parallel$ & $E_{\mathrm{avail}}$ & $q_3$ & $W$ \\
+    \midrule
+    R00 & \fvval{box-R00-pt} & \fvval{box-R00-pz} & \fvval{box-R00-eavail} & \fvval{box-R00-q3} & \fvval{box-R00-W} \\
+    R01 & \fvval{box-R01-pt} & \fvval{box-R01-pz} & \fvval{box-R01-eavail} & \fvval{box-R01-q3} & \fvval{box-R01-W} \\
+    R02 & \fvval{box-R02-pt} & \fvval{box-R02-pz} & \fvval{box-R02-eavail} & \fvval{box-R02-q3} & \fvval{box-R02-W} \\
+    R03 & \fvval{box-R03-pt} & \fvval{box-R03-pz} & \fvval{box-R03-eavail} & \fvval{box-R03-q3} & \fvval{box-R03-W} \\
+    \addlinespace[2pt]
+    R04 & \fvval{box-R04-pt} & \fvval{box-R04-pz} & \fvval{box-R04-eavail} & \fvval{box-R04-q3} & \fvval{box-R04-W} \\
+    R05 & \fvval{box-R05-pt} & \fvval{box-R05-pz} & \fvval{box-R05-eavail} & \fvval{box-R05-q3} & \fvval{box-R05-W} \\
+    R06 & \fvval{box-R06-pt} & \fvval{box-R06-pz} & \fvval{box-R06-eavail} & \fvval{box-R06-q3} & \fvval{box-R06-W} \\
+    R07 & \fvval{box-R07-pt} & \fvval{box-R07-pz} & \fvval{box-R07-eavail} & \fvval{box-R07-q3} & \fvval{box-R07-W} \\
+    \addlinespace[2pt]
+    R08 & \fvval{box-R08-pt} & \fvval{box-R08-pz} & \fvval{box-R08-eavail} & \fvval{box-R08-q3} & \fvval{box-R08-W} \\
+    R09 & \fvval{box-R09-pt} & \fvval{box-R09-pz} & \fvval{box-R09-eavail} & \fvval{box-R09-q3} & \fvval{box-R09-W} \\
+    R10 & \fvval{box-R10-pt} & \fvval{box-R10-pz} & \fvval{box-R10-eavail} & \fvval{box-R10-q3} & \fvval{box-R10-W} \\
+    R11 & \fvval{box-R11-pt} & \fvval{box-R11-pz} & \fvval{box-R11-eavail} & \fvval{box-R11-q3} & \fvval{box-R11-W} \\
+    \addlinespace[2pt]
+    R12 & \fvval{box-R12-pt} & \fvval{box-R12-pz} & \fvval{box-R12-eavail} & \fvval{box-R12-q3} & \fvval{box-R12-W} \\
+    R13 & \fvval{box-R13-pt} & \fvval{box-R13-pz} & \fvval{box-R13-eavail} & \fvval{box-R13-q3} & \fvval{box-R13-W} \\
+    R14 & \fvval{box-R14-pt} & \fvval{box-R14-pz} & \fvval{box-R14-eavail} & \fvval{box-R14-q3} & \fvval{box-R14-W} \\
+    R15 & \fvval{box-R15-pt} & \fvval{box-R15-pz} & \fvval{box-R15-eavail} & \fvval{box-R15-q3} & \fvval{box-R15-W} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
