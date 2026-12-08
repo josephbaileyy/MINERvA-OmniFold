@@ -75,10 +75,15 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
 - **What the binding declaration must also state** (tier3-design's notes on PR #1886, 2026-12-08; none changes the
   module):
   1. *Its own clean-up of block sums before the call.* The module refuses a covariance whose negative eigenvalues are
-     beyond roundoff(K), and that is the right fail-closed behaviour. tier3 reports that block sums built from
-     published texts will trip it: in the Ref. [7] ρ-scan, the V_pub text components summed to negative modes down to
-     −6.5e-8·λ_max. The declaration must therefore fix its clean-up, for example truncating |λ| ≤ τ·λ_max with τ
-     declared, as the ρ-scan's rev 3 did.
+     beyond roundoff(K), and that is the right fail-closed behaviour. Block sums built from published texts will trip
+     it. On Ref. [7]'s 205 bins, the text release's component blocks and its text Total − Stat "have negative
+     eigenvalues, down to −3.3e-8·λmax", which is "consistent with the rounding and has not been checked at ROOT
+     precision" (`docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/DECLARATION.md:95-97`). That is about
+     3.2 × 10⁵ × roundoff(205) = 1.02e-13. The declaration must therefore fix its own rule before the call. The ρ-scan
+     (rev 3) is one model: it accepts a source block as PSD to working precision if λmin ≥ −τ_n·λmax, with
+     τ_n = 10·n·ε, and sets the eigenvalues inside that band to 0 (same file, :79 and :111-113). The text components
+     fail that test, and the scan does not clean them: it uses only the components the ROOT file holds at full
+     precision (:95-98).
   2. *A fresh root per binning.* A used root is accepted and its `spawn_offset` recorded, but the declaration should
      require `spawn_offset` 0, and its driver should check it, so that the declared seed tree is the one that replays.
   3. *What C_stat is.* The bound "modes ≤ N − 1" is a consistency check only while C_stat is the N-replica sample
