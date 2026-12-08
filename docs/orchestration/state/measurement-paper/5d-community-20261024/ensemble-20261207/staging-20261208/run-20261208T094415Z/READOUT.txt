@@ -1,0 +1,27 @@
+READOUT of run-20261208T094415Z (limitation-resolver). The OUT was committed unread first, at a769d60b.
+Every value below was computed from the committed files by the script that wrote this file.
+
+DONE lines:
+  ENS-STAGE-A DONE files=701 bytes=71581937610 copied=701 resume_skips=0
+  ENS-STAGE-B DONE tars=4 members=49 flux=1 extracted=50 resume_skips=0
+  ENS-STAGE-C DONE files=751 equal=751 exist_present=8/8
+rc: a=0 b=0 c=0
+lift record (a start): python 3.9.25; cfs_mount '807 73 0:54 / /global/cfs rw,nosuid,nodev,relatime shared:360 - gpfs cfs rw'
+
+Row-4 pin (package README: decode each s3r product and read meta code_sha256['s5p_nullexp.py']):
+  s3r-ref/f4_mnvtune_half_s970000.npz: decoded sha256 7ff283575c3339807221a0c45d5045d14b34e0fa7ff6ed80486fd17e462c63f7 (= the row and the RECEIPT row); s5p_nullexp.py ac929ea7866fbbfee0b59375633e5ef41f39d3f40826e0121ea71ca241a60012
+  s3r-ref/f4_genie_cv_half_s970000.npz: decoded sha256 a1fa35bc6bf4d3bb0126918d75ea712e6823b222e16b7174133b051ecd7db689 (= the row and the RECEIPT row); s5p_nullexp.py ac929ea7866fbbfee0b59375633e5ef41f39d3f40826e0121ea71ca241a60012
+  check: nd-unfolding/s5p_nullexp.py at 4e4b4f56bb0c4715dcf567829ac0449bfac745de hashes to ac929ea7866fbbfee0b59375633e5ef41f39d3f40826e0121ea71ca241a60012
+  check: nd-unfolding/s5p_nullexp.py at 4d30c8ebe1a362d033541f8b7fad488ea780e8e6 hashes to b600401f10826a7601f9a5bba861bff290ff6104e7fd5829d4e7b07885984d34
+  => both products: row-4 pin 4e4b4f56
+
+Existence (lstat only), 8 exact paths:
+  /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz  kind=file size=37568 mtime_ns=1790500243000000000
+  /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz  kind=file size=37982 mtime_ns=1790500244000000000
+  /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz  kind=file size=39772 mtime_ns=1790500245000000000
+  /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz  kind=file size=42605 mtime_ns=1790500245000000000
+  /pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/tune_v1.json  kind=file size=461744 mtime_ns=1792832124000000000
+  /pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json  kind=file size=547429 mtime_ns=1792832124000000000
+  /pscratch/sd/j/josephrb/methods-paper/re1-20261022/out/3d/bkg_3d.npz  kind=file size=11462768 mtime_ns=1792713551000000000
+  /pscratch/sd/j/josephrb/5d-stage0-20261023/ratio/eavail-ratio-gibuu-over-genie-fluxfix.json  kind=file size=2647 mtime_ns=1792804994000000000
+  ENS-STAGE-C exist_present=8/8
