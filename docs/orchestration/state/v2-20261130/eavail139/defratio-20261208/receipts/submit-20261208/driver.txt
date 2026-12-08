@@ -1,0 +1,10 @@
+exempt 62880831:eav139_u1c: in the ack file (1d71e92813c57ce6dba8f389a676129b61dd085b97a6fd4ccd155442cf6a96cd)
+local gates passed: M 143484e3f7b6d819874ca00da199fb8acfe54dcf, 2 job files at M, ack ACK-COV2D-EAV139-ASC-20261208T223008Z, GO DIRECTOR-GO-20261208-EAV139ASC-143484e3
+power: AC
+cert: 33584 s left
+fence clear at 23:05:13Z
+pscratch used 87.2%; after the job (+10000000 bytes and one display unit): 87.3%
+purge-age: 12 inputs, 0 within 7 days of the purge window
+m3246 CPU: allocated 20000.0, charged 19946.9, remaining 53.1 node-h; this job holds 0.33 (limit x 1 node(s)); reserve 20
+submitted job 62897721
+eav139_asc submit OK: 2026-12-08T23:05:05Z to 2026-12-08T23:05:59Z

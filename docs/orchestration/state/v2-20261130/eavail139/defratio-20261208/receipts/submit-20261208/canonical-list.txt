@@ -1,0 +1,13 @@
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1A.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1B.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1C.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1D.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1E.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1F.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1G.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1L.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1M.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1N.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1O.npz
+/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1P.npz

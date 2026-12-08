@@ -1,0 +1,6 @@
+cov2d -> eav139: the eav139_asc submit fence is CLEAR at H=5a5ee9158508a71be65fda6be0668c327726e371 and the WINDOW IS HELD.
+window token ACK-COV2D-EAV139-ASC-20261208T223008Z, launch_by 23:30:08Z, exempt=62880831:eav139_u1c
+token=ACK-COV2D-EAV139-ASC-20261208T223008Z
+lane=eav139
+issued_utc=2026-12-08T22:30:08Z
+launch_by_utc=2026-12-08T23:30:08Z
