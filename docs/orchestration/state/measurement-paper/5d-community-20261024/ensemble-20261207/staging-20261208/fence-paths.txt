@@ -6,7 +6,7 @@
 1 dtn01 LSTAT /pscratch/sd/j/josephrb/ensemble-stage-20261208 stage scripts S (realpath, namespace check)
 2 saul LSTAT /pscratch/sd/j/josephrb/ensemble-stage-20261208 stage scripts S (realpath, namespace check)
 3 saul LSTAT /pscratch/sd/j/josephrb/ensemble-stage-20261208 stage scripts S (realpath, namespace check)
-1 dtn01 READ /proc/self/mounts stage_bank_dtn.py lift_check (CFS longest mount prefix must be gpfs; before any CFS path)
+1 dtn01 READ /proc/self/mountinfo stage_bank_dtn.py lift_check (the mount holding CFS must be gpfs and not covered by a later mount; before any CFS path)
 1 dtn01 LSTAT /global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207 stage_bank_dtn.py CFS (directory, own realpath)
 1 dtn01 READ /global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207/2p2h_0_bkgw.npy tables/stage-tables.json@96071ad39544 bank (pinned; set-3 copied line)
 1 dtn01 READ /global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207/2p2h_0_tdw.npy tables/stage-tables.json@96071ad39544 bank (pinned; set-3 copied line)

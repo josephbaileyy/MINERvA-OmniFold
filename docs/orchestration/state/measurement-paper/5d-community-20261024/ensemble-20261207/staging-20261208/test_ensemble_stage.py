@@ -125,8 +125,8 @@ class Fixture:
         self.cfs = self.d + "/cfs/bank"
         for p in (self.root, self.gl, self.cfs, self.d + "/hpss", self.d + "/bin", self.d + "/exist"):
             os.makedirs(p)
-        # connect 1's lift guard reads this as /proc/self/mounts: CFS's longest mount prefix is gpfs
-        self.mounts = self.d + "/mounts"
+        # connect 1's lift guard reads this as /proc/self/mountinfo: the mount holding CFS is gpfs
+        self.mounts = self.d + "/mountinfo"
         self.write_mounts("rootfs / apfs rw 0 0", "gpfs0 %s gpfs rw,relatime 0 0" % os.path.dirname(self.cfs))
         self.bank = []
         for i, (n, _s, _h, k) in enumerate(TABLES["bank"][:nbank]):
@@ -178,8 +178,21 @@ class Fixture:
                 f.write('cat "$src" > "$local"\n')
         os.chmod(h, 0o755)
 
+    @staticmethod
+    def mi(line, i):
+        """a test line in /proc/self/mounts' shape (source point fstype options 0 0) as a /proc/self/mountinfo row"""
+        src, mp, fstype, opts = line.split(" ")[:4]
+        return "%d 1 0:%d / %s %s shared:%d - %s %s %s" % (20 + i, 20 + i, mp, opts, i + 1, fstype, src, opts)
+
     def write_mounts(self, *lines):
-        open(self.mounts, "w").write("".join(l + "\n" for l in lines))
+        self.rows = [self.mi(l, i) for i, l in enumerate(lines)]
+        self.write_rows(*self.rows)
+
+    def write_rows(self, *rows):
+        """raw mountinfo rows (str or bytes), each ended by "\n" """
+        with open(self.mounts, "wb") as f:
+            for r in rows:
+                f.write((r.encode("utf-8", "surrogateescape") if isinstance(r, str) else r) + b"\n")
 
     def tables_obj(self):
         return {"bank": self.bank, "tars": self.tars, "tape": self.tape, "flux_text": self.flux, "exist": self.exist}
@@ -269,7 +282,7 @@ class Static(unittest.TestCase):
         src = open(A).read()
         blk = block(src, "# --- environment-bound constants", "# --- end of the block")
         self.assertIn("\nPY_WANT = (3, 9, 25)", blk)
-        self.assertIn('\nMOUNTS = "/proc/self/mounts"\n', blk)
+        self.assertIn('\nMOUNTS = "/proc/self/mountinfo"\n', blk)
         self.assertEqual(src.count("mount = lift_check()"), 1)
         # lift_check runs before the first CFS lstat in main
         m = src[src.index("def main():"):]
@@ -552,12 +565,12 @@ class StepA(unittest.TestCase):
         r = self.f.run(A, py=PY39)
         self.assertEqual(r.returncode, 0, last(r))
         st0 = steps(r, "start")[0]
-        self.assertEqual((st0["cfs_mount"], st0["python"]), (line, "%d.%d.%d" % PY39_VERSION))
+        self.assertEqual((st0["cfs_mount"], st0["python"]), (self.f.rows[2], "%d.%d.%d" % PY39_VERSION))
         # two gpfs rows at one point: accepted, and the LAST (visible) row is the one recorded
         a, b = "gpfs0 %s gpfs rw 0 0" % cfs_parent, "gpfs1 %s gpfs ro 0 0" % cfs_parent
         self.f.write_mounts(a, b)
         r = self.f.run(A, py=PY39)
-        self.assertEqual(steps(r, "start")[0]["cfs_mount"], b)
+        self.assertEqual(steps(r, "start")[0]["cfs_mount"], self.f.rows[1])
 
     def test_lift_mount_point_with_a_space(self):
         # /proc writes a space in a mount point as \040: the decoded point must match, and the raw line is recorded
@@ -566,8 +579,67 @@ class StepA(unittest.TestCase):
         line = "gpfs0 %s gpfs rw 0 0" % sp.replace(" ", "\\040")
         self.f.write_mounts("rootfs / apfs rw 0 0", line)
         r = self.f.run(A, py=PY39, consts={"CFS": repr(sp + "/bank")})
-        self.assertEqual(steps(r, "start")[0]["cfs_mount"], line, r.stdout[-800:])
+        self.assertEqual(steps(r, "start")[0]["cfs_mount"], self.f.rows[1], r.stdout[-800:])
         self.assertNotIn("gpfs", last(r))            # it stops later (no sources there), not at the mount guard
+
+    def refused_untouched(self, why):
+        r = self.f.run(A, py=PY39, spec={"forbid_prefix": self.f.cfs})
+        self.assertNotIn("FORBIDDEN TOUCH", r.stderr, why)
+        self.assertEqual(r.returncode, 9, (why, last(r)))
+        self.assertIn("bac9e099 dtn row", last(r), why)
+        self.assertFalse(os.path.exists(self.f.S + "/bank"), why)
+        return r
+
+    def test_lift_later_mount_covers_the_gpfs_mount(self):
+        # codex re-read B1: a LATER row at an ancestor of the chosen gpfs point (or at /) may cover it: refused.
+        # The same rows with the ancestor listed EARLIER (mounted first, so gpfs sits on top) pass.
+        cfs_parent = os.path.dirname(self.f.cfs)
+        for cover in (os.path.dirname(cfs_parent), "/"):
+            self.f.write_mounts("rootfs / apfs rw 0 0", "gpfs0 %s gpfs rw 0 0" % cfs_parent,
+                                "nfs0 %s nfs rw 0 0" % cover)
+            r = self.refused_untouched(cover)
+            self.assertIn("covered by a later mount", last(r), cover)
+        self.f.write_mounts("rootfs / apfs rw 0 0", "nfs0 %s nfs rw 0 0" % os.path.dirname(cfs_parent),
+                            "gpfs0 %s gpfs rw 0 0" % cfs_parent)
+        r = self.f.run(A, py=PY39)
+        self.assertEqual(r.returncode, 0, last(r))
+        self.assertEqual(steps(r, "start")[0]["cfs_mount"], self.f.rows[2])
+        # a later mount elsewhere (not above CFS) does not cover it
+        self.f.write_mounts("rootfs / apfs rw 0 0", "gpfs0 %s gpfs rw 0 0" % cfs_parent,
+                            "nfs0 %s nfs rw 0 0" % (self.f.d + "/elsewhere"))
+        self.assertEqual(self.f.run(A, py=PY39).returncode, 0)
+
+    def test_lift_rows_split_on_the_kernel_separators_only(self):
+        # codex re-read B2: only b"\n" ends a row and only b" " ends a field. A deeper NFS mount at CFS itself whose
+        # ROOT field holds a byte that str/bytes whitespace splitting or splitlines() would cut at (tab, \x0b, \r,
+        # \x1c, NBSP) must still be read as a mount AT CFS, so the guard refuses ("deeper non-gpfs mount wins").
+        cfs_parent = os.path.dirname(self.f.cfs)
+        for odd in (b"\t", b"\x0b", b"\r", b"\x1c", " ".encode()):
+            rows = [b"20 1 0:20 / / rw shared:1 - apfs rootfs rw",
+                    ("21 1 0:21 / %s rw shared:2 - gpfs gpfs0 rw" % cfs_parent).encode(),
+                    b"22 1 0:22 /a" + odd + b"b " + self.f.cfs.encode() + b" rw shared:3 - nfs nfs0 rw"]
+            self.f.write_rows(*rows)
+            r = self.refused_untouched(repr(odd))
+            # the verdict is the deeper non-gpfs mount AT CFS (not a malformed-row refusal from a mis-split row)
+            self.assertIn("the mount of %s is" % self.f.cfs, last(r), repr(odd))
+            self.assertIn("nfs0", last(r), repr(odd))
+            self.assertNotIn("malformed", last(r), repr(odd))
+
+    def test_lift_malformed_rows_refuse(self):
+        # a row that is not id parent maj:min root point options [optional ...] - fstype source superoptions refuses
+        cfs_parent = os.path.dirname(self.f.cfs)
+        good = "21 1 0:21 / %s rw shared:2 - gpfs gpfs0 rw" % cfs_parent
+        for bad in ("22 1 0:22 / /x rw shared:3 nfs nfs0 rw",           # no "-"
+                    "22 1 0:22 / /x rw shared:3 - nfs nfs0 rw extra",   # four fields after "-"
+                    "22 1 0:22 / /x rw shared:3 - nfs nfs0",            # two fields after "-"
+                    "22 1 0:22 /  /x rw - nfs nfs0 rw",                 # an empty field (two spaces)
+                    "2x 1 0:22 / /x rw - nfs nfs0 rw",                  # a non-numeric id
+                    "22 1 0:22 / /x - nfs nfs0 rw"):                    # "-" before the sixth field
+            self.f.write_rows("20 1 0:20 / / rw - apfs rootfs rw", good, bad)
+            r = self.refused_untouched(bad)
+            self.assertIn("malformed row", last(r), bad)
+        self.f.write_rows("20 1 0:20 / / rw - apfs rootfs rw", good)
+        self.assertEqual(self.f.run(A, py=PY39).returncode, 0)
 
     def test_final_appears_before_link(self):
         hook = "lambda w, p: open(S + '/bank/' + BANK[0][0], 'wb').write(b'q') if w == 'before-link' else None"
@@ -925,7 +997,13 @@ class Launcher(unittest.TestCase):
         self.lock = self.d + "/window.lock"
         open(self.lock, "w").write("token=ACK-COV2D-T1\n")
         src = sub_bash(src, SSH=self.d + "/bin/ssh", PMSET=self.d + "/bin/pmset", LOCK=self.lock,
-                       CERT=self.d + "/cert.pub", OUTROOT=self.d + "/out", CAFF='""')
+                       CERT=self.d + "/cert.pub", OUTROOT=self.d + "/out", CAFF='""',
+                       SNAPROOT=self.d + "/priv/snap", STAT=self.d + "/bin/stat")
+        os.makedirs(self.d + "/priv", mode=0o700)
+        self.snap = self.d + "/priv/snap"
+        # stat passes through, except that it reports uid 4242 for the path named in T_FOREIGN
+        self.fake("stat", 'for a; do last="$a"; done\n[ -n "${T_FOREIGN:-}" ] && [ "$last" = "$T_FOREIGN" ] && '
+                          '{ /usr/bin/stat "$@" | sed "s/^[0-9]*/4242/"; exit; }\nexec /usr/bin/stat "$@"')
         self.L = self.pkg + "/connect_ensemble_stage.sh"
         open(self.L, "w").write(src)
         self.fake("pmset", "echo \"Now drawing from 'AC Power'\"")
@@ -1005,15 +1083,15 @@ class Launcher(unittest.TestCase):
         for n, x in ((1, "stage_bank_dtn.py"), (2, "stage_tape_login.py"), (3, "stage_receipt_login.py")):
             self.assertEqual(open("%s/stdin-%d" % (self.d, n), "rb").read(), orig[x], x)
             self.assertNotEqual(open(self.pkg + "/" + x, "rb").read(), orig[x])
-        self.assertEqual(os.listdir(self.d + "/tmp"), [])
+        self.assertEqual(os.listdir(self.snap), [])
         for x, b in orig.items():
             open(self.pkg + "/" + x, "wb").write(b)
         self.fake("pmset", "echo \"Now drawing from 'AC Power'\"")
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "--check-only").returncode, 0)
-        self.assertEqual(os.listdir(self.d + "/tmp"), [])
+        self.assertEqual(os.listdir(self.snap), [])
         open(self.pkg + "/stage_receipt_login.py", "a").write("\n")
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "--check-only").returncode, 3)
-        self.assertEqual(os.listdir(self.d + "/tmp"), [])
+        self.assertEqual(os.listdir(self.snap), [])
 
     def test_checkout_changed_between_copy_and_hash(self):
         # codex delta read: the HASHED file must be the snapshot. A fake shasum appends to the checkout script whose
@@ -1029,18 +1107,68 @@ class Launcher(unittest.TestCase):
             self.assertEqual(open("%s/stdin-%d" % (self.d, n), "rb").read(), orig[x], x)
             self.assertNotEqual(open(self.pkg + "/" + x, "rb").read(), orig[x], x)
 
-    def test_tmpdir_others_can_write_refused(self):
+    def test_snapshot_parent_every_component_checked(self):
+        # codex re-read B3: every component of SNAPROOT from / down is a plain directory of root or ours with no
+        # group/other write, and there is no sticky exception; a failure refuses before anything is created
+        priv = self.d + "/priv"
+        for mode in (0o777, 0o1777, 0o720, 0o702):
+            os.chmod(priv, mode)
+            r = self.go(self.sha, "ACK-COV2D-T1", "--check-only")
+            self.assertEqual(r.returncode, 3, (oct(mode), r.stdout))
+            self.assertIn("REFUSED: %s is not a plain directory" % priv, r.stdout, oct(mode))
+            self.assertEqual(os.listdir(priv), [], oct(mode))
+        os.chmod(priv, 0o755)                                   # no group/other write: accepted
+        r = self.go(self.sha, "ACK-COV2D-T1", "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(os.listdir(self.snap), [])
+        self.assertEqual(os.stat(self.snap).st_mode & 0o7777, 0o700)     # created 0700
+        os.chmod(self.snap, 0o770)                              # SNAPROOT itself is checked too
+        r = self.go(self.sha, "ACK-COV2D-T1", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("REFUSED: %s is not" % self.snap, r.stdout)
+
+    def test_snapshot_parent_foreign_owner_refused(self):
+        for p in (self.d + "/priv", self.d):                     # the parent, and an ancestor above it
+            r = self.go(self.sha, "ACK-COV2D-T1", "--check-only", T_FOREIGN=p)
+            self.assertEqual(r.returncode, 3, (p, r.stdout))
+            self.assertIn("REFUSED: %s is not" % p, r.stdout)
+        self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "--check-only").returncode, 0)
+
+    def test_snapshot_parent_symlink_refused(self):
+        real = self.d + "/realpriv"
+        os.makedirs(real, mode=0o700)
+        os.rmdir(self.d + "/priv")
+        os.symlink(real, self.d + "/priv")
+        r = self.go(self.sha, "ACK-COV2D-T1", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("REFUSED: %s/priv is not" % self.d, r.stdout)
+        self.assertEqual(os.listdir(real), [])
+
+    def test_tmpdir_is_never_used(self):
+        # the snapshot goes under the fixed SNAPROOT whatever $TMPDIR says (the fake shasum logs what it hashes)
         t = self.d + "/opentmp"
         os.makedirs(t)
         os.chmod(t, 0o777)
-        r = self.go(self.sha, "ACK-COV2D-T1", "--check-only", TMPDIR_OVERRIDE=t)
-        self.assertEqual(r.returncode, 3, r.stdout)
-        self.assertIn("lets another user replace entries", r.stdout)
-        self.assertEqual(os.listdir(t), [])
-        os.chmod(t, 0o1777)                          # sticky: accepted
+        self.fake("shasum", 'echo "$3" >> %s/hashed.log\nexec /usr/bin/shasum "$@"' % self.d)
         r = self.go(self.sha, "ACK-COV2D-T1", "--check-only", TMPDIR_OVERRIDE=t)
         self.assertEqual(r.returncode, 0, r.stdout)
+        hashed = [x for x in open(self.d + "/hashed.log").read().split() if x.endswith(".py")]
+        self.assertEqual(len(hashed), 3, hashed)
+        for h in hashed:
+            self.assertTrue(h.startswith(self.snap + "/ens."), h)
         self.assertEqual(os.listdir(t), [])
+
+    def test_absolute_helpers(self):
+        # codex MAJOR 2: caffeinate and perl are not looked up on PATH
+        src = open(L).read()
+        blk = block(src, "# --- environment-bound constants", "# --- end of the block")
+        self.assertIn('\nCAFF="/usr/bin/caffeinate -is"\n', blk)
+        self.assertIn("\nPERL=/usr/bin/perl\n", blk)
+        self.assertIn("\nSTAT=/usr/bin/stat\n", blk)
+        self.assertEqual(src.count('$CAFF "$PERL" -e '), 1)
+        self.assertNotIn(" perl -e", src)
+        self.fake("perl", "exit 99")                            # a PATH perl is never run
+        self.assertEqual(self.go(self.sha, "ACK-COV2D-T1").returncode, 0)
 
     def test_ssh_pinned_options(self):
         r = self.go(self.sha, "ACK-COV2D-T1")
