@@ -32130,6 +32130,10 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/s1/receipts-S1/
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-pilot.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-prod.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/tasks-seed.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/DISPOSITIONS-rev15-read.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/INPUTS.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/make_inputs.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-design-20261023/ASSIGNMENT.md	tracked	LIVE	state-artifact	measurement-paper		open		route-only	no
 docs/orchestration/state/measurement-paper/5d-design-20261023/DESIGN.md	tracked	LIVE	state-artifact	measurement-paper		open		route-only	no
 docs/orchestration/state/measurement-paper/5d-design-20261023/STAGE0-BINDING-A.md	tracked	LIVE	state-artifact	measurement-paper		open		route-only	no
