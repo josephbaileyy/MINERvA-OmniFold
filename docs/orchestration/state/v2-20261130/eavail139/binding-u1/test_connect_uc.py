@@ -46,22 +46,31 @@ for c in CFGS:
 OLD = '''if "squeue -h -u josephrb" in cmd:\n'''
 NEW = '''if "RECEIVED" in cmd:
     what = "canonical" if "SYMLINK-COMPONENT" in cmd else "atime"
-    lines = sys.stdin.read().splitlines()
-    if sc.get("list_rc255") == what:
-        sys.stderr.write("Connection reset by peer\\n"); sys.exit(255)
-    if sc.get("list_truncate") == what:
-        lines = lines[:-1]
-    if sc.get("list_corrupt") == what:                     # the same count, one path altered in transit
-        lines = lines[:-1] + [lines[-1] + "x"]
-    body = "".join(l + "\\n" for l in lines)
-    head = "RECEIVED %d %s\\n" % (len(lines), hashlib.sha256(body.encode()).hexdigest())
+    data = sys.stdin.buffer.read()                         # the raw bytes, as the remote's read -d "" takes them
+    if sc.get("list_rc") and sc["list_rc"][0] == what:
+        sys.stderr.write("Connection reset by peer\\n"); sys.exit(sc["list_rc"][1])
+    t = sc.get("list_transit", {}).get(what)               # what the transport does to the stream
+    if t == "drop_last_line":
+        data = data[:data[:-1].rfind(b"\\n") + 1]
+    elif t == "drop_last_byte":
+        data = data[:-1]
+    elif t == "extra_lf":
+        data = data + b"\\n"
+    elif t == "nul":
+        data = data[:5] + b"\\0" + data[5:]
+    elif t == "alter_last_path":                           # the same count, one path altered
+        data = data[:-1] + b"x\\n"
+    data = data.split(b"\\0", 1)[0]                        # read -d "" stops at a NUL
+    head = "RECEIVED %d %s\\n" % (data.count(b"\\n"), hashlib.sha256(data).hexdigest())
+    paths = data.decode().splitlines()
     if what == "canonical":
         if "canonical_out" in sc:
             out(head + sc["canonical_out"], sc.get("canonical_rc", 0))
-        out(head + "CHECKED %d\\n" % (len(lines) - (1 if sc.get("list_skip") else 0)))
+        noise = "a line between\\n" if sc.get("list_extra_line") else ""
+        out(head + noise + "CHECKED %d\\n" % (len(paths) - (1 if sc.get("list_skip") else 0)))
     import time as _t
     now = int(_t.time()); age = int(sc.get("atime_age_days", 10)) * 86400
-    out(head + f"{now}\\n" + "".join(f"{now - age} 1 {p}\\n" for p in lines))
+    out(head + f"{now}\\n" + "".join(f"{now - age} 1 {p}\\n" for p in paths))
 ''' + OLD
 assert h.STUB.count(OLD) == 1
 h.STUB = h.STUB.replace(OLD, NEW, 1)
@@ -139,26 +148,35 @@ class TestSubmitDelivery(Case):
                              for c in r.calls()), out)
         return out
 
-    def test_a_truncated_canonical_delivery_refuses(self):
-        self.refuses_before_submission(self.make({"list_truncate": "canonical"}), 7,
-                                       "the canonical check: the remote did not receive the list sent")
-
-    def test_a_truncated_atime_delivery_refuses(self):
-        self.refuses_before_submission(self.make({"list_truncate": "atime"}), 7,
-                                       "the atime listing: the remote did not receive the list sent")
-
-    def test_a_corrupted_delivery_with_the_same_count_refuses(self):
-        for what, text in (("canonical", "the canonical check: the remote"), ("atime", "the atime listing: the remote")):
-            self.refuses_before_submission(self.make({"list_corrupt": what}), 7, text)
+    def test_any_change_to_either_stream_in_transit_refuses(self):
+        """read uc-fix r1 BLOCKER: a dropped last byte, an extra LF and a NUL must refuse, not only whole lines"""
+        for what, text in (("canonical", "the canonical check: the remote did not receive the list sent"),
+                           ("atime", "the atime listing: the remote did not receive the list sent")):
+            for t in ("drop_last_line", "drop_last_byte", "extra_lf", "nul", "alter_last_path"):
+                with self.subTest(what=what, transit=t):
+                    self.refuses_before_submission(self.make({"list_transit": {what: t}}), 7, text)
 
     def test_a_skipped_path_refuses(self):
         self.refuses_before_submission(self.make({"list_skip": True}), 7,
                                        "the canonical check did not check every path sent")
 
+    def test_a_line_between_received_and_checked_refuses(self):
+        self.refuses_before_submission(self.make({"list_extra_line": True}), 7,
+                                       "the canonical check did not check every path sent")
+
     def test_transport_rc_255_is_reported_as_transport(self):
         for what in ("canonical", "atime"):
-            out = self.refuses_before_submission(self.make({"list_rc255": what}), 6, "TRANSPORT: ssh rc 255 during")
+            out = self.refuses_before_submission(self.make({"list_rc": [what, 255]}), 6,
+                                                 "TRANSPORT: ssh rc 255 during")
             self.assertNotIn("missing or not canonical", out)
+
+    def test_an_rc_the_remote_scripts_never_give_is_no_verdict(self):
+        """read uc-fix r1 MINOR: 126 (launcher), 143 (ssh killed) are neither an input verdict nor 255"""
+        for what in ("canonical", "atime"):
+            for code in (2, 126, 143):
+                out = self.refuses_before_submission(self.make({"list_rc": [what, code]}), 6,
+                                                     f"no remote verdict: rc {code} during")
+                self.assertNotIn("did not receive", out)
 
     def test_missing_and_symlink_component_keep_their_refusal(self):
         for line in ("MISSING /pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz\n",
@@ -190,17 +208,19 @@ class TestRemoteScripts(unittest.TestCase):
         for f in ("a/b/f1", "a/f2", "real/f3", "a/f4", "a/f5"):
             (tree / f).write_text(f)
         (tree / "link").symlink_to(tree / "real")
-        (tree / "g*").mkdir()                          # a directory literally named g*, beside a symlink gsym
-        (tree / "g*" / "f").write_text("f")
-        (tree / "gsym").symlink_to(tree / "real")
+        # read uc-fix r1: a symlink literally named [s], and a plain directory s. Without set -f the component [s]
+        # globs (in the remote's cwd) to s, so the walk tests s, not the symlink, and a symlinked path passes.
+        (tree / "[s]").symlink_to(tree / "real")
+        (tree / "s").mkdir()
         cls.tree = tree
 
     @classmethod
     def tearDownClass(cls):
         cls._td.cleanup()
 
-    def remote(self, which, paths, connect=None):
-        """run the connect's CANON_SH or ATIME_SH the way remote_list sends it: RB + printf %q, stdin = the list"""
+    def remote(self, which, paths, connect=None, raw=None, cwd=None):
+        """run the connect's CANON_SH or ATIME_SH the way remote_list sends it: RB + printf %q, stdin = the list
+        (or RAW bytes in its place); head is the RECEIVED line for the list as sent, one path per line"""
         text = (connect or (HERE / CONNECT)).read_text()
         defs = [l for l in text.splitlines() if re.match(r"(LIST_HEAD|CANON_SH|ATIME_SH)=", l)]
         self.assertEqual(len(defs), 3)
@@ -208,10 +228,11 @@ class TestRemoteScripts(unittest.TestCase):
 RB=(/usr/bin/env -i PATH={self.t}/shim:/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -c)
 /bin/bash -c "${{RB[*]}} $(printf %q "${which}")"
 '''
-        data = "".join(p + "\n" for p in paths)
-        p = subprocess.run(["/bin/bash", "-c", prog], input=data, capture_output=True, text=True)
-        head = f"RECEIVED {len(paths)} {hashlib.sha256(data.encode()).hexdigest()}"
-        return p.returncode, p.stdout.splitlines(), head
+        data = "".join(p + "\n" for p in paths).encode()
+        p = subprocess.run(["/bin/bash", "-c", prog], input=data if raw is None else raw, capture_output=True,
+                           cwd=cwd)
+        head = f"RECEIVED {len(paths)} {hashlib.sha256(data).hexdigest()}"
+        return p.returncode, p.stdout.decode().splitlines(), head
 
     def good(self):
         return [str(self.tree / f) for f in ("a/b/f1", "a/f2", "real/f3", "a/f4", "a/f5")]
@@ -235,9 +256,20 @@ RB=(/usr/bin/env -i PATH={self.t}/shim:/usr/bin:/bin HOME=/tmp /bin/bash --nopro
         self.assertEqual((rc, out), (1, [head, f"MISSING {self.tree / 'a/f*'}"]))
 
     def test_a_component_is_never_globbed(self):
-        """set -f: a literal g* component must not expand onto the symlink gsym (a false SYMLINK-COMPONENT)"""
-        rc, out, head = self.remote("CANON_SH", [str(self.tree / "g*" / "f")])
-        self.assertEqual((rc, out), (0, [head, "CHECKED 1"]))
+        """set -f: the component [s] is the symlink [s], never the directory s it would glob to"""
+        rc, out, head = self.remote("CANON_SH", [str(self.tree / "[s]" / "f3")], cwd=self.tree)
+        self.assertEqual((rc, out), (1, [head, f"SYMLINK-COMPONENT {self.tree / '[s]'}"]))
+
+    def test_the_remote_hashes_the_bytes_it_read(self):
+        """read uc-fix r1 BLOCKER: a missing last LF, an extra LF or a NUL changes RECEIVED from the list sent"""
+        data = "".join(p + "\n" for p in self.good()).encode()
+        for name, raw in (("drop_last_byte", data[:-1]), ("extra_lf", data + b"\n"),
+                          ("nul", data[:5] + b"\0" + data[5:]), ("two_lf_at_end", data + b"\n\n")):
+            for which in ("CANON_SH", "ATIME_SH"):
+                with self.subTest(name=name, which=which):
+                    rc, out, head = self.remote(which, self.good(), raw=raw)
+                    self.assertTrue(out and out[0].startswith("RECEIVED "), out)
+                    self.assertNotEqual(out[0], head)
 
     def test_a_command_in_the_loop_that_reads_stdin_is_caught_by_the_count(self):
         """the ssh-in-a-loop bug: a loop command reading stdin eats paths; CHECKED then falls short of RECEIVED"""
@@ -278,7 +310,8 @@ RB=(/usr/bin/env -i PATH={self.t}/shim:/usr/bin:/bin HOME=/tmp /bin/bash --nopro
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertEqual(set(p.stdout.splitlines()) - {"/pscratch/sd/j/josephrb"}, set(ok), var)
             for bad in ("/pscratch/sd/j/josephrb/x/a b.npy", "/pscratch/sd/j/josephrb/x/a\nb.npy",
-                        "/pscratch/sd/j/josephrb/x/a\tb.npy"):
+                        "/pscratch/sd/j/josephrb/x/a\tb.npy", "/pscratch/sd/j/josephrb/x/a\x00b.npy",
+                        "/pscratch/sd/j/josephrb/x/a\x1bb.npy"):
                 p = self.run_list_code(var, ok + [bad])
                 self.assertNotEqual(p.returncode, 0, f"{var}: {bad!r} passed")
 
@@ -286,6 +319,31 @@ RB=(/usr/bin/env -i PATH={self.t}/shim:/usr/bin:/bin HOME=/tmp /bin/bash --nopro
         rc, out, head = self.remote("ATIME_SH", [str(self.tree / "a/f2"), str(self.tree / "nope")])
         self.assertEqual(rc, 1)
         self.assertEqual(out[0], head)
+
+
+class TestOtherConnectsUnchanged(unittest.TestCase):
+    """condition 5: U-A's filled connect is byte-identical to its version at the fix's base, origin/main a0e3c631 (read
+    from git, the connect U-C's fence named), and the ua phase still fills it"""
+    BASE = "a0e3c631563be78ef0bb4e2e3629c055b4ba348b"
+
+    def test_u_a_connect_is_byte_identical_to_the_base(self):
+        rel = f"{UB}/eavail139_u1_connect_ua.sh"
+        base = subprocess.run(["git", "-C", str(HERE), "show", f"{self.BASE}:{rel}"], capture_output=True,
+                              check=True).stdout
+        self.assertEqual((HERE / "eavail139_u1_connect_ua.sh").read_bytes(), base)
+
+    def test_the_ua_phase_still_fills_it_and_from_the_pre_fix_template(self):
+        p = subprocess.run([sys.executable, "-I", "-B", str(HERE / "fill_connect_u1.py"), "check", "ua", str(HERE)],
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertNotIn("RECEIVED", (HERE / "eavail139_u1_connect_ua.sh").read_text())
+
+    def test_the_other_eavail139_connects_are_unchanged(self):
+        for rel in ("binding1/eavail139_b1_connect.sh", "binding2/eavail139_b2_connect_pilot.sh",
+                    "binding3/eavail139_b3p_connect.sh"):
+            path = f"docs/orchestration/state/v2-20261130/eavail139/{rel}"
+            d = subprocess.run(["git", "-C", str(HERE), "diff", "--quiet", self.BASE, "HEAD", "--", path])
+            self.assertEqual(d.returncode, 0, rel)
 
 
 if __name__ == "__main__":

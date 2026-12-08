@@ -331,12 +331,14 @@ bytes) the same way. The cause is a hypothesis (a command-length limit on the NE
 built so that the next connect proves delivery rather than assuming it (the director's ruling on INCIDENT 2).
 
 **The fix** (the template, and the U-C connect refilled from it; the director's conditions 1-4):
-1. Each list is built by the connect's Python one path per line, and a path containing whitespace or a newline
-   refuses before anything is sent. The list is written to `OUT/canonical-list.txt` or `OUT/atime-list.txt` and goes
+1. Each list is built by the connect's Python one path per line. A path containing whitespace, a newline or any
+   non-printable character (a NUL included) refuses before anything is sent. The list is written to `OUT/canonical-list.txt` or `OUT/atime-list.txt` and goes
    to the remote on stdin. `remote_list()` sends the remote script as one `printf %q` word after `RB`.
-2. The remote script (`LIST_HEAD`) runs `set -f` and reads stdin once into a variable. It then prints
-   `RECEIVED <count> <sha256 of the list>` before checking anything. The connect refuses unless that line is the
-   count and sha256 of the list it sent, so a truncated or altered delivery refuses.
+2. The remote script (`LIST_HEAD`) runs `set -f` and reads stdin once, byte for byte, with `IFS= read -r -d ""`.
+   Trailing newlines are kept, and a NUL ends the read, so the hash then differs. It prints
+   `RECEIVED <newline count> <sha256 of the bytes read>` before checking anything. The connect refuses unless that
+   line is the newline count and sha256 of the file it sent, so a dropped or added byte refuses. (Read ucfix-r1
+   BLOCKER: the first draft's `$(cat)` dropped trailing newlines and NULs and hashed rebuilt lines.)
 3. The canonical loop (`CANON_SH`) walks its own copy from a pipe (`done < <(printf …)`), with every inner command
    on `</dev/null`. A here-string is not used: bash before 5.1 writes it to a temporary file in /tmp, outside the
    job root. The loop prints `CHECKED <count>` at the end. The connect refuses unless the output is exactly
@@ -346,7 +348,8 @@ built so that the next connect proves delivery rather than assuming it (the dire
 4. The purge-age loop (`ATIME_SH`) stats each path, with `stat` on `</dev/null`. The connect drops `RECEIVED` and
    keeps the existing parser, which still requires exactly the reused set.
 5. ssh rc 255 refuses as `TRANSPORT: ssh rc 255 during the <step> (no remote verdict)`, with exit 6 (a connect).
-   It is no longer reported as "an input is missing or not canonical".
+   It is no longer reported as "an input is missing or not canonical". The remote scripts exit only 0 or 1, so any
+   other rc (126 from the launcher, 143 from a killed ssh) refuses as `no remote verdict: rc N`, also exit 6.
 
 **Other connects are unchanged** (condition 5). `fill_connect_u1.py`'s `ua` phase fills the template at `TEMPLATE_REV`
 536f62e7, the last commit that touched it before this fix. U-A's connect therefore stays `f1802032`. Each other
@@ -367,19 +370,24 @@ None is over 10 KB, so none needs the fix now. A future U phase (U-B, §4) fills
 - The remote scripts run as the filled connect holds them, through the connect's own quoting, on a temporary tree:
   - all present gives RECEIVED, then CHECKED;
   - a symlink component and a missing path each refuse;
-  - a literal `g*` component is not globbed onto a symlink;
+  - raw byte streams (the last byte dropped, an extra LF, two, a NUL) change RECEIVED, for both scripts;
+  - a symlink literally named `[s]` is not globbed to the directory `s` in the remote's cwd;
   - a loop command that reads stdin makes CHECKED fall short;
   - the atime listing names every path. A canary `stat` drains its stdin, so a `stat` without `</dev/null` loses
     paths.
   - The connect's own list code refuses whitespace.
 - The whole submit runs against the stub ssh, which reads the list on stdin and computes RECEIVED itself:
   - the happy path, with every ssh argv under 8,192 bytes and no bank path in any argv;
-  - a truncated delivery, and an altered one with the same count, each refusing for both lists;
-  - a skipped path refusing;
-  - rc 255 as TRANSPORT for both lists;
+  - for both lists, five transit changes each refusing: the last line dropped, the last byte dropped, an extra
+    LF, a NUL, and one path altered with the count unchanged;
+  - a skipped path, and an extra line between RECEIVED and CHECKED, each refusing;
+  - rc 255 as TRANSPORT and rc 2/126/143 as no verdict, for both lists;
   - MISSING and SYMLINK-COMPONENT keeping their refusal.
 
-**Mutants** (`mutants_connect_uc.py`, 15). One is left out because it is equivalent: dropping `</dev/null` from a
+- U-A's connect is byte-identical to its version at a0e3c631, its phase still fills it, and the b1, b2 pilot and
+  b3p connects have no diff.
+
+**Mutants** (`mutants_connect_uc.py`, 20). One is left out because it is equivalent: dropping `</dev/null` from a
 builtin `test` in the canonical loop. No builtin reads stdin, and the CHECKED count catches any command that does
 (`LOOP_STDIN_EATER`). The loop's external command, `stat`, is covered by `DROP_DEVNULL_STAT`.
 
