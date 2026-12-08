@@ -1,0 +1,15 @@
+paths absolute and normalized: yes
+launcher: one connect, the exact remote command, script e80c8332 pinned
+script: listing only clean() over DEST, DEST/dumps, DEST/merged; sources by exact path
+sources (20) under /pscratch/sd/j/josephrb/fd-ct-5b-20261030; DEST /global/cfs/cdirs/m3246/josephrb/fd-ct-5b-20261030-inputs-20261207
+vs 36, listed/written trees (5): none
+vs 36, read paths (28): none
+vs 36, ancestors (22; lstat via realpath, never listed): none
+ancestors above a protected path (expected, not gating): ['/global', '/global/cfs', '/global/cfs/cdirs', '/global/cfs/cdirs/m3246', '/global/cfs/cdirs/m3246/josephrb', '/pscratch', '/pscratch/sd', '/pscratch/sd/j', '/pscratch/sd/j/josephrb']
+union at M 36af8aa3: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union: none
+atime-named files at M: 326
+  token hit NAMED docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261206/atime.txt: 9 tokens; sources named: 8 ['dumps/lat_ALL.npz', 'dumps/lat_PA.npz', 'dumps/lat_PB.npz', 'dumps/lat_PC.npz', 'merged/runEventLoopOmniFold_5D_ALL_zero.root', 'merged/runEventLoopOmniFold_5D_PA_zero.root', 'merged/runEventLoopOmniFold_5D_PB_zero.root', 'merged/runEventLoopOmniFold_5D_PC_zero.root']
+named hits absent at M (the NAMED list is stale): none
+failed gates: none
+FENCE CLEAR
