@@ -1,0 +1,195 @@
+{"bytes": 15932943152, "dest": "/global/cfs/cdirs/m3246/josephrb/fd-ct-5b-20261030-inputs-20261207", "files": 20, "host": "login01", "pid": 2132616, "src": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030", "step": "start", "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796526995000000000, "ctime_ns": 1793350302000000000, "dev": 3592384858, "file": "dumps/lat_ALL.npz", "ino": 882727121607197806, "mtime_ns": 1793350302000000000, "size": 1548311762, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793367244000000000, "ctime_ns": 1793350304000000000, "dev": 3592384858, "file": "dumps/lat_ALL_bkg.npz", "ino": 882727121607197807, "mtime_ns": 1793350304000000000, "size": 28494515, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796526986000000000, "ctime_ns": 1793349986000000000, "dev": 3592384858, "file": "dumps/lat_PA.npz", "ino": 882727121607197670, "mtime_ns": 1793349986000000000, "size": 799215024, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793394836000000000, "ctime_ns": 1793349987000000000, "dev": 3592384858, "file": "dumps/lat_PA_bkg.npz", "ino": 882727121607197712, "mtime_ns": 1793349987000000000, "size": 14310842, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796526990000000000, "ctime_ns": 1793349853000000000, "dev": 3592384858, "file": "dumps/lat_PB.npz", "ino": 882727121607197538, "mtime_ns": 1793349853000000000, "size": 478955123, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793394837000000000, "ctime_ns": 1793349853000000000, "dev": 3592384858, "file": "dumps/lat_PB_bkg.npz", "ino": 882727121607197580, "mtime_ns": 1793349853000000000, "size": 8936843, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796526992000000000, "ctime_ns": 1793349757000000000, "dev": 3592384858, "file": "dumps/lat_PC.npz", "ino": 882727121607197493, "mtime_ns": 1793349757000000000, "size": 270149780, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793394837000000000, "ctime_ns": 1793349758000000000, "dev": 3592384858, "file": "dumps/lat_PC_bkg.npz", "ino": 882727121607197494, "mtime_ns": 1793349758000000000, "size": 5363360, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793350343000000000, "ctime_ns": 1793349868000000000, "dev": 3592384858, "file": "dumps/nn_ALL.npz", "ino": 882727121607197537, "mtime_ns": 1793349868000000000, "size": 1548311762, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793350037000000000, "ctime_ns": 1793349705000000000, "dev": 3592384858, "file": "dumps/nn_PA.npz", "ino": 882727121607197450, "mtime_ns": 1793349705000000000, "size": 799215024, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793349897000000000, "ctime_ns": 1793349627000000000, "dev": 3592384858, "file": "dumps/nn_PB.npz", "ino": 882727121607197366, "mtime_ns": 1793349627000000000, "size": 478955123, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793349743000000000, "ctime_ns": 1793349586000000000, "dev": 3592384858, "file": "dumps/nn_PC.npz", "ino": 882727121607197364, "mtime_ns": 1793349586000000000, "size": 270149780, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796527000000000000, "ctime_ns": 1793349435000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "ino": 882727121607197184, "mtime_ns": 1793349376000000000, "size": 4841279316, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349438000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.json", "ino": 882727121607197198, "mtime_ns": 1793349438000000000, "size": 3788, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796527220000000000, "ctime_ns": 1793349430000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "ino": 882727121607197183, "mtime_ns": 1793349373000000000, "size": 2489987585, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349432000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.json", "ino": 882727121607197196, "mtime_ns": 1793349432000000000, "size": 2364, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796526992000000000, "ctime_ns": 1793349428000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "ino": 882727121607197182, "mtime_ns": 1793349372000000000, "size": 1500873366, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349429000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.json", "ino": 882727121607197194, "mtime_ns": 1793349429000000000, "size": 1653, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796526993000000000, "ctime_ns": 1793349428000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root", "ino": 882727121607197181, "mtime_ns": 1793349371000000000, "size": 850424490, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349429000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root.json", "ino": 882727121607197192, "mtime_ns": 1793349429000000000, "size": 1652, "step": "pass1", "uid": 112498, "utc": "2026-12-08T04:51:13Z"}
+{"atime_ns": 1796681252141646494, "ctime_ns": 1796667772612791000, "ino": 8383056450, "mtime_ns": 1796667772603014000, "step": "dest-parent", "utc": "2026-12-08T04:51:13Z", "when": "before"}
+{"state": "created", "step": "dest", "utc": "2026-12-08T04:51:13Z"}
+{"file": "/global/cfs/cdirs/m3246/josephrb/fd-ct-5b-20261030-inputs-20261207/.cfs-fdct5b.lock", "step": "lock", "utc": "2026-12-08T04:51:13Z"}
+{"dir": "dumps", "state": "created", "step": "dest-subdir", "utc": "2026-12-08T04:51:13Z"}
+{"dir": "merged", "state": "created", "step": "dest-subdir", "utc": "2026-12-08T04:51:13Z"}
+{"bytes": 268435456, "file": "dumps/lat_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:13Z"}
+{"bytes": 536870912, "file": "dumps/lat_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:14Z"}
+{"bytes": 805306368, "file": "dumps/lat_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:14Z"}
+{"bytes": 1073741824, "file": "dumps/lat_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:15Z"}
+{"bytes": 1342177280, "file": "dumps/lat_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:15Z"}
+{"bytes": 268435456, "file": "dumps/lat_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:16Z"}
+{"bytes": 536870912, "file": "dumps/lat_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:16Z"}
+{"bytes": 805306368, "file": "dumps/lat_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:16Z"}
+{"bytes": 1073741824, "file": "dumps/lat_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:16Z"}
+{"bytes": 1342177280, "file": "dumps/lat_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:16Z"}
+{"file": "dumps/lat_ALL.npz", "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f", "step": "verified", "utc": "2026-12-08T04:51:17Z"}
+{"bytes": 1548311762, "cfs_sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f", "file": "dumps/lat_ALL.npz", "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f", "step": "copied", "utc": "2026-12-08T04:51:17Z"}
+{"file": "dumps/lat_ALL_bkg.npz", "sha256": "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef", "step": "verified", "utc": "2026-12-08T04:51:17Z"}
+{"bytes": 28494515, "cfs_sha256": "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef", "file": "dumps/lat_ALL_bkg.npz", "sha256": "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef", "step": "copied", "utc": "2026-12-08T04:51:17Z"}
+{"bytes": 268435456, "file": "dumps/lat_PA.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:17Z"}
+{"bytes": 536870912, "file": "dumps/lat_PA.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:18Z"}
+{"bytes": 268435456, "file": "dumps/lat_PA.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:18Z"}
+{"bytes": 536870912, "file": "dumps/lat_PA.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:19Z"}
+{"file": "dumps/lat_PA.npz", "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3", "step": "verified", "utc": "2026-12-08T04:51:19Z"}
+{"bytes": 799215024, "cfs_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3", "file": "dumps/lat_PA.npz", "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3", "step": "copied", "utc": "2026-12-08T04:51:19Z"}
+{"file": "dumps/lat_PA_bkg.npz", "sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8", "step": "verified", "utc": "2026-12-08T04:51:19Z"}
+{"bytes": 14310842, "cfs_sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8", "file": "dumps/lat_PA_bkg.npz", "sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8", "step": "copied", "utc": "2026-12-08T04:51:19Z"}
+{"bytes": 268435456, "file": "dumps/lat_PB.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:19Z"}
+{"bytes": 268435456, "file": "dumps/lat_PB.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:20Z"}
+{"file": "dumps/lat_PB.npz", "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f", "step": "verified", "utc": "2026-12-08T04:51:20Z"}
+{"bytes": 478955123, "cfs_sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f", "file": "dumps/lat_PB.npz", "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f", "step": "copied", "utc": "2026-12-08T04:51:20Z"}
+{"file": "dumps/lat_PB_bkg.npz", "sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca", "step": "verified", "utc": "2026-12-08T04:51:20Z"}
+{"bytes": 8936843, "cfs_sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca", "file": "dumps/lat_PB_bkg.npz", "sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca", "step": "copied", "utc": "2026-12-08T04:51:20Z"}
+{"bytes": 268435456, "file": "dumps/lat_PC.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:21Z"}
+{"bytes": 268435456, "file": "dumps/lat_PC.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:21Z"}
+{"file": "dumps/lat_PC.npz", "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2", "step": "verified", "utc": "2026-12-08T04:51:21Z"}
+{"bytes": 270149780, "cfs_sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2", "file": "dumps/lat_PC.npz", "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2", "step": "copied", "utc": "2026-12-08T04:51:21Z"}
+{"file": "dumps/lat_PC_bkg.npz", "sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5", "step": "verified", "utc": "2026-12-08T04:51:21Z"}
+{"bytes": 5363360, "cfs_sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5", "file": "dumps/lat_PC_bkg.npz", "sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5", "step": "copied", "utc": "2026-12-08T04:51:21Z"}
+{"bytes": 268435456, "file": "dumps/nn_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:22Z"}
+{"bytes": 536870912, "file": "dumps/nn_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:22Z"}
+{"bytes": 805306368, "file": "dumps/nn_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:22Z"}
+{"bytes": 1073741824, "file": "dumps/nn_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:23Z"}
+{"bytes": 1342177280, "file": "dumps/nn_ALL.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:23Z"}
+{"bytes": 268435456, "file": "dumps/nn_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:24Z"}
+{"bytes": 536870912, "file": "dumps/nn_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:24Z"}
+{"bytes": 805306368, "file": "dumps/nn_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:24Z"}
+{"bytes": 1073741824, "file": "dumps/nn_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:24Z"}
+{"bytes": 1342177280, "file": "dumps/nn_ALL.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:24Z"}
+{"file": "dumps/nn_ALL.npz", "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f", "step": "verified", "utc": "2026-12-08T04:51:25Z"}
+{"bytes": 1548311762, "cfs_sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f", "file": "dumps/nn_ALL.npz", "sha256": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f", "step": "copied", "utc": "2026-12-08T04:51:25Z"}
+{"bytes": 268435456, "file": "dumps/nn_PA.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:25Z"}
+{"bytes": 536870912, "file": "dumps/nn_PA.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:26Z"}
+{"bytes": 268435456, "file": "dumps/nn_PA.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:26Z"}
+{"bytes": 536870912, "file": "dumps/nn_PA.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:26Z"}
+{"file": "dumps/nn_PA.npz", "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3", "step": "verified", "utc": "2026-12-08T04:51:27Z"}
+{"bytes": 799215024, "cfs_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3", "file": "dumps/nn_PA.npz", "sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3", "step": "copied", "utc": "2026-12-08T04:51:27Z"}
+{"bytes": 268435456, "file": "dumps/nn_PB.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:27Z"}
+{"bytes": 268435456, "file": "dumps/nn_PB.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:28Z"}
+{"file": "dumps/nn_PB.npz", "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f", "step": "verified", "utc": "2026-12-08T04:51:28Z"}
+{"bytes": 478955123, "cfs_sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f", "file": "dumps/nn_PB.npz", "sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f", "step": "copied", "utc": "2026-12-08T04:51:28Z"}
+{"bytes": 268435456, "file": "dumps/nn_PC.npz", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:28Z"}
+{"bytes": 268435456, "file": "dumps/nn_PC.npz.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:29Z"}
+{"file": "dumps/nn_PC.npz", "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2", "step": "verified", "utc": "2026-12-08T04:51:29Z"}
+{"bytes": 270149780, "cfs_sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2", "file": "dumps/nn_PC.npz", "sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2", "step": "copied", "utc": "2026-12-08T04:51:29Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:29Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:30Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:30Z"}
+{"bytes": 1073741824, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:30Z"}
+{"bytes": 1342177280, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:30Z"}
+{"bytes": 1610612736, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:31Z"}
+{"bytes": 1879048192, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:31Z"}
+{"bytes": 2147483648, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:31Z"}
+{"bytes": 2415919104, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:32Z"}
+{"bytes": 2684354560, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:32Z"}
+{"bytes": 2952790016, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:32Z"}
+{"bytes": 3221225472, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:32Z"}
+{"bytes": 3489660928, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:33Z"}
+{"bytes": 3758096384, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:33Z"}
+{"bytes": 4026531840, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:33Z"}
+{"bytes": 4294967296, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:33Z"}
+{"bytes": 4563402752, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:34Z"}
+{"bytes": 4831838208, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:34Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:35Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:35Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:35Z"}
+{"bytes": 1073741824, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:35Z"}
+{"bytes": 1342177280, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:35Z"}
+{"bytes": 1610612736, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:36Z"}
+{"bytes": 1879048192, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:36Z"}
+{"bytes": 2147483648, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:36Z"}
+{"bytes": 2415919104, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:36Z"}
+{"bytes": 2684354560, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:36Z"}
+{"bytes": 2952790016, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:37Z"}
+{"bytes": 3221225472, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:37Z"}
+{"bytes": 3489660928, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:37Z"}
+{"bytes": 3758096384, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:37Z"}
+{"bytes": 4026531840, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:37Z"}
+{"bytes": 4294967296, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:38Z"}
+{"bytes": 4563402752, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:38Z"}
+{"bytes": 4831838208, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:38Z"}
+{"file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "sha256": "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72", "step": "verified", "utc": "2026-12-08T04:51:38Z"}
+{"bytes": 4841279316, "cfs_sha256": "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72", "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "sha256": "d44966d21727ade9dc7e7dac9c8a9130c29311f37734fa56d89f3f3a12518e72", "step": "copied", "utc": "2026-12-08T04:51:38Z"}
+{"file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.json", "sha256": "4b1b7ff0333a2b16f3185c1841190f0c7deb73429657e8c556b6c11d956db9be", "step": "verified", "utc": "2026-12-08T04:51:38Z"}
+{"bytes": 3788, "cfs_sha256": "4b1b7ff0333a2b16f3185c1841190f0c7deb73429657e8c556b6c11d956db9be", "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.json", "sha256": "4b1b7ff0333a2b16f3185c1841190f0c7deb73429657e8c556b6c11d956db9be", "step": "copied", "utc": "2026-12-08T04:51:38Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:38Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:39Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:39Z"}
+{"bytes": 1073741824, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:40Z"}
+{"bytes": 1342177280, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:40Z"}
+{"bytes": 1610612736, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:40Z"}
+{"bytes": 1879048192, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:40Z"}
+{"bytes": 2147483648, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:41Z"}
+{"bytes": 2415919104, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:41Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:41Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:42Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:42Z"}
+{"bytes": 1073741824, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:42Z"}
+{"bytes": 1342177280, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:42Z"}
+{"bytes": 1610612736, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:42Z"}
+{"bytes": 1879048192, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:43Z"}
+{"bytes": 2147483648, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:43Z"}
+{"bytes": 2415919104, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:43Z"}
+{"file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "sha256": "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff", "step": "verified", "utc": "2026-12-08T04:51:43Z"}
+{"bytes": 2489987585, "cfs_sha256": "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff", "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "sha256": "a9be297e071affd74c8df0b7a7205556eaf12d3082081f4cd8355034ce3359ff", "step": "copied", "utc": "2026-12-08T04:51:43Z"}
+{"file": "merged/runEventLoopOmniFold_5D_PA_zero.root.json", "sha256": "668c07754a14295fad693cd50d067b8669a3c8ec3b80e1be19e9251ef051ef1a", "step": "verified", "utc": "2026-12-08T04:51:43Z"}
+{"bytes": 2364, "cfs_sha256": "668c07754a14295fad693cd50d067b8669a3c8ec3b80e1be19e9251ef051ef1a", "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.json", "sha256": "668c07754a14295fad693cd50d067b8669a3c8ec3b80e1be19e9251ef051ef1a", "step": "copied", "utc": "2026-12-08T04:51:43Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:43Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:44Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:44Z"}
+{"bytes": 1073741824, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:45Z"}
+{"bytes": 1342177280, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:45Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:45Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:45Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:46Z"}
+{"bytes": 1073741824, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:46Z"}
+{"bytes": 1342177280, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:46Z"}
+{"file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "sha256": "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b", "step": "verified", "utc": "2026-12-08T04:51:46Z"}
+{"bytes": 1500873366, "cfs_sha256": "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b", "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "sha256": "ee004a4cd42f552512265d66012825dabb447467a9f072739a8200b56004679b", "step": "copied", "utc": "2026-12-08T04:51:46Z"}
+{"file": "merged/runEventLoopOmniFold_5D_PB_zero.root.json", "sha256": "f801bd124106aaa41fa0ea6ba93332eb95c5e93046ed1bf8b4d3314b10ac08fd", "step": "verified", "utc": "2026-12-08T04:51:46Z"}
+{"bytes": 1653, "cfs_sha256": "f801bd124106aaa41fa0ea6ba93332eb95c5e93046ed1bf8b4d3314b10ac08fd", "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.json", "sha256": "f801bd124106aaa41fa0ea6ba93332eb95c5e93046ed1bf8b4d3314b10ac08fd", "step": "copied", "utc": "2026-12-08T04:51:46Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:47Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:47Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root", "phase": "copy", "step": "progress", "utc": "2026-12-08T04:51:47Z"}
+{"bytes": 268435456, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:48Z"}
+{"bytes": 536870912, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:48Z"}
+{"bytes": 805306368, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root.partial.login01.2132616", "phase": "verify", "step": "progress", "utc": "2026-12-08T04:51:48Z"}
+{"file": "merged/runEventLoopOmniFold_5D_PC_zero.root", "sha256": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129", "step": "verified", "utc": "2026-12-08T04:51:48Z"}
+{"bytes": 850424490, "cfs_sha256": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129", "file": "merged/runEventLoopOmniFold_5D_PC_zero.root", "sha256": "9fcc8dee823d901f94bcbb018b31f37a3b430fb056cbcd56eec75119a6218129", "step": "copied", "utc": "2026-12-08T04:51:48Z"}
+{"file": "merged/runEventLoopOmniFold_5D_PC_zero.root.json", "sha256": "1f59e579652f67a6561d82defab0f0edf2dbb8ba9ca6ac591924b7efaae9b02c", "step": "verified", "utc": "2026-12-08T04:51:48Z"}
+{"bytes": 1652, "cfs_sha256": "1f59e579652f67a6561d82defab0f0edf2dbb8ba9ca6ac591924b7efaae9b02c", "file": "merged/runEventLoopOmniFold_5D_PC_zero.root.json", "sha256": "1f59e579652f67a6561d82defab0f0edf2dbb8ba9ca6ac591924b7efaae9b02c", "step": "copied", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796526995000000000, "ctime_ns": 1793350302000000000, "dev": 3592384858, "file": "dumps/lat_ALL.npz", "ino": 882727121607197806, "mtime_ns": 1793350302000000000, "size": 1548311762, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793367244000000000, "ctime_ns": 1793350304000000000, "dev": 3592384858, "file": "dumps/lat_ALL_bkg.npz", "ino": 882727121607197807, "mtime_ns": 1793350304000000000, "size": 28494515, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796526986000000000, "ctime_ns": 1793349986000000000, "dev": 3592384858, "file": "dumps/lat_PA.npz", "ino": 882727121607197670, "mtime_ns": 1793349986000000000, "size": 799215024, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793394836000000000, "ctime_ns": 1793349987000000000, "dev": 3592384858, "file": "dumps/lat_PA_bkg.npz", "ino": 882727121607197712, "mtime_ns": 1793349987000000000, "size": 14310842, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796526990000000000, "ctime_ns": 1793349853000000000, "dev": 3592384858, "file": "dumps/lat_PB.npz", "ino": 882727121607197538, "mtime_ns": 1793349853000000000, "size": 478955123, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793394837000000000, "ctime_ns": 1793349853000000000, "dev": 3592384858, "file": "dumps/lat_PB_bkg.npz", "ino": 882727121607197580, "mtime_ns": 1793349853000000000, "size": 8936843, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796526992000000000, "ctime_ns": 1793349757000000000, "dev": 3592384858, "file": "dumps/lat_PC.npz", "ino": 882727121607197493, "mtime_ns": 1793349757000000000, "size": 270149780, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793394837000000000, "ctime_ns": 1793349758000000000, "dev": 3592384858, "file": "dumps/lat_PC_bkg.npz", "ino": 882727121607197494, "mtime_ns": 1793349758000000000, "size": 5363360, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793350343000000000, "ctime_ns": 1793349868000000000, "dev": 3592384858, "file": "dumps/nn_ALL.npz", "ino": 882727121607197537, "mtime_ns": 1793349868000000000, "size": 1548311762, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793350037000000000, "ctime_ns": 1793349705000000000, "dev": 3592384858, "file": "dumps/nn_PA.npz", "ino": 882727121607197450, "mtime_ns": 1793349705000000000, "size": 799215024, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793349897000000000, "ctime_ns": 1793349627000000000, "dev": 3592384858, "file": "dumps/nn_PB.npz", "ino": 882727121607197366, "mtime_ns": 1793349627000000000, "size": 478955123, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793349743000000000, "ctime_ns": 1793349586000000000, "dev": 3592384858, "file": "dumps/nn_PC.npz", "ino": 882727121607197364, "mtime_ns": 1793349586000000000, "size": 270149780, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796527000000000000, "ctime_ns": 1793349435000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root", "ino": 882727121607197184, "mtime_ns": 1793349376000000000, "size": 4841279316, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349438000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_ALL_zero.root.json", "ino": 882727121607197198, "mtime_ns": 1793349438000000000, "size": 3788, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796527220000000000, "ctime_ns": 1793349430000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root", "ino": 882727121607197183, "mtime_ns": 1793349373000000000, "size": 2489987585, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349432000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PA_zero.root.json", "ino": 882727121607197196, "mtime_ns": 1793349432000000000, "size": 2364, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796526992000000000, "ctime_ns": 1793349428000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root", "ino": 882727121607197182, "mtime_ns": 1793349372000000000, "size": 1500873366, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349429000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PB_zero.root.json", "ino": 882727121607197194, "mtime_ns": 1793349429000000000, "size": 1653, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796526993000000000, "ctime_ns": 1793349428000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root", "ino": 882727121607197181, "mtime_ns": 1793349371000000000, "size": 850424490, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1793367258000000000, "ctime_ns": 1793349429000000000, "dev": 3592384858, "file": "merged/runEventLoopOmniFold_5D_PC_zero.root.json", "ino": 882727121607197192, "mtime_ns": 1793349429000000000, "size": 1652, "step": "source-after", "utc": "2026-12-08T04:51:48Z"}
+{"atime_moved": 0, "step": "sources-after", "unchanged": 20, "utc": "2026-12-08T04:51:48Z"}
+{"atime_ns": 1796681252141646494, "ctime_ns": 1796705473319944000, "ino": 8383056450, "mtime_ns": 1796705473319385000, "step": "dest-parent", "utc": "2026-12-08T04:51:48Z", "when": "after"}
+CFS-FDCT5B DONE files=20 bytes=15932943152 atime_moved=0
