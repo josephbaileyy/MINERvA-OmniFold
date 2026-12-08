@@ -1,0 +1,46 @@
+#!/bin/bash
+# The ENSEMBLE pilot's fetch (saul), sent on stdin by connect_pilot.sh as `bash -s fetch`. Read-only: it prints
+# what the two jobs left under PW, for the laptop to commit UNREAD. No npz is printed: each npz appears as a sha256
+# and size line only. Printed: sacct of the jobs named in PW/main.jobid and PW/repeat.jobid (a partial submit is
+# reported as such), the job logs,
+# login.log, both passes' pilot-run.json, c-repeat.json, and per attempt run.json or STOP.json, ensemble_data.done,
+# SHA256SUMS and the last 80 lines of its stderr. Not under set -u.
+PW=/pscratch/sd/j/josephrb/ensemble-pilot-20261208
+[ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
+[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
+echo "host=$(hostname) start=$(date -u +%FT%TZ)"
+RC=0
+fail() { echo "FETCH-ERROR $*"; RC=3; }
+ids=
+for k in main repeat; do
+  id=$(cat "$PW/$k.jobid" 2>/dev/null)
+  if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: none recorded (partial submit)"; fi
+done
+if [ -n "$ids" ]; then
+  echo "== sacct $ids"
+  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
+fi
+show() { echo "== FILE $1 sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
+for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/main/pilot-run.json "$PW"/repeat/pilot-run.json "$PW"/repeat/c-repeat.json; do
+  [ -f "$f" ] && show "$f"
+done
+for pass in main repeat; do
+  for d in "$PW/$pass"/*/; do
+    a=${d%/}; a=${a##*/}
+    case "$a" in logs|logs-table|table) continue ;; esac
+    for f in run.json STOP.json ensemble_data.done SHA256SUMS; do [ -f "$d$f" ] && show "$d$f"; done
+    for f in "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json "$d"product/ensemble-union/STOP-*.json; do [ -f "$f" ] && show "$f"; done
+    [ -f "$PW/$pass/logs/$a.err" ] && { echo "== TAIL $pass/logs/$a.err"; tail -n 80 "$PW/$pass/logs/$a.err"; }
+    [ -f "$PW/$pass/logs/$a.out" ] && { echo "== TAIL $pass/logs/$a.out"; tail -n 20 "$PW/$pass/logs/$a.out"; }
+  done
+  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; tail -n 80 "$PW/$pass/logs-table/make-table.err"; }
+done
+echo "== MANIFEST (every file under PW except the deploy)"
+list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
+while IFS=$'\t' read -r rel size; do
+  [ -n "$rel" ] || continue
+  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
+  printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
+done <<< "$(printf '%s\n' "$list" | sort)"
+echo "end=$(date -u +%FT%TZ) rc=$RC"
+exit $RC

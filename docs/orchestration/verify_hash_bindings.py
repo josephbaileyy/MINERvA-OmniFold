@@ -562,8 +562,27 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json bc7cd7ce
 #: Power-tested after the bump: one appended byte in each of the five inputs gives MISMATCH on that path, rc 1.
 #: Delta and controls: docs/orchestration/state/note-audit-20261202/tunev1-integral/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 186
-RECEIPT_BINDING_SHA256 = "6df115a18246c390a1ec7ec88c97edddc51727d727dd71fd3a38115d12f6b321"
+#: 186 -> 191, digest 6df115a1 -> 64c22aeb (2026-12-08, the ENSEMBLE pilot package for members 1-7; the director's
+#: ruling (a), received 14:17Z, as in PRs #1008/#1009). Its table
+#: (state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json,
+#: b8d23312..., make_pilot_tables.py's output) pins the fence the wrapper reads and the four members' committed
+#: references. Enumerated before the constant moved (receipt_inventory() rows over that table): five ADDED, nothing
+#: removed or repointed, all OK:
+#:   ADDED   .../fd/rpd-reco/p0e1-20261126/production-config.ready.json       f92d034d
+#:   ADDED   .../s1/readout/s1_assembly/S1_2p2h_0.npz                         6f2d72b5
+#:   ADDED   .../s1/readout/s1_assembly/S1_Flux_0.npz                         17e87273
+#:   ADDED   .../s1/readout/s1_assembly/S1_MinosEfficiency_0.npz              cddecf18
+#:   ADDED   .../s1/readout/s1_assembly/data_b1_j101.npz                      95a9f09c
+#: Power-tested before the bump: one flipped hex digit in each of the five pins gives MISMATCH on that path, rc 1.
+#: Delta and controls: .../ensemble-20261207/pilot-20261208/binding-delta.txt.
+#: 191 -> 192, digest 64c22aeb -> 7e601e9a (2026-12-08, the same package; the director's second ruling of
+#: 2026-12-08). make_lr_tables.py's output (pilot-20261208/tables/lr-members.json, 82867f79...) pins its input, the rows
+#: limitation-resolver wrote for members 5-7, committed verbatim. One ADDED, nothing removed or repointed, OK:
+#:   ADDED   .../ensemble-20261207/pilot-20261208/lr/lr-members.json                   e0d1f7d3
+#: Power-tested before the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
+#: (.../pilot-20261208/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 192
+RECEIPT_BINDING_SHA256 = "7e601e9a26090c3e97b9b855f948851c8862f8eeaae82520c8e38cfaa5bd2f76"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

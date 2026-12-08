@@ -1,0 +1,69 @@
+Launcher derivation: connect_ensemble_tape_removal.sh against the merged connect_ensemble_flux_addendum.sh (sha256
+f6efe2cc892c0783733fb9b8f8661eb5ef8a761d4acd6ac0c32348ea4becfc56, at 75cd07c3, the merge of #1869). Changed: the
+header; the script (SE: remove_tape_login.py) and its pin; the remote command (RCMD_E: the merged RCMD_C's env -i
+form, with D's 1500 s remote timeout: no hsi is called); the snapshot name e.py; the OUT name tape-removal-run-<UTC>;
+the step (e, 1800 s). Every gate (argument and GO-sha checks, launcher self-hash, the SNAPROOT private snapshot and its
+checks, snapcheck, AC power, the cov2d window lock and token, the cert gate (2400 s) before the run and per step, the
+pinned ssh options, caffeinate/perl/stat absolute) is unchanged; test_tape_removal.py recomputes this diff and checks
+that no gate line is removed.
+
+--- connect_ensemble_flux_addendum.sh@75cd07c3 (f6efe2cc)
++++ tape-removal-20261208/connect_ensemble_tape_removal.sh
+@@ -2,4 +2,5 @@
+-# ENSEMBLE staging ADDENDUM (2026-12-08): ONE attached connect, derived from connect_ensemble_stage.sh f491032b (the
+-# committed diff is launcher-diff-f491032b.txt; every gate is that launcher's):
+-#   D  saul.nersc.gov   stage_flux_addendum_login.py  the stage-5 tape member flux_integral_universes_MEFHC.root
+-#                       -> $S/inputs-flux/, with its one-file receipt                            (local wall 1800 s)
++# ENSEMBLE staging TAPE REMOVAL (2026-12-08): ONE attached connect, derived from the flux addendum's
++# connect_ensemble_flux_addendum.sh f6efe2cc (the committed diff is launcher-diff-f6efe2cc.txt; every gate is that
++# launcher's, which are connect_ensemble_stage.sh f491032b's):
++#   E  saul.nersc.gov   remove_tape_login.py  unlink exactly the 10 names in $S/.tape (5 tars, each with hsi's part
++#                       name), each inode hashed against its record first; .tape itself is kept   (local wall 1800 s)
+@@ -8,6 +9,6 @@
+-# given explicitly, IdentitiesOnly, no proxy, no agent forwarding, stdin not nulled (codex delta read 2026-12-08). A rerun of the same launcher resumes (a final
+-# that re-hashes to the table is skipped; nothing is replaced or deleted). Runs only on the director's GO for THIS
+-# file's sha, inside cov2d's held window.
+-# usage: connect_ensemble_flux_addendum.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
+-# OUT=/Users/josephbailey/lr-data/ensemble-stage/flux-addendum-run-<UTC>/ gets d.out (stdout), d.err,
+-# d-rc.txt; and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
++# given explicitly, IdentitiesOnly, no proxy, no agent forwarding, stdin not nulled (codex delta read 2026-12-08). A rerun
++# after a partial removal refuses (the listing is no longer the 10 names): a human looks. Runs only on the director's
++# GO for THIS file's sha, inside cov2d's held window.
++# usage: connect_ensemble_tape_removal.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
++# OUT=/Users/josephbailey/lr-data/ensemble-stage/tape-removal-run-<UTC>/ gets e.out (stdout), e.err,
++# e-rc.txt; and script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt.
+@@ -33,2 +34,2 @@
+-SD=$HERE/stage_flux_addendum_login.py
+-SD_SHA=05bc26a5280ee0ee54f5791d4c003ddcd8c33d2be5f5d292650006205a325c48
++SE=$HERE/remove_tape_login.py
++SE_SHA=1d2d8008b52d85a71ae6314d935fe42234b80d12797ebb5f60b7cff4ed5a7427
+@@ -36,3 +37,3 @@
+-# RCMD_D has no `env -i`, as the merged RCMD_B: hsi needs the login environment (HOME and its token, ~/.netrc). cov2d
+-# accepted that reason for B; the fence pins the RCMD string exactly.
+-RCMD_D="exec timeout -k 10 1500 nice -n 19 $PY_L -I -B -S -"
++# RCMD_E is the merged RCMD_C's form (env -i: no hsi, no login environment), with a 1500 s remote timeout; the fence
++# pins the RCMD string exactly.
++RCMD_E="exec timeout -k 10 1500 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
+@@ -56 +57 @@
+-trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/d.py"; rmdir -- "$SNAPDIR"; }' EXIT
++trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/e.py"; rmdir -- "$SNAPDIR"; }' EXIT
+@@ -77 +78 @@
+-SNAP_D=$SNAPDIR/d.py
++SNAP_E=$SNAPDIR/e.py
+@@ -84 +85 @@
+-snapcheck "$SD" "$SNAP_D" "$SD_SHA" || exit 3
++snapcheck "$SE" "$SNAP_E" "$SE_SHA" || exit 3
+@@ -99 +100 @@
+-echo "gates passed: launcher $GOSHA, script $SD_SHA, token $TOKEN, AC, cert ${left}s"
++echo "gates passed: launcher $GOSHA, script $SE_SHA, token $TOKEN, AC, cert ${left}s"
+@@ -101 +102 @@
+-TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/flux-addendum-run-$TS
++TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/tape-removal-run-$TS
+@@ -104,2 +105,2 @@
+-printf 'D %s %s\n' "$HOST_L" "$RCMD_D" > "$OUT/remote-commands.txt"
+-printf '%s  %s (sent as its verified snapshot)\n' "$SD_SHA" "$SD" > "$OUT/script-sha256.txt"
++printf 'E %s %s\n' "$HOST_L" "$RCMD_E" > "$OUT/remote-commands.txt"
++printf '%s  %s (sent as its verified snapshot)\n' "$SE_SHA" "$SE" > "$OUT/script-sha256.txt"
+@@ -127 +128 @@
+-step d "$HOST_L" "$RCMD_D" "$SNAP_D" 1800 || exit $?
++step e "$HOST_L" "$RCMD_E" "$SNAP_E" 1800 || exit $?

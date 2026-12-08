@@ -1,0 +1,33 @@
+BASELINE PASS
+E1   killed  E1 first listing not held exact
+E2   killed  E2 second listing not held exact
+E3   killed  E3 final listing not checked empty
+E4   killed  E4 pair: same inode not checked
+E5   killed  E5 pair: nlink not checked
+E6   killed  E6 pair: size not checked
+E7   SURVIVED (declared: a file of another user cannot be made in a local fixture without root; the merged package's B and C hold the same uid rule (own_dir, measure) and their mutants cover it)  E7 pair: owner not checked
+E8   SURVIVED (declared: a non-regular name cannot be the same inode as a regular one with nlink 2 (directories cannot be hard linked; a symlink is its own inode), so same() and the nlink check already refuse every case: defence in depth)  E8 pair: regular kind not checked
+E9   killed  E9 digest not compared
+E10  killed  E10 change during the hash not refused
+E11  killed  E11 algorithm ignored (sha256 always)
+E12  killed  E12 a null part name accepted
+E13  killed  E13 table names not compared
+E14  killed  E14 plain-name check dropped
+E15  killed  E15 no re-lstat before an unlink
+E16  killed  E16 nlink not re-checked before an unlink
+E17  killed  E17 tar name unlinked before its part
+E18  killed  E18 rc 9 after an unlink (WROTE not set)
+E19  SURVIVED (declared: guarded_unlink has just unlinked each name, and refused (rc 1) otherwise; a name can reappear only by a create between the unlink and this check, which no local fixture can time without a hook there)  E19 names not re-checked gone
+E20  killed  E20 .tape not held to our own directory
+E21  killed  E21 missing dir not refused
+E22  killed  E22 first namespace check dropped
+E23  killed  E23 table dir not checked
+L1   killed  L1 remote command without env -i
+L2   killed  L2 snapshot not hash-checked
+L3   killed  L3 the checkout is sent, not the snapshot
+L4   killed  L4 snapshot not removed at exit
+L5   killed  L5 OUT name of another launcher
+L6   killed  L6 any cov2d token accepted
+L7   killed  L7 step wall raised
+L8   killed  L8 remote-commands row labelled D
+TOTAL 31: killed 28, declared survivors 3, undeclared 0, not applied 0
