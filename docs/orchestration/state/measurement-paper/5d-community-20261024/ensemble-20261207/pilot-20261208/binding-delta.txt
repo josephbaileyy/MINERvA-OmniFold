@@ -1,0 +1,25 @@
+verify_hash_bindings.py receipt-binding inventory: 186 -> 191, digest 6df115a1 -> 64c22aeb (ENSEMBLE pilot package, 2026-12-08)
+
+Measured on branch pilot/ensemble-pilot-20261208 (base a0e3c631), working tree with this package added. Rows come from
+receipt_inventory() over tables/pilot-members.json alone; the package's other JSON (lr/lr-members.json, tables/attempts/*)
+adds no tracked binding. Five ADDED, none removed or repointed, all OK:
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json  f92d034d
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_2p2h_0.npz              6f2d72b5
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_0.npz              17e87273
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MinosEfficiency_0.npz   cddecf18
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/data_b1_j101.npz           95a9f09c
+They are the fence file the wrapper pins and the four members' committed references.
+
+Power test, before the bump: one flipped last hex digit of each pin in tables/pilot-members.json, then the checker, then
+the file restored (sha256 b8d23312... before and after):
+  flip f92d034d rc=1  MISMATCH .../fd/rpd-reco/p0e1-20261126/production-config.ready.json
+  flip 6f2d72b5 rc=1  MISMATCH .../s1/readout/s1_assembly/S1_2p2h_0.npz
+  flip 17e87273 rc=1  MISMATCH .../s1/readout/s1_assembly/S1_Flux_0.npz
+  flip cddecf18 rc=1  MISMATCH .../s1/readout/s1_assembly/S1_MinosEfficiency_0.npz
+  flip 95a9f09c rc=1  MISMATCH .../s1/readout/s1_assembly/data_b1_j101.npz
+
+191 -> 192, digest 64c22aeb -> 7e601e9a (the director's second ruling, 2026-12-08). make_lr_tables.py at 25b09f27 wrote
+tables/lr-members.json (sha256 82867f79...), which pins its input. One ADDED, none removed or repointed, OK:
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/lr-members.json  e0d1f7d3
+Power test, before the bump: the last hex digit of that pin flipped, then the checker, then the file restored (82867f79...):
+  flip e0d1f7d3 rc=1  MISMATCH .../pilot-20261208/lr/lr-members.json

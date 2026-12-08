@@ -1,0 +1,31 @@
+**Hold launch.** The supplied package can submit both jobs without members 5–7 and can report C-REPEAT PASS without comparing any artifacts.
+
+## BLOCKERS
+
+1. **Incomplete roster can submit.** The login pins only the data table and hard-codes two producer commits. Adding LR’s table can still leave a required worktree missing until the driver reaches wave 2. Before either `sbatch`, require the exact attempt roster, allow deferral only for Flux, and derive and verify all worktrees from the validated tables. `pkg/pilot_login.sh:22–25,60–65,99–104` · `pkg/run_pilot.py:106–110,151–153`
+
+2. **Scheduler outages pass the exclusion gates.** I reproduced both failures with stubs. A failed `squeue` yields a count of zero, and a failed `sacct` yields an empty string. Capture and require each command’s successful exit before filtering its output. Apply the same status checks to `iris`, `lfs quota`, and the Git cleanliness queries. `pkg/pilot_login.sh:38–49,58–64`
+
+3. **Input and code failures surface after submission.** A changed staged background or bank file can reach both `sbatch` calls. Flux login checks a flag and file hash but never verifies the committed addendum, and hashes the file before checking whether its resolved path is protected. Run a shared preflight that validates the roster, resolves and fences paths before opening them, checks actual input bytes against the merged receipts, and verifies each producer’s code pins against its reference. Recheck at use. `pkg/pilot_login.sh:50–52,93–102` · `ctx/ensemble_data.py:610–637`
+
+4. **LR rows can bypass staging or freshness.** An option like `--bank=/protected/path` escapes the argv scan. A row can omit that input from `reads`, supply an existing `--out`, or name an unrelated commit that exists. Parse wrapper and producer options, validate every effective read against the fence and receipt, require a single fresh `{OUT}`, and require the fetched reference’s code guard against the selected checkout before submission. `pkg/make_lr_tables.py:39–73` · `ctx/ens_capture.py:318–356`
+
+5. **C-REPEAT can pass incomplete or failed evidence.** I reproduced PASS with empty LR product and bitwise lists. A main step that writes PASS artifacts and then exits nonzero can also pass repeat because the verifier ignores its recorded exit status. Require exact, nonempty artifact inventories and verified completion records from both successful steps. Bind both attempt records to distinct Slurm job IDs and their allocation nodes. `pkg/make_lr_tables.py:67–73` · `pkg/run_pilot.py:168–210,248–259,282–295`
+
+6. **Verified bytes can differ from executed bytes.** The launcher hashes itself after Bash starts reading it. Login hashes `sbatch_pilot.sh` in the checkout and later hands Slurm the pathname. Both Python table consumers hash and reopen the file for parsing. Start the launcher from a separately verified snapshot, submit a private verified batch snapshot, and hash and parse the same table buffer. `pkg/connect_pilot.sh:14–15,47–48` · `pkg/pilot_login.sh:93–104` · `pkg/run_pilot.py:62–70` · `pkg/pilot_refs.py:37–43`
+
+7. **Evidence can be mixed or become unreachable.** Two submissions can both pass the root existence check and share the append-only login log. A timeout after a job ID is issued but before `SUBMITTED` makes fetch refuse the available evidence. Reserve the root with exclusive `mkdir`, persist each ID as soon as it is returned, and let fetch report partial submissions. `pkg/pilot_login.sh:36,54–55,102–116` · `pkg/pilot_fetch.sh:11–17`
+
+## MAJORS
+
+- **Four CPU lanes can serialize.** Each `srun` can inherit all four explicitly allocated GPUs and block its peers. Request one GPU per GPU-using step or `--gres=none` for CPU-only steps. `pkg/run_pilot.py:44,119–123` · [Slurm GRES behavior](https://slurm.schedmd.com/srun.html#OPT_gres)
+- **Repeat exclusion uses the wrong Slurm field.** `ExcludeNodeList` is rejected by the documented parser. Use `ExcNodeList`, check the result and read it back before making repeat eligible. Keep the driver’s same-node refusal. `pkg/sbatch_pilot.sh:28–35` · [Slurm update parser](https://github.com/SchedMD/slurm/blob/master/src/scontrol/update_job.c#L1050)
+- **The documented LR generator command fails.** I reproduced `ModuleNotFoundError` because `-I` excludes the sibling module. Explicitly add the script directory before importing it. `pkg/make_lr_tables.py:3,19`
+
+## MINOR
+
+- Fetch silently omits a failed manifest or `sacct` query and can still exit zero. Propagate query and pipeline failures. `pkg/pilot_fetch.sh:14–15,28–32`
+
+## Checked and sound
+
+All four shell scripts passed syntax checks. Both launcher payload pins and all 16 available bound-file hashes matched. I verified the supplied data argv digests, staged signal/background pins against the table’s receipt entries, both member-1 dtypes, and Flux deferral. The data path separates outputs, reuses the hash-checked main table, refuses equal recorded nodes, and compares matched products with `check_rerun` and matched columns and side files by digest. The original receipts, producer Git objects, LR rows, and live allocations were unavailable for verification.
