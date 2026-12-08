@@ -456,7 +456,8 @@ in the stored rows.
     (`ll5d_b.py:445-449`). So the shift is ε_b Δ_b, with ε_b = sign(Δ_b[k]) ∈ {+1, −1} on the PROJECTED 16-cell
     difference Δ_b = U₁₆ Δ_b^∪; on the union input that is the sign of (U₁₆ Δ_b^∪)[k]. U₁₆ is applied once, never
     twice. For a nonzero block, 2 B[:, k] / √B_kk = sign(Δ_b[k]) Δ_b (read 6, A1). A band with B_kk = 0 contributes
-    zero. For a band whose endpoint-order pivot is negative, the unsigned form would shift the same toy the OPPOSITE way, and C-LAT and ¼ ΔΔᵀ would both
+    zero. For a band whose endpoint-order pivot is negative, the unsigned form would shift the same toy the OPPOSITE
+    way, and C-LAT and ¼ ΔΔᵀ would both
     still pass. All five pivots of the bound 135 inputs are positive (read 5), so today the two forms agree.
   - **The transfer factor is the central UNFOLD at T, not the truth** (tier3-design, 2026-12-08). The bound call passes
     `rm["X_T"]` (`ll5d_b.py:613`), and `X_T = _cells(unfolds, truth, "central", ["T"], U)[0]` (`ll5d_b.py:431`): the
@@ -481,7 +482,8 @@ in the stored rows.
   - **C-LAT, on every lateral pair:** each union cell's Δ_b^∪ × volume, summed into its parent fine cell's reporting
     cell, reproduces `fd_1b_score.lateral_deltas`' Δ_b to ≤ 1e-12 relative. That holds because C-UNION (a) re-sums
     each endpoint and the X01 factor is constant inside a parent. ¼ Δ_b Δ_bᵀ then reproduces S1's `lat:` block as
-    there. C-LAT stays on the endpoint-ordered difference, so it cannot see the sign. That is C-SURR's job.
+    there. C-LAT stays on the endpoint-ordered difference, so it cannot see the sign. The sign is held by the
+    per-band binding of ε_b above; C-SURR checks the 16-cell sum (read 7).
   - **C-SURR, a GATE:** at B = the 16 cells, X̂_B from the union ingredients, with ε_b, reproduces the reference
     `fd_1b_score.surrogate(X_raw, draws, rm["deltas"], s1["f"], rm["X_T"])` on the same toy, called exactly as
     `ll5d_b.py:613` calls it, to ≤ 1e-12 relative. C-SURR checks the 16-cell SUM, so it does not prove each band's
@@ -760,11 +762,13 @@ items below. Its earlier attempts on agy (Gemini quota) and Grok (free-plan limi
 
 Under the director's review cap this was #1842's last read. Its notes bound as `read-6/DISPOSITIONS.txt` with #1842;
 revision 4.3 folds them in. The report's five notes (`read-6/codex/report.txt`: A, B twice, C, D) are
-dispositions A1, B2, B1, C1 and D1 in that order.
+dispositions A1, B2, B1, C1 and D1 in that order. Delta read 7 (`read-7/codex/report.txt`, codex-school, over
+`8dc25e38..27690bf1`) found NO BLOCKER in revision 4.3; its two notes that ask for text are applied
+(`read-7/DISPOSITIONS.txt`).
 
 | disposition | answer |
 |---|---|
-| A1: the pivot's operand; k is the first maximum | §3.3: ε_b = sign(Δ_b[k]) on the projected 16-cell Δ_b, or (U₁₆ Δ_b^∪)[k]; U₁₆ once; k as `numpy.argmax` takes it. |
+| A1: the pivot's operand; k is the first maximum | §3.3: ε_b = sign(Δ_b[k]) on the projected 16-cell Δ_b, or the sign of (U₁₆ Δ_b^∪)[k]; U₁₆ once; k as `numpy.argmax` takes it. |
 | B1: "a negative pivot fails C-SURR" is too strong | §3.3, §5: C-SURR checks the sum; the per-band sign binding is the rule; tier3-design's grader test is reported, not run here. |
 | B2: what C-SURR's inputs are, and who enforces their identity | §3.3, §5: C-BIND and C-LINK. |
 | C1: only the SF1 check covers exactly six `tdw` files | §1: other run-time reads are hashed against their own pins; an unopened listed file is caught at staging. |
@@ -804,6 +808,8 @@ after this read, by tier3-design's ruling (above); read 4 saw the earlier, cellw
 - `read-1/`: the second read's report, prompt and command record.
 - `read-2/`: second read 2. `agy/` holds the report, prompt and command record of the run that answered. `attempts/` holds the
   two codex runs that stopped on usage limits (codex-school out of credits; codex-school2 at its usage limit).
+- `read-7/`: delta read 7 (codex-school, NO BLOCKER) of revision 4.3: report, prompt, command record, stderr tail and
+  full stderr sha256; `DISPOSITIONS.txt`.
 - `read-6/`: delta read 6 (codex-school2, NO BLOCKER): report, prompt, command record, stderr tail and full stderr
   sha256; `DISPOSITIONS.txt`, folded into revision 4.3.
 - `read-5/`: delta read 5 (codex-school2, NO BLOCKER): report, prompt, command record with the packet's sha256s, stderr
