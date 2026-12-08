@@ -1,0 +1,21 @@
+fence_peta.py 726eecbeea6db1e607bb7046486f2f8388cda4ba203e6ad474fca8b27709a4a3 at M a9446654de99c4005cf010d0cbcfa775c797b96e; script 09954176098a69aca04c811ef76a0673f3993d1f3b3fc32872bf14caead635d8
+== real
+cluster paths in code: ['/home/j/josephrb/ibucovf-peta-records-20261201']
+failed gates: none
+FENCE CLEAR
+rc=0
+== plant: a pscratch protected path in code
+cluster paths in code: ['/home/j/josephrb/ibucovf-peta-records-20261201', '/pscratch/sd/j/josephrb/cov2d-run-20261104']
+failed gates: ['cluster paths other than H', 'a pscratch or CFS string in code', 'vs 36', 'vs union']
+FENCE NOT CLEAR
+rc=1
+== plant: H renamed
+cluster paths in code: ['/home/j/josephrb/other']
+failed gates: ['cluster paths other than H', 'H not assigned exactly once']
+FENCE NOT CLEAR
+rc=1
+== plant: a protected path above H (prot file)
+cluster paths in code: ['/home/j/josephrb/ibucovf-peta-records-20261201']
+failed gates: ['vs 36']
+FENCE NOT CLEAR
+rc=1

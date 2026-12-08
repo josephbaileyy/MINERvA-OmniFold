@@ -1,0 +1,20 @@
+member manifest-fetch-20261130T200328Z/out.tar: 455290880 bytes, sha256 1e5da8d74747b5044044ad60e8a5c7b18d4879b69909168c73c619167be19e21 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.entries.tsv: 48404360 bytes, sha256 46fd118d7db637a4ae6242c17ba7d6fad64d48fa30b428403c092bc776af2bd0 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest: 57797776 bytes, sha256 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest.twin: 57797776 bytes, sha256 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.sha256: 57797776 bytes, sha256 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.entries.tsv: 48404238 bytes, sha256 ba43ae4acb5b5b6096dbddf06382d2e18a4c869d233504d2c05f553ff5d0c9ec (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.scratch.sha256: 57797776 bytes, sha256 6b19c3cba4fedb1d33bf62bb57c627975d778f8500a6fd1032eb36bf59ee3c77 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.entries.tsv: 18974573 bytes, sha256 0ff35f274fa8477b2cdc5d08d7549e8801a79152f8ae4bb5a1ce9f039b81e44d (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest: 22311179 bytes, sha256 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest.twin: 22311179 bytes, sha256 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.sha256: 22311179 bytes, sha256 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.entries.tsv: 18974572 bytes, sha256 0671ef09676f737b020bff1cbd6bad4043801ac4a37de76e09561bfb17f8ac25 (equal to the members block and record M)
+member manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.scratch.sha256: 22311179 bytes, sha256 97fa0811e47aebb2b480ce213232813aca8498aef218b0ce4ec281e6f7e5db40 (equal to the members block and record M)
+member remove-fetch-20261201T110248Z/out.tar: 57886720 bytes, sha256 a716473059909775f7c5b60f657c23acc2cab5c75050374c93facf586aea7926 (equal to the members block and record F)
+member remove-fetch-20261201T110248Z/out/removal.log: 57869547 bytes, sha256 495b76118bcd0ce2f6a19f928efc329b8d5c8702275b836fc725213b75fa38b1 (equal to the members block and record F)
+member remove-fetch-20261201T110248Z/removal-list.tsv: 97474906 bytes, sha256 2039fb9791a7de84bbb64f9287ee7812ba5f5f4b32950864e82f7bce2ab2d152 (equal to the members block and record F)
+member remove-submit-20261201T065340Z/removal-list.tsv: 97474906 bytes, sha256 2039fb9791a7de84bbb64f9287ee7812ba5f5f4b32950864e82f7bce2ab2d152 (equal to the members block and record S)
+local gates passed: script 09954176098a69aca04c811ef76a0673f3993d1f3b3fc32872bf14caead635d8, token ACK-COV2D-PETA-HPSS-20261207, AC, cert 62440s, records c768f31ee5d057ad4764edc98959a5f6ef083b12/593643f1accea7545eeaaf9b6408ada335df4e3e/4af2a12a524ea55132e284317729435c3ecd4848, 17 members, 1221190522 bytes
+check-only: no bundle, no connect
+rc=0

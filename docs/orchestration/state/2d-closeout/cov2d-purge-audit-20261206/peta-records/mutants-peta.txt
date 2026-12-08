@@ -1,0 +1,56 @@
+# mutants_cov2d_peta_hpss.py on cov2d_peta_hpss.sh 09954176 (revision 2), nice -n 10, PETA_TEST_REAL=0, temp copies, 2026-12-07
+baseline: rc 0 :: 60 checks, 0 FAIL | ALL PASS
+MUTANT go-sha           KILLED :: 60 checks, 1 FAIL: wrong GO sha: rc 9, no ssh, no OUT | FAILED
+MUTANT ac               KILLED :: 60 checks, 1 FAIL: battery: rc 9, no ssh, no OUT | FAILED
+MUTANT lock             KILLED :: 60 checks, 1 FAIL: lock holds another token: rc 9, no ssh | FAILED
+MUTANT cert-9000        KILLED :: 60 checks, 1 FAIL: cert under-floor (under 9000 s): rc 9, no ssh | FAILED
+MUTANT blob-pin         KILLED :: 60 checks, 1 FAIL: a blob pin differs from git: rc 9, no ssh, no OUT ('is blob') | FAILED
+MUTANT block-size       KILLED :: 60 checks, 1 FAIL: a block size differs from the file with the sha equal: rc 9, no ssh, no OUT ('bytes; the members block says') | FAILED
+MUTANT block-sha        KILLED :: 60 checks, 1 FAIL: a member's bytes differ: rc 9, no ssh, no OUT ('the members block says') | FAILED
+MUTANT rec-rows         KILLED :: 60 checks, 2 FAIL: a record has two lines for a member's name: rc 9, no ssh, no OUT ('rows for'); a record has no line for a member: rc 9, no ssh, no OUT ('has 0 rows') | FAILED
+MUTANT rec-compare      KILLED :: 60 checks, 1 FAIL: a record's sha256 differs from the member: rc 9, no ssh, no OUT ('record F says') | FAILED
+MUTANT rec-letter       KILLED :: 60 checks, 1 FAIL: a member's record letter unknown: rc 9, no ssh, no OUT ('unknown') | FAILED
+MUTANT n-members        KILLED :: 60 checks, 1 FAIL: N_MEMBERS differs: rc 9, no ssh, no OUT ('members, not') | FAILED
+MUTANT total            KILLED :: 60 checks, 1 FAIL: TOTAL differs: rc 9, no ssh, no OUT ('bytes, not') | FAILED
+MUTANT dup              KILLED :: 60 checks, 1 FAIL: a member listed twice: rc 9, no ssh, no OUT ('listed twice') | FAILED
+MUTANT name-dotdot      KILLED :: 60 checks, 1 FAIL: a member name with '..': rc 9, no ssh, no OUT ('not a plain relative path') | FAILED
+MUTANT comp-symlink     KILLED :: 60 checks, 2 FAIL: a member is a symlink: rc 9, no ssh, no OUT ('is a symlink'); a directory on a member's path is a symlink: rc 9, no ssh, no OUT ('is a symlink') | FAILED
+MUTANT src-dir          KILLED :: 60 checks, 1 FAIL: SRC is a symlink: rc 9, no ssh, no OUT ('is not a directory') | FAILED
+MUTANT not-link         SURVIVED :: 60 checks, 0 FAIL | ALL PASS
+MUTANT check-only-exit  KILLED :: 60 checks, 1 FAIL: check-only: rc 0, no OUT, no ssh | FAILED
+MUTANT quota-fit        KILLED :: 60 checks, 1 FAIL: quota does not fit: rc 9, nothing on HPSS, 1 ssh call | FAILED
+MUTANT quota-bad        KILLED :: 60 checks, 1 FAIL: quota unreadable: rc 9, nothing on HPSS | FAILED
+MUTANT name-exists      KILLED :: 60 checks, 4 FAIL: HPSS already holds ibucovf-peta-records-20261130-20261201.tar: rc 9, it is untouched, nothing new; HPSS already holds ibucovf-peta-records-20261130-20261201.tar.part: rc 9, it is untouched, nothing new; HPSS already holds .ibucovf-peta-records-20261130-20261201.put-pilot: rc 9, it is untouched, nothing new; a second run after success: rc 9 at prep (one more ssh call), HPSS unchanged | FAILED
+MUTANT pilot-check      KILLED :: 60 checks, 1 FAIL: pilot round trip differs: rc 9, pilot removed, no part | FAILED
+MUTANT gnu-tar          KILLED :: 60 checks, 1 FAIL: login tar not GNU: rc 9, no put | FAILED
+MUTANT put-rc           KILLED :: 60 checks, 1 FAIL: put fails: rc 1, no final name, stops after the put | FAILED
+MUTANT hashcreate-check KILLED :: 60 checks, 1 FAIL: hashcreate fails: rc 1, the part stays, no rename call | FAILED
+MUTANT readback-grc     KILLED :: 60 checks, 1 FAIL: read-back rc not 0 with whole bytes: rc 1, the part stays, no rename call | FAILED
+MUTANT hash-check       KILLED :: 60 checks, 1 FAIL: hashverify fails: rc 1, the part stays, no rename call | FAILED
+MUTANT readback-check   KILLED :: 60 checks, 2 FAIL: read-back differs: rc 1, the part stays, no rename call; read-back rc not 0 with whole bytes: rc 1, the part stays, no rename call | FAILED
+MUTANT tvf-compare      KILLED :: 60 checks, 1 FAIL: tar -tvf size differs: rc 1, the part stays, no rename call | FAILED
+MUTANT mv-gate          KILLED :: 60 checks, 5 FAIL: hashverify fails: rc 1, the part stays, no rename call; hashcreate fails: rc 1, the part stays, no rename call; read-back differs: rc 1, the part stays, no rename call; read-back rc not 0 with whole bytes: rc 1, the part stays, no rename call; tar -tvf size differs: rc 1, the part stays, no rename call | FAILED
+MUTANT mv-rc            SURVIVED :: 60 checks, 0 FAIL | ALL PASS
+MUTANT mv-listed        KILLED :: 60 checks, 2 FAIL: the final name is not listed after the mv: rc 1, not reported as listed; the listed size differs after the mv: rc 1, not reported as listed | FAILED
+MUTANT mv-done          SURVIVED :: 60 checks, 0 FAIL | ALL PASS
+MUTANT stdin-mv         KILLED :: 60 checks, 4 FAIL: happy: rc 0; happy: listed with the bundle's size; happy: rc.txt 0, tvf EQUAL, read-back removed; a second run after success: rc 9 at prep (one more ssh call), HPSS unchanged | FAILED
+MUTANT stdin-mv-ls      KILLED :: 60 checks, 4 FAIL: happy: rc 0; happy: listed with the bundle's size; happy: rc.txt 0, tvf EQUAL, read-back removed; a second run after success: rc 9 at prep (one more ssh call), HPSS unchanged | FAILED
+MUTANT stdin-hashcreate KILLED :: 60 checks, 11 FAIL: happy: rc 0; happy: the final name only on HPSS (no part, no pilot); happy: the HPSS copy equals bundle.tar; happy: listed with the bundle's size; happy: rc.txt 0, tvf EQUAL, read-back removed; happy: 6 ssh calls (prep, put, hash, read-back, tvf, mv); the final name is not listed after the mv: rc 1, not reported as listed; the listed size differs after the mv: rc 1, not reported as listed; hpssquota fails after the rename and listing: rc 1, not reported as listed; mv fails: rc 1, the part stays; a second run after success: rc 9 at prep (one more ssh call), HPSS unchanged | FAILED
+MUTANT stdin-prep-quota KILLED :: prep ssh rc=0 | STOP (nothing written to HPSS): prep (see prep.txt)
+MUTANT stdin-prep-mkdir KILLED :: prep ssh rc=0 | STOP (nothing written to HPSS): prep (see prep.txt)
+MUTANT stdin-prep-ls    KILLED :: prep ssh rc=0 | STOP (nothing written to HPSS): prep (see prep.txt)
+MUTANT stdin-prep-get   KILLED :: prep ssh rc=0 | STOP (nothing written to HPSS): prep (see prep.txt)
+MUTANT stdin-prep-rm    KILLED :: prep ssh rc=0 | STOP (nothing written to HPSS): prep (see prep.txt)
+MUTANT stdin-prep-tar   KILLED :: prep ssh rc=0 | STOP (nothing written to HPSS): prep (see prep.txt)
+MUTANT readback-keep    KILLED :: 60 checks, 1 FAIL: read-back differs: readback.tar kept | FAILED
+MUTANT pilot-rm         KILLED :: 60 checks, 14 FAIL: happy: the final name only on HPSS (no part, no pilot); happy: the HPSS copy equals bundle.tar; pilot round trip differs: rc 9, pilot removed, no part; login tar not GNU: rc 9, no put; hashverify fails: rc 1, the part stays, no rename call; hashcreate fails: rc 1, the part stays, no rename call; read-back differs: rc 1, the part stays, no rename call; read-back rc not 0 with whole bytes: rc 1, the part stays, no rename call; tar -tvf size differs: rc 1, the part stays, no rename call; the final name is not listed after the mv: rc 1, not reported as listed; the listed size differs after the mv: rc 1, not reported as listed; hpssquota fails after the rename and listing: rc 1, not reported as listed; mv fails: rc 1, the part stays; a second run after success: rc 9 at prep (one more ssh call), HPSS unchanged | FAILED
+MUTANT part-name        KILLED :: 60 checks, 7 FAIL: hashverify fails: rc 1, the part stays, no rename call; hashcreate fails: rc 1, the part stays, no rename call; read-back differs: rc 1, the part stays, no rename call; read-back differs: readback.tar kept; read-back rc not 0 with whole bytes: rc 1, the part stays, no rename call; tar -tvf size differs: rc 1, the part stays, no rename call; mv fails: rc 1, the part stays | FAILED
+MUTANT prep-exit9       SURVIVED :: 60 checks, 0 FAIL | ALL PASS
+MUTANT bundle-uid       KILLED :: 60 checks, 1 FAIL: happy: bundle members are the members, names/order/bytes/uid/mode/mtime as stated | FAILED
+47 mutants: 43 killed, 4 survived (4 declared), 0 not applied
+  survivor not-link: redundant by construction: the component walk just before it lstats every component of the member's path, the member itself last, and refuses a symlink (mutant comp-symlink is killed by the member and directory symlink cases); a regular-file check remains beside it
+  survivor mv-rc: a mutual backstop with mv-done: mv.sh runs under set -e, so any remote failure ends before its MV-DONE marker AND gives a non-zero ssh rc; either check alone refuses (test quota-after-fail kills the pair; a single drop of either cannot be made to pass a real failure)
+  survivor mv-done: the converse of mv-rc (see there); the marker also guards a tool that consumes the rest of mv.sh from stdin, which the < /dev/null redirects (mutants stdin-mv, stdin-mv-ls, killed) already prevent
+  survivor prep-exit9: a backstop: the remote prep prints its GNU tar version line only after every prep check passed, so a failed prep (exit 9 before that line) is still stopped by the next gate (no '^tar (GNU tar)' line); mutant gnu-tar, the converse, is killed
+MUTANTS OK
+rc=0
