@@ -661,6 +661,114 @@ class Controls(unittest.TestCase):
         self.assertEqual(g.class_check(o, roster, [r7]), [])
         self.assertTrue(g.class_check(mod("ll5d_b/HELDOUT-TOY/8", node=None, reference_free=False), roster, [r7]))
 
+    @staticmethod
+    def _ensemble_modules():
+        here = Path(__file__).resolve().parents[1]
+        sys.path[:0] = [str(here / "ensemble"), str(here / "evw5d")]
+        try:
+            import ensemble_data as ed
+            import evw5d as evw
+        finally:
+            del sys.path[:2]
+        return ed, evw
+
+    def _published(self, root, name, job="11", verdict="PASS", stop=False):
+        # an attempt directory written by the producer's own publish_verdict
+        ed, _ = self._ensemble_modules()
+        out = Path(root) / name
+        (out / "product").mkdir(parents=True)
+        if stop:
+            (out / "STOP.json").write_text(json.dumps({"verdict": "STOP", "error": "x"}))
+            return out
+        raw = b"product bytes " + job.encode()
+        (out / "product" / "x.npz").write_bytes(raw)
+        prod = hashlib.sha256(raw).hexdigest()
+        record = {"schema": ed.SCHEMA, "writer": "ll5d_b", "slurm_job": job, "controls": {},
+                  "product_sha256": prod, "product_identity_sha256": "d" * 64}
+        ed.publish_verdict(out, record, {"product/x.npz": prod}, verdict)
+        return out
+
+    def test_parse_sums_equals_evw5d(self):
+        _, evw = self._ensemble_modules()
+        good = evw.sums_text({"run.json": "a" * 64, "product/x.npz": "b" * 64})
+        for text in (good, good[:-1], good.replace("\n", "\r\n"), good + good.splitlines(True)[0],
+                     good.replace("  ", " ", 1), ("A" * 64) + "  p\n", "", "\n"):
+            self.assertEqual(g.parse_sums(text), evw.parse_sums(text), repr(text))
+
+    def test_read_accepted_attempt(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            out = self._published(d, "a2")
+            staged, digests, problems = g.read_accepted_attempt(out)
+            self.assertEqual(problems, [])
+            self.assertEqual(staged["run"], (out / "run.json").read_bytes())
+            self.assertFalse(staged["stop"])
+            self.assertEqual(set(digests), {"product/x.npz", "run.json"})
+            # a STOP attempt leaves exactly STOP.json
+            st, dg, pr = g.read_accepted_attempt(self._published(d, "a1", stop=True))
+            self.assertTrue(st["stop"])
+            self.assertIsNone(st["run"])
+            # a FAIL verdict
+            self.assertTrue(g.read_accepted_attempt(self._published(d, "f", verdict="FAIL"))[2])
+            # tampered product, extra file, link, rewritten SHA256SUMS, missing done marker
+            for i, harm in enumerate(("tamper", "extra", "link", "listedlink", "sums", "donesha", "doneprod", "remove",
+                                      "nodone")):
+                o = self._published(d, f"h{i}")
+                if harm == "tamper":
+                    (o / "product" / "x.npz").write_bytes(b"other")
+                elif harm == "extra":
+                    (o / "product" / "y.npz").write_bytes(b"y")
+                elif harm == "link":
+                    (o / "product" / "z.npz").symlink_to(o / "product" / "x.npz")
+                elif harm == "listedlink":
+                    # a listed product replaced by a link to identical bytes: only the link check sees it
+                    twin = Path(d) / f"twin{i}.npz"
+                    twin.write_bytes((o / "product" / "x.npz").read_bytes())
+                    (o / "product" / "x.npz").unlink()
+                    (o / "product" / "x.npz").symlink_to(twin)
+                elif harm in ("donesha", "doneprod"):
+                    done = json.loads((o / "ensemble_data.done").read_text())
+                    if harm == "donesha":
+                        done["sha256sums_sha256"] = "e" * 64
+                    else:
+                        done["products"] = dict(done["products"], **{"run.json": "e" * 64})
+                    (o / "ensemble_data.done").write_text(json.dumps(done))
+                elif harm == "remove":
+                    (o / "product" / "x.npz").unlink()
+                elif harm == "sums":
+                    (o / "SHA256SUMS").write_text((o / "SHA256SUMS").read_text() + ("e" * 64) + "  extra\n")
+                else:
+                    (o / "ensemble_data.done").unlink()
+                self.assertTrue(g.read_accepted_attempt(o)[2], harm)
+
+    def test_member_attempts_end_to_end(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            a1 = self._published(d, "a1", stop=True)
+            a2 = self._published(d, "a2", job="12")
+            raw = (a2 / "run.json").read_bytes()
+            prod = hashlib.sha256((a2 / "product" / "x.npz").read_bytes()).hexdigest()
+            r = self._receipt(hashlib.sha256(raw).hexdigest(), product_sha256=prod)
+            attempts, digests, problems = g.member_attempts(r, {"a1": a1, "a2": a2})
+            self.assertEqual(problems, [])
+            self.assertEqual(digests["product/x.npz"], prod)
+            # the rejected attempt is not read: its STOP.json is unseen
+            self.assertIsNone(attempts["a1"]["stop"])
+            self.assertEqual(g.receipt_check(r, attempts, prod, "d" * 64), ([], ["a1"]))
+            # a whole, self-consistent attempt directory of another run staged under the accepted id
+            a3 = self._published(d, "a3", job="13")
+            attempts, _, problems = g.member_attempts(r, {"a1": a1, "a2": a3})
+            self.assertEqual(problems, [])
+            self.assertTrue(g.receipt_check(r, attempts, prod, "d" * 64)[0])
+            # an authentic product and receipt with a run record from a different attempt
+            (a2 / "run.json").write_bytes((a3 / "run.json").read_bytes())
+            attempts, _, problems = g.member_attempts(r, {"a1": a1, "a2": a2})
+            self.assertTrue(problems)
+            self.assertTrue(g.receipt_check(r, attempts, prod, "d" * 64)[0])
+            # the accepted attempt not staged
+            attempts, _, _ = g.member_attempts(r, {"a1": a1})
+            self.assertTrue(g.receipt_check(r, attempts, prod, "d" * 64)[0])
+
     def _fine_union(self, seed=41):
         rng = np.random.default_rng(seed)
         u = rng.random(int(np.prod(g.shape_of(g.UNION))))

@@ -669,6 +669,100 @@ def receipt_check(receipt: dict, attempts: dict[str, dict], product_sha256: str,
     return bad, sorted(set(rejected) & set(attempts))
 
 
+ATTEMPT_DONE = "ensemble_data.done"      # ensemble_data.DONE
+ATTEMPT_SUMS = "SHA256SUMS"
+ATTEMPT_STOP = "STOP.json"
+
+
+def parse_sums(text: str) -> dict | None:
+    """SHA256SUMS exactly as evw5d.sums_text writes it: LF-terminated '<sha256>  <path>' lines, no CR, no duplicate."""
+    if not text.endswith("\n") or "\r" in text:
+        return None
+    out = {}
+    for line in text[:-1].split("\n"):
+        h, sep, p = line.partition("  ")
+        if not sep or not _hex64(h) or p in out:
+            return None
+        out[p] = h
+    return out
+
+
+def _strict_json(raw: bytes):
+    def pairs(kv):
+        keys = [k for k, _ in kv]
+        if len(set(keys)) != len(keys):
+            raise ValueError("duplicate JSON keys")
+        return dict(kv)
+    return json.loads(raw, object_pairs_hook=pairs)
+
+
+def read_accepted_attempt(path: Path) -> tuple[dict, dict[str, str], list[str]]:
+    """Read one accepted attempt directory as ensemble_data.publish_verdict leaves it.
+
+    Returns (staged, digests, problems). ``staged`` is receipt_check's entry for the attempt: ``{"run": run.json
+    bytes or None, "stop": STOP.json present}``. ``digests`` maps each product path (relative to the attempt) to the
+    sha256 the attempt's SHA256SUMS lists and its bytes re-hash to. A problem is a missing or malformed done marker or
+    SHA256SUMS, a done marker that is not PASS or does not bind SHA256SUMS, a listed file that is missing or re-hashes
+    differently, an unlisted file, or a link.
+    """
+    problems: list[str] = []
+    files = sorted(str(p.relative_to(path)) for p in path.rglob("*") if p.is_file() or p.is_symlink())
+    links = [f for f in files if (path / f).is_symlink()]
+    if links:
+        problems.append(f"links in the attempt: {links}")
+    stop = ATTEMPT_STOP in files
+    staged = {"run": None, "stop": stop}
+    if stop:
+        return staged, {}, problems
+    try:
+        done = _strict_json((path / ATTEMPT_DONE).read_bytes())
+        sums_raw = (path / ATTEMPT_SUMS).read_bytes()
+    except (OSError, ValueError) as exc:
+        return staged, {}, problems + [f"done marker or SHA256SUMS unreadable: {exc}"]
+    sums = parse_sums(sums_raw.decode("ascii", "replace"))
+    if not isinstance(done, dict) or sums is None:
+        return staged, {}, problems + ["done marker or SHA256SUMS malformed"]
+    if done.get("verdict") != "PASS":
+        problems.append(f"done marker verdict {done.get('verdict')!r}")
+    if done.get("sha256sums_sha256") != hashlib.sha256(sums_raw).hexdigest():
+        problems.append("done marker does not bind this SHA256SUMS")
+    if done.get("products") != sums:
+        problems.append("done marker products differ from SHA256SUMS")
+    unlisted = sorted(set(files) - set(sums) - {ATTEMPT_DONE, ATTEMPT_SUMS})
+    if unlisted:
+        problems.append(f"files not in SHA256SUMS: {unlisted}")
+    digests = {}
+    for rel, want in sorted(sums.items()):
+        f = path / rel
+        if not f.is_file():
+            problems.append(f"listed file missing: {rel}")
+            continue
+        raw = f.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != want:
+            problems.append(f"listed file re-hashes differently: {rel}")
+            continue
+        digests[rel] = want
+        if rel == "run.json":
+            staged["run"] = raw
+    return staged, digests, problems
+
+
+def member_attempts(receipt: dict, dirs: dict[str, Path]) -> tuple[dict[str, dict], dict[str, str], list[str]]:
+    """receipt_check's ``attempts`` for one member, from its staged attempt directories (attempt id -> path).
+
+    Only the attempt the receipt accepts is read (read_accepted_attempt). Every other directory, rejected or
+    unnamed, is set aside unread: it appears by id only, so receipt_check sets the rejected ones aside and flags the
+    unnamed ones. Returns (attempts, the accepted attempt's digests, its problems).
+    """
+    acc = receipt.get("attempt")
+    attempts = {k: {"run": None, "stop": None} for k in dirs if k != acc}
+    if acc not in dirs:
+        return attempts, {}, []
+    staged, digests, problems = read_accepted_attempt(dirs[acc])
+    attempts[acc] = staged
+    return attempts, digests, problems
+
+
 def class_check(output: dict, roster_sha256: str, receipts: list[dict]) -> list[str]:
     """§3.4 per class: the class verifier's output (already authenticated by its pinned sha256) against the pinned
     roster digest and the staged members' receipts. Every staged receipt must name the attempt, run record and node
