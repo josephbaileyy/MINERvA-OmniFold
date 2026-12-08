@@ -1,0 +1,9 @@
+The packet was a scratch directory of COPIES (not committed here), at head 15cd8f447c301d07c69ccdea9a740c5b46d52313, base 12b15c08198fd6edb0b22b30e41a038187f4b277 (P rev 2's head).
+- inputs/downstream.diff = git diff <base> <head> -- binding2 binding-u1 ':(exclude)*/receipts/*';
+- inputs/copies/: binding2/{eavail139_b2_job.py, make_config_b2.py, fill_connect_b2.py, config-pilot-BeamAngleX_1.json},
+  binding-u1/{make_config_u1.py, test_make_config_u1.py, test_connect_u1.py, receipts/submit-ua-20261206/code.txt},
+  binding3/{test_connect_b3p.py, make_config_b3.py}, nd-unfolding/eavail139_patch.py (paths with / -> _);
+- inputs/evidence/: binding2 receipts fill-check-pilot-{before,after}.txt and patch-tool-ast-compare.txt; test-summaries.txt
+  (grep of the binding2 and binding-u1 local-20261208 test receipts' header, FAIL/ERROR, Ran, OK/FAILED and rc lines);
+  diffstat.txt; head.txt; base.txt.
+inputs-sha256.txt lists every packet file's sha256.

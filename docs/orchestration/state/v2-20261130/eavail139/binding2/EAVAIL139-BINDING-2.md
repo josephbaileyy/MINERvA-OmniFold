@@ -290,10 +290,16 @@ the JSON bodies and the stderr lines the driver reads (`[ATIME]`, `[LEFT-IN-PLAC
 
 **Checks** (`receipts/local-20261208/`):
 - `fill_connect_b2.py check pilot` REFUSES at P rev 2's head `fcd33a9e` ("the configs are not the generator's", rc 1:
-  once #1848 lands, the old configs no longer match their own generator) and passes at this commit (REGEN OK,
+  once #1848 lands, the old configs no longer match their own generator) and passes at the re-pin commit `f2f6b1d1` (REGEN OK,
   FILL-CHECK OK, rc 0).
-- Suites under miniconda 3.12.2: job 77, C-EXACT 20, closure 5, connect 54, fill 21, all OK. `test_sbatch_b2.py`
+- Suites under miniconda 3.12.2, at `f2f6b1d1` (no binding-2 byte changed after it): job 77, C-EXACT 20, closure 5, connect 54, fill 21, all OK. `test_sbatch_b2.py`
   needs bash ≥ 4 (Linux) and was not re-run: it builds its own plan and reads no committed config, and the sbatch
   template is byte-unchanged.
 - Mutants: none re-run. No binding-2 code changed; the patch tool's rev-2 mutants ran under binding 3 (§9 there,
   7 of 7 killed). This is a stated limit.
+- Read `binding-u1/reads/downstream-r1/` (codex-school, one read for this PR's three re-pins): REVISE, 0 BLOCKERs.
+  It confirmed binding 2's delta: each of the ten configs changes exactly the patch-tool sha, the AST evidence and
+  the driver agree on exit codes, JSON bodies and stderr tags, the copy path is byte-identical, and `check` runs under
+  the same guard. Its findings concern U1's tests (`EAVAIL139-BINDING-U1.md` §8) and this section's citations (fixed
+  here). It notes that C-EXACT's own stdout is still parsed strictly: a stray line there would STOP, failing closed.
+  C-EXACT reads with uproot only and does not call the signal collector.
