@@ -1,0 +1,25 @@
+You are a second-family reviewer doing ONE narrow re-read. READ-ONLY: do not write, edit, create or delete any file, and do not run anything that contacts a network host. Read only the files under ./inputs. Print your whole report to stdout.
+
+CONTEXT. A fenced NERSC staging package: three ssh connects copy protected analysis inputs into a fresh directory; nothing has run yet. An earlier delta read (inputs/first-read-report.txt) returned REVISE with 4 BLOCKERs, 4 MAJORs and 1 MINOR. The author's dispositions are in inputs/DISPOSITIONS.txt. inputs/fixes.diff is EXACTLY the change from the state that read reviewed ("first-read/") to the current head ("now/"), for stage_bank_dtn.py, connect_ensemble_stage.sh, test_ensemble_stage.py and mutants_ensemble_stage.py. The full current files are in inputs/ too.
+
+SCOPE (the director's ruling): review ONLY these three fixed areas, and whether each earlier BLOCKER is closed:
+ (S1) stage_bank_dtn.py lift_check(). The requirement: before ANY touch of a CFS path (an lstat counts), refuse with exit 9 unless sys.version_info[:3] == (3, 9, 25), and unless the longest mount prefix of the CFS path in /proc/self/mounts has fstype gpfs; record the mount line in "start". Earlier BLOCKER 1: equal-length rows at one mount point (an overmount) could bypass the guard.
+ (S2) connect_ensemble_stage.sh, the snapshot block and its EXIT/INT/TERM/HUP traps. Requirement: the bytes sent on ssh stdin are exactly the bytes whose sha256 matched the pin, for all three steps; the cleanup can never rm an unintended path. Earlier BLOCKERs 2 (mutant L9 survived) and 3 (unchecked TMPDIR).
+ (S3) connect_ensemble_stage.sh, the ssh command line. Requirement: no user ssh config can change the destination user, identity, certificate, proxying, agent forwarding, multiplexing or stdin; the gated certificate and its key are the only credentials offered. Earlier BLOCKER 4 (StdinNull settable from config). inputs/ssh-G-20261208.txt is `ssh -G` with the launcher's exact options (no connection made). inputs/man-ssh-F.txt is the local ssh(1) text for -F and the local OpenSSH version.
+The tests run connect 1 under macOS python 3.9.6, so the fixture rewrites PY_WANT and MOUNTS; Static.test_lift_constants asserts the real values. inputs/mutants-ensemble-stage.txt is the campaign record at this head; inputs/test-summary.txt lists the tests that ran.
+
+QUESTIONS (answer each, citing file:line from inputs/):
+Q1 (S1). Can lift_check be bypassed, or does any CFS touch precede it? Check the deepest-point rule with: several rows at one point (gpfs then nfs, nfs then gpfs, all gpfs); a deeper non-gpfs mount; a name prefix that is not a path prefix; "/" ; octal escapes; short lines; an unreadable or undecodable file. Is the recorded line the visible one?
+Q2 (S2). Is the snapshot that is hashed exactly the one sent, in every step? Is there any window where the parent-dir check, the mktemp -d, noclobber or the trap can be defeated by another local user, or can make rm/rmdir touch anything outside the private directory? Does every exit path (refusal, check-only, a step failure, INT/TERM/HUP) clean up?
+Q3 (S3). With -F /dev/null and the explicit options, can anything else (e.g. the system-wide /etc/ssh/ssh_config and its Include files: does -F skip them on this OpenSSH? environment variables? option order or first-value-wins?) change the settings in S3's requirement? Is the ssh -G output consistent with the command line?
+Q4. Are the new tests non-vacuous, and is each new or repointed mutant (A17, A21, A22, L9, L10, L14, L15, L16) killed for the right reason?
+Q5. Is each of the 4 earlier BLOCKERs CLOSED, PARTLY CLOSED or OPEN?
+Do not review anything outside S1-S3.
+
+VERDICT: end with exactly one line, `VERDICT: ACCEPT`, `VERDICT: ACCEPT WITH MINOR` or `VERDICT: REVISE`. Before that line, list each finding marked BLOCKER, MAJOR or MINOR.
+A BLOCKER is defined in advance as one of:
+ - a guard that can be bypassed, or that runs after a CFS touch;
+ - bytes sent that differ from the bytes hashed;
+ - an rm on an unintended path;
+ - ssh options that are not honoured;
+ - a required test or mutant that is missing or vacuous.
