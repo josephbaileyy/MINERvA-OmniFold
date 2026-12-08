@@ -1,0 +1,19 @@
+BASELINE PASS
+P1 old pins digest not bound                       KILLED by test_bound_digests
+P2 pins<->manifest link dropped                    KILLED by test_pins_manifest_link
+P3 detector count not asserted                     KILLED by test_31_detector_pins
+P4 duplicate manifest path allowed                 KILLED by test_manifest_duplicate_and_malformed
+P5 malformed manifest line allowed                 KILLED by test_manifest_duplicate_and_malformed
+P6 receipt DONE not required                       KILLED by test_receipt_not_done
+P7 receipt garbage line allowed                    KILLED by test_receipt_garbage_line
+P8 duplicate receipt row allowed                   KILLED by test_receipt_duplicate_row
+P9 row outside stage root allowed                  KILLED by test_row_outside_stage_root
+P10 protected relation dropped                     KILLED by test_roots_protected_and_shape
+P11 canonical check dropped                        KILLED by test_roots_protected_and_shape
+P12 disjointness dropped                           KILLED by test_roots_protected_and_shape
+P13 staged sha not compared                        KILLED by test_digest_differs
+P14 unpinned staged not required                   KILLED by test_only_the_701_pinned, test_tdw_missing_from_receipt
+P15 manifest re-key as text replace of all occurrences SURVIVED (declared: equivalent: replace() differs from the prefix substitution only for a path holding the old-bank prefix twice, which no manifest path does (checked: 0 of 783 lines))
+P16 out-exists check dropped                       KILLED by test_out_exists
+P17 tmp dir not renamed (written in place)         KILLED by test_crlf_bytes_preserved, test_directory_part_alone_also_passes, test_full_receipt_passes
+mutants=17 killed=16 declared_survivors=1 undeclared=0
