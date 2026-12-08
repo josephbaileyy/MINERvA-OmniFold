@@ -16,7 +16,8 @@ unsigned form latent-wrong. Delta read 6 (`read-6/codex/report.txt`, codex-schoo
 NO BLOCKER and was the last read under the director's review cap; its dispositions (`read-6/DISPOSITIONS.txt`, A1,
 B1, B2, C1, D1) bound with #1842. Revision 4.3 folds them and read 6's five notes into the text, so that file no
 longer governs over this one; delta read 7 found it NO BLOCKER (§11). Revision 4.4 records, in wording only and
-with no read, the director's ruling of 2026-12-08 on the LL5D pilot part's sequencing (§3.3, §6, §7 item 8). §11
+with no read, the director's rulings of 2026-12-08 on the LL5D pilot part's sequencing (§3.3, §6, §7 item 8) and on
+the per-run keys' presence (§5). §11
 maps every finding of the seven reads to its answer.
 
 **MEASURES:** nothing on NERSC. Its laptop receipts:
@@ -601,6 +602,9 @@ treatments (i) and (ii), the lateral exception and, for `ll5d_b`, A3's `pins_sha
 (`v2-fine2d-closure-20261207/DECLARATION.md:441,480-484`, branch `lane/v2-fine2d-closure-declaration-20261207` at
 `3cd54545`; LL5D A2 rev 4.2 §4 and A3 §6 cite it). This section's six are that list's content.
 `ensemble_common.PER_RUN` must equal it: the manifest pins `ensemble_common`'s sha256, and a mismatch is refused.
+Each of the six must be present on both sides of a comparison or on neither: a rerun may change a per-run VALUE,
+never add or drop its key (A3 §6; V2-F2D control 9 (a); the director's ruling, 2026-12-08). `ensemble_common.check_rerun`
+refuses a key present on one side only (branch `writer/ensemble-rerun-presence-20261208`, tier3-design's report).
 
 **Premise evidence on real inputs** (writer-premise receipt, laptop, central weights): C-UNION (a) 2.74e-14;
 C-UNION (b) against the proj5d per-row projection 6.55e-14 over 205 bins; C-F float32 5.50e-8 per fine cell and
