@@ -1,0 +1,61 @@
+VERDICT: READY for binding as a design declaration (D rev 4 at 68951809, with W at a3626e38; paper only, no runs authorized; D:6-24,207-210).
+
+Path key (under inputs/repo/ at 68951809 unless prefixed W/ for inputs/writer/ at a3626e38):
+M = docs/orchestration/state/measurement-paper/5d-community-20261024
+E = M/ensemble-20261207, D = E/ENSEMBLE-DECLARATION.md
+W = nd-unfolding/ensemble (W/ensemble_common.py, W/ensemble_data.py, W/test_ensemble_data.py)
+N = nd-unfolding, S = docs/orchestration/state, U = S/v2-20261130/eavail139/binding-u1
+R3 = E/read-3/codex/report.txt, R2 = E/read-2/agy/report.txt
+
+Checks run locally (read-only on inputs/, temporary mirror in scratch removed after run):
+- W unittest discover (16 tests): PASSED, 16/16 OK (0.402s); added split --producer-repo probe passed (rc=0) with modified N/s5p_numerics.py and 2d-unfolding/unfold_2d_omnifold_unbinned.py, and refused without --producer-repo (rc=8).
+- E/receipts/arith/arith.py:1-35 matched arith-console.txt:1-8 (rc=0); all repo-located M/release-finegrid-20261207/RELEASE-MANIFEST.tsv:1-10581 files and M/s1/readout/s1_assembly/ NPZ code_sha256 sets hashed cleanly; M/FD-1B-DECLARATION.md matches FD-1B-BINDING.md:7 (07d0e0b6); SHA256SUMS.f0b (8,545 lines, :8466-8545 = 80) verified.
+- Unverified locally: PyROOT missing so live unfold_2d_omnifold_unbinned import could not run; D-cited S/2d-closeout/cov2d-purge-audit-20261206/* (D:312,314,315), N/ibucov_f_remote.py (D:574), raw.tsv (D:595), and ~/codex-lane-b/REPORT-1.md (D:330) are absent from this copy; HPSS tar payloads and NERSC GPU runs unverified.
+
+1. Read 3 findings 1-8 and Read 2 remainders (R3:15-47; R2:20-38)
+
+Read 3 #1 (C-REPEAT vs slurm_job): ANSWERED.
+W/ensemble_common.py:42 defines PER_RUN = ("slurm_job", "slurm_step", "seconds_load", "seconds_unfold", "refinement.seconds", "peak_rss_kib"); :313-340 strips exactly PER_RUN in product_identity_sha256 and verifies it via check_product_link. W/ensemble_data.py:498,581-587,602-603,687 stores no per-run fields in .union.npz or .w.npz, links both via product_identity_sha256 (raw product sha256 goes in run.json/SHA256SUMS), and calls check_product_link on .union.npz after readback (D:124,386,402-407,520,676). W/test_ensemble_data.py:160-180,348-365 verifies identity invariance across slurm_job/seconds_unfold/refinement.seconds, exclusion of slurm_job/slurm_step/seconds_write_union/product_sha256 from .union.npz, and refusal on array/meta drift. All 6 writers' varying meta keys fall within PER_RUN (N/s5p_numerics.py:212-213; N/s5p_universe.py:236-237; N/s5n_pseudo.py:304,416-426; N/s5p_nullexp.py:351; N/pv-ladder/pvl_unfold.py:195-197; N/ll5d_b.py:320-321).
+
+Read 3 #2 (historical deploy overlay): ANSWERED.
+D:81-95,677 drops overlaying W onto abdc88c5 and binds one pinned wrapper checkout (W/ensemble_data.py:24-43 resolves evw5d, ess_e, roster, fence from wrapper REPO) plus a separate clean --producer-repo clone at the reference's code_sha256 (:753,785-797). W/ensemble_data.py:245-258,616-623,648-652,670,701-703 pins all recorded producer modules plus s5p_stage1_inspect.py (and flux_universe.py when Flux:) before import and checks sys.modules origins against --producer-repo. Verified split-checkout run in scratch (rc=0; default REPO refused at rc=8).
+
+Read 3 #3 (LL5D SF1 manifest literal paths): ANSWERED.
+N/ll5d.py:255-278,570-577 verifies the SF1 manifest and looks up GEANT weights by str(a.bank / filename). D:238-245,583-585,633,678 explicitly holds LL5D under package section 7 item 8 until tier3-design's amendment binds both relocated pins.json and a new SF1 manifest carrying re-prefixed paths with the same six content sha256s.
+
+Read 3 #4 (C-ROW wrong table): ANSWERED.
+D:56-59,384-386,519,679 requires table matching by n_rows, entry_sha256, definition, input_npz_sha256, and table_sha256. W/ensemble_common.py:268-281 enforces check_entry on column and table meta, definition in DEFINITIONS ("135","139") matching table_meta["definition"], input_npz_sha256 equality, and table_sha256 equality. W/ensemble_data.py:338,360-376,409,496-498 writes those fields on columns/tables and calls check_row inside read_column. W/test_ensemble_data.py:125-129,146-158 tests refusal across equal-entry t135 vs t139 tables, wrong table_sha256, wrong input_npz_sha256, and missing/mismatched definition.
+
+Read 3 #5 (135 b51..b2000 acceptance path): ANSWERED.
+D:76-78,101-110,118-126,209,555-559,578-580,680 scopes W at a3626e38 to 135 saved-reference reproduction (W/ensemble_data.py:48-49,758-759) and routes all no-reference members on both definitions -- all 139 runs plus 135 stat b51-b2000, held-out tunes, and coverage toys -- to the fenced reference-free wrapper revision (section 7 item 5), testing data_b51_j151 in section 6's reference-free pilot leg (b1-b50 all record 9d7c1232/8ebe0277 matching pilot member 1).
+
+Read 3 #6 (union lateral surrogate): ANSWERED.
+D:418-437,521,583-585,634,681 adopts LL5D's bound surrogate (M/LL5D-DECLARATION.md:159,274-279; N/fd_1b_score.py:160-177,249-257): endpoint difference on union_xsec with MINOS rescaled by parent fine pT bin via N/s1_assemble.py:152-161,331-341 (x01_scale), relative transfer by x_T^union / f^union (0 if f^union = 0), +/-1/2 draw, C-LAT <= 1e-12 rel check against 16-cell Delta_b, and declared 16-cell transfer diff reporting; HELD with ll5d_b under section 7 item 8.
+
+Read 3 #7 (ll5d_b null-role truth): ANSWERED.
+D:202,262-269,415-417,549,682 separates storage (union_xtrue written wherever xtrue_flat exists: nominal truth at T for central/seed/block, clipmean_experiment for clipmean, none for stat/control; verified in N/ll5d_b.py:223-282 and SHA256SUMS.null_roles:175-178) from closure eligibility (null roles enter C_T only, not closure).
+
+Read 3 #8 (reservation omits repeat witnesses): ANSWERED.
+D:483-486,683 updates reservation sizing to step elapsed * (members + repeat witnesses) / lanes * 1.25 + write time.
+
+Read 2 remainders named by Read 3 (R3:15-25; D:684-686):
+- BF1 remainder (R3:15): ANSWERED via Read 3 #1, fenced reference-free mode (D:101-126,578-580), and node/writer C-REPEAT witnesses + ref-free pilot leg (D:124,555-559).
+- BF2 remainder (R3:17): ANSWERED via Read 3 #2 (--producer-repo), U-A bkg_dump manifest lines/5 distinct digests/lane4 designated dump (D:131-143; U/receipts/fetch-ua-20261206/npz.manifest.txt:2,13,24,35,46,47,53,59,60,64), and Friday-fix validation (D:111-116,125).
+- BF3 remainder (R3:19; D:685): ANSWERED via Read 3 #3 (HELD LL5D amendment) and D:288-294,685 clarifying central ref data_b-_j- is on tape (M/release-finegrid-20261207/RELEASE-MANIFEST.tsv:52, fb5cc679), not Git; rho_npz.path/pins keep staged paths (D:299-303; N/s5p_truths.py:238-242).
+- BF5 remainder (R3:23; D:686): ANSWERED via Read 3 #1 and splitting LL5D pilot into #8 toy and #9 central_T (D:548-549).
+- NB1 remainder (R3:25; D:684): ANSWERED; D:259-260,684 cites N/fd_1b_toys.py:276-294 via N/fd_1b_mc.py:332-337.
+
+2. New findings
+
+1. NON-BLOCKING -- input_manifest_sha256 requirement in §0.1 contradicts §3.2/§3.3 and W at a3626e38 (D:54-56 vs D:102-106,284,384-386,402-405; W/ensemble_data.py:496-498,581-585).
+Failure scenario: D:54-56 states input_manifest_sha256 goes "into every column's and side file's meta ... beside definition", yet W/ensemble_data.py:496-498,581-585 writes definition="135" without input_manifest_sha256, §3.2/§3.3 omit it, inputs-135.sha256 is not built yet (D:284), and D:106 assigns input_manifest_sha256 to the deferred reference-free revision (section 7 item 5). A section 7 item 2/6 verifier reading D:55 literally would reject every 135 reproduction artifact, though a3626e38 C-ROW checks definition/input_npz_sha256/table_sha256 cleanly (W/ensemble_common.py:268-281).
+
+2. NON-BLOCKING -- C-SAMECODE vs straight-to-139 rule for classes absent from §6 pilot, plus §0.1 table omissions (D:63-64,68-74,96,122,147,539-550).
+Failure scenario: D:63-64 lets a class whose 139 inputs bind early skip 135 production ("goes straight to 139"), while D:122 requires C-SAMECODE to match "that class's PASSING 135 validation". C_seed (code set 7ad8ca0f/74a4ed69, D:71; 139 inputs only awaiting S1 admission/step 2b, D:147) has no member in §6's pilot (D:539-550 runs s5p_numerics only on #1 data_b1_j101 at 9d7c1232/8ebe0277), so going straight to 139 triggers a C-SAMECODE refusal unless section 7 item 5 either requires prior 135 class C-BIND or pins cross-class writer sets. D:68-73 also omits C_resp (7ad8ca0f/8ebe0277, S1 mp1s1_* NPZs) and C_PL,5D (5B at 2c960659, M/FD-CT-5B-REPORT.md:6, M/fd/receipts-ct/5b/probe/p1_chain_code.out:134,211), though D:74 pins dynamically from reference meta.
+
+3. NON-BLOCKING -- W unit tests omit --producer-repo != REPO, and check_row lacks defensive string/target guards (W/test_ensemble_data.py:257-323; W/ensemble_common.py:268-281).
+Failure scenario: (a) W/test_ensemble_data.py exercises only default producer_repo=REPO, leaving split-repo code_pins/check_module_origins untested in CI (D:87-90; locally verified in scratch); (b) W/ensemble_common.check_row:269 docstring says "column or side file" although .union.npz lacks n_rows/entry_sha256 (W/ensemble_data.py:581-585), and :277 compares input_npz_sha256 without non-empty str validation (safe inside ensemble_data.py:374,497, but two malformed dicts without input_npz_sha256 pass None == None if called by an external section 7 item 2 reader).
+
+3. Verdict
+
+READY for binding as a design declaration (D rev 4 at 68951809 with W at a3626e38; paper only, no runs authorized; items in section 7 remain fenced behind their own GO, with LL5D and missing 135/139 inputs HELD).

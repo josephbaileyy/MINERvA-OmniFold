@@ -1,0 +1,10 @@
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 0.932s
+
+OK
+# exit 0
+Python 3.9.6
+# sha256 64ffced5cd75bd46cc5a3d43498d9ba1970f873f441d3d5774a6442029b8f77e  cov2d_atrisk_listing.py
+# sha256 29f31b409a1f8e6bca617937bfcdea566c61f8726b9a8f6de393f54e0cf17056  connect_atrisk_listing.sh
+# sha256 fadeb1a03f75306abaf85e08bb76a7b3670cbc90a8abfad2fa6c50df8c7e77d4  test_cov2d_atrisk_listing.py

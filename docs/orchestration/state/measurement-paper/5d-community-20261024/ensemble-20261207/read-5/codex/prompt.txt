@@ -1,0 +1,30 @@
+You are an independent DELTA reader (read 5) of a design declaration. Read-only; do not modify anything; do not
+connect to any remote machine. A full second read (read 4) found revision 4 at commit 68951809 READY. Your task is ONLY
+the text that changed after read 4, between 68951809 and ebb37a1a.
+
+PACKET (our own text) in /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-5/packet/:
+- delta-ENSEMBLE-DECLARATION.diff: git diff 68951809..ebb37a1a of ENSEMBLE-DECLARATION.md.
+- ENSEMBLE-DECLARATION-ebb37a1a.md: the full declaration at ebb37a1a, for context.
+- DIRECTIONS-tail.txt: the two peer messages (tier3-design, director) that the changes implement, verbatim.
+For citations, read-only code copies at commit 68951809 (these files are unchanged at ebb37a1a): /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/nd-unfolding/
+(ll5d_b.py, fd_1b_score.py, s1_assemble.py, ll5d.py) and the LL5D declaration
+/Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-DECLARATION.md.
+V2-F2D and LL5D A3 are other lanes' files and are NOT in your inputs; treat their citations as citations only.
+
+CHECK, in the changed text only:
+A. §3.3, the lateral surrogate on the union grid: does the after-projection form
+   X_B = (U_B x_raw + sum_b s_b (U_B Delta_b) o (U_B xhat_T / U_B f) / 2)(1 + 0.014 z)
+   reproduce LL5D's bound surrogate (fd_1b_score.py surrogate/lateral_deltas; ll5d_b.py toy_errors/remade, the X_T
+   operand at :431 and :613) exactly at B = the 16 reporting cells, given C-UNION (a) (union cells re-sum to their
+   parent fine cell) and C-LAT? Is it right that X_T is the central UNFOLD at T, not the truth? Are the stored
+   ingredients enough to compute it (endpoint side files, central-at-T side file, data central side file, the toy's
+   side file, the toy meta's draw with lateral_s and normalization_z)? Is the MINOS X01 rescale at the parent fine pT
+   bin consistent with s1_assemble.x01_scale / pt_index?
+B. §5: the new C-LAT and C-SURR rows, and the paragraph on the per-run field list being bound in another lane's
+   pre-pilot pin manifest. Is any control impossible to run, or would any let a wrong product be accepted?
+C. §0.1 and §11 changes (input_manifest_sha256 scope; the straight-to-139 rule; the read-4 answer table; the SF1
+   manifest citation in §1).
+
+Report each finding as BLOCKER or NON-BLOCKING, with path:line and a concrete failure scenario. A BLOCKER is a change
+that, bound as written, would let a wrong product be accepted or make a declared control impossible to run.
+End with exactly one line: "VERDICT: NO BLOCKER" or "VERDICT: BLOCKER (n)". Plain text, under 80 lines.

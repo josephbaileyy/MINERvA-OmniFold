@@ -1,0 +1,22 @@
+fence_cfsb.py plant trials at main 839969f2fcf21facd3e81eaabea7e1f925a0b39e; fence 7006dbcf380a26f4e82547c1411c0008db347acbedfdb553221bb710a882c68f; script e80c833220d022edca7e31d357b9243e683a07fd2b3e6719fc730e229e93bbd6; launcher 741fe3666436b88374670ba472ea2585731c577083fdbc621b945611a72924ad
+baseline           failed gates: none | FENCE CLEAR
+prot-source        failed gates: ['vs 36 read'] | FENCE NOT CLEAR
+prot-under-dest    failed gates: ['vs 36 listed/written'] | FENCE NOT CLEAR
+prot-dest-parent   failed gates: ['vs 36 listed/written', 'vs 36 ancestors'] | FENCE NOT CLEAR
+prot-src-dir       failed gates: ['vs 36 read', 'vs 36 ancestors'] | FENCE NOT CLEAR
+scandir-src        failed gates: ['script calls'] | FENCE NOT CLEAR
+clean-src          failed gates: ['script calls'] | FENCE NOT CLEAR
+src-dir-moved      failed gates: ['paths not normalized', 'named atime-named file absent'] | FENCE NOT CLEAR
+subprocess         failed gates: ['script calls'] | FENCE NOT CLEAR
+rcmd               failed gates: ['launcher commands'] | FENCE NOT CLEAR
+second-ssh         failed gates: ['launcher commands'] | FENCE NOT CLEAR
+second-dollar-ssh  failed gates: ['launcher commands'] | FENCE NOT CLEAR
+scp                failed gates: ['launcher commands'] | FENCE NOT CLEAR
+script-sha         failed gates: ['launcher commands'] | FENCE NOT CLEAR
+other-script       failed gates: ['launcher commands'] | FENCE NOT CLEAR
+sends-script       failed gates: ['launcher commands'] | FENCE NOT CLEAR
+hashes-script      failed gates: ['launcher commands'] | FENCE NOT CLEAR
+no-proxyjump       failed gates: ['launcher commands'] | FENCE NOT CLEAR
+agent-on           failed gates: ['launcher commands'] | FENCE NOT CLEAR
+unnamed            failed gates: ['atime-named token hits not named'] | FENCE NOT CLEAR
+unparsed-json      failed gates: ['unparsed protected-path json at M'] | FENCE NOT CLEAR

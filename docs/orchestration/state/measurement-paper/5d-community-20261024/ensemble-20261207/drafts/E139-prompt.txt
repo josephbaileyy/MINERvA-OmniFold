@@ -1,0 +1,31 @@
+You are a read-only drafter for the MINERvA-OmniFold repository. Work ONLY by reading git objects at commit 371679058658acd8f957484ccf082ffcd0c4abe4 with
+`git -C /Users/josephbailey/ensemble-wt show 371679058658acd8f957484ccf082ffcd0c4abe4:<path>`, `git -C /Users/josephbailey/ensemble-wt ls-tree -r --name-only 371679058658acd8f957484ccf082ffcd0c4abe4 <dir>`
+and `git -C /Users/josephbailey/ensemble-wt grep -n <pattern> 371679058658acd8f957484ccf082ffcd0c4abe4 -- <paths>`. The worktree's checked-out files are an
+OLDER commit: never read them directly. Do not modify anything. Do not connect to any remote machine.
+
+CONTEXT. An "ensemble" campaign will rerun many unfoldings (data classes: central, 2,000 statistical replicas, 80 seeds,
+175 universes, 10 lateral bands, 11 C_resp species, 34 run periods; pseudo-experiment classes: s5e/s5n_pseudo F0 rows,
+A7 s5p_nullexp calibration/power/f4, pv-ladder pvl_unfold, LL5D ll5d_b toys and null roles). Every saved product it must
+reproduce was made with the 135 MeV available-energy definition. Joseph's 2026-11-30 decision makes version 2 use the
+139.57 MeV definition (EAVAIL139). Binding 3 (P) failed on 2026-12-06 and returns as a revision.
+
+READ: docs/orchestration/state/v2-20261130/eavail139/EAVAIL139-DECLARATION.md, EAVAIL139-CODE-DESIGN.md,
+binding-u1/EAVAIL139-BINDING-U1.md and its receipts (binding-u1/receipts/**), binding3/EAVAIL139-BINDING-3.md and
+binding3/receipts/** (especially fetch-20261206/STOP-LINES.txt and out/*/out/STOP.txt, steps.json, preflight.json),
+binding2 records if present, and every docs/orchestration/DECISION-2026120*-eavail139-*.md (including
+DECISION-20261206-eavail139-v1-stays-135-o5-diagnostic.md). Follow their citations as needed.
+
+ANSWER, every claim with path:line at 371679058658acd8f957484ccf082ffcd0c4abe4. Mark each number MEASURED (from a receipt), RECORDED (a declared figure) or
+EST (your arithmetic, show it). Say "not on record" rather than guess.
+(a) For each ensemble producer class above, which 139.57 MeV inputs it needs (the dumps/npz/ROOT inputs it reads:
+    central signal+bkg npz, statistical bootstrap inputs, universe inputs, lateral-band dumps, C_resp species dumps,
+    run-period dumps PA/PB/PC/..., the pseudo-experiment inputs). For each: does a 139.57 version EXIST now (which
+    binding made it, the receipt path, its sha if recorded, where it lives: scratch/CFS/HPSS), or does it WAIT on P
+    (binding 3) or on a binding not yet declared? Which binding (U1/U-A, 2, 3) covers which inputs?
+(b) For the missing ones: the node-hours (CPU or GPU, by the records' measured rates) and lane-hours to make them; what
+    exactly failed in P on 12-06 (quote the STOP lines), what the revision must change, and whether the records support
+    P's revision being run and verified by 2026-12-09T20:00Z (list each remaining step: code change, reads, mutants, CI,
+    GO, connect, fetch, verification, with a measured or recorded duration where one exists, else EST).
+(c) Any record that says the ensemble, the 5D result or the v1 note stays on 135 (quote it), and anything that makes a
+    139.57 product NOT reproducible against a 135 reference by construction.
+Output: a plain-text report with headed sections (a), (b), (c), then a short list of open problems. Keep it under 250 lines.

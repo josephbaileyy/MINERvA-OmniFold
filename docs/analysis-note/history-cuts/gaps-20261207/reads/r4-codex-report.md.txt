@@ -1,0 +1,53 @@
+## Q1. Particle-level simulations
+
+- **BLOCKER — p. 4, “MINERvA Tune v1 [7] … with per-event weights from the MINERvA Analysis Toolkit.”** The quoted code lists `PlotUtils` reweighters. No quote identifies those reweighters as coming from the MINERvA Analysis Toolkit. The tune, base configuration, and prior are supported. TSV lines 2–6 and 12.
+- **BLOCKER — p. 5, “GiBUU 2019 [34] … with all charged-current channels … and with its collision term acting on the final-state hadrons.”** The job card lists enabled channels, including 2p2h, without establishing that the list is exhaustive. The collision switches establish that the term is enabled and give no particle scope. TSV lines 25 and 28.
+- **BLOCKER — p. 5, “For the regional shares of the five-observable result, NuWro 21.09 is also built on hydrocarbon …”** The quote establishes the carbon–hydrogen mixture per fine cell. Its use for the regional shares lacks quoted support. TSV line 33.
+- **BLOCKER — p. 5, “MINERvA Tune v1 is also the prediction compared with the muon cross section.”** The quotes identify the published Tune v1 prediction and its observable. Neither establishes that the note uses it in this comparison. TSV lines 2 and 37.
+- **BLOCKER — p. 5, “The two GENIE predictions isolate the MEC contribution in available energy.”** The quotes establish that enabling Valencia MEC is the sole generation change. Neither identifies available energy as the observable used for the comparison. TSV lines 18 and 38.
+- **BLOCKER — p. 5, “All five are compared with the sixteen cells and enter the calibrated joint tests.”** One quote mentions comparisons with NuWro and GiBUU on carbon without giving their cell coverage. The other lists five predictions without identifying the calibrated tests. The printed comparison on p. 31 explicitly restricts GiBUU to eight cells. TSV lines 39–40.
+- **BLOCKER — p. 5, “Two held-out GENIE v3.04.00 tunes … serve only as simulated truths in the coverage tests.”** The quotes establish the tune identities, their use as simulated truths, and the unchanged prior. They do not establish the exclusivity asserted by “only.” TSV lines 42–47.
+
+## Q2. Prose replacing the two tables
+
+- **BLOCKER — p. 11, “The coarse-grid generator tests support tests of the specified predictions … through decisions on ten hybrid hypotheses.”** The prose retains the ten decisions but drops the fact that the decisions are released. The old table stated this in its “Released” column.
+
+Other facts lost, changed, weakened, or strengthened — none. New substantive claims — none. The exact-split sentence on p. 10 still identifies the analysis muon grid, whose \(14\times16\) layout and three shifted \(p_T\) edges are stated on the same page.
+
+Each result retains its key limits on p. 11.
+
+- **2D muon cross section.** Shared inputs, no calibrated generator significance, joint undercoverage at held-out tunes, and no separate coverage test for the statistical term.
+- **3D and 4D unfoldings.** No covariance or generator significance, and joint recovery remains unestablished.
+- **Sixteen-cell cross section.** No calibrated generator significance, prior and algorithm dependence, rounding instability, the run-period step, and joint undercoverage at held-out tunes.
+- **Coarse-grid generator tests.** Six conditions, including the unmeasured null false-rejection rate and absent dedicated calorimetric recoil-energy-scale variation, plus the target dependence of the NuWro total-rate decision and no physical generator exclusion.
+
+## Q3. Sec. 5.1 opening
+
+Yes on both points. On p. 23, “The second … is a separate OmniFold unfolding” identifies the muon-only result as its own unfolding. “The first is the five-observable result itself …” gives the same quadrant-by-quadrant outcome as Sec. 5.3.2 on p. 31. Three quadrants agree throughout the assumed-correlation scan from 0 to 1. The high-\(p_T\), high-\(p_\parallel\) quadrant agrees below 0.98. Overstatement of the quadrant result — none.
+
+- **LOW — p. 23, “It is not a projection of the five-observable result, and it tests the agreement bin by bin …”** “Tests the agreement” can suggest a calibrated binwise test. Sec. 5.1 reports descriptive binwise comparisons.
+
+## Q4. Bibliography titles
+
+LaTeX or symbol errors — none. All five replacements put the changed notation in math mode, and the expected symbols are present in the print extraction.
+
+- **p. 41, [7] MINERvA** — \(\langle E_\nu\rangle\sim6\).
+- **p. 42, [25] CMS** — \(\sqrt{s}=13\).
+- **p. 42, [26] ATLAS** — \(pp\) and \(\sqrt{s}=13\).
+- **p. 42, [28] STAR** — \(\sqrt{s_{\mathrm{NN}}}=200\).
+- **p. 43, [48] T2K** — \(\pi^+\).
+
+## Q5. First-reading problems on the changed pages
+
+- **LOW — p. 4, “Background subtraction (I’d actually put appendix B here).”** The printed author comment points to an Appendix B absent from this version.
+- **LOW — p. 4, “I’m confused - is the current Sec. 3 a separate measurement or a 2d projection …?”** The printed author comment points to Sec. 3, which now describes the measurement strategy. The comparison is in Sec. 5.1.
+- **LOW — p. 4, “I’d err on the side of briefly summarizinga test then having an entire appendix …”** The joined words and “then having” obscure the intended comparison.
+- **LOW — p. 5, “The closure tests use the GENIE-with-MEC, NuWro, and GiBUU hybrid truths.”** “Hybrid truths” first appears here. The reader has to turn to Sec. 4.2.1 to learn which parts come from the generator and which come from the reference simulation.
+- **LOW — p. 10, “A variant of it … gives the coarse-grid generator tests, shrinkage-based quadratic distances …”** The apposition makes the tests sound identical to their distance statistic.
+- **LOW — p. 10, “The low-capacity refinement control … is used for … the generator-sized available-energy change.”** The sentence leaves the change and the role of the control unclear until Sec. 4.2.1.
+- **LOW — p. 10, “The 2D result follows the \(14\times16\) layout of 205 reported muon bins …”** The layout has 224 cells. The next sentence supplies the distinction between the full layout and the 205 reported bins.
+- **LOW — p. 11, “The joint intervals fall short at held-out tunes …”** “Fall short” leaves the coverage criterion implicit.
+- **LOW — p. 11, “The comparison is subject to … the run-period step …”** The step is named before it is explained. This sentence points to Sec. 4.2.3, while the step is defined in Sec. 3.3.1.
+- **LOW — p. 23, “The sixteen-cell ensemble also omits the energy-response variations, and its primary reading omits the neutron and proton transport bands.”** “Primary reading” is undefined and leaves the reader to infer which analysis variant omits those bands.
+
+VERDICT: 8 BLOCKER, 11 LOW.

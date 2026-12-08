@@ -1,0 +1,17 @@
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                             File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+|                                    home |   38.63GiB |    40.00GiB |          96.6% |    272.88K |       1.00M |          27.3% |
+|                                pscratch |   17.37TiB |    20.00TiB |          86.8% |      6.17M |      10.00M |          61.7% |
+| josephrb usage on HPSS charged to m3246 |  478.53GiB |   512.00GiB |          93.5% |          - |           - |              - |
++-----------------------------------------+------------+-------------+----------------+------------+-------------+----------------+
+HPSS used 513817675039 of 549755813888 bytes; need 1221212160
+mkdir: /home/j/josephrb/ibucovf-peta-records-20261201
+
+/home/j/josephrb/ibucovf-peta-records-20261201:
+no name in /home/j/josephrb/ibucovf-peta-records-20261201
+put  '<stdin>' : '/home/j/josephrb/ibucovf-peta-records-20261201/.ibucovf-peta-records-20261130-20261201.put-pilot' ( 38 bytes, 0.9 KBS (cos=4))
+rm: /home/j/josephrb/ibucovf-peta-records-20261201/.ibucovf-peta-records-20261130-20261201.put-pilot (2026/12/07 14:58:52 38 bytes)
+pilot put rc=0 get rc=0 cmp rc=0 rm rc=0
+tar (GNU tar) 1.34
+PREP-OK

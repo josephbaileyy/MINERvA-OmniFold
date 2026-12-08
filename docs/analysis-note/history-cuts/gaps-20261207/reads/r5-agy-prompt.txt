@@ -1,0 +1,9 @@
+Read only the files in the current directory; do not open any other path.
+
+You are a physicist reading this analysis note for the first time (an unbinned OmniFold unfolding of MINERvA public neutrino data). File: note.txt, the printed note (pdftotext; pages separated by form feeds).
+Read the whole note, then focus on two passages: the paragraph "What the results support." near the end of Sec. 3.1.1, and Sec. 6, "Conclusions".
+Questions:
+Q1. After reading those two passages, what do you understand you can and cannot use each reported result for? Answer in your own words, in a few lines per result.
+Q2. Do the stated limits read as accurate and proportionate, or do any read as more alarming than the evidence elsewhere in the note supports, or as weaker? Name the sentence and the page, and the evidence you compared it with.
+Q3. Is any sentence in those two passages hard to follow on first reading, or does any repeat a caveat already stated nearby? Name it.
+Answer rules: page and sentence per finding. BLOCKER = a reader would misjudge what a result supports (in either direction). LOW = wording that is heavier, vaguer or more repetitive than it needs to be. Say "none" when none. Do not propose new results. End with one line: VERDICT: <n> BLOCKER, <m> LOW.
