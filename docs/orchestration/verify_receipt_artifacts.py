@@ -91,7 +91,12 @@ EXT = (".npz", ".npy", ".h5", ".hdf5", ".root", ".pkl", ".parquet", ".out", ".er
 #: moves. `RECEIPT-20260830-k0-7ac0edec-legs-1-5-submission.json` loses its OFF-AREA `A.out`. The SB1
 #: `operator-record/attempt-jobs.json` and the recovered XR `PF/a1/preflight-receipt.json` lose false
 #: MISSING `j.out`/`j.err`. TRACKED, BY-PATH and the pinned UNRESOLVED set are unchanged.
-PATHLIKE = re.compile(r"(?<![%\w./\-])[\w./\-]+(?:" + "|".join(re.escape(e) for e in EXT) + r")\b")
+#: ...and it must END there: an artifact extension followed by a further extension (`htar-f0b.log.txt`,
+#: `nuwro.root.par`, `X.npz.done`, `interim.npz.manifest.json`) names a DIFFERENT file, and the old trailing `\b`
+#: alone (a word boundary falls before the `.`) read its prefix as an untracked artifact (the director, 2026-12-08,
+#: #1845: the staging tables' tracked `htar-*.log.txt` sources FAILed as missing `htar-*.log`). Measured over all 2,619
+#: receipts on main 36af8aa3: seven receipts change, every lost token is such a sidecar's prefix, none is gained.
+PATHLIKE = re.compile(r"(?<![%\w./\-])[\w./\-]+(?:" + "|".join(re.escape(e) for e in EXT) + r")\b(?!\.\w)")
 
 
 def _run(args, cwd=None):
@@ -163,8 +168,12 @@ DECLARED_DIR_KEY = re.compile(
 #:   state/p3f-pet-gate4-launch-code-gate-20260923.json  pet_fullevent_floor_weights.npz
 #:   state/p3f-pet-gate4-launch-code-gate-20260923.json  pet_fullevent_nominal_weights.npz
 #: Nothing was removed: the retired 20260813 keeps its citations.
-UNRESOLVED_COUNT = 66
-UNRESOLVED_SHA256 = "49916d2832740f06163191d8dc960454ab85ae5bbb3aa9d5623b62b7d88e3020"
+#: 2026-12-08 (PATHLIKE's trailing `(?!\.\w)`, the director's request on #1845): REMOVED exactly
+#:   state/gate5-reconciler-r2-repair-20260813.json  GATE5_REPLICA_WEIGHTS.npz
+#: That receipt names only `GATE5_REPLICA_WEIGHTS.npz.done`, a different file, which the old `\b` read as the npz.
+#: Nothing was added.
+UNRESOLVED_COUNT = 65
+UNRESOLVED_SHA256 = "ad78af4f0ce0f7131a098b585a5c9d745768f4f24d41fd8708caafe79f295534"
 
 #: Pinned exemptions: (receipt path, sha256 of the receipt's text, bare token) triples that name NO file.
 #: A triple exempts that one token in that one receipt at exactly those bytes. The same token in any
@@ -184,6 +193,10 @@ G2R_PREPARE_PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "
 #: 2026-11-28, director's ruling 2026-11-28, CENTER2D T/D receipt: the bound driver's C-X0 note in run/center2d.json
 #: names a fetched input, "cov2d_Q_205.npz", that is deliberately untracked (the director's retention rule for the 16
 #: fetched files); its digest 7153b194... is pinned in the receipt's committed fetch/SHA256SUMS.
+#: 2026-12-08, PROPOSED for the director's ruling with the PATHLIKE fix (#1845's gate defect): EVW2D's mutation
+#: campaign 10 receipt quotes a unittest failure line, "Lists differ: ['a.root', 'a.root.partial.nid001234...']", so it
+#: names "a.root", a test-fixture file in a deleted temp dir, not a deliverable. It was green only because the old `\b`
+#: read the sidecar path ".../stage/a.root.partial.<host>..." as a path citation of a.root (BY-PATH).
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",
      "b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344", "cov2d_Q_205.npz"),
@@ -198,6 +211,9 @@ EXEMPT_BARE = frozenset({
      "g2r_prepare.json", "d72facde6b73e854620bce58780928307fcb1fa9b3e921e94f03cbe6ec9ac1dc",
      f"runEventLoopOmniFold_{pl}_universes_full.root")
     for pl in G2R_PREPARE_PLAYLISTS
+} | {
+    ("docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/mutation-campaign10.json",
+     "f9e732db6453eb48a5e69c82cce479136d1df45ec74b9334200572fa3523a1ce", "a.root"),
 })
 
 

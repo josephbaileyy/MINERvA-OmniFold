@@ -36493,7 +36493,7 @@ docs/orchestration/test_receipt_verdict_is_not_the_superseded_one.py	tracked	MAC
 docs/orchestration/test_slurm_array_status.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_usagectl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_verify_f8b_attestation.py	tracked	MACHINE	test-script			generated		exact-path-only	no
-docs/orchestration/test_verify_receipt_artifacts.py	tracked	MACHINE	test-script			generated		exact-path-only	no
+docs/orchestration/test_verify_receipt_artifacts.py	tracked	MACHINE	test-script	mutation-campaign		generated		exact-path-only	no
 docs/orchestration/test_verify_run_receipt_blind_spots.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_wakerctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_wakerctl_preflight_watch_health.py	tracked	MACHINE	test-script			generated		exact-path-only	no
