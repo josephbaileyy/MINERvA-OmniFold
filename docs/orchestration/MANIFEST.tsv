@@ -2261,6 +2261,14 @@ docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev1/prompt.tx
 docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev1/report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev2-delta/prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev2-delta/report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/SHA256SUMS	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/env.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/rho_lib.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/rho_scan.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/run.rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/run.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-receipt-20261208/scan.tsv	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageA/REPORT.md	tracked	MACHINE	state-artifact	2d-closeout		open		exact-path-only	no
 docs/orchestration/state/2d-closeout/stageA/operands/analysis.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageA/operands/inputs.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
