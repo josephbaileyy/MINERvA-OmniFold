@@ -20,3 +20,8 @@ Relayed by desk via the laptop director (desk transcript, UTC; director-note did
 - "can you ask the director about gibuu hybrid validation and its cost? is it on queue?  should we keep it out of the conclusion until it becomes validated?"
 - "lets do 1 for now and yes whats the final text" (option 1: "has not been validated" moves to Sec. 3.1; no version-2 promise)
 - (recorded 2026-12-07T23:08:58Z) "is this statement really a conclusion ? The other inputs fix reconstructed W (Eq. (5)), so separating events in true W relies on the simulated mapping from reconstructed variables to truth. also did we add a subsection in Sec. 2 about the particle-level simulations ?" -> the sentence is dropped from Sec. 6 (Sec. 3.1 prints "These same inputs fix reconstructed W ...")
+
+# Second push (2026-12-08), in the director-note session (recorded 2026-12-08T01:01:48Z); the reading itself is NOT quoted here
+- "yes let's add it in the conclusions but also do we need to say The comparison uses the same pseudo-experiments, truths and criteria.  and It does not say which method is right, or anything about the data.\"" (quoted fragment = director-note's draft wording)
+- "how about for the conclusion we take out so the differences from generator predictions carry no calibrated significance. now" / "and for 4.1 isn't us not mentioning it implying this sentence anyways"
+- "okay let's say that for now but maybe we'll drop it in the future" (= keep the short form "It does not say which method is right."; revisit later)
