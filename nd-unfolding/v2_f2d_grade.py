@@ -416,13 +416,17 @@ def lateral_signs(v: dict, delta_ref: dict, rtol: float = 1e-12) -> dict:
     """Control 5 (b): the frozen sign eps_b with eps_b * Delta_ref_b / 2 == v_b to ``rtol`` of max |v_b|.
 
     ``v`` holds remade's v_b = rm["deltas"][b] / 2 (``ll5d_b.py:445-449``); ``delta_ref`` the reference script's
-    endpoint 1 minus endpoint 0 at the 16 cells. A vanished block (v_b all zero) has no sign (None, section 4.4's
-    zero rule). Neither sign matching is a Refusal.
+    endpoint 1 minus endpoint 0 at the 16 cells. A vanished block (v_b all zero) has no sign (None), and section
+    4.4's zero rule requires its Delta_ref to be exactly zero, as ``lateral_deltas``' comparator (rtol 1e-10, atol 0
+    against the zero block, ``fd_1b_score.py:176-178``) does; any non-zero entry is a Refusal. Neither sign matching
+    is a Refusal.
     """
     eps = {}
     for b, vb in v.items():
         vb, d = np.asarray(vb, float), np.asarray(delta_ref[b], float)
         if not np.any(vb):
+            if np.any(d):
+                raise Refusal(f"control 5 (b): vanished band {b} has a non-zero 16-cell Delta_ref")
             eps[b] = None
             continue
         tol = rtol * float(np.max(np.abs(vb)))

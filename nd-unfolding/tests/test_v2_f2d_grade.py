@@ -850,10 +850,19 @@ class SurrogateC16(unittest.TestCase):
         w = self.world()
         v = {b: d / 2 for b, d in w["rm_deltas"].items()}
         v[self.bands[1]] = np.zeros(16)
-        self.assertIsNone(g.lateral_signs(v, w["delta"])[self.bands[1]])
+        with self.assertRaises(g.Refusal):           # exact-zero rule: a vanished band needs Delta_ref == 0
+            g.lateral_signs(v, w["delta"])
+        delta = dict(w["delta"])
+        delta[self.bands[1]] = np.zeros(16)
+        self.assertIsNone(g.lateral_signs(v, delta)[self.bands[1]])
+        delta[self.bands[1]] = np.zeros(16)
+        delta[self.bands[1]][3] = 1e-300            # any non-zero entry, however small, fails
+        with self.assertRaises(g.Refusal):
+            g.lateral_signs(v, delta)
+        delta[self.bands[1]] = np.zeros(16)
         v[self.bands[2]] = v[self.bands[2]] * 1.001
         with self.assertRaises(g.Refusal):
-            g.lateral_signs(v, w["delta"])
+            g.lateral_signs(v, delta)
 
 
 if __name__ == "__main__":
