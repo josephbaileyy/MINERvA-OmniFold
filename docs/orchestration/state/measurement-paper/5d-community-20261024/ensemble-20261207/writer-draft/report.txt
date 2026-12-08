@@ -1,0 +1,5 @@
+Created [ensemble_data.py](/Users/josephbailey/ibu-chi-ops/ensemble-writer-20261207/draft-W/out/ensemble_data.py), [test_ensemble_data.py](/Users/josephbailey/ibu-chi-ops/ensemble-writer-20261207/draft-W/out/test_ensemble_data.py), and [NOTES.md](/Users/josephbailey/ibu-chi-ops/ensemble-writer-20261207/draft-W/out/NOTES.md). All writes stayed in the scratch directory.
+
+All 13 local tests passed, including STOP-only output on a binding mismatch and detection of a sliver transfer that C-UNION (a) misses.
+
+The wrapper defaults to the committed release roster and expects pinned, staged inputs. Some archived products require a historical producer checkout. The notes document how to select it. Production bitwise reproduction and the §6 precision decision remain unverified.

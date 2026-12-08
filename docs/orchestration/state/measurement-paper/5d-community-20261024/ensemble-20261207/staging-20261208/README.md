@@ -54,10 +54,18 @@ The launcher makes three attached connects, in order. A nonzero exit at any step
 The gates are set 1's. The launcher's sha must equal the GO's. The three scripts' sha256s are pinned in the
 launcher, and **the bytes sent are the hashed bytes** (cov2d):
 - each script is copied once, as an exclusive create, into ONE private `mktemp -d` directory (0700);
-- the parent must be sticky, or ours and not group/other-writable;
+- that directory is made in a FIXED parent, `SNAPROOT` (never `$TMPDIR`; codex re-read B3). Every component of that
+  path, from `/` down, must be a plain directory (not a symlink) owned by root or by us, with no group/other write and
+  no sticky exception. `SNAPROOT` is this user's own temp dir (`getconf DARWIN_USER_TEMP_DIR`, resolved:
+  `/private/var/folders/gn/…/T/ens-snap`), not `$HOME`: `/Users/josephbailey` is mode 0777 on this laptop (measured
+  2026-12-08), so no path under it can pass;
 - the COPY is hashed against its pin, and each step sends its copy on stdin;
 - an EXIT trap, set before the directory exists and also run on INT, TERM and HUP, removes the copies and the
-  directory.
+  directory. Not covered (codex MAJOR 1): SIGKILL, or a signal inside `mktemp` before it returns the name, can leave
+  one directory inside `SNAPROOT` (empty in the second case), where only root or we can write.
+- `caffeinate`, `perl` and `stat` are absolute (`/usr/bin/…`; codex MAJOR 2). The cert gate reads the cert by path,
+  and ssh opens it later; a renewal in between can only put Joseph's own newer sshproxy cert there (documented; the
+  lane never handles his credentials).
 
 **ssh reads no config file** (`-F /dev/null`; cov2d, then codex's delta read). Everything is explicit:
 - `-o User=josephrb -o IdentityFile=~/.ssh/nersc -o CertificateFile=<the gated cert> -o IdentitiesOnly=yes`;
@@ -95,7 +103,13 @@ about 30–60 min, unknown until run.
     dtn, mount /global/cfs gpfs, and the dtn01 × pscratch addition for the rehash of the copies. `lift_check()` meets
     both conditions before any CFS path is touched (the first CFS lstat included). It refuses (rc 9) unless:
     (1) `sys.version_info[:3] == (3, 9, 25)`, the measured dtn01 `/usr/bin/python3`;
-    (2) the longest mount prefix of CFS in `/proc/self/mounts` (octal escapes decoded) has fstype `gpfs`.
+    (2) the mount that holds CFS has fstype `gpfs`, read from `/proc/self/mountinfo` (codex re-read B1, B2):
+    - the table is parsed as bytes. Rows split on `\n` only, fields on a space only, and octal escapes are decoded
+      per field. A malformed row (an empty field, no `-`, not exactly three fields after it, a non-numeric id)
+      refuses; it is never skipped;
+    - the deepest mount point at or above CFS decides. Every row at that point must be gpfs, and the last is recorded;
+    - a LATER row mounted at an ancestor of that point, or at `/`, may cover it, so it refuses. This rests on
+      mountinfo listing the namespace's mounts in mount order.
     That mount line and the interpreter version go in the `start` record.
   - The CFS set-3 copies are not protected (cov2d: no relation to the 36). stage_one still refuses on a moved source
     atime or a digest mismatch.
@@ -139,7 +153,7 @@ listed directory is above one. Proper ancestors are lstat'ed by path lookup only
 
 ## Tests and mutants
 
-- `test_ensemble_stage.py` → `test-ensemble-stage.out.txt`: 69 tests, rc 0. Connect 1's cases run under macOS
+- `test_ensemble_stage.py` → `test-ensemble-stage.out.txt`: 76 tests, rc 0. Connect 1's cases run under macOS
   `/usr/bin/python3` 3.9 (dtn01 runs 3.9). macOS has no O_NOATIME, so the runner sets it to 0, and fixture atimes are
   placed an hour after mtime so that a read does not move them. Atime moves, inode swaps and changes during a read are
   modelled by wrapping `os.lstat` / `os.open` / `os.read`. The cases cover:
@@ -156,7 +170,9 @@ listed directory is above one. Proper ancestors are lstat'ed by path lookup only
     a final appearing before its link; **the lift guards**: a wrong interpreter, a non-gpfs mount, a deeper non-gpfs
     mount under a gpfs one, a name-prefix (not path-prefix) mount, no mount, an unreadable mounts file (each rc 9,
     nothing written, no start record, no source atime moved), and the longest prefix winning over a shallower
-    non-gpfs line listed first, with the octal-escaped line recorded in `start`;
+    non-gpfs line listed first, with the octal-escaped line recorded in `start`; (codex re-read) a later mount at an
+    ancestor or at `/` covering the gpfs mount refused, and an earlier one accepted; a deeper non-gpfs row whose root
+    field holds a tab, `\x0b`, `\r`, `\x1c` or NBSP still read as a mount AT CFS; six malformed row shapes refused;
   - **connect 2:** happy path and resume (the exact hsi argv); hsi rc; a short tar; a symlink member; a hard-link
     member; absolute, duplicate, missing and directory members; a member with the wrong size; a `..` member name; a
     member digest mismatch; a reused tape of the wrong size; a final that differs; a partial swapped before its link;
@@ -170,8 +186,12 @@ listed directory is above one. Proper ancestors are lstat'ed by path lookup only
     hash) rewrites every script on disk, and the snapshots are gone at exit after a run, a check-only and a
     refusal; the pinned ssh options on every connect; each gate (including the SA/SC pins, the GO-sha format, the argument count and a
     missing lock); the exact three remote commands in order; stop on step a's or step 2's failure; c's failure
-    propagates; the per-step cert gate.
-- `mutants_ensemble_stage.py` → `mutants-ensemble-stage.txt`: 58 mutants, baseline first. Results: 56 killed, 2
+    propagates; the per-step cert gate; (codex re-read) the snapshot parent: every component checked (0777, 1777,
+    0720, 0702 refused; SNAPROOT made 0700, refused at 0770), a foreign owner at the parent or an ancestor, a
+    symlinked component; an open `$TMPDIR` set, with every hashed snapshot under SNAPROOT; caffeinate and perl
+    absolute (a decoy perl on PATH that exits 99, and the run still rc 0).
+- `mutants_ensemble_stage.py` → `mutants-ensemble-stage.txt`: 71 mutants, baseline first (A23–A28 and L17–L23 for the codex re-read;
+  A16, A17, A22 and L14 retargeted). Results: 69 killed, 2
   declared survivors with reasons (A11 needs a second uid; A12 is unreachable), 0 undeclared, 0 not applied.
 
 ## Reads
@@ -209,6 +229,13 @@ Changes since that read:
   - ssh `-F /dev/null` with an explicit identity and StdinNull=no;
   - a forbid-any-CFS-touch test mode;
   - mutants A21, A22 and L14–L16.
+
+- after codex-school's narrow re-read (REVISE: 3 BLOCKERs, 2 MAJORs). All are fixed under the director's ruling
+  (2026-12-08: no third read; the fixes bind on DISPOSITIONS, tests and mutants, plus his own review of the diff).
+  See `reads/codex-reread-20261208/DISPOSITIONS.txt`:
+  - B1, B2: `lift_check` reads `/proc/self/mountinfo` as bytes and refuses a later covering mount;
+  - B3: the snapshot parent is a fixed, fully checked path;
+  - the MAJORs: absolute helpers, and documentation.
 
 ## Open after the run
 
