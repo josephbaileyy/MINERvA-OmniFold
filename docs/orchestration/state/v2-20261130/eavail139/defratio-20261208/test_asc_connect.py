@@ -417,7 +417,8 @@ class TestSubmit(Case):
         rc, out = r.submit()
         self.assertEqual(rc, 5, out)
         self.assertIn("unlogged", out)
-        self.assert_no_sbatch(r)
+        self.assertFalse([c for c in r.calls() if "sbatch --parsable" in c])
+        self.assertEqual(r.sublog.read_text(), "4242 1200 eav139_zz\n")    # the log is not appended to
         for bad, word in (("4242|eav139_zz\n", "JobID|JobName|State"), ("4242|eav139_zz|COMPLETED|x\n", "JobID|JobName|State"),
                           ("4242| eav139_zz|COMPLETED\n", "JobID|JobName|State"),
                           ("4242.fake|eav139_zz|COMPLETED\n", "JobID|JobName|State")):
