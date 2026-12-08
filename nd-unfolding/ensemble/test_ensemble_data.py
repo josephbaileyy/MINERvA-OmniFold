@@ -390,6 +390,36 @@ class DataTests(unittest.TestCase):
         self.assertEqual(receipt["verdict"], "STOP")
         self.assertFalse(receipt["controls"]["C-BIND"]["pass"])
 
+    # tier3-design, 2026-12-08: C-REPEAT ("on ANOTHER node") and V2-F2D §3.4 need each attempt's node in its record,
+    # passing or stopped. Off Slurm the field is present and null, so the class verifier can refuse it.
+    NODE_ENV = {"SLURMD_NODENAME": "nid001234", "SLURM_JOB_ID": "77", "SLURM_STEP_ID": "0"}
+
+    def assert_node(self, record):
+        import socket
+        self.assertEqual((record["node"], record["hostname"], record["slurm_job"]),
+                         ("nid001234", socket.gethostname(), "77"))
+
+    def test_run_record_names_the_node_of_a_passing_attempt(self):
+        out = self.root / "out"
+        with patch.dict(os.environ, self.NODE_ENV):
+            self.assertEqual(self.synthetic_attempt(out, "float64"), 0)
+        self.assert_node(json.loads((out / "run.json").read_text()))
+
+    def test_stop_receipt_names_the_node_of_a_stopped_attempt(self):
+        out = self.root / "out"
+        with patch.dict(os.environ, self.NODE_ENV):
+            self.assertEqual(self.synthetic_attempt(out, "float32", changed_ref=True), 8)
+        self.assert_node(json.loads((out / "STOP.json").read_text()))
+
+    def test_off_slurm_the_node_field_is_present_and_null(self):
+        out = self.root / "out"
+        with patch.dict(os.environ):
+            os.environ.pop("SLURMD_NODENAME", None)
+            self.assertEqual(self.synthetic_attempt(out, "float64"), 0)
+        run = json.loads((out / "run.json").read_text())
+        self.assertIn("node", run)
+        self.assertIsNone(run["node"])
+
     def test_passing_run_writes_verified_artifacts(self):
         out = self.root / "out"
         self.assertEqual(self.synthetic_attempt(out, "float64"), 0)
