@@ -1,0 +1,16 @@
+{
+ "member": {
+  "dest": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root",
+  "member": "ibucov-f-run2/stage/flux_integral_universes_MEFHC.root",
+  "orig": "/pscratch/sd/j/josephrb/ibucov-f-run2/stage/flux_integral_universes_MEFHC.root",
+  "sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb",
+  "size": 6396,
+  "source": "docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/stage5-hpss/hpss-20261207T211916Z/hpss-stdout.txt@8079aee5 originals.json + pins.sha256 + staged.sha256"
+ },
+ "tar": {
+  "hpss": "/home/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar",
+  "sha256": "08986cca1b8affbd6a5a9013390809fd0ca7d40f92b7a6a5b614d02482faef37",
+  "size": 264284160,
+  "source": "docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/stage5-hpss/hpss-20261207T211916Z/hpss-stdout.txt@8079aee5 lines 1, 3 and tar.sha256"
+ }
+}

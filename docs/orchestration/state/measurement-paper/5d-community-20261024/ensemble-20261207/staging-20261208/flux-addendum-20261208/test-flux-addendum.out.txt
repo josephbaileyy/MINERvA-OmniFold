@@ -1,0 +1,644 @@
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:421: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/window.lock' mode='w' encoding='UTF-8'>
+  open(self.lock, "w").write("token=ACK-COV2D-T1\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:422: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  src = T.sub_bash(open(L).read(), SSH=self.d + "/bin/ssh", PMSET=self.d + "/bin/pmset", LOCK=self.lock,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/bin/stat' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:430: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/pkg/connect_ensemble_flux_addendum.sh' mode='w' encoding='UTF-8'>
+  open(self.L, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/bin/pmset' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/bin/ssh-keygen' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/bin/ssh' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:436: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/pkg/connect_ensemble_flux_addendum.sh'>
+  self.sha = sha(open(self.L, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:463: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-xkamkyjx/pkg/stage_flux_addendum_login.py' mode='a' encoding='UTF-8'>
+  open(self.pkg + "/stage_flux_addendum_login.py", "a").write("\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:421: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/window.lock' mode='w' encoding='UTF-8'>
+  open(self.lock, "w").write("token=ACK-COV2D-T1\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:422: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  src = T.sub_bash(open(L).read(), SSH=self.d + "/bin/ssh", PMSET=self.d + "/bin/pmset", LOCK=self.lock,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/bin/stat' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:430: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/pkg/connect_ensemble_flux_addendum.sh' mode='w' encoding='UTF-8'>
+  open(self.L, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/bin/pmset' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/bin/ssh-keygen' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/bin/ssh' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:436: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/pkg/connect_ensemble_flux_addendum.sh'>
+  self.sha = sha(open(self.L, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-pxoc_qgq/bin/pmset' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:421: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/window.lock' mode='w' encoding='UTF-8'>
+  open(self.lock, "w").write("token=ACK-COV2D-T1\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:422: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  src = T.sub_bash(open(L).read(), SSH=self.d + "/bin/ssh", PMSET=self.d + "/bin/pmset", LOCK=self.lock,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/bin/stat' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:430: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/pkg/connect_ensemble_flux_addendum.sh' mode='w' encoding='UTF-8'>
+  open(self.L, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/bin/pmset' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/bin/ssh-keygen' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/bin/ssh' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:436: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/pkg/connect_ensemble_flux_addendum.sh'>
+  self.sha = sha(open(self.L, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:477: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/ssh.log' mode='r' encoding='UTF-8'>
+  log = open(self.d + "/ssh.log").read().splitlines()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:493: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-z8nfu7wy/out/flux-addendum-run-20261208T134214Z/remote-commands.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(out[0] + "/remote-commands.txt").read().count("\n"), 1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:421: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/window.lock' mode='w' encoding='UTF-8'>
+  open(self.lock, "w").write("token=ACK-COV2D-T1\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:422: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  src = T.sub_bash(open(L).read(), SSH=self.d + "/bin/ssh", PMSET=self.d + "/bin/pmset", LOCK=self.lock,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/bin/stat' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:430: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/pkg/connect_ensemble_flux_addendum.sh' mode='w' encoding='UTF-8'>
+  open(self.L, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/bin/pmset' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/bin/ssh-keygen' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/bin/ssh' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:436: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/pkg/connect_ensemble_flux_addendum.sh'>
+  self.sha = sha(open(self.L, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:496: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/pkg/stage_flux_addendum_login.py'>
+  orig = open(self.pkg + "/stage_flux_addendum_login.py", "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:501: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/stdin-1'>
+  self.assertEqual(open(self.d + "/stdin-1", "rb").read(), orig)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:502: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-jlc__qwq/pkg/stage_flux_addendum_login.py'>
+  self.assertNotEqual(open(self.pkg + "/stage_flux_addendum_login.py", "rb").read(), orig)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:421: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-95jhgkz3/window.lock' mode='w' encoding='UTF-8'>
+  open(self.lock, "w").write("token=ACK-COV2D-T1\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:422: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  src = T.sub_bash(open(L).read(), SSH=self.d + "/bin/ssh", PMSET=self.d + "/bin/pmset", LOCK=self.lock,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-95jhgkz3/bin/stat' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:430: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-95jhgkz3/pkg/connect_ensemble_flux_addendum.sh' mode='w' encoding='UTF-8'>
+  open(self.L, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-95jhgkz3/bin/pmset' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-95jhgkz3/bin/ssh-keygen' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-95jhgkz3/bin/ssh' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:436: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-95jhgkz3/pkg/connect_ensemble_flux_addendum.sh'>
+  self.sha = sha(open(self.L, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:421: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/window.lock' mode='w' encoding='UTF-8'>
+  open(self.lock, "w").write("token=ACK-COV2D-T1\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:422: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  src = T.sub_bash(open(L).read(), SSH=self.d + "/bin/ssh", PMSET=self.d + "/bin/pmset", LOCK=self.lock,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/bin/stat' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:430: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/pkg/connect_ensemble_flux_addendum.sh' mode='w' encoding='UTF-8'>
+  open(self.L, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/bin/pmset' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/bin/ssh-keygen' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/test_ensemble_stage.py:1023: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/bin/ssh' mode='w' encoding='UTF-8'>
+  open(p, "w").write("#!/bin/bash\n" + body + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:436: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/pkg/connect_ensemble_flux_addendum.sh'>
+  self.sha = sha(open(self.L, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:509: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensfluxl-81l9jepe/out/flux-addendum-run-20261208T134216Z/d-rc.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(out + "/d-rc.txt").read().strip(), "7")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:79: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  sb, sc, src = merged("stage_tape_login.py", SB_SHA), merged("stage_receipt_login.py", SC_SHA), open(D).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:93: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/carryover-b7d47cb8.txt' mode='r' encoding='UTF-8'>
+  rec = open(os.path.join(HERE, "carryover-b7d47cb8.txt")).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:47: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  return "".join(difflib.unified_diff(old.splitlines(keepends=True), open(D).read().splitlines(keepends=True),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:47: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  return "".join(difflib.unified_diff(old.splitlines(keepends=True), open(D).read().splitlines(keepends=True),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:75: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  m = re.search(r"^TABLE = json\.loads\(r'''(.*)'''\)$", open(D).read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:140: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/fence-paths.txt' mode='r' encoding='UTF-8'>
+  self.assertEqual(open(os.path.join(HERE, "fence-paths.txt")).read(), r.stdout)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:103: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/launcher-diff-f491032b.txt' mode='r' encoding='UTF-8'>
+  rec = open(os.path.join(HERE, "launcher-diff-f491032b.txt")).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:54: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  return "".join(difflib.unified_diff(old.splitlines(keepends=True), open(L).read().splitlines(keepends=True),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:54: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  return "".join(difflib.unified_diff(old.splitlines(keepends=True), open(L).read().splitlines(keepends=True),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:111: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  self.assertIn(g, open(L).read(), g)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:115: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  m = re.search(r"^SD_SHA=([0-9a-f]{64})$", open(L).read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:117: ResourceWarning: unclosed file <_io.BufferedReader name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py'>
+  self.assertEqual(m.group(1), sha(open(D, "rb").read()))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:146: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  src = open(D).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:120: ResourceWarning: unclosed file <_io.BufferedReader name='/Users/josephbailey/cov2d-ops/scratchpad-20261206/fence-pg-r19/prot.txt'>
+  raw = open(PROT, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:126: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  src = open(path).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:126: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/connect_ensemble_flux_addendum.sh' mode='r' encoding='UTF-8'>
+  src = open(path).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7p33_va0/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7p33_va0/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7p33_va0/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  src = open(D).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7p33_va0/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7p33_va0/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-rhpg5igy/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-rhpg5igy/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-rhpg5igy/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:362: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-rhpg5igy/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root'>
+  open(self.f.final, "wb").write(b"x" * len(self.f.data))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-rhpg5igy/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-rhpg5igy/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-n6f2mvwv/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-n6f2mvwv/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-n6f2mvwv/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:367: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-n6f2mvwv/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/other' mode='w' encoding='UTF-8'>
+  open(self.f.S + "/inputs-flux/other", "w").write("o")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-n6f2mvwv/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-n6f2mvwv/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:231: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root'>
+  self.assertEqual(open(self.f.final, "rb").read(), self.f.data)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:241: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/hsi.log' mode='r' encoding='UTF-8'>
+  calls = open(self.f.hsilog).read().splitlines()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:250: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-b5kapknt/hsi.log' mode='r' encoding='UTF-8'>
+  self.assertEqual(len(open(self.f.hsilog).read().splitlines()), 1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-285eh84h/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-285eh84h/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-285eh84h/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-285eh84h/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-285eh84h/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_67f2_p7/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_67f2_p7/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_67f2_p7/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_67f2_p7/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_67f2_p7/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-37o9eukz/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-37o9eukz/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-37o9eukz/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-37o9eukz/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-37o9eukz/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-tqvh2voi/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-tqvh2voi/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-tqvh2voi/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-f4zcs1jl/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-f4zcs1jl/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-f4zcs1jl/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-f4zcs1jl/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-f4zcs1jl/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ro_22ph4/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ro_22ph4/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ro_22ph4/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ro_22ph4/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ro_22ph4/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-sy5l4l29/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-sy5l4l29/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-sy5l4l29/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-sy5l4l29/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-sy5l4l29/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lvd4_az1/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lvd4_az1/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lvd4_az1/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lvd4_az1/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lvd4_az1/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_9obhdax/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_9obhdax/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_9obhdax/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_9obhdax/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-_9obhdax/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-aeu6xkbh/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-aeu6xkbh/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-aeu6xkbh/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-8f16ujk9/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-8f16ujk9/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-8f16ujk9/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-8f16ujk9/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-8f16ujk9/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-os31sny9/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-os31sny9/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-os31sny9/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-os31sny9/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-os31sny9/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-m9xsi16i/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-m9xsi16i/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-m9xsi16i/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:392: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py' mode='r' encoding='UTF-8'>
+  src = T.sub_const(open(D).read(), S=repr(self.f.root + "/elsewhere-20261208"),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:395: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-m9xsi16i/ns.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(T.sub_table(src, "TABLE", self.f.table))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:396: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-m9xsi16i/runner.py' mode='w' encoding='UTF-8'>
+  open(self.f.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-xfxq01lx/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-xfxq01lx/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-xfxq01lx/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-xfxq01lx/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-xfxq01lx/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-2sluh860/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-2sluh860/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-2sluh860/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-21ljibfv/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-21ljibfv/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-21ljibfv/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-21ljibfv/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-21ljibfv/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-6ee1ph0k/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-6ee1ph0k/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-6ee1ph0k/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-6ee1ph0k/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-6ee1ph0k/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-wn3dx6ut/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-wn3dx6ut/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-wn3dx6ut/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-wn3dx6ut/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-wn3dx6ut/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lpskhnam/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lpskhnam/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lpskhnam/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lpskhnam/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-lpskhnam/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7w1675xt/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7w1675xt/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7w1675xt/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7w1675xt/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-7w1675xt/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ni7dpxn2/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ni7dpxn2/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ni7dpxn2/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ni7dpxn2/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-ni7dpxn2/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-h41qabvu/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-h41qabvu/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-h41qabvu/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-h41qabvu/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-h41qabvu/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-jirzz7wx/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-jirzz7wx/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-jirzz7wx/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-jirzz7wx/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-jirzz7wx/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-97n9xkel/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:165: ResourceWarning: unclosed file <_io.BufferedWriter name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-97n9xkel/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz'>
+  open(p, "wb").write(n.encode())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:179: ResourceWarning: unclosed file <_io.BufferedReader name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-97n9xkel/hpss/cov2d-stage5-20261207.tar'>
+  self.table = {"tar": dict(TABLE["tar"], size=os.path.getsize(self.tar), sha256=sha(open(self.tar, "rb").read())),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:197: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-97n9xkel/stage_flux_addendum_login.py' mode='w' encoding='UTF-8'>
+  open(p, "w").write(src)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/lr-wt-fluxadd/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test_flux_addendum.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ensflux-97n9xkel/runner.py' mode='w' encoding='UTF-8'>
+  open(self.d + "/runner.py", "w").write(T.RUNNER)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 34 tests in 7.485s
+
+OK
