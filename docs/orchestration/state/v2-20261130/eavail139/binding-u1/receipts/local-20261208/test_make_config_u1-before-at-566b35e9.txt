@@ -1,0 +1,51 @@
+# HEAD=566b35e900a16f5967c021ba845f4db1271754a7 (the run's committed head; output kept from that run) miniconda3 Python 3.12.2
+test_p_rev2_ub_reads_binding_3s_own_root (__main__.TestBuild.test_p_rev2_ub_reads_binding_3s_own_root)
+P rev 2 (#1848): U-B reads P's products where binding 3 writes them, eav139-b3-p2, by binding 3's constant ... FAIL
+test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks (__main__.TestBuild.test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks)
+read u1-r2: a built step the driver would refuse at run time (U-B check_PA did) fails here first ... FAIL
+test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files (__main__.TestBuild.test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files)
+read u1-r3: each S1 (s5p_universe @d5617470) step declares exactly the files that loader opens: --bank/cv.npz ... ok
+test_ua_is_deterministic_and_equals_the_committed_configs (__main__.TestBuild.test_ua_is_deterministic_and_equals_the_committed_configs) ... FAIL
+test_ub_is_deterministic_from_the_committed_fetch (__main__.TestBuild.test_ub_is_deterministic_from_the_committed_fetch) ... FAIL
+test_ub_refuses_a_receipt_that_disagrees_with_sha256sums (__main__.TestBuild.test_ub_refuses_a_receipt_that_disagrees_with_sha256sums) ... ok
+test_ub_refuses_an_uncommitted_fetch (__main__.TestBuild.test_ub_refuses_an_uncommitted_fetch) ... ok
+
+======================================================================
+FAIL: test_p_rev2_ub_reads_binding_3s_own_root (__main__.TestBuild.test_p_rev2_ub_reads_binding_3s_own_root)
+P rev 2 (#1848): U-B reads P's products where binding 3 writes them, eav139-b3-p2, by binding 3's constant
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139-b2/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py", line 107, in test_p_rev2_ub_reads_binding_3s_own_root
+    self.assertIs(mcu.P_ROOT, mb3.ROOT)
+AssertionError: '/pscratch/sd/j/josephrb/eav139-b3-p' is not '/pscratch/sd/j/josephrb/eav139-b3-p2'
+
+======================================================================
+FAIL: test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks (__main__.TestBuild.test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks)
+read u1-r2: a built step the driver would refuse at run time (U-B check_PA did) fails here first
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139-b2/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py", line 115, in test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks
+    self.assertEqual(build("ub", str(SHARED["clone"]), FETCH, b)[0], 0)
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_ua_is_deterministic_and_equals_the_committed_configs (__main__.TestBuild.test_ua_is_deterministic_and_equals_the_committed_configs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139-b2/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py", line 62, in test_ua_is_deterministic_and_equals_the_committed_configs
+    self.assertEqual((HERE / n).read_bytes(), data, n)
+AssertionError: b'{\n[7694 chars]": "52a5eda1fe1e54e9f107a9f58736523e288a8082f0[10819 chars]n}\n' != b'{\n[7694 chars]": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c3[10819 chars]n}\n' : config-ua-lane0.json
+
+======================================================================
+FAIL: test_ub_is_deterministic_from_the_committed_fetch (__main__.TestBuild.test_ub_is_deterministic_from_the_committed_fetch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139-b2/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py", line 67, in test_ub_is_deterministic_from_the_committed_fetch
+    self.assertEqual(rc, 0, out)
+AssertionError: 1 != 0 : REFUSED: mp1_zero_v2.npz: the receipt and SHA256SUMS disagree, or name another product
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 90.013s
+
+FAILED (failures=4)

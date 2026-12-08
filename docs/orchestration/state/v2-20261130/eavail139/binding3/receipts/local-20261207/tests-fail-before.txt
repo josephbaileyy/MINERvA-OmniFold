@@ -1,0 +1,36 @@
+# the rev-2 tests against the BOUND code a08982dab5109e8f8037c9dd3319235bf46a6f1c (git archive into a scratch dir; the new test files copied in): they must fail
+## nd-unfolding/tests/test_eavail139_patch.py -k 'p_rev2 or StdoutGuard'
+FAILED tests/test_eavail139_patch.py::TestPatch::test_p_rev2_npz_current_stdout_is_one_json_object
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_a_clean_run_prints_only_the_json
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_a_refusal_prints_nothing_on_stdout
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_fd1_is_restored_after_main
+4 failed, 149 deselected in 5.97s
+## binding3/test_eavail139_equiv.py (at its a64076ae version)
+        for rows in ((2, 5), (2, 6)):                       # refused by the digest, or failed by E2 if it matched
+FAILED test_eavail139_equiv.py::TestAlign::test_a_dropped_non_sentinel_row_fails
+FAILED test_eavail139_equiv.py::TestAlign::test_a_moved_sentinel_row_fails - ...
+FAILED test_eavail139_equiv.py::TestAlign::test_a_row_with_two_sentinels_counts_once
+FAILED test_eavail139_equiv.py::TestAlign::test_a_sentinel_in_the_eavail_column_is_also_masked
+FAILED test_eavail139_equiv.py::TestAlign::test_a_sentinel_in_the_redump_refuses
+FAILED test_eavail139_equiv.py::TestAlign::test_aligned_pair_passes_in_order
+FAILED test_eavail139_equiv.py::TestAlign::test_count_must_be_exact - Attribu...
+FAILED test_eavail139_equiv.py::TestAlign::test_p_rev2_sentinels_in_q3_and_w_are_found
+FAILED test_eavail139_equiv.py::TestAlign::test_the_default_pins_are_the_cv_reads
+FAILED test_eavail139_equiv.py::TestAlign::test_the_index_digest_must_match
+FAILED test_eavail139_equiv.py::TestAlign::test_the_row_count_must_balance - ...
+FAILED test_eavail139_equiv.py::TestAlign::test_the_threshold_is_below_minus_9000
+FAILED test_eavail139_equiv.py::TestCvReadFixture::test_the_index_digest_is_the_reads
+FAILED test_eavail139_equiv.py::TestStdoutGuard::test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr
+14 failed, 27 passed in 0.75s
+
+# after read p-rev2-r1: the read-fix tests (at their 1cf70b0d version) against the code at 122f2200 (the rev-2 head the read saw; git archive 122f2200 into a scratch dir): they must fail
+## binding3/test_eavail139_equiv.py
+FAILED test_eavail139_equiv.py::TestStdoutGuard::test_a_refusal_after_a_read_keeps_its_atime_evidence
+FAILED test_eavail139_equiv.py::TestStdoutGuard::test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr
+2 failed, 42 passed in 0.41s
+## nd-unfolding/tests/test_eavail139_patch.py -k 'StdoutGuard or p_rev2'
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_a_clean_run_prints_only_the_json
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_a_refusal_prints_nothing_on_stdout
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_an_unexpected_exception_restores_stdout
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_fd1_is_restored_after_main
+4 failed, 1 passed, 149 deselected in 6.46s

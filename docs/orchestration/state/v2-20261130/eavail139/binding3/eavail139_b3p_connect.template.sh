@@ -1,6 +1,6 @@
 #!/bin/bash
 # EAVAIL139 binding 3: the P job's connects (EAVAIL139-BINDING-3.md): one compute job running the four family drivers
-# (cv unit, mp1, b5, re1) concurrently. Each connect runs on its own GO, after a separate, unpiped cert check and a fresh
+# (cv unit, mp1, b5; P rev 2 dropped re1) concurrently. Each connect runs on its own GO, after a separate, unpiped cert check and a fresh
 # cov2d ack.
 #   submit OUT M   local gates; the cert; the fence (no job of ours pending or running; no unlogged eav139_ job);
 #                  showquota (used + NEED_BYTES + one display unit must stay <= 90%); every pscratch input refused if any
@@ -32,7 +32,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding3
-ROOT=/pscratch/sd/j/josephrb/eav139-b3-p
+ROOT=/pscratch/sd/j/josephrb/eav139-b3-p2
 NAME=__NAME__
 LIMIT=__LIMIT__
 LIMIT_S=__LIMIT_S__

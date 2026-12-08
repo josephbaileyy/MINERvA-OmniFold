@@ -8,8 +8,8 @@ Usage: fill_connect_b3.py fill  BINDING_DIR     writes BINDING_DIR/eavail139_b3p
 Only these template lines are filled, each matched EXACTLY once: ROOT is literal in the template; NAME=, LIMIT=,
 LIMIT_S=, PAR=, NEED_BYTES=, CONFIGS=, FILES_SHA=. Every other line must be byte-identical (the positive diff).
 
-NEED_BYTES (the pscratch rule; the director: measured sizes only, derived bounds labelled) is the sum over the four
-family configs of:
+NEED_BYTES (the pscratch rule; the director: measured sizes only, derived bounds labelled) is the sum over the three
+family configs (P rev 2) of:
   - each patch output: its dump's inventory size times binding 1's measured patched/original ratio,
     1,548,458,731 / 1,548,438,020 (fetch-run2-20261203/manifest.txt:3; inventory stat), rounded up (a derived bound);
   - each unit re-dump: the same bound on the unit member's dump (for the 5D CV unit, A1's recorded size);
@@ -27,9 +27,9 @@ import sys
 B = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 INV = "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl"
 B1MAN = "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt"
-NAME, LIMIT, LIMIT_S, PAR = "eav139_b3p", "04:00:00", "14400", "4"
+NAME, LIMIT, LIMIT_S, PAR = "eav139_b3p", "04:00:00", "14400", "3"
 FIXED = ["eavail139_b3_job.py", "eavail139_equiv.py", "eavail139_b3p.sbatch.template", "protected-list.txt"]
-CONFIGS = ["config-p-cv.json", "config-p-mp1.json", "config-p-b5.json", "config-p-re1.json"]
+CONFIGS = ["config-p-cv.json", "config-p-mp1.json", "config-p-b5.json"]      # P rev 2: re1 dropped (OI-210)
 MC_BYTES = 5143
 RECEIPT_BYTES = 1565020160 - 1548458731 - 16017201          # manifest.txt:1-3
 RATIO = (1548458731, 1548438020)                             # A1 v2 / v1 sizes (manifest.txt:3; inventory stat)
@@ -83,7 +83,7 @@ def need_bytes(bdir, repo):
                     sys.exit(f"REFUSED: redump {s['name']} has no single equivalence step")
                 patched = eq[0]["argv"][eq[0]["argv"].index("--patched") + 1]
                 src = patched
-                if patched.endswith("_v2.npz") and "/eav139-b3-p/" in patched:
+                if os.path.dirname(patched) == cfg["out"]:            # a member this config patches (rev 2, as codex-lane-b)
                     pstep = [x for x in cfg["steps"] if x["kind"] == "tool" and x["argv"][:1] == ["npz"]
                              and x["argv"][x["argv"].index("--out") + 1] == patched]
                     src = pstep[0]["argv"][pstep[0]["argv"].index("--dump") + 1]

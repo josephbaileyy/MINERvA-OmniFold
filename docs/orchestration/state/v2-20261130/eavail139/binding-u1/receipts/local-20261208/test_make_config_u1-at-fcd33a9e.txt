@@ -1,0 +1,22 @@
+# HEAD=fcd33a9ea2831dd5e1ddd76262047e8ce8965c90 (the run's committed head; output kept from that run) miniconda3 Python 3.12.2
+test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks (__main__.TestBuild.test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks)
+read u1-r2: a built step the driver would refuse at run time (U-B check_PA did) fails here first ... ok
+test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files (__main__.TestBuild.test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files)
+read u1-r3: each S1 (s5p_universe @d5617470) step declares exactly the files that loader opens: --bank/cv.npz ... ok
+test_ua_is_deterministic_and_equals_the_committed_configs (__main__.TestBuild.test_ua_is_deterministic_and_equals_the_committed_configs) ... FAIL
+test_ub_is_deterministic_from_the_committed_fetch (__main__.TestBuild.test_ub_is_deterministic_from_the_committed_fetch) ... ok
+test_ub_refuses_a_receipt_that_disagrees_with_sha256sums (__main__.TestBuild.test_ub_refuses_a_receipt_that_disagrees_with_sha256sums) ... ok
+test_ub_refuses_an_uncommitted_fetch (__main__.TestBuild.test_ub_refuses_an_uncommitted_fetch) ... ok
+
+======================================================================
+FAIL: test_ua_is_deterministic_and_equals_the_committed_configs (__main__.TestBuild.test_ua_is_deterministic_and_equals_the_committed_configs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py", line 61, in test_ua_is_deterministic_and_equals_the_committed_configs
+    self.assertEqual((HERE / n).read_bytes(), data, n)
+AssertionError: b'{\n[7694 chars]": "52a5eda1fe1e54e9f107a9f58736523e288a8082f0[10819 chars]n}\n' != b'{\n[7694 chars]": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c3[10819 chars]n}\n' : config-ua-lane0.json
+
+----------------------------------------------------------------------
+Ran 6 tests in 137.051s
+
+FAILED (failures=1)

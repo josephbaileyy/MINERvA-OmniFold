@@ -260,7 +260,7 @@ ROOT_B = f"{P}/eav139-u1b"
 PINS_B = {"s5p_numerics.py": "4e4b4f56", "fd_ct_period_inputs.py": "2c960659"}
 MP1 = f"{P}/measurement-paper/phase1/mp1/s1"
 B5 = f"{P}/fd-ct-5b-20261030"
-P_ROOT = f"{P}/eav139-b3-p"
+P_ROOT = mb3.ROOT                     # P rev 2 (#1848): binding 3's own job root, eav139-b3-p2; never a copy
 MP1_VARIANTS = ["zero", "proton_m1", "proton_p1", "meson_m1", "meson_p1", "em_m1", "em_p1", "other_m1", "other_p1",
                 "xtalk_m1", "xtalk_p1"]
 PERIODS = ["PA", "PB", "PC", "ALL"]                   # ALL last: its check needs MP-1 zero's patch, not the others
