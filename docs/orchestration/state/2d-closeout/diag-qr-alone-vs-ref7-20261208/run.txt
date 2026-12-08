@@ -1,0 +1,46 @@
+release: ROOT vs committed text, max relative difference 3.497e-03 (text has 3 significant figures)
+grid: E_R pT edges [0.0, 0.07, 0.15, 0.25, 0.33, 0.4, 0.47, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
+grid: release pT edges [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
+bins: 205 with diag(StatOnly) > 0; Q_R is 205x205
+control: Q_R's stored central value vs E_R, max relative difference 0.000e+00
+
+=== controls: V_pub with the producers' np.linalg.pinv; must reproduce the committed values ===
+  full              465.4152700556  committed 465.41527219152636   PASS
+  trackB_norm         0.0392848411  committed 0.04                 PASS
+  trackB_shape      465.2274234950  committed 465.23               PASS
+  trackB_cross        0.1485617186  committed 0.15                 PASS
+  jac_shape         450.2062188298  committed 450.21               PASS
+  V_pub rate-only (a^T V_pub a, our areas): 0.0450   [no committed value: the note's 0.04 is Track B]
+  sigma_tot(E_R, our areas)/sigma_tot(Ref.[7], release areas) over the 205 bins = 1.0098
+  V_pub with J at E_R (our areas), cutoff 1e-10: 252.69 (rank 202)  [J-placement sensitivity, not a control]
+
+=== Q_R alone, SENSITIVITY cutoff lambda > 1e-10 lambda_max ===
+  Q_R eigenvalues: max 5.7403e-78, min 6.7960e-90, n(lambda <= 0) = 0
+  rank kept: 198 of 205
+  full       Delta^T Q_R^+ Delta = 3916.7147 ;  / 205 = 19.1059
+  Track B    norm = 0.3350   shape = 3974.1641   cross = -57.7843   (sum 3916.7147 vs full 3916.7147)
+  Jacobian   shape = 4465.8216  (V_s rank kept 200; / 204 = 21.8913); Delta_s component along a, dropped: -3.426e-06
+  rate-only  (a_E.E - a_P.X)^2 / (a_E^T Q_R a_E) = 0.0414 ; sigma ratio 1.0098
+
+=== Q_R alone, PRIMARY: direct inverse (np.linalg.pinv, rank 205); control: must reproduce the committed 4501.549 / 205 = 21.959 ===
+  full = 4501.5486 ; / 205 = 21.9588   PASS
+  PRIMARY: Track B norm = 0.3678  shape = 4567.3591  cross = -66.1784 ; Jacobian shape = 4532.9723 (/204 = 22.2205) ; rate-only = 0.0414
+
+=== variant (ii): E_R on the published edges, Q_R by index; controls with V_pub first ===
+  full              434.894363  committed 434.89   PASS
+  trackB_norm         0.044016  committed 0.04     PASS
+  trackB_shape      434.705892  committed 434.71   PASS
+  trackB_cross        0.144454  committed 0.14     PASS
+  jac_shape         426.208485  committed 426.21   PASS
+  Q_R cutoff 1e-10   rank 198: full 3455.7627 (/205 16.8574) | Track B norm 0.3754 shape 3510.6775 cross -55.2901 | Jacobian 3998.4810 (/204 19.6004) | rate 0.0414 | sigma ratio 1.0098
+  Q_R direct inverse rank 205: full 4033.1671 (/205 19.6740) | Track B norm 0.4121 shape 4096.5987 cross -63.8437 | Jacobian 4061.0158 (/204 19.9069) | rate 0.0414 | sigma ratio 1.0098
+
+=== rcond scan (keep lambda > rcond * lambda_max) ===
+    rcond   rank         full   full/205       B_norm      B_shape    Jrank    Jac_shape
+    1e-15    205    4501.5486    21.9588       0.3678    4567.3591      204    4532.9723
+    1e-12    205    4501.5486    21.9588       0.3678    4567.3591      204    4532.9723
+    1e-10    198    3916.7147    19.1059       0.3350    3974.1641      200    4465.8216
+    1e-08    165    3029.8047    14.7795       0.2654    3073.8325      169    3137.4259
+    1e-06    118    1669.9283     8.1460       0.1724    1694.4996      126    1833.3346
+
+RESULT: OK
