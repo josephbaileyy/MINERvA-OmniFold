@@ -2,7 +2,8 @@
 % The note's Secs. 2, 3.2 and 3.3 and one Sec. 4.1 paragraph were rewritten shorter with Joseph. Their earlier text is kept
 % here VERBATIM (comments included), so every removed sentence, equation, table and figure stays public and citable.
 % Mechanical changes only, by history-cuts/trim-20261208/make_r11.py: a \label the note still defines is dropped (no label is
-% defined twice); an equation or float the note still contains is replaced by a reference; headings become \paragraph.
+% defined twice); an equation or float the note still contains is replaced by a reference, followed by its earlier caption
+% where the note's caption was shortened; headings become \paragraph.
 % Appended at the END of main_records.tex so that no posted R-entry number moves.
 \section{Earlier wording of note Sections 2 and 3 (trim round, 2026-12-08)}\label{recsec:trim-20261208}
 The analysis note's Secs.~2, 3.2 and 3.3 were shortened on 2026-12-08. The text they replaced follows unchanged, with the
@@ -44,7 +45,9 @@ The reconstructed selection requires a vertex in the same fiducial volume and a 
 
 Figure~\ref{fig:control} compares data and simulation at reconstruction level. The records companion~\cite{NoteRecords2026}, Higher-dimensional projections and supporting diagnostics, gives the correlations among the observables.
 
-% float kept in the note: fig:control
+% float kept in the note: fig:control; its earlier caption follows
+\paragraph{Earlier caption of the note's Figure~\ref{fig:control}.} The data yield is about \SI{12}{\percent} higher than the sum of simulated signal and background at the data exposure, and the data-to-simulation ratio in $p_T$ rises from 0.88 in the lowest bin to about 1.2 above \SI{1}{GeV/c}. The panels show reconstructed $p_T$, $p_\parallel$, $E_{\mathrm{avail}}$, $q_3$, and $W$ before unfolding. Axis breaks mark the compressed final bins in $E_{\mathrm{avail}}$, $q_3$, and $W$, each with upper edge 100 in the units shown.
+
 
 % sec2_method:39-95
 \paragraph{Observable definitions (earlier wording).}
@@ -83,7 +86,9 @@ The initial grid has \fvval{h2-nboxes} boxes, of which \fvval{h2-nsupported} are
 
 The bin-purity cut acts on reconstructed events. Events can still migrate between cells. Three cells select high available energy, low momentum transfer, and low hadronic mass. At high $p_T$ and high $p_\parallel$, a fourth selects high available energy and low momentum transfer at any mass (Table~\ref{tab:five-dimensional-regions}). In these four cells, \fvval{h2-lowstab-min}--\fvval{h2-lowstab-max} of the reconstruction-weighted signal that originates in the cell and passes both the truth and reconstruction selections is reconstructed in the same cell, against \fvval{h2-stab-rest-min}--\fvval{h2-stab-rest-max} in the other twelve. We report the integrated cross section per nucleon in each retained region.
 
-% float kept in the note: tab:five-dimensional-regions, tab:fived16-cells-def
+% float kept in the note: tab:five-dimensional-regions, tab:fived16-cells-def; its earlier caption follows
+\paragraph{Earlier caption of the note's Table~\ref{tab:five-dimensional-regions}.} Definitions of the sixteen reporting regions. The $p_T$, $p_\parallel$, and $q_3$ intervals are in $\mathrm{GeV}/c$, and the $E_{\mathrm{avail}}$ and $W$ intervals are in $\mathrm{GeV}$. The rows are grouped by muon quadrant. Four cells (\fvval{h2-lowstab-cells}) have a low fraction of their reconstruction-weighted signal reconstructed in the same cell. All four select high available energy and low momentum transfer. The first three also select low mass, and R15 spans the full mass interval.
+
 
 
 
