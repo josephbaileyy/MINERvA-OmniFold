@@ -1,10 +1,10 @@
-# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.2, 2026-12-08)
+# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.3, 2026-12-08)
 
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: DRAFT FOR BINDING, revision 4.2.** Revision 2 answered second read 1 (`read-1/report.txt`, NOT READY, eight
-blocking findings) under the director's rulings. Revision 3 answered second read 2 (`read-2/agy/report.txt`, agy
+**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.3, a text revision.** Revision 2 answered second read 1
+(`read-1/report.txt`, NOT READY, eight blocking findings) under the director's rulings. Revision 3 answered second read 2 (`read-2/agy/report.txt`, agy
 gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
 (`read-3/codex/report.txt`, codex-school gpt-6.2-sol, NOT READY, seven blocking findings and one non-blocking), and
 the director's note on codex lane B's review of the inventory (§2.1). Second read 4 (`read-4/agy/report.txt`, agy
@@ -12,7 +12,10 @@ gemini-4-hydrogen-xhigh, at `68951809`) found it READY, with three non-blocking 
 tier3-design's ruling on the lateral transfer (§3.3, endorsed by the director), and records the director's ruling on
 the per-run field list (§5). Delta read 5 (`read-5/codex/report.txt`, codex-school2, over `68951809..ebb37a1a`) found
 NO BLOCKER. Revision 4.2 applies its notes and binds LL5D's lateral SIGN in §3.3: V2-F2D's rev 11 read found the
-unsigned form latent-wrong. §11 maps every finding of the five reads to its answer.
+unsigned form latent-wrong. Delta read 6 (`read-6/codex/report.txt`, codex-school2, over `36070f82..94564ffe`) found
+NO BLOCKER and was the last read under the director's review cap; its dispositions (`read-6/DISPOSITIONS.txt`, A1,
+B1, B2, C1, D1) bound with #1842. Revision 4.3 folds them and read 6's five notes into the text, so that file no
+longer governs over this one. §11 maps every finding of the six reads to its answer.
 
 **MEASURES:** nothing on NERSC. Its laptop receipts:
 - `receipts/f32/`: the float32 effect on the central result, with full input digests;
@@ -256,11 +259,14 @@ The 1,950 added stat replicas need a new frozen roster, named before their array
       a NEW SF1 manifest whose entries carry the re-prefixed paths and the SAME content sha256s. That is an input
       change bound in the amendment, not a meta field excluded from C-RERUN.
     - tier3-design's amendment already binds it: `LL5D-AMENDMENT-A3-NEWPINS.md` rev 4.1 §1–§4 (branch
-      `lane/ll5d-newpins-amendment-20261207` at `68bd197c`, not yet pushed; rev 4's agy read gave ACCEPT WITH MINOR). The
+      `lane/ll5d-newpins-amendment-20261207` at `68bd197c`; its later head `8fcbeb33` only merges main and leaves A3's
+      text unchanged; neither is pushed; rev 4's agy read gave ACCEPT WITH MINOR). The
       manifest (`3a50f502…`, a list of sha256s by absolute path) is passed by `--manifest` / `--expect-manifest-sha256`.
-      At run time the loader hashes only the six GEANT `tdw` files (`ll5d.py:255`). So the 32 GEANT and `Rvp1pi` bank
-      files that are listed but not pinned are checked at STAGING: A3 §4 rule 2 requires each staged sha256 to equal
-      the manifest's, and the receipt hashes all 733 files (701 + 32). An altered file that no run opens is still
+      At run time the loader hashes the SF1 manifest itself and, against it, exactly six GEANT `tdw` arrays
+      (`ll5d.py:92-94,255-278`). Its other run-time reads are hashed against their own pins (`read_pinned_npy`,
+      `ll5d.py:246,281-289`), not against the SF1 manifest. So a bank file the manifest lists but no run opens, among
+      the 32 GEANT and `Rvp1pi` files listed but not pinned, is caught only at STAGING (read 6, C1): A3 §4 rule 2
+      requires each staged sha256 to equal the manifest's, and the receipt hashes all 733 files (701 + 32). An altered file that no run opens is still
       refused (read 5; A3 rev 4 §3). limitation-resolver's
       `make_new_pins.py` writes the new pins and the new manifest over the whole bank. The LL5D meta records no
       manifest digest, so `pins_sha256` stays the ONE meta difference (A3 §6).
@@ -445,10 +451,12 @@ in the stored rows.
     transferred to T in relative form, Δ_b(T) = Δ_b ∘ (X̂_T / f). A toy's x̂ = (U x_raw + Σ_b s_b Δ_b(T) / 2)(1 + 0.014 z),
     with that toy's drawn s_b = ±1 and z.
   - **The sign the surrogate uses is LL5D's, not the endpoint order** (tier3-design, 2026-12-08; V2-F2D rev 12 §3.4).
-    The bound call passes `rm["deltas"]`, which `remade` rebuilds from S1's block B = ¼ Δ_b Δ_bᵀ: k = argmax diag B,
-    v = B[:, k] / √B_kk, `rm["deltas"][b]` = 2v (`ll5d_b.py:445-449`). So the shift is ε_b Δ_b, where ε_b ∈ {+1, −1}
-    makes the pivot entry (U₁₆ Δ_b)_k positive. A band with B_kk = 0 contributes zero. For a band whose endpoint-order
-    pivot is negative, the unsigned form would shift the same toy the OPPOSITE way, and C-LAT and ¼ ΔΔᵀ would both
+    The bound call passes `rm["deltas"]`, which `remade` rebuilds from S1's block B = ¼ Δ_b Δ_bᵀ: k = the FIRST index
+    of the maximum of diag B, as `numpy.argmax` takes it (`ll5d_b.py:447`), v = B[:, k] / √B_kk, `rm["deltas"][b]` = 2v
+    (`ll5d_b.py:445-449`). So the shift is ε_b Δ_b, with ε_b = sign(Δ_b[k]) ∈ {+1, −1} on the PROJECTED 16-cell
+    difference Δ_b = U₁₆ Δ_b^∪; on the union input that is the sign of (U₁₆ Δ_b^∪)[k]. U₁₆ is applied once, never
+    twice. For a nonzero block, 2 B[:, k] / √B_kk = sign(Δ_b[k]) Δ_b (read 6, A1). A band with B_kk = 0 contributes
+    zero. For a band whose endpoint-order pivot is negative, the unsigned form would shift the same toy the OPPOSITE way, and C-LAT and ¼ ΔΔᵀ would both
     still pass. All five pivots of the bound 135 inputs are positive (read 5), so today the two forms agree.
   - **The transfer factor is the central UNFOLD at T, not the truth** (tier3-design, 2026-12-08). The bound call passes
     `rm["X_T"]` (`ll5d_b.py:613`), and `X_T = _cells(unfolds, truth, "central", ["T"], U)[0]` (`ll5d_b.py:431`): the
@@ -462,8 +470,9 @@ in the stored rows.
       is rescaled BEFORE the difference: endpoint 1 by `scale[1, p]` and endpoint 0 by `scale[0, p]`, with p the union
       cell's PARENT fine pT bin (`s1_assemble.x01_scale`, `pt_index`). Scaling the difference instead is wrong: equal
       endpoints with scales 1.1 and 0.9 give a shift, not zero (read 5).
-    - ε_b is the sign above, frozen from S1: the sign that makes ε_b U₁₆ Δ_b / 2 equal S1's v_b = B[:, k] / √B_kk.
-      A vanished band (B_kk = 0) contributes zero.
+    - ε_b is the sign above, frozen from S1: the sign that makes ε_b U₁₆ Δ_b^∪ / 2 equal S1's v_b = B[:, k] / √B_kk.
+      It is recorded per band. Every surrogate that uses ε_b, on any binning, uses that frozen per-band value: this
+      per-band binding is the sign RULE (read 6, B1). A vanished band (B_kk = 0) contributes zero.
     - x̂_T^∪ is the `union_xsec` of the LL5D role-`central` item-`T` product; f^∪ is the central data product's
       `union_xsec`; s_b and z are the toy's recorded draw.
   - **So this campaign STORES the ingredients,** not one x̂^∪ vector: the endpoints' side files (Δ_b^∪ is formed from
@@ -475,8 +484,14 @@ in the stored rows.
     there. C-LAT stays on the endpoint-ordered difference, so it cannot see the sign. That is C-SURR's job.
   - **C-SURR, a GATE:** at B = the 16 cells, X̂_B from the union ingredients, with ε_b, reproduces the reference
     `fd_1b_score.surrogate(X_raw, draws, rm["deltas"], s1["f"], rm["X_T"])` on the same toy, called exactly as
-    `ll5d_b.py:613` calls it, to ≤ 1e-12 relative. A pair whose pivot is negative fails here unless ε_b is right. The
-    per-toy 1e-12 is a PREMISE that the pilot package verifies: input errors of 9e-13 at C-UNION (a) can compose to
+    `ll5d_b.py:613` calls it, to ≤ 1e-12 relative. C-SURR checks the 16-cell SUM, so it does not prove each band's
+    sign: two wrong signs can cancel in the sum (bands with identical 16-cell shifts and opposite draws), while their
+    shifts on the published bins still differ. The sign is held by the per-band binding above (read 6, B1).
+    tier3-design reports that its grader (`v2_f2d_grade.py` at `0ff18125`, V2-F2D control 5 (c)) tests a
+    negative-pivot band: ε = −1 passes and ε = +1 is refused. This lane has not run that test. <!-- absence-ok: names which test this lane ran; the test is tier3-design's record, not a missing result --> C-SURR runs on a toy's
+    product, its recorded draw, the named side files and the bound S1 inputs; the toy's and the side files'
+    identities are enforced by C-BIND and C-LINK, not by C-SURR (read 6, B2). The per-toy 1e-12 is a PREMISE that the
+    pilot package verifies: input errors of 9e-13 at C-UNION (a) can compose to
     about 5e-12 after the shift (read 5). If the pilot measures more, the bound is re-declared before production, not
     widened at grading. A cellwise union-grid transfer may be kept as a LABELLED diagnostic only; it is not LL5D's
     law.
@@ -565,7 +580,7 @@ The float32 bounds are 32× and 18× the measured float32 effect: 3.08e-11 on th
 | **C-ROW** | On every read, against the table it is read with: `n_rows` and `entry_sha256` against that table's `entry`; `definition` and `input_npz_sha256` against that table's meta; `table_sha256` against that table file's sha256 (`ensemble_common.check_row`, `a3626e38`). Equal entries are not enough: the `139` patch can change truth E_avail and keep the selected rows (`eavail139_patch.py:989-997,1029-1035`; second read 3, finding 4). | the read is refused |
 | **C-LINK** | Each column and side file carries `product_identity_sha256`. At write, the wrapper recomputes it from the product as read back from disk and checks the side file's (`ensemble_common.check_product_link`, `a3626e38`). The class verifier (§7 item 6) recomputes it for every column and side file. | the side file or column is not accepted |
 | **C-LAT** | For each lateral endpoint pair, the union-grid Δ_b^∪ re-sums to the bound 16-cell Δ_b (§3.3). | the lateral union shift is not accepted |
-| **C-SURR** | At the 16 cells, the projected-then-transferred surrogate from the union ingredients, with LL5D's sign ε_b, reproduces `fd_1b_score.surrogate` called with `rm["deltas"]` as `ll5d_b.py:613` calls it, per toy, to ≤ 1e-12 relative, a bound the pilot verifies (§3.3). | that toy's union closure is not accepted |
+| **C-SURR** | At the 16 cells, the projected-then-transferred surrogate from the union ingredients, with LL5D's sign ε_b, reproduces `fd_1b_score.surrogate` called with `rm["deltas"]` as `ll5d_b.py:613` calls it, per toy, to ≤ 1e-12 relative, a bound the pilot verifies (§3.3). It checks the 16-cell sum; the sign rule is §3.3's per-band binding of ε_b (read 6, B1). Its inputs' identities are C-BIND's and C-LINK's (B2). | that toy's union closure is not accepted |
 | **C-UNION (a)** | For each sliver pair [0.07, 0.075)+[0.075, 0.15), [0.25, 0.325)+[0.325, 0.33) and [0.47, 0.475)+[0.475, 0.55), and every unsplit pT bin: the union histogram × volume, summed over the pair, equals `xsec_flat · vol` (and `xtrue_flat · vol`) bin by bin over (p∥, E_avail, q3, W), to ≤ 1e-12 relative. It holds for ANY row weights, and a constant factor cancels in φ_f; only the within-cell shape of the row weights reaches the union histogram (limitation-resolver). So (a) tests that the two indexings agree, and C-UNION (b) and C-IDX carry the weight. | the side file is not accepted |
 | **C-UNION (b)**, on EVERY side file | A SECOND code path sums the rows directly into MINERvA's 14 pT bins × p∥ × the three hadronic axes. Its per-row weight is φ_f · w recomputed from the captured rows, not from the side file. This is compared per hadronic cell with the side file's projection onto the same bins, to ≤ 1e-12 relative. It runs for `union_xsec` and for `union_xtrue` with the producer's named truth rows. A δ moved between two slivers changes two different published bins, so it fails here. | the side file is not accepted |
 | **C-COMPLETE** | Every member of the class's FROZEN roster (§1) has its done marker, product, side file and, for (A), its column, each verified against the class manifest. A member outside the roster is refused. It is a CLASS-level check, made by the class verifier (a §7 package tool), not by a member's wrapper; the pilot runs it on its own roster (§6). | the class is incomplete; never filled by substitution |
@@ -741,10 +756,26 @@ items below. Its earlier attempts on agy (Gemini quota) and Grok (free-plan limi
 | read 2 BF3 remainder, the central reference | §2: the central product is on tape (`RELEASE-MANIFEST.tsv:52`), not in Git. |
 | read 2 BF5 remainder, LL5D pilot numbering | §6: the toy is member 8, the null role member 9. |
 
+### Delta read 6 (codex-school2, gpt-6.2-sol, high, over `36070f82..94564ffe`): NO BLOCKER, five non-blocking
+
+Under the director's review cap this was #1842's last read. Its notes bound as `read-6/DISPOSITIONS.txt` with #1842;
+revision 4.3 folds them in. The report's five notes (`read-6/codex/report.txt`: A, B twice, C, D) are
+dispositions A1, B2, B1, C1 and D1 in that order.
+
+| disposition | answer |
+|---|---|
+| A1: the pivot's operand; k is the first maximum | §3.3: ε_b = sign(Δ_b[k]) on the projected 16-cell Δ_b, or (U₁₆ Δ_b^∪)[k]; U₁₆ once; k as `numpy.argmax` takes it. |
+| B1: "a negative pivot fails C-SURR" is too strong | §3.3, §5: C-SURR checks the sum; the per-band sign binding is the rule; tier3-design's grader test is reported, not run here. |
+| B2: what C-SURR's inputs are, and who enforces their identity | §3.3, §5: C-BIND and C-LINK. |
+| C1: only the SF1 check covers exactly six `tdw` files | §1: other run-time reads are hashed against their own pins; an unopened listed file is caught at staging. |
+| D1: "the other five confirm" is broad | §11, read 5: the writer fix and the 18-test count are this lane's laptop record, not read 5's. |
+
 ### Delta read 5 (codex-school2, gpt-6.2-sol, high, over `68951809..ebb37a1a`): NO BLOCKER, nine non-blocking
 
 The director asked for this delta read of the text read 4 did not see. Its four notes that ask for text are applied in
-revision 4.2. The other five confirm the change. `read-5/QUEUED.txt` lists the four as queued at the read head.
+revision 4.2. The other five confirm the change. Read 5 left the writer fix and its 18-test count unverified. Read 4
+ran 16 tests at `a3626e38`. The 18 at `2f85e7ce` were run by this lane on the laptop; their record is the writer
+branch's ci_local run before its push (read 6, D1). `read-5/QUEUED.txt` lists the four as queued at the read head.
 
 | note | answer |
 |---|---|
@@ -773,6 +804,8 @@ after this read, by tier3-design's ruling (above); read 4 saw the earlier, cellw
 - `read-1/`: the second read's report, prompt and command record.
 - `read-2/`: second read 2. `agy/` holds the report, prompt and command record of the run that answered. `attempts/` holds the
   two codex runs that stopped on usage limits (codex-school out of credits; codex-school2 at its usage limit).
+- `read-6/`: delta read 6 (codex-school2, NO BLOCKER): report, prompt, command record, stderr tail and full stderr
+  sha256; `DISPOSITIONS.txt`, folded into revision 4.3.
 - `read-5/`: delta read 5 (codex-school2, NO BLOCKER): report, prompt, command record with the packet's sha256s, stderr
   tail and full stderr sha256; `QUEUED.txt`, the notes as queued at the read head.
 - `read-4/`: second read 4 (agy, READY). `agy/` holds its report, prompt, command record and stderr; `attempts/` the Grok run
