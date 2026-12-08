@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 6, sections 2 and 4).
+"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 10, sections 2 and 4).
 
 The declaration is docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/.
 This module holds pure functions only: the eight binnings' maps on the fine and union grids, per-cell and joint
@@ -359,8 +359,9 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
 
     Matrix l: N vectors from a Gaussian with covariance C_stat; their sample covariance (ddof 1) replaces C_stat in
     C_T, giving C_T*(l). Block l of the vector stream: n_vec error vectors from the additive model with the delivered
-    C_stat. pi[l, m] is their content in bin m against C_T*(l)'s diagonal, NaN where that diagonal entry is not
-    positive and finite (the matrix leaves that bin's average); q[l] their joint content
+    C_stat. pi[l, m] is their content in bin m against C_T*(l)'s diagonal, NaN where that diagonal entry is zero
+    (the matrix leaves that bin's average); a non-finite entry anywhere in C_T*(l) is a Refusal (section 4.6).
+    q[l] their joint content
     against C_T*(l), NaN for a matrix that fails the full-rank or correlation-eigenvalue rule, or when not ``joint``.
     """
     C_rest = gauss_rest + sum((law.cov() for law in laws), np.zeros_like(gauss_rest))
@@ -372,6 +373,8 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
     for ell in range(n_mat):
         Y = rng_mat.standard_normal((N, L.shape[1])) @ L.T
         Ct = C_rest + np.cov(Y, rowvar=False, ddof=1).reshape(K, K)
+        if not np.all(np.isfinite(Ct)):
+            raise Refusal(f"section 4.6: simulated matrix {ell} has a non-finite entry")
         E = fn.simulate(laws, gauss, n_vec, rng_vec)
         d = np.diag(Ct)
         ok = np.isfinite(d) & (d > 0)
@@ -407,6 +410,55 @@ def noise_tails(diag: dict, c_cells: np.ndarray, c_joint: int | None, n: int = N
         out["joint_tail"] = float(tj.mean())
         out["joint_se"] = float(tj.std(ddof=1) / math.sqrt(tj.size)) if tj.size > 1 else None
     return out
+
+
+def lateral_signs(v: dict, delta_ref: dict, rtol: float = 1e-12) -> dict:
+    """Control 5 (b): the frozen sign eps_b with eps_b * Delta_ref_b / 2 == v_b to ``rtol`` of max |v_b|.
+
+    ``v`` holds remade's v_b = rm["deltas"][b] / 2 (``ll5d_b.py:445-449``); ``delta_ref`` the reference script's
+    endpoint 1 minus endpoint 0 at the 16 cells. A vanished block (v_b all zero) has no sign (None, section 4.4's
+    zero rule). Neither sign matching is a Refusal.
+    """
+    eps = {}
+    for b, vb in v.items():
+        vb, d = np.asarray(vb, float), np.asarray(delta_ref[b], float)
+        if not np.any(vb):
+            eps[b] = None
+            continue
+        tol = rtol * float(np.max(np.abs(vb)))
+        hits = [s for s in (1, -1) if float(np.max(np.abs(s * d / 2.0 - vb))) <= tol]
+        if len(hits) != 1:
+            raise Refusal(f"control 5 (b): no frozen sign reproduces S1's lateral vector for {b}")
+        eps[b] = hits[0]
+    return eps
+
+
+def surrogate(X_raw: np.ndarray, s: dict, z: np.ndarray, eps: dict, delta: dict, F: np.ndarray, X_T: np.ndarray,
+              norm: float) -> np.ndarray:
+    """Section 4.4's surrogate at one binning, transfer after projection: per toy t,
+    (X_raw[t] + sum_b s[b][t] eps_b Delta_b g / 2) (1 + norm z[t]), g = X_T / F (all at that binning).
+    A band whose eps_b is None contributes nothing."""
+    X_raw = np.asarray(X_raw, float)
+    g = np.asarray(X_T, float) / np.asarray(F, float)
+    lat = np.zeros_like(X_raw)
+    for b, e in eps.items():
+        if e is not None:
+            lat += np.asarray(s[b], float)[:, None] * (e * np.asarray(delta[b], float) * g / 2.0)[None, :]
+    return (X_raw + lat) * (1.0 + norm * np.asarray(z, float))[:, None]
+
+
+def surrogate_c16_check(ours: np.ndarray, reference: np.ndarray, rtol: float = 1e-12) -> float:
+    """Control 5 (c), ENSEMBLE's C-SURR: per toy, max |ours - reference| <= rtol * max |reference|. Returns the
+    largest per-toy relative miss; a miss above ``rtol`` is a Refusal."""
+    ours, reference = np.asarray(ours, float), np.asarray(reference, float)
+    if ours.shape != reference.shape:
+        raise Refusal(f"control 5 (c): shapes {ours.shape} and {reference.shape}")
+    scale = np.max(np.abs(reference), axis=1)
+    miss = np.max(np.abs(ours - reference), axis=1) / np.where(scale > 0, scale, 1.0)
+    worst = float(np.max(miss)) if miss.size else 0.0
+    if not worst <= rtol:
+        raise Refusal(f"control 5 (c): the surrogate misses LL5D's by {worst:.3e} relative (bound {rtol:g})")
+    return worst
 
 
 def coverage_cells(E: np.ndarray, sigma: np.ndarray, p_used: np.ndarray, alpha: float) -> dict:

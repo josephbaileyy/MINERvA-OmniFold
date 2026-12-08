@@ -403,6 +403,14 @@ class Coverage(unittest.TestCase):
         self.assertTrue(np.all(np.isnan(d["pi"][:, 0])))
         self.assertTrue(np.all(np.isfinite(d["pi"][:, 1:])))
 
+    def test_diagnostic_refuses_a_non_finite_matrix(self):
+        """Section 4.6: a non-finite entry in a simulated matrix is a STOP, not an omitted bin."""
+        rest = np.zeros((self.K, self.K))
+        rest[0, 1] = rest[1, 0] = np.inf
+        with self.assertRaises(g.Refusal):
+            g.noise_diagnostic([], rest, self.C_stat, 60, np.random.default_rng(7), np.random.default_rng(8),
+                               joint=False, n_mat=2, n_vec=50)
+
     def test_freeze_digest(self):
         d = {"pi": np.full((2, 3), 0.5), "q": np.array([0.6, np.nan])}
         h = g.freeze_digest(d)
@@ -653,6 +661,96 @@ class Families(unittest.TestCase):
     def test_k_zero_drops_binning(self):
         K = dict(self.K_MAX, **{"P-W": 0})
         self.assertFalse(any(f.binning == "P-W" for f in g.family_list(K, {"50": 50})))
+
+
+class SurrogateC16(unittest.TestCase):
+    """Control 5 (b) and (c) against LL5D's own code: fd_1b_score.surrogate, called as ll5d_b.py:613 calls it, with
+    rm["deltas"] built as ll5d_b.remade builds it (:445-449) from S1's block (1/4) Delta Delta^T."""
+
+    @classmethod
+    def setUpClass(cls):
+        import fd_1b_score as fs
+        import s1_assemble as sa
+        cls.fs, cls.bands, cls.norm = fs, sa.LATERAL_BANDS, sa.NORM_FRACTION
+
+    @staticmethod
+    def remade_deltas(blocks: dict) -> dict:
+        """ll5d_b.py:445-449: v = B[:, k] / sqrt(B[k, k]) at k = argmax diag(B); deltas = 2 v."""
+        out = {}
+        for b, B in blocks.items():
+            k = int(np.argmax(np.diag(B)))
+            v = B[:, k] / math.sqrt(B[k, k]) if B[k, k] > 0 else np.zeros(B.shape[0])
+            out[b] = 2 * v
+        return out
+
+    def world(self, flip: str | None = None, seed: int = 3, n_toys: int = 6):
+        rng = np.random.default_rng(seed)
+        K = 16
+        X_T, F = rng.uniform(1.0, 2.0, K), rng.uniform(0.8, 1.2, K)
+        delta = {}
+        for b in self.bands:
+            d = rng.normal(0.0, 0.05, K)
+            k = int(np.argmax(np.abs(d)))
+            d[k] = abs(d[k]) * (-1.0 if b == flip else 1.0)      # the pivot's sign: negative only for ``flip``
+            delta[b] = d
+        blocks = {b: 0.25 * np.outer(d, d) for b, d in delta.items()}
+        X_raw = rng.uniform(1.0, 2.0, (n_toys, K))
+        s = {b: rng.choice([-1.0, 1.0], n_toys) for b in self.bands}
+        z = rng.normal(0.0, 1.0, n_toys)
+        draws = [{"lateral_s": {b: s[b][t] for b in self.bands}, "normalization_z": z[t]} for t in range(n_toys)]
+        rm_deltas = self.remade_deltas(blocks)
+        ref = self.fs.surrogate(X_raw.copy(), draws, rm_deltas, F, X_T)
+        return dict(X_T=X_T, F=F, delta=delta, X_raw=X_raw, s=s, z=z, rm_deltas=rm_deltas, ref=ref)
+
+    def ours(self, w, eps, delta=None):
+        return g.surrogate(w["X_raw"], w["s"], w["z"], eps, w["delta"] if delta is None else delta, w["F"],
+                           w["X_T"], self.norm)
+
+    def test_matches_ll5d_at_c16(self):
+        w = self.world()
+        eps = g.lateral_signs({b: d / 2 for b, d in w["rm_deltas"].items()}, w["delta"])
+        self.assertEqual(set(eps.values()), {1})
+        self.assertLessEqual(g.surrogate_c16_check(self.ours(w, eps), w["ref"]), 1e-12)
+
+    def test_negative_pivot_needs_its_sign(self):
+        """A pair whose largest-magnitude entry is negative: rm["deltas"] is flipped against endpoint 1 - 0, so the
+        frozen sign is -1; grading with +1 (a C-LAT-only check) fails C-SURR."""
+        b0 = self.bands[0]
+        w = self.world(flip=b0)
+        eps = g.lateral_signs({b: d / 2 for b, d in w["rm_deltas"].items()}, w["delta"])
+        self.assertEqual(eps[b0], -1)
+        self.assertLessEqual(g.surrogate_c16_check(self.ours(w, eps), w["ref"]), 1e-12)
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(self.ours(w, {b: 1 for b in eps}), w["ref"])
+
+    def test_reversed_endpoints_fail(self):
+        """A grading path that takes endpoint 0 - 1 while eps_b stays frozen from Delta_ref fails."""
+        w = self.world()
+        eps = g.lateral_signs({b: d / 2 for b, d in w["rm_deltas"].items()}, w["delta"])
+        rev = {b: -d for b, d in w["delta"].items()}
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(self.ours(w, eps, rev), w["ref"])
+
+    def test_bound_is_1e12_of_the_toys_largest_entry(self):
+        """A miss of 1e-13 of a toy's largest entry passes; 1e-10 is refused."""
+        w = self.world()
+        ref = w["ref"]
+        scale = np.max(np.abs(ref), axis=1)
+        near, far = ref.copy(), ref.copy()
+        near[2, 5] += 1e-13 * scale[2]
+        far[2, 5] += 1e-10 * scale[2]
+        self.assertLessEqual(g.surrogate_c16_check(near, ref), 1e-12)
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(far, ref)
+
+    def test_vanished_block_and_no_sign(self):
+        w = self.world()
+        v = {b: d / 2 for b, d in w["rm_deltas"].items()}
+        v[self.bands[1]] = np.zeros(16)
+        self.assertIsNone(g.lateral_signs(v, w["delta"])[self.bands[1]])
+        v[self.bands[2]] = v[self.bands[2]] * 1.001
+        with self.assertRaises(g.Refusal):
+            g.lateral_signs(v, w["delta"])
 
 
 if __name__ == "__main__":
