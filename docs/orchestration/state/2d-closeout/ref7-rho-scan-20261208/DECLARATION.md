@@ -1,4 +1,4 @@
-# DECLARATION: the 2D result against Ref. [7] under an assumed cross-correlation ρ (rev 2, 2026-12-08)
+# DECLARATION: the 2D result against Ref. [7] under an assumed cross-correlation ρ (rev 3, 2026-12-08)
 
 **Asked by** the director (from director-note, under Joseph's standing OK to improve note clarity), 2026-12-08.
 **Designed by** the tier3-design lane. **Computed by** cov2d, after this declaration binds. cov2d holds the Q_R access;
@@ -7,6 +7,10 @@ this lane has not read Q_R and uses no Q_R number beyond those in #1874's receip
 **Rev 2** answers rev 1's one full read (codex-school2, gpt-6.2-sol, REVISE: 3 BLOCKER, 5 MAJOR, 5 MINOR). Each
 finding's disposition is in `DISPOSITIONS-rev1-read.md` beside this file. Under the review cap, the three BLOCKER
 fixes get one delta read and nothing else is re-read.
+
+**Rev 3** answers that delta read (codex-school2, gpt-6.2-sol: BLOCKERs 1 and 3 RESOLVED, BLOCKER 2 NOT RESOLVED, and
+two new BLOCKERs introduced by the fixes). The dispositions are in `DISPOSITIONS-rev2-delta-read.md`. Rev 3 is the
+last revision the review cap allows.
 
 **MEASURES** (once computed): the shape-only and rate-only distances between E_R and Ref. [7], as functions of an
 assumed cross-correlation ρ ∈ [0, 1] under two declared cross-covariance families, and the grid sets on which both
@@ -44,10 +48,12 @@ families are declared before anything is computed, and the note states only what
 | Q_R's source terms V_stat, V_syst, V_seed, C_run (records Eq. muon-covariance-block-sum, records_r11_trim.tex:213-218) | **cov2d pins each at binding** | cov2d's store |
 
 The bins are #1874's: the 205 with diag(StatOnly) > 0, in Q_R's `cells` order. Q_R's stored central value equals E_R
-(#1874's control). A missing input, or one whose digest differs, is a STOP for the whole scan.
+(#1874's control). A missing or mismatched **shared** input (Q_R, E_R, the release ROOT) is a STOP for the whole
+scan. P1's four matrices are inputs of family C only: their absence or a digest mismatch makes C ineligible (§3), and
+the scan continues with B.
 
 **Premise P1** (cov2d confirms at binding, with digests): V_stat, V_syst, V_seed and C_run are stored as separate
-205 × 205 matrices. Their sum must equal Q_R (K4). If P1 fails, family C (§3) is omitted, and §5 states its results
+205 × 205 matrices whose sum is Q_R (K4). If P1 fails, family C is ineligible (§3), and §5 states its results
 "under family B" only.
 
 ## 3. Cross-covariance families
@@ -70,7 +76,7 @@ WΣ(ρ)Wᵀ for a fixed W, so each is PSD too.
 |---|---|---|---|
 | **A** (considered, not run) | D_Q R D_V, with R a fixed correlation matrix (R = I: bin by bin) | each bin of ours correlates with the same bin of theirs (R = I), whatever each result's own correlations | **Not by construction.** For positive-definite Q and V, whitening gives the exact condition ρ‖Q^{-1/2} K0 V^{-1/2}‖₂ ≤ 1. For singular marginals, the ranges of K0 must also lie in the marginal supports, with pseudoinverse roots in the norm. With R = I the norm depends on the sizes and the alignment of both matrices' weak modes, where the statistic is expected to be sensitive (§1). Not run. |
 | **B** (headline) | F_Q F_Vᵀ = D_Q R_Q^{1/2} R_V^{1/2} D_V | at ρ = 1 both results are driven by one common standard-normal vector through their own correlation roots. Source-blind. | Yes (lemma) |
-| **C** (headline) | F_{Q,stat} F_{V,stat}ᵀ + F_{Q,syst} F_{V,syst}ᵀ. V_pub's stat = `StatOnlyCovariance` and syst = `TotalCovariance` − `StatOnlyCovariance` (ROOT, full precision). Q_R's stat = V_stat and syst = V_syst. V_seed and C_run are unpaired. | shared data fluctuations correlate only with each other, and shared systematics only with each other. Our training-seed and run-period terms have no counterpart in Ref. [7]. | Yes, when G1 passes: all six source blocks (V_stat, V_syst, V_seed, C_run, V_pub stat, V_pub syst) PSD within τ, and both marginal sums exact (K4). If P1 or G1 fails, C is omitted from §5. A version with clipped roots may be reported only under the separate label "C-clipped (sensitivity)". |
+| **C** (headline) | F_{Q,stat} F_{V,stat}ᵀ + F_{Q,syst} F_{V,syst}ᵀ. V_pub's stat = `StatOnlyCovariance` and syst = `TotalCovariance` − `StatOnlyCovariance` (ROOT, full precision). Q_R's stat = V_stat and syst = V_syst. V_seed and C_run are unpaired. | shared data fluctuations correlate only with each other, and shared systematics only with each other. Our training-seed and run-period terms have no counterpart in Ref. [7]. | By the direct endpoint check G1 (below), not by the lemma's exactness: C is eligible only if P1 holds, K4's source identity passes, every source block is PSD to working precision (λmin ≥ −τ_n·λmax) so that its root exists after setting those roundoff-level eigenvalues to 0, and the assembled Σ_C(1) passes τ_410. Otherwise C is ineligible and omitted; there is no clipped substitute. |
 | **B′** (sensitivity) | Q^{1/2} V^{1/2} | the quadrant comparison's literal form, applied to the densities | Yes (lemma) |
 
 **B's equivariance.** For a positive diagonal rescaling S applied to both results, D_{SXS} = S·D_X and R_{SXS} = R_X,
@@ -102,7 +108,13 @@ a_E and a_P are the cell areas from each grid's edges, on the 205 bins in `cells
 **ρ grid.** ρ_k = k / 1000, for k = 0 … 1000. Every statistic is read at every point.
 
 **Tolerances, fixed independently of the inverse cutoff:**
-- τ = 1e-12, the PSD tolerance: a symmetric matrix is accepted as PSD if λmin ≥ −τ·λmax.
+- τ_n = 10·n·ε, with ε = 2.22e-16 (float64), the PSD tolerance for an n × n symmetric matrix: it is accepted as PSD
+  to working precision if λmin ≥ −τ_n·λmax. This is the order of eigh's backward error (a few n·ε·‖A‖), so a λmin
+  inside it cannot be told from 0 in float64, and one outside it is a failed hypothesis. τ_205 = 4.6e-13,
+  τ_204 = 4.5e-13, τ_410 = 9.1e-13. In the rules below, τ means τ_n for the matrix concerned, and τ_410 for the
+  scalar v(ρ), a quadratic form in Σ(ρ). The inputs' own smallest eigenvalues are near this scale (6.8e-13·λmax for
+  V_pub on the text release, §3; 1.2e-12·λmax for Q_R, #1874 run.txt:17). So this tolerance decides only the sign
+  question, not which modes carry information. The cutoff c does that.
 - c, the inverse cutoff: M⁺ is the eigen pseudoinverse of (M + Mᵀ)/2, keeping λ > c·λmax.
   - Primary c = 1e-15, the records' convention for the comparison with Ref. [7] (records_noteapp_statmethods.tex:77).
     It is np.linalg.pinv's default, which #1874's V_pub controls used.
@@ -112,7 +124,7 @@ a_E and a_P are the cell areas from each grid's edges, on the 205 bins in `cells
 
 **Valid points.** A grid point is valid for a family and statistic if its matrix (M, Bᵀ M_s B, or the rate variance)
 passes τ and, for a quadratic form, retains at least one mode. Otherwise it is "unavailable" and is printed as such.
-For B and C, a τ failure is a STOP for that family, because the lemma excludes it. Unavailable points belong to no
+For B and B′ (by the lemma) and for an eligible C (by G1 (b)), a τ failure is a STOP for that family. Unavailable points belong to no
 set in §5.
 
 **Full** (context and control only). T(ρ) = Δᵀ M(ρ)⁺ Δ, with Δ = E_R − X_pub and M(ρ) = Q + V − ρ(K0 + K0ᵀ).
@@ -170,12 +182,12 @@ points above the bar and N_f the set of valid points not above it:
   the run. If ρ = 1 is not in D, ρ* is "none". If the run starts at ρ = 0, ρ* is "every ρ on the grid".
 - The note may state:
   - "both families put the shapes (or the rates) above the bar for ρ ≥ ρ*";
-  - "both families put them below the bar on N's runs";
+  - "both families put them at or below the bar (they do not exceed it) on N's runs";
   - each printed run;
   - nothing about grid points in neither set.
 - The same rules apply to the shape and to the rate, separately.
 - If C is omitted (P1 or G1), D = D_B and N = N_B, and every statement is qualified "under family B only".
-- B′ and "C-clipped" are sensitivities and enter no statement.
+- B′ is a sensitivity and enters no statement.
 - Each joint statement applies to the two declared families on the tested grid.
 
 **Convexity remark (information, not a rule).** On a ρ interval where all 204 modes are retained and A(ρ) is
@@ -191,7 +203,12 @@ model, the Jacobians evaluated at estimates, and the truncation, is uncalibrated
 rule and is not a significance. This keeps the note's statement that the distances carry no goodness-of-fit
 probability (sec5_xsec.tex:41).
 
-## 6. Controls (all PASS, and K3 bound, before any ρ > 0 output is read)
+## 6. Controls
+
+**Scope.** K1, K1b, K2, K2b, K3 (bound), K4's factor and K0 checks, K5 for B and B′, and K6-K9 are shared controls. All
+must PASS before any ρ > 0 output is read; a failure stops the scan. P1's digests, K4's source identity and G1 are
+**C's eligibility gates**. They decide whether C enters §5 and never stop the scan. Once C is eligible, K5 applies to
+C as a shared control.
 
 | id | control | target | tolerance |
 |---|---|---|---|
@@ -200,9 +217,9 @@ probability (sec5_xsec.tex:41).
 | K2 | #1874's printed outputs, by the same code, each covariance alone, in #1874's own-area convention (labelled a reproduction of #1874's outputs, not of the older anchors; those anchors, 465.41527219152636 and 4501.549, hold at #1874's tolerances): V_pub full; Q_R full; V_pub Jacobian (J at X_pub); Q_R Jacobian (J at E_R); Q_R rate | 465.4152700556 (run.txt:8); 4501.5486 (:25); 450.2062188298 (:12); 4532.9723 and 0.0414 (:26) | 1e-7 rel; 1e-6 rel; 2 dp; 2 dp; 4 dp |
 | K2b | #1874's variant (ii) and cutoff anchors: V_pub full and Jacobian on the published edges; Q_R direct-inverse full in variant (ii); Q_R at c = 1e-10 on our grid: full and its rank, Jacobian and its rank | 434.894363 (run.txt:29), 426.208485 (:33); 4033.1671 (:35); 3916.7147 rank 198 (:18-19), 4465.8216 rank 200 (:21) | 2 dp; ranks exact |
 | K3 | ρ = 0 full with Q_R + V_pub, per bin, on our grid at c = 1e-15 | **Bound by the director at binding**: one value with its ledger row, input digests, grid and inverse, sourced independently of this scan's code. values.tex:53 prints 0.943, and its comment names 0.929 for "RE-2 E_R/Q_R" and points to another run for 0.943. If the bound target's inputs are not §2's, or its provenance cannot be established, K3 is recorded as unresolved, and no ρ > 0 output is read until the director rules. | 3 dp |
-| K4 | factors: F_X F_Xᵀ = X for each factor used. Σ(V_stat, V_syst, V_seed, C_run) = Q_R. stat + syst = `TotalCovariance` (exact by construction, checked). K0 from the production code equals K0 from an independent implementation (scipy.linalg.sqrtm on R, not eigh). | — | 1e-10 rel (Frobenius) |
-| G1 | each of C's six source blocks PSD within τ, at ROOT precision for V_pub's | — | if it fails: C omitted from §5 (C-clipped may be reported as a sensitivity) |
-| K5 | at every ρ for B, B′ and C: M(ρ) and A(ρ) pass τ; v(ρ) > −τ·v(0) | lemma | τ |
+| K4 | factors: F_X F_Xᵀ = X for each factor used (after roundoff-level eigenvalues are set to 0, as G1 allows). K0 from the production code equals K0 from an independent implementation (scipy.linalg.sqrtm on R, not eigh). **C's gate:** Σ(V_stat, V_syst, V_seed, C_run) = Q_R and stat + syst = `TotalCovariance`. These identities establish what the sources are; C's PSD property is established by G1, not by these identities. | — | 1e-10 rel (Frobenius) |
+| G1 | **C's gate.** (a) Each of C's six source blocks (V_stat, V_syst, V_seed, C_run, V_pub stat, V_pub syst at ROOT precision) has λmin ≥ −τ_205·λmax. (b) The assembled joint Σ_C(1), with the pinned Q_R and V_pub as its diagonal blocks and K0 as implemented, has λmin ≥ −τ_410·λmax. Σ_C(ρ) is affine in ρ and Σ_C(0) = blockdiag(Q_R, V_pub) is PSD, so (b) gives PSD on all of [0, 1] by convexity of the PSD cone. The same check is printed for B and B′. | — | if (a) or (b) fails: C is ineligible and omitted from §5 |
+| K5 | at every ρ for B, B′ and an eligible C: M(ρ) and A(ρ) pass τ; v(ρ) > −τ·v(0) | lemma (B, B′); G1 (b) (C) | τ |
 | K6 | Cov(Δ) assembly and sign, by an independent generative construction. x = F_Q z₁ and y = F_V(ρz₁ + (1 − ρ²)^{1/2} z₂), with z₁ and z₂ independent standard normal and F built by the test's own code. For C, per source, with unpaired sources drawn independently. Synthetic Q and V: n = 20, eigenvalues logspace(0, −8, 20) and logspace(−1, −9, 20) on random orthogonal bases, rng = numpy default_rng(20261208), 2 × 10⁵ draws, ρ = 0.6. | the sample Cov(x − y) equals the production M(0.6) | each entry within 5 SE, SE_ij = ((Σ_ij² + Σ_ii Σ_jj) / N)^{1/2} for the true Σ of x − y |
 | K7 | shape delta method and placement. (a) The analytic J(x; a) equals a central finite-difference Jacobian of x ↦ x/(aᵀx) at E and at P. The step is chosen by a sweep and printed. (b) The K6 draws, with x_E + hε_E and x_P + hε_P (h = 1e-4, distinct fixed spectra, a fixed positive a), pass through the exact normalization; the sample covariance of the shape difference, divided by h², equals the production M_s(0.6). | (a) 1e-6 rel; (b) 5 SE as K6 | as stated |
 | K7b | a deterministic reference: n = 4, an asymmetric K0, distinct J_E ≠ J_P, unequal a_E ≠ a_P, ρ = 0.37, with M, M_s and v computed by explicit block algebra on Σ(ρ) (W Σ Wᵀ), separately from the production formulas, for each family's assembly including C's unpaired terms | production M, M_s, v | 1e-12 rel |
@@ -211,7 +228,7 @@ probability (sec5_xsec.tex:41).
 
 ## 7. Outputs (cov2d's receipt)
 
-For each family {B, C, B′ (and C-clipped if G1 fails)} × grid {ours, variant (ii)} × cutoff {1e-15, 1e-10}, at all
+For each family {B, B′, and C if eligible} × grid {ours, variant (ii)} × cutoff {1e-15, 1e-10}, at all
 1,001 points:
 - ρ, validity, r(ρ), T(ρ)/205, r_s(ρ), T_s(ρ), T_s/r_s, the residual ‖P_⊥ y‖/‖y‖, p_s, v(ρ), z(ρ);
 - then the per-family sets D_f and N_f; the joint D and N runs and ρ* (shape and rate); the implied correlations
