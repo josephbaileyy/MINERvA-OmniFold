@@ -1,0 +1,2 @@
+codex-school, gpt-6.2-sol, reasoning high, session 01a257cd-972a-7a62-b40c-3707659792c0
+started 20261208T223658Z; packet of commit 43457ae1 (copies in scratch, not committed); --sandbox read-only, cwd = the packet
