@@ -1,0 +1,68 @@
+# 2a admission at 139.57 MeV (S1 pilot): G3 products + G4 matched CV, evaluated locally
+
+**Status:** gate code, tests and mutants; the run's receipt lands in `receipts/` once the read clears.
+**Owner:** the eav139 lane. **Governing rulings:** the director, 2026-12-08 (c) and (d), below.
+
+## 1. What is decided
+
+- **G2 is DEFERRED** (the director, 2026-12-08 (c)): it stays as defined (central == data_R == P5 bitwise) and is
+  evaluated only once 139.57 data_R and P5 references exist. It is not redefined here. **Until then, 2a's admission
+  rests on G4 plus the products gate (G3).** RE-1 having no 139.57 route is the director's separate scoping item.
+- **G4 package approved** (2026-12-08 (d)), described then as a NERSC read needing a cov2d fence and a GO. It
+  needs neither: every input is in the U-A fetch on the laptop (§2), so no NERSC contact is made.
+- **A correction to the eav139 lane's 2026-12-08 notes:** the G4 package does NOT run the unchanged
+  `s1_controls.py cv`. Its `check_meta` pins the 135 inputs (`of_inputs_5d.npz` 07fccc1a, `bkg_dump.npz`
+  2addac8f), so at 139.57 the unchanged gate fails with "input digests" on every product. This gate calls the same
+  functions with the 139.57 pins (§3).
+
+## 2. Inputs
+
+All from U-A (job 62732369), fetched 2026-12-06 by the connect committed at 827d2f1d. The products are not
+committed. Their rows are in `binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt` (sha256, bytes, path).
+
+| role | fetch path | lane / step |
+|---|---|---|
+| G4 CV control | `out/lane6/out/s1_pilot_0/S1_CV.npz` | 6 / s1_pilot_0 |
+| G4 central (2c′'s O5) | `out/lane4/out/o5/data_b-_j-.npz` | 4 / o5 |
+| G3 universes (the 135 pilot's lines 1–7) | `out/lane6/out/s1_pilot_{1,2,3}/S1_{Flux_0,Flux_99,2p2h_0}.npz`, `out/lane7/out/s1_pilot_{4..7}/S1_{MaCCQE_1,FrAbs_pi_0,MinosEfficiency_0,GEANT_Neutron_1}.npz` | 6 and 7 |
+| backgrounds | `out/lane{4,6,7}/out/bkg/bkg_dump.npz` | 4, 6, 7 |
+
+The fetch lives at `~/eavail139-draft/u1a/connects/fetch-20261206/` (ibu-chi's, read-only). The run reads a copy
+of the 12 files, each re-hashed against the manifest before it is opened.
+
+## 3. The gate: `eavail139_2a_gates.py --fetch <dir holding ./out>`
+
+It is `s1_controls.py`'s `products` and `cv`, through the same `s1_assemble` functions, with four substitutions:
+
+1. **Input pins:** each product must name A1 (`of_inputs_5d_v2.npz`, read from binding 1's run2 manifest) and its
+   own lane's U-A background re-dump (sha from the fetch manifest). The 135 pins are restored after each call.
+2. **Backgrounds:** U-A re-dumped the background once per lane, and the shas differ because the meta records
+   `seconds`. Lanes 4, 6 and 7 must have bitwise-equal `bkg_reco`/`bkg_w`/`bkg_nd` with equal dtypes, metas equal
+   apart from `seconds`, and `npz_sha256` = A1. This is what makes "the CV control's background" (lane 6) and
+   "central's background" (lane 4) the same input.
+3. **Weight files:** each universe's `bank_weight_sha256` must equal its lane config's verify step for that file
+   (binding 1 run2's `bank_v2` / `bank_detector_v2`). That sha must also be the one the lane measured
+   (`steps.json`: sha256 == expect).
+4. **Central:** at 135 G2 pinned central's sha. Here O5 is pinned by the fetch manifest, and its meta must pass
+   `check_meta` as a seed-42, config-R, 5-iteration data unfold of A1 with lane 4's background.
+
+Unchanged from s1: `check_universe` (estimator, refinement, weight-file keys, the Flux universe's own flux, 2801
+sentinel rows), `gate_finite` (65,856 finite, non-negative entries), and G4's `np.array_equal` on `xsec_flat`.
+Output is PASS/FAIL lines only, never a value (the H2 rule). Exit 0 only when every check passes.
+
+**MEASURES:** the two gates on the fetched pilot products. **CANNOT AUTHORIZE:** 2b, G2, or any claim.
+
+## 4. Review evidence
+
+- `test_eavail139_2a_gates.py`: 22 tests. Five read the committed records: pins, A1, manifest rows, the pilot table
+  vs `tasks-pilot.tsv` and the lane configs' rerun steps, and the weight maps. Seventeen build a synthetic world and
+  refuse each substitution's failure. Receipt: `receipts/test_run.txt`.
+- `mutants_2a_gates.py`: 20 mutants in a temporary copy, baseline first. Receipt: `receipts/mutants.txt`.
+- One second-family read (codex-school): `reads/r1/`.
+
+## 5. Run
+
+```
+python3 -B docs/orchestration/state/v2-20261130/eavail139/admission-2a/eavail139_2a_gates.py --fetch <copy>
+```
+run at the committed head, with stdout, rc, the head sha and the UTC time written to `receipts/run-<date>/`.
