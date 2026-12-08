@@ -51,6 +51,8 @@ NEW = '''if "RECEIVED" in cmd:
         sys.stderr.write("Connection reset by peer\\n"); sys.exit(255)
     if sc.get("list_truncate") == what:
         lines = lines[:-1]
+    if sc.get("list_corrupt") == what:                     # the same count, one path altered in transit
+        lines = lines[:-1] + [lines[-1] + "x"]
     body = "".join(l + "\\n" for l in lines)
     head = "RECEIVED %d %s\\n" % (len(lines), hashlib.sha256(body.encode()).hexdigest())
     if what == "canonical":
@@ -145,6 +147,10 @@ class TestSubmitDelivery(Case):
         self.refuses_before_submission(self.make({"list_truncate": "atime"}), 7,
                                        "the atime listing: the remote did not receive the list sent")
 
+    def test_a_corrupted_delivery_with_the_same_count_refuses(self):
+        for what, text in (("canonical", "the canonical check: the remote"), ("atime", "the atime listing: the remote")):
+            self.refuses_before_submission(self.make({"list_corrupt": what}), 7, text)
+
     def test_a_skipped_path_refuses(self):
         self.refuses_before_submission(self.make({"list_skip": True}), 7,
                                        "the canonical check did not check every path sent")
@@ -172,7 +178,9 @@ class TestRemoteScripts(unittest.TestCase):
         cls.t = t
         (t / "shim").mkdir()
         (t / "shim" / "sha256sum").write_text('#!/bin/sh\nexec /usr/bin/shasum -a 256 "$@"\n')
-        (t / "shim" / "stat").write_text('#!/bin/sh\n[ "$1" = -c ] || exit 9\nshift 2\n'
+        # a CANARY: it drains its stdin before stat-ing, so a loop that hands it the loop's stdin loses paths
+        # (real stat never reads stdin; the director's condition 2)
+        (t / "shim" / "stat").write_text('#!/bin/sh\n[ "$1" = -c ] || exit 9\nshift 2\n/bin/cat > /dev/null\n'
                                          'exec /usr/bin/stat -f "%a %z %N" "$@"\n')
         for f in ("sha256sum", "stat"):
             (t / "shim" / f).chmod(0o755)
@@ -182,6 +190,9 @@ class TestRemoteScripts(unittest.TestCase):
         for f in ("a/b/f1", "a/f2", "real/f3", "a/f4", "a/f5"):
             (tree / f).write_text(f)
         (tree / "link").symlink_to(tree / "real")
+        (tree / "g*").mkdir()                          # a directory literally named g*, beside a symlink gsym
+        (tree / "g*" / "f").write_text("f")
+        (tree / "gsym").symlink_to(tree / "real")
         cls.tree = tree
 
     @classmethod
@@ -223,6 +234,11 @@ RB=(/usr/bin/env -i PATH={self.t}/shim:/usr/bin:/bin HOME=/tmp /bin/bash --nopro
         rc, out, head = self.remote("CANON_SH", [str(self.tree / "a/f*")])
         self.assertEqual((rc, out), (1, [head, f"MISSING {self.tree / 'a/f*'}"]))
 
+    def test_a_component_is_never_globbed(self):
+        """set -f: a literal g* component must not expand onto the symlink gsym (a false SYMLINK-COMPONENT)"""
+        rc, out, head = self.remote("CANON_SH", [str(self.tree / "g*" / "f")])
+        self.assertEqual((rc, out), (0, [head, "CHECKED 1"]))
+
     def test_a_command_in_the_loop_that_reads_stdin_is_caught_by_the_count(self):
         """the ssh-in-a-loop bug: a loop command reading stdin eats paths; CHECKED then falls short of RECEIVED"""
         text = (HERE / CONNECT).read_text()
@@ -240,6 +256,31 @@ RB=(/usr/bin/env -i PATH={self.t}/shim:/usr/bin:/bin HOME=/tmp /bin/bash --nopro
         self.assertEqual(out[0], head)
         self.assertRegex(out[1], r"^\d+$")
         self.assertEqual([l.split(" ", 2)[2] for l in out[2:]], self.good())
+
+    def list_code(self, var):
+        """the connect's own list-building python for PATHS or REUSED, as filled"""
+        text = (HERE / CONNECT).read_text()
+        m = re.findall(rf"\n  {var}=\$\(cd \"\$R\" && python3 -I -B -c '\n(.*?)'", text, re.S)
+        self.assertEqual(len(m), 1, var)
+        return m[0]
+
+    def run_list_code(self, var, paths):
+        cfg = self.t / f"cfg-{var}.json"
+        cfg.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-u1c/lane0", "reused_unprotected": paths,
+                                   "steps": [{"inputs": paths}]}))
+        return subprocess.run([sys.executable, "-I", "-B", "-c", self.list_code(var), str(cfg)],
+                              capture_output=True, text=True)
+
+    def test_the_lists_are_one_path_per_line_and_whitespace_refuses(self):
+        ok = ["/pscratch/sd/j/josephrb/x/a.npy", "/pscratch/sd/j/josephrb/x/b.npy"]
+        for var in ("PATHS", "REUSED"):
+            p = self.run_list_code(var, ok)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertEqual(set(p.stdout.splitlines()) - {"/pscratch/sd/j/josephrb"}, set(ok), var)
+            for bad in ("/pscratch/sd/j/josephrb/x/a b.npy", "/pscratch/sd/j/josephrb/x/a\nb.npy",
+                        "/pscratch/sd/j/josephrb/x/a\tb.npy"):
+                p = self.run_list_code(var, ok + [bad])
+                self.assertNotEqual(p.returncode, 0, f"{var}: {bad!r} passed")
 
     def test_a_missing_path_fails_the_atime_listing(self):
         rc, out, head = self.remote("ATIME_SH", [str(self.tree / "a/f2"), str(self.tree / "nope")])

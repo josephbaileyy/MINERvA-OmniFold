@@ -316,3 +316,71 @@ gate package is built, tested, mutated, read and reviewed before any fetched pro
 **Receipts.** Tests and mutants (19, among them the read's three new filler mutants and three for the schedule) ran
 at the committed head under `receipts/local-20261208-uc/`. The 13 mutants at `b05157ec` ran before the read's fixes
 and are superseded by that run.
+
+## 10. INCIDENT 2 (2026-12-08, eav139 lane): U-C's path lists on stdin, with delivery proven
+
+**What happened.** Both U-C submit attempts refused at the canonical check, each with rc 7:
+- 13:39:36Z, GO `DIRECTOR-GO-20261208-EAV139UC-a0e3c631`;
+- 13:41:20Z, GO `…-R2`.
+
+Each time `canonical.txt` held only `Read from remote host saul.nersc.gov: Connection reset by peer`. No job was
+submitted, nothing was written on NERSC (that check runs before `sbatch --test-only`, the root's mkdir and `sbatch`),
+and no node-h were spent. The check then sent all of U-C's input paths in ONE ssh argv: 677 paths, 46,282 bytes.
+U-A's 33 paths (2,367 bytes) had gone through on 12-06. The purge-age listing, the next step, sent 675 paths (46,155
+bytes) the same way. The cause is a hypothesis (a command-length limit on the NERSC side), not proven, so the fix is
+built so that the next connect proves delivery rather than assuming it (the director's ruling on INCIDENT 2).
+
+**The fix** (the template, and the U-C connect refilled from it; the director's conditions 1-4):
+1. Each list is built by the connect's Python one path per line, and a path containing whitespace or a newline
+   refuses before anything is sent. The list is written to `OUT/canonical-list.txt` or `OUT/atime-list.txt` and goes
+   to the remote on stdin. `remote_list()` sends the remote script as one `printf %q` word after `RB`.
+2. The remote script (`LIST_HEAD`) runs `set -f` and reads stdin once into a variable. It then prints
+   `RECEIVED <count> <sha256 of the list>` before checking anything. The connect refuses unless that line is the
+   count and sha256 of the list it sent, so a truncated or altered delivery refuses.
+3. The canonical loop (`CANON_SH`) walks its own copy from a here-string, with every inner command on `</dev/null`,
+   and prints `CHECKED <count>` at the end. The connect refuses unless the output is exactly those two lines and the
+   count is the list's, so a loop command that ate a path refuses. `MISSING` and `SYMLINK-COMPONENT` are unchanged.
+   The symlink walk splits on `/` by parameter expansion, not `echo | tr`: a `</dev/null` on that `tr` would have
+   emptied the walk silently.
+4. The purge-age loop (`ATIME_SH`) stats each path, with `stat` on `</dev/null`. The connect drops `RECEIVED` and
+   keeps the existing parser, which still requires exactly the reused set.
+5. ssh rc 255 refuses as `TRANSPORT: ssh rc 255 during the <step> (no remote verdict)`, with exit 6 (a connect).
+   It is no longer reported as "an input is missing or not canonical".
+
+**Other connects are unchanged** (condition 5). `fill_connect_u1.py`'s `ua` phase fills the template at `TEMPLATE_REV`
+536f62e7, the last commit that touched it before this fix. U-A's connect therefore stays `f1802032`. Each other
+eavail139 connect's list, computed by its own list code on its own configs (`listsize_connects.py`; its output is
+in the receipts):
+
+| connect | canonical list | purge-age list |
+|---|---|---|
+| `binding-u1/eavail139_u1_connect_ua.sh` (U-A, spent) | 33 paths, 2,367 B | 31 paths, 2,240 B |
+| `binding1/eavail139_b1_connect.sh` | 8 paths, 586 B | none |
+| `binding2/eavail139_b2_connect_pilot.sh` | 4 paths, 277 B | none |
+| `binding3/eavail139_b3p_connect.sh` | 34 paths, 2,903 B | 32 paths, 2,785 B |
+| U-C before this fix (`a0e3c631`) | 677 paths, 46,282 B | 675 paths, 46,155 B |
+
+None is over 10 KB, so none needs the fix now. A future U phase (U-B, §4) fills this template and gets the fix with it.
+
+**Tests** (`test_connect_uc.py`, run on its own: it re-targets the shared harness):
+- The remote scripts run as the filled connect holds them, through the connect's own quoting, on a temporary tree:
+  - all present gives RECEIVED, then CHECKED;
+  - a symlink component and a missing path each refuse;
+  - a literal `g*` component is not globbed onto a symlink;
+  - a loop command that reads stdin makes CHECKED fall short;
+  - the atime listing names every path. A canary `stat` drains its stdin, so a `stat` without `</dev/null` loses
+    paths.
+  - The connect's own list code refuses whitespace.
+- The whole submit runs against the stub ssh, which reads the list on stdin and computes RECEIVED itself:
+  - the happy path, with every ssh argv under 8,192 bytes and no bank path in any argv;
+  - a truncated delivery, and an altered one with the same count, each refusing for both lists;
+  - a skipped path refusing;
+  - rc 255 as TRANSPORT for both lists;
+  - MISSING and SYMLINK-COMPONENT keeping their refusal.
+
+**Mutants** (`mutants_connect_uc.py`, 15). One is left out because it is equivalent: dropping `</dev/null` from a
+builtin `test` in the canonical loop. No builtin reads stdin, and the CHECKED count catches any command that does
+(`LOOP_STDIN_EATER`). The loop's external command, `stat`, is covered by `DROP_DEVNULL_STAT`.
+
+**New U-C connect sha** and receipts: `receipts/local-20261208-ucfix/`. The a0e3c631 fence and windows do not carry
+over: the connect needs cov2d's fence at the new M, a window, check-only and the director's GO.
