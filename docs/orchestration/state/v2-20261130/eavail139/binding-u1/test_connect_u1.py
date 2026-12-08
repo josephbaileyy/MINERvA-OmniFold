@@ -38,6 +38,20 @@ NEW = '''        hp = [(d, v) for d, v in json.loads(os.environ["STUB_HISTS"]).i
             data = subprocess.run(["git", "-C", clone, "show", f"{hp[0][1]}:{rel}"], capture_output=True, check=True).stdout'''
 assert h.STUB.count(OLD) == 1
 h.STUB = h.STUB.replace(OLD, NEW)
+# P rev 2 (#1848): U-A's configs pin the code at U-A's bound M (job 62732369), whose deploy NERSC cloned at that M; the
+# stub serves deploy/ from git at that M (read from the submit receipt), not from HEAD, whose patch tool sha moved
+OLD_D = '''        elif p.startswith(root + "/deploy/"):
+            data = open(os.path.join(clone, p[len(root + "/deploy/"):]), "rb").read()'''
+NEW_D = '''        elif p.startswith(root + "/deploy/"):
+            rel = p[len(root + "/deploy/"):]
+            data = subprocess.run(["git", "-C", clone, "show", f"{os.environ['STUB_DEPLOY_REV']}:{rel}"],
+                                  capture_output=True, check=True).stdout'''
+assert h.STUB.count(OLD_D) == 1
+h.STUB = h.STUB.replace(OLD_D, NEW_D)
+UA_M = [ln.split()[1] for ln in (HERE / "receipts/submit-ua-20261206/code.txt").read_text().splitlines()
+        if ln.startswith("M ")]
+assert len(UA_M) == 1 and len(UA_M[0]) == 40, UA_M
+UA_M = UA_M[0]
 # U1 amendment (the P pair): a scenario may append rows to the submission log right after the FIRST squeue snapshot,
 # so the re-check before the second fence is exercised
 OLD_SQ = '''    n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included\n'''
@@ -62,6 +76,7 @@ class URig(h.Rig):
     def env(self):
         env = super().env()
         env["STUB_HISTS"] = json.dumps(HISTS)
+        env["STUB_DEPLOY_REV"] = UA_M
         env.pop("EAV139_COV2D_ACK_FILE", None)
         if self.ackfile is not None:
             env["EAV139_COV2D_ACK_FILE"] = str(self.ackfile)
