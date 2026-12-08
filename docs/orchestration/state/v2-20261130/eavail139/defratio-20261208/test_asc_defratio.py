@@ -118,8 +118,15 @@ def make_rows(rng, n, designed=False):
         if np.arctan2(pt, pz) >= math.radians(20.0):
             pt = 0.1
         q3 = float(rng.uniform(0.35, 1.3))
-        if rng.uniform() < 0.02:
+        u = rng.uniform()
+        if u < 0.02:
             q3 = float("nan")
+        elif u < 0.08:
+            q3 = 0.6                                  # on the edge between the two cells: [0.6, 1.2) takes it
+        elif u < 0.12:
+            pz = 20.0                                 # on the gate's edge: pz < 20 excludes it
+        elif u < 0.15:
+            pz, pt = 19.99, 0.6                       # pz < 20 keeps it; p_mu < 20 drops it
         W = float(rng.uniform(0.9, 2.5))
         w = float(rng.uniform(0.1, 2.0))
         rows.append((parts, mu, lepE, pt, pz, q3, W, w))
@@ -461,6 +468,21 @@ class TestRefusals(unittest.TestCase):
         self.assertEqual(out.read_text(), "x")
         rc, _, _ = fx.run(out_name="n.json", flags=("--allow-atime", "--fast"))
         self.assertEqual(rc, 2)
+
+    def test_inputs_are_opened_with_o_noatime_where_it_exists(self):
+        m = load()
+        seen = []
+        real_open = os.open
+        flag = 0o1000000                                  # Linux's O_NOATIME value
+        def rec(path, flags, *a):
+            seen.append(flags)
+            return real_open(path, flags & ~flag, *a)
+        fx = Fixture()
+        with mock.patch.object(m.os, "O_NOATIME", flag, create=True), mock.patch.object(m.os, "open", rec):
+            rc, out, err = fx.run(m=m, flags=())
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(len(seen), 24)                   # each dump: once for its sha256, once to load
+        self.assertTrue(all(f & flag and not f & (os.O_WRONLY | os.O_RDWR) for f in seen))
 
     @unittest.skipIf(hasattr(os, "O_NOATIME"), "this platform has O_NOATIME")
     def test_without_noatime_the_script_refuses_unless_told_it_is_a_test(self):
