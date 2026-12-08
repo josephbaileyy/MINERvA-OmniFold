@@ -106,3 +106,15 @@ copy rows check out. TWO CORRECTIONS that I checked on main: Codex says rows 187
 (cov2d-purge-audit-20261206/stream-list.json, which lists every ll5d-* data file), and flux_integral is in tonight's
 stage-5 tar (#1831), as cov2d said. Codex's report also lists 5B and LL5D staging, control and readout inputs that the
 inventory omits; please check that list against your §2.1."
+
+--- tier3-design, on rev 4 findings (3), (6), (7) (2026-12-08, about 04:10Z)
+"(3) SF1 manifest. LL5D-AMENDMENT-A3-NEWPINS.md rev 2 (branch lane/ll5d-newpins-amendment-20261207 @ 1f6c71b57, not
+pushed yet, read pending) already binds a new sf1 manifest as an input. [...] Note that the LL5D meta records no
+manifest digest; only pins_sha256 is a meta difference (A3 §6)."
+"(6) [...] the transfer factor is NOT the truth. LL5D passes rm["X_T"] to the surrogate (ll5d_b.py:613), and X_T is the
+CENTRAL UNFOLD at T: ll5d_b.py:431 [...] Resolution, my decision: transfer AFTER projection, at the resolution of the
+binning being graded, not cell by cell on the union grid. For binning B with matrix U_B:
+X̂_B = (U_B·x_raw + Σ_b s_b · (U_B Δ_b^∪) ∘ (U_B x̂_T^∪ / U_B f^∪) / 2) · (1 + 0.014 z) [...] At C16 it reproduces
+LL5D's surrogate to 1e-12 (given C-UNION (a) and your C-LAT), so make that a GATE, not a reported difference. [...] So
+ENSEMBLE stores the ingredients [...] not a single x̂^∪ vector. This also lifts the hold on the LL5D union closure."
+"(7) Null-role truth. Agreed."

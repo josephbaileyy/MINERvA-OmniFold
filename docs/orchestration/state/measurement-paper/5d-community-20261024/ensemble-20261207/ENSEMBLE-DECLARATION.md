@@ -240,8 +240,14 @@ The 1,950 added stat replicas need a new frozen roster, named before their array
       (`ll5d.py:255-278,570-575`). The manifest records the protected original paths
       (`state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt:592,596,600,604,608,612`), so a staged bank
       is refused at `GEANT_Neutron_0_tdw.npy` before the array is opened (read 3's probe). The amendment must also bind
-      a NEW SF1 manifest whose six GEANT entries carry the re-prefixed paths and the SAME content sha256s. That is an
-      input change bound in the amendment, not a meta field excluded from C-RERUN.
+      a NEW SF1 manifest whose entries carry the re-prefixed paths and the SAME content sha256s. That is an input
+      change bound in the amendment, not a meta field excluded from C-RERUN.
+    - tier3-design's amendment already binds it: `LL5D-AMENDMENT-A3-NEWPINS.md` rev 2 §1–§3 (branch
+      `lane/ll5d-newpins-amendment-20261207` at `1f6c71b5`, not yet pushed; its read is pending). The manifest
+      (`3a50f502…`, a list of sha256s by absolute path) is passed by `--manifest` / `--expect-manifest-sha256`. The 32
+      GEANT and `Rvp1pi` bank files, which are listed but not pinned, are checked by it alone. limitation-resolver's
+      `make_new_pins.py` writes the new pins and the new manifest over the whole bank. The LL5D meta records no
+      manifest digest, so `pins_sha256` stays the ONE meta difference (A3 §6).
     - The LL5D class stays HELD until the amendment is bound.
   - The `ll5d_b` package's first fenced, read-only step checks existence, size and mtime_ns of every pinned file,
     and the pins file's sha256.
@@ -419,22 +425,32 @@ in the stored rows.
   the law. With endpoints 8 and 14 and central 10, the bound shifts are ±3, while the endpoint deviations are −2 and
   +4 (read 3's example).
   - The bound law (`LL5D-DECLARATION.md:159,274-279`; `fd_1b_score.py:160-177,249-257`): Δ_b = U x(endpoint 1) −
-    U x(endpoint 0), with the MINOS pair rescaled by X01 per pT bin. It is transferred to the truth T in relative form,
-    Δ_b(T) = Δ_b ∘ (x_T / f). A toy's x̂ = (U x_raw + Σ_b s_b Δ_b(T) / 2)(1 + 0.014 z), with that toy's drawn s_b = ±1
-    and z.
-  - **On the union grid:** Δ_b^∪ = x^∪(endpoint 1) − x^∪(endpoint 0). Each term is that endpoint unfold's own
-    `union_xsec`, and the MINOS pair is rescaled by the X01 factor of the union cell's PARENT fine pT bin
-    (`s1_assemble.x01_scale`). The transfer is Δ_b^∪(T) = Δ_b^∪ ∘ (x_T^∪ / f^∪), with x_T^∪ the truth's `union_xtrue`
-    and f^∪ the central data product's `union_xsec`, cell by cell (0 where f^∪ = 0). A toy's
-    x̂^∪ = (union_xsec + Σ_b s_b Δ_b^∪(T) / 2)(1 + 0.014 z), with the SAME recorded s_b and z as its fine-grid draw.
+    U x(endpoint 0), with the MINOS pair rescaled by X01 per pT bin. It is transferred to T in relative form,
+    Δ_b(T) = Δ_b ∘ (X̂_T / f). A toy's x̂ = (U x_raw + Σ_b s_b Δ_b(T) / 2)(1 + 0.014 z), with that toy's drawn
+    s_b = ±1 and z.
+  - **The transfer factor is the central UNFOLD at T, not the truth** (tier3-design, 2026-12-08). The bound call passes
+    `rm["X_T"]` (`ll5d_b.py:613`), and `X_T = _cells(unfolds, truth, "central", ["T"], U)[0]` (`ll5d_b.py:431`): the
+    role-`central` item-`T` product, projected. `fd_1b_score.surrogate`'s docstring says "x_T one truth", but the
+    bound operand is that estimate. f is S1's central data result (`fd_1b_score.py:154`).
+  - **tier3-design's decision: transfer AFTER projection,** at the resolution of the binning being graded, not cell by
+    cell on the union grid (`V2-F2D` §4.4, v_b ∘ g with g = X̂_T / F at each binning). For a binning B with matrix
+    U_B (the 16 cells, or MINERvA's published bins from the union grid):
+    X̂_B = (U_B x_raw^∪ + Σ_b s_b (U_B Δ_b^∪) ∘ (U_B x̂_T^∪ / U_B f^∪) / 2)(1 + 0.014 z).
+    - Δ_b^∪ = x^∪(endpoint 1) − x^∪(endpoint 0), each the endpoint unfold's own `union_xsec`, with the MINOS pair
+      rescaled by the X01 factor of the union cell's PARENT fine pT bin (`s1_assemble.x01_scale`).
+    - x̂_T^∪ is the `union_xsec` of the LL5D role-`central` item-`T` product; f^∪ is the central data product's
+      `union_xsec`; s_b and z are the toy's recorded draw.
+  - **So this campaign STORES the ingredients,** not one x̂^∪ vector: the endpoints' side files (Δ_b^∪ is formed from
+    them), the central-at-T side file, the data central side file, and each toy's own side file. Its meta, in the
+    product, holds s_b and z.
   - **C-LAT, on every lateral pair:** each union cell's Δ_b^∪ × volume, summed into its parent fine cell's reporting
     cell, reproduces `fd_1b_score.lateral_deltas`' Δ_b to ≤ 1e-12 relative. That holds because C-UNION (a) re-sums
     each endpoint and the X01 factor is constant inside a parent. ¼ Δ_b Δ_bᵀ then reproduces S1's `lat:` block as
-    there. The relative transfer at union resolution is the bound form applied cell by cell; its projection onto the
-    16 cells is not the bound 16-cell transfer bit for bit, and that difference is reported per toy as a declared
-    difference, not a gate.
-  - The surrogate belongs to the LL5D closure on MINERvA's edges. It is bound with tier3-design's `ll5d_b` wrapper,
-    and the LL5D union closure is HELD until then.
+    there.
+  - **C-SURR, a GATE:** at B = the 16 cells, X̂_B from the union ingredients reproduces `fd_1b_score.surrogate` on the
+    same toy to ≤ 1e-12 relative, given C-UNION (a) and C-LAT. A cellwise union-grid transfer may be kept as a
+    LABELLED diagnostic only; it is not LL5D's law.
+  - The surrogate's code is bound with tier3-design's `ll5d_b` wrapper and its `V2-F2D` packet.
 
 **CAVEAT (director, 2026-12-07).** The split of a parent cell between its two slivers is exact only if completeness,
 and the flux factor, are uniform inside the parent fine cell. C-UNION (a) cannot see this, since it checks pair sums.
@@ -519,6 +535,7 @@ The float32 bounds are 32× and 18× the measured float32 effect: 3.08e-11 on th
 | **C-ROW** | On every read, against the table it is read with: `n_rows` and `entry_sha256` against that table's `entry`; `definition` and `input_npz_sha256` against that table's meta; `table_sha256` against that table file's sha256 (`ensemble_common.check_row`, `a3626e38`). Equal entries are not enough: the `139` patch can change truth E_avail and keep the selected rows (`eavail139_patch.py:989-997,1029-1035`; second read 3, finding 4). | the read is refused |
 | **C-LINK** | Each column and side file carries `product_identity_sha256`. At write, the wrapper recomputes it from the product as read back from disk and checks the side file's (`ensemble_common.check_product_link`, `a3626e38`). The class verifier (§7 item 6) recomputes it for every column and side file. | the side file or column is not accepted |
 | **C-LAT** | For each lateral endpoint pair, the union-grid Δ_b^∪ re-sums to the bound 16-cell Δ_b (§3.3). | the lateral union shift is not accepted |
+| **C-SURR** | At the 16 cells, the projected-then-transferred surrogate from the union ingredients reproduces `fd_1b_score.surrogate` per toy to ≤ 1e-12 relative (§3.3). | that toy's union closure is not accepted |
 | **C-UNION (a)** | For each sliver pair [0.07, 0.075)+[0.075, 0.15), [0.25, 0.325)+[0.325, 0.33) and [0.47, 0.475)+[0.475, 0.55), and every unsplit pT bin: the union histogram × volume, summed over the pair, equals `xsec_flat · vol` (and `xtrue_flat · vol`) bin by bin over (p∥, E_avail, q3, W), to ≤ 1e-12 relative. It holds for ANY row weights, and a constant factor cancels in φ_f; only the within-cell shape of the row weights reaches the union histogram (limitation-resolver). So (a) tests that the two indexings agree, and C-UNION (b) and C-IDX carry the weight. | the side file is not accepted |
 | **C-UNION (b)**, on EVERY side file | A SECOND code path sums the rows directly into MINERvA's 14 pT bins × p∥ × the three hadronic axes. Its per-row weight is φ_f · w recomputed from the captured rows, not from the side file. This is compared per hadronic cell with the side file's projection onto the same bins, to ≤ 1e-12 relative. It runs for `union_xsec` and for `union_xtrue` with the producer's named truth rows. A δ moved between two slivers changes two different published bins, so it fails here. | the side file is not accepted |
 | **C-COMPLETE** | Every member of the class's FROZEN roster (§1) has its done marker, product, side file and, for (A), its column, each verified against the class manifest. A member outside the roster is refused. It is a CLASS-level check, made by the class verifier (a §7 package tool), not by a member's wrapper; the pilot runs it on its own roster (§6). | the class is incomplete; never filled by substitution |
@@ -582,7 +599,7 @@ float64.
 7. **An estimator fix's validation** (§0.1), if Joseph's Friday decision adopts one.
 8. **The LL5D input route** (§1, route (i)): new pins and a new SF1 manifest on staged copies, with equal content
    digests, as an amendment by tier3-design; the union-grid lateral surrogate and C-LAT (§3.3) with its `ll5d_b`
-   wrapper. Then LL5D's pilot part (§6, members 8–9).
+   wrapper (C-LAT, C-SURR). Then LL5D's pilot part (§6, members 8–9).
 9. **The coverage-toy family** (Joseph): an added family after the base reruns, with its own roster and price.
 
 ## 8. The lateral re-dump: its own small step, before the lateral class
@@ -631,7 +648,7 @@ sha256 `07d0e0b6…` still matches `FD-1B-BINDING.md:7`.
 | the held-out-tune replicas, 2 × 2,000, in this campaign | director | yes, `union_xsec` only (no truth operand) |
 | the restore route for each §2.1 "none" row | director / cov2d | that class is held until a verified copy exists |
 | LL5D's input route (§1) | director: DECIDED (i), new pins on staged copies; tier3-design binds the amendment, including the new SF1 manifest | the class is held until it is bound |
-| the union-grid lateral transfer's resolution (§3.3) | tier3-design, with its `ll5d_b` wrapper | the bound relative form applied cell by cell; the 16-cell difference reported |
+| the union-grid lateral transfer's resolution (§3.3) | tier3-design: DECIDED (2026-12-08), transfer after projection at each graded binning, with the central unfold at T | C-SURR is a gate |
 
 ## 11. Second reads: findings and answers
 
@@ -678,7 +695,7 @@ items below. Its earlier attempts on agy (Gemini quota) and Grok (free-plan limi
 | 3, the SF1 manifest binds the old bank path | §1: the LL5D amendment also binds a new SF1 manifest, with re-prefixed paths and the same six content sha256s, as an input change. |
 | 4, C-ROW accepts the wrong table | §5 and writer `a3626e38`: C-ROW requires the table's `definition`, `input_npz_sha256` and file sha256. There is a test with equal entries and two tables. |
 | 5, no reference-free path for new 135 members | §0.1, §6 and §7 item 5: the reference-free mode covers every member with no saved reference on either definition, and its pilot leg includes `data_b51_j151`. |
-| 6, the lateral surrogate's law | §3.3: LL5D's bound law (endpoint difference, X01 for MINOS, relative transfer, ±½), carried to the union grid, with C-LAT against the bound 16-cell Δ_b. It is held with the `ll5d_b` wrapper. |
+| 6, the lateral surrogate's law | §3.3: LL5D's bound law (endpoint difference, X01 for MINOS, relative transfer by the central unfold at T, ±½), applied after projection at each graded binning (tier3-design's decision). C-LAT checks Δ_b^∪ against the bound 16-cell Δ_b, and C-SURR gates the 16-cell surrogate at 1e-12. |
 | 7, null-role truth | §1: `union_xtrue` is stored wherever `xtrue_flat` exists (nominal truth at T for central, seed and block), and storage is separate from closure eligibility. |
 | 8, the reservation omits repeats (non-blocking) | §4: the budget counts members plus repeat witnesses. |
 | read 2 NB1 remainder, the truth citation | §1: `fd_1b_toys.py:276-294` through `fd_1b_mc.py:332-337`. |
