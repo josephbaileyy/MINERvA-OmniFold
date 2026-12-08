@@ -193,10 +193,12 @@ G2R_PREPARE_PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "
 #: 2026-11-28, director's ruling 2026-11-28, CENTER2D T/D receipt: the bound driver's C-X0 note in run/center2d.json
 #: names a fetched input, "cov2d_Q_205.npz", that is deliberately untracked (the director's retention rule for the 16
 #: fetched files); its digest 7153b194... is pinned in the receipt's committed fetch/SHA256SUMS.
-#: 2026-12-08, PROPOSED for the director's ruling with the PATHLIKE fix (#1845's gate defect): EVW2D's mutation
+#: 2026-12-08, the director's ruling on the PATHLIKE fix (#1845's gate defect), APPROVED: EVW2D's mutation
 #: campaign 10 receipt quotes a unittest failure line, "Lists differ: ['a.root', 'a.root.partial.nid001234...']", so it
 #: names "a.root", a test-fixture file in a deleted temp dir, not a deliverable. It was green only because the old `\b`
 #: read the sidecar path ".../stage/a.root.partial.<host>..." as a path citation of a.root (BY-PATH).
+#: Approved on the reason that "a.root" is a synthetic fixture name inside the mutation record, not a real artifact
+#: path: its three occurrences are pytest failure messages about a temporary stage/ dir, and no tracked file is a.root.
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",
      "b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344", "cov2d_Q_205.npz"),
