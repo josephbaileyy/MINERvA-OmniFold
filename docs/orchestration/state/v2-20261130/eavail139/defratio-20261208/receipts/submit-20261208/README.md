@@ -14,7 +14,9 @@ except the connect's own stdout (`driver.txt`).
 - Every other `*.txt`: the connect's OUT directory, one file each; a name with no `.txt` in the OUT has `.txt` added.
 - `OUT-SHA256SUMS.txt`: the sha256 of all 35 OUT files as written.
 
-**Not committed here:** the four OUT files whose names contain "atime" (`atime-list.txt`, `atime-received.txt`,
-`atime.txt`, `atime.err`). A tracked file under docs/orchestration whose path contains "atime" is read by the fences as
-atime evidence for the paths it names (here, MP-2's S1 dumps). Whether to commit them is cov2d's call. Their sha256 are
-in `OUT-SHA256SUMS.txt`, and the files stay at `~/eavail139-draft/defratio-asc/OUT-asc-1/`.
+**The four atime-named files** (`atime-list.txt`, `atime-received.txt`, `atime.txt`, `atime.err.txt`, from the OUT's
+`atime.err`, 0 bytes) were left out of the first receipt commit (`fc87dc28`) and added in a second one, on cov2d's
+ruling of 2026-12-08: they are committed under their own names, as the submit-time stat snapshot of MP-2's twelve S1
+dumps behind the job's O_NOATIME reads. Any later cov2d fence that touches `/pscratch/.../mp2/s1` will hit them and
+must name them as a submit-time stat snapshot. They are not non-access evidence: the paths are unprotected, with purge
+eligibility about 12-19. Their sha256 as written are in `OUT-SHA256SUMS.txt`.

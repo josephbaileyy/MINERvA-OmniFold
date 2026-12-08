@@ -1,0 +1,13 @@
+1796771128
+1792829715 1119102836 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1A.npz
+1792829781 300848534 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1B.npz
+1792829909 574257002 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1C.npz
+1792830293 1669981694 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1D.npz
+1792830618 1397489408 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1E.npz
+1792831066 1943905574 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1F.npz
+1792831451 1636192502 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1G.npz
+1792831488 160120118 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1L.npz
+1792832072 2468716890 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1M.npz
+1792832360 1424961470 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1N.npz
+1792832453 434691206 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1O.npz
+1792832577 572513768 /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1P.npz
