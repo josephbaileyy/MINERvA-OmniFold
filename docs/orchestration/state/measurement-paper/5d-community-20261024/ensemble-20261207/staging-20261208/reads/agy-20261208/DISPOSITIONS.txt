@@ -1,0 +1,72 @@
+Dispositions of agy's read (report-agy.txt, gemini-4-hydrogen-xhigh, 2026-12-08; verdict REVISE, two BLOCKERs).
+Each finding is followed by what was done. The tests and mutants named are in test_ensemble_stage.py and
+mutants_ensemble_stage.py.
+
+BLOCKER 1 (Q1, Q8.1): connect 3 never checked $S or its 9 staged directories. A symlinked subdirectory would make it
+read and list outside $S.
+  FIXED. stage_receipt_login.py gains dir_ok(), run on $S and on each staged directory, parents first, before any
+  read. Each must pass lstat S_ISDIR, our uid, and realpath == realpath($S) + its tail.
+  Test: StepC.test_symlinked_staged_dir_refused_before_any_read (rc 1, no RECEIPT line printed).
+  Mutant: C6 is killed.
+
+BLOCKER 2 (Q2, Q4): the post-link guarded_unlink compared against lstat(final), not the inode this process created.
+The hsi part, which hsi created, not this process with O_EXCL, was unlinked.
+  FIXED.
+  - stage_bank_dtn.py: made = lstat(part) right after stage_one returns. Before the link, part must still be that
+    inode. After the link, final must be that inode. Only then guarded_unlink(part, made).
+  - stage_tape_login.py place(): the same, with made = fstat of its own O_EXCL descriptor.
+  - fetch_tar(): the hsi part NAME is no longer unlinked. It stays as a second name of $S/.tape/<tar>, and the link
+    is checked to be the size-checked inode.
+  Tests: StepA/StepB.test_partial_swapped_before_link (rc 1, nothing linked, nothing unlinked),
+  StepA.test_both_names_swapped_before_unlink (part and final both swapped to one foreign inode at a new
+  "before-unlink" hook: the unlink is refused and the foreign file stays under both names), and
+  StepB.test_tape_part_name_kept.
+  Mutants: A13, A14, B12 and B13 are killed.
+  Residual, as agy notes: the POSIX gap between an lstat and a link or unlink cannot be closed from userspace. It
+  only matters for a same-uid process tampering inside $S/.partial, and connect 3 re-measures every final.
+
+Q2.1 TOCTOU: the lexists check before hsi get, where hsi does not open with O_EXCL.
+  ACCEPTED AS STATED. The part name carries host.pid, so only a same-uid process aiming at that exact name could race
+  it. The part is no longer unlinked (BLOCKER 2), so a race cannot cause a deletion. A HOOK test
+  (test_tape_part_exists) covers the refusal when the name already exists.
+
+Q5: unwanted tar members are not checked for '..', a leading '/' or duplicates.
+  NO CHANGE, by design. Unwanted members are never extracted, and every destination comes from the table, never from
+  a member name, so no write follows a member name. Link and symlink members are refused anywhere in the tar.
+
+Q6 test gaps:
+  - SA_SHA / SC_SHA tamper, GO-sha format, argument count, an unknown third argument, a missing lock:
+    Launcher.test_more_gates.
+  - Step a failure stops before b; step c's failure propagates; the per-step cert gate:
+    Launcher.test_step_failures_and_cert_per_step. The fake ssh lowers the cert after step a, and b-rc.txt holds 4.
+  - Absolute, duplicate, missing and directory members, and a reused tape of the wrong size: StepB.test_absolute_member_name,
+    test_duplicate_member, test_missing_and_nonregular_member, test_directory_member_where_a_file_is_wanted,
+    test_wrong_size_tape_reuse_refused.
+  - Runtime namespace refusal in connects 2 and 3: StepB.test_namespace_refused, StepC.test_namespace_refused.
+  - Symlinked staged directory in connect 3: BLOCKER 1's test.
+  - NOT ADDED:
+    - a missing $SSH or a failing pmset. These are the same fail-closed shape as the tested gates, and mutant L1
+      covers pmset's AC branch.
+    - Path.iterdir / glob in the regex. Neither name occurs in the scripts. The static check was extended to no
+      `shutil`, rename or replace, and the regex flags `glob`.
+    - an inode or device change during the connect-3 read. The mtime-only test kills mutant C5, and the same
+      key() tuple carries ino, dev and size.
+  - test_no_protected_path_in_scripts reads cov2d's prot.txt outside the package. KEPT: that file is the bound
+    inventory (9de02274), and the fence is cov2d's.
+
+Q8.2: the receipt did not check mode 0444.
+  FIXED. measure() requires S_IMODE == 0o444. Test: StepC.test_mode_not_0444. Mutant: C7 is killed.
+  The RECEIPT rows are printed before the final verdict. That is intended: the consumer gates on c-rc.txt == 0 and
+  ENS-STAGE-C DONE, and make_new_pins.py rev 2 refuses a receipt whose last ENS-STAGE-C line is not DONE.
+
+Q8.3: a resumed run whose stage_one fails before creating a file exits 1, not 9.
+  ACCEPTED, conservative. rc 1 means "something may have been written; a human looks". It never reports 9 after a
+  write.
+
+Q8.4: the walls and the rc file.
+  - The walls: connects 1 and 3 need about 40 and 21 MB/s sustained. Set 1 moved 171 GB login × pscratch→CFS in
+    6 min. Recorded as an estimate. A timeout leaves only partials, and a rerun resumes.
+  - x-rc.txt now holds the integer 4 on a cert stop, with the reason in x-stop.txt.
+
+Q7 (SOUND), with one note: hsi relies on HOME and ~/.netrc under a non-login ssh. Purge audit B and B′ ran hsi
+under `bash -s` over the same non-login ssh to saul, so the same environment has worked before.

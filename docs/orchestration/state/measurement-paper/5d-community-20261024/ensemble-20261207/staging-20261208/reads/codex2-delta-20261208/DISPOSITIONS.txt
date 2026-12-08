@@ -1,0 +1,87 @@
+Dispositions of codex-school2's delta read (report-codex2.txt, gpt-6.2-sol high, 2026-12-08 05:33-05:36Z).
+The verdict was REVISE with four BLOCKERs, four MAJORs and one MINOR. All are fixed in the revision this file
+accompanies.
+- The director's rule ("a REVISE with 0 BLOCKERs binds, with its fixes in a dispositions file and no re-read") does
+  NOT apply directly, because the read found BLOCKERs.
+- Whether these fixes get a narrow re-read is the director's call; it is asked in the PR:head message.
+- Tests and mutants named here are in test_ensemble_stage.py and mutants_ensemble_stage.py. The pre-fix campaign
+  (53 mutants) confirmed the reader's prediction: L9 was the one undeclared survivor.
+
+BLOCKER 1 (Q2): equal-length mount rows could bypass the guard. The strict `>` kept the FIRST row at a mount point,
+so a gpfs row followed by a non-gpfs overmount was accepted.
+  FIXED: lift_check collects every row whose mount point is CFS or above it, takes the deepest mount point, and
+  refuses unless EVERY row at that point is gpfs. It records the LAST row there, the visible one.
+  Tests: test_lift_mount_guard covers "gpfs overmounted by nfs" and "nfs and gpfs at one point";
+  test_lift_mount_longest_prefix_and_record checks that with two gpfs rows the last is recorded.
+  Mutant: A22 (only the visible row is checked) is new. A17 was repointed (first match, not deepest).
+
+BLOCKER 2 (Q3): L9 survived. Hashing the checkout instead of the snapshot passed, because the two were equal at hash
+time.
+  FIXED: Launcher.test_checkout_changed_between_copy_and_hash. A fake shasum appends to the checkout script whose
+  bytes equal the snapshot it is about to hash. The run must pass and send the original bytes, and L9 refuses.
+
+BLOCKER 3 (Q4): the byte and cleanup guarantees depended on an unchecked TMPDIR.
+  FIXED:
+  - The snapshots now live in ONE private directory, `mktemp -d` (mode 0700), with fixed names a.py, b.py and c.py.
+  - Each is created exclusively: noclobber is on, and the copy uses `>`, not `>|`.
+  - The parent (${TMPDIR:-/tmp}) is refused unless it is a plain directory that is EITHER sticky OR owned by us and
+    not group/other-writable. That parent is checked with stat -f '%u %Mp%Lp'; %Lp alone drops the sticky bit.
+  - The trap names only files inside the private directory, and nothing when SNAPDIR is empty.
+  Tests: test_tmpdir_others_can_write_refused (0777 is refused and leaves nothing; 1777 is accepted and leaves
+  nothing) and test_sends_the_hashed_snapshot (the tmp dir is empty after a run, a check-only and a refusal).
+  Mutants: L14 (parent not checked) is new; L10 was repointed to the new trap.
+
+BLOCKER 4 (Q5): ssh config could suppress the snapshot stdin (StdinNull=yes).
+  FIXED, together with the MAJOR below: ssh runs with `-F /dev/null`, so no user config file is read at all. The
+  launcher gives everything it needs explicitly:
+    -o User=josephrb -o IdentityFile=/Users/josephbailey/.ssh/nersc -o CertificateFile=<gated cert>
+    -o IdentitiesOnly=yes -o StdinNull=no -o SessionType=default
+  plus the earlier ProxyJump=none, ProxyCommand=none, ForwardAgent=no, ControlPath=none and BatchMode=yes.
+  Before the change, these settings from the user config were checked: User and IdentityFile become explicit. The
+  others it set (ControlMaster/ControlPersist, a ProxyJump, ServerAlive*, LogLevel, ForwardAgent) are either given
+  on the command line or must not apply. Both hosts are in ~/.ssh/known_hosts (ssh-keygen -F).
+  ssh-G-20261208.txt holds `ssh -G` with the launcher's exact options (no connection). It shows, for both hosts: no
+  proxy, controlmaster false, forwardagent no, identitiesonly yes, stdinnull no, sessiontype default, the explicit
+  identityfile and the gated certificatefile.
+  Tests: test_ssh_pinned_options checks that every ssh call starts `-F /dev/null` and carries each option.
+  Mutants: L15 (ssh reads the user config) and L16 (StdinNull dropped) are new. L11-L13 are kept.
+
+MAJOR (Q3): the path-boundary case passed even with a broken prefix check.
+  FIXED: the case is now a true NAME prefix. The mount point is ".../cf" while CFS is ".../cfs/bank": a string prefix,
+  not a path prefix, and it must be refused.
+  New test_lift_mount_point_with_a_space: a mount point holding a space is written as \040 in the mounts file. It must
+  decode and match, and the raw line is recorded.
+
+MAJOR (Q3): the refusal tests did not detect an early CFS lstat.
+  FIXED: the test runner gains a `forbid_prefix` mode. Any os.lstat, os.stat, os.open, os.listdir or builtin open of a
+  path under the fixture's CFS exits 77 with "FORBIDDEN TOUCH". The interpreter-guard test and all six mount-guard
+  refusals run under it.
+  Mutant: A21 (an os.lstat(CFS) inserted before lift_check) is new and is killed by that mode.
+
+MAJOR (Q4): signal cleanup had an allocation gap between each mktemp and its trap.
+  FIXED as far as the shell allows:
+  - The EXIT trap is installed BEFORE the single `mktemp -d` and is guarded by `[ -n "$SNAPDIR" ]`.
+  - `trap 'exit 130' INT TERM HUP` routes those signals through it.
+  - What remains: a signal inside the `$(mktemp -d)` substitution can leave one empty private directory, and SIGKILL
+    cannot be trapped. Neither can remove anything except our own files, and neither affects the bytes sent.
+
+MAJOR (Q5): authentication still depended on ssh config.
+  FIXED by BLOCKER 4's `-F /dev/null` with explicit User, IdentityFile, CertificateFile and IdentitiesOnly=yes. Only
+  the gated cert and its key can be offered.
+  On the reader's note that the fake ssh checks flattened text: correct. The test checks only that each option occurs
+  in the argv (and that the argv starts with -F /dev/null); it does not check positions. The positions are fixed by
+  the launcher's single ssh line, where every -o comes before "$host". The effective configuration is shown by
+  ssh-G-20261208.txt, which is ssh's own resolution of the same options.
+
+MINOR (Q2/Q6): a mounts-file decoding error could exit 1 instead of 9.
+  FIXED: the mounts file is opened with encoding="utf-8", errors="surrogateescape", so no UnicodeDecodeError can
+  occur.
+
+The reader confirmed as sound (no change):
+- lift_check runs before every CFS touch, and every refusal is exit 9 with nothing written;
+- fstype is field index 2; the boundary, "/" and exact-match handling is correct;
+- the snapshots are what is sent, for all three steps;
+- `>|` / noclobber behaviour (now plain `>` for exclusive create);
+- the options sit before the destination;
+- ControlPath=none disables multiplexing;
+- the RCMD_B comment.
