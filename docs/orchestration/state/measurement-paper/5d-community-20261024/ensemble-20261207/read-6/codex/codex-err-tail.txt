@@ -1,0 +1,40 @@
+central = np.full(17, 12.0)
+f = U @ np.full(17, 10.0)
+endpoint_diff = np.r_[-2., -2., 1., np.zeros(14)]
+diffs = {\"negative\": endpoint_diff, \"vanished\": np.zeros(17)}
+sa = SimpleNamespace(LATERAL_BANDS=tuple(diffs), NORM_FRACTION=.014, model_abs=lambda x, c: np.zeros((16, 16)))
+stat = np.vstack([U @ central, 2 * (U @ central)])
+rm = extract(\"ll5d_b.py\", \"remade\", dict(Path=Path, np=np, math=math, sa=sa, bands_of=lambda _: [], _cells=lambda uf,t,r,i,u: stat if r==\"stat\" else (u @ central)[None,:], STAT_REPLICAS=[1,2], fn=SimpleNamespace(Discrete=SimpleNamespace(two_point=lambda x:x))))
+surr = extract(\"fd_1b_score.py\", \"surrogate\", dict(np=np, sa=sa, NORM=.014))
+s1 = {\"f\": f, \"blocks\": {f\"lat:{b}\": .25 * np.outer(U @ d, U @ d) for b, d in diffs.items()}}
+r = rm(Path(\".\"), \"toytruth\", s1, U, np.array([]), np.array([]), \"all\")
+draw = {\"lateral_s\": {\"negative\": 1, \"vanished\": -1}, \"normalization_z\": 0.5}
+reference = surr((U @ xs)[None,:], [draw], r[\"deltas\"], f, r[\"X_T\"])[0]
+actual = ((U @ xs) - (U @ endpoint_diff) * ((U @ central) / f) / 2) * (1 + .014 * .5)
+unsigned = ((U @ xs) + (U @ endpoint_diff) * ((U @ central) / f) / 2) * (1 + .014 * .5)
+assert np.array_equal(r[\"deltas\"][\"negative\"], -(U @ endpoint_diff))
+assert np.array_equal(r[\"deltas\"][\"vanished\"], np.zeros(16))
+assert np.array_equal(reference, actual)
+assert unsigned[0] "'!= reference[0]
+print("Negative pivot, vanished band and one-toy reference agree. Unsigned case:", unsigned[0], "vs", reference[0])
+print("MINOS shifted difference for equal endpoints:", 10*1.1 - 10*.9)
+'"'" in /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/nd-unfolding
+ succeeded in 59ms:
+OMP: Warning #179: Function Can't set size of /tmp file failed:
+Negative pivot, vanished band and one-toy reference agree. Unsigned case: 9.61685 vs 12.033649999999998
+MINOS shifted difference for equal endpoints: 2.0
+
+codex
+A. NON-BLOCKING — packet/ENSEMBLE-DECLARATION-94564ffe.md:443–468, nd-unfolding/ll5d_b.py:431,443–449, nd-unfolding/fd_1b_score.py:174–176,249–257. For a nonzero block, 2B[:,k]/√B_kk equals sign(Δ_b[k])·Δ_b for the 16-cell difference. Use the first maximum of the stored diagonal, as NumPy does. The text should use Δ_b[k] for the already projected vector, or (U₁₆ Δ_b^∪)[k] for the union input. Applying U₁₆ to the already projected vector would give a shape error. A synthetic 16-cell check matched the surrogate with a negative pivot and a vanished band. The zero block contributes zero. The formula transfers by the projected central unfold at T over S1’s f and applies normalization last. Equal MINOS endpoints of 10 with endpoint 1 scaled by 1.1 and endpoint 0 by 0.9 give a difference of 2, as the code requires.
+
+B. NON-BLOCKING — packet/ENSEMBLE-DECLARATION-94564ffe.md:469–481,561,566–568,638–640, nd-unfolding/ll5d_b.py:604–613. C-SURR can run on one toy once the package has its product and recorded draw, the named side files, and the bound S1 inputs. The reference takes X_raw from the product’s xsec_flat. With raw 10, transfer factor 1, draw +1, z = 0 and endpoint-order pivot −2, the reference gives 11 and an unsigned reconstruction gives 9. C-SURR alone could agree on a consistently substituted toy. C-BIND and C-LINK enforce the toy and side-file identities. The pilot still has to verify 1e-12.
+
+B. NON-BLOCKING — packet/ENSEMBLE-DECLARATION-94564ffe.md:465–478. The claim that a negative pivot always causes a failure is too strong. Two wrong signs can cancel in the 16-cell sum if the bands have identical 16-cell shifts and opposite draws. Their published-bin shifts can still differ. C-SURR checks the summed 16-cell result, and §3.3 independently binds each band’s sign.
+
+C. NON-BLOCKING — packet/ENSEMBLE-DECLARATION-94564ffe.md:258–267, nd-unfolding/ll5d.py:92–94,246–289. The SF1 loader hashes the manifest itself and uses it to verify exactly six GEANT tdw arrays. Other runtime reads can be hashed against separate pins. An altered, unused Rvp1pi file escapes the SF1 runtime check and would fail the staging rule as quoted. A3 was treated as a citation.
+
+D. NON-BLOCKING — packet/ENSEMBLE-DECLARATION-94564ffe.md:744–755, packet/read-5-report.txt:3–7,15–17. The table accounts for all four requested edits and attributes the extra sign-law row to V2-F2D. It correctly points to ll5d_b.py:445–449 for the pivot. Using fd_1b_score.py:176 as the sign rule would leave a negative pivot negative. “The other five confirm” is slightly broad because read 5 left the cited writer fix and test count unverified.
+
+VERDICT: NO BLOCKER
+tokens used
+62,740

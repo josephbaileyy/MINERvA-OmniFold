@@ -1,0 +1,5 @@
+account: codex-school2 (CODEX_HOME=/Users/josephbailey/.codex-school2), model gpt-6.2-sol, effort high, sandbox read-only
+cwd: /Users/josephbailey/ensemble-wt, HEAD read: 980a702d496aec158b3effa64982fa62a75b624d
+attempt 1 (codex-school) failed: out of credits, see attempt1-codex-school/
+start=2026-12-07T22:47:51Z
+rc=1 end=2026-12-07T22:49:11Z

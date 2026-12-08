@@ -1,0 +1,20 @@
+You are an independent second reader (read 3) of a design declaration in the MINERvA-OmniFold repository, checked out
+read-only at /Users/josephbailey/ensemble-wt, HEAD 60eb6d825c99281f27d3074dc628dd438fddb8ef. Do not modify anything; do not connect to any remote machine.
+The wrapper branch is read with: git -C /Users/josephbailey/ensemble-writer-wt show 168c614b538a3f1b9df140e3d32de0aac75b4b0e:<path>
+(nd-unfolding/ensemble/ensemble_data.py, ensemble_common.py, test_ensemble_data.py, and
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/writer-premise/, docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/writer-draft/).
+
+READ: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md (revision 3 plus the LL5D ruling), the previous read's report
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-2/agy/report.txt (NOT READY, blocking BF1-BF5 and NB1-NB3), docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-1/report.txt, docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/DIRECTIONS-20261207.txt,
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/receipts/, docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/drafts/, and docs/orchestration/state/ensemble-inputs-inventory-20261207/. Open every file:line the
+declaration cites that bears on a control, a count, a roster, an input, a code version or a code behaviour, and check
+it (code under nd-unfolding/; product metas under docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/../s1/readout/s1_assembly/*.npz may be read with numpy).
+
+ANSWER:
+1. For EACH of read 2's findings BF1-BF5 and NB1-NB3: ANSWERED / PARTLY / NOT, with evidence.
+2. New findings, each BLOCKING or NON-BLOCKING, with file:line and a concrete failure scenario. A finding is BLOCKING
+   only if the declaration, bound as written, would let a wrong product be accepted, or would make a declared control
+   impossible to run. Things deferred to a named, fenced later package (§7) are NON-BLOCKING unless the deferral
+   itself hides a defect.
+3. A verdict: READY or NOT READY for binding as a design declaration (paper only; no runs authorized by it).
+Plain text, under 150 lines, every claim with path:line.

@@ -1,0 +1,5 @@
+account: agy (Antigravity, Google AI Pro), agy 1.5.25, model gemini-4-hydrogen-xhigh, headless -p, --add-dir /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs (read-only copies)
+inputs: git archive of ensemble-wt 689518095642bee6d5104f0ddecb9f054301d555 (exclusions: ibu-coverage ibucov cov2d- COV2D T2A G2R REGRADE readout-bulk auth.json token credential) + writer-wt a3626e388 nd-unfolding/ensemble and ensemble-20261207
+runner: run.sh sha256 76d864b3b9f827676a3a50e0019620ec249f8b26f3f5638919ceb535e8fa6316
+start=2026-12-08T03:51:43Z
+rc=0 end=2026-12-08T04:13:44Z

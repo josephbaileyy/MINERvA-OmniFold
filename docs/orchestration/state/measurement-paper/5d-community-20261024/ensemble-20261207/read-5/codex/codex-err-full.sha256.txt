@@ -1,0 +1,2 @@
+full codex-err.txt (not committed:   330245 bytes, the reader's tool trace)
+84a8ac49dd0ece06d3492a09a46468dc71e8277f3ba78670e362d9e839419ad6  codex-err.txt
