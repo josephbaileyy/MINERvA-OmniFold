@@ -1,0 +1,8 @@
+You are the same independent second reader, round 2. Review ONLY the files in this directory.
+report-round1.txt is your round-1 report (VERDICT: REVISE) on an earlier version. DISPOSITIONS-round1.txt says how each item
+was fixed. chi2_null.py, test_chi2_null.py, mutants_chi2_null.py, README.md and the two .txt outputs are the fixed versions.
+1. For EVERY item in your round-1 report (sections 3, 2, 4 and 5), state CLOSED, PARTLY CLOSED or OPEN, with file:line.
+2. Any NEW defect the fixes introduced (fail-open, a refusal that is wrong, a test that cannot fail, an interface break
+   against INTERFACE-tier3-20261208.txt). Give a concrete input for each.
+3. Stop rule: do not raise new polish items; only correctness, fail-open and interface defects.
+End with: VERDICT: ACCEPT, ACCEPT-WITH-FIXES (list), or REVISE (list blockers).
