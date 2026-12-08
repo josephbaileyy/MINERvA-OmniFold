@@ -249,9 +249,9 @@ class Driver(unittest.TestCase):
                 "repeat": {"record": "ensemble-union/RUN-x-*-*.json", "products": [name + ".npz"],
                            "bitwise": ["ensemble-union/*.union.npz"]}}
 
-    def tables(self, attempts, name="t.json", entry=True):
+    def tables(self, attempts, name="t.json", entry=True, table_path="table/tab.npz"):
         table = {"schema": "ensemble-pilot-tables/1", "attempts": attempts,
-                 "table": {"path": "table/tab.npz", "producer_commit": "a" * 40,
+                 "table": {"path": table_path, "producer_commit": "a" * 40,
                            "cmd": ["{W}/fake.py", "--make-table", "--table", "{TABLE}"]} if entry else None}
         if entry:
             table["fence"] = self.fence
@@ -280,6 +280,12 @@ class Driver(unittest.TestCase):
                     os.environ.pop(k, None)
                 else:
                     os.environ[k] = v
+
+    def test_table_path_is_table_slash_a_file_name(self):
+        for i, bad in enumerate(("../tab.npz", "table/../../tab.npz", "/tmp/tab.npz", "tab.npz", "table/.x")):
+            spec = self.tables([self.attempt("a1")], name=f"t{i}.json", table_path=bad)
+            self.assertEqual(self.run_pass("main", spec, "nid1", root=f"bad{i}"), 2, bad)
+            self.assertFalse((self.d / f"bad{i}").exists(), bad)
 
     def test_waves_deferral_and_repeat_pass(self):
         spec = self.tables([self.attempt("a1"), self.attempt("a2"), self.attempt("b1", wave=2),
@@ -501,7 +507,7 @@ class LRRows(unittest.TestCase):
         for kw, match in (({"argv": ["$HOME/x"]}, "unmapped"),
                           ({"reads": [{"path": "$S/bank/cv.npz", "sha256": "0" * 64}]}, "RECEIPT"),
                           ({"reads": [{"path": mpt.ORIG_NPZ, "sha256": "0" * 64}]}, "protected"),
-                          ({"argv": [mpt.ORIG_BKG]}, "protected"),
+                          ({"argv": ["--out", "$OUT", mpt.ORIG_BKG]}, "protected"),
                           ({"wrapper": "../x.py"}, "wrapper"),
                           ({"producer_commit": "x"}, "40 hex"),
                           ({"argv": ["--out", "$OUT", f"--bkg={mpt.ORIG_BKG}"]}, "protected"),
@@ -715,7 +721,7 @@ class Shell(unittest.TestCase):
             (d / "pw/logs").mkdir()
             fake_bin(d, "git", 'case "$3" in rev-parse) echo "' + "d" * 40 + '";; status) ;; esac')
             e = dict(os.environ, PATH=f"{d}/bin:/usr/bin:/bin:/sbin")
-            r = subprocess.run(["bash", str(HERE / "sbatch_pilot.sh"), str(d / "pw"), "c" * 40, "main", "t:x"],
+            r = subprocess.run(["bash", str(HERE / "sbatch_pilot.sh"), str(d / "pw"), "c" * 40, "main", "m1-float32", "t:x"],
                                capture_output=True, text=True, env=e, timeout=60)
             self.assertEqual(r.returncode, 2)
             self.assertIn("STOP the wrapper is not clean at M", r.stdout)

@@ -27,8 +27,8 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 ROSTER=m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7   # declaration §6: members 1-7
 # --- TABLES (written by fill_pins.py from the committed tables; its --check fails on any drift)
-TABLES="@TABLES@"
-FLUX_SCHEDULED=@FLUX_SCHEDULED@
+TABLES="$HERE/tables/lr-members.json:82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c $HERE/tables/pilot-members.json:b8d233124155169310d61422f8a6ab68c6b97d210c66dfba843b59af94ab26db"
+FLUX_SCHEDULED=0
 # --- end TABLES
 FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root
 FLUX_SHA=5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb
@@ -67,7 +67,32 @@ st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-p
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
-@BOUND@
+c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
+793cef97de1caf31fb8b1072ad7bc2b84d7f84deb5ebb220688acdcb3cbb5889  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
+8a2d212437cacf95960f217364e1b8b19eeda6ff6259e1f333deb8d577df42ab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/sbatch_pilot.sh
+eeb5b285956e1072edb12ffd3bdd7e5b7412b37f2243b83c1838edd108c2d321  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json
+eeb5b285956e1072edb12ffd3bdd7e5b7412b37f2243b83c1838edd108c2d321  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float64/argv.json
+d9437b34dfdde627e8eac1fcb7c7286b1fcc98b7f744443b5bee1018d4f89002  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/argv.json
+3119caf132ac6eb37f82b10b39c36c0bc81cad0743d0885bef8289a90d945e48  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/relocation.json
+1687da65704f49908cf49120e09151aa0f0ba0cbf2164c6b88a7807e66ce5b7d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/argv.json
+4f1e5a49efa4ae30b9a09cf78d442bb735d32bac88a6bccb5fad933eb6277ba9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/read-pins.json
+3119caf132ac6eb37f82b10b39c36c0bc81cad0743d0885bef8289a90d945e48  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/relocation.json
+7a65534571a576758cdc82890b36f338bf13cda0f3e39ac37851218be7eb17bc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/argv.json
+3119caf132ac6eb37f82b10b39c36c0bc81cad0743d0885bef8289a90d945e48  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/relocation.json
+82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json
+b8d233124155169310d61422f8a6ab68c6b97d210c66dfba843b59af94ab26db  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json
+2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f  nd-unfolding/ensemble/ens_capture.py
+ef8da27061d648343826f5b3efba17a09c928158273d2694f9dd6131f02d365b  nd-unfolding/ensemble/ens_ll5d_b.py
+4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py
+00f3ebd4ad88e53fbb488c4b6bb36b986a64b66d7f164f2822fe516ddd42399a  nd-unfolding/ensemble/ens_pvl_unfold.py
+e1fcb022246bc59722f422371a47926b8aabfbc92c2023acf7e61798e9b0b52f  nd-unfolding/ensemble/ens_s5n_pseudo.py
+d410275575d25324ad5aaa2088c895213975c79205cb309b1906ee87e7756634  nd-unfolding/ensemble/ens_s5p_nullexp.py
+136a81171f6d27b1151b11fa007aff631e44fbaaf42159cca3462d9a45fce3c3  nd-unfolding/ensemble/ensemble_common.py
+ca611e55b48f75d76a399d24652cd621220b54a837f745ffe19ea6f7a4630e8e  nd-unfolding/ensemble/ensemble_data.py
+5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
+4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
+f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py
+ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
 SUMS
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
 TF=(); RT=()

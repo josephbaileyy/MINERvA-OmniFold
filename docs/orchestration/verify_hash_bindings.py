@@ -575,8 +575,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   .../s1/readout/s1_assembly/data_b1_j101.npz                      95a9f09c
 #: Power-tested before the bump: one flipped hex digit in each of the five pins gives MISMATCH on that path, rc 1.
 #: Delta and controls: .../ensemble-20261207/pilot-20261208/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 191
-RECEIPT_BINDING_SHA256 = "64c22aeb04da2141e9f513221deadbfae665aa403e2fa570b1f7893ab80475ba"
+#: 191 -> 192, digest 64c22aeb -> 7e601e9a (2026-12-08, the same package; the director's second ruling of
+#: 2026-12-08). make_lr_tables.py's output (pilot-20261208/tables/lr-members.json, 82867f79...) pins its input, the rows
+#: limitation-resolver wrote for members 5-7, committed verbatim. One ADDED, nothing removed or repointed, OK:
+#:   ADDED   .../ensemble-20261207/pilot-20261208/lr/lr-members.json                   e0d1f7d3
+#: Power-tested before the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
+#: (.../pilot-20261208/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 192
+RECEIPT_BINDING_SHA256 = "7e601e9a26090c3e97b9b855f948851c8862f8eeaae82520c8e38cfaa5bd2f76"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

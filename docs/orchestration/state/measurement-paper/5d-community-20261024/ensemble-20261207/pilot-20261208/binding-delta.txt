@@ -17,3 +17,9 @@ the file restored (sha256 b8d23312... before and after):
   flip 17e87273 rc=1  MISMATCH .../s1/readout/s1_assembly/S1_Flux_0.npz
   flip cddecf18 rc=1  MISMATCH .../s1/readout/s1_assembly/S1_MinosEfficiency_0.npz
   flip 95a9f09c rc=1  MISMATCH .../s1/readout/s1_assembly/data_b1_j101.npz
+
+191 -> 192, digest 64c22aeb -> 7e601e9a (the director's second ruling, 2026-12-08). make_lr_tables.py at 25b09f27 wrote
+tables/lr-members.json (sha256 82867f79...), which pins its input. One ADDED, none removed or repointed, OK:
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/lr-members.json  e0d1f7d3
+Power test, before the bump: the last hex digit of that pin flipped, then the checker, then the file restored (82867f79...):
+  flip e0d1f7d3 rc=1  MISMATCH .../pilot-20261208/lr/lr-members.json

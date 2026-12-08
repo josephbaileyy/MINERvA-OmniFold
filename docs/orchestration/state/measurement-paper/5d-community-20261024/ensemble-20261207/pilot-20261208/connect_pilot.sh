@@ -29,8 +29,8 @@ HOST_L=saul.nersc.gov
 # --- end of the block
 SL=$HERE/pilot_login.sh
 SF=$HERE/pilot_fetch.sh
-SL_SHA=25c85b2d039bf8782ff6688e629ba2bda90e635d3dd987f39a63e12c1191b337
-SF_SHA=c6456b375ddf05245b82242a7d2767ebd50caa75e8fe4c9db5a9d32faac498d5
+SL_SHA=5764e60c733f020c0cc7d538e76408228d50b2f44b362d3a495ac74a9f2e9ade
+SF_SHA=f7ee8de7554cb8af48816134a52c86a140ec9ef59dd8c3c9c373048f6b0ac9d7
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> [--check-only]"; exit 2; }
