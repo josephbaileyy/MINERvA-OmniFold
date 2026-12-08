@@ -310,11 +310,20 @@ node, receipt `receipts/fetch-20261206/`, PR #1756) STOPped on all four families
 | re1 | `patch-re1_3d`: exit 1, and the 3D omnifile's atime moved (reported to cov2d) | the 3D/4D omnifiles predate `MC_npip` (OI-210) | **dropped** |
 
 **The stdout guard (both tools: `nd-unfolding/eavail139_patch.py`, `eavail139_equiv.py`).** While `main` works, Python's
-`sys.stdout` and fd 1 both point at stderr. Before fd 1 is restored, C stdio is flushed (`fflush(NULL)`), so no buffered
-ROOT line can reach the real stdout later. Only after the restore does `main` print the one JSON line; a refusal
-prints nothing (patch tool) or its one `refused` JSON (equiv tool). The driver's strict `json.loads(stdout)` is
-unchanged: it caught this defect. `[INFO]` lines now land in each step's `*.stderr.txt`. The driver reads stderr only
-for `[ATIME]`, `[LEFT-IN-PLACE]` and `[COV2D]` lines, and an `[INFO]` line matches none of them.
+`sys.stdout` and fd 1 both point at stderr. Before fd 1 is restored, the Python stdout buffers (the entry `sys.stdout`
+and `sys.__stdout__`) and C stdio (`fflush(NULL)`) are flushed, so what they hold drains to stderr. Only after the
+restore does `main` print the one JSON line; a refusal prints nothing (patch tool) or its one `refused` JSON (equiv
+tool). The driver's strict `json.loads(stdout)` is unchanged: it caught this defect. `[INFO]` lines now land in each
+step's `*.stderr.txt`. The driver acts on stderr's `[ATIME]`, `[LEFT-IN-PLACE]` and `[COV2D]` lines, and quotes
+stderr's last three lines in a non-zero-exit STOP line. An equiv refusal now ends stderr with its `[REFUSED]` line
+(so the STOP line quotes the reason), and a refusal after a read whose atime moved carries that read in its JSON
+and an `[ATIME]` line, which the driver STOPs on as an incident (read p-rev2-r1).
+**Not covered (stated limits, read p-rev2-r1):** output printed while the modules import (before `main`), C++ streams
+not synced with stdio, and output from `atexit` handlers or native destructors after `main` returns. Each would put a
+line on stdout, and the driver's strict parse would then STOP the family: it fails closed and never admits a
+product. Real-input evidence for the patch tool: rev 1's `patch-b5_PA.stdout.txt` and `patch-mp1_em_p1.stdout.txt`
+(full runs on the real merges, ROOT teardown included) hold exactly two lines, the `[INFO]` line and the JSON. The
+equiv tool's E3 ROOT path has no such evidence yet; rev 1's cv unit refused before it.
 
 **The 5D CV unit's alignment rule, revised** (it replaces §1b's first bullet; the other bullets stand):
 - the mask is defined BY VALUE: rows of the patch with ANY truth coordinate (any `MCgen` column) below −9000;
@@ -343,13 +352,17 @@ then `fill_connect_b3.py fill`):
 - `eavail139_b3p.sbatch.template`: comments only. The driver `eavail139_b3_job.py` is unchanged (`32885249`).
 
 **Tests (fail at `a08982da`, pass at rev 2; receipts under `receipts/local-20261207/`).**
-- `test_eavail139_patch.py`, 4 new tests (PyROOT). One runs the real collector on the stub loop through `npz --rows
-  current`: stdout is exactly one JSON object and the `[INFO] signal: kept=` line is on stderr. Three are
-  `TestStdoutGuard` cases: a child whose mode writes through `print`, `sys.stdout.write`, `os.write(1)` and
-  unflushed libc `printf`, on a clean run and on a refusal, with fd 1 restored afterwards.
-- `test_eavail139_equiv.py`, 14 tests new or rewritten. `TestAlign` now uses the q3/W layout and adds the
-  E_avail-column case, a two-sentinel row, the strict threshold, the digest, the default pins and the row balance.
-  `TestCvReadFixture` checks the pins against the read. `TestStdoutGuard` is the equiv tool's guard.
+- `test_eavail139_patch.py`, 5 new tests (PyROOT). One runs the real collector on the stub loop through `npz --rows
+  current`: stdout is exactly one JSON object and the `[INFO] signal: kept=` line is on stderr. Four are
+  `TestStdoutGuard` cases (the fourth added after read p-rev2-r1): a child whose mode writes through `print`, `sys.stdout.write`,
+  a buffered `sys.__stdout__.write`, `os.write(1)` and unflushed libc `printf`, on a clean run, a refusal and an
+  unexpected exception, with fd 1 and `sys.stdout` restored afterwards.
+- `test_eavail139_equiv.py`, 30 tests become 44: 14 new and 5 rewritten (by an AST diff against `a08982da`). `TestAlign`
+  now uses the q3/W layout and adds the E_avail-column case, a two-sentinel row, the strict threshold, the digest, the
+  default digest refusing 2,801 rows at other indices, the digest's encoding against a `struct`-built known answer,
+  the default pins and the row balance. `TestCvReadFixture` checks the pins against the read. `TestStdoutGuard` (2) is
+  the equiv tool's guard and its refusal's atime evidence. The guard children drop `PYTHONUNBUFFERED`, so no kill
+  depends on inherited buffering.
 - `test_connect_b3p.py`: three families, and the quota literals recomputed for the new NEED_BYTES (17.966 passes,
   17.967 refuses).
 
@@ -364,3 +377,30 @@ other 208 patch mutants were NOT re-run. Their anchors sit outside `main` and st
 cv5d 430.1 s (32.8 M rows). Rev 2 runs 3 families on one node. The longest is MP-1: 11 patches × about 354 s, one
 re-dump of about 430 s, the unit's E3 re-read and the check, about 1.3 h. **Expected about 1.3-1.5 node-h; held 4.00
 (the -t limit is unchanged).** The iris gate and the quota gate apply as before.
+
+**The second-family read (`reads/b3-p-rev2-r1/`, one round).** agy (gemini-4-hydrogen-high) hit a 429 quota error and
+Grok its free usage limit, so the read ran on codex-school (gpt-6.2-sol, high, read-only, a packet of copies). It
+returned NOT READY: 1 BLOCKER, 2 MAJOR, 3 MINOR. The BLOCKER was a packet omission (the diff held only the cv config),
+not a code defect. The two MAJORs (buffered Python stdout at restore; a refusal's lost atime evidence and hidden
+reason) and the three MINORs are fixed or stated above, in `DISPOSITIONS.txt`.
+
+**A second implementation (the director, 2026-12-08).** A Codex lane drafted P's revision independently, without the
+real inputs (`~/codex-lane-b/p-revision/`, off-repo; three patches against `d984bdd8`). Compared change by change with
+this one:
+- **The CV mask** is the same expression, `np.any(MCgen < -9000, axis=1)`, with the same zero-in-re-dump, count and
+  row-balance guards and the same order-preserving boolean mask. On the cv read's numbers both give 2,801 rows. The
+  draft pins no index digest; this revision adds the cv read's `18df856a…`. That is strictly stronger: it can only
+  refuse more, and on A1 it passes by the read's own measurement.
+- **The stdout fix:** the draft wraps only the patch tool's mode dispatch in `redirect_stdout(sys.stderr)` (Python
+  level). That fixes the observed `[INFO]` print, but not a write to fd 1, a buffered `sys.__stdout__` or C stdio, and
+  it leaves the equivalence tool unguarded. This revision's guard is a superset. On the observed defect the two
+  behave the same.
+- **RE-1 dropped, three drivers, PAR 3, a new root:** the same. The draft names the root `eav139-b3-p-r2` and the job
+  `eav139_b3p_r2`. This revision uses `eav139-b3-p2` and keeps the job name `eav139_b3p`, so no fence needs a new
+  name. The connect's own fence refuses only a pending or running job of ours, or an `eav139_` job missing from
+  EAV139_LOG, and rev 1's 62727334 is logged there (#1756).
+- **The size bound:** the draft finds a unit's patched member by its config's own `out/` directory, not by the root's
+  name. That rule is adopted here (`fill_connect_b3.py`). NEED_BYTES is unchanged at 26,027,552,745, so both rules
+  agree on these configs.
+- **Downstream:** its PLAN names the U-B `P_ROOT` repin (`binding-u1/make_config_u1.py:263`), as this lane's
+  downstream draft does.

@@ -1,0 +1,10 @@
+The packet was a scratch directory of COPIES (not committed here). The copies match the head 122f2200a7654cacef3bb49ccf3fba72dcaf51f6 (checked by sha before the run); the diff was taken at 9ee2f997 (the same code bytes):
+- inputs/rev2.diff = git diff a08982dab5109e8f8037c9dd3319235bf46a6f1c 9ee2f997 -- eavail139_patch.py eavail139_equiv.py make_config_b3.py
+  fill_connect_b3.py eavail139_b3p_connect.template.sh eavail139_b3p.sbatch.template eavail139_b3p_connect.sh
+  config-p-cv.json test_eavail139_patch.py test_eavail139_equiv.py test_connect_b3p.py mutants_eavail139_b3.py
+  eavail139_mutation.py  (config-p-mp1/b5.json and the config-p-re1.json removal were NOT in it: codex's BLOCKER)
+- copies of nd-unfolding/eavail139_patch.py, binding3/{eavail139_equiv.py, eavail139_b3_job.py, EAVAIL139-BINDING-3.md
+  (at 122f2200), test_eavail139_equiv.py}, nd-unfolding/tests/test_eavail139_patch.py, receipts/cvread-20261206/cvread.json,
+  receipts/fetch-20261206/{STOP-LINES.txt, out/b5/out/patch-b5_PA.stdout.txt, out/cv/out/equiv-cv5d.stdout.txt};
+- unfold_nd_omnifold_unbinned.py lines 500-525 (sed -n).
+inputs-sha256.txt lists every packet file's sha256.
