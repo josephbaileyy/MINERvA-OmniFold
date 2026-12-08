@@ -1,0 +1,28 @@
+You are an independent second-family reviewer. READ-ONLY: do not write, edit, create or delete any file anywhere, and do not run anything that contacts a network host. Read only the files under /private/tmp/claude-501/s/195574217363/scratchpad/agy-read-1/inputs. Print your whole report to stdout (it is captured); do not write a report file.
+
+The package under inputs/package is a fenced NERSC staging step for a physics analysis. It copies about 72 GB of protected analysis inputs into ONE fresh directory, $S=/pscratch/sd/j/josephrb/ensemble-stage-20261208, so that later reruns never read the protected originals. It makes three ssh connects (connect_ensemble_stage.sh):
+(1) dtn01: stage_bank_dtn.py copies 701 files from a CFS copy into $S/bank, reading with code carried from inputs/context/ibucov_f_remote.py@877e85ac. The diff is carryover-697e3099.txt.
+(2) a login node: stage_tape_login.py retrieves 4 tars with hsi and extracts 49 members with Python tarfile. It also writes one embedded text file.
+(3) a login node: stage_receipt_login.py re-hashes the 751 staged files and prints a receipt.
+README.md states the design and the rules. tables/stage-tables.json is the file set. inputs/context/prot-36.txt lists the 36 protected paths. inputs/context/lift-rev4-excerpt.md holds the safety lift the dtn01 read relies on.
+
+The rules the package must meet:
+(a) No protected path (prot-36.txt) may be opened, listed, lstat'ed or written. Proper ancestors may only be path-looked-up.
+(b) Nothing may be overwritten or deleted, except that a script may unlink a file it created itself with O_EXCL, after checking that the file is still that inode under $S.
+(c) Every staged file's sha256 must equal the table's, measured on the staged copy.
+(d) A failure must never leave a wrong file under a final name. A rerun must resume safely.
+(e) The dtn01 read path must be byte-identical to remote.py 697e3099's stage_one, apart from the declared guard.
+(f) Exit codes: 0 done, 9 nothing written, 1 something written.
+(g) The launcher must refuse unless its own sha equals the GO sha, the three scripts equal their pinned shas, the laptop is on AC power, the cov2d window token is held, and the cert is long enough.
+
+Questions. Answer each with SOUND or DEFECT, citing file:line:
+Q1 Can any code path open, list, lstat or write a protected path or anything outside $S (apart from the CFS sources, the HPSS gets and the 8 lstat-only exist paths)?
+Q2 Can any code path overwrite or delete a file other than the allowed own-partial unlinks? Check os.link/EEXIST, hsi get targets, and tarfile use.
+Q3 Can a wrong or partial file ever end up under a final name, including after a crash, a dropped ssh, or a concurrent second instance? Can a rerun accept a bad final?
+Q4 Is the carried block truly identical to remote.py's lines 28, 34-45 and 73-109, except for the two declared lines? Does guarded_unlink do what cov2d asked (unlink only the inode it created, only under $S)?
+Q5 Tar safety: are link and symlink members, '..' names, absolute names, duplicate names and wrong sizes all refused before anything is extracted from that tar? Is hsi's exit status checked?
+Q6 Do the tests and mutants actually exercise the claims in README "Tests and mutants"? Name any claim with no test that would fail if the code were wrong.
+Q7 Launcher: are the gates fail-closed? Is anything in the remote command strings wrong for the stated hosts (dtn01 /usr/bin/python3 3.9; login root_6_28 python 3.11; hsi needs the login HOME)?
+Q8 Anything else that would make the run unsafe, or the receipt untrustworthy for building new pins.
+
+End with one line: VERDICT: READY or VERDICT: REVISE, then the list of BLOCKERs. A BLOCKER is something that could break rules (a)-(c) or leave a wrong file under a final name.
