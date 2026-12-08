@@ -58,11 +58,11 @@ def role(r: dict) -> tuple[str, str]:
         return "NOT-USED", "bitwise equal to seed 42: C_seed is zero (section 5)"
     if e == "C_resp":
         if s in C_RESP_SPECIES:
-            return "BAND", "control 4, and the printed branch-50 data band (C_resp)"
+            return "BAND", "control 4; the branch-50 data band at the fine-grid binnings (C_resp), the measurement's fine-grid band"
         return "NOT-USED", "not summed into C_resp, or a 16-cell matrix"
     if e == "C_PL,5D":
         if n in C_PL_USED:
-            return "BAND", "control 4, and the printed branch-50 data band (C_PL,5D)"
+            return "BAND", "control 4; the branch-50 data band at the fine-grid binnings (C_PL,5D), the measurement's fine-grid band"
         return "NOT-USED", "not in P_rel: ALL, or a period bootstrap replica (noise reference only)"
     if e == "model spread":
         if n in C_MODEL_FILES:
