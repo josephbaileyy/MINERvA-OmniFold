@@ -365,11 +365,13 @@ class TestAckFieldsAndFence(Case):
                            (f"{b1}.batch|eav139_b1|COMPLETED\n", "JobID|JobName|State"),   # the suffix is kept
                            (f"{b1}| eav139_b1|COMPLETED\n", "JobID|JobName|State")):
             r = self.make({"sacct_user": rows})
+            r.sublog.write_text(u.LOG_FIXTURE)
             rc, out = self.submit(r)
             self.assertEqual(rc, 5, (rows, out))
             self.assertIn(word, out, rows)
             self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), rows)
         r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n"})
+        r.sublog.write_text(u.LOG_FIXTURE)             # b1's row is logged under its own name
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)                   # the logged pair and other lanes\' rows pass
 
