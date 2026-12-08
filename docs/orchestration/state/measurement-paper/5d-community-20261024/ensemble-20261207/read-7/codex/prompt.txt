@@ -1,0 +1,25 @@
+You are an independent DELTA reader (read 7) of a design declaration. Read-only; do not modify anything; do not
+connect to any remote machine. The declaration was bound at revision 4.2 after delta read 6 (NO BLOCKER), whose five
+notes bound as dispositions A1, B1, B2, C1, D1. Your task is ONLY the change from revision 4.2 (main 8dc25e38) to
+revision 4.3 (27690bf1), which folds those dispositions into the text.
+
+PACKET in /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-7/packet/:
+- delta-ENSEMBLE-DECLARATION.diff: git diff 8dc25e38..27690bf1 of ENSEMBLE-DECLARATION.md.
+- ENSEMBLE-DECLARATION-27690bf1.md: the full declaration at 27690bf1, for context.
+- read-6-report.txt and read-6-DISPOSITIONS.txt: delta read 6's report and its bound dispositions.
+- code/: ll5d_b.py, fd_1b_score.py, s1_assemble.py, ll5d.py at 27690bf1. LL5D A3, V2-F2D and v2_f2d_grade.py are
+  other lanes' files and are NOT in your inputs; treat their citations as citations only.
+
+CHECK:
+1. Does each changed passage say what its disposition says, no more and no less? A1 (§3.3 pivot operand, k the first
+   maximum, U16 once), B1 (§3.3 and §5: C-SURR checks the 16-cell sum; the per-band frozen eps_b is the sign rule),
+   B2 (§3.3, §5: C-SURR's input identities are C-BIND's and C-LINK's), C1 (§1 SF1 paragraph), D1 (§11 read-5 text).
+2. Are the new code citations right: ll5d_b.py:447 (argmax), :445-449; ll5d.py:92-94, :246, :255-278, :281-289?
+3. In §3.3, "the sign that makes eps_b U16 Delta_b^union / 2 equal S1's v_b" (was "U16 Delta_b"): is it consistent
+   with the bound-law bullet, where Delta_b is already the projected difference?
+4. §11's new delta-read-6 table: does it map the report's five notes (A, B, B, C, D) correctly?
+5. Did the revision drop or weaken any control, bound or refusal that was in revision 4.2?
+
+Report each finding as BLOCKER or NON-BLOCKING, with path:line and a concrete failure scenario. A BLOCKER is a change
+that, bound as written, would let a wrong product be accepted, make a declared control impossible to run, or state a
+disposition wrongly. End with exactly one line: "VERDICT: NO BLOCKER" or "VERDICT: BLOCKER (n)". Plain text, under 50 lines.
