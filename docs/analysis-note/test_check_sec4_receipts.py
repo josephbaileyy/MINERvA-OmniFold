@@ -50,9 +50,12 @@ def test_self_test_rejects_every_perturbation():
 @needs_receipts
 def test_a_wrong_printed_value_fails(name, old, new, label):
     src = chk.load()
-    # The checker's own reading: comments stripped, then whitespace collapsed. Collapsing first would let the first
-    # % comment swallow the rest of the file, and every case would fail for that reason alone.
-    src[name] = chk.text(name, src)
+    # Perturb the raw source when the printed value occurs there exactly once: rows that read a source's comments (an
+    # absence claim's Search line, e.g. R7-S5's in sec3_strategy.tex since the 2026-12-07 Sec. 6 trim) then still see
+    # them. Otherwise fall back to the checker's own reading: comments stripped, then whitespace collapsed. Collapsing
+    # first would let the first % comment swallow the rest of the file, and every case would fail for that reason alone.
+    if src[name].count(old) != 1:
+        src[name] = chk.text(name, src)
     assert all(good for _, good, _ in chk.evaluate(src)), "control: the unperturbed sources must pass"
     assert src[name].count(old) == 1
     src[name] = src[name].replace(old, new)
