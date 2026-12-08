@@ -527,9 +527,24 @@ def _drop(meta: dict, keys) -> dict:
     return out
 
 
-def compare_rerun(saved: dict, rerun: dict, saved_meta: dict, rerun_meta: dict, per_run=PER_RUN_KEYS) -> list[str]:
+def _has(meta: dict, key) -> bool:
+    if isinstance(key, tuple):
+        sub = meta.get(key[0])
+        return isinstance(sub, dict) and key[1] in sub
+    return key in meta
+
+
+def _hex64(x) -> bool:
+    return isinstance(x, str) and len(x) == 64 and all(c in "0123456789abcdef" for c in x)
+
+
+def compare_rerun(saved: dict, rerun: dict, saved_meta: dict, rerun_meta: dict, per_run=PER_RUN_KEYS,
+                  pins_pair: tuple[str, str] | None = None, relocation_verdict: str | None = None) -> list[str]:
     """Control 9 (a): equal array names; each array equal in shape, dtype and bytes; every meta key equal apart from
-    the per-run fields. Returns the mismatches (empty when the rerun reproduces its saved file)."""
+    the per-run fields, each of which must be present on both sides or on neither (A3 §6). For an ``ll5d_b`` rerun
+    under A3, ``pins_pair`` is the bound (old, new) ``pins_sha256`` pair: the saved meta must hold exactly the old and
+    the rerun exactly the new, and only with the receipt's relocation verdict PASS. Returns the mismatches (empty when
+    the rerun reproduces its saved file)."""
     bad = []
     if set(saved) != set(rerun):
         bad.append(f"array names differ: {sorted(set(saved) ^ set(rerun))}")
@@ -537,9 +552,22 @@ def compare_rerun(saved: dict, rerun: dict, saved_meta: dict, rerun_meta: dict, 
         a, b = np.asarray(saved[k]), np.asarray(rerun[k])
         if a.shape != b.shape or a.dtype != b.dtype or a.tobytes() != b.tobytes():
             bad.append(f"array {k} differs")
+    for k in per_run:
+        if _has(saved_meta, k) != _has(rerun_meta, k):
+            bad.append(f"per-run key {k} present on one side only")
     m0, m1 = _drop(saved_meta, per_run), _drop(rerun_meta, per_run)
+    if pins_pair is not None:
+        old, new = pins_pair
+        if not (_hex64(old) and _hex64(new) and old != new):
+            raise Refusal(f"the bound pins pair is not two distinct full sha256s: {pins_pair!r}")
+        if m0.get("pins_sha256") != old or m1.get("pins_sha256") != new:
+            bad.append("meta pins_sha256 is not the bound old-to-new pair")
+        if relocation_verdict != "PASS":
+            bad.append(f"pins_sha256 substituted without a PASS relocation verdict ({relocation_verdict!r})")
+        m0.pop("pins_sha256", None)
+        m1.pop("pins_sha256", None)
     for k in sorted(set(m0) | set(m1)):
-        if m0.get(k, "<absent>") != m1.get(k, "<absent>"):
+        if k not in m0 or k not in m1 or m0[k] != m1[k]:
             bad.append(f"meta {k} differs")
     return bad
 

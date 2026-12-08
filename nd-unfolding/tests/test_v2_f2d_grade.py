@@ -500,6 +500,49 @@ class Controls(unittest.TestCase):
         self.assertTrue(g.compare_rerun(a, a, m, dict(m2, refinement={"ran": False, "seconds": 3.0})))
         self.assertTrue(g.compare_rerun(a, a, m, dict(m2, threads=8)))
 
+    def test_compare_rerun_presence_and_pins(self):
+        a = {"xsec_flat": np.arange(5.0)}
+        old = "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248"  # A3 §6
+        new, other = "a" * 64, "b" * 64
+        m = {"item": "1", "slurm_job": "1", "seconds_unfold": 2.0, "pins_sha256": old}
+        r = dict(m, slurm_job="7", seconds_unfold=3.0, pins_sha256=new)
+        # a correctly relocated rerun: the exact pair and a PASS relocation verdict
+        self.assertEqual(g.compare_rerun(a, a, m, r, pins_pair=(old, new), relocation_verdict="PASS"), [])
+        # the same substitution without PASS, or with no verdict
+        self.assertTrue(g.compare_rerun(a, a, m, r, pins_pair=(old, new), relocation_verdict="FAIL"))
+        self.assertTrue(g.compare_rerun(a, a, m, r, pins_pair=(old, new)))
+        # a wrong pair with a receipt that says PASS, on either side
+        self.assertTrue(g.compare_rerun(a, a, m, dict(r, pins_sha256=other), pins_pair=(old, new),
+                                        relocation_verdict="PASS"))
+        self.assertTrue(g.compare_rerun(a, a, dict(m, pins_sha256=other), r, pins_pair=(old, new),
+                                        relocation_verdict="PASS"))
+        # unchanged pins where the pair is bound, and pins absent on the rerun
+        self.assertTrue(g.compare_rerun(a, a, m, dict(r, pins_sha256=old), pins_pair=(old, new),
+                                        relocation_verdict="PASS"))
+        r_nopins = {k: v for k, v in r.items() if k != "pins_sha256"}
+        self.assertTrue(g.compare_rerun(a, a, m, r_nopins, pins_pair=(old, new), relocation_verdict="PASS"))
+        # with no bound pair, any pins difference is a mismatch even with PASS
+        self.assertTrue(g.compare_rerun(a, a, m, r, relocation_verdict="PASS"))
+        # a rerun missing a per-run key its reference holds, or adding one its reference lacks
+        r_nojob = {k: v for k, v in r.items() if k != "slurm_job"}
+        self.assertTrue(g.compare_rerun(a, a, m, r_nojob, pins_pair=(old, new), relocation_verdict="PASS"))
+        self.assertTrue(g.compare_rerun(a, a, m, dict(r, peak_rss_kib=5), pins_pair=(old, new),
+                                        relocation_verdict="PASS"))
+        self.assertTrue(g.compare_rerun(a, a, dict(m, refinement={"ran": True}),
+                                        dict(r, refinement={"ran": True, "seconds": 1.0}), pins_pair=(old, new),
+                                        relocation_verdict="PASS"))
+        # a key absent from the reference is not equal to the rerun's None (ll5d_b writes flux_table_sha256 = None)
+        self.assertTrue(g.compare_rerun(a, a, m, dict(r, flux_table_sha256=None), pins_pair=(old, new),
+                                        relocation_verdict="PASS"))
+        self.assertTrue(g.compare_rerun(a, a, dict(m, flux_table_sha256=None), r, pins_pair=(old, new),
+                                        relocation_verdict="PASS"))
+        # a per-run key absent on both sides is not a mismatch
+        self.assertNotIn("seconds_load", m)
+        # a malformed bound pair is refused
+        for bad in [(old, old), (old, "a" * 63), (old.upper(), new)]:
+            with self.assertRaises(g.Refusal):
+                g.compare_rerun(a, a, m, r, pins_pair=bad, relocation_verdict="PASS")
+
     def _fine_union(self, seed=41):
         rng = np.random.default_rng(seed)
         u = rng.random(int(np.prod(g.shape_of(g.UNION))))
