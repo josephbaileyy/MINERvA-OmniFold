@@ -67,6 +67,8 @@ lane's seed-census rule.
   a new empty directory for that call, and `--manifest` with the wrapper's own deploy copy, keeping
   `--expect-manifest-sha256` unchanged. Writing into LL5D's directory would skip every saved
   item and change the digest its readout checks (`ll5d_b.py:468-478`).
+- **Under A3** (`LL5D-AMENDMENT-A3-NEWPINS.md`, staged inputs under new pins), the reference argv is the id-1 rerun's
+  as staged, and only `--items` and `--out` are replaced; the manifest and its digest are A3's (A2 §2).
 - **Editing `ll5d_b.py` changes `code_sha256`** in every product (`code_digests`, `:333-340`), so no rerun's meta would
   equal its saved product's. A2 uses an attribute override for that reason.
 - **The toy products carry extra arrays** besides `xsec_flat` and `xtrue_flat`. C-RERUN (the interface's rule that a

@@ -1,4 +1,4 @@
-# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 4, 2026-12-07)
+# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 4.1, 2026-12-08)
 
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07 that lifting `ll5d_b`'s replica
 limit is a change to a bound writer, owned by this lane and declared as an amendment. For the director's binding.
@@ -99,6 +99,14 @@ above 50.
     deploy directory marked for removal (`fd/receipts-ll5d/bulk/README.md:111`). `--expect-manifest-sha256` is
     unchanged, and the writer checks the copy against it (`ll5d.py:259`).
   - It refuses if any other argument would differ.
+- **Under `LL5D-AMENDMENT-A3-NEWPINS.md` (staged inputs under new pins), where A3 is bound, A3 §1 supersedes this
+  argument rule in three places:**
+  - the reference argv is the same tune's id-1 stat argv **as rerun under A3**, taken only after that rerun passes
+    the reproduction of §4;
+  - the wrapper then replaces only `--items` and `--out`. `--manifest` and `--expect-manifest-sha256` take A3's new
+    values, so the "digest unchanged" clause above no longer applies;
+  - §4's reproduction of ids 1 to 50 also accepts A3's one changed meta field, `pins_sha256` (A3 §6), and no other.
+  The scoped override, the fresh output directory per call and the refusal of any other difference stay as written.
 - **Why `--out` must be new for each call.** `run_unfold` skips an item whose product already exists, before it
   calls `run_item`, and exits 0 (`ll5d_b.py:308-311`). A rerun into LL5D's directory would compare the saved files
   with themselves, and a retry into a used directory would skip silently. And `products_digest` hashes every stat
@@ -112,7 +120,8 @@ above 50.
 its saved product.
 
 **What this needs from ENSEMBLE-DECLARATION** (restated so that this text can be checked on its own):
-1. the wrapper runs the writer's `main()` unchanged, with the recorded argv apart from the three replacements above;
+1. the wrapper runs the writer's `main()` unchanged, with the recorded argv apart from the replacements above (three,
+   or two under A3);
 2. the side file `<product-stem>.union.npz` holds `union_xsec`, float64 of shape (17, 16, 7, 7, 6), and a meta naming
    the product's sha256 and the wrapper's own code sha256;
 3. a failed control writes STOP.json and no side file.
@@ -204,7 +213,7 @@ the ensemble complete. A failure writes STOP.json and no side file.
 - each numeric member has equal name, dtype, shape and bytes;
 - the meta, parsed as JSON, is equal on every key except four per-run fields fixed now: `slurm_job`,
   `seconds_unfold`, `peak_rss_kib` and `refinement.seconds`. `code_sha256`, `threads` and `numpy_version` are
-  compared.
+  compared. Under A3, `pins_sha256` may also differ, only as A3 §6 allows.
 
 **The roster:** exactly ids 1 to 2,000 per tune, each once, and no other stat file in the output directory.
 
@@ -257,6 +266,11 @@ the ensemble complete. A failure writes STOP.json and no side file.
 same-seed references and where the argv is. It binds nothing.
 
 ## 8. Revisions
+
+**In rev 4.1** (2026-12-08, the director's word that A3's supersession be stated in both documents). Rev 4 (09cca440)
+was read by agy (gemini-4-hydrogen-high): ACCEPT WITH MINOR, and its minor findings were fixed at 01695d7f. Rev 4.1
+adds only the A3 cross-references of §2 and §4 and the roles note's matching line. No rule of A2 changes where A3 is
+not bound.
 
 **In rev 4.** Rev 3 (07ee8d7f) was read by agy (gemini-4-hydrogen-high, 23:02:32Z to 23:08:22Z):
 1. MAJOR, the roles note. It now gives the three replaced arguments and the per-call directory.
