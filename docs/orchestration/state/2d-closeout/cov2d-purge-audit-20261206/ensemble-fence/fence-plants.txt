@@ -1,4 +1,4 @@
-fence_ens.py plant trials at main 778d7152edd7b94aa0981ba620d59dd10b4bf805; fence c10c940512c2fc7adfc4713ecfd62d5883dc389818a29d0ba214cd9d70cfcdf0; package launcher cbbd4208904d1718eaf8a7cc797619f7fb145c18cc9efea0d35e6ebf776cca26
+fence_ens.py plant trials at main f91d85bec105a3a46c1b12be54d819f7a6e52fa6; fence 491a1e7d4eb6f94c26ca0476e397a83518ab50224734c082ba6933cb7d643038; package launcher f491032b1f079ce1cd288f0036accc5d49ba039efb08506521d364f8dc810332
 baseline               OK   want=CLEAR                                none | FENCE CLEAR
 prot-staged            OK   want=vs 36 touched                        ['vs 36 touched'] | FENCE NOT CLEAR
 prot-S                 OK   want=vs 36 touched                        ['vs 36 touched', 'vs 36 ancestors'] | FENCE NOT CLEAR
@@ -15,6 +15,8 @@ A-bank-row             OK   want=scripts                              ['scripts'
 A-no-liftcheck         OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
 A-py-want              OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
 A-not-gpfs             OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
+A-no-cover-check       OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
+A-mounts-file          OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
 B-unlink-free          OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
 B-orig                 OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
 B-hsi-other            OK   want=scripts                              ['scripts'] | FENCE NOT CLEAR
@@ -37,6 +39,10 @@ L-no-config-null       OK   want=launcher                             ['launcher
 L-no-identitiesonly    OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
 L-snapcheck-c-gone     OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
 L-noclobber-gone       OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
+L-snaproot-tmpdir      OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
+L-safe-dir-skip        OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
+L-group-write-ok       OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
+L-perl-bare            OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
 L-key-other            OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
 L-no-trap              OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
 L-no-proxyjump         OK   want=launcher                             ['launcher'] | FENCE NOT CLEAR
