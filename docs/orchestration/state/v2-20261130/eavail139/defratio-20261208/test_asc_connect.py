@@ -302,7 +302,7 @@ class TestSubmit(Case):
         self.assertIn(sha(r.clone / B / "asc_defratio.py") + " asc_defratio.py", code)
         want = [S1] + [f"{S1}/s1_{p}.npz" for p in "1A 1B 1C 1D 1E 1F 1G 1L 1M 1N 1O 1P".split()]
         self.assertEqual((r.t / "OUT" / "canonical-list.txt").read_text().splitlines(), want)
-        kinds = ["squeue", "sacct -X -n -P -u", "showquota", "SYMLINK-COMPONENT", "stat -c", "sbatch --test-only",
+        kinds = ["squeue", "sacct -X -n -P -u", "showquota", "SYMLINK-COMPONENT", "stat\\ -c", "sbatch --test-only",
                  "mkdir -m 700", "cat > " + ROOT + "/asc_defratio.py", "cat > " + ROOT + "/eav139_asc.sbatch",
                  "sha256sum " + ROOT, "iris", "squeue", "sbatch --parsable"]
         calls = r.calls()

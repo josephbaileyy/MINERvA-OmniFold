@@ -341,11 +341,11 @@ if res != ["0"]:
 got = hashlib.sha256(open(js, "rb").read()).hexdigest()
 line = re.findall(r"^([0-9a-f]{64})  " + re.escape(root + "/out/defratio.json") + "$", job, re.M)
 if line != [got]:
-    sys.exit("the fetched JSON is %s, not the job's own sha256 line %r" % (got, line))
+    sys.exit("the fetched JSON is %s, not the job\x27s own sha256 line %r" % (got, line))
 ran = dict(reversed(l.split("  ", 1)) for l in re.findall(r"^[0-9a-f]{64}  " + re.escape(root) + r"/[^/\n]+$", job, re.M))
 for rel, sha in want.items():
     if ran.get(root + "/" + rel) != sha:
-        sys.exit("the job ran %s at %r, not M's %s" % (rel, ran.get(root + "/" + rel), sha))
+        sys.exit("the job ran %s at %r, not M\x27s %s" % (rel, ran.get(root + "/" + rel), sha))
 d = json.load(open(js))
 import ast
 tree = ast.parse(open(sys.argv[5] + "/asc_defratio.py").read())
