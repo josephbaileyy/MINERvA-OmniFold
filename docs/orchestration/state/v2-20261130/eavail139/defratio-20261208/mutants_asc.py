@@ -19,6 +19,11 @@ REL = HERE.relative_to(WT)
 S, C, J = "asc_defratio.py", "eav139_asc_connect.sh", "eav139_asc.sbatch"
 T_S, T_C = "test_asc_defratio", "test_asc_connect"
 
+SPLIT = r'''fields = [f for f in re.split(r"[\s,;=()\x22\x27<>]+", open(sys.argv[1]).read()) if f]'''
+TOK = 'tok = set(fields) | {f[:-1] for f in fields if f[-1] in ".:"}'
+OWN = 'own = lambda r: r[1].strip().startswith("eav139_")'
+NEWODD = '''odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]'''
+
 MUTANTS = {
     # the definitions (README section 1)
     "ASC_PION_AT_135": (S, "contrib = np.where(a == 211, E - MPI_PM, contrib)", "contrib = np.where(a == 211, E - MPI_V1, contrib)", T_S),
@@ -80,13 +85,22 @@ MUTANTS = {
     "FENCE_OFF": (C, 'sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)', 'sys.exit(0)', T_C),
     "UNLOGGED_FENCE_OFF": (C, 'sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)', 'sys.exit(0)', T_C),
     "EXEMPT_ANY_EAV139": (C, '    [ "${x#*:}" = eav139_u1c ] || refuse 3', '    true || refuse 3', T_C),
-    "ACK_WHITESPACE_ONLY": (C, 'tok = {f.rstrip(".") for f in re.split(r"[^A-Za-z0-9_.:-]+", open(sys.argv[1]).read()) if f}', "tok = set(open(sys.argv[1]).read().split())", T_C),
-    "ACK_NO_PERIOD_STRIP": (C, 'tok = {f.rstrip(".") for f in re.split(', "tok = {f for f in re.split(", T_C),
+    "ACK_WHITESPACE_ONLY": (C, SPLIT, "fields = open(sys.argv[1]).read().split()", T_C),
+    "ACK_NO_PERIOD_STRIP": (C, TOK, "tok = set(fields)", T_C),
+    # U-C token read r1: "/" as a delimiter, rstrip of any number, a kept colon, kept quotes
+    "ACK_SLASH_DELIM": (C, SPLIT, SPLIT.replace("<>]+", "<>/]+"), T_C),
+    "ACK_RSTRIP_ALL": (C, TOK, 'tok = set(fields) | {f.rstrip(".:") for f in fields}', T_C),
+    "ACK_COLON_KEPT": (C, TOK, TOK.replace('in ".:"', 'in "."'), T_C),
+    "ACK_QUOTES_KEPT": (C, SPLIT, SPLIT.replace(r"()\x22\x27<>", "()"), T_C),
     "ACK_TOKEN_LOOSE": (C, "miss = [t for t in sys.argv[2:] if t not in tok]", "miss = [t for t in sys.argv[2:] if t not in open(sys.argv[1]).read()]", T_C),
     "SACCT_ID_ONLY": (C, '(r[0], r[1]) not in logged', 'r[0] not in {i for i, _ in logged}', T_C),
-    "SACCT_FORMAT_LOOSE": (C, 'odd = [r for r in rows if len(r) != 3 or ("eav139" in r[1] and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]', "odd = [r for r in rows if len(r) != 3]", T_C),
-    "SACCT_ALL_ROWS_STRICT": (C, 'odd = [r for r in rows if len(r) != 3 or ("eav139" in r[1] and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]', "odd = [r for r in rows if len(r) != 3 or not ID.fullmatch(r[0]) or not NM.fullmatch(r[1]) or not NM.fullmatch(r[2])]", T_C),
+    "SACCT_FORMAT_LOOSE": (C, 'odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]', "odd = [r for r in rows if len(r) != 3]", T_C),
+    "SACCT_ALL_ROWS_STRICT": (C, 'odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]', "odd = [r for r in rows if len(r) != 3 or not ID.fullmatch(r[0]) or not NM.fullmatch(r[1]) or not NM.fullmatch(r[2])]", T_C),
     "LOG_FORMAT_LOOSE": (C, "        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):", "        if len(f) != 3:", T_C),
+    "SACCT_FIELD_COUNT_OFF": (C, NEWODD, NEWODD.replace("len(r) != 3 or ", ""), T_C),
+    "SACCT_OWN_SUBSTRING": (C, OWN, 'own = lambda r: "eav139" in r[1]', T_C),
+    "SACCT_OWN_UNSTRIPPED": (C, OWN, 'own = lambda r: r[1].startswith("eav139_")', T_C),
+    "LOG_SINGLE_SPACE": (C, "        f = l.split()\n        if len(f) != 3 or not ID", '        f = l.split(" ")\n        if len(f) != 3 or not ID', T_C),
     "SACCT_MALFORMED_OK": (C, 'if odd:\n    sys.exit("sacct rows', 'if False:\n    sys.exit("sacct rows', T_C),
     "PURGE_DUP_OK": (C, '    if path in seen:\n', '    if False:\n', T_C),
     "PURGE_FUTURE_OK": (C, "    if int(at) > now + 600:", "    if False:", T_C),

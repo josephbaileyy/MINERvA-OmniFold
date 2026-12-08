@@ -160,6 +160,8 @@ class Rig:
         self.scen.write_text(json.dumps({"showquota": b3.quota("17.77"), "iris": b3.IRIS_1205, **(scenario or {})}))
         self.sublog = t / "EAV139_LOG"
 
+    ack_id = "TEST-ACK-1"
+
     def scenario(self, **kw):
         d = json.loads(self.scen.read_text())
         d.update(kw)
@@ -170,7 +172,7 @@ class Rig:
         env.update({"PATH": f"{self.t / 'bin'}:{os.environ['PATH']}", "HOME": str(self.home),
                     "STUB_SCENARIO": str(self.scen), "STUB_LOG": str(self.log), "STUB_ROOT": ROOT,
                     "STUB_PUT": str(self.t / "put"), "EAV139_LOG": str(self.sublog),
-                    "EAV139_COV2D_ACK": "TEST-ACK-1", "EAV139_DIRECTOR_GO": "TEST-GO-1",
+                    "EAV139_COV2D_ACK": self.ack_id, "EAV139_DIRECTOR_GO": "TEST-GO-1",
                     "STUB_PMSET": str(self.t / "pmset.txt"), "STUB_IOREG": str(self.t / "ioreg.txt")})
         for k in ("EAV139_EXEMPT_JOBS", "EAV139_COV2D_ACK_FILE"):
             env.pop(k, None)
@@ -313,6 +315,48 @@ class TestLocalGates(Case):
         rc, out = r.submit()
         self.assertEqual(rc, 0, out)
 
+    def ack_run(self, text, ack_id="TEST-ACK-1"):
+        r = self.make(exempt="777:eav139_u1c")
+        r.ack_id = ack_id
+        r.sublog.write_text("777 43200 eav139_u1c\n")
+        ack = r.t / "ack.txt"
+        ack.write_text(text)
+        r.ackfile = ack
+        r.scenario(squeue="777|eav139_u1c|PENDING\n")
+        rc, out = r.submit()
+        return r, rc, out
+
+    def test_the_real_ack_formats_pass(self):
+        # the literal window format (a token then ", launch_by"), a token with a colon, quotes, brackets and a tab
+        for text in ("window token TEST-ACK-1, launch_by 14:37:44Z; guard exempt=777:eav139_u1c\n",
+                     "window token TEST-ACK-1: launch_by 14:37:44Z exempt=777:eav139_u1c:\n",
+                     'token="TEST-ACK-1" exempt=<777:eav139_u1c> (one submit)\n',
+                     "token=TEST-ACK-1\texempt=777:eav139_u1c"):
+            r, rc, out = self.ack_run(text)
+            self.assertEqual(rc, 0, (text, out))
+            self.assertTrue([c for c in r.calls() if "sbatch --parsable" in c], text)
+
+    def test_slash_and_repeated_punctuation_collisions_refuse(self):
+        # U-C token read r1: "/" was a delimiter and rstrip took any number of periods, both failing open
+        for text, missing in (("token=old/TEST-ACK-1/new exempt=777:eav139_u1c\n", "TEST-ACK-1"),
+                              ("token=TEST-ACK-1... exempt=777:eav139_u1c\n", "TEST-ACK-1"),
+                              ("token=TEST-ACK-1:: exempt=777:eav139_u1c\n", "TEST-ACK-1"),
+                              ("token=TEST-ACK-1 exempt=777:eav139_u1c/old\n", "777:eav139_u1c"),
+                              ("token=TEST-ACK-1 exempt=777:eav139_u1c..\n", "777:eav139_u1c"),
+                              ("token=TEST-ACK-1 exempt=x/777:eav139_u1c\n", "777:eav139_u1c")):
+            r, rc, out = self.ack_run(text)
+            self.assertEqual(rc, 3, (text, out))
+            self.assertIn("whole fields: " + missing, out, text)
+            self.assertEqual(r.calls(), [], text)
+
+    def test_an_ack_id_ending_in_a_period_matches_exactly(self):
+        for text in ("token=A1. exempt=777:eav139_u1c\n", "token=A1.. exempt=777:eav139_u1c\n"):
+            r, rc, out = self.ack_run(text, ack_id="A1.")
+            self.assertEqual(rc, 0, (text, out))
+        r, rc, out = self.ack_run("token=A1 exempt=777:eav139_u1c\n", ack_id="A1.")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("whole fields: A1.", out)
+
 
 class TestSubmit(Case):
     def test_happy_path_submits_and_logs(self):
@@ -376,7 +420,16 @@ class TestSubmit(Case):
             self.assertIn(word, out, bad)
             self.assert_no_sbatch(r)
         # another lane's rows may carry a spaced State, an array id or empty fields (read defratio-r3 MAJOR 1)
-        r = self.make({"sacct_user": "123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n||\n"})
+        r = self.make({"sacct_user": "123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n||\n"
+                                     "124_[1-3]|other_eav139_notes|PENDING\n"})
+        rc, out = r.submit()
+        self.assertEqual(rc, 0, out)
+        r = self.make({"sacct_user": "123|other\n"})          # another lane's row still needs three fields
+        rc, out = r.submit()
+        self.assertEqual(rc, 5, out)
+        self.assertIn("JobID|JobName|State", out)
+        r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})
+        r.sublog.write_text("4242\t1200\teav139_zz\n")      # any whitespace separates the log's fields
         rc, out = r.submit()
         self.assertEqual(rc, 0, out)
         r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})

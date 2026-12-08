@@ -98,9 +98,12 @@ if [ "${#XS[@]}" -gt 0 ]; then
   # the ack id and each pair as whole fields (read defratio-r1 MAJOR 4): grep -w took "A1" inside "A1-old"
   msg=$(python3 -I -B -c '
 import re, sys
-# a field is a maximal run of the characters ids and id:name pairs are made of, so "token=ID," and "exempt=PAIR" give
-# ID and PAIR, while "ID-old", "PAIR.x" and "1PAIR" stay whole and differ; a sentence\x27s final period is dropped
-tok = {f.rstrip(".") for f in re.split(r"[^A-Za-z0-9_.:-]+", open(sys.argv[1]).read()) if f}
+# fields are split at whitespace and at the punctuation an ack text puts around a token (, ; = ( ) quotes < >), so
+# "token=ID," and "exempt=PAIR" give ID and PAIR; any other character stays in its field, so "ID-old", "old/ID/new",
+# "PAIR.x" and "1PAIR" differ. A field matches exactly, or with ONE final "." or ":" dropped ("ID:", "PAIR."), never
+# more ("ID..." does not match). (U-C token read r1: "/" as a delimiter and rstrip both failed open.)
+fields = [f for f in re.split(r"[\s,;=()\x22\x27<>]+", open(sys.argv[1]).read()) if f]
+tok = set(fields) | {f[:-1] for f in fields if f[-1] in ".:"}
 miss = [t for t in sys.argv[2:] if t not in tok]
 sys.exit("the ack file does not carry, as whole fields: %s" % " ".join(miss) if miss else 0)' "$ACKF" "$ACK" "${XS[@]}" 2>&1) \
       || refuse 3 "${msg:-the ack token check failed}"
@@ -214,17 +217,19 @@ ID, NM = re.compile(r"[0-9]+(_[0-9]+)?"), re.compile(r"[A-Za-z0-9_.-]+")
 logged = set()
 for l in open(sys.argv[2]).read().splitlines():
     if l.strip():
-        f = l.split(" ")
+        f = l.split()
         if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):
             sys.exit("a submission-log line is not \x27id limit name\x27: %r" % l)
         logged.add((f[0], f[2]))
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
-# every row has three fields; a row naming eav139 must be well-formed (another lane\x27s row may carry any id, and a
-# State such as "CANCELLED by 1001": read defratio-r3 MAJOR 1)
-odd = [r for r in rows if len(r) != 3 or ("eav139" in r[1] and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]
+# every row has three fields; a row whose name starts "eav139_" (padding stripped) must be well-formed; other lanes\x27
+# rows may carry any id, name or State ("CANCELLED by 1001", read defratio-r3 MAJOR 1; "other_eav139_notes", U-C token
+# read r1). Log lines are "id limit name", split at any whitespace.
+own = lambda r: r[1].strip().startswith("eav139_")
+odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]
 if odd:
     sys.exit("sacct rows not JobID|JobName|State: %s" % odd[:3])
-bad = [r for r in rows if r[1].startswith("eav139_") and (r[0], r[1]) not in logged]
+bad = [r for r in rows if own(r) and (r[0], r[1]) not in logged]
 sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" "$LOG" > "$OUT/fence.txt" 2>&1 \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"
