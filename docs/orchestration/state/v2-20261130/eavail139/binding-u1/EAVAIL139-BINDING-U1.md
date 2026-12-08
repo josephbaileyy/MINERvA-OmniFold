@@ -180,3 +180,36 @@ stop rule).
 Round 4 (the last delta, if the director asks for one; else bind); cov2d's re-check of U-A's changed driver and connect bytes
 (its read set is unchanged since its 51f89b9c clear); U-B's phase in fill_connect_u1.py (NEED_BYTES, limit) and its
 fence once P's fetch is committed.
+
+## 8. P rev 2 (2026-12-08, eav139 lane): U-B reads eav139-b3-p2; U-A's two tests re-anchored at U-A's M
+
+**It authorizes nothing.** U-B is still built only from P's committed fetch (§4), and it now reads P rev 2's.
+
+**U-B's P root.** `make_config_u1.py` hard-coded rev 1's root `eav139-b3-p`. P rev 2 (PR #1848, `EAVAIL139-BINDING-3.md`
+§9) writes its 15 products under a new root, `eav139-b3-p2`, so U-B would have verified and read paths no rev-2 job
+writes. `P_ROOT` is now `mb3.ROOT`, binding 3's own constant (the builder already imports `make_config_b3 as mb3`), so
+the two cannot drift. The SYNTHETIC P-fetch fixture's 15 receipts name the new root, with their SHA256SUMS rows
+recomputed. The verify check in `test_make_config_u1.py` asserted only on paths under rev 1's root, so it would have
+passed on zero rows. It now requires every P verify step under `eav139-b3-p2`, all 15 P products verified, and the
+receipts of exactly the five products whose check steps read them (5B PA/PB/PC/ALL and MP-1 zero; measured, as in
+rev 1). A new test requires `P_ROOT` to be `mb3.ROOT`, and that ROOT to be the typed `eav139-b3-p2`.
+
+**U-A's tests.** U-A ran (job 62732369) at its bound M `1e30cb91`. Its committed configs pin that M's code, including the
+patch tool at `52a5eda1`, and stay as they are: they are the record of what ran. P rev 2 moved the tool's sha to
+`5b15ddd0`, and two U-A suites compared those configs with HEAD's code: `test_make_config_u1.py` (1 of 6 failed at
+#1848's head `fcd33a9e`) and `test_connect_u1.py` (5 of 23, "remote digests differ"). Neither is in the record checks,
+which is why #1848's checks were green. Both now anchor on U-A's M, read from `receipts/submit-ua-20261206/code.txt`
+(exactly one 40-hex `M ` line, never typed):
+- the builder at that M must reproduce the committed U-A configs byte for byte, and HEAD's two U-A builds must still
+  equal each other;
+- the connect harness's stub serves `deploy/` digests from git at that M (NERSC cloned the deploy at M); the
+  remote-sha mismatch case still refuses.
+
+**Checks** (`receipts/local-20261208/`; miniconda 3.12.2):
+- before: `test_make_config_u1` fails at `fcd33a9e` (1 of 6), and with the new tests over the old builder (`566b35e9`,
+  4 of 7: P_ROOT, the U-B build's receipt-path refusal, the bind check, U-A at HEAD); `test_connect_u1` fails at
+  `fcd33a9e` (5 of 23).
+- after, at this head: builder 7, connect 23, U1 job 30, background re-bind 12, all OK.
+- Mutants: the U1 runner covers the driver and the re-bind tool, neither changed. The builder's tests build from a clone
+  of the committed head, so a temp-copy mutant would not reach them; the old `P_ROOT` failing the new tests at
+  `566b35e9` stands in for that mutant. This is a stated limit.
