@@ -1,0 +1,3 @@
+905fdf383338d0ed679da0bdf041eb47e36e8e38fd557d86c6df05456f94965f  /Users/josephbailey/cov2d-ens-run-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/stage_bank_dtn.py (sent as its verified snapshot)
+b7d47cb8378147cca5b9dd2869524811dced45e0d66a0bc63de677ae4805e2aa  /Users/josephbailey/cov2d-ens-run-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/stage_tape_login.py (sent as its verified snapshot)
+bdd3d1ccd64236a9b3e7d9b2fd724e33e1d4355c83f5241b760361ef9fcd3f2f  /Users/josephbailey/cov2d-ens-run-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/stage_receipt_login.py (sent as its verified snapshot)
