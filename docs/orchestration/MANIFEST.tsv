@@ -362,6 +362,7 @@ docs/orchestration/DECISION-20261207b-joseph-one-measurement-per-event-ensemble.
 docs/orchestration/DECISION-20261207c-joseph-limitations-choices.md	tracked	LIVE	document		20261207	open		route-only	no
 docs/orchestration/DECISION-20261208-joseph-ibucovf-into-v1-covfix-design-moves.md	tracked	LIVE	document		20261208	open		route-only	no
 docs/orchestration/DECISION-20261208c-director-eavail139-2a-admitted-2b-own-job.md	tracked	LIVE	document		20261208	open		route-only	no
+docs/orchestration/DECISION-20261208d-director-oi56-freeze-lifted-for-eavail-definition-ratio.md	tracked	LIVE	document		20261208	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
