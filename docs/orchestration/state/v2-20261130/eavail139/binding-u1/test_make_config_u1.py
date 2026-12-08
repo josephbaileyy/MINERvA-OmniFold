@@ -16,6 +16,7 @@ WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"
                          check=True).stdout.strip())
 REL = HERE.relative_to(WT)
 FETCH = str(REL / "test-fixtures" / "p-fetch-SYNTHETIC")
+P_ROOT_REV2 = "/pscratch/sd/j/josephrb/eav139-b3-p2"     # typed here on purpose: the expected value, not the code's
 SHARED = {}
 
 
@@ -86,11 +87,24 @@ class TestBuild(unittest.TestCase):
         for fam in ("mp1", "b5"):
             for line in (HERE / "test-fixtures/p-fetch-SYNTHETIC/out" / fam / "out/SHA256SUMS").read_text().splitlines():
                 s, n = line.split("  ")
-                sums[f"/pscratch/sd/j/josephrb/eav139-b3-p/{fam}/out/{n}"] = s
+                sums[f"{P_ROOT_REV2}/{fam}/out/{n}"] = s
+        seen = set()
         for c in cfgs:                                   # every P product is verified at the fetch's sha
             for s in c["steps"]:
-                if s["kind"] == "verify" and s["path"].startswith("/pscratch/sd/j/josephrb/eav139-b3-p/"):
+                if s["kind"] == "verify" and s["path"].startswith("/pscratch/sd/j/josephrb/eav139-b3-p"):
+                    self.assertTrue(s["path"].startswith(P_ROOT_REV2 + "/"), s["path"])     # never rev 1's root
                     self.assertEqual(s["sha256"], sums[s["path"]])
+                    seen.add(s["path"])
+        self.assertEqual(len(seen), 30, "15 P products and their 15 receipts, each verified (fails closed on 0)")
+
+    def test_p_rev2_ub_reads_binding_3s_own_root(self):
+        """P rev 2 (#1848): U-B reads P's products where binding 3 writes them, eav139-b3-p2, by binding 3's constant"""
+        sys.path.insert(0, str(HERE))
+        sys.path.insert(0, str(HERE.parent / "binding3"))
+        import make_config_b3 as mb3
+        import make_config_u1 as mcu
+        self.assertEqual(mb3.ROOT, P_ROOT_REV2)
+        self.assertIs(mcu.P_ROOT, mb3.ROOT)
 
     def test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks(self):
         """read u1-r2: a built step the driver would refuse at run time (U-B check_PA did) fails here first"""
