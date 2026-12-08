@@ -1,11 +1,11 @@
-# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.3, 2026-12-08)
+# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.4, 2026-12-08)
 
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.3, a text revision.** Revision 2 answered second read 1
-(`read-1/report.txt`, NOT READY, eight blocking findings) under the director's rulings. Revision 3 answered second read 2 (`read-2/agy/report.txt`, agy
-gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
+**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.4, a wording revision.** Revision 2 answered second read 1
+(`read-1/report.txt`, NOT READY, eight blocking findings) under the director's rulings. Revision 3 answered second
+read 2 (`read-2/agy/report.txt`, agy gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
 (`read-3/codex/report.txt`, codex-school gpt-6.2-sol, NOT READY, seven blocking findings and one non-blocking), and
 the director's note on codex lane B's review of the inventory (§2.1). Second read 4 (`read-4/agy/report.txt`, agy
 gemini-4-hydrogen-xhigh, at `68951809`) found it READY, with three non-blocking findings. Revision 4.1 answers them, adopts
@@ -15,7 +15,9 @@ NO BLOCKER. Revision 4.2 applies its notes and binds LL5D's lateral SIGN in §3.
 unsigned form latent-wrong. Delta read 6 (`read-6/codex/report.txt`, codex-school2, over `36070f82..94564ffe`) found
 NO BLOCKER and was the last read under the director's review cap; its dispositions (`read-6/DISPOSITIONS.txt`, A1,
 B1, B2, C1, D1) bound with #1842. Revision 4.3 folds them and read 6's five notes into the text, so that file no
-longer governs over this one. §11 maps every finding of the six reads to its answer.
+longer governs over this one; delta read 7 found it NO BLOCKER (§11). Revision 4.4 records, in wording only and
+with no read, the director's ruling of 2026-12-08 on the LL5D pilot part's sequencing (§3.3, §6, §7 item 8). §11
+maps every finding of the seven reads to its answer.
 
 **MEASURES:** nothing on NERSC. Its laptop receipts:
 - `receipts/f32/`: the float32 effect on the central result, with full input digests;
@@ -495,7 +497,9 @@ in the stored rows.
     identities are enforced by C-BIND and C-LINK, not by C-SURR (read 6, B2). The per-toy 1e-12 is a PREMISE that the
     pilot package verifies: input errors of 9e-13 at C-UNION (a) can compose to
     about 5e-12 after the shift (read 5). If the pilot measures more, the bound is re-declared before production, not
-    widened at grading. A cellwise union-grid transfer may be kept as a LABELLED diagnostic only; it is not LL5D's
+    widened at grading. The premise is declared verified only when all four union ingredients exist: the toy's side
+    file, the central-at-T side file, the data central side file and the side files of all ten lateral endpoints
+    (the director's ruling, 2026-12-08; §6). A cellwise union-grid transfer may be kept as a LABELLED diagnostic only; it is not LL5D's
     law.
   - The surrogate's code is bound with tier3-design's `ll5d_b` wrapper and its `V2-F2D` packet.
 
@@ -622,7 +626,19 @@ in a separate job on ANOTHER node, for C-REPEAT (second read 2, BF5).
 
 **Controls on every member:** C-FRESH, C-DRIFT, C-BIND or C-RERUN, C-UNION (a) and (b), C-IDX, C-READBACK and
 C-REPEAT. The data members also run C-F, C-FILE, C-SELF, C-FLOW, C-KEY and C-ROW, with member 1 in both dtypes.
-**C-COMPLETE** runs on the pilot's own frozen roster of members 1–7 (1–9 with the LL5D part).
+**C-COMPLETE** runs on the pilot's own frozen roster of members 1–7 (with the LL5D part, also members 8–9, the `135`
+data central and §8's ten endpoint re-unfolds).
+
+**The LL5D pilot part: its sequencing and its added members** (the director's ruling, 2026-12-08). C-SURR's union
+ingredients (§3.3) are the toy's side file (member 8), the central-at-T side file (member 9), the data central
+product's side file (f^∪) and the side files of all ten lateral endpoints (Δ_b^∪). Members 1–9 make neither of the
+last two, and the endpoints' dumps exist only after §8's re-dump. So:
+- the LL5D pilot part (members 8–9) runs AFTER §8;
+- §8's ten re-unfolds (§8 (iv), `s5p_numerics`) run under the data wrapper, so they write the endpoints' side files;
+  they are the lateral class's capture;
+- the `135` data central `data_b-_j-` joins as a member, by C-BIND against its tape copy (`RELEASE-MANIFEST.tsv:52`);
+- C-SURR's 1e-12 premise is declared verified only when all four ingredients exist;
+- the grading-relevant pilot outputs stay sealed until the bind (the director).
 
 **The reference-free pilot leg** is a separate small package, after the wrapper's reference-free mode is bound (§0.1):
 - the U-A central `data_b-_j-` and one U-A set-A replica, by C-BIND on `139`, each with its own lane's background dump;
@@ -654,7 +670,8 @@ float64.
 7. **An estimator fix's validation** (§0.1), if Joseph's Friday decision adopts one.
 8. **The LL5D input route** (§1, route (i)): new pins and a new SF1 manifest on staged copies, with equal content
    digests, as an amendment by tier3-design; the union-grid lateral surrogate and C-LAT (§3.3) with its `ll5d_b`
-   wrapper (C-LAT, C-SURR). Then LL5D's pilot part (§6, members 8–9).
+   wrapper (C-LAT, C-SURR). Then, after §8, LL5D's pilot part (§6: members 8–9, the `135` data central and §8's ten
+   endpoint re-unfolds; the director's ruling, 2026-12-08).
 9. **The coverage-toy family** (Joseph): an added family after the base reruns, with its own roster and price.
 
 ## 8. The lateral re-dump: its own small step, before the lateral class
