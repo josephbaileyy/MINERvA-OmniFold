@@ -1,0 +1,1 @@
+get  '<stdout>' : '/home/j/josephrb/ibucovf-peta-records-20261201/ibucovf-peta-records-20261130-20261201.tar.part' (2026/12/07 15:00:04 1221212160 bytes, 15811.6 KBS )
