@@ -1,0 +1,35 @@
+head 9038670c6956898dc876d5f26a2d5bd34648fd02
+utc 2026-12-08T14:13:51Z
+python 3.12.2
+status-porcelain-lines 0
+test_a_foreign_pair_beside_the_p_pair_still_passes (test_connect_u1.TestExemptP.test_a_foreign_pair_beside_the_p_pair_still_passes) ... ok
+test_a_live_eav139_u1a_beside_the_p_pair_refuses_at_the_fence (test_connect_u1.TestExemptP.test_a_live_eav139_u1a_beside_the_p_pair_refuses_at_the_fence) ... ok
+test_a_wrong_id_refuses (test_connect_u1.TestExemptP.test_a_wrong_id_refuses) ... ok
+test_any_other_eav139_name_refuses (test_connect_u1.TestExemptP.test_any_other_eav139_name_refuses) ... ok
+test_the_ack_file_is_required_and_never_a_symlink (test_connect_u1.TestExemptP.test_the_ack_file_is_required_and_never_a_symlink) ... ok
+test_the_ack_file_must_carry_the_pair (test_connect_u1.TestExemptP.test_the_ack_file_must_carry_the_pair) ... ok
+test_the_ack_file_must_name_the_ack_id (test_connect_u1.TestExemptP.test_the_ack_file_must_name_the_ack_id) ... ok
+test_the_log_is_rechecked_before_the_second_fence (test_connect_u1.TestExemptP.test_the_log_is_rechecked_before_the_second_fence) ... ok
+test_the_p_pair_passes_with_the_logged_row_and_the_ack_text (test_connect_u1.TestExemptP.test_the_p_pair_passes_with_the_logged_row_and_the_ack_text) ... ok
+test_the_right_name_with_an_unlogged_id_refuses (test_connect_u1.TestExemptP.test_the_right_name_with_an_unlogged_id_refuses) ... ok
+test_this_connects_own_name_refuses (test_connect_u1.TestExemptP.test_this_connects_own_name_refuses) ... ok
+test_two_pairs_refuse (test_connect_u1.TestExemptP.test_two_pairs_refuse) ... ok
+test_a_product_not_at_its_recorded_sha_refuses (test_connect_u1.TestFetch.test_a_product_not_at_its_recorded_sha_refuses) ... ok
+test_happy_fetch_extracts_and_verifies_every_product (test_connect_u1.TestFetch.test_happy_fetch_extracts_and_verifies_every_product) ... ok
+test_products_only_at_out_step_depth (test_connect_u1.TestFetch.test_products_only_at_out_step_depth) ... ok
+test_read_u1_r1_fetch_refusals (test_connect_u1.TestFetch.test_read_u1_r1_fetch_refusals) ... ok
+test_steps_json_must_record_exactly_the_outputs (test_connect_u1.TestFetch.test_steps_json_must_record_exactly_the_outputs) ... ok
+test_the_remote_collection_takes_the_products (test_connect_u1.TestFetch.test_the_remote_collection_takes_the_products) ... ok
+test_a_deploy_code_file_at_another_sha_refuses_before_submission (test_connect_u1.TestSubmit.test_a_deploy_code_file_at_another_sha_refuses_before_submission)
+read downstream-r1: a regular deploy/ file (the patch tool) at another sha refuses, at U-A's own M ... ok
+test_a_logged_name_is_never_submitted_again (test_connect_u1.TestSubmit.test_a_logged_name_is_never_submitted_again) ... ok
+test_a_pin_worktree_code_file_at_another_sha_refuses_before_submission (test_connect_u1.TestSubmit.test_a_pin_worktree_code_file_at_another_sha_refuses_before_submission) ... ok
+test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script (test_connect_u1.TestSubmit.test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script) ... ok
+test_the_filled_root_and_lanes (test_connect_u1.TestSubmit.test_the_filled_root_and_lanes) ... ok
+test_the_iris_gate_holds_the_u_a_limit (test_connect_u1.TestSubmit.test_the_iris_gate_holds_the_u_a_limit) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 60.839s
+
+OK
+rc=0
