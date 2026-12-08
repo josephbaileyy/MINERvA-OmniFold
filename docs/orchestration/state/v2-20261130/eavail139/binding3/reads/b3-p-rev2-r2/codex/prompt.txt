@@ -1,0 +1,40 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY DELTA review with a FIXED
+SCOPE. Do not modify, create or delete any file. Read only files under ./inputs (copies made for you). Your final
+message is the report.
+
+CONTEXT. Your earlier read (r1) of "P revision 2" (a NERSC job that patches 135 MeV event dumps to a 139.57 MeV pion
+mass, then checks equivalence) returned NOT READY with:
+- BLOCKER: the packet's diff left out the MP-1 and 5B family configs (config-p-mp1.json, config-p-b5.json) and the
+  removal of config-p-re1.json, so it could not be confirmed that those families run the revised tools.
+- MAJOR 2 (stdout contract): output buffered in the entry sys.stdout or sys.__stdout__ could reach the real stdout after
+  fd 1 is restored, breaking the driver's strict one-JSON parse.
+- MAJOR 3: a failed equivalence read lost its atime evidence and hid the refusal reason from the driver's STOP line.
+The director allows ONE delta read of exactly (a) those omitted config diffs and (b) the fixes for MAJOR 2 and 3.
+Nothing else is in scope. The MINOR findings are not being re-read.
+
+INPUTS:
+- inputs/D1-omitted-configs.diff = git diff <bound commit a08982da> <head> -- config-p-mp1.json config-p-b5.json
+  config-p-re1.json (the omitted diffs, to the final head; inputs/evidence/head.txt).
+- inputs/D2-major-fixes.diff = git diff <r1's reviewed commit 122f2200> <head> for eavail139_patch.py,
+  eavail139_equiv.py, their two test files and the two mutant files. Hunks there that serve the MINOR findings (a digest
+  known-answer test, PYTHONUNBUFFERED dropped in guard children) are context only: report a defect in them only if it
+  breaks MAJOR 2 or 3's fix.
+- inputs/configs/: the three family configs at head. inputs/code/: eavail139_patch.py, eavail139_equiv.py and the
+  unchanged driver eavail139_b3_job.py at head. inputs/evidence/: code-sha256-at-head.txt (shasum of the three code
+  files), fill-check-at-head.txt (the connect fill check), re1-present-at-head-count.txt (0 = config-p-re1.json absent
+  from the head tree), re1-removal-commit-stat.txt.
+
+QUESTIONS.
+(a) Configs: do config-p-mp1.json and config-p-b5.json at head pin the code shas in code-sha256-at-head.txt, under the
+    new job root eav139-b3-p2, with only the root and code shas changed from rev 1 (inputs, protected-list sha, steps
+    and argv otherwise unchanged)? Is re1 fully gone, with no remaining config or step referring to it?
+(b) MAJOR 2's fix: after the guard, can any Python-level buffered write (the entry sys.stdout, sys.__stdout__, a
+    replaced sys.stdout) or C stdio still reach fd 1 before or after the one JSON line, on the normal, refusal and
+    exception paths? Is fd 1 restored on every path? Do the new tests and mutants test what they claim?
+(c) MAJOR 3's fix: on an equivalence refusal after reads, does the refusal JSON carry the moved-atime reads, does an
+    [ATIME] line reach stderr for the driver's incident path (check against eavail139_b3_job.py's stderr parsing), and
+    does [REFUSED] end stderr so the driver's STOP line quotes it? Do the tests and mutants test this?
+
+REPORT. Start with one line: VERDICT: READY, VERDICT: REVISE (only MAJOR/MINOR, no BLOCKER), or VERDICT: NOT READY
+(any BLOCKER). Then each finding tagged BLOCKER, MAJOR or MINOR, with file and quoted code and a concrete failure
+scenario. Say what you checked and found sound. Do not invent line numbers.

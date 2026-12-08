@@ -1,0 +1,12 @@
+The packet was a scratch directory of COPIES (not committed here), built at head fcd33a9ea2831dd5e1ddd76262047e8ce8965c90.
+- inputs/D1-omitted-configs.diff = git diff a08982dab5109e8f8037c9dd3319235bf46a6f1c <head> -- binding3/config-p-mp1.json
+  binding3/config-p-b5.json binding3/config-p-re1.json (r1's BLOCKER: the omitted diffs);
+- inputs/D2-major-fixes.diff = git diff 122f2200a7654cacef3bb49ccf3fba72dcaf51f6 (r1's reviewed head) <head> -- nd-unfolding/eavail139_patch.py
+  binding3/eavail139_equiv.py nd-unfolding/tests/test_eavail139_patch.py binding3/test_eavail139_equiv.py
+  binding3/mutants_eavail139_b3.py nd-unfolding/eavail139_mutation.py (r1's two MAJOR fixes, 1cf70b0d and b79ee981);
+- inputs/configs/: copies of config-p-{cv,mp1,b5}.json at head; inputs/code/: copies of eavail139_patch.py,
+  eavail139_equiv.py, eavail139_b3_job.py at head;
+- inputs/evidence/: head.txt; code-sha256-at-head.txt (shasum of the three code files); fill-check-at-head.txt
+  (fill_connect_b3.py check: FILL-CHECK OK, rc 0); re1-present-at-head-count.txt (0); re1-removal-commit-stat.txt
+  (git show --stat 6b26a5f9a).
+inputs-sha256.txt lists every packet file's sha256. Scope (the director, 2026-12-08): exactly those diffs; no other read.

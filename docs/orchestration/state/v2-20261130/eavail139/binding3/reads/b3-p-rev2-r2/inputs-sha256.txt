@@ -1,0 +1,13 @@
+328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab  ./code/eavail139_b3_job.py
+a9ff2ce862c9046c380c118ce3940a77185d406a58c650ade6227ccb39e308e3  ./code/eavail139_equiv.py
+5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7  ./code/eavail139_patch.py
+3c66ac6eeed8d106d30681b4fca5baadc64a34f56ff212b513a7af2b4b51cf53  ./configs/config-p-b5.json
+6a4a487f8c727befd93fe4fc3e7e4af5ff63204d16e2c62fbaad44b6dd5a3aa7  ./configs/config-p-cv.json
+23ac52febfdbbbfcd5ac3d14dc84599ae023ba832f10968d81d48e459e768cff  ./configs/config-p-mp1.json
+efd5a113a2c2624cdeeddee47b6b3e80b6901660ffee73b791ea54951406fdb2  ./D1-omitted-configs.diff
+a20435c23e830805308698ac0be5a1c4c6d2fcb654f671c7a6c998310f28cf3c  ./D2-major-fixes.diff
+36fdd2d45756bb08d8c50521e35c795dbc6a15089f94196e697782faead83d64  ./evidence/code-sha256-at-head.txt
+8d45d994239fb9ef03a25252d0be95859e1697a5b10e28cd2318394313f3b51c  ./evidence/fill-check-at-head.txt
+b471878a241ca84ee657e2dc9d2884dd583bbb13094733c133a95c3aed950566  ./evidence/head.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./evidence/re1-present-at-head-count.txt
+fd6e248dfa2c2f3737a441f1906d02459d3f90510b22a00b090da13078e35729  ./evidence/re1-removal-commit-stat.txt
