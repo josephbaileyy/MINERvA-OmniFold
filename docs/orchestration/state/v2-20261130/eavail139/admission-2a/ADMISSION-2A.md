@@ -1,6 +1,6 @@
 # 2a admission at 139.57 MeV (S1 pilot): G3 products + G4 matched CV, evaluated locally
 
-**Status:** RUN 2026-12-08 at code head `d1ffc8674f5e365b371c1c58bbec8ee4c17d4ea3`: **ALL PASS** (16 lines, rc 0; `receipts/run-20261208/`). G3 passes 7/7 universes and G4 passes bitwise, so 2a is admitted on G3 + G4 with G2 deferred. Admission authorizes nothing by itself; 2b needs its own decision.
+**Status:** RUN 2026-12-08 at code head `d1ffc8674f5e365b371c1c58bbec8ee4c17d4ea3`: **ALL PASS** (16 lines, rc 0; `receipts/run-20261208/`). G3 passes 7/7 universes and G4 passes bitwise. These are the gates the director's 2026-12-08 (c) ruling names for 2a's admission while G2 is deferred; recording the admission, and any 2b decision, is the director's.
 **Owner:** the eav139 lane. **Governing rulings:** the director, 2026-12-08 (c) and (d), below.
 
 ## 1. What is decided
