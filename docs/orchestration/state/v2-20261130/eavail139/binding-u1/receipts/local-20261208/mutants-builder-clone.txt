@@ -1,0 +1,6 @@
+# builder mutants, each on a throwaway --shared clone of ~/wt-eav139-b2 at its head, one local commit (the builder's tests build from the committed head); miniconda3 Python 3.12.2; run 2026-12-08
+# test head: c9004cc9390890d9b06cdc0167000ba1562fbf4f (the test-fix commit; the docs commit after it changes no test or code byte)
+# UA_PLSHA_WRONG: lane_config writes "protected_list_sha256": "0" * 64 (U-A builder); PROOT_REV1: P_ROOT = f"{P}/eav139-b3-p"
+PROOT_REV1 rc=1 Ran 7 tests in 114.522s FAILED (failures=3)  FAIL: test_p_rev2_ub_reads_binding_3s_own_root FAIL: test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks FAIL: test_ub_is_deterministic_from_the_committed_fetch 
+UA_PLSHA_WRONG rc=1 Ran 7 tests in 158.391s FAILED (failures=1)  FAIL: test_ua_is_deterministic_and_equals_the_committed_configs 
+# UA_PLSHA_WRONG killing assertion: test_make_config_u1.py:92 (the HEAD-vs-M non-code field equality), config-ua-lane0.json

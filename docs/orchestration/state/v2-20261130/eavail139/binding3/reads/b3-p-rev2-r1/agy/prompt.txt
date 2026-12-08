@@ -1,0 +1,37 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY review. Do not modify,
+create or delete any file anywhere except the single report file named at the end. Read only files under the
+directory ./inputs (your working directory holds copies made for you); do not read anything outside it.
+
+CONTEXT. A NERSC compute job ("P", job 62727334) re-expresses existing 135 MeV event dumps at a 139.57 MeV charged-pion
+mass. It STOPped on all four families (inputs/docs/.../binding3/receipts/fetch-20261206/STOP-LINES.txt):
+- cv: the equivalence tool's sentinel alignment counted 0 sentinel rows in the truth E_avail column, expecting 2801.
+  A later read (inputs/.../receipts/cvread-20261206/cvread.json) found the 2801 rows carry -9999 in columns 3 (q3,
+  1327 rows) and 4 (W, 1474 rows) of MCgen, never in E_avail.
+- b5 and mp1: the patch tool's stdout was "[INFO] signal: kept=..." (from unfold_nd_omnifold_unbinned.collect_signal_nd,
+  see inputs/unfold_nd_omnifold_unbinned.py.lines500-525.txt) followed by the JSON, and the driver
+  (inputs/.../binding3/eavail139_b3_job.py, step_tool, `json.loads(sout)`) requires stdout to be exactly one JSON
+  object. The real rev-1 stdout is inputs/.../receipts/fetch-20261206/out/b5/out/patch-b5_PA.stdout.txt.
+- re1: dropped (its source files predate a needed branch).
+
+THE REVISION (inputs/rev2.diff is the full diff against the bound commit; current files are copied beside it):
+1. nd-unfolding/eavail139_patch.py and binding3/eavail139_equiv.py: main() now runs the work inside
+   stdout_to_stderr(): Python sys.stdout redirected to sys.stderr AND fd 1 dup2'd onto fd 2; C stdio flushed with
+   fflush(NULL) before fd 1 is restored; only then is the one JSON line printed. The driver's strict parse is unchanged.
+2. eavail139_equiv.align_sentinels: mask = any(MCgen < -9000, axis=1); requires count == 2801, the sha256 of the
+   mask's row indices == KI76_IDX_SHA256 (copied from cvread.json), zero such rows in the re-dump, and the row counts
+   to balance; order-preserving boolean mask.
+3. Configs regenerated for three families under a new job root; NEED_BYTES and tests updated.
+4. New tests and mutants (see the diff). Section 9 of EAVAIL139-BINDING-3.md is the amendment text.
+
+QUESTIONS. Look for anything that could make the revised job (a) accept a wrong or unverified result, (b) still fail
+the strict one-JSON parse in production (e.g. output paths the guard misses: subprocesses the tools spawn, ROOT/C++
+output buffered in std::cout or elsewhere, Python warnings, atexit handlers, output during import before main()
+runs, argparse paths, exceptions escaping main), (c) mis-align or wrongly refuse the CV unit (the mask, threshold,
+float32 comparison, NaN handling, the digest's dtype/endianness, a row with sentinels in two columns), (d) a test or
+mutant that does not test what it claims, or a stated fact in section 9 that the inputs contradict. Also check that
+the guard leaves fd 1 and sys.stdout correctly restored on every exit path (normal, refusal, SystemExit, other
+exception).
+
+REPORT. Write your report ONLY to ./report.txt. Start with one line: VERDICT: READY or VERDICT: NOT READY. Then list
+findings, each tagged BLOCKER, MAJOR or MINOR, with file:line and a concrete failure scenario. Say explicitly what you
+checked and found no problem with. Do not invent line numbers; quote the code you mean.

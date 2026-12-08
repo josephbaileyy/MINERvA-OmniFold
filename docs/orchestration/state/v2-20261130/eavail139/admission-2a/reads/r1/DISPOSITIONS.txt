@@ -1,0 +1,35 @@
+Read r1 (codex-school, gpt-6.2-sol): VERDICT REVISE, 0 BLOCKER, 3 MAJOR, 3 MINOR. Each is disposed of below.
+
+M1 MAJOR  identity is the product's claim (Flux_0 file with Flux:99 meta passes; G4 accepts a non-CV meta)
+          FIXED: identity_and_references() requires meta universe == the path's band:idx; cv_gate requires universe
+          CV with universe_info.cv_control true. Tests: test_a_universe_whose_meta_is_another_universe_fails,
+          test_a_cv_control_that_is_not_the_flagged_cv_fails. Mutants NO_UNIVERSE_IDENTITY, NO_CV_IDENTITY,
+          NO_CV_FLAG killed.
+M2 MAJOR  background and G4 comparisons are numeric (+0.0/-0.0; G4 float conversion, empty arrays)
+          FIXED: same_bytes() (dtype, shape, bytes) for the three background arrays; G4 requires both stored
+          xsec_flat float64 of shape (65856,) and same_bytes as well as s1's array_equal. Tests:
+          test_background_bkg_nd_and_signed_zero_differences_fail (bkg_nd, signed zero, same bytes as int64),
+          test_g4_refuses_a_float32_store_or_a_signed_zero. Mutants NO_BKG_ND, BKG_NUMERIC_EQUAL, NO_DTYPE,
+          G4_NUMERIC_ONLY, G4_NO_DTYPE, CV_ALLCLOSE killed.
+M3 MAJOR  a missing weight reference passes (null digests vs absent map entries compare None == None)
+          FIXED: identity_and_references() requires each recorded digest to be a sha256 AND its reference to exist.
+          Test: test_null_digests_with_no_reference_fail (null digests; valid digests with the config entries
+          dropped). Mutant NO_NULL_REF killed.
+m1 MINOR  stable filesystem / serial CLI / traceback / PASS before STOP / --help rc 0
+          FIXED (traceback): any exception in the run prints "REFUSED <type>: <reason>" and STOP, rc 1
+          (test_a_malformed_record_is_refused_not_a_traceback; mutant MALFORMED_TRACEBACK killed).
+          STATED (the rest), docstring and ADMISSION-2A.md section 3: one serial run (pins() not re-entrant) on
+          read-only local copies (chmod 444, the lane's own scratch) that nothing rewrites between the sha check and
+          the load; the admission result is the last line plus the exit status; --help is not a run.
+m2 MINOR  tests miss bkg_nd and the central bootstrap expectation; the runner counts any nonzero rc as a kill
+          FIXED: tests added (above, and test_central_with_a_bootstrap_seed_fails); mutants NO_BKG_ND and
+          NO_CENTRAL_BOOTSTRAP killed. The runner now counts a kill only when a named test fails; a loader error
+          is BROKEN and counts against the run.
+m3 MINOR  documentation overstates exact equivalence and the output contract; "input digests on every product"
+          FIXED: ADMISSION-2A.md section 1 now says the unchanged products gate fails each universe and the
+          unchanged cv gate stops at the CV control's meta; section 3 lists every way the gate is stricter than
+          s1 and the output contract.
+
+After the fixes: 29 tests OK, 30/30 mutants killed (receipts/). The reader's "Checked and sound": six record pins
+and 28 weight digests match; the real CV and O5 metas pass their checks; the three background metas differ only in
+seconds; the seven pilot identities and 12 paths agree; G2 stays deferred; no value printed.

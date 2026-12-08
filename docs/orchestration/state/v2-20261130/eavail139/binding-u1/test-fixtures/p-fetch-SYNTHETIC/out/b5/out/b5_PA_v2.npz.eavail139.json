@@ -1,6 +1,6 @@
 {
  "mode": "npz",
  "note": "SYNTHETIC test fixture, not a fetch",
- "out": "/pscratch/sd/j/josephrb/eav139-b3-p/b5/out/b5_PA_v2.npz",
+ "out": "/pscratch/sd/j/josephrb/eav139-b3-p2/b5/out/b5_PA_v2.npz",
  "out_sha256": "e2de17b1fa61bafa92740e998984c5e31e3e7fb79fb63f990ba57df84f76e898"
 }

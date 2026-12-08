@@ -38,7 +38,7 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
                     re.M)
 TARGETS = {"job": ("eavail139_b3_job.py", "test_eavail139_b3_job.py"),
            "equiv": ("eavail139_equiv.py", "test_eavail139_equiv.py")}
-SUPPORT = []
+SUPPORT = ["receipts/cvread-20261206/cvread.json"]    # P rev 2: TestCvReadFixture's fixture (the cv read's real output)
 WRAPPER = r"""
 import json, sys, unittest
 sys.path.insert(0, ".")
@@ -137,6 +137,21 @@ MUTANTS = [
     ('job', 'STARTUP_HOOK_OFF', '        if hooks:', '        if False:', 'test_p_r1_a_startup_hook_on_pythonpath_refuses'),
     ('job', 'R4_HOOK_PY_ONLY', 'if n.split(".")[0] in ("sitecustomize", "usercustomize")', 'if n in ("sitecustomize.py", "usercustomize.py")', 'test_r4_a_sitecustomize_package_on_pythonpath_refuses'),
     ('job', 'CONFIG_SHAPE_OFF', '        raise ValueError("the config is not an object with a list of step objects")', '        pass', 'test_a_null_config_is_a_config_refusal'),
+    ('equiv', 'REV2_MASK_EAVAIL_ONLY', '    return np.any(np.asarray(mcgen) < np.float32(SENTINEL_BELOW), axis=1)', '    return np.asarray(mcgen)[:, 2] < np.float32(SENTINEL_BELOW)', 'test_p_rev2_sentinels_in_q3_and_w_are_found'),
+    ('equiv', 'REV2_THRESHOLD_INCLUSIVE', '    return np.any(np.asarray(mcgen) < np.float32(SENTINEL_BELOW), axis=1)', '    return np.any(np.asarray(mcgen) <= np.float32(SENTINEL_BELOW), axis=1)', 'test_the_threshold_is_below_minus_9000'),
+    ('equiv', 'REV2_IDX_OFF', '    if idx_sha256(sent) != expect_idx:', '    if False:', 'test_the_index_digest_must_match'),
+    ('equiv', 'REV2_REDUMP_SENTINEL_OFF', '    if n_red != 0:', '    if False:', 'test_a_sentinel_in_the_redump_refuses'),
+    ('equiv', 'REV2_COUNT_OFF', '    if int(sent.sum()) != expect:', '    if False:', 'test_count_must_be_exact'),
+    ('equiv', 'REV2_ROWS_OFF', '    if n_p - int(sent.sum()) != n_d:', '    if False:', 'test_the_row_count_must_balance'),
+    ('equiv', 'REV2_PIN_EDITED', 'KI76_IDX_SHA256 = "18df856a', 'KI76_IDX_SHA256 = "18df856b', 'test_the_index_digest_is_the_reads'),
+    ('equiv', 'REV2_NO_FD_REDIRECT', '        os.dup2(2, 1)\n', '        pass\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
+    ('equiv', 'REV2_NO_PY_REDIRECT', '        with contextlib.redirect_stdout(sys.stderr):\n', '        with contextlib.nullcontext():\n', 'test_a_replaced_sys_stdout_still_gets_only_the_json'),
+    ('equiv', 'REV2_NO_FFLUSH', '            ctypes.CDLL(None).fflush(None)\n', '            pass\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
+    ('equiv', 'REV2_NO_RESTORE', '            os.dup2(saved, 1)\n', '            pass\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
+    ('equiv', 'REV2_IDX_BIG_ENDIAN', 'np.flatnonzero(mask).astype("<i8")', 'np.flatnonzero(mask).astype(">i8")', 'test_the_digest_is_of_little_endian_int64_indices'),
+    ('equiv', 'REV2_REFUSAL_ATIME_DROPPED', '        moved = refusal_atime_moved()\n', '        moved = []\n', 'test_a_refusal_after_a_read_keeps_its_atime_evidence'),
+    ('equiv', 'REV2_REFUSED_LINE_OFF', '        print(f"[REFUSED] {type(e).__name__}: {e}", file=sys.stderr)\n', '        pass\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
+    ('equiv', 'REV2_DUNDER_FLUSH_OFF', '            for s in (entry, sys.__stdout__):\n', '            for s in (entry,):\n', 'test_a_replaced_sys_stdout_still_gets_only_the_json'),
 ]
 
 
@@ -165,7 +180,8 @@ def main(argv=None):
         print(f"refusing to overwrite {out}", file=sys.stderr)
         return 2
     rec = {"schema": "eavail139-b3-mutation/1", "harness_sha256": sha(Path(__file__)),
-           "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "controls": {}, "mutants": []}
+           "files": {f: sha(HERE / f) for f in [f for t in TARGETS.values() for f in t] + SUPPORT}, "controls": {},
+           "mutants": []}
     ok = True
     with tempfile.TemporaryDirectory(prefix="eavail139-b3-mut-") as td:
         td = Path(td)
@@ -175,6 +191,7 @@ def main(argv=None):
             for f in name:
                 shutil.copy2(HERE / f, bdir / f)
         for f in SUPPORT + [x.name for x in HERE.glob("config-*.json")]:
+            (bdir / f).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(HERE / f, bdir / f)
         controls = {}
         for t, (src, test) in TARGETS.items():

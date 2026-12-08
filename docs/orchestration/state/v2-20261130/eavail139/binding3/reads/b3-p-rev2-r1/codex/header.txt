@@ -1,0 +1,12 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /private/tmp/claude-501/s/351080242123/scratchpad/read-p-rev2-r1c
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a252f2-5253-7161-8ff8-39237f84eb63
+--------
