@@ -1,0 +1,23 @@
+You are an independent second reader (read 3) of a design declaration in the MINERvA-OmniFold repository.
+READ-ONLY. Never create, modify or delete any file anywhere; print your report as your final answer (captured from
+stdout). Do not run any network or remote command.
+
+The repository at commit 2e03a54986379d4c5e4efad81c98c3f758a093d5 is copied at /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-3/agy/inputs/repo (some protected paths were excluded on purpose; say "not in copy"
+if a cited file is missing). The wrapper branch writer/ensemble-data-20261207 at 168c614b538a3f1b9df140e3d32de0aac75b4b0e is copied at
+/Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-3/agy/inputs/writer-branch (nd-unfolding/ensemble/*.py and the writer-premise and writer-draft receipts). Let
+D = /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-3/agy/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207.
+
+READ: D/ENSEMBLE-DECLARATION.md (revision 3), the previous read's report D/read-2/agy/report.txt (NOT READY, five
+blocking findings BF1-BF5 and NB1-NB3), D/read-1/report.txt, D/DIRECTIONS-20261207.txt, D/receipts/, D/drafts/, and
+the merged inventory /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-3/agy/inputs/repo/docs/orchestration/state/ensemble-inputs-inventory-20261207/. Open every file:line the
+declaration cites that bears on a control, a count, a roster, an input, a code version or a code behaviour, and check it
+(code under /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-3/agy/inputs/repo/nd-unfolding/, product metas under D/../s1/readout/s1_assembly/*.npz may be read with numpy).
+
+ANSWER:
+1. For EACH of read 2's findings BF1-BF5 and NB1-NB3: ANSWERED / PARTLY / NOT, with evidence.
+2. New findings, each BLOCKING or NON-BLOCKING, with file:line and a concrete failure scenario. A finding is BLOCKING
+   only if the declaration, bound as written, would let a wrong product be accepted, or would make a declared control
+   impossible to run. Things deferred to a named, fenced later package (§7) are NON-BLOCKING unless the deferral
+   itself hides a defect.
+3. A verdict: READY or NOT READY for binding as a design declaration (paper only; no runs authorized by it).
+Plain text, under 150 lines, every claim with path:line.

@@ -1,0 +1,4 @@
+account: Grok (free plan), grok 1.0.100, model grok-4.7, reasoning high, --sandbox read-only, --disable-web-search, write tools disallowed, cwd = /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/grok, inputs then at /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/grok/inputs (moved to /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs for agy)
+runner: run.sh sha256 488bd9da8ba9cbbf5f6c758be53f01b062cd3f22c34c9e6df01d4be3a23d763b
+start=2026-12-08T03:49:43Z
+rc=1 end=2026-12-08T03:51:24Z

@@ -1,0 +1,16 @@
+You are an independent second reader for a physics-analysis repository (MINERvA-OmniFold). Read-only: do not modify any file.
+
+The working directory is a git worktree at commit f792d67f. Review the new design declaration:
+  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md
+its receipts under ensemble-20261207/receipts/, and the erratum
+  docs/orchestration/state/measurement-paper/5d-community-20261024/FD-1B-DECLARATION-ERRATUM-1.md
+
+Do these checks, by your own reading of the repository (git grep, git show, reading files). Do not trust the declaration's summaries.
+1. CITATIONS: for every file:line citation and every quoted record, open the cited file and say whether it says what the declaration claims. List each one you checked and its result. Flag any that are wrong, stale or missing.
+2. ARITHMETIC: recompute every number in sections 3 and 4 from its stated inputs (row count 32,849,103; the rates; the counts). Say where you agree and where you differ.
+3. CODE PATHS: section 1 claims each producer reaches s5c_unfold.unfold through the module attribute (so the ess_capture wrappers fire), except pv-ladder/pvl_unfold.py. Verify against nd-unfolding/*.py and nd-unfolding/ess_e/ess_capture.py.
+4. INVENTORY: is any input of any listed class missing from section 2? Is any "off-scratch copy" claim unsupported by a committed record?
+5. CONTROLS: are the controls in section 5 sufficient to detect: a wrong row alignment; a non-reproducing rerun; a union-grid histogram that is wrong only at the three shifted pT edges (0.075, 0.325, 0.475 against 0.07, 0.33, 0.47); a precision change; an incomplete class? Name any failure mode no control catches.
+6. The erratum: is its correction supported by the records it cites?
+
+Report: a numbered list of findings, each with severity (blocking / should-fix / nit), the evidence (path:line and quoted text), and a one-line fix. End with a verdict line: "VERDICT: READY", "VERDICT: READY WITH FIXES" or "VERDICT: NOT READY".
