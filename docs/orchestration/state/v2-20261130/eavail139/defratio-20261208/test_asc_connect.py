@@ -371,7 +371,8 @@ class TestSubmit(Case):
         rc, out = r.submit()
         self.assertEqual(rc, 5, out)
         self.assertIn("submission-log line", out)
-        self.assert_no_sbatch(r)
+        self.assertFalse([c for c in r.calls() if "sbatch --parsable" in c])
+        self.assertEqual(r.sublog.read_text(), "4242 nope eav139_zz\n")    # the log is not appended to
 
     def test_remote_refusals_make_no_sbatch(self):
         cases = [({"showquota": b3.quota("19.20")}, 7, "quota"),
