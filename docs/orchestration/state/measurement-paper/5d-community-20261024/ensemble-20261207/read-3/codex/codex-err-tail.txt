@@ -1,0 +1,40 @@
+- S = `docs/orchestration/state`, U = `S/v2-20261130/eavail139/binding-u1`
+- I = `S/ensemble-inputs-inventory-20261207`
+
+Read 2 dispositions
+
+BF1 — PARTLY. The reference-free 139 mode, metadata, and pilot are explicitly fenced. One repeat witness per production node replaces the 1% rule. Missing 139 inputs are held behind their bindings. The repeat predicate still cannot pass for separate Slurm jobs under the declared side-file format. See finding 1. (D:86–106,125–138,465–467,486,564)
+
+BF2 — PARTLY. The sampled NPZ metadata confirms the three code sets. U-A pins the historical producers and now has an unambiguous background rule, including the lane-4 dump for members without a U-A reference. A fix gets separate validation. The overlay as specified still cannot launch the historical wrapper. See finding 2. (D:60–96,111–123; M/s1/readout/s1_assembly/SHA256SUMS:2,19,177,257,267,277; U/EAVAIL139-BINDING-U1.md:50–65; U/receipts/fetch-ua-20261206/npz.manifest.txt:2,13,24,35,46,53,59–68)
+
+BF3 — PARTLY. The release roster now supplies reference digests separately. The A7 fine ratios have tape pins and a literal-path restore route outside the protected list. The central reference is on tape despite being listed among the Git copies. The LL5D ruling resolves `pins.json` relocation but leaves a second absolute-path lookup unresolved. See finding 3. (D:209–218,250–265,428; M/release-finegrid-20261207/RELEASE-MANIFEST.tsv:52; I/INPUTS.tsv:2674–2677; N/s5p_truths.py:238–242; M/fd/rpd-reco/p0e1-20261126/production-config.ready.json:7–44)
+
+BF4 — ANSWERED for the reported mechanics. C-SELF independently sums saved row contributions. C-KEY checks the captured truth selection and ordered saved weights. C-READBACK evaluates the files read from disk against the product read from disk. C-COMPLETE has a separate class-verifier package. The cross-table read gap is a separate defect. See finding 4. (D:417–418,431–438,487; W/ensemble_data.py:525–565,581–593,668–697)
+
+BF5 — PARTLY. The 135 pilot adds model, flux, and detector universes, a PV closure, C-COMPLETE, and repeats across all writers. LL5D has a held pilot part and 139 has a separate leg. The C-REPEAT conflict still prevents the required pilot PASS, and the optional combined roster identifies two LL5D members under one member number. (D:435,446–472; M/s1/tasks-pilot.tsv:3,5,8; N/pv-ladder/tasks.tsv:31; N/s5p_universe.py:83–86,219–224)
+
+NB1 — PARTLY. Period inputs and remaining child flags are now attributed correctly, and A7 truth comes from half B. The LL5D toy formula is supported, but `fd_1b_mc.py:293–294` is a schema check. The truth calculation is in `fd_1b_toys.py:276–294`, through `fd_1b_mc.py:332–337`. (D:175,223–234; N/fd_ct_period_inputs.py:309–324; N/s5p_nullexp.py:240–257; N/ll5d_b.py:141–146,267–273)
+
+NB2 — ANSWERED. The inventory has 63 `none` rows over 61 paths. The declaration now accounts for 10 direct reads, 20 lateral inputs to regenerate, and 33 rows outside the rerun reads. It excludes the three backed merge receipts and identifies row 1199 as an upstream U-A background-build read. (D:269–290; I/README.md:66–88,156; I/INPUTS.tsv:1175–1181,1199; U/config-ua-lane4.json:152–185)
+
+NB3 — ANSWERED. The arithmetic reproduces 2.56 GB for held-out side files and the two requested step-wall ranges. The GPU account balance is backed by the quoted `iris` receipt. Coverage-toy pricing has its own fenced package. (D:371–394,491; E/receipts/arith/arith.py:24–35; E/receipts/arith/arith-console.txt:6–8; U/receipts/submit-ua-20261206/iris.txt:4)
+
+New findings
+
+1. BLOCKING — C-REPEAT compares bytes that necessarily change between jobs. A repeat of `data_b1_j101` can have identical numerical arrays and a different `slurm_job`. That changes the raw product SHA-256 copied into the side-file metadata, so the side files differ bit for bit. The in-memory probe reproduced this with identical arrays and two job IDs. The comparison needs a stable identity or a declared normalization that still verifies each side file’s raw-product link. (D:104,333–340,446–472; N/s5p_numerics.py:203–217; W/ensemble_data.py:569–581,668–677)
+
+2. BLOCKING — The specified historical deployment omits required wrapper dependencies. Overlaying only `nd-unfolding/ensemble/` on `abdc88c5` leaves the first 135 pilot member unable to import `evw5d`. The historical objects also lack ESS, the default roster, and the protected-path config. The wrapper resolves these against its own installation root. A pinned wrapper checkout with a separate `--producer-repo` is supported by the code, but §0.1 specifies a different deployment. (D:69–85,452; W/ensemble_data.py:24–43,57–61,374–392,738–740,764–773; N/evw5d/evw5d.py:52–54,79–83; N/ess_e/ess_capture.py:44–45)
+
+3. BLOCKING — LL5D re-pinning leaves the SF1 manifest bound to the old bank path. `load_world` calls `load_tdw_ref`, which verifies the original SF1 manifest and looks up each GEANT file by `str(a.bank / filename)`. The manifest records the protected original paths. I exercised that lookup against the committed manifest with a staged bank path. It refused `GEANT_Neutron_0_tdw.npy` before opening the staged array. The amendment must also bind the SF1 path mapping while preserving the six content pins. (D:203–218,258–265,489–490; N/ll5d.py:255–278,570–575; S/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt:592,596,600,604,608,612; M/fd/receipts-ll5d/bulk/rerun129/package/sbatch-ll5d-rerun129.sh:32–40)
+
+4. BLOCKING — C-ROW can accept the wrong kinematics table. Its operative check takes only the entry count and digest. The 139 patch can change truth E_avail while preserving the same selected row indices. A reader using the declared check can therefore attach a 135 column to the 139 table. An in-memory two-table probe passed C-ROW with identical entries and different table digests. Require the table digest and definition/input identity at consumption. (D:50–54,296–302,320–321,432; N/eavail139_patch.py:989–997,1029–1035; W/ensemble_common.py:250–263)
+
+5. BLOCKING — The 135 expansion has no reference-free acceptance path. `data_b51_j151` is within the declared 2,000-member production and outside the saved 50. Giving it a frozen roster row still leaves the pinned wrapper requiring a reference file and digest, then running C-BIND. The named reference-free wrapper package covers 139 only. (D:55–59,69–73,86–96,184–189,479–486; M/release-finegrid-20261207/README.md:98–101; W/ensemble_data.py:597–618,668–673,729–746)
+
+6. BLOCKING — The declared union-grid lateral surrogate can change the LL5D draw law. The bound shift is the difference between the two endpoints, with X01 applied for MINOS, then transferred to the tune and multiplied by a random sign divided by two. An endpoint-minus-central rule gives a different answer. With endpoints 8 and 14, central 10, and a unit tune-transfer factor, the bound shifts are ±3. The endpoint deviations are −2 and +4. Both endpoint side files can pass C-UNION while the surrogate is wrong. (D:350–352,433–434; M/LL5D-DECLARATION.md:159,274–279; N/fd_1b_score.py:160–177,249–257)
+
+7. BLOCKING — The LL5D truth rules conflict for null-role products. The side-file schema requires `union_xtrue` wherever the producer saves `xtrue_flat`, while §1 says the null roles have no truth operand. The roster’s `ll5d_ar23_central_T.npz` is a concrete counterexample. Its producer saves nominal `xtrue_flat`, so omitting the operand prevents the required truth C-UNION checks. Specify the nominal truth operands for central, seed, and block products, and distinguish storage from eligibility for closure. (D:182,223–234,333–336,433–435; N/ll5d_b.py:239–251,253–260,275–282; M/fd/receipts-ll5d/hpss-u/run/cluster/manifests/SHA256SUMS.null_roles:175–178)
+
+8. NON-BLOCKING — The reservation formula omits repeat witnesses. With one repeat per production task, budgeting only the roster’s first attempts underprices the work, especially when arrays have few members per task. The submit gate still checks the actual reservation against the allocation. (D:104,388–409)
+tokens used
+264,349

@@ -1,0 +1,12 @@
+f24b99bdc994fec3967c27059e595d1b34ec03586a0d1bf9cdab1d6d1188e187  ./attempts/agy-command.txt
+2173d2b946b03dc9ccee3b5c7521d9b0ef85b2a7595ed198deb31754248f73a1  ./attempts/agy-prompt.txt
+1870c93539e650c3318ef91c94c7756353621e09c1893f1558ee836e34a4c58d  ./attempts/agy-stderr.txt
+14147ca30cfba91c81e2c95eaa65211531eacac4a47bb624db6b698d2a26126a  ./attempts/grok-command.txt
+2ff3710a86a1f10a306128a678a1b6625cc97fb99412fdd1abde9820f8c93e92  ./attempts/grok-prompt.txt
+12a1c0eb743b79ae06e8c88a19ce8596245ac7febd153c63a82604707317f486  ./attempts/grok-report.txt
+c1e34e75828933df88e4e812cfffe997c884f9b61f3af59c251b5ec7b472b9a3  ./attempts/grok-stderr.txt
+a1459b8655280778b5e1ef33c62a6a7e65008b04d98364cebff62daa323c5d1f  ./codex/codex-err-full.sha256.txt
+c46a746faced9f6dd66ba5af884de1bc5c4f60792eadc02344329fed53cd9692  ./codex/codex-err-tail.txt
+f69695db9fd148e19ffd12bc65429ac5352da18c3ae8710a38cf699081265fb8  ./codex/command.txt
+18ee07dc80596b78d0de8f8fea7ca183e0737d44eb18654522f5e4869c687d30  ./codex/prompt.txt
+4b618a0cf00b33a8d5fa49eaae443828c0c5cce9c9dfa7fc253b969a4544f23b  ./codex/report.txt

@@ -1,0 +1,23 @@
+DISPOSITIONS of delta read 6 (codex-school2 gpt-6.2-sol high, 36070f82..94564ffe): VERDICT: NO BLOCKER.
+Under the director's review cap (2026-12-08), this is #1842's LAST read. Its notes bind as the dispositions below. There is
+no re-read. Where a disposition corrects the declaration, THIS FILE GOVERNS over ENSEMBLE-DECLARATION.md at 94564ffe
+until the next revision folds it in.
+
+A1 (§3.3, the pivot's operand). The pivot is k = the FIRST index of the maximum of diag B (numpy.argmax), and the sign
+   is ε_b = sign(Δ_b[k]) on the PROJECTED 16-cell difference Δ_b = U₁₆ Δ_b^∪. Equivalently it is (U₁₆ Δ_b^∪)[k] on the
+   union input. U₁₆ is never applied twice. For a nonzero block, 2B[:,k]/√B_kk = sign(Δ_b[k]) Δ_b (read 6).
+B1 (§3.3, §5, what C-SURR proves). "A pair whose pivot is negative fails here" is too strong. Two wrong signs can
+   cancel in the 16-cell sum (bands with identical 16-cell shifts and opposite draws), while their shifts on the
+   published bins still differ. The RULE is §3.3's per-band sign binding: each band's ε_b is frozen from S1 by A1 and
+   recorded per band. Every surrogate that uses ε_b, on any binning, uses that frozen per-band value. C-SURR checks the
+   16-cell SUM against LL5D's surrogate. tier3-design reports that its grader (`v2_f2d_grade.py` at 0ff18125, V2-F2D
+   control 5 (c)) tests a negative-pivot band: ε = −1 passes and ε = +1 is refused. This lane has not run that test.
+B2 (§5, C-SURR's inputs). C-SURR runs on a toy's product, its recorded draw, the named side files and the bound S1
+   inputs. The toy and side-file identities are enforced by C-BIND and C-LINK, not by C-SURR. The 1e-12 per toy is
+   still a premise the pilot verifies (§3.3).
+C1 (§1, SF1). The loader hashes the SF1 manifest itself and, against it, exactly six GEANT tdw arrays
+   (ll5d.py:92-94,246-289). Other run-time reads are hashed against their own pins. An unused Rvp1pi file is therefore
+   caught only at staging (A3 rev 4.1 §4 rule 2), as §1 says.
+D1 (§11, the read-5 table). "The other five confirm the change" should read "the other five confirm the change.
+   Read 5 left the writer fix and its 18-test count unverified. Read 4 ran 16 tests at a3626e38. The 18 at 2f85e7ce
+   were run by this lane on the laptop. Their record is the writer branch's ci_local run, before its push."
