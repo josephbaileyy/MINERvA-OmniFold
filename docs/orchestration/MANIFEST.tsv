@@ -36449,6 +36449,7 @@ docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/asc_defratio.py
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc.sbatch	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc_connect.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/mutants_asc.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/ack-rule-rev2.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/mutants.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-r1/DISPOSITIONS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-r1/err-header.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
