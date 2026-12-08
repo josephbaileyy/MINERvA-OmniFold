@@ -1,0 +1,6 @@
+account: agy (Antigravity, Google AI Pro), model gemini-4-hydrogen-xhigh, headless -p, --add-dir /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-2/agy/inputs
+inputs: git archive of ensemble-wt cd0fa2dc (exclusions: ibu-coverage ibucov cov2d- COV2D T2A G2R REGRADE readout-bulk auth.json token credential) + writer-wt 42ab46da nd-unfolding/ensemble and ensemble-20261207
+attempts 1-2 (codex-school, codex-school2) failed on usage limits: ../attempt1-codex-school/, ../command.txt
+agy version: 1.5.25
+start=2026-12-07T22:54:43Z
+rc=0 end=2026-12-07T23:11:17Z

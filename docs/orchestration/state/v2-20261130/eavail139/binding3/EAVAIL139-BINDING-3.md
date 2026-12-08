@@ -315,9 +315,12 @@ and `sys.__stdout__`) and C stdio (`fflush(NULL)`) are flushed, so what they hol
 restore does `main` print the one JSON line; a refusal prints nothing (patch tool) or its one `refused` JSON (equiv
 tool). The driver's strict `json.loads(stdout)` is unchanged: it caught this defect. `[INFO]` lines now land in each
 step's `*.stderr.txt`. The driver acts on stderr's `[ATIME]`, `[LEFT-IN-PLACE]` and `[COV2D]` lines, and quotes
-stderr's last three lines in a non-zero-exit STOP line. An equiv refusal now ends stderr with its `[REFUSED]` line
-(so the STOP line quotes the reason), and a refusal after a read whose atime moved carries that read in its JSON
-and an `[ATIME]` line, which the driver STOPs on as an incident (read p-rev2-r1).
+stderr's last three lines in a non-zero-exit STOP line. An equiv refusal writes a `[REFUSED]` line to stderr and its
+reason in the one `refused` JSON on stdout, which the fetch keeps; a refusal after a read whose atime moved carries
+that read in its JSON and an `[ATIME]` line, which the driver STOPs on as an incident (read p-rev2-r1). The STOP line
+itself is NOT guaranteed to quote the reason (read p-rev2-r2): diagnostics drained at the guard's exit can follow
+`[REFUSED]`, and the driver's atime branch quotes only the `[ATIME]` lines. The reason is then read from the step's
+fetched stdout and stderr files.
 **Not covered (stated limits, read p-rev2-r1):** output printed while the modules import (before `main`), C++ streams
 not synced with stdio, and output from `atexit` handlers or native destructors after `main` returns. Each would put a
 line on stdout, and the driver's strict parse would then STOP the family: it fails closed and never admits a
@@ -407,3 +410,22 @@ this one:
   agree on these configs.
 - **Downstream:** its PLAN names the U-B `P_ROOT` repin (`binding-u1/make_config_u1.py:263`), as this lane's
   downstream draft does.
+
+**The delta read (`reads/b3-p-rev2-r2/`, the director's one delta round, 2026-12-08).** Scope: exactly r1's omitted
+diffs (the MP-1 and 5B configs, re1's removal) and the fixes for r1's two MAJORs; codex-school, gpt-6.2-sol, high,
+read-only, a packet of copies. Verdict **REVISE**, 0 BLOCKERs, so it binds with its dispositions and no re-read (the
+director's rule). The reader confirmed the configs: both use `eav139-b3-p2`, the root and the two tool shas account
+for the whole delta, the driver pin is unchanged, every pin matches the code copies, and re1 is fully removed. It
+found three MAJORs. Each fails CLOSED (a STOP, never an admitted product), and each is STATED here, not fixed, so no
+code byte moves after the read:
+- *Buffered stdout outside the guard's reach:* a write pending in the entry stream before `main`, a replacement stream
+  a helper keeps past `main`, a helper writing through its own dup of fd 1, or a Python flush that raises and so skips
+  `fflush(NULL)` during an exception unwind. Any of these puts text on stdout, and the strict parse STOPs the family.
+  The real evidence stands: rev 1's real stdout held only the `[INFO]` line and the JSON.
+- *The STOP line may not quote an equiv refusal's reason* (the corrected sentence above). The reason stays in the
+  step's fetched stdout JSON and stderr.
+- *A receipt-write failure after a moved atime:* if the equiv tool's `os.open`/`write` of its receipt fails (e.g.
+  ENOSPC) after a ROOT read moved an atime, it exits 1 with no `[ATIME]` line. The driver STOPs on exit 1 and lists the
+  namespace, but raises no atime incident. This takes two failures at once: O_NOATIME reads should not move atime, and
+  the quota gate holds NEED_BYTES. cov2d's own records also carry these inputs' atimes (CFS copy B lstat'ed the 8
+  5B inputs at 2026-12-08T04:51Z, per cov2d's message to this lane), so a later listing can still show a move.

@@ -1,0 +1,25 @@
+files: launcher cbbd4208904d1718eaf8a7cc797619f7fb145c18cc9efea0d35e6ebf776cca26; A 7b072dfc0d49da2b16764e563cde9ef393a355c70b949c08ef02f6893b3a3690; B b7d47cb8378147cca5b9dd2869524811dced45e0d66a0bc63de677ae4805e2aa; C bdd3d1ccd64236a9b3e7d9b2fd724e33e1d4355c83f5241b760361ef9fcd3f2f; tables 96b5899f4a2577d791f35da3a8511343269db945f285fdfb648d4c8104a8ac40
+launcher: 3 scripts pinned, exact remote commands and hosts, snapshots sent, ssh pinned, one ssh call site
+scripts: constants and embedded tables equal the json; listings exact; no forbidden call; one hsi get; unlinks guarded
+tables: 701 bank + 49 tape + 1 flux = 751 dests under S; members relative; 4 HPSS tars; 8 exist paths
+tape members by (tar, protected original): {'b (14,)': 1, 'bprime (12,)': 32, 'bprime (15,)': 10, 'bprime (22,)': 1, 'bprime (23,)': 1, 'f0b ()': 2, 'shared (10,)': 1, 'shared (9,)': 1}
+tape scope: exactly {9,10,12,14,15,22,23} plus f0b's 2 unprotected members
+login x CFS (connects 2, 3 touching /global/cfs): none
+touched paths: 1484 (connect 1 710, 2 10, 3 777)
+vs 36, touched (any relation gates): none
+vs 36, ancestors (44; lookup only): none
+ancestors above a protected path (expected, not gating): ['/global', '/global/cfs', '/global/cfs/cdirs', '/global/cfs/cdirs/m3246', '/global/cfs/cdirs/m3246/josephrb', '/pscratch', '/pscratch/sd', '/pscratch/sd/j', '/pscratch/sd/j/josephrb', '/pscratch/sd/j/josephrb/s5p-20260926']
+union at M 778d7152: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union (touched, HPSS, ancestors): none
+fence-paths.txt: 2265 entries; differences: none  | trailing ';' (cosmetic): ['/usr/bin/hsi;']
+atime-named files at M: 326
+  token hit NAMED docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/fetch/OUT-fetch/out/atime.json: ['/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz']
+  token hit NAMED docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/cov-run-2/submit/OUT-submit/atime.txt: ['/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz']
+  token hit NAMED docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/fetch/OUT-fetch/out/atime.json: ['/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz']
+  token hit NAMED docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/job-run-1/submit/OUT-submit/atime.txt: ['/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz', '/pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz']
+  token hit NAMED docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/atime/atime_groups.txt: ['/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json']
+  token hit NAMED docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-g1/atime/stat-all-20261105T154245Z.txt: ['/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json']
+named hits holding a token other than an lstat-only exist path: none
+named hits absent at M (the NAMED list is stale): none
+failed gates: none
+FENCE CLEAR
