@@ -1,0 +1,16 @@
+PASS bkg_lane4_made_from_A1
+PASS bkg_lane6_made_from_A1
+PASS bkg_lane7_made_from_A1
+PASS bkg_lane6_arrays_equal_lane4
+PASS bkg_lane6_meta_equal_lane4_but_seconds
+PASS bkg_lane7_arrays_equal_lane4
+PASS bkg_lane7_meta_equal_lane4_but_seconds
+PASS S1_Flux_0.npz
+PASS S1_Flux_99.npz
+PASS S1_2p2h_0.npz
+PASS S1_MaCCQE_1.npz
+PASS S1_FrAbs_pi_0.npz
+PASS S1_MinosEfficiency_0.npz
+PASS S1_GEANT_Neutron_1.npz
+PASS cv_control_equals_central_bitwise
+ALL PASS 2a-admission (G3 products, G4 cv; G2 deferred)
