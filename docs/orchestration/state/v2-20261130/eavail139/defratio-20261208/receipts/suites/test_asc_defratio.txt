@@ -1,0 +1,37 @@
+head c9a8d68432617b8880e4f41169af7c626cca8c60
+cmd: ~/miniconda3/bin/python3 -B -m unittest -v test_asc_defratio
+test_table (test_asc_defratio.TestClassify.test_table) ... ok
+test_cell_sums_and_ratios_match_the_reference (test_asc_defratio.TestEndToEnd.test_cell_sums_and_ratios_match_the_reference) ... ok
+test_census_counts_every_particle_once (test_asc_defratio.TestEndToEnd.test_census_counts_every_particle_once) ... ok
+test_mc_stat_error_is_the_per_row_delta_method (test_asc_defratio.TestEndToEnd.test_mc_stat_error_is_the_per_row_delta_method) ... ok
+test_grid_is_the_comparisons (test_asc_defratio.TestPins.test_grid_is_the_comparisons) ... ok
+test_inlined_shift_is_binding_1s (test_asc_defratio.TestPins.test_inlined_shift_is_binding_1s) ... ok
+test_pins_are_the_receipts_rows_and_shas (test_asc_defratio.TestPins.test_pins_are_the_receipts_rows_and_shas) ... ok
+test_step0_constants_are_step0_json (test_asc_defratio.TestPins.test_step0_constants_are_step0_json) ... ok
+test_a_changed_atime_stops (test_asc_defratio.TestRefusals.test_a_changed_atime_stops) ... ok
+test_a_changed_path_identity_alone_stops (test_asc_defratio.TestRefusals.test_a_changed_path_identity_alone_stops) ... ok
+test_a_file_changed_between_stat_and_open_refuses (test_asc_defratio.TestRefusals.test_a_file_changed_between_stat_and_open_refuses) ... ok
+test_a_file_changed_while_read_refuses (test_asc_defratio.TestRefusals.test_a_file_changed_while_read_refuses) ... ok
+test_a_metadata_only_ctime_change_does_not_refuse (test_asc_defratio.TestRefusals.test_a_metadata_only_ctime_change_does_not_refuse) ... ok
+test_a_non_finite_energy_on_an_excluded_particle_is_counted_not_refused (test_asc_defratio.TestRefusals.test_a_non_finite_energy_on_an_excluded_particle_is_counted_not_refused) ... ok
+test_a_non_finite_particle_energy_refuses (test_asc_defratio.TestRefusals.test_a_non_finite_particle_energy_refuses) ... ok
+test_a_refusal_still_reports_a_changed_atime (test_asc_defratio.TestRefusals.test_a_refusal_still_reports_a_changed_atime) ... ok
+test_a_zero_denominator_gives_null_readings (test_asc_defratio.TestRefusals.test_a_zero_denominator_gives_null_readings) ... ok
+test_an_output_failure_refuses_and_leaves_nothing (test_asc_defratio.TestRefusals.test_an_output_failure_refuses_and_leaves_nothing) ... ok
+test_an_unreadable_member_refuses_without_a_traceback (test_asc_defratio.TestRefusals.test_an_unreadable_member_refuses_without_a_traceback) ... ok
+test_existing_output_and_bad_usage_refuse (test_asc_defratio.TestRefusals.test_existing_output_and_bad_usage_refuse) ... ok
+test_float32_energies_pass_k6_and_k7 (test_asc_defratio.TestRefusals.test_float32_energies_pass_k6_and_k7) ... ok
+test_inputs_are_opened_with_o_noatime_where_it_exists (test_asc_defratio.TestRefusals.test_inputs_are_opened_with_o_noatime_where_it_exists) ... ok
+test_pion_at_or_below_its_mass_refuses (test_asc_defratio.TestRefusals.test_pion_at_or_below_its_mass_refuses) ... ok
+test_row_count_mismatch_refuses (test_asc_defratio.TestRefusals.test_row_count_mismatch_refuses) ... ok
+test_row_without_primary_muon_refuses (test_asc_defratio.TestRefusals.test_row_without_primary_muon_refuses) ... ok
+test_sha_mismatch_refuses_and_writes_nothing (test_asc_defratio.TestRefusals.test_sha_mismatch_refuses_and_writes_nothing) ... ok
+test_step0_mismatch_beyond_tolerance_refuses (test_asc_defratio.TestRefusals.test_step0_mismatch_beyond_tolerance_refuses) ... ok
+test_stored_eavail_differing_from_the_particles_refuses (test_asc_defratio.TestRefusals.test_stored_eavail_differing_from_the_particles_refuses) ... ok
+test_without_noatime_the_script_refuses_unless_told_it_is_a_test (test_asc_defratio.TestRefusals.test_without_noatime_the_script_refuses_unless_told_it_is_a_test) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 2.192s
+
+OK
+rc=0

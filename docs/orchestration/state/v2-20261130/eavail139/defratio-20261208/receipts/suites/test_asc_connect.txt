@@ -1,0 +1,25 @@
+head c9a8d68432617b8880e4f41169af7c626cca8c60
+cmd: ~/miniconda3/bin/python3 -B -m unittest -v test_asc_connect
+test_an_unlogged_job_refuses_with_no_call (test_asc_connect.TestFetch.test_an_unlogged_job_refuses_with_no_call) ... ok
+test_happy_fetch_verifies (test_asc_connect.TestFetch.test_happy_fetch_verifies) ... ok
+test_refusals (test_asc_connect.TestFetch.test_refusals) ... ok
+test_a_short_cert_and_battery_refuse (test_asc_connect.TestLocalGates.test_a_short_cert_and_battery_refuse) ... ok
+test_check_only_passes_with_no_call (test_asc_connect.TestLocalGates.test_check_only_passes_with_no_call) ... ok
+test_exemptions (test_asc_connect.TestLocalGates.test_exemptions) ... ok
+test_missing_go_or_ack_refuses (test_asc_connect.TestLocalGates.test_missing_go_or_ack_refuses) ... ok
+test_the_ack_file_must_carry_whole_tokens (test_asc_connect.TestLocalGates.test_the_ack_file_must_carry_whole_tokens) ... ok
+test_usage_refusals_make_no_call (test_asc_connect.TestLocalGates.test_usage_refusals_make_no_call) ... ok
+test_wrong_m_and_a_dirty_checkout_refuse (test_asc_connect.TestLocalGates.test_wrong_m_and_a_dirty_checkout_refuse) ... ok
+test_gate_blocks_are_the_u1_templates (test_asc_connect.TestStatic.test_gate_blocks_are_the_u1_templates) ... ok
+test_job_script_and_connect_agree (test_asc_connect.TestStatic.test_job_script_and_connect_agree) ... ok
+test_a_logged_name_refuses_a_second_submit (test_asc_connect.TestSubmit.test_a_logged_name_refuses_a_second_submit) ... ok
+test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals) ... ok
+test_happy_path_submits_and_logs (test_asc_connect.TestSubmit.test_happy_path_submits_and_logs) ... ok
+test_purge_margin_boundary (test_asc_connect.TestSubmit.test_purge_margin_boundary) ... ok
+test_remote_refusals_make_no_sbatch (test_asc_connect.TestSubmit.test_remote_refusals_make_no_sbatch) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 66.407s
+
+OK
+rc=0
