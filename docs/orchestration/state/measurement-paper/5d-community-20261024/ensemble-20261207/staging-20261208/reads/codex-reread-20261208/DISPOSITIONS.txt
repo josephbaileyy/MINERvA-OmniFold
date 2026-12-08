@@ -64,3 +64,7 @@ B1 and B3 above close them.
 L9 note: the reader observed that the fixture leaves the checkout unchanged under L9 (the mutant fails the
 "checkout changed" assertion rather than refusing). That is still a kill for the stated reason (the wrong file was
 hashed). No change.
+
+B1 residual (the director's non-blocking note, 2026-12-08, recorded after the run): a mount BELOW CFS (at /global/cfs/<sub>)
+is not gpfs-checked, because the rule decides at the deepest point at or above CFS. That is implausible for the bank
+directory, and it is outside the lift's dtn row. No change to the code; the staging run of 09:44Z is unaffected.

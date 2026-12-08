@@ -1,0 +1,28 @@
+BASELINE PASS
+C1   killed  C1 p counts T* > T_obs, not >=
+C2   killed  C2 p without the +1 convention
+C3   killed  C3 null holds C fixed (no re-estimate)
+C4   killed  C4 null drops C_rest
+C5   killed  C5 Hartlap printed for a block sum
+C6   killed  C6 graded when not conditioned
+C7   killed  C7 correlation ratio not compared
+C8   killed  C8 rank not compared
+C9   killed  C9 missing generator accepted
+C10  killed  C10 any root accepted
+C11  killed  C11 children 0 and 1 swapped
+C12  killed  C12 self-check on child 0
+C13  killed  C13 no chunking
+C14  killed  C14 rank cut accepted
+C15  killed  C15 sample covariance ddof 0
+C16  killed  C16 wrong Hotelling scale
+C17  killed  C17 self-check not skipped at N <= K
+C18  killed  C18 draw output unchecked
+C19  killed  C19 symmetry unchecked
+C20  killed  C20 a bool count accepted
+C21  killed  C21 self-check tolerance unbounded
+C22  killed  C22 p_se over 1 + n_null
+C23  killed  C23 non-finite delta accepted
+C24  killed  C24 self-check given C_rest + C_stat
+C25  killed  C25 C_stat rank-deficient self-check not skipped
+C26  killed  C26 Hartlap undefined case not guarded
+TOTAL 26: killed 26, declared survivors 0, undeclared 0, not applied 0
