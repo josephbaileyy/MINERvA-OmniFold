@@ -1,0 +1,89 @@
+{
+ "d_out": null,
+ "dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape",
+ "names": [
+  "cov2d-protected-20261206.tar",
+  "cov2d-protected-20261206.tar.part.login01.1735054",
+  "cov2d-protected-stream-20261206.tar",
+  "cov2d-protected-stream-20261206.tar.part.login01.1735054",
+  "cov2d-stage5-20261207.tar",
+  "f0b.tar",
+  "f0b.tar.part.login01.1735054",
+  "shared_inputs.tar",
+  "shared_inputs.tar.part.login01.1735054"
+ ],
+ "records_at": "75cd07c3a2394060338b1e9f77283ff93105b1cf",
+ "schema": "tape-removal/1",
+ "tars": [
+  {
+   "algo": "sha256",
+   "digest": "2df419ff9c781b713f152186df48c5b828dbb4bcc10ab7ae0d82cbd9e71d1ff6",
+   "hpss": "/home/j/josephrb/cov2d-protected-hpss-20261206/cov2d-protected-20261206.tar",
+   "key": "b",
+   "name": "cov2d-protected-20261206.tar",
+   "part": "cov2d-protected-20261206.tar.part.login01.1735054",
+   "size": 153600,
+   "source": {
+    "digest": "docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/protected-hpss-20261206T171351Z/hpss-stdout.txt line 3",
+    "part": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/b.out hsi-get b",
+    "size": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/tables/stage-tables.json tars.b"
+   }
+  },
+  {
+   "algo": "sha256",
+   "digest": "65baa6a1ca09991f0dde14243cafebbd086bf9905dbd79b008da7c42609e61d2",
+   "hpss": "/home/j/josephrb/cov2d-protected-stream-20261206/cov2d-protected-stream-20261206.tar",
+   "key": "bprime",
+   "name": "cov2d-protected-stream-20261206.tar",
+   "part": "cov2d-protected-stream-20261206.tar.part.login01.1735054",
+   "size": 4785049600,
+   "source": {
+    "digest": "docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/protected-stream-20261206T181015Z/hpss-stdout.txt 'stream:' line (read-back EQUAL)",
+    "part": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/b.out hsi-get bprime",
+    "size": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/tables/stage-tables.json tars.bprime"
+   }
+  },
+  {
+   "algo": "md5",
+   "digest": "678b4c4300169eefa5940e368d1f23dc",
+   "hpss": "/home/j/josephrb/mnv-at-risk-20261111/shared_inputs.tar",
+   "key": "shared",
+   "name": "shared_inputs.tar",
+   "part": "shared_inputs.tar.part.login01.1735054",
+   "size": 1564460032,
+   "source": {
+    "digest": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/hashcreate-shared_inputs.log.txt (HPSS hashcreate)",
+    "part": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/b.out hsi-get shared",
+    "size": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/tables/stage-tables.json tars.shared"
+   }
+  },
+  {
+   "algo": "md5",
+   "digest": "c95d3c2b87639ca09009b628ed396056",
+   "hpss": "/home/j/josephrb/mnv-at-risk-20261111/f0b.tar",
+   "key": "f0b",
+   "name": "f0b.tar",
+   "part": "f0b.tar.part.login01.1735054",
+   "size": 1590736896,
+   "source": {
+    "digest": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/cluster/logs/hashcreate-f0b.log.txt (HPSS hashcreate)",
+    "part": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/b.out hsi-get f0b",
+    "size": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/tables/stage-tables.json tars.f0b"
+   }
+  },
+  {
+   "algo": "sha256",
+   "digest": "08986cca1b8affbd6a5a9013390809fd0ca7d40f92b7a6a5b614d02482faef37",
+   "hpss": "/home/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar",
+   "key": "stage5",
+   "name": "cov2d-stage5-20261207.tar",
+   "part": null,
+   "size": 264284160,
+   "source": {
+    "digest": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/tables/flux-table.json tar (docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/stage5-hpss/hpss-20261207T211916Z/hpss-stdout.txt@8079aee5 lines 1, 3 and tar.sha256)",
+    "part": null,
+    "size": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/tables/flux-table.json tar"
+   }
+  }
+ ]
+}

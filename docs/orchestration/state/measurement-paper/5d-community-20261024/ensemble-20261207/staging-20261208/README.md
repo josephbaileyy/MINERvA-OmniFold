@@ -244,3 +244,13 @@ Changes since that read:
    projection, protected-root checks, byte-exact manifest, bound input digests, atomic outputs).
 2. Read the row-4 pin from the two s3r metas.
 3. Report the existence results to ibu-chi and the director.
+
+## Errata
+
+- 2026-12-08 (limitation-resolver; the director's ruling of ~16:0xZ): `stage_tape_login.py`'s module docstring
+  (line 16) says the hsi part name is "unlinked only if it is the same inode". The code never unlinks it:
+  `fetch_tar` links the part to the tar name and keeps the part (its comment at the `os.link` line). The run record
+  agrees: `run-20261208T094415Z/b.out` has four hsi-get steps with targets `<tar>.part.login01.1735054` and no unlink
+  of them. So after this run, `$S/.tape` held 8 names on 4 inodes, not 4. The docstring is pinned (b7d47cb8, and the
+  flux addendum's carryover test reads it), so it is left as it is and corrected here.
+  `tape-removal-20261208/` removes all of these names, with the stage-5 tar's two.
