@@ -72,6 +72,19 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
   fixed and statistical blocks, or whether independent Gaussian replica resampling suits the production estimator.
   **The binding declaration must state how each verdict gates a claim**, and it may claim coverage only at the binnings
   it grades.
+- **What the binding declaration must also state** (tier3-design's notes on PR #1886, 2026-12-08; none changes the
+  module):
+  1. *Its own clean-up of block sums before the call.* The module refuses a covariance whose negative eigenvalues are
+     beyond roundoff(K), and that is the right fail-closed behaviour. tier3 reports that block sums built from
+     published texts will trip it: in the Ref. [7] ρ-scan, the V_pub text components summed to negative modes down to
+     −6.5e-8·λ_max. The declaration must therefore fix its clean-up, for example truncating |λ| ≤ τ·λ_max with τ
+     declared, as the ρ-scan's rev 3 did.
+  2. *A fresh root per binning.* A used root is accepted and its `spawn_offset` recorded, but the declaration should
+     require `spawn_offset` 0, and its driver should check it, so that the declared seed tree is the one that replays.
+  3. *What C_stat is.* The bound "modes ≤ N − 1" is a consistency check only while C_stat is the N-replica sample
+     covariance or a projection of it, so the declaration must say that it is. It must also print every binning whose
+     self-check is skipped (fewer than K modes, or rank below K at rank_rel), because the Hotelling check does not
+     cover that binning.
 - **Cost model.** The B2 row priced the null draws as re-weightings of existing replicas. This module instead draws
   fresh Gaussian vectors for C_stat* and eigendecomposes each C*. Its measured cost is given below.
 
