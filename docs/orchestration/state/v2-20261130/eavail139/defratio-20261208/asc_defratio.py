@@ -9,7 +9,7 @@ predicted cross sections in those cells. There is no unfolding.
 
 Definitions, in MeV per final-state particle (README.md section 1 cites each):
 - v1 (ours as printed): CVUniverse::GetEAvailableTrue with 135 MeV for charged pions. Recomputed from the particle list
-  and required to equal the stored MC_eavail bitwise on every row (control K3).
+  and required to equal the stored MC_eavail numerically on every row (control K3; == treats +-0 alike).
 - v2 (139.57): MC_eavail - 0.00457 GeV x n_pi+-, binding 1's expression (eavail_pion_mass.shift_eavail_gev, inlined
   so the script runs alone; a test holds the two equal).
 - asc (Ascencio Eq. (1)): proton and charged-pion kinetic energy, plus the total energy of every other final-state
@@ -22,7 +22,8 @@ Usage: asc_defratio.py S1_DIR OUT_JSON [--allow-atime]
   S1_DIR    MP-2's S1 dumps, s1_<pl>.npz for the 12 playlists, each checked against its pinned sha256 and row count.
   OUT_JSON  a new file; the script refuses an existing path.
   --allow-atime  tests only: open without O_NOATIME (macOS has none). The connect's command line never carries it.
-Exit: 0 written; 2 usage; 3 an input or control refused (nothing written); 4 an input's atime changed.
+Exit: 0 written; 2 usage; 3 an input or control refused (nothing written); 4 an input's atime or identity changed
+after a complete read (nothing written).
 
 MEASURES: the prior-level ratios above, with MC-statistics errors, and the controls. CANNOT AUTHORIZE: any change to
 the note or to a product. NOT CITABLE FOR: an unfolded effect; the ratios hold under MnvTune-v1's final states.
@@ -94,7 +95,8 @@ STEP0 = {
 }
 TOL_SUM_REL = 1e-9
 TOL_REL_CHANGE_ABS = 2e-6
-TOL_K7_GEV = 1e-6     # 1 keV: far below the 100 MeV bins, above float32 rounding of a stored energy (read r1 MAJOR 2)
+TOL_K7_GEV = 1e-4     # 0.1 MeV: 1000x below the 100 MeV bins and 45x below one pion's 4.57 MeV shift, which K7
+                      # exists to catch; above float32 rounding of any stored energy below 2 TeV (read r2 MAJOR 1)
 
 # asc's species classes. Each particle falls in exactly one; "ours" holds the species v1 and v2 already count.
 CLASSES = ["kaon", "eta_other_meson", "strange_baryon", "e_pm", "antibaryon", "other"]
@@ -205,7 +207,9 @@ def sha256_fh(fh) -> str:
 
 
 def ident(st):
-    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    """The file's identity and content stamps; not ctime, which a chmod or chgrp moves with the bytes unchanged
+    (read defratio-r2 MINOR 2). The bytes themselves are pinned by K1's sha256."""
+    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
 
 
 def fine_index(cols):
@@ -269,15 +273,13 @@ def process(p, z, acc, ctl):
                       ("w", w), ("mc_primFSLepton", lep)):
         if arr.shape[0] != n:
             raise Refused(f"K2: {p} {name} has {arr.shape[0]} rows, not {n}")
-    # K8: every particle energy is finite (a NaN would silently drop a row from a cell)
-    if not np.all(np.isfinite(E)):
-        raise Refused(f"K8: {p} has {int((~np.isfinite(E)).sum())} non-finite particle energies")
     ctl["fs_E_dtype"] = str(E.dtype)
 
-    # K3: v1 recomputed from the particles equals the stored MC_eavail bitwise
+    # K3: v1 recomputed from the particles, in the producer's own arithmetic (the stored dtype), equals the stored
+    # MC_eavail on every row
     v1 = eavail_v1(pdg, E, off, MPI_V1) / 1000.0
     nbit = int(np.sum(v1 == ea_stored))
-    ctl["K3_rows_bitwise"] += nbit
+    ctl["K3_rows_equal"] += nbit
     if nbit != n:
         raise Refused(f"K3: {p} v1 recompute differs from stored MC_eavail on {n - nbit} rows")
     v1 = np.asarray(ea_stored, np.float64)
@@ -285,17 +287,24 @@ def process(p, z, acc, ctl):
     # n_pi+- as the event loop's MC_npip counts them (E - 139.57 > 0); step0 measured none at or below
     rowid = np.repeat(np.arange(n), np.diff(off))
     pion = np.abs(pdg) == 211
-    low = int(np.sum(pion & (E - MPI_PM <= 0)))
+    E64 = E.astype(np.float64)       # thresholds and the new sums in double whatever the stored dtype (read r2 MAJOR 1)
+    low = int(np.sum(pion & (E64 - MPI_PM <= 0)))
     ctl["K6_pions_at_or_below_139p57"] += low
     if low:
         raise Refused(f"K6: {p} has {low} charged pions at or below 139.57 MeV (the v2 shift would not be exact)")
-    npip = np.bincount(rowid[pion & (E - MPI_PM > 0)], minlength=n).astype(np.float64)
+    npip = np.bincount(rowid[pion & (E64 - MPI_PM > 0)], minlength=n).astype(np.float64)
     v2 = v1 - D_V2 * npip
 
     is_mu, extra_mu = primary_muon(pdg, E, off, lep[:, 3])
     ctl["K4_extra_primary_muon_matches"] += extra_mu
-    E64 = E.astype(np.float64)                               # Ascencio's sums in double whatever the stored dtype
     cls, contrib, anti, names = classify(pdg, E64, is_mu)
+    # K8: every particle a definition counts has a finite energy (a NaN would silently drop a row from a cell); an
+    # excluded particle's energy enters no sum, so a non-finite one is counted, not refused (read r2 MAJOR 2)
+    fin_e = np.isfinite(E64)
+    used = cls != names.index("excluded")
+    if not np.all(fin_e[used]):
+        raise Refused(f"K8: {p} has {int((~fin_e & used).sum())} non-finite energies on counted particles")
+    ctl["K8_nonfinite_excluded_particles"] += int((~fin_e & ~used).sum())
     asc = seqsum(contrib, off) / 1000.0
     asc_anti = seqsum(anti, off) / 1000.0
     asc_clamp = np.maximum(asc, 0.0)
@@ -438,7 +447,8 @@ def main(argv):
     code_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     res = {"schema": SCHEMA, "host": os.uname().nodename, "start_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "code_sha256": code_sha, "numpy": np.__version__, "inputs": {}, "asc_rules": ASC_RULES}
-    ctl = {"K3_rows_bitwise": 0, "K4_extra_primary_muon_matches": 0, "K6_pions_at_or_below_139p57": 0,
+    ctl = {"K3_rows_equal": 0, "K4_extra_primary_muon_matches": 0, "K6_pions_at_or_below_139p57": 0,
+           "K8_nonfinite_excluded_particles": 0,
            "K7_v2_vs_particles_maxabs_GeV": 0.0, "K7_asc_vs_sum_maxabs_GeV": 0.0, "rows_nonfinite_q3": 0,
            "census_pdg": {}}
     acc = Acc()
@@ -494,7 +504,7 @@ def main(argv):
             and all(abs(a - b) <= TOL_REL_CHANGE_ABS
                     for a, b in zip(k5["ebins_all_rel_change"], STEP0["ebins_all_rel_change"])))
         ctl["K5_step0"] = k5
-        ctl["K3_pass"] = ctl["K3_rows_bitwise"] == N_MCGEN
+        ctl["K3_pass"] = ctl["K3_rows_equal"] == N_MCGEN
         ctl["K6_pass"] = ctl["K6_pions_at_or_below_139p57"] == 0
         ctl["K7_pass"] = (ctl["K7_v2_vs_particles_maxabs_GeV"] <= TOL_K7_GEV
                           and ctl["K7_asc_vs_sum_maxabs_GeV"] <= TOL_K7_GEV)
@@ -518,8 +528,13 @@ def main(argv):
     res["wall_s"] = round(time.time() - t0, 1)
     res["maxrss_kb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     tmp = out.with_name(out.name + ".partial")
-    tmp.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
-    os.replace(tmp, out)
+    try:
+        tmp.write_text(json.dumps(res, indent=1, sort_keys=True, allow_nan=False) + "\n")
+        os.replace(tmp, out)
+    except (OSError, ValueError) as e:                       # a NaN in a reading, or a write failure: no output
+        print(f"REFUSED: output: {type(e).__name__}: {e}", file=sys.stderr)
+        tmp.unlink(missing_ok=True)
+        return 3
     print(json.dumps({c: {k: v["pct"] for k, v in res["ratios"]["pz_lt_20"][c].items()} for c in CELLS}))
     return 0
 

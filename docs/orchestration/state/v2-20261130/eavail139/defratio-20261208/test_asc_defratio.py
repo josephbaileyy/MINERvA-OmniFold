@@ -138,6 +138,8 @@ def make_rows(rng, n, designed=False):
         u = rng.uniform()
         if 0.20 <= u < 0.24:
             parts = [(2212, 938.0)]                   # a negative sum: asc < 0, asc_clamp = 0 (in the cell)
+        elif 0.29 <= u < 0.31:
+            parts = [(22, 399.9999999)]               # v1 = 0.3999999999 GeV; its float32 is above 0.4: out of the cell
         lepE = float(rng.uniform(2000.0, 15000.0))
         mu = int(rng.integers(0, len(parts) + 1))
         parts.insert(mu, (13, lepE))
@@ -168,11 +170,13 @@ def make_rows(rng, n, designed=False):
             q3, w = 1.25, 9000.0                      # raw 9000 is kept (outside the cells)
         elif u < 0.29:
             pz, pt = 19.9999999, 0.0                  # float32 pz is 20.0: out of pz < 20; p_mu < 20 keeps it
+        elif u < 0.31:
+            q3, pz, pt = 0.5, 10.0, 0.5                 # the E_avail float32-edge rows, inside a cell
         rows.append((parts, mu, lepE, pt, pz, q3, W, w))
     return rows
 
 
-def write_npz(path, rows, row0, pot=0.25):
+def write_npz(path, rows, row0, pot=0.25, e_dtype=np.float64, m=None):
     pdg, E, off = [], [], [0]
     for parts, *_ in rows:
         for p, e in parts:
@@ -181,11 +185,15 @@ def write_npz(path, rows, row0, pot=0.25):
         off.append(len(pdg))
     lep = np.zeros((len(rows), 4))
     lep[:, 3] = [r[2] for r in rows]
-    np.savez(path, fs_pdg=np.asarray(pdg, np.int32), fs_E=np.asarray(E, np.float64),
+    if e_dtype is np.float64:
+        stored = np.array([ref_v1(r[0], 135.0) for r in rows])
+    else:                                             # a float32 producer: its own arithmetic, the script's K3 form
+        stored = m.eavail_v1(np.asarray(pdg, np.int64), np.asarray(E, e_dtype), np.asarray(off, np.int64), 135.0) / 1000.0
+    np.savez(path, fs_pdg=np.asarray(pdg, np.int32), fs_E=np.asarray(E, e_dtype),
              fs_offsets=np.asarray(off, np.int64), n_rows=np.int64(len(rows)), mcgen_row0=np.int64(row0),
              g2_MC=np.array([r[3] for r in rows]), g2_MC_pz=np.array([r[4] for r in rows]),
              g2_MC_q3=np.array([r[5] for r in rows]), g2_MC_W=np.array([r[6] for r in rows]),
-             g2_MC_eavail=np.array([ref_v1(r[0], 135.0) for r in rows]),
+             g2_MC_eavail=stored,
              w_truth_raw=np.array([r[7] for r in rows]), pot_scale=np.float64(pot), mc_primFSLepton=lep)
 
 
@@ -253,7 +261,7 @@ def tearDownModule():
 
 
 class Fixture:
-    def __init__(self, seed=7, n_per=60, tamper=None):
+    def __init__(self, seed=7, n_per=60, tamper=None, e_dtype=np.float64):
         self.tmp = tempfile.TemporaryDirectory(prefix="defratio-test-")
         _TMPS.append(self.tmp)
         self.dir = Path(os.path.realpath(self.tmp.name)) / "s1"
@@ -265,8 +273,10 @@ class Fixture:
             rows = make_rows(rng, n_per)
             if tamper:
                 rows = tamper(p, rows)
+            if e_dtype is not np.float64:                 # the reference sees the stored float32 values
+                rows = [([(q, float(e_dtype(e))) for q, e in r[0]], r[1], float(e_dtype(r[2])), *r[3:]) for r in rows]
             path = self.dir / f"s1_{p}.npz"
-            write_npz(path, rows, row0)
+            write_npz(path, rows, row0, e_dtype=e_dtype, m=m)
             self.pins[p] = (hashlib.sha256(path.read_bytes()).hexdigest(), len(rows), row0)
             self.rows += rows
             row0 += len(rows)
@@ -380,7 +390,7 @@ class TestEndToEnd(unittest.TestCase):
         r = res["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc"]["ratio"]
         self.assertGreater(abs(r - 1), 0.05)
         self.assertTrue(res["controls"]["K5_step0"]["pass"])
-        self.assertEqual(res["controls"]["K3_rows_bitwise"], fx.n)
+        self.assertEqual(res["controls"]["K3_rows_equal"], fx.n)
         for c in m.CELLS:                                   # the muon-gate quotient, per definition
             for d in ("v1", "v2", "asc"):
                 self.assertAlmostEqual(res["gate"][c][d]["ratio"], exp[("pz_lt_20", c, d)] / exp[("pmu_lt_20", c, d)],
@@ -393,6 +403,8 @@ class TestEndToEnd(unittest.TestCase):
         self.assertTrue(any(r[4] == 19.95 for r in fx.rows))
         self.assertTrue(any(r[4] == 19.9999999 and f32(r[4]) == 20.0 for r in fx.rows))
         self.assertTrue(any(not r[0][:r[1]] + r[0][r[1] + 1:] for r in fx.rows))   # a row with E_avail = 0 exactly
+        self.assertTrue(any(r[0][:r[1]] + r[0][r[1] + 1:] == [(22, 399.9999999)] and r[5] == 0.5 and r[4] == 10.0
+                            for r in fx.rows))                                    # v1 < 0.4 in double, not in float32
 
     def test_mc_stat_error_is_the_per_row_delta_method(self):
         fx = Fixture(seed=11)
@@ -417,7 +429,7 @@ class TestEndToEnd(unittest.TestCase):
             got = res["ratios"]["pz_lt_20"]["q3_0.4_0.6"][f"{a}/{b}"]["mc_stat_pct"]
             self.assertAlmostEqual(got, 100 * math.sqrt(var), places=10, msg=(a, b))
         # the gate quotient: the same definition, a = the pz < 20 gate, b = the p_mu gate
-        for d in ("v1", "asc"):
+        for d in ("v1", "v2", "asc"):
             mem = []
             for parts, mu, lepE, pt, pz, q3, W, w in fx.rows:
                 if not admitted(pt, pz, q3, w) or "q3_0.6_1.2" not in cells_of(q3, ref_defs(parts, mu)[d]):
@@ -520,6 +532,78 @@ class TestRefusals(unittest.TestCase):
         self.assertIn("REFUSED: K8:", err)
         self.assertFalse(out.exists())
 
+    def test_a_non_finite_energy_on_an_excluded_particle_is_counted_not_refused(self):
+        def tamper(p, rows):
+            if p == "1F":
+                parts, mu, lepE, pt, pz, q3, W, w = rows[2]
+                rows[2] = (parts + [(2112, float("nan"))], mu, lepE, pt, pz, q3, W, w)
+            return rows
+        fx = Fixture(tamper=tamper)
+        rc, out, err = fx.run()
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out.read_text())["controls"]["K8_nonfinite_excluded_particles"], 1)
+
+    def test_float32_energies_pass_k6_and_k7(self):
+        def tamper(p, rows):
+            if p == "1M":
+                parts, mu, lepE, pt, pz, q3, W, w = rows[0]
+                rows[0] = (parts + [(2212, 70000.0)], mu, lepE, pt, pz, q3, W, w)
+                parts, mu, lepE, pt, pz, q3, W, w = rows[1]
+                rows[1] = (parts + [(211, float(np.float32(139.57)))], mu, lepE, pt, pz, q3, W, w)
+            return rows
+        fx = Fixture(seed=13, tamper=tamper, e_dtype=np.float32)
+        rc, out, err = fx.run()
+        self.assertEqual(rc, 0, err)
+        c = json.loads(out.read_text())["controls"]
+        self.assertEqual(c["fs_E_dtype"], "float32")
+        self.assertGreater(c["K7_v2_vs_particles_maxabs_GeV"], 1e-6)   # r1's 1e-6 would have refused healthy data
+        self.assertTrue(c["K7_pass"])
+
+    def test_a_zero_denominator_gives_null_readings(self):
+        m = load()
+        q = m.quotient(1.0, 0.0, 0.5, 0.0, 1.0)
+        self.assertEqual((q["ratio"], q["pct"], q["mc_stat_pct"]), (None, None, None))
+        self.assertEqual(m.quotient(2.0, 4.0, 1.0, 1.0, 2.0)["ratio"], 0.5)
+
+    def test_a_file_changed_between_stat_and_open_refuses(self):
+        fx = Fixture()
+        m = load()
+        real = os.fstat
+
+        class St:
+            def __init__(self, s):
+                for k in ("st_dev", "st_size", "st_mtime_ns", "st_ctime_ns", "st_atime_ns"):
+                    setattr(self, k, getattr(s, k))
+                self.st_ino = s.st_ino + 1
+        with mock.patch.object(m.os, "fstat", lambda fd: St(real(fd))):
+            rc, out, err = fx.run(m=m)
+        self.assertEqual(rc, 3)
+        self.assertIn("changed between stat and open", err)
+
+    def test_a_changed_path_identity_alone_stops(self):
+        fx = Fixture()
+        m = load()
+        real = os.stat
+        calls = {"n": 0}
+
+        class St:
+            def __init__(self, s):
+                for k in ("st_dev", "st_size", "st_mtime_ns", "st_ctime_ns", "st_atime_ns"):
+                    setattr(self, k, getattr(s, k))
+                self.st_ino = s.st_ino + 1
+
+        def fake(path, *a, **k):
+            s = real(path, *a, **k)
+            if str(path).endswith("s1_1E.npz"):
+                calls["n"] += 1
+                return St(s) if calls["n"] == 2 else s
+            return s
+        with mock.patch.object(m.os, "stat", fake):
+            rc, out, err = fx.run(m=m)
+        self.assertEqual(rc, 4, err)
+        self.assertIn("atime/identity changed", err)
+        self.assertFalse(out.exists())
+
     def test_an_unreadable_member_refuses_without_a_traceback(self):
         fx = Fixture()
         z = dict(np.load(fx.dir / "s1_1L.npz"))
@@ -586,6 +670,20 @@ class TestRefusals(unittest.TestCase):
             m.STEP0["ebins_all_rel_change"] = list(m.STEP0["ebins_all_rel_change"])
             m.STEP0["ebins_all_rel_change"][0] = float("nan")
         rc, out, err = fx.run(extra_patch=nan_bin, out_name="o5.json")
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K5 failed", err)
+
+        def nan_late_bin(m):                              # a NaN after a finite bin: max() skipped this one
+            m.STEP0 = dict(m.STEP0)
+            m.STEP0["ebins_all_rel_change"] = list(m.STEP0["ebins_all_rel_change"])
+            m.STEP0["ebins_all_rel_change"][3] = float("nan")
+        rc, out, err = fx.run(extra_patch=nan_late_bin, out_name="o6.json")
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K5 failed", err)
+
+        def short(m):                                     # six pinned bins against seven computed
+            m.STEP0 = dict(m.STEP0, ebins_all_rel_change=list(m.STEP0["ebins_all_rel_change"])[:6])
+        rc, out, err = fx.run(extra_patch=short, out_name="o7.json")
         self.assertEqual(rc, 3)
         self.assertIn("REFUSED: K5 failed", err)
 

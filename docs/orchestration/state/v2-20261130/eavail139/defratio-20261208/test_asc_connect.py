@@ -61,7 +61,7 @@ STUB = textwrap.dedent(r'''
         if sc.get("atime_dup"):
             lines.append(lines[0])
         if sc.get("atime_future"):
-            lines[0] = f"{now + 100} 1 {paths[0]}\n"
+            lines[0] = f"{now + int(sc['atime_future'])} 1 {paths[0]}\n"
         out(head + f"{now}\n" + "".join(lines))
     if "squeue -h -u josephrb" in cmd:
         n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)
@@ -358,12 +358,20 @@ class TestSubmit(Case):
         r.sublog.write_text("4242 1200 eav139_zz\n")
         rc, out = r.submit()
         self.assertEqual(rc, 0, out)
-        for bad, word in (("4242|eav139_zz\n", "JobID|JobName|State"), ("4242|eav139_zz|COMPLETED|x\n", "JobID|JobName|State")):
+        for bad, word in (("4242|eav139_zz\n", "JobID|JobName|State"), ("4242|eav139_zz|COMPLETED|x\n", "JobID|JobName|State"),
+                          ("||\n", "JobID|JobName|State"), ("4242| eav139_zz|COMPLETED\n", "JobID|JobName|State"),
+                          ("4242.fake|eav139_zz|COMPLETED\n", "JobID|JobName|State")):
             r = self.make({"sacct_user": bad})
             rc, out = r.submit()
             self.assertEqual(rc, 5, (bad, out))
             self.assertIn(word, out, bad)
             self.assert_no_sbatch(r)
+        r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})
+        r.sublog.write_text("4242 nope eav139_zz\n")
+        rc, out = r.submit()
+        self.assertEqual(rc, 5, out)
+        self.assertIn("submission-log line", out)
+        self.assert_no_sbatch(r)
 
     def test_remote_refusals_make_no_sbatch(self):
         cases = [({"showquota": b3.quota("19.20")}, 7, "quota"),
@@ -373,7 +381,7 @@ class TestSubmit(Case):
                  ({"list_rc": ["atime", 255]}, 6, "TRANSPORT"),
                  ({"atime_age_days": 49}, 7, "STAGE FIRST"),
                  ({"atime_dup": True}, 7, "twice"),
-                 ({"atime_future": True}, 7, "in the future"),
+                 ({"atime_future": 1000}, 7, "in the future"),
                  ({"test_only_rc": 1}, 6, "test-only"),
                  ({"deploy_rc": 1}, 6, "job root"),
                  ({"corrupt_sha": "asc_defratio.py"}, 7, "remote digests differ"),
@@ -390,6 +398,9 @@ class TestSubmit(Case):
         rc, out = r.submit()
         self.assertEqual(rc, 0, out)
         self.assertIn("purge-age: 12 inputs, 0 within 7 days", out)
+        r = self.make({"atime_future": 100})          # a read concurrent with the listing: within the 600 s slack
+        rc, out = r.submit()
+        self.assertEqual(rc, 0, out)
 
 
 def good_json(r, **over):
@@ -400,7 +411,7 @@ def good_json(r, **over):
          and isinstance(t.targets[0], ast.Name)
          and t.targets[0].id in ("SCHEMA", "PINS", "BASE_PAIRS", "CLASSES", "CELLS", "GATE_DEFS")}
     pairs = ["%s/%s" % ab for ab in c["BASE_PAIRS"]] + ["v1/v2+" + k for k in c["CLASSES"]]
-    q = {"ratio": 0.95, "mc_stat_pct": 0.1}
+    q = {"S_a": 9.5, "S_b": 10.0, "ratio": 0.95, "pct": -5.0, "mc_stat_pct": 0.1}
     d = {"schema": c["SCHEMA"], "code_sha256": sha(r.clone / B / "asc_defratio.py"),
          "inputs": {p: {"sha256": v[0]} for p, v in c["PINS"].items()},
          "controls": {"K3_pass": True, "K5_step0": {"pass": True}, "K6_pass": True, "K7_pass": True},
@@ -478,14 +489,14 @@ class TestFetch(Case):
         fetch_scenario(r, d=d)
         rc, out = self.fetch(r)
         self.assertEqual(rc, 7, out)
-        self.assertIn("lacks a pair or a ratio", out)
+        self.assertIn("lacks a pair or a well-formed reading", out)
         r = self.make()
         d = good_json(r)
         d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc"]["ratio"] = None
         fetch_scenario(r, d=d)
         rc, out = self.fetch(r)
         self.assertEqual(rc, 7, out)
-        self.assertIn("lacks a pair or a ratio", out)
+        self.assertIn("lacks a pair or a well-formed reading", out)
         r = self.make()
         d = good_json(r)
         d["gate"]["q3_0.4_0.6"]["asc"]["ratio"] = None
@@ -493,6 +504,34 @@ class TestFetch(Case):
         rc, out = self.fetch(r)
         self.assertEqual(rc, 7, out)
         self.assertIn("gate[q3_0.4_0.6]", out)
+        null = {"S_a": 0.0, "S_b": 0.0, "ratio": None, "pct": None, "mc_stat_pct": None}
+        r = self.make()                               # quotient()'s null on an empty auxiliary denominator is valid
+        d = good_json(r)
+        d["ratios"]["pmu_lt_20"]["q3_0.4_0.6"]["v1/v2+antibaryon"] = dict(null)
+        d["gate"]["q3_0.6_1.2"]["v2"] = dict(null)
+        fetch_scenario(r, d=d)
+        rc, out = self.fetch(r)
+        self.assertEqual(rc, 0, out)
+        bads = []
+        d = good_json(r)
+        d["ratios"]["pz_lt_20"]["q3_0.6_1.2"]["v2/asc"] = dict(null)      # a primary reading may not be null
+        bads.append((d, "well-formed reading"))
+        d = good_json(r)
+        d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc_clamp"] = {"ratio": 1.0}
+        bads.append((d, "well-formed reading"))
+        d = good_json(r)
+        d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc"]["ratio"] = float("nan")
+        bads.append((d, "parse strictly"))
+        d = good_json(r)
+        d["gate"]["q3_0.4_0.6"]["v1"]["mc_stat_pct"] = float("inf")
+        bads.append((d, "parse strictly"))
+        for d, word in bads:
+            r = self.make()
+            fetch_scenario(r, d=d)
+            rc, out = self.fetch(r)
+            self.assertEqual(rc, 7, (word, out))
+            self.assertIn(word, out)
+            self.assertFalse((r.t / "FOUT" / "defratio.json").exists())
         r = self.make()
         fetch_scenario(r)
         r.scenario(listing="f ./defratio.json\nf ./extra\n")

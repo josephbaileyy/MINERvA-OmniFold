@@ -207,19 +207,20 @@ sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "
   ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '
-import sys
+import re, sys
+ID, NM = re.compile(r"[0-9]+(_[0-9]+)?"), re.compile(r"[A-Za-z0-9_.-]+")
 logged = set()
 for l in open(sys.argv[2]).read().splitlines():
     if l.strip():
-        f = l.split()
-        if len(f) != 3:
+        f = l.split(" ")
+        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):
             sys.exit("a submission-log line is not \x27id limit name\x27: %r" % l)
         logged.add((f[0], f[2]))
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
-odd = [r for r in rows if len(r) != 3]
+odd = [r for r in rows if len(r) != 3 or not ID.fullmatch(r[0]) or not NM.fullmatch(r[1]) or not NM.fullmatch(r[2])]
 if odd:
     sys.exit("sacct rows not JobID|JobName|State: %s" % odd[:3])
-bad = [r for r in rows if r[1].startswith("eav139_") and (r[0].split(".")[0], r[1]) not in logged]
+bad = [r for r in rows if r[1].startswith("eav139_") and (r[0], r[1]) not in logged]
 sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" "$LOG" > "$OUT/fence.txt" 2>&1 \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"
@@ -268,8 +269,8 @@ for l in lines[1:]:
     at, size, path = f
     if path in seen:
         sys.exit("the atime listing names %s twice" % path)
-    if int(at) > now:
-        sys.exit("an atime in the future: %s (%s > %d)" % (path, at, now))
+    if int(at) > now + 600:              # now is read before the stats: 10 min of slack for a concurrent read
+        sys.exit("an atime in the future: %s (%s > %d + 600)" % (path, at, now))
     seen.add(path)
     if now - int(at) >= limit:
         near.append("%s (atime %.1f days old)" % (path, (now - int(at)) / 86400))
@@ -367,7 +368,12 @@ ran = dict(reversed(l.split("  ", 1)) for l in re.findall(r"^[0-9a-f]{64}  " + r
 for rel, sha in want.items():
     if ran.get(root + "/" + rel) != sha:
         sys.exit("the job ran %s at %r, not M\x27s %s" % (rel, ran.get(root + "/" + rel), sha))
-d = json.load(open(js))
+def no_nan(c):
+    raise ValueError("non-finite constant %s" % c)
+try:
+    d = json.load(open(js), parse_constant=no_nan)
+except ValueError as e:
+    sys.exit("the JSON does not parse strictly: %s" % e)
 import ast
 tree = ast.parse(open(sys.argv[5] + "/asc_defratio.py").read())
 const = {t.targets[0].id: ast.literal_eval(t.value) for t in tree.body if isinstance(t, ast.Assign)
@@ -381,16 +387,26 @@ c = d["controls"]
 flags = [c.get("K3_pass"), c.get("K5_step0", {}).get("pass"), c.get("K6_pass"), c.get("K7_pass")]
 if not all(f is True for f in flags):
     sys.exit("a control is not literally true: K3 K5 K6 K7 = %r" % flags)
+def reading(q, primary):
+    """A quotient as quotient() writes it: S_b > 0 with every number finite, or S_b == 0 with null readings; a primary
+    reading must have S_b > 0 (read defratio-r2 MAJOR 3)."""
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    if not isinstance(q, dict) or not all(num(q.get(k)) for k in ("S_a", "S_b")):
+        return False
+    if q["S_b"] > 0:
+        return all(isinstance(q.get(k), float) for k in ("ratio", "pct", "mc_stat_pct")) and q["mc_stat_pct"] >= 0
+    return q["S_b"] == 0 and not primary and all(k in q and q[k] is None for k in ("ratio", "pct", "mc_stat_pct"))
 pairs = ["%s/%s" % ab for ab in const["BASE_PAIRS"]] + ["v1/v2+" + k for k in const["CLASSES"]]
+PRIMARY = {"v1/asc", "v2/asc", "v1/v2"}
 for g in ("pz_lt_20", "pmu_lt_20"):
     for cell in const["CELLS"]:
         got_p = d["ratios"][g][cell]
-        if sorted(got_p) != sorted(pairs) or any(not isinstance(got_p[k].get("ratio"), float) for k in pairs):
-            sys.exit("ratios[%s][%s] lacks a pair or a ratio" % (g, cell))
+        if sorted(got_p) != sorted(pairs) or not all(reading(got_p[k], g == "pz_lt_20" and k in PRIMARY) for k in pairs):
+            sys.exit("ratios[%s][%s] lacks a pair or a well-formed reading" % (g, cell))
 for cell in const["CELLS"]:
     gq = d["gate"][cell]
-    if sorted(gq) != sorted(const["GATE_DEFS"]) or any(not isinstance(gq[k].get("ratio"), float) for k in gq):
-        sys.exit("gate[%s] lacks a definition or a ratio" % cell)
+    if sorted(gq) != sorted(const["GATE_DEFS"]) or not all(reading(gq[k], False) for k in gq):
+        sys.exit("gate[%s] lacks a definition or a well-formed reading" % cell)
 print("fetched: JSON %s, the job\x27s own line; code and inputs are M\x27s and the pins; controls K3 K5 K6 K7 true; every ratio present" % got)' \
       "$OUT/job.out" "$OUT/defratio.unverified.json" "$ROOT" "$FILES_SHA" "$R/$B") > "$OUT/verify.txt" 2>&1 \
       || refuse 7 "verify: $(tail -1 "$OUT/verify.txt")"

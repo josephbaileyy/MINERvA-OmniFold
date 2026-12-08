@@ -9,8 +9,9 @@ The run waits for cov2d's fence and window and the director's GO naming this pac
 **MEASURES:** on the 4D's own prior rows (MCgen, 32,849,103 rows, MnvTune-v1 `w_truth`), for each of the comparison's
 two cells:
 
-- the predicted cross section under our truth E_avail and under Ascencio's Eq. (1), and their ratio, with MC-statistics
-  errors;
+- the weighted prior population under our truth E_avail and under Ascencio's Eq. (1), and their ratio, with
+  MC-statistics errors. The population is Σ w × POT scale over the cell's rows, which is proportional to the predicted
+  cross section. The common normalization (flux, targets, cell width) cancels in every ratio here, so none is applied;
 - the 135 → 139.57 part;
 - each species class's part, one at a time;
 - the bracket over the choices the paper leaves open;
@@ -42,6 +43,10 @@ their ground state's class (13122, Λ(1405), is a strange baryon; 100221 is a me
 - **Baryon:** three quark digits (n_q1 > 0, n_q3 > 0). **Strange baryon:** a baryon whose heaviest quark is s (n_q1 = 3).
 - **Meson:** n_q1 = 0, with n_q2 and n_q3 > 0.
 - **Diquark:** n_q3 = 0 (for example 3101). It is neither, and falls in `other` at total E.
+- **The `kaon` class** is the ground-state kaons only (K±, K⁰, K⁰_L, K⁰_S). Any other meson, an excited kaon such as
+  K*⁰ (313) included, is in `eta_other_meson`. The distinction moves no energy in the full Ascencio sum. It moves
+  energy only between two one-at-a-time readings. The rule is for ordinary hadron codes. The JSON's `census_pdg` lists
+  every (code, class) pair that occurs, so the readout can see each code's class.
 
 **Where they differ, and what this computation does with each:**
 
@@ -60,7 +65,8 @@ their ground state's class (13122, Λ(1405), is a strange baryon; 100221 is a me
 | a negative sum | kept | silent | kept; **variant `asc_clamp`**: max(0, ·) (kEAvail) |
 | protons, π⁰, photons | as Ascencio | kinetic, total, total | the same on both sides |
 
-The new sums run in float64 whatever the stored dtype. K3 alone recomputes v1 in the producer's own arithmetic.
+The new sums, the n_π± count and the K6 threshold run in float64 whatever the stored dtype. K3 alone recomputes v1 in
+the producer's own arithmetic. The JSON records the stored dtype (`fs_E_dtype`).
 
 **Not a definition term:** MnvTune-v3's 25 MeV removal energy. PDF p. 8 says "any charged-current resonance process
 that produces at least one proton has 25 MeV deducted from Eavail … The shift is made to both the true generator
@@ -94,19 +100,20 @@ whether `gmask` leaves out any 4D bin in these cells. It reproduces the cells fr
 
 ## 3. Controls, with their pass rules fixed before reading
 
-Any failure exits 3 and writes nothing. It still reports any input whose atime moved. A changed input atime on the
-success path exits 4.
+Any failure exits 3 and writes nothing, including a failure to write the output or a non-finite number in it. It still
+reports any input whose atime moved. A changed atime or path identity after an input's complete read exits 4 and also
+writes nothing.
 
 | | control | pass rule |
 |---|---|---|
-| K1 | each S1 dump's sha256 | equals `s1_receipt.json`'s (`PINS`, held equal by a test). Hashed and loaded through **one** O_NOATIME descriptor. Its device, inode, size, mtime and ctime are unchanged from the path's stat, both before and after the load |
+| K1 | each S1 dump's sha256 | equals `s1_receipt.json`'s (`PINS`, held equal by a test). Hashed and loaded through **one** O_NOATIME descriptor. Its device, inode, size and mtime are unchanged from the path's stat, both before and after the load. ctime is not compared, since a chmod or chgrp moves it with the bytes unchanged |
 | K2 | rows and first MCgen row per dump | equal the receipt's; contiguous; 32,849,103 in all; particle offsets consistent |
 | K3 | v1 recomputed from the particle list | equals the stored `MC_eavail` **numerically on every row** (MP-2's own C3; == treats ±0 alike) |
 | K4 | the primary muon | found in every row (pdg 13 and E = `mc_primFSLepton` E). The excess matches are counted (`K4_extra_primary_muon_matches`); the first is taken, which leaves the energy sum unchanged |
 | K5 | step 0's numbers on the same rows | `rows_kept` exact (32,846,302); `sum_w` and the w-mean of n_π± within 1e-9 relative; each of the 7 fine-bin 135 → 139.57 relative changes within 2e-6 absolute, a NaN failing. Against `eavail-switch-pricing-20261031/step0/step0.json`, read from the 5D omnifile, an independent route to the same rows |
-| K6 | charged pions at or below 139.57 MeV | none; refused at the first (step 0 measured 0 of 34,858,834) |
-| K7 | v2 against the particle-level recompute at 139.57; Ascencio against ours139 + the class terms | every definition finite on every row, and within 1e-6 GeV per row (1 keV: far below the 100 MeV bins, above float32 rounding of a stored energy) |
-| K8 | every particle energy | finite (a NaN would drop a row from a cell silently) |
+| K6 | charged pions at or below 139.57 MeV, in double | none; refused at the first (step 0 measured 0 of 34,858,834) |
+| K7 | v2 against the particle-level recompute at 139.57; Ascencio against ours139 + the class terms | every definition finite on every row, and within 1e-4 GeV per row. That is 0.1 MeV: 1000× below the 100 MeV bins, 45× below the one pion's 4.57 MeV shift that K7 exists to catch, and above the float32 rounding of any stored energy below 2 TeV |
+| K8 | the energy of every particle a definition counts | finite (a NaN would drop a row from a cell silently). An excluded particle's non-finite energy enters no sum. It is counted (`K8_nonfinite_excluded_particles`), not refused |
 | — | each input's atime and identity | unchanged after it is read (every input is opened with O_NOATIME) |
 
 ## 4. The readings, fixed before any number is read
@@ -150,16 +157,20 @@ under MnvTune-v1, beside 9.2 % and 6.0 %, with the bracket. The note is the dire
     - The fetch of one JSON.
     - The r1 read's fixes, which the template does not have:
       - the ack file is matched by whole tokens;
-      - the sacct fence pairs (id, name) exactly and refuses malformed rows;
-      - the purge parser refuses duplicate, malformed and future atimes.
+      - the sacct fence pairs (id, name) exactly, and refuses any row or log line whose id, name or limit is not
+        well-formed;
+      - the purge parser refuses duplicate and malformed lines, and atimes more than 600 s in the future (its clock is
+        read before the stats).
   - **The fetch verifies:**
     - the sacct row: COMPLETED 0:0, debug, m3246, within 1200 s, one node;
     - `out/` holds exactly `defratio.json`;
     - the JSON's sha256 equals the job's own line;
     - the job ran M's script and job file;
     - the JSON's code digest and input digests are M's and the pins;
+    - the JSON parses with no NaN or Infinity;
     - K3, K5, K6 and K7 are literally `true`;
-    - every cell holds every ratio and gate quotient.
+    - every cell holds every ratio and gate quotient, each well-formed: finite S_a, S_b, ratio, pct and error when S_b > 0,
+      or nulls when S_b = 0. The primary readings (v1/asc, v2/asc and v1/v2 under pz < 20) must have S_b > 0.
 
     The JSON lands as `defratio.unverified.json` and takes its name only after all of that passes.
   - **The fence:** our own jobs refuse unless cov2d's ack exempts them. Of the eav139_ jobs, only U-C's (`eav139_u1c`,
