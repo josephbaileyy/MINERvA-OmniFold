@@ -1,0 +1,5 @@
+account: agy (Antigravity, Google AI Pro), model gemini-4-hydrogen-xhigh, headless -p, --add-dir /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-3/agy/inputs
+inputs: git archive of ensemble-wt 2e03a54986379d4c5e4efad81c98c3f758a093d5 (exclusions as read 2) + writer-wt 168c614b538a3f1b9df140e3d32de0aac75b4b0e nd-unfolding/ensemble and ensemble-20261207
+agy version: 1.5.25
+start=2026-12-07T23:21:16Z
+rc=3 end=2026-12-07T23:21:23Z

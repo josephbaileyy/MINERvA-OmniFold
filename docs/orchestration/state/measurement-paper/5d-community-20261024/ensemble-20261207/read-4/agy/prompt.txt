@@ -1,0 +1,23 @@
+You are an independent second reader (read 4) of a design declaration in the MINERvA-OmniFold repository. Your inputs
+are COPIES under /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs; do not modify anything; do not connect to any remote machine.
+- /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/ = the repository at commit 689518095642bee6d5104f0ddecb9f054301d555 (declaration branch).
+- /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/writer/ = the data wrapper at commit a3626e388 (writer branch): nd-unfolding/ensemble/ensemble_data.py,
+  ensemble_common.py, test_ensemble_data.py, and docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/writer-premise/ and writer-draft/.
+
+READ: /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md (revision 4), the previous read's report
+/Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-3/codex/report.txt (NOT READY, blocking findings 1-7, non-blocking 8, plus PARTLY remainders of
+read 2's BF1, BF2, BF3, BF5, NB1), /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-2/agy/report.txt, /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-1/report.txt,
+/Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/DIRECTIONS-20261207.txt, /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/receipts/, /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/drafts/, and
+/Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/docs/orchestration/state/ensemble-inputs-inventory-20261207/. Open every file:line the declaration cites
+that bears on a control, a count, a roster, an input, a code version or a code behaviour, and check it (code under
+/Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/nd-unfolding/ and /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/writer/nd-unfolding/ensemble/).
+
+ANSWER:
+1. For EACH of read 3's findings 1-8 and the read-2 remainders it named: ANSWERED / PARTLY / NOT, with evidence.
+   For findings 1 and 4, check the wrapper code and tests at /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/writer/ against the declaration's text.
+2. New findings, each BLOCKING or NON-BLOCKING, with file:line and a concrete failure scenario. A finding is BLOCKING
+   only if the declaration, bound as written, would let a wrong product be accepted, or would make a declared control
+   impossible to run. Things deferred to a named, fenced later package (section 7) are NON-BLOCKING unless the
+   deferral itself hides a defect.
+3. A verdict: READY or NOT READY for binding as a design declaration (paper only; no runs authorized by it).
+Plain text, under 150 lines, every claim with path:line.

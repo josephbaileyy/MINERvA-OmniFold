@@ -1,0 +1,26 @@
+You are an independent DELTA reader (read 6) of a design declaration. Read-only; do not modify anything; do not
+connect to any remote machine. Read 4 found revision 4 READY; delta read 5 found the changes up to ebb37a1a NO BLOCKER.
+Your task is ONLY the change from 36070f82 to 94564ffe (revision 4.2).
+
+PACKET (our own text) in /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-6/packet/:
+- delta-ENSEMBLE-DECLARATION.diff: git diff 36070f82..94564ffe of ENSEMBLE-DECLARATION.md.
+- ENSEMBLE-DECLARATION-94564ffe.md: the full declaration at 94564ffe, for context.
+- read-5-report.txt: delta read 5's report, whose notes this change applies.
+Code copies, read-only, at commit 68951809 (unchanged at 94564ffe): /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-4/inputs/repo/nd-unfolding/ (ll5d_b.py, fd_1b_score.py,
+s1_assemble.py, ll5d.py). LL5D A3 and V2-F2D are other lanes' files and are NOT in your inputs; treat their
+citations as citations only.
+
+CHECK:
+A. §3.3: the signed form. Is "eps_b in {+1,-1} makes the pivot entry (U16 Delta_b)_k positive, k = argmax diag B,
+   B = 1/4 Delta_b Delta_b^T" the same sign LL5D's remade uses (ll5d_b.py:443-449, rm["deltas"][b] = 2v,
+   v = B[:,k]/sqrt(B_kk)), and does the stated X_B formula with s_b eps_b (U_B Delta_b^union) reproduce
+   fd_1b_score.surrogate(X_raw, draws, rm["deltas"], s1["f"], rm["X_T"]) (ll5d_b.py:613) at B = the 16 cells? Is
+   "a vanished band (B_kk = 0) contributes zero" what ll5d_b.py:448 does? Is the per-endpoint X01 rescale before the
+   difference what fd_1b_score.py:174-176 does?
+B. §5: the C-SURR row and the C-SURR bullet. Can it be run; can it accept a wrong toy?
+C. §1: the SF1 paragraph's claim that the loader hashes only six files at run time (ll5d.py:255-278).
+D. §11: the read-5 table.
+
+Report each finding as BLOCKER or NON-BLOCKING, with path:line and a concrete failure scenario. A BLOCKER is a change
+that, bound as written, would let a wrong product be accepted or make a declared control impossible to run.
+End with exactly one line: "VERDICT: NO BLOCKER" or "VERDICT: BLOCKER (n)". Plain text, under 60 lines.

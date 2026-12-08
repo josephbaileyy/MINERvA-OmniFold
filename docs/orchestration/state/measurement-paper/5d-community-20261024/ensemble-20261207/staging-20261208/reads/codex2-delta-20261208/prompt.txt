@@ -1,0 +1,37 @@
+You are a second-family reviewer doing ONE delta read. READ-ONLY: do not write, edit, create or delete any file, and do not run anything that contacts a network host. Read only the files under ./inputs. Print your whole report to stdout.
+
+CONTEXT. This is a fenced NERSC staging package. It copies protected analysis inputs into a fresh directory $S over three ssh connects; nothing has run yet. The package was already reviewed once. You review ONLY this revision's changes (inputs/delta.diff), made for these requirements:
+
+(R1) The director's ruling: the read path on dtn01 is covered by an existing atime-safety "lift" only on two conditions. Both must hold BEFORE any CFS path is touched; an lstat of a CFS path counts as touching it.
+ (1) stage_bank_dtn.py refuses unless sys.version_info[:3] == (3, 9, 25), the measured dtn01 /usr/bin/python3.
+ (2) It reads /proc/self/mounts and refuses unless the LONGEST mount prefix of the CFS path has fstype gpfs. It records the mount line in its "start" record.
+ Each guard needs a test and a killed mutant. Refusal before any write is exit 9.
+(R2) cov2d's launcher fixes for connect_ensemble_stage.sh:
+ (a) SEND THE HASHED BYTES. For each of the three scripts: make a snapshot with mktemp "${TMPDIR:-/tmp}/ens.XXXXXX", cat the script into it, hash the SNAPSHOT against the pinned sha, and have step() send the snapshot on stdin. An EXIT trap removes the three snapshots. Test: a fake pmset, which runs after the hash, rewrites the scripts on disk, and the fake ssh must still receive the hashed bytes.
+ (b) PIN SSH: -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o CertificateFile="$CERT", so the gated cert is the one offered and no jump host or agent forwarding comes from ~/.ssh/config. inputs/ssh-G-20261208.txt is `ssh -G` with those options; it made no connection.
+ (c) A comment beside RCMD_B giving the reason it has no `env -i` (hsi needs HOME and its token).
+The tests run connect 1 under macOS /usr/bin/python3 3.9.6. So the fixture rewrites PY_WANT to `tuple(sys.version_info[:3])` and MOUNTS to a fake file, and the guard tests override them. The real values are asserted by Static.test_lift_constants.
+
+QUESTIONS (answer each, citing file:line from inputs/):
+Q1. Does lift_check run before EVERY touch of a CFS path in stage_bank_dtn.py: the CFS lstat, pass 1, stage_one, and anything else? Is the refusal exit 9, with nothing written?
+Q2. Is the mount parsing correct? Consider: the longest-prefix rule; a name prefix that is not a path prefix (/global/cfsX vs /global/cfs); a mount of "/"; /proc octal escapes (\040 for a space); bind mounts listed twice; lines with fewer fields; an exact match. Is the fstype field index right for /proc/self/mounts?
+Q3. Can a test pass vacuously, or does a mutant survive that should not? The mutant list is in the diff of mutants_ensemble_stage.py.
+Q4. Launcher snapshots:
+ - Is the hashed file exactly the file sent, for all three steps?
+ - Is there any window where the checkout copy is still read after the hash?
+ - Does the trap remove all three in every exit path: refusal, check-only, a step failure, a signal?
+ - Can it ever call rm on an empty or unintended path?
+ - Do noclobber and `>|` behave as intended?
+Q5. ssh pinning:
+ - Are the options effective and in a position ssh honours?
+ - Does the ssh -G output show what cov2d asked for: no proxy, forwardagent no, the gated certificatefile, identitiesonly yes?
+ - Anything missing? (For example: IdentitiesOnly, or ControlMaster being overridable.)
+Q6. Anything else in the delta that is a defect.
+
+VERDICT: end with exactly one line, `VERDICT: ACCEPT`, `VERDICT: ACCEPT WITH MINOR` or `VERDICT: REVISE`. Before that line, list each finding marked BLOCKER, MAJOR or MINOR.
+A BLOCKER is defined in advance as one of:
+ - a guard that can be bypassed, or that runs after a CFS touch;
+ - bytes sent that differ from the bytes hashed;
+ - an rm on an unintended path;
+ - ssh options that are not honoured;
+ - a required test or mutant that is missing or vacuous.

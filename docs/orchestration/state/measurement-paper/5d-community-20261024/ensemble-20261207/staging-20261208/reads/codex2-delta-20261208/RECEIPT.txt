@@ -1,0 +1,8 @@
+Reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol (the err header reads "model: gpt-6.2-sol"), reasoning effort high, --sandbox read-only, -C the packet dir; run 2026-12-08T05:33:02Z to 2026-12-08T05:35:49Z, rc 0.
+The director's cap (2026-12-08): ONE delta read of the #1845 revision. Packet (scratchpad, not committed; copies only):
+  inputs/delta.diff = git diff b3d0ac04 -- the revision's six files; inputs/stage_bank_dtn.py, inputs/connect_ensemble_stage.sh, inputs/ssh-G-20261208.txt as of the read:
+01b81c98a7bcc83e5ac1ec8b95dc01a1fd6b4887b447fe9c6d5bc1bed8b419da  inputs/connect_ensemble_stage.sh
+3090452ddd96589ab585c1e03b6f108e70f277d4cab4f63b37ae32807ed0f859  inputs/delta.diff
+63faef0877d1c010249abb9fbcedd7b52d4b5def9611c439028f7fd316c596f0  inputs/ssh-G-20261208.txt
+26cec58f98efee865daa36082a5c488fa8ca336e0dc1caae543c618c0c891e3e  inputs/stage_bank_dtn.py
+report-codex2.txt sha256 ebb7128cb1f56f93af4180851995489692ee22a3f6bafeb5aee659f53cc8be5f

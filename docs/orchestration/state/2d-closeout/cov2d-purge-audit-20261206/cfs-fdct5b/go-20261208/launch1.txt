@@ -1,0 +1,3 @@
+gates passed: launcher 741fe3666436b88374670ba472ea2585731c577083fdbc621b945611a72924ad, script e80c833220d022edca7e31d357b9243e683a07fd2b3e6719fc730e229e93bbd6, token ACK-COV2D-CFSB-20261208, AC, cert 41231s
+OUT=/Users/josephbailey/cov2d-data/cfs-fdct5b/copy-20261208T045110Z
+ssh_rc=0 (output not shown: commit OUT first)

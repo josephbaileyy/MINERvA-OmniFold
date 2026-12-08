@@ -1,0 +1,9 @@
+6b94eaa01293908eaba4e132d9dba9fc2eed5269035d65eebcf544dc650441b5  ./agy/command.txt
+82eb6e26a7b09326e4cc8598cd85fe671cc13a7eb429cc864edd3f2c1df17735  ./agy/prompt.txt
+5db56025965e1b5b065a860eb6bda059544c7e65b71ac3a7c3b890577d5d537d  ./agy/report.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./agy/stderr.txt
+211987a41331ad9e0aa76917126205295ad2cb9f780ad272c7742b690e833fb4  ./attempts/codex-prompt.txt
+a6d3697d8e31921a5e1ef1ba91bb58b26f7b935fe86c932a517072c606ae3b40  ./attempts/codex-school-command.txt
+404250c30dd353fd61ce8ac861b899cf5d212c2492918bbc7b6cb09edf1e665a  ./attempts/codex-school-error-tail.txt
+a1e5c654e7d627a35a4708450fc7ba0c2d84ac473a8765dfe769d9351d44878b  ./attempts/codex-school2-command.txt
+5ea5cc310720794a63efa8bc6437a1fe5ae93e03792b6765ab727084ac2748ac  ./attempts/codex-school2-error-tail.txt
