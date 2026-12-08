@@ -33,18 +33,24 @@ def test_self_test_rejects_every_perturbation():
     assert chk.self_test() == 0
 
 
+ALSO_FAILS = {  # perturbed label -> other rows that read the same printed value
+    "statistical block median (Q_R, S1)": {"trim: Sec. 3.3's budget sentence repeats the budget table's medians"},
+}
+
+
 @pytest.mark.parametrize("name,old,new,label", [
     # Since the short paper's retirement (2026-11-21) the paper's values bind in the note's Table tab:uq and in the primer
     ("sec3_strategy.tex", r"Statistical bootstrap & 0.676 &", r"Statistical bootstrap & 0.686 &",
      "statistical block median (Q_R, S1)"),
     # The background-closure values bind in the note since the targeted round moved the paper's paragraph there
-    ("sec3_strategy.tex", r"residuals to $0.11\%$--$0.24\%$ in", r"residuals to $0.11\%$--$0.26\%$ in",
+    # The trim round (2026-12-08) reworded the highest-W sentence and moved the other-cells clause to records_r11_trim.tex
+    ("sec3_strategy.tex", r"to within $0.11\%$--$0.24\%$", r"to within $0.11\%$--$0.26\%$",
      "negative-weight residual, highest-W cells (VL151)"),
     ("primer_body.tex", r"\SIrange{16}{31}{\percent}", r"\SIrange{16}{33}{\percent}",
      "other fixed shapes, most affected cell (VL154)"),
-    ("sec3_strategy.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
+    ("records_r11_trim.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
      "negative-weight residual, other (E_avail, W) cells (VL151)"),
-    ("sec3_strategy.tex", r"plane is $3.5\%$ to $4.1\%$ low", r"plane is $3.5\%$ to $4.3\%$ low",
+    ("sec3_strategy.tex", r"purity result is $3.5\%$ to $4.1\%$ low", r"purity result is $3.5\%$ to $4.3\%$ low",
      "purity bias, highest-W cells (VL149)"),
 ])
 @needs_receipts
@@ -62,8 +68,11 @@ def test_a_wrong_printed_value_fails(name, old, new, label):
     rows = dict((lab, good) for lab, good, _ in chk.evaluate(src))
     assert rows[label] is False
     # The C-PUBLISH guard (C-PUBLISH-2) also fails when the perturbed sentence is a manifest anchor site, by design;
-    # count the other rows.
-    assert sum(not good for lab, good in rows.items() if not lab.startswith("C-PUBLISH-")) == 1, \
+    # count the other rows. A trim row (2026-12-08) that ties Sec. 3.3's budget sentence to the budget table's medians
+    # also fails, by design, when a table median is perturbed.
+    also = ALSO_FAILS.get(label, set())
+    assert all(rows[lab] is False for lab in also)
+    assert sum(not good for lab, good in rows.items() if not lab.startswith("C-PUBLISH-") and lab not in also) == 1, \
         "only the perturbed value's check fails"
 
 
