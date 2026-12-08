@@ -1,0 +1,43 @@
+Dispositions of the codex-school round-3 read (report.txt, VERDICT: REVISE), limitation-resolver, 2026-12-08.
+The read was of commit 7ecae376. Each blocker is FIXED by a general mechanism, not a per-input patch. Tests:
+test-chi2-null.out.txt, 62 OK. Mutants: mutants-chi2-null.txt, 67 in total, 66 killed and 1 declared equivalent (C41).
+
+1 Validation and simulation used different definitions of a C_stat mode. FIXED: one definition everywhere
+  (stat_modes). A mode is an eigenvalue above roundoff(K) times C_stat's largest |eigenvalue|, computed at C_stat's own
+  O(1) scale. Eigenvalues at roundoff level, positive or negative, are set to zero, and when any is, the observed C
+  uses the cleaned C_stat too. The rank bound counts the same modes the simulation factor uses. The result records
+  C_stat_rank. The reader's fixtures (N = 2, rank_rel 1e-15, C_rest = diag(1, 1e-11), rows [0, 1], C_stat =
+  diag(1, +1e-14) and diag(1, -1e-14)) now give exactly the result of C_stat = diag(1, 0), and diag(1, 1e-12), a real
+  mode, is refused at N = 2. Test: test_one_definition_of_a_mode. Mutants: C47, C48 (mode cut loose and tight), C63
+  (observed C keeps the roundoff eigenvalues), C66 (C_stat_rank).
+2 Silent underflow in the grade. FIXED: before any eigendecomposition every matrix is multiplied by an exact power of
+  4, with delta and the draws multiplied by the matching power of 2, so the largest entry is O(1). The reader's
+  fixture (delta = 1e-162 on C = 1e-320) gives T_obs of about 1e-4 (asserted to 1e-12 relative) and p = 0.2. Tests: test_no_silent_underflow;
+  test_scale_invariant (scales 2^-500 and 2^200 give an identical result); test_scale_invariant_down_to_subnormal
+  (the self-check at 2^-1070). Mutants: C62 (no common rescaling), C58 (redefined: self-check not rescaled).
+3 The self-check's preliminary eigendecomposition could escape. FIXED: the whole self-check body after the N <= K
+  test is inside its catch, and the public call has one catch: any LinAlgError anywhere in the call is a
+  Chi2NullRefusal ("an eigendecomposition failed"). Tests: test_eigensolver_failure_is_recorded_not_raised (the
+  reader's unconditioned fixture with the self-check's rank call failing, and a conditioned one with its factor
+  failing); test_eigensolver_failure_is_a_refusal (the observed chi2, a simulated chi2 and the conditioning failing).
+  Mutants: C56, C57 (redefined: the one main-path catch), C67 (preliminary steps outside the self-check's catch).
+  The round-2 fixtures at 3e307 and 8e307 are now refused at the magnitude limit, and with rescaling they no longer
+  overflow inside the self-check. The two self-check tests therefore inject the failure instead (LL5D's chi2 returning
+  inf; the rank call or the factor raising).
+4 Lossy integer draw conversion. FIXED: a draw of a non-float64 dtype must convert to float64 exactly (a round trip);
+  int64 2^54 - 1 is refused. Test: test_inexact_draw_conversion_refused. Mutant: C64.
+5 Concurrent use of one root gave a false replay offset. FIXED: spawn_offset is read from the children actually
+  spawned (child 0's spawn_key), not from the root before spawning, and three children that are not consecutive are
+  refused. Tests: test_offset_read_from_the_children_spawned (a SeedSequence subclass whose spawn first gives 2
+  children to "another caller"; the record says offset 2 and replays), test_non_consecutive_children_refused.
+  Mutants: C38 (redefined: the offset read before the spawn), C65.
+
+C41 (inputs not snapshotted) is now declared equivalent, with its reason in mutants_chi2_null.py. Every use of the
+caller's arrays (validity, modes, rescaling, the pure test) happens before the first draw callback, and np.ldexp
+returns new arrays. The copy on entry stays as defence in depth, and test_inputs_are_snapshotted still asserts it.
+
+MAX_ABS = 1e150: the reader judged it outside the blocker list. It is kept as the only magnitude limit; there is no
+lower limit, since rescaling handles small values. It goes to tier3-design with the other interface notes.
+
+Not changed (accepted as open, as in rounds 1 and 2): the harness counts any nonzero test exit as a kill; the
+p-uniformity test's continuous KS reference for a discrete p.

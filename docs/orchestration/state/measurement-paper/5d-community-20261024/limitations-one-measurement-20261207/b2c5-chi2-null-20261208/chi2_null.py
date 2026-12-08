@@ -32,12 +32,21 @@ Streams: ``root`` (a numpy SeedSequence from the caller) spawns exactly 3 childr
 vectors (drawn in chunks of fd_1b_null.CHUNK); 1, the C_stat* matrices; 2, the self-check. The self-check cannot move
 the main draws.
 
-Input limits: every entry of delta, C_rest, C_stat and each draw is finite and at most MAX_ABS in magnitude, so no sum
-or product formed here overflows on its way to a statistic; a statistic that is still not finite is refused (or, in
-the self-check, recorded as "refused"). A covariance must be positive semidefinite up to roundoff(K) relative to its
-largest |eigenvalue|, and C_stat's rank at that same fixed tolerance must not exceed N - 1. Neither test uses the
-caller's rank_rel, which is a conditioning cut only. The draw output may be any real numeric dtype; it is cast to
-float64. A root that has already spawned children is accepted: the record's spawn_offset says how many.
+Input limits: every entry of delta, C_rest, C_stat and each draw is finite and at most MAX_ABS in magnitude. Before any
+eigendecomposition, each matrix is rescaled by an exact power of two so that its largest entry is O(1) (and delta and
+the draws by the matching power); the statistic, the cuts and the ratios are invariant under that rescaling, and it
+removes underflow and overflow from the arithmetic. A statistic that is still not finite is refused (in the
+self-check, recorded as "refused"). Any eigendecomposition failure is a Chi2NullRefusal (in the self-check, "refused").
+
+C_stat's modes: one definition is used everywhere. A mode of C_stat is an eigenvalue above roundoff(K) times its largest
+|eigenvalue| (roundoff(K) = 64 K eps, a fixed tolerance, NOT the caller's rank_rel). An eigenvalue below -roundoff(K)
+times that is refused (not a covariance, never clipped); the rest are roundoff and are set to zero. The number of
+modes must not exceed N - 1. If any eigenvalue was set to zero, the observed C uses the cleaned C_stat (its modes only),
+so the observed statistic and the simulation see the same covariance; C_stat_rank records the number of modes.
+
+The draw output may be any real numeric dtype whose conversion to float64 is exact; it is converted. A root that has
+already spawned children is accepted; spawn_offset is read from the children actually spawned, so it is right even if
+another caller spawns from the same root at the same time.
 
 MEASURES: arithmetic on the arrays it is given. CANNOT AUTHORIZE: a run, a verdict or any wording.
 """
@@ -60,9 +69,9 @@ import fd_1b_null as fn  # noqa: E402
 
 SCHEMA = "chi2-null/1"
 QUANTILE_LEVELS = ("0.68", "0.95", "0.99")
-MAX_ABS = 1e150     # every input entry and draw entry: |x| <= MAX_ABS, so no product in the module can overflow
-ROUNDOFF = 64       # covariance validity and the sample-rank bound: eigenvalues within ROUNDOFF * K * eps of the
-                    # largest |eigenvalue| are roundoff. This tolerance is fixed, NOT the caller's conditioning cut.
+MAX_ABS = 1e150     # every input entry and draw entry: |x| <= MAX_ABS
+ROUNDOFF = 64       # C_stat's modes and covariance validity: eigenvalues within ROUNDOFF * K * eps of the largest
+                    # |eigenvalue| are roundoff. This tolerance is fixed, NOT the caller's conditioning cut.
 
 
 class Chi2NullRefusal(RuntimeError):
@@ -76,6 +85,28 @@ def stat_factor(C_stat: np.ndarray) -> np.ndarray:
     lam = np.clip(lam, 0.0, None)
     keep = lam > 0
     return V[:, keep] * np.sqrt(lam[keep])
+
+
+def pow2_exponent(A: np.ndarray) -> int:
+    """e such that 4**e * max|A| lies in [1, 4); 0 for an all-zero A. Multiplying A by 4**e, and a vector by 2**e,
+    is exact (np.ldexp)."""
+    m = float(np.abs(A).max()) if A.size else 0.0
+    return -int(math.floor(math.log2(m) / 2)) if m > 0 else 0
+
+
+def roundoff(K: int) -> float:
+    return ROUNDOFF * K * float(np.finfo(np.float64).eps)
+
+
+def stat_modes(C_stat: np.ndarray, K: int):
+    """C_stat's modes (eigenvalues above roundoff(K) times its largest |eigenvalue|), computed at C_stat's own O(1)
+    scale. Returns (L, e_s, rank, cleaned): L L^T is 4**e_s C_stat with the roundoff eigenvalues set to zero, and
+    cleaned says whether any was."""
+    e_s = pow2_exponent(C_stat)
+    lam, V = np.linalg.eigh(np.ldexp(C_stat, 2 * e_s))
+    scale = float(np.abs(lam).max())
+    keep = lam > roundoff(K) * scale if scale > 0 else np.zeros(K, dtype=bool)
+    return V[:, keep] * np.sqrt(lam[keep]), e_s, int(keep.sum()), not bool(keep.all())
 
 
 def sample_cov(L: np.ndarray, N: int, rng: np.random.Generator) -> np.ndarray:
@@ -118,24 +149,23 @@ def numerical_rank(C: np.ndarray, rank_rel: float) -> int:
     return int(np.sum(lam > rank_rel * lmax)) if lmax > 0 else 0
 
 
-def roundoff(K: int) -> float:
-    return ROUNDOFF * K * float(np.finfo(np.float64).eps)
-
-
 def self_check(C_stat: np.ndarray, N: int, n: int, z: float, rng: np.random.Generator, rank_rel: float) -> dict:
-    """Never raises: a skip, an LL5D rank refusal, an eigensolver failure or a non-finite statistic inside the check is
-    recorded as its verdict, so it cannot preempt the binning's own result. The skip rule uses the caller's rank_rel,
-    the same cut as the conditioning."""
+    """Never raises: a skip, an LL5D rank refusal, an eigensolver failure or a non-finite statistic anywhere in the
+    check is recorded as its verdict, so it cannot preempt the binning's own result. The skip rule uses the caller's
+    rank_rel, the same cut as the conditioning. C_stat is rescaled to O(1) by an exact power of two first (the law and
+    the statistic are scale invariant)."""
     K = C_stat.shape[0]
     out = {"n": n, "z": z, "law": "(N-1)K/(N-K) F(K, N-K) with N=%d, K=%d" % (N, K)}
     if N - K <= 0:
         return {**out, "verdict": "skipped", "reason": "N - K = %d <= 0" % (N - K)}
-    r = numerical_rank(C_stat, rank_rel)
-    if r < K:
-        return {**out, "verdict": "skipped", "reason": "C_stat has rank %d < K = %d (rank_rel %g)" % (r, K, rank_rel)}
-    L = stat_factor(C_stat)
-    T = np.empty(n)
     try:
+        C_stat = np.ldexp(C_stat, 2 * pow2_exponent(C_stat))
+        r = numerical_rank(C_stat, rank_rel)
+        if r < K:
+            return {**out, "verdict": "skipped",
+                    "reason": "C_stat has rank %d < K = %d (rank_rel %g)" % (r, K, rank_rel)}
+        L = stat_factor(C_stat)
+        T = np.empty(n)
         for i in range(n):
             x = (rng.standard_normal(L.shape[1]) @ L.T)[None, :]
             T[i] = chi2(x, sample_cov(L, N, rng), K)[0]
@@ -179,7 +209,7 @@ def _real(name: str, v) -> float:
 
 def _array(name: str, a, shape) -> np.ndarray:
     """A private float64 copy (so a caller's later change cannot reach it), of exactly ``shape`` (None: any), all
-    finite."""
+    finite and at most MAX_ABS in magnitude."""
     a = _given(name, a)
     try:
         a = np.array(a, copy=True)
@@ -195,23 +225,53 @@ def _array(name: str, a, shape) -> np.ndarray:
 
 
 def _covariance(name: str, a, K: int) -> np.ndarray:
-    """Symmetric and positive semidefinite: the smallest eigenvalue may fall below 0 only by roundoff(K) times the
-    largest absolute one; anything more negative is refused, never clipped. The tolerance is fixed, not the caller's
-    conditioning cut."""
+    """Symmetric and positive semidefinite: the smallest eigenvalue (at the matrix's own O(1) scale) may fall below 0
+    only by roundoff(K) times the largest absolute one; anything more negative is refused, never clipped."""
     a = _array(name, a, (K, K))
     if not np.array_equal(a, a.T):
         raise Chi2NullRefusal("%s is not symmetric" % name)
-    lam = np.linalg.eigvalsh(a)
+    lam = np.linalg.eigvalsh(np.ldexp(a, 2 * pow2_exponent(a)))
     scale = float(np.abs(lam).max())
     if scale > 0 and lam.min() < -roundoff(K) * scale:
-        raise Chi2NullRefusal("%s is not positive semidefinite: smallest eigenvalue %g, largest |eigenvalue| %g"
-                              % (name, lam.min(), scale))
+        raise Chi2NullRefusal("%s is not positive semidefinite: smallest eigenvalue %g, largest |eigenvalue| %g "
+                              "(at its own O(1) scale)" % (name, lam.min(), scale))
     return a
+
+
+def _draws(draw, rng: np.random.Generator, m: int, K: int, e: int) -> np.ndarray:
+    """One chunk of the caller's null vectors: real numbers of shape (m, K), finite, at most MAX_ABS, exactly
+    representable in float64; returned as float64 multiplied by 2**e."""
+    raw = draw(rng, m)                       # the callback's own errors propagate as they are
+    try:
+        D = np.asarray(raw)
+    except (ValueError, TypeError) as e_:
+        raise Chi2NullRefusal("draw output cannot be read as an array: %s" % e_)
+    real = D.dtype.kind in "fiu"             # real numbers (float, signed or unsigned int); not bool or complex
+    if not real or D.shape != (m, K) or not np.all(np.isfinite(D)):
+        raise Chi2NullRefusal("draw returned %s %s (want real numbers of shape %s, all finite)"
+                              % (D.dtype, D.shape, (m, K)))
+    D64 = D.astype(np.float64)
+    if D.dtype != np.float64:
+        with np.errstate(invalid="ignore", over="ignore"):
+            exact = bool(np.array_equal(D64.astype(D.dtype), D))
+        if not exact:
+            raise Chi2NullRefusal("draw returned %s values that float64 cannot hold exactly" % D.dtype)
+    if float(np.abs(D64).max()) > MAX_ABS:
+        raise Chi2NullRefusal("draw returned an entry above MAX_ABS = %g in magnitude" % MAX_ABS)
+    return np.ldexp(D64, e)
 
 
 def chi2_null(delta=_MISSING, C_rest=_MISSING, C_stat=_MISSING, N=_MISSING, *, draw=_MISSING, n_null=_MISSING,
               root=_MISSING, rank_rel=_MISSING, eig_ratio=_MISSING, self_check_n=_MISSING,
               self_check_z=_MISSING) -> dict:
+    try:
+        return _chi2_null(delta, C_rest, C_stat, N, draw, n_null, root, rank_rel, eig_ratio, self_check_n,
+                          self_check_z)
+    except np.linalg.LinAlgError as e:
+        raise Chi2NullRefusal("an eigendecomposition failed: %s" % e)
+
+
+def _chi2_null(delta, C_rest, C_stat, N, draw, n_null, root, rank_rel, eig_ratio, self_check_n, self_check_z):
     rank_rel = _real("rank_rel", rank_rel)
     eig_ratio = _real("eig_ratio", eig_ratio)
     d = _array("delta", delta, None)
@@ -223,7 +283,7 @@ def chi2_null(delta=_MISSING, C_rest=_MISSING, C_stat=_MISSING, N=_MISSING, *, d
     N = _count("N", N)
     if N < 2:
         raise Chi2NullRefusal("N = %d: a ddof-1 sample covariance needs N >= 2" % N)
-    r_stat = numerical_rank(C_stat, roundoff(K))
+    L_s, e_s, r_stat, cleaned = stat_modes(C_stat, K)
     if r_stat > N - 1:
         raise Chi2NullRefusal("C_stat has rank %d > N - 1 = %d: it cannot be a sample covariance of N replicas"
                               % (r_stat, N - 1))
@@ -232,57 +292,49 @@ def chi2_null(delta=_MISSING, C_rest=_MISSING, C_stat=_MISSING, N=_MISSING, *, d
     self_check_z = _real("self_check_z", self_check_z)
     draw = _given("draw", draw)
     if not callable(draw):
-        raise Chi2NullRefusal("the null generator `draw` must be a callable (rng, m) -> (m, K) float64")
+        raise Chi2NullRefusal("the null generator `draw` must be a callable (rng, m) -> (m, K) real array")
     root = _given("root", root)
     if not isinstance(root, np.random.SeedSequence):
         raise Chi2NullRefusal("root must be a numpy SeedSequence from the caller, got %r" % type(root).__name__)
-    root_record = {"entropy": copy.deepcopy(root.entropy), "spawn_key": [int(k) for k in root.spawn_key],
-                   "pool_size": int(root.pool_size), "spawn_offset": int(root.n_children_spawned), "children": 3}
+    entropy = copy.deepcopy(root.entropy)
 
-    C = C_rest + C_stat                  # finite: every entry of each block is at most MAX_ABS in magnitude
+    # one exact power-of-two scale for the whole binning: C_s = 4**e C, d_s = 2**e d, L = 2**e L_stat
+    e = pow2_exponent(C_rest + C_stat)
+    L = np.ldexp(L_s, e - e_s)
+    C_rest_s = np.ldexp(C_rest, 2 * e)
+    C_stat_s = (L @ L.T + (L @ L.T).T) / 2 if cleaned else np.ldexp(C_stat, 2 * e)
+    C_s = C_rest_s + C_stat_s
+    d_s = np.ldexp(d, e)
     pure = bool(np.all(C_rest == 0))
     if pure:
         hartlap = (N - K - 2) / (N - 1) if N - K - 2 > 0 else "undefined (N - K - 2 = %d <= 0)" % (N - K - 2)
     else:
         hartlap = "not applicable (block sum)"
-    cnd = conditioning(C, rank_rel, eig_ratio)
+    cnd = conditioning(C_s, rank_rel, eig_ratio)
     c0, c1, c2 = root.spawn(3)
-    out = {"schema": SCHEMA, "K": K, "N": N, "n_null": n_null, **cnd, "hartlap": hartlap,
+    offset = int(c0.spawn_key[-1])
+    if [int(c.spawn_key[-1]) for c in (c1, c2)] != [offset + 1, offset + 2]:
+        raise Chi2NullRefusal("root's three children are not consecutive: another caller spawned from it meanwhile")
+    root_record = {"entropy": entropy, "spawn_key": [int(k) for k in root.spawn_key], "pool_size": int(root.pool_size),
+                   "spawn_offset": offset, "children": 3}
+    out = {"schema": SCHEMA, "K": K, "N": N, "n_null": n_null, **cnd, "C_stat_rank": r_stat, "hartlap": hartlap,
            "p_convention": "(1 + #{T* >= T_obs}) / (1 + n_null)", "root": root_record}
-    out["self_check"] = self_check(C_stat, N, self_check_n, self_check_z, np.random.default_rng(c2), rank_rel)
+    out["self_check"] = self_check(C_stat_s, N, self_check_n, self_check_z, np.random.default_rng(c2), rank_rel)
     if not cnd["conditioned"]:
         return {**out, "T_obs": None, "p_emp": None, "p_se": None, "quantiles": None,
                 "reason": "not conditioned: no p-value, quantile or substitute is formed"}
 
-    try:
-        T_obs = float(chi2(d[None, :], C, K)[0])
-    except np.linalg.LinAlgError as e:
-        raise Chi2NullRefusal("the observed matrix could not be decomposed: %s" % e)
+    T_obs = float(chi2(d_s[None, :], C_s, K)[0])
     if not math.isfinite(T_obs):
         raise Chi2NullRefusal("T_obs is not finite (%r)" % T_obs)
     rng_vec, rng_mat = np.random.default_rng(c0), np.random.default_rng(c1)
-    L = stat_factor(C_stat)
     T = np.empty(n_null)
     done = 0
     while done < n_null:
         m = min(fn.CHUNK, n_null - done)
-        out_m = draw(rng_vec, m)                 # the callback's own errors propagate as they are
-        try:
-            D = np.asarray(out_m)
-        except (ValueError, TypeError) as e:
-            raise Chi2NullRefusal("draw output cannot be read as an array: %s" % e)
-        real = D.dtype.kind in "fiu"             # real numbers (float, signed or unsigned int); not bool or complex
-        if not real or D.shape != (m, K) or not np.all(np.isfinite(D)):
-            raise Chi2NullRefusal("draw returned %s %s (want real numbers of shape %s, all finite)"
-                                  % (D.dtype, D.shape, (m, K)))
-        D = D.astype(np.float64)
-        if float(np.abs(D).max()) > MAX_ABS:
-            raise Chi2NullRefusal("draw returned an entry above MAX_ABS = %g in magnitude" % MAX_ABS)
-        try:
-            for i in range(m):
-                T[done + i] = chi2(D[i][None, :], C_rest + sample_cov(L, N, rng_mat), K)[0]
-        except np.linalg.LinAlgError as e:
-            raise Chi2NullRefusal("a simulated matrix could not be decomposed: %s" % e)
+        D = _draws(draw, rng_vec, m, K, e)
+        for i in range(m):
+            T[done + i] = chi2(D[i][None, :], C_rest_s + sample_cov(L, N, rng_mat), K)[0]
         done += m
     if not np.all(np.isfinite(T)):
         raise Chi2NullRefusal("a null statistic is not finite")

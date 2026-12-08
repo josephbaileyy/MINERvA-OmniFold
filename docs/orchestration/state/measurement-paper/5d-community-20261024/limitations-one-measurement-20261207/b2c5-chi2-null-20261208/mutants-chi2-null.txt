@@ -36,17 +36,17 @@ C34  killed  C34 p convention not recorded
 C35  killed  C35 negative eigenvalues accepted
 C36  killed  C36 N = 1 accepted
 C37  killed  C37 sample-rank bound unchecked
-C38  killed  C38 spawn offset not recorded
+C38  killed  C38 spawn offset read before the spawn
 C39  killed  C39 non-finite T_obs graded
 C40  killed  C40 non-finite T* graded
-C41  killed  C41 inputs not snapshotted
+C41  SURVIVED (declared: equivalent since round 3: every use of the caller's arrays (validity, modes, np.ldexp rescaling, the pure test) happens before the first draw callback, and np.ldexp returns new arrays, so a callback that changes the caller's arrays cannot reach the grade even without the copy on entry. The copy stays as defence in depth; test_inputs_are_snapshotted still asserts the behaviour.)  C41 inputs not snapshotted
 C42  killed  C42 self-check refusal propagates
 C43  killed  C43 input magnitude unchecked
 C44  killed  C44 omitted argument defaulted to None-check only
 C45  killed  C45 root record without pool_size
 C46  killed  C46 PSD tolerance as loose as a 0.6 cut
-C47  killed  C47 sample rank at a loose cut
-C48  killed  C48 sample rank at a tight cut
+C47  killed  C47 C_stat modes at a loose cut
+C48  killed  C48 C_stat modes at a tight cut
 C49  killed  C49 integer draws refused
 C50  killed  C50 float32 draws refused
 C51  killed  C51 bool draws accepted
@@ -55,9 +55,15 @@ C53  killed  C53 draw magnitude unchecked
 C54  killed  C54 entropy recorded by reference
 C55  killed  C55 self-check non-finite T counted
 C56  killed  C56 self-check eigensolver failure propagates
-C57  killed  C57 simulated eigensolver failure escapes
-C58  killed  C58 observed eigensolver failure escapes
+C57  killed  C57 eigensolver failure escapes the main path
+C58  killed  C58 self-check not rescaled
 C59  killed  C59 correlation normalised by 1/sqrt(d)
 C60  killed  C60 pure T_obs Hartlap-scaled
 C61  killed  C61 quantile 0.68 omitted
-TOTAL 61: killed 61, declared survivors 0, undeclared 0, not applied 0
+C62  killed  C62 no common rescaling
+C63  killed  C63 observed C keeps C_stat's roundoff eigenvalues
+C64  killed  C64 inexact draw conversion accepted
+C65  killed  C65 consecutive-children check removed
+C66  killed  C66 C_stat_rank not recorded
+C67  killed  C67 self-check preliminary steps outside its catch
+TOTAL 67: killed 66, declared survivors 1, undeclared 0, not applied 0

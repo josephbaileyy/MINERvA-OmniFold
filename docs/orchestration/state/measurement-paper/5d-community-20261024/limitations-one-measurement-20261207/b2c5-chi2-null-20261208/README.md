@@ -34,6 +34,14 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
 - **p-value:** p_emp = (1 + #{T* ≥ T_obs}) / (1 + n_null), with p_se = √(p(1−p)/n_null). Quantiles of T* are given at
   0.68, 0.95 and 0.99.
 - **The χ²:** `fd_1b_null.chi2_nonnull`'s, with LL5D's rank cut. Its ndf must equal K, or the call is refused.
+- **Exact rescaling.** Before any eigendecomposition, each matrix is multiplied by an exact power of 4 (and Δ and the
+  draws by the matching power of 2) so that its largest entry is O(1). The statistic, the cuts and the ratios are
+  invariant under this rescaling, and it is exact in floating point, so tiny or large binnings neither underflow nor
+  overflow (a test checks that scales 2⁻⁵⁰⁰ and 2²⁰⁰ give an identical result).
+- **C_stat's modes: one definition.** A mode is an eigenvalue above roundoff(K) = 64·K·ε times C_stat's largest
+  |eigenvalue|. That is a fixed tolerance, not the caller's rank_rel. Eigenvalues at roundoff level are set to zero,
+  and when any is, the observed C uses the cleaned C_stat too, so the observed statistic and the simulation see the
+  same covariance. `C_stat_rank` records the number of modes.
 - **Conditioning (C5), printed for every binning:**
   - the rank (eigenvalues above rank_rel·λ_max);
   - cond = λ_max/λ_min;
@@ -50,8 +58,8 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
   - The empirical CDF at each law quantile must lie within z binomial standard errors of its level, or the verdict is
     "fail".
   - It is "skipped", with the reason, when N − K ≤ 0 or when C_stat's rank at the caller's rank_rel is below K.
-  - It is "refused" when LL5D's rank cut refuses one of its draws, when the eigensolver fails on one, or when one of
-    its statistics is not finite. It never raises, so it cannot stop the binning's own result.
+  - It is "refused" when LL5D's rank cut refuses one of its draws, when any of its eigendecompositions fails, or when
+    one of its statistics is not finite. It never raises, so it cannot stop the binning's own result.
 - **What the self-check does not do.** A verdict of "fail", "skipped" or "refused" can accompany a p-value. The check
   validates only the stat-only limit of the procedure. It does not validate the caller's draw law, its match to the
   fixed and statistical blocks, or whether independent Gaussian replica resampling suits the production estimator.
@@ -73,11 +81,14 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
 - `draw(rng, m) -> (m, K)` is the null generator. It is **required**, and none is defaulted.
   - For V2-F2D's additive model it is `lambda rng, m: fd_1b_null.simulate(laws, gauss, m, rng)`.
   - It is called in chunks of `fd_1b_null.CHUNK`.
-  - Its output may be any real numeric dtype (float or integer, not bool or complex). It is cast to float64.
+  - Its output may be any real numeric dtype (float or integer, not bool or complex) whose conversion to float64 is
+    exact. It is converted; an inexact conversion (an int64 above 2⁵³, say) is refused.
 - `root` is the caller's `numpy.random.SeedSequence`. The module spawns exactly 3 children, in this order:
   0 the Δ* vectors, 1 the C_stat* matrices, 2 the self-check. Do not pass a `v2_f2d_grade.stream_root`.
-  - A root that has already spawned children is accepted. The record's `spawn_offset` says how many it had, so
-    `SeedSequence(entropy, spawn_key=…, pool_size=…)`, then `spawn(spawn_offset)`, replays the result.
+  - A root that has already spawned children is accepted. The record's `spawn_offset` is read from the children
+    actually spawned, so it is right even when another caller spawns from the same root at the same time; then
+    `SeedSequence(entropy, spawn_key=…, pool_size=…)`, `spawn(spawn_offset)`, replays the result. Three children that
+    are not consecutive are refused.
   - The entropy is recorded as a copy taken on entry, so a callback cannot rewrite it.
 - `n_null`, `self_check_n`, `self_check_z`, `rank_rel` and `eig_ratio` have no defaults. The binding declaration fixes
   them. V2-F2D's own cuts are 1e-12 and 1e-10.
@@ -85,7 +96,7 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
 **Return:**
 - The schema is `chi2-null/1`, with these keys:
   - `T_obs`, `K`, `N`, `n_null`;
-  - `rank`, `cond`, `corr_eig_ratio`, `conditioned`;
+  - `rank`, `cond`, `corr_eig_ratio`, `conditioned`, `C_stat_rank`;
   - `p_emp`, `p_se`, `quantiles`, `p_convention`;
   - `hartlap`, `self_check`, `root` (entropy, spawn_key, pool_size, spawn_offset, children).
 - When the binning is not conditioned, `T_obs`, `p_emp`, `p_se` and `quantiles` are None, and `reason` says why.
@@ -99,8 +110,8 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
 - **The seed root:** a `root` that is not a SeedSequence.
 - **Inputs:**
   - a non-float64, ragged, misshaped or non-finite input;
-  - an entry above `MAX_ABS` = 1e150 in magnitude (in Δ, either block or a draw). Then no sum or product formed on
-    the way to a statistic can overflow. There is no lower limit.
+  - an entry above `MAX_ABS` = 1e150 in magnitude (in Δ, either block or a draw). There is no lower limit: the exact
+    rescaling handles tiny values, down to subnormal ones.
   - an asymmetric covariance;
   - a covariance whose smallest eigenvalue is below −roundoff(K) times its largest absolute eigenvalue, where
     roundoff(K) = 64·K·ε (ε is float64's machine epsilon). It is never clipped.
@@ -115,7 +126,7 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
     non-finite value;
   - a non-finite T_obs or T*;
   - a χ² that LL5D's rank cut reduces below K, on the observed or a simulated matrix;
-  - an eigensolver failure on the observed or a simulated matrix.
+  - an eigendecomposition failure anywhere in the call (outside the self-check, which records it as "refused").
 
   Errors raised inside the caller's `draw` itself propagate unchanged.
 - **Copies.** The inputs are copied on entry, so a callback that changes the caller's arrays cannot change the grade.
@@ -128,7 +139,7 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
 
 ## Tests and mutants
 
-`test_chi2_null.py` → `test-chi2-null.out.txt`: 55 tests, all with known answers.
+`test_chi2_null.py` → `test-chi2-null.out.txt`: 62 tests, all with known answers.
 - **Laws:**
   - With C_rest = 0, T_obs is Δᵀ C_stat⁻¹ Δ itself (no factor).
   - The pure null reproduces Hotelling's law at each quantile within 5 binomial SE. At N = 20 and K = 6, its 0.95
@@ -179,15 +190,23 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
   - a callback that mutates C_rest;
   - from round 2: a loose cut (0.6) with a negative eigenvalue; a loose cut (0.2) hiding a real mode at N = 2; a
     valid rank-one sample with a roundoff mode at a tight cut (5e-18), which is accepted; float32 and integer
-    draws, which are accepted as their float64 values; bool and ragged draws; and the magnitude limit.
+    draws, which are accepted as their float64 values; bool and ragged draws; and the magnitude limit;
+  - from round 3: roundoff-level eigenvalues of C_stat (±1e-14) giving exactly the result of the cleaned C_stat; no
+    silent underflow (Δ = 1e-162 on C = 1e-320); exact scale invariance (2⁻⁵⁰⁰, 2²⁰⁰; the self-check down to
+    subnormal 2⁻¹⁰⁷⁰); an eigensolver failure in the self-check's rank call and factor, and in the main path's
+    conditioning, observed and simulated χ²; an inexact int64 draw; a root spawned from concurrently (the offset is
+    still right) and non-consecutive children (refused).
 
 **The second read** (codex-school, gpt-6.2-sol, high) ran twice, and each report is committed unread with a
 DISPOSITIONS.txt beside it:
 - round 1: `reads/codex-school-20261208T212915Z/`, verdict REVISE;
-- round 2: `reads/codex-school-r2-20261208T214749Z/`, verdict REVISE.
+- round 2: `reads/codex-school-r2-20261208T214749Z/`, verdict REVISE;
+- round 3: `reads/codex-school-r3-20261208T221150Z/`, verdict REVISE.
 
-`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 61 mutants, all killed, none declared. C27–C34 are the
-round-1 reader's proposals, C35–C45 cover the round-1 fixes, and C46–C61 the round-2 fixes. Each runs in a temp copy
+`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 67 mutants. 66 are killed, and 1 is declared equivalent: C41, the
+copy on entry, which the round-3 rescaling made redundant, since every use of the caller's arrays now precedes the
+first callback. C27–C34 are the round-1 reader's proposals, C35–C45 cover the round-1 fixes, C46–C61 the round-2
+fixes and C62–C67 the round-3 fixes. Each runs in a temp copy
 at the module's own depth, with `nd-unfolding/` symlinked, after a baseline.
 
 ```
