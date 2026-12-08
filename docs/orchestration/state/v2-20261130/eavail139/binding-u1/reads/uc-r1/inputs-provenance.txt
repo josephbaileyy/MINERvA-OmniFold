@@ -1,0 +1,15 @@
+The packet held copies only (scratchpad read-uc-r1/inputs; not committed). Sources: branch
+lane/eav139-uc-2b-20261208 at 9f872fba (test_make_config_u1c.py at b05157ec). Files:
+- binding-u1/{make_config_u1.py,make_config_u1c.py,fill_connect_u1.py,mutants_u1c.py,test_make_config_u1c.py,
+  eavail139_u1_job.py,eavail139_u1.sbatch.template,eavail139_u1_connect_uc.sh};
+- config-uc-lane{0,15,16}.json;
+- EAVAIL139-BINDING-U1.md, split into section 9 and sections 1-8;
+- the connect diff against U-A's (connect-uc-vs-ua.diff) and the filler diff (fill_connect_u1.diff);
+- 5d-community-20261024/s1/{tasks-prod.tsv,tasks-seed.tsv,tasks-pilot.tsv,LEDGER.tsv} and s1 deploy.log;
+- line 1 of each of the three receipts-S1 job logs (joblogs-line1.txt);
+- nd-unfolding/s1_assemble.py;
+- s5p_universe.py and s5p_numerics.py by `git show` at d5617470, and s5p_numerics.py at abdc88c5;
+- U-A's measured lane timings (ua-lane-timings.txt), written by the lane from
+  receipts/fetch-ua-20261206/out/lane*/out/steps.json and sacct-job.txt;
+- the suite receipts at 9f872fba (receipts-*.txt) and NOTE-receipts.txt (the lane's note on the b05157ec change).
+The packet omitted the other 21 configs, the bank manifests and the historical sacct (the reader says so).

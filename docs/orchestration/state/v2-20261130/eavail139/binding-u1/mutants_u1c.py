@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Mutants of make_config_u1c.py and fill_connect_u1.py's uc phase, each run against test_make_config_u1c.py.
+"""Mutants of make_config_u1c.py, fill_connect_u1.py's uc phase and uc_schedule.py, each run against
+test_make_config_u1c.py.
 
 The builder needs a clean, committed checkout, so each mutant is one anchored replacement (exactly one occurrence)
 committed on a throwaway clone of HEAD; the clone's own test file then re-clones that commit and builds. The live
@@ -18,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
 REL = HERE.relative_to(WT)
-B, F = "make_config_u1c.py", "fill_connect_u1.py"
+B, F, S = "make_config_u1c.py", "fill_connect_u1.py", "uc_schedule.py"
 
 MUTANTS = {
     "NUMERICS_AT_U_A_PIN": (B, 'PINS = {"s5p_numerics.py": S1_PIN,', 'PINS = {"s5p_numerics.py": "abdc88c5",'),
@@ -35,6 +36,17 @@ MUTANTS = {
     "WAVES_UNBOUNDED": (F, 'int(v["PAR"]) * int(v.get("WAVES", "1"))', 'int(v["PAR"]) * 100'),
     "FILL_REGEX_ONE_DIGIT": (F, 'rf"config-{phase}-lane\\d+\\.json"', 'rf"config-{phase}-lane\\d\\.json"'),
     "UC_LIMIT_SHORT": (F, '"LIMIT": "12:00:00",', '"LIMIT": "04:00:00",'),
+    # read uc-r1 MAJOR 1: the exact lane set, the family/ns binding and the launch order
+    "FILL_SET_UNCHECKED": (F, "    if sorted(found) != sorted(configs):\n", "    if False:\n"),
+    "FILL_FAMILY_UNCHECKED": (F, '        if c.get("family") != f"lane{k}" or c.get("ns") != f"{v[\'ROOT\']}/lane{k}":\n',
+                              "        if False:\n"),
+    "FILL_LEXICAL_ORDER": (F, 'configs = [f"config-{phase}-lane{k}.json" for k in range(n_lanes)]',
+                           'configs = sorted(f"config-{phase}-lane{k}.json" for k in range(n_lanes))'),
+    # read uc-r1 MAJOR 2: the schedule's headroom gate and its unit costs
+    "SCHEDULE_ALWAYS_OK": (S, "    ok = span * HEADROOM <= limit\n", "    ok = True\n"),
+    "SCHEDULE_NO_HEADROOM": (S, "    ok = span * HEADROOM <= limit\n", "    ok = span <= limit\n"),
+    "SCHEDULE_UNIVERSE_AT_UNFOLD_COST": (S, '    unit = uni if rr[0]["tool"].endswith("/s5p_universe.py") else unf\n',
+                                         "    unit = unf\n"),
 }
 
 

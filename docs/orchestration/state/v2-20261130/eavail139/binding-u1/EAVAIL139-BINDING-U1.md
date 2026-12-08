@@ -253,32 +253,66 @@ deploy at that HEAD, and both task tables are byte-identical to the deploy's cop
 
 **Pins** are U-A's (§3; `make_config_u1.pins`): A1, `bank_v2` (A2 receipt plus the original bank's manifest),
 `bank_detector_v2` (A3's `detector-dump.json`), the CV omnifile (inventory) and Fᵤ (stageB, copied in-job by the patch
-tool's `copy`). Every input file a step reads is a verify step in its own lane.
+tool's `copy`). Every input file a step reads is a verify step in its own lane, except two:
+- Fᵤ, which is checked by its copy receipt;
+- B5, which the lane makes itself and which is checked by its producer record.
+
+A test compares each `bank_v2` and `bank_detector_v2` pin with the sha it parses from the records itself:
+- the sf1 manifest `inputs-sha256.txt`, since `bank_v2` holds byte copies;
+- binding 1's A2 stdout `cv_sha256` for `cv.npz`;
+- A3's `detector-dump.json` `files_sha256`.
+
+That is 688 pins: 162 × 4 + 6 × 4 + 16 (read uc-r1 MINOR 2). Lanes 9-15, whose universes are model and detector
+only, stage Fᵤ anyway, so that the historical argv is reproduced byte for byte. The loader opens Fᵤ only for a Flux
+universe (read uc-r1 MINOR 1).
 
 **One job, 24 lanes, 8 at a time.** The connect's fence refuses a submit while any job of ours is pending or running
 (only P, `eav139_b3p`, may be exempt; §8 and the template's EXEMPT rule). Three jobs would therefore run one after
-another, under three GOs and six connects. One job runs the same 24 lanes on one exclusive node at PAR 8: the sbatch
+another: six connects (a submit and a fetch per job), each under its own GO. One job runs the same 24 lanes on one exclusive node at PAR 8: the sbatch
 supervisor (unchanged) launches each lane as a slot frees, and a failed lane stops later launches (M13).
-- **Limit 12:00:00 (43,200 s).** U-A's measured S1 universes took 735-1,060 s each
-  (`receipts/fetch-ua-20261206/out/lane{6,7}/out/steps.json`, M). A production line of 11 at that maximum is 11,660 s,
-  and three such lines on one slot 34,980 s, which leaves 23% headroom. A seed line is 10 unfolds (U-A's Set A rows:
-  710-914 s per unfold, M), at most 9,140 s.
-- **Expected about 7.3 h and 7.3 node-h (D).** That is 16 production lines at about 9,100 s (826 s mean per bank
-  universe in U-A's pilot, × 11) plus 8 seed lines at about 8,000 s, over 8 slots. The node-h at the limit is 12, under the
-  declaration's 2b cap of 15 (`v1-declaration/EAVAIL139-V1-DECLARATION.md:67`). The historical 2b was M 5.841.
+- **Limit 12:00:00 (43,200 s), from a schedule (read uc-r1 MAJOR 2).** `uc_schedule.py` takes U-A's measured
+  maxima (`receipts/fetch-ua-20261206/out/lane{0..7}/out/steps.json`, M): an S1 universe 1,059.8 s, an unfold 914.1 s
+  (a Set A row's step / 5), B5 51.6 s, and 12.9 s of other steps per lane. It costs each lane at those caps and replays
+  the supervisor's launch order: CONFIGS order, PAR 8, each lane starting as a slot frees. The makespan is 32,650 s,
+  and 37,548 s with 15% headroom, under 43,200. The script exits 1 when the headroom does not fit, and a test checks
+  both outcomes. The filler now writes CONFIGS in lane order 0-23. The committed U-C connect before this revision had
+  lexical order (lane0, lane1, lane10, …), whose makespan is 35,167 s.
+- **Cross-check against the historical jobs (M, `5d-community-20261024/s1/receipts-S1/sacct.txt`).** P1 60233152,
+  P2 60233153 and the seed block 60233154 each ran 8 lines on one node, and each took 1:49-2:01 (7,232 s at most). That
+  is about 690 s per universe, below U-A's 1,060 s cap.
+- **Memory (M, same sacct).** Each historical line ran as its own step of 32 CPUs and 56G. Its MaxRSS was at most
+  19,318,860K for a production line and 23,515,276K for a seed line, on a node of 487,802M. U-C runs at most 8 lanes
+  at once, which is at most about 188 GB even if all 8 are seed lanes. U-A's batch step, with the same supervisor
+  and 8 lanes, peaked at 163,070,064K (`receipts/fetch-ua-20261206/sacct-steps.txt:2`).
+- **Expected about 6-7.3 h and 6-7.3 node-h (D).** The historical rows took about 2 h per wave, and three waves are
+  about 6 h. U-A's slower per-universe means (826 s per bank universe) give about 7.3 h. At the limit the job uses
+  12 node-h, under the declaration's 2b cap of 15 (`v1-declaration/EAVAIL139-V1-DECLARATION.md:67`). The historical 2b
+  was M 5.841.
 - **NEED_BYTES** 3,487,632,315 (the filler's rule, unchanged).
-- `fill_connect_u1.py` gains phase `uc` (ROOT `eav139-u1c`, NAME `eav139_u1c`, PAR 8, WAVES 3). Two rules changed:
-  lanes up to PAR × WAVES (1 for U-A, unchanged), and `lane\d+` in the config pattern (U-A's eight still match;
-  U-A's fill check is unchanged, sha `f1802032`). The connect template, sbatch template, U driver and binding 3's
+- `fill_connect_u1.py` gains phase `uc` (ROOT `eav139-u1c`, NAME `eav139_u1c`, PAR 8, WAVES 3, LANES 24), and
+  U-A's phase states LANES 8. The filler refuses unless the configs on disk are exactly lanes 0 to LANES-1, with
+  LANES at most PAR × WAVES. Each lane's config must name family `lane{k}` and namespace `ROOT/lane{k}`, so an
+  omitted, extra or substituted lane refuses (read uc-r1 MAJOR 1). It writes CONFIGS in lane order. The config
+  pattern is `lane\d+`. U-A's eight still match, and U-A's fill check is unchanged (sha `f1802032`). The connect template, sbatch template, U driver and binding 3's
   driver are unchanged.
 
 **Files.** `make_config_u1c.py` (it imports `make_config_u1` and reuses its pins, retarget and B5 step); 24
 `config-uc-lane{0..23}.json`; `eavail139_u1_connect_uc.sh`, filled on the anchor lines only; `test_make_config_u1c.py`;
 `mutants_u1c.py`. Commit `a758229c`'s message says the configs are the builder's output "at 1a0d". That is not a sha
-(typed in error). They are `make_config_u1c.py`'s output at `f77b508e`, and the determinism test re-derives them at
-every head.
+(typed in error). No record authenticates what that message meant. What holds is that the committed configs equal
+`make_config_u1c.py`'s output, which the determinism test re-derives at every head (`f77b508e` and later).
 
-**After the fetch, not here:** the 2b admission gates, run locally on the fetch like 2a:
-- G3 on all 168 universes;
-- G5 / C-ZERO-SEED: all 80 present, and each seed's vector equal bit for bit to the seed-42 one with the same b. The
-  seed-42 b 1-20 are U-A's Set A, already fetched.
+**After the fetch, not here** (read uc-r1 MAJOR 3). The 2b admission gates run locally on the fetch, as in 2a. The
+gate package is built, tested, mutated, read and reviewed before any fetched product is read:
+- **G3** on all 168 universes: `admission-2a/eavail139_2a_gates.py`'s products logic (s1_assemble's checks under the
+  139.57 pins, with universe identity `band:idx` as in 2a), over lanes 0-15 together with the pilot's 7;
+- **G5 / C-ZERO-SEED:** all 80 unfolds present and checked like the 2a gate's O5 (`s5p-numerics/1`, construction
+  data, bootstrap and jitter None). Each seed vector must be bitwise equal to the seed-42 vector for the same b.
+  The seed-42 references are U-A's Set A, already fetched and in its manifest
+  (`receipts/fetch-ua-20261206/npz.manifest.txt`). They are 20 rows: lane k's `rep{k}` for k = 0-3, five b each,
+  `./out/lane{k}/out/rep{k}/data_b{b}_j{100+b}.npz` with b = 5k+1 … 5k+5 (lane0/rep0 holds b 1-5, …, lane3/rep3
+  holds b 16-20). The other Set A rows (b 21-50) and O5 are not seed-42 references for 2b.
+
+**Receipts.** Tests and mutants (19, among them the read's three new filler mutants and three for the schedule) ran
+at the committed head under `receipts/local-20261208-uc/`. The 13 mutants at `b05157ec` ran before the read's fixes
+and are superseded by that run.

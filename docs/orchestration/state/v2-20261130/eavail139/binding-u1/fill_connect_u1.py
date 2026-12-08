@@ -30,14 +30,14 @@ import sys
 B = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
 B3 = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u1a", "LIMIT": "02:30:00",
-                 "LIMIT_S": "9000", "PAR": "8"}}
+                 "LIMIT_S": "9000", "PAR": "8", "LANES": "8"}}
 # U-C (2b; section 9): ONE job, 24 lanes (one historical S1 line each), at most PAR at a time, so WAVES = 3 (the
 # sbatch supervisor launches each lane as a slot frees). The limit is from U-A's measured S1 universes (735-1,060 s
 # each, fetch-ua-20261206/out/lane{6,7}/out/steps.json, M): a production line of 11 at that maximum is 11,660 s, and
 # three such lines on one slot 34,980 s; 12:00:00 (43,200 s) leaves 23% headroom. A seed line is 10 unfolds (U-A's Set
 # A rows: 710-914 s per unfold, M), at most 9,140 s.
 PHASES["uc"] = {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1c", "NAME": "eav139_u1c", "LIMIT": "12:00:00",
-                "LIMIT_S": "43200", "PAR": "8", "WAVES": "3"}
+                "LIMIT_S": "43200", "PAR": "8", "WAVES": "3", "LANES": "24"}
 PRODUCT_BYTES = 2 * 95564
 BKG_BYTES = 2 * 16017201          # a paired B5 (read u1-r1): run2's manifest size of bkg_dump.npz, doubled (D)
 FU_BYTES = 6396
@@ -89,14 +89,19 @@ def build(phase, bdir):
         sys.exit(f"REFUSED: {bdir} is not the binding directory {B}")
     repo = bdir[: -len(B)].rstrip("/")
     v = PHASES[phase]
-    configs = sorted(n for n in os.listdir(bdir) if re.fullmatch(rf"config-{phase}-lane\d+\.json", n))
-    if not configs:
-        sys.exit(f"REFUSED: no {phase} configs")
+    # read uc-r1: EXACTLY lanes 0..LANES-1, in lane order (the supervisor's launch order), each bound to its own family
+    # and namespace; a missing, extra or substituted lane refuses (for U-A, 0-7: the order and the fill are unchanged)
+    n_lanes = int(v["LANES"])
+    if n_lanes > int(v["PAR"]) * int(v.get("WAVES", "1")):
+        sys.exit(f"REFUSED: {n_lanes} lanes but PAR {v['PAR']} x WAVES {v.get('WAVES', '1')}")
+    found = sorted(n for n in os.listdir(bdir) if re.fullmatch(rf"config-{phase}-lane\d+\.json", n))
+    configs = [f"config-{phase}-lane{k}.json" for k in range(n_lanes)]
+    if sorted(found) != sorted(configs):
+        sys.exit(f"REFUSED: the {phase} configs are {found}, not exactly lanes 0-{n_lanes - 1}")
     cfgs = [json.load(open(os.path.join(bdir, n))) for n in configs]
-    if any(c["ns"].rsplit("/", 1)[0] != v["ROOT"] for c in cfgs):
-        sys.exit(f"REFUSED: a {phase} config's namespace is not under {v['ROOT']}")
-    if len(configs) > int(v["PAR"]) * int(v.get("WAVES", "1")):
-        sys.exit(f"REFUSED: {len(configs)} lanes but PAR {v['PAR']} x WAVES {v.get('WAVES', '1')}")
+    for k, c in enumerate(cfgs):
+        if c.get("family") != f"lane{k}" or c.get("ns") != f"{v['ROOT']}/lane{k}":
+            sys.exit(f"REFUSED: {configs[k]} names family {c.get('family')!r} and ns {c.get('ns')!r}, not lane{k}")
     files = [(r, sha256(os.path.join(repo, r))) for r in FIXED + [f"{B}/{n}" for n in configs]]
     need = need_bytes(repo, cfgs)
     tmpl = open(os.path.join(bdir, "eavail139_u1_connect.template.sh")).read().split("\n")

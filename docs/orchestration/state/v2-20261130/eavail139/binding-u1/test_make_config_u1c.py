@@ -73,6 +73,28 @@ def historical():
     return out
 
 
+B1 = "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203"
+OLD_BANK = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware"
+
+
+def recorded_pins():
+    """{path: sha} for bank_v2 and bank_detector_v2 members, parsed here from the records (not via the builder):
+    the original bank's sf1 manifest (bank_v2 holds byte copies), binding 1's A2 receipt for cv.npz, and A3's
+    detector-dump.json"""
+    out = {}
+    for line in (WT / "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt"
+                 ).read_text().splitlines():
+        m = re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)
+        if m and m.group(2).startswith(OLD_BANK + "/"):
+            out[f"{RUN2}/bank_v2/{m.group(2)[len(OLD_BANK) + 1:]}"] = m.group(1)
+    a2 = json.loads((WT / B1 / "fetch-run2-20261203/out/A2.stdout.txt").read_text())
+    out[f"{RUN2}/bank_v2/cv.npz"] = a2["cv_sha256"]
+    dj = json.loads((WT / B1 / "fetch-run2-20261203/out/bank_detector_v2/detector-dump.json.txt").read_text())
+    for name, sha in dj["files_sha256"].items():
+        out[f"{RUN2}/bank_detector_v2/{name}"] = sha
+    return out
+
+
 def a1_sha():
     rows = [l.split("\t") for l in (WT / "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/"
                                     "fetch-run2-20261203/manifest.txt").read_text().splitlines()]
@@ -224,10 +246,15 @@ class TestBuild(unittest.TestCase):
         self.assertEqual(n, 16)
 
     def test_every_input_is_verified_at_a_recorded_pin_in_its_lane(self):
-        a1 = a1_sha()
+        a1, rec = a1_sha(), recorded_pins()
+        checked = 0
         for n, c in cfgs().items():
             ver = {s["path"]: s["sha256"] for s in c["steps"] if s["kind"] == "verify"}
             self.assertEqual(ver[f"{RUN2}/of_inputs_5d_v2.npz"], a1, n)
+            for p, sha in ver.items():          # read uc-r1: each bank/detector pin is the RECORDED sha, not any hex
+                if p.startswith((f"{RUN2}/bank_v2/", f"{RUN2}/bank_detector_v2/")):
+                    self.assertEqual(sha, rec.get(p), f"{n}: {p}")
+                    checked += 1
             fu = f"{c['ns']}/stage/flux_integral_universes_MEFHC.root"
             bkg = f"{c['ns']}/out/bkg/bkg_dump.npz"
             for s in c["steps"]:
@@ -236,6 +263,8 @@ class TestBuild(unittest.TestCase):
                         continue
                     self.assertRegex(ver.get(p, ""), r"^[0-9a-f]{64}$", f"{n}: {s['name']} reads {p} unverified")
             self.assertEqual(sorted(ver), c["reused_unprotected"], n)
+        # 162 bank universes x wt/wr/tdw/bkgw + 6 detector x wt/wr/denom_nd/bkgw + cv.npz in each of 16 universe lanes
+        self.assertEqual(checked, 162 * 4 + 6 * 4 + 16)
 
     def test_refuses_a_task_table_that_is_not_the_s1_deploys_copy(self):
         clone = SHARED["clone"]
@@ -278,11 +307,17 @@ class TestBuild(unittest.TestCase):
         finally:
             f.write_bytes(orig)
 
-    def test_fill_uc_matches_and_the_wave_bound_refuses_a_25th_lane(self):
+    def fill_check(self):
         clone = SHARED["clone"]
-        fill = [sys.executable, "-I", "-B", str(clone / REL / "fill_connect_u1.py")]
+        fill = [sys.executable, "-I", "-B", str(clone / REL / "fill_connect_u1.py"), "check", "uc", str(clone / REL)]
+        p = subprocess.run(fill, capture_output=True, text=True)
+        return p.returncode, p.stdout + p.stderr
+
+    def test_fill_uc_matches_in_numeric_lane_order(self):
+        clone = SHARED["clone"]
         for ph in ("uc", "ua"):
-            p = subprocess.run(fill + ["check", ph, str(clone / REL)], capture_output=True, text=True)
+            p = subprocess.run([sys.executable, "-I", "-B", str(clone / REL / "fill_connect_u1.py"), "check", ph,
+                                str(clone / REL)], capture_output=True, text=True)
             self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
             self.assertIn("FILL-CHECK OK", p.stdout)
         text = (clone / REL / "eavail139_u1_connect_uc.sh").read_text()
@@ -290,15 +325,77 @@ class TestBuild(unittest.TestCase):
                      "PAR=8"):
             self.assertIn("\n" + line + "\n", text)
         configs = re.search(r'\nCONFIGS="([^"]*)"\n', text).group(1).split()
-        self.assertEqual(sorted(configs), sorted(f"config-uc-lane{k}.json" for k in range(24)))
-        extra = clone / REL / "config-uc-lane24.json"
-        shutil.copy(clone / REL / "config-uc-lane0.json", extra)
+        # read uc-r1 MAJOR 2: the supervisor launches in CONFIGS order; uc_schedule's makespan assumes lane order
+        self.assertEqual(configs, [f"config-uc-lane{k}.json" for k in range(24)])
+
+    def test_fill_refuses_an_extra_lane(self):
+        extra = SHARED["clone"] / REL / "config-uc-lane24.json"
+        shutil.copy(SHARED["clone"] / REL / "config-uc-lane0.json", extra)
         try:
-            p = subprocess.run(fill + ["check", "uc", str(clone / REL)], capture_output=True, text=True)
-            self.assertNotEqual(p.returncode, 0)
-            self.assertIn("25 lanes but PAR 8 x WAVES 3", p.stdout + p.stderr)
+            rc, out = self.fill_check()
+            self.assertNotEqual(rc, 0)
+            self.assertIn("not exactly lanes 0-23", out)
         finally:
             extra.unlink()
+
+    def test_fill_refuses_an_omitted_lane(self):
+        f = SHARED["clone"] / REL / "config-uc-lane7.json"
+        aside = f.with_name("lane7.aside")
+        f.rename(aside)
+        try:
+            rc, out = self.fill_check()
+            self.assertNotEqual(rc, 0)
+            self.assertIn("not exactly lanes 0-23", out)
+        finally:
+            aside.rename(f)
+
+    def test_fill_refuses_a_substituted_lane(self):
+        f, g = SHARED["clone"] / REL / "config-uc-lane5.json", SHARED["clone"] / REL / "config-uc-lane6.json"
+        orig = f.read_bytes()
+        f.write_bytes(g.read_bytes())
+        try:
+            rc, out = self.fill_check()
+            self.assertNotEqual(rc, 0)
+            self.assertIn("names family 'lane6'", out)
+        finally:
+            f.write_bytes(orig)
+
+    def test_fill_wave_bound_refuses_more_lanes_than_par_x_waves(self):
+        f = SHARED["clone"] / REL / "fill_connect_u1.py"
+        orig = f.read_text()
+        anchor = '"WAVES": "3", "LANES": "24"}'
+        self.assertEqual(orig.count(anchor), 1)
+        f.write_text(orig.replace(anchor, '"WAVES": "3", "LANES": "25"}'))
+        try:
+            rc, out = self.fill_check()
+            self.assertNotEqual(rc, 0)
+            self.assertIn("25 lanes but PAR 8 x WAVES 3", out)
+        finally:
+            f.write_text(orig)
+
+    def test_schedule_fits_the_limit_with_headroom(self):
+        p = subprocess.run([sys.executable, "-I", "-B", str(SHARED["clone"] / REL / "uc_schedule.py"),
+                            str(SHARED["clone"] / REL)], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        m = re.search(r"^MAKESPAN (\d+) s; x1.15 = (\d+) s; LIMIT_S 43200: OK$", p.stdout, re.M)
+        self.assertIsNotNone(m, p.stdout)
+        self.assertLessEqual(int(m.group(2)), 43200)
+        self.assertEqual(len(re.findall(r"^config-uc-lane\d+\.json start ", p.stdout, re.M)), 24)
+        # the U-A maxima (universe 1059.8 s, unfold 914.1 s, B5 51.6 s, other 12.9 s) in lane order give 32650 s
+        self.assertEqual(int(m.group(1)), 32650)
+
+    def test_schedule_refuses_a_limit_without_headroom(self):
+        f = SHARED["clone"] / REL / "eavail139_u1_connect_uc.sh"
+        orig = f.read_text()
+        self.assertEqual(orig.count("\nLIMIT_S=43200\n"), 1)
+        f.write_text(orig.replace("\nLIMIT_S=43200\n", "\nLIMIT_S=36000\n"))   # above 32650, below 32650 x 1.15
+        try:
+            p = subprocess.run([sys.executable, "-I", "-B", str(SHARED["clone"] / REL / "uc_schedule.py"),
+                                str(SHARED["clone"] / REL)], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+            self.assertIn("LIMIT_S 36000: OVER", p.stdout)
+        finally:
+            f.write_text(orig)
 
 
 if __name__ == "__main__":
