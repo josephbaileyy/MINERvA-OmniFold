@@ -95,8 +95,13 @@ if [ "${#XS[@]}" -gt 0 ]; then
   ACKF=${EAV139_COV2D_ACK_FILE-}
   [ -n "$ACKF" ] && [ -f "$ACKF" ] && [ ! -L "$ACKF" ] \
       || refuse 3 "EAV139_COV2D_ACK_FILE (cov2d's ack text, a regular file) is required to exempt a job"
-  grep -qwF -- "$ACK" "$ACKF" || refuse 3 "the ack file does not name the ack id $ACK"
-  for x in "${XS[@]}"; do grep -qwF -- "$x" "$ACKF" || refuse 3 "the ack file does not carry the pair $x"; done
+  # exact whitespace-separated tokens (read defratio-r1 MAJOR 4): grep -w took "A1" inside "A1-old"
+  msg=$(python3 -I -B -c '
+import sys
+tok = set(open(sys.argv[1]).read().split())
+miss = [t for t in sys.argv[2:] if t not in tok]
+sys.exit("the ack file does not carry, as whole tokens: %s" % " ".join(miss) if miss else 0)' "$ACKF" "$ACK" "${XS[@]}" 2>&1) \
+      || refuse 3 "${msg:-the ack token check failed}"
   ACKF_SHA=$(shasum -a 256 "$ACKF") || refuse 3 "the ack file's sha256"
   ACKF_SHA=${ACKF_SHA%% *}
   echo "exempt ${XS[*]}: in the ack file ($ACKF_SHA)"
@@ -203,9 +208,18 @@ sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '
 import sys
-logged = {l.split()[0] for l in open(sys.argv[2]).read().splitlines() if l.strip()}
-bad = [r for r in (l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip())
-       if len(r) >= 2 and r[1].startswith("eav139_") and r[0].split(".")[0] not in logged]
+logged = set()
+for l in open(sys.argv[2]).read().splitlines():
+    if l.strip():
+        f = l.split()
+        if len(f) != 3:
+            sys.exit("a submission-log line is not \x27id limit name\x27: %r" % l)
+        logged.add((f[0], f[2]))
+rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+odd = [r for r in rows if len(r) != 3]
+if odd:
+    sys.exit("sacct rows not JobID|JobName|State: %s" % odd[:3])
+bad = [r for r in rows if r[1].startswith("eav139_") and (r[0].split(".")[0], r[1]) not in logged]
 sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" "$LOG" > "$OUT/fence.txt" 2>&1 \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"
@@ -248,7 +262,14 @@ now = int(lines[0]); limit = (int(sys.argv[2]) - int(sys.argv[3])) * 86400
 want = set(open(sys.argv[4]).read().split())
 seen, near = set(), []
 for l in lines[1:]:
-    at, size, path = l.split(" ", 2)
+    f = l.split(" ", 2)
+    if len(f) != 3 or not f[0].isdigit() or not f[1].isdigit():
+        sys.exit("an atime line is not \x27atime size path\x27: %r" % l)
+    at, size, path = f
+    if path in seen:
+        sys.exit("the atime listing names %s twice" % path)
+    if int(at) > now:
+        sys.exit("an atime in the future: %s (%s > %d)" % (path, at, now))
     seen.add(path)
     if now - int(at) >= limit:
         near.append("%s (atime %.1f days old)" % (path, (now - int(at)) / 86400))
@@ -330,7 +351,7 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" "$LIMIT_S" \
       < /dev/null > "$OUT/out-listing.txt" 2> "$OUT/out-listing.err" || refuse 6 "the out/ listing failed; see out-listing.err"
   [ "$(cat "$OUT/out-listing.txt")" = "f ./defratio.json" ] || refuse 7 "out/ is not exactly defratio.json: $(head -3 "$OUT/out-listing.txt")"
   ssh_live "$HOST" "${RB[*]} \"test -f $ROOT/out/defratio.json && test ! -L $ROOT/out/defratio.json || exit 1; cat $ROOT/out/defratio.json\"" \
-      < /dev/null > "$OUT/defratio.json" 2> "$OUT/defratio.err" || refuse 6 "the JSON could not be read; see defratio.err"
+      < /dev/null > "$OUT/defratio.unverified.json" 2> "$OUT/defratio.err" || refuse 6 "the JSON could not be read; see defratio.err"
   (cd "$R" && python3 -I -B -c '
 import hashlib, json, re, sys
 job, js, root, files = open(sys.argv[1]).read(), sys.argv[2], sys.argv[3], sys.argv[4]
@@ -350,18 +371,31 @@ d = json.load(open(js))
 import ast
 tree = ast.parse(open(sys.argv[5] + "/asc_defratio.py").read())
 const = {t.targets[0].id: ast.literal_eval(t.value) for t in tree.body if isinstance(t, ast.Assign)
-         and isinstance(t.targets[0], ast.Name) and t.targets[0].id in ("SCHEMA", "PINS")}
+         and isinstance(t.targets[0], ast.Name) and t.targets[0].id in ("SCHEMA", "PINS", "BASE_PAIRS", "CLASSES", "CELLS", "GATE_DEFS")}
 if d.get("schema") != const["SCHEMA"] or d.get("code_sha256") != want["asc_defratio.py"]:
     sys.exit("the JSON is not this script\x27s output (schema %r, code %r)" % (d.get("schema"), d.get("code_sha256")))
 pins = {p: v[0] for p, v in const["PINS"].items()}
 if {p: v["sha256"] for p, v in d["inputs"].items()} != pins:
     sys.exit("the JSON\x27s input digests are not the pins")
 c = d["controls"]
-if not (c["K3_pass"] and c["K5_step0"]["pass"] and c["K6_pass"] and c["K7_pass"]):
-    sys.exit("a control did not pass: %r" % c)
-print("fetched: JSON %s, the job\x27s own line; code and inputs are M\x27s and the pins; controls K3 K5 K6 K7 pass" % got)' \
-      "$OUT/job.out" "$OUT/defratio.json" "$ROOT" "$FILES_SHA" "$R/$B") > "$OUT/verify.txt" 2>&1 \
+flags = [c.get("K3_pass"), c.get("K5_step0", {}).get("pass"), c.get("K6_pass"), c.get("K7_pass")]
+if not all(f is True for f in flags):
+    sys.exit("a control is not literally true: K3 K5 K6 K7 = %r" % flags)
+pairs = ["%s/%s" % ab for ab in const["BASE_PAIRS"]] + ["v1/v2+" + k for k in const["CLASSES"]]
+for g in ("pz_lt_20", "pmu_lt_20"):
+    for cell in const["CELLS"]:
+        got_p = d["ratios"][g][cell]
+        if sorted(got_p) != sorted(pairs) or any(not isinstance(got_p[k].get("ratio"), float) for k in pairs):
+            sys.exit("ratios[%s][%s] lacks a pair or a ratio" % (g, cell))
+for cell in const["CELLS"]:
+    gq = d["gate"][cell]
+    if sorted(gq) != sorted(const["GATE_DEFS"]) or any(not isinstance(gq[k].get("ratio"), float) for k in gq):
+        sys.exit("gate[%s] lacks a definition or a ratio" % cell)
+print("fetched: JSON %s, the job\x27s own line; code and inputs are M\x27s and the pins; controls K3 K5 K6 K7 true; every ratio present" % got)' \
+      "$OUT/job.out" "$OUT/defratio.unverified.json" "$ROOT" "$FILES_SHA" "$R/$B") > "$OUT/verify.txt" 2>&1 \
       || refuse 7 "verify: $(tail -1 "$OUT/verify.txt")"
+  mv -n "$OUT/defratio.unverified.json" "$OUT/defratio.json" && [ ! -e "$OUT/defratio.unverified.json" ] \
+      || refuse 7 "the verified JSON could not be renamed"
   echo "$(cat "$OUT/verify.txt")"
   ;;
 esac

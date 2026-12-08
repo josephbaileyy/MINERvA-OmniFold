@@ -30,8 +30,30 @@ def load():
     return m
 
 
-# ---- the independent reference: one row at a time, plain floats ----
-STRANGE = {3122, 3212, 3222, 3112, 3322, 3312, 3334, 3214, 3224, 3114}
+# ---- the independent reference: one row at a time, plain floats, explicit code tables (no digit arithmetic) ----
+STRANGE = {3122, 3212, 3222, 3112, 3322, 3312, 3334, 3214, 3224, 3114, 13122}
+ANTIBARYON = {-2212, -3122, -3222, -13122, -4122, -2224}
+OTHER_MESON = {221, 223, 331, 100221}
+
+
+def f32(x):
+    """MCgen's float32 value of a coordinate."""
+    return float(np.float32(x))
+
+
+def admitted(pt, pz, q3, w):
+    """The 4D phase space (float64 admission) with the raw-weight cut, as step0 and the producers apply it."""
+    return (math.isfinite(q3) and 0 <= pt <= 4.5 and 1.5 <= pz <= 60 and math.atan2(pt, pz) < math.radians(20)
+            and 0 <= w < 1e4)
+
+
+def gates_of(pt, pz):
+    return {"pz_lt_20": f32(pz) < 20.0, "pmu_lt_20": 1.5 < math.hypot(pt, pz) < 20.0}
+
+
+def cells_of(q3, ea):
+    return [c for c, (lo, hi) in (("q3_0.4_0.6", (0.4, 0.6)), ("q3_0.6_1.2", (0.6, 1.2)))
+            if lo <= f32(q3) < hi and 0.0 <= f32(ea) < 0.4]
 
 
 def ref_v1(parts, mpi):
@@ -58,7 +80,7 @@ def ref_asc(parts, mu_index, anti_rule):
             s += E - 139.57
         elif pdg in STRANGE:
             s += E - 938.27
-        elif pdg < 0 and 1000 <= a < 10000 and anti_rule:
+        elif pdg in ANTIBARYON and anti_rule:
             s += E + 938.27
         else:
             s += E
@@ -80,9 +102,9 @@ def ref_class_extra(parts, mu_index, cls):
             c = "e_pm"
         elif pdg in STRANGE:
             c = "strange_baryon"
-        elif pdg < 0 and 1000 <= a < 10000:
+        elif pdg in ANTIBARYON:
             c = "antibaryon"
-        elif 100 <= a < 1000:
+        elif pdg in OTHER_MESON:
             c = "eta_other_meson"
         else:
             c = "other"
@@ -92,7 +114,7 @@ def ref_class_extra(parts, mu_index, cls):
 
 
 MENU = [2212, 2212, 211, -211, 111, 22, 2112, 2112, 321, -321, 311, 130, 3122, 3222, 11, -11, -2212, 221, 1000060110,
-        14, -13, 4122, 223, -3122]
+        14, -13, 4122, 223, -3122, 13122, -13122, 3101, 100221]
 CLASSES = ["kaon", "eta_other_meson", "strange_baryon", "e_pm", "antibaryon", "other"]
 
 
@@ -106,10 +128,16 @@ def make_rows(rng, n, designed=False):
             pdg = int(MENU[rng.integers(0, len(MENU))])
             base = {2212: 938.27, -2212: 938.27, 2112: 939.57, 211: 139.57, -211: 139.57, 321: 493.7, -321: 493.7,
                     311: 497.6, 130: 497.6, 3122: 1115.7, -3122: 1115.7, 3222: 1189.4, 4122: 2286.5,
-                    1000060110: 10254.0, 221: 547.9, 223: 782.7}.get(pdg, 0.0)
+                    1000060110: 10254.0, 221: 547.9, 223: 782.7, 13122: 1405.1, -13122: 1405.1,
+                    100221: 1295.0}.get(pdg, 0.0)
             parts.append((pdg, base + float(rng.uniform(0.5, 250.0))))
         if rng.uniform() < 0.08:
             parts.append((111, float(rng.uniform(1600.0, 6000.0))))   # fills step0's high fine bins
+        if rng.uniform() < 0.08:
+            parts.append((111, float(rng.uniform(850.0, 1450.0))))    # and [0.8, 1.5)
+        u = rng.uniform()
+        if 0.20 <= u < 0.24:
+            parts = [(2212, 938.0)]                   # a negative sum: asc < 0, asc_clamp = 0 (in the cell)
         lepE = float(rng.uniform(2000.0, 15000.0))
         mu = int(rng.integers(0, len(parts) + 1))
         parts.insert(mu, (13, lepE))
@@ -118,7 +146,8 @@ def make_rows(rng, n, designed=False):
         if np.arctan2(pt, pz) >= math.radians(20.0):
             pt = 0.1
         q3 = float(rng.uniform(0.35, 1.3))
-        u = rng.uniform()
+        W = float(rng.uniform(0.9, 2.5))
+        w = float(rng.uniform(0.1, 2.0))
         if u < 0.02:
             q3 = float("nan")
         elif u < 0.08:
@@ -126,9 +155,17 @@ def make_rows(rng, n, designed=False):
         elif u < 0.12:
             pz = 20.0                                 # on the gate's edge: pz < 20 excludes it
         elif u < 0.15:
-            pz, pt = 19.99, 0.6                       # pz < 20 keeps it; p_mu < 20 drops it
-        W = float(rng.uniform(0.9, 2.5))
-        w = float(rng.uniform(0.1, 2.0))
+            pz, pt = 19.95, 1.5                       # p_mu = 20.006: pz < 20 keeps it; p_mu < 20 drops it
+        elif u < 0.17:
+            q3 = 0.5999999999999                      # float64 in [0.4, 0.6); MCgen's float32 is 0.6: [0.6, 1.2)
+        elif u < 0.20:
+            pz, pt = 1.5, 0.0                         # p_mu = 1.5: in our box, not in 1.5 < p_mu
+        elif u < 0.24:
+            q3, pz, pt = 0.5, 10.0, 0.5               # the negative-sum rows, inside a cell
+        elif u < 0.25:
+            q3, pz, pt, w = 0.5, 10.0, 0.5, 12000.0   # raw weight 12000 is cut; scaled (x 0.25) it would not be
+        elif u < 0.26:
+            q3, w = 1.25, 9000.0                      # raw 9000 is kept (outside the cells)
         rows.append((parts, mu, lepE, pt, pz, q3, W, w))
     return rows
 
@@ -155,25 +192,27 @@ def expected(rows_all, pot=0.25):
     out = {}
     for parts, mu, lepE, pt, pz, q3, W, w in rows_all:
         ww = w * pot
-        v1 = ref_v1(parts, 135.0)
-        npip = sum(1 for p, e in parts if abs(p) == 211 and e - 139.57 > 0)
-        v2 = v1 - (139.57 - 135.0) / 1000.0 * npip
-        asc = ref_asc(parts, mu, False)
-        defs = {"v1": v1, "v2": v2, "asc": asc, "asc_anti": ref_asc(parts, mu, True), "asc_clamp": max(asc, 0.0)}
-        for c in CLASSES:
-            defs["v2+" + c] = v2 + ref_class_extra(parts, mu, c)
-        if not (math.isfinite(q3) and 0 <= pt <= 4.5 and 1.5 <= pz <= 60 and math.atan2(pt, pz) < math.radians(20)):
+        defs = ref_defs(parts, mu)
+        if not admitted(pt, pz, q3, w):
             continue
-        for g, ok in (("pz_lt_20", pz < 20.0), ("pmu_lt_20", math.hypot(pt, pz) < 20.0)):
+        for g, ok in gates_of(pt, pz).items():
             if not ok:
                 continue
-            for cname, (lo, hi) in (("q3_0.4_0.6", (0.4, 0.6)), ("q3_0.6_1.2", (0.6, 1.2))):
-                if not (lo <= q3 < hi):
-                    continue
-                for d, ea in defs.items():
-                    if 0.0 <= ea < 0.4:
-                        out[(g, cname, d)] = out.get((g, cname, d), 0.0) + ww
+            for d, ea in defs.items():
+                for cname in cells_of(q3, ea):
+                    out[(g, cname, d)] = out.get((g, cname, d), 0.0) + ww
     return out
+
+
+def ref_defs(parts, mu):
+    v1 = ref_v1(parts, 135.0)
+    npip = sum(1 for p, e in parts if abs(p) == 211 and e - 139.57 > 0)
+    v2 = v1 - (139.57 - 135.0) / 1000.0 * npip
+    asc = ref_asc(parts, mu, False)
+    defs = {"v1": v1, "v2": v2, "asc": asc, "asc_anti": ref_asc(parts, mu, True), "asc_clamp": max(asc, 0.0)}
+    for c in CLASSES:
+        defs["v2+" + c] = v2 + ref_class_extra(parts, mu, c)
+    return defs
 
 
 def step0_from(rows_all, pot=0.25):
@@ -198,8 +237,9 @@ def step0_from(rows_all, pot=0.25):
             for j in range(7):
                 if fine_e[j] <= ea < fine_e[j + 1]:
                     arr[j] += ww
+    assert all(a > 0 for a in b0), b0                 # every fine bin filled, as step0's are
     return {"rows_kept": kept, "sum_w": sw, "npip_mean_w": snp / sw,
-            "ebins_all_rel_change": [(b - a) / a if a else 0.0 for a, b in zip(b0, b1)]}
+            "ebins_all_rel_change": [(b - a) / a for a, b in zip(b0, b1)]}
 
 
 _TMPS = []
@@ -295,20 +335,22 @@ class TestClassify(unittest.TestCase):
     def test_table(self):
         m = load()
         pdg = np.array([2212, 211, -211, 111, 22, 2112, -2112, 13, 13, 14, 1000060110, 321, 311, 130, 310, 3122, 3222,
-                        -3122, -2212, 11, -11, 221, 4122, -13, 223])
+                        -3122, -2212, 11, -11, 221, 4122, -13, 223, 13122, -13122, 3101, 100221, -3101, 2224, -2224])
         E = np.full(pdg.size, 1500.0)
         mu = np.zeros(pdg.size, bool)
         mu[7] = True
         cls, contrib, anti, names = m.classify(pdg, E, mu)
         want = ["ours"] * 5 + ["excluded"] * 3 + ["other", "excluded", "excluded"] + ["kaon"] * 4 + \
                ["strange_baryon"] * 2 + ["antibaryon"] * 2 + ["e_pm"] * 2 + ["eta_other_meson", "other", "other",
-                                                                             "eta_other_meson"]
+                                                                             "eta_other_meson"] + \
+               ["strange_baryon", "antibaryon", "other", "eta_other_meson", "other", "other", "antibaryon"]
         self.assertEqual([names[c] for c in cls], want)
         wantc = [1500 - 938.27, 1500 - 139.57, 1500 - 139.57, 1500, 1500, 0, 0, 0, 1500, 0, 0, 1500, 1500, 1500, 1500,
-                 1500 - 938.27, 1500 - 938.27, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500]
+                 1500 - 938.27, 1500 - 938.27, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500,
+                 1500 - 938.27, 1500, 1500, 1500, 1500, 1500, 1500]
         self.assertTrue(np.allclose(contrib, wantc, rtol=0, atol=1e-9))
         wanta = list(wantc)
-        wanta[17] = wanta[18] = 1500 + 938.27
+        wanta[17] = wanta[18] = wanta[26] = wanta[31] = 1500 + 938.27
         self.assertTrue(np.allclose(anti, wanta, rtol=0, atol=1e-9))
 
 
@@ -337,6 +379,16 @@ class TestEndToEnd(unittest.TestCase):
         self.assertGreater(abs(r - 1), 0.05)
         self.assertTrue(res["controls"]["K5_step0"]["pass"])
         self.assertEqual(res["controls"]["K3_rows_bitwise"], fx.n)
+        for c in m.CELLS:                                   # the muon-gate quotient, per definition
+            for d in ("v1", "v2", "asc"):
+                self.assertAlmostEqual(res["gate"][c][d]["ratio"], exp[("pz_lt_20", c, d)] / exp[("pmu_lt_20", c, d)],
+                                       places=12, msg=(c, d))
+        # the designed rows reach the sums: clamp, the float32 q3 edge, the raw-weight cut, both p_mu edges
+        self.assertNotEqual(exp[("pz_lt_20", "q3_0.4_0.6", "asc_clamp")], exp[("pz_lt_20", "q3_0.4_0.6", "asc")])
+        self.assertTrue(any(f32(r[5]) == f32(0.6) and r[5] < 0.6 for r in fx.rows))
+        self.assertTrue(any(r[7] == 12000.0 for r in fx.rows) and any(r[7] == 9000.0 for r in fx.rows))
+        self.assertTrue(any(r[4] == 1.5 and r[3] == 0.0 for r in fx.rows))
+        self.assertTrue(any(r[4] == 19.95 for r in fx.rows))
 
     def test_mc_stat_error_is_the_per_row_delta_method(self):
         fx = Fixture(seed=11)
@@ -349,12 +401,10 @@ class TestEndToEnd(unittest.TestCase):
             ra = rb = 0.0
             mem = []
             for parts, mu, lepE, pt, pz, q3, W, w in fx.rows:
-                if not (math.isfinite(q3) and 0.4 <= q3 < 0.6 and pz < 20):
+                if not (admitted(pt, pz, q3, w) and gates_of(pt, pz)["pz_lt_20"]):
                     continue
-                v1 = ref_v1(parts, 135.0)
-                npip = sum(1 for p, e in parts if abs(p) == 211 and e - 139.57 > 0)
-                vals = {"v1": v1, "v2": v1 - (139.57 - 135) / 1000 * npip, "asc": ref_asc(parts, mu, False)}
-                ia, ib = 0.0 <= vals[a] < 0.4, 0.0 <= vals[b] < 0.4
+                vals = ref_defs(parts, mu)
+                ia, ib = "q3_0.4_0.6" in cells_of(q3, vals[a]), "q3_0.4_0.6" in cells_of(q3, vals[b])
                 mem.append((w * pot, ia, ib))
                 ra += w * pot * ia
                 rb += w * pot * ib
@@ -362,6 +412,21 @@ class TestEndToEnd(unittest.TestCase):
             var = sum(ww * ww * (ia - R * ib) ** 2 for ww, ia, ib in mem) / rb ** 2
             got = res["ratios"]["pz_lt_20"]["q3_0.4_0.6"][f"{a}/{b}"]["mc_stat_pct"]
             self.assertAlmostEqual(got, 100 * math.sqrt(var), places=10, msg=(a, b))
+        # the gate quotient: the same definition, a = the pz < 20 gate, b = the p_mu gate
+        for d in ("v1", "asc"):
+            mem = []
+            for parts, mu, lepE, pt, pz, q3, W, w in fx.rows:
+                if not admitted(pt, pz, q3, w) or "q3_0.6_1.2" not in cells_of(q3, ref_defs(parts, mu)[d]):
+                    continue
+                gt = gates_of(pt, pz)
+                mem.append((w * pot, gt["pz_lt_20"], gt["pmu_lt_20"]))
+            ra, rb = sum(x * i for x, i, _ in mem), sum(x * j for x, _, j in mem)
+            R = ra / rb
+            var = sum(x * x * (i - R * j) ** 2 for x, i, j in mem) / rb ** 2
+            got = res["gate"]["q3_0.6_1.2"][d]
+            self.assertAlmostEqual(got["ratio"], R, places=12, msg=d)
+            self.assertNotEqual(got["ratio"], 1.0)
+            self.assertAlmostEqual(got["mc_stat_pct"], 100 * math.sqrt(var), places=10, msg=d)
 
     def test_census_counts_every_particle_once(self):
         fx = Fixture(seed=5)
@@ -372,6 +437,12 @@ class TestEndToEnd(unittest.TestCase):
         self.assertEqual(tot, sum(len(r[0]) for r in fx.rows))
         nmu = res["sums"]["census_particles|all|excluded"]
         self.assertGreaterEqual(nmu, fx.n)   # every row's primary muon is excluded
+        cen = res["controls"]["census_pdg"]
+        self.assertEqual(sum(cen.values()), sum(len(r[0]) for r in fx.rows))
+        self.assertEqual(cen["13|excluded"], fx.n)
+        for tag in ("13122|strange_baryon", "-13122|antibaryon", "3101|other", "100221|eta_other_meson",
+                    "1000060110|excluded", "4122|other", "-13|other"):
+            self.assertGreater(cen.get(tag, 0), 0, tag)
 
 
 class TestRefusals(unittest.TestCase):
@@ -409,7 +480,7 @@ class TestRefusals(unittest.TestCase):
         fx.pins["1G"] = (hashlib.sha256((fx.dir / "s1_1G.npz").read_bytes()).hexdigest(), *fx.pins["1G"][1:])
         rc, out, err = fx.run(m=m)
         self.assertEqual(rc, 3)
-        self.assertIn("K3", err)
+        self.assertIn("REFUSED: K3:", err)
 
     def test_row_without_primary_muon_refuses(self):
         def tamper(p, rows):
@@ -431,7 +502,51 @@ class TestRefusals(unittest.TestCase):
         fx = Fixture(tamper=tamper)
         rc, out, err = fx.run()
         self.assertEqual(rc, 3)
-        self.assertIn("K6_pions_at_or_below_139p57\": 1", err)
+        self.assertIn("REFUSED: K6:", err)
+
+    def test_a_non_finite_particle_energy_refuses(self):
+        def tamper(p, rows):
+            if p == "1F":
+                parts, mu, lepE, pt, pz, q3, W, w = rows[2]
+                rows[2] = (parts + [(321, float("nan"))], mu, lepE, pt, pz, q3, W, w)
+            return rows
+        fx = Fixture(tamper=tamper)
+        rc, out, err = fx.run()
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K8:", err)
+        self.assertFalse(out.exists())
+
+    def test_an_unreadable_member_refuses_without_a_traceback(self):
+        fx = Fixture()
+        z = dict(np.load(fx.dir / "s1_1L.npz"))
+        del z["w_truth_raw"]
+        np.savez(fx.dir / "s1_1L.npz", **z)
+        fx.pins["1L"] = (hashlib.sha256((fx.dir / "s1_1L.npz").read_bytes()).hexdigest(), *fx.pins["1L"][1:])
+        rc, out, err = fx.run()
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: KeyError", err)
+        self.assertFalse(out.exists())
+
+    def test_a_file_changed_while_read_refuses(self):
+        fx = Fixture()
+        m = load()
+        real = os.fstat
+        calls = {"n": 0}
+
+        class St:
+            def __init__(self, s):
+                for k in ("st_dev", "st_size", "st_mtime_ns", "st_ctime_ns", "st_atime_ns"):
+                    setattr(self, k, getattr(s, k))
+                self.st_ino = s.st_ino + 1
+
+        def fake(fd):
+            calls["n"] += 1
+            s = real(fd)
+            return St(s) if calls["n"] == 2 else s     # the first dump's second fstat: after the load
+        with mock.patch.object(m.os, "fstat", fake):
+            rc, out, err = fx.run(m=m)
+        self.assertEqual(rc, 3)
+        self.assertIn("changed while it was read", err)
 
     def test_step0_mismatch_beyond_tolerance_refuses(self):
         fx = Fixture()
@@ -442,22 +557,33 @@ class TestRefusals(unittest.TestCase):
             m.STEP0["ebins_all_rel_change"][2] += 3e-6
         rc, out, err = fx.run(extra_patch=bad)
         self.assertEqual(rc, 3)
-        self.assertIn("K5", err)
+        self.assertIn("REFUSED: K5 failed", err)
 
         def bad_rows(m):
             m.STEP0 = dict(m.STEP0, rows_kept=m.STEP0["rows_kept"] + 1)
         rc, out, err = fx.run(extra_patch=bad_rows, out_name="o2.json")
         self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K5 failed", err)
 
         def bad_w(m):
             m.STEP0 = dict(m.STEP0, sum_w=m.STEP0["sum_w"] * (1 + 1e-8))
         rc, out, err = fx.run(extra_patch=bad_w, out_name="o3.json")
         self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K5 failed", err)
 
         def bad_np(m):
             m.STEP0 = dict(m.STEP0, npip_mean_w=m.STEP0["npip_mean_w"] * (1 + 1e-8))
         rc, out, err = fx.run(extra_patch=bad_np, out_name="o4.json")
         self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K5 failed", err)
+
+        def nan_bin(m):
+            m.STEP0 = dict(m.STEP0)
+            m.STEP0["ebins_all_rel_change"] = list(m.STEP0["ebins_all_rel_change"])
+            m.STEP0["ebins_all_rel_change"][0] = float("nan")
+        rc, out, err = fx.run(extra_patch=nan_bin, out_name="o5.json")
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K5 failed", err)
 
     def test_existing_output_and_bad_usage_refuse(self):
         fx = Fixture()
@@ -481,7 +607,7 @@ class TestRefusals(unittest.TestCase):
         with mock.patch.object(m.os, "O_NOATIME", flag, create=True), mock.patch.object(m.os, "open", rec):
             rc, out, err = fx.run(m=m, flags=())
         self.assertEqual(rc, 0, err)
-        self.assertEqual(len(seen), 24)                   # each dump: once for its sha256, once to load
+        self.assertEqual(len(seen), 12)                   # each dump once: hashed and loaded on one descriptor
         self.assertTrue(all(f & flag and not f & (os.O_WRONLY | os.O_RDWR) for f in seen))
 
     @unittest.skipIf(hasattr(os, "O_NOATIME"), "this platform has O_NOATIME")
@@ -499,7 +625,8 @@ class TestRefusals(unittest.TestCase):
 
         class St:
             def __init__(self, s, bump):
-                self.st_size, self.st_mtime_ns = s.st_size, s.st_mtime_ns
+                for k in ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns"):
+                    setattr(self, k, getattr(s, k))
                 self.st_atime_ns = s.st_atime_ns + (1 if bump else 0)
 
         def fake(path, *a, **k):

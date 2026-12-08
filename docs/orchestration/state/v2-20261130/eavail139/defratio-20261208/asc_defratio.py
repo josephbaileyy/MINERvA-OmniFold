@@ -94,6 +94,7 @@ STEP0 = {
 }
 TOL_SUM_REL = 1e-9
 TOL_REL_CHANGE_ABS = 2e-6
+TOL_K7_GEV = 1e-6     # 1 keV: far below the 100 MeV bins, above float32 rounding of a stored energy (read r1 MAJOR 2)
 
 # asc's species classes. Each particle falls in exactly one; "ours" holds the species v1 and v2 already count.
 CLASSES = ["kaon", "eta_other_meson", "strange_baryon", "e_pm", "antibaryon", "other"]
@@ -104,10 +105,10 @@ ASC_RULES = {
     "neutron, antineutron (+-2112)": "excluded",
     "primary muon (13, E == mc_primFSLepton E)": "excluded (the lepton, not hadronic)",
     "neutrinos (+-12, 14, 16)": "excluded (declared; Eq. (1) is silent)",
-    "nuclei (|pdg| >= 1e9)": "excluded (declared; Eq. (1) is silent; kEAvail excludes them)",
-    "strange baryons (pdg in 3000-3999 x10)": "E - 938.27",
-    "antibaryons (pdg < 0, |pdg| 1000-9999, not -2112)": "E (total; asc_anti: E + 938.27)",
-    "everything else (kaons, eta, e+-, other mesons, charm baryons)": "E (total)",
+    "nuclei and GENIE pseudo-particles (|pdg| >= 1e9)": "excluded (declared; Eq. (1) is silent; kEAvail excludes them)",
+    "strange baryons (PDG digits of |pdg| % 10000: n_q1 = 3, n_q3 > 0; pdg > 0)": "E - 938.27",
+    "antibaryons (n_q1 > 0, n_q3 > 0, pdg < 0; not -2112)": "E (total; asc_anti: E + 938.27)",
+    "everything else (kaons, eta, e+-, other mesons, charm baryons, diquarks)": "E (total)",
     "negative sum": "kept (asc_clamp: max(0, .))",
 }
 
@@ -119,14 +120,21 @@ class Refused(RuntimeError):
 def classify(pdg: np.ndarray, E: np.ndarray, is_primary_mu: np.ndarray):
     """Per particle: (class index into ['ours'] + CLASSES + ['excluded'], asc contribution MeV, asc_anti MeV)."""
     a = np.abs(pdg)
-    baryon = (a >= 1000) & (a < 10000)
-    strange_b = baryon & (a // 1000 == 3) & (pdg > 0)
+    # PDG numbering: the quark digits n_q1 n_q2 n_q3 are |pdg| % 10000's thousands, hundreds and tens, so excited
+    # states (13122, 100221) classify as their ground states. Three quarks (n_q1 > 0, n_q3 > 0) is a baryon, whose
+    # heaviest quark is n_q1; n_q1 = 0 with n_q2, n_q3 > 0 is a meson; a diquark (n_q3 = 0) is neither.
+    hadron = a < 1000000000
+    q = a % 10000
+    nq1, nq2, nq3 = q // 1000, (q // 100) % 10, (q // 10) % 10
+    baryon = hadron & (nq1 > 0) & (nq3 > 0)
+    meson = hadron & (nq1 == 0) & (nq2 > 0) & (nq3 > 0)
+    strange_b = baryon & (nq1 == 3) & (pdg > 0)
     anti_b = baryon & (pdg < 0) & (pdg != -2112)
     excluded = (a == 2112) | is_primary_mu | (a == 12) | (a == 14) | (a == 16) | (a >= 1000000000)
     ours = (pdg == 2212) | (a == 211) | (pdg == 111) | (pdg == 22)
     kaon = (a == 321) | (a == 311) | (pdg == 130) | (pdg == 310)
     e_pm = a == 11
-    other_meson = ~baryon & ~ours & ~kaon & ~e_pm & ~excluded & (a >= 100) & (a < 1000)
+    other_meson = meson & ~ours & ~kaon & ~excluded
     cls = np.full(pdg.size, -1, np.int64)
     order = [("ours", ours & ~excluded), ("kaon", kaon & ~excluded), ("eta_other_meson", other_meson),
              ("strange_baryon", strange_b & ~excluded), ("e_pm", e_pm & ~excluded),
@@ -189,12 +197,15 @@ def open_input(path: Path, allow_atime: bool):
     return os.fdopen(os.open(path, flags), "rb")
 
 
-def sha256_of(path: Path, allow_atime: bool) -> str:
+def sha256_fh(fh) -> str:
     h = hashlib.sha256()
-    with open_input(path, allow_atime) as fh:
-        for b in iter(lambda: fh.read(1 << 24), b""):
-            h.update(b)
+    for b in iter(lambda: fh.read(1 << 24), b""):
+        h.update(b)
     return h.hexdigest()
+
+
+def ident(st):
+    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
 
 
 def fine_index(cols):
@@ -216,6 +227,11 @@ def ebins_all(flat, w):
     fine = np.bincount(flat[flat >= 0], weights=w[flat >= 0], minlength=n)
     ea = np.unravel_index(np.arange(n), [len(e) - 1 for e in FINE])[2]
     return np.bincount(ea, weights=fine, minlength=7)
+
+
+def f32(x):
+    """The float32 value MCgen holds (nn_dump_inputs' cast), compared as float64, as np.histogramdd does."""
+    return np.asarray(x).astype(np.float32).astype(np.float64)
 
 
 def in_cell(ea, q3, lo_hi):
@@ -246,12 +262,17 @@ def process(p, z, acc, ctl):
     pt, pz = np.asarray(z["g2_MC"], np.float64), np.asarray(z["g2_MC_pz"], np.float64)
     q3, W = np.asarray(z["g2_MC_q3"], np.float64), np.asarray(z["g2_MC_W"], np.float64)
     ea_stored = np.asarray(z["g2_MC_eavail"])
-    w = np.asarray(z["w_truth_raw"]) * z["pot_scale"]
+    wr = np.asarray(z["w_truth_raw"], np.float64)          # the cut is on the raw weight, as step0 and the producers
+    w = np.asarray(z["w_truth_raw"]) * z["pot_scale"]       # (read defratio-r1 BLOCKER); sums use w x pot_scale
     lep = np.asarray(z["mc_primFSLepton"]).reshape(-1, 4)
     for name, arr in (("g2_MC", pt), ("g2_MC_pz", pz), ("g2_MC_q3", q3), ("g2_MC_W", W), ("g2_MC_eavail", ea_stored),
                       ("w", w), ("mc_primFSLepton", lep)):
         if arr.shape[0] != n:
             raise Refused(f"K2: {p} {name} has {arr.shape[0]} rows, not {n}")
+    # K8: every particle energy is finite (a NaN would silently drop a row from a cell)
+    if not np.all(np.isfinite(E)):
+        raise Refused(f"K8: {p} has {int((~np.isfinite(E)).sum())} non-finite particle energies")
+    ctl["fs_E_dtype"] = str(E.dtype)
 
     # K3: v1 recomputed from the particles equals the stored MC_eavail bitwise
     v1 = eavail_v1(pdg, E, off, MPI_V1) / 1000.0
@@ -264,33 +285,42 @@ def process(p, z, acc, ctl):
     # n_pi+- as the event loop's MC_npip counts them (E - 139.57 > 0); step0 measured none at or below
     rowid = np.repeat(np.arange(n), np.diff(off))
     pion = np.abs(pdg) == 211
-    ctl["K6_pions_at_or_below_139p57"] += int(np.sum(pion & (E - MPI_PM <= 0)))
+    low = int(np.sum(pion & (E - MPI_PM <= 0)))
+    ctl["K6_pions_at_or_below_139p57"] += low
+    if low:
+        raise Refused(f"K6: {p} has {low} charged pions at or below 139.57 MeV (the v2 shift would not be exact)")
     npip = np.bincount(rowid[pion & (E - MPI_PM > 0)], minlength=n).astype(np.float64)
     v2 = v1 - D_V2 * npip
 
     is_mu, extra_mu = primary_muon(pdg, E, off, lep[:, 3])
-    ctl["K4_rows_with_two_primary_muon_matches"] += extra_mu
-    cls, contrib, anti, names = classify(pdg, E, is_mu)
+    ctl["K4_extra_primary_muon_matches"] += extra_mu
+    E64 = E.astype(np.float64)                               # Ascencio's sums in double whatever the stored dtype
+    cls, contrib, anti, names = classify(pdg, E64, is_mu)
     asc = seqsum(contrib, off) / 1000.0
     asc_anti = seqsum(anti, off) / 1000.0
     asc_clamp = np.maximum(asc, 0.0)
-    ours139 = eavail_v1(pdg, E, off, MPI_PM) / 1000.0
+    ours139 = eavail_v1(pdg, E64, off, MPI_PM) / 1000.0
     defs = {"v1": v1, "v2": v2, "asc": asc, "asc_anti": asc_anti, "asc_clamp": asc_clamp, "ours139_particles": ours139}
     for c in CLASSES:
         part = np.where(cls == names.index(c), contrib, 0.0)
         defs["v2+" + c] = v2 + seqsum(part, off) / 1000.0
-    # K7: v2 equals the particle recompute at 139.57 to rounding, and asc = ours139 + the class terms
-    ctl["K7_v2_vs_particles_maxabs_GeV"] = max(ctl["K7_v2_vs_particles_maxabs_GeV"], float(np.max(np.abs(v2 - ours139))))
+    # K7: v2 equals the particle recompute at 139.57 to rounding, and asc = ours139 + the class terms; every
+    # definition finite on every row (read defratio-r1 MAJOR 2: a NaN must refuse, never vanish from a max)
     allx = np.where((cls >= 1) & (cls <= len(CLASSES)), contrib, 0.0)
     recon = ours139 + seqsum(allx, off) / 1000.0
-    ctl["K7_asc_vs_sum_maxabs_GeV"] = max(ctl["K7_asc_vs_sum_maxabs_GeV"], float(np.max(np.abs(asc - recon))))
+    d_v2, d_asc = np.abs(v2 - ours139), np.abs(asc - recon)
+    if not (np.all(np.isfinite(d_v2)) and np.all(np.isfinite(d_asc))
+            and all(np.all(np.isfinite(v)) for v in defs.values())):
+        raise Refused(f"K7: {p} a definition is non-finite on some row")
+    ctl["K7_v2_vs_particles_maxabs_GeV"] = max(ctl["K7_v2_vs_particles_maxabs_GeV"], float(d_v2.max(initial=0.0)))
+    ctl["K7_asc_vs_sum_maxabs_GeV"] = max(ctl["K7_asc_vs_sum_maxabs_GeV"], float(d_asc.max(initial=0.0)))
 
     # K5: step0's selection and fine bins on the same rows, v1 against step0's v2 expression
-    fin = np.isfinite(pt) & np.isfinite(pz) & np.isfinite(v1) & np.isfinite(q3) & np.isfinite(W) & np.isfinite(w)
+    fin = np.isfinite(pt) & np.isfinite(pz) & np.isfinite(v1) & np.isfinite(q3) & np.isfinite(W) & np.isfinite(wr)
     box = (pt >= PT_BOX[0]) & (pt <= PT_BOX[1]) & (pz >= PZ_BOX[0]) & (pz <= PZ_BOX[1])
     with np.errstate(invalid="ignore"):
         th = np.arctan2(pt, pz) < MAX_THETA
-        keep5 = fin & (w >= 0) & (w < 1e4) & box & th
+        keep5 = fin & (wr >= 0) & (wr < 1e4) & box & th
     acc.add("K5_rows_kept", keep5.sum())
     acc.add("K5_sum_w", w[keep5].sum())
     acc.add("K5_npip_w", (w[keep5] * npip[keep5]).sum())
@@ -299,22 +329,32 @@ def process(p, z, acc, ctl):
         for j in range(7):
             acc.add(f"K5_ebin_{tag}_{j}", eb[j])
 
-    # the comparison's gate: the 4D phase space with pz < 20; and theirs, p_mu < 20 (only rows inside our box exist)
+    # the comparison's gate: the 4D phase space (row admission in float64, as the producer admitted MCgen rows) with
+    # pz < 20, and the cell edges on MCgen's float32 values (read defratio-r1 MINOR 1); and theirs, 1.5 < p_mu < 20,
+    # on the physical momentum (only rows inside our box exist)
     with np.errstate(invalid="ignore"):
-        base = (np.isfinite(pt) & np.isfinite(pz) & np.isfinite(q3) & np.isfinite(w) & (w >= 0) & (w < 1e4) & box
+        base = (np.isfinite(pt) & np.isfinite(pz) & np.isfinite(q3) & np.isfinite(wr) & (wr >= 0) & (wr < 1e4) & box
                 & (np.arctan2(pt, pz) < MAX_THETA))
-        gates = {"pz_lt_20": base & (pz < PZ_MU_MAX), "pmu_lt_20": base & (np.hypot(pt, pz) < PZ_MU_MAX)}
+        pmu = np.hypot(pt, pz)
+        gates = {"pz_lt_20": base & (f32(pz) < PZ_MU_MAX), "pmu_lt_20": base & (pmu > 1.5) & (pmu < PZ_MU_MAX)}
     ctl["rows_nonfinite_q3"] += int(np.sum(~np.isfinite(q3)))
+    q3c = f32(q3)
+    defs32 = {d: f32(ea) for d, ea in defs.items()}
     w2 = w * w
     masks = {}
     for g, gm in gates.items():
         for cname, lo_hi in CELLS.items():
-            for d, ea in defs.items():
-                m = gm & in_cell(ea, q3, lo_hi)
+            for d, ea in defs32.items():
+                m = gm & in_cell(ea, q3c, lo_hi)
                 masks[(g, cname, d)] = m
                 acc.add(f"S|{g}|{cname}|{d}", w[m].sum())
                 acc.add(f"S2|{g}|{cname}|{d}", w2[m].sum())
                 acc.add(f"N|{g}|{cname}|{d}", m.sum())
+    for cname in CELLS:                                     # the muon-gate term, per definition
+        for d in GATE_DEFS:
+            ma, mb = masks[("pz_lt_20", cname, d)], masks[("pmu_lt_20", cname, d)]
+            acc.add(f"GA2|{cname}|{d}", w2[ma & ~mb].sum())
+            acc.add(f"GB2|{cname}|{d}", w2[mb & ~ma].sum())
     for g in gates:
         for cname in CELLS:
             for a, b in PAIRS:
@@ -332,28 +372,42 @@ def process(p, z, acc, ctl):
         acc.add(f"census_particles|all|{nm}", m.sum())
         acc.add(f"census_particles|v1_cells|{nm}", (m & inany[rowid]).sum())
         acc.add(f"census_rows_w|v1_cells|{nm}", w[np.unique(rowid[m & inany[rowid]])].sum())
-    for code, cnt in zip(*np.unique(pdg[(cls == names.index("other")) | (cls == names.index("excluded"))],
-                                    return_counts=True)):
-        ctl["census_pdg_other_or_excluded"][str(int(code))] = (ctl["census_pdg_other_or_excluded"].get(str(int(code)), 0)
-                                                               + int(cnt))
+    # census: every (PDG code, class) pair with its particle count; key = 16 pdg + class decodes by floor division
+    key = pdg.astype(np.int64) * 16 + cls
+    for k, cnt in zip(*np.unique(key, return_counts=True)):
+        tag = f"{int(k) // 16}|{names[int(k) % 16]}"
+        ctl["census_pdg"][tag] = ctl["census_pdg"].get(tag, 0) + int(cnt)
 
 
-PAIRS = [("v1", "asc"), ("v2", "asc"), ("v1", "v2"), ("v1", "asc_anti"), ("v1", "asc_clamp")] + \
-        [("v1", "v2+" + c) for c in CLASSES]
+GATE_DEFS = ["v1", "v2", "asc"]
+BASE_PAIRS = [("v1", "asc"), ("v2", "asc"), ("v1", "v2"), ("v1", "asc_anti"), ("v1", "asc_clamp")]
+PAIRS = BASE_PAIRS + [("v1", "v2+" + c) for c in CLASSES]
 
 
 def ratio(acc, g, cname, a, b):
     """S_a / S_b and its MC-statistics error. With S_a = S + A and S_b = S + B (S the rows in both cells, A and B the
     rows in one only; rows independent, Var = sum w^2): Var(R) = (Var A + R^2 Var B + (1 - R)^2 Var S) / S_b^2."""
-    sa, sb = acc.get(f"S|{g}|{cname}|{a}"), acc.get(f"S|{g}|{cname}|{b}")
-    if sb <= 0:
+    q = quotient(acc.get(f"S|{g}|{cname}|{a}"), acc.get(f"S|{g}|{cname}|{b}"), acc.get(f"OA2|{g}|{cname}|{a}|{b}"),
+                 acc.get(f"OB2|{g}|{cname}|{a}|{b}"), acc.get(f"S2|{g}|{cname}|{a}"))
+    q.update(only_a_w=acc.get(f"OA|{g}|{cname}|{a}|{b}"), only_b_w=acc.get(f"OB|{g}|{cname}|{a}|{b}"))
+    return q
+
+
+def quotient(sa, sb, oa2, ob2, s2a):
+    """R = S_a / S_b with Var(R) = (sum_{a only} w^2 + R^2 sum_{b only} w^2 + (1 - R)^2 sum_{both} w^2) / S_b^2; a zero
+    denominator gives None, never a division."""
+    if not sb > 0:
         return {"S_a": sa, "S_b": sb, "ratio": None, "pct": None, "mc_stat_pct": None}
     r = sa / sb
-    oa2, ob2 = acc.get(f"OA2|{g}|{cname}|{a}|{b}"), acc.get(f"OB2|{g}|{cname}|{a}|{b}")
-    vs = acc.get(f"S2|{g}|{cname}|{a}") - oa2
+    vs = s2a - oa2
     err = math.sqrt(oa2 + r * r * ob2 + (1.0 - r) ** 2 * vs) / sb
-    return {"S_a": sa, "S_b": sb, "ratio": r, "pct": 100.0 * (r - 1.0), "mc_stat_pct": 100.0 * err,
-            "only_a_w": acc.get(f"OA|{g}|{cname}|{a}|{b}"), "only_b_w": acc.get(f"OB|{g}|{cname}|{a}|{b}")}
+    return {"S_a": sa, "S_b": sb, "ratio": r, "pct": 100.0 * (r - 1.0), "mc_stat_pct": 100.0 * err}
+
+
+def gate_ratio(acc, cname, d):
+    """S(pz < 20) / S(1.5 < p_mu < 20) for one definition, with the same delta-method error as ratio()."""
+    return quotient(acc.get(f"S|pz_lt_20|{cname}|{d}"), acc.get(f"S|pmu_lt_20|{cname}|{d}"),
+                    acc.get(f"GA2|{cname}|{d}"), acc.get(f"GB2|{cname}|{d}"), acc.get(f"S2|pz_lt_20|{cname}|{d}"))
 
 
 def main(argv):
@@ -371,9 +425,9 @@ def main(argv):
     code_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     res = {"schema": SCHEMA, "host": os.uname().nodename, "start_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "code_sha256": code_sha, "numpy": np.__version__, "inputs": {}, "asc_rules": ASC_RULES}
-    ctl = {"K3_rows_bitwise": 0, "K4_rows_with_two_primary_muon_matches": 0, "K6_pions_at_or_below_139p57": 0,
+    ctl = {"K3_rows_bitwise": 0, "K4_extra_primary_muon_matches": 0, "K6_pions_at_or_below_139p57": 0,
            "K7_v2_vs_particles_maxabs_GeV": 0.0, "K7_asc_vs_sum_maxabs_GeV": 0.0, "rows_nonfinite_q3": 0,
-           "census_pdg_other_or_excluded": {}}
+           "census_pdg": {}}
     acc = Acc()
     try:
         if sorted(PINS) != sorted(PLAYLISTS):
@@ -389,19 +443,26 @@ def main(argv):
         for p in PLAYLISTS:
             path = s1 / f"s1_{p}.npz"
             st0 = os.stat(path)
-            got = sha256_of(path, allow_atime)
-            res["inputs"][p] = {"path": str(path), "sha256": got, "bytes": st0.st_size}
-            if got != PINS[p][0]:
-                raise Refused(f"K1: {path} sha256 {got} != pinned {PINS[p][0]}")
+            # K1 on the descriptor that is then loaded (read defratio-r1 MAJOR 3): hash, rewind, load; the path and
+            # the descriptor must name the same unchanged file before and after
             with open_input(path, allow_atime) as fh:
+                if ident(os.fstat(fh.fileno())) != ident(st0):
+                    raise Refused(f"K1: {path} changed between stat and open")
+                got = sha256_fh(fh)
+                res["inputs"][p] = {"path": str(path), "sha256": got, "bytes": st0.st_size}
+                if got != PINS[p][0]:
+                    raise Refused(f"K1: {path} sha256 {got} != pinned {PINS[p][0]}")
+                fh.seek(0)
                 z = np.load(fh)
                 if int(z["n_rows"]) != PINS[p][1] or int(z["mcgen_row0"]) != PINS[p][2]:
                     raise Refused(f"K2: {p} rows/row0 {int(z['n_rows'])}/{int(z['mcgen_row0'])} != pinned")
                 process(p, z, acc, ctl)
                 z.close()
+                if ident(os.fstat(fh.fileno())) != ident(st0):
+                    raise Refused(f"K1: {path} changed while it was read")
             st1 = os.stat(path)
-            if (st1.st_atime_ns, st1.st_mtime_ns, st1.st_size) != (st0.st_atime_ns, st0.st_mtime_ns, st0.st_size):
-                print(f"STOP: {path} atime/mtime/size changed", file=sys.stderr)
+            if (st1.st_atime_ns, *ident(st1)) != (st0.st_atime_ns, *ident(st0)):
+                print(f"STOP: {path} atime/identity changed", file=sys.stderr)
                 return 4
             res["inputs"][p]["atime_ns"] = st1.st_atime_ns
             print(p, "done", round(time.time() - t0, 1), "s", flush=True)
@@ -410,26 +471,32 @@ def main(argv):
         b135 = np.array([acc.get(f"K5_ebin_135_{j}") for j in range(7)])
         b139 = np.array([acc.get(f"K5_ebin_139p57_{j}") for j in range(7)])
         k5["ebins_all_rel_change"] = ((b139 - b135) / b135).tolist()
-        k5["pass"] = bool(
+        k5["pass"] = bool(                                   # all(... <= tol) is False on a NaN; max() was not
             k5["rows_kept"] == STEP0["rows_kept"]
             and abs(k5["sum_w"] / STEP0["sum_w"] - 1) <= TOL_SUM_REL
             and abs(k5["npip_mean_w"] / STEP0["npip_mean_w"] - 1) <= TOL_SUM_REL
-            and max(abs(a - b) for a, b in zip(k5["ebins_all_rel_change"], STEP0["ebins_all_rel_change"]))
-            <= TOL_REL_CHANGE_ABS)
+            and len(k5["ebins_all_rel_change"]) == len(STEP0["ebins_all_rel_change"])
+            and all(abs(a - b) <= TOL_REL_CHANGE_ABS
+                    for a, b in zip(k5["ebins_all_rel_change"], STEP0["ebins_all_rel_change"])))
         ctl["K5_step0"] = k5
         ctl["K3_pass"] = ctl["K3_rows_bitwise"] == N_MCGEN
         ctl["K6_pass"] = ctl["K6_pions_at_or_below_139p57"] == 0
-        ctl["K7_pass"] = ctl["K7_v2_vs_particles_maxabs_GeV"] <= 1e-9 and ctl["K7_asc_vs_sum_maxabs_GeV"] <= 1e-9
-        if not (k5["pass"] and ctl["K3_pass"] and ctl["K6_pass"] and ctl["K7_pass"]):
-            raise Refused(f"controls failed: {json.dumps(ctl)}")
+        ctl["K7_pass"] = (ctl["K7_v2_vs_particles_maxabs_GeV"] <= TOL_K7_GEV
+                          and ctl["K7_asc_vs_sum_maxabs_GeV"] <= TOL_K7_GEV)
+        bad = [k for k, ok in (("K3", ctl["K3_pass"]), ("K5", k5["pass"]), ("K6", ctl["K6_pass"]),
+                               ("K7", ctl["K7_pass"])) if ok is not True]
+        if bad:
+            raise Refused(f"{','.join(bad)} failed: {json.dumps(ctl)}")
     except Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
+        return 3
+    except Exception as e:                                   # an unreadable input or member also writes nothing
+        print(f"REFUSED: {type(e).__name__}: {e}", file=sys.stderr)
         return 3
     res["controls"] = ctl
     res["ratios"] = {g: {c: {f"{a}/{b}": ratio(acc, g, c, a, b) for a, b in PAIRS} for c in CELLS}
                      for g in ("pz_lt_20", "pmu_lt_20")}
-    res["gate"] = {c: {d: {"pz_lt_20/pmu_lt_20": acc.get(f"S|pz_lt_20|{c}|{d}") / acc.get(f"S|pmu_lt_20|{c}|{d}")}
-                       for d in ("v1", "asc")} for c in CELLS}
+    res["gate"] = {c: {d: gate_ratio(acc, c, d) for d in GATE_DEFS} for c in CELLS}
     res["sums"] = {k: v for k, v in sorted(acc.d.items()) if k.startswith(("S|", "N|", "census"))}
     res["wall_s"] = round(time.time() - t0, 1)
     res["maxrss_kb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

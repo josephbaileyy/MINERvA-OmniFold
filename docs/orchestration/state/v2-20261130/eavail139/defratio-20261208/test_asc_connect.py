@@ -57,7 +57,12 @@ STUB = textwrap.dedent(r'''
                 out(head + sc["canonical_out"], sc.get("canonical_rc", 0))
             out(head + "CHECKED %d\n" % len(paths))
         now = int(time.time()); age = int(sc.get("atime_age_days", 10)) * 86400
-        out(head + f"{now}\n" + "".join(f"{now - age} 1 {p}\n" for p in paths))
+        lines = [f"{now - age} 1 {p}\n" for p in paths]
+        if sc.get("atime_dup"):
+            lines.append(lines[0])
+        if sc.get("atime_future"):
+            lines[0] = f"{now + 100} 1 {paths[0]}\n"
+        out(head + f"{now}\n" + "".join(lines))
     if "squeue -h -u josephrb" in cmd:
         n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)
         out(sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", ""))
@@ -286,6 +291,19 @@ class TestLocalGates(Case):
         self.assertIn("exempt by the cov2d ack: 777|eav139_u1c|PENDING", (r.t / "OUT" / "squeue-fence.txt").read_text())
         self.assertIn("ack-file-sha256 " + sha(ack), (r.t / "OUT" / "code.txt").read_text())
 
+    def test_the_ack_file_must_carry_whole_tokens(self):
+        for text in ("TEST-ACK-1-old window; exempt 777:eav139_u1c\n", "TEST-ACK-1 window; exempt 777:eav139_u1c.x\n",
+                     "TEST-ACK-1 window; exempt 1777:eav139_u1c\n"):
+            r = self.make(exempt="777:eav139_u1c")
+            r.sublog.write_text("777 43200 eav139_u1c\n")
+            ack = r.t / "ack.txt"
+            ack.write_text(text)
+            r.ackfile = ack
+            rc, out = r.submit()
+            self.assertEqual(rc, 3, (text, out))
+            self.assertIn("whole tokens", out, text)
+            self.assertEqual(r.calls(), [], text)
+
 
 class TestSubmit(Case):
     def test_happy_path_submits_and_logs(self):
@@ -330,6 +348,22 @@ class TestSubmit(Case):
         rc, out = r.submit()
         self.assertEqual(rc, 5, out)
         self.assert_no_sbatch(r)
+        # the log pairs (id, name) exactly: a logged id under another name is unlogged
+        r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})
+        r.sublog.write_text("4242 1200 eav139_u1a\n")
+        rc, out = r.submit()
+        self.assertEqual(rc, 5, out)
+        self.assertIn("unlogged", out)
+        r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})
+        r.sublog.write_text("4242 1200 eav139_zz\n")
+        rc, out = r.submit()
+        self.assertEqual(rc, 0, out)
+        for bad, word in (("4242|eav139_zz\n", "JobID|JobName|State"), ("4242|eav139_zz|COMPLETED|x\n", "JobID|JobName|State")):
+            r = self.make({"sacct_user": bad})
+            rc, out = r.submit()
+            self.assertEqual(rc, 5, (bad, out))
+            self.assertIn(word, out, bad)
+            self.assert_no_sbatch(r)
 
     def test_remote_refusals_make_no_sbatch(self):
         cases = [({"showquota": b3.quota("19.20")}, 7, "quota"),
@@ -338,6 +372,8 @@ class TestSubmit(Case):
                  ({"list_rc": ["canonical", 255]}, 6, "TRANSPORT"),
                  ({"list_rc": ["atime", 255]}, 6, "TRANSPORT"),
                  ({"atime_age_days": 49}, 7, "STAGE FIRST"),
+                 ({"atime_dup": True}, 7, "twice"),
+                 ({"atime_future": True}, 7, "in the future"),
                  ({"test_only_rc": 1}, 6, "test-only"),
                  ({"deploy_rc": 1}, 6, "job root"),
                  ({"corrupt_sha": "asc_defratio.py"}, 7, "remote digests differ"),
@@ -361,10 +397,15 @@ def good_json(r, **over):
     src = (r.clone / B / "asc_defratio.py").read_text()
     tree = ast.parse(src)
     c = {t.targets[0].id: ast.literal_eval(t.value) for t in tree.body if isinstance(t, ast.Assign)
-         and isinstance(t.targets[0], ast.Name) and t.targets[0].id in ("SCHEMA", "PINS")}
+         and isinstance(t.targets[0], ast.Name)
+         and t.targets[0].id in ("SCHEMA", "PINS", "BASE_PAIRS", "CLASSES", "CELLS", "GATE_DEFS")}
+    pairs = ["%s/%s" % ab for ab in c["BASE_PAIRS"]] + ["v1/v2+" + k for k in c["CLASSES"]]
+    q = {"ratio": 0.95, "mc_stat_pct": 0.1}
     d = {"schema": c["SCHEMA"], "code_sha256": sha(r.clone / B / "asc_defratio.py"),
          "inputs": {p: {"sha256": v[0]} for p, v in c["PINS"].items()},
-         "controls": {"K3_pass": True, "K5_step0": {"pass": True}, "K6_pass": True, "K7_pass": True}}
+         "controls": {"K3_pass": True, "K5_step0": {"pass": True}, "K6_pass": True, "K7_pass": True},
+         "ratios": {g: {cell: {k: dict(q) for k in pairs} for cell in c["CELLS"]} for g in ("pz_lt_20", "pmu_lt_20")},
+         "gate": {cell: {k: dict(q) for k in c["GATE_DEFS"]} for cell in c["CELLS"]}}
     for k, v in over.items():
         if k == "controls":
             d["controls"].update(v)
@@ -395,8 +436,9 @@ class TestFetch(Case):
         fetch_scenario(r)
         rc, out = self.fetch(r)
         self.assertEqual(rc, 0, out)
-        self.assertIn("controls K3 K5 K6 K7 pass", out)
+        self.assertIn("controls K3 K5 K6 K7 true; every ratio present", out)
         self.assertEqual((r.t / "FOUT" / "defratio.json").read_bytes(), (r.t / "remote.json").read_bytes())
+        self.assertFalse((r.t / "FOUT" / "defratio.unverified.json").exists())
 
     def test_an_unlogged_job_refuses_with_no_call(self):
         r = self.make()
@@ -418,14 +460,39 @@ class TestFetch(Case):
             rc, out = self.fetch(r)
             self.assertEqual(rc, 7, (kw, out))
             self.assertIn(word, out, kw)
+            self.assertFalse((r.t / "FOUT" / "defratio.json").exists(), kw)   # only a verified JSON gets the name
         for over, word in ((dict(schema="x"), "not this script"), (dict(code_sha256="3" * 64), "not this script"),
                            (dict(inputs={"1A": {"sha256": "0"}}), "pins"),
-                           (dict(controls={"K5_step0": {"pass": False}}), "control")):
+                           (dict(controls={"K5_step0": {"pass": False}}), "control"),
+                           (dict(controls={"K3_pass": 1}), "literally true"),
+                           (dict(controls={"K7_pass": "yes"}), "literally true")):
             r = self.make()
             fetch_scenario(r, d=good_json(r, **over))
             rc, out = self.fetch(r)
             self.assertEqual(rc, 7, (over, out))
             self.assertIn(word, out, over)
+            self.assertFalse((r.t / "FOUT" / "defratio.json").exists(), over)
+        r = self.make()
+        d = good_json(r)
+        del d["ratios"]["pmu_lt_20"]["q3_0.6_1.2"]["v1/v2+kaon"]
+        fetch_scenario(r, d=d)
+        rc, out = self.fetch(r)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("lacks a pair or a ratio", out)
+        r = self.make()
+        d = good_json(r)
+        d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc"]["ratio"] = None
+        fetch_scenario(r, d=d)
+        rc, out = self.fetch(r)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("lacks a pair or a ratio", out)
+        r = self.make()
+        d = good_json(r)
+        d["gate"]["q3_0.4_0.6"]["asc"]["ratio"] = None
+        fetch_scenario(r, d=d)
+        rc, out = self.fetch(r)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("gate[q3_0.4_0.6]", out)
         r = self.make()
         fetch_scenario(r)
         r.scenario(listing="f ./defratio.json\nf ./extra\n")
