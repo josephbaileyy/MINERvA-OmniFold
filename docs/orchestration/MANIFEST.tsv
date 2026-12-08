@@ -362,6 +362,7 @@ docs/orchestration/DECISION-20261207b-joseph-one-measurement-per-event-ensemble.
 docs/orchestration/DECISION-20261207c-joseph-limitations-choices.md	tracked	LIVE	document		20261207	open		route-only	no
 docs/orchestration/DECISION-20261208-joseph-ibucovf-into-v1-covfix-design-moves.md	tracked	LIVE	document		20261208	open		route-only	no
 docs/orchestration/DECISION-20261208c-director-eavail139-2a-admitted-2b-own-job.md	tracked	LIVE	document		20261208	open		route-only	no
+docs/orchestration/DECISION-20261208d-director-oi56-freeze-lifted-for-eavail-definition-ratio.md	tracked	LIVE	document		20261208	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -1856,6 +1857,18 @@ docs/orchestration/state/2d-closeout/covfix-20261122/wrapper/covfix_wrapper.py	t
 docs/orchestration/state/2d-closeout/covfix-20261122/wrapper/reference_role.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/wrapper/role-config.example.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/covfix-20261122/wrapper/test_covfix_wrapper.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/SHA256SUMS	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/env.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/qr_alone_vs_ref7.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/run.rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/run.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-vpub-rate-only-published-20261208/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-vpub-rate-only-published-20261208/SHA256SUMS	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-vpub-rate-only-published-20261208/env.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-vpub-rate-only-published-20261208/run.rc.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-vpub-rate-only-published-20261208/run.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/diag-vpub-rate-only-published-20261208/vpub_rate_only_published.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/evw2d-20261124/EVW2D-BINDING-1.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/evw2d-20261124/EVW2D-BINDING-2.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/evw2d-20261124/EVW2D-DECLARATION.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -2241,6 +2254,13 @@ docs/orchestration/state/2d-closeout/preservation-20261014/scripts/compare.py	tr
 docs/orchestration/state/2d-closeout/preservation-20261014/scripts/find_1A_copies.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/preservation-20261014/scripts/local_adler.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/preservation-20261014/scripts/remote_adler.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/DECLARATION.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/DISPOSITIONS-rev1-read.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/DISPOSITIONS-rev2-delta-read.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev1/prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev1/report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev2-delta/prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev2-delta/report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageA/REPORT.md	tracked	MACHINE	state-artifact	2d-closeout		open		exact-path-only	no
 docs/orchestration/state/2d-closeout/stageA/operands/analysis.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageA/operands/inputs.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -11285,6 +11305,15 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/make_records.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/mutants-flux-addendum.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/mutants_flux_addendum.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/d-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/d.err	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/d.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/tables/flux-table.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/test-flux-addendum.out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
