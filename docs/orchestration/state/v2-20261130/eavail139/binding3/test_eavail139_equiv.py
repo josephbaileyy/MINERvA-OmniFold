@@ -336,9 +336,11 @@ class TestCvReadFixture(unittest.TestCase):
 
 
 GUARD_CHILD = r"""
-import ctypes, os, sys
+import ctypes, io, os, sys
 sys.path.insert(0, sys.argv[1])
 import eavail139_equiv as eq
+if sys.argv[3] == "wrapped":         # a caller that replaced sys.stdout (over a dup of fd 1) before main
+    sys.stdout = io.TextIOWrapper(os.fdopen(os.dup(1), "wb"))
 def noisy(*a, **k):
     print("[INFO] truth_denom lateral universe: swapped")
     sys.__stdout__.write("DUNDER\n")                       # a buffered write a helper makes through sys.__stdout__
@@ -379,6 +381,22 @@ class TestStdoutGuard(unittest.TestCase):
         self.assertIn("[REFUSED] Refused: a stand-in refusal", r.stderr)
         self.assertNotIn("[ATIME]", r.stderr)
 
+    def test_a_replaced_sys_stdout_still_gets_only_the_json(self):
+        """read p-rev2-r1: sys.stdout is not sys.__stdout__ here, so the Python redirect and the sys.__stdout__ flush
+        each matter"""
+        import json
+        import os
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            env = dict(os.environ); env.pop("PYTHONUNBUFFERED", None)
+            r = subprocess.run([sys.executable, "-c", GUARD_CHILD, str(Path(__file__).resolve().parent),
+                                str(Path(t) / "receipt.json"), "wrapped"], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [json.dumps({"refused": "Refused: a stand-in refusal", "atime_changed": []})])
+        for x in ("[INFO] truth_denom", "DUNDER"):
+            self.assertIn(x, r.stderr)
+
     def test_a_refusal_after_a_read_keeps_its_atime_evidence(self):
         """read p-rev2-r1: the driver STOPs on the [ATIME] line, and the refusal JSON names the read"""
         import json
@@ -390,6 +408,7 @@ class TestStdoutGuard(unittest.TestCase):
             r = subprocess.run([sys.executable, "-c", GUARD_CHILD, str(Path(__file__).resolve().parent),
                                 str(Path(t) / "receipt.json"), "atime"], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout)       # a FAIL, not a JSON error, on a noisy stdout
         self.assertEqual(json.loads(r.stdout)["atime_changed"], ["/a/read/omnifile.root"])
         self.assertIn("[ATIME] atime changed during these reads (report to cov2d): ['/a/read/omnifile.root']", r.stderr)
         self.assertIn("DUNDER", r.stderr)

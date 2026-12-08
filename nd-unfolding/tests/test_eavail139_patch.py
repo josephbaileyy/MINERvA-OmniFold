@@ -951,10 +951,12 @@ def stub_noatime(test):
 
 
 GUARD_CHILD = r"""
-import ctypes, os, sys
+import ctypes, io, os, sys
 sys.path[:0] = [sys.argv[1], sys.argv[2]]
 import eavail139_patch as ep
 mode = sys.argv[3]
+if mode == "wrapped":                # a caller that replaced sys.stdout (over a dup of fd 1) before main
+    sys.stdout = io.TextIOWrapper(os.fdopen(os.dup(1), "wb"))
 ep.load_pins = lambda path: None
 def noisy(a):
     print("[INFO] signal: kept=1 dropped_phase=0")               # a shared helper's print
@@ -1003,6 +1005,16 @@ class TestStdoutGuard(unittest.TestCase):
             self.assertIn(x, r.stderr)
         self.assertLess(r.stderr.index("DUNDER"), r.stderr.index("[AFTER]"))
         self.assertLess(r.stderr.index("C-LEVEL-PRINTF"), r.stderr.index("[AFTER]"))   # flushed inside the guard
+
+    def test_a_replaced_sys_stdout_still_gets_only_the_json(self):
+        """read p-rev2-r1: sys.stdout is not sys.__stdout__ here, so the Python redirect and the sys.__stdout__ flush
+        each matter (with sys.stdout on fd 1, the entry flush alone drains both to stderr)"""
+        r = self.child("wrapped")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [json.dumps({"atime_changed": [], "mode": "check", "ok": True},
+                                                            sort_keys=True)])
+        for x in ("[INFO] signal: kept=1", "DUNDER"):
+            self.assertIn(x, r.stderr)
 
     def test_a_refusal_prints_nothing_on_stdout(self):
         r = self.child("refuse")
