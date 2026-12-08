@@ -3671,8 +3671,9 @@ R7_CLAIMS = (
      "R08 and R14 only (fived16_genresidual_values.json; Sec. 6 no longer prints it, the fived16-gen-descriptive copy)",
      "sec5_xsec.tex", 'In several cells the difference is much smaller than the reported uncertainty. In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
      lambda s: _r7_several()),
-    ("R7-S1c: the per-cell comparisons carry no calibrated significance (sec:result-uses, the sixteen-cell paragraph)",
-     "sec6_conclusions.tex", '(Secs.~\\ref{sec:coverage-tunes} and~\\ref{sec:closure-interval-diagnostics}), so the differences from generator predictions carry no calibrated significance.',
+    ("R7-S1c: the per-cell comparisons carry no calibrated significance (sec:result-uses, the sixteen-cell paragraph; "
+     "anchored there since Joseph cut Sec. 6's copy, 2026-12-08)",
+     "sec3_strategy.tex", 'The covariance gives no calibrated significance for generator comparisons.',
      _r7_validity),
     ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
      "sec5_xsec.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
@@ -3701,6 +3702,60 @@ R7_CLAIMS = (
     ("R7-S5b: Sec. 6, the GiBUU hybrid points to the missed-event transfer (Tier 3 MO)", "sec6_conclusions.tex",
      'The GiBUU hybrid result points to this transfer.', _r7_points),
 )
+
+
+# IBUCOV (push 2, 2026-12-08; DECISION-20261208-joseph-ibucovf-into-v1-covfix-design-moves.md item 3): Secs. 4.1 and 6
+# state a readout README's reading with its limits, in wording Joseph approved in the director-note session. Item 4 keeps
+# the reading out of everything but the note's own text, so these rows pin sha256 digests instead of quoting: each note
+# sentence (labels stripped, whitespace collapsed, split after a period) must occur exactly once by digest, and each of the
+# README's two cleared sections ("The reading", "Comparability and limits"; whitespace collapsed) must match its digest.
+# The sentence-to-section correspondence was reviewed by director-note and Joseph on 2026-12-08; the pins catch drift on
+# either side. Nothing else under fd/ibu-coverage-f-20261128/ is read.
+IBUCOV_README = ("measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/receipts/"
+                 "readout-bulk-20261207T011607Z/README.md")
+IBUCOV_SECTIONS = {"The reading": "34a82e6191959c02e4a2eafaa14c478d8a7078f0f5ab86a4f238a179cf1a84bc",
+                   "Comparability and limits": "d8c1d28fcde5b937914fca8855211fc79fac8f9c22dfa871ee25b9b7b0651b36"}
+IBUCOV_ROWS = (
+    ("IBUCOV-1: Sec. 4.1's first IBU comparison sentence (pinned) and the README's reading section (pinned)",
+     "sec4_closure.tex", "4d068beb343b5f9a9d3f0532969db967c601cc188bb345af0357f4ad1b70d1ab", ("The reading",)),
+    ("IBUCOV-2: Sec. 4.1's comparison-limits sentence (pinned) and the README's limits section (pinned)",
+     "sec4_closure.tex", "27b4f1cdf2d135b21d5d2fe4e3d17c556abdd484d4a344e467ae8ff98078c7d4", ("Comparability and limits",)),
+    ("IBUCOV-3: Sec. 4.1's closing guard sentence (pinned) and the README's reading section (pinned)",
+     "sec4_closure.tex", "e70b7e9f37bf0e59063b2296da4d2cddf85478eb1f51b1349891064200861091", ("The reading",)),
+    ("IBUCOV-4: Sec. 6's coverage sentence (pinned) and the README's reading section (pinned)",
+     "sec6_conclusions.tex", "d2b528b61e7e38ea24f8a6aaf58baedb09057071a0d8a5543b719e2a18a3a717", ("The reading",)),
+)
+IBUCOV_README_OVERRIDE = None
+
+
+def _ibucov_sentence_digests(name: str, sources: dict[str, str]) -> list[str]:
+    body = " ".join(re.sub(r"\\phantomsection|\\label\{[^}]*\}", " ", text(name, sources)).split())
+    return [hashlib.sha256(s.encode()).hexdigest() for s in re.split(r"(?<=\.)\s+", body)]
+
+
+def _ibucov_sections_ok(names: tuple[str, ...]) -> bool:
+    t = IBUCOV_README_OVERRIDE if IBUCOV_README_OVERRIDE is not None else (STATE / IBUCOV_README).read_text()
+    for n in names:
+        if t.count("\n## " + n) != 1:
+            return False
+        i = t.find("\n## " + n)
+        j = t.find("\n## ", i + 1)
+        if hashlib.sha256(" ".join(t[i:j if j >= 0 else len(t)].split()).encode()).hexdigest() != IBUCOV_SECTIONS[n]:
+            return False
+    return True
+
+
+def ibucov_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
+    out = []
+    for lab, f, digest, secs in IBUCOV_ROWS:
+        n = _ibucov_sentence_digests(f, sources).count(digest)
+        try:
+            good = _ibucov_sections_ok(secs)
+        except OSError as e:
+            good = False
+            print(f"  IBUCOV record error: {type(e).__name__}")
+        out.append((lab, n == 1 and good, f"sentence found {n} time(s) by digest | README section(s) {good}"))
+    return out
 
 
 def r7_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
@@ -5182,6 +5237,7 @@ def evaluate(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     rows += lit_claims(sources)
     rows += cite_claims(sources)
     rows += r7_claims(sources)
+    rows += ibucov_claims(sources)
     rows.append(ben_freeze_row(sources))
     rows.append(s6_2d_row(sources))
     rows += r9_claims(sources)
@@ -6161,6 +6217,50 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     return caught, ok
 
 
+def _ibucov_self_test(base: dict[str, str]) -> tuple[int, bool]:
+    """Each IBUCOV row must fail when its sentence changes by one word, and each README section pin when that section
+    changes. Plants are located by digest so that this file quotes none of the sentences. Returns (caught, ok)."""
+    global IBUCOV_README_OVERRIDE
+    caught, ok = 0, True
+    labs = [r[0] for r in IBUCOV_ROWS]
+
+    def failing(trial) -> set:
+        return {r[0] for r in ibucov_claims(trial) if not r[1]}
+    if failing(dict(base)):
+        print(f"  NOT CLEAN   ibucov control: {sorted(failing(dict(base)))}"); return 0, False
+    for lab, f, digest, _ in IBUCOV_ROWS:
+        body = " ".join(re.sub(r"\\phantomsection|\\label\{[^}]*\}", " ", text(f, base)).split())
+        sent = next((s for s in re.split(r"(?<=\.)\s+", body) if hashlib.sha256(s.encode()).hexdigest() == digest), None)
+        words = sent.split(" ") if sent else []
+        hit = [w for w in words if len(w) > 3 and w.isalpha() and base[f].count(w) >= 1]
+        planted = False
+        for w in hit:   # the first word whose replacement changes exactly this sentence's digest
+            trial = dict(base)
+            k = base[f].find(sent.split(w)[0][-20:] + w) if len(sent.split(w)[0]) >= 20 else -1
+            if k < 0:
+                continue
+            k += len(sent.split(w)[0][-20:])
+            trial[f] = base[f][:k] + w.upper() + base[f][k + len(w):]
+            if lab in failing(trial):
+                caught += 1; planted = True; print(f"  caught      ibucov: one word of {lab.split(':')[0]}'s sentence changed")
+                break
+        if not planted:
+            ok = False; print(f"  NOT CAUGHT  ibucov: {lab.split(':')[0]} sentence plant")
+    real = (STATE / IBUCOV_README).read_text()
+    for n in IBUCOV_SECTIONS:
+        i = real.find("\n## " + n); j = real.find("\n## ", i + 1); j = j if j >= 0 else len(real)
+        try:
+            IBUCOV_README_OVERRIDE = real[:j] + " planted" + real[j:]
+            got = failing(dict(base)); want = {r[0] for r in IBUCOV_ROWS if n in r[3]}
+            if want and want <= got:
+                caught += 1; print(f"  caught      ibucov: README section {n!r} altered")
+            else:
+                ok = False; print(f"  NOT CAUGHT  ibucov: README section {n!r} altered (failing {sorted(got)})")
+        finally:
+            IBUCOV_README_OVERRIDE = None
+    return caught, ok
+
+
 def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """R7's rows: a meaning change in each sentence, an altered source passage, and each altered record must fail the
     row it names. Returns (caught, ok)."""
@@ -6181,8 +6281,6 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
     for k, f, old, new in (
             ("S1", "sec5_xsec.tex", "In several cells the difference is much smaller", "In every cell the difference is much smaller"),
             ("S1", "sec5_xsec.tex", "In cells R08 and R14 it is more than twice the per-cell", "In cells R08 and R14 it is more than three times the per-cell"),
-            ("S1c", s6, "so the differences from generator predictions carry no calibrated significance.",
-             "so the differences from generator predictions carry a calibrated significance."),
             ("S1b", "sec5_xsec.tex", "In cells R08 and R14 it is more than twice", "In cells R08 and R12 it is more than twice"),
             ("S2", "sec5_xsec.tex", "These same inputs fix reconstructed $W$.", "These same inputs fix true $W$."),
             ("S2", "sec5_xsec.tex", "with the muon momentum to estimate $q_3$,", "with the hadron energy to estimate $q_3$,"),
@@ -7690,6 +7788,8 @@ def self_test() -> int:
     c, o = _cite_self_test(base)
     caught += c; ok = ok and o
     c, o = _r7_self_test(base)
+    caught += c; ok = ok and o
+    c, o = _ibucov_self_test(base)
     caught += c; ok = ok and o
     c, o = _ben_freeze_self_test(base)
     caught += c; ok = ok and o
