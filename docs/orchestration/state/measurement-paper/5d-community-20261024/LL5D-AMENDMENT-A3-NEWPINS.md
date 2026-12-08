@@ -1,4 +1,4 @@
-# AMENDMENT A3: LL5D reruns read staged copies under new pins (DRAFT rev 4, 2026-12-08)
+# AMENDMENT A3: LL5D reruns read staged copies under new pins (DRAFT rev 4.1, 2026-12-08)
 
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07 (about 23:25Z), recorded in
 `ensemble-20261207/ENSEMBLE-DECLARATION.md` §1 and §10 (revision 4.1, `ebb37a1a`, PR #1842, whose §1 also asks for the
@@ -8,7 +8,8 @@ with 2 BLOCKER, 6 MAJOR and 1 MINOR findings. Rev 2 makes every fix (§11). Rev 
 (gemini-4-hydrogen-high): REVISE, with 3 MAJOR and 3 MINOR findings. Rev 3 makes every fix (§11), with the director's
 ruling of 2026-12-08 that one list of per-run fields is bound in the pin manifest. Rev 3 (96d30ff4) was read by agy
 (gemini-4-hydrogen-high): REVISE, with 2 MAJOR and 3 MINOR findings. Rev 4 makes every fix, and takes
-limitation-resolver's check of rev 3 against `make_new_pins.py` and the staging package (§11).
+limitation-resolver's check of rev 3 against `make_new_pins.py` and the staging package (§11). Rev 4 (504a88ea) was read
+by agy: ACCEPT WITH MINOR; rev 4.1 makes its two minor fixes on A3's side (§11).
 
 **Terms.**
 - **LL5D:** the bound held-out coverage study of the 16-cell result (`LL5D-DECLARATION.md`). `ll5d_b.py` is its
@@ -29,7 +30,17 @@ limitation-resolver's check of rev 3 against `make_new_pins.py` and the staging 
   writer treats a moved access time as a deviation (exit code 8). The writer opens its inputs with the `O_NOATIME` flag,
   which reads without updating it but needs the reader to own the file and the platform to support the flag
   (`fd_1b_inv.py:96-105`).
-- **Bridged truth ratios** (`--prep`): the generator-tune shape ratios that make the G18 and AR23 truths.
+- **Lanes:** cov2d (the blinded coverage study whose fence protects the 36 paths), ibu-chi (the ENSEMBLE campaign's
+  author) and limitation-resolver (the author of the staging package and the pins generator) are working lanes of
+  this project.
+- **G18, AR23:** the two held-out generator tunes, GENIE G18_10a_02_11b and AR23_20i_00_000 (`ll5d.py:74`).
+- **Bridged truth ratios** (`--prep`): the generator-tune shape ratios that make the G18 and AR23 truths. **The F1
+  prep:** the committed preparation of those ratios, whose files `f1-prep-SHA256SUMS` lists; `L-5D-PV` names its
+  ratio set.
+- **The s3r reference products:** two saved products of an earlier study (s3r) whose recorded `code_sha256` names the
+  `s5p_nullexp.py` version the director's scope item 5 needs. They are staged only to be read back.
+- **C-FRESH:** ENSEMBLE §5's check that the writer was observed to run, writing a product created after the run started at a fresh path.
+- `wt`, `wr`, `bkgw`, `denom_nd`: file-name suffixes of the bank's per-universe weight arrays.
   **Clip-prep** (`--clip-prep`): the inputs of the clipped-mean role. **`tdw`:** the truth-denominator event weights.
 - **Fenced step:** a NERSC action that needs cov2d's ack and the director's GO. **DTN:** a data-transfer node.
   **CFS set-3:** the community-file-system copy of the inputs.
@@ -101,7 +112,7 @@ rows and are checked against their recorded digests like every staged file.
 
 | input | checked by the writer at read | checked outside the writer |
 |---|---|---|
-| the 668 pinned bank `.npy` and the 32 detector files | sha256 of the bytes decoded, against the pins (`ll5d.py:281-291`, `read_pinned_npy` `:246-252`) | sha256 and size at staging |
+| the 668 pinned bank `.npy` and the 32 detector files | sha256 of the raw file bytes, read once and then decoded, against the pins (`ll5d.py:281-291`, `read_pinned_npy` `:246-252`) | sha256 and size at staging |
 | `cv.npz` (bank) | **none on its content**: size and mtime by `check_pins`, and row alignment (`fd_1b_mc.py:391`, `:398`) | sha256 at staging, AND by the wrapper before each call (§5) |
 | the six GEANT `tdw` files (bank) | sha256 against the manifest; the reference's must be `ll5d.TDW_REF_SHA256` (`ll5d.py:263-272`) | sha256 at staging |
 | the other 26 listed bank files | not read | sha256 at staging; the generator checks every one of the 32 listed-but-unpinned bank files against the manifest's sha256 (§4 rule 2), so an altered file that no run opens (an `Rvp1pi` file, say) is still refused |
@@ -126,7 +137,7 @@ rows fall in two parts:
   intended files;
 - **the inputs part:** every other staged file, under the same stage root: §3's 16 run-side files and the two s3r
   reference products staged for read-back (18 rows; 751 rows in all). The staging step checks each against its
-  expected digest (§3's table) and checks an exact listing of each staged input directory. The package binds the
+  expected digest (§3's prose and table, and the package's staging tables) and checks an exact listing of each staged input directory. The package binds the
   exact row list.
 
 **The protected relation is proved, then guarded.** Every destination and root is a constant of the package's
@@ -228,7 +239,9 @@ products. That exit is read as A2 §4 reads it: the products are checked, not th
 - **The comparator** (the package's rerun check) binds the exception and is tested for it:
   - each reference is authenticated against the release manifest's sha256 before comparison;
   - the rerun comes from a fresh execution into a new directory, shown by C-FRESH's evidence in the wrapper's run
-    record; each product has the reference's zip member set, and each output directory the roster's member set;
+    record; each product has the reference's zip member set, and each output directory holds exactly the roster's
+    `.npz` products, with no product missing or extra (the writer's `atime-*.json` file, `ll5d_b.py:325`, and side
+    files are not products);
   - each array is compared by dtype, shape and bytes;
   - the meta is parsed and compared strictly apart from the per-run fields of the one list that the inputs revision's
     pre-pilot pin manifest binds (the director's ruling of 2026-12-08: ENSEMBLE §5's six, a superset of LL5D's four),
@@ -238,8 +251,8 @@ products. That exit is read as A2 §4 reads it: the products are checked, not th
   - `pins_sha256` may differ only as the exact pair old
     `5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248` → the bound new sha256, written in full, and
     only after the relocation check passes. **The relocation check** first authenticates its inputs: the old pins
-    (`5adcd576…`) and old manifest (`3a50f502…`), and the new pins, new manifest and receipt against the sha256s the
-    binding names (§4). Then:
+    (`5adcd576…`) and old manifest (`3a50f502…`), and the new pins, new manifest, receipt and `relocation.json`
+    against the sha256s the binding names (§4). Then:
     - **the pins:** the new pins have schema `fd-1b-pins/1`, `bank` and `detector_dir` equal to the staged roots, and
       exactly the old pinned files re-keyed (701 = 669 bank + 32 detector), each with the old sha256 and size;
       `receipt_sha256` is unchanged; and `manifest_sha256` equals the new manifest's sha256 over its bytes;
@@ -289,6 +302,15 @@ products. That exit is read as A2 §4 reads it: the products are checked, not th
 | re-hash every staged file again before the runs, or only `cv.npz` | only `cv.npz`, before each call; every other input is digest-checked by the writer at each read |
 
 ## 11. Revisions
+
+**In rev 4.1.** Rev 4 (504a88ea) was read by agy (gemini-4-hydrogen-high, 2026-12-08): ACCEPT WITH MINOR, with 3
+MINOR findings; all five rev 3 findings FIXED; no file on the unfold path missed; every code citation correct.
+1. The relocation check authenticates `relocation.json` too, and an output directory's member set is its `.npz`
+   products (§6).
+2. Terms define the lanes, G18 and AR23, the F1 prep, the s3r products, C-FRESH and the weight suffixes; §4 cites
+   §3's prose and the staging tables for the 18 rows; §3's table says the writer hashes the raw bytes it decodes.
+3. The package README's stale digests, counts and rules are limitation-resolver's to update before binding (§9
+   item 1); sent to that lane.
 
 **In rev 4.** Rev 3 (96d30ff4) was read by agy (gemini-4-hydrogen-high, 2026-12-08). Report kept outside the
 repository with its prompt. VERDICT REVISE, with 2 MAJOR and 3 MINOR findings. It again found no file on the unfold
