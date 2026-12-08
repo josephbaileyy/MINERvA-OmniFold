@@ -144,6 +144,10 @@ def run_tests(clone: Path, module: str) -> tuple[int, str]:
 def main() -> int:
     head = git(WT, "rev-parse", "HEAD", check=True).stdout.strip()
     only = set(sys.argv[1:])
+    unknown = sorted(only - MUTANTS.keys())
+    if unknown:                     # a mistyped or unsplit name would select nothing and report 0/0 killed with rc 0
+        print(f"unknown mutant names: {unknown}", flush=True)
+        return 2
     with tempfile.TemporaryDirectory(prefix="asc-mut-") as tmp:
         clone = Path(tmp) / "repo"
         subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone)], check=True)
@@ -173,7 +177,7 @@ def main() -> int:
             bad += state != "KILLED"
             print(f"{name} {state} [{module}] {first}", flush=True)
         print(f"{n - bad}/{n} killed", flush=True)
-        return 1 if bad else 0
+        return 1 if bad or n == 0 else 0
 
 
 if __name__ == "__main__":
