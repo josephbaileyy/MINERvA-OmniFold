@@ -1340,10 +1340,15 @@ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cov2d_protected_
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cov2d_protected_stream_hpss.template.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/director-scope-20261208.txt	tracked	MACHINE	state-artifact	2d-closeout	20261208	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/fence-at-M-f91d85be.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/fence-at-df3a820b.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/fence-plants.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/fence_ens.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/fence_ens_plants.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/go-20261208/check-only.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/go-20261208/guard-out.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/go-20261208/release-20261208.txt	tracked	MACHINE	state-artifact	2d-closeout	20261208	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/ensemble-fence/go-20261208/wrapper-ens.log.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/fbtars/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/fbtars/cov2d_fbtars_hpss.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/fbtars/hpss-20261207T040039Z/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -11284,6 +11289,23 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/reads/codex2-delta-20261208/RECEIPT.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/reads/codex2-delta-20261208/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/reads/codex2-delta-20261208/report-codex2.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/NON-LAUNCH-20261208T094303Z.txt	tracked	MACHINE	state-artifact	measurement-paper	20261208	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/READOUT.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/a-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/a.err	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/a.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/b-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/b.err	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/b.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c-rc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.err	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/remote-commands.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/ssh-G-20261208.txt	tracked	MACHINE	state-artifact	measurement-paper	20261208	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/stage_bank_dtn.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/stage_receipt_login.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

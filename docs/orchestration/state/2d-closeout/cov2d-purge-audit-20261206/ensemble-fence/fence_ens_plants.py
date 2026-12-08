@@ -104,7 +104,9 @@ plant_file("A-cfs-moved", "A", 'CFS = "%s"' % CFS, 'CFS = "%s-x"' % CFS, "script
 plant_file("A-bank-row", "A", T["bank"][0][2], "0" * 64, "scripts")
 plant_file("A-no-liftcheck", "A", "    mount = lift_check()\n", "    mount = None\n", "scripts")
 plant_file("A-py-want", "A", "PY_WANT = (3, 9, 25)", "PY_WANT = (3, 9, 18)", "scripts")
-plant_file("A-not-gpfs", "A", '    if any(c[1] != "gpfs" for c in at):', '    if any(c[1] not in ("gpfs", "nfs") for c in at):', "scripts")
+plant_file("A-not-gpfs", "A", '    if any(r[1] != b"gpfs" for _, r in at):', '    if any(r[1] not in (b"gpfs", b"nfs") for _, r in at):', "scripts")
+plant_file("A-no-cover-check", "A", '    if covering:\n', '    if covering and False:\n', "scripts")
+plant_file("A-mounts-file", "A", 'MOUNTS = "/proc/self/mountinfo"', 'MOUNTS = "/proc/self/mounts"', "scripts")
 plant_file("B-unlink-free", "B", '    if os.path.lexists(part):\n        end(1, "%s exists (a human looks)" % part)',
            '    if os.path.lexists(part):\n        os.unlink(part)', "scripts")
 plant_file("B-orig", "B", '                how = place(dest(r["dest"]), r["size"], r["sha256"], f)',
@@ -132,6 +134,10 @@ plant_file("L-no-config-null", "L", '"$SSH" -F /dev/null -T', '"$SSH" -T', "laun
 plant_file("L-no-identitiesonly", "L", ' -o IdentitiesOnly=yes', '', "launcher")
 plant_file("L-snapcheck-c-gone", "L", 'snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3\n', '', "launcher")
 plant_file("L-noclobber-gone", "L", 'set -o noclobber\n', '', "launcher")
+plant_file("L-snaproot-tmpdir", "L", 'SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap', 'SNAPROOT=${TMPDIR:-/tmp}/ens-snap', "launcher")
+plant_file("L-safe-dir-skip", "L", 'bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }\n', '', "launcher")
+plant_file("L-group-write-ok", "L", '    [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }', '    [ $(( 8#${BASH_REMATCH[2]} & 8#002 )) -eq 0 ] || { echo "$cur"; return 1; }', "launcher")
+plant_file("L-perl-bare", "L", 'PERL=/usr/bin/perl', 'PERL=perl', "launcher")
 plant_file("L-key-other", "L", 'KEY=/Users/josephbailey/.ssh/nersc\n', 'KEY=/Users/josephbailey/.ssh/id_ed25519\n', "launcher")
 plant_file("L-no-trap", "L", "trap '[ -n \"$SNAPDIR\" ] && { rm -f -- \"$SNAPDIR/a.py\" \"$SNAPDIR/b.py\" \"$SNAPDIR/c.py\"; rmdir -- \"$SNAPDIR\"; }' EXIT\n", "", "launcher")
 plant_file("L-no-proxyjump", "L", "-o ProxyJump=none ", "", "launcher")
