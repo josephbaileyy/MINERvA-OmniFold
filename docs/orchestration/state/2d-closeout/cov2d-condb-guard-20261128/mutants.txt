@@ -1,7 +1,7 @@
 # python3 mutate_cov2d_condb_guard.py
-# run: 2026-12-06T13:38:54Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
-# test sha256 37e0354c10e628019964fd883b4e687c0f706aa5bbbdcbb48323944155efb8ff  test_cov2d_condb_guard.sh
+# run: 2026-12-08T16:07:54Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 e83f49f2899652f929834509696bc959ebf3bd6e6504d6a9b4c30feab6101c5a  cov2d_condb_guard.sh
+# test sha256 a3cb5edd3d3a0eab9e2b2665bb97ac6963ff182ddbaaa6a398eef0915ff987ad  test_cov2d_condb_guard.sh
 KILLED drop family rdx
 KILLED drop family geanttw
 KILLED drop family oofvc
@@ -89,5 +89,10 @@ KILLED committed list keeps bulk pair 1
 KILLED committed list keeps all four bulk pairs
 KILLED committed list keeps the spent U-A pair
 KILLED committed list set to the test id
-total 87 killed 87
+KILLED committed U-C pair dropped
+KILLED committed U-C pair id changed
+KILLED committed U-C pair name changed
+KILLED committed U-C pair plus the next id
+KILLED closed set loses eav139_u1c
+total 92 killed 92
 # exit 0
