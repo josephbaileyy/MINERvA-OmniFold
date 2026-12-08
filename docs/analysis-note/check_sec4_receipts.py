@@ -3761,11 +3761,12 @@ IBUCOV_README = ("measurement-paper/5d-community-20261024/fd/ibu-coverage-f-2026
                  "readout-bulk-20261207T011607Z/README.md")
 IBUCOV_SECTIONS = {"The reading": "34a82e6191959c02e4a2eafaa14c478d8a7078f0f5ab86a4f238a179cf1a84bc",
                    "Comparability and limits": "d8c1d28fcde5b937914fca8855211fc79fac8f9c22dfa871ee25b9b7b0651b36"}
+# IBUCOV-2 re-pinned 2026-12-08: 'uses the initial score without' → 'omits'; Joseph in the director-note session: 'yeah I mean this rule seems arbitrary' (director OK)
 IBUCOV_ROWS = (
     ("IBUCOV-1: Sec. 4.1's first IBU comparison sentence (pinned) and the README's reading section (pinned)",
      "sec4_closure.tex", "4d068beb343b5f9a9d3f0532969db967c601cc188bb345af0357f4ad1b70d1ab", ("The reading",)),
     ("IBUCOV-2: Sec. 4.1's comparison-limits sentence (pinned) and the README's limits section (pinned)",
-     "sec4_closure.tex", "27b4f1cdf2d135b21d5d2fe4e3d17c556abdd484d4a344e467ae8ff98078c7d4", ("Comparability and limits",)),
+     "sec4_closure.tex", "48fce289e17e03680b953adeaea4f06f401c3e8e34e6a6b6a3412cac626ecb57", ("Comparability and limits",)),
     ("IBUCOV-3: Sec. 4.1's closing guard sentence (pinned) and the README's reading section (pinned)",
      "sec4_closure.tex", "e70b7e9f37bf0e59063b2296da4d2cddf85478eb1f51b1349891064200861091", ("The reading",)),
     ("IBUCOV-4: Sec. 6's coverage sentence (pinned) and the README's reading section (pinned)",
