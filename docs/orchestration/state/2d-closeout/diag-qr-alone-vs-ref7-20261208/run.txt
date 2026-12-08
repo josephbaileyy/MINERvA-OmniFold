@@ -12,7 +12,6 @@ control: Q_R's stored central value vs E_R, max relative difference 0.000e+00
   jac_shape         450.2062188298  committed 450.21               PASS
   V_pub rate-only (a^T V_pub a, our areas): 0.0450   [no committed value: the note's 0.04 is Track B]
   sigma_tot(E_R, our areas)/sigma_tot(Ref.[7], release areas) over the 205 bins = 1.0098
-  V_pub with J at E_R (our areas), cutoff 1e-10: 252.69 (rank 202)  [J-placement sensitivity, not a control]
 
 === Q_R alone, SENSITIVITY cutoff lambda > 1e-10 lambda_max ===
   Q_R eigenvalues: max 5.7403e-78, min 6.7960e-90, n(lambda <= 0) = 0
@@ -34,6 +33,12 @@ control: Q_R's stored central value vs E_R, max relative difference 0.000e+00
   jac_shape         426.208485  committed 426.21   PASS
   Q_R cutoff 1e-10   rank 198: full 3455.7627 (/205 16.8574) | Track B norm 0.3754 shape 3510.6775 cross -55.2901 | Jacobian 3998.4810 (/204 19.6004) | rate 0.0414 | sigma ratio 1.0098
   Q_R direct inverse rank 205: full 4033.1671 (/205 19.6740) | Track B norm 0.4121 shape 4096.5987 cross -63.8437 | Jacobian 4061.0158 (/204 19.9069) | rate 0.0414 | sigma ratio 1.0098
+
+=== J placement (direct inverse): Jacobian shape chi2 with J at X_pub vs J at E_R ===
+  V_pub our grid      J at X_pub     450.21   J at E_R     260.84
+  V_pub variant (ii)  J at X_pub     426.21   J at E_R     251.10
+  Q_R   our grid      J at X_pub    1560.55   J at E_R    4532.97
+  Q_R   variant (ii)  J at X_pub    1592.82   J at E_R    4061.02
 
 === rcond scan (keep lambda > rcond * lambda_max) ===
     rcond   rank         full   full/205       B_norm      B_shape    Jrank    Jac_shape

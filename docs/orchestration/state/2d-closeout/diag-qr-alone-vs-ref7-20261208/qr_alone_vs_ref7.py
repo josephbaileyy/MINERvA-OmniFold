@@ -189,9 +189,6 @@ def main():
         print("  %-13s %18.10f  committed %-20s %s" % (k, c[k], ref, "PASS" if ok else "FAIL"))
     print("  V_pub rate-only (a^T V_pub a, our areas): %.4f   [no committed value: the note's 0.04 is Track B]" % c["rate"])
     print("  sigma_tot(E_R, our areas)/sigma_tot(Ref.[7], release areas) over the 205 bins = %.4f" % c["sigma_ratio"])
-    cj = stats(E, X, V, aE, aP, "ours", CUT)
-    print("  V_pub with J at E_R (our areas), cutoff 1e-10: %.2f (rank %d)  [J-placement sensitivity, not a control]"
-          % (cj["jac_shape"], cj["jac_rank"]))
 
     print("\n=== Q_R alone, SENSITIVITY cutoff lambda > 1e-10 lambda_max ===")
     lam = np.linalg.eigvalsh(Q)
@@ -231,6 +228,13 @@ def main():
         print("  Q_R %-14s rank %s: full %.4f (/205 %.4f) | Track B norm %.4f shape %.4f cross %.4f | Jacobian %.4f (/204 %.4f) | rate %.4f | sigma ratio %.4f"
               % (lab, v["rank"], v["full"], v["full"] / 205, v["trackB_norm"], v["trackB_shape"], v["trackB_cross"],
                  v["jac_shape"], v["jac_shape"] / 204, v["rate"], v["sigma_ratio"]))
+
+    # J placement: the Jacobian form removes the direction of the central value J is evaluated at (J x_J = 0)
+    print("\n=== J placement (direct inverse): Jacobian shape chi2 with J at X_pub vs J at E_R ===")
+    for lab, C in (("V_pub", V), ("Q_R", Q)):
+        for g, (EE, a1) in (("our grid", (E, aE)), ("variant (ii)", (Ep, aP))):
+            jx, je = (stats(EE, X, C, a1, aP, J, None, numpy_pinv=True)["jac_shape"] for J in ("paper", "ours"))
+            print("  %-5s %-13s J at X_pub %10.2f   J at E_R %10.2f" % (lab, g, jx, je))
 
     print("\n=== rcond scan (keep lambda > rcond * lambda_max) ===")
     print("  %7s %6s %12s %10s %12s %12s %8s %12s" % ("rcond", "rank", "full", "full/205", "B_norm", "B_shape", "Jrank", "Jac_shape"))
