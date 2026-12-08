@@ -1,0 +1,1 @@
+Rounding-level input changes move the reported cells by at most 0.054 of their reported standard deviations (Sec.~\ref{sec:higher-dimensional-calibration}).
