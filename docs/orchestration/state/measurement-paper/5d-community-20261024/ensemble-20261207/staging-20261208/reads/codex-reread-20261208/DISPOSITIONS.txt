@@ -1,0 +1,66 @@
+DISPOSITIONS: codex-school narrow re-read of #1845's fixes (report-codex.txt, committed unread at 446b85f2, PR #1850).
+Verdict: REVISE, with 3 BLOCKERs, 2 MAJORs and 0 MINORs. Every finding below is fixed or documented, in ONE fix PR from main 766753a2.
+Director's ruling (2026-12-08 07:3xZ): there is NO third read. The fix binds on this file, the tests and the mutants,
+plus the director's own review of the diff. cov2d then re-fences the new launcher sha.
+Test names are in test_ensemble_stage.py; mutant names are in mutants_ensemble_stage.py (results: mutants-ensemble-stage.txt).
+
+B1 (lift_check: a GPFS mount that a later mount covers could still satisfy the guard). FIXED.
+  The fix: MOUNTS = /proc/self/mountinfo, which lists the namespace's mounts in mount order. The deepest point at or
+  above CFS decides. Every row at that point must be gpfs (unchanged), and the last of them is recorded. NEW: any LATER
+  row mounted at an ancestor of that point, or at "/", refuses with rc 9 ("may be covered by a later mount"). An
+  ancestor listed EARLIER is beneath the gpfs mount and passes. A later mount that is not above CFS passes.
+  Premise, stated in the docstring and README: mountinfo is in mount order. Where that premise does not hold, the rule
+  can only refuse more often; it never accepts more.
+  Test: test_lift_later_mount_covers_the_gpfs_mount. It covers an ancestor and "/" listed later (refused, with no
+  CFS touch), an ancestor listed earlier (passes, and the row is recorded), and a later mount elsewhere (passes).
+  Mutant: A23 (the covering check dropped).
+  The reader's other point, that the recorded row's visibility is unproven, is answered by the same rule: no later
+  row covers the recorded one.
+
+B2 (str.splitlines()/split() recognise more separators than the proc format uses). FIXED.
+  The fix: the table is read as BYTES. Rows split on b"\n" only and fields on b" " only, so any other byte (tab, \x0b,
+  \r, \x1c, NBSP) stays inside its field. Octal escapes are decoded per field after the split. Each row must be
+  `id parent maj:min root point options [optional ...] - fstype source superoptions`. A row with an empty field, no
+  "-" at or after the 7th field, other than exactly 3 fields after the "-", or a non-numeric id or parent refuses with
+  rc 9 ("malformed row"). It is never skipped.
+  Tests: test_lift_rows_split_on_the_kernel_separators_only, where a deeper NFS row at CFS whose ROOT field holds
+  each of tab, \x0b, \r, \x1c and NBSP must still be read as AT CFS and refuse; test_lift_malformed_rows_refuse (six
+  malformed shapes refuse, and the well-formed table passes); test_lift_mount_point_with_a_space (per-field \040).
+  Mutants: A24 (splitlines), A25 (split on any whitespace), A26 (field count unchecked), A27 (mount point not
+  unescaped), A28 (empty field accepted).
+
+B3 (the snapshot path could be redirected through a foreign-owned sticky parent or a replaceable ancestor). FIXED.
+  The fix: no $TMPDIR and no sticky branch. The snapshot directory (mktemp -d, 0700) is made in a FIXED SNAPROOT.
+  Every component of SNAPROOT, from / down, must be a plain directory (not a symlink, by lstat) owned by root or by
+  us, with no group/other write and no sticky exception. The parent chain is checked before SNAPROOT is created
+  (mkdir -m 0700), and SNAPROOT itself is checked after. Only root or we can then rename anything on the path
+  between the hash, ssh's open of the copy and the EXIT trap's unlinks.
+  Deviation from the ruling's "under $HOME": /Users/josephbailey is mode 0777 on this laptop (stat, 2026-12-08), so no
+  path under $HOME can pass the check the ruling asks for. SNAPROOT is therefore this user's own temp dir
+  (getconf DARWIN_USER_TEMP_DIR, resolved): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap. Its
+  ancestors are root 0755, and T/ is ours 0700. This file does not change the home directory's mode; that is Joseph's
+  call.
+  Tests: test_snapshot_parent_every_component_checked (a parent at 0777, 1777 sticky, 0720 or 0702 refuses before
+  anything is made; 0755 passes; SNAPROOT is created 0700; SNAPROOT at 0770 refuses);
+  test_snapshot_parent_foreign_owner_refused (a fake stat reports another uid for the parent, then for an ancestor:
+  refused); test_snapshot_parent_symlink_refused; test_tmpdir_is_never_used (an open $TMPDIR is ignored, and every
+  hashed snapshot is under SNAPROOT).
+  Mutants: L14 (owner not checked), L17 (g/o write not checked), L18 (symlink accepted), L19 (ancestors not checked),
+  L20 (sticky exception), L21 (snapshot made under $TMPDIR).
+
+MAJOR 1 (signal cleanup allocation gap). DOCUMENTED, not fixed. SIGKILL, or a signal inside mktemp before it returns
+  the name, can leave one directory inside SNAPROOT (empty in the second case). Only root or we can write there, and
+  nothing else is ever left. This is stated in the launcher comment and the README.
+
+MAJOR 2 (cert path checked before ssh opens it; caffeinate/perl resolved through PATH).
+  FIXED for the helpers: CAFF="/usr/bin/caffeinate -is", PERL=/usr/bin/perl and STAT=/usr/bin/stat are in the constants
+  block, and /usr/bin/id, /usr/bin/mktemp and /bin/mkdir are absolute. Test: test_absolute_helpers (the static
+  constants, plus a PATH perl that exits 99 is never run). Mutants: L22 (perl from PATH), L23 (caffeinate from PATH).
+  DOCUMENTED for the cert: a renewal between the gate and ssh's open can only put Joseph's own newer sshproxy cert at
+  that path. The lane never handles his credentials. This is stated in the launcher comment and the README.
+
+Earlier blockers, as the reader scored them: 2 (L9) and 4 (StdinNull) were CLOSED; 1 and 3 were PARTLY CLOSED, and
+B1 and B3 above close them.
+L9 note: the reader observed that the fixture leaves the checkout unchanged under L9 (the mutant fails the
+"checkout changed" assertion rather than refusing). That is still a kill for the stated reason (the wrong file was
+hashed). No change.

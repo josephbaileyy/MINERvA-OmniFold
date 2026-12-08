@@ -1,0 +1,20 @@
+codex
+Delta read 7 of revision 4.2 (8dc25e38) → 4.3 (27690bf1).
+
+NON-BLOCKING — packet/ENSEMBLE-DECLARATION-27690bf1.md:449–458,473–475. A1 is folded in correctly. For a tied maximum with projected entries −2 and +2, the first index gives ε_b = −1. The revised equality projects Δ_b^∪ once, consistent with the bound-law bullet’s already projected Δ_b. A second projection would give a shape error. packet/code/ll5d_b.py:445–449 correctly cites the reconstruction, with argmax at line 447.
+
+NON-BLOCKING — packet/ENSEMBLE-DECLARATION-27690bf1.md:484–495,583. B1 correctly freezes ε_b per band for every binning. Two bands with identical 16-cell shifts and opposite draws can cancel after both signs are flipped, even when their published-bin shifts differ. “That is C-SURR’s job” at line 484 is imprecise. The following text explicitly assigns the per-band rule and limits C-SURR to the sum. The grader result is attributed to tier3-design.
+
+NON-BLOCKING — packet/ENSEMBLE-DECLARATION-27690bf1.md:491–495,576–583. B2 identifies the toy product, recorded draw, named side files and bound S1 inputs. A consistently substituted toy and draw could pass the numerical comparison. C-BIND checks the toy against its reference, and C-LINK checks side files against their owning products. packet/code/ll5d_b.py:604–613 confirms the reference operands.
+
+NON-BLOCKING — packet/ENSEMBLE-DECLARATION-27690bf1.md:261–270. C1’s code citations are correct. packet/code/ll5d.py:92–94,255–278 specifies six GEANT arrays and verifies the manifest and their digests. Lines 246–252 and 281–289 implement the separate pinned reads. An altered, unopened Rvp1pi file escapes runtime checking and is refused at staging under the cited rule. The branch-head and push-status details go beyond C1. The packet does not verify those details, A3’s staging rule or the external grader result.
+
+NON-BLOCKING — packet/ENSEMBLE-DECLARATION-27690bf1.md:771,775–778. The read-5 paragraph implements D1. Treating the 18-test run as independent read-5 evidence would misattribute it. Read 5 left the writer fix and count unverified, read 4 ran 16 tests, and the declaration attributes the 18-test run to this lane’s laptop.
+
+NON-BLOCKING — packet/ENSEMBLE-DECLARATION-27690bf1.md:759–771. The table correctly maps A, B, B, C, D to A1, B2, B1, C1, D1 in report order. The A1 row abbreviates the union-input expression. Reading the raw pivot −2 as ε_b would double the shift. The operative rule at lines 456–458 explicitly takes its sign.
+
+NON-BLOCKING — packet/ENSEMBLE-DECLARATION-27690bf1.md:267–275,481–496,581–583. The delta preserves the controls, bounds and refusals. An altered unopened file still fails staging, and a toy exceeding the per-toy relative 1e-12 bound still fails C-SURR. A pilot miss still requires re-declaration before production.
+
+VERDICT: NO BLOCKER
+tokens used
+66,548
