@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Mutants of INCIDENT 2's fix (the path lists on stdin with proven delivery; TRANSPORT reported apart), each run
-against the test module that must kill it.
+"""Mutants of INCIDENT 2's fix (the path lists on stdin with proven delivery; TRANSPORT reported apart) and of the
+token fix (the director, 2026-12-08: the ack id and the P pair as whole fields; the sacct fence pairing (id, name), the
+id as sacct prints it), each run against the test module that must kill it.
 
 A connect-script mutant changes the template and the filled U-C connect alike (the same anchor, exactly once in
 each), since the harness runs the filled connect and a test holds the two equal. Each mutant is committed on a
@@ -37,7 +38,20 @@ CHECKED_LINE = ("  " + TWO_LINES + "[ \"$(tail -n 1 \"$OUT/canonical.txt\")\" = 
                 "\"$OUT/canonical-list.txt\")\" ] \\\n")
 SEND = '  ssh_live "$HOST" "${RB[*]} $(printf %q "$3")" < "$2" > "$4" 2> "$5"; rc=$?'
 
+TOK = 'tok = {f.rstrip(".") for f in re.split(r"[^A-Za-z0-9_.:-]+", open(sys.argv[1]).read()) if f}'
+ODD = 'odd = [r for r in rows if len(r) != 3 or ("eav139" in r[1] and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]'
+LOGCHK = "        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):"
+
 MUTANTS = {
+    # the token fix
+    "ACK_SUBSTRING": (CONNECT, "miss = [t for t in sys.argv[2:] if t not in tok]", "miss = [t for t in sys.argv[2:] if t not in open(sys.argv[1]).read()]", T_UC),
+    "ACK_WHITESPACE_ONLY": (CONNECT, TOK, 'tok = set(open(sys.argv[1]).read().split())', T_UC),
+    "ACK_NO_PERIOD_STRIP": (CONNECT, TOK, TOK.replace('f.rstrip(".") for f', "f for f"), T_UC),
+    "FENCE_ID_ONLY": (CONNECT, '(r[0], r[1]) not in logged', 'r[0] not in {i for i, _ in logged}', T_UC),
+    "FENCE_ID_ALLOWS_SUFFIX": (CONNECT, 'ID, NM = re.compile(r"[0-9]+(_[0-9]+)?")', 'ID, NM = re.compile(r"[0-9]+(_[0-9]+)?(\\.[A-Za-z0-9]+)?")', T_UC),
+    "FENCE_ALL_ROWS_STRICT": (CONNECT, ODD, "odd = [r for r in rows if len(r) != 3 or not ID.fullmatch(r[0]) or not NM.fullmatch(r[1]) or not NM.fullmatch(r[2])]", T_UC),
+    "FENCE_EAV_ROWS_LOOSE": (CONNECT, ODD, "odd = [r for r in rows if len(r) != 3]", T_UC),
+    "FENCE_LOG_LOOSE": (CONNECT, LOGCHK, "        if len(f) != 3:", T_UC),
     # condition 1: RECEIVED must be the bytes sent, so a truncated or altered stdin refuses
     "RECEIVED_UNCHECKED": (CONNECT, '  [ "$(head -n 1 "$4")" = "RECEIVED $n ${h%% *}" ] \\\n', "  true \\\n", T_UC),
     "RECEIVED_COUNT_ONLY": (CONNECT, '"RECEIVED $n ${h%% *}" ]', '"RECEIVED $n $(head -n 1 "$4" | cut -d" " -f3)" ]',

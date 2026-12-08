@@ -370,6 +370,11 @@ class TestAckFieldsAndFence(Case):
             self.assertEqual(rc, 5, (rows, out))
             self.assertIn(word, out, rows)
             self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), rows)
+        r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n"})
+        r.sublog.write_text(u.LOG_FIXTURE + f"{b1} nope eav139_b1\n")   # a log line that is not "id limit name"
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 5, out)
+        self.assertIn("submission-log line", out)
         r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n"})
         r.sublog.write_text(u.LOG_FIXTURE)             # b1's row is logged under its own name
         rc, out = self.submit(r)
