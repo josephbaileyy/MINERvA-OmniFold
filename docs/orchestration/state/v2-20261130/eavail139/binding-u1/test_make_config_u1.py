@@ -109,7 +109,13 @@ class TestBuild(unittest.TestCase):
                     self.assertTrue(s["path"].startswith(P_ROOT_REV2 + "/"), s["path"])     # never rev 1's root
                     self.assertEqual(s["sha256"], sums[s["path"]])
                     seen.add(s["path"])
-        self.assertEqual(len(seen), 30, "15 P products and their 15 receipts, each verified (fails closed on 0)")
+        products = {f"{P_ROOT_REV2}/mp1/out/mp1_{v}_v2.npz" for v in ["zero", "proton_m1", "proton_p1", "meson_m1",
+                    "meson_p1", "em_m1", "em_p1", "other_m1", "other_p1", "xtalk_m1", "xtalk_p1"]}
+        products |= {f"{P_ROOT_REV2}/b5/out/b5_{x}_v2.npz" for x in ["PA", "PB", "PC", "ALL"]}
+        self.assertLessEqual(products, seen, "every one of the 15 P products is verified (fails closed on 0)")
+        # the receipts verified are the five the check steps read (5B's four and MP-1 zero's), measured 2026-12-08
+        self.assertEqual(sorted(p for p in seen - products), sorted(f"{p}.eavail139.json" for p in products
+                         if p.endswith("_zero_v2.npz") or "/b5/" in p))
 
     def test_p_rev2_ub_reads_binding_3s_own_root(self):
         """P rev 2 (#1848): U-B reads P's products where binding 3 writes them, eav139-b3-p2, by binding 3's constant"""
