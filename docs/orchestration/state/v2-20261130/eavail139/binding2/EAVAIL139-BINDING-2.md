@@ -261,3 +261,39 @@ Added by the director on 2026-12-05, after the last read round (b2-r4; reads/b2-
 
 None for the code. The pilot measures the stage and the tenth dump; production is filled only from its committed
 fetch (§2, §5).
+
+## 7. Re-pin to P rev 2's patch tool (2026-12-08, eav139 lane): `eavail139_patch.py` 52a5eda1 → 5b15ddd0
+
+**It authorizes nothing.** It amends §3's patch-code pin only. A submit still needs everything §1 lists, the
+CFS-stage item included (OI-210), and a GO naming the merge sha.
+
+**Why.** Binding 3's job P (62727334, PR #1756) STOPped its b5 and mp1 families because the patch tool's
+`npz --rows current` path reaches `collect_signal_nd`, which prints `[INFO] signal: kept=…` on stdout
+(`unfold_nd_omnifold_unbinned.py:521`) ahead of the JSON. This binding's pilot step `patch-BeamAngleX_1` is that
+same call (`npz … --rows current`, in `config-pilot-BeamAngleX_1.json`), and `eavail139_b2_job.py`'s step runner
+requires stdout to be exactly one JSON object (`json.loads(sout)`, "stdout is not one JSON object"). At 52a5eda1
+the pilot would therefore STOP at its patch step. P revision 2 (PR #1848, `EAVAIL139-BINDING-3.md` §9) guards the
+tool's stdout; this section pins binding 2 to that tool.
+
+**What changed in the tool** (`receipts/local-20261208/patch-tool-ast-compare.txt`, top-level AST segments at
+a08982da vs this head): 73 of 74 definitions and all 34 module-level statements are byte-identical, including the
+copy path cov2d read in §4 step 1 (`copy_one`, `copy_noatime`, `read_noatime`, `refuse_protected`). `main` became a
+wrapper: it runs the old body, now `_main`, inside `stdout_to_stderr()` and prints the one JSON line after fd 1 is
+restored. `_main` differs from the old `main` only in returning `(rc, line)` instead of printing. Exit codes,
+the JSON bodies and the stderr lines the driver reads (`[ATIME]`, `[LEFT-IN-PLACE]`, `[COV2D]`) are unchanged;
+`[INFO]` lines now land in the step's stderr. Added: `stdout_to_stderr`, `_libc_fflush`, `_main`.
+
+**Bytes changed** (`make_config_b2.py {pilot,prod}` at this commit, hist `c1cba7bf`; `fill_connect_b2.py fill pilot`):
+- all ten configs: one line each, the deploy `eavail139_patch.py` sha `52a5eda1…` → `5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7`;
+- `eavail139_b2_connect_pilot.sh`: the pilot config's FILES_SHA line only;
+- `protected-list.txt`, the driver, the C-EXACT tool, the sbatch template and the connect template: unchanged.
+
+**Checks** (`receipts/local-20261208/`):
+- `fill_connect_b2.py check pilot` REFUSES at P rev 2's head `fcd33a9e` ("the configs are not the generator's", rc 1:
+  once #1848 lands, the old configs no longer match their own generator) and passes at this commit (REGEN OK,
+  FILL-CHECK OK, rc 0).
+- Suites under miniconda 3.12.2: job 77, C-EXACT 20, closure 5, connect 54, fill 21, all OK. `test_sbatch_b2.py`
+  needs bash ≥ 4 (Linux) and was not re-run: it builds its own plan and reads no committed config, and the sbatch
+  template is byte-unchanged.
+- Mutants: none re-run. No binding-2 code changed; the patch tool's rev-2 mutants ran under binding 3 (§9 there,
+  7 of 7 killed). This is a stated limit.
