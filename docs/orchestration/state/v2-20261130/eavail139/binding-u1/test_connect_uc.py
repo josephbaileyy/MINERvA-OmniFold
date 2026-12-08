@@ -88,9 +88,13 @@ tearDownModule = h.tearDownModule
 
 
 class UCRig(u.URig):
+    ack_id = None
+
     def env(self):
         env = super().env()
         env["STUB_ROOT"] = ROOT
+        if self.ack_id is not None:
+            env["EAV139_COV2D_ACK"] = self.ack_id
         return env
 
     def run(self, *args):
@@ -328,10 +332,11 @@ class TestAckFieldsAndFence(Case):
     """The director's token fix (2026-12-08): the ack id and the P pair are matched as whole fields, where grep -qwF took
     "A1" inside "A1-old" and failed open; the sacct fence pairs (id, name) exactly, the id as sacct prints it."""
 
-    def sub(self, ack, scenario=None):
+    def sub(self, ack, scenario=None, ack_id=None):
         p_row = u.P_PAIR.replace(":", "|") + "|PENDING\n"
         r = UCRig({"iris": h.iris_charged(20000 - 100), "squeue": p_row, **(scenario or {})}, exempt=u.P_PAIR)
         self.addCleanup(r.cleanup)
+        r.ack_id = ack_id
         r.sublog.write_text(u.LOG_FIXTURE)
         r.ackfile = r.t / "cov2d-ack.txt"
         r.ackfile.write_text(ack)
@@ -354,10 +359,42 @@ class TestAckFieldsAndFence(Case):
             self.assertIn("whole fields: " + u.P_PAIR, out, ack)
             self.assertEqual(r.calls(), [], ack)
 
+    def refused(self, ack, missing, ack_id=None):
+        r, rc, out = self.sub(ack, ack_id=ack_id)
+        self.assertEqual(rc, 3, (ack, out))
+        self.assertIn("whole fields: " + missing, out, ack)
+        self.assertEqual(r.calls(), [], ack)
+
+    def passed(self, ack, ack_id=None):
+        r, rc, out = self.sub(ack, ack_id=ack_id)
+        self.assertEqual(rc, 0, (ack, out))
+        self.assertTrue(any("sbatch --parsable" in c for c in r.calls()), ack)
+
     def test_punctuation_around_whole_fields_passes(self):
-        r, rc, out = self.sub(f"cov2d -> eav139: token=TEST-NO-ACK, one U-C submit; exempt={u.P_PAIR}.\n")
-        self.assertEqual(rc, 0, out)
-        self.assertTrue(any("sbatch --parsable" in c for c in r.calls()))
+        self.passed(f"cov2d -> eav139: token=TEST-NO-ACK, one U-C submit; exempt={u.P_PAIR}.\n")
+
+    def test_the_real_ack_formats_pass(self):
+        # the literal window format (a token then ", launch_by"), the token with a colon, the U-A ack's form, and quotes
+        for ack in (f"window token TEST-NO-ACK, launch_by 14:37:44Z; guard exempt={u.P_PAIR}\n",
+                    f"window token TEST-NO-ACK: launch_by 14:37:44Z exempt={u.P_PAIR}:\n",
+                    f"cov2d -> ibu-chi: token=TEST-NO-ACK, ONE U-C submit under guard rev 7.1\nexempt={u.P_PAIR}\n",
+                    f"token=\"TEST-NO-ACK\" exempt=<{u.P_PAIR}> (one submit)\n",
+                    f"token=TEST-NO-ACK\texempt={u.P_PAIR}"):
+            self.passed(ack)
+
+    def test_slash_and_repeated_punctuation_collisions_refuse(self):
+        # U-C token read r1: "/" was a delimiter and rstrip took any number of periods, both failing open
+        self.refused(f"token=old/TEST-NO-ACK/new exempt={u.P_PAIR}\n", "TEST-NO-ACK")
+        self.refused(f"token=TEST-NO-ACK... exempt={u.P_PAIR}\n", "TEST-NO-ACK")
+        self.refused(f"token=TEST-NO-ACK:: exempt={u.P_PAIR}\n", "TEST-NO-ACK")
+        self.refused(f"token=TEST-NO-ACK exempt={u.P_PAIR}/old\n", u.P_PAIR)
+        self.refused(f"token=TEST-NO-ACK exempt={u.P_PAIR}..\n", u.P_PAIR)
+        self.refused(f"token=TEST-NO-ACK exempt=x/{u.P_PAIR}\n", u.P_PAIR)
+
+    def test_an_ack_id_ending_in_a_period_matches_exactly(self):
+        self.passed(f"token=A1. exempt={u.P_PAIR}\n", ack_id="A1.")
+        self.passed(f"token=A1.. exempt={u.P_PAIR}\n", ack_id="A1.")        # one final "." of the sentence dropped
+        self.refused(f"token=A1 exempt={u.P_PAIR}\n", "A1.", ack_id="A1.")
 
     def test_the_fence_pairs_id_and_name_and_keeps_the_suffix(self):
         b1 = u.B1_IDS[0]
@@ -375,10 +412,25 @@ class TestAckFieldsAndFence(Case):
         rc, out = self.submit(r)
         self.assertEqual(rc, 5, out)
         self.assertIn("submission-log line", out)
-        r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n"})
+        r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n"
+                                     "124_[1-3]|other_eav139_notes|PENDING\n||\n"})
         r.sublog.write_text(u.LOG_FIXTURE)             # b1's row is logged under its own name
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)                   # the logged pair and other lanes\' rows pass
+
+    def test_the_fence_refuses_wrong_field_counts_and_takes_any_log_whitespace(self):
+        b1 = u.B1_IDS[0]
+        for rows in (f"{b1}|eav139_b1\n", f"{b1}|eav139_b1|COMPLETED|x\n", "123|other\n"):
+            r = self.make({"sacct_user": rows})
+            r.sublog.write_text(u.LOG_FIXTURE)
+            rc, out = self.submit(r)
+            self.assertEqual(rc, 5, (rows, out))
+            self.assertIn("JobID|JobName|State", out, rows)
+            self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), rows)
+        r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n"})
+        r.sublog.write_text("".join(l.replace(" ", "\t") + "\n" for l in u.LOG_FIXTURE.splitlines()))
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)                   # a tab-separated log is the same log
 
 
 class TestOtherConnectsUnchanged(unittest.TestCase):
