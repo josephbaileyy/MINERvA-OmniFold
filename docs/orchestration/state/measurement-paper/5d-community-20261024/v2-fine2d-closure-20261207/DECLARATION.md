@@ -1,4 +1,4 @@
-# DECLARATION V2-F2D: closure and coverage of the five-observable result on a list of binnings of its fine grid (DRAFT rev 7, 2026-12-08)
+# DECLARATION V2-F2D: closure and coverage of the five-observable result on a list of binnings of its fine grid (DRAFT rev 8, 2026-12-08)
 
 **By** the five-observable lane (tier3-design), on the director's word under item 4 of
 [`DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md`](../../../../DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md),
@@ -26,8 +26,9 @@ which this revision takes as fixed:**
   holds both pT edge sets, so closure and coverage are declared on MINERvA's edges too;
 - like-for-like replicas at each held-out tune;
 - no per-event weights stored for pseudo-experiments.
-The rerun's interface is ibu-chi's ENSEMBLE-DECLARATION.md §3 and §5 (branch `decl/ensemble-20261207`, `f792d67f`,
-in its second read), summarized in §3.4.
+The rerun's interface is ibu-chi's ENSEMBLE-DECLARATION.md (branch `decl/ensemble-20261207`, revision 4 at
+`68951809`, which answers its third read). §3.4 lists, by section, the provisions this declaration imports from it.
+The binding names the bound revision's sha.
 
 **Revisions.** Rev 1 (c09e883f) was read by codex-school (gpt-6.2-sol). The verdict was REVISE, with 3 BLOCKER, 7
 MAJOR and 2 MINOR findings. Rev 2 makes every fix (§11). Rev 3 takes the director's new scope of 2026-12-07 and
@@ -36,7 +37,9 @@ Rev 4 makes every fix (§11). Rev 4 (538581b7) was read by codex-school: REVISE,
 MINOR findings. Rev 5 makes every fix (§11). Rev 5 (2808da74) was read by agy (gemini-4-hydrogen-xhigh), since both
 codex accounts were at their limits: REVISE, with 3 BLOCKER, 3 MAJOR and one MINOR group. Rev 6 makes every fix (§11).
 Rev 6 (9a346161) was read by codex-school after agy and Grok hit their limits: REVISE, with 3 BLOCKER, 4 MAJOR and one
-MINOR group. Rev 7 makes every fix (§11), and adds the director's nine two-dimensional projections (§2.4).
+MINOR group. Rev 7 makes every fix (§11), and adds the director's nine two-dimensional projections (§2.4). Rev 7
+(804b4d37) was read by codex-school2: REVISE, with 3 BLOCKER, 3 MAJOR and 2 MINOR findings. Rev 8 makes every fix
+(§11).
 
 **MEASURES:** nothing.
 - No NERSC contact was made for this draft.
@@ -66,9 +69,11 @@ MINOR group. Rev 7 makes every fix (§11), and adds the director's nine two-dime
 
 - **What is tested.** The five-observable result is summed into the bins of each binning on a declared list (§2.4).
   Every binning on the list is a union of bins of the fine grid or of the union grid (§1).
-- **Every pseudo-experiment is rerun** with the same seeds, by the ensemble wrappers (§3.4). A wrapper rerun must reproduce
-  its saved arrays bitwise, and a measurement product its saved `xsec_flat` within the stored precision's tolerance
-  (control 9). Both are gates whose outcome is not known now. It adds a histogram on the union grid.
+- **Every pseudo-experiment is rerun** with the same seeds, by the ensemble wrappers (§3.4). Every rerun of a saved
+  file, a measurement product included, must reproduce the saved file's arrays bitwise (control 9; ENSEMBLE §5,
+  C-BIND / C-RERUN). That is a gate whose outcome is not known now. Single precision applies only to the
+  measurement's per-event weight columns, which no statistic here reads (§3.4). Each rerun adds a histogram on the
+  union grid.
   The graded files are the reruns.
 - **The list has 17 binnings:**
   - the 16 reported cells;
@@ -79,14 +84,16 @@ MINOR group. Rev 7 makes every fix (§11), and adds the director's nine two-dime
     (E_avail, W) first (row A6 of DECISION-20261207c, by the director's rule of 2026-12-08).
   - Joseph may add or remove a binning before binding (§2.4).
 - **Two questions are asked at each binning.**
-  - Closure: does the unfolding return the true cross section, on average, in each bin?
+  - Closure: is the unfolding's mean fractional error, E[(X − T) / T], zero in each bin, at the stated resolution?
   - Coverage: does the one-standard-deviation band contain the truth as often as the fitted additive model of the
     systematics predicts for the delivered covariance (§4.4)?
 - **Which bins.** Only bins that pass the analysis's support rule are tested (§2.3). The rule is computed from the
   simulation alone. It is computed before any pseudo-experiment file is opened.
 - **Which pseudo-experiments.**
-  - At calibration truths, 220 F0 pseudo-experiments are used. They test closure only.
-  - At the two held-out truths, the 1,200 LL5D toys are used. They test closure and coverage.
+  - At calibration truths, 220 pseudo-experiments of F0 (the re-grade of the calibration fake data on the 16 cells,
+    `FD-F0-DECLARATION.md`) are used. They test closure only.
+  - At the two held-out truths, the 1,200 toys of LL5D (the like-for-like coverage test at two held-out tunes,
+    `LL5D-DECLARATION.md`) are used. They test closure and coverage.
   - 8,323 of the 8,545 F0 files enter no test (§3.2).
 - **The rank question has two branches** (§4.3). Both are fixed here, before any number is read.
   - Branch 50 uses the 50 statistical replicas that exist now.
@@ -97,8 +104,9 @@ MINOR group. Rev 7 makes every fix (§11), and adds the director's nine two-dime
 - **Outcomes.** Each test family ends PASS, FAIL or INCONCLUSIVE by rules fixed here (§4.6). A FAIL is reported as a
   FAIL. A PASS means no departure was detected at the stated resolution. It is not a bound.
 - **Cost.** This study's own connects stage about 2.1 GB from tape and fetch the reruns' outputs. The reruns' node
-  hours belong to the wrapper packages (§8). Grading takes about an hour of laptop time per branch. My estimate for
-  the study, without the wrappers, is 3.5 to 5 million tokens.
+  hours belong to the wrapper packages (§8). On the laptop, the matrices and references take one to three hours and
+  grading about two hours per branch (§8). My estimate for the study, without the wrappers, is 3.5 to 5 million
+  tokens.
 
 ## 1. Terms
 
@@ -108,6 +116,9 @@ MINOR group. Rev 7 makes every fix (§11), and adds the director's nine two-dime
 | binning | a partition of Ω into bins, each a union of whole fine bins. The declared list is in §2.4 |
 | bin | one element of a binning. B names a binning and K_B the number of its bins that pass support |
 | muon cell | one (pT, p∥) bin of the fine grid. There are 224 |
+| S1 | the assembly of configuration (e)'s 5D covariance on the 16 reported cells (`S1-REPORT.md`); its file `s1_assembly.npz` holds the central value F, the blocks and C_model_frac (§3.3) |
+| F0 | the re-grade of the calibration fake-data products on the 16 cells (`FD-F0-DECLARATION.md`) |
+| LL5D | the like-for-like 5D coverage test at the held-out tunes G18 and AR23 (`LL5D-DECLARATION.md`), whose toys and null roles this study regrades |
 | Ω | the reported domain of the 16-cell result: the 63,168 fine bins that the cell map assigns to a cell (`nd-unfolding/s1_assemble.py:103-116`) |
 | union grid | the fine grid with its pT axis split at both edge sets: 17 pT bins × 16 p∥ × 7 E_avail × 7 q3 × 6 W = 79,968 bins. Its pT edges are 0, 0.07, 0.075, 0.15, 0.25, 0.325, 0.33, 0.4, 0.47, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5 GeV. Each rerun writes it as `union_xsec` (and `union_xtrue`), a density like `xsec_flat` (§3.4) |
 | Ω_u | Ω on the union grid: the union bins outside the four unreported boxes. Since 0.7 GeV is an edge of both sets, Ω_u is exactly the union bins with pT < 0.7, q3 ≥ 2.0 and W < 1.8 removed: 79,968 − 11 × 16 × 7 × 1 × 3 = 76,272 bins **(arithmetic)** |
@@ -214,14 +225,15 @@ MINOR group. Rev 7 makes every fix (§11), and adds the director's nine two-dime
 
 ### 2.4 The list of binnings
 
-The director set the list on 2026-12-07. Each binning is a union of fine bins or of union bins. The fine edges are
-`nd-unfolding/s5p_stage1_inspect.py:38-44`.
+The director set the first eight binnings on 2026-12-07 and added the nine two-dimensional projections on
+2026-12-08. Each binning is a union of fine bins or of union bins. The fine edges are
+`nd-unfolding/s5p_stage1_inspect.py:38-44`. M224-pub is on the union grid. Every other row is on the fine grid.
 
 | B | binning | bins before support | bins from |
 |---|---|---:|---|
 | C16 | the 16 reported cells | 16 | the cell map of `h2_definition.json` (fine map `930326a3…`), as `s1_assemble.fine_map` builds it |
 | M224 | the fine muon grid, this analysis's pT edges | 224 | the (pT, p∥) index of each fine bin |
-| M224-pub | the fine muon grid, MINERvA's published pT edges (0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, then as ours) | 224 | the union grid: each published pT bin is one or two union pT bins; summed inside Ω_u |
+| M224-pub | the fine muon grid, MINERvA's published pT edges (0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, then as ours); union grid | 224 | the union grid: each published pT bin is one or two union pT bins; summed inside Ω_u |
 | P-pT | the pT projection | 14 | the pT index |
 | P-p∥ | the p∥ projection | 16 | the p∥ index |
 | P-Eav | the E_avail projection: edges 0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100 GeV | 7 | the E_avail index |
@@ -237,20 +249,27 @@ The director set the list on 2026-12-07. Each binning is a union of fine bins or
 | J-pz-q3 | (p∥, q3) | 112 | the (p∥, q3) index |
 | J-pz-W | (p∥, W) | 96 | the (p∥, W) index |
 
-- **The two-dimensional projections** follow the director's rule for row A6 of DECISION-20261207c (2026-12-08): every
-  pair of the five observables that holds at least one hadronic observable, each on the fine grid's own edges, the
-  joint (E_avail, W) first.
+- **The two-dimensional projections** follow the director's rule for row A6, given in the director's message to this
+  lane of 2026-12-08: every pair of the five observables that holds at least one hadronic observable, each on the
+  fine grid's own edges, the joint (E_avail, W) first. DECISION-20261207c `:61` approves the projections. It does not
+  record the pair rule, the order or the 1 node-h line, which are the director's message's.
   - The hadronic observables are E_avail, q3 and W, the three this declaration sums over at the muon cells (§2.2).
     So the nine pairs are all ten pairs but the muon-only (pT, p∥), which is M224.
   - Each is a union of whole fine bins inside Ω. No two-dimensional bin lies wholly outside Ω, because Ω's corner
     (pT < 0.7, q3 ≥ 2.0, W < 1.8) cuts three observables and each pair fixes at most two.
-  - **Cost:** about 0.024 node-h each (the director's figure, DECISION-20261207c `:61`), so 0.22 node-h for the nine.
-    That is under the director's 1 node-h line, so all nine are kept.
-  - The table's order is the binning index of §4.3's seeds: 0 to 7 as in rev 6, then 8 to 16 in the order above.
+  - **Cost: no node-hours.** A projection sums arrays that are graded anyway, on the laptop. The figure of about
+    0.024 node-h in DECISION-20261207c `:61` prices one noise-free injection closure unfold of row A6, not a
+    projection. Those reruns are outside this declaration (Scope). The director's rule keeps every pair unless the
+    cost exceeds 1 node-h, so all nine are kept.
+  - The table's order is the binning index i of §4.3's seeds: 0 to L − 1 down the final table at binding. The support
+    receipt records each binning's index beside its name.
 - L is the number of binnings on the list at binding. It is 17 now.
 - **Joseph may add or remove a binning before binding.** An added binning must be a union of whole fine bins inside
-  Ω, or of whole union bins inside Ω_u, with its map given in the declaration. Every rule of §4 then applies to it unchanged. The per-family level of
-  §4.6 is 0.01 / L, so it changes with L by that rule alone.
+  Ω, or of whole union bins inside Ω_u, with its map given in the declaration. Every rule of §4 then applies to it
+  unchanged: its K gates (§4.2, §4.3), its seed index (its row in the final table), and, on the union grid, U acting
+  on the side files as at M224-pub. The per-family level of §4.6 is 0.01 / L, so it changes with L by that rule
+  alone. The numerical examples of §4 and the family ledger of §4.6 are regenerated for the final list before
+  binding.
 - After binding the list is fixed. A change then needs a revised declaration, bound before any number is read.
 - **The 16 cells are already on record.** F0 graded closure there at the calibration truths, and LL5D graded
   coverage there at the held-out truths. This study's 16-cell families use different statistics and levels. They do
@@ -262,7 +281,7 @@ The director set the list on 2026-12-07. Each binning is a union of fine bins or
 ## 3. The inputs
 
 **The graded files are the reruns (§3.4).** Each rerun is made from one saved file, and must reproduce that file's
-arrays: bitwise for a wrapper rerun, within the stored precision's tolerance for a measurement product (control 9). So the saved files below fix which pseudo-experiments enter, with their truths and seeds. They are
+arrays bitwise (control 9). So the saved files below fix which pseudo-experiments enter, with their truths and seeds. They are
 also the references of the same-seed control (§6, control 9).
 
 Every saved input is a row of the release manifest,
@@ -354,40 +373,87 @@ Of the used files, 1,917 are on tape, with 543,245,218 B.
 | `docs/orchestration/state/s5p/stage1/stage1_inspect.json` | as committed | the support reproduction (§2.3) |
 | the flux constraint weights, `sorted_NuEConstraint_FHC_RHC_IMD.txt` | `e38ad7d2…` (`s1_assemble.py:46`) | the flux block, at the data and at T |
 | the MINOS lateral factors, `minos_rescaled.npz` | `8912376e…` (`s1_assemble.py:45`) | the MINOS lateral endpoints, per fine pT bin, before projection |
+| S1's assembly, `s1_assembly.npz` | `db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4`, 119,273 B (`S1-REPORT.md:210-214`; checked by `fd_1b_score.load_s1`, `fd_1b_score.py:58`, `:127-137`); staged from `/pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0/in/s1/` (§7.1) | control 5's F (`s1["f"]`), lateral blocks and C_model_frac, on both sides; S1's lateral blocks for control 5's endpoint check |
+| `nd-unfolding/pv-ladder/readouts/cmodel_5d.json` | as committed | control 5's C_model_frac, by `mc.cmodel_parts(s1_assembly.npz, cmodel_5d.json)` (`ll5d_b.py:482-492`) |
 | the period exposure shares | `fd/readout/fd_ct_5b_periods.json:67-78`, at full precision | C_PL,5D |
 | the reported 16-cell covariance | `fd/with-cpl/data-product/fd_data_product_cpl_C_total_plus_C_resp_plus_C_PL5D.csv`, `76730c5b…` | the data-band reproduction (§6) |
 | F0's per-experiment table | `ben-b-20261124/selection-20261124/record/selection/fd_f0b_experiments.npz`, `7384c651…`, the retention pin (`fd/fdbias-v2-20261130/o4/README.md:9-17`) | the 16-cell residual reproduction (§6) |
 
 - The release README lists the cell map, the flux weights, the MINOS factors and the exposure shares
   (`release-finegrid-20261207/README.md:208-216`).
-- The staging volume is the 1,917 tape files of §3.1 plus `of_inputs_5d.npz`. That is 1,918 files and
-  2,091,683,238 B **(arithmetic, from INPUTS.tsv)**.
+- The staging volume is the 1,917 tape files of §3.1, `of_inputs_5d.npz` and `s1_assembly.npz`. That is 1,919
+  files and 2,091,802,511 B **(arithmetic, from INPUTS.tsv and the two pins)**.
 
 ### 3.4 The reruns
 
-Joseph's decisions are recorded in DECISION-20261207b (items 2 to 5). The measurement's products may be single
-precision (that decision, item 5), so control 9's comparison and control 10's bound follow each product's dtype.
+Joseph's decisions are recorded in DECISION-20261207b (items 2 to 5).
+
+**Dtypes.** Every product (`xsec_flat`, `xtrue_flat`) is written by its unchanged writer in that writer's dtype, and a
+rerun of a saved file reproduces it bitwise (ENSEMBLE §5, C-BIND / C-RERUN). The side files are float64 (ENSEMBLE
+§3.3). Only the measurement's per-event weight columns are float32 (ENSEMBLE §3.2; DECISION-20261207b, item 5), and
+only the producer's C-F, C-FILE, C-SELF, C-FLOW and C-KEY (3) use the float32 bounds of ENSEMBLE §5's precision table.
+No statistic here reads a weight column.
 
 **The binding order: ibu-chi's ENSEMBLE-DECLARATION.md, then `LL5D-AMENDMENT-A2-STAT2000.md`, then
-`LL5D-AMENDMENT-A3-NEWPINS.md`, then this declaration.** This declaration's binding names their shas. It takes exactly
-these rules from them, by section:
+`LL5D-AMENDMENT-A3-NEWPINS.md`, then this declaration.** This declaration's binding names their shas. It cites
+ENSEMBLE at revision 4 (`68951809`) and takes exactly these provisions from them, by section:
 - **from ENSEMBLE:**
-  - §3, the side file's format and meta keys;
-  - §5, the controls C-FRESH, C-BIND / C-RERUN (with its relocation rule (i) and exclusion rule (ii)), C-F, C-FILE,
-    C-SELF, C-KEY, C-ROW, C-UNION (a) and (b), C-IDX, C-READBACK and C-COMPLETE, with their constants
-    (`ensemble_common.F_RTOL`, `F16_RTOL`) and the measurement's reproduction tolerance for single-precision storage;
-  - the roster, ids, seeds, streams and input pins of every measurement product, the data's 2,000 replicas included,
-    as ibu-chi's measurement declaration fixes them;
+  - §0.1, the input set at `DEF` = `135` with its pinned input manifest, and the code-set rules C-SAMECODE, C-INPUT
+    and C-REPEAT, for every product graded here;
+  - §1, each class's roster, entry point, invocation and declared hook counts, and each wrapper's named truth rows;
+  - §2, the input read manifest and the reference pins;
+  - §3.1, the rows, keys and union-bin coordinates; §3.2, the weight column; §3.3, the side file's members and meta,
+    with `product_identity_sha256`, and the lateral law's union form with C-LAT, except its transfer (below);
+  - §5, the precision table's bounds by stored dtype, and the controls C-FRESH, C-BIND / C-RERUN (with relocation
+    rule (i) and exclusion rule (ii)), C-DRIFT, C-F, C-FILE, C-SELF, C-FLOW, C-KEY, C-ROW, C-LINK, C-LAT, C-UNION (a)
+    and (b), C-COMPLETE, C-IDX and C-READBACK;
+  - §6, the pilot's members, controls, production packing and verdict;
+  - §8, the lateral re-dump's binding test, under which the endpoint dumps' input digests may differ from the saved
+    ones while each endpoint's `xsec_flat` reproduces bitwise;
+- **one override of ENSEMBLE.** ENSEMBLE §3.3 transfers the union-grid lateral shift to the truth cell by cell, as
+  Δ_b^∪ ∘ (x_T^∪ / f^∪) with x_T^∪ the truth's `union_xtrue`. That does not govern any graded quantity here. Grading
+  uses §4.4's law at every binning: the transfer after projection, with g = X̂_T / F and X̂_T the central unfold at T,
+  which is LL5D's bound call (`ll5d_b.py:431`, `:613`). At C16 it is LL5D's surrogate (control 5). This lane sent
+  that resolution to ibu-chi on 2026-12-08 for ENSEMBLE's own text. Until a bound ENSEMBLE revision states it, this
+  paragraph takes precedence over ENSEMBLE §3.3's transfer for every quantity graded here;
 - **from A2:**
   - §2, the scoped `STAT_REPLICAS` override and a fresh output directory per call, with the argument rule as A3
     amends it;
   - §3, the ids, seeds and streams of the tunes' 2 × 2,000 replicas;
   - §4, its controls on the new ids: roster, meta, exit codes and pilot;
-- **from A3:** the staged inputs and new pins of every `ll5d_b` rerun, and C-RERUN's one changed field, `pins_sha256`.
+- **from A3:**
+  - §1, the staged arguments, and the A3 rerun of id 1 as the reference argv for A2's new ids;
+  - §§3-5, the staging and its receipt, the new pins and the new sf1 manifest, and the read-only pre-unfold check
+    after the deploy;
+  - §6, C-RERUN's one changed field, `pins_sha256`, allowed only after the relocation check passes, with the new
+    pin for the new ids.
 
 **A2 §6's seed choice** (keep the coinciding jitter and bootstrap seeds above id 50, or make them disjoint) is decided
 in A2's binding, before this declaration binds. This declaration takes whichever A2's binding fixes. If the seeds are
-kept, A2 §3's bound on their effect is printed beside branch N's verdicts.
+kept, A2 §3's bound on their effect is printed beside branch N's verdicts. If they are made disjoint, A2 §6 item 2
+requires matching revisions of A2 and ENSEMBLE, and this declaration cites both.
+
+**Who checks what.**
+- **The producer** (each wrapper, and the class verifier of ENSEMBLE §7 item 6) runs every control that needs the
+  captured rows or the run itself: C-FRESH with the observed hook counts, C-KEY, C-ROW, C-F, C-FILE, C-SELF, C-FLOW,
+  C-IDX, C-READBACK, C-UNION (b), C-LAT, C-DRIFT, C-REPEAT, and, per class, C-COMPLETE. The grader never sees the
+  captured rows, so it cannot rerun them.
+- **The pre-pilot pin manifest,** in the inputs revision before the pilot, pins per writer and role: the frozen
+  roster, the configuration, the code set with the wrapper's and `ensemble_common`'s sha256s, the input and
+  event-table digests, the comparator (below), and the receipt's schema.
+- **The post-production receipt manifest,** appended by the inputs revision after production, lists per member: the
+  raw product sha256 (from its `run.json`, ENSEMBLE §3.3), `product_identity_sha256`, the side file's sha256, for a
+  data member its column's sha256 and table digest, and each producer control's verdict; and per class the class
+  verifier's C-COMPLETE verdict. It is pinned by sha256.
+- **The grader** verifies each receipt against both manifests and against the files it holds: each file's sha256
+  (control 1); `product_identity_sha256` recomputed from the product (C-LINK); every producer verdict PASS; each
+  class's member set equal to its frozen roster. Then it runs what its own inputs support: control 9's comparisons,
+  control 10, control 11 and C-LAT's re-sum. A missing or unpinned receipt, a verdict other than PASS, or a digest
+  that does not match is a STOP.
+- **The pilot must show that the producer's controls bite,** on copies, before production: one data member's column
+  with two rows of unequal weight swapped inside one fine cell fails C-KEY (2) while its fine histogram is
+  unchanged; and one side file with weight moved between the two slivers of a split bin fails C-UNION (b). If the
+  pilot's record does not show both, this declaration grades nothing (STOP).
 
 Every other rule of the reruns is stated here.
 - **Who reruns what.**
@@ -401,36 +467,50 @@ Every other rule of the reruns is stated here.
 - **The writer's version.** A rerun of a saved file runs the writer at the version that file records: the code sha256
   in its meta, or the commit its record names. That version need not be main's. For example, the 80 A7 `f4` files
   record `s5p_nullexp.py` `ac929ea7…` or `4cfed582…` (`nd-unfolding/fd_f0_regrade.py:100-102`; `FD-PLAN.md:330-332`),
-  while the file at main `a08982da` hashes to `789271bb…` (computed).
+  while `s5p_nullexp.py` at main `a08982da` (blob `14f7a01186be`) hashes to `789271bb…` (computed by this lane from
+  that blob).
   - **Before the pilot,** the inputs revision binds, for every saved file: the commit that holds its writer version;
-    every module that writer imports at that commit, with its sha256; the runtime (Python and numpy versions, the
-    thread count); the recorded arguments; and the exact list of meta key paths exempt from comparison.
+    every module that writer imports at that commit, with its sha256; the runtime (the Python and NumPy versions,
+    the LightGBM version for a writer that records it, as `pvl_unfold` does at `pv-ladder/pvl_unfold.py:183-188`,
+    and the thread count); the recorded arguments; and the writer's comparator (below).
   - A path argument may differ from the recorded one only where ENSEMBLE §5 (i) or (ii) allows it, with that input's
     sha256 checked by the writer or by the wrapper. The `ll5d_b` reruns' paths are A3's.
   - Arrays are compared by name, dtype, shape and bytes. The meta is parsed as JSON and compared key path by key
     path, with only the listed exemptions.
-- **The per-run fields,** the only meta keys a rerun may change: `slurm_job`, `slurm_step`, `seconds_load`,
-  `seconds_unfold`, `peak_rss_kib`, `refinement.seconds`, and, per writer, the exact key paths the inputs revision
-  lists before the pilot. Only a key whose value is a wall time, a memory figure, a job or step id or a host name may
-  be listed, and the list is never widened after. The `ll5d_b` reruns also differ in `pins_sha256`, by A3 alone. `threads`, `numpy_version` and `code_sha256` are compared.
+- **The per-run fields are exactly ENSEMBLE §5's six:** `slurm_job`, `slurm_step`, `seconds_load`, `seconds_unfold`,
+  `refinement.seconds` and `peak_rss_kib`. Beside them a rerun's meta may differ only by ENSEMBLE §5's two path
+  treatments ((i) a relocation from the exact saved spelling to the rerun spelling; (ii) exclusion of a path beside a
+  compared sha256), by §8's lateral re-dump input digests, and, for the `ll5d_b` reruns, by `pins_sha256` under A3
+  §6. Each writer's comparator lists exactly those key paths and its relocation table, in the pre-pilot pin manifest.
+  It is never widened after. A key path outside it that differs is a STOP, reported to the director. `threads`,
+  `numpy_version` and `code_sha256` are compared.
 - **The side file.** Each product gets `<product-stem>.union.npz`, with `union_xsec`, and `union_xtrue` where the
-  product has `xtrue_flat`. Both are float64 densities of shape (17, 16, 7, 7, 6), C order. The side file's meta
-  names the product's sha256, the code and input sha256s, and the seeds.
+  product has `xtrue_flat`. Both are float64 densities of shape (17, 16, 7, 7, 6), C order, beside
+  `union_edges_0..4`. The meta is ENSEMBLE §3.3's: `ensemble-union/1`, `definition`, `product_identity_sha256`, the
+  fine and union `edges_sha256`, `input_npz_sha256` and `table_sha256` where the writer has them, and the code sha256
+  of the wrapper and of `ensemble_common`. It holds no seed and no per-run field. The raw product sha256 is in the
+  member's `run.json`.
 - **The split-bin rule** (ibu-chi's message of 2026-12-07), for every writer:
   - **For each array A of a product** (`xsec_flat`, or `xtrue_flat`), the side array is a histogram of exactly the
-    rows, weights and coordinates that the writer summed to make A, with the precision and jitter it used. For the
-    estimate these are the product's unfolded event weights at their truth coordinates; for the truth, the writer's
-    truth rows and truth weights (for example half B, all of the simulation, or a toy's nature).
+    rows and weights that the writer summed to make A. For the estimate these are the product's unfolded event
+    weights; for the truth, the writer's truth rows and truth weights (for example half B, all of the simulation, or
+    a toy's nature).
+  - **One coordinate convention for every product:** a row's union bin, and its parent fine bin f, come from its
+    unjittered float32 truth coordinates (ENSEMBLE §3.1) by `s5e_trace.flat_index` on the union edges and on the fine
+    edges (ENSEMBLE §3.3). This holds for the jittered set-A replicas too. Their jitter (`s5p_numerics.py:79-87`)
+    moves no row across a fine edge, since the writer refuses a jitter that does (`:188-191`). It could move a row
+    across a union-only edge (0.075, 0.325 or 0.475 GeV), so it is not used. C-IDX checks the fine assignment.
   - Each row carries its parent fine bin's factor for that array, φ_f = A_f vol_f / Σ (the weights of A's rows in f).
     So each daughter takes its parent's completeness and flux, and the daughters of f sum to A_f vol_f.
   - A parent bin that the writer set to zero (a non-positive or non-finite denominator, `nd-unfolding/xsec_nd.py:77-83`)
     gives zero in both daughters. A parent bin with A_f ≠ 0 whose rows of A sum to zero weight has no φ_f: a STOP for
     that product, and the wrapper writes no side file.
   - **Pinned before the pilot,** per extraction path and writer version, by the inputs revision: which rows enter A,
-    with their weights, coordinates and precision. For example, an LL5D toy's truth uses the nature's weights
-    (`ll5d_b.py:141-146`), while its estimate unfolds resampled nominal MC (`fd_1b_mc.py:332-349`). A swapped row
-    source can conserve every parent sum, so control 10 alone cannot catch it; the event-level pilot of control 10
-    can.
+    with their weights and precision. For example, an LL5D toy's truth is its nature's truth histogram, made through
+    the analysis's extraction with its truth mask and reweighting (`ll5d_b.py:267-269`; `fd_1b_toys.py:276-294`;
+    `s5n_pseudo.py:170-185`), while its estimate unfolds the nominal MC with resampled weights
+    (`fd_1b_mc.py:332-337`). A swapped row source can conserve every parent sum, so control 10 alone cannot catch
+    it; C-UNION (b) in the producer and the event-level pilot of control 10 can.
   - Each daughter's integral is divided by its own volume, to store a density.
   - This is a conservative projection of the existing extraction, not a new extraction on MINERvA's edges. The split
     is exact only where completeness and flux are uniform within the parent bin. Using the same rule for estimate and
@@ -455,19 +535,34 @@ Every other rule of the reruns is stated here.
 | the measurement's 2,000 replicas and 175 universes | the data band (closure resolution) | `union_xsec` | ibu-chi's writer |
 
 **Optional products,** whose absence is handled by a rule fixed now:
-- the 8 C_resp species unfolds and the 3 C_PL,5D period unfolds and 3 period truths. If the inputs revision names no
-  producer for their side files, the M224-pub data band leaves out C_resp and C_PL,5D, and the readout says so. The
-  band then only shrinks, which can only make more bins unresolved.
-- the 2 NuWro descriptive products' side files. Without them, §4.7's NuWro lines are printed at the fine-grid binnings
-  only.
+- the reruns of the 8 C_resp species unfolds and of the 3 C_PL,5D period unfolds and 3 period truths, with their side
+  files. Without them, the M224-pub data band leaves out C_resp and C_PL,5D, and the readout says so. The band then
+  only shrinks, which can only make more bins unresolved.
+- the 2 NuWro descriptive products' reruns and side files. Without them, the two saved files are read as saved-only
+  inputs (below), and §4.7's NuWro lines are printed at the fine-grid binnings only.
+
+**Optional rosters are resolved first,** before control 1. For each optional block the tool checks its whole roster:
+every member present and listed, its receipt PASS, and its sha256 equal to its pin. A block that passes is required
+from then on, and a later failure of one of its members is a STOP. A block that fails is a named omission: its
+members leave the input list before control 1, and the readout names the block and its first failing member. Only
+the required products and the kept blocks can cause a run-wide STOP.
+
+**The fine-grid data band's C_resp and C_PL,5D** come from the saved release products at every fine-grid binning,
+in both the printed branch-50 band and the measurement's band: the 8 species unfolds, and the 3 period unfolds with
+their 3 truths, read as saved-only inputs. C_resp is absolute, Σ d_s d_sᵀ with d_s = (U x_s(+1) − U x_s(−1)) / 2,
+so it needs no F. C_PL,5D's relative P_rel comes from the saved period files, and its absolute block is
+diag(F) P_rel diag(F) with the band's own F: the saved central value in the branch-50 band, and ibu-chi's central
+value in the measurement's band (`release-finegrid-20261207/README.md:191-204`). The reruns, if kept, are used only
+at M224-pub.
 - The 50 saved data replicas need no side file. The branch-50 data band is printed at the fine-grid binnings only.
 - If they are produced, the C_resp and C_PL,5D reruns are class (a) reruns of their saved files (control 9), and their
   extraction paths, the period-truth writer's included, join control 10's pilot.
 
 **Saved-only inputs** are read as saved, with no rerun and no side file: the release's central value, 10 lateral
-endpoints, 175 universes and replicas 1-50, its C_resp and C_PL,5D inputs (for control 4 and the printed branch-50
-band), and S1's lateral block. Each passes control 1 (sha256 and bytes) and the schema the inputs revision lists for
-it. Control 9's side-file rule does not apply to them.
+endpoints, 175 universes and replicas 1-50, its C_resp and C_PL,5D inputs (for control 4 and every fine-grid data
+band), `s1_assembly.npz` (§3.3), and the 2 NuWro descriptive files when their reruns are not kept. Each passes
+control 1 (sha256 and bytes, the NuWro files against their F0 rows) and the schema the inputs revision lists for it.
+Control 9's side-file rule does not apply to them.
 
 **A partial optional block is left out whole.** An optional block enters the M224-pub band only with its complete
 roster: all 8 C_resp species unfolds, or all 3 C_PL,5D period unfolds with their 3 truths. If any member is missing or
@@ -488,8 +583,12 @@ the tested bins change from one binning to the next.
 - B is a binning of §2.4. m indexes its K = K_B tested bins.
 - U is the K × 65,856 matrix whose entry (m, f) is `vol_f` when fine bin f lies in bin m and inside Ω. Otherwise it
   is 0. For a file's `x`, X = U x is its projection.
-- For M224-pub, U is K × 79,968 on the union grid, with `vol_f` of the union bins inside Ω_u. It acts on
-  `union_xsec` and `union_xtrue` in place of `xsec_flat` and `xtrue_flat`. Every other binning uses the fine arrays.
+- For M224-pub, and any binning added on the union grid, U is K × 79,968 on the union grid, with `vol_f` of the
+  union bins inside Ω_u. It acts on `union_xsec` and `union_xtrue` in place of `xsec_flat` and `xtrue_flat`. Every
+  other binning uses the fine arrays.
+- **Two forms of U at the 16 cells.** Grading uses the support-masked U, whose rows are the tested cells. Controls
+  4, 5 and 7 use the full 16-cell U, all 16 rows whatever support removes, because they reproduce records made on
+  all 16 cells.
 - α = 0.01 / L is the level of each family (§4.6). With L = 17 it is 5.88 × 10⁻⁴.
 - For pseudo-experiment i, X_i = U x_i(`xsec_flat`) and T_i = U x_i(`xtrue_flat`).
 - For the toys, X_i first gets LL5D's lateral and normalization surrogate (§4.4). The draws are the ones recorded in
@@ -559,7 +658,8 @@ For each binning, for each set of §3.2 with n pseudo-experiments, in each teste
   This is part of the nominal-rate statement above.
 - **Where the first condition can hold** **(arithmetic)**:
   - the four toy sets (n = 300) at every binning, since K ≤ 224 leaves n − K ≥ 76;
-  - the s5e nominal set (n = 40) at a binning with K ≤ 10: so far only P-Eav, P-q3 and P-W;
+  - the s5e nominal set (n = 40) at any binning with K ≤ 10: as printed, P-Eav, P-q3 and P-W, and any other binning
+    whose support leaves at most 10 bins;
   - no set of 16 or 20 pseudo-experiments, at any binning.
 - **The test:** FAIL if p_joint < α.
 
@@ -620,8 +720,9 @@ For each binning, for each set of §3.2 with n pseudo-experiments, in each teste
     count.
   - The per-bin diagnostic uses all 1,000 matrices, since it needs only their diagonals. It is omitted in a bin that
     cannot be graded (σ_T,m not positive and finite). In a gradable bin, a simulated matrix whose diagonal entry
-    there is not positive and finite is left out of that bin's average, and the per-bin divisor is printed. It is computed even
-    where no joint family exists.
+    there is not positive and finite is left out of that bin's average, and the per-bin divisor is printed. If all
+    1,000 are left out, that bin's tail is omitted, with divisor 0. The per-bin diagnostic is computed whether or
+    not a joint family exists, and whether or not it is eligible.
   - These probabilities are frozen, with their sha256, in step 5 of §6's order, before any toy error is formed.
   - After grading, the joint tail is the mean over the passing matrices of P(Binomial(300, q(C_T*(ℓ))) ≤ c_J). The
     per-bin tails are formed the same way from c_m. They average binomial tails, not contents, because the 300 toys
@@ -631,7 +732,8 @@ For each binning, for each set of §3.2 with n pseudo-experiments, in each teste
     tool's tests, not assumed.
   - Also printed: the Hartlap-scaled statistic χ²_i (N − K − 2) / (N − 1).
 - **Seeds.** `ll5d.NULL_SEED` is a table keyed by tune and reading (`nd-unfolding/ll5d.py:82`). For tune and reading
-  k, binning index i (0 to 16 in §2.4's order) and branch j (0 for branch 50, 1 for N), the stream root is
+  k, binning index i (its row in §2.4's final table, 0 to L − 1) and branch j (0 for branch 50, 1 for N), the stream
+  root is
   `numpy.random.SeedSequence(entropy=[ll5d.NULL_SEED[k], i, j])`. Its `spawn(3)` gives three children:
   - child 0 gives the fixed reference's integer seed, `int(child.generate_state(1, numpy.uint32)[0])`;
   - child 1 feeds `numpy.random.default_rng`, which draws the 1,000 matrices in order;
@@ -646,14 +748,14 @@ statistic's inputs are fixed here:
 | statistic | inputs |
 |---|---|
 | closure at a calibration truth, per-cell and joint | each CAL-CLOSURE rerun's estimate and truth (its side file at M224-pub) |
-| the toys' errors, for closure and coverage | each toy's estimate and truth; the data central value F; S1's lateral block at the 16 cells for the signs; the data lateral endpoints for δ_b; the toy's draws s_b, z |
+| the toys' errors, for closure and coverage | each toy's estimate and truth; the data central value F; the central unfold at T for X̂_T; S1's lateral block at the 16 cells for the signs; the data lateral endpoints for δ_b; the toy's draws s_b, z |
 | C_T at T and reading r, branch 50 | the tune's central, seed-45 control and 175 blocks; stat ids 1-50; the data lateral endpoints and F; C_model from the 4 C_model unfolds |
 | C_T at T and reading r, branch N | the same, with stat ids 1-2,000 |
 | closure resolution at a calibration truth, ρ_m = σ_m / F_m | the data band of §4.5 from the measurement (2,000 replicas) |
 | closure resolution at a held-out tune and reading, ρ_m = σ_T,m / X̂_T,m | C_T of branch N at that tune and reading |
 | coverage, branch 50 or N | C_T of that branch at that tune and reading |
 | control 4 | the saved release files, by the release recipe (the 50 replicas) |
-| control 5 | branch 50's tune inputs |
+| control 5 | `remade`'s inputs: S1 from `s1_assembly.npz`, the full 16-cell U, the flux weights, C_model_frac, and branch 50's tune products; and the saved endpoint files for its endpoint check |
 | controls 1-3 and 6-11 | the inputs named in §6 |
 | printed: the data band at the fine-grid binnings, branch 50 | the saved release files |
 | printed: coverage of the data band | the measurement's data band (2,000 replicas) |
@@ -662,7 +764,7 @@ statistic's inputs are fixed here:
 
   | use | F | lateral endpoints x_b(0), x_b(1) |
   |---|---|---|
-  | control 5, the LL5D reproduction | the saved release central value (`s1["f"]`) | none: `remade` takes S1's saved lateral block |
+  | control 5, the LL5D reproduction | S1's saved F, `s1["f"]` from `s1_assembly.npz` | `remade` takes S1's saved lateral blocks; the endpoint check uses the saved release endpoint files |
   | the graded C_T (its g = X̂_T / F) and the toys' lateral surrogate, at every binning on the fine grid | the saved release central value | the saved release endpoint files |
   | the same at M224-pub | the union side file of ibu-chi's central value | the union side files of ibu-chi's endpoints |
   | the calibration resolution ρ_m = σ_m / F_m, at every binning | ibu-chi's central value | ibu-chi's endpoints, inside σ_m (§4.5) |
@@ -677,8 +779,9 @@ statistic's inputs are fixed here:
 **Branch 50: the replicas LL5D used.**
 - C_T's stat block is the sample covariance of LL5D's 50 stat-replica unfolds at T, as reruns that reproduce the saved
   files. Every other block is the same as in branch N.
-- The first condition reads K ≤ 18. So a joint coverage family exists at C16, P-pT, P-p∥, P-Eav, P-q3 and P-W, if
-  their K stays at most 18.
+- The first condition reads K ≤ 18. So a joint coverage family exists at any binning whose K is at most 18: as
+  printed, C16, P-pT, P-p∥, P-Eav, P-q3 and P-W, and also either muon grid or any two-dimensional projection whose
+  support leaves at most 18 bins.
 - **At either fine muon grid the branch-50 joint coverage family is ineligible if K > 18**, as the rule gives.
 - Per-cell coverage (§4.4) is graded at every binning.
 - A data band from the released 50 replicas is printed at the fine-grid binnings only.
@@ -729,13 +832,21 @@ count.
   factors of §3.3 are applied per fine pT bin before the difference.
 - At the 16 cells LL5D takes v = B[:, k] / √B[k, k], where B is S1's lateral block and k the first index of its
   largest diagonal entry (`ll5d_b.py:443-451`). That v equals ε_b · U₁₆ δ_b / 2, with ε_b = +1 or −1.
-- At every binning v_b = ε_b · U δ_b / 2, with the same ε_b. If B[k, k] = 0, v_b is zero, as in LL5D.
+- At every binning v_b = ε_b · U δ_b / 2, with the same ε_b.
+- **A vanished block.** If B[k, k] = 0, S1's 16-cell block for band b is zero and fixes no sign. Then v_b is zero at
+  EVERY binning, as in LL5D, even where δ_b is non-zero in finer bins (a cancellation inside the 16 cells can hide
+  a fine-grid difference). The readout names such a band and prints, per binning, the largest |U δ_b| / 2 it
+  leaves out.
 - At M224-pub, δ_b is the difference of the two endpoints' union histograms (§3.5). For the MINOS band each union bin
   takes the factor of its parent fine pT bin.
 - So a toy's lateral draw moves the same fine-grid difference in the same direction at every binning.
 - **The surrogate** is LL5D's: X̂_i = (X_raw,i + Σ_b s_b,i · v_b ∘ g) × (1 + 0.014 z_i), with s_b,i and z_i from the
   toy's meta (`nd-unfolding/fd_1b_score.py:249-257`, as called at `ll5d_b.py:593-614`, where the lateral term is
   s_b · Δ_b · g / 2 with Δ_b = 2 v_b).
+- **The transfer is applied after projection, at each binning:** g = U x̂_T / U f, with x̂_T the central unfold at T
+  and f the data central value, both projected on that binning's U. LL5D passes the central unfold, not the truth
+  (`ll5d_b.py:431`, `:613`). At M224-pub x̂_T and f are the two products' `union_xsec`. At C16 this is LL5D's
+  surrogate exactly (control 5). It overrides ENSEMBLE §3.3's cell-by-cell transfer for grading (§3.4).
 
 **The reference is the additive model, with C_T held fixed.**
 - The question is whether the band covers as often as the additive model of the systematics predicts, not whether it reaches a fixed
@@ -796,8 +907,9 @@ count.
   C_e + C_model_abs + C_resp + C_PL,5D, with F = U x(central). It is an internal diagnostic.
 - Control 4 runs the same code on the saved release files at the 16 cells.
   - The MINOS lateral factors are applied per fine pT bin before U.
-  - C_model's ratios need U x_0 > 0 in every tested bin. C_PL,5D's need U T_P > 0 and a positive weighted period
-    mean. A tested bin that fails is a STOP. It is checked in step 5 of §6's order, before any division and any residual.
+  - C_model's ratios need U x_0 > 0 in every tested bin. Where the C_PL,5D block is used, its ratios need U T_P > 0
+    and a positive weighted period mean. A tested bin that fails is a STOP. It is checked in step 5 of §6's order,
+    before any division and any residual. A C_PL,5D block left out by §3.5's optional rule is not checked.
 - **It enters only** the resolution of §4.1 at calibration truths (ρ_m = σ_m / F_m), and the printed ratios of
   §4.7.
 - It is not a reported uncertainty. It appears only in the internal receipt and readout (§7.3), and nowhere else.
@@ -827,13 +939,17 @@ count.
   positive and finite has no resolution. It is unresolved, so its family is at best INCONCLUSIVE. Its closure test
   still runs.
 - **Coverage:** a bin whose σ_T,m is not positive and finite cannot be graded. It is given p = 1 and listed as
-  ungradable.
+  ungradable. C_T is a sum of positive semi-definite blocks, so its diagonal is not negative. A zero diagonal entry
+  does not stop the reference: the additive model draws its error vectors from its laws as usual, the bin's count
+  and π_m are not formed, and the other bins are graded from the same draws.
 - Holm's divisor stays K. An ungradable bin still counts.
 - A zero or non-finite spread in any bin makes that set's joint closure family INCONCLUSIVE, since its correlation
   matrix is undefined.
-- A printed-beside quantity is omitted, with the reason, only if it needs an input that failed, its family is
-  ineligible, or its joint family is INCONCLUSIVE (then neither c_J nor χ²_i exists, so the joint estimation-noise
-  tail and the Hartlap-scaled statistic are omitted). Every other printed-beside quantity is printed.
+- A printed-beside quantity is omitted, with the reason, only if: it needs an input that failed; or it needs the
+  joint statistic and the joint family is ineligible or INCONCLUSIVE (then neither c_J nor χ²_i exists, so the joint
+  estimation-noise tail and the Hartlap-scaled statistic are omitted); or its average is empty (divisor 0). The
+  per-bin quantities, the per-bin estimation-noise tails included, are printed whether or not a joint family exists.
+  Every other printed-beside quantity is printed.
 - A printed ratio or pull whose denominator is zero, non-finite or invalid (a zero spread, an invalid band) is printed
   as "undefined", with the reason.
 - An ineligible joint family (its first condition fails) has no verdict. The readout lists it as ineligible, and it is
@@ -859,7 +975,7 @@ count.
 | P-q3 | 7 | 11 + 1 | 2 + 2 | 2 + 2 | 20 | 2 + 2 |
 | P-W | 6 | 11 + 1 | 2 + 2 | 2 + 2 | 20 | 2 + 2 |
 | each of the 9 two-dimensional projections | 42 to 112 | 11 + 0 | 2 + 2 | 2 + 0 | 17 each, 153 in all | 2 + 2 |
-| **all** | | | | | **304** | **68** |
+| **total, primary** (`minus2` and calibration) | | | | | **304** | **68** |
 
 - The calibration joint family is the s5e nominal set where K ≤ 10. The "2" columns are G18 and AR23.
 - In this scenario the beside families number 114 for branch 50 and 68 more for branch N. The gates allow up to 136
@@ -870,8 +986,10 @@ count.
   families before branch N and 408 with it **(arithmetic: 20 and 24 per binning)**.
 - The support receipt writes the actual family ledger. The union bound is computed for that ledger only.
 - Suppose every primary null hypothesis were true and every test exact. Then the chance of at least one false FAIL
-  would be at most 340 × 0.01/17 = 0.20 without branch N's families, and at most 408 × 0.01/17 = 0.24 with them (the
-  union bound, **arithmetic**; any bound is capped at one). The study as a whole has no 1 % error rate.
+  among the primary families (`minus2` and calibration) would be at most 340 × 0.01/17 = 0.20 without branch N's
+  families, and at most 408 × 0.01/17 = 0.24 with them (the union bound, **arithmetic**; any bound is capped at one).
+  These are primary-only bounds. Across both readings the ceilings are 476 and 612 families, and the bounds 0.28 and
+  0.36 **(arithmetic)**. The study as a whole has no 1 % error rate.
 - With two held-out tunes there is no rate across generator truths. There is a per-bin coverage rate within each
   tune, reading, binning and branch.
 
@@ -940,21 +1058,30 @@ to the director.
      volumes of each parent's daughters sum to the parent's volume.
    - Every grid bin inside its Ω lies in exactly one bin of each binning on that grid.
 3. **Support reproduction** (§2.3).
-4. **The data band at the 16 cells.** The same code with the 16-cell U must reproduce the reported covariance CSV of
-   §3.3. The tolerance is 1e-10 of its largest absolute entry, element by element.
-5. **C_T at the 16 cells, on identical inputs.** At each tune and reading, the tool's build with the 16-cell U, fed
-   exactly `remade`'s inputs (S1's saved lateral block, the saved F `s1["f"]`, and branch 50's tune products), must
-   equal `ll5d_b.remade`'s output to 1e-12 of the largest absolute entry (`ll5d_b.py:426-456`). This covers C_T, the
-   laws and the lateral vectors. It checks the tool's code, not the new measurement. The graded C_T on the fine grid
-   takes the same saved F and saved endpoints (§4.3's sources), so a single-precision measurement product cannot
-   make this control fail.
+4. **The data band at the 16 cells.** The same code with the full 16-cell U must reproduce the reported covariance
+   CSV of §3.3. The tolerance is 1e-10 of its largest absolute entry, element by element.
+5. **C_T at the 16 cells, on identical inputs.** At each tune and reading, the tool's build with the full 16-cell U,
+   fed exactly `remade`'s inputs, must equal `ll5d_b.remade`'s output to 1e-12 of the largest absolute entry
+   (`ll5d_b.py:426-456`, with its inputs set up at `:482-492`). Both sides take:
+   - S1 from `s1_assembly.npz` (§3.3), read by `fd_1b_score.load_s1`: its F, `s1["f"]`, and its lateral blocks;
+   - U = `functional_matrix(fine_map(h2_definition.json))`, all 16 rows;
+   - the flux weights, `flux_weights` of the flux constraint (§3.3);
+   - C_model_frac, from `mc.cmodel_parts(s1_assembly.npz, cmodel_5d.json)`;
+   - branch 50's tune products: the central and seed-45 unfolds, the 175 blocks and stat ids 1-50.
+   This covers C_T, the laws and the lateral vectors. It checks the tool's code, not the new measurement.
+   - **The endpoint check.** The full 16-cell U applied to the saved endpoint files, with the MINOS factors per fine
+     pT bin, gives Δ_b. ¼ Δ_b Δ_bᵀ must equal S1's block `lat:b` to 1e-10 relative, as in
+     `fd_1b_score.lateral_deltas` (`fd_1b_score.py:160-177`). ε_b · Δ_b / 2 must equal `remade`'s v_b to 1e-12 of its
+     largest entry. So the endpoint vectors that grading uses are checked, in magnitude and sign, against S1.
+   - The graded C_T on the fine grid takes the same saved F and saved endpoints (§4.3's sources), so no weight
+     column and no new product can make this control fail.
 6. **Denominators and signs,** before any residual: C_model's and C_PL,5D's denominators (§4.5), F_m > 0, X̂_T,m > 0,
    T_i,m > 0, and finite estimates and truths in every tested bin (§4.6). It runs on the projections, before any
    division: `remade` divides by F while it builds C_T. Each check applies only where its input is consumed. The edge
    cases that need residuals (zero spreads) are applied when the residuals are formed, in step 7.
-7. **The F0 residuals at the 16 cells.** After items 1-6, and before any muon-cell residual is formed, the CAL-CLOSURE
-   files projected on the 16-cell U must reproduce F0's per-experiment table (§3.3). Rows are matched by set and seed.
-   The tolerance is a relative 1e-12.
+7. **The F0 residuals at the 16 cells.** After items 1-6 (item 3 runs at step 2 of the order below), and before any
+   other residual is formed, the CAL-CLOSURE files projected on the full 16-cell U must reproduce F0's per-experiment
+   table (§3.3). Rows are matched by set and seed. The tolerance is a relative 1e-12.
 - Items 4, 5 and 7 reproduce numbers already on record or already computable. They read no new 16-cell quantity.
 8. **Branch N's controls** (§4.3), before any toy error is read in branch N.
 9. **Same seed, by role.** Whether each rerun reproduces its saved file is a gate whose outcome is not known now.
@@ -977,41 +1104,55 @@ to the director.
      file's, which holds because the writer runs at the saved file's version (§3.4). For the toys the meta includes
      the lateral draws s_b and the normalization draw z.
    - **(b) The measurement's products that have a saved release file:** the central value, the 10 lateral endpoints,
-     the 175 universes, and replicas 1-50. They come from ibu-chi's new writer, so their meta is not compared with the
-     saved file's. Three checks, in order:
+     the 175 universes, and replicas 1-50. They come from ibu-chi's wrapper around the unchanged writers (ENSEMBLE
+     §1). Three checks, in order:
      - **identity:** the product's role, its item (central, universe tag, endpoint, replica id), its seeds, and its
-       input and configuration digests equal ibu-chi's bound roster and pins;
-     - **the weights:** ENSEMBLE §5's C-KEY, C-ROW, C-F and C-READBACK pass. So the stored per-event weights, at the
-       stored precision, rebuild the product's histogram, and a permutation of weight rows fails C-KEY, including a
-       swap within one fine bin, which no histogram can see (the row-alignment control, DECISION-20261207c `:65`);
-     - **reproduction:** its `xsec_flat`, read as float64, reproduces the saved file's: exactly when stored in
-       float64, and within ENSEMBLE §5's single-precision tolerance when stored in float32 (DECISION-20261207b,
-       item 2).
+       input and configuration digests equal ibu-chi's bound roster and the pre-pilot pin manifest;
+     - **the weights,** from the producer's receipt (§3.4, who checks what): ENSEMBLE §5's C-KEY, C-ROW, C-F, C-FILE,
+       C-SELF, C-FLOW and C-READBACK passed. So the stored weight column, at its float32 precision, rebuilds the
+       product's histogram, and a permutation of weight rows fails C-KEY, including a swap within one fine bin, which
+       no histogram can see (the row-alignment control, DECISION-20261207c `:65`). The grader verifies the receipt; it
+       cannot rerun these;
+     - **reproduction:** ENSEMBLE §5's C-BIND. The product's non-meta arrays equal the saved file's bitwise, with
+       dtype and shape, and its meta is equal under the writer's comparator (§3.4). For the endpoints, §8's binding
+       test allows the new dump digests (ENSEMBLE §8 (iv)). The float32 bounds apply to the weight column only.
    - **(c) Products with no saved file:** the tune stat ids 51-2,000, checked by A2 §4, and the measurement's
      replicas 51-2,000. Both pass the identity check of (b) against their bound roster, seeds and pins. The
-     measurement's replicas also pass the weight checks of (b). In both, the code digests must equal those of
-     products of the same writer that passed (a) or (b), and every array is finite.
-   - **The side file's meta** names the product's sha256, the wrapper's code sha256 and the inputs' sha256s. Each is
-     checked against the run's pins.
+     measurement's replicas also pass the weight checks of (b), and ENSEMBLE §0.1's C-SAMECODE and, for the members it
+     declares, C-REPEAT, from the receipt. In both, the code digests must equal those of products of the same writer
+     that passed (a) or (b), and every array is finite.
+   - **The side file's meta** (§3.4) is checked against the run's pins: its `product_identity_sha256` against the
+     product beside it, recomputed by the grader (C-LINK), and its code and input digests against the pre-pilot pin
+     manifest.
    - **Provenance.** `ll5d_b.run_unfold` skips an item whose product already exists (`ll5d_b.py:309-311`). So each
-     product must come from a fresh write into a new empty directory. On a resume, an existing product counts only if
-     its side file exists, the side file's meta names that product's sha256, and both pass this control. Otherwise
-     STOP.
-   - **The side file's meta must name the sha256 of the product file it sits beside,** as staged. A mismatch is a STOP.
+     product must come from a fresh write into a new empty directory (C-FRESH, from the receipt). On a resume, an
+     existing product counts only if its side file exists, its `run.json` names that product's raw sha256, the side
+     file's `product_identity_sha256` matches the product, and all pass this control. Otherwise STOP.
+   - **The side file must be the one for the product it sits beside,** as staged: its `product_identity_sha256`
+     equals the grader's recomputation from that product, and the member's `run.json` names the product's raw
+     sha256. A mismatch is a STOP.
    - Each (saved product, rerun product, side file) triple, or (product, side file) pair where nothing was saved, is
      pinned by sha256 in the inputs revision. A missing side file, a STOP.json from the wrapper, or a triple or pair
      not on the list is a STOP.
-10. **The union grid.** For every product with a side file, `union_xsec` (and `union_xtrue` where the role has a
-    truth), times the union volumes and summed onto this analysis's pT edges, must equal `xsec_flat` (and
-    `xtrue_flat`) times the fine volumes, bin by bin.
-    - The side file's edge arrays (ENSEMBLE §3) must equal §1's union edges, and its arrays must be C order, dtype
-      float64 and shape (17, 16, 7, 7, 6). These are checked first.
-    - **Where the parent fine bin is zero,** both daughters must be exactly zero.
-    - **Elsewhere** the bound is the interface's C-F bound for the product's dtype (ENSEMBLE-DECLARATION §5, its
-      constant `ensemble_common.F_RTOL`; ibu-chi's message gives 1e-12 relative for float64 and 1e-6 for float32). So
-      the grader and the wrapper use the same tolerance.
-    - Summed inside Ω_u, the side file equals the Ω sum, at the interface's 16-cell bound `ensemble_common.F16_RTOL`.
-    - This control cannot see weight moved between the two daughters of a split bin. So the wrappers' package must
+10. **The union grid,** rerun by the grader on every side file it holds. It is ENSEMBLE §5's C-UNION (a), at its
+    bound.
+    - **First, the members.** `union_edges_0..4` must equal §1's union pT edges and the fine p∥, E_avail, q3 and W
+      edges of `s5p_stage1_inspect.py:38-44` (ENSEMBLE §3.3). `union_xsec` (and `union_xtrue`) must be C order,
+      float64 and shape (17, 16, 7, 7, 6).
+    - **Parent conservation.** For every product with a side file, `union_xsec` (and `union_xtrue` where the role has
+      a truth), times the union volumes and summed over each parent fine bin's daughters, must equal `xsec_flat` (and
+      `xtrue_flat`) times the fine volume, bin by bin, to 1e-12 relative. The bound is the same for every product,
+      whatever the writer's dtype: the side file is float64, and the product is compared as written. Where the parent
+      fine bin is zero, both daughters must be exactly zero.
+    - **The 16 reported cells.** The side file summed inside Ω_u on the full 16-cell map must equal the product
+      summed inside Ω, cell by cell, to 1e-12 relative. It follows from conservation, and is checked separately so
+      that a mask error shows.
+    - **The independent published-bin check** is C-UNION (b). It needs the captured rows, so it runs in the producer
+      on every side file, and the grader verifies its PASS in the receipt (§3.4).
+    - **The lateral re-sum.** For each endpoint pair, the grader re-forms Δ_b^∪ from the endpoints' `union_xsec`, with
+      the MINOS factor of each union bin's parent fine pT bin, and checks that it re-sums on the full 16-cell map to
+      control 5's Δ_b, to 1e-12 relative (ENSEMBLE §5's C-LAT).
+    - These checks cannot see weight moved between the two daughters of a split bin. So the wrappers' package must
       include an independent event-level histogram of the daughters, before production. It runs on one pilot product
       for each distinct extraction path: each `ll5d_b` role that writes a truth, the stat role, each calibration
       writer, both paths of `pvl_unfold` (the signal-only closure path if its products are made, and the refined
@@ -1019,33 +1160,45 @@ to the director.
     - **The same pilot reproduces one A7 `f4` file of each recorded `s5p_nullexp.py` version** (`ac929ea7…` and
       `4cfed582…`), each with its side file and its daughter histogram, before production. A version with no
       passing pilot file is a STOP for its files.
+    - **A row at a shifted edge.** The pilot includes a row whose float32 pT is within half a float32 ulp of 0.075,
+      0.325 or 0.475 GeV. Its daughter is fixed by its unjittered coordinate (§3.4), whatever the jitter.
+    - **The within-cell correction** at the three shifted pT edges (DECISION-20261207c `:64`) is the pilot's own
+      separate measurement, with its own record. Conservation and C-UNION (b) cannot measure it, since both hold for
+      any split of a parent. It qualifies no verdict here, and is printed beside M224-pub.
 11. **The seed control on every grid.** At each tune, the central unfold's `xsec_flat` must equal the seed-45 unfold's
     bitwise inside Ω, and its `union_xsec` must equal theirs bitwise inside Ω_u. This covers every binning's
     projection, which `remade`'s 16-cell check (`ll5d_b.py:431-433`) does not. A failure is a STOP, like every other
     control.
 
 **The order.**
-1. Control 1 (the inputs) and control 2 (the maps).
-2. The support receipt is written and committed, with the stream roots of §4.3.
-3. Controls 9 and 10 on every input triple and pair, and control 1's schema check on the saved-only inputs. No matrix
-   or residual uses an input before it passes.
+1. The optional rosters are resolved (§3.5). Then control 1 (the inputs) and control 2 (the maps).
+2. Control 3 (the support reproduction) and §2.3's indexer check (the union indexer with the fine edges equals
+   `fine_index` on every row). Only then is the support receipt written and committed, with the stream roots of
+   §4.3.
+3. The producer receipts are verified against both manifests (§3.4). Then controls 9 and 10 on every input triple
+   and pair, and control 1's schema check on the saved-only inputs. No matrix or residual uses an input before it
+   passes.
 4. Control 11, once per tune and grid, on the two authenticated seed roles.
-5. Every input is projected at every binning. Control 6 checks finiteness, signs and denominators on the projections,
-   before any division. Then the data band and each C_T are built for both branches, with controls 4, 5 and 8, and
-   the references π_m(T), q(T) and the estimation-noise diagnostics are computed. Their matrices and sha256s are
-   written. No toy error and no residual has been formed.
-6. Control 7 forms the 16-cell residuals of the CAL-CLOSURE files.
+5. Every input is projected at every binning: on the support-masked U for grading, and on the full 16-cell U for
+   controls 4, 5 and 7. Control 6 checks finiteness, signs and denominators on the projections, before any division.
+   Then the data band and each C_T are built for both branches, with controls 4, 5 and 8, and the references π_m(T),
+   q(T) and the estimation-noise diagnostics are computed. Their matrices and sha256s are written. No toy error and
+   no residual has been formed.
+6. Control 7 forms the 16-cell residuals of the CAL-CLOSURE files, on the full 16-cell U.
 7. Only then is any residual formed for grading, at any binning. The zero-spread edge cases of §4.6 apply here.
 
 ## 7. The plan after binding
 
 ### 7.1 The staging connect, its own fenced package
 
-- **What:** the 1,918 saved files of §3.3, 2,091,683,238 B. They are the same-seed references and the support input.
+- **What:** the 1,919 saved files of §3.3, 2,091,802,511 B. They are the same-seed references, the support input and
+  S1's assembly.
   - From `mnv-at-risk-20261111`: F0 rows 1-4 out of `f0b.tar`; `central.tar`; 30 of `cstat.tar`; 6 of `cpl.tar`;
     and `of_inputs_5d.npz` out of `shared_inputs`. These groups are tar-verified, not re-read member by member.
   - From `mnv-ll5d-unfolds-r2-20261116`: `toys.tar` and `null_roles.tar`, every member re-read.
   - From `mnv-rsn-inputs-20261111`: the four C_model unfolds, every member re-read.
+  - From scratch: `s1_assembly.npz` at `/pscratch/sd/j/josephrb/fd-1b-inv-20261101/i0/in/s1/`, hashed against its pin
+    (§3.3) before it leaves NERSC.
 - **A second fetch** brings the reruns' products and side files after they are made. It is part of the same package
   if they exist at binding, and its own package otherwise.
 - **How:** htar extracts to scratch, never to CFS. Each staged file is hashed against its pin before it leaves NERSC.
@@ -1058,8 +1211,20 @@ to the director.
 - `nd-unfolding/v2_f2d_grade.py`, with tests on synthetic fixtures. Size and power are tested separately.
   - Size: null fixtures give a FAIL rate no higher than the declared level.
   - Power: a planted bias well above the resolution gives FAIL; planted under-coverage gives FAIL.
-  - A non-positive σ_T,m gives an ungradable coverage bin and INCONCLUSIVE. A non-positive band gives an unresolved
-    closure bin whose closure test still runs, so a closure FAIL stays a FAIL (§4.6).
+  - A non-positive σ_T,m gives an ungradable coverage bin: INCONCLUSIVE when no other bin is rejected, and FAIL when
+    another, valid bin of the family is rejected (§4.6). Likewise an unresolved closure bin gives INCONCLUSIVE alone,
+    and FAIL beside a rejected closure bin, whose test still runs.
+  - The diagnostics: an empty simulated average is omitted with divisor 0; an ineligible or INCONCLUSIVE joint family
+    omits only the joint diagnostics, and the per-bin path still runs; a zero diagonal of C_T leaves the other bins'
+    reference unchanged.
+  - The optional rosters: an absent, a partial and a failed optional block each give a named omission and no STOP;
+    a failure in a kept block after resolution gives a STOP.
+  - The union side files: a row at a float32 coordinate within half an ulp of a union-only pT edge is placed by its
+    unjittered coordinate; a parent-conservation miss above 1e-12, a wrong edge member, and a side file paired with
+    another product's identity are refused.
+  - The receipts: a missing, unpinned or non-PASS producer receipt is a STOP.
+  - Control 5: on synthetic S1 inputs, the tool's build equals `remade`'s, and a flipped endpoint sign fails the
+    endpoint check.
   - Each conditioning rule: no family when its first condition fails; INCONCLUSIVE when another condition fails.
   - The family list and its union bound follow from K, n and N alone, for every binning.
   - The inverse-bias factor (N − 1) / (N − K − 2) is reproduced by simulation within its Monte Carlo error.
@@ -1104,9 +1269,10 @@ to the director.
   - support from 32.8 million simulation rows: a few minutes;
   - the matrices, the fixed references (2,000,000 vectors) and the diagnostics (1,000 matrices × 20,000 vectors),
     per binning, tune, reading and branch: one to three hours;
-  - grading the toys, null roles, tune replicas and calibration files of §3.5 (7,964 required products before side
-    files, most of about 0.5 MB) at 17 binnings: about two hours per branch, scaled from
-    rev 6's one hour at eight binnings (no measured basis);
+  - grading at 17 binnings: about two hours per branch, scaled from rev 6's one hour at eight binnings (no measured
+    basis). The required products before side files are 7,964: the toys, null roles, tune stat replicas and
+    calibration files of §3.5 are 5,774 (1,200 + 454 + 3,900 + 220), and the measurement's and C_model products
+    2,190 (1 + 2,000 + 175 + 10 + 4), most of about 0.5 MB;
   - the mutation campaign: a few hours. It goes to the director first.
 - **Disk:** about 2.1 GB staged, plus the outputs.
 - **Tokens (my estimate):**
@@ -1168,8 +1334,9 @@ All at main `c539875867909e222510852ed131d202ec67ba0a`.
 3. **Who reads the verdict table first** (§7.3). It is the director, unless the director names another reader.
 4. **The list of binnings** (§2.4). Joseph may add or remove one before binding. The level follows as 0.01 / L.
    A pT projection on MINERvA's edges would be one possible addition.
-5. **The level.** I chose 0.01 / L per family so that the union bound over the whole list stays near rev 2's 0.17 for
-   one binning (0.20 here, at the 340-family ceiling before branch N). The cost is resolution: at a fine muon grid, a
+5. **The level.** I chose 0.01 / L per family so that the primary union bound (the `minus2` and calibration
+   families) over the whole list stays near rev 2's 0.17 for one binning (0.20 here, at the 340-family primary
+   ceiling before branch N). The cost is resolution: at a fine muon grid, a
    bin under-covering at 0.60 is caught 6 % of the time, against 16 % at 0.01 **(exact binomial, arithmetic)**. The
    other choice is 0.01 per family, whose union bound over the same ceiling is 3.40, so it gives no bound at all once
    capped at one. I recommend 0.01 / L.
@@ -1177,8 +1344,58 @@ All at main `c539875867909e222510852ed131d202ec67ba0a`.
    2D projections to the declared binnings, and rerun the injection closures". **DONE in rev 7 for the projections,
    by the director's rule of 2026-12-08** (§2.4): the nine pairs that hold a hadronic observable, so L = 17. The
    injection closures are outside this declaration (Scope, at the top).
+7. **The union-grid transfer of the lateral surrogate.** ENSEMBLE revision 4 §3.3 transfers it cell by cell with
+   the truth's `union_xtrue`. LL5D's bound call uses the central unfold at T, and this declaration transfers after
+   projection at each binning (§3.4, §4.4), which equals LL5D's surrogate at C16. This lane sent that resolution to
+   ibu-chi on 2026-12-08. Until a bound ENSEMBLE revision states it, §3.4's override governs grading. **Default:
+   ENSEMBLE adopts it in its next revision.**
 
 ## 11. Revisions
+
+### In rev 8
+
+Rev 7 (804b4d37) was read by codex-school2 (gpt-6.2-sol, 2026-12-08T03:42Z to 03:47Z). VERDICT REVISE, with 3
+BLOCKER, 3 MAJOR and 2 MINOR findings. Of rev 6's eight findings it marked 1 FIXED and 7 PARTLY. It confirmed every
+L = 17 threshold, the family ledger and INPUTS.tsv byte for byte. Each rev 7 finding and its fix:
+
+1. BLOCKER, the grader's evidence for the measurement's weights. §3.4 now says who checks what. The producer runs
+   every control that needs the captured rows. The pre-pilot pin manifest binds roster, configuration, code set,
+   input, table, comparator and receipt schema. The post-production receipt manifest binds each member's raw product,
+   identity, side-file and column digests and its control verdicts. The grader verifies the receipts and runs what
+   its inputs support. The pilot must show C-KEY (2) failing on a within-cell swap of unequal weights, and C-UNION (b)
+   failing on a moved sliver weight. §3.4's Dtypes paragraph separates the float32 weight column from the products,
+   which reproduce bitwise under C-BIND. §0 and §3 are corrected to match.
+2. BLOCKER, the union conventions. Every product uses ENSEMBLE §3.1's unjittered float32 truth coordinates, for both
+   the union bin and the parent fine bin. Lateral law: ENSEMBLE revision 4 §3.3 now has LL5D's endpoint difference.
+   Its cell-by-cell transfer with the truth is overridden for grading by §4.4's transfer after projection with the
+   central unfold at T (§3.4, §10 item 7). Control 10 is C-UNION (a) at 1e-12 relative for every product, with the
+   16-cell agreement and the lateral re-sum stated. C-UNION (b) runs in the producer on every side file. The pilot
+   tests a row at a shifted edge and carries DECISION-20261207c `:64`'s within-cell measurement separately.
+3. BLOCKER, control 5's inputs. `s1_assembly.npz` (`db000707…`, 119,273 B, its scratch source) is in §3.3 and §7.1,
+   with `cmodel_5d.json`. Control 5 names both sides' operands: S1's F and lateral blocks, the full 16-cell U, the
+   flux weights, C_model_frac and branch 50's tune products. A new endpoint check tests the saved endpoint files'
+   Δ_b and signed v_b against S1. A band whose 16-cell block vanishes has v_b = 0 at every binning, and the readout
+   names it.
+4. MAJOR, the import trace. §3.4 cites ENSEMBLE revision 4 by section: §0.1, §1, §2, §3.1-§3.3, §5's bounds and
+   controls (C-DRIFT, C-LINK and C-LAT included), §6 and §8. It cites A2 §6 item 2 for disjoint seeds, and A3 §1,
+   §§3-5 and §6. The per-run fields are exactly ENSEMBLE's six plus the declared treatments, in one comparator per
+   writer that never widens. The side-file meta is ENSEMBLE §3.3's, with no seeds. The runtime includes LightGBM
+   where recorded. The pre-pilot pin manifest and the post-production receipt manifest are named.
+5. MAJOR, the optional products. Optional rosters are resolved before control 1: a failed block is a named omission,
+   and a kept block is required. The fine-grid data bands take C_resp and C_PL,5D from the saved products, with each
+   band's own F in diag(F) P_rel diag(F). The NuWro files have a saved-only path. The period denominators are
+   checked only where that block is used. Fixtures were added.
+6. MAJOR, the preflight and edge cases. Control 3 and the indexer check run before the support receipt. The full
+   16-cell U serves controls 4, 5 and 7, the masked U grading. Fixtures cover mixed verdicts. An empty simulated
+   average is omitted with divisor 0. The joint-only omission leaves the per-bin path. A zero C_T diagonal leaves the
+   other bins' reference unchanged.
+7. MINOR, the binning rule and labels. Seed indices come from the final table. The grid is marked. The K gates are
+   stated for every binning. The bounds are labelled primary, with the both-readings figures. Closure is described as
+   mean fractional error. S1, F0 and LL5D are defined.
+8. MINOR, attributions and costs. The 0.22 node-h projection charge is removed: 0.024 node-h prices an injection
+   closure unfold, not a projection. The pair rule is the director's message of 2026-12-08, and the list's dates are
+   stated. The `789271bb…` digest is attributed to blob `14f7a01186be`. The truth-row and edge citations are
+   replaced. The 7,964 products are split into 5,774 and 2,190. §0's hours match §8's.
 
 ### In rev 7
 
