@@ -410,6 +410,19 @@ def gate_ratio(acc, cname, d):
                     acc.get(f"GA2|{cname}|{d}"), acc.get(f"GB2|{cname}|{d}"), acc.get(f"S2|pz_lt_20|{cname}|{d}"))
 
 
+def atime_report(pre):
+    """On a refusal, re-stat every input stat-ed so far and name any whose atime moved (read defratio-r1 MINOR 4:
+    the exit stays 3, but the purge exposure is still reported)."""
+    for path, at in pre.items():
+        try:
+            now = os.stat(path).st_atime_ns
+        except OSError as e:
+            print(f"ATIME UNKNOWN: {path}: {e}", file=sys.stderr)
+            continue
+        if now != at:
+            print(f"ATIME CHANGED: {path} {at} -> {now}", file=sys.stderr)
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     flags = [a for a in argv if a.startswith("--")]
@@ -429,6 +442,7 @@ def main(argv):
            "K7_v2_vs_particles_maxabs_GeV": 0.0, "K7_asc_vs_sum_maxabs_GeV": 0.0, "rows_nonfinite_q3": 0,
            "census_pdg": {}}
     acc = Acc()
+    pre = {}
     try:
         if sorted(PINS) != sorted(PLAYLISTS):
             raise Refused(f"K1: pins cover {sorted(PINS)}, not the 12 playlists")
@@ -443,6 +457,7 @@ def main(argv):
         for p in PLAYLISTS:
             path = s1 / f"s1_{p}.npz"
             st0 = os.stat(path)
+            pre[path] = st0.st_atime_ns
             # K1 on the descriptor that is then loaded (read defratio-r1 MAJOR 3): hash, rewind, load; the path and
             # the descriptor must name the same unchanged file before and after
             with open_input(path, allow_atime) as fh:
@@ -489,9 +504,11 @@ def main(argv):
             raise Refused(f"{','.join(bad)} failed: {json.dumps(ctl)}")
     except Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
+        atime_report(pre)
         return 3
     except Exception as e:                                   # an unreadable input or member also writes nothing
         print(f"REFUSED: {type(e).__name__}: {e}", file=sys.stderr)
+        atime_report(pre)
         return 3
     res["controls"] = ctl
     res["ratios"] = {g: {c: {f"{a}/{b}": ratio(acc, g, c, a, b) for a, b in PAIRS} for c in CELLS}

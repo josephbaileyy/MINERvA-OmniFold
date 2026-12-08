@@ -57,6 +57,7 @@ MUTANTS = {
     "IDENT_AFTER_UNCHECKED": (S, '                    raise Refused(f"K1: {path} changed while it was read")', "                    pass", T_S),
     "REOPEN_FOR_LOAD": (S, "                fh.seek(0)\n                z = np.load(fh)\n", "                z = np.load(open_input(path, allow_atime))\n", T_S),
     "BROAD_EXCEPT_OFF": (S, "    except Exception as e:", "    except ZeroDivisionError as e:", T_S),
+    "ATIME_REPORT_OFF": (S, 'print(f"ATIME CHANGED: {path} {at} -> {now}", file=sys.stderr)', "pass", T_S),
     "ATIME_UNCHECKED": (S, "            if (st1.st_atime_ns, *ident(st1)) != (st0.st_atime_ns, *ident(st0)):", "            if False:", T_S),
     "NOATIME_DROPPED": (S, "        flags |= noatime\n", "        pass\n", T_S),
     "OUTPUT_OVERWRITES": (S, "    if out.exists():\n", "    if False:\n", T_S),

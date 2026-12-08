@@ -640,6 +640,35 @@ class TestRefusals(unittest.TestCase):
         self.assertEqual(rc, 4)
         self.assertFalse(out.exists())
 
+    def test_a_refusal_still_reports_a_changed_atime(self):
+        fx = Fixture()
+        m = load()
+        real = os.stat
+        calls = {"n": 0}
+
+        class St:
+            def __init__(self, s, bump):
+                for k in ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns"):
+                    setattr(self, k, getattr(s, k))
+                self.st_atime_ns = s.st_atime_ns + (7 if bump else 0)
+
+        def fake(path, *a, **k):
+            s = real(path, *a, **k)
+            if str(path).endswith("s1_1C.npz"):
+                calls["n"] += 1
+                return St(s, calls["n"] >= 2)
+            return s
+
+        def bad(mm):
+            mm.PINS = dict(mm.PINS)
+            mm.PINS["1C"] = ("0" * 64, *mm.PINS["1C"][1:])
+        with mock.patch.object(m.os, "stat", fake):
+            rc, out, err = fx.run(m=m, extra_patch=bad)
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: K1:", err)
+        self.assertIn("ATIME CHANGED: " + str(fx.dir / "s1_1C.npz"), err)
+        self.assertNotIn("s1_1D", err)                     # inputs after the refusal were never stat-ed
+
 
 if __name__ == "__main__":
     unittest.main()
