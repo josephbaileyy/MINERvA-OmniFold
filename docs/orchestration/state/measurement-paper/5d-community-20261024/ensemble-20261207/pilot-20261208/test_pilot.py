@@ -249,16 +249,21 @@ class Driver(unittest.TestCase):
                 "repeat": {"record": "ensemble-union/RUN-x-*-*.json", "products": [name + ".npz"],
                            "bitwise": ["ensemble-union/*.union.npz"]}}
 
-    def tables(self, attempts, name="t.json", entry=True, table_path="table/tab.npz"):
+    def tables(self, attempts, name="t.json", entry=True, table_path="table/tab.npz", fence=True):
         table = {"schema": "ensemble-pilot-tables/1", "attempts": attempts,
                  "table": {"path": table_path, "producer_commit": "a" * 40,
                            "cmd": ["{W}/fake.py", "--make-table", "--table", "{TABLE}"]} if entry else None}
-        if entry:
+        if entry and fence:
             table["fence"] = self.fence
         self.roster |= {a["attempt"] for a in attempts}
         p = self.w / name
         p.write_text(json.dumps(table))
         return f"{p}:{sha(p.read_bytes())}"
+
+    def refused(self, why, *args, **kw):
+        """rc 2 AND the expected reason: a refusal for any other reason would mask the guard under test."""
+        self.assertEqual(self.run_pass(*args, **kw), 2, self.err)
+        self.assertIn(why, self.err)
 
     def run_pass(self, which, spec, node, job="1", fake=None, root="main", roster=None, extra=()):
         env = {"SLURMD_NODENAME": node, "SLURM_JOB_ID": job, "FAKE_SPEC": json.dumps(fake or {})}
@@ -273,7 +278,13 @@ class Driver(unittest.TestCase):
                 argv += ["--tables", sp]
             if which == "repeat":
                 argv += ["--main-root", str(self.d / "main")]
-            return run_pilot.main(argv)
+            buf = io.StringIO()
+            real, sys.stderr = sys.stderr, buf
+            try:
+                return run_pilot.main(argv)
+            finally:
+                sys.stderr = real
+                self.err = buf.getvalue()
         finally:
             for k, v in old.items():
                 if v is None:
@@ -284,7 +295,7 @@ class Driver(unittest.TestCase):
     def test_table_path_is_table_slash_a_file_name(self):
         for i, bad in enumerate(("../tab.npz", "table/../../tab.npz", "/tmp/tab.npz", "tab.npz", "table/.x")):
             spec = self.tables([self.attempt("a1")], name=f"t{i}.json", table_path=bad)
-            self.assertEqual(self.run_pass("main", spec, "nid1", root=f"bad{i}"), 2, bad)
+            self.refused("is not table/<file name>", "main", spec, "nid1", root=f"bad{i}")
             self.assertFalse((self.d / f"bad{i}").exists(), bad)
 
     def test_waves_deferral_and_repeat_pass(self):
@@ -297,7 +308,7 @@ class Driver(unittest.TestCase):
         self.assertTrue(rec["pass_all"])
         self.assertEqual(rec["table"]["sha256"], sha(b"table"))
         # same node: refused before anything runs
-        self.assertEqual(self.run_pass("repeat", spec, "nid1", root="rep-same"), 2)
+        self.refused("the main job's node", "repeat", spec, "nid1", root="rep-same")
         self.assertFalse((self.d / "rep-same").exists())
         # another node; slurm_job differs (a PER_RUN field): C-REPEAT passes
         self.assertEqual(self.run_pass("repeat", spec, "nid2", job="2", root="repeat"), 0)
@@ -330,20 +341,20 @@ class Driver(unittest.TestCase):
 
     def test_refusals(self):
         five = [self.attempt(f"a{i}") for i in range(5)]
-        self.assertEqual(self.run_pass("main", self.tables(five), "nid1"), 2)          # 5 attempts in one wave
+        self.refused("over 4 lanes", "main", self.tables(five), "nid1", roster={f"a{i}" for i in range(5)})
         spec = self.tables([self.attempt("a1")])
         bad = spec[:-64] + "0" * 64
-        self.assertEqual(self.run_pass("main", bad, "nid1"), 2)                        # table digest
+        self.refused("is not " + "0" * 64, "main", bad, "nid1", roster={"a1"})
         (self.w / "in/a.json").write_text("[2]\n")
-        self.assertEqual(self.run_pass("main", spec, "nid1"), 2)                       # committed input changed
+        self.refused("in the wrapper checkout is not", "main", spec, "nid1", roster={"a1"})
         (self.w / "in/a.json").write_text("[1]\n")
         (self.d / "main").mkdir()
-        self.assertEqual(self.run_pass("main", spec, "nid1"), 2)                       # existing root
+        self.refused("main exists", "main", spec, "nid1", roster={"a1"})
         dup = self.tables([self.attempt("a1"), self.attempt("a1", wave=2)], "dup.json")
-        self.assertEqual(self.run_pass("main", dup, "nid1", root="m2"), 2)             # duplicate attempt
+        self.refused("occurs twice", "main", dup, "nid1", root="m2", roster={"a1"})
         noprod = self.attempt("a1")
         noprod["producer_commit"] = "b" * 40
-        self.assertEqual(self.run_pass("main", self.tables([noprod], "np.json"), "nid1", root="m3"), 2)
+        self.refused("no producer clone", "main", self.tables([noprod], "np.json"), "nid1", root="m3", roster={"a1"})
         self.assertFalse((self.d / "m2").exists())
 
     def test_ref_placeholder_and_a_second_table(self):
@@ -354,8 +365,8 @@ class Driver(unittest.TestCase):
         rec = json.loads((self.d / "main/pilot-run.json").read_text())
         self.assertIn(str((self.d / "refs").resolve()), rec["attempts"]["a1"]["argv"])
         self.assertEqual(rec["attempts"]["b1"]["verdict"], "PASS")
-        two = self.tables([self.attempt("c1")], "two.json")
-        self.assertEqual(self.run_pass("main", [specs[1], two], "nid1", root="m9", roster={"a1", "c1"}), 2)
+        two = self.tables([self.attempt("c1")], "two.json", fence=False)
+        self.refused("carry a table entry, not exactly 1", "main", [specs[1], two], "nid1", root="m9", roster={"a1", "c1"})
 
     def test_ens_stdout_verdict_and_repeat(self):
         spec = self.tables([self.ens_attempt("e1", wave=1), self.ens_attempt("e2", wave=1), self.ens_attempt("e3", wave=1)])
@@ -375,38 +386,38 @@ class Driver(unittest.TestCase):
         self.assertIn("two named Slurm jobs", rep["attempts"]["e1"]["error"])
 
     def test_roster_deferral_fence_and_receipt_refusals(self):
-        self.assertEqual(self.run_pass("main", self.tables([self.attempt("a1")]), "nid1", roster={"a1", "zz"}), 2)
+        self.refused("are not the roster", "main", self.tables([self.attempt("a1")]), "nid1", roster={"a1", "zz"})
         bad = self.attempt("d1")
         bad["deferred"] = "why not"                        # not the Flux-addendum attempt
-        self.assertEqual(self.run_pass("main", self.tables([bad], "b.json"), "nid1", roster={"d1"}), 2)
+        self.refused("only the Flux-addendum attempt", "main", self.tables([bad], "b.json"), "nid1", roster={"d1"})
         empty = self.attempt("x1")
         empty["repeat"]["bitwise"] = []
-        self.assertEqual(self.run_pass("main", self.tables([empty], "e.json"), "nid1", roster={"x1"}), 2)
+        self.refused("non-empty product and bitwise", "main", self.tables([empty], "e.json"), "nid1", roster={"x1"})
         (self.d / "protected").mkdir()
         (self.d / "protected/f").write_text("x")
         hit = self.attempt("h1")
         hit["reads"] = {str(self.d / "protected/f"): "0" * 64}
-        self.assertEqual(self.run_pass("main", self.tables([hit], "h.json"), "nid1", roster={"h1"}), 2)
+        self.refused("cov2d protected path", "main", self.tables([hit], "h.json"), "nid1", roster={"h1"})
         (self.d / "staged").write_text("abc")
         st = os.lstat(self.d / "staged")
         rec = self.attempt("r1")
         rec["reads_receipted"] = {str(self.d / "staged"): {"size": 3, "mtime_ns": st.st_mtime_ns, "sha256": "0" * 64}}
         self.assertEqual(self.run_pass("preflight", self.tables([rec], "r.json"), "nid1", roster={"r1"}, root=None), 0)
         (self.d / "staged").write_text("abcd")
-        self.assertEqual(self.run_pass("preflight", self.tables([rec], "r.json"), "nid1", roster={"r1"}, root=None), 2)
+        self.refused("is not the receipted file", "preflight", self.tables([rec], "r.json"), "nid1", roster={"r1"}, root=None)
         for name in ("main", "m"):
             self.assertFalse((self.d / name).exists())
 
     def test_unfilled_placeholder_refused(self):
         a = self.attempt("a1")
         a["cmd"].append("{NOPE}")
-        self.assertEqual(self.run_pass("main", self.tables([a]), "nid1"), 2)
+        self.refused("unfilled placeholder", "main", self.tables([a]), "nid1")
 
     def test_repeat_refuses_a_changed_main_table(self):
         spec = self.tables([self.attempt("a1")])
         self.assertEqual(self.run_pass("main", spec, "nid1"), 0)
         (self.d / "main/table/tab.npz").write_bytes(b"other")
-        self.assertEqual(self.run_pass("repeat", spec, "nid2", root="repeat"), 2)
+        self.refused("the main pass's table is not", "repeat", spec, "nid2", root="repeat")
 
 
 def fake_bin(d, name, body):
@@ -441,6 +452,17 @@ class Refs(unittest.TestCase):
         data = self.payload[member]
         return {"hpss_tar": "/home/j/x.tar", "member": member, "sha256": sha(data), "bytes": len(data), **kw}
 
+    def refused(self, why, spec, dest):
+        """rc 2 AND the expected reason, so that one guard cannot pass for another's refusal."""
+        buf = io.StringIO()
+        real, sys.stderr = sys.stderr, buf
+        try:
+            rc = self.go(spec, dest)
+        finally:
+            sys.stderr = real
+        self.assertEqual(rc, 2, buf.getvalue())
+        self.assertIn(why, buf.getvalue())
+
     def go(self, spec, dest="refs"):
         return pilot_refs.main(["--tables", spec, "--dest", str(self.d / dest), "--work", str(self.d / (dest + "-tar")),
                                 "--hsi", str(self.d / "bin/hsi")])
@@ -452,12 +474,13 @@ class Refs(unittest.TestCase):
         self.assertEqual(len((self.d / "hsi.log").read_text().splitlines()), 1)
 
     def test_refusals(self):
-        self.assertEqual(self.go(self.table([self.ref("x/a.npz", sha256="0" * 64)]), "r1"), 2)
+        self.refused("hashes to", self.table([self.ref("x/a.npz", sha256="0" * 64)]), "r1")
         self.assertFalse((self.d / "r1/x/a.npz").exists())
-        self.assertEqual(self.go(self.table([self.ref("x/a.npz", bytes=3)]), "r2"), 2)
-        self.assertEqual(self.go(self.table([self.ref("x/a.npz"), self.ref("x/a.npz", sha256="1" * 64)]), "r3"), 2)
+        self.refused("is not a regular file of 3 bytes", self.table([self.ref("x/a.npz", bytes=3)]), "r2")
+        self.refused("two entries name different bytes",
+                     self.table([self.ref("x/a.npz"), self.ref("x/a.npz", sha256="1" * 64)]), "r3")
         self.assertEqual(self.go(self.table([self.ref("x/a.npz")]), "r4"), 0)
-        self.assertEqual(self.go(self.table([self.ref("x/a.npz")]), "r4"), 2)        # never overwrites
+        self.refused("File exists", self.table([self.ref("x/a.npz")]), "r4")        # an existing dest is refused
         self.assertEqual(self.go(self.table([])), 0)
 
 

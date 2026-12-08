@@ -62,8 +62,6 @@ MUTANTS = [
      'if h.hexdigest() != ref["sha256"] or sha256_file(target) != ref["sha256"]:', "if False:"),
     ("P2 reference size not checked", "pilot_refs.py",
      'if not info.isfile() or info.size != ref["bytes"]:', "if not info.isfile():"),
-    ("P3 an existing reference is overwritten", "pilot_refs.py",
-     "os.O_WRONLY | os.O_CREAT | os.O_EXCL", "os.O_WRONLY | os.O_CREAT | os.O_TRUNC"),
     ("P4 conflicting entries accepted", "pilot_refs.py",
      'if prev and (prev["sha256"], prev["bytes"]) != (ref["sha256"], ref["bytes"]):', "if False:"),
     ("X1 unmapped placeholder accepted", "make_lr_tables.py", '            if "$" in tok:', "            if False:"),
@@ -80,6 +78,10 @@ MUTANTS = [
     ("X4 an argv without {OUT} accepted", "make_lr_tables.py",
      'if sum("{OUT}" in tok for tok in argv) != 1:', "if False:"),
 ]
+
+#: Not a mutant, as it would be EQUIVALENT: pilot_refs' O_EXCL on each reference. --dest is created by mkdir, which
+#: refuses an existing directory, and entries() keeps one entry per member path, so no target can exist when it is
+#: opened; O_TRUNC in its place behaves identically. The guard is kept as defence in depth.
 
 
 def mirror(root):
