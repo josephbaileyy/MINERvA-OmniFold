@@ -168,6 +168,27 @@ done
 exec 7>&1                     # the script's own stdout: a call site's redirection must not swallow this refusal
 ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
              "${SSH[@]}" "$@"; }
+# INCIDENT 2 (2026-12-08; the director's ruling): a path list goes on stdin, one path per line, never in argv. U-C's
+# 677 paths (46,282 bytes in one ssh argv) were reset twice at the canonical check. The remote script reads stdin
+# once and prints RECEIVED <count> <sha256 of the list> before it checks anything. It then walks its own copy of the
+# list from a here-string, with every inner command on </dev/null, so no command in the loop can take a path meant
+# for the loop. The connect refuses unless RECEIVED is the list it sent: a truncated stdin refuses, never passes.
+# ssh's rc 255 is TRANSPORT (no remote verdict), reported apart from the remote's MISSING / SYMLINK-COMPONENT.
+LIST_HEAD='set -f; L=$(cat); n=$(printf "%s\n" "$L" | wc -l); h=$(printf "%s\n" "$L" | sha256sum); echo RECEIVED $n ${h%% *}'
+CANON_SH="$LIST_HEAD"'; k=0; while IFS= read -r p; do q=; for c in ${p//\// }; do q=$q/$c; test -L "$q" </dev/null && { echo SYMLINK-COMPONENT $q; exit 1; }; done; test -e "$p" </dev/null || { echo MISSING $p; exit 1; }; k=$((k + 1)); done <<< "$L"; echo CHECKED $k'
+ATIME_SH="$LIST_HEAD"'; date +%s </dev/null; while IFS= read -r p; do stat -c "%X %s %n" "$p" </dev/null || exit 1; done <<< "$L"'
+# remote_list WHAT LIST SCRIPT STDOUT STDERR: SCRIPT runs remotely with LIST on stdin. Returns the remote's rc after
+# refusing on TRANSPORT (rc 255) or on a RECEIVED line that is not LIST's count and sha256.
+remote_list() {
+  local n h rc
+  n=$(grep -c '' "$2") || refuse 3 "the $1 list: count"
+  h=$(shasum -a 256 < "$2") || refuse 3 "the $1 list: sha256"
+  ssh_live "$HOST" "${RB[*]} $(printf %q "$3")" < "$2" > "$4" 2> "$5"; rc=$?
+  [ "$rc" -ne 255 ] || refuse 6 "TRANSPORT: ssh rc 255 during the $1 (no remote verdict); see $(basename "$5")"
+  [ "$(head -n 1 "$4")" = "RECEIVED $n ${h%% *}" ] \
+      || refuse 7 "the $1: the remote did not receive the list sent ($n paths, ${h%% *}); see $(basename "$4")"
+  return "$rc"
+}
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; echo "ack-file-sha256 $ACKF_SHA"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
@@ -238,20 +259,27 @@ for f in sys.argv[1:]:
     c = json.load(open(f))
     ps |= {p for s in c["steps"] for p in s.get("inputs", []) if p.startswith("/pscratch/") and not p.startswith(c["ns"] + "/")}
     ps |= set(c.get("reused_unprotected", []))          # read b3-p-r1: the verify paths too (a symlink there refuses)
-bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))]
-sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))
+       or any(ch.isspace() for ch in p)]                # INCIDENT 2: one path per line; whitespace or a newline refuses
+sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print("\n".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
-  ssh_live "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
-      < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
+  printf '%s\n' "$PATHS" > "$OUT/canonical-list.txt" || refuse 3 "canonical-list.txt"
+  remote_list "canonical check" "$OUT/canonical-list.txt" "$CANON_SH" "$OUT/canonical.txt" "$OUT/canonical.err" \
+      || refuse 7 "an input is missing or not canonical; see canonical.txt"
+  [ "$(grep -c '' "$OUT/canonical.txt")" -eq 2 ] && [ "$(tail -n 1 "$OUT/canonical.txt")" = "CHECKED $(grep -c '' "$OUT/canonical-list.txt")" ] \
+      || refuse 7 "the canonical check did not check every path sent; see canonical.txt"
   # the purge-age listing (binding 3 condition (b)): stat-only atimes of every REUSED input (stat does not move atime)
   REUSED=$(cd "$R" && python3 -I -B -c '
 import json, sys
 ps = set()
 for f in sys.argv[1:]:
     ps |= set(json.load(open(f))["reused_unprotected"])
-print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the reused list"
-  ssh_live "$HOST" "${RB[*]} \"date +%s; stat -c '%X %s %n' $REUSED\"" < /dev/null > "$OUT/atime.txt" 2> "$OUT/atime.err" \
+sys.exit("whitespace in a reused path") if any(ch.isspace() for p in ps for ch in p) else print("\n".join(sorted(ps)))' \
+      $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the reused list"
+  printf '%s\n' "$REUSED" > "$OUT/atime-list.txt" || refuse 3 "atime-list.txt"
+  remote_list "atime listing" "$OUT/atime-list.txt" "$ATIME_SH" "$OUT/atime-received.txt" "$OUT/atime.err" \
       || refuse 6 "the atime listing failed; see atime.err"
+  tail -n +2 "$OUT/atime-received.txt" > "$OUT/atime.txt" || refuse 3 "atime.txt"
   python3 -I -B -c '
 import sys
 lines = open(sys.argv[1]).read().splitlines()
