@@ -1,0 +1,553 @@
+#!/usr/bin/env python3
+"""The 2D result against Ref. [7] under an assumed cross-correlation rho: DECLARATION.md rev 3
+(docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/, bound on main at aac12e20).
+
+Order: inputs and digests, then every shared control (K1, K1b, K2, K2b, K3, K4, K5 at rho = 0, K6, K7, K7b, K8 and K9
+at rho = 0) and C's eligibility gates (P1 digests, K4 source identity, G1). Only if every shared control passes is any
+rho > 0 value computed; otherwise the script prints STOP and exits 2 before the scan.
+
+Usage: python3 -I -B rho_scan.py --qr NPZ --release ROOT --out-tsv scan.tsv > run.txt
+Inputs are verified by sha256 before use. The only file written is --out-tsv.
+"""
+import argparse
+import hashlib
+import io
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import rho_lib as L  # noqa: E402
+
+REPO = os.path.abspath(os.path.join(HERE, "../../../../.."))
+SHA = {"qr": "ff66b91d6d2c574a1786b057ce7566e8ed7184700a45b989fa41ae0eb8cb0295",
+       "refs": "1b21458283c06531c9791efdc1e15f9d685d0733e398288a715768d61b612a03",
+       "release": "6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3"}
+# P1: sha256 of each source array's little-endian float64 C-order bytes, pinned at binding (cov2d, 2026-12-08)
+P1 = {"stat": "30888e43d3ac6753a40e21763e8c233e5bcb1201e39fb60ae5857e78f25e76de",      # V_stat
+      "universe": "9a24c71ba49e3d8d446fb0115acb0e7aa707f190a77a89f1e924a312ad1fb40a",  # V_syst
+      "c08": "a77de7b3405afa1a3acd0b17ab10620207e0727e5e2e7113a4484c98cf3e20b0",       # V_seed
+      "C_PL": "6701c1bb65304a75a994dc57eb54d3e7e77406a7070713fea807211850a4a9cc"}      # C_run
+REFS = "2d-unfolding/evw2d/references.npz"
+PRIOR = "docs/orchestration/state/2d-closeout/diag-qr-alone-vs-ref7-20261208/qr_alone_vs_ref7.py"  # the earlier receipt's code
+OUR_PT = [0, .07, .15, .25, .33, .40, .47, .55, .70, .85, 1.0, 1.25, 1.5, 2.5, 4.5]
+PUB_PT = [0, .075, .15, .25, .325, .40, .475, .55, .70, .85, 1.0, 1.25, 1.5, 2.5, 4.5]
+PZ = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 15.0, 20.0, 40.0, 60.0]
+N_PT, N_PZ = 14, 16
+N = N_PT * N_PZ
+CUTS = (1e-15, 1e-10)          # primary, sensitivity
+SCAN = (1e-15, 1e-12, 1e-10, 1e-8, 1e-6)
+RHOS = np.arange(1001) / 1000.0
+FAMS = ("B", "C", "Bp")        # Bp = B' (sensitivity)
+shared_fail = []
+gates_C = []
+
+
+def need(ok, msg, gate=None):
+    if not ok:
+        (gates_C if gate == "C" else shared_fail).append(msg)
+        print("  %s: %s" % ("C-GATE-FAIL" if gate == "C" else "CONTROL-FAIL", msg))
+    return ok
+
+
+def read_verified(path, digest):
+    b = open(path, "rb").read()
+    got = hashlib.sha256(b).hexdigest()
+    if got != digest:
+        sys.exit("STOP (K1): %s has sha256 %s, not %s" % (os.path.basename(path), got, digest))
+    return b
+
+
+def areas(pt, pz):
+    return np.array([(pt[i + 1] - pt[i]) * (pz[j + 1] - pz[j]) for i in range(N_PT) for j in range(N_PZ)])
+
+
+def rel_fro(a, b):
+    return float(np.linalg.norm(a - b) / np.linalg.norm(b))
+
+
+def runs(mask):
+    out, start = [], None
+    for k, m in enumerate(mask):
+        if m and start is None:
+            start = k
+        if not m and start is not None:
+            out.append((start, k - 1))
+            start = None
+    if start is not None:
+        out.append((start, len(mask) - 1))
+    return out
+
+
+def fmt_runs(rr):
+    return ", ".join("[%.3f, %.3f]" % (RHOS[a], RHOS[b]) for a, b in rr) or "none"
+
+
+def terminal(dmask):
+    if not dmask[-1]:
+        return None
+    k = len(dmask) - 1
+    while k > 0 and dmask[k - 1]:
+        k -= 1
+    return k
+
+
+def fmt_term(k):
+    return "none" if k is None else ("every rho on the grid" if k == 0 else "%.3f" % RHOS[k])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--qr", required=True)
+    ap.add_argument("--release", required=True)
+    ap.add_argument("--out-tsv", required=True)
+    ap.add_argument("--controls-only", action="store_true", help="stop after the controls; compute no rho > 0 value")
+    a = ap.parse_args()
+    import uproot
+    from scipy import linalg as sla
+    from scipy import stats as sst
+
+    print("=== K1: input digests ===")
+    rel = uproot.open(io.BytesIO(read_verified(a.release, SHA["release"])))
+    R = np.load(io.BytesIO(read_verified(os.path.join(REPO, REFS), SHA["refs"])), allow_pickle=False)
+    Z = np.load(io.BytesIO(read_verified(a.qr, SHA["qr"])), allow_pickle=False)
+    print("  Q_R npz, references.npz, release ROOT: sha256 as declared (section 2)")
+    src = {}
+    for k, want in P1.items():
+        arr = np.ascontiguousarray(Z[k], dtype="<f8")
+        got = hashlib.sha256(arr.tobytes()).hexdigest()
+        print("  P1 %-8s %s %s" % (k, got, "PASS" if got == want else "FAIL"))
+        need(got == want, "P1 digest of %s" % k, gate="C")
+        src[k] = arr.astype(np.float64)
+
+    print("\n=== K1b: bins and grids ===")
+    h = rel["pt_pl_cross_section"]
+    pz_e, pt_e = (np.asarray(x.edges(), float) for x in h.axes)
+    X224 = np.asarray(h.values(flow=False), float).T.reshape(N)
+    mat = lambda k: np.asarray(rel[k].member("fElements"), float).reshape(N, N)
+    Vtot224, Vstat224 = mat("TotalCovariance"), mat("StatOnlyCovariance")
+    idx = np.where(np.diag(Vstat224) > 0)[0]
+    Q, cells = Z["Q"].astype(np.float64), Z["cells"]
+    need(len(idx) == 205 and np.array_equal(cells, idx), "Q_R cells != the 205-bin gid order")
+    need(np.allclose(R["er_pt_edges"], OUR_PT, rtol=0, atol=1e-12) and np.allclose(pt_e, PUB_PT, rtol=0, atol=1e-12)
+         and np.array_equal(R["paper_pt_edges"], pt_e), "pT edges")
+    need(np.array_equal(R["er_pz_edges"], pz_e) and np.array_equal(R["paper_pz_edges"], pz_e)
+         and np.allclose(pz_e, PZ, rtol=0, atol=1e-12), "p|| edges")
+    aE, aP = areas(R["er_pt_edges"], pz_e)[idx], areas(pt_e, pz_e)[idx]
+    print("  205 bins = Q_R cells; our pT %s" % list(R["er_pt_edges"]))
+    print("  release pT %s; p|| equal" % list(pt_e))
+    print("  sum a_E = %.6f, sum a_P = %.6f (GeV/c)^2" % (aE.sum(), aP.sum()))
+    E_our, E_pub, X = R["er"][idx], R["paper"][idx], X224[idx]
+    V = Vtot224[np.ix_(idx, idx)]
+    Vs = Vstat224[np.ix_(idx, idx)]
+    Vsy = V - Vs
+    need(np.max(np.abs(Z["x"] - E_our) / np.abs(E_our)) < 1e-12, "Q_R's stored central value != E_R")
+
+    print("\n=== K2 / K2b: the earlier receipt's outputs, by that receipt's code ===")
+    psrc = open(os.path.join(REPO, PRIOR)).read()
+    assert psrc.rstrip().endswith("\nmain()")
+    ns = {"__name__": "prior", "__file__": os.path.join(REPO, PRIOR)}
+    exec(compile(psrc.rstrip()[:-len("main()")], PRIOR, "exec"), ns)
+    st = ns["stats"]
+    vp = st(E_our, X, V, aE, aP, "paper", None, numpy_pinv=True)
+    qd = st(E_our, X, Q, aE, aP, "ours", None, numpy_pinv=True)
+    q10 = st(E_our, X, Q, aE, aP, "ours", 1e-10)
+    vpp = st(E_pub, X, V, aP, aP, "paper", None, numpy_pinv=True)
+    qpp = st(E_pub, X, Q, aP, aP, "ours", None, numpy_pinv=True)
+    k2 = [("V_pub full", vp["full"], 465.4152700556, "rel", 1e-7),
+          ("Q_R full", qd["full"], 4501.5486, "rel", 1e-6),
+          ("V_pub Jacobian (J at X_pub)", vp["jac_shape"], 450.2062188298, "dp", 2),
+          ("Q_R Jacobian (J at E_R)", qd["jac_shape"], 4532.9723, "dp", 2),
+          ("Q_R rate", qd["rate"], 0.0414, "dp", 4),
+          ("K2b V_pub full, published edges", vpp["full"], 434.894363, "dp", 2),
+          ("K2b V_pub Jacobian, published edges", vpp["jac_shape"], 426.208485, "dp", 2),
+          ("K2b Q_R direct full, variant (ii)", qpp["full"], 4033.1671, "dp", 2),
+          ("K2b Q_R full at 1e-10, our grid", q10["full"], 3916.7147, "dp", 2),
+          ("K2b Q_R Jacobian at 1e-10, our grid", q10["jac_shape"], 4465.8216, "dp", 2)]
+    for name, val, ref, kind, tol in k2:
+        ok = abs(val - ref) <= tol * abs(ref) if kind == "rel" else round(val, tol) == round(ref, tol)
+        need(ok, "K2 %s: %.10f vs %s" % (name, val, ref))
+        print("  %-38s %18.10f  target %-16s %s" % (name, val, ref, "PASS" if ok else "FAIL"))
+    ok = q10["rank"] == 198 and q10["jac_rank"] == 200
+    need(ok, "K2b ranks at 1e-10: %s, %s" % (q10["rank"], q10["jac_rank"]))
+    print("  %-38s %d, %d  target 198, 200 %s" % ("K2b ranks at 1e-10 (full, Jacobian)", q10["rank"], q10["jac_rank"],
+                                                  "PASS" if ok else "FAIL"))
+
+    print("\n=== K3 (bound by the director): \\chiCombined 0.943 with its producer's settings ===")
+    # compare_to_paper_fullcov.py chi2_with_cov: mask diag > 0, np.linalg.pinv default, E_R on our edges, V_pub + Q_R
+    d0 = E_our - X
+    k3 = float(d0 @ np.linalg.pinv(V + Q) @ d0)
+    ok = round(k3 / 205, 3) == 0.943 and round(k3, 2) == 193.30
+    need(ok, "K3: %.4f/205 = %.6f vs 193.30/205 = 0.943" % (k3, k3 / 205))
+    print("  independent np.linalg.pinv: chi2 = %.4f, /205 = %.6f; target 193.30 / 205 = 0.943 (3 dp)  %s"
+          % (k3, k3 / 205, "PASS" if ok else "FAIL"))
+
+    print("\n=== K4: factors, K0 by two implementations; C's source identity ===")
+    F = {}
+    for name, M in (("Q", Q), ("V", V), ("Q_stat", src["stat"]), ("Q_syst", src["universe"]), ("V_stat", Vs),
+                    ("V_syst", Vsy)):
+        try:
+            F[name] = L.factor(M)
+            e = rel_fro(F[name] @ F[name].T, M)
+            gate = "C" if name in ("Q_stat", "Q_syst", "V_stat", "V_syst") else None
+            need(e <= 1e-10, "K4 F F^T = %s: %.2e" % (name, e), gate=gate)
+            print("  F F^T = %-7s rel Frobenius %.2e  %s" % (name, e, "PASS" if e <= 1e-10 else "FAIL"))
+        except L.NotPSD as ex:
+            gate = "C" if name in ("Q_stat", "Q_syst", "V_stat", "V_syst") else None
+            need(False, "K4 factor of %s: %s" % (name, ex), gate=gate)
+    rq, rv = L.psd_root(Q)[0], L.psd_root(V)[0]
+    for name, M, rt in (("Q", Q, rq), ("V", V, rv)):
+        e = rel_fro(rt @ rt, M)
+        need(e <= 1e-10, "K4 root^2 = %s: %.2e" % (name, e))
+        print("  (M^1/2)^2 = %-3s rel Frobenius %.2e  %s" % (name, e, "PASS" if e <= 1e-10 else "FAIL"))
+
+    def indep_factor(M):
+        s, r = L.corr(M)
+        root = sla.sqrtm(r)
+        root = np.real(root) if np.iscomplexobj(root) else root
+        return s[:, None] * root
+
+    def indep_root(M):
+        sc = np.abs(M).max()
+        root = sla.sqrtm(M / sc)
+        root = np.real(root) if np.iscomplexobj(root) else root
+        return root * np.sqrt(sc)
+
+    K0 = {"B": L.k0_B(Q, V), "Bp": L.k0_Bp(Q, V)}
+    K0i = {"B": indep_factor(Q) @ indep_factor(V).T, "Bp": indep_root(Q) @ indep_root(V)}
+    try:
+        K0["C"] = L.k0_C(src["stat"], src["universe"], Vs, Vsy)
+        K0i["C"] = indep_factor(src["stat"]) @ indep_factor(Vs).T + indep_factor(src["universe"]) @ indep_factor(Vsy).T
+    except L.NotPSD as ex:
+        need(False, "C's K0: %s" % ex, gate="C")
+    for f in K0:
+        e = rel_fro(K0[f], K0i[f])
+        need(e <= 1e-10, "K4 K0 %s production vs scipy.linalg.sqrtm: %.2e" % (f, e), gate="C" if f == "C" else None)
+        print("  K0 %-2s production (eigh) vs independent (sqrtm): rel Frobenius %.2e  %s" % (f, e, "PASS" if e <= 1e-10 else "FAIL"))
+    e = rel_fro(src["stat"] + src["universe"] + src["c08"] + src["C_PL"], Q)
+    need(e <= 1e-10, "K4 C: V_stat + V_syst + V_seed + C_run != Q_R (%.2e)" % e, gate="C")
+    print("  C: V_stat + V_syst + V_seed + C_run = Q_R: rel Frobenius %.2e  %s" % (e, "PASS" if e <= 1e-10 else "FAIL"))
+    e = rel_fro(Vs + Vsy, V)
+    need(e <= 1e-10, "K4 C: stat + syst != TotalCovariance", gate="C")
+    print("  C: V_pub stat + syst = TotalCovariance: rel Frobenius %.2e (syst is defined as Total - Stat)" % e)
+
+    print("\n=== G1: PSD to working precision (lambda_min >= -tau_n lambda_max) ===")
+    for name, M in (("V_stat", src["stat"]), ("V_syst", src["universe"]), ("V_seed", src["c08"]), ("C_run", src["C_PL"]),
+                    ("V_pub stat", Vs), ("V_pub syst", Vsy)):
+        lam = np.linalg.eigvalsh(L.sym(M))
+        r = lam.min() / lam.max()
+        ok = r >= -L.tau(205)
+        need(ok, "G1 (a) %s: %.3e" % (name, r), gate="C")
+        print("  (a) %-10s lambda_min/lambda_max = %+.3e  (tau_205 = %.2e)  %s" % (name, r, L.tau(205), "PASS" if ok else "FAIL"))
+    for f in FAMS:
+        if f not in K0:
+            continue
+        S1 = np.block([[Q, K0[f]], [K0[f].T, V]])
+        lam = np.linalg.eigvalsh(L.sym(S1))
+        r = lam.min() / lam.max()
+        ok = r >= -L.tau(410)
+        if f == "C":
+            need(ok, "G1 (b) Sigma_C(1): %.3e" % r, gate="C")
+        print("  (b) Sigma_%-2s(1) lambda_min/lambda_max = %+.3e  (tau_410 = %.2e)  %s%s"
+              % (f, r, L.tau(410), "PASS" if ok else "FAIL", "" if f == "C" else " [printed for information]"))
+    C_ok = not gates_C
+    print("  family C: %s" % ("ELIGIBLE" if C_ok else "INELIGIBLE (%d gate failures): results under family B only" % len(gates_C)))
+    fams = [f for f in FAMS if f != "C" or C_ok]
+
+    print("\n=== K6: Cov(x - y) by a generative construction (synthetic, n = 20, 2e5 draws, rho = 0.6) ===")
+    rng = np.random.default_rng(20261208)
+    n, Nd, rho6 = 20, 200000, 0.6
+
+    def rand_psd(spec):
+        o, _ = np.linalg.qr(rng.standard_normal((n, n)))
+        return (o * spec) @ o.T
+
+    Qs = rand_psd(np.logspace(0, -8, n))
+    Vsyn = rand_psd(np.logspace(-1, -9, n))
+    cQ = [rand_psd(np.logspace(0, -8, n) / 4) for _ in range(4)]    # C: stat, syst, seed, run
+    cV = [rand_psd(np.logspace(-1, -9, n) / 2) for _ in range(2)]   # C: stat, syst
+
+    def own_factor_test(M):  # the test's own factor: Cholesky of a jittered matrix is not exact; use eigh directly
+        lam, u = np.linalg.eigh(L.sym(M))
+        return u * np.sqrt(np.clip(lam, 0, None))
+
+    def check_cov(D, Mtrue, label):
+        S = np.cov(D, rowvar=False)
+        se = np.sqrt((Mtrue ** 2 + np.outer(np.diag(Mtrue), np.diag(Mtrue))) / D.shape[0])
+        worst = float(np.max(np.abs(S - Mtrue) / se))
+        need(worst <= 5.0, "%s: worst |S - M| / SE = %.2f" % (label, worst))
+        print("  %-34s worst |sample - production| / SE = %.2f  %s" % (label, worst, "PASS" if worst <= 5 else "FAIL"))
+
+    z1, z2 = rng.standard_normal((Nd, n)), rng.standard_normal((Nd, n))
+    for f in ("B", "Bp"):
+        FQ, FV = (L.factor(Qs), L.factor(Vsyn)) if f == "B" else (L.psd_root(Qs)[0], L.psd_root(Vsyn)[0])
+        k0 = L.k0_B(Qs, Vsyn) if f == "B" else L.k0_Bp(Qs, Vsyn)
+        xg = z1 @ FQ.T
+        yg = (rho6 * z1 + np.sqrt(1 - rho6 ** 2) * z2) @ FV.T
+        check_cov(xg - yg, L.assemble_full(Qs, Vsyn, k0, rho6), "K6 family %s" % f)
+        if f == "B":
+            draws_B = (xg, yg, Qs, Vsyn, k0)
+    if C_ok:
+        xg = np.zeros((Nd, n))
+        yg = np.zeros((Nd, n))
+        for s in range(4):
+            zs = rng.standard_normal((Nd, n))
+            xg += zs @ L.factor(cQ[s]).T
+            if s < 2:
+                yg += (rho6 * zs + np.sqrt(1 - rho6 ** 2) * rng.standard_normal((Nd, n))) @ L.factor(cV[s]).T
+        k0c = L.k0_C(cQ[0], cQ[1], cV[0], cV[1])
+        check_cov(xg - yg, L.assemble_full(sum(cQ), sum(cV), k0c, rho6), "K6 family C (2 paired, 2 unpaired)")
+
+    print("\n=== K7: shape delta method ===")
+    best = None
+    for eta in (1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8):
+        errs = []
+        for x in (E_our, X):
+            J = L.jac(x, aE)
+            Jf = np.empty_like(J)
+            for j in range(len(x)):
+                hj = eta * abs(x[j])
+                xp, xm = x.copy(), x.copy()
+                xp[j] += hj
+                xm[j] -= hj
+                Jf[:, j] = (L.shape(xp, aE) - L.shape(xm, aE)) / (2 * hj)
+            errs.append(rel_fro(Jf, J))
+        print("  (a) step eta = %.0e x |x_j|: rel Frobenius at E_R %.2e, at X_pub %.2e" % (eta, errs[0], errs[1]))
+        if best is None or max(errs) < best[1]:
+            best = (eta, max(errs))
+    need(best[1] <= 1e-6, "K7 (a): best %.2e" % best[1])
+    print("  (a) chosen step %.0e: max rel error %.2e  %s" % (best[0], best[1], "PASS" if best[1] <= 1e-6 else "FAIL"))
+    xg, yg, Qs_, Vs_, k0_ = draws_B
+    hstep = 1e-4
+    xE, xP, asyn = np.linspace(1.0, 3.0, n), np.linspace(2.5, 1.2, n), np.linspace(0.5, 2.0, n)
+    sE = (xE + hstep * xg) / ((xE + hstep * xg) @ asyn)[:, None]
+    sP = (xP + hstep * yg) / ((xP + hstep * yg) @ asyn)[:, None]
+    check_cov((sE - sP) / hstep, L.assemble_shape(L.jac(xE, asyn), L.jac(xP, asyn), Qs_, Vs_, k0_, rho6),
+              "K7 (b) shape difference, family B")
+
+    print("\n=== K7b: deterministic reference, n = 4, rho = 0.37, by explicit block algebra ===")
+    r4 = np.random.default_rng(37)
+    n4, rho37 = 4, 0.37
+
+    def psd4(scale):
+        g = r4.standard_normal((n4, n4))
+        return scale * (g @ g.T) + 1e-3 * np.eye(n4)
+
+    q4 = [psd4(1.0) for _ in range(4)]
+    v4 = [psd4(0.5) for _ in range(2)]
+    Q4, V4 = sum(q4), sum(v4)
+    xE4, xP4 = np.array([1.0, 2.0, 0.5, 1.5]), np.array([0.8, 1.7, 0.9, 1.1])
+    aE4, aP4 = np.array([0.3, 1.0, 2.0, 0.7]), np.array([0.4, 0.9, 2.2, 0.6])
+    JE4, JP4 = L.jac(xE4, aE4), L.jac(xP4, aP4)
+    worst = 0.0
+    for f in ("B", "Bp", "C"):
+        if f == "C":
+            k04 = L.k0_C(q4[0], q4[1], v4[0], v4[1])
+            Sig = np.zeros((2 * n4, 2 * n4))
+            for s in range(4):  # per source, paired s < 2, unpaired s >= 2 (block algebra)
+                blk = np.zeros((2 * n4, 2 * n4))
+                blk[:n4, :n4] = q4[s]
+                if s < 2:
+                    fq, fv = L.factor(q4[s]), L.factor(v4[s])
+                    blk[n4:, n4:] = v4[s]
+                    blk[:n4, n4:] = rho37 * fq @ fv.T
+                    blk[n4:, :n4] = rho37 * fv @ fq.T
+                Sig += blk
+        else:
+            k04 = L.k0_B(Q4, V4) if f == "B" else L.k0_Bp(Q4, V4)
+            Sig = np.block([[Q4, rho37 * k04], [rho37 * k04.T, V4]])
+        need(np.abs(k04 - k04.T).max() > 1e-6, "K7b: K0 %s is symmetric (test not asymmetric)" % f)
+        Wf = np.hstack([np.eye(n4), -np.eye(n4)])
+        Ws = np.hstack([JE4, -JP4])
+        w = np.concatenate([aE4, -aP4])
+        e1 = rel_fro(L.assemble_full(Q4, V4, k04, rho37), Wf @ Sig @ Wf.T)
+        e2 = rel_fro(L.assemble_shape(JE4, JP4, Q4, V4, k04, rho37), Ws @ Sig @ Ws.T)
+        vr = float(w @ Sig @ w)
+        e3 = abs(L.rate_var(aE4, aP4, Q4, V4, k04, rho37) - vr) / abs(vr)
+        worst = max(worst, e1, e2, e3)
+        print("  %-2s M %.1e  M_s %.1e  v %.1e" % (f, e1, e2, e3))
+    need(worst <= 1e-12, "K7b worst %.2e" % worst)
+    print("  K7b worst relative difference %.2e  %s" % (worst, "PASS" if worst <= 1e-12 else "FAIL"))
+
+    # ---- per-grid setup
+    grids = {"ours": dict(E=E_our, a=aE, aE=aE, aP=aP), "ii": dict(E=E_pub, a=aP, aE=aP, aP=aP)}
+    for g, G in grids.items():
+        G["JE"], G["JP"] = L.jac(G["E"], G["a"]), L.jac(X, G["a"])
+        G["B"] = L.complement_basis(G["a"])
+        G["ds"] = L.shape(G["E"], G["a"]) - L.shape(X, G["a"])
+        G["y"] = G["B"].T @ G["ds"]
+        G["d"] = float(G["aE"] @ G["E"] - G["aP"] @ X)
+        G["ahat"] = G["a"] / np.linalg.norm(G["a"])
+
+    print("\n=== K8 and K9 at rho = 0; K5 at rho = 0 ===")
+    for g, G in grids.items():
+        for f in fams:
+            Ms = L.assemble_shape(G["JE"], G["JP"], Q, V, K0[f], 0.0)
+            n1 = np.linalg.norm(Ms @ G["ahat"]) / np.linalg.norm(Ms, 2)
+            n2 = abs(G["ahat"] @ G["ds"]) / np.linalg.norm(G["ds"])
+            need(n1 <= 1e-12 and n2 <= 1e-12, "K8 %s %s rho=0: %.1e %.1e" % (g, f, n1, n2))
+        A0 = G["B"].T @ L.assemble_shape(G["JE"], G["JP"], Q, V, K0["B"], 0.0) @ G["B"]
+        okA, _, outA = L.quad(A0, G["y"], CUTS, 204)
+        okM, _, outM = L.quad(L.assemble_shape(G["JE"], G["JP"], Q, V, K0["B"], 0.0), G["ds"], CUTS, 205)
+        for i, c in enumerate(CUTS):
+            e = abs(outA[i][0] - outM[i][0]) / outA[i][0]
+            need(e <= 1e-8, "K9 %s cut %g: complement %.6f vs ambient %.6f" % (g, c, outA[i][0], outM[i][0]))
+            print("  K9 %-4s c=%g: T_s complement %.6f (rank %d), ambient %.6f (rank %d): rel %.1e  %s"
+                  % (g, c, outA[i][0], outA[i][1], outM[i][0], outM[i][1], e, "PASS" if e <= 1e-8 else "FAIL"))
+        v0 = L.rate_var(G["aE"], G["aP"], Q, V, K0["B"], 0.0)
+        r_direct = G["d"] ** 2 / float(G["aE"] @ Q @ G["aE"] + G["aP"] @ V @ G["aP"])
+        e = abs(G["d"] ** 2 / v0 - r_direct) / r_direct
+        need(e <= 1e-8, "K9 %s R(0)" % g)
+        print("  K9 %-4s R(0) = z(0)^2: production %.8f, direct %.8f: rel %.1e  %s" % (g, G["d"] ** 2 / v0, r_direct, e,
+                                                                                     "PASS" if e <= 1e-8 else "FAIL"))
+        print("  K8 %-4s rho=0: |M_s a^| / |M_s|_2 and |a^.Delta_s| / |Delta_s| within 1e-12 for %s" % (g, ",".join(fams)))
+        okF, _, _ = L.quad(Q + V, G["E"] - X, CUTS, 205)
+        need(okF and okA and okM and v0 > 0, "K5 %s rho=0" % g)
+
+    print("\n=== K3 beside: the scan's rho = 0 full distance (our grid, c = 1e-15, eigen pseudo-inverse) ===")
+    _, _, o = L.quad(Q + V, E_our - X, CUTS, 205)
+    print("  scan rho=0: T/205 = %.6f (T = %.4f, rank %d); K3 producer form: %.6f" % (o[0][0] / 205, o[0][0], o[0][1], k3 / 205))
+
+    if shared_fail:
+        print("\nSTOP: %d shared control(s) failed; no rho > 0 value is computed." % len(shared_fail))
+        for m in shared_fail:
+            print("  -", m)
+        sys.exit(2)
+    print("\nALL SHARED CONTROLS PASS (K1, K1b, K2, K2b, K3, K4, K5 at rho = 0, K6, K7, K7b, K8/K9 at rho = 0).")
+    print("Family C: %s." % ("eligible" if C_ok else "ineligible"))
+    if a.controls_only:
+        print("--controls-only: exiting before the scan; no rho > 0 value computed.")
+        sys.exit(0)
+
+    # ---------------- the scan ----------------
+    print("\n=== scan: rho = k/1000, k = 0..1000 ===")
+    rows, res = [], {}
+    for g, G in grids.items():
+        for f in fams:
+            M0, M1 = L.assemble_full_parts(Q, V, K0[f])
+            S0, S1 = L.assemble_shape_parts(G["JE"], G["JP"], Q, V, K0[f])
+            A0, A1 = G["B"].T @ S0 @ G["B"], G["B"].T @ S1 @ G["B"]
+            v0 = L.rate_var(G["aE"], G["aP"], Q, V, K0[f], 0.0)
+            kap = float(G["aE"] @ K0[f] @ G["aP"])
+            R = {c: dict(sv=[], sa=[], rv=[], ra=[]) for c in CUTS}
+            stop = []
+            for k, rho in enumerate(RHOS):
+                okM, lmM, oM = L.quad(M0 - rho * M1, G["E"] - X, CUTS, 205)
+                okA, lmA, oA = L.quad(A0 - rho * A1, G["y"], CUTS, 204)
+                Ms = S0 - rho * S1
+                k8a = np.linalg.norm(Ms @ G["ahat"]) / np.linalg.norm(Ms, 2)
+                if k8a > 1e-12:
+                    stop.append("K8 at rho %.3f: %.1e" % (rho, k8a))
+                v = L.rate_var(G["aE"], G["aP"], Q, V, K0[f], rho)
+                if v < -L.tau(410) * v0:
+                    stop.append("v(rho) < -tau v(0) at rho %.3f" % rho)
+                    rate_valid, z = False, float("nan")
+                elif abs(v) <= L.tau(410) * v0:
+                    rate_valid, z = (G["d"] != 0), (float("inf") if G["d"] != 0 else float("nan"))
+                else:
+                    rate_valid, z = True, abs(G["d"]) / np.sqrt(v)
+                if not okM or not okA:
+                    stop.append("tau failure at rho %.3f (M %s %.2e, A %s %.2e)" % (rho, okM, lmM, okA, lmA))
+                for i, c in enumerate(CUTS):
+                    T, r, _ = oM[i]
+                    Ts, rs, resid = oA[i]
+                    svalid = okA and rs >= 1
+                    ps = float(sst.chi2.sf(Ts, rs)) if svalid else float("nan")
+                    R[c]["sv"].append(svalid)
+                    R[c]["sa"].append(svalid and ps < 0.05)
+                    R[c]["rv"].append(rate_valid)
+                    R[c]["ra"].append(rate_valid and z > 2)
+                    rows.append("%s\t%s\t%g\t%.3f\t%d\t%d\t%.10g\t%d\t%d\t%.10g\t%.10g\t%.6e\t%.6e\t%.10g\t%.10g\t%d"
+                                % (f, g, c, rho, int(okM and r >= 1), r, T / 205, int(svalid), rs, Ts,
+                                   Ts / rs if rs else float("nan"), resid, ps, v, z, int(rate_valid)))
+            res[(g, f)] = dict(R=R, stop=stop, kap=kap, v0=v0)
+            print("  %-4s %-2s done: a_E^T K0 a_P = %+.4e (%s); %s" % (g, f, kap, "z increases with rho" if kap > 0 else
+                                                                       "z decreases with rho" if kap < 0 else "z flat",
+                                                                       "STOP: " + stop[0] if stop else "K5/K8 at every rho: PASS"))
+    with open(a.out_tsv, "w") as fh:
+        fh.write("family\tgrid\tcutoff\trho\tfull_valid\tr\tT_over_205\tshape_valid\tr_s\tT_s\tT_s_over_r_s\tresid\tp_s\tv\tz\trate_valid\n")
+        fh.write("\n".join(rows) + "\n")
+    print("  wrote %d rows to %s" % (len(rows), os.path.basename(a.out_tsv)))
+
+    print("\n=== sets (section 5) ===")
+    terms = {}
+    for g in grids:
+        for c in CUTS:
+            tag = "PRIMARY" if c == CUTS[0] else "sensitivity"
+            for stat, va, ab in (("shape", "sv", "sa"), ("rate", "rv", "ra")):
+                per = {}
+                for f in fams:
+                    if res[(g, f)]["stop"] and f in ("B", "C", "Bp"):
+                        per[f] = None
+                        continue
+                    Rf = res[(g, f)]["R"][c]
+                    Df = [v and x for v, x in zip(Rf[va], Rf[ab])]
+                    Nf = [v and not x for v, x in zip(Rf[va], Rf[ab])]
+                    per[f] = (Df, Nf, Rf[va])
+                    print("  %-4s c=%-6g %-11s %-5s %-2s D_f %s | N_f %s | unavailable %d"
+                          % (g, c, tag, stat, f, fmt_runs(runs(Df)), fmt_runs(runs(Nf)), sum(not v for v in Rf[va])))
+                heads = [f for f in ("B", "C") if f in fams]
+                if any(per.get(f) is None for f in heads):
+                    print("  %-4s c=%-6g %-11s %-5s JOINT: a headline family STOPPED; no joint statement" % (g, c, tag, stat))
+                    continue
+                both = [all(per[f][2][k] for f in heads) for k in range(len(RHOS))]
+                D = [both[k] and all(per[f][0][k] for f in heads) for k in range(len(RHOS))]
+                Nn = [both[k] and all(per[f][1][k] for f in heads) for k in range(len(RHOS))]
+                kt = terminal(D)
+                terms[(g, c, stat)] = kt
+                qual = "" if "C" in heads else "  [under family B only]"
+                print("  %-4s c=%-6g %-11s %-5s JOINT D %s | N %s | rho* %s%s"
+                      % (g, c, tag, stat, fmt_runs(runs(D)), fmt_runs(runs(Nn)), fmt_term(kt), qual))
+
+    print("\n=== implied correlations at rho = 1 (when rho = 1 is valid) ===")
+    for g, G in grids.items():
+        for f in fams:
+            Rf = res[(g, f)]["R"][CUTS[0]]
+            if not (Rf["sv"][-1] or Rf["rv"][-1]):
+                print("  %-4s %-2s rho = 1 not valid" % (g, f))
+                continue
+            ci = np.diag(K0[f]) / (np.sqrt(np.diag(Q)) * np.sqrt(np.diag(V)))
+            ri = (G["aE"] @ K0[f] @ G["aP"]) / np.sqrt((G["aE"] @ Q @ G["aE"]) * (G["aP"] @ V @ G["aP"]))
+            print("  %-4s %-2s per bin: median %.4f, min %.4f, max %.4f; integrals %.4f"
+                  % (g, f, np.median(ci), ci.min(), ci.max(), ri))
+
+    print("\n=== grid-invariant quantities ===")
+    print("  a_E^T X_pub / a_P^T X_pub (our grid's one-a convention) = %.6f" % (float(aE @ X) / float(aP @ X)))
+    for g, G in grids.items():
+        print("  %-4s d = a_E.E - a_P.X_pub = %.6e" % (g, G["d"]))
+
+    print("\n=== placement sensitivity (information): T_s with both Jacobians at X_pub, and both at E_R; c = 1e-15 ===")
+    for g, G in grids.items():
+        kt = terms.get((g, CUTS[0], "shape"))
+        pts = [0.0, 1.0] + ([RHOS[kt]] if kt not in (None, 0) else [])
+        for f in fams:
+            for rho in pts:
+                vals = []
+                for je, jp in ((G["JE"], G["JP"]), (G["JP"], G["JP"]), (G["JE"], G["JE"])):
+                    A = G["B"].T @ L.assemble_shape(je, jp, Q, V, K0[f], rho) @ G["B"]
+                    ok, _, o = L.quad(A, G["y"], (CUTS[0],), 204)
+                    vals.append("%.2f (r %d)%s" % (o[0][0], o[0][1], "" if ok else " tau-fail"))
+                print("  %-4s %-2s rho %.3f: declared %s | both at X_pub %s | both at E_R %s" % (g, f, rho, *vals))
+
+    print("\n=== rcond scan at rho = 0, 1 and the shape rho* (when defined) ===")
+    for g, G in grids.items():
+        kt = terms.get((g, CUTS[0], "shape"))
+        pts = [0.0, 1.0] + ([RHOS[kt]] if kt not in (None, 0) else [])
+        for f in fams:
+            M0, M1 = L.assemble_full_parts(Q, V, K0[f])
+            S0, S1 = L.assemble_shape_parts(G["JE"], G["JP"], Q, V, K0[f])
+            for rho in pts:
+                _, _, oM = L.quad(M0 - rho * M1, G["E"] - X, SCAN, 205)
+                _, _, oA = L.quad(G["B"].T @ (S0 - rho * S1) @ G["B"], G["y"], SCAN, 204)
+                print("  %-4s %-2s rho %.3f: " % (g, f, rho) + "  ".join(
+                    "c=%g: T/205 %.4f (r %d), T_s %.2f (r_s %d)" % (c, oM[i][0] / 205, oM[i][1], oA[i][0], oA[i][1])
+                    for i, c in enumerate(SCAN)))
+
+    stops = [(k, v["stop"][0]) for k, v in res.items() if v["stop"]]
+    print("\nRESULT: %s" % ("OK" if not stops else "FAMILY STOP(S): %s" % stops))
+    sys.exit(0 if not stops else 1)
+
+
+main()
