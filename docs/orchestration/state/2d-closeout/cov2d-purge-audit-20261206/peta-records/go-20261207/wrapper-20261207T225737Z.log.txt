@@ -1,0 +1,14 @@
+lock written 2026-12-07T22:57:37Z: /Users/josephbailey/.cov2d/window.lock
+  token=ACK-COV2D-PETA-HPSS-20261207
+  lane=cov2d-peta
+  issued_utc=2026-12-07T22:57:37Z
+  launch_by_utc=2026-12-07T23:57:37Z
+busy marker: absent
+local start 2026-12-07T22:57:37Z
+guard host=login34 utc=2026-12-07T22:57:41Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none
+sacct -X -n -P -u josephrb -S 2026-11-23T14:57:41 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 112
+sacct exempt rows: 0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-07T22:57:41Z
+WINDOW HELD: token ACK-COV2D-PETA-HPSS-20261207 lane cov2d-peta launch_by 2026-12-07T23:57:37Z; release at END: cov2d-window-release.sh ACK-COV2D-PETA-HPSS-20261207

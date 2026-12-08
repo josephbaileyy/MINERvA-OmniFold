@@ -1,0 +1,1 @@
+put  '<stdin>' : '/home/j/josephrb/ibucovf-peta-records-20261201/ibucovf-peta-records-20261130-20261201.tar.part' ( 1221212160 bytes, 18359.5 KBS (cos=5))
