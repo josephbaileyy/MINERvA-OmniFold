@@ -292,9 +292,12 @@ LISTED_CLAIMS = [
     ("records_noteapp_supplementary.tex", "omitting the run-period term also flagged the separate GiBUU", {"kind": "cleared-nopl"}),
     ("records_noteapp_statmethods.tex", "Under $\\CrepFiveDzero$, the $q_3$ tilt was also flagged", {"kind": "cleared"}),
     # the compiled note's own fake-data and PRR sentences (Gemini read r1, finding 1)
-    ("sec4_closure.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
-    ("sec4_closure.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
-    ("sec4_closure.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
+    # Sec. 4 rewrite (2026-12-08): the note's sentence that names the listed truth; the three earlier sentences are kept
+    # verbatim in records_r12_sec4.tex and stay bound there (the rewritten tilt and no-change sentences name no truth label)
+    ("sec4_closure.tex", "With the GiBUU hybrid as the truth, the estimator exceeds the bias criteria", {"kind": "both"}),
+    ("records_r12_sec4.tex", "simulated truths, the GiBUU hybrid truth, which takes", {"kind": "both"}),
+    ("records_r12_sec4.tex", "the synthetic $q_3$ tilt also exceeded the criteria", {"kind": "cleared"}),
+    ("records_r12_sec4.tex", "brings either bias below the criteria with the uninflated covariance", {"kind": "both"}),
 ]
 
 
