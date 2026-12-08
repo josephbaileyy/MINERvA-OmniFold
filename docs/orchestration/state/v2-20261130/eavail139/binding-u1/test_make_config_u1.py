@@ -29,6 +29,16 @@ def setUpModule():
     head = subprocess.run(["git", "-C", str(WT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q", head], check=True)
     SHARED["clone"] = clone
+    # P rev 2 (#1848): U-A ran (job 62732369) at its bound M; its committed configs are that M's builder output, so
+    # they are re-derived there, not at HEAD (HEAD's patch tool sha moved). M is read from the submit receipt.
+    ms = [ln.split()[1] for ln in (HERE / "receipts/submit-ua-20261206/code.txt").read_text().splitlines()
+          if ln.startswith("M ")]
+    if len(ms) != 1 or len(ms[0]) != 40:
+        raise SystemExit(f"REFUSED: U-A's M in receipts/submit-ua-20261206/code.txt is {ms!r}")
+    clone_ua = Path(SHARED["td"].name) / "repo-ua-m"
+    subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone_ua)], check=True)
+    subprocess.run(["git", "-C", str(clone_ua), "-c", "advice.detachedHead=false", "checkout", "-q", ms[0]], check=True)
+    SHARED["clone_ua"], SHARED["ua_m"] = clone_ua, ms[0]
 
 
 def tearDownModule():
@@ -36,8 +46,8 @@ def tearDownModule():
         SHARED["td"].cleanup()
 
 
-def build(*args):
-    clone = SHARED["clone"]
+def build(*args, clone=None):
+    clone = clone or SHARED["clone"]
     p = subprocess.run([sys.executable, "-I", "-B", str(clone / REL / "make_config_u1.py"), *args],
                        capture_output=True, text=True)
     return p.returncode, p.stdout + p.stderr
@@ -57,9 +67,13 @@ class TestBuild(unittest.TestCase):
         a, b = self.out("ua1"), self.out("ua2")
         self.assertEqual(build("ua", str(SHARED["clone"]), a)[0], 0)
         self.assertEqual(build("ua", str(SHARED["clone"]), b)[0], 0)
-        self.assertEqual(tree(a), tree(b))
-        for n, data in tree(a).items():
-            self.assertEqual((HERE / n).read_bytes(), data, n)
+        self.assertEqual(tree(a), tree(b))                       # deterministic at HEAD
+        m = self.out("ua-at-m")
+        rc, out = build("ua", str(SHARED["clone_ua"]), m, clone=SHARED["clone_ua"])
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(tree(m)), 9, sorted(tree(m)))      # eight lane configs and protected-list.txt
+        for n, data in tree(m).items():                          # the committed configs are U-A's M's output
+            self.assertEqual((HERE / n).read_bytes(), data, f"{n} at U-A's M {SHARED['ua_m']}")
 
     def test_ub_is_deterministic_from_the_committed_fetch(self):
         a, b = self.out("ub1"), self.out("ub2")
