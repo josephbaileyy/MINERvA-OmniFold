@@ -1,6 +1,7 @@
-# run 4: all 84 mutants at c14b9dc5 (83 killed; FETCH_NEGATIVE_OK survived: a test gap)
-BASELINE test_asc_defratio head=c14b9dc5fef4fa4f613d2dd3e759ba5112df023f rc=0 
-BASELINE test_asc_connect head=c14b9dc5fef4fa4f613d2dd3e759ba5112df023f rc=0 
+# run 8: all 98 mutants at 25e1e2fe (98 killed)
+# cmd: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 nice -n 10 ~/miniconda3/bin/python3 -B mutants_asc.py
+BASELINE test_asc_defratio head=25e1e2fe2a0238d7e7ed18feb2a157605258ad6f rc=0 
+BASELINE test_asc_connect head=25e1e2fe2a0238d7e7ed18feb2a157605258ad6f rc=0 
 ASC_PION_AT_135 KILLED [test_asc_defratio] FAIL: test_table (test_asc_defratio.TestClassify.test_table)
 STRANGE_BARYON_TOTAL_E KILLED [test_asc_defratio] FAIL: test_table (test_asc_defratio.TestClassify.test_table)
 NEUTRONS_COUNTED KILLED [test_asc_defratio] FAIL: test_table (test_asc_defratio.TestClassify.test_table)
@@ -54,11 +55,25 @@ OUTPUT_OVERWRITES KILLED [test_asc_defratio] FAIL: test_existing_output_and_bad_
 FENCE_OFF KILLED [test_asc_connect] FAIL: test_gate_blocks_are_the_u1_templates (test_asc_connect.TestStatic.test_gate_blocks_are_the_u1_templates)
 UNLOGGED_FENCE_OFF KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
 EXEMPT_ANY_EAV139 KILLED [test_asc_connect] FAIL: test_exemptions (test_asc_connect.TestLocalGates.test_exemptions)
-ACK_TOKEN_LOOSE KILLED [test_asc_connect] FAIL: test_the_ack_file_must_carry_whole_tokens (test_asc_connect.TestLocalGates.test_the_ack_file_must_carry_whole_tokens)
+ACK_WHITESPACE_ONLY KILLED [test_asc_connect] FAIL: test_an_ack_id_ending_in_a_period_matches_exactly (test_asc_connect.TestLocalGates.test_an_ack_id_ending_in_a_period_matches_exactly)
+ACK_NO_PERIOD_STRIP KILLED [test_asc_connect] FAIL: test_an_ack_id_ending_in_a_period_matches_exactly (test_asc_connect.TestLocalGates.test_an_ack_id_ending_in_a_period_matches_exactly)
+ACK_SLASH_DELIM KILLED [test_asc_connect] FAIL: test_slash_and_repeated_punctuation_collisions_refuse (test_asc_connect.TestLocalGates.test_slash_and_repeated_punctuation_collisions_refuse)
+ACK_RSTRIP_ALL KILLED [test_asc_connect] FAIL: test_an_ack_id_ending_in_a_period_matches_exactly (test_asc_connect.TestLocalGates.test_an_ack_id_ending_in_a_period_matches_exactly)
+ACK_COLON_KEPT KILLED [test_asc_connect] FAIL: test_the_real_ack_formats_pass (test_asc_connect.TestLocalGates.test_the_real_ack_formats_pass)
+ACK_QUOTES_KEPT KILLED [test_asc_connect] FAIL: test_the_real_ack_formats_pass (test_asc_connect.TestLocalGates.test_the_real_ack_formats_pass)
+ACK_TOKEN_LOOSE KILLED [test_asc_connect] FAIL: test_slash_and_repeated_punctuation_collisions_refuse (test_asc_connect.TestLocalGates.test_slash_and_repeated_punctuation_collisions_refuse)
 SACCT_ID_ONLY KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+SACCT_NAME_ONLY KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+LOG_ID_LOOSE KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+LOG_NAME_LOOSE KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+LOG_COUNT_LOOSE KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
 SACCT_FORMAT_LOOSE KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
 SACCT_ALL_ROWS_STRICT KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
 LOG_FORMAT_LOOSE KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+SACCT_FIELD_COUNT_OFF KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+SACCT_OWN_SUBSTRING KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+SACCT_OWN_UNSTRIPPED KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
+LOG_SINGLE_SPACE KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
 SACCT_MALFORMED_OK KILLED [test_asc_connect] FAIL: test_fence_refusals (test_asc_connect.TestSubmit.test_fence_refusals)
 PURGE_DUP_OK KILLED [test_asc_connect] FAIL: test_remote_refusals_make_no_sbatch (test_asc_connect.TestSubmit.test_remote_refusals_make_no_sbatch)
 PURGE_FUTURE_OK KILLED [test_asc_connect] FAIL: test_remote_refusals_make_no_sbatch (test_asc_connect.TestSubmit.test_remote_refusals_make_no_sbatch)
@@ -76,7 +91,7 @@ FETCH_RATIOS_UNCHECKED KILLED [test_asc_connect] FAIL: test_refusals (test_asc_c
 FETCH_GATE_UNCHECKED KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
 FETCH_NAN_OK KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
 FETCH_READING_MINIMAL KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
-FETCH_NEGATIVE_OK SURVIVED [test_asc_connect] 
+FETCH_NEGATIVE_OK KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
 FETCH_INF_OK KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
 FETCH_RATIO_INCONSISTENT_OK KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
 FETCH_PCT_UNCHECKED KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
@@ -85,14 +100,5 @@ FETCH_NAMED_BEFORE_VERIFY KILLED [test_asc_connect] FAIL: test_happy_fetch_verif
 FETCH_LISTING_OFF KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
 JOB_SCRIPT_ALLOW_ATIME KILLED [test_asc_connect] FAIL: test_happy_fetch_verifies (test_asc_connect.TestFetch.test_happy_fetch_verifies)
 JOB_LIMIT_UP KILLED [test_asc_connect] FAIL: test_job_script_and_connect_agree (test_asc_connect.TestStatic.test_job_script_and_connect_agree)
-83/84 killed
-rc=1
-
-# run 4b at c9a8d684 (test_asc_connect.py gains a negative self-consistent S_a case; no code file changed since c14b9dc5)
-BASELINE test_asc_defratio head=c9a8d68432617b8880e4f41169af7c626cca8c60 rc=0 
-BASELINE test_asc_connect head=c9a8d68432617b8880e4f41169af7c626cca8c60 rc=0 
-FETCH_READING_MINIMAL KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
-FETCH_NEGATIVE_OK KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
-FETCH_INF_OK KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
-FETCH_RATIO_INCONSISTENT_OK KILLED [test_asc_connect] FAIL: test_refusals (test_asc_connect.TestFetch.test_refusals)
-4/4 killed
+98/98 killed
+rc=0

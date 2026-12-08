@@ -1,4 +1,4 @@
-head c9a8d68432617b8880e4f41169af7c626cca8c60
+head 25e1e2fe2a0238d7e7ed18feb2a157605258ad6f
 cmd: ~/miniconda3/bin/python3 -B -m unittest -v test_asc_defratio
 test_table (test_asc_defratio.TestClassify.test_table) ... ok
 test_cell_sums_and_ratios_match_the_reference (test_asc_defratio.TestEndToEnd.test_cell_sums_and_ratios_match_the_reference) ... ok
@@ -31,7 +31,7 @@ test_stored_eavail_differing_from_the_particles_refuses (test_asc_defratio.TestR
 test_without_noatime_the_script_refuses_unless_told_it_is_a_test (test_asc_defratio.TestRefusals.test_without_noatime_the_script_refuses_unless_told_it_is_a_test) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 2.192s
+Ran 29 tests in 2.079s
 
 OK
 rc=0

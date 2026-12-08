@@ -194,6 +194,7 @@ under MnvTune-v1, beside 9.2 % and 6.0 %, with the bracket. The note is the dire
 | `test_asc_defratio.py` | synthetic S1 dumps against an independent per-row reference (explicit PDG tables, scalar sums), designed edge rows (negative sums, the float32 q3 edge, both p_μ edges, raw weights 12000 and 9000 at POT scale 0.25), every refusal, and the pins, step-0 constants, grid and shift held to their sources |
 | `test_asc_connect.py` | the connect on a private clone with a stub ssh (binding 3's recorded showquota, iris, pmset and ioreg fixtures) |
 | `mutants_asc.py` | mutants of all three files, on a clone |
-| `receipts/suites/` | both suites, verbose, at the package head (29 and 17 tests, rc 0) |
-| `receipts/mutants.txt` | 84 of 84 mutants killed (83 at `c14b9dc5`, the last after one test case was added; no code file changed between) |
+| `receipts/suites/` | both suites, verbose, at `25e1e2fe` (29 and 20 tests, rc 0) |
+| `receipts/mutants.txt` | 98 of 98 mutants killed at `25e1e2fe` |
+| `receipts/ack-rule-rev2.md` | the connect's ack and fence rule after the U-C token reads, with the defects found and fixed |
 | `receipts/read-r1/` … `read-r3/` | three second reads (codex-school2, codex-school2, codex-school; `gpt-6.2-sol` high), each verbatim with its prompt, header and dispositions. No read found a blocker after r1's raw-weight cut was fixed |
