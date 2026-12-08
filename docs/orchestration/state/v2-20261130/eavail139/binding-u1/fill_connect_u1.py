@@ -3,7 +3,7 @@
 
 Usage: fill_connect_u1.py fill  PHASE BINDING_DIR   writes BINDING_DIR/eavail139_u1_connect_PHASE.sh
        fill_connect_u1.py check PHASE BINDING_DIR   refills in memory and compares byte for byte
-PHASE: ua (U-A), uc1, uc2, uc3 (U-C, section 9).
+PHASE: ua (U-A), uc (U-C, section 9).
 
 Only these template lines are filled, each matched EXACTLY once: ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, NEED_BYTES=,
 CONFIGS=, FILES_SHA=. Every other line must be byte-identical (the positive diff).
@@ -31,13 +31,13 @@ B = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
 B3 = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u1a", "LIMIT": "02:30:00",
                  "LIMIT_S": "9000", "PAR": "8"}}
-# U-C (2b; section 9): one job per historical S1 job, 8 lanes (one historical line each). The limit is from U-A's
-# measured S1 universes (735-1,060 s each, fetch-ua-20261206/out/lane{6,7}/out/steps.json): 11 per line at the
-# measured maximum is 11,660 s, so 04:00:00 (14,400 s) leaves 24% headroom (M); a seed line is 10 unfolds (U-A's
-# Set A rows: 710-914 s per unfold, M), at most 9,140 s.
-for _j in ("uc1", "uc2", "uc3"):
-    PHASES[_j] = {"ROOT": f"/pscratch/sd/j/josephrb/eav139-u1c{_j[-1]}", "NAME": f"eav139_u1c{_j[-1]}",
-                  "LIMIT": "04:00:00", "LIMIT_S": "14400", "PAR": "8"}
+# U-C (2b; section 9): ONE job, 24 lanes (one historical S1 line each), at most PAR at a time, so WAVES = 3 (the
+# sbatch supervisor launches each lane as a slot frees). The limit is from U-A's measured S1 universes (735-1,060 s
+# each, fetch-ua-20261206/out/lane{6,7}/out/steps.json, M): a production line of 11 at that maximum is 11,660 s, and
+# three such lines on one slot 34,980 s; 12:00:00 (43,200 s) leaves 23% headroom. A seed line is 10 unfolds (U-A's Set
+# A rows: 710-914 s per unfold, M), at most 9,140 s.
+PHASES["uc"] = {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1c", "NAME": "eav139_u1c", "LIMIT": "12:00:00",
+                "LIMIT_S": "43200", "PAR": "8", "WAVES": "3"}
 PRODUCT_BYTES = 2 * 95564
 BKG_BYTES = 2 * 16017201          # a paired B5 (read u1-r1): run2's manifest size of bkg_dump.npz, doubled (D)
 FU_BYTES = 6396
@@ -89,14 +89,14 @@ def build(phase, bdir):
         sys.exit(f"REFUSED: {bdir} is not the binding directory {B}")
     repo = bdir[: -len(B)].rstrip("/")
     v = PHASES[phase]
-    configs = sorted(n for n in os.listdir(bdir) if re.fullmatch(rf"config-{phase}-lane\d\.json", n))
+    configs = sorted(n for n in os.listdir(bdir) if re.fullmatch(rf"config-{phase}-lane\d+\.json", n))
     if not configs:
         sys.exit(f"REFUSED: no {phase} configs")
     cfgs = [json.load(open(os.path.join(bdir, n))) for n in configs]
     if any(c["ns"].rsplit("/", 1)[0] != v["ROOT"] for c in cfgs):
         sys.exit(f"REFUSED: a {phase} config's namespace is not under {v['ROOT']}")
-    if len(configs) > int(v["PAR"]):
-        sys.exit(f"REFUSED: {len(configs)} lanes but PAR {v['PAR']}")
+    if len(configs) > int(v["PAR"]) * int(v.get("WAVES", "1")):
+        sys.exit(f"REFUSED: {len(configs)} lanes but PAR {v['PAR']} x WAVES {v.get('WAVES', '1')}")
     files = [(r, sha256(os.path.join(repo, r))) for r in FIXED + [f"{B}/{n}" for n in configs]]
     need = need_bytes(repo, cfgs)
     tmpl = open(os.path.join(bdir, "eavail139_u1_connect.template.sh")).read().split("\n")

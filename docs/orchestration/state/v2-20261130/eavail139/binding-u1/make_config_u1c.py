@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""EAVAIL139 binding U1, U-C (2b): write the three U-C jobs' lane configs from committed records.
+"""EAVAIL139 binding U1, U-C (2b): write the U-C job's 24 lane configs from committed records.
 
 Usage: make_config_u1c.py REPO OUTDIR      (REPO: a clean checkout at the binding's commit M; OUTDIR new)
 
 2b is S1's production and seed block (the v1 declaration's order 2b; the director adopted option A, 2026-12-08: its
-own U job on U1's pattern, binding 1 run2's inputs only). It reproduces the historical job shapes, one job per
-historical job, one lane per historical task line (EAVAIL139-BINDING-U1.md section 9):
+own U job on U1's pattern, binding 1 run2's inputs only). ONE job (the connect's fence admits one job of ours at a
+time), one lane per historical task line, 8 at a time (EAVAIL139-BINDING-U1.md section 9):
 
-- uc1 = S1 P1 (job 60233152): s1/tasks-prod.tsv lines s1_prod_0-7;
-- uc2 = S1 P2 (job 60233153): s1_prod_8-15;
-- uc3 = the S1 seed block (job 60233154): s1/tasks-seed.tsv lines 0-7.
+- lanes 0-15 = S1 P1 and P2 (jobs 60233152, 60233153): s1/tasks-prod.tsv lines s1_prod_0-15;
+- lanes 16-23 = the S1 seed block (job 60233154): s1/tasks-seed.tsv lines 0-7.
 
 Every row is the historical one with only input paths, pins and the output directory changed (make_config_u1's
 retarget). Each lane first re-makes its own B5 against A1 (U-A's rule, read u1-r1 BLOCKER 2). Each producer runs at
@@ -35,14 +34,12 @@ S1 = "docs/orchestration/state/measurement-paper/5d-community-20261024/s1"
 TASKS = {"prod": f"{S1}/tasks-prod.tsv", "seed": f"{S1}/tasks-seed.tsv"}
 DEPLOY_LOG = f"{S1}/receipts-S1/logs/deploy.log"
 DEPLOY_HIST = "/pscratch/sd/j/josephrb/s1-20261024/deploy/d5617470"
-JOB_LOGS = {"uc1": f"{S1}/receipts-S1/logs/s1prodA_60233152.out", "uc2": f"{S1}/receipts-S1/logs/s1prodB_60233153.out",
-            "uc3": f"{S1}/receipts-S1/logs/s1seed_60233154.out"}
+JOB_LOGS = [f"{S1}/receipts-S1/logs/s1prodA_60233152.out", f"{S1}/receipts-S1/logs/s1prodB_60233153.out",
+            f"{S1}/receipts-S1/logs/s1seed_60233154.out"]
 S1_PIN = "d5617470"
 PINS = {"s5p_numerics.py": S1_PIN, "s5p_universe.py": S1_PIN, "s5c_dump_bkg.py": "fc8d1ee8"}
-JOBS = {"uc1": ("prod", [f"s1_prod_{i}" for i in range(0, 8)]),
-        "uc2": ("prod", [f"s1_prod_{i}" for i in range(8, 16)]),
-        "uc3": ("seed", [f"s1_seed{s}_{h}" for s in (45, 48, 51, 54) for h in (0, 1)])}
-ROOTS = {j: f"{P}/eav139-{j.replace('uc', 'u1c')}" for j in JOBS}     # /pscratch/.../eav139-u1c1 .. -u1c3
+LANES = [f"s1_prod_{i}" for i in range(16)] + [f"s1_seed{s}_{h}" for s in (45, 48, 51, 54) for h in (0, 1)]
+ROOT_C = f"{P}/eav139-u1c"
 
 
 def sha256_text(t: str) -> str:
@@ -56,7 +53,7 @@ def deploy_pin(repo):
     if not m or not m.group(1).startswith(S1_PIN):
         sys.exit(f"REFUSED: {DEPLOY_LOG}:2 is not the S1 deploy's HEAD {S1_PIN}")
     head = m.group(1)
-    for job, log in JOB_LOGS.items():
+    for log in JOB_LOGS:
         first = open(os.path.join(repo, log)).readline()
         if f" deploy={DEPLOY_HIST} pin={head} " not in first:
             sys.exit(f"REFUSED: {log}:1 does not name the S1 deploy at {head}")
@@ -78,7 +75,7 @@ def rows(repo):
                 if f[0] in out:
                     sys.exit(f"REFUSED: {f[0]} appears twice")
                 out[f[0]] = (f[1], f[2:])
-    want = sorted(t for _, names in JOBS.values() for t in names)
+    want = sorted(LANES)
     if sorted(out) != want:
         sys.exit(f"REFUSED: the historical rows found are {sorted(out)}")
     return out
@@ -140,8 +137,8 @@ def bkg_step(root, entry_argv, lane_ns, hist):
     return st, out
 
 
-def lane_config(job, k, task, allrows, pin, prot, pl, plsha, code, deploy, hist, bkgrow):
-    root = ROOTS[job]
+def lane_config(k, task, allrows, pin, prot, pl, plsha, code, deploy, hist, bkgrow):
+    root = ROOT_C
     ns = f"{root}/lane{k}"
     stage = f"{ns}/stage"
     fu_copy = f"{stage}/flux_integral_universes_MEFHC.root"
@@ -178,8 +175,8 @@ def lane_config(job, k, task, allrows, pin, prot, pl, plsha, code, deploy, hist,
             "env": {"OMP_NUM_THREADS": "32", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1",
                     "EAV139_ND": f"{deploy}/nd-unfolding", "PYTHONPYCACHEPREFIX": f"{stage}/no-pycache"},
             "hist_pins": {f"{root}/deploy-{v[:8]}": v for v in sorted(set(hist.values()))},
-            "records": {"b1": mu1.B1MAN, "sf1": mu1.SF1MAN, "fu": mb3.FLUXJ, "tasks": TASKS[JOBS[job][0]],
-                        "deploy_log": DEPLOY_LOG, "job_log": JOB_LOGS[job], "tasks_bkg": mu1.TASKS_BKG,
+            "records": {"b1": mu1.B1MAN, "sf1": mu1.SF1MAN, "fu": mb3.FLUXJ, "tasks": TASKS["prod" if task.startswith("s1_prod_") else "seed"],
+                        "deploy_log": DEPLOY_LOG, "job_logs": JOB_LOGS, "tasks_bkg": mu1.TASKS_BKG,
                         "inventory": mb3.INV}}
 
 
@@ -191,10 +188,9 @@ def main(argv):
     if os.path.exists(outdir):
         sys.exit(f"REFUSED: {outdir} exists")
     prot = mb3.protected(repo)
-    for root in ROOTS.values():
-        for q in prot:
-            if mb3.related(root, q):
-                sys.exit(f"REFUSED: {root} is related to the protected path {q}")
+    for q in prot:
+        if mb3.related(ROOT_C, q):
+            sys.exit(f"REFUSED: {ROOT_C} is related to the protected path {q}")
     head = deploy_pin(repo)
     pin, allrows = mu1.pins(repo), rows(repo)
     bk = [l.split("\t") for l in open(os.path.join(repo, mu1.TASKS_BKG)).read().splitlines() if l.startswith("bkg_dump\t")]
@@ -209,29 +205,27 @@ def main(argv):
     with open(plf, "w") as f:
         f.write("# cov2d_protected_paths from " + mb3.PROTECTED_JSON + "\n" + "\n".join(prot) + "\n")
     plsha = mb3.sha256(plf)
+    deploy = f"{ROOT_C}/deploy"
+    pl = f"{deploy}/{mu1.BINDING}/protected-list.txt"
+    code = {f"{deploy}/{r}": mb3.sha256(os.path.join(repo, r)) for r in mb3.closure(repo, mu1.ROOTS)}
+    for e, rev in hist.items():
+        for r in mu1.closure_at(repo, rev, [f"nd-unfolding/{e}"]):
+            code[f"{ROOT_C}/deploy-{rev[:8]}/{r}"] = hashlib.sha256(
+                subprocess.run(["git", "-C", repo, "show", f"{rev}:{r}"], capture_output=True,
+                               check=True).stdout).hexdigest()
     names = []
-    for job, (_, tasks) in JOBS.items():
-        root = ROOTS[job]
-        deploy = f"{root}/deploy"
-        pl = f"{deploy}/{mu1.BINDING}/protected-list.txt"
-        code = {f"{deploy}/{r}": mb3.sha256(os.path.join(repo, r)) for r in mb3.closure(repo, mu1.ROOTS)}
-        for e, rev in hist.items():
-            for r in mu1.closure_at(repo, rev, [f"nd-unfolding/{e}"]):
-                code[f"{root}/deploy-{rev[:8]}/{r}"] = hashlib.sha256(
-                    subprocess.run(["git", "-C", repo, "show", f"{rev}:{r}"], capture_output=True,
-                                   check=True).stdout).hexdigest()
-        for k, task in enumerate(tasks):
-            cfg = lane_config(job, k, task, allrows, pin, prot, pl, plsha, code, deploy, hist, bkgrow)
-            for q in cfg["reused_unprotected"]:
-                if any(mb3.related(q, r) for r in prot):
-                    sys.exit(f"REFUSED: the reused input {q} is related to a protected path")
-            name = f"config-{job}-lane{k}.json"
-            with open(os.path.join(outdir, name), "w") as f:
-                json.dump(cfg, f, indent=1, sort_keys=True)
-                f.write("\n")
-            names.append(name)
-    print(f"wrote {len(names)} lane configs ({', '.join(f'{j} under {r}' for j, r in ROOTS.items())}) "
-          f"and protected-list.txt")
+    for k, task in enumerate(LANES):
+        cfg = lane_config(k, task, allrows, pin, prot, pl, plsha, code, deploy, hist, bkgrow)
+        for q in cfg["reused_unprotected"]:
+            if any(mb3.related(q, r) for r in prot):
+                sys.exit(f"REFUSED: the reused input {q} is related to a protected path")
+        name = f"config-uc-lane{k}.json"
+        with open(os.path.join(outdir, name), "w") as f:
+            json.dump(cfg, f, indent=1, sort_keys=True)
+            f.write("\n")
+        names.append(name)
+    print(f"wrote {len(names)} lane configs under {ROOT_C} and protected-list.txt")
+
 
 
 if __name__ == "__main__":
