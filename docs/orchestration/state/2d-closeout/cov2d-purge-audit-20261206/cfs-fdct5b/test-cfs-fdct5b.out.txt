@@ -1,0 +1,110 @@
+PASS the listing holds 20 regular files with nlink 1 under the two roots, and no missing root
+PASS FILES rows equal the listing (path, size, mtime_ns) and the inventory (sha256), in listing order
+PASS TOTAL is 15,932,943,152, the listing's sum, and under the 40 GB cap
+PASS the inventory holds a 64-hex sha256 for each of the 20
+PASS the inventory's stat (size, mtime_ns) of each of the 20 equals the listing's: the hashed bytes are the listed file
+PASS the live block keeps NOATIME = os.O_NOATIME, HOOK = None, PROGRESS_EVERY = 256 << 20, UID = os.getuid()
+PASS the source read opens with NOATIME and O_NOFOLLOW (static)
+PASS happy: rc 0 and the DONE line with atime_moved=0
+PASS happy: 20 finals equal their sources
+PASS happy: no partial or temp file left; 20 records, SOURCE.SHA256SUMS and the lock file
+PASS happy: the start line carries the host and the pid
+PASS happy: each file's 'verified' line comes before its 'copied' line (before the record and the link)
+PASS happy: SOURCE.SHA256SUMS lists the 20 source sha256 in order, by relative path
+PASS happy: each record is two lines, '<sha256>  <name>' and 'source-key ino dev size mtime_ns ctime_ns'
+PASS happy: source atimes and mtimes unchanged
+PASS happy: no heartbeat line at the live 2 GiB spacing
+PASS happy: each source's size, inode, device, mtime, ctime and atime recorded before (pass1) and after (source-after)
+PASS happy: DEST_PARENT's lstat recorded before and after
+PASS a second run over complete finals (the verification launch): 20 resume-skips, rc 0, DONE; no final or record rewritten (same inode and mtime_ns); SOURCE.SHA256SUMS rewritten with the same bytes
+PASS heartbeat: a progress line per file in the copy and in the CFS verify (PROGRESS_EVERY 1000)
+PASS heartbeat: the resume re-hash also beats
+PASS size differs: rc 9, nothing written (no DEST)
+PASS mtime differs (1 s): rc 9, nothing written (no DEST)
+PASS mtime differs (1 ns: the pin is mtime_ns, not seconds): rc 9, nothing written (no DEST)
+PASS a source missing: rc 9, nothing written (no DEST)
+PASS a source is a symlink: rc 9, nothing written (no DEST)
+PASS a source has nlink 2: rc 9, nothing written (no DEST)
+PASS DEST parent missing: rc 9, nothing written (no DEST)
+PASS a source not owned by UID (UID = getuid()+1): rc 9, nothing written (no DEST)
+PASS non-owner: the refusal names the uid
+PASS DEST_PARENT is a symlink: rc 9, nothing written (no DEST)
+PASS DEST_PARENT symlink: refused as not its own realpath, the real dir untouched
+PASS DEST_PARENT a real directory reached through a symlinked ancestor: rc 9, not its own realpath, nothing written
+PASS DEST_PARENT is a file: rc 9, nothing written (no DEST)
+PASS DEST_PARENT file: refused as not a directory
+PASS SRC_DIR reached through a symlink: rc 9 (not its own realpath), nothing written
+PASS a source copied earlier changes (mtime) before the end: rc 1, no SOURCE.SHA256SUMS
+PASS a source changes between pass 1 and its open: rc 1, no final for it
+PASS a source's mtime changes during its read: rc 1, its partial left, no final for it, earlier finals kept
+PASS atime moves (E during its read, A after it): rc 0, DONE atime_moved=2, both recorded with before/after
+PASS atime moves: all 20 finals equal their sources
+PASS the CFS copy differs from the source: rc 1, no final, no .sha256 for it
+PASS an OSError mid-run: rc 1 and the last line is 'CFS-FDCT5B FAIL OSError: ...' (no traceback)
+PASS a drop mid-file (killed after G's copy, the 7th): finals of the first 6 and G's own partial <name>.partial.<host>.<pid>
+PASS the rerun resumes: 6 resume-skips, the leftover partial removed and logged, rc 0, every final equals its source
+PASS a second instance while the first holds the lock: rc 9 'another instance holds', nothing of its own written
+PASS the first instance then completes: rc 0, DONE, 20 finals equal their sources
+PASS stdout closed mid-file (A's verify): the process ends rc 1 at its next heartbeat; only A's partial, no final, no record
+PASS resume: a final does not match its record: rc 1 'does not match its .sha256 record', no final overwritten
+PASS resume: a final without its record: rc 1 'without its .sha256', no final overwritten
+PASS resume: the source key changed (chmod moves ctime): rc 1 'is not the recorded', no final overwritten
+PASS resume: a final is a symlink: rc 1 'lat_ALL_bkg.npz exists and is not a regular file', no final overwritten
+PASS resume: a final is a FIFO: rc 1 'lat_PA.npz exists and is not a regular file', no final overwritten
+PASS resume: an empty record: rc 1 'is empty or malformed', no final overwritten
+PASS resume: a one-line (old-format) record: rc 1 'is empty or malformed', no final overwritten
+PASS resume: a record is a symlink (to a valid copy): rc 1 'dumps/lat_PB_bkg.npz.sha256 is not a regular file', no final overwritten
+PASS resume: a record is a directory: rc 1 'dumps/lat_PC.npz.sha256 is not a regular file', no final overwritten
+PASS DEST exists as a file: rc 9 'exists and is not our directory', untouched
+PASS leftover partial and temp files of other instances are removed by exact name and logged; rc 0, 1A equals its source
+PASS an unrelated name is left alone and does not block the own unique temp name
+PASS a leftover name that is not a regular file: rc 1, a human looks
+PASS no lock, first held mid-file, before its verify: the second removes the first's partial (logged) and finishes rc 0, DONE
+PASS no lock, first held mid-file, before its verify: the first then fails rc 1 and takes no final; all 20 finals equal their sources, no partial left
+PASS no lock, first held after its verify and record, before its link: the second removes the first's partial (logged) and finishes rc 0, DONE
+PASS no lock, first held after its verify and record, before its link: the first then fails rc 1 and takes no final; all 20 finals equal their sources, no partial left
+PASS a final appears before the link (EEXIST): rc 1 'another instance finished this file', that final not replaced
+PASS stdout closed before A's verify, no heartbeat (live spacing): rc 1 at the 'verified' line; no record, no final for A
+PASS resume: a record is a FIFO: rc 1 'dumps/lat_PC_bkg.npz.sha256 is not a regular file', no final overwritten
+PASS resume: a valid record padded past 4096 bytes: rc 1 'is longer than 4096 bytes', no final overwritten
+PASS lockf fails with ENOLCK: its own FAIL text (not 'another instance holds'), rc 1 after the mkdir
+PASS an uncaught OSError before anything is written: rc 9 and 'CFS-FDCT5B FAIL PermissionError: ...'
+PASS a source that grows after the open: rc 1 'grew during the read', no final for it, its partial no larger than the pin
+PASS the verified partial replaced by another file (same bytes) before the link: rc 1, no final for it
+PASS resume: a source changed after pass 1 (before its resume check): rc 1 'changed since pass 1', no resume-skip for it
+PASS resume: a final with a second hard link: rc 1 'links, not 1', no final overwritten
+PASS resume: a record with a second hard link: rc 1 'links, not 1', no final overwritten
+PASS the source's sha256 is not the committed pin: rc 1 'differs from the committed pin', no final and no record for it; earlier finals kept
+PASS resume where a final's record is not the (changed) pin: rc 1 'is not the pin', the final untouched
+PASS DEST/dumps is a file: rc 9 'exists and is not our directory', nothing else written but the lock
+PASS DEST/merged is a file: rc 9 'exists and is not our directory', nothing else written but the lock
+PASS DEST/dumps is a symlink to a directory: refused (lstat), nothing copied
+PASS FILES summing past the 40 GB cap: refused at load (AssertionError), DEST never made, no source opened
+PASS FILES with a '..' name: refused at load (AssertionError), DEST never made
+PASS FILES with a third subdir: refused at load (AssertionError), DEST never made
+PASS FILES with a nested path: refused at load (AssertionError), DEST never made
+PASS FILES with an absolute path: refused at load (AssertionError), DEST never made
+PASS FILES with a .sha256 name: refused at load (AssertionError), DEST never made
+PASS FILES with a .partial name: refused at load (AssertionError), DEST never made
+PASS FILES with a .tmp. name: refused at load (AssertionError), DEST never made
+PASS a pin that is not lower-case 64-hex: refused at load
+PASS 19 FILES rows: refused at load (exactly 20)
+PASS 20 FILES rows with one path twice (19 unique): refused at load
+PASS 21 FILES rows (20 unique, one repeated): refused at load (exactly 20 rows)
+PASS launcher: the perl wall is 3900 s and the cert gate 5400 s (wall plus margin)
+PASS launcher happy: rc 0, ssh called exactly once with the pinned script on stdin
+PASS launcher happy: the snapshot exists in TMPDIR while ssh runs (one cfsb.* file) and is removed on exit
+PASS launcher happy: the remote command is exactly remote-command.txt (nice 19, timeout 3600, python -I -B -S -)
+PASS launcher happy: ssh pinned to no proxy, no agent forwarding, and the gated cert
+PASS launcher: the hash is of the snapshot, never of the script by its path (a shasum that swaps that path changes nothing)
+PASS launcher: the script changed on disk after its hash (by the pmset step): ssh still reads the hashed bytes
+PASS launcher happy: OUT holds ssh-rc 0, both shas, window, utc
+PASS launcher check-only: rc 0 with its own message, no ssh, no new OUT
+PASS launcher wrong GO sha: rc 3 with its own message, no ssh, no new OUT
+PASS launcher script edited: rc 3 with its own message, no ssh, no new OUT
+PASS launcher battery: rc 3 with its own message, no ssh, no new OUT
+PASS launcher no window lock: rc 3 with its own message, no ssh, no new OUT
+PASS launcher lock holds another token: rc 3 with its own message, no ssh, no new OUT
+PASS launcher cert under 5400 s: rc 4 with its own message, no ssh, no new OUT
+108 checks, 0 FAIL
+ALL PASS
