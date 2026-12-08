@@ -1,0 +1,8 @@
+C0 PASS: inputs and proj5d-out.json equal their pins
+PASS: s5e_trace.flat_index on the stored truth coordinates equals the stored fine_index
+PASS: C-UNION (a) max rel 2.742e-14 over 10694 cells; sliver pairs {'[0.07,0.075)+[0.075,0.15)': 6.217248937900877e-15, '[0.25,0.325)+[0.325,0.33)': 1.509903313490213e-14, '[0.47,0.475)+[0.475,0.55)': 1.8207657603852567e-14}; zero cells exact True
+PASS: C-UNION (b) published-grid projection vs proj5d per-row 'ours', 205 bins, max rel 6.550e-14
+PASS: C-F float64: fine max rel 2.831e-14 (tol 1e-12), 16 cells 3.220e-15 (tol 1e-14); C-ROW PASS
+PASS: C-F float32: fine max rel 5.502e-08 (tol 1e-06), 16 cells 3.080e-11 (tol 1e-09); C-ROW PASS
+PASS: C-ROW refuses a wrong entry digest
+PREMISE PASS
