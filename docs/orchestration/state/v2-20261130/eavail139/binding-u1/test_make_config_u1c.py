@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Tests for make_config_u1c.py (U-C, 2b; EAVAIL139-BINDING-U1.md section 9) and the filler's uc phase.
+
+The builder needs a clean checkout at HEAD, so each test builds from one shared clone of HEAD (refused under 10 GB).
+Expected values are computed here from the committed records independently of the builder: the historical task rows,
+binding 1 run2's manifest, the S1 deploy's log and s1_assemble's universe table."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                         check=True).stdout.strip())
+REL = HERE.relative_to(WT)
+S1 = "docs/orchestration/state/measurement-paper/5d-community-20261024/s1"
+ROOT_C = "/pscratch/sd/j/josephrb/eav139-u1c"          # typed here on purpose: the expected value, not the code's
+RUN2 = "/pscratch/sd/j/josephrb/eav139-b1-run2/out"
+SHARED = {}
+
+
+def setUpModule():
+    if shutil.disk_usage(tempfile.gettempdir()).free < 10 * 10**9:
+        raise SystemExit("REFUSED: under 10 GB free for the clone")
+    SHARED["td"] = tempfile.TemporaryDirectory(prefix="u1c-make-config-")
+    clone = Path(SHARED["td"].name) / "repo"
+    subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone)], check=True)
+    head = subprocess.run(["git", "-C", str(WT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q", head], check=True)
+    SHARED["clone"], SHARED["head"] = clone, head
+    out = Path(SHARED["td"].name) / "built"
+    rc, log = build(str(clone), str(out))
+    if rc != 0:
+        raise SystemExit(f"REFUSED: the HEAD build failed: {log}")
+    SHARED["built"] = out
+
+
+def tearDownModule():
+    if "td" in SHARED:
+        SHARED["td"].cleanup()
+
+
+def build(repo, out, clone=None):
+    clone = clone or SHARED["clone"]
+    p = subprocess.run([sys.executable, "-I", "-B", str(clone / REL / "make_config_u1c.py"), repo, out],
+                       capture_output=True, text=True)
+    return p.returncode, p.stdout + p.stderr
+
+
+def tree(d):
+    return {f.name: f.read_bytes() for f in sorted(Path(d).iterdir())}
+
+
+def cfgs():
+    t = tree(SHARED["built"])
+    return {n: json.loads(v) for n, v in t.items() if n.startswith("config-")}
+
+
+def lane_of(name):
+    return int(re.fullmatch(r"config-uc-lane(\d+)\.json", name).group(1))
+
+
+def historical():
+    out = {}
+    for f in ("tasks-prod.tsv", "tasks-seed.tsv"):
+        for line in (WT / S1 / f).read_text().splitlines():
+            t = line.split("\t")
+            if t[0].startswith(("s1_prod_", "s1_seed")):
+                out[t[0]] = (t[1], t[2:])
+    return out
+
+
+def a1_sha():
+    rows = [l.split("\t") for l in (WT / "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/"
+                                    "fetch-run2-20261203/manifest.txt").read_text().splitlines()]
+    hit = [r[2] for r in rows if len(r) == 3 and r[0] == "fetch-run2-20261203/out/of_inputs_5d_v2.npz"]
+    assert len(hit) == 1
+    return hit[0]
+
+
+class TestBuild(unittest.TestCase):
+    def out(self, name):
+        d = Path(SHARED["td"].name) / name
+        self.assertFalse(d.exists())
+        return str(d)
+
+    def test_deterministic_and_equal_to_the_committed_configs(self):
+        b = self.out("again")
+        self.assertEqual(build(str(SHARED["clone"]), b)[0], 0)
+        ta, tb = tree(SHARED["built"]), tree(b)
+        self.assertEqual(ta, tb)
+        self.assertEqual(len(ta), 25, sorted(ta))                      # 24 lane configs and protected-list.txt
+        for n, data in ta.items():
+            self.assertEqual((HERE / n).read_bytes(), data, n)
+        committed = sorted(p.name for p in HERE.glob("config-uc-lane*.json"))
+        self.assertEqual(committed, sorted(n for n in ta if n.startswith("config-")))
+
+    def test_one_lane_per_historical_line_in_order(self):
+        hist = historical()
+        names = [f"s1_prod_{i}" for i in range(16)] + [f"s1_seed{s}_{h}" for s in (45, 48, 51, 54) for h in (0, 1)]
+        self.assertEqual(sorted(hist), sorted(names))
+        for n, c in cfgs().items():
+            k = lane_of(n)
+            self.assertEqual(c["ns"], f"{ROOT_C}/lane{k}")
+            rr = [s for s in c["steps"] if s["kind"] == "rerun"]
+            self.assertEqual([s["name"] for s in rr], ["rerun-bkg", f"rerun-{names[k]}"], n)
+
+    def test_rows_change_only_inputs_pins_and_the_output_directory(self):
+        hist, a1 = historical(), a1_sha()
+        allowed = {"--npz", "--bkg", "--bank", "--weights-dir", "--flux-universe-file", "--expect-npz-sha256",
+                   "--expect-bkg-sha256", "--out"}
+        for n, c in cfgs().items():
+            ns = c["ns"]
+            s = [s for s in c["steps"] if s["kind"] == "rerun"][1]
+            entry, h = hist[s["name"][len("rerun-"):]]
+            a = s["argv"]
+            self.assertTrue(s["tool"].endswith(f"/nd-unfolding/{entry}"), n)
+            self.assertEqual(len(a), len(h), n)
+            for i, (x, y) in enumerate(zip(h, a)):
+                if x != y:
+                    self.assertIn(h[i - 1], allowed, f"{n}: token {i} ({x!r} -> {y!r}) is not an input, pin or --out")
+            val = lambda k: a[a.index(k) + 1]
+            self.assertEqual(val("--npz"), f"{RUN2}/of_inputs_5d_v2.npz")
+            self.assertEqual(val("--bkg"), f"{ns}/out/bkg/bkg_dump.npz")
+            self.assertEqual(val("--expect-npz-sha256"), a1)
+            self.assertEqual(val("--expect-bkg-sha256"), "__SHA__")
+            self.assertEqual(val("--out"), f"{ns}/out/{s['name'][len('rerun-'):]}")
+            if entry == "s5p_universe.py":
+                self.assertEqual(val("--bank"), f"{RUN2}/bank_v2")
+                self.assertEqual(val("--flux-universe-file"), f"{ns}/stage/flux_integral_universes_MEFHC.root")
+                if "--weights-dir" in a:
+                    self.assertEqual(val("--weights-dir"), f"{RUN2}/bank_detector_v2")
+
+    def test_producers_run_at_the_s1_deploy_pin(self):
+        log = (WT / S1 / "receipts-S1/logs/deploy.log").read_text().splitlines()
+        head = log[1].split()[1]
+        self.assertTrue(head.startswith("d5617470"))
+        for job in ("s1prodA_60233152", "s1prodB_60233153", "s1seed_60233154"):
+            first = (WT / S1 / f"receipts-S1/logs/{job}.out").read_text().splitlines()[0]
+            self.assertIn(f"pin={head}", first)
+        for n, c in cfgs().items():
+            self.assertIn(f"{ROOT_C}/deploy-d5617470", c["hist_pins"])
+            self.assertEqual(c["hist_pins"][f"{ROOT_C}/deploy-d5617470"], head)
+            for s in c["steps"]:
+                if s["kind"] != "rerun":
+                    continue
+                want = "fc8d1ee8" if s["name"] == "rerun-bkg" else "d5617470"
+                self.assertTrue(s["tool"].startswith(f"{ROOT_C}/deploy-{want}/"), (n, s["tool"]))
+                self.assertEqual(s["tool_cwd"], f"{ROOT_C}/deploy-{want}")
+
+    def test_universes_with_the_pilot_are_s1s_175_and_the_seed_block_is_complete(self):
+        sys.path.insert(0, str(WT / "nd-unfolding"))
+        import s1_assemble as sa
+        full = {f"{b}:{i}" for b, k in sa.EXPECT.items() for i in range(k)}
+        self.assertEqual(len(full), 175)
+        pilot = []
+        for line in (WT / S1 / "tasks-pilot.tsv").read_text().splitlines():
+            t = line.split("\t")
+            if t[0].startswith("s1_pilot_"):
+                u = t[t.index("--universes") + 1]
+                if u != "CV":
+                    pilot += u.split(",")
+        uc, seeds = [], set()
+        for n, c in cfgs().items():
+            s = [s for s in c["steps"] if s["kind"] == "rerun"][1]
+            if s["tool"].endswith("/s5p_universe.py"):
+                us = s["argv"][s["argv"].index("--universes") + 1].split(",")
+                uc += us
+                self.assertEqual(s["outputs"], [f"{s['out_dir']}/S1_{u.replace(':', '_')}.npz" for u in us])
+            else:
+                for o in s["outputs"]:
+                    m = re.fullmatch(r".*/S1seed(\d+)_b(\d+)_j(\d+)\.npz", o)
+                    self.assertTrue(m, o)
+                    self.assertEqual(int(m.group(3)), 100 + int(m.group(2)))
+                    seeds.add((int(m.group(1)), int(m.group(2))))
+        self.assertEqual(len(uc), 168)
+        self.assertEqual(len(set(uc)), 168)
+        self.assertFalse(set(uc) & set(pilot))
+        self.assertEqual(set(uc) | set(pilot), full)
+        self.assertEqual(seeds, {(s, b) for s in sa.SEEDS if s != 42 for b in sa.SEED_REPLICAS})
+
+    def test_every_rerun_passes_the_drivers_own_binding_checks(self):
+        sys.path.insert(0, str(HERE))
+        import eavail139_u1_job as u1
+        n = 0
+        for c in cfgs().values():
+            for s in c["steps"]:
+                if s["kind"] == "rerun":
+                    u1.check_binding(c, s, u1.parse_flags(s))
+                    n += 1
+        self.assertEqual(n, 48)
+
+    def test_s1_steps_declare_exactly_the_pinned_loaders_files(self):
+        """as test_make_config_u1's read u1-r3 test: s5p_universe @d5617470:86, 184, 221"""
+        n = 0
+        for name, cfg in cfgs().items():
+            for s in cfg["steps"]:
+                if s["kind"] != "rerun" or not s["tool"].endswith("/s5p_universe.py"):
+                    continue
+                v = s["argv"]
+                val = lambda k: v[v.index(k) + 1]
+                self.assertNotIn("--prior", v)
+                bank = val("--bank")
+                wdir = val("--weights-dir") if "--weights-dir" in v else bank
+                want, absent = {bank + "/cv.npz"}, set()
+                for item in val("--universes").split(","):
+                    tag = item.replace(":", "_")
+                    x = "denom_nd" if wdir != bank else "tdw"
+                    want |= {f"{wdir}/{tag}_{k}.npy" for k in ("wt", "wr", x, "bkgw")}
+                    if wdir == bank:
+                        absent.add(f"{bank}/{tag}_denom_nd.npy")
+                self.assertEqual(set(s["input_files"]), want, name)
+                self.assertEqual(set(s["absent_files"]), absent, name)
+                self.assertEqual(set(s["input_dirs"]), {f.rsplit("/", 1)[0] for f in want}, name)
+                n += 1
+            self.assertEqual(set(cfg["reused_dirs"]), {d for s in cfg["steps"] for d in s.get("input_dirs", [])}, name)
+        self.assertEqual(n, 16)
+
+    def test_every_input_is_verified_at_a_recorded_pin_in_its_lane(self):
+        a1 = a1_sha()
+        for n, c in cfgs().items():
+            ver = {s["path"]: s["sha256"] for s in c["steps"] if s["kind"] == "verify"}
+            self.assertEqual(ver[f"{RUN2}/of_inputs_5d_v2.npz"], a1, n)
+            fu = f"{c['ns']}/stage/flux_integral_universes_MEFHC.root"
+            bkg = f"{c['ns']}/out/bkg/bkg_dump.npz"
+            for s in c["steps"]:
+                for p in s.get("inputs", []):
+                    if p in (fu, bkg) or s["kind"] == "tool":
+                        continue
+                    self.assertRegex(ver.get(p, ""), r"^[0-9a-f]{64}$", f"{n}: {s['name']} reads {p} unverified")
+            self.assertEqual(sorted(ver), c["reused_unprotected"], n)
+
+    def test_refuses_a_task_table_that_is_not_the_s1_deploys_copy(self):
+        clone = SHARED["clone"]
+        f = clone / S1 / "tasks-seed.tsv"
+        f.write_text(f.read_text() + "# edited\n")
+        subprocess.run(["git", "-C", str(clone), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "t"],
+                       check=True)
+        try:
+            rc, out = build(str(clone), self.out("bad-tasks"))
+            self.assertNotEqual(rc, 0)
+            self.assertIn("is not the S1 deploy's copy", out)
+        finally:
+            subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q",
+                            SHARED["head"]], check=True)
+
+    def test_refuses_a_dirty_checkout(self):
+        clone = SHARED["clone"]
+        f = clone / S1 / "tasks-prod.tsv"
+        orig = f.read_bytes()
+        f.write_bytes(orig + b"\n")
+        try:
+            rc, out = build(str(clone), self.out("dirty"))
+            self.assertNotEqual(rc, 0)
+        finally:
+            f.write_bytes(orig)
+
+    def test_fill_uc_matches_and_the_wave_bound_refuses_a_25th_lane(self):
+        clone = SHARED["clone"]
+        fill = [sys.executable, "-I", "-B", str(clone / REL / "fill_connect_u1.py")]
+        for ph in ("uc", "ua"):
+            p = subprocess.run(fill + ["check", ph, str(clone / REL)], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertIn("FILL-CHECK OK", p.stdout)
+        text = (clone / REL / "eavail139_u1_connect_uc.sh").read_text()
+        for line in ("ROOT=/pscratch/sd/j/josephrb/eav139-u1c", "NAME=eav139_u1c", "LIMIT=12:00:00", "LIMIT_S=43200",
+                     "PAR=8"):
+            self.assertIn("\n" + line + "\n", text)
+        configs = re.search(r'\nCONFIGS="([^"]*)"\n', text).group(1).split()
+        self.assertEqual(sorted(configs), sorted(f"config-uc-lane{k}.json" for k in range(24)))
+        extra = clone / REL / "config-uc-lane24.json"
+        shutil.copy(clone / REL / "config-uc-lane0.json", extra)
+        try:
+            p = subprocess.run(fill + ["check", "uc", str(clone / REL)], capture_output=True, text=True)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("25 lanes but PAR 8 x WAVES 3", p.stdout + p.stderr)
+        finally:
+            extra.unlink()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
