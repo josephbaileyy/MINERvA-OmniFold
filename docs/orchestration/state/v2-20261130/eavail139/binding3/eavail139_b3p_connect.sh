@@ -43,12 +43,12 @@ PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
 FILES_SHA="328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
-9ac0b8ec6f6f38826c919be82b5fb62289ae4eebdfdd39a11585a64ade4c78d5 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
+a9ff2ce862c9046c380c118ce3940a77185d406a58c650ade6227ccb39e308e3 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
 75b401db777f557e7b990b34579cf5c30e3d49f200371a151033c2805236d120 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-f7744387c1106822845da8d075e8e691bed2f0f8a3c7a56069b3678adc59b374 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-ec6e0b2d7e510ed886abcdc0c17a2cb71a7fdd11239cfa0b9dd1843b7fbfdad2 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-cff731b04fb7bbfb1cb2e47899221d17c068858bd058cd2c2a601b5f494507d7 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json"
+6a4a487f8c727befd93fe4fc3e7e4af5ff63204d16e2c62fbaad44b6dd5a3aa7 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+23ac52febfdbbbfcd5ac3d14dc84599ae023ba832f10968d81d48e459e768cff docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+3c66ac6eeed8d106d30681b4fca5baadc64a34f56ff212b513a7af2b4b51cf53 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
