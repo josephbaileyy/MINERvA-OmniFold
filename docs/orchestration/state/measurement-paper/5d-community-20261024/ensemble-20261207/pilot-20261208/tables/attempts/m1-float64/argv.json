@@ -1,0 +1,23 @@
+[
+ "--npz",
+ "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+ "--bkg",
+ "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+ "--expect-npz-sha256",
+ "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+ "--expect-bkg-sha256",
+ "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+ "--config",
+ "R",
+ "--iters",
+ "5",
+ "--construction",
+ "data",
+ "--pairs=1:101",
+ "--tag",
+ "data",
+ "--threads",
+ "32",
+ "--out",
+ "$OUT/product"
+]

@@ -1,0 +1,231 @@
+=== K1: input digests ===
+  Q_R npz, references.npz, release ROOT: sha256 as declared (section 2)
+  P1 stat     30888e43d3ac6753a40e21763e8c233e5bcb1201e39fb60ae5857e78f25e76de PASS
+  P1 universe 9a24c71ba49e3d8d446fb0115acb0e7aa707f190a77a89f1e924a312ad1fb40a PASS
+  P1 c08      a77de7b3405afa1a3acd0b17ab10620207e0727e5e2e7113a4484c98cf3e20b0 PASS
+  P1 C_PL     6701c1bb65304a75a994dc57eb54d3e7e77406a7070713fea807211850a4a9cc PASS
+
+=== K1b: bins and grids ===
+  205 bins = Q_R cells; our pT [0.0, 0.07, 0.15, 0.25, 0.33, 0.4, 0.47, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
+  release pT [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]; p|| equal
+  sum a_E = 251.050000, sum a_P = 251.050000 (GeV/c)^2
+
+=== K2 / K2b: the earlier receipt's outputs, by that receipt's code ===
+  V_pub full                                 465.4152700556  target 465.4152700556   PASS
+  Q_R full                                  4501.5485910480  target 4501.5486        PASS
+  V_pub Jacobian (J at X_pub)                450.2062188298  target 450.2062188298   PASS
+  Q_R Jacobian (J at E_R)                   4532.9723302052  target 4532.9723        PASS
+  Q_R rate                                     0.0414307555  target 0.0414           PASS
+  K2b V_pub full, published edges            434.8943632753  target 434.894363       PASS
+  K2b V_pub Jacobian, published edges        426.2084850331  target 426.208485       PASS
+  K2b Q_R direct full, variant (ii)         4033.1671158522  target 4033.1671        PASS
+  K2b Q_R full at 1e-10, our grid           3916.7147476126  target 3916.7147        PASS
+  K2b Q_R Jacobian at 1e-10, our grid       4465.8215981803  target 4465.8216        PASS
+  K2b ranks at 1e-10 (full, Jacobian)    198, 200  target 198, 200 PASS
+
+=== K3 (bound by the director): \chiCombined 0.943 with its producer's settings ===
+  independent np.linalg.pinv: chi2 = 193.3040, /205 = 0.942946; target 193.30 / 205 = 0.943 (3 dp)  PASS
+
+=== K4: factors, K0 by two implementations; C's source identity ===
+  F F^T = Q       rel Frobenius 1.44e-15  PASS
+  F F^T = V       rel Frobenius 1.19e-15  PASS
+  F F^T = Q_stat  rel Frobenius 1.50e-15  PASS | eigenvalues of R set to 0: 0 (eigh), 0 (SVD), 0 (at 10 tau); SVD-root F F^T 1.78e-15; 10-tau F F^T 1.50e-15
+  F F^T = Q_syst  rel Frobenius 1.90e-15  PASS | eigenvalues of R set to 0: 63 (eigh), 63 (SVD), 63 (at 10 tau); SVD-root F F^T 1.34e-15; 10-tau F F^T 1.90e-15
+  F F^T = V_stat  rel Frobenius 2.59e-15  PASS | eigenvalues of R set to 0: 0 (eigh), 0 (SVD), 0 (at 10 tau); SVD-root F F^T 2.61e-15; 10-tau F F^T 2.59e-15
+  F F^T = V_syst  rel Frobenius 2.81e-15  PASS | eigenvalues of R set to 0: 63 (eigh), 63 (SVD), 64 (at 10 tau); SVD-root F F^T 1.49e-15; 10-tau F F^T 3.04e-12
+  (M^1/2)^2 = Q   rel Frobenius 2.31e-15  PASS
+  (M^1/2)^2 = V   rel Frobenius 3.13e-15  PASS
+  K0 B   production (eigh) vs independent (scipy.linalg.sqrtm): rel Frobenius 1.77e-15  PASS
+  K0 Bp  production (eigh) vs independent (scipy.linalg.sqrtm): rel Frobenius 3.13e-15  PASS
+  K0 C   production (eigh) vs independent (SVD root of the truncated R): rel Frobenius 3.68e-12  PASS
+  K0 C10 production (eigh) vs independent (SVD root of the truncated R): rel Frobenius 3.65e-12  PASS
+  K0 C at tau_205 vs at 10 tau_205: rel Frobenius 2.90e-08 [information]
+  C: V_stat + V_syst + V_seed + C_run = Q_R: rel Frobenius 0.00e+00  PASS
+  C: V_pub stat + syst = TotalCovariance: rel Frobenius 0.00e+00 (syst is defined as Total - Stat)
+
+=== G1: PSD to working precision (lambda_min >= -tau_n lambda_max) ===
+  (a) V_stat     lambda_min/lambda_max = +7.840e-10  (tau_205 = 4.55e-13)  PASS
+  (a) V_syst     lambda_min/lambda_max = -3.556e-17  (tau_205 = 4.55e-13)  PASS
+  (a) V_seed     lambda_min/lambda_max = -2.279e-16  (tau_205 = 4.55e-13)  PASS
+  (a) C_run      lambda_min/lambda_max = -2.873e-16  (tau_205 = 4.55e-13)  PASS
+  (a) V_pub stat lambda_min/lambda_max = +1.778e-10  (tau_205 = 4.55e-13)  PASS
+  (a) V_pub syst lambda_min/lambda_max = -3.803e-17  (tau_205 = 4.55e-13)  PASS
+  (b) Sigma_B  (1) lambda_min/lambda_max = -5.946e-17  (tau_410 = 9.10e-13)  PASS [printed for information]
+  (b) Sigma_C  (1) lambda_min/lambda_max = +3.939e-19  (tau_410 = 9.10e-13)  PASS
+  (b) Sigma_C10(1) lambda_min/lambda_max = +4.205e-19  (tau_410 = 9.10e-13)  PASS
+  (b) Sigma_Bp (1) lambda_min/lambda_max = -5.929e-16  (tau_410 = 9.10e-13)  PASS [printed for information]
+  family C, pre-scan gates: PASS (the output-level check and the 10-tau sensitivity follow the scan)
+
+=== K6: Cov(x - y) by a generative construction (synthetic, n = 20, 2e5 draws, rho = 0.6) ===
+  K6 family B                        worst |sample - production| / SE = 2.10  PASS
+  K6 family Bp                       worst |sample - production| / SE = 2.08  PASS
+  K6 family C (2 paired, 2 unpaired) worst |sample - production| / SE = 2.45  PASS
+
+=== K7: shape delta method ===
+  (a) step eta = 1e-03 x |x_j|: rel Frobenius at E_R 2.03e-09, at X_pub 1.03e-09
+  (a) step eta = 1e-04 x |x_j|: rel Frobenius at E_R 1.73e-08, at X_pub 1.30e-08
+  (a) step eta = 1e-05 x |x_j|: rel Frobenius at E_R 1.12e-07, at X_pub 1.79e-07
+  (a) step eta = 1e-06 x |x_j|: rel Frobenius at E_R 1.61e-06, at X_pub 2.59e-06
+  (a) step eta = 1e-07 x |x_j|: rel Frobenius at E_R 1.29e-05, at X_pub 8.37e-06
+  (a) step eta = 1e-08 x |x_j|: rel Frobenius at E_R 1.03e-04, at X_pub 9.54e-05
+  (a) chosen step 1e-03: max rel error 2.03e-09  PASS
+  K7 (b) shape difference, family B  worst |sample - production| / SE = 2.38  PASS
+
+=== K7b: deterministic reference, n = 4, rho = 0.37, by explicit block algebra ===
+  B  M 6.2e-17  M_s 1.8e-16  v 0.0e+00
+  Bp M 8.4e-17  M_s 2.1e-16  v 0.0e+00
+  C  M 1.3e-16  M_s 1.2e-16  v 1.5e-16
+  K7b worst relative difference 2.08e-16  PASS
+
+=== K8 and K9 at rho = 0; K5 at rho = 0 ===
+  K9 ours c=1e-15: T_s complement 226.331986 (rank 204), ambient 226.331986 (rank 204): rel 5.4e-12  PASS
+  K9 ours c=1e-10: T_s complement 222.114679 (rank 202), ambient 222.114679 (rank 202): rel 2.6e-10  PASS
+  K9 ours R(0) = z(0)^2: production 0.02157853, direct 0.02157853: rel 0.0e+00  PASS
+  K8 ours rho=0: |M_s a^| / |M_s|_2 and |a^.Delta_s| / |Delta_s| within 1e-12 for B,C,C10,Bp
+  K9 ii   c=1e-15: T_s complement 199.007282 (rank 204), ambient 199.007282 (rank 204): rel 3.0e-10  PASS
+  K9 ii   c=1e-10: T_s complement 197.515386 (rank 202), ambient 197.515386 (rank 202): rel 8.4e-11  PASS
+  K9 ii   R(0) = z(0)^2: production 0.02157850, direct 0.02157850: rel 0.0e+00  PASS
+  K8 ii   rho=0: |M_s a^| / |M_s|_2 and |a^.Delta_s| / |Delta_s| within 1e-12 for B,C,C10,Bp
+
+=== K3 beside: the scan's rho = 0 full distance (our grid, c = 1e-15, eigen pseudo-inverse) ===
+  scan rho=0: T/205 = 0.942946 (T = 193.3040, rank 205); K3 producer form: 0.942946
+
+ALL SHARED CONTROLS PASS (K1, K1b, K2, K2b, K3, K4, K5 at rho = 0, K6, K7, K7b, K8/K9 at rho = 0).
+Family C pre-scan gates: PASS (output-level check and 10-tau sensitivity after the scan).
+
+=== scan: rho = k/1000, k = 0..1000 ===
+  ours B  done: a_E^T K0 a_P = +2.0015e-78 (z increases with rho); K5/K8 at every rho: PASS
+  ours C  done: a_E^T K0 a_P = +1.8280e-78 (z increases with rho); K5/K8 at every rho: PASS
+  ours C10 done: a_E^T K0 a_P = +1.8280e-78 (z increases with rho); K5/K8 at every rho: PASS
+  ours Bp done: a_E^T K0 a_P = +2.0277e-78 (z increases with rho); K5/K8 at every rho: PASS
+  ii   B  done: a_E^T K0 a_P = +2.0014e-78 (z increases with rho); K5/K8 at every rho: PASS
+  ii   C  done: a_E^T K0 a_P = +1.8276e-78 (z increases with rho); K5/K8 at every rho: PASS
+  ii   C10 done: a_E^T K0 a_P = +1.8276e-78 (z increases with rho); K5/K8 at every rho: PASS
+  ii   Bp done: a_E^T K0 a_P = +2.0276e-78 (z increases with rho); K5/K8 at every rho: PASS
+  wrote 16016 rows to scan.tsv
+
+=== family C: the output-level check and the threshold sensitivity (director ruling 2026-12-08) ===
+  output check C   ours: max rel |chi2(eigh K0) - chi2(SVD K0)| over shape (both cutoffs, same rank) and rate, all rho = 2.21e-08  PASS
+  output check C   ii  : max rel |chi2(eigh K0) - chi2(SVD K0)| over shape (both cutoffs, same rank) and rate, all rho = 4.42e-09  PASS
+  output check C10 ours: max rel |chi2(eigh K0) - chi2(SVD K0)| over shape (both cutoffs, same rank) and rate, all rho = 3.11e-08  PASS
+  output check C10 ii  : max rel |chi2(eigh K0) - chi2(SVD K0)| over shape (both cutoffs, same rank) and rate, all rho = 4.82e-09  PASS
+  sensitivity, headline (our grid, c = 1e-15) shape: joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED
+  sensitivity, headline (our grid, c = 1e-15) rate : joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED
+    [information] ours c=1e-10  shape: unchanged
+    [information] ours c=1e-10  rate : unchanged
+    [information] ii   c=1e-15  shape: unchanged
+    [information] ii   c=1e-15  rate : unchanged
+    [information] ii   c=1e-10  shape: unchanged
+    [information] ii   c=1e-10  rate : unchanged
+  family C in section 5: YES
+
+=== sets (section 5) ===
+  ours c=1e-15  PRIMARY     shape B   D_f [0.085, 1.000] | N_f [0.000, 0.084] | unavailable 0
+  ours c=1e-15  PRIMARY     shape C   D_f [0.112, 1.000] | N_f [0.000, 0.111] | unavailable 0
+  ours c=1e-15  PRIMARY     shape C10 D_f [0.112, 1.000] | N_f [0.000, 0.111] | unavailable 0
+  ours c=1e-15  PRIMARY     shape Bp  D_f [0.087, 1.000] | N_f [0.000, 0.086] | unavailable 0
+  ours c=1e-15  PRIMARY     shape JOINT D [0.112, 1.000] | N [0.000, 0.084] | rho* 0.112  [B and C]
+  ours c=1e-15  PRIMARY     rate  B   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-15  PRIMARY     rate  C   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-15  PRIMARY     rate  C10 D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-15  PRIMARY     rate  Bp  D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-15  PRIMARY     rate  JOINT D none | N [0.000, 1.000] | rho* none  [B and C]
+  ours c=1e-10  sensitivity shape B   D_f [0.102, 1.000] | N_f [0.000, 0.101] | unavailable 0
+  ours c=1e-10  sensitivity shape C   D_f [0.136, 1.000] | N_f [0.000, 0.135] | unavailable 0
+  ours c=1e-10  sensitivity shape C10 D_f [0.136, 1.000] | N_f [0.000, 0.135] | unavailable 0
+  ours c=1e-10  sensitivity shape Bp  D_f [0.105, 1.000] | N_f [0.000, 0.104] | unavailable 0
+  ours c=1e-10  sensitivity shape JOINT D [0.136, 1.000] | N [0.000, 0.101] | rho* 0.136  [B and C]
+  ours c=1e-10  sensitivity rate  B   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-10  sensitivity rate  C   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-10  sensitivity rate  C10 D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-10  sensitivity rate  Bp  D_f none | N_f [0.000, 1.000] | unavailable 0
+  ours c=1e-10  sensitivity rate  JOINT D none | N [0.000, 1.000] | rho* none  [B and C]
+  ii   c=1e-15  PRIMARY     shape B   D_f [0.280, 1.000] | N_f [0.000, 0.279] | unavailable 0
+  ii   c=1e-15  PRIMARY     shape C   D_f [0.373, 1.000] | N_f [0.000, 0.372] | unavailable 0
+  ii   c=1e-15  PRIMARY     shape C10 D_f [0.373, 1.000] | N_f [0.000, 0.372] | unavailable 0
+  ii   c=1e-15  PRIMARY     shape Bp  D_f [0.277, 1.000] | N_f [0.000, 0.276] | unavailable 0
+  ii   c=1e-15  PRIMARY     shape JOINT D [0.373, 1.000] | N [0.000, 0.279] | rho* 0.373  [B and C]
+  ii   c=1e-15  PRIMARY     rate  B   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-15  PRIMARY     rate  C   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-15  PRIMARY     rate  C10 D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-15  PRIMARY     rate  Bp  D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-15  PRIMARY     rate  JOINT D none | N [0.000, 1.000] | rho* none  [B and C]
+  ii   c=1e-10  sensitivity shape B   D_f [0.279, 1.000] | N_f [0.000, 0.278] | unavailable 0
+  ii   c=1e-10  sensitivity shape C   D_f [0.373, 1.000] | N_f [0.000, 0.372] | unavailable 0
+  ii   c=1e-10  sensitivity shape C10 D_f [0.373, 1.000] | N_f [0.000, 0.372] | unavailable 0
+  ii   c=1e-10  sensitivity shape Bp  D_f [0.276, 1.000] | N_f [0.000, 0.275] | unavailable 0
+  ii   c=1e-10  sensitivity shape JOINT D [0.373, 1.000] | N [0.000, 0.278] | rho* 0.373  [B and C]
+  ii   c=1e-10  sensitivity rate  B   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-10  sensitivity rate  C   D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-10  sensitivity rate  C10 D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-10  sensitivity rate  Bp  D_f none | N_f [0.000, 1.000] | unavailable 0
+  ii   c=1e-10  sensitivity rate  JOINT D none | N [0.000, 1.000] | rho* none  [B and C]
+
+=== implied correlations at rho = 1 (when rho = 1 is valid) ===
+  ours B  per bin: median 0.8937, min 0.5169, max 0.9626; integrals 0.9783
+  ours C  per bin: median 0.8154, min 0.4068, max 0.9286; integrals 0.8935
+  ours C10 per bin: median 0.8154, min 0.4068, max 0.9286; integrals 0.8935
+  ours Bp per bin: median 0.8531, min 0.2333, max 0.9894; integrals 0.9911
+  ii   B  per bin: median 0.8937, min 0.5169, max 0.9626; integrals 0.9783
+  ii   C  per bin: median 0.8154, min 0.4068, max 0.9286; integrals 0.8933
+  ii   C10 per bin: median 0.8154, min 0.4068, max 0.9286; integrals 0.8933
+  ii   Bp per bin: median 0.8531, min 0.2333, max 0.9894; integrals 0.9911
+
+=== grid-invariant quantities ===
+  a_E^T X_pub / a_P^T X_pub (our grid's one-a convention) = 1.000229
+  ours d = a_E.E - a_P.X_pub = 2.972677e-40
+  ii   d = a_E.E - a_P.X_pub = 2.972677e-40
+
+=== placement sensitivity (information): T_s with both Jacobians at X_pub, and both at E_R; c = 1e-15 ===
+  ours B  rho 0.000: declared 226.33 (r 204) | both at X_pub 179.47 (r 204) | both at E_R 161.03 (r 204)
+  ours B  rho 1.000: declared 1276626.48 (r 204) | both at X_pub 26830.96 (r 204) | both at E_R 28213.51 (r 204)
+  ours B  rho 0.112: declared 242.49 (r 204) | both at X_pub 190.11 (r 204) | both at E_R 169.19 (r 204)
+  ours C  rho 0.000: declared 226.33 (r 204) | both at X_pub 179.47 (r 204) | both at E_R 161.03 (r 204)
+  ours C  rho 1.000: declared 906.66 (r 204) | both at X_pub 576.61 (r 204) | both at E_R 552.43 (r 204)
+  ours C  rho 0.112: declared 238.37 (r 204) | both at X_pub 187.10 (r 204) | both at E_R 167.02 (r 204)
+  ours C10 rho 0.000: declared 226.33 (r 204) | both at X_pub 179.47 (r 204) | both at E_R 161.03 (r 204)
+  ours C10 rho 1.000: declared 906.66 (r 204) | both at X_pub 576.61 (r 204) | both at E_R 552.43 (r 204)
+  ours C10 rho 0.112: declared 238.37 (r 204) | both at X_pub 187.10 (r 204) | both at E_R 167.02 (r 204)
+  ours Bp rho 0.000: declared 226.33 (r 204) | both at X_pub 179.47 (r 204) | both at E_R 161.03 (r 204)
+  ours Bp rho 1.000: declared 3184350.10 (r 204) | both at X_pub 9702470.06 (r 204) | both at E_R 9749737.60 (r 204)
+  ours Bp rho 0.112: declared 242.13 (r 204) | both at X_pub 190.47 (r 204) | both at E_R 168.95 (r 204)
+  ii   B  rho 0.000: declared 199.01 (r 204) | both at X_pub 162.92 (r 204) | both at E_R 146.63 (r 204)
+  ii   B  rho 1.000: declared 31261.29 (r 204) | both at X_pub 20225.47 (r 204) | both at E_R 20303.97 (r 204)
+  ii   B  rho 0.373: declared 256.61 (r 204) | both at X_pub 202.48 (r 204) | both at E_R 178.27 (r 204)
+  ii   C  rho 0.000: declared 199.01 (r 204) | both at X_pub 162.92 (r 204) | both at E_R 146.63 (r 204)
+  ii   C  rho 1.000: declared 578.28 (r 204) | both at X_pub 445.02 (r 204) | both at E_R 442.39 (r 204)
+  ii   C  rho 0.373: declared 238.35 (r 204) | both at X_pub 190.54 (r 204) | both at E_R 169.61 (r 204)
+  ii   C10 rho 0.000: declared 199.01 (r 204) | both at X_pub 162.92 (r 204) | both at E_R 146.63 (r 204)
+  ii   C10 rho 1.000: declared 578.28 (r 204) | both at X_pub 445.02 (r 204) | both at E_R 442.39 (r 204)
+  ii   C10 rho 0.373: declared 238.35 (r 204) | both at X_pub 190.54 (r 204) | both at E_R 169.61 (r 204)
+  ii   Bp rho 0.000: declared 199.01 (r 204) | both at X_pub 162.92 (r 204) | both at E_R 146.63 (r 204)
+  ii   Bp rho 1.000: declared 1415779.12 (r 204) | both at X_pub 2061654.25 (r 204) | both at E_R 2117776.59 (r 204)
+  ii   Bp rho 0.373: declared 258.04 (r 204) | both at X_pub 205.50 (r 204) | both at E_R 180.13 (r 204)
+
+=== rcond scan at rho = 0, 1 and the shape rho* (when defined) ===
+  ours B  rho 0.000: c=1e-15: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-12: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-10: T/205 0.9219 (r 202), T_s 222.11 (r_s 202)  c=1e-08: T/205 0.8002 (r 174), T_s 197.72 (r_s 178)  c=1e-06: T/205 0.6635 (r 139), T_s 159.62 (r_s 143)
+  ours B  rho 1.000: c=1e-15: T/205 137.4591 (r 205), T_s 1276626.48 (r_s 204)  c=1e-12: T/205 103.5852 (r 204), T_s 16161.38 (r_s 202)  c=1e-10: T/205 22.3663 (r 198), T_s 8210.97 (r_s 198)  c=1e-08: T/205 9.9826 (r 178), T_s 3228.97 (r_s 179)  c=1e-06: T/205 5.1026 (r 154), T_s 1339.56 (r_s 154)
+  ours B  rho 0.112: c=1e-15: T/205 0.9913 (r 205), T_s 242.49 (r_s 204)  c=1e-12: T/205 0.9913 (r 205), T_s 242.49 (r_s 204)  c=1e-10: T/205 0.9681 (r 202), T_s 237.73 (r_s 202)  c=1e-08: T/205 0.8419 (r 174), T_s 211.47 (r_s 178)  c=1e-06: T/205 0.7012 (r 139), T_s 171.51 (r_s 144)
+  ours C  rho 0.000: c=1e-15: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-12: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-10: T/205 0.9219 (r 202), T_s 222.11 (r_s 202)  c=1e-08: T/205 0.8002 (r 174), T_s 197.72 (r_s 178)  c=1e-06: T/205 0.6635 (r 139), T_s 159.62 (r_s 143)
+  ours C  rho 1.000: c=1e-15: T/205 3.1387 (r 205), T_s 906.66 (r_s 204)  c=1e-12: T/205 3.1387 (r 205), T_s 906.66 (r_s 204)  c=1e-10: T/205 2.8290 (r 203), T_s 905.87 (r_s 203)  c=1e-08: T/205 2.4519 (r 185), T_s 678.42 (r_s 187)  c=1e-06: T/205 1.9054 (r 155), T_s 538.87 (r_s 158)
+  ours C  rho 0.112: c=1e-15: T/205 0.9754 (r 205), T_s 238.37 (r_s 204)  c=1e-12: T/205 0.9754 (r 205), T_s 238.37 (r_s 204)  c=1e-10: T/205 0.9520 (r 202), T_s 233.49 (r_s 202)  c=1e-08: T/205 0.8277 (r 174), T_s 207.53 (r_s 178)  c=1e-06: T/205 0.6867 (r 139), T_s 167.79 (r_s 144)
+  ours C10 rho 0.000: c=1e-15: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-12: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-10: T/205 0.9219 (r 202), T_s 222.11 (r_s 202)  c=1e-08: T/205 0.8002 (r 174), T_s 197.72 (r_s 178)  c=1e-06: T/205 0.6635 (r 139), T_s 159.62 (r_s 143)
+  ours C10 rho 1.000: c=1e-15: T/205 3.1387 (r 205), T_s 906.66 (r_s 204)  c=1e-12: T/205 3.1387 (r 205), T_s 906.66 (r_s 204)  c=1e-10: T/205 2.8290 (r 203), T_s 905.87 (r_s 203)  c=1e-08: T/205 2.4519 (r 185), T_s 678.42 (r_s 187)  c=1e-06: T/205 1.9054 (r 155), T_s 538.87 (r_s 158)
+  ours C10 rho 0.112: c=1e-15: T/205 0.9754 (r 205), T_s 238.37 (r_s 204)  c=1e-12: T/205 0.9754 (r 205), T_s 238.37 (r_s 204)  c=1e-10: T/205 0.9520 (r 202), T_s 233.49 (r_s 202)  c=1e-08: T/205 0.8277 (r 174), T_s 207.53 (r_s 178)  c=1e-06: T/205 0.6867 (r 139), T_s 167.79 (r_s 144)
+  ours Bp rho 0.000: c=1e-15: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-12: T/205 0.9429 (r 205), T_s 226.33 (r_s 204)  c=1e-10: T/205 0.9219 (r 202), T_s 222.11 (r_s 202)  c=1e-08: T/205 0.8002 (r 174), T_s 197.72 (r_s 178)  c=1e-06: T/205 0.6635 (r 139), T_s 159.62 (r_s 143)
+  ours Bp rho 1.000: c=1e-15: T/205 4408803.3172 (r 205), T_s 3184350.10 (r_s 204)  c=1e-12: T/205 3915.7499 (r 204), T_s 3184350.10 (r_s 204)  c=1e-10: T/205 2380.5431 (r 202), T_s 386715.26 (r_s 200)  c=1e-08: T/205 209.5873 (r 186), T_s 55960.69 (r_s 185)  c=1e-06: T/205 31.9565 (r 157), T_s 8819.20 (r_s 156)
+  ours Bp rho 0.112: c=1e-15: T/205 0.9928 (r 205), T_s 242.13 (r_s 204)  c=1e-12: T/205 0.9928 (r 205), T_s 242.13 (r_s 204)  c=1e-10: T/205 0.9695 (r 202), T_s 237.33 (r_s 202)  c=1e-08: T/205 0.8449 (r 174), T_s 211.70 (r_s 178)  c=1e-06: T/205 0.7050 (r 139), T_s 171.88 (r_s 144)
+  ii   B  rho 0.000: c=1e-15: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-12: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-10: T/205 0.8384 (r 202), T_s 197.52 (r_s 202)  c=1e-08: T/205 0.7269 (r 174), T_s 176.44 (r_s 178)  c=1e-06: T/205 0.5821 (r 139), T_s 137.77 (r_s 143)
+  ii   B  rho 1.000: c=1e-15: T/205 125.8193 (r 205), T_s 31261.29 (r_s 204)  c=1e-12: T/205 59.4818 (r 204), T_s 6494.45 (r_s 202)  c=1e-10: T/205 18.7188 (r 198), T_s 4282.87 (r_s 198)  c=1e-08: T/205 5.1875 (r 178), T_s 1623.39 (r_s 179)  c=1e-06: T/205 3.1337 (r 154), T_s 760.23 (r_s 154)
+  ii   B  rho 0.373: c=1e-15: T/205 1.0308 (r 205), T_s 256.61 (r_s 204)  c=1e-12: T/205 1.0308 (r 205), T_s 256.61 (r_s 204)  c=1e-10: T/205 1.0174 (r 202), T_s 254.25 (r_s 202)  c=1e-08: T/205 0.8907 (r 175), T_s 227.29 (r_s 179)  c=1e-06: T/205 0.7213 (r 139), T_s 180.44 (r_s 144)
+  ii   C  rho 0.000: c=1e-15: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-12: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-10: T/205 0.8384 (r 202), T_s 197.52 (r_s 202)  c=1e-08: T/205 0.7269 (r 174), T_s 176.44 (r_s 178)  c=1e-06: T/205 0.5821 (r 139), T_s 137.77 (r_s 143)
+  ii   C  rho 1.000: c=1e-15: T/205 2.2837 (r 205), T_s 578.28 (r_s 204)  c=1e-12: T/205 2.2837 (r 205), T_s 578.28 (r_s 204)  c=1e-10: T/205 2.2746 (r 203), T_s 577.02 (r_s 203)  c=1e-08: T/205 1.9783 (r 185), T_s 505.47 (r_s 187)  c=1e-06: T/205 1.4095 (r 155), T_s 363.20 (r_s 158)
+  ii   C  rho 0.373: c=1e-15: T/205 0.9698 (r 205), T_s 238.35 (r_s 204)  c=1e-12: T/205 0.9698 (r 205), T_s 238.35 (r_s 204)  c=1e-10: T/205 0.9584 (r 202), T_s 236.21 (r_s 202)  c=1e-08: T/205 0.8412 (r 175), T_s 210.31 (r_s 180)  c=1e-06: T/205 0.6660 (r 140), T_s 164.91 (r_s 145)
+  ii   C10 rho 0.000: c=1e-15: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-12: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-10: T/205 0.8384 (r 202), T_s 197.52 (r_s 202)  c=1e-08: T/205 0.7269 (r 174), T_s 176.44 (r_s 178)  c=1e-06: T/205 0.5821 (r 139), T_s 137.77 (r_s 143)
+  ii   C10 rho 1.000: c=1e-15: T/205 2.2837 (r 205), T_s 578.28 (r_s 204)  c=1e-12: T/205 2.2837 (r 205), T_s 578.28 (r_s 204)  c=1e-10: T/205 2.2746 (r 203), T_s 577.02 (r_s 203)  c=1e-08: T/205 1.9783 (r 185), T_s 505.47 (r_s 187)  c=1e-06: T/205 1.4095 (r 155), T_s 363.20 (r_s 158)
+  ii   C10 rho 0.373: c=1e-15: T/205 0.9698 (r 205), T_s 238.35 (r_s 204)  c=1e-12: T/205 0.9698 (r 205), T_s 238.35 (r_s 204)  c=1e-10: T/205 0.9584 (r 202), T_s 236.21 (r_s 202)  c=1e-08: T/205 0.8412 (r 175), T_s 210.31 (r_s 180)  c=1e-06: T/205 0.6660 (r 140), T_s 164.91 (r_s 145)
+  ii   Bp rho 0.000: c=1e-15: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-12: T/205 0.8476 (r 205), T_s 199.01 (r_s 204)  c=1e-10: T/205 0.8384 (r 202), T_s 197.52 (r_s 202)  c=1e-08: T/205 0.7269 (r 174), T_s 176.44 (r_s 178)  c=1e-06: T/205 0.5821 (r 139), T_s 137.77 (r_s 143)
+  ii   Bp rho 1.000: c=1e-15: T/205 582748.3314 (r 205), T_s 1415779.12 (r_s 204)  c=1e-12: T/205 1881.0410 (r 204), T_s 1415779.12 (r_s 204)  c=1e-10: T/205 624.1014 (r 202), T_s 245439.12 (r_s 201)  c=1e-08: T/205 103.6686 (r 186), T_s 57014.77 (r_s 185)  c=1e-06: T/205 20.0994 (r 157), T_s 5392.17 (r_s 156)
+  ii   Bp rho 0.373: c=1e-15: T/205 1.0473 (r 205), T_s 258.04 (r_s 204)  c=1e-12: T/205 1.0473 (r 205), T_s 258.04 (r_s 204)  c=1e-10: T/205 1.0408 (r 203), T_s 255.63 (r_s 202)  c=1e-08: T/205 0.9319 (r 176), T_s 231.25 (r_s 180)  c=1e-06: T/205 0.7461 (r 140), T_s 184.98 (r_s 145)
+
+RESULT: OK
