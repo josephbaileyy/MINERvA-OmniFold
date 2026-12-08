@@ -24,14 +24,17 @@ CERT=/Users/josephbailey/.ssh/nersc-cert.pub
 KEY=/Users/josephbailey/.ssh/nersc
 NUSER=josephrb
 OUTROOT=/Users/josephbailey/lr-data/ensemble-stage
-CAFF="caffeinate -is"
+CAFF="/usr/bin/caffeinate -is"
+PERL=/usr/bin/perl
+STAT=/usr/bin/stat
+SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_A=dtn01.nersc.gov
 HOST_L=saul.nersc.gov
 # --- end of the block
 SA=$HERE/stage_bank_dtn.py
 SB=$HERE/stage_tape_login.py
 SC=$HERE/stage_receipt_login.py
-SA_SHA=7b072dfc0d49da2b16764e563cde9ef393a355c70b949c08ef02f6893b3a3690
+SA_SHA=905fdf383338d0ed679da0bdf041eb47e36e8e38fd557d86c6df05456f94965f
 SB_SHA=b7d47cb8378147cca5b9dd2869524811dced45e0d66a0bc63de677ae4805e2aa
 SC_SHA=bdd3d1ccd64236a9b3e7d9b2fd724e33e1d4355c83f5241b760361ef9fcd3f2f
 PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -46,25 +49,38 @@ GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
-# Send the hashed bytes (cov2d): each script is copied once into a PRIVATE directory (mktemp -d, mode 0700, in a
-# parent that only we or root can rename in: owned by us and not group/other-writable, or sticky), the COPY is hashed
-# against its pin, and step() sends that copy, so no later change to the checkout reaches a remote python. The EXIT
-# trap is set before the directory exists, names fixed files inside it only when it is set, and also runs on INT,
-# TERM and HUP (SIGKILL cannot be trapped: at worst the private directory is left behind, never anything else).
+# Send the hashed bytes (cov2d): each script is copied once into a PRIVATE directory (mktemp -d, mode 0700) inside
+# SNAPROOT, the COPY is hashed against its pin, and step() sends that copy, so no later change to the checkout reaches a
+# remote python. SNAPROOT is FIXED (never $TMPDIR; codex re-read 2026-12-08, B3): every component from / down must be a
+# plain directory, not a symlink, owned by root or by us, with no group/other write and no sticky exception, so only
+# root or we can rename anything on the path between the hash, ssh's open of the copy and the EXIT trap's unlinks.
+# It is this user's own temp dir (getconf DARWIN_USER_TEMP_DIR, resolved), not $HOME: /Users/josephbailey is mode
+# 0777 here (measured 2026-12-08), so no path under it can pass. The EXIT trap is set before the directory exists,
+# names fixed files inside it only when it is set, and also runs on INT, TERM and HUP. Not covered (codex MAJOR 1):
+# SIGKILL, or a signal inside mktemp before its name is returned, can leave one directory inside SNAPROOT (empty in
+# the second case); only root or we can write there.
 SNAPDIR=
 trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
 trap 'exit 130' INT TERM HUP
-TPARENT=${TMPDIR:-/tmp}
-TPARENT=${TPARENT%/}
-pst=$(/usr/bin/stat -f '%u %Mp%Lp' "$TPARENT" 2>/dev/null) || { echo "REFUSED: cannot stat $TPARENT"; exit 3; }
-[ -d "$TPARENT" ] && [ ! -L "$TPARENT" ] || { echo "REFUSED: $TPARENT is not a plain directory"; exit 3; }
-puid=${pst%% *}; pmode=${pst##* }
-[[ "$pmode" =~ ^[0-7]{3,4}$ ]] || { echo "REFUSED: $TPARENT has an unreadable mode $pmode"; exit 3; }
-if [ $(( 8#$pmode & 8#1000 )) -eq 0 ]; then                          # not sticky: only we may write in it
-  [ "$puid" = "$(id -u)" ] && [ $(( 8#$pmode & 8#022 )) -eq 0 ] \
-    || { echo "REFUSED: $TPARENT (uid $puid mode $pmode) lets another user replace entries"; exit 3; }
-fi
-SNAPDIR=$(mktemp -d "$TPARENT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
+ME=$(/usr/bin/id -u) || { echo "REFUSED: id -u"; exit 3; }
+safe_dir() {   # safe_dir <absolute path>: prints the first component that fails; rc 1 then
+  local p=$1 cur=/ part st parts=()
+  [[ "$p" == /* ]] || { echo "$p"; return 1; }
+  IFS=/ read -r -a parts <<< "${p#/}"
+  for part in "" ${parts[@]+"${parts[@]}"}; do
+    case "$part" in .|..) echo "$p"; return 1 ;; esac
+    [ -n "$part" ] && cur=${cur%/}/$part
+    [ -d "$cur" ] && [ ! -L "$cur" ] || { echo "$cur"; return 1; }
+    st=$("$STAT" -f '%u %Mp%Lp' "$cur") || { echo "$cur"; return 1; }
+    [[ "$st" =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] || { echo "$cur"; return 1; }
+    { [ "${BASH_REMATCH[1]}" = 0 ] || [ "${BASH_REMATCH[1]}" = "$ME" ]; } || { echo "$cur"; return 1; }
+    [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }
+  done
+}
+bad=$(safe_dir "${SNAPROOT%/*}") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+[ -e "$SNAPROOT" ] || [ -L "$SNAPROOT" ] || /bin/mkdir -m 0700 "$SNAPROOT" || { echo "REFUSED: cannot create $SNAPROOT"; exit 3; }
+bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
 SNAP_A=$SNAPDIR/a.py; SNAP_B=$SNAPDIR/b.py; SNAP_C=$SNAPDIR/c.py
 snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
   local s
@@ -79,6 +95,8 @@ snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3
 batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
 case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+# The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
+# own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
 certleft() {
   local end
   end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
@@ -104,7 +122,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
   fi
   echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
-  $CAFF perl -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \
+  $CAFF "$PERL" -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \
     -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \

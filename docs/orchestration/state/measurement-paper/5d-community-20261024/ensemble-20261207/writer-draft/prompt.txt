@@ -1,0 +1,19 @@
+You are drafting code for a physics-analysis repository (MINERvA-OmniFold). You may WRITE ONLY inside the current working directory (a scratch directory). Do not modify anything in /Users/josephbailey/ensemble-writer-wt, a git worktree that you may READ.
+
+READ FIRST:
+- ./ENSEMBLE-DECLARATION-rev2-draft.md: the design; §1, §3, §5 and §6 bind the code.
+- /Users/josephbailey/ensemble-writer-wt/nd-unfolding/ensemble/ensemble_common.py: the shared helpers. USE them; do not re-implement them.
+- /Users/josephbailey/ensemble-writer-wt/nd-unfolding/evw5d/evw5d.py: the bound EVW5D tool, the pattern. Do not edit it. You may import its helpers (build_table, driver_maps, load_indep, check_*) if they apply unchanged.
+- /Users/josephbailey/ensemble-writer-wt/nd-unfolding/ess_e/ess_capture.py: the staging, read guard and pins.
+- /Users/josephbailey/ensemble-writer-wt/nd-unfolding/s5p_numerics.py and s5p_universe.py: the two data writers.
+
+TASK: write ./ensemble_data.py, the DATA-CLASS wrapper, for the writers s5p_numerics (central, stat, seeds, laterals, C_resp, run periods) and s5p_universe (universes). Requirements:
+1. One member per run. Inputs: --writer {s5p_numerics,s5p_universe}; --argv-json, a file holding the single-member producer argv as a JSON list, taken from a committed task line; --reference, the saved product to reproduce, with --expect-reference-sha256; --table (the kinematics table npz for this member's input digest; created by --make-table if absent, in a separate mode); --dtype {float32,float64}, default float32; --out, a NEW directory (refuse if it exists); --out-root.
+2. Run the writer's main() IN THIS PROCESS with the hooks of evw5d.capture_unfold, generalized to the writer (s5p_universe.main for universes). Refuse unless exactly one omnifold_loop and one s5c_unfold.unfold ran. C-FRESH: the product file did not exist before, is created after the start time, and lies under --out.
+3. C-BIND: the re-made product's non-meta arrays equal the reference's bitwise (use ensemble_common.check_rerun, with a RELOCATION table argument mapping path fields). On FAIL write STOP.json and nothing else.
+4. Build the column with ensemble_common.make_column against the table's entry, and column_meta with dtype, input_npz_sha256 and table_sha256. Write <stem>.w.npz, ("xb", np.savez) with members w (the column) and meta. Read it back from the bytes hashed. Check the dtype against the meta. Run check_row and check_f with a rehist that reproduces the driver's histogramdd + xsec_nd.extract_cross_section_nd from the stored column widened to float64, using the unfolding's own completeness (driver_maps). C-FILE, C-SELF and C-FLOW are per the precision table in §5.
+5. Build the union side file with ensemble_common.union_histogram (coords from the table, w = w_unfolded, fine_index, the captured xsec_flat). Run check_union (a). C-UNION (b) is a SECOND code path you write here: sum rows directly into the published pT bins (ensemble_common.PUB_PT) x p∥ x the three hadronic axes, with phi_f recomputed independently, and compare per hadronic cell with the side file's projection, to 1e-12 relative. Write <stem>.union.npz with union_xsec, union_edges_0..4 and meta.
+6. Write run.json, SHA256SUMS and a done marker (write-then-rename, ensemble_common.write_json_atomic) with the verdict. Exit 0 on PASS, 8 on STOP, 3 on FAIL.
+Also write ./test_ensemble_data.py: unit tests on SMALL synthetic arrays for the parts that need no cluster: the --out refusal; C-FRESH; the column/meta/dtype read-back refusal; C-UNION (b) detecting a delta moved between two slivers that (a) misses; the relocation-aware meta comparison.
+
+OUTPUT: the two files in the working directory, plus NOTES.md listing every assumption, every place you could not determine behaviour from the code, and every evw5d helper you imported and why it applies unchanged. Keep functions small; cite source lines in comments where you rely on a writer's behaviour.
