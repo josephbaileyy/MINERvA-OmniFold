@@ -35,16 +35,18 @@ the main draws.
 Input limits: every entry of delta, C_rest, C_stat and each draw is finite and at most MAX_ABS in magnitude. Before any
 eigendecomposition, each matrix is rescaled by an exact power of two so that its largest entry is O(1) (and delta and
 the draws by the matching power); the statistic, the cuts and the ratios are invariant under that rescaling, and it
-removes underflow and overflow from the arithmetic. A statistic that is still not finite is refused (in the
+removes underflow and overflow from the arithmetic. Each chi2 row is also brought to O(1) by its own exact power of two
+around LL5D's call, and scaled back exactly. A statistic that is still not finite is refused (in the
 self-check, recorded as "refused"). Any eigendecomposition failure is a Chi2NullRefusal (in the self-check, "refused").
 
 C_stat's modes: one definition is used everywhere. A mode of C_stat is an eigenvalue above roundoff(K) times its largest
-|eigenvalue| (roundoff(K) = 64 K eps, a fixed tolerance, NOT the caller's rank_rel). An eigenvalue below -roundoff(K)
+|eigenvalue| (roundoff(K) = 32 sqrt(K) eps, a fixed tolerance, NOT the caller's rank_rel). An eigenvalue below -roundoff(K)
 times that is refused (not a covariance, never clipped); the rest are roundoff and are set to zero. The number of
 modes must not exceed N - 1. If any eigenvalue was set to zero, the observed C uses the cleaned C_stat (its modes only),
 so the observed statistic and the simulation see the same covariance; C_stat_rank records the number of modes.
 
-The draw output may be any real numeric dtype whose conversion to float64 is exact; it is converted. A root that has
+Errors raised inside the caller's draw propagate unchanged. The draw output may be any real numeric dtype whose
+conversion to float64 is exact; it is converted. A root that has
 already spawned children is accepted; spawn_offset is read from the children actually spawned, so it is right even if
 another caller spawns from the same root at the same time.
 
@@ -70,8 +72,11 @@ import fd_1b_null as fn  # noqa: E402
 SCHEMA = "chi2-null/1"
 QUANTILE_LEVELS = ("0.68", "0.95", "0.99")
 MAX_ABS = 1e150     # every input entry and draw entry: |x| <= MAX_ABS
-ROUNDOFF = 64       # C_stat's modes and covariance validity: eigenvalues within ROUNDOFF * K * eps of the largest
-                    # |eigenvalue| are roundoff. This tolerance is fixed, NOT the caller's conditioning cut.
+ROUNDOFF = 32       # C_stat's modes and covariance validity: eigenvalues within ROUNDOFF * sqrt(K) * eps of the
+                    # largest |eigenvalue| are roundoff. This tolerance is fixed, NOT the caller's conditioning cut.
+                    # Measured (README): roundoff eigenvalues of rank-deficient sample covariances stay below about
+                    # 3 eps lambda_max for K = 3 to 600; at K = 200 the tolerance is 1.0e-13, ten times below LL5D's
+                    # 1e-12 rank cut, so no mode LL5D would keep is ever discarded as roundoff.
 
 
 class Chi2NullRefusal(RuntimeError):
@@ -95,7 +100,7 @@ def pow2_exponent(A: np.ndarray) -> int:
 
 
 def roundoff(K: int) -> float:
-    return ROUNDOFF * K * float(np.finfo(np.float64).eps)
+    return ROUNDOFF * math.sqrt(K) * float(np.finfo(np.float64).eps)
 
 
 def stat_modes(C_stat: np.ndarray, K: int):
@@ -132,11 +137,18 @@ def conditioning(C: np.ndarray, rank_rel: float, eig_ratio: float) -> dict:
 
 
 def chi2(E: np.ndarray, C: np.ndarray, K: int) -> np.ndarray:
-    """fd_1b_null.chi2_nonnull, refusing a matrix whose numerical rank is below K (v2_f2d_grade.py:317-321)."""
-    t, ndf = fn.chi2_nonnull(E, C)
+    """fd_1b_null.chi2_nonnull, refusing a matrix whose numerical rank is below K (v2_f2d_grade.py:317-321). Each row
+    of E is first multiplied by an exact power of two 2**f that brings its largest entry into [1, 2), and its chi2 is
+    multiplied back by 4**-f: exact, and it keeps LL5D's squares from underflowing or overflowing. A chi2 that is
+    still not finite (above float64's range) stays so and is refused by the caller."""
+    m = np.abs(E).max(axis=1)
+    f = np.zeros(len(E), dtype=int)
+    nz = m > 0
+    f[nz] = -np.floor(np.log2(m[nz])).astype(int)
+    t, ndf = fn.chi2_nonnull(np.ldexp(E, f[:, None]), C)
     if ndf != K:
         raise Chi2NullRefusal("chi-square on a matrix of numerical rank %d < %d" % (ndf, K))
-    return t
+    return np.ldexp(t, -2 * f)
 
 
 def hotelling_ppf(q: float, N: int, K: int) -> float:
@@ -149,15 +161,19 @@ def numerical_rank(C: np.ndarray, rank_rel: float) -> int:
     return int(np.sum(lam > rank_rel * lmax)) if lmax > 0 else 0
 
 
-def self_check(C_stat: np.ndarray, N: int, n: int, z: float, rng: np.random.Generator, rank_rel: float) -> dict:
+def self_check(C_stat: np.ndarray, N: int, n: int, z: float, rng: np.random.Generator, rank_rel: float,
+               modes: int) -> dict:
     """Never raises: a skip, an LL5D rank refusal, an eigensolver failure or a non-finite statistic anywhere in the
     check is recorded as its verdict, so it cannot preempt the binning's own result. The skip rule uses the caller's
     rank_rel, the same cut as the conditioning. C_stat is rescaled to O(1) by an exact power of two first (the law and
-    the statistic are scale invariant)."""
+    the statistic are scale invariant). ``modes`` is C_stat's mode count (stat_modes); below K the check is skipped,
+    so it never runs on a matrix whose roundoff eigenvalues were set to zero."""
     K = C_stat.shape[0]
     out = {"n": n, "z": z, "law": "(N-1)K/(N-K) F(K, N-K) with N=%d, K=%d" % (N, K)}
     if N - K <= 0:
         return {**out, "verdict": "skipped", "reason": "N - K = %d <= 0" % (N - K)}
+    if modes < K:
+        return {**out, "verdict": "skipped", "reason": "C_stat has %d modes < K = %d" % (modes, K)}
     try:
         C_stat = np.ldexp(C_stat, 2 * pow2_exponent(C_stat))
         r = numerical_rank(C_stat, rank_rel)
@@ -238,10 +254,21 @@ def _covariance(name: str, a, K: int) -> np.ndarray:
     return a
 
 
+class _CallerError(Exception):
+    """Carries an exception raised inside the caller's draw past the public eigendecomposition catch, unchanged."""
+
+    def __init__(self, exc: Exception):
+        super().__init__(exc)
+        self.exc = exc
+
+
 def _draws(draw, rng: np.random.Generator, m: int, K: int, e: int) -> np.ndarray:
     """One chunk of the caller's null vectors: real numbers of shape (m, K), finite, at most MAX_ABS, exactly
     representable in float64; returned as float64 multiplied by 2**e."""
-    raw = draw(rng, m)                       # the callback's own errors propagate as they are
+    try:
+        raw = draw(rng, m)                   # the callback's own errors propagate as they are (chi2_null re-raises)
+    except Exception as exc:
+        raise _CallerError(exc)
     try:
         D = np.asarray(raw)
     except (ValueError, TypeError) as e_:
@@ -267,6 +294,8 @@ def chi2_null(delta=_MISSING, C_rest=_MISSING, C_stat=_MISSING, N=_MISSING, *, d
     try:
         return _chi2_null(delta, C_rest, C_stat, N, draw, n_null, root, rank_rel, eig_ratio, self_check_n,
                           self_check_z)
+    except _CallerError as w:
+        raise w.exc from None
     except np.linalg.LinAlgError as e:
         raise Chi2NullRefusal("an eigendecomposition failed: %s" % e)
 
@@ -319,7 +348,8 @@ def _chi2_null(delta, C_rest, C_stat, N, draw, n_null, root, rank_rel, eig_ratio
                    "spawn_offset": offset, "children": 3}
     out = {"schema": SCHEMA, "K": K, "N": N, "n_null": n_null, **cnd, "C_stat_rank": r_stat, "hartlap": hartlap,
            "p_convention": "(1 + #{T* >= T_obs}) / (1 + n_null)", "root": root_record}
-    out["self_check"] = self_check(C_stat_s, N, self_check_n, self_check_z, np.random.default_rng(c2), rank_rel)
+    out["self_check"] = self_check(np.ldexp(C_stat, 2 * e_s), N, self_check_n, self_check_z,   # at C_stat's own scale
+                                   np.random.default_rng(c2), rank_rel, r_stat)
     if not cnd["conditioned"]:
         return {**out, "T_obs": None, "p_emp": None, "p_se": None, "quantiles": None,
                 "reason": "not conditioned: no p-value, quantile or substitute is formed"}

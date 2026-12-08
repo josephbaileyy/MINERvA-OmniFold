@@ -25,7 +25,7 @@ M = [
     ('C9 non-callable generator accepted', '    if not callable(draw):\n', '    if False:\n'),
     ('C10 any root accepted', '    if not isinstance(root, np.random.SeedSequence):', '    if False:'),
     ('C11 children 0 and 1 swapped', 'c0, c1, c2 = root.spawn(3)', 'c1, c0, c2 = root.spawn(3)'),
-    ('C12 self-check on child 0', 'self_check_z, np.random.default_rng(c2), rank_rel)', 'self_check_z, np.random.default_rng(c0), rank_rel)'),
+    ('C12 self-check on child 0', 'np.random.default_rng(c2), rank_rel, r_stat)', 'np.random.default_rng(c0), rank_rel, r_stat)'),
     ('C13 no chunking', 'm = min(fn.CHUNK, n_null - done)', 'm = n_null - done'),
     ('C14 rank cut accepted', '    if ndf != K:\n        raise', '    if False:\n        raise'),
     ('C15 sample covariance ddof 0', 'np.cov(Y, rowvar=False, ddof=1)', 'np.cov(Y, rowvar=False, ddof=0)'),
@@ -37,7 +37,7 @@ M = [
     ('C21 self-check tolerance unbounded', 'tol = z * math.sqrt(q * (1 - q) / n)', 'tol = 1.0'),
     ('C22 p_se over 1 + n_null', 'math.sqrt(p * (1 - p) / n_null)', 'math.sqrt(p * (1 - p) / (1 + n_null))'),
     ('C23 non-finite input accepted', '    if not np.all(np.isfinite(a)):\n        raise Chi2NullRefusal("%s has a non-finite', '    if False:\n        raise Chi2NullRefusal("%s has a non-finite'),
-    ('C24 self-check given C_rest + C_stat', 'out["self_check"] = self_check(C_stat_s, N,', 'out["self_check"] = self_check(C_s, N,'),
+    ('C24 self-check given C_rest + C_stat', 'out["self_check"] = self_check(np.ldexp(C_stat, 2 * e_s), N,', 'out["self_check"] = self_check(np.ldexp(C_rest + C_stat, 2 * e_s), N,'),
     ('C25 C_stat rank-deficient self-check not skipped', '        if r < K:\n            return', '        if False:\n            return'),
     ('C26 Hartlap undefined case not guarded', 'if N - K - 2 > 0 else', 'if True else'),
     ('C27 spawn(4)[:3] (child count)', 'c0, c1, c2 = root.spawn(3)', 'c0, c1, c2 = root.spawn(4)[:3]'),
@@ -81,6 +81,11 @@ M = [
     ('C65 consecutive-children check removed', '    if [int(c.spawn_key[-1]) for c in (c1, c2)] != [offset + 1, offset + 2]:', '    if False:'),
     ('C66 C_stat_rank not recorded', '"C_stat_rank": r_stat, ', ''),
     ('C67 self-check preliminary steps outside its catch', '    try:\n        C_stat = np.ldexp(C_stat, 2 * pow2_exponent(C_stat))\n        r = numerical_rank(C_stat, rank_rel)\n        if r < K:\n            return {**out, "verdict": "skipped",\n                    "reason": "C_stat has rank %d < K = %d (rank_rel %g)" % (r, K, rank_rel)}\n        L = stat_factor(C_stat)\n        T = np.empty(n)\n', '    C_stat = np.ldexp(C_stat, 2 * pow2_exponent(C_stat))\n    r = numerical_rank(C_stat, rank_rel)\n    if r < K:\n        return {**out, "verdict": "skipped",\n                "reason": "C_stat has rank %d < K = %d (rank_rel %g)" % (r, K, rank_rel)}\n    L = stat_factor(C_stat)\n    T = np.empty(n)\n    try:\n'),
+    ('C68 roundoff tolerance grows like K', 'ROUNDOFF * math.sqrt(K) * float', 'ROUNDOFF * K * float'),
+    ('C69 caller errors relabelled', '    except _CallerError as w:\n        raise w.exc from None\n', ''),
+    ('C70 no per-row chi2 rescaling', 'f[nz] = -np.floor(np.log2(m[nz])).astype(int)', 'f[nz] = 0'),
+    ('C71 self-check at the common scale', 'out["self_check"] = self_check(np.ldexp(C_stat, 2 * e_s), N,', 'out["self_check"] = self_check(C_stat_s, N,'),
+    ('C72 self-check ignores the mode count', '    if modes < K:\n', '    if False:\n'),
 ]
 DECLARED = {
     "C41": "equivalent since round 3: every use of the caller's arrays (validity, modes, np.ldexp rescaling, the pure "

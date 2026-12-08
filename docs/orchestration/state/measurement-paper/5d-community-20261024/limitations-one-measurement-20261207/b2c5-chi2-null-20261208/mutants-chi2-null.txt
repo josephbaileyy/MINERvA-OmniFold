@@ -66,4 +66,9 @@ C64  killed  C64 inexact draw conversion accepted
 C65  killed  C65 consecutive-children check removed
 C66  killed  C66 C_stat_rank not recorded
 C67  killed  C67 self-check preliminary steps outside its catch
-TOTAL 67: killed 66, declared survivors 1, undeclared 0, not applied 0
+C68  killed  C68 roundoff tolerance grows like K
+C69  killed  C69 caller errors relabelled
+C70  killed  C70 no per-row chi2 rescaling
+C71  killed  C71 self-check at the common scale
+C72  killed  C72 self-check ignores the mode count
+TOTAL 72: killed 71, declared survivors 1, undeclared 0, not applied 0

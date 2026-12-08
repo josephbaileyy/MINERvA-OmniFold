@@ -314,7 +314,7 @@ class SelfCheck(unittest.TestCase):
         orig = M.fn.chi2_nonnull
         try:
             M.fn.chi2_nonnull = lambda E, C: (np.full(len(E), np.inf), C.shape[0])
-            sc = M.self_check(spd(K, 19), 20, 5, 4.0, np.random.default_rng(1), 1e-12)
+            sc = M.self_check(spd(K, 19), 20, 5, 4.0, np.random.default_rng(1), 1e-12, K)
         finally:
             M.fn.chi2_nonnull = orig
         self.assertEqual(sc["verdict"], "refused")
@@ -347,8 +347,8 @@ class SelfCheck(unittest.TestCase):
         K, N, n = 3, 20, 200
         Csub = np.ldexp(spd(K, 20), -1070)                  # about 4 significant bits; unscaled, the fractions move
         self.assertLess(float(np.abs(Csub).max()), np.finfo(np.float64).tiny)          # subnormal entries
-        a = M.self_check(Csub, N, n, 4.0, np.random.default_rng(5), 1e-12)
-        b = M.self_check(np.ldexp(Csub, 1070), N, n, 4.0, np.random.default_rng(5), 1e-12)
+        a = M.self_check(Csub, N, n, 4.0, np.random.default_rng(5), 1e-12, K)
+        b = M.self_check(np.ldexp(Csub, 1070), N, n, 4.0, np.random.default_rng(5), 1e-12, K)
         self.assertEqual(a, b)
         self.assertEqual(a["verdict"], "pass")
 
@@ -357,7 +357,14 @@ class SelfCheck(unittest.TestCase):
         C_stat = np.diag([1.0, 1.0, 1.0, 0.0])
         sc = run(np.zeros(K), spd(K, 12), C_stat, 40, n_null=10)["self_check"]
         self.assertEqual(sc["verdict"], "skipped")
-        self.assertIn("rank 3 < K = 4", sc["reason"])
+        self.assertIn("3 modes < K = 4", sc["reason"])
+
+    def test_skipped_at_the_callers_rank_cut(self):
+        # four modes (1e-13 is above roundoff(4) = 1.4e-14) but rank 3 at the caller's rank_rel 1e-12: skipped
+        K = 4
+        sc = run(np.zeros(K), spd(K, 12), np.diag([1.0, 1.0, 1.0, 1e-13]), 40, n_null=10)["self_check"]
+        self.assertEqual(sc["verdict"], "skipped")
+        self.assertIn("rank 3 < K = 4 (rank_rel", sc["reason"])
 
 
 class Streams(unittest.TestCase):
@@ -426,7 +433,7 @@ class Streams(unittest.TestCase):
         c2 = np.random.SeedSequence(41).spawn(3)[2]
         r = run(np.ones(K), np.zeros((K, K)), C, N, n_null=10, root=root, self_check_n=n)
         self.assertEqual(r["self_check"], M.self_check(C, N, n, KW["self_check_z"], np.random.default_rng(c2),
-                                                       KW["rank_rel"]))
+                                                       KW["rank_rel"], K))
 
     def test_children_order(self):
         # child 0 feeds draw; child 1 the matrices: the vectors draw sees are default_rng(child 0)'s
@@ -652,8 +659,9 @@ class Refusals(unittest.TestCase):
 
     def test_one_definition_of_a_mode(self):
         # reader's round-3 fixture: N = 2, rank_rel 1e-15, C_rest = diag(1, 1e-11), rows [0, 1]. A roundoff-level
-        # eigenvalue of C_stat (+1e-14 or -1e-14, relative to 1) is not a mode: the observed C and the simulation both
-        # use diag(1, 0), so the result is that of C_stat = diag(1, 0) exactly
+        # eigenvalue of C_stat (+1e-15 or -1e-15, relative to 1; roundoff(2) = 1.0e-14) is not a mode: the observed C
+        # and the simulation both use diag(1, 0), so the result is that of C_stat = diag(1, 0) exactly. (Round 3 used
+        # +-1e-14; the round-4 tolerance, 32 sqrt(K) eps, puts that at the boundary, so the fixture moved to 1e-15.)
         K = 2
 
         def go(C_stat):
@@ -663,7 +671,7 @@ class Refusals(unittest.TestCase):
                                                                      self_check_n=5))
         ref = go(np.diag([1.0, 0.0]))
         self.assertEqual(ref["C_stat_rank"], 1)
-        for v in (1e-14, -1e-14):
+        for v in (1e-15, -1e-15):
             self.assertEqual(go(np.diag([1.0, v])), ref)
         with self.assertRaisesRegex(M.Chi2NullRefusal, "rank 2 > N - 1"):              # a real mode is a mode
             go(np.diag([1.0, 1e-12]))
@@ -734,6 +742,102 @@ class Refusals(unittest.TestCase):
         b = M.chi2_null(np.ones(K), 0.5 * np.eye(K), np.eye(K), 30, draw=lambda rng, m: rng.standard_normal((m, K)),
                         n_null=50, root=np.random.SeedSequence(2), **KW)
         self.assertEqual(a, b)
+
+
+class Round4(unittest.TestCase):
+    """The codex-school round-4 read's reproductions."""
+
+    def test_a_mode_ll5d_keeps_is_never_discarded(self):
+        # K = 200, N = 500, C_stat = diag(1, ..., 1, 1e-12), C_rest zero but 4e-12 in the last bin, delta = 2e-6 there.
+        # 1e-12 is a real mode (LL5D's own cut is 1e-12): kept, so T_obs = (2e-6)^2 / 5e-12 = 0.8 exactly as given.
+        # A tolerance growing like K (64 K eps = 2.8e-12 here) deleted it and gave T_obs = 1.
+        K, N = 200, 500
+        C_stat = np.eye(K)
+        C_stat[-1, -1] = 1e-12
+        C_rest = np.zeros((K, K))
+        C_rest[-1, -1] = 4e-12
+        d = np.zeros(K)
+        d[-1] = 2e-6
+        draw = lambda rng, m: rng.choice([-1.0, 1.0], size=(m, 1)) * 0.98 * d          # noqa: E731
+        r = M.chi2_null(d, C_rest, C_stat, N, draw=draw, n_null=4, root=np.random.SeedSequence(1),
+                        **dict(KW, self_check_n=5))
+        self.assertEqual(r["C_stat_rank"], K)
+        self.assertAlmostEqual(r["T_obs"], 0.8, delta=1e-9)
+        self.assertLess(M.roundoff(K), 1e-12 / 5)                    # the tolerance stays well below LL5D's cut
+
+    def test_roundoff_tolerance_covers_measured_roundoff(self):
+        # rank-deficient sample covariances: every null-space eigenvalue is below roundoff(K) (measured margin >= 30)
+        for K, N, seed in ((3, 2, 1), (50, 10, 2), (205, 100, 3)):
+            g = np.random.default_rng(seed)
+            for _ in range(20 if K < 100 else 3):
+                X = g.standard_normal((N, K)) @ (g.standard_normal((K, K)) * np.geomspace(1, 1e-3, K)).T
+                S = np.cov(X, rowvar=False, ddof=1)
+                S = (S + S.T) / 2
+                L, e_s, r, cleaned = M.stat_modes(S, K)
+                self.assertEqual(r, N - 1)
+
+    def test_caller_errors_propagate_unchanged(self):
+        # a LinAlgError (or any error) raised inside the caller's draw is the caller's, not "an eigendecomposition
+        # failed"
+        def singular(rng, m):
+            return np.linalg.solve(np.zeros((1, 1)), np.ones((1, m))).T
+
+        def broken(rng, m):
+            raise ValueError("caller's own bug")
+        for draw, exc in ((singular, np.linalg.LinAlgError), (broken, ValueError)):
+            with self.assertRaises(exc) as cm:
+                M.chi2_null(np.zeros(1), np.ones((1, 1)), np.zeros((1, 1)), 500, draw=draw, n_null=4,
+                            root=np.random.SeedSequence(1), **dict(KW, self_check_n=5))
+            self.assertNotIsInstance(cm.exception, M.Chi2NullRefusal)
+
+    def test_no_underflow_after_rescaling(self):
+        # C_rest = diag(2^400, 2^362), delta = (0, 2^-350): the statistic is exactly 2^-1062 (subnormal), above the four
+        # zero null statistics, so p = 1/5
+        r = M.chi2_null(np.array([0.0, 2.0 ** -350]), np.diag([2.0 ** 400, 2.0 ** 362]), np.zeros((2, 2)), 2,
+                        draw=lambda rng, m: np.zeros((m, 2)), n_null=4, root=np.random.SeedSequence(1),
+                        **dict(KW, self_check_n=5))
+        self.assertEqual(r["T_obs"], 2.0 ** -1062)
+        self.assertEqual(r["p_emp"], 0.2)
+
+    def test_no_overflow_after_rescaling(self):
+        # C_rest = [[2^-401]], delta = 2^311: the statistic is exactly 2^1023, finite; on the observed and the null path
+        one = dict(n_null=4, root=np.random.SeedSequence(1), **dict(KW, self_check_n=5))
+        r = M.chi2_null(np.array([2.0 ** 311]), np.array([[2.0 ** -401]]), np.zeros((1, 1)), 2,
+                        draw=lambda rng, m: np.zeros((m, 1)), **one)
+        self.assertEqual((r["T_obs"], r["p_emp"]), (2.0 ** 1023, 0.2))
+        one["root"] = np.random.SeedSequence(1)
+        r = M.chi2_null(np.zeros(1), np.array([[2.0 ** -401]]), np.zeros((1, 1)), 2,
+                        draw=lambda rng, m: np.full((m, 1), 2.0 ** 311), **one)
+        self.assertEqual((r["T_obs"], r["p_emp"]), (0.0, 1.0))
+        self.assertEqual(r["quantiles"]["0.95"], 2.0 ** 1023)
+
+    def test_chi2_rows_rescaled_exactly(self):
+        # the per-row power of two is exact: an O(1) row is unchanged, and a row times 2**k gives chi2 times 4**k
+        C = spd(4, 70)
+        E = np.random.default_rng(71).standard_normal((3, 4)) * np.array([[0.7], [3.0], [1.5]])
+        t = M.chi2(E, C, 4)
+        np.testing.assert_array_equal(t, M.fn.chi2_nonnull(E, C)[0])
+        for k in (-600, 400):
+            np.testing.assert_array_equal(M.chi2(np.ldexp(E, k), C, 4), np.ldexp(t, 2 * k))
+
+    def test_self_check_sees_c_stat_at_its_own_scale(self):
+        # C_stat = [[2^-700]] under C_rest = [[2^400]]: the self-check ignores C_rest, so it is identical to the run with
+        # C_rest = 0 (it was skipped because the common scale rounded C_stat to zero)
+        a, b = (M.chi2_null(np.zeros(1), C_rest, np.array([[2.0 ** -700]]), 30, draw=lambda rng, m: np.zeros((m, 1)),
+                            n_null=4, root=np.random.SeedSequence(1), **dict(KW, self_check_n=50))
+                for C_rest in (np.array([[2.0 ** 400]]), np.zeros((1, 1))))
+        self.assertEqual(a["C_stat_rank"], 1)
+        self.assertNotEqual(a["self_check"]["verdict"], "skipped")
+        self.assertEqual(a["self_check"], b["self_check"])
+
+    def test_self_check_skips_a_cleaned_c_stat(self):
+        # reader's fixture: C_stat = [[1, 5], [5, 25]] (rank one), rank_rel 1e-18: C_stat_rank 1, self-check skipped
+        r = M.chi2_null(np.zeros(2), np.eye(2), np.array([[1.0, 5.0], [5.0, 25.0]]), 500,
+                        draw=lambda rng, m: np.zeros((m, 2)), n_null=4, root=np.random.SeedSequence(1),
+                        **dict(KW, rank_rel=1e-18, self_check_n=5))
+        self.assertEqual(r["C_stat_rank"], 1)
+        self.assertEqual(r["self_check"]["verdict"], "skipped")
+        self.assertIn("1 modes < K = 2", r["self_check"]["reason"])
 
 
 if __name__ == "__main__":

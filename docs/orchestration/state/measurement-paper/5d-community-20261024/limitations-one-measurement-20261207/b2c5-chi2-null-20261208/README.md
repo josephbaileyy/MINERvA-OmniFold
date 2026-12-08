@@ -37,9 +37,15 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
 - **Exact rescaling.** Before any eigendecomposition, each matrix is multiplied by an exact power of 4 (and Δ and the
   draws by the matching power of 2) so that its largest entry is O(1). The statistic, the cuts and the ratios are
   invariant under this rescaling, and it is exact in floating point, so tiny or large binnings neither underflow nor
-  overflow (a test checks that scales 2⁻⁵⁰⁰ and 2²⁰⁰ give an identical result).
-- **C_stat's modes: one definition.** A mode is an eigenvalue above roundoff(K) = 64·K·ε times C_stat's largest
-  |eigenvalue|. That is a fixed tolerance, not the caller's rank_rel. Eigenvalues at roundoff level are set to zero,
+  overflow (a test checks that scales 2⁻⁵⁰⁰ and 2²⁰⁰ give an identical result). Each χ² row is also brought to
+  O(1) by its own exact power of two around LL5D's call and scaled back, so a statistic is exact whenever it is
+  representable in float64 (2⁻¹⁰⁶² and 2¹⁰²³ are both tested). The self-check gets C_stat at its own scale, so a
+  large C_rest cannot erase it.
+- **C_stat's modes: one definition.** A mode is an eigenvalue above roundoff(K) = 32·√K·ε times C_stat's largest
+  |eigenvalue|. That is a fixed tolerance, not the caller's rank_rel. The basis is a measurement: in rank-deficient
+  sample covariances (K = 3 to 600, N from 2 up), the null-space eigenvalues stayed below about 3·ε·λ_max at every
+  K, so the tolerance has a margin of at least 30 (32.9 at K = 3, larger at larger K). At K = 200 it is 1.0e-13, ten times below LL5D's own 1e-12 rank
+  cut, so no mode LL5D would keep is ever discarded as roundoff. Eigenvalues at roundoff level are set to zero,
   and when any is, the observed C uses the cleaned C_stat too, so the observed statistic and the simulation see the
   same covariance. `C_stat_rank` records the number of modes.
 - **Conditioning (C5), printed for every binning:**
@@ -57,7 +63,8 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
     T ~ (N−1)K/(N−K)·F(K, N−K) (Hotelling).
   - The empirical CDF at each law quantile must lie within z binomial standard errors of its level, or the verdict is
     "fail".
-  - It is "skipped", with the reason, when N − K ≤ 0 or when C_stat's rank at the caller's rank_rel is below K.
+  - It is "skipped", with the reason, when N − K ≤ 0, when C_stat has fewer than K modes, or when its rank at the
+    caller's rank_rel is below K.
   - It is "refused" when LL5D's rank cut refuses one of its draws, when any of its eigendecompositions fails, or when
     one of its statistics is not finite. It never raises, so it cannot stop the binning's own result.
 - **What the self-check does not do.** A verdict of "fail", "skipped" or "refused" can accompany a p-value. The check
@@ -114,7 +121,7 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
     rescaling handles tiny values, down to subnormal ones.
   - an asymmetric covariance;
   - a covariance whose smallest eigenvalue is below −roundoff(K) times its largest absolute eigenvalue, where
-    roundoff(K) = 64·K·ε (ε is float64's machine epsilon). It is never clipped.
+    roundoff(K) = 32·√K·ε (ε is float64's machine epsilon). It is never clipped.
   - N < 2;
   - C_stat of rank above N − 1 at that same roundoff(K) tolerance (it cannot then be a sample covariance of N
     replicas).
@@ -139,7 +146,7 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
 
 ## Tests and mutants
 
-`test_chi2_null.py` → `test-chi2-null.out.txt`: 62 tests, all with known answers.
+`test_chi2_null.py` → `test-chi2-null.out.txt`: 71 tests, all with known answers.
 - **Laws:**
   - With C_rest = 0, T_obs is Δᵀ C_stat⁻¹ Δ itself (no factor).
   - The pure null reproduces Hotelling's law at each quantile within 5 binomial SE. At N = 20 and K = 6, its 0.95
@@ -191,22 +198,28 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
   - from round 2: a loose cut (0.6) with a negative eigenvalue; a loose cut (0.2) hiding a real mode at N = 2; a
     valid rank-one sample with a roundoff mode at a tight cut (5e-18), which is accepted; float32 and integer
     draws, which are accepted as their float64 values; bool and ragged draws; and the magnitude limit;
-  - from round 3: roundoff-level eigenvalues of C_stat (±1e-14) giving exactly the result of the cleaned C_stat; no
+  - from round 3: roundoff-level eigenvalues of C_stat (±1e-15) giving exactly the result of the cleaned C_stat; no
     silent underflow (Δ = 1e-162 on C = 1e-320); exact scale invariance (2⁻⁵⁰⁰, 2²⁰⁰; the self-check down to
     subnormal 2⁻¹⁰⁷⁰); an eigensolver failure in the self-check's rank call and factor, and in the main path's
     conditioning, observed and simulated χ²; an inexact int64 draw; a root spawned from concurrently (the offset is
-    still right) and non-consecutive children (refused).
+    still right) and non-consecutive children (refused);
+  - from round 4 (class Round4): a real 1e-12 mode at K = 200 kept; the tolerance covering measured roundoff; the
+    caller's own LinAlgError and ValueError propagating unchanged; 2⁻¹⁰⁶² and 2¹⁰²³ statistics exact; per-row χ²
+    rescaling exact; the self-check at C_stat's own scale under a 2⁴⁰⁰ C_rest; a cleaned C_stat skipping the
+    self-check.
 
 **The second read** (codex-school, gpt-6.2-sol, high) ran twice, and each report is committed unread with a
 DISPOSITIONS.txt beside it:
 - round 1: `reads/codex-school-20261208T212915Z/`, verdict REVISE;
 - round 2: `reads/codex-school-r2-20261208T214749Z/`, verdict REVISE;
-- round 3: `reads/codex-school-r3-20261208T221150Z/`, verdict REVISE.
+- round 3: `reads/codex-school-r3-20261208T221150Z/`, verdict REVISE;
+- round 4: `reads/codex-school-r4-20261208T223658Z/`, verdict REVISE. Its one finding reachable by a physics binning
+  (the tolerance against LL5D's cut) and its four numerical-extreme findings are fixed.
 
-`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 67 mutants. 66 are killed, and 1 is declared equivalent: C41, the
+`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 72 mutants. 71 are killed, and 1 is declared equivalent: C41, the
 copy on entry, which the round-3 rescaling made redundant, since every use of the caller's arrays now precedes the
 first callback. C27–C34 are the round-1 reader's proposals, C35–C45 cover the round-1 fixes, C46–C61 the round-2
-fixes and C62–C67 the round-3 fixes. Each runs in a temp copy
+fixes, C62–C67 the round-3 fixes and C68–C72 the round-4 fixes. Each runs in a temp copy
 at the module's own depth, with `nd-unfolding/` symlinked, after a baseline.
 
 ```

@@ -27,8 +27,8 @@ test_inputs_are_snapshotted (__main__.Refusals.test_inputs_are_snapshotted) ... 
 test_magnitude_limit (__main__.Refusals.test_magnitude_limit) ... ok
 test_missing_generator (__main__.Refusals.test_missing_generator) ... ok
 test_non_finite_and_shapes (__main__.Refusals.test_non_finite_and_shapes) ... ok
-test_non_finite_statistics (__main__.Refusals.test_non_finite_statistics) ... /Users/josephbailey/lr-wt-b2c5/nd-unfolding/fd_1b_null.py:97: RuntimeWarning: overflow encountered in multiply
-  return np.sum(Z * Z / lam[keep], axis=1), int(keep.sum())
+test_non_finite_statistics (__main__.Refusals.test_non_finite_statistics) ... /Users/josephbailey/lr-wt-b2c5/docs/orchestration/state/measurement-paper/5d-community-20261024/limitations-one-measurement-20261207/b2c5-chi2-null-20261208/chi2_null.py:151: RuntimeWarning: overflow encountered in ldexp
+  return np.ldexp(t, -2 * f)
 ok
 test_not_a_covariance (__main__.Refusals.test_not_a_covariance) ... ok
 test_omitted_arguments_refused (__main__.Refusals.test_omitted_arguments_refused) ... ok
@@ -37,6 +37,14 @@ test_ragged_input_refused (__main__.Refusals.test_ragged_input_refused) ... ok
 test_real_draws_of_any_dtype_are_cast (__main__.Refusals.test_real_draws_of_any_dtype_are_cast) ... ok
 test_replica_count (__main__.Refusals.test_replica_count) ... ok
 test_root_must_be_a_seed_sequence (__main__.Refusals.test_root_must_be_a_seed_sequence) ... ok
+test_a_mode_ll5d_keeps_is_never_discarded (__main__.Round4.test_a_mode_ll5d_keeps_is_never_discarded) ... ok
+test_caller_errors_propagate_unchanged (__main__.Round4.test_caller_errors_propagate_unchanged) ... ok
+test_chi2_rows_rescaled_exactly (__main__.Round4.test_chi2_rows_rescaled_exactly) ... ok
+test_no_overflow_after_rescaling (__main__.Round4.test_no_overflow_after_rescaling) ... ok
+test_no_underflow_after_rescaling (__main__.Round4.test_no_underflow_after_rescaling) ... ok
+test_roundoff_tolerance_covers_measured_roundoff (__main__.Round4.test_roundoff_tolerance_covers_measured_roundoff) ... ok
+test_self_check_sees_c_stat_at_its_own_scale (__main__.Round4.test_self_check_sees_c_stat_at_its_own_scale) ... ok
+test_self_check_skips_a_cleaned_c_stat (__main__.Round4.test_self_check_skips_a_cleaned_c_stat) ... ok
 test_eigensolver_failure_is_recorded_not_raised (__main__.SelfCheck.test_eigensolver_failure_is_recorded_not_raised) ... ok
 test_fails_on_a_wrong_law (__main__.SelfCheck.test_fails_on_a_wrong_law) ... ok
 test_fractions_independently (__main__.SelfCheck.test_fractions_independently) ... ok
@@ -46,6 +54,7 @@ test_passes_and_records (__main__.SelfCheck.test_passes_and_records) ... ok
 test_refused_inside_is_recorded_not_raised (__main__.SelfCheck.test_refused_inside_is_recorded_not_raised) ... ok
 test_roundoff_mode_is_skipped_not_raised (__main__.SelfCheck.test_roundoff_mode_is_skipped_not_raised) ... ok
 test_scale_invariant_down_to_subnormal (__main__.SelfCheck.test_scale_invariant_down_to_subnormal) ... ok
+test_skipped_at_the_callers_rank_cut (__main__.SelfCheck.test_skipped_at_the_callers_rank_cut) ... ok
 test_skipped_when_c_stat_rank_deficient (__main__.SelfCheck.test_skipped_when_c_stat_rank_deficient) ... ok
 test_skipped_when_n_le_k (__main__.SelfCheck.test_skipped_when_n_le_k) ... ok
 test_z_and_fractions_recorded (__main__.SelfCheck.test_z_and_fractions_recorded) ... ok
@@ -64,6 +73,6 @@ test_used_root_accepted_and_recorded (__main__.Streams.test_used_root_accepted_a
 test_uses_ll5d_chi2 (__main__.Streams.test_uses_ll5d_chi2) ... ok
 
 ----------------------------------------------------------------------
-Ran 62 tests in 4.574s
+Ran 71 tests in 5.882s
 
 OK
