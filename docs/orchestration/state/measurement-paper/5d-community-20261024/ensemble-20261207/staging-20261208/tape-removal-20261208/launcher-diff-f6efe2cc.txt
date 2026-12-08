@@ -36,7 +36,7 @@ that no gate line is removed.
 -SD=$HERE/stage_flux_addendum_login.py
 -SD_SHA=05bc26a5280ee0ee54f5791d4c003ddcd8c33d2be5f5d292650006205a325c48
 +SE=$HERE/remove_tape_login.py
-+SE_SHA=f1a4e120330bcccebaf00deab8e0b9e98b16f40bf8dbf025ec3c0ef1f82dffbd
++SE_SHA=1d2d8008b52d85a71ae6314d935fe42234b80d12797ebb5f60b7cff4ed5a7427
 @@ -36,3 +37,3 @@
 -# RCMD_D has no `env -i`, as the merged RCMD_B: hsi needs the login environment (HOME and its token, ~/.netrc). cov2d
 -# accepted that reason for B; the fence pins the RCMD string exactly.

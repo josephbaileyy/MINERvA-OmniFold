@@ -7,15 +7,17 @@ connect, E, run after connect D.
 
     $S = /pscratch/sd/j/josephrb/ensemble-stage-20261208
 
-Nothing here has run. Running needs, in order:
-1. connect D's run, with its OUT committed;
-2. `make_tape_table.py --d-out <commit>:<d.out>` fills the stage-5 part name, then `make_records.py`, the tests and
-   the mutants run again, and the new shas go to the director;
-3. the merge; cov2d's fence of `fence-paths.txt` at the merge, its window and token; `--check-only`;
+Nothing here has run. Connect D ran at 16:36Z (DONE, rc 0). Its OUT was committed unread at `8bad8b25` (#1873), and
+the table is filled from it: `make_tape_table.py --d-out 8bad8b25…:…/run-20261208T163624Z/d.out`. The stage-5 part
+name is `cov2d-stage5-20261207.tar.part.login13.1418235`. Running still needs, in order:
+1. the merge;
+2. the director's named exception for this step's own whole-tar reads under `$S/.tape` (as D had);
+3. cov2d's fence of `fence-paths.txt` at the merge, its window and token; `--check-only`;
 4. the director's GO for the launcher's sha256.
 
-Until step 2, the committed table's stage-5 part is `null`. The script refuses such a table with rc 9 before it
-opens anything under `.tape` (`test_committed_table_refuses_until_d`).
+Before the fill, the committed table's stage-5 part was `null`, and the script refused such a table with rc 9 before
+it opened anything under `.tape`. `test_committed_table_refuses_until_d` checked that, and it now skips. With the
+table filled, the fixture's happy path runs on exactly the committed 10 names.
 
 ## What is removed: exactly 10 names on 5 inodes
 
@@ -107,8 +109,12 @@ RCMD_E, and the test checks that it is current. It is in the merged package's sh
 - the interpreter.
 
 No CFS, HPSS or protected path (prot.txt 9de02274: 36 paths, equal, under or above), and nothing outside `.tape`, is
-opened, listed, lstat'ed or unlinked. Until D's OUT fills the table, the file carries an INCOMPLETE line, and the
-stage-5 part row shows a placeholder.
+opened, listed, lstat'ed or unlinked. Before D's OUT filled the table, the file carried an INCOMPLETE line and a
+placeholder for the stage-5 part; both are gone now.
+
+The read ban on `$S/.tape` (the director, 2026-12-08) stands until this step has run and cov2d has confirmed it.
+This step's own reads are the 5 whole-tar hashes, with no tar opened or decoded. Like D's, they need the director's
+named exception in cov2d's fence.
 
 ## Tests and mutants
 

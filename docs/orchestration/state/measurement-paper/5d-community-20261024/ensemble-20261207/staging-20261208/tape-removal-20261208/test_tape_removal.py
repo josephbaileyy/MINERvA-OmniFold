@@ -28,7 +28,7 @@ SB_SHA = "b7d47cb8378147cca5b9dd2869524811dced45e0d66a0bc63de677ae4805e2aa"
 LD_SHA = "f6efe2cc892c0783733fb9b8f8661eb5ef8a761d4acd6ac0c32348ea4becfc56"
 PROT = "/Users/josephbailey/cov2d-ops/scratchpad-20261206/fence-pg-r19/prot.txt"
 TS = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
-PART5 = "cov2d-stage5-20261207.tar.part.saul01.4242"      # a fixture's stage-5 part name (the real one is D's)
+PART5 = "cov2d-stage5-20261207.tar.part.saul01.4242"      # the fixture's stage-5 part name until D's fills the table
 sha = T.sha
 
 
@@ -195,7 +195,8 @@ class Fixture:
             os.makedirs(p, mode=0o750)
         open(self.S + "/inputs/of_inputs_5d.npz", "wb").write(b"inputs")
         self.table = json.loads(json.dumps(TABLE))
-        self.table["tars"][4]["part"] = PART5
+        if self.table["tars"][4]["part"] is None:
+            self.table["tars"][4]["part"] = PART5
         self.bytes = {}
         for t in self.table["tars"]:
             b = ("%s bytes " % t["key"]).encode() * (37 + len(t["key"]))
@@ -259,6 +260,8 @@ class StepE(unittest.TestCase):
         self.assertEqual(T.last(r), "ENS-STAGE-E DONE tars=5 names=10 verified=5 unlinked=10 dir_kept=1")
         self.assertTrue(os.path.isdir(self.f.tape))
         self.assertEqual(os.listdir(self.f.tape), [])
+        if TABLE["d_out"] is not None:          # the committed names themselves, not stand-ins
+            self.assertEqual(self.f.table["names"], TABLE["names"])
         self.assertEqual(self.f.snapshot(self.f.S + "/inputs"), self.f.inputs_before)
         before = [l.split("\t") for l in r.stdout.splitlines() if l.startswith("BEFORE\t")]
         self.assertEqual([b[1] for b in before], [t["name"] for t in self.f.table["tars"]])

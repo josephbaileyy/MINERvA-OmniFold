@@ -1,5 +1,5 @@
 {
- "d_out": null,
+ "d_out": "8bad8b2585a9ebddf5e04757a5e79e1822ded508:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/d.out",
  "dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape",
  "names": [
   "cov2d-protected-20261206.tar",
@@ -7,6 +7,7 @@
   "cov2d-protected-stream-20261206.tar",
   "cov2d-protected-stream-20261206.tar.part.login01.1735054",
   "cov2d-stage5-20261207.tar",
+  "cov2d-stage5-20261207.tar.part.login13.1418235",
   "f0b.tar",
   "f0b.tar.part.login01.1735054",
   "shared_inputs.tar",
@@ -77,11 +78,11 @@
    "hpss": "/home/j/josephrb/cov2d-stage5-hpss-20261207/cov2d-stage5-20261207.tar",
    "key": "stage5",
    "name": "cov2d-stage5-20261207.tar",
-   "part": null,
+   "part": "cov2d-stage5-20261207.tar.part.login13.1418235",
    "size": 264284160,
    "source": {
     "digest": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/tables/flux-table.json tar (docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/stage5-hpss/hpss-20261207T211916Z/hpss-stdout.txt@8079aee5 lines 1, 3 and tar.sha256)",
-    "part": null,
+    "part": "8bad8b2585a9ebddf5e04757a5e79e1822ded508:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/d.out hsi-get stage5",
     "size": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/tables/flux-table.json tar"
    }
   }

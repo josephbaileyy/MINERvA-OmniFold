@@ -32,7 +32,7 @@ SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 # --- end of the block
 SE=$HERE/remove_tape_login.py
-SE_SHA=f1a4e120330bcccebaf00deab8e0b9e98b16f40bf8dbf025ec3c0ef1f82dffbd
+SE_SHA=1d2d8008b52d85a71ae6314d935fe42234b80d12797ebb5f60b7cff4ed5a7427
 PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 # RCMD_E is the merged RCMD_C's form (env -i: no hsi, no login environment), with a 1500 s remote timeout; the fence
 # pins the RCMD string exactly.
