@@ -1,4 +1,4 @@
-# DECLARATION V2-F2D: closure and coverage of the five-observable result on a list of binnings of its fine grid (DRAFT rev 12, 2026-12-08)
+# DECLARATION V2-F2D: closure and coverage of the five-observable result on a list of binnings of its fine grid (DRAFT rev 13, 2026-12-08)
 
 **By** the five-observable lane (tier3-design), on the director's word under item 4 of
 [`DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md`](../../../../DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md),
@@ -26,8 +26,8 @@ which this revision takes as fixed:**
   holds both pT edge sets, so closure and coverage are declared on MINERvA's edges too;
 - like-for-like replicas at each held-out tune;
 - no per-event weights stored for pseudo-experiments.
-The rerun's interface is ibu-chi's ENSEMBLE-DECLARATION.md (PR #1842, revision 4.1 at `ebb37a1a`, which answers
-its four reads and states this lane's lateral-transfer ruling). §3.4 lists, by section, the provisions this declaration imports from it.
+The rerun's interface is ibu-chi's ENSEMBLE-DECLARATION.md (PR #1842, revision 4.2 at `94564ffe`, which answers
+its five reads and states this lane's lateral-transfer ruling and LL5D's lateral sign). §3.4 lists, by section, the provisions this declaration imports from it.
 The binding names the bound revision's sha.
 
 **Revisions.** Rev 1 (c09e883f) was read by codex-school (gpt-6.2-sol). The verdict was REVISE, with 3 BLOCKER, 7
@@ -45,7 +45,8 @@ every fix (§11), under the director's rulings of 2026-12-08 on the receipt sche
 (§11), and cites ENSEMBLE revision 4.1. Rev 10 (73a26144) was read by codex-school2: REVISE, with 1 BLOCKER, 5 MAJOR
 and 1 MINOR findings, all in this declaration's scope. Rev 11 makes every fix (§11). Rev 11 (034ac4f7) was read by
 codex-school2: REVISE, with 1 BLOCKER, 3 MAJOR and 1 MINOR findings, and 2 of rev 10's findings FIXED. Rev 12 makes
-every fix (§11).
+every fix (§11). Rev 12 (1344a19e) was read by codex-school2: REVISE, with no BLOCKER, 3 MAJOR and 3 MINOR findings,
+and 2 of rev 11's findings FIXED. Rev 13 makes every fix and cites ENSEMBLE revision 4.2 (§11).
 
 **MEASURES:** nothing.
 - No NERSC contact was made for this draft.
@@ -227,10 +228,12 @@ every fix (§11).
 - **Bins that fail the rule** are excluded from every statistic of their binning. They are listed by binning and bin
   index, with their two sums. They are not merged with neighbours, because a merge would change the binning under
   test. This holds for the 16 cells too.
-- **The tested sets are fixed before any pseudo-experiment file is opened.** The support receipt is committed first.
+- **The tested sets are fixed before any pseudo-experiment array is decoded.** (A file may be read as bytes before
+  then, for its sha256 only, §6.) The support receipt is committed first.
   For each binning it lists the K_B tested bins and every bin's pair of sums. Each K_B is not known now.
 - **The family list is fixed with them.** Which joint families exist depends only on K_B, n and N (§4.2, §4.3). So
-  the tool writes the list of families, with the union bound of §4.6, into the same receipt. Whether an existing
+  the tool writes both ledgers, closure's (from K_B and n) and coverage's (from K_B and N), with the union bound of
+  §4.6, into the same receipt. Whether an existing
   family's statistic is computed also depends on its matrix gates, applied later (§4.6's sequence).
 
 ### 2.4 The list of binnings
@@ -412,7 +415,7 @@ C-KEY (3) use that dtype's bounds from ENSEMBLE §5's precision table. No statis
 
 **The binding order: ibu-chi's ENSEMBLE-DECLARATION.md, then `LL5D-AMENDMENT-A2-STAT2000.md`, then
 `LL5D-AMENDMENT-A3-NEWPINS.md`, then this declaration.** This declaration's binding names their shas. It cites
-ENSEMBLE at revision 4.1 (`ebb37a1a`) and takes exactly these provisions from them, by section:
+ENSEMBLE at revision 4.2 (`94564ffe`) and takes exactly these provisions from them, by section:
 - **from ENSEMBLE:**
   - §0.1, the input set at `DEF` = `135` with its pinned input manifest and `input_manifest_sha256`, and the
     code-set rules C-SAMECODE, C-INPUT and C-REPEAT, for every product graded here. A new member's code set is its
@@ -433,19 +436,25 @@ ENSEMBLE at revision 4.1 (`ebb37a1a`) and takes exactly these provisions from th
     §5 give them;
   - §8, the lateral re-dump's binding test, under which the endpoint dumps' input digests may differ from the saved
     ones while each endpoint's `xsec_flat` reproduces bitwise;
-- **the lateral transfer.** ENSEMBLE revision 4.1 §3.3 states this lane's ruling: the transfer after projection, at
+- **the lateral transfer.** ENSEMBLE revision 4.2 §3.3 states this lane's ruling: the transfer after projection, at
   each graded binning, with g = X̂_T / F and X̂_T the central unfold at T, which is LL5D's bound call
   (`ll5d_b.py:431`, `:613`), and C-SURR as a gate at the 16 cells. Grading uses that law (§4.4). A cell-by-cell
   union-grid transfer, which ENSEMBLE may keep as a labelled diagnostic, enters no graded quantity;
 - **the lateral sign is LL5D's, for producer and grader alike.** Every surrogate, the producer's C-SURR included, uses
   ε_b · Δ_b, with Δ_b = endpoint 1 − endpoint 0 and ε_b frozen from S1 (§4.4). That is LL5D's own `rm["deltas"]`,
-  whose largest-magnitude entry `remade` makes positive (`ll5d_b.py:443-449`). A vanished band contributes zero.
-  ENSEMBLE revision 4.1 §3.3 writes its formula with Δ_b^∪ = endpoint 1 − endpoint 0 and no sign. That differs from
-  LL5D only for a band whose pivot entry is negative. ibu-chi reports that all five current pivots are positive (its
-  ENSEMBLE read 5, 2026-12-08), so the two agree on today's endpoints, and ibu-chi has queued the signed form for
-  ENSEMBLE's next revision. This declaration binds the signed form for every quantity it grades, and for the
-  producer's C-SURR verdict it accepts: the `ll5d_b` wrapper's pilot and per-toy receipts must record C-SURR computed
-  with ε_b. C-LAT stays on the endpoint-ordered difference, which its outer product makes blind to the sign;
+  whose largest-magnitude entry `remade` makes positive (`ll5d_b.py:445-449`). A vanished band contributes zero.
+  ENSEMBLE revision 4.2 §3.3 states the same signed form, ε_b Δ_b^∪, frozen from S1, with a vanished band
+  contributing zero and C-SURR's reference called as `ll5d_b.py:613` calls it. (Revision 4.1 had the unsigned
+  difference. That differs from LL5D for a non-vanishing band whose pivot entry is negative, and for a vanished band
+  whose difference cancels at the 16 cells but not at a finer binning, which LL5D and this declaration zero.
+  ibu-chi's ENSEMBLE read 5 found all five current pivots positive.) The values of ε_b are pinned before the pilot
+  (§4.4). The `ll5d_b`
+  wrapper's pilot and per-toy receipts must record C-SURR computed with the pinned ε_b. That receipt obligation is
+  this declaration's (here and §6); ENSEMBLE §5's C-SURR row gives the per-toy comparison, and §3.3 puts the
+  verdicts in the run record. C-LAT stays on the endpoint-ordered
+  difference, which its outer product makes blind to the sign. **C-SURR's per-toy bound** of 1e-12 is a premise
+  ENSEMBLE's pilot checks; if the pilot measures more, ENSEMBLE re-declares the bound before production, and controls
+  5 (c) and (d) take that bound, fixed before the grader runs;
 - **from A2:**
   - §2, the scoped `STAT_REPLICAS` override and a fresh output directory per call, with the argument rule as A3
     amends it;
@@ -550,10 +559,12 @@ Every other rule of the reruns is stated here.
   (a) governs it. ENSEMBLE's C-F is the weight column's check, which A2's products do not have.
 - **The side file.** Each product gets `<product-stem>.union.npz`, with `union_xsec`, and `union_xtrue` where the
   product has `xtrue_flat`. Both are float64 densities of shape (17, 16, 7, 7, 6), C order, beside
-  `union_edges_0..4`. The meta is ENSEMBLE §3.3's, with §0.1's input manifest digest: `ensemble-union/1`,
-  `definition`, `input_manifest_sha256`, `product_identity_sha256`, the fine and union `edges_sha256`,
-  `input_npz_sha256` and `table_sha256` where the writer has them, and the code sha256 of the wrapper and of
-  `ensemble_common`. It holds no seed and no per-run field. The raw product sha256 is in the
+  `union_edges_0..4`. The meta is ENSEMBLE §3.3's: `ensemble-union/1`, `definition`, `product_identity_sha256`, the
+  fine and union `edges_sha256`, `input_npz_sha256` and `table_sha256` where the writer has them, and the code sha256
+  of the wrapper and of `ensemble_common`. It also holds `input_manifest_sha256` in reference-free outputs only:
+  ENSEMBLE §0.1 (lines 60-63 at `94564ffe`) leaves it out of the 135 saved-reference mode, which C-BIND,
+  `input_npz_sha256` and `table_sha256` identify. In both modes the member's receipt binds the input manifest digest
+  (above). It holds no seed and no per-run field. The raw product sha256 is in the
   member's `run.json`.
 - **The split-bin rule** (ibu-chi's message of 2026-12-07), for every writer:
   - **For each array A of a product** (`xsec_flat`, or `xtrue_flat`), the side array is a histogram of exactly the
@@ -941,10 +952,13 @@ count.
   a fine-grid difference). No ε_b is formed for it. Control 5's endpoint check then requires the band's full
   16-cell Δ_b to be zero, to 1e-12 of the largest |Δ| over all bands. The readout names such a band and prints, per
   binning, the largest |U δ_b| / 2 it leaves out.
-- **ε_b is frozen before grading.** It is computed once, in step 3 of §6's order, by control 5 (b)'s reference
-  script, from S1's vector v and Δ_ref (the authenticated saved endpoints in their recorded order, endpoint 1 minus
-  endpoint 0), as the sign that makes ε_b · Δ_ref / 2 equal v, and written to the receipt. Grading reads the recorded
-  ε_b; it never re-derives it.
+- **ε_b is bound before the pilot, and checked by the grader.** The inputs revision computes it with control 5 (b)'s
+  reference script, from S1's vector v and Δ_ref (the authenticated saved endpoints in their recorded order, endpoint
+  1 minus endpoint 0), as the sign that makes ε_b · Δ_ref / 2 equal v, and pins each band's ε_b, and the list of
+  vanished bands, in the pre-pilot pin manifest. The producer's C-SURR uses those pinned values at the pilot and for
+  every production toy. At step 3 of §6's order the grader recomputes ε_b independently, by the same reference
+  script on its own authenticated inputs, and requires it, and the vanished-band list, to equal the pinned values;
+  otherwise STOP. Grading then reads the checked ε_b; it never re-derives it.
 - At M224-pub, δ_b is the difference of the two endpoints' union histograms (§3.5). For the MINOS band each union bin
   takes the factor of its parent fine pT bin.
 - So a toy's lateral draw moves the same fine-grid difference in the same direction at every binning.
@@ -956,7 +970,7 @@ count.
   (`ll5d_b.py:431`, `:613`). At M224-pub x̂_T and f are the two products' `union_xsec`. At C16, on LL5D's strict S1
   inputs, the grading code's surrogate must equal `fd_1b_score.surrogate`'s for every toy (control 5 (c)), and so
   must the surrogate built from the union side files (control 5 (d), ENSEMBLE's C-SURR). So the match is tested, not
-  argued. ENSEMBLE revision 4.1 §3.3 states the same transfer; its sign is bound in §3.4, with LL5D's ε_b.
+  argued. ENSEMBLE revision 4.2 §3.3 states the same transfer, with LL5D's ε_b (§3.4).
 
 **The reference is the additive model, with C_T held fixed.**
 - The question is whether the band covers as often as the additive model of the systematics predicts, not whether it reaches a fixed
@@ -1045,8 +1059,9 @@ count.
   diagnostic is built for it. Controls 4, 5 and 7 still run on the full 16-cell map. The other binnings go on.
 - **The sequence at K ≥ 1** (K = 1 included, with 1 × 1 matrices), for each binning, branch, tune and reading, in
   this order. Nothing in a later step is computed if an earlier step rules it out. Step 1 is written with the
-  support receipt. Steps 2-5 run at step 5 of §6's order, before any toy error or residual, and freeze the
-  reference probabilities and the simulated-matrix probabilities with their divisors. Step 6 runs after scoring.
+  support receipt. Steps 2-5 concern coverage. They run at step 5 of §6's order, before any toy error or residual,
+  and freeze the reference probabilities and the simulated-matrix probabilities with their divisors. Step 6 runs
+  after scoring. Joint closure applies its sample-correlation gate (§4.2) after its residuals are formed.
   1. **The family ledger,** from K, n and N alone, in the support receipt: the per-bin families, and a joint family
      wherever its first condition (the replica count) holds. It fixes the union bound and depends on no matrix. A
      joint family whose first condition fails is absent.
@@ -1060,8 +1075,9 @@ count.
      both), the family is
      INCONCLUSIVE, and neither q(T) nor any joint diagnostic is computed. Only if both pass is q(T) formed, from the
      same draws.
-  5. **The estimation-noise diagnostic** (§4.3). Each simulated matrix C_T*(ℓ) is checked for a non-finite entry
-     first (STOP). Per-bin contents are formed for the gradable bins only; a matrix whose diagonal entry is zero in a
+  5. **The estimation-noise diagnostic** (§4.3). If step 3 found no gradable bin and step 4 left no joint statistic,
+     no simulated matrix is drawn. Otherwise each simulated matrix C_T*(ℓ) is checked for a non-finite entry first
+     (STOP). Per-bin contents are formed for the gradable bins only; a matrix whose diagonal entry is zero in a
      gradable bin leaves that bin's average. Joint contents are formed only if step 4 passed, and each matrix must pass
      the full-rank and correlation-eigenvalue rules before its joint content is computed; a matrix that fails leaves
      the joint average.
@@ -1194,13 +1210,19 @@ to the director.
 
 1. **Inputs,** in phases (§6's order). Each file's sha256 must equal its INPUTS.tsv row or its §3.3 pin, and the
    counts per set must equal §3.2.
-   - **First, rejected attempts' records are set aside, unread.** A fetched file is such a record only if an
-     authenticated receipt names it as a rejected attempt's. Any other fetched file that is unlisted, or listed
-     twice, is a STOP.
-   - **(a) At step 1,** every required file and common reference, apart from the 2 saved NuWro files. A missing,
-     repeated or failing one is a STOP.
-   - **(b) At step 3,** each optional block's members, inside that block's admission (§3.5). A missing or failing
-     member omits its block.
+   - **Global or block-local.** Each fetched file is identified, by the path and roster entry the inputs revision
+     binds for it, either with an optional block (its member, or that member's receipt, run record or side file) or
+     with the required inputs. A failure of a block-local file (missing, unlisted, listed twice, a wrong count, a
+     wrong digest, or a record no authenticated receipt names) belongs to that block's admission at step 3, and omits
+     the block. Only a failure of a file identified with the required inputs, or of one identified with nothing, is a
+     global STOP.
+   - **Rejected attempts' records are set aside, unread.** A fetched file is such a record if an authenticated
+     receipt names it as a rejected attempt's. A record of an optional member whose receipt is missing or corrupt is
+     block-local, and goes with that block.
+   - **(a) At step 1,** every required file and common reference, apart from the 2 saved NuWro files: digests,
+     listing and the required sets' counts. A missing, repeated or failing one is a STOP.
+   - **(b) At step 3,** each optional block's files, inside that block's admission (§3.5): digests, listing, the
+     block's count, receipts, controls 9 and 10. A missing or failing file omits its block.
    - **(c) At step 3,** after the model-spread class PASS, the NuWro reruns and, if they are not kept, the 2 saved
      NuWro files, by §3.5's NuWro rule. Neither leads to a STOP.
 2. **The maps.** Ω's fine map has sha256 `930326a3…`. Each binning's map is built independently from its grid's
@@ -1263,14 +1285,16 @@ to the director.
        control 9 (b);
      - U∪₁₆ Δ_b^∪ against Δ_ref (C-LAT).
      The lateral term carries ε_b, LL5D's sign (§3.4), so a band whose pivot entry is negative moves the toy as LL5D
-     moves it. A transfer applied before projection, or a wrong central input, then fails. The fixtures of §7.2
-     check this with: an isolated negative-pivot band on the union path; an early transfer built so that its change
+     moves it. A transfer applied before projection, or a wrong central input, fails when it changes an operand or
+     the final surrogate by more than the tolerance; different sources can share a 16-cell projection, and an early
+     transfer's change can cancel inside a cell. The fixtures of §7.2 make those changes detectable, with: an isolated negative-pivot band on the union path; an early transfer built so that its change
      does not cancel inside the cell; and a distinguishable tune truth put in place of x̂_T^∪, and another data
      central in place of f^∪. Both this check and the producer's C-SURR verdict are required. The producer's verdict
-     comes from the `ll5d_b` wrapper's pilot package and per-toy receipts (ENSEMBLE §7 item 8), computed with the same
-     ε_b. Either failing is a STOP.
-   - Parts (a), (b) and (c) take the saved release central value, the saved endpoints and S1 (§4.3's sources), so no
-     weight column and no new product can make them fail. Part (d) consumes the new side files, and can fail on
+     comes from the `ll5d_b` wrapper's pilot package and per-toy receipts, computed with the pinned ε_b (§3.4). Either
+     failing is a STOP.
+   - Parts (a), (b) and (c) take saved files only: S1, the saved release central value and endpoints, and LL5D's
+     saved toys and null roles (`toys.tar` and `null_roles.tar`, §7.1), whose raw projections and recorded draws
+     (c) uses. So no weight column and no new product can make them fail. Part (d) consumes the new side files, and can fail on
      them. The graded C16 path is not claimed to reproduce
      `remade`: its F is the saved central value's projection and its C_model comes from the 4 C_model reruns. The
      largest relative differences between those operands and S1's (F against `s1["f"]`, C_model_frac against S1's)
@@ -1332,7 +1356,8 @@ to the director.
      that passed (a) or (b), and every array is finite.
    - **The side file's meta** (§3.4) is checked against the run's pins: its `product_identity_sha256` against the
      product beside it, recomputed by the grader (C-LINK), and its code and input digests against the pre-pilot pin
-     manifest.
+     manifest, by mode: `input_manifest_sha256` is required in a reference-free member's side file and absent from a
+     saved-reference member's (ENSEMBLE §0.1). The receipt's input manifest digest is checked in both modes.
    - **Provenance.** `ll5d_b.run_unfold` skips an item whose product already exists (`ll5d_b.py:309-311`). So each
      product must come from a fresh write into a new empty directory (C-FRESH, from the receipt). On a resume, an
      existing product counts only if its side file exists, its `run.json` names that product's raw sha256, the side
@@ -1398,8 +1423,8 @@ to the director.
    §4.3.
 3. The model-spread class's C-COMPLETE PASS is checked (§3.5); its failure is a STOP. The optional rosters are
    resolved, with control 1 (b) and every other acceptance check of each optional member (§3.5), and the NuWro
-   products by control 1 (c). The grading roster is then frozen. Control 1's schema check on
-   the saved-only inputs. Control 5 (b)'s reference Δ_ref and the frozen ε_b are formed from the saved endpoints and
+   products by control 1 (c), whose saved pair passes its pins and schemas before it is selected. The grading
+   roster is then frozen. Control 1's schema check on the required saved-only references. Control 5 (b)'s reference Δ_ref and the frozen ε_b are formed from the saved endpoints and
    S1, and the endpoint check runs. Then the required members' receipts are verified against both manifests (§3.4),
    and controls 9 and 10 run on every required input triple and pair. No matrix or residual uses an input
    before it passes.
@@ -1452,9 +1477,11 @@ to the director.
     so do an optional member whose run record belongs to another attempt and one whose class verifier fails. A
     failure in a kept block after resolution gives a STOP. A model-spread class failure is a STOP; a NuWro rerun that
     fails admission brings in the saved pair; a saved NuWro file that then fails its pin or its schema omits the
-    NuWro lines. A corrupt digest in an optional member gives a named omission at step 3, not a STOP at step 1. A
-    fetched record that a receipt names as a rejected attempt's is set aside; any other unlisted fetched file is a
-    STOP.
+    NuWro lines. A corrupt digest in an optional member gives a named omission at step 3, not a STOP at step 1, and
+    so does an unlisted or doubly listed file of an optional block. A missing optional receipt beside a failed
+    attempt's record of the same member omits that block. A fetched record that a receipt names as a rejected
+    attempt's is set aside; an unlisted file identified with the required inputs, or with nothing, is a STOP. ε_b
+    recomputed by the grader that differs from the pinned value is a STOP.
   - The union side files: a row at a float32 coordinate within half an ulp of a union-only pT edge is placed by its
     unjittered coordinate; a parent-conservation miss above 1e-12, a wrong edge member, and a side file paired with
     another product's identity are refused.
@@ -1484,7 +1511,7 @@ to the director.
   - The family list and its union bound follow from K, n and N alone, for every binning.
   - The inverse-bias factor (N − 1) / (N − K − 2) is reproduced by simulation within its Monte Carlo error.
   - The per-bin path: its contents equal `fd_1b_null.null_contents`' `p_cell` for the same seed where that function
-    runs, and it runs at K = 1. The joint content equals `null_contents`' joint content. The estimation-noise
+    runs, and it runs at K = 1 when its bin is gradable. The joint content equals `null_contents`' joint content. The estimation-noise
     diagnostic tends to the fixed reference when N is very large.
   - The plug-in test's size: sets of 300 toys drawn from the additive model with C_T exact give a FAIL rate no higher
     than the level within Monte Carlo error, with the true content chosen so that the threshold count sits at, just
@@ -1603,9 +1630,35 @@ All at main `c539875867909e222510852ed131d202ec67ba0a`.
    for the transfer after projection at each graded binning with the central unfold at T, which is LL5D's bound call.
    The director endorsed it, and ENSEMBLE revision 4.1 §3.3 states it with C-SURR as a gate. Its equality with LL5D's
    surrogate at C16 is tested, not argued: on the strict S1 inputs (control 5 (c)) and on the union side files
-   (control 5 (d)), with LL5D's sign (§3.4). ENSEMBLE's next revision is to state the sign; until then §3.4 binds it.
+   (control 5 (d)), with LL5D's sign, which ENSEMBLE revision 4.2 §3.3 states (§3.4).
 
 ## 11. Revisions
+
+### In rev 13
+
+Rev 12 (1344a19e) was read by codex-school2 (gpt-6.2-sol, 2026-12-08T05:01Z to 05:05Z). VERDICT REVISE, with no
+BLOCKER, 3 MAJOR and 3 MINOR findings, all in this declaration's scope. It marked rev 11's findings 3 (whole-class
+evidence) and 5 (references) FIXED, and 1, 2 and 4 PARTLY. ENSEMBLE revision 4.2 (`94564ffe`, PR #1842) was pushed
+after the read: it states LL5D's signed lateral form in §3.3 and §5, worded as this lane proposed. Each rev 12
+finding and its fix:
+
+1. MAJOR, optional intake. Each fetched file is identified with an optional block or with the required inputs. A
+   block-local failure (listing, count, digest, an unnamed record) belongs to that block's admission. Only a failure
+   identified with the required inputs, or with nothing, is global. The saved NuWro pair passes pins and schemas
+   before it is selected, and the later schema check covers required references only. Fixtures were added.
+2. MAJOR, the side-file contract. `input_manifest_sha256` is required in reference-free side files and absent from
+   saved-reference ones, as ENSEMBLE §0.1 states. The receipt binds the input manifest digest in both modes.
+3. MAJOR, the sign before the pilot. ε_b and the vanished-band list are computed by the reference script and pinned
+   in the pre-pilot pin manifest. The producer uses them at the pilot and in production, and the grader recomputes
+   them and requires equality. The 4.1/LL5D difference is qualified for vanished bands. ENSEMBLE 4.2 now states the
+   signed form.
+4. MINOR, strict inputs. Control 5 (a)-(c) take saved files only, LL5D's saved toys and null roles included. The
+   substitution checks are described as detecting changes above the tolerance.
+5. MINOR, the sequence. The receipt holds both ledgers. Steps 2-5 are coverage's, and joint closure gates after its
+   residuals. No simulated matrix is drawn when neither diagnostic can use one. The repeated K = 1 fixture is
+   qualified. Before the receipt, no pseudo-experiment array is decoded.
+6. MINOR, attribution. The signed receipt obligation is this declaration's. ENSEMBLE §5 gives the per-toy
+   comparison, and §3.3 the run record's verdicts.
 
 ### In rev 12
 
