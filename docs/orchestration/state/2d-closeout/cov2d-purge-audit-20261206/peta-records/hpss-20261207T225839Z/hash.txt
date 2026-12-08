@@ -1,0 +1,4 @@
+787b8f11b946d7c26a6895debc171541 (md5) /home/j/josephrb/ibucovf-peta-records-20261201/ibucovf-peta-records-20261130-20261201.tar.part
+hashcreate rc=0
+/home/j/josephrb/ibucovf-peta-records-20261201/ibucovf-peta-records-20261130-20261201.tar.part: (md5) OK
+hashverify rc=0

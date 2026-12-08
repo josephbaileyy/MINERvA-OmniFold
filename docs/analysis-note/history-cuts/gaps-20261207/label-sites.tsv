@@ -1,0 +1,25 @@
+site	file_at_652b5564	line	label	form	now
+S01	appD_reproducibility.tex	73	tab:estimators	\ref	Section~\ref{sec:estimator-uses} gives the estimator settings
+S02	sec3_strategy.tex	19	tab:estimators	\ref	sentence removed (the prose follows it directly)
+S03	sec3_strategy.tex	24	tab:estimators	\label	label retired; new \phantomsection\label{sec:estimator-uses} heads the prose
+S04	sec3_strategy.tex	25	tab:estimators-matrix	\label	label retired (sec:estimator-uses)
+S05	sec3_strategy.tex	26	tab:config-key	\label	label retired (sec:estimator-uses)
+S06	sec3_strategy.tex	69	tab:validity	\ref	sentence removed; \paragraph{What the results support.} \phantomsection\label{sec:result-uses} opens the prose
+S07	sec3_strategy.tex	76	tab:validity	\label	labels retired (sec:result-uses)
+S08	sec3_strategy.tex	76	tab:result-status	\label	labels retired (sec:result-uses)
+S09	sec3_strategy.tex	183	tab:estimators	\ref	Section~\ref{sec:estimator-uses} gives the subtraction treatment
+S10	sec5_xsec.tex	178	tab:validity	\ref	Section~\ref{sec:result-uses} gives the supported use of $\CrepFiveD$ (caption)
+S11	sec6_conclusions.tex	13	tab:validity	\ref	(Sec.~\ref{sec:result-uses}) [smallest edit; director-note rewrites sec6]
+S12	sec6_conclusions.tex	23	tab:validity	\ref	Section~\ref{sec:result-uses} gives what each result supports. [smallest edit]
+S13	records_r02_method.tex	82	tab:estimators-matrix	\ref	(estimator definitions, Sec.~\ref{sec:estimator-uses})
+S14	records_r02_method.tex	128	tab:estimators-matrix	\ref	The note's account of the estimators (Sec.~\ref{sec:estimator-uses}) lists this as
+S15	records_r02_method.tex	243	tab:estimators-matrix	\ref	The note's account of the estimators (configurations, \S\ref{sec:method-config}) links results to configurations.
+S16	records_r02_method.tex	251	tab:estimators-matrix	\ref	studies listed in Sec.~\ref{sec:estimator-uses}, the note's account of estimator uses and implementations
+S17	records_r04_higherdim.tex	471	tab:config-key	\ref	configurations in \S\ref{sec:estimator-uses}
+S18	records_r05_sixteen.tex	7	tab:config-key	\ref	(\S\ref{sec:method-config}) [the table ref duplicated the same subsubsection]
+S19	records_r06_limitations.tex	114	tab:config-key	\ref	The \resFiveAxis{} (\S\ref{sec:estimator-uses})
+S20	records_noteapp_statmethods.tex	185	tab:estimators	\ref	(Sec.~\ref{sec:estimator-uses}) (caption)
+S21	records_noteapp_statmethods.tex	287	tab:estimators	\ref	for the estimators of Sec.~\ref{sec:estimator-uses} (caption)
+S22	records_noteapp_supplementary.tex	201	tab:validity	\ref	(Sec.~\ref{sec:result-uses}) (caption)
+S23	records_noteapp_supplementary.tex	211	tab:validity	\ref	Section~\ref{sec:result-uses} gives the supported use (caption)
+S24	records_noteapp_supplementary.tex	307	tab:estimators	\ref	Section~\ref{sec:estimator-uses} identifies the estimators
