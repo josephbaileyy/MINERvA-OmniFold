@@ -1,0 +1,13 @@
+M: a08982dab5109e8f8037c9dd3319235bf46a6f1c | script: docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/peta-records/cov2d_peta_hpss.sh
+cluster paths in code: ['/home/j/josephrb/ibucovf-peta-records-20261201']
+union at M a08982da: 37 entries / 35 files
+atime-named files at M: 326
+  cluster paths other than H           none
+  a pscratch or CFS string in code     none
+  H not assigned exactly once          none
+  vs 36                                none
+  vs union                             none
+  atime-named token hits               none
+failed gates: none
+FENCE CLEAR
+rc=0

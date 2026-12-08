@@ -1,0 +1,13 @@
+listing calls in the script: ['fd']
+roots (3): ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged', '/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps', '/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged']
+python: /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 | remote commands: ['"$RCMD"', '\'timeout 60 showquota; echo "showquota rc=$?"; timeout 60 showquota m3246; echo "showquota m3246 rc=$?"; timeout 60 cfsquota m3246; echo "cfsquota m3246 rc=$?"\'']
+launcher remote commands: exactly the listing and the three quota reads
+vs 36, listed trees (4; every relation gates): none
+vs 36, read paths (7): none
+vs 36, ancestors (19; lstat by path via realpath, never listed): none
+union at M a9446654: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+vs union: none
+atime-named files at M: 326 | token hits: {'fd-ct-5b-20261030': ['docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261206/atime.txt']}
+failed gates: ['atime-named token hits']
+FENCE NOT CLEAR
+rc=1

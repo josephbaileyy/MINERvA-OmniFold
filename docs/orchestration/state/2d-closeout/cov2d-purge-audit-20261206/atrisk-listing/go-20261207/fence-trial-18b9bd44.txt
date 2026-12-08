@@ -1,0 +1,36 @@
+fence_atrisk.py 8fd1c8023e27421a47a56d2a5116e2cd52d9d1151bc4a75e542af161140f8112 at M 18b9bd44896fb58111a311310d8c9c39f800d0e7 (PR #1828 head, a trial before the merge)
+== real: the package as committed
+launcher remote commands: exactly the listing and the three quota reads
+failed gates: ['atime-named token hits']
+FENCE NOT CLEAR
+rc=1
+== plant: a root equal to a protected path
+launcher remote commands: exactly the listing and the three quota reads
+failed gates: ['vs 36 listed', 'vs union', 'atime-named token hits']
+FENCE NOT CLEAR
+rc=1
+== plant: a root above protected paths
+launcher remote commands: exactly the listing and the three quota reads
+failed gates: ['vs 36 listed', 'vs union', 'atime-named token hits']
+FENCE NOT CLEAR
+rc=1
+== plant: a protected path that is a root's parent (prot file)
+launcher remote commands: exactly the listing and the three quota reads
+failed gates: ['vs 36 listed', 'vs 36 ancestors', 'atime-named token hits']
+FENCE NOT CLEAR
+rc=1
+== plant: an extra remote command in the quota connect
+launcher remote commands: ["the launcher's remote commands are not exactly the listing and the three quota reads"]
+failed gates: ['launcher commands', 'atime-named token hits']
+FENCE NOT CLEAR
+rc=1
+== plant: an extra remote command after the listing
+launcher remote commands: ["the launcher's remote commands are not exactly the listing and the three quota reads"]
+failed gates: ['launcher commands', 'atime-named token hits']
+FENCE NOT CLEAR
+rc=1
+== plant: a third ssh call
+launcher remote commands: ['lines naming ssh are not exactly the two known calls and three known non-calls: ["perl -e \'alarm 1000; exec @ARGV or exit 127\' /usr/bin/ssh -T -o ControlPath=none -o Batc
+failed gates: ['launcher commands', 'atime-named token hits']
+FENCE NOT CLEAR
+rc=1

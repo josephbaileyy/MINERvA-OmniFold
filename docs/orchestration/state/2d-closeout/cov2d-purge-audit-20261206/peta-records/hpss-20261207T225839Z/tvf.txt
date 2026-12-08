@@ -1,0 +1,17 @@
+-rw-r--r-- 0/0       455290880 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out.tar
+-rw-r--r-- 0/0        48404360 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.entries.tsv
+-rw-r--r-- 0/0        57797776 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest
+-rw-r--r-- 0/0        57797776 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest.twin
+-rw-r--r-- 0/0        57797776 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.sha256
+-rw-r--r-- 0/0        48404238 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.entries.tsv
+-rw-r--r-- 0/0        57797776 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.scratch.sha256
+-rw-r--r-- 0/0        18974573 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.entries.tsv
+-rw-r--r-- 0/0        22311179 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest
+-rw-r--r-- 0/0        22311179 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest.twin
+-rw-r--r-- 0/0        22311179 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.sha256
+-rw-r--r-- 0/0        18974572 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.entries.tsv
+-rw-r--r-- 0/0        22311179 2026-11-30 12:05 manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.scratch.sha256
+-rw-r--r-- 0/0        57886720 2026-12-01 03:03 remove-fetch-20261201T110248Z/out.tar
+-rw-r--r-- 0/0        57869547 2026-12-01 03:03 remove-fetch-20261201T110248Z/out/removal.log
+-rw-r--r-- 0/0        97474906 2026-12-01 03:02 remove-fetch-20261201T110248Z/removal-list.tsv
+-rw-r--r-- 0/0        97474906 2026-11-30 22:53 remove-submit-20261201T065340Z/removal-list.tsv

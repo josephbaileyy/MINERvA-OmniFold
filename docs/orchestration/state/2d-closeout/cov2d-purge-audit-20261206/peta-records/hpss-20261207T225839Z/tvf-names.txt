@@ -1,0 +1,17 @@
+manifest-fetch-20261130T200328Z/out.tar 455290880
+manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.entries.tsv 48404360
+manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest 57797776
+manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.manifest.twin 57797776
+manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.cfs.sha256 57797776
+manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.entries.tsv 48404238
+manifest-fetch-20261130T200328Z/out/pet-final-design-20260925.scratch.sha256 57797776
+manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.entries.tsv 18974573
+manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest 22311179
+manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.manifest.twin 22311179
+manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.cfs.sha256 22311179
+manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.entries.tsv 18974572
+manifest-fetch-20261130T200328Z/out/pet-improvement-20260922.scratch.sha256 22311179
+remove-fetch-20261201T110248Z/out.tar 57886720
+remove-fetch-20261201T110248Z/out/removal.log 57869547
+remove-fetch-20261201T110248Z/removal-list.tsv 97474906
+remove-submit-20261201T065340Z/removal-list.tsv 97474906
