@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding U1: fill the U connect template for one phase, line-anchored, every sha and size by command.
 
-Usage: fill_connect_u1.py fill  ua BINDING_DIR   writes BINDING_DIR/eavail139_u1_connect_ua.sh
-       fill_connect_u1.py check ua BINDING_DIR   refills in memory and compares byte for byte
+Usage: fill_connect_u1.py fill  PHASE BINDING_DIR   writes BINDING_DIR/eavail139_u1_connect_PHASE.sh
+       fill_connect_u1.py check PHASE BINDING_DIR   refills in memory and compares byte for byte
+PHASE: ua (U-A), uc1, uc2, uc3 (U-C, section 9).
 
 Only these template lines are filled, each matched EXACTLY once: ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, NEED_BYTES=,
 CONFIGS=, FILES_SHA=. Every other line must be byte-identical (the positive diff).
@@ -30,6 +31,13 @@ B = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
 B3 = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u1a", "LIMIT": "02:30:00",
                  "LIMIT_S": "9000", "PAR": "8"}}
+# U-C (2b; section 9): one job per historical S1 job, 8 lanes (one historical line each). The limit is from U-A's
+# measured S1 universes (735-1,060 s each, fetch-ua-20261206/out/lane{6,7}/out/steps.json): 11 per line at the
+# measured maximum is 11,660 s, so 04:00:00 (14,400 s) leaves 24% headroom (M); a seed line is 10 unfolds (U-A's
+# Set A rows: 710-914 s per unfold, M), at most 9,140 s.
+for _j in ("uc1", "uc2", "uc3"):
+    PHASES[_j] = {"ROOT": f"/pscratch/sd/j/josephrb/eav139-u1c{_j[-1]}", "NAME": f"eav139_u1c{_j[-1]}",
+                  "LIMIT": "04:00:00", "LIMIT_S": "14400", "PAR": "8"}
 PRODUCT_BYTES = 2 * 95564
 BKG_BYTES = 2 * 16017201          # a paired B5 (read u1-r1): run2's manifest size of bkg_dump.npz, doubled (D)
 FU_BYTES = 6396
