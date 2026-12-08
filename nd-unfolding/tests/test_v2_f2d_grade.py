@@ -1,6 +1,8 @@
 """Tests for v2_f2d_grade (V2-F2D DECLARATION rev 3), on synthetic fixtures only."""
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import sys
 import unittest
@@ -553,6 +555,111 @@ class Controls(unittest.TestCase):
         for bad in [(old, old), (old, "a" * 63), (old.upper(), new)]:
             with self.assertRaises(g.Refusal):
                 g.compare_rerun(a, a, m, r, pins_pair=bad, relocation_verdict="PASS")
+
+    @staticmethod
+    def _attempt(writer="ll5d_b", job="11", verdict="PASS", prod="c" * 64, ident="d" * 64):
+        # the fields ensemble_data.publish_verdict writes into run.json that the receipt check reads
+        run = {"schema": "ensemble-data/1", "writer": writer, "slurm_job": job, "verdict": verdict,
+               "product_sha256": prod, "product_identity_sha256": ident, "controls": {"C-BIND": {"pass": True}}}
+        raw = json.dumps(run, sort_keys=True).encode()
+        return raw, hashlib.sha256(raw).hexdigest()
+
+    def _receipt(self, run_sha, **kw):
+        r = {"writer": "ll5d_b", "role": "HELDOUT-TOY", "item": "7", "attempt": "a2", "rejected_attempts": ["a1"],
+             "run_record_sha256": run_sha, "outcome": "PASS", "product_sha256": "c" * 64,
+             "product_identity_sha256": "d" * 64, "node": "nid001", "verdicts": {"C-BIND": "PASS", "A3-6": "PASS"}}
+        r.update(kw)
+        return r
+
+    def test_receipt_attempts(self):
+        raw, sha = self._attempt()
+        other, other_sha = self._attempt(job="12")
+        prod, ident = "c" * 64, "d" * 64
+        # a rejected attempt with a STOP.json, then a valid accepted retry: passes; the rejected one is set aside
+        staged = {"a1": {"run": None, "stop": True}, "a2": {"run": raw, "stop": False}}
+        self.assertEqual(g.receipt_check(self._receipt(sha), staged, prod, ident), ([], ["a1"]))
+        # an authentic product and receipt with a run record from a different attempt
+        bad, _ = g.receipt_check(self._receipt(sha), dict(staged, a2={"run": other, "stop": False}), prod, ident)
+        self.assertTrue(bad)
+        # a STOP.json in the accepted attempt's directory
+        self.assertTrue(g.receipt_check(self._receipt(sha), dict(staged, a2={"run": raw, "stop": True}),
+                                        prod, ident)[0])
+        # the accepted attempt not staged, or named rejected too; an attempt the receipt does not name
+        self.assertTrue(g.receipt_check(self._receipt(sha), {"a1": staged["a1"]}, prod, ident)[0])
+        self.assertTrue(g.receipt_check(self._receipt(sha, rejected_attempts=["a1", "a2"]), staged, prod, ident)[0])
+        self.assertTrue(g.receipt_check(self._receipt(sha), dict(staged, a3={"run": other, "stop": False}),
+                                        prod, ident)[0])
+        # a verdict other than PASS, no verdicts, a non-PASS outcome, a missing field
+        self.assertTrue(g.receipt_check(self._receipt(sha, verdicts={"C-BIND": "PASS", "A3-6": "FAIL"}),
+                                        staged, prod, ident)[0])
+        self.assertTrue(g.receipt_check(self._receipt(sha, verdicts={}), staged, prod, ident)[0])
+        self.assertTrue(g.receipt_check(self._receipt(sha, outcome="FAIL"), staged, prod, ident)[0])
+        r = self._receipt(sha)
+        del r["node"]
+        self.assertTrue(g.receipt_check(r, staged, prod, ident)[0])
+        # the staged product is not the one the receipt binds (raw sha256 or recomputed identity)
+        self.assertTrue(g.receipt_check(self._receipt(sha), staged, "e" * 64, ident)[0])
+        self.assertTrue(g.receipt_check(self._receipt(sha), staged, prod, "e" * 64)[0])
+        # a run record that is authentic to the receipt but says FAIL, another writer, or another product
+        for kw in ({"verdict": "FAIL"}, {"writer": "s5p_universe"}, {"prod": "e" * 64}, {"ident": "e" * 64}):
+            raw2, sha2 = self._attempt(**kw)
+            self.assertTrue(g.receipt_check(self._receipt(sha2), dict(staged, a2={"run": raw2, "stop": False}),
+                                            prod, ident)[0], kw)
+        # a run record that is not a JSON object
+        junk = b"[1]"
+        self.assertTrue(g.receipt_check(self._receipt(hashlib.sha256(junk).hexdigest()),
+                                        dict(staged, a2={"run": junk, "stop": False}), prod, ident)[0])
+
+    def test_class_evidence(self):
+        _, sha = self._attempt()
+        roster = "f" * 64
+        r7 = self._receipt(sha)
+        r8 = self._receipt("9" * 64, item="8", attempt="a1", rejected_attempts=[], node="nid002")
+        out = {"roster_sha256": roster, "c_complete": "PASS",
+               "members": {"ll5d_b/HELDOUT-TOY/7": {"attempt": "a2", "run_record_sha256": sha, "node": "nid001",
+                                                    "reference_free": True},
+                           "ll5d_b/HELDOUT-TOY/8": {"attempt": "a1", "run_record_sha256": "9" * 64,
+                                                    "node": "nid002", "reference_free": True},
+                           "ll5d_b/HELDOUT-TOY/9": {"attempt": "a1", "run_record_sha256": "8" * 64,
+                                                    "node": "nid002", "reference_free": True}},
+               "repeats": [{"member": "ll5d_b/HELDOUT-TOY/7", "node": "nid001", "witness_node": "nid003"},
+                           {"member": "ll5d_b/HELDOUT-TOY/9", "node": "nid002", "witness_node": "nid001"}]}
+        # a staged subset (7 and 8) of a class of three passes
+        self.assertEqual(g.class_check(out, roster, [r7, r8]), [])
+
+        def mod(member, **kw):
+            o = json.loads(json.dumps(out))
+            o["members"][member].update(kw)
+            return o
+        # class evidence for the same roster from a different set of attempts, run records or nodes
+        self.assertTrue(g.class_check(mod("ll5d_b/HELDOUT-TOY/7", attempt="a1"), roster, [r7, r8]))
+        self.assertTrue(g.class_check(mod("ll5d_b/HELDOUT-TOY/7", run_record_sha256="7" * 64), roster, [r7, r8]))
+        self.assertTrue(g.class_check(mod("ll5d_b/HELDOUT-TOY/8", node="nid009"), roster, [r7, r8]))
+        # a node that differs from the receipt's while every node keeps its witness
+        self.assertEqual(g.class_check(mod("ll5d_b/HELDOUT-TOY/8", node="nid001"), roster, [r7]), [])
+        self.assertTrue(g.class_check(mod("ll5d_b/HELDOUT-TOY/8", node="nid001"), roster, [r7, r8]))
+        # a member not in the class output; another roster; C-COMPLETE not PASS; a missing field
+        self.assertTrue(g.class_check(out, roster, [r7, self._receipt(sha, item="10")]))
+        self.assertTrue(g.class_check(out, "e" * 64, [r7]))
+        self.assertTrue(g.class_check(dict(out, c_complete="FAIL"), roster, [r7]))
+        self.assertTrue(g.class_check({k: v for k, v in out.items() if k != "repeats"}, roster, [r7]))
+        # repeat coverage: a node with no witness, a witness on the same node, one per writer
+        self.assertTrue(g.class_check(dict(out, repeats=out["repeats"][:1]), roster, [r7]))
+        same = [dict(out["repeats"][0]), dict(out["repeats"][1], witness_node="nid002")]
+        self.assertTrue(g.class_check(dict(out, repeats=same), roster, [r7]))
+        lied = [dict(out["repeats"][0]), dict(out["repeats"][1], node="nid001")]
+        self.assertTrue(g.class_check(dict(out, repeats=lied), roster, [r7]))
+        # a witness that claims a node its member did not run on, and is the only cover of that node
+        lied = [dict(out["repeats"][0]), dict(out["repeats"][0], node="nid002")]
+        self.assertTrue(g.class_check(dict(out, repeats=lied), roster, [r7]))
+        o = mod("ll5d_b/HELDOUT-TOY/8")
+        o["members"]["s5p_universe/U/1"] = {"attempt": "a1", "run_record_sha256": "6" * 64, "node": "nid001",
+                                            "reference_free": False}
+        self.assertTrue(g.class_check(o, roster, [r7]))
+        # a reference-checked member's node needs no witness, but a node must be named
+        o = mod("ll5d_b/HELDOUT-TOY/8", reference_free=False, node="nid004")
+        self.assertEqual(g.class_check(o, roster, [r7]), [])
+        self.assertTrue(g.class_check(mod("ll5d_b/HELDOUT-TOY/8", node=None, reference_free=False), roster, [r7]))
 
     def _fine_union(self, seed=41):
         rng = np.random.default_rng(seed)

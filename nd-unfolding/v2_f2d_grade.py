@@ -597,6 +597,125 @@ def seed_control(central_fine, seed_fine, central_union, seed_union) -> bool:
     return bool(a[om].tobytes() == b[om].tobytes() and c[uom].tobytes() == d[uom].tobytes())
 
 
+# ------------------------------------------------------------------------------------- receipts and class evidence
+# §3.4. An attempt is one wrapper output directory (ensemble_data.py: run.json, SHA256SUMS and the done marker, or
+# exactly STOP.json). The receipt and class-verifier field names below are the grader's; the pre-pilot pin manifest
+# pins the receipt schema, and these names are mapped to it there.
+RECEIPT_KEYS = ("writer", "role", "item", "attempt", "rejected_attempts", "run_record_sha256", "outcome",
+                "product_sha256", "product_identity_sha256", "node", "verdicts")
+CLASS_KEYS = ("roster_sha256", "c_complete", "members", "repeats")
+
+
+def member_key(receipt: dict) -> str:
+    return f"{receipt['writer']}/{receipt['role']}/{receipt['item']}"
+
+
+def receipt_check(receipt: dict, attempts: dict[str, dict], product_sha256: str,
+                  product_identity_sha256: str) -> tuple[list[str], list[str]]:
+    """§3.4 per member: the receipt against the staged attempt directories of that member.
+
+    ``attempts`` maps each staged attempt id to ``{"run": <run.json bytes or None>, "stop": <STOP.json present>}``.
+    ``product_sha256`` is the staged product's file sha256 and ``product_identity_sha256`` the identity the grader
+    recomputed from it (C-LINK). Returns (mismatches, set-aside attempt ids). Rejected attempts the receipt names are
+    set aside unread, so their STOP.json vetoes nothing; a STOP.json in the accepted attempt's directory is a
+    mismatch, and so is a staged attempt the receipt neither accepts nor rejects.
+    """
+    missing = [k for k in RECEIPT_KEYS if k not in receipt]
+    if missing:
+        return [f"receipt lacks {missing}"], []
+    bad = []
+    acc, rejected = receipt["attempt"], list(receipt["rejected_attempts"])
+    if acc in rejected:
+        bad.append(f"attempt {acc} is both accepted and rejected")
+    unlisted = sorted(set(attempts) - {acc} - set(rejected))
+    if unlisted:
+        bad.append(f"staged attempts the receipt does not name: {unlisted}")
+    if receipt["outcome"] != "PASS":
+        bad.append(f"receipt outcome {receipt['outcome']!r}")
+    verdicts = receipt["verdicts"]
+    if not isinstance(verdicts, dict) or not verdicts:
+        bad.append("receipt binds no producer verdicts")
+    else:
+        bad += [f"verdict {k} is {v!r}" for k, v in sorted(verdicts.items()) if v != "PASS"]
+    for name, got in (("product_sha256", product_sha256), ("product_identity_sha256", product_identity_sha256)):
+        if not _hex64(receipt[name]) or receipt[name] != got:
+            bad.append(f"receipt {name} differs from the staged product")
+    staged = attempts.get(acc)
+    if staged is None:
+        bad.append(f"accepted attempt {acc} is not staged")
+        return bad, sorted(set(rejected) & set(attempts))
+    if staged.get("stop"):
+        bad.append(f"STOP.json in the accepted attempt {acc}")
+    raw = staged.get("run")
+    if raw is None:
+        bad.append(f"accepted attempt {acc} has no run record")
+    elif hashlib.sha256(raw).hexdigest() != receipt["run_record_sha256"]:
+        bad.append(f"run record of {acc} is not the one the receipt binds")
+    else:
+        try:
+            run = json.loads(raw)
+        except ValueError:
+            run = None
+        if not isinstance(run, dict):
+            bad.append(f"run record of {acc} is not a JSON object")
+            return bad, sorted(set(rejected) & set(attempts))
+        if run.get("verdict") != "PASS":
+            bad.append(f"run record verdict {run.get('verdict')!r}")
+        if run.get("writer") != receipt["writer"]:
+            bad.append("run record writer differs from the receipt's")
+        for name in ("product_sha256", "product_identity_sha256"):
+            if run.get(name) != receipt[name]:
+                bad.append(f"run record {name} differs from the receipt's")
+    return bad, sorted(set(rejected) & set(attempts))
+
+
+def class_check(output: dict, roster_sha256: str, receipts: list[dict]) -> list[str]:
+    """§3.4 per class: the class verifier's output (already authenticated by its pinned sha256) against the pinned
+    roster digest and the staged members' receipts. Every staged receipt must name the attempt, run record and node
+    the output binds for that member. Repeat coverage (ENSEMBLE §0.1): every node that produced an accepted
+    reference-free output has a witness on another node, and every writer has at least one repeat.
+
+    ``output["members"]`` maps member keys to ``{"attempt", "run_record_sha256", "node", "reference_free"}``;
+    ``output["repeats"]`` lists ``{"member", "node", "witness_node"}``. Returns the mismatches.
+    """
+    missing = [k for k in CLASS_KEYS if k not in output]
+    if missing:
+        return [f"class output lacks {missing}"]
+    bad = []
+    if output["c_complete"] != "PASS":
+        bad.append(f"C-COMPLETE is {output['c_complete']!r}")
+    if not _hex64(roster_sha256) or output["roster_sha256"] != roster_sha256:
+        bad.append("class output roster digest differs from the pinned roster")
+    members = output["members"]
+    bad += [f"{k}: class output names no node" for k, e in sorted(members.items())
+            if not (isinstance(e.get("node"), str) and e["node"])]
+    for r in receipts:
+        key = member_key(r)
+        entry = members.get(key)
+        if entry is None:
+            bad.append(f"{key} is not in the class output")
+            continue
+        for name, rname in (("attempt", "attempt"), ("run_record_sha256", "run_record_sha256"), ("node", "node")):
+            if entry.get(name) != r.get(rname):
+                bad.append(f"{key}: class output {name} differs from the receipt's")
+    repeats = output["repeats"]
+    covered, writers = set(), set()
+    for w in repeats:
+        entry = members.get(w.get("member"))
+        if entry is None or w.get("node") != entry.get("node") or w.get("witness_node") in (None, w.get("node")):
+            bad.append(f"repeat {w!r} is not a witness on another node of a class member")
+            continue
+        covered.add(w["node"])
+        writers.add(w["member"].split("/", 1)[0])
+    need = {e.get("node") for e in members.values() if e.get("reference_free")}
+    if need - covered:
+        bad.append(f"nodes with no repeat witness: {sorted(map(str, need - covered))}")
+    all_writers = {k.split("/", 1)[0] for k in members}
+    if all_writers - writers:
+        bad.append(f"writers with no repeat: {sorted(all_writers - writers)}")
+    return bad
+
+
 # ------------------------------------------------------------------------------------------------ families, verdict
 @dataclass
 class Family:
