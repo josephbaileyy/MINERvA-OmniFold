@@ -199,7 +199,20 @@ G2R_PREPARE_PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "
 #: read the sidecar path ".../stage/a.root.partial.<host>..." as a path citation of a.root (BY-PATH).
 #: Approved on the reason that "a.root" is a synthetic fixture name inside the mutation record, not a real artifact
 #: path: its three occurrences are pytest failure messages about a temporary stage/ dir, and no tracked file is a.root.
+#: 2026-12-08, the director's ruling (b) on the ENSEMBLE pilot package (received 14:17Z): limitation-resolver's rows
+#: for members 5-7, committed verbatim as the converter's input (pilot-20261208/lr/lr-members.json), name five tokens
+#: bare. Each is a cluster product under the pilot's $PW (/pscratch/sd/j/josephrb/ensemble-pilot-20261208), not a
+#: deliverable: the three wrappers' products (cal_GENIE_2_12_10_CV_s1220000.npz, nominal_a0_s800000.npz,
+#: L-5D-PV_e_closure_nuwro.npz), the sibling product named in member 7's note (L-5D-PV_e_nuwro.npz), and the tail of
+#: the side-file glob "ensemble-union/*.union.npz" (.union.npz). The repeat compares them (c-repeat.json); LR's
+#: patterns are not rewritten (the ruling).
+ENSEMBLE_PILOT_LR_TOKENS = ("cal_GENIE_2_12_10_CV_s1220000.npz", "nominal_a0_s800000.npz",
+                            "L-5D-PV_e_closure_nuwro.npz", "L-5D-PV_e_nuwro.npz", ".union.npz")
 EXEMPT_BARE = frozenset({
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
+     "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
+    for tok in ENSEMBLE_PILOT_LR_TOKENS
+} | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",
      "b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344", "cov2d_Q_205.npz"),
 } | {

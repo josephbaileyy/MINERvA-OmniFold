@@ -1,0 +1,120 @@
+#!/bin/bash
+# The ENSEMBLE pilot's login step (saul), sent on stdin by connect_pilot.sh as `bash -s <M> submit`.
+# M is the commit that merges this package (named in the director's GO). In order, each refusing with STOP, and every
+# command whose output a gate reads must itself succeed (second read 1, B2):
+#   1. M is 40 hex; PW is new; no enspilot_ job is queued; no cov2d job is unended (squeue, sacct);
+#   2. iris: this submit's reservation THIS (2 jobs x 1 node x TL) is at most half the m3246_g balance;
+#   3. lfs quota: the pscratch headroom holds NEED_KIB;
+#   4. PW is reserved by an exclusive mkdir (two concurrent submits cannot share it);
+#   5. the deploy: a fresh clone at M, clean, the bound blobs, each table's digest; one detached worktree per producer
+#      commit the tables schedule, each clean at its commit;
+#   6. the PREFLIGHT (run_pilot.py --pass preflight): the exact ROSTER, committed inputs, producer code pins, every read
+#      fenced before it is touched, receipted reads by size and mtime_ns;
+#   7. if the Flux member is scheduled: the staged flux file's sha256; then the tape references of members 5-7
+#      (pilot_refs.py: hsi get + Python tarfile, never htar), each by size and sha256;
+#   8. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one: the main job HELD (its id written at
+#      once), the repeat job after it (afterany, its id written at once), both TimeLimits read back, the main job
+#      released. Any failure after a job id exists cancels every job submitted.
+# Writes only under PW. Reads, besides the deploy: the staged inputs (6, 7: lstat; the flux file hashed) and the
+# reference tar on HPSS (7). Not under set -u.
+M=$1; MODE=$2
+J=enspilot
+P=/pscratch/sd/j/josephrb
+PW=$P/ensemble-pilot-20261208
+DD=$PW/deploy; W=$DD/wrapper
+URL=https://github.com/josephbaileyy/MINERvA-OmniFold
+HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208
+PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+ROSTER=m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7   # declaration §6: members 1-7
+# --- TABLES (written by fill_pins.py from the committed tables; its --check fails on any drift)
+TABLES="@TABLES@"
+FLUX_SCHEDULED=@FLUX_SCHEDULED@
+# --- end TABLES
+FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root
+FLUX_SHA=5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb
+THIS=3.0; TL=01:30:00
+NEED_KIB=52428800                  # 50 GiB: one 1.1 GB table, 2 x 8 attempts' products, columns and side files
+JOBS=()
+stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+[ "$MODE" = submit ] || { echo "STOP mode must be submit"; exit 2; }
+[[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+[[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
+for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done
+[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
+sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
+[ "$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an ${J}_ job is queued or running"
+sa=$(sacct -X -n -P -S 2026-11-04 -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/')
+[ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+ir=$(iris 2>&1) || stop "iris failed"
+echo "== iris"; row=$(printf '%s\n' "$ir" | grep -E '^m3246_g ' | head -1); echo "$row"
+bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g balance"
+echo "balance_node_h=$bal this=$THIS"
+awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the balance $bal"
+q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+echo "== lfs quota"; echo "$q"
+head=$(echo "$q" | awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}')
+[[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+[ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+mkdir "$PW" || stop "could not reserve $PW (exists?)"
+mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+exec > >(tee -a "$PW/logs/login.log") 2>&1
+echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M pid=$$"
+git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
+echo "wrapper porcelain=[$st] head=$h"
+[ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+cat > "$PW/bound.sha256" <<'SUMS'
+@BOUND@
+SUMS
+(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+TF=(); RT=()
+for t in $TABLES; do
+  [ "$(cd "$W" && sha256sum "${t%:*}" | cut -d' ' -f1)" = "${t##*:}" ] || stop "${t%:*} is not ${t##*:}"
+  TF+=("$W/${t%:*}"); RT+=(--tables "$W/${t%:*}:${t##*:}")
+done
+PRODUCERS=$("$PYL" -I -B -c 'import json, re, sys
+c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}
+assert c and all(re.fullmatch(r"[0-9a-f]{40}", x) for x in c), c
+print(" ".join(sorted(c)))' "${TF[@]}") || stop "could not list the producer commits"
+echo "producers: $PRODUCERS"
+for c in $PRODUCERS; do
+  git -C "$W" worktree add --quiet --detach "$DD/producer-$c" "$c" || stop "worktree $c"
+  st=$(git -C "$DD/producer-$c" status --porcelain) || stop "git status $c"; h=$(git -C "$DD/producer-$c" rev-parse HEAD) || stop "git rev-parse $c"
+  echo "producer $c porcelain=[$st] head=$h"
+  [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
+done
+(cd "$PW" && "$PYL" -I -B "$W/$HERE/run_pilot.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \
+  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
+if [ "$FLUX_SCHEDULED" = 1 ]; then
+  f=$(sha256sum "$FLUX" | cut -d' ' -f1); echo "flux $f"
+  [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
+fi
+(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$PW/refs-tar") || stop "the tape references"
+JOB=$PW/job/sbatch_pilot.sh
+cp "$W/$HERE/sbatch_pilot.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+want=$(awk -v f="$HERE/sbatch_pilot.sh" '$2 == f {print $1}' "$PW/bound.sha256")
+[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
+SB=(-A m3246_g -q regular -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t "$TL")
+main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROSTER" $TABLES) || stop "sbatch main"
+main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+echo "main $main (held)"
+rep=$(sbatch --parsable "${SB[@]}" --dependency="afterany:$main" -J "${J}_repeat" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" repeat "$ROSTER" $TABLES) \
+  || stop "sbatch repeat"
+rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+echo "repeat $rep (after $main)"
+for j in "$main" "$rep"; do
+  sj=$(scontrol show job "$j") || stop "scontrol show $j"
+  tl=$(printf '%s\n' "$sj" | grep -oE "TimeLimit=[^ ]*"); echo "$j $tl"
+  [ "$tl" = "TimeLimit=$TL" ] || stop "job $j's time limit is ${tl#TimeLimit=}, not $TL"
+done
+scontrol release "$main" || stop "release $main"
+for j in "$main" "$rep"; do
+  scontrol show job "$j" | grep -oE "(JobId|JobName|JobState|Reason|Dependency|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
+done
+echo "SUBMITTED main=$main repeat=$rep"
+echo "end=$(date -u +%FT%TZ)"
