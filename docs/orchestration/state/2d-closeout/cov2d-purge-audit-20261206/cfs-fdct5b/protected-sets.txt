@@ -1,0 +1,12 @@
+cov2d's two protected-path sets (asked by the director, 2026-12-07), measured at main 96071ad395440d68618766fe12cd477145422f14:
+- the 36: ~/cov2d-ops/scratchpad-20261206/fence-pg-r19/prot.txt (36 lines, 36 unique).
+- the union: every string in a "cov2d_protected_paths" list in the tracked *.json at main: 37 entries from 35 files.
+union - 36 = ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']; 36 - union = [] (none).
+The 37th entry is not a path. It is an unexpanded template placeholder, held only by four draft production configs:
+  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/code-audit-fix-20261106/production-config.draft.json
+  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/code-platform-repair-20261106/production-config.draft.json
+  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/late-platform-library-repair-20261108/production-config.draft.json
+  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/trace-classifier-repair-20261108/production-config.draft.json
+So the 36 are exactly the union's real paths. A fence gates on both (fence_cfsb.py: "vs 36" and "vs union"); a
+placeholder that starts with "$" relates to no absolute path, so it can never gate or hide a hit.
+The one set to name is therefore the union's 36 real paths, equal to prot.txt.
