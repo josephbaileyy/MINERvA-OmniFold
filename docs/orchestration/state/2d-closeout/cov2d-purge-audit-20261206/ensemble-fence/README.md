@@ -61,8 +61,11 @@ package's `fence-paths.txt`. That file is cross-checked against the derived sets
 - `fence-at-M-f91d85be.txt`: rev 2 at M. Its result: `failed gates: none`, `FENCE CLEAR`.
 - `fence-at-df3a820b.txt`: rev 1 at #1845 df3a820b against main 778d7152, CLEAR. It is kept for the record; rev 1
   would not pass at M.
-- `go-20261208/`: the window guard (`wrapper-ens.log.txt`, `guard-out.txt`; token ACK-COV2D-ENS-20261208) and the
-  launcher's check-only pass at M (`check-only.txt`).
+- `go-20261208/`: the window guard (`wrapper-ens.log.txt`, `guard-out.txt`; token ACK-COV2D-ENS-20261208), the
+  launcher's check-only pass at M (`check-only.txt`), and the release at 09:53:55Z (`release-20261208.txt`). The
+  release followed limitation-resolver's END: its launch under DIRECTOR-GO-20261208-ENSSTAGE-f91d85be ran
+  09:44:15Z–09:51:31Z, with steps a, b and c all rc 0 and atime_moved 0. Its OUT is limitation-resolver's record,
+  committed unread on its own branch.
 - `fence_ens_plants.py`, which writes `fence-plants.txt`. Rev 2 ran 59 plants against the package at M (rev 1 ran
   53 at df3a820b). Each plant
   changes one thing and must come out NOT CLEAR with its own gate among the failed ones. The baseline is CLEAR.
