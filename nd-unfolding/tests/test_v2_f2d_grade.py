@@ -28,6 +28,18 @@ class Grids(unittest.TestCase):
                                       1.0, 1.25, 1.5, 2.5, 4.5])
         self.assertEqual(g.shape_of(g.UNION), (17, 16, 7, 7, 6))
 
+    def test_two_dimensional_bins_meet_omega(self):
+        """Section 2.4: no two-dimensional bin lies wholly outside Omega, and each pair's index is its own."""
+        bs = g.binnings(c16_stand_in())
+        fidx = g.axis_indices(g.FINE)
+        for name, a, b in g.PAIRS_2D:
+            idx = bs[name].index
+            self.assertEqual(set(np.unique(idx[idx >= 0])), set(range(bs[name].n_bins)), name)
+            ia, ib = fidx[g.AXES.index(a)], fidx[g.AXES.index(b)]
+            nb = len(g.FINE[b]) - 1
+            sel = idx >= 0
+            self.assertTrue(np.array_equal(idx[sel], (ia * nb + ib)[sel]), name)
+
     def test_omega_sizes(self):
         self.assertEqual(int(g.omega_mask(g.FINE).sum()), 63_168)
         self.assertEqual(int((~g.omega_mask(g.FINE)).sum()), 2_688)
@@ -37,7 +49,9 @@ class Grids(unittest.TestCase):
         bs = g.binnings(c16_stand_in())
         self.assertEqual({k: b.n_bins for k, b in bs.items()},
                          {"C16": 16, "M224": 224, "M224-pub": 224, "P-pT": 14, "P-pz": 16, "P-Eav": 7, "P-q3": 7,
-                          "P-W": 6})
+                          "P-W": 6, "J-Eav-W": 42, "J-Eav-q3": 49, "J-q3-W": 42, "J-pT-Eav": 98, "J-pT-q3": 98,
+                          "J-pT-W": 84, "J-pz-Eav": 112, "J-pz-q3": 112, "J-pz-W": 96})
+        self.assertEqual(tuple(bs), g.BINNINGS)
         vf, vu = g.volume(g.FINE), g.volume(g.UNION)
         for b in bs.values():
             vol = vf if b.grid == "fine" else vu
@@ -322,9 +336,11 @@ class Coverage(unittest.TestCase):
         b = g.streams(g.stream_root(5, 2, 1))
         self.assertEqual(a[0], b[0])
         self.assertEqual(a[1].random(), b[1].random())
-        seeds = {g.streams(g.stream_root(5, i, j))[0] for i in range(8) for j in (0, 1)}
-        self.assertEqual(len(seeds), 16)
-        for i, j in ((8, 0), (-1, 0), (0, 2)):
+        L = len(g.BINNINGS)
+        self.assertEqual(L, 17)
+        seeds = {g.streams(g.stream_root(5, i, j))[0] for i in range(L) for j in (0, 1)}
+        self.assertEqual(len(seeds), 2 * L)
+        for i, j in ((L, 0), (-1, 0), (0, 2)):
             with self.assertRaises(g.Refusal):
                 g.stream_root(5, i, j)
         c0, c1, c2 = np.random.SeedSequence(entropy=[5, 2, 1]).spawn(3)
@@ -366,6 +382,26 @@ class Coverage(unittest.TestCase):
         self.assertAlmostEqual(t["cell_tail"][0], np.mean(stats.binom.cdf(190, 300, pi[:, 0])), places=14)
         self.assertEqual(t["joint_divisor"], 2)
         self.assertAlmostEqual(t["joint_tail"], np.mean(stats.binom.cdf(185, 300, [0.6, 0.7])), places=14)
+
+    def test_tails_leave_out_invalid_diagonals(self):
+        """Section 4.3: a matrix with an invalid diagonal entry in bin m leaves bin m's average; none valid gives an
+        omitted tail (NaN) with divisor 0."""
+        pi = np.array([[0.6, np.nan], [np.nan, np.nan], [0.7, np.nan]])
+        t = g.noise_tails({"pi": pi, "q": np.full(3, np.nan)}, np.array([190, 200]), None)
+        self.assertEqual(list(t["cell_divisor"]), [2, 0])
+        self.assertAlmostEqual(t["cell_tail"][0], np.mean(stats.binom.cdf(190, 300, [0.6, 0.7])), places=14)
+        self.assertTrue(np.isnan(t["cell_tail"][1]))
+        self.assertTrue(np.isnan(t["cell_se"][1]))
+
+    def test_diagnostic_marks_a_zero_diagonal(self):
+        """A bin with no variance in any block has a zero C_T*(l) diagonal: NaN in pi there, finite elsewhere."""
+        C = self.C_stat.copy()
+        C[0, :] = 0.0
+        C[:, 0] = 0.0
+        d = g.noise_diagnostic([], np.zeros((self.K, self.K)), C, 60, np.random.default_rng(7),
+                               np.random.default_rng(8), joint=False, n_mat=5, n_vec=200)
+        self.assertTrue(np.all(np.isnan(d["pi"][:, 0])))
+        self.assertTrue(np.all(np.isfinite(d["pi"][:, 1:])))
 
     def test_freeze_digest(self):
         d = {"pi": np.full((2, 3), 0.5), "q": np.array([0.6, np.nan])}
@@ -498,7 +534,7 @@ class Maps(unittest.TestCase):
         fm = sa.fine_map(g.H2_DEFINITION)
         out = g.maps_check(fm, g.binnings(fm))
         self.assertTrue(out["fine_map_sha256"].startswith("930326a3"))
-        self.assertEqual(len(out["binnings"]), 8)
+        self.assertEqual(len(out["binnings"]), len(g.BINNINGS))
 
     def test_refusals(self):
         fm = c16_stand_in()
@@ -596,15 +632,23 @@ class InputsAndSigns(unittest.TestCase):
 
 
 class Families(unittest.TestCase):
-    K_MAX = {"C16": 16, "M224": 224, "M224-pub": 224, "P-pT": 14, "P-pz": 16, "P-Eav": 7, "P-q3": 7, "P-W": 6}
+    K_MAX = {"C16": 16, "M224": 224, "M224-pub": 224, "P-pT": 14, "P-pz": 16, "P-Eav": 7, "P-q3": 7, "P-W": 6,
+             "J-Eav-W": 42, "J-Eav-q3": 49, "J-q3-W": 42, "J-pT-Eav": 98, "J-pT-q3": 98, "J-pT-W": 84,
+             "J-pz-Eav": 112, "J-pz-q3": 112, "J-pz-W": 96}
 
     def test_counts_of_section_4_6(self):
         f50 = g.family_list(self.K_MAX, {"50": 50})
-        self.assertEqual(sum(f.primary for f in f50), 151)
-        self.assertEqual(sum(not f.primary for f in f50), 151 - 8 * 11 - 3)
+        self.assertEqual(sum(f.primary for f in f50), 304)
+        self.assertEqual(sum(not f.primary for f in f50), 114)
         fN = g.family_list(self.K_MAX, {"N": 2000})
-        self.assertEqual(sum(f.primary and f.kind.startswith("coverage") for f in fN), 32)
-        self.assertAlmostEqual(151 * g.level(8), 0.18875)
+        self.assertEqual(sum(f.primary and f.kind.startswith("coverage") for f in fN), 68)
+        self.assertAlmostEqual(304 * g.level(len(g.BINNINGS)), 304 * 0.01 / 17, places=15)
+
+    def test_gate_ceilings(self):
+        """Every binning at K = 6 (all gates open): 20 primary per binning in branch 50, 24 with branch N."""
+        K = {b: 6 for b in g.BINNINGS}
+        self.assertEqual(sum(f.primary for f in g.family_list(K, {"50": 50})), 340)
+        self.assertEqual(sum(f.primary for f in g.family_list(K, {"50": 50, "N": 2000})), 408)
 
     def test_k_zero_drops_binning(self):
         K = dict(self.K_MAX, **{"P-W": 0})

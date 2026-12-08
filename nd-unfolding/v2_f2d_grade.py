@@ -45,7 +45,11 @@ SUPPORT_MIN = s1.SUPPORT_MIN
 # the unreported boxes: pT < 0.7, q3 >= 2.0, W < 1.8 (h2_definition.json, unreported_boxes 2, 6, 10, 14)
 OMEGA_CUT = {"pt": 0.7, "q3": 2.0, "W": 1.8}
 
-BINNINGS = ("C16", "M224", "M224-pub", "P-pT", "P-pz", "P-Eav", "P-q3", "P-W")
+# the hadronic two-dimensional projections (director's rule for row A6, 2026-12-08), in section 2.4's order
+PAIRS_2D = (("J-Eav-W", "eavail", "W"), ("J-Eav-q3", "eavail", "q3"), ("J-q3-W", "q3", "W"),
+            ("J-pT-Eav", "pt", "eavail"), ("J-pT-q3", "pt", "q3"), ("J-pT-W", "pt", "W"),
+            ("J-pz-Eav", "pz", "eavail"), ("J-pz-q3", "pz", "q3"), ("J-pz-W", "pz", "W"))
+BINNINGS = ("C16", "M224", "M224-pub", "P-pT", "P-pz", "P-Eav", "P-q3", "P-W") + tuple(n for n, _, _ in PAIRS_2D)
 
 
 class Refusal(RuntimeError):
@@ -131,7 +135,7 @@ class Binning:
 
 
 def binnings(c16_fine_map: np.ndarray) -> dict[str, Binning]:
-    """The eight binnings of section 2.4. ``c16_fine_map`` is s1_assemble.fine_map's checked output."""
+    """The binnings of section 2.4, in its order. ``c16_fine_map`` is s1_assemble.fine_map's checked output."""
     fidx = axis_indices(FINE)
     om = omega_mask(FINE)
     fm = np.asarray(c16_fine_map, int)
@@ -142,12 +146,16 @@ def binnings(c16_fine_map: np.ndarray) -> dict[str, Binning]:
     out["M224"] = Binning("M224", "fine", np.where(om, fidx[0] * npz + fidx[1], -1), (len(OUR_PT) - 1) * npz)
     for name, a in (("P-pT", "pt"), ("P-pz", "pz"), ("P-Eav", "eavail"), ("P-q3", "q3"), ("P-W", "W")):
         out[name] = Binning(name, "fine", np.where(om, fidx[AXES.index(a)], -1), len(FINE[a]) - 1)
+    for name, a, b in PAIRS_2D:
+        nb = len(FINE[b]) - 1
+        out[name] = Binning(name, "fine", np.where(om, fidx[AXES.index(a)] * nb + fidx[AXES.index(b)], -1),
+                            (len(FINE[a]) - 1) * nb)
     uidx = axis_indices(UNION)
     uom = omega_mask(UNION)
     pub_of_union = regroup(UNION_PT, PUB_PT)
     out["M224-pub"] = Binning("M224-pub", "union", np.where(uom, pub_of_union[uidx[0]] * npz + uidx[1], -1),
                               (len(PUB_PT) - 1) * npz)
-    return out
+    return {k: out[k] for k in BINNINGS}
 
 
 def union_to_fine() -> np.ndarray:
@@ -351,7 +359,8 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
 
     Matrix l: N vectors from a Gaussian with covariance C_stat; their sample covariance (ddof 1) replaces C_stat in
     C_T, giving C_T*(l). Block l of the vector stream: n_vec error vectors from the additive model with the delivered
-    C_stat. pi[l, m] is their content in bin m against C_T*(l)'s diagonal (every matrix); q[l] their joint content
+    C_stat. pi[l, m] is their content in bin m against C_T*(l)'s diagonal, NaN where that diagonal entry is not
+    positive and finite (the matrix leaves that bin's average); q[l] their joint content
     against C_T*(l), NaN for a matrix that fails the full-rank or correlation-eigenvalue rule, or when not ``joint``.
     """
     C_rest = gauss_rest + sum((law.cov() for law in laws), np.zeros_like(gauss_rest))
@@ -364,7 +373,9 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
         Y = rng_mat.standard_normal((N, L.shape[1])) @ L.T
         Ct = C_rest + np.cov(Y, rowvar=False, ddof=1).reshape(K, K)
         E = fn.simulate(laws, gauss, n_vec, rng_vec)
-        pi[ell] = np.mean(np.abs(E) <= np.sqrt(np.clip(np.diag(Ct), 0.0, None)), axis=0)
+        d = np.diag(Ct)
+        ok = np.isfinite(d) & (d > 0)
+        pi[ell] = np.where(ok, np.mean(np.abs(E) <= np.sqrt(np.where(ok, d, 0.0)), axis=0), np.nan)
         if joint and joint_conditioned(Ct):
             q[ell] = float(np.mean(_joint_inside(E, Ct, cut)))
     return {"pi": pi, "q": q, "n_mat": n_mat, "n_vec": n_vec, "N": N}
@@ -379,9 +390,17 @@ def freeze_digest(diag: dict) -> str:
 
 
 def noise_tails(diag: dict, c_cells: np.ndarray, c_joint: int | None, n: int = N_TOYS) -> dict:
-    """After grading: the mean binomial tail over matrices, per bin (all matrices) and joint (passing ones only)."""
-    T = stats.binom.cdf(np.asarray(c_cells)[None, :], n, diag["pi"])
-    out = {"cell_tail": T.mean(axis=0), "cell_se": T.std(axis=0, ddof=1) / math.sqrt(T.shape[0]),
+    """After grading: the mean binomial tail over matrices, per bin (the matrices with a valid diagonal entry there,
+    ``cell_divisor``; NaN, omitted, where none is valid) and joint (passing matrices only)."""
+    pi = np.asarray(diag["pi"], float)
+    T = stats.binom.cdf(np.asarray(c_cells)[None, :], n, np.where(np.isfinite(pi), pi, 0.0))
+    valid = np.isfinite(pi)
+    div = valid.sum(axis=0)
+    Tv = np.where(valid, T, 0.0)
+    mean = np.where(div > 0, Tv.sum(axis=0) / np.maximum(div, 1), np.nan)
+    var = np.where(valid, (T - mean[None, :]) ** 2, 0.0).sum(axis=0) / np.maximum(div - 1, 1)
+    se = np.where(div > 1, np.sqrt(var / np.maximum(div, 1)), np.nan)
+    out = {"cell_tail": mean, "cell_se": se, "cell_divisor": div,
            "joint_tail": None, "joint_se": None, "joint_divisor": int(np.sum(np.isfinite(diag["q"])))}
     if c_joint is not None and out["joint_divisor"] > 0:
         tj = stats.binom.cdf(c_joint, n, diag["q"][np.isfinite(diag["q"])])
