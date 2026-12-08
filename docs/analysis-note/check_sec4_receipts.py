@@ -1261,6 +1261,17 @@ def _abstract_coverage(s: dict[str, str]) -> bool:
     return a >= g and j2 == (0, 0) and 1 <= lo <= hi < kmin and bsig < 1 and _lr(s, "q-ncells") == "205"
 
 
+def _sec4_joint_none(s: dict[str, str]) -> bool:
+    """Sec. 4.1's "none" (Joseph 2026-12-08): both 2D joint counts are 0, the abstract row's j2 == (0, 0), over a
+    positive printed ensemble size cov2d-ntoys."""
+    try:
+        j2 = (int(_lr(s, "cov2d-ar23-joint")), int(_lr(s, "cov2d-g18-joint")))
+        n = int(_lr(s, "cov2d-ntoys"))
+    except ValueError:
+        return False
+    return j2 == (0, 0) and n > 0
+
+
 def a3r16_v1(*keys):
     """A3R16's V1 readings (record.json, #1499): the requested (reading, stat) values, or -1 unless every control passed,
     the argmax of R2, R3 and R4 is R08 and V1 fails both tolerances (0.3, 1.0), as the note states."""
@@ -2312,13 +2323,15 @@ BATCH3_CLAIMS = (
      "The muon cross-section test of Section~\\ref{sec:coverage-tunes} and the sixteen-cell test of "
      "Section~\\ref{sec:closure-interval-diagnostics} each use an ensemble of pseudo-experiments at held-out tunes.",
      lambda s: (_a2_cov2d_draws(audit2()) and _a2_ll5d_draws(audit2())
-                and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ar23-joint}")
+                and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ntoys}")
                 and _b3_follows(s, "sec:closure-interval-diagnostics", "sec4_closure.tex", _B3_CT4))),
+    # Sec. 4.1's joint sentence (Joseph 2026-12-08) prints \lrval{cov2d-ntoys}, not the joint counts: the two
+    # _b3_follows anchors on sec4_closure.tex read it after the label; _r12_follows still reads the records copy.
     ("batch 3 B3-10: Sec. 3.3 gives the muon cross section's per-bin and joint results (its label heads both)",
      "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section.",
      lambda s: (_r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-nflagged}")
                 and _r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-joint}")
-                and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ar23-joint}"))),
+                and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ntoys}"))),
     ("batch 3: the AI disclosure points to the replay appendix by label, not a hard-coded number (app:release heads the "
      "replay-package paragraph)", "main_note.tex",
      "For the scope and limits of result replay, see Appendix~\\ref{app:release}.",
@@ -2648,11 +2661,18 @@ BATCH3W_CLAIMS = (
      "Reweighting reconstructed events by $\\Delta p_T$ at fixed truth leaves a residual that grows with the size of the "
      "change, from $0.57\\%$ to $3.43\\%$.",
      lambda d, s: _b3w_hidden(d) and "from $0.57\\%$ to $1.14\\%$ and $3.43\\%$" in text("records_r12_sec4.tex", s)),
+    ("J0 Sec. 4.1 (Joseph 2026-12-08): at each held-out tune the muon joint region covers the truth in none of the "
+     "pseudo-experiments (cov2d-ar23-joint and cov2d-g18-joint both 0, as the abstract row's j2 == (0, 0); cov2d-ntoys)",
+     "sec4_closure.tex",
+     "At each held-out tune, the joint region covers the truth in none of the \\lrval{cov2d-ntoys} pseudo-experiments.",
+     lambda d, s: _sec4_joint_none(s)),
 )
 
 # The withdrawn forms (B3-1..B3-8, B3-7b). Sec. 1's copy of the 52% sentence stood after Ben's marker; batch R8
 # rewrote it (DECISION-20261205-joseph-ben-freeze-narrowed-to-marker), so its form now stays out everywhere.
 BATCH3W_ABSENT = (
+    ("J0: Sec. 4.1's counted form 'the joint regions cover the truth in only' stays out (Joseph 2026-12-08: 'none')",
+     "sec4_closure.tex", "the joint regions cover the truth in only \\lrval{cov2d-ar23-joint}"),
     ("B3-1: 'median signed fractional residual' stays out (the statistic is |residual|)", "sec4_closure.tex",
      "median signed fractional residual"),
     ("B3-2: the literal Tune v1 share 0.91 (an unweighted sum) stays out", "sec5_xsec.tex", "\\fpeval{100*0.91}"),
@@ -4569,7 +4589,10 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 160 -> 132), and its earlier wording, kept verbatim in records_r13_sec5.tex (added to the builder's records list),
 # carries 70: 2461 - 28 + 70 = 2503. items.tsv's literal sites 03, 04, 05, 09, 10, 16, 29, 30, 33 and 47 follow their
 # sentences (into the new text where it still prints them, and into the records copy). build-report.tsv is unchanged.
-CPUB_SHA = "af3bf75c8222ea767a9152860ce87855938e6dba07d3eea74fd174960cf2387b"
+# Re-pinned 2026-12-08 (Sec. 4.1 joint sentence, Joseph): sec4_closure.tex prints \lrval{cov2d-ntoys} in place of
+# \lrval{cov2d-ar23-joint} and \lrval{cov2d-g18-joint}; the ar23old and g18old rows gain that site, the ar23 and g18
+# rows lose theirs: 2503 sites, unchanged.
+CPUB_SHA = "122738b2ee480e054f5c470e25739a9dc097372e883fe04fad0d23037a5c776f"
 CPUB_NSITES = 2503
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -4613,7 +4636,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 af3bf75c, Sec. 5 rewrite 2026-12-08)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 122738b2, Sec. 4.1 joint sentence 2026-12-08)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5724,7 +5747,8 @@ S5R_CLAIMS = (
      "In central value, every hydrocarbon prediction falls below the data in every high-$p_T$ cell", _highpt_margins),
     ("S5R-28 Sec. 5.1: the integrated cross sections agree for every assumed correlation (PR #1879 run.txt: rate JOINT "
      "D none, N [0, 1])",
-     "The integrated cross sections agree whether the two results are assumed independent or fully correlated.",
+     "Without it, we bound the correlation instead: the integrated cross sections agree whether the two results are "
+     "assumed independent or fully correlated.",
      _s5r_rho_rate),
     ("S5R-29 Sec. 5.1: the shapes agree only if the results are nearly independent (PR #1879 run.txt: shape JOINT N "
      "[0, 0.084], below 0.1 and below rho*)",
@@ -5869,7 +5893,9 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
     caught, ok = 0, True
     lab = {k: BATCH3W_CLAIMS[i][0] for i, k in enumerate(
         ("H3", "HA", "TV1", "B33", "B35", "B36", "F1", "F2", "F3", "B38", "B38c"))}
-    lab["H3n"] = BATCH3W_CLAIMS[-1][0]  # the Sec. 4 rewrite's hidden-variable sentence (2026-12-08)
+    lab["H3n"] = BATCH3W_CLAIMS[11][0]  # the Sec. 4 rewrite's hidden-variable sentence (2026-12-08)
+    lab["J0"] = BATCH3W_CLAIMS[12][0]  # Sec. 4.1's "none" sentence (Joseph 2026-12-08)
+    assert lab["H3n"].startswith("B3-1 Sec. 4.1 (rewrite") and lab["J0"].startswith("J0 "), (lab["H3n"], lab["J0"])
 
     def failing(trial) -> set[str]:
         return {r[0] for r in evaluate(trial) if not r[1]}
@@ -5896,6 +5922,8 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("H3", "records_r12_sec4.tex", "from $0.57\\%$ to $1.14\\%$", "from $0.57\\%$ to $1.41\\%$"),
             ("H3n", "sec4_closure.tex", "from $0.57\\%$ to $3.43\\%$.", "from $0.57\\%$ to $3.34\\%$."),
             ("H3n", "sec4_closure.tex", "leaves a residual that grows with the size", "leaves a residual that falls with the size"),
+            ("J0", "sec4_closure.tex", "covers the truth in none of the", "covers the truth in few of the"),
+            ("J0", "sec4_closure.tex", "At each held-out tune, the joint region", "At one held-out tune, the joint region"),
             ("HA", aA, "Fitting the median absolute fractional residual", "Fitting the mean absolute fractional residual"),
             ("HA", aA, "deformation into the unfolded muon distribution.", "deformation into the unfolded hadron distribution."),
             ("TV1", "records_r13_sec5.tex", "gives about $\\fpeval{100*\\tuneVoneTot}\\%$ of its", "gives about $91\\%$ of its"),
@@ -5947,7 +5975,15 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("app:regrade-run-period renamed", aA, "\\label{app:regrade-run-period}", "\\label{app:planted}", ("F1",)),
             ("F2 moved off the data-interval sentence", aA, _B3W_A1 + "\n\n", _B3W_A1 + "\n\nPlanted.\n\n", ("F2",)),
             ("App. A's bias attribution removed", aA, "with the deficits attributed to bias in those bins.",
-             "with the deficits recorded in those bins.", ("B36",))):
+             "with the deficits recorded in those bins.", ("B36",)),
+            ("cov2d-ar23-joint printed 1 (a nonzero AR23 joint count)", "values_landed.tex",
+             "\\@namedef{lr@cov2d-ar23-joint}{0}", "\\@namedef{lr@cov2d-ar23-joint}{1}", ("J0",)),
+            ("cov2d-g18-joint printed 1 (a nonzero G18 joint count)", "values_landed.tex",
+             "\\@namedef{lr@cov2d-g18-joint}{0}", "\\@namedef{lr@cov2d-g18-joint}{1}", ("J0",)),
+            ("Sec. 4.1's joint sentence reverted to the counted form", "sec4_closure.tex",
+             "At each held-out tune, the joint region covers the truth in none of the \\lrval{cov2d-ntoys} pseudo-experiments.",
+             "At the held-out tunes, the joint regions cover the truth in only \\lrval{cov2d-ar23-joint} and "
+             "\\lrval{cov2d-g18-joint} of the pseudo-experiments.", ("J0",))):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3w plant {what}"); continue
@@ -6586,7 +6622,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 af3bf75c, Sec. 5 rewrite 2026-12-08)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 122738b2, Sec. 4.1 joint sentence 2026-12-08)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
