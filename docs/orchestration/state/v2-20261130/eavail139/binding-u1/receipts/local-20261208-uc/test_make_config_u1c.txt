@@ -1,0 +1,29 @@
+head 32025c618d64733db63700543da7eedb73c2ea76
+utc 2026-12-08T12:22:24Z
+python 3.12.2
+status-porcelain-lines 0
+test_deterministic_and_equal_to_the_committed_configs (test_make_config_u1c.TestBuild.test_deterministic_and_equal_to_the_committed_configs) ... ok
+test_every_input_is_verified_at_a_recorded_pin_in_its_lane (test_make_config_u1c.TestBuild.test_every_input_is_verified_at_a_recorded_pin_in_its_lane) ... ok
+test_every_rerun_passes_the_drivers_own_binding_checks (test_make_config_u1c.TestBuild.test_every_rerun_passes_the_drivers_own_binding_checks) ... ok
+test_fill_refuses_a_substituted_lane (test_make_config_u1c.TestBuild.test_fill_refuses_a_substituted_lane) ... ok
+test_fill_refuses_an_extra_lane (test_make_config_u1c.TestBuild.test_fill_refuses_an_extra_lane) ... ok
+test_fill_refuses_an_omitted_lane (test_make_config_u1c.TestBuild.test_fill_refuses_an_omitted_lane) ... ok
+test_fill_uc_matches_in_numeric_lane_order (test_make_config_u1c.TestBuild.test_fill_uc_matches_in_numeric_lane_order) ... ok
+test_fill_wave_bound_refuses_more_lanes_than_par_x_waves (test_make_config_u1c.TestBuild.test_fill_wave_bound_refuses_more_lanes_than_par_x_waves) ... ok
+test_one_lane_per_historical_line_in_order (test_make_config_u1c.TestBuild.test_one_lane_per_historical_line_in_order) ... ok
+test_producers_run_at_the_s1_deploy_pin (test_make_config_u1c.TestBuild.test_producers_run_at_the_s1_deploy_pin) ... ok
+test_refuses_a_dirty_checkout (test_make_config_u1c.TestBuild.test_refuses_a_dirty_checkout) ... ok
+test_refuses_a_job_log_that_does_not_name_the_s1_deploy (test_make_config_u1c.TestBuild.test_refuses_a_job_log_that_does_not_name_the_s1_deploy) ... ok
+test_refuses_a_task_table_that_is_not_the_s1_deploys_copy (test_make_config_u1c.TestBuild.test_refuses_a_task_table_that_is_not_the_s1_deploys_copy) ... ok
+test_rows_change_only_inputs_pins_and_the_output_directory (test_make_config_u1c.TestBuild.test_rows_change_only_inputs_pins_and_the_output_directory) ... ok
+test_s1_steps_declare_exactly_the_pinned_loaders_files (test_make_config_u1c.TestBuild.test_s1_steps_declare_exactly_the_pinned_loaders_files)
+as test_make_config_u1's read u1-r3 test: s5p_universe @d5617470:86, 184, 221 ... ok
+test_schedule_fits_the_limit_with_headroom (test_make_config_u1c.TestBuild.test_schedule_fits_the_limit_with_headroom) ... ok
+test_schedule_refuses_a_limit_without_headroom (test_make_config_u1c.TestBuild.test_schedule_refuses_a_limit_without_headroom) ... ok
+test_universes_with_the_pilot_are_s1s_175_and_the_seed_block_is_complete (test_make_config_u1c.TestBuild.test_universes_with_the_pilot_are_s1s_175_and_the_seed_block_is_complete) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 50.955s
+
+OK
+rc=0
