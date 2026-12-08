@@ -112,8 +112,8 @@ through `LR_REPO` if that is set.
 - M33: `and`→`or` on the null parent; the differing `alternative` still fails the strict meta comparison.
 - M68: the MINOS `scale is None` refusal; the shape check that follows refuses the same call.
 
-Result (`mutants-wrappers-out.txt`, against main's `ensemble_common` blob `170b6ce7`): baseline PASS; 88 mutants,
-83 killed, 5 declared survivors, 0 undeclared, 0 not applied.
+Result (`mutants-wrappers-out.txt`, against main's `ensemble_common` blob `170b6ce7`): baseline PASS; 95 mutants,
+90 killed, 5 declared survivors, 0 undeclared, 0 not applied (run at af09d830).
 
 ## Evidence and what is ahead
 

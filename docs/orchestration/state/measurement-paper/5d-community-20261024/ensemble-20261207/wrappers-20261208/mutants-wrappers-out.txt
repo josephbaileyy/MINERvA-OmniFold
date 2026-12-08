@@ -1,3 +1,4 @@
+start_utc=2026-12-08T11:35:18Z head=af09d830a2eb3595a5b3f1881274fa131c999085
 BASELINE PASS
 M01 killed  ensemble/ens_capture.py: return a.shape == b.shape and a.tobytes() == b.tobytes()
 M02 killed  ensemble/ens_capture.py: ok = bool(ours.size == n and np.array_equal(ours.astype(np.float64), h
@@ -93,5 +94,11 @@ M86 killed  ensemble/ens_capture.py: and all(v["pass"] for v in a3.values()))
 M87 killed  ensemble/ens_capture.py: s_meta.pop("pins_sha256", None)
         r_meta.pop("pins_sha256", None
 M88 killed  ensemble/ens_capture.py: all(c in "0123456789abcdef" for c in x)
-mutants=88 killed=83 declared_survivors=5 undeclared_or_not_applied=0
-rc=0
+M89 killed  ensemble/ens_ll5d_b.py: **cap.attempt_node(),
+M90 killed  ensemble/ens_s5n_pseudo.py: **cap.attempt_node(),
+M91 killed  ensemble/ens_s5p_nullexp.py: **cap.attempt_node(),
+M92 killed  ensemble/ens_pvl_unfold.py: **cap.attempt_node(),
+M93 killed  ensemble/ens_capture.py: code_digests(self.extra_code), **attempt_node()}
+M94 killed  ensemble/ens_capture.py: os.environ.get("SLURMD_NODENAME")
+M95 killed  ensemble/ens_capture.py: "hostname": socket.gethostname()}
+mutants=95 killed=90 declared_survivors=5 undeclared_or_not_applied=0
