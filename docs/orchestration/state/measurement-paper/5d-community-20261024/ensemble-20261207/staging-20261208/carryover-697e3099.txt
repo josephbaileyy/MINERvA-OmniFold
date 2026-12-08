@@ -1,0 +1,20 @@
+Carryover proof: stage_bank_dtn.py's carried block against remote.py 697e3099 (tier3-design, commit 877e85ac).
+remote.py sha256 697e309906203912e49533217cbae4503cba052b8d47af96b47a739eec784892 (git show 877e85ac:docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/ibucov_f_remote.py).
+Segments carried: line 28 (CHUNK), lines 34-45 (refuse, flags), lines 73-109 (stage_one). The only differences
+are cov2d's ASK-1 guard: one added line and one changed line. test_ensemble_stage.py recomputes this diff.
+
+--- remote.py@877e85ac (lines 28, 34-45, 73-109)
++++ stage_bank_dtn.py carried block
+@@ -20,4 +20,5 @@
+         except FileExistsError:
+             return refuse(f"{dst} exists; nothing is overwritten")
++        made = os.fstat(fd_out)
+         ok = False
+         try:
+@@ -43,5 +44,5 @@
+             os.close(fd_out)
+             if not ok:
+-                os.unlink(dst)
++                guarded_unlink(dst, made)
+     finally:
+         if fd_in >= 0:

@@ -1,0 +1,3 @@
+reader: agy (~/.local/bin/agy), model gemini-4-hydrogen-xhigh, account Antigravity (Google AI Pro); started 2026-12-08T03:51:10Z, finished before 03:56Z; rc 0; stderr empty
+packet (scratchpad, not committed; copies only): the package files at scripts cd3b0eda (A) / ce483960 (B) / 3f6c9088 (C), launcher, tables 6c7cefe5, tests and mutants outputs; context: git show 877e85ac:ibucov_f_remote.py (697e3099), prot.txt (9de02274), noatime-probe README lines 296-360
+report sha256 615ce69a6dd765a4a848e9b1b324300909e30e0faf1292e3aac64fd4cd67c59e
