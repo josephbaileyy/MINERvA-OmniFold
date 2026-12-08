@@ -50,8 +50,8 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
   - The empirical CDF at each law quantile must lie within z binomial standard errors of its level, or the verdict is
     "fail".
   - It is "skipped", with the reason, when N − K ≤ 0 or when C_stat's rank at the caller's rank_rel is below K.
-  - It is "refused" when LL5D's rank cut refuses one of its draws. It never raises, so it cannot stop the binning's
-    own result.
+  - It is "refused" when LL5D's rank cut refuses one of its draws, when the eigensolver fails on one, or when one of
+    its statistics is not finite. It never raises, so it cannot stop the binning's own result.
 - **What the self-check does not do.** A verdict of "fail", "skipped" or "refused" can accompany a p-value. The check
   validates only the stat-only limit of the procedure. It does not validate the caller's draw law, its match to the
   fixed and statistical blocks, or whether independent Gaussian replica resampling suits the production estimator.
@@ -73,8 +73,12 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
 - `draw(rng, m) -> (m, K)` is the null generator. It is **required**, and none is defaulted.
   - For V2-F2D's additive model it is `lambda rng, m: fd_1b_null.simulate(laws, gauss, m, rng)`.
   - It is called in chunks of `fd_1b_null.CHUNK`.
+  - Its output may be any real numeric dtype (float or integer, not bool or complex). It is cast to float64.
 - `root` is the caller's `numpy.random.SeedSequence`. The module spawns exactly 3 children, in this order:
   0 the Δ* vectors, 1 the C_stat* matrices, 2 the self-check. Do not pass a `v2_f2d_grade.stream_root`.
+  - A root that has already spawned children is accepted. The record's `spawn_offset` says how many it had, so
+    `SeedSequence(entropy, spawn_key=…, pool_size=…)`, then `spawn(spawn_offset)`, replays the result.
+  - The entropy is recorded as a copy taken on entry, so a callback cannot rewrite it.
 - `n_null`, `self_check_n`, `self_check_z`, `rank_rel` and `eig_ratio` have no defaults. The binding declaration fixes
   them. V2-F2D's own cuts are 1e-12 and 1e-10.
 
@@ -83,7 +87,7 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
   - `T_obs`, `K`, `N`, `n_null`;
   - `rank`, `cond`, `corr_eig_ratio`, `conditioned`;
   - `p_emp`, `p_se`, `quantiles`, `p_convention`;
-  - `hartlap`, `self_check`, `root` (entropy and spawn_key).
+  - `hartlap`, `self_check`, `root` (entropy, spawn_key, pool_size, spawn_offset, children).
 - When the binning is not conditioned, `T_obs`, `p_emp`, `p_se` and `quantiles` are None, and `reason` says why.
 
 **Refusals:** `Chi2NullRefusal(RuntimeError)`, raised before anything is graded. The cases:
@@ -92,23 +96,28 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
   - a non-callable `draw`;
   - a non-positive count, or a bool;
   - a cut or z that is not positive and finite.
-- **The seed root:**
-  - a `root` that is not a SeedSequence;
-  - a root that has already spawned children. Pass a fresh one per binning, so that the recorded entropy, spawn_key
-    and pool_size replay the result.
+- **The seed root:** a `root` that is not a SeedSequence.
 - **Inputs:**
   - a non-float64, ragged, misshaped or non-finite input;
+  - an entry above `MAX_ABS` = 1e150 in magnitude (in Δ, either block or a draw). Then no sum or product formed on
+    the way to a statistic can overflow. There is no lower limit.
   - an asymmetric covariance;
-  - a covariance whose smallest eigenvalue is below −rank_rel times its largest absolute eigenvalue. It is never
-    clipped.
+  - a covariance whose smallest eigenvalue is below −roundoff(K) times its largest absolute eigenvalue, where
+    roundoff(K) = 64·K·ε (ε is float64's machine epsilon). It is never clipped.
   - N < 2;
-  - C_stat of rank above N − 1 (it cannot then be a sample covariance of N replicas);
-  - a block sum that overflows.
+  - C_stat of rank above N − 1 at that same roundoff(K) tolerance (it cannot then be a sample covariance of N
+    replicas).
+
+  Neither the positive-semidefinite test nor the rank bound uses the caller's rank_rel. A loose conditioning cut
+  cannot admit a negative eigenvalue or hide a real mode, and a tight one cannot count a roundoff mode.
 - **The draws:**
-  - a `draw` output that is not float64 of shape (m, K), or that has a non-finite value (complex, string and integer
-    output are all refused);
+  - a `draw` output that cannot be read as an array (ragged), is not real numeric, is not of shape (m, K), or has a
+    non-finite value;
   - a non-finite T_obs or T*;
-  - a χ² that LL5D's rank cut reduces below K, on the observed or a simulated matrix.
+  - a χ² that LL5D's rank cut reduces below K, on the observed or a simulated matrix;
+  - an eigensolver failure on the observed or a simulated matrix.
+
+  Errors raised inside the caller's `draw` itself propagate unchanged.
 - **Copies.** The inputs are copied on entry, so a callback that changes the caller's arrays cannot change the grade.
 
 **Cost:** measured on this laptop (arm64, 1 thread, nice 19):
@@ -119,8 +128,9 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
 
 ## Tests and mutants
 
-`test_chi2_null.py` → `test-chi2-null.out.txt`: 44 tests, all with known answers.
+`test_chi2_null.py` → `test-chi2-null.out.txt`: 55 tests, all with known answers.
 - **Laws:**
+  - With C_rest = 0, T_obs is Δᵀ C_stat⁻¹ Δ itself (no factor).
   - The pure null reproduces Hotelling's law at each quantile within 5 binomial SE. At N = 20 and K = 6, its 0.95
     quantile is more than 1.5× χ²(6)'s.
   - A dominant fixed block gives χ²(K).
@@ -140,15 +150,18 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
   - It fails against a wrong law.
   - It ignores C_rest, and it is child 2.
   - It is skipped at N ≤ K and at a rank-deficient C_stat.
+  - Its observed fractions equal a replay of child 2's stream (eigh, np.cov, solve) against scipy's F law.
+  - A non-finite statistic (K = 1, C_stat = 3e307) and an eigensolver failure are recorded as "refused".
 - **Streams:**
   - The result is reproducible from the root.
   - The self-check cannot move the main draws.
   - draw sees child 0's vectors.
-  - Draws come in CHUNK-sized pieces.
+  - Draws come in CHUNK-sized pieces, and the vectors across 4 chunks are one child-0 draw.
+  - A used root is accepted, and its record replays the result; the recorded entropy is a copy.
   - T_obs equals `chi2_nonnull`'s.
 - **Mixed-block oracle:** comparable, non-commuting blocks, and known draw rows served across a forced chunk
   boundary. The expected T* are computed independently (eigh, np.cov, solve) from child 1's stream. The test asserts
-  T_obs, an interior tail count (p exactly) and every quantile.
+  T_obs, an interior tail count (p exactly), the exact set of quantile keys, and every quantile.
 - **More checks:**
   - the correlation ratio exactly at the cut;
   - the contract strings;
@@ -156,20 +169,25 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
   - z and the self-check's observed fractions;
   - N ≤ K at equality and below;
   - a self-check refused or skipped without stopping the grade;
-  - LL5D's rank refusal through the public call.
+  - LL5D's rank refusal through the public call, on the observed matrix and on a simulated one;
+  - a subnormal scalar block (1e-320) is conditioned.
 - **Refusals:** every case listed above, including the reader's reproductions:
   - an indefinite C_stat;
   - a complex draw;
   - Δ of order 1e200;
   - N = 1, and N = 2 at rank 2;
-  - a used root;
-  - a callback that mutates C_rest.
+  - a callback that mutates C_rest;
+  - from round 2: a loose cut (0.6) with a negative eigenvalue; a loose cut (0.2) hiding a real mode at N = 2; a
+    valid rank-one sample with a roundoff mode at a tight cut (5e-18), which is accepted; float32 and integer
+    draws, which are accepted as their float64 values; bool and ragged draws; and the magnitude limit.
 
-**The second read** (codex-school, gpt-6.2-sol, high) is in `reads/codex-school-20261208T212915Z/`, committed
-unread. Its verdict was REVISE. `reads/codex-school-20261208T212915Z/DISPOSITIONS.txt` records the fix for each item.
+**The second read** (codex-school, gpt-6.2-sol, high) ran twice, and each report is committed unread with a
+DISPOSITIONS.txt beside it:
+- round 1: `reads/codex-school-20261208T212915Z/`, verdict REVISE;
+- round 2: `reads/codex-school-r2-20261208T214749Z/`, verdict REVISE.
 
-`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 45 mutants, all killed, none declared. C27–C34 are the
-reader's proposals, and C35–C45 cover the fixes. Each runs in a temp copy
+`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 61 mutants, all killed, none declared. C27–C34 are the
+round-1 reader's proposals, C35–C45 cover the round-1 fixes, and C46–C61 the round-2 fixes. Each runs in a temp copy
 at the module's own depth, with `nd-unfolding/` symlinked, after a baseline.
 
 ```

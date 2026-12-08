@@ -52,6 +52,15 @@ class Laws(unittest.TestCase):
         # and it is NOT chi2(K): at N = 20, K = 6 the 0.95 quantiles differ by far more than MC error
         self.assertGreater(r["quantiles"]["0.95"], 1.5 * stats.chi2.ppf(0.95, K))
 
+    def test_pure_t_obs_is_unscaled(self):
+        # C_rest = 0: T_obs is delta^T C_stat^-1 delta itself, no Hartlap or other factor
+        K = 4
+        C, d = spd(K, 17), np.array([0.3, -1.2, 0.8, 2.0])
+        r = run(d, np.zeros((K, K)), C, 12, n_null=10)
+        t = float(d @ np.linalg.solve(C, d))
+        self.assertIsInstance(r["hartlap"], float)
+        self.assertAlmostEqual(r["T_obs"], t, delta=1e-10 * t)
+
     def test_fixed_block_dominates_gives_chi2(self):
         # C_rest >> C_stat: C* ~ C_rest, delta* ~ N(0, C_rest + C_stat): T* ~ chi2(K) nearly; kills "C_rest dropped"
         K, N, n = 6, 10, 20000
@@ -166,6 +175,20 @@ class Conditioning(unittest.TestCase):
         with self.assertRaises(M.Chi2NullRefusal):
             run(np.ones(K), np.zeros((K, K)), C, 40, n_null=10, rank_rel=1e-15, eig_ratio=1e-16)
 
+    def test_simulated_ll5d_rank_cut_refuses_through_the_public_call(self):
+        # reader's fixture (round 2): the observed C passes LL5D's cut, a simulated C* does not
+        K = 2
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "numerical rank 1 < 2"):
+            M.chi2_null(np.ones(K), np.diag([0.0, 1e12]), np.diag([2.0, 0.0]), 2, draw=lambda rng, m: np.ones((m, K)),
+                        n_null=4, root=np.random.SeedSequence(1), **dict(KW, self_check_n=5))
+
+    def test_subnormal_scalar_is_conditioned(self):
+        c = M.conditioning(np.array([[1e-320]]), 1e-12, 1e-10)
+        self.assertEqual((c["corr_eig_ratio"], c["conditioned"]), (1.0, True))
+        r = run(np.zeros(1), np.array([[1e-320]]), np.zeros((1, 1)), 2, draw=lambda rng, m: np.zeros((m, 1)), n_null=4)
+        self.assertTrue(r["conditioned"])
+        self.assertEqual(r["p_emp"], 1.0)
+
     def test_rank_deficient_is_not_graded(self):
         K = 5
         v = np.arange(1.0, K + 1)
@@ -243,6 +266,42 @@ class SelfCheck(unittest.TestCase):
             if z == 1e-9:
                 self.assertEqual(sc["verdict"], "fail")         # no finite sample hits all three levels exactly
 
+    def test_fractions_independently(self):
+        # child 2's stream replayed here (eigh, np.cov, solve) and the law from scipy directly
+        K, N, n = 3, 15, 300
+        C = spd(K, 18)
+        lam, V = np.linalg.eigh(C)
+        Lx = V * np.sqrt(lam)
+        g = np.random.default_rng(np.random.SeedSequence(42).spawn(3)[2])
+        T = []
+        for _ in range(n):
+            x = g.standard_normal(K) @ Lx.T
+            S = np.cov(g.standard_normal((N, K)) @ Lx.T, rowvar=False, ddof=1)
+            T.append(float(x @ np.linalg.solve(S, x)))
+        T = np.array(T)
+        sc = run(np.zeros(K), np.zeros((K, K)), C, N, n_null=10, root=np.random.SeedSequence(42),
+                 self_check_n=n)["self_check"]
+        self.assertEqual([row["level"] for row in sc["rows"]], [0.68, 0.95, 0.99])
+        for row in sc["rows"]:
+            law = (N - 1) * K / (N - K) * stats.f.ppf(row["level"], K, N - K)
+            self.assertAlmostEqual(row["law_quantile"], law, delta=1e-12 * law)
+            self.assertGreater(np.min(np.abs(T - law)), 1e-8)               # no statistic at the boundary
+            self.assertEqual(row["observed_fraction"], float(np.mean(T <= law)))
+
+    def test_non_finite_statistic_is_refused_not_passed(self):
+        # reader's fixture (round 2): K = 1, C_stat = 3e307, N = 2, child 2 of seed 26; one statistic is inf
+        rng = np.random.default_rng(np.random.SeedSequence(26).spawn(3)[2])
+        sc = M.self_check(np.array([[3e307]]), 2, 5, 5.0, rng, 1e-12)
+        self.assertEqual(sc["verdict"], "refused")
+        self.assertIn("not finite", sc["reason"])
+
+    def test_eigensolver_failure_is_recorded_not_raised(self):
+        # reader's fixture (round 2): LAPACK fails to converge on an overflowing sample covariance
+        C = 8e307 * np.array([[1, .5, 0], [.5, 1, 0], [0, 0, 1]])
+        rng = np.random.default_rng(np.random.SeedSequence(1).spawn(3)[2])
+        sc = M.self_check(C, 4, 5, 4.0, rng, 1e-12)
+        self.assertEqual(sc["verdict"], "refused")
+
     def test_skipped_when_c_stat_rank_deficient(self):
         K = 4
         C_stat = np.diag([1.0, 1.0, 1.0, 0.0])
@@ -257,7 +316,7 @@ class Streams(unittest.TestCase):
         a = run(np.ones(K), np.zeros((K, K)), spd(K, 13), 30, n_null=300, root=np.random.SeedSequence(21))
         b = run(np.ones(K), np.zeros((K, K)), spd(K, 13), 30, n_null=300, root=np.random.SeedSequence(21))
         self.assertEqual(a, b)
-        self.assertEqual(a["root"], {"entropy": 21, "spawn_key": [], "pool_size": 4, "children": 3})
+        self.assertEqual(a["root"], {"entropy": 21, "spawn_key": [], "pool_size": 4, "spawn_offset": 0, "children": 3})
         self.assertEqual(a["schema"], "chi2-null/1")
         self.assertEqual(a["p_convention"], "(1 + #{T* >= T_obs}) / (1 + n_null)")
 
@@ -299,6 +358,7 @@ class Streams(unittest.TestCase):
         self.assertGreater(np.min(np.abs(exp - t_obs)), 1e-6)          # no near-tie: the count is exact
         self.assertEqual(r["p_emp"], (1 + int(np.sum(exp >= t_obs))) / (1 + n))
         self.assertTrue(0 < np.sum(exp >= t_obs) < n)                   # an interior count
+        self.assertEqual(set(r["quantiles"]), {"0.68", "0.95", "0.99"})   # every required key, no other
         for lev, q in r["quantiles"].items():
             self.assertAlmostEqual(q, float(np.quantile(exp, float(lev))), delta=1e-9 * abs(q))
 
@@ -346,6 +406,48 @@ class Streams(unittest.TestCase):
             M.fn.CHUNK = orig
         self.assertEqual(sizes, [7, 7, 7, 2])
 
+    def test_child_0_across_chunks(self):
+        # the vectors draw sees over 4 chunks, concatenated, are one draw from default_rng(child 0)
+        K, seen = 3, []
+        c0 = np.random.SeedSequence(32).spawn(3)[0]
+        orig = M.fn.CHUNK
+        try:
+            M.fn.CHUNK = 7
+
+            def draw(rng, m):
+                x = rng.standard_normal((m, K))
+                seen.append(x)
+                return x
+            run(np.ones(K), np.zeros((K, K)), np.eye(K), 30, draw=draw, n_null=23, root=np.random.SeedSequence(32))
+        finally:
+            M.fn.CHUNK = orig
+        self.assertEqual([len(x) for x in seen], [7, 7, 7, 2])
+        np.testing.assert_array_equal(np.concatenate(seen), np.random.default_rng(c0).standard_normal((23, K)))
+
+    def test_used_root_accepted_and_recorded(self):
+        # a root that already spawned one child: accepted, the offset recorded, and the record replays the result
+        K = 3
+        used = np.random.SeedSequence(7)
+        used.spawn(1)
+        a = run(np.ones(K), np.eye(K), spd(K, 16), 30, n_null=40, root=used)
+        self.assertEqual(a["root"]["spawn_offset"], 1)
+        rec = a["root"]
+        replay = np.random.SeedSequence(rec["entropy"], spawn_key=rec["spawn_key"], pool_size=rec["pool_size"])
+        replay.spawn(rec["spawn_offset"])
+        self.assertEqual(run(np.ones(K), np.eye(K), spd(K, 16), 30, n_null=40, root=replay), a)
+        fresh = run(np.ones(K), np.eye(K), spd(K, 16), 30, n_null=40, root=np.random.SeedSequence(7))
+        self.assertNotEqual(fresh["quantiles"], a["quantiles"])          # the offset matters
+
+    def test_recorded_entropy_is_a_copy(self):
+        # a callback that rewrites the caller's entropy list cannot rewrite the record (reader, round 2)
+        K, ent = 2, [7]
+
+        def draw(rng, m):
+            ent[0] = 8
+            return rng.standard_normal((m, K))
+        r = run(np.ones(K), np.eye(K), np.eye(K), 30, draw=draw, n_null=20, root=np.random.SeedSequence(ent))
+        self.assertEqual(r["root"]["entropy"], [7])
+
     def test_uses_ll5d_chi2(self):
         # T_obs is fd_1b_null.chi2_nonnull's on C_rest + C_stat
         K = 4
@@ -391,9 +493,16 @@ class Refusals(unittest.TestCase):
 
     def test_non_finite_and_shapes(self):
         K = self.K
-        self.refuses(delta=np.array([1.0, np.nan, 1.0]))
+        for bad in (dict(delta=np.array([1.0, np.nan, 1.0])), dict(C_stat=np.full((K, K), np.nan)),
+                    dict(C_rest=np.diag([np.inf, 0.0, 0.0]))):
+            a = self.args()
+            a.update(bad)
+            with self.assertRaisesRegex(M.Chi2NullRefusal, "has a non-finite entry"):
+                M.chi2_null(a["delta"], a["C_rest"], a["C_stat"], a["N"], draw=gauss(np.eye(K)), n_null=10,
+                            root=np.random.SeedSequence(1), **KW)
         self.refuses(delta=np.ones(K, dtype=np.float32))
         self.refuses(C_stat=np.eye(K + 1))
+        self.refuses(delta=np.ones(K, dtype=int))
         self.refuses(C_rest=np.full((K, K), np.inf))
         bad = np.eye(K)
         bad[0, 1] = 0.5
@@ -406,7 +515,29 @@ class Refusals(unittest.TestCase):
         self.refuses(draw=lambda rng, m: np.ones((m - 1, K)))
         self.refuses(draw=lambda rng, m: np.full((m, K), 1j))               # complex (reader, 3.2)
         self.refuses(draw=lambda rng, m: np.full((m, K), "x"))
-        self.refuses(draw=lambda rng, m: np.ones((m, K), dtype=int))
+        self.refuses(draw=lambda rng, m: np.ones((m, K), dtype=bool))
+        self.refuses(draw=lambda rng, m: [[1.0] * K] + [[1.0]] + [[1.0] * K] * (m - 2))   # ragged (reader, round 2)
+        self.refuses(draw=lambda rng, m: np.full((m, K), 2 * M.MAX_ABS))
+
+    def test_real_draws_of_any_dtype_are_cast(self):
+        # the interface fixes the draw's shape, not its dtype: float32 and int rows grade as their float64 values
+        K = 3
+        rows = np.random.default_rng(3).integers(-3, 4, (10, K))
+        ref = run(np.ones(K), np.eye(K), np.eye(K), 20, draw=lambda rng, m: rows[:m].astype(np.float64), n_null=10)
+        for dt in (np.float32, np.int64, np.int8, np.uint8):
+            src = rows if dt != np.uint8 else rows + 3
+            exp = ref if dt != np.uint8 else run(np.ones(K), np.eye(K), np.eye(K), 20,
+                                                 draw=lambda rng, m: (rows[:m] + 3).astype(np.float64), n_null=10)
+            got = run(np.ones(K), np.eye(K), np.eye(K), 20, draw=lambda rng, m, s=src: s[:m].astype(dt), n_null=10)
+            self.assertEqual(got, exp)
+
+    def test_magnitude_limit(self):
+        K = self.K
+        self.refuses(delta=np.full(K, 2 * M.MAX_ABS))
+        self.refuses(C_rest=np.eye(K) * 2 * M.MAX_ABS)
+        self.refuses(C_stat=np.eye(K) * 2 * M.MAX_ABS)
+        r = run(np.full(K, M.MAX_ABS), np.zeros((K, K)), np.eye(K) * M.MAX_ABS, 20, n_null=10)
+        self.assertTrue(math.isfinite(r["T_obs"]))                          # the limit itself is accepted
 
     def test_omitted_arguments_refused(self):
         K = self.K
@@ -426,6 +557,8 @@ class Refusals(unittest.TestCase):
             M.chi2_null(a["delta"], a["C_rest"], a["C_stat"], a["N"], **kw)
         with self.assertRaises(M.Chi2NullRefusal):
             M.chi2_null(a["delta"], np.diag([1.0, -0.5]), np.eye(K) * 2, 20, **kw)
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "not positive semidefinite"):   # a loose cut admits nothing
+            M.chi2_null(a["delta"], 10 * np.eye(K), np.diag([1.0, -0.5]), 4, **dict(kw, rank_rel=0.6))
 
     def test_replica_count(self):
         K = 2
@@ -436,23 +569,48 @@ class Refusals(unittest.TestCase):
             M.chi2_null(np.ones(K), np.eye(K), np.zeros((K, K)), 1, **dict(kw, root=np.random.SeedSequence(1)))
         with self.assertRaises(M.Chi2NullRefusal):                          # rank 2 > N - 1 = 1
             M.chi2_null(np.ones(K), np.eye(K), np.eye(K), 2, **dict(kw, root=np.random.SeedSequence(1)))
+        # the sample-rank bound does not use the caller's cut (reader, round 2), in either direction:
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "rank 2 > N - 1"):   # a loose cut cannot hide a real mode
+            M.chi2_null(np.ones(K), np.eye(K), np.diag([1.0, 0.1]), 2, **dict(kw, rank_rel=0.2))
+        v = np.array([1.0, 3.0, 2.0])                                       # nor a tight one count roundoff
+        S = np.cov(np.stack([v, -v]), rowvar=False, ddof=1)
+        self.assertGreater(np.sum(np.linalg.eigvalsh(S) > 5e-18 * 28), 1)   # the fixture has a roundoff mode
+        r = M.chi2_null(np.ones(3), np.eye(3), S, 2, **dict(kw, draw=lambda rng, m: np.ones((m, 3)), rank_rel=5e-18,
+                                                              root=np.random.SeedSequence(1)))
+        self.assertIsNotNone(r["p_emp"])
 
     def test_non_finite_statistics(self):
+        # inputs within MAX_ABS whose statistics still overflow: delta = 1e150 on a 1e-200 covariance
         K = 2
-        kw = dict(KW, n_null=10, root=np.random.SeedSequence(1))
-        with self.assertRaises(M.Chi2NullRefusal):
-            M.chi2_null(np.full(K, 1e200), np.zeros((K, K)), np.eye(K), 40, draw=gauss(np.eye(K)), **kw)
-        with self.assertRaises(M.Chi2NullRefusal):
-            M.chi2_null(np.ones(K), np.zeros((K, K)), np.eye(K), 40,
-                        draw=lambda rng, m: np.full((m, K), 1e200), **dict(kw, root=np.random.SeedSequence(1)))
-        with self.assertRaises(M.Chi2NullRefusal):                          # the block sum overflows
-            M.chi2_null(np.ones(K), np.eye(K) * 1e308, np.eye(K) * 1e308, 40, draw=gauss(np.eye(K)),
+        tiny = np.eye(K) * 1e-200
+        kw = dict(KW, n_null=10)
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "T_obs is not finite"):
+            M.chi2_null(np.full(K, 1e150), np.zeros((K, K)), tiny, 40, draw=gauss(tiny),
+                        **dict(kw, root=np.random.SeedSequence(1)))
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "null statistic is not finite"):
+            M.chi2_null(np.ones(K), np.zeros((K, K)), tiny, 40, draw=lambda rng, m: np.full((m, K), 1e150),
                         **dict(kw, root=np.random.SeedSequence(1)))
 
-    def test_used_root_refused(self):
-        root = np.random.SeedSequence(1)
-        root.spawn(1)
-        self.refuses(root=root)
+    def test_eigensolver_failure_is_a_refusal(self):
+        # an eigensolver failure on the observed (call 1) or a simulated (call 2) matrix is a Chi2NullRefusal, not a
+        # raw LinAlgError. N = K = 2 skips the self-check, so the calls are T_obs first, then the T*.
+        K = 2
+        orig = M.fn.chi2_nonnull
+        for fail_at, msg in ((1, "observed matrix could not be decomposed"), (2, "simulated matrix could not be")):
+            calls = []
+
+            def failing(E, C):
+                calls.append(1)
+                if len(calls) >= fail_at:
+                    raise np.linalg.LinAlgError("Eigenvalues did not converge")
+                return orig(E, C)
+            try:
+                M.fn.chi2_nonnull = failing
+                with self.assertRaisesRegex(M.Chi2NullRefusal, msg):
+                    M.chi2_null(np.ones(K), np.eye(K), np.diag([1.0, 0.0]), 2, draw=gauss(np.eye(K)), n_null=5,
+                                root=np.random.SeedSequence(1), **KW)
+            finally:
+                M.fn.chi2_nonnull = orig
 
     def test_ragged_input_refused(self):
         self.refuses(delta=[1.0, [2.0, 3.0]])

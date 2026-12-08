@@ -1,0 +1,57 @@
+Dispositions of the codex-school round-2 read (report.txt, VERDICT: REVISE), limitation-resolver, 2026-12-08.
+The read was of commit 67c31a13. Every blocker below is FIXED, with its test and mutant (tests: test-chi2-null.out.txt,
+55 OK; mutants: mutants-chi2-null.txt, 61 of 61 killed, none declared).
+
+Blockers named in the verdict
+B1 Covariance validity and the sample rank depended on the conditioning cut. FIXED: both now use a fixed roundoff
+   tolerance, roundoff(K) = 64 K eps relative to the largest |eigenvalue|, never the caller's rank_rel (which remains
+   the conditioning cut and the self-check skip rule only).
+   - diag(1, -0.5), rank_rel 0.6: refused, "not positive semidefinite". Test: test_not_a_covariance. Mutant: C46.
+   - diag(1, 0.1), N = 2, rank_rel 0.2: refused, "rank 2 > N - 1". Test: test_replica_count. Mutant: C47.
+   - 2 outer(v, v) from replicas v, -v, N = 2, rank_rel 5e-18: accepted (the fixture's roundoff mode is asserted).
+     Test: test_replica_count. Mutant: C48.
+B2 Non-finite arithmetic could corrupt or preempt the diagnostics. FIXED in three ways:
+   - Every entry of delta, both blocks and each draw must be at most MAX_ABS = 1e150 in magnitude, so no sum or
+     product on the way to a statistic overflows. Tests: test_magnitude_limit, test_draw_output_checked. Mutants: C43,
+     C53. The block-sum overflow check is removed: with that bound it cannot fire (each block's entries are at most
+     1e150, so the sum's are at most 2e150).
+   - The self-check records "refused" for a non-finite statistic and for an eigensolver failure. The reader's
+     fixtures (K = 1, C_stat = 3e307, N = 2, seed 26; and 8e307 [[1,.5,0],[.5,1,0],[0,0,1]]) are run directly on
+     self_check, because the public call now refuses them at the magnitude limit. Tests:
+     test_non_finite_statistic_is_refused_not_passed, test_eigensolver_failure_is_recorded_not_raised. Mutants: C55,
+     C56.
+   - An eigensolver failure on the observed or a simulated matrix is a Chi2NullRefusal. Test:
+     test_eigensolver_failure_is_a_refusal (fd_1b_null.chi2_nonnull patched to raise at call 1, then call 2).
+     Mutants: C57, C58.
+   - Overflowing statistics within the limit (delta 1e150 on a 1e-200 covariance; draws of 1e150) are refused by
+     name. Test: test_non_finite_statistics. Mutants: C39, C40.
+B3 Callback validation broke the interface. FIXED: draw output may be any real numeric dtype (float, signed or
+   unsigned integer) and is cast to float64; bool and complex are refused. Ragged output is a Chi2NullRefusal. Errors
+   raised inside the callback itself propagate unchanged. Tests: test_real_draws_of_any_dtype_are_cast (float32,
+   int64, int8, uint8 grade exactly as their float64 values), test_draw_output_checked. Mutants: C49, C50, C51, C52.
+B4 Used-root handling broke the interface. FIXED: a root that has already spawned children is accepted. The record
+   holds spawn_offset (its n_children_spawned before the call), and rebuilding the root from the record and spawning
+   spawn_offset children replays the result exactly. Test: test_used_root_accepted_and_recorded. Mutant: C38.
+B5 Mutable entropy broke replay. FIXED: the entropy is deep-copied on entry. Test: test_recorded_entropy_is_a_copy
+   (the reader's entropy = [7] rewritten to [8] by the callback; the record stays [7]). Mutant: C54.
+B6 The oracle missed the required quantile keys. FIXED: test_mixed_block_oracle asserts the key set equals
+   {"0.68", "0.95", "0.99"}. Mutant: C61.
+
+Other items
+- Subnormal scalar (C_rest = [[1e-320]]): the correlation is now C / sqrt(d) / sqrt(d), so the ratio is 1 and the
+  binning is conditioned. Test: test_subnormal_scalar_is_conditioned. Mutant: C59.
+- Simulated LL5D rank refusal through the public call: the reader's fixture (C_stat = diag(2, 0),
+  C_rest = diag(0, 1e12), N = 2, seed 1). Test: test_simulated_ll5d_rank_cut_refuses_through_the_public_call.
+- The unscaled pure observed statistic: test_pure_t_obs_is_unscaled. Mutant: C60.
+- An independent self-check observed-fraction calculation (child 2 replayed with eigh, np.cov, solve; the law from
+  scipy directly): test_fractions_independently.
+- Child-0 values across chunks: test_child_0_across_chunks (CHUNK = 7, 23 draws; the concatenation equals one draw).
+- The new tests surfaced two weak spots, both fixed: a try block that also wrapped the draw call hid a non-callable
+  draw (C9 survived; the try now covers only the array conversion), and the non-finite input test did not assert
+  which check refused (C23 survived; it now asserts "has a non-finite entry").
+
+Not changed (accepted as open, as in round 1)
+- The mutant harness counts any nonzero test exit as a kill; it does not tell an assertion from a crash.
+- The p-uniformity test uses a continuous KS reference for a discrete p; at n_null = 300 the lattice step is 1/301, about 0.0033.
+- MAX_ABS is a new refusal that the interface does not name. It is reported to tier3-design with the other interface
+  changes (B3, B4).

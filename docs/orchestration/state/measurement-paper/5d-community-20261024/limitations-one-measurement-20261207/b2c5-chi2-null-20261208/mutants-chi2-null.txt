@@ -36,12 +36,28 @@ C34  killed  C34 p convention not recorded
 C35  killed  C35 negative eigenvalues accepted
 C36  killed  C36 N = 1 accepted
 C37  killed  C37 sample-rank bound unchecked
-C38  killed  C38 a used root accepted
+C38  killed  C38 spawn offset not recorded
 C39  killed  C39 non-finite T_obs graded
 C40  killed  C40 non-finite T* graded
 C41  killed  C41 inputs not snapshotted
 C42  killed  C42 self-check refusal propagates
-C43  killed  C43 block-sum overflow unchecked
+C43  killed  C43 input magnitude unchecked
 C44  killed  C44 omitted argument defaulted to None-check only
 C45  killed  C45 root record without pool_size
-TOTAL 45: killed 45, declared survivors 0, undeclared 0, not applied 0
+C46  killed  C46 PSD tolerance as loose as a 0.6 cut
+C47  killed  C47 sample rank at a loose cut
+C48  killed  C48 sample rank at a tight cut
+C49  killed  C49 integer draws refused
+C50  killed  C50 float32 draws refused
+C51  killed  C51 bool draws accepted
+C52  killed  C52 ragged draw output escapes
+C53  killed  C53 draw magnitude unchecked
+C54  killed  C54 entropy recorded by reference
+C55  killed  C55 self-check non-finite T counted
+C56  killed  C56 self-check eigensolver failure propagates
+C57  killed  C57 simulated eigensolver failure escapes
+C58  killed  C58 observed eigensolver failure escapes
+C59  killed  C59 correlation normalised by 1/sqrt(d)
+C60  killed  C60 pure T_obs Hartlap-scaled
+C61  killed  C61 quantile 0.68 omitted
+TOTAL 61: killed 61, declared survivors 0, undeclared 0, not applied 0
