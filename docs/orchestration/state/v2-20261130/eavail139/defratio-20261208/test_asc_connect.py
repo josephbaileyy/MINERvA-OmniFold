@@ -411,6 +411,13 @@ class TestSubmit(Case):
         r.sublog.write_text("4242 1200 eav139_zz\n")
         rc, out = r.submit()
         self.assertEqual(rc, 0, out)
+        # a logged name under an unlogged id is a second job of that name (U-C token read r2: name-only survived)
+        r = self.make({"sacct_user": "4243|eav139_zz|COMPLETED\n"})
+        r.sublog.write_text("4242 1200 eav139_zz\n")
+        rc, out = r.submit()
+        self.assertEqual(rc, 5, out)
+        self.assertIn("unlogged", out)
+        self.assert_no_sbatch(r)
         for bad, word in (("4242|eav139_zz\n", "JobID|JobName|State"), ("4242|eav139_zz|COMPLETED|x\n", "JobID|JobName|State"),
                           ("4242| eav139_zz|COMPLETED\n", "JobID|JobName|State"),
                           ("4242.fake|eav139_zz|COMPLETED\n", "JobID|JobName|State")):
@@ -432,6 +439,12 @@ class TestSubmit(Case):
         r.sublog.write_text("4242\t1200\teav139_zz\n")      # any whitespace separates the log's fields
         rc, out = r.submit()
         self.assertEqual(rc, 0, out)
+        for line in ("4242 1200", "4242 1200 eav139_zz x", "x4242 1200 eav139_zz", "4242 1200 eav139_zz!"):
+            r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})
+            r.sublog.write_text(line + "\n")               # not "id limit name": count, id, name
+            rc, out = r.submit()
+            self.assertEqual(rc, 5, (line, out))
+            self.assertIn("submission-log line", out, line)
         r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})
         r.sublog.write_text("4242 nope eav139_zz\n")
         rc, out = r.submit()

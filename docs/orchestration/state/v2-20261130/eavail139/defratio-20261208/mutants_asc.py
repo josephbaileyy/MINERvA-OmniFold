@@ -22,6 +22,7 @@ T_S, T_C = "test_asc_defratio", "test_asc_connect"
 SPLIT = r'''fields = [f for f in re.split(r"[\s,;=()\x22\x27<>]+", open(sys.argv[1]).read()) if f]'''
 TOK = 'tok = set(fields) | {f[:-1] for f in fields if f[-1] in ".:"}'
 OWN = 'own = lambda r: r[1].strip().startswith("eav139_")'
+LOGCHK = "        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):"
 NEWODD = '''odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]'''
 
 MUTANTS = {
@@ -94,6 +95,10 @@ MUTANTS = {
     "ACK_QUOTES_KEPT": (C, SPLIT, SPLIT.replace(r"()\x22\x27<>", "()"), T_C),
     "ACK_TOKEN_LOOSE": (C, "miss = [t for t in sys.argv[2:] if t not in tok]", "miss = [t for t in sys.argv[2:] if t not in open(sys.argv[1]).read()]", T_C),
     "SACCT_ID_ONLY": (C, '(r[0], r[1]) not in logged', 'r[0] not in {i for i, _ in logged}', T_C),
+    "SACCT_NAME_ONLY": (C, '(r[0], r[1]) not in logged', 'r[1] not in {n for _, n in logged}', T_C),
+    "LOG_ID_LOOSE": (C, LOGCHK, LOGCHK.replace("not ID.fullmatch(f[0]) or ", ""), T_C),
+    "LOG_NAME_LOOSE": (C, LOGCHK, LOGCHK.replace(" or not NM.fullmatch(f[2])", ""), T_C),
+    "LOG_COUNT_LOOSE": (C, LOGCHK, LOGCHK.replace("len(f) != 3", "len(f) < 3"), T_C),
     "SACCT_FORMAT_LOOSE": (C, 'odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]', "odd = [r for r in rows if len(r) != 3]", T_C),
     "SACCT_ALL_ROWS_STRICT": (C, 'odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]', "odd = [r for r in rows if len(r) != 3 or not ID.fullmatch(r[0]) or not NM.fullmatch(r[1]) or not NM.fullmatch(r[2])]", T_C),
     "LOG_FORMAT_LOOSE": (C, "        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):", "        if len(f) != 3:", T_C),
