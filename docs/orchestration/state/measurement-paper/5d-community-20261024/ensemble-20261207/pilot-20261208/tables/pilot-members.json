@@ -367,7 +367,7 @@
     "nd-unfolding/s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80",
     "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
    },
-   "deferred": "no flux-addendum receipt was given at generation (director 2026-12-08: second wave)",
+   "deferred": null,
    "dtype": "float32",
    "gate": "flux-addendum",
    "inputs_sha256": {
@@ -432,6 +432,11 @@
      "mtime_ns": 1796723293000000000,
      "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
      "size": 2163648810
+    },
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root": {
+     "mtime_ns": 1796747788000000000,
+     "sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb",
+     "size": 6396
     },
     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz": {
      "mtime_ns": 1796723305000000000,
@@ -605,14 +610,14 @@
    "writer": "s5p_universe"
   }
  ],
- "commit": "a0e3c631563be78ef0bb4e2e3629c055b4ba348b",
+ "commit": "640959d6f83b6226baa861fcee4f66772c76feb0",
  "fence": {
   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json",
   "sha256": "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
  },
  "flux_addendum": {
   "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root",
-  "receipt": null,
+  "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/d.out",
   "sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb"
  },
  "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out",

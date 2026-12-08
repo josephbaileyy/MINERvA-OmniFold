@@ -52,7 +52,7 @@ def have_commit(c):
 class Generator(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.built = mpt.build(REPO, COMMIT, PRODUCERS)
+        cls.built = mpt.build(REPO, COMMIT, PRODUCERS, TABLE["flux_addendum"]["receipt"])
 
     def test_regenerates_the_committed_tables(self):
         table, files = self.built
@@ -79,12 +79,13 @@ class Generator(unittest.TestCase):
                 self.assertFalse(tok.startswith("/pscratch/sd/j/josephrb/MINERvA-OmniFold/"), tok)
 
     def test_flux_member_deferred_without_receipt(self):
-        table, _ = self.built
+        table, _ = mpt.build(REPO, COMMIT, PRODUCERS)                    # no --flux-receipt
         m3 = [a for a in table["attempts"] if a["member"] == 3]
         self.assertEqual(len(m3), 1)
         self.assertEqual(m3[0]["gate"], "flux-addendum")
         self.assertTrue(m3[0]["deferred"])
         self.assertTrue(all(not a["deferred"] for a in table["attempts"] if a["member"] != 3))
+        self.assertFalse([a for a in self.built[0]["attempts"] if a["deferred"]])   # the committed table: all run
 
     def _patched_show(self, edit):
         real = mpt.show
@@ -578,6 +579,9 @@ class Login(unittest.TestCase):
         src = (HERE / "pilot_login.sh").read_text()
         src = src.replace("P=/pscratch/sd/j/josephrb\n", f"P={self.d}/ps\n", 1)
         src = src.replace("FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/", f"FLUX={self.d}/", 1)
+        # the staged flux file is a stand-in whose digest replaces the pinned one (the Flux member is scheduled)
+        (self.d / "flux_integral_universes_MEFHC.root").write_bytes(b"stand-in flux")
+        src = src.replace(f"FLUX_SHA={mpt.FLUX_SHA}\n", f"FLUX_SHA={sha(b'stand-in flux')}\n", 1)
         src = src.replace("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={self.d}/bin/fakepy", 1)
         self.script = self.d / "login.sh"
         self.script.write_text(src)
@@ -675,8 +679,8 @@ exec {sys.executable} "$@"''')
         self.assertNotIn("sbatch", self.calls())
 
     def test_flux_scheduled_checks_the_staged_file(self):
-        src = self.script.read_text().replace("\nFLUX_SCHEDULED=0\n", "\nFLUX_SCHEDULED=1\n", 1)
-        self.script.write_text(src)
+        self.assertIn("\nFLUX_SCHEDULED=1\n", self.script.read_text())     # the committed state: member 3 scheduled
+        self.assertIn(f"FLUX_SHA={sha(b'stand-in flux')}\n", self.script.read_text())
         (self.d / "flux_integral_universes_MEFHC.root").write_bytes(b"not the file")
         r = self.go()
         self.assertEqual(r.returncode, 2)

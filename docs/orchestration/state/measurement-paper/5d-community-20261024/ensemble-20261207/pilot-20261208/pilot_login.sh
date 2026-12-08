@@ -27,8 +27,8 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 ROSTER=m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7   # declaration §6: members 1-7
 # --- TABLES (written by fill_pins.py from the committed tables; its --check fails on any drift)
-TABLES="$HERE/tables/lr-members.json:82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c $HERE/tables/pilot-members.json:b8d233124155169310d61422f8a6ab68c6b97d210c66dfba843b59af94ab26db"
-FLUX_SCHEDULED=0
+TABLES="$HERE/tables/lr-members.json:82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c $HERE/tables/pilot-members.json:b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce"
+FLUX_SCHEDULED=1
 # --- end TABLES
 FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root
 FLUX_SHA=5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb
@@ -80,7 +80,7 @@ d9437b34dfdde627e8eac1fcb7c7286b1fcc98b7f744443b5bee1018d4f89002  docs/orchestra
 7a65534571a576758cdc82890b36f338bf13cda0f3e39ac37851218be7eb17bc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/argv.json
 3119caf132ac6eb37f82b10b39c36c0bc81cad0743d0885bef8289a90d945e48  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/relocation.json
 82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json
-b8d233124155169310d61422f8a6ab68c6b97d210c66dfba843b59af94ab26db  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json
+b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json
 2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f  nd-unfolding/ensemble/ens_capture.py
 ef8da27061d648343826f5b3efba17a09c928158273d2694f9dd6131f02d365b  nd-unfolding/ensemble/ens_ll5d_b.py
 4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py

@@ -372,6 +372,17 @@ MC10_PIN = ('docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/mutati
 CENTER2D_PIN = ('docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json',
                 'b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344', 'cov2d_Q_205.npz')
 
+# 2026-12-08, the director's rulings (b) and second on the ENSEMBLE pilot package: limitation-resolver's rows for members
+# 5-7 (committed verbatim) and the converter's output name five cluster products under the pilot's $PW, at pinned bytes.
+PILOT_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/"
+PILOT_TOKENS = ("cal_GENIE_2_12_10_CV_s1220000.npz", "nominal_a0_s800000.npz", "L-5D-PV_e_closure_nuwro.npz",
+                "L-5D-PV_e_nuwro.npz", ".union.npz")
+PILOT_PINS = frozenset(
+    (PILOT_DIR + rel, digest, tok)
+    for rel, digest in (("lr/lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a"),
+                        ("tables/lr-members.json", "82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c"))
+    for tok in PILOT_TOKENS)
+
 
 def _read(path):
     with open(os.path.join(REPO, path), encoding="utf-8") as fh:
@@ -389,21 +400,22 @@ def _findings_without(pins):
 
 
 class PinnedExemptionInventory(unittest.TestCase):
-    """EXEMPT_BARE holds exactly the director's five rulings: 2026-11-13's two (#1139's one envtest pin and the
-    prepare receipt's 12), 2026-11-26's EVW2D product, 2026-11-28's CENTER2D input and 2026-12-08's EVW2D
-    mutation-campaign-10 fixture name (proposed with the PATHLIKE fix). Any other triple, or a
-    missing one, fails here."""
+    """EXEMPT_BARE holds exactly the director's rulings: 2026-11-13's two (#1139's one envtest pin and the
+    prepare receipt's 12), 2026-11-26's EVW2D product, 2026-11-28's CENTER2D input, 2026-12-08's EVW2D
+    mutation-campaign-10 fixture name (proposed with the PATHLIKE fix), and 2026-12-08's ENSEMBLE pilot rulings
+    (5 tokens x 2 files). Any other triple, or a missing one, fails here."""
 
-    def test_exactly_sixteen_pins(self):
-        self.assertEqual(16, len(V.EXEMPT_BARE))
+    def test_exactly_twenty_six_pins(self):
+        self.assertEqual(26, len(V.EXEMPT_BARE))
 
-    def test_the_pins_are_exactly_the_five_rulings(self):
-        self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS, set(V.EXEMPT_BARE))
+    def test_the_pins_are_exactly_the_rulings(self):
+        self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS,
+                         set(V.EXEMPT_BARE))
 
-    def test_the_real_corpus_counts_sixteen_exemptions_and_no_finding(self):
+    def test_the_real_corpus_counts_twenty_six_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(16, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(26, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):

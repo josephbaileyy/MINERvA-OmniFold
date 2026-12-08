@@ -14,13 +14,14 @@ LL5D's part (members 8–9, the data central, §8's endpoints) is a later packag
 ## Members and attempts
 
 The roster is exact: `m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7`. The driver refuses tables
-whose attempt names differ from it. Only member 3 may be deferred, and only with gate `flux-addendum`.
+whose attempt names differ from it. Only member 3 may be deferred, and only with gate `flux-addendum`; at this
+head no attempt is deferred.
 
 | attempt | member | writer | reference | producer commit | wave |
 |---|---|---|---|---|---|
 | m1-float32 | 1 `data_b1_j101` (`s2-num-tasks.tsv:6`, `--pairs=1:101`) | `s5p_numerics` | committed `s1_assembly/` `95a9f09c…` | `abdc88c5` (set A) | 1 |
 | m2-float32 | 2 `S1_2p2h_0` (`tasks-pilot.tsv:5`) | `s5p_universe` | `6f2d72b5…` | `4231b14d` (set U) | 1 |
-| m3-float32 | 3 `S1_Flux_0` (`tasks-pilot.tsv:3`) | `s5p_universe` | `17e87273…` | `4231b14d` | 1, **deferred** |
+| m3-float32 | 3 `S1_Flux_0` (`tasks-pilot.tsv:3`) | `s5p_universe` | `17e87273…` | `4231b14d` | 1 |
 | m4-float32 | 4 `S1_MinosEfficiency_0` (`tasks-pilot.tsv:8`, `--weights-dir`) | `s5p_universe` | `cddecf18…` | `4231b14d` | 1 |
 | m1-float64 | 1, float64 column (Joseph's precision rule) | `s5p_numerics` | `95a9f09c…` | `abdc88c5` | 2 |
 | m5 | 5 `cal_GENIE_2_12_10_CV_s1220000` | `s5p_nullexp` (`ens_s5p_nullexp.py`) | HPSS, fetched at login | `4f5a613f` | 2 |
@@ -49,10 +50,13 @@ whose attempt names differ from it. Only member 3 may be deferred, and only with
 - The wrappers check their code guard against `--code-reference` at run time, before any product is written. The
   preflight does not repeat that check for these rows: their table carries no `code_sha256`.
 
-**Member 3** stays deferred until limitation-resolver's flux addendum receipt (#1869) is committed.
-- The director's ruling: if there is no receipt at GO, member 3 goes to a second wave; never use eav139's U-A copy.
-- The staged path is `$S/inputs-flux/flux_integral_universes_MEFHC.root`, pin `5eecae84…`.
-- To schedule it, regenerate with `--flux-receipt <repo path>`, then refill the pins.
+**Member 3 is scheduled.**
+- Its input receipt is limitation-resolver's flux addendum (connect D, rc 0, merged in #1873). It is
+  `flux-addendum-20261208/run-20261208T163624Z/d.out`, under `staging-20261208/`.
+- Its RECEIPT row gives `$S/inputs-flux/flux_integral_universes_MEFHC.root`, 6396 B, sha256 `5eecae84…`.
+- The tables were regenerated with `--flux-receipt` at `640959d6`, so the login hashes that file before sbatch
+  (`FLUX_SCHEDULED=1`).
+- eav139's U-A copy is never used.
 - Members 2 and 4 do not open that file: `s5p_universe.py:116-122` reads it only for a Flux universe, so for them it is
   only a relocation entry.
 
@@ -99,8 +103,9 @@ cov2d's fences refuse it as well.
 
 ## Commands
 
-    python3 -I make_pilot_tables.py --repo <checkout> --commit a0e3c631563be78ef0bb4e2e3629c055b4ba348b \
+    python3 -I make_pilot_tables.py --repo <checkout> --commit 640959d6f83b6226baa861fcee4f66772c76feb0 \
         --producer-a abdc88c52b909cfc1eb658ae97bd9defc8f640e7 --producer-u 4231b14de5ea693e92cb31b1358a816b5c2f6625 \
+        --flux-receipt docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/run-20261208T163624Z/d.out \
         --out tables                       # refuses if tables/ already holds them
     python3 -I make_lr_tables.py --repo <checkout> --commit 25b09f27d6d47f319904e35d57d2b1288950ff7a \
         --rows <this dir>/lr/lr-members.json --out tables
@@ -194,4 +199,3 @@ Two jobs × 1 GPU node × 1.5 h reserved = 3.0 GPU node-h. Expected: about 0.4 h
   connect.
 - **m5's bank listing** (limitation-resolver). The meta records the bank listing, so C-REPEAT fails if `$S/bank`'s file
   set changes between passes. The pilot measures this.
-- **Member 3** stays deferred (#1869).
