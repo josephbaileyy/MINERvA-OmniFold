@@ -25,7 +25,7 @@ REPO = os.path.abspath(os.path.join(HERE, "../../../../.."))
 SHA = {"qr": "ff66b91d6d2c574a1786b057ce7566e8ed7184700a45b989fa41ae0eb8cb0295",
        "refs": "1b21458283c06531c9791efdc1e15f9d685d0733e398288a715768d61b612a03",
        "release": "6c6dce72050bb8f128fab8e286349b250bc60d1c767e162bf15a0f009f3573e3"}
-# P1: sha256 of each source array's little-endian float64 C-order bytes, pinned at binding (cov2d, 2026-12-08)
+# P1: sha256 of each source array's little-endian float64 C-order bytes, pinned at binding (2026-12-08)
 P1 = {"stat": "30888e43d3ac6753a40e21763e8c233e5bcb1201e39fb60ae5857e78f25e76de",      # V_stat
       "universe": "9a24c71ba49e3d8d446fb0115acb0e7aa707f190a77a89f1e924a312ad1fb40a",  # V_syst
       "c08": "a77de7b3405afa1a3acd0b17ab10620207e0727e5e2e7113a4484c98cf3e20b0",       # V_seed
