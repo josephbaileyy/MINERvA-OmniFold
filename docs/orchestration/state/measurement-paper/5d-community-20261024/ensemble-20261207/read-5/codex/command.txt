@@ -1,0 +1,9 @@
+account: codex-school2 (CODEX_HOME=/Users/josephbailey/.codex-school2), codex 0.172.0, model gpt-6.2-sol, effort high, sandbox read-only, --skip-git-repo-check, cwd /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-5
+scope: DELTA read (director, 2026-12-08), diff 68951809..ebb37a1a of ENSEMBLE-DECLARATION.md; packet = that diff, the declaration at ebb37a1a and DIRECTIONS' last two messages (our own text, not committed again here); code copies at 68951809 (read-4/inputs, unchanged at ebb37a1a)
+runner: run.sh sha256 7202f6ad13feb3921fcb9815fa137e5a385bcb46d7fea25e1ab67ea4c5830ba2
+packet sha256:
+32ee6bccad75fe8489fb05f4f45a43eaa68db11abfb44c333bdac0cf581b22b0  delta-ENSEMBLE-DECLARATION.diff
+ece911874910842636b992fe42061aaad1ae43875760e10d52c5da630ec214b4  DIRECTIONS-tail.txt
+5a4924918c77dc39322fca7bfe65dc96ce7ec6dca1c4cb57fb9c992f7064bab5  ENSEMBLE-DECLARATION-ebb37a1a.md
+start=2026-12-08T04:22:15Z
+rc=0 end=2026-12-08T04:26:40Z

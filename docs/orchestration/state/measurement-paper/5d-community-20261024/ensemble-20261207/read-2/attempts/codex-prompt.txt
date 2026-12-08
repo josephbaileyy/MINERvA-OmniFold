@@ -1,0 +1,24 @@
+You are an independent second reader (read 2) of a design declaration in the MINERvA-OmniFold repository, checked out
+at /Users/josephbailey/ensemble-wt, HEAD 980a702d496aec158b3effa64982fa62a75b624d. Read-only: do not modify anything, do not connect to any remote machine.
+
+READ: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md (revision 2), the first read's report docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/read-1/report.txt (NOT READY, with blocking
+findings), the director's rulings in docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/DIRECTIONS-20261207.txt, the drafts in docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/drafts/, the receipts in docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/receipts/,
+and the merged inventory docs/orchestration/state/ensemble-inputs-inventory-20261207/{INPUTS.tsv,README.md}. Open every
+file:line the declaration cites that bears on a control, a count, a roster, an input or a code behaviour, and check it.
+The code is under nd-unfolding/ (writers s5p_numerics.py, s5p_universe.py, s5p_nullexp.py, s5n_pseudo.py,
+s5e_candidate.py, fd_ct_period_inputs.py, pv-ladder/pvl_unfold.py, ll5d_b.py, fd_1b_mc.py, s5p_input_dumps.py,
+evw5d/evw5d.py, s5c_unfold.py). The wrapper helpers are on branch writer/ensemble-data-20261207
+(git show writer/ensemble-data-20261207:nd-unfolding/ensemble/ensemble_common.py).
+
+ANSWER:
+1. For EACH first-read finding: is it now answered? (ANSWERED / PARTLY / NOT), with the evidence.
+2. New findings, each BLOCKING or NON-BLOCKING, with file:line and a concrete failure scenario. Check in particular:
+   - §0.1: the definition parameter, C-SAMECODE, C-INPUT, C-REPEAT and C-BIND on the U-A 139.57 references. Can a
+     139.57 run be accepted without any reference? Is the U-A background-dump-per-lane pinning right?
+   - §1: the roster counts and sources; the hook counts (pvl_unfold 0/1); the period child; members per run.
+   - §2.1: is each NO-COPY row's "read by the rerun?" verdict right, judged from the code paths?
+   - §5: are the controls able to fail? Is any of them circular, comparing a quantity with itself?
+   - §6: does the pilot cover every writer and every control?
+   - the arithmetic in receipts/arith against its cited inputs.
+3. A verdict: READY or NOT READY for binding as a design declaration (paper only; no runs authorized by it).
+Plain text, under 200 lines, every claim with path:line.
