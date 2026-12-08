@@ -4,7 +4,10 @@ skip-existing and atime-rc behaviour) over ens_capture's stand-in s5c/s5n. Run: 
 from __future__ import annotations
 
 import argparse
+import ast
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import types
@@ -21,7 +24,20 @@ import ens_ll5d_b as w  # noqa: E402
 import ensemble_common as ec  # noqa: E402
 import test_ens_capture as tc  # noqa: E402
 
-STAT_SEED = {"g18": 4_770_100, "ar23": 4_770_200}             # ll5d.py:81 @ main 371679058
+REPO = Path(os.environ.get("LR_REPO") or subprocess.run(
+    ["git", "-C", str(_T), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
+
+
+def ll5d_stat_seed(path):
+    """ll5d.STAT_SEED as the module assigns it, read by AST from the checkout's ll5d.py. It is not imported, because
+    ll5d pulls in the FD stack, and not restated, because LL5D's seed range is LL5D's alone (test_ll5d Seeds)."""
+    for node in ast.parse(Path(path).read_text()).body:
+        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == ["STAT_SEED"]:
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"{path} assigns no STAT_SEED")
+
+
+STAT_SEED = ll5d_stat_seed(REPO / "nd-unfolding" / "ll5d.py")
 JITTER_OFFSET = 100
 ATIME_RC = 8
 
