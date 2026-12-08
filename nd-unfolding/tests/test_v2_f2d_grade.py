@@ -488,6 +488,33 @@ class Coverage(unittest.TestCase):
         self.assertTrue(g.joint_conditioned(self.C_T))
         self.assertEqual(g.verdict(g.coverage_joint(E, scaled, 0.68, 0.01, N=2000), "coverage-joint"), "INCONCLUSIVE")
 
+    def test_matrix_report(self):
+        r = g.matrix_report(np.diag([4.0, 1.0, 0.5]))
+        self.assertEqual((r["K"], r["rank"]), (3, 3))
+        self.assertAlmostEqual(r["cond"], 8.0, places=12)
+        self.assertAlmostEqual(r["corr_eig_ratio"], 1.0, places=12)
+        A = np.random.default_rng(5).standard_normal((40, 6))
+        C = A.T @ A
+        self.assertAlmostEqual(g.matrix_report(C)["cond"], np.linalg.cond(C, 2), delta=1e-9 * np.linalg.cond(C, 2))
+        r = g.matrix_report(np.diag([1.0, 1e-13, 1.0]))
+        self.assertEqual(r["rank"], 2)
+        self.assertAlmostEqual(r["cond"], 1e13, delta=1e3)
+        r = g.matrix_report(np.ones((3, 3)))
+        self.assertEqual(r["rank"], 1)
+        self.assertTrue(math.isinf(r["cond"]) or r["cond"] > 1e15)
+        r = g.matrix_report(np.zeros((2, 2)))
+        self.assertEqual(r["rank"], 0)
+        self.assertTrue(math.isnan(r["cond"]))
+        r = g.matrix_report(np.array([[1.0, np.nan], [np.nan, 1.0]]))
+        self.assertIsNone(r["rank"])
+        self.assertTrue(math.isnan(r["cond"]))
+        r = g.matrix_report(np.diag([-1.0, 2.0]))
+        self.assertEqual(r["rank"], 1)
+        self.assertTrue(math.isinf(r["cond"]))
+        out = g.coverage_joint(np.zeros((300, self.K)), self.C_T, 0.68, 0.01, N=2000)
+        self.assertEqual(out["hartlap_note"], g.HARTLAP_NOTE)
+        self.assertIn("guide only", g.HARTLAP_NOTE)
+
 
 class Controls(unittest.TestCase):
     def test_compare_rerun(self):

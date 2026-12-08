@@ -288,6 +288,20 @@ def full_rank(C: np.ndarray) -> bool:
     return bool(lam.max() > 0 and np.sum(lam > RANK_REL * lam.max()) == C.shape[0])
 
 
+def matrix_report(C: np.ndarray) -> dict:
+    """Section 4.7: the numerical rank (eigenvalues above RANK_REL of the largest) and the 2-norm condition number
+    lambda_max / lambda_min of a symmetric matrix, inf when lambda_min <= 0, NaN when lambda_max <= 0 or an entry is
+    not finite; with the correlation eigenvalue ratio of the conditioning rule. Printed only."""
+    C = np.asarray(C, float)
+    if C.size == 0 or not np.all(np.isfinite(C)):
+        return {"K": int(C.shape[0]) if C.ndim == 2 else 0, "rank": None, "cond": math.nan, "corr_eig_ratio": None}
+    lam = np.linalg.eigvalsh(C)
+    lmax, lmin = float(lam.max()), float(lam.min())
+    rank = int(np.sum(lam > RANK_REL * lmax)) if lmax > 0 else 0
+    cond = math.nan if lmax <= 0 else (lmax / lmin if lmin > 0 else math.inf)
+    return {"K": int(C.shape[0]), "rank": rank, "cond": cond, "corr_eig_ratio": corr_eig_ratio(C)}
+
+
 def joint_conditioned(C: np.ndarray) -> bool:
     """The joint family's matrix rules: full numerical rank (RANK_REL) and correlation eigenvalue ratio >= EIG_RATIO."""
     return full_rank(C) and corr_eig_ratio(C) >= EIG_RATIO
@@ -493,6 +507,9 @@ def coverage_cells(E: np.ndarray, sigma: np.ndarray, p_used: np.ndarray, alpha: 
     return {"c": c, "p": p, "reject": holm(p, alpha), "ungradable": ~gradable}
 
 
+HARTLAP_NOTE = "a guide only: C_T is a block sum, not a pure sample covariance (section 4.3)"
+
+
 def coverage_joint(E: np.ndarray, C_T: np.ndarray, q_used: float | None, alpha: float, N: int) -> dict | None:
     """Section 4.3: joint coverage against the fixed-C_T reference; None when the family does not exist."""
     E = np.asarray(E, float)
@@ -508,7 +525,7 @@ def coverage_joint(E: np.ndarray, C_T: np.ndarray, q_used: float | None, alpha: 
     p = float(stats.binom.cdf(cJ, n, q_used))
     chi2, _ = fn.chi2_nonnull(E, C_T)
     return {"conditioned": True, "eig_ratio": ratio, "c": cJ, "p": p, "reject": p < alpha,
-            "chi2_hartlap": chi2 * (N - K - 2) / (N - 1)}
+            "chi2_hartlap": chi2 * (N - K - 2) / (N - 1), "hartlap_note": HARTLAP_NOTE}
 
 
 # ------------------------------------------------------------------------------------------------- controls 9-11
