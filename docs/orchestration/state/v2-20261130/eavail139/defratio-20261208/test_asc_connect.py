@@ -526,7 +526,10 @@ class TestFetch(Case):
         d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/v2"]["pct"] = 4.0                  # not 100 (ratio - 1)
         bads.append((d, "well-formed reading"))
         d = good_json(r)
-        d["ratios"]["pmu_lt_20"]["q3_0.4_0.6"]["v1/asc"].update(S_a=-9.5, S_b=-10.0)  # negative weights
+        d["ratios"]["pmu_lt_20"]["q3_0.4_0.6"]["v1/asc"].update(S_a=-9.5, ratio=-0.95, pct=100.0 * (-0.95 - 1.0))
+        bads.append((d, "well-formed reading"))                                     # a negative, self-consistent S_a
+        d = good_json(r)
+        d["ratios"]["pmu_lt_20"]["q3_0.4_0.6"]["v1/v2"].update(S_a=-9.5, S_b=-10.0)  # a negative denominator
         bads.append((d, "well-formed reading"))
         d = good_json(r)
         d["gate"]["q3_0.6_1.2"]["asc"]["mc_stat_pct"] = -0.1
