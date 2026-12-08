@@ -32,9 +32,8 @@ third. Joseph's 00:06:14Z answer chose the result in version 1.
    `fd/ibu-coverage-f-20261128/receipts/readout-bulk-20261207T011607Z/`. It is opened when COVFIX work resumes; until
    then COVFIX design questions go to the director. tier3-design still takes no COVFIX work.
 3. **The §12 hold is lifted for version 1.** The IBUCOV-F result may enter version 1's text, in the next note round
-   after the 2026-12-08 push. The note lanes may be told the reading for that purpose. The text states the reading in
-   the declaration's §4 words and §14's limits with it: under this test the joint under-coverage is not specific to
-   OmniFold; it does not say which method is right, nor anything about the data's point. Wording stays Joseph's.
+   after the 2026-12-08 push. The note lanes may be told the reading for that purpose. The text states the reading in the declaration's §4 words, with §14's limits beside it, as the readout folder's README
+   gives them. Wording stays Joseph's.
 4. Items 1 to 5 and 7 of the routing decision stand. Outside the note's text, nothing carries a grade, count, label or
    the reading.
 
