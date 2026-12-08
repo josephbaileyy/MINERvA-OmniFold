@@ -391,6 +391,25 @@ class TestAckFieldsAndFence(Case):
         self.refused(f"token=TEST-NO-ACK exempt={u.P_PAIR}..\n", u.P_PAIR)
         self.refused(f"token=TEST-NO-ACK exempt=x/{u.P_PAIR}\n", u.P_PAIR)
 
+    def test_the_fetch_holds_the_same_ack_gate(self):
+        # U-C token read r2: the ack check runs before the submit/fetch split; a fetch with the P exemption takes it too
+        for ack, ok in ((f"token=TEST-NO-ACK-old exempt={u.P_PAIR}\n", False),
+                        (f"token=old/TEST-NO-ACK exempt={u.P_PAIR}\n", False),
+                        (f"window token TEST-NO-ACK, launch_by 14:37:44Z; exempt={u.P_PAIR}\n", True)):
+            p_row = u.P_PAIR.replace(":", "|") + "|PENDING\n"
+            r = UCRig({"iris": h.iris_charged(20000 - 100), "squeue": p_row}, exempt=u.P_PAIR)
+            self.addCleanup(r.cleanup)
+            r.sublog.write_text(u.LOG_FIXTURE)
+            r.ackfile = r.t / "cov2d-ack.txt"
+            r.ackfile.write_text(ack)
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            if ok:
+                self.assertIn(f"P pair {u.P_PAIR}: the log's single eav139_b3p row, and in the ack file", out, ack)
+            else:
+                self.assertEqual(rc, 3, (ack, out))
+                self.assertIn("whole fields: TEST-NO-ACK", out, ack)
+                self.assertEqual(r.calls(), [], ack)
+
     def test_an_ack_id_ending_in_a_period_matches_exactly(self):
         self.passed(f"token=A1. exempt={u.P_PAIR}\n", ack_id="A1.")
         self.passed(f"token=A1.. exempt={u.P_PAIR}\n", ack_id="A1.")        # one final "." of the sentence dropped
@@ -407,11 +426,20 @@ class TestAckFieldsAndFence(Case):
             self.assertEqual(rc, 5, (rows, out))
             self.assertIn(word, out, rows)
             self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), rows)
-        r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n"})
-        r.sublog.write_text(u.LOG_FIXTURE + f"{b1} nope eav139_b1\n")   # a log line that is not "id limit name"
+        # a logged name under an unlogged id is a second job of that name (U-C token read r2: name-only survived)
+        r = self.make({"sacct_user": f"{b1}9|eav139_b1|COMPLETED\n"})
+        r.sublog.write_text(u.LOG_FIXTURE)
         rc, out = self.submit(r)
         self.assertEqual(rc, 5, out)
-        self.assertIn("submission-log line", out)
+        self.assertIn("unlogged", out)
+        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
+        for line in (f"{b1} nope eav139_b1", f"{b1} 21600", f"{b1} 21600 eav139_b1 x", f"x{b1} 21600 eav139_b1",
+                     f"{b1} 21600 eav139_b1!"):              # not "id limit name": limit, count, id, name
+            r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n"})
+            r.sublog.write_text(u.LOG_FIXTURE + line + "\n")
+            rc, out = self.submit(r)
+            self.assertEqual(rc, 5, (line, out))
+            self.assertIn("submission-log line", out, line)
         r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n"
                                      "124_[1-3]|other_eav139_notes|PENDING\n||\n"})
         r.sublog.write_text(u.LOG_FIXTURE)             # b1's row is logged under its own name
