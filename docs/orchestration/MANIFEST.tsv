@@ -1201,6 +1201,7 @@ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/b2/protected-str
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/cfs_fdct5b_copy.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/connect_cfs_fdct5b.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/dispositions-agy.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/dispositions-codex.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/fence-plants.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/fence_cfsb.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -1208,6 +1209,7 @@ docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/fence
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/mutants-cfs-fdct5b.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/mutants_cfs_fdct5b.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/protected-sets.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/report-agy.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/report-codex.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/test-cfs-fdct5b.out.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/test_cfs_fdct5b.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
