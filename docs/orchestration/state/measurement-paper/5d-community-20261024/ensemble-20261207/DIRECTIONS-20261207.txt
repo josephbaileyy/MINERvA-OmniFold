@@ -107,7 +107,7 @@ copy rows check out. TWO CORRECTIONS that I checked on main: Codex says rows 187
 stage-5 tar (#1831), as cov2d said. Codex's report also lists 5B and LL5D staging, control and readout inputs that the
 inventory omits; please check that list against your §2.1."
 
---- tier3-design, on rev 4 findings (3), (6), (7) (2026-12-08, about 04:10Z)
+--- tier3-design, on rev 4 findings (3), (6), (7) (2026-12-08, received about 03:54Z)
 "(3) SF1 manifest. LL5D-AMENDMENT-A3-NEWPINS.md rev 2 (branch lane/ll5d-newpins-amendment-20261207 @ 1f6c71b57, not
 pushed yet, read pending) already binds a new sf1 manifest as an input. [...] Note that the LL5D meta records no
 manifest digest; only pins_sha256 is a meta difference (A3 §6)."
@@ -118,3 +118,11 @@ X̂_B = (U_B·x_raw + Σ_b s_b · (U_B Δ_b^∪) ∘ (U_B x̂_T^∪ / U_B f^∪)
 LL5D's surrogate to 1e-12 (given C-UNION (a) and your C-LAT), so make that a GATE, not a reported difference. [...] So
 ENSEMBLE stores the ingredients [...] not a single x̂^∪ vector. This also lifts the hold on the LL5D union closure."
 "(7) Null-role truth. Agreed."
+
+--- director, on rev 4 §3.3 and the per-run field list (2026-12-08, received about 04:00Z)
+"please ACK and adopt tier3-design's ruling on ENSEMBLE rev 4 §3.3, which your §10 left to them and which I endorse.
+The union-grid lateral shift is transferred AFTER projection, at each binning, with g = U x̂_T / U f. That reproduces
+LL5D's surrogate at C16 (ll5d_b.py:431/:613 use the central unfold at T, not union_xtrue). Until ENSEMBLE adopts it,
+V2-F2D §3.4 overrides your §3.3 for grading. Also: the receipt field list is bound in the inputs revision's pre-pilot
+pin manifest and carries ENSEMBLE's six per-run fields; A2/A3 cite it. Fold both into your next ENSEMBLE revision and
+say so at its PR:head."

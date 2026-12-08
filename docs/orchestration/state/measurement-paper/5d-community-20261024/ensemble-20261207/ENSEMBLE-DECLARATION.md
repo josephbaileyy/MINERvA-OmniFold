@@ -1,14 +1,16 @@
-# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4, 2026-12-08)
+# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.1, 2026-12-08)
 
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: DRAFT FOR BINDING, revision 4.** Revision 2 answered second read 1 (`read-1/report.txt`, NOT READY, eight
+**STATUS: DRAFT FOR BINDING, revision 4.1.** Revision 2 answered second read 1 (`read-1/report.txt`, NOT READY, eight
 blocking findings) under the director's rulings. Revision 3 answered second read 2 (`read-2/agy/report.txt`, agy
 gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
 (`read-3/codex/report.txt`, codex-school gpt-6.2-sol, NOT READY, seven blocking findings and one non-blocking), and
-the director's note on codex lane B's review of the inventory (§2.1). §11 maps every finding of the three reads to its
-answer.
+the director's note on codex lane B's review of the inventory (§2.1). Second read 4 (`read-4/agy/report.txt`, agy
+gemini-4-hydrogen-xhigh, at `68951809`) found it READY, with three non-blocking findings. Revision 4.1 answers them, adopts
+tier3-design's ruling on the lateral transfer (§3.3, endorsed by the director), and records the director's ruling on
+the per-run field list (§5). §11 maps every finding of the four reads to its answer.
 
 **MEASURES:** nothing on NERSC. Its laptop receipts:
 - `receipts/f32/`: the float32 effect on the central result, with full input digests;
@@ -52,8 +54,11 @@ as a revision. So nothing below is wired to either definition.
 
 - **The input set is a parameter, `DEF` ∈ {`135`, `139`}.** Each definition has its own pinned input manifest:
   `inputs-135.sha256` is §2, and `inputs-139.sha256` is built from the EAVAIL139 bindings' receipts. A job reads only
-  the manifest named in its config. That manifest's sha256 is written into every column's and side file's meta as
-  `input_manifest_sha256`, beside `definition`. One kinematics table exists per input digest (§3.1), so the 135 and
+  the manifest named in its config. Every column and side file carries `definition`. In the REFERENCE-FREE mode
+  (below) the manifest's sha256 is also written into its meta as `input_manifest_sha256`. The 135 reproduction mode
+  (the data wrapper at `a3626e38`; with the digest guards, `2f85e7ce`) writes no `input_manifest_sha256`: its inputs
+  are identified by `input_npz_sha256` and `table_sha256`, and by C-BIND against the reference. A verifier requires
+  `input_manifest_sha256` only in reference-free outputs (second read 4, non-blocking 1). One kinematics table exists per input digest (§3.1), so the 135 and
   139 tables never mix. C-ROW refuses a column whose `definition`, `input_npz_sha256` or `table_sha256` is not that of
   the table it is read against, even when the entries are equal (second read 3, finding 4; the data wrapper at
   `a3626e38`).
@@ -62,6 +67,10 @@ as a revision. So nothing below is wired to either definition.
 - **Production runs on BOTH definitions** (Joseph, relayed by the director on 2026-12-07). Version 2 PUBLISHES on
   `139` only. `135` is the validation and a baseline-and-fallback production, run while compute is cheap. If the `139`
   inputs of a class are bound before that class's production starts, the class goes straight to `139`.
+  - It still needs C-SAMECODE's reference: a PASSING 135 validation of ITS code set (second read 4, non-blocking 2).
+    A class whose code set has no member in the pilot (§6), for example the seeds at `7ad8ca0f`/`74a4ed69`, first runs
+    one of its own members by C-BIND on `135`, as a fenced validation step before its `139` array. Until that
+    passes, the class is held.
 - **Code identity is per REFERENCE** (second read 2, BF2). This was measured from the committed products' own
   `code_sha256` (`s1/readout/s1_assembly/`):
 
@@ -71,6 +80,8 @@ as a revision. So nothing below is wired to either definition.
   | `S1seed45_b10_j110`, `S1_Flux_0`, `S1_2p2h_0` (seeds, universes) | `7ad8ca0f` | `74a4ed69` | `510d749a` |
   | `lat_BeamAngleX_0_b-_j-` (lateral) | `7ad8ca0f` | `8ebe0277` | `510d749a` |
 
+  - The table lists the SAMPLED references only. C_resp, C_PL,5D and the pseudo-experiment classes take their sets
+    from their own references' metas in the same way, read at the pilot package (second read 4, non-blocking 2).
   - A member's CODE SET is the `code_sha256` that its reference records. The 135 C-BIND runs it under a producer
     checkout at exactly that set: the wrapper's `--producer-repo`, whose files it pins against the reference's digests.
   - A member with no saved reference uses its CLASS's set: every `139` run, and on `135` every stat replica beyond
@@ -543,6 +554,14 @@ The float32 bounds are 32× and 18× the measured float32 effect: 3.08e-11 on th
 | **C-READBACK** (limitation-resolver) | The side file and the column are checked as read back from disk against the product as written on disk, not against the arrays held in memory. | the side file is not accepted |
 | C-PINS, C-GRID, C-ENTRY | EVW5D's, unchanged | as EVW5D |
 
+**The per-run field list is bound ONCE, outside this declaration** (the director's ruling of 2026-12-08). The
+inputs revision's PRE-PILOT PIN MANIFEST binds, per writer and role, the comparator: exactly the six per-run fields
+above (`slurm_job`, `slurm_step`, `seconds_load`, `seconds_unfold`, `refinement.seconds`, `peak_rss_kib`), the path
+treatments (i) and (ii), the lateral exception and, for `ll5d_b`, A3's `pins_sha256` pair. It is never widened after
+(`v2-fine2d-closure-20261207/DECLARATION.md:441,480-484`, branch `lane/v2-fine2d-closure-declaration-20261207` at
+`3cd54545`; LL5D A2 rev 4.2 §4 and A3 §6 cite it). This section's six are that list's content.
+`ensemble_common.PER_RUN` must equal it: the manifest pins `ensemble_common`'s sha256, and a mismatch is refused.
+
 **Premise evidence on real inputs** (writer-premise receipt, laptop, central weights): C-UNION (a) 2.74e-14;
 C-UNION (b) against the proj5d per-row projection 6.55e-14 over 205 bins; C-F float32 5.50e-8 per fine cell and
 3.08e-11 on the 16 cells; C-ROW refuses a wrong digest.
@@ -698,9 +717,22 @@ items below. Its earlier attempts on agy (Gemini quota) and Grok (free-plan limi
 | 6, the lateral surrogate's law | §3.3: LL5D's bound law (endpoint difference, X01 for MINOS, relative transfer by the central unfold at T, ±½), applied after projection at each graded binning (tier3-design's decision). C-LAT checks Δ_b^∪ against the bound 16-cell Δ_b, and C-SURR gates the 16-cell surrogate at 1e-12. |
 | 7, null-role truth | §1: `union_xtrue` is stored wherever `xtrue_flat` exists (nominal truth at T for central, seed and block), and storage is separate from closure eligibility. |
 | 8, the reservation omits repeats (non-blocking) | §4: the budget counts members plus repeat witnesses. |
+| 6, after read 3 | tier3-design (2026-12-08), endorsed by the director: the transfer is by the central UNFOLD at T, applied after projection at each binning; C-SURR is a gate (§3.3, §5). |
 | read 2 NB1 remainder, the truth citation | §1: `fd_1b_toys.py:276-294` through `fd_1b_mc.py:332-337`. |
 | read 2 BF3 remainder, the central reference | §2: the central product is on tape (`RELEASE-MANIFEST.tsv:52`), not in Git. |
 | read 2 BF5 remainder, LL5D pilot numbering | §6: the toy is member 8, the null role member 9. |
+
+### Second read 4 (agy, gemini-4-hydrogen-xhigh, at `68951809` and writer `a3626e38`): READY, three non-blocking
+
+Read 4 marked read 3's findings 1–8 and read 2's remainders ANSWERED. It reran the wrapper's 16 tests and a
+split-checkout probe. Grok stopped first on its free-plan limit (`read-4/attempts/`). §3.3's lateral transfer changed
+after this read, by tier3-design's ruling (above); read 4 saw the earlier, cellwise form.
+
+| finding | answer |
+|---|---|
+| 1, `input_manifest_sha256` in §0.1 against §3 and the wrapper | §0.1: required only in reference-free outputs; the 135 mode is identified by `input_npz_sha256`, `table_sha256` and C-BIND. |
+| 2, straight-to-139 without a 135 validation of the class's code set; the code-set table's omissions | §0.1: such a class first passes one 135 C-BIND member of its own code set, as a fenced step, or it is held. The table is a sample, and the other classes' sets are read from their references. |
+| 3, no split-checkout test; `check_row` compares missing digests | Writer `2f85e7ce`: `check_row` refuses any missing or malformed digest, and new tests cover the separate `--producer-repo` pins and module origins (18 tests). |
 
 ## Receipts
 
@@ -709,6 +741,8 @@ items below. Its earlier attempts on agy (Gemini quota) and Grok (free-plan limi
 - `read-1/`: the second read's report, prompt and command record.
 - `read-2/`: second read 2. `agy/` holds the report, prompt and command record of the run that answered. `attempts/` holds the
   two codex runs that stopped on usage limits (codex-school out of credits; codex-school2 at its usage limit).
+- `read-4/`: second read 4 (agy, READY). `agy/` holds its report, prompt, command record and stderr; `attempts/` the Grok run
+  that stopped on its free-plan limit.
 - `read-3/`: second read 3. `codex/` holds the report, prompt, command record, the reader's stderr tail and the full
   stderr's sha256. `attempts/` holds the agy run (Gemini quota, rc 3) and the Grok run (free-plan limit) that stopped
   first.
