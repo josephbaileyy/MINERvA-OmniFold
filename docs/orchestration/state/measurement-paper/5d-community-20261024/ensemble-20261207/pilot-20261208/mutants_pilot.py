@@ -71,6 +71,25 @@ MUTANTS = [
      "            if mpt.fenced(path, roots):", "            if False:"),
     ("R11 table path not checked", "run_pilot.py",
      'if not re.fullmatch(r"table/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*", rel):', "if False:"),
+    ("B1 blinding not checked for attempts", "run_pilot.py",
+     "        check_blinding(att[\"attempt\"], fill(att[\"cmd\"], {**BLIND_DUMMIES, **values}), list(filled.values()), wrapper)\n",
+     ""),
+    ("B2 blinding ignores symlinks", "run_pilot.py",
+     "for cand in (os.path.normpath(v), os.path.realpath(v)):", "for cand in (os.path.normpath(v),):"),
+    ("B3 blinding skips the JSON files a cmd names", "run_pilot.py",
+     "                if names_tape(s):", "                if False:"),
+    ("B4 blinding not checked for the table step", "run_pilot.py",
+     '        check_blinding("table", fill(', '        (lambda *x: None)("table", fill('),
+    ("B5 a .tape component accepted off the staged root", "run_pilot.py",
+     "        if TAPE_COMPONENT.search(v):\n            return True\n", ""),
+    ("C3 launcher ignores a .tape hit in a table", "connect_pilot.sh",
+     '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names', 'true || { echo "REFUSED: blinding: $rel names'),
+    ("C4 launcher does not compare the table digests", "connect_pilot.sh",
+     '[ "${s%% *}" = "$want" ] || { echo "REFUSED: blinding:', 'true || { echo "REFUSED: blinding:'),
+    ("C5 launcher does not scan the snapshot", "connect_pilot.sh",
+     '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the login snapshot', 'true || { echo "REFUSED: blinding: the login snapshot'),
+    ("C6 launcher accepts a snapshot binding no tables", "connect_pilot.sh",
+     '[ -n "$rows" ] || { echo "REFUSED: blinding:', 'true || { echo "REFUSED: blinding:'),
     ("J1 job runs on an unclean deploy", "sbatch_pilot.sh",
      '[ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"', "true"),
     ("R12 the repeat may reuse the main job", "run_pilot.py",
@@ -108,7 +127,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=HERE / "mutants-pilot.txt")
     a = ap.parse_args(argv)
-    lines, survived = [], 0
+    head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+    st = subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", "."], capture_output=True, text=True,
+                        check=True)
+    lines, survived = [f"HEAD {head.stdout.strip()} package porcelain=[{st.stdout.strip()}]"], 0
     with tempfile.TemporaryDirectory(prefix="pilot-mut-") as tmp:
         base = mirror(Path(tmp) / "base")
         ok, info = run(base)

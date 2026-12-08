@@ -7,6 +7,12 @@
 # the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config file
 # (-F /dev/null), as connect_ensemble_stage.sh (whose gates, snapshot and step this file carries unchanged). Runs only
 # on the director's GO for THIS file's sha and that mode (and, for submit, M), inside cov2d's held window.
+# BLINDING (the director's binding rule, 2026-12-08): no pilot job may read anything under the staged root's .tape
+# (/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape: the stage-5 tar holds G2R and IBUCOV-F stage inputs). Before
+# a submit connects, every table file the login snapshot binds (bound.sha256 rows under tables/ and lr/) is hashed
+# against its bound digest in this checkout and scanned, with the snapshot itself, for a ".tape" path component; a
+# hit, a digest mismatch, no bound table rows, or a scan that cannot run refuses (exit 6). run_pilot.py refuses the
+# same at use, after symlinks.
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
 # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
 set -u
@@ -26,10 +32,11 @@ PERL=/usr/bin/perl
 STAT=/usr/bin/stat
 SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
+REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/pilot_login.sh
 SF=$HERE/pilot_fetch.sh
-SL_SHA=5764e60c733f020c0cc7d538e76408228d50b2f44b362d3a495ac74a9f2e9ade
+SL_SHA=fcde40d45531b231c4559af40f188c276ebaa43e283a1b867f0053f5ce963876
 SF_SHA=f7ee8de7554cb8af48816134a52c86a140ec9ef59dd8c3c9c373048f6b0ac9d7
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -90,6 +97,24 @@ certleft() {
 }
 left=$(certleft)
 [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
+TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
+if [ "$MODE" = submit ]; then
+  ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
+  rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
+                       on && (index($2, "/pilot-20261208/tables/") || index($2, "/pilot-20261208/lr/"))' "$SNAP") || { echo "REFUSED: blinding: awk failed"; exit 6; }
+  [ -n "$rows" ] || { echo "REFUSED: blinding: the login snapshot binds no table files"; exit 6; }
+  nt=0
+  while read -r want rel; do
+    s=$(shasum -a 256 "$ROOT/$rel") || { echo "REFUSED: blinding: cannot hash $rel"; exit 6; }
+    [ "${s%% *}" = "$want" ] || { echo "REFUSED: blinding: $rel is ${s%% *}, not the bound $want"; exit 6; }
+    hit=$(/usr/bin/grep -nE "$TAPE_RE" "$ROOT/$rel"); rc=$?
+    [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
+    nt=$((nt + 1))
+  done <<< "$rows"
+  hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
+  [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the login snapshot names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
+  echo "blinding: $nt bound table files and the login snapshot name no .tape path"
+fi
 echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS

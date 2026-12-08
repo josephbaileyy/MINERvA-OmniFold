@@ -63,6 +63,22 @@ whose attempt names differ from it. Only member 3 may be deferred, and only with
   universe weight.
 - Every path is also checked against the 36 `cov2d_protected_paths` of the fence the wrapper pins (`f92d034d…`).
 
+## Blinding: nothing under `$S/.tape` (the director's binding rule, 2026-12-08)
+
+No pilot or ENSEMBLE job may read anything under `/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape`: its stage-5
+tar holds banned bytes (G2R and IBUCOV-F stage inputs). Inputs come only from `$S/inputs`, `$S/inputs-flux`, `$S/bank`
+and the other named staged dirs. Two refusals enforce it, both fail-closed:
+- **`connect_pilot.sh`, before a submit connects (exit 6).**
+  - Every `tables/` file the login snapshot binds (`bound.sha256`) is hashed against its bound digest in this checkout.
+  - Each such file, and the snapshot itself, is scanned for a `.tape` path component.
+  - A hit, a digest mismatch, a snapshot that binds no table file, or a scan that cannot run refuses.
+- **`run_pilot.py`'s preflight, at login and again in each job.** It refuses any `.tape` path component in every
+  attempt's cmd token (an `--opt=value`'s value too, with the per-pass placeholders filled by inert names), every read,
+  every string of every JSON file a cmd token names in the wrapper checkout (argv, relocation, read-pins), and the
+  table step's cmd. Each path is checked as written and after symlinks are resolved.
+
+cov2d's fences refuse it as well.
+
 ## Files
 
 | file | what |
@@ -76,8 +92,8 @@ whose attempt names differ from it. Only member 3 may be deferred, and only with
 | `pilot_fetch.sh` | the login fetch: read-only; records, logs, sacct and a manifest; no npz; reports a partial submit; nonzero on any failed query |
 | `connect_pilot.sh` | the laptop launcher: one connect per call, with gates, snapshot and step as in `connect_ensemble_stage.sh` |
 | `fill_pins.py` | fills, or `--check`s, every digest the login script and the launcher carry |
-| `test_pilot.py`, `mutants_pilot.py` | the tests (35), and the mutants each of which they must kill |
-| `mutants-pilot.txt` | the mutant record at `1b3933d6`: baseline PASS, 35 of 35 killed (R2, R9 and L9 by an ERROR: the test reads a field or file that the mutant leaves out). Each refusal test asserts its reason as well as rc 2 |
+| `test_pilot.py`, `mutants_pilot.py` | the tests (37), and the mutants each of which they must kill |
+| `mutants-pilot.txt` | the mutant record (its head line names the commit): baseline PASS and every mutant killed. A few are killed by an ERROR, where the test reads a field or file that the mutant leaves out. Each refusal test asserts its reason as well as rc 2 |
 | `binding-delta.txt` | the receipt-binding inventory delta, 186 → 192, with its power tests |
 | `read-1-report.txt`, `read-1-dispositions.txt` | the second read (codex-school, gpt-6.2-sol) verbatim, and what was done with each item |
 

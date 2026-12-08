@@ -157,6 +157,53 @@ def fenced(path, roots):
     return any(path == r or path.startswith(r + "/") for r in roots)
 
 
+#: The director's binding rule (blinding), 2026-12-08: no pilot or ENSEMBLE job reads anything under the staged root's
+#: .tape (its stage-5 tar holds G2R and IBUCOV-F stage inputs). Any ".tape" path component is refused, literally or
+#: after symlinks, in every cmd token (also an --option=value's value), every read, and every string of every JSON
+#: file a cmd token names in the wrapper checkout (argv, relocation, read-pins).
+TAPE = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape"
+TAPE_COMPONENT = re.compile(r"(^|/)\.tape(/|$)")
+#: The per-pass directories do not exist at preflight: the blinding check fills them with inert names, so a literal
+#: ".tape" in such a token is still seen.
+BLIND_DUMMIES = {"OUT": "/OUT", "ROOT": "/ROOT", "TABLE": "/TABLE", "REF": "/REF"}
+
+
+def names_tape(value):
+    for v in {value, value.split("=", 1)[-1]}:
+        if TAPE_COMPONENT.search(v):
+            return True
+        if v.startswith("/"):
+            for cand in (os.path.normpath(v), os.path.realpath(v)):
+                for root in {TAPE, os.path.realpath(TAPE)}:
+                    if cand == root or cand.startswith(root + "/") or TAPE_COMPONENT.search(cand):
+                        return True
+    return False
+
+
+def json_strings(obj):
+    if isinstance(obj, str):
+        yield obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield k
+            yield from json_strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from json_strings(v)
+
+
+def check_blinding(name, tokens, reads, wrapper):
+    wrapper = Path(wrapper).resolve()
+    for tok in [*tokens, *reads]:
+        if names_tape(tok):
+            raise Refused(f"{name}: {tok} names the staged root's .tape (the blinding rule)")
+        p = Path(tok.split("=", 1)[-1])
+        if p.suffix == ".json" and p.is_absolute() and p.resolve().is_relative_to(wrapper) and p.is_file():
+            for s in json_strings(json.loads(p.read_bytes())):
+                if names_tape(s):
+                    raise Refused(f"{name}: {p} holds {s}, under the staged root's .tape (the blinding rule)")
+
+
 def preflight(attempts, a, wrapper, fence):
     roots = fence_roots(wrapper, fence)
     checked = 0
@@ -171,6 +218,7 @@ def preflight(attempts, a, wrapper, fence):
         values = {"W": wrapper, "PROD": prod, **({"REF": a.refs} if a.refs else {})}
         reads = {**{p: None for p in att.get("reads", {})}, **att.get("reads_receipted", {})}
         filled = {path: (fill([path], values)[0] if "{" in path else path) for path in reads}
+        check_blinding(att["attempt"], fill(att["cmd"], {**BLIND_DUMMIES, **values}), list(filled.values()), wrapper)
         for path in sorted(reads):
             if fenced(filled[path], roots):
                 raise Refused(f"{att['attempt']}: {filled[path]} lies under a cov2d protected path")
@@ -342,6 +390,8 @@ def main(argv=None):
         attempts, tables, spec, fence = load_tables(a.tables, a.roster)
         wrapper = a.wrapper.resolve()
         checked = preflight(attempts, a, wrapper, fence)
+        check_blinding("table", fill(spec["cmd"], {**BLIND_DUMMIES, "W": wrapper,
+                                                   "PROD": producer(a.producers, spec["producer_commit"])}), [], wrapper)
         print(f"preflight: {len(attempts)} attempts, {sum(1 for x in attempts if x.get('deferred'))} deferred, "
               f"{checked} reads checked", flush=True)
         if a.which == "preflight":

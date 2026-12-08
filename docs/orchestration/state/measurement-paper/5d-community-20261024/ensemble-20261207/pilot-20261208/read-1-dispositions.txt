@@ -47,5 +47,4 @@ MAJOR  make_lr_tables fails under -I                           FIXED
 MINOR  fetch can exit 0 after a failed query                   FIXED
   fail() sets RC=3, and the script exits with RC.
 
-Each fix is covered by test_pilot.py (35 tests). The mutants that guard it are listed in mutants-pilot.txt
-(35 of 35 killed at 1b3933d6).
+Each fix is covered by test_pilot.py. The mutants that guard it are listed in mutants-pilot.txt.

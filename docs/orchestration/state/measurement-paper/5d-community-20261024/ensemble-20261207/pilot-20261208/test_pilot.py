@@ -249,10 +249,10 @@ class Driver(unittest.TestCase):
                 "repeat": {"record": "ensemble-union/RUN-x-*-*.json", "products": [name + ".npz"],
                            "bitwise": ["ensemble-union/*.union.npz"]}}
 
-    def tables(self, attempts, name="t.json", entry=True, table_path="table/tab.npz", fence=True):
+    def tables(self, attempts, name="t.json", entry=True, table_path="table/tab.npz", fence=True, table_cmd=None):
         table = {"schema": "ensemble-pilot-tables/1", "attempts": attempts,
                  "table": {"path": table_path, "producer_commit": "a" * 40,
-                           "cmd": ["{W}/fake.py", "--make-table", "--table", "{TABLE}"]} if entry else None}
+                           "cmd": table_cmd or ["{W}/fake.py", "--make-table", "--table", "{TABLE}"]} if entry else None}
         if entry and fence:
             table["fence"] = self.fence
         self.roster |= {a["attempt"] for a in attempts}
@@ -297,6 +297,32 @@ class Driver(unittest.TestCase):
             spec = self.tables([self.attempt("a1")], name=f"t{i}.json", table_path=bad)
             self.refused("is not table/<file name>", "main", spec, "nid1", root=f"bad{i}")
             self.assertFalse((self.d / f"bad{i}").exists(), bad)
+
+    def test_blinding_refuses_any_tape_path(self):
+        tape = run_pilot.TAPE
+        (self.d / "st/.tape").mkdir(parents=True)
+        (self.d / "st/.tape/f").write_text("x")
+        (self.d / "link").symlink_to(self.d / "st/.tape/f")
+        (self.w / "in/argv.json").write_text(json.dumps({"bkg": f"{tape}/x.npz"}))
+        cases = {"t1": {"cmd": ["--bkg", f"{tape}/x.npz"]},              # the staged root's .tape, literally
+                 "t2": {"cmd": ["--bkg=/anywhere/.tape/x.npz"]},         # any .tape component, as --opt=value
+                 "t3": {"reads": {str(self.d / "link"): "0" * 64}},      # a read that is a symlink into a .tape
+                 "t4": {"cmd": ["--argv-json", "{W}/in/argv.json"]},     # a JSON file the cmd names holds one
+                 "t5": {"cmd": ["--x", "{OUT}/../.tape/y"]}}             # a per-pass placeholder does not hide it
+        for name, kw in cases.items():
+            a = self.attempt(name)
+            a["cmd"] += kw.get("cmd", [])
+            a["reads"] = kw.get("reads", {})
+            self.refused("the blinding rule", "preflight", self.tables([a], f"{name}.json"), "nid1",
+                         roster={name}, root=None)
+            self.assertIn(f"{name}: ", self.err)
+        ok = self.attempt("ok")
+        ok["cmd"] += ["--x", "/a/my.tape", "--y", "/a/.tapes/b"]        # not a .tape component
+        self.assertEqual(self.run_pass("preflight", self.tables([ok], "ok.json"), "nid1", roster={"ok"}, root=None),
+                         0, self.err)
+        spec = self.tables([self.attempt("tb")], "tb.json", table_cmd=["{W}/fake.py", "--bank", f"{tape}/bank"])
+        self.refused("table: ", "preflight", spec, "nid1", roster={"tb"}, root=None)
+        self.assertIn("the blinding rule", self.err)
 
     def test_waves_deferral_and_repeat_pass(self):
         spec = self.tables([self.attempt("a1"), self.attempt("a2"), self.attempt("b1", wave=2),
@@ -668,11 +694,14 @@ class Launcher(unittest.TestCase):
         blk = src[b0:b1]
         for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock",
                          CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""',
-                         SNAPROOT=f"{self.d}/priv/snap").items():
+                         SNAPROOT=f"{self.d}/priv/snap", REPOROOT=f"{self.d}/repo").items():
             blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
             assert n == 1, k
         (self.pkg / "connect_pilot.sh").write_text(src[:b0] + blk + src[b1:])
         (self.d / "priv").mkdir(mode=0o700)
+        self.repo_pkg = self.d / "repo" / HERE.relative_to(REPO)
+        for sub_ in ("tables", "lr"):
+            shutil.copytree(HERE / sub_, self.repo_pkg / sub_)
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
         fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S)"')
@@ -710,6 +739,51 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "fetch", "--check-only").returncode, 0)
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'Battery Power'\"")
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "fetch").returncode, 3)
+
+    def relogin(self, edit):
+        """Rewrite the login copy with edit(text) and re-pin it in the launcher copy; return the launcher's sha."""
+        lp, cp = self.pkg / "pilot_login.sh", self.pkg / "connect_pilot.sh"
+        old = sha(lp.read_bytes())
+        lp.write_text(edit(lp.read_text()))
+        src = cp.read_text()
+        self.assertEqual(src.count(old), 1)
+        cp.write_text(src.replace(old, sha(lp.read_bytes())))
+        return sha(cp.read_bytes())
+
+    def test_blinding(self):
+        M, tok = "c" * 40, "ACK-COV2D-T1"
+        r = self.go(self.sha, tok, "submit", M, "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        n = int(re.search(r"blinding: (\d+) bound table files", r.stdout).group(1))
+        self.assertEqual(n, len([p for p in (HERE / "tables").rglob("*") if p.is_file()]))   # lr/ is the converter's
+                                                                                              # input; no job reads it
+        t = self.repo_pkg / "tables/pilot-members.json"
+        orig = t.read_bytes()
+        t.write_bytes(orig + b"\n")                                    # a bound table changed in this checkout
+        r = self.go(self.sha, tok, "submit", M, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+        self.assertIn("not the bound", r.stdout)
+        t.write_bytes(orig)
+        lr = self.repo_pkg / "tables/lr-members.json"
+        o = lr.read_bytes()
+        new = o + b'\n"$S/.tape/a.npz"\n'                             # a bound table naming .tape, rebound
+        lr.write_bytes(new)
+        s = self.relogin(lambda x: x.replace(sha(o), sha(new)))
+        r = self.go(s, tok, "submit", M, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+        self.assertIn("names a .tape path", r.stdout)
+        lr.write_bytes(o)
+        s = self.relogin(lambda x: x.replace(sha(new), sha(o)) + "# " + run_pilot.TAPE + "/x\n")
+        r = self.go(s, tok, "submit", M, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+        self.assertIn("the login snapshot names a .tape path", r.stdout)
+        s = self.relogin(lambda x: re.sub(r"^[0-9a-f]{64}  \S*/pilot-20261208/(tables|lr)/\S*\n", "",
+                                          x[:x.index("# " + run_pilot.TAPE)], flags=re.M))
+        r = self.go(s, tok, "submit", M, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+        self.assertIn("binds no table files", r.stdout)
+        self.assertEqual(self.go(s, tok, "fetch", "--check-only").returncode, 0)
+        self.assertFalse((self.d / "ssh.log").exists())
 
     def test_sends_the_pinned_script_with_the_pinned_command(self):
         M = "c" * 40
