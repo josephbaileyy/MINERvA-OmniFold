@@ -1,0 +1,3 @@
+gates passed: launcher d436a07162a6d9022f37804378d3673a21bb1679169a0e3cb7a7e9ffe952711e, script 1d2d8008b52d85a71ae6314d935fe42234b80d12797ebb5f60b7cff4ed5a7427, token ACK-COV2D-ENSTAPERM-20261208T204059Z, AC, cert 42152s
+OUT=/Users/josephbailey/lr-data/ensemble-stage/tape-removal-run-20261208T204218Z
+step e ssh_rc=0 (output not shown: commit OUT first)
