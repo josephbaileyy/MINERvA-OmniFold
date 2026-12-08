@@ -148,6 +148,10 @@ MUTANTS = [
     ('equiv', 'REV2_NO_PY_REDIRECT', '        with contextlib.redirect_stdout(sys.stderr):\n', '        with contextlib.nullcontext():\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
     ('equiv', 'REV2_NO_FFLUSH', '            ctypes.CDLL(None).fflush(None)\n', '            pass\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
     ('equiv', 'REV2_NO_RESTORE', '            os.dup2(saved, 1)\n', '            pass\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
+    ('equiv', 'REV2_IDX_BIG_ENDIAN', 'np.flatnonzero(mask).astype("<i8")', 'np.flatnonzero(mask).astype(">i8")', 'test_the_digest_is_of_little_endian_int64_indices'),
+    ('equiv', 'REV2_REFUSAL_ATIME_DROPPED', '        moved = refusal_atime_moved()\n', '        moved = []\n', 'test_a_refusal_after_a_read_keeps_its_atime_evidence'),
+    ('equiv', 'REV2_REFUSED_LINE_OFF', '        print(f"[REFUSED] {type(e).__name__}: {e}", file=sys.stderr)\n', '        pass\n', 'test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr'),
+    ('equiv', 'REV2_DUNDER_FLUSH_OFF', '            for s in (entry, sys.__stdout__):\n', '            for s in (entry,):\n', 'test_a_refusal_after_a_read_keeps_its_atime_evidence'),
 ]
 
 

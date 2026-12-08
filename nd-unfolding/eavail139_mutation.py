@@ -484,6 +484,7 @@ MUTANTS = [
      "        with contextlib.nullcontext():\n            yield\n", [P]),
     ("P_REV2_NO_FFLUSH", PT, "            _libc_fflush()\n", "            pass\n", [P]),
     ("P_REV2_NO_RESTORE", PT, "            os.dup2(saved, 1)\n", "            pass\n", [P]),
+    ("P_REV2_DUNDER_FLUSH_OFF", PT, "            for s in (entry, sys.__stdout__):\n", "            for s in (entry,):\n", [P]),
     ("P_REV2_LINE_DROPPED", PT, "        print(line)                                 # the one stdout line",
      "        pass                                        # the one stdout line", [P]),
 ]

@@ -251,7 +251,7 @@ def main(argv):
     rest = [(f"mp1_{v}", f"{MP1}/lateral/lat_{v}.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_{v}.root", "current")
             for v in MP1_VARIANTS[1:]]
     fams["mp1"] = (reused, unit, rest)
-    # 3. 5B periods: unit PA, then PB and PC
+    # 3. 5B periods: unit PA, then PB, PC and ALL
     reused = []
     for x in B5_PERIODS:
         for p_ in (f"{B5}/dumps/lat_{x}.npz", f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root"):

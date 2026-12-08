@@ -1331,9 +1331,12 @@ def stdout_to_stderr():
     """P rev 2 (job 62727334's b5 and mp1 STOPs): stdout carries exactly one JSON object, the driver's contract. While
     the tool works, everything else bound for stdout goes to stderr, at the Python level AND at fd 1: a shared helper's
     diagnostics (unfold_nd_omnifold_unbinned.collect_signal_nd's "[INFO] signal: kept=..." line, which the --rows
-    current path reaches) and any C-level output (ROOT). The C stdio buffers are flushed before fd 1 is restored, so
-    no buffered line reaches the real stdout later."""
-    sys.stdout.flush()
+    current path reaches) and any C-level output (ROOT). Before fd 1 is restored, the Python stdout buffers (the entry
+    sys.stdout and sys.__stdout__, which a helper may hold) and the C stdio buffers are flushed, so they drain to
+    stderr. (Read p-rev2-r1: C++ streams not synced with stdio, and output from atexit or native destructors after
+    main returns, are not covered; a stray line there makes the driver's strict parse STOP, which fails closed.)"""
+    entry = sys.stdout
+    entry.flush()
     saved = os.dup(1)
     try:
         os.dup2(2, 1)
@@ -1341,6 +1344,9 @@ def stdout_to_stderr():
             yield
     finally:
         try:
+            for s in (entry, sys.__stdout__):
+                if s is not None:
+                    s.flush()
             sys.stderr.flush()
             _libc_fflush()
         finally:

@@ -959,16 +959,31 @@ ep.load_pins = lambda path: None
 def noisy(a):
     print("[INFO] signal: kept=1 dropped_phase=0")               # a shared helper's print
     sys.stdout.write("[INFO] a sys.stdout.write\n")
+    sys.__stdout__.write("DUNDER a buffered write through sys.__stdout__\n")    # read p-rev2-r1
     os.write(1, b"C-LEVEL-FD1 a write to fd 1\n")              # what ROOT's C++ side does
     ctypes.CDLL(None).printf(b"C-LEVEL-PRINTF buffered, never flushed by the helper\n")
     if mode == "refuse":
         raise ep.PatchRefused("a stand-in refusal")
+    if mode == "boom":
+        raise RuntimeError("an unexpected exception")
     return {"mode": "check", "ok": True}
 ep.check = noisy
-rc = ep.main(["check", "--target-mev", "135", "--pins", "unused.json", "unused.npz"])
+try:
+    rc = ep.main(["check", "--target-mev", "135", "--pins", "unused.json", "unused.npz"])
+except RuntimeError:
+    print("[AFTER-BOOM-ON-STDOUT]")                                # fd 1 and sys.stdout must be restored
+    sys.exit(7)
 print("[AFTER] main returned", file=sys.stderr)
 sys.exit(rc)
 """
+
+
+def child_env():
+    """read p-rev2-r1: the kills must not depend on inherited buffering (PYTHONUNBUFFERED would let a Python-level
+    mutant pass through the fd redirect)"""
+    env = dict(os.environ)
+    env.pop("PYTHONUNBUFFERED", None)
+    return env
 
 
 class TestStdoutGuard(unittest.TestCase):
@@ -977,15 +992,16 @@ class TestStdoutGuard(unittest.TestCase):
 
     def child(self, mode):
         return subprocess.run([sys.executable, "-c", GUARD_CHILD, str(ND), str(ND.parent / "2d-unfolding"), mode],
-                              capture_output=True, text=True, cwd=str(ND))
+                              capture_output=True, text=True, cwd=str(ND), env=child_env())
 
     def test_a_clean_run_prints_only_the_json(self):
         r = self.child("ok")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.splitlines(), [json.dumps({"atime_changed": [], "mode": "check", "ok": True},
                                                             sort_keys=True)])
-        for x in ("[INFO] signal: kept=1", "[INFO] a sys.stdout.write", "C-LEVEL-FD1", "C-LEVEL-PRINTF"):
+        for x in ("[INFO] signal: kept=1", "[INFO] a sys.stdout.write", "DUNDER", "C-LEVEL-FD1", "C-LEVEL-PRINTF"):
             self.assertIn(x, r.stderr)
+        self.assertLess(r.stderr.index("DUNDER"), r.stderr.index("[AFTER]"))
         self.assertLess(r.stderr.index("C-LEVEL-PRINTF"), r.stderr.index("[AFTER]"))   # flushed inside the guard
 
     def test_a_refusal_prints_nothing_on_stdout(self):
@@ -998,10 +1014,16 @@ class TestStdoutGuard(unittest.TestCase):
     def test_fd1_is_restored_after_main(self):
         r = subprocess.run([sys.executable, "-c", GUARD_CHILD.replace(
             'print("[AFTER] main returned", file=sys.stderr)', 'print("[AFTER-ON-STDOUT]")'), str(ND),
-            str(ND.parent / "2d-unfolding"), "ok"], capture_output=True, text=True, cwd=str(ND))
+            str(ND.parent / "2d-unfolding"), "ok"], capture_output=True, text=True, cwd=str(ND), env=child_env())
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.splitlines()[-1], "[AFTER-ON-STDOUT]")
         self.assertEqual(len(r.stdout.splitlines()), 2)
+
+    def test_an_unexpected_exception_restores_stdout(self):
+        r = self.child("boom")
+        self.assertEqual(r.returncode, 7, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), ["[AFTER-BOOM-ON-STDOUT]"])
+        self.assertIn("C-LEVEL-PRINTF", r.stderr)
 
 
 class TestSize(unittest.TestCase):

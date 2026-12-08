@@ -247,6 +247,22 @@ class TestAlign(unittest.TestCase):
         with self.assertRaisesRegex(eq.Refused, "not the expected 2801"):
             eq.align_sentinels(zp, zd)
 
+    def test_the_default_digest_refuses_2801_rows_at_other_indices(self):
+        """read p-rev2-r1: the count guard passes here, so only the default digest can refuse"""
+        n = 3000
+        mc = np.ones((n, 5), np.float32); mc[:2801, 3] = -9999
+        zp = {k: np.arange(n, dtype=np.float64) for k in eq.ROW_KEYS}; zp["MCgen"] = mc
+        zd = {k: np.arange(n, dtype=np.float64)[2801:] for k in eq.ROW_KEYS}; zd["MCgen"] = mc[2801:]
+        with self.assertRaisesRegex(eq.Refused, "indices hash"):
+            eq.align_sentinels(zp, zd)
+
+    def test_the_digest_is_of_little_endian_int64_indices(self):
+        """read p-rev2-r1: a known answer computed without the code under test (struct, not numpy)"""
+        import hashlib
+        import struct
+        m = np.array([False, True, False, True, True])
+        self.assertEqual(eq.idx_sha256(m), hashlib.sha256(struct.pack("<3q", 1, 3, 4)).hexdigest())
+
     def test_a_sentinel_in_the_redump_refuses(self):
         zp, zd = self.pair()
         zd["MCgen"] = zd["MCgen"].copy(); zd["MCgen"][0, 4] = -9999
@@ -325,9 +341,15 @@ sys.path.insert(0, sys.argv[1])
 import eavail139_equiv as eq
 def noisy(*a, **k):
     print("[INFO] truth_denom lateral universe: swapped")
+    sys.__stdout__.write("DUNDER\n")                       # a buffered write a helper makes through sys.__stdout__
     os.write(1, b"C-LEVEL-FD1\n")
     ctypes.CDLL(None).printf(b"C-LEVEL-PRINTF\n")
     raise eq.Refused("a stand-in refusal")
+if sys.argv[3] == "atime":
+    import types
+    fake = types.ModuleType("eavail139_patch")
+    fake.READS = [{"path": "/a/read/omnifile.root", "atime_changed": True}, {"path": "/b", "atime_changed": False}]
+    sys.modules["eavail139_patch"] = fake
 eq.load_fence = noisy
 rc = eq.main(["--patched", "p", "--patched-sha256", "0", "--redump", "r", "--redump-sha256", "0", "--omnifile", "o",
               "--out", sys.argv[2], "--protected-list", "pl"])
@@ -345,14 +367,33 @@ class TestStdoutGuard(unittest.TestCase):
         import subprocess
         import tempfile
         with tempfile.TemporaryDirectory() as t:
+            env = dict(__import__("os").environ); env.pop("PYTHONUNBUFFERED", None)       # read p-rev2-r1
             r = subprocess.run([sys.executable, "-c", GUARD_CHILD, str(Path(__file__).resolve().parent),
-                                str(Path(t) / "receipt.json")], capture_output=True, text=True)
+                                str(Path(t) / "receipt.json"), "plain"], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 2, r.stderr)
         self.assertEqual(len(r.stdout.splitlines()), 1, r.stdout)
         self.assertEqual(json.loads(r.stdout), {"refused": "Refused: a stand-in refusal", "atime_changed": []})
-        for x in ("[INFO] truth_denom", "C-LEVEL-FD1", "C-LEVEL-PRINTF"):
+        for x in ("[INFO] truth_denom", "DUNDER", "C-LEVEL-FD1", "C-LEVEL-PRINTF"):
             self.assertIn(x, r.stderr)
         self.assertLess(r.stderr.index("C-LEVEL-PRINTF"), r.stderr.index("[AFTER]"))
+        self.assertIn("[REFUSED] Refused: a stand-in refusal", r.stderr)
+        self.assertNotIn("[ATIME]", r.stderr)
+
+    def test_a_refusal_after_a_read_keeps_its_atime_evidence(self):
+        """read p-rev2-r1: the driver STOPs on the [ATIME] line, and the refusal JSON names the read"""
+        import json
+        import os
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            env = dict(os.environ); env.pop("PYTHONUNBUFFERED", None)
+            r = subprocess.run([sys.executable, "-c", GUARD_CHILD, str(Path(__file__).resolve().parent),
+                                str(Path(t) / "receipt.json"), "atime"], capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["atime_changed"], ["/a/read/omnifile.root"])
+        self.assertIn("[ATIME] atime changed during these reads (report to cov2d): ['/a/read/omnifile.root']", r.stderr)
+        self.assertIn("DUNDER", r.stderr)
+        self.assertNotIn("DUNDER", r.stdout)
 
 
 if __name__ == "__main__":

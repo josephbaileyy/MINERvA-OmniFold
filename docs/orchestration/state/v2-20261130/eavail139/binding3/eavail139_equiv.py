@@ -260,9 +260,12 @@ def denominators_both_paths(omnifile, edges, extras_names):
 def stdout_to_stderr():
     """P rev 2 (job 62727334): stdout carries exactly one JSON object, the driver's contract. While the unit works,
     everything else bound for stdout goes to stderr, at the Python level AND at fd 1: the shared collectors' [INFO]
-    lines (collect_truth_denom_nd prints one for a lateral universe) and any C-level output (ROOT). The C stdio
-    buffers are flushed before fd 1 is restored, so no buffered line reaches the real stdout later."""
-    sys.stdout.flush()
+    lines (collect_truth_denom_nd prints one for a lateral universe) and any C-level output (ROOT). Before fd 1 is
+    restored, the Python stdout buffers (the entry sys.stdout and sys.__stdout__) and the C stdio buffers are flushed,
+    so they drain to stderr. (Read p-rev2-r1: unsynced C++ streams and output after main returns are not covered; a
+    stray line there makes the driver's strict parse STOP, which fails closed.)"""
+    entry = sys.stdout
+    entry.flush()
     saved = os.dup(1)
     try:
         os.dup2(2, 1)
@@ -270,11 +273,20 @@ def stdout_to_stderr():
             yield
     finally:
         try:
+            for s in (entry, sys.__stdout__):
+                if s is not None:
+                    s.flush()
             sys.stderr.flush()
             ctypes.CDLL(None).fflush(None)
         finally:
             os.dup2(saved, 1)
             os.close(saved)
+
+
+def refusal_atime_moved():
+    """the reads (through the patch tool's guard, if it was loaded) whose atime moved before a refusal"""
+    pt = sys.modules.get("eavail139_patch")
+    return [r["path"] for r in getattr(pt, "READS", []) if r.get("atime_changed")]
 
 
 def main(argv=None) -> int:
@@ -311,7 +323,13 @@ def _main(argv):
         e_p, e_d, h_p, h_d, reads, other_differ = denominators_both_paths(a.omnifile, edges, names)
         e3 = e3_result(bin_moves(e_p, e_d, edges[2 + k]), h_p, h_d, zp, zd, other_differ)
     except Exception as e:                    # a refusal of the patch tool's (PatchRefused) included: never a traceback
-        return 2, json.dumps({"refused": f"{type(e).__name__}: {e}", "atime_changed": []})
+        # read p-rev2-r1: a refusal after a read keeps that read's atime evidence. The [ATIME] line on stderr is the
+        # driver's incident route (it STOPs on it), and the [REFUSED] line ends the stderr tail the STOP line quotes.
+        moved = refusal_atime_moved()
+        print(f"[REFUSED] {type(e).__name__}: {e}", file=sys.stderr)
+        if moved:
+            print(f"[ATIME] atime changed during these reads (report to cov2d): {moved}", file=sys.stderr)
+        return 2, json.dumps({"refused": f"{type(e).__name__}: {e}", "atime_changed": moved})
     v = verdict(e1, e2, e3)
     body = {"schema": SCHEMA, "verdict": v, "patched": a.patched, "redump": a.redump, "omnifile": a.omnifile,
             "sentinel_rows_aligned_out": n_sent,

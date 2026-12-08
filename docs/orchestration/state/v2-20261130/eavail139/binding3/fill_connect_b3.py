@@ -83,7 +83,7 @@ def need_bytes(bdir, repo):
                     sys.exit(f"REFUSED: redump {s['name']} has no single equivalence step")
                 patched = eq[0]["argv"][eq[0]["argv"].index("--patched") + 1]
                 src = patched
-                if patched.endswith("_v2.npz") and "/eav139-b3-p2/" in patched:
+                if os.path.dirname(patched) == cfg["out"]:            # a member this config patches (rev 2, as codex-lane-b)
                     pstep = [x for x in cfg["steps"] if x["kind"] == "tool" and x["argv"][:1] == ["npz"]
                              and x["argv"][x["argv"].index("--out") + 1] == patched]
                     src = pstep[0]["argv"][pstep[0]["argv"].index("--dump") + 1]
