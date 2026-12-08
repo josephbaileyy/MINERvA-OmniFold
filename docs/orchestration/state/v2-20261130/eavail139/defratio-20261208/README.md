@@ -157,7 +157,7 @@ under MnvTune-v1, beside 9.2 % and 6.0 %, with the bracket. The note is the dire
     - The S1 inputs.
     - The fetch of one JSON.
     - The r1 read's fixes, which the template does not have:
-      - the ack file is matched by whole tokens;
+      - the ack id and the exempt pair must appear as whole fields (maximal runs of `[A-Za-z0-9_.:-]`, a final period dropped). So `token=ID,` matches, and `ID-old`, `PAIR.x` and `1PAIR` do not;
       - the sacct fence pairs (id, name) exactly. It refuses a row that is not three fields, a row naming eav139 whose
         id or name is not well-formed, and a log line that is not `id limit name`. Other lanes' rows may carry any id
         or State, such as `CANCELLED by 1001`;

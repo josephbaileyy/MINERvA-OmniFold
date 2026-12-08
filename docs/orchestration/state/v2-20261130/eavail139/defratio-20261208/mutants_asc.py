@@ -80,6 +80,8 @@ MUTANTS = {
     "FENCE_OFF": (C, 'sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)', 'sys.exit(0)', T_C),
     "UNLOGGED_FENCE_OFF": (C, 'sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)', 'sys.exit(0)', T_C),
     "EXEMPT_ANY_EAV139": (C, '    [ "${x#*:}" = eav139_u1c ] || refuse 3', '    true || refuse 3', T_C),
+    "ACK_WHITESPACE_ONLY": (C, 'tok = {f.rstrip(".") for f in re.split(r"[^A-Za-z0-9_.:-]+", open(sys.argv[1]).read()) if f}', "tok = set(open(sys.argv[1]).read().split())", T_C),
+    "ACK_NO_PERIOD_STRIP": (C, 'tok = {f.rstrip(".") for f in re.split(', "tok = {f for f in re.split(", T_C),
     "ACK_TOKEN_LOOSE": (C, "miss = [t for t in sys.argv[2:] if t not in tok]", "miss = [t for t in sys.argv[2:] if t not in open(sys.argv[1]).read()]", T_C),
     "SACCT_ID_ONLY": (C, '(r[0], r[1]) not in logged', 'r[0] not in {i for i, _ in logged}', T_C),
     "SACCT_FORMAT_LOOSE": (C, 'odd = [r for r in rows if len(r) != 3 or ("eav139" in r[1] and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]', "odd = [r for r in rows if len(r) != 3]", T_C),

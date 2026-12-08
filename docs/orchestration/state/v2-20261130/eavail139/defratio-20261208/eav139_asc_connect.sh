@@ -95,12 +95,14 @@ if [ "${#XS[@]}" -gt 0 ]; then
   ACKF=${EAV139_COV2D_ACK_FILE-}
   [ -n "$ACKF" ] && [ -f "$ACKF" ] && [ ! -L "$ACKF" ] \
       || refuse 3 "EAV139_COV2D_ACK_FILE (cov2d's ack text, a regular file) is required to exempt a job"
-  # exact whitespace-separated tokens (read defratio-r1 MAJOR 4): grep -w took "A1" inside "A1-old"
+  # the ack id and each pair as whole fields (read defratio-r1 MAJOR 4): grep -w took "A1" inside "A1-old"
   msg=$(python3 -I -B -c '
-import sys
-tok = set(open(sys.argv[1]).read().split())
+import re, sys
+# a field is a maximal run of the characters ids and id:name pairs are made of, so "token=ID," and "exempt=PAIR" give
+# ID and PAIR, while "ID-old", "PAIR.x" and "1PAIR" stay whole and differ; a sentence\x27s final period is dropped
+tok = {f.rstrip(".") for f in re.split(r"[^A-Za-z0-9_.:-]+", open(sys.argv[1]).read()) if f}
 miss = [t for t in sys.argv[2:] if t not in tok]
-sys.exit("the ack file does not carry, as whole tokens: %s" % " ".join(miss) if miss else 0)' "$ACKF" "$ACK" "${XS[@]}" 2>&1) \
+sys.exit("the ack file does not carry, as whole fields: %s" % " ".join(miss) if miss else 0)' "$ACKF" "$ACK" "${XS[@]}" 2>&1) \
       || refuse 3 "${msg:-the ack token check failed}"
   ACKF_SHA=$(shasum -a 256 "$ACKF") || refuse 3 "the ack file's sha256"
   ACKF_SHA=${ACKF_SHA%% *}

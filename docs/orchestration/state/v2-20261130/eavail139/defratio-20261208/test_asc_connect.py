@@ -301,8 +301,17 @@ class TestLocalGates(Case):
             r.ackfile = ack
             rc, out = r.submit()
             self.assertEqual(rc, 3, (text, out))
-            self.assertIn("whole tokens", out, text)
+            self.assertIn("whole fields", out, text)
             self.assertEqual(r.calls(), [], text)
+        # cov2d's real ack texts attach punctuation ("token=ID,", "exempt=PAIR."): fields still match
+        r = self.make(exempt="777:eav139_u1c")
+        r.sublog.write_text("777 43200 eav139_u1c\n")
+        ack = r.t / "ack.txt"
+        ack.write_text("cov2d -> eav139: token=TEST-ACK-1, one submit; exempt=777:eav139_u1c.\n")
+        r.ackfile = ack
+        r.scenario(squeue="777|eav139_u1c|PENDING\n")
+        rc, out = r.submit()
+        self.assertEqual(rc, 0, out)
 
 
 class TestSubmit(Case):
