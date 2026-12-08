@@ -186,17 +186,27 @@ def main():
 
     print("\n=== K4: factors, K0 by two implementations; C's source identity ===")
     F = {}
+    T205 = L.tau(205)
     for name, M in (("Q", Q), ("V", V), ("Q_stat", src["stat"]), ("Q_syst", src["universe"]), ("V_stat", Vs),
                     ("V_syst", Vsy)):
+        csrc = name in ("Q_stat", "Q_syst", "V_stat", "V_syst")
         try:
-            F[name] = L.factor(M)
+            if csrc:  # director ruling 2026-12-08: |lambda| <= tau_205 lambda_max set to 0 in R before the root
+                F[name], nz = L.factor_trunc(M, T205)
+                Fs, nzs = L.factor_trunc(M, T205, L.trunc_root_svd)
+                F10, nz10 = L.factor_trunc(M, 10 * T205)
+            else:
+                F[name] = L.factor(M)
             e = rel_fro(F[name] @ F[name].T, M)
-            gate = "C" if name in ("Q_stat", "Q_syst", "V_stat", "V_syst") else None
-            need(e <= 1e-10, "K4 F F^T = %s: %.2e" % (name, e), gate=gate)
-            print("  F F^T = %-7s rel Frobenius %.2e  %s" % (name, e, "PASS" if e <= 1e-10 else "FAIL"))
+            need(e <= 1e-10, "K4 F F^T = %s: %.2e" % (name, e), gate="C" if csrc else None)
+            extra = ""
+            if csrc:
+                es, e10 = rel_fro(Fs @ Fs.T, M), rel_fro(F10 @ F10.T, M)
+                need(es <= 1e-10, "K4 F F^T = %s (SVD root): %.2e" % (name, es), gate="C")
+                extra = " | eigenvalues of R set to 0: %d (eigh), %d (SVD), %d (at 10 tau); SVD-root F F^T %.2e; 10-tau F F^T %.2e" % (nz, nzs, nz10, es, e10)
+            print("  F F^T = %-7s rel Frobenius %.2e  %s%s" % (name, e, "PASS" if e <= 1e-10 else "FAIL", extra))
         except L.NotPSD as ex:
-            gate = "C" if name in ("Q_stat", "Q_syst", "V_stat", "V_syst") else None
-            need(False, "K4 factor of %s: %s" % (name, ex), gate=gate)
+            need(False, "K4 factor of %s: %s" % (name, ex), gate="C" if csrc else None)
     rq, rv = L.psd_root(Q)[0], L.psd_root(V)[0]
     for name, M, rt in (("Q", Q, rq), ("V", V, rv)):
         e = rel_fro(rt @ rt, M)
@@ -218,14 +228,24 @@ def main():
     K0 = {"B": L.k0_B(Q, V), "Bp": L.k0_Bp(Q, V)}
     K0i = {"B": indep_factor(Q) @ indep_factor(V).T, "Bp": indep_root(Q) @ indep_root(V)}
     try:
-        K0["C"] = L.k0_C(src["stat"], src["universe"], Vs, Vsy)
-        K0i["C"] = indep_factor(src["stat"]) @ indep_factor(Vs).T + indep_factor(src["universe"]) @ indep_factor(Vsy).T
+        K0["C"] = L.k0_C(src["stat"], src["universe"], Vs, Vsy, T205)
+        K0i["C"] = L.k0_C(src["stat"], src["universe"], Vs, Vsy, T205, L.trunc_root_svd)
+        K0["C10"] = L.k0_C(src["stat"], src["universe"], Vs, Vsy, 10 * T205)
+        K0i["C10"] = L.k0_C(src["stat"], src["universe"], Vs, Vsy, 10 * T205, L.trunc_root_svd)
     except L.NotPSD as ex:
         need(False, "C's K0: %s" % ex, gate="C")
     for f in K0:
         e = rel_fro(K0[f], K0i[f])
-        need(e <= 1e-10, "K4 K0 %s production vs scipy.linalg.sqrtm: %.2e" % (f, e), gate="C" if f == "C" else None)
-        print("  K0 %-2s production (eigh) vs independent (sqrtm): rel Frobenius %.2e  %s" % (f, e, "PASS" if e <= 1e-10 else "FAIL"))
+        how = "SVD root of the truncated R" if f.startswith("C") else "scipy.linalg.sqrtm"
+        if f == "C":
+            need(e <= 1e-10, "K4 K0 C production vs %s: %.2e" % (how, e), gate="C")
+        elif f == "C10":
+            need(e <= 1e-10, "K4 K0 C (10 tau sensitivity) production vs %s: %.2e" % (how, e), gate="C")
+        else:
+            need(e <= 1e-10, "K4 K0 %s production vs %s: %.2e" % (f, how, e))
+        print("  K0 %-3s production (eigh) vs independent (%s): rel Frobenius %.2e  %s" % (f, how, e, "PASS" if e <= 1e-10 else "FAIL"))
+    if "C" in K0 and "C10" in K0:
+        print("  K0 C at tau_205 vs at 10 tau_205: rel Frobenius %.2e [information]" % rel_fro(K0["C10"], K0["C"]))
     e = rel_fro(src["stat"] + src["universe"] + src["c08"] + src["C_PL"], Q)
     need(e <= 1e-10, "K4 C: V_stat + V_syst + V_seed + C_run != Q_R (%.2e)" % e, gate="C")
     print("  C: V_stat + V_syst + V_seed + C_run = Q_R: rel Frobenius %.2e  %s" % (e, "PASS" if e <= 1e-10 else "FAIL"))
@@ -241,20 +261,21 @@ def main():
         ok = r >= -L.tau(205)
         need(ok, "G1 (a) %s: %.3e" % (name, r), gate="C")
         print("  (a) %-10s lambda_min/lambda_max = %+.3e  (tau_205 = %.2e)  %s" % (name, r, L.tau(205), "PASS" if ok else "FAIL"))
-    for f in FAMS:
+    for f in ("B", "C", "C10", "Bp"):
         if f not in K0:
             continue
         S1 = np.block([[Q, K0[f]], [K0[f].T, V]])
         lam = np.linalg.eigvalsh(L.sym(S1))
         r = lam.min() / lam.max()
         ok = r >= -L.tau(410)
-        if f == "C":
-            need(ok, "G1 (b) Sigma_C(1): %.3e" % r, gate="C")
-        print("  (b) Sigma_%-2s(1) lambda_min/lambda_max = %+.3e  (tau_410 = %.2e)  %s%s"
-              % (f, r, L.tau(410), "PASS" if ok else "FAIL", "" if f == "C" else " [printed for information]"))
+        if f in ("C", "C10"):
+            need(ok, "G1 (b) Sigma_%s(1): %.3e" % (f, r), gate="C")
+        print("  (b) Sigma_%-3s(1) lambda_min/lambda_max = %+.3e  (tau_410 = %.2e)  %s%s"
+              % (f, r, L.tau(410), "PASS" if ok else "FAIL", "" if f.startswith("C") else " [printed for information]"))
     C_ok = not gates_C
-    print("  family C: %s" % ("ELIGIBLE" if C_ok else "INELIGIBLE (%d gate failures): results under family B only" % len(gates_C)))
-    fams = [f for f in FAMS if f != "C" or C_ok]
+    print("  family C, pre-scan gates: %s" % ("PASS (the output-level check and the 10-tau sensitivity follow the scan)" if C_ok
+                                              else "INELIGIBLE (%d gate failures): results under family B only" % len(gates_C)))
+    fams = [f for f in ("B", "C", "C10", "Bp") if not f.startswith("C") or C_ok]
 
     print("\n=== K6: Cov(x - y) by a generative construction (synthetic, n = 20, 2e5 draws, rho = 0.6) ===")
     rng = np.random.default_rng(20261208)
@@ -416,7 +437,7 @@ def main():
             print("  -", m)
         sys.exit(2)
     print("\nALL SHARED CONTROLS PASS (K1, K1b, K2, K2b, K3, K4, K5 at rho = 0, K6, K7, K7b, K8/K9 at rho = 0).")
-    print("Family C: %s." % ("eligible" if C_ok else "ineligible"))
+    print("Family C pre-scan gates: %s." % ("PASS (output-level check and 10-tau sensitivity after the scan)" if C_ok else "FAIL: ineligible"))
     if a.controls_only:
         print("--controls-only: exiting before the scan; no rho > 0 value computed.")
         sys.exit(0)
@@ -433,6 +454,11 @@ def main():
             kap = float(G["aE"] @ K0[f] @ G["aP"])
             R = {c: dict(sv=[], sa=[], rv=[], ra=[]) for c in CUTS}
             stop = []
+            chk = f in ("C", "C10")  # director ruling item 4: C's shape and rate chi2 from both K0 implementations
+            if chk:
+                S0i, S1i = L.assemble_shape_parts(G["JE"], G["JP"], Q, V, K0i[f])
+                A0i, A1i = G["B"].T @ S0i @ G["B"], G["B"].T @ S1i @ G["B"]
+                worst_out = 0.0
             for k, rho in enumerate(RHOS):
                 okM, lmM, oM = L.quad(M0 - rho * M1, G["E"] - X, CUTS, 205)
                 okA, lmA, oA = L.quad(A0 - rho * A1, G["y"], CUTS, 204)
@@ -450,6 +476,16 @@ def main():
                     rate_valid, z = True, abs(G["d"]) / np.sqrt(v)
                 if not okM or not okA:
                     stop.append("tau failure at rho %.3f (M %s %.2e, A %s %.2e)" % (rho, okM, lmM, okA, lmA))
+                if chk:
+                    _, _, oAi = L.quad(A0i - rho * A1i, G["y"], CUTS, 204)
+                    vi = L.rate_var(G["aE"], G["aP"], Q, V, K0i[f], rho)
+                    for i in range(len(CUTS)):
+                        if oA[i][1] >= 1:
+                            worst_out = max(worst_out, abs(oAi[i][0] - oA[i][0]) / abs(oA[i][0]) if oA[i][0] else 0.0)
+                            if oAi[i][1] != oA[i][1]:
+                                worst_out = float("inf")
+                    if v > L.tau(410) * v0 and vi > L.tau(410) * v0:
+                        worst_out = max(worst_out, abs(G["d"] ** 2 / vi - G["d"] ** 2 / v) / (G["d"] ** 2 / v))
                 for i, c in enumerate(CUTS):
                     T, r, _ = oM[i]
                     Ts, rs, resid = oA[i]
@@ -462,7 +498,7 @@ def main():
                     rows.append("%s\t%s\t%g\t%.3f\t%d\t%d\t%.10g\t%d\t%d\t%.10g\t%.10g\t%.6e\t%.6e\t%.10g\t%.10g\t%d"
                                 % (f, g, c, rho, int(okM and r >= 1), r, T / 205, int(svalid), rs, Ts,
                                    Ts / rs if rs else float("nan"), resid, ps, v, z, int(rate_valid)))
-            res[(g, f)] = dict(R=R, stop=stop, kap=kap, v0=v0)
+            res[(g, f)] = dict(R=R, stop=stop, kap=kap, v0=v0, worst_out=worst_out if chk else None)
             print("  %-4s %-2s done: a_E^T K0 a_P = %+.4e (%s); %s" % (g, f, kap, "z increases with rho" if kap > 0 else
                                                                        "z decreases with rho" if kap < 0 else "z flat",
                                                                        "STOP: " + stop[0] if stop else "K5/K8 at every rho: PASS"))
@@ -471,33 +507,78 @@ def main():
         fh.write("\n".join(rows) + "\n")
     print("  wrote %d rows to %s" % (len(rows), os.path.basename(a.out_tsv)))
 
+    print("\n=== family C: the output-level check and the threshold sensitivity (director ruling 2026-12-08) ===")
+    C_final = C_ok
+    if C_ok:
+        for f in ("C", "C10"):
+            for g in grids:
+                w = res[(g, f)]["worst_out"]
+                ok = w <= 1e-6
+                print("  output check %-3s %-4s: max rel |chi2(eigh K0) - chi2(SVD K0)| over shape (both cutoffs, same rank) and rate, all rho = %.2e  %s"
+                      % (f, g, w, "PASS" if ok else "FAIL"))
+                if f == "C" and not ok:
+                    C_final = False
+        for f in ("C", "C10"):
+            for g in grids:
+                if res[(g, f)]["stop"]:
+                    print("  family %s STOP on %s: %s" % (f, g, res[(g, f)]["stop"][0]))
+                    if f == "C":
+                        C_final = False
+
+    def sets_for(g, c, stat, f):
+        va, ab = ("sv", "sa") if stat == "shape" else ("rv", "ra")
+        Rf = res[(g, f)]["R"][c]
+        return ([v and x for v, x in zip(Rf[va], Rf[ab])], [v and not x for v, x in zip(Rf[va], Rf[ab])], Rf[va])
+
+    def joint(g, c, stat, heads):
+        per = {f: sets_for(g, c, stat, f) for f in heads}
+        both = [all(per[f][2][k] for f in heads) for k in range(len(RHOS))]
+        D = [both[k] and all(per[f][0][k] for f in heads) for k in range(len(RHOS))]
+        Nn = [both[k] and all(per[f][1][k] for f in heads) for k in range(len(RHOS))]
+        return D, Nn
+
+    if C_final:
+        changed = []
+        for stat in ("shape", "rate"):
+            Dc, Nc = joint("ours", CUTS[0], stat, ["B", "C"])
+            D10, N10 = joint("ours", CUTS[0], stat, ["B", "C10"])
+            same = Dc == D10 and Nc == N10
+            print("  sensitivity, headline (our grid, c = 1e-15) %-5s: joint D and N with C at tau_205 vs at 10 tau_205: %s"
+                  % (stat, "UNCHANGED" if same else "CHANGED (tau_205: D %s, N %s | 10 tau: D %s, N %s)"
+                     % (fmt_runs(runs(Dc)), fmt_runs(runs(Nc)), fmt_runs(runs(D10)), fmt_runs(runs(N10)))))
+            if not same:
+                changed.append(stat)
+        for g in grids:  # information: the other grid and cutoff
+            for c in CUTS:
+                if (g, c) == ("ours", CUTS[0]):
+                    continue
+                for stat in ("shape", "rate"):
+                    print("    [information] %-4s c=%-6g %-5s: %s" % (g, c, stat, "unchanged" if joint(g, c, stat, ["B", "C"]) ==
+                                                                        joint(g, c, stat, ["B", "C10"]) else "CHANGED"))
+        if changed:
+            C_final = False
+            print("  the headline sets change between thresholds (%s): family C does NOT enter section 5" % ", ".join(changed))
+    print("  family C in section 5: %s" % ("YES" if C_final else "NO -- every statement is under family B only"))
+
     print("\n=== sets (section 5) ===")
     terms = {}
+    heads = ["B", "C"] if C_final else ["B"]
     for g in grids:
         for c in CUTS:
             tag = "PRIMARY" if c == CUTS[0] else "sensitivity"
-            for stat, va, ab in (("shape", "sv", "sa"), ("rate", "rv", "ra")):
-                per = {}
+            for stat in ("shape", "rate"):
                 for f in fams:
-                    if res[(g, f)]["stop"] and f in ("B", "C", "Bp"):
-                        per[f] = None
-                        continue
-                    Rf = res[(g, f)]["R"][c]
-                    Df = [v and x for v, x in zip(Rf[va], Rf[ab])]
-                    Nf = [v and not x for v, x in zip(Rf[va], Rf[ab])]
-                    per[f] = (Df, Nf, Rf[va])
-                    print("  %-4s c=%-6g %-11s %-5s %-2s D_f %s | N_f %s | unavailable %d"
-                          % (g, c, tag, stat, f, fmt_runs(runs(Df)), fmt_runs(runs(Nf)), sum(not v for v in Rf[va])))
-                heads = [f for f in ("B", "C") if f in fams]
-                if any(per.get(f) is None for f in heads):
+                    Df, Nf, vf = sets_for(g, c, stat, f)
+                    print("  %-4s c=%-6g %-11s %-5s %-3s D_f %s | N_f %s | unavailable %d%s"
+                          % (g, c, tag, stat, f, fmt_runs(runs(Df)), fmt_runs(runs(Nf)), sum(not v for v in vf),
+                             "  [STOPPED]" if res[(g, f)]["stop"] else ""))
+                if any(res[(g, f)]["stop"] for f in heads):
                     print("  %-4s c=%-6g %-11s %-5s JOINT: a headline family STOPPED; no joint statement" % (g, c, tag, stat))
                     continue
-                both = [all(per[f][2][k] for f in heads) for k in range(len(RHOS))]
-                D = [both[k] and all(per[f][0][k] for f in heads) for k in range(len(RHOS))]
-                Nn = [both[k] and all(per[f][1][k] for f in heads) for k in range(len(RHOS))]
+                D, Nn = joint(g, c, stat, heads)
                 kt = terminal(D)
                 terms[(g, c, stat)] = kt
-                qual = "" if "C" in heads else "  [under family B only]"
+                qual = "  [B and C]" if C_final else "  [under family B only]"
                 print("  %-4s c=%-6g %-11s %-5s JOINT D %s | N %s | rho* %s%s"
                       % (g, c, tag, stat, fmt_runs(runs(D)), fmt_runs(runs(Nn)), fmt_term(kt), qual))
 

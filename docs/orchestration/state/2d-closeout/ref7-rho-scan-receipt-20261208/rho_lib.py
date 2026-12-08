@@ -48,6 +48,34 @@ def factor(x):
     return s[:, None] * root
 
 
+def trunc_root_eigh(r, thr):
+    """Family C, director ruling 2026-12-08: every eigenvalue of R with |lambda| <= thr * lambda_max is set to 0
+    (positive and negative alike) before the root; a negative one beyond it raises NotPSD. Production root (eigh)."""
+    lam, u = np.linalg.eigh(sym(r))
+    lmax = lam.max()
+    if lam.min() < -thr * lmax:
+        raise NotPSD("lambda_min/lambda_max = %.3e beyond -%.2e" % (lam.min() / lmax, thr))
+    keep = lam > thr * lmax
+    return (u[:, keep] * np.sqrt(lam[keep])) @ u[:, keep].T, int((~keep).sum())
+
+
+def trunc_root_svd(r, thr):
+    """The independent root (SVD, not eigh): R = W S V^T; singular values <= thr * s_max are set to 0, which for a
+    symmetric matrix is |lambda| <= thr * lambda_max; a kept direction with w_i . v_i < 0 is a negative eigenvalue."""
+    w, sv, vt = np.linalg.svd(sym(r))
+    keep = sv > thr * sv.max()
+    sign = np.einsum("ij,ji->i", w.T, vt.T)
+    if np.any(sign[keep] < 0):
+        raise NotPSD("a kept singular direction has a negative eigenvalue")
+    return (w[:, keep] * np.sqrt(sv[keep])) @ w[:, keep].T, int((~keep).sum())
+
+
+def factor_trunc(x, thr, root=trunc_root_eigh):
+    s, r = corr(x)
+    rt, nz = root(r, thr)
+    return s[:, None] * rt, nz
+
+
 def k0_B(q, v):
     return factor(q) @ factor(v).T
 
@@ -56,9 +84,12 @@ def k0_Bp(q, v):
     return psd_root(q)[0] @ psd_root(v)[0]
 
 
-def k0_C(q_stat, q_syst, v_stat, v_syst):
-    """C: stat with stat and syst with syst; Q's seed and run-period terms are unpaired (they enter only via Q)."""
-    return factor(q_stat) @ factor(v_stat).T + factor(q_syst) @ factor(v_syst).T
+def k0_C(q_stat, q_syst, v_stat, v_syst, thr=None, root=trunc_root_eigh):
+    """C: stat with stat and syst with syst; Q's seed and run-period terms are unpaired (they enter only via Q).
+    Each R_X is truncated at thr * lambda_max before its root (director ruling 2026-12-08); thr defaults to tau_205."""
+    thr = tau(205) if thr is None else thr
+    f = lambda x: factor_trunc(x, thr, root)[0]
+    return f(q_stat) @ f(v_stat).T + f(q_syst) @ f(v_syst).T
 
 
 def jac(x, a):
