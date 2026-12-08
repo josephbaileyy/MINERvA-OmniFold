@@ -1,0 +1,12 @@
+BLOCKER 1: RESOLVED. The director must bind one independently sourced K3 target before the control runs, with its ledger row, matching input digests, grid, and inverse. Section 1 identifies 0.929 and 0.943 as candidates. K3 remains unresolved pending verified provenance.
+
+BLOCKER 2: NOT RESOLVED. G1 accepts slightly indefinite source blocks, for which a real PSD square root need not exist. K4’s \(10^{-10}\) relative tolerance also permits discrepancies between the source sums and the pinned marginals. Neither check establishes the lemma’s exact hypotheses. Smallest fix: require PSD source blocks and exact marginal reconstruction for headline C, specify how roundoff is distinguished from a failed hypothesis, and omit C if either requirement cannot be established. Keep any clipped version sensitivity-only.
+
+BLOCKER 3: RESOLVED. The intersections give the correct inclusive runs on points valid for both families, separately for shape and rate. A missing point breaks the terminal run, and the rule covers both an absent terminal run and one spanning the entire grid. Section 5 defines the B-only sets when C is omitted.
+
+NEW BLOCKERS:
+
+1. Sections 2 and 6 conflict with the B-only fallback. A missing P1 block triggers both a whole-scan STOP and omission of C, and the “all PASS” requirement conflicts with continuing after G1 fails. Limit whole-scan input stops to shared inputs and make P1, G1, and C’s reconstruction checks eligibility gates for C.
+2. Section 5 permits saying “below the bar” on \(N\)’s runs, but \(N\) includes equality at \(p_s=0.05\) or \(z=2\). Use “do not exceed the bar” for those runs.
+
+DELTA VERDICT: NOT RESOLVED

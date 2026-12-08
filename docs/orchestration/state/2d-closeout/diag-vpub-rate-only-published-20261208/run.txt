@@ -1,0 +1,15 @@
+grid: E and release pT edges [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]
+
+=== controls (np.linalg.pinv, as the producers) ===
+  full                           434.894363  / 205 = 2.121436   committed 434.89 / 205   PASS
+  Jacobian shape (J at X_pub)    426.208485  / 204 = 2.089257   committed 426.21 / 204   PASS
+  null-vector component of Delta_s along a_P: 3.706e-18 (expected 0: both shapes use a_P)
+
+=== V_pub rate-only, published edges ===
+  a_P.E      = 3.068738e-38
+  a_P.X_pub  = 3.039011e-38
+  ratio      = 1.009782
+  a_P^T V a_P = 1.962277e-78   (relative sigma of the integral 0.0461)
+  rate-only  = 0.045033
+
+RESULT: OK

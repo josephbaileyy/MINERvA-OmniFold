@@ -1,0 +1,31 @@
+You are a referee for a statistics design declaration in a particle-physics analysis. Read ONLY the files in this
+directory's in/ folder. Do not open, list or search any other path on this machine. In particular, open nothing whose
+path contains cov2d, t2a, regrade, g2r, ibu-coverage, ibucov, q_205, production_cov, ptmc or center2d. Write nothing
+except your final message.
+
+Files:
+- in/DECLARATION.md: the declaration under review (rev 1).
+- in/pr1874-README.md.txt and in/pr1874-run.txt: the committed receipt the declaration builds on (Q_R alone vs Ref. [7]).
+- in/note-excerpts.txt: the note and records lines the declaration cites, with line numbers.
+- in/release-README.txt and in/cov_ptpl_minerva_inclusive_6GeV_*.txt: the public release (text, 3 significant figures).
+- in/vpub_text_components.py and its output: the declaration's eigenvalue claims about the text components. You may
+  rerun it: python3 -I in/vpub_text_components.py in
+
+Task: one full read. Check, with derivations where they matter:
+1. The PSD lemma (section 3) and whether each model's PSD claim is right, including model A's stated condition and
+   the claim that model B is invariant under a common per-bin rescaling while B' is not.
+2. The shape-only statistic (section 4): the delta-method form of M_s with J at each side's own spectrum, the
+   argument for one area vector a for both shapes, the exact null direction, and the 204-dim complement evaluation.
+   Is anything inconsistent between the shape (one a) and the rate (own areas)?
+3. The rate-only formula and its STOP condition.
+4. The rules (section 5): the definitions of rho*_s and rho*_rate, the convexity remark, the bracket rule using B
+   and C, and the labelling (nominal p, Hotelling). Are they fixed tightly enough that no choice is left after
+   results are seen?
+5. The controls (section 6): are K1-K8 and G1-G2 sufficient to catch a sign error, a factor error, a wrong
+   placement, a cutoff mismatch, or a grid mismatch? Is any control's target or tolerance wrong given the receipt?
+6. Every number and line citation in the declaration against the packet files.
+7. Anything the declaration leaves open that would let the computing lane choose after seeing results.
+
+Output: a verdict line "VERDICT: ACCEPT | ACCEPT WITH MINOR | REVISE", then numbered findings, each tagged BLOCKER,
+MAJOR or MINOR, each with the section, what is wrong, why (a derivation or a cited line), and the smallest fix.
+End with a line "COUNTS: <n> BLOCKER, <n> MAJOR, <n> MINOR".
