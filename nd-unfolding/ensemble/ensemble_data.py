@@ -45,6 +45,8 @@ finally:
 WRITERS = ("s5p_numerics", "s5p_universe")
 SCHEMA = "ensemble-data/1"
 TABLE_SCHEMA = "ensemble-kinematics/1"
+# This wrapper writes the bound 135 definition only; the 139 mode is a separate bound revision (declaration §0.1).
+DEFINITION = "135"
 DONE = "ensemble_data.done"
 RC_FAIL, RC_STOP = 3, 8
 
@@ -333,7 +335,7 @@ def base_rows(path, npz_sha, flat_index):
     evw_table = evw.build_table(inputs, np.float64(1), flat_index)
     table = {key: evw_table[key] for key in COLUMNS}
     table["meta"] = meta_array({
-        "schema": TABLE_SCHEMA, "input_npz_sha256": npz_sha, "n_rows": table["entry"].size,
+        "schema": TABLE_SCHEMA, "definition": DEFINITION, "input_npz_sha256": npz_sha, "n_rows": table["entry"].size,
         "entry_sha256": common.entry_sha256(table["entry"]), "edges_sha256": common.edges_sha256(edges),
     })
     return table, inputs["pass_truth"], edges
@@ -367,7 +369,10 @@ def load_table(path, args, flat_index):
     expected, mask, edges = base_rows(Path(args.npz), args.expect_npz_sha256, flat_index)
     if not all(evw.same_bits(table[key], value) for key, value in expected.items()):
         raise Stop("C-ROW: the table does not reproduce the pinned signal dump")
-    common.check_row(metadata(table), table["entry"])
+    table_meta = metadata(table)
+    common.check_entry(table_meta, table["entry"])
+    if table_meta.get("definition") != DEFINITION or table_meta.get("input_npz_sha256") != args.expect_npz_sha256:
+        raise Stop("C-ROW: the table's definition or signal dump is not this run's")
     return table, before, mask, edges
 
 
@@ -393,7 +398,7 @@ def reporting_grid(edges):
     return vol, fm
 
 
-def read_column(path, written_digest, in_memory, expected_meta, shared_entry):
+def read_column(path, written_digest, in_memory, expected_meta, shared_entry, table_meta, table_sha256):
     digest, arrays = common.read_npz_hashed(path)
     if digest != written_digest or set(arrays) != {"w", "meta"}:
         raise common.Refused("C-FILE: column digest or members differ")
@@ -401,7 +406,7 @@ def read_column(path, written_digest, in_memory, expected_meta, shared_entry):
     dtype = meta.get("dtype")
     if not isinstance(dtype, str) or dtype not in common.F_RTOL or weights.dtype != np.dtype(dtype):
         raise common.Refused("C-FILE: column array dtype differs from its meta")
-    common.check_row(meta, shared_entry)
+    common.check_row(meta, table_meta, table_sha256, shared_entry)
     if meta != expected_meta or weights.shape != shared_entry.shape or not evw.same_bits(weights, in_memory):
         raise common.Refused("C-FILE: column bytes, shape or meta differ from what was written")
     return digest, weights
@@ -480,7 +485,7 @@ def check_fine_index(coords, fine_index, edges):
     return {"n_inside": int(np.count_nonzero(inside)), "pass": bool(equal)}
 
 
-def write_column(work, entry, weights, record):
+def write_column(work, entry, weights, record, table_meta):
     controls = record["controls"]
     controls["C-ENTRY"] = evw.check_entries(entry)
     if not controls["C-ENTRY"]["pass"]:
@@ -488,13 +493,14 @@ def write_column(work, entry, weights, record):
 
     dtype = record["dtype"]
     column = common.make_column(entry, entry, weights, dtype)
-    meta = common.column_meta(entry, entry, dtype, input_npz_sha256=record["input_npz_sha256"],
-                              table_sha256=record["table_sha256"])
+    meta = common.column_meta(entry, entry, dtype, definition=DEFINITION,
+                              input_npz_sha256=record["input_npz_sha256"], table_sha256=record["table_sha256"],
+                              product_identity_sha256=record["product_identity_sha256"])
     column_path = work / f'{record["stem"]}.w.npz'
     started = time.monotonic()
     written = common.write_npz_x(column_path, {"w": column, "meta": meta_array(meta)})
     record["seconds_write_column"] = time.monotonic() - started
-    column_sha, saved = read_column(column_path, written, column, meta, entry)
+    column_sha, saved = read_column(column_path, written, column, meta, entry, table_meta, record["table_sha256"])
     controls["C-FILE"] = {"pass": True}
     controls["C-ROW"] = {"pass": True}
     return column_path, column_sha, saved, meta
@@ -547,7 +553,7 @@ def column_controls(work, inputs, pushes, table, base_mask, edges, jitter, trace
         raise common.Refused("C-GRID: driver maps do not reproduce the captured extraction")
     controls["C-GRID"] = {"pass": True}
     entry, dtype = table["entry"], record["dtype"]
-    column_path, column_sha, saved, meta = write_column(work, entry, weights, record)
+    column_path, column_sha, saved, meta = write_column(work, entry, weights, record, metadata(table))
     controls["C-F"], controls["C-SELF"], hist = check_precision(
         saved, dtype, sample, inputs, maps, extract, ref_xsec, grid, table["fine_index"]
     )
@@ -566,10 +572,14 @@ def column_controls(work, inputs, pushes, table, base_mask, edges, jitter, trace
     return column_path, column_sha, coords, weights, maps["good"].ravel(order="C")
 
 
-def union_controls(work, coords, weights, fine_index, ref_xsec, edges, flat_index, good, record):
+def union_controls(work, coords, weights, fine_index, product, edges, flat_index, good, record):
+    ref_xsec = product["xsec_flat"]
     union, union_edges = common.union_histogram(coords, weights, fine_index, ref_xsec, edges,
                                                 flat_index, good_flat=good)
-    meta = {"schema": common.SCHEMA_UNION, "product_sha256": record["product_sha256"],
+    # The link to the product is its rerun-stable identity, not the raw sha256 (which changes with slurm_job;
+    # second read 3, finding 1). The raw sha256 is in run.json and SHA256SUMS.
+    meta = {"schema": common.SCHEMA_UNION, "definition": DEFINITION,
+            "product_identity_sha256": record["product_identity_sha256"],
             "input_npz_sha256": record["input_npz_sha256"], "table_sha256": record["table_sha256"],
             "fine_edges_sha256": common.edges_sha256(edges), "union_edges_sha256": common.edges_sha256(union_edges),
             "code_sha256": wrapper_code_digests()}
@@ -589,6 +599,8 @@ def union_controls(work, coords, weights, fine_index, ref_xsec, edges, flat_inde
     controls["C-UNION (b)"] = check_union_published(readback["union_xsec"], saved_edges, coords,
                                                     weights, fine_index, ref_xsec, edges)
     controls["C-IDX"] = check_fine_index(coords, fine_index, edges)
+    common.check_product_link(metadata(readback), product)
+    controls["C-LINK"] = {"product_identity_sha256": record["product_identity_sha256"], "pass": True}
     # The union controls above ran on the side file as read back from disk (read_npz_hashed).
     controls["C-READBACK"] = {"side_file_sha256": read_digest, "pass": read_digest == digest}
     return path, digest
@@ -672,7 +684,8 @@ def run_member(a, out, protected, record):
     if not controls["C-BIND"]["pass"]:
         raise Stop("C-BIND: rerun does not reproduce the reference")
 
-    record.update(product_sha256=product_sha, stem=target.stem,
+    record.update(product_sha256=product_sha, product_identity_sha256=common.product_identity_sha256(remade),
+                  stem=target.stem,
                   seconds_unfold=metadata(remade).get("seconds_unfold"),
                   numpy_version=np.__version__, python_version=sys.version.split()[0],
                   lightgbm_version=getattr(sys.modules.get("lightgbm"), "__version__", None))
@@ -684,7 +697,7 @@ def run_member(a, out, protected, record):
                 work, d, pushes, table, mask, edges, jitter, trace, grid, remade["xsec_flat"], record
             )
             side, side_sha = union_controls(work, coords, weights, table["fine_index"],
-                                            remade["xsec_flat"], edges, trace.flat_index, good, record)
+                                            remade, edges, trace.flat_index, good, record)
             verify_pins({**pins, **code, a.table: table_sha, a.reference: a.expect_reference_sha256,
                          target: product_sha})
             check_module_origins(code)

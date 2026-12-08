@@ -113,29 +113,71 @@ class DataTests(unittest.TestCase):
         path = self.root / "column.npz"
         entry = np.arange(3, dtype=np.uint32)
         weights = np.array([0., 2., 1.], dtype=np.float32)
-        meta = data.common.column_meta(entry, entry, "float32", input_npz_sha256="a" * 64,
+        table_meta = {"definition": "135", "input_npz_sha256": "a" * 64, "n_rows": 3,
+                      "entry_sha256": data.common.entry_sha256(entry)}
+        meta = data.common.column_meta(entry, entry, "float32", definition="135", input_npz_sha256="a" * 64,
                                        table_sha256="b" * 64)
+        args = (entry, table_meta, "b" * 64)
         variants = [
             ("valid", weights, meta, None),
             ("dtype", weights.astype(np.float64), meta, "dtype"),
             ("declared dtype", weights, {**meta, "dtype": "float64"}, "dtype"),
             ("row count", weights, {**meta, "n_rows": 2}, "C-ROW"),
-            ("table pin", weights, {**meta, "table_sha256": "c" * 64}, "meta"),
+            ("table pin", weights, {**meta, "table_sha256": "c" * 64}, "C-ROW: the table_sha256"),
+            ("definition", weights, {**meta, "definition": "139"}, "C-ROW: definition"),
+            ("no definition", weights, {k: v for k, v in meta.items() if k != "definition"}, "C-ROW: definition"),
+            ("signal dump", weights, {**meta, "input_npz_sha256": "d" * 64}, "C-ROW: the input_npz"),
             ("signed zero", np.array([-0., 2., 1.], dtype=np.float32), meta, "bytes"),
         ]
         for case, arr, header, error in variants:
             with self.subTest(case=case):
                 digest = data.common.write_npz_x(path, {"w": arr, "meta": data.meta_array(header)})
                 if error is None:
-                    got, stored = data.read_column(path, digest, weights, meta, entry)
+                    got, stored = data.read_column(path, digest, weights, meta, *args)
                     self.assertEqual(got, digest)
                     self.assertEqual(stored.dtype, np.dtype("float32"))
                     with self.assertRaisesRegex(data.common.Refused, "digest"):
-                        data.read_column(path, "c" * 64, weights, meta, entry)
+                        data.read_column(path, "c" * 64, weights, meta, *args)
                 else:
                     with self.assertRaisesRegex(data.common.Refused, error):
-                        data.read_column(path, digest, weights, meta, entry)
+                        data.read_column(path, digest, weights, meta, *args)
                 path.unlink()
+
+    def test_row_check_refuses_a_column_from_another_table_with_equal_entries(self):
+        # Second read 3, finding 4: a 135 column and the 139 table can share entries; C-ROW must still refuse.
+        entry = np.array([0, 2, 5], dtype=np.uint32)
+        t135 = {"definition": "135", "input_npz_sha256": "a" * 64, "n_rows": 3,
+                "entry_sha256": data.common.entry_sha256(entry)}
+        t139 = {**t135, "definition": "139", "input_npz_sha256": "e" * 64}
+        col = data.common.column_meta(entry, entry, "float32", definition="135", input_npz_sha256="a" * 64,
+                                      table_sha256="b" * 64)
+        data.common.check_row(col, t135, "b" * 64, entry)
+        for table_meta, table_sha, error in ((t139, "b" * 64, "definition"), (t135, "f" * 64, "table_sha256"),
+                                             ({**t135, "input_npz_sha256": "e" * 64}, "b" * 64, "input_npz")):
+            with self.subTest(error=error), self.assertRaisesRegex(data.common.Refused, error):
+                data.common.check_row(col, table_meta, table_sha, entry)
+
+    def test_product_identity_ignores_exactly_the_per_run_fields(self):
+        # Second read 3, finding 1: two jobs reproduce a product bit for bit except slurm_job; the side files'
+        # link must be equal, and any other change must move it.
+        def product(**meta):
+            base = {"seconds_unfold": 1.0, "slurm_job": "1", "argv": ["x"], "refinement": {"seconds": 2.0, "k": 3}}
+            base.update(meta)
+            return {"xsec_flat": np.arange(4.0), "shape": np.array([2, 2]), "meta": data.meta_array(base)}
+        ident = data.common.product_identity_sha256
+        a = product()
+        self.assertNotEqual(data.common.sha256_bytes(str(a["meta"]).encode()),
+                            data.common.sha256_bytes(str(product(slurm_job="2")["meta"]).encode()))
+        self.assertEqual(ident(a), ident(product(slurm_job="2", seconds_unfold=9.0, refinement={"seconds": 7.0, "k": 3})))
+        moved = {**a, "xsec_flat": np.array([0.0, 1.0, 2.0, 3.0 + 2 ** -50])}
+        for case, other in (("argv", product(argv=["y"])), ("nested", product(refinement={"seconds": 2.0, "k": 4})),
+                            ("array", moved), ("dtype", {**a, "shape": np.array([2, 2], np.int32)}),
+                            ("member", {**a, "extra": np.zeros(1)})):
+            with self.subTest(case=case):
+                self.assertNotEqual(ident(a), ident(other))
+        data.common.check_product_link({"product_identity_sha256": ident(a)}, product(slurm_job="2"))
+        with self.assertRaisesRegex(data.common.Refused, "C-LINK"):
+            data.common.check_product_link({"product_identity_sha256": ident(a)}, moved)
 
     def test_union_published_catches_sliver_move_with_hadronic_cancellation(self):
         fine = [np.array(data.common.OUR_PT), np.array([0., 5.]), np.array([0., 1., 2.]),
@@ -308,7 +350,18 @@ class DataTests(unittest.TestCase):
                                 "product/ensemble-union/data_b-_j-.union.npz"])
         with np.load(out / side[1], allow_pickle=False) as arrays:
             meta = json.loads(str(arrays["meta"]))
-        self.assertFalse({"slurm_job", "slurm_step", "seconds_write_union"} & meta.keys())
+        self.assertFalse({"slurm_job", "slurm_step", "seconds_write_union", "product_sha256"} & meta.keys())
+        self.assertEqual(meta["definition"], "135")
+        self.assertEqual(meta["product_identity_sha256"], run["product_identity_sha256"])
+        self.assertTrue(run["controls"]["C-LINK"]["pass"])
+        product = out / "product" / "data_b-_j-.npz"
+        with np.load(product, allow_pickle=False) as arrays:
+            self.assertEqual(data.common.product_identity_sha256(dict(arrays)), meta["product_identity_sha256"])
+        self.assertEqual(data.common.sha256_file(product), run["product_sha256"])
+        with np.load(out / side[0], allow_pickle=False) as arrays:
+            column_meta = json.loads(str(arrays["meta"]))
+        self.assertEqual(column_meta["definition"], "135")
+        self.assertEqual(column_meta["product_identity_sha256"], run["product_identity_sha256"])
         self.assertEqual(set(meta["code_sha256"]), {"ensemble_data.py", "ensemble_common.py"})
 
     def test_fine_index_check_catches_a_moved_row(self):

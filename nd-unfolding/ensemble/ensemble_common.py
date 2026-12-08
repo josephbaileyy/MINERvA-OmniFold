@@ -30,6 +30,8 @@ import numpy as np
 
 SCHEMA_UNION = "ensemble-union/1"
 SCHEMA_COLUMN = "ensemble-column/1"
+# the truth definitions a kinematics table, column or side file is written under (declaration §0.1, DEF)
+DEFINITIONS = ("135", "139")
 OUR_PT = (0.0, 0.07, 0.15, 0.25, 0.33, 0.4, 0.47, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5)
 PUB_PT = (0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5)
 UNION_PT = tuple(sorted(set(OUR_PT) | set(PUB_PT)))      # 18 edges, 17 bins
@@ -254,13 +256,28 @@ def column_meta(shared_entry, entry, dtype: str, **fields) -> dict:
             "n_rows_present": int(np.asarray(entry).size), "dtype": dtype, **fields}
 
 
-def check_row(meta: dict, shared_entry) -> None:
-    """C-ROW, on every read: the column was written against this shared entry column."""
+def check_entry(meta: dict, shared_entry) -> None:
+    """The row count and entry digest in meta are this entry column's."""
     if int(meta.get("n_rows", -1)) != int(np.asarray(shared_entry).size):
-        raise Refused(f"C-ROW: the column has n_rows {meta.get('n_rows')}, the kinematics file "
+        raise Refused(f"C-ROW: the meta has n_rows {meta.get('n_rows')}, the kinematics file "
                       f"{np.asarray(shared_entry).size}")
     if meta.get("entry_sha256") != entry_sha256(shared_entry):
-        raise Refused("C-ROW: the column's entry_sha256 is not the kinematics file's")
+        raise Refused("C-ROW: the meta's entry_sha256 is not the kinematics file's")
+
+
+def check_row(meta: dict, table_meta: dict, table_sha256: str, shared_entry) -> None:
+    """C-ROW, on every read: the column or side file was written against THIS kinematics table. Equal entries are not
+    enough: the 139 patch can change truth E_avail and keep the same selected rows (second read 3, finding 4), so the
+    definition, the signal dump's digest and the table file's own digest must match too."""
+    check_entry(meta, shared_entry)
+    check_entry(table_meta, shared_entry)
+    definition = meta.get("definition")
+    if definition not in DEFINITIONS or definition != table_meta.get("definition"):
+        raise Refused(f"C-ROW: definition {definition!r} is not the table's {table_meta.get('definition')!r}")
+    if meta.get("input_npz_sha256") != table_meta.get("input_npz_sha256"):
+        raise Refused("C-ROW: the input_npz_sha256 is not the table's")
+    if meta.get("table_sha256") != table_sha256:
+        raise Refused("C-ROW: the table_sha256 is not this table file's")
 
 
 def check_f(column, dtype: str, rehist, xsec_flat, cells) -> dict:
@@ -298,6 +315,28 @@ def strip_per_run(meta: dict) -> dict:
     for f in PER_RUN:
         _drop(m, f)
     return m
+
+
+def product_identity_sha256(arrays: dict) -> str:
+    """A product's identity across reruns, for the side files' link to it (C-REPEAT): every non-meta array (name,
+    dtype, shape, length and bytes, in name order) and the meta with exactly the PER_RUN fields removed, as canonical
+    JSON. Two products equal in check_rerun's sense have the same identity; the raw file sha256, which changes with
+    slurm_job (s5p_numerics.py:203-217), stays in run.json."""
+    h = hashlib.sha256()
+    for name in sorted(k for k in arrays if k != "meta"):
+        a = np.ascontiguousarray(arrays[name])
+        raw = a.tobytes()
+        h.update(json.dumps([name, a.dtype.str, list(a.shape), len(raw)]).encode() + b"\0" + raw)
+    if "meta" in arrays:
+        meta = strip_per_run(json.loads(str(arrays["meta"])))
+        h.update(b"meta\0" + json.dumps(meta, sort_keys=True, separators=(",", ":")).encode())
+    return h.hexdigest()
+
+
+def check_product_link(side_meta: dict, product_arrays: dict) -> None:
+    """A side file belongs to this product: its product_identity_sha256 is the product's, recomputed."""
+    if side_meta.get("product_identity_sha256") != product_identity_sha256(product_arrays):
+        raise Refused("C-LINK: the side file's product_identity_sha256 is not this product's")
 
 
 def check_rerun(remade: dict, saved: dict) -> dict:
