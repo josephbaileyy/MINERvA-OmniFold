@@ -377,7 +377,9 @@ None is over 10 KB, so none needs the fix now. A future U phase (U-B, §4) fills
     paths.
   - The connect's own list code refuses whitespace.
 - The whole submit runs against the stub ssh, which reads the list on stdin and computes RECEIVED itself:
-  - the happy path, with every ssh argv under 8,192 bytes and no bank path in any argv;
+  - the happy path, with no bank path in any argv, and every ssh command at or under 5,691 bytes. That is the
+    longest this template has sent to NERSC: U-A's remote sha256sum check, measured in its rig at U-A's M with the
+    same paths, which ran on 12-06. U-C's longest is that same check, at 5,584 bytes;
   - for both lists, five transit changes each refusing: the last line dropped, the last byte dropped, an extra
     LF, a NUL, and one path altered with the count unchanged;
   - a skipped path, and an extra line between RECEIVED and CHECKED, each refusing;

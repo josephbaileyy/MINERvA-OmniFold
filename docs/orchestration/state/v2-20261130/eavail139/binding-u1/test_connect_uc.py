@@ -74,7 +74,10 @@ NEW = '''if "RECEIVED" in cmd:
 ''' + OLD
 assert h.STUB.count(OLD) == 1
 h.STUB = h.STUB.replace(OLD, NEW, 1)
-ARGV_BOUND = 8192          # every ssh command line of the U-C submit stays under this
+# every ssh command line of the U-C submit stays at or under the longest one NERSC has taken from this template: U-A's
+# remote sha256sum check, 5,691 bytes in test_connect_u1's rig at U-A's M (same paths), which ran on 12-06
+# (receipts/submit-ua-20261206/remote-sha.txt). U-C's longest is that same check, 5,584 bytes (read ucfix-r1 MINOR).
+ARGV_BOUND = 5691
 
 
 def setUpModule():
@@ -126,7 +129,7 @@ class TestSubmitDelivery(Case):
         self.assertEqual(rc, 0, out)
         calls = r.calls()
         self.assertEqual(sum("sbatch --parsable" in c for c in calls), 1)
-        self.assertLess(max(len(c) for c in calls), ARGV_BOUND, max(calls, key=len)[:300])
+        self.assertLessEqual(max(len(c) for c in calls), ARGV_BOUND, max(calls, key=len)[:300])
         canon, reused = expected_lists(r.clone)
         self.assertGreater(len(canon), 600)
         o = r.t / "OUT"
