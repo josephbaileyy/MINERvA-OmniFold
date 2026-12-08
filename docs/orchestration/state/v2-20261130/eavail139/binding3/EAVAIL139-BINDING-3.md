@@ -352,25 +352,28 @@ then `fill_connect_b3.py fill`):
 - `eavail139_b3p.sbatch.template`: comments only. The driver `eavail139_b3_job.py` is unchanged (`32885249`).
 
 **Tests (fail at `a08982da`, pass at rev 2; receipts under `receipts/local-20261207/`).**
-- `test_eavail139_patch.py`, 5 new tests (PyROOT). One runs the real collector on the stub loop through `npz --rows
-  current`: stdout is exactly one JSON object and the `[INFO] signal: kept=` line is on stderr. Four are
-  `TestStdoutGuard` cases (the fourth added after read p-rev2-r1): a child whose mode writes through `print`, `sys.stdout.write`,
+- `test_eavail139_patch.py`, 6 new tests (PyROOT). One runs the real collector on the stub loop through `npz --rows
+  current`: stdout is exactly one JSON object and the `[INFO] signal: kept=` line is on stderr. Five are
+  `TestStdoutGuard` cases (two added after read p-rev2-r1): a child whose mode writes through `print`, `sys.stdout.write`,
   a buffered `sys.__stdout__.write`, `os.write(1)` and unflushed libc `printf`, on a clean run, a refusal and an
-  unexpected exception, with fd 1 and `sys.stdout` restored afterwards.
-- `test_eavail139_equiv.py`, 30 tests become 44: 14 new and 5 rewritten (by an AST diff against `a08982da`). `TestAlign`
+  unexpected exception and with a caller-replaced `sys.stdout`, with fd 1 and `sys.stdout` restored afterwards.
+- `test_eavail139_equiv.py`, 30 tests become 45: 15 new and 5 rewritten (by an AST diff against `a08982da`). `TestAlign`
   now uses the q3/W layout and adds the E_avail-column case, a two-sentinel row, the strict threshold, the digest, the
   default digest refusing 2,801 rows at other indices, the digest's encoding against a `struct`-built known answer,
-  the default pins and the row balance. `TestCvReadFixture` checks the pins against the read. `TestStdoutGuard` (2) is
-  the equiv tool's guard and its refusal's atime evidence. The guard children drop `PYTHONUNBUFFERED`, so no kill
+  the default pins and the row balance. `TestCvReadFixture` checks the pins against the read. `TestStdoutGuard` (3) is
+  the equiv tool's guard, a replaced `sys.stdout`, and its refusal's atime evidence. The guard children drop `PYTHONUNBUFFERED`, so no kill
   depends on inherited buffering.
 - `test_connect_b3p.py`: three families, and the quota literals recomputed for the new NEED_BYTES (17.966 passes,
   17.967 refuses).
 
-**Mutants.** The equiv tool has 11 new ones (`REV2_*` in `mutants_eavail139_b3.py`, each killed by its named test). The
-full runner, 94 driver and equiv mutants, killed 94 of 94 (`receipts/local-20261207/mutants-b3-rev2-run.txt`). The patch tool has 5 new ones (`P_REV2_*` in `eavail139_mutation.py`), and
-`P_REPORT_ATIME_OFF` is re-anchored on `_main`'s `return 3, None`. These six ran against the full patch test file and killed 6 of 6 (`receipts/local-20261207/mutants-patch-rev2-run.txt`). The
-other 208 patch mutants were NOT re-run. Their anchors sit outside `main` and still occur exactly once (`--check`:
-214, none bad), but this is a stated limit, not a measurement.
+**Mutants (at `b79ee981`; receipts `receipts/local-20261207/mutants-{b3,patch}-rev2-run.txt`).** The equiv tool has 15
+new ones (`REV2_*` in `mutants_eavail139_b3.py`, each killed by its named test). The full b3 runner, 98 driver and
+equiv mutants, killed 98 of 98. The patch tool has 6 new ones (`P_REV2_*` in `eavail139_mutation.py`), and
+`P_REPORT_ATIME_OFF` is re-anchored on `_main`'s `return 3, None`. These 7 ran against the full patch test file and
+killed 7 of 7. The other 208 patch mutants were NOT re-run. Their anchors sit outside the guard and `main`'s returns
+and still occur exactly once (`--check`: 215, none bad), but this is a stated limit, not a measurement. Two mutants
+(no Python redirect; no `sys.__stdout__` flush) are equivalent while `sys.stdout` is the fd-1 stream, because the
+entry flush then drains both into stderr. The replaced-`sys.stdout` test separates them, and kills both.
 
 **Price (basis: rev 1's measured steps, from the fetched stdout and steps.json).** Rev 1 charged 0.154 node-h
 (555 s). Measured rev-1 steps: patch b5_PA 184.3 s (16.8 M rows); patch mp1_em_p1 354.2 s (32.8 M rows); re-dump

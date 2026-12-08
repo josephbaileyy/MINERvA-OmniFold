@@ -22,3 +22,15 @@ FAILED test_eavail139_equiv.py::TestAlign::test_the_threshold_is_below_minus_900
 FAILED test_eavail139_equiv.py::TestCvReadFixture::test_the_index_digest_is_the_reads
 FAILED test_eavail139_equiv.py::TestStdoutGuard::test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr
 14 failed, 27 passed in 0.75s
+
+# after read p-rev2-r1: the read-fix tests (at their 1cf70b0d version) against the code at 122f2200 (the rev-2 head the read saw; git archive 122f2200 into a scratch dir): they must fail
+## binding3/test_eavail139_equiv.py
+FAILED test_eavail139_equiv.py::TestStdoutGuard::test_a_refusal_after_a_read_keeps_its_atime_evidence
+FAILED test_eavail139_equiv.py::TestStdoutGuard::test_a_refusal_prints_one_json_and_the_noise_goes_to_stderr
+2 failed, 42 passed in 0.41s
+## nd-unfolding/tests/test_eavail139_patch.py -k 'StdoutGuard or p_rev2'
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_a_clean_run_prints_only_the_json
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_a_refusal_prints_nothing_on_stdout
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_an_unexpected_exception_restores_stdout
+FAILED tests/test_eavail139_patch.py::TestStdoutGuard::test_fd1_is_restored_after_main
+4 failed, 1 passed, 149 deselected in 6.46s

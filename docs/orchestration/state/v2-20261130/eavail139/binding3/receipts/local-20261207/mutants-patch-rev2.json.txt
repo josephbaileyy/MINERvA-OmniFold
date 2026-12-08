@@ -2,9 +2,9 @@
  "schema": "eavail139-mutation/2",
  "kill_rule": "failure",
  "work": "/Users/josephbailey/wt-eav139-mut",
- "head": "23522e082c4a6f16df35b4b96ec90184c1f3095f",
+ "head": "b79ee9817c86d7f7c0abf3c9244f7775c80d63f4",
  "python": "/Users/josephbailey/ptmc-pyroot-venv/bin/python3",
- "runner_sha256": "1c121f350498f3d61e44a9ef4f4bdaab438334f3279943de546bb74d8a07ff5b",
+ "runner_sha256": "bb464ccb51a6e55ba50d46e0f4ad31cdedc05f7cbc5b6fb9eb2bf27618840091",
  "mutants": [
   {
    "name": "P_REPORT_ATIME_OFF",
@@ -23,8 +23,8 @@
      "type": "AssertionError"
     }
    ],
-   "seconds": 115.7,
-   "tail": "MeV is required\\n'\n\nnd-unfolding/tests/test_eavail139_patch.py:1858: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_refusal_reports_atime_changes_on_stderr\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 92 passed in 115.50s (0:01:55)\n"
+   "seconds": 107.8,
+   "tail": "MeV is required\\n'\n\nnd-unfolding/tests/test_eavail139_patch.py:1892: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestReadGuard::test_a_refusal_reports_atime_changes_on_stderr\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 94 passed in 107.55s (0:01:47)\n"
   },
   {
    "name": "P_REV2_NO_FD_REDIRECT",
@@ -43,8 +43,8 @@
      "type": "AssertionError"
     }
    ],
-   "seconds": 118.0,
-   "tail": " \"ok\": true}']\nE       ? ^\n\nnd-unfolding/tests/test_eavail139_patch.py:985: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestStdoutGuard::test_a_clean_run_prints_only_the_json\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 51 passed in 117.76s (0:01:57)\n"
+   "seconds": 159.5,
+   "tail": "\"ok\": true}']\nE       ? ^\n\nnd-unfolding/tests/test_eavail139_patch.py:1002: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestStdoutGuard::test_a_clean_run_prints_only_the_json\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 51 passed in 159.25s (0:02:39)\n"
   },
   {
    "name": "P_REV2_NO_PY_REDIRECT",
@@ -54,17 +54,17 @@
    ],
    "rc": 1,
    "verdict": "killed",
-   "why": "nd-unfolding.tests.test_eavail139_patch.TestPatch::test_p_rev2_npz_current_stdout_is_one_json_object AssertionError",
+   "why": "nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard::test_a_replaced_sys_stdout_still_gets_only_the_json AssertionError",
    "failures": [
     {
-     "classname": "nd-unfolding.tests.test_eavail139_patch.TestPatch",
-     "case": "test_p_rev2_npz_current_stdout_is_one_json_object",
+     "classname": "nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard",
+     "case": "test_a_replaced_sys_stdout_still_gets_only_the_json",
      "kind": "failure",
      "type": "AssertionError"
     }
    ],
-   "seconds": 78.7,
-   "tail": "ept=' not found in ''\n\nnd-unfolding/tests/test_eavail139_patch.py:482: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_p_rev2_npz_current_stdout_is_one_json_object\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 32 passed in 78.46s (0:01:18)\n"
+   "seconds": 123.5,
+   "tail": "E       ? ^\n\nnd-unfolding/tests/test_eavail139_patch.py:1014: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestStdoutGuard::test_a_replaced_sys_stdout_still_gets_only_the_json\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 53 passed in 123.27s (0:02:03)\n"
   },
   {
    "name": "P_REV2_NO_FFLUSH",
@@ -83,8 +83,8 @@
      "type": "AssertionError"
     }
    ],
-   "seconds": 171.6,
-   "tail": " \"ok\": true}']\nE       ? ^\n\nnd-unfolding/tests/test_eavail139_patch.py:985: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestStdoutGuard::test_a_clean_run_prints_only_the_json\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 51 passed in 171.30s (0:02:51)\n"
+   "seconds": 112.3,
+   "tail": "\"ok\": true}']\nE       ? ^\n\nnd-unfolding/tests/test_eavail139_patch.py:1002: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestStdoutGuard::test_a_clean_run_prints_only_the_json\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 51 passed in 112.04s (0:01:52)\n"
   },
   {
    "name": "P_REV2_NO_RESTORE",
@@ -103,8 +103,28 @@
      "type": "IndexError"
     }
    ],
-   "seconds": 41.4,
-   "tail": "dex out of range\n\nnd-unfolding/tests/test_eavail139_patch.py:808: IndexError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_a_symlink_planted_at_each_staged_bank_name_never_writes_through\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 13 passed in 41.03s\n"
+   "seconds": 43.0,
+   "tail": "dex out of range\n\nnd-unfolding/tests/test_eavail139_patch.py:808: IndexError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_a_symlink_planted_at_each_staged_bank_name_never_writes_through\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 13 passed in 42.73s\n"
+  },
+  {
+   "name": "P_REV2_DUNDER_FLUSH_OFF",
+   "path": "nd-unfolding/eavail139_patch.py",
+   "tests": [
+    "nd-unfolding/tests/test_eavail139_patch.py"
+   ],
+   "rc": 1,
+   "verdict": "killed",
+   "why": "nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard::test_a_replaced_sys_stdout_still_gets_only_the_json AssertionError",
+   "failures": [
+    {
+     "classname": "nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard",
+     "case": "test_a_replaced_sys_stdout_still_gets_only_the_json",
+     "kind": "failure",
+     "type": "AssertionError"
+    }
+   ],
+   "seconds": 133.1,
+   "tail": "_stdout__']\n\nnd-unfolding/tests/test_eavail139_patch.py:1014: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestStdoutGuard::test_a_replaced_sys_stdout_still_gets_only_the_json\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 53 passed in 132.78s (0:02:12)\n"
   },
   {
    "name": "P_REV2_LINE_DROPPED",
@@ -123,11 +143,11 @@
      "type": "AssertionError"
     }
    ],
-   "seconds": 79.9,
-   "tail": "ertionError: 0 != 1 :\n\nnd-unfolding/tests/test_eavail139_patch.py:484: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_p_rev2_npz_current_stdout_is_one_json_object\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 32 passed in 79.58s (0:01:19)\n"
+   "seconds": 66.7,
+   "tail": "ertionError: 0 != 1 :\n\nnd-unfolding/tests/test_eavail139_patch.py:484: AssertionError\n=========================== short test summary info ============================\nFAILED nd-unfolding/tests/test_eavail139_patch.py::TestPatch::test_p_rev2_npz_current_stdout_is_one_json_object\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 32 passed in 66.54s (0:01:06)\n"
   }
  ],
- "started": "2026-12-07T23:14:03Z",
+ "started": "2026-12-08T04:01:09Z",
  "control": {
   "rc": 0,
   "tests": [
@@ -135,10 +155,10 @@
    "nd-unfolding/tests/test_eavail139_sites.py",
    "nd-unfolding/tests/test_eavail_pion_mass.py"
   ],
-  "tail": "........................................................................ [ 41%]\n........................................................................ [ 83%]\n.............................                                            [100%]\n173 passed in 115.20s (0:01:55)\n"
+  "tail": "........................................................................ [ 41%]\n........................................................................ [ 82%]\n...............................                                          [100%]\n175 passed in 107.64s (0:01:47)\n"
  },
- "killed": 6,
- "total": 6,
- "ended": "2026-12-07T23:26:05Z",
+ "killed": 7,
+ "total": 7,
+ "ended": "2026-12-08T04:15:23Z",
  "work_clean_after": true
 }
