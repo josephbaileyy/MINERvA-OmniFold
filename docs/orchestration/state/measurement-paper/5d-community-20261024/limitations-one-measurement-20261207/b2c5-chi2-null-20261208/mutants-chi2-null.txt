@@ -7,7 +7,7 @@ C5   killed  C5 Hartlap printed for a block sum
 C6   killed  C6 graded when not conditioned
 C7   killed  C7 correlation ratio not compared
 C8   killed  C8 rank not compared
-C9   killed  C9 missing generator accepted
+C9   killed  C9 non-callable generator accepted
 C10  killed  C10 any root accepted
 C11  killed  C11 children 0 and 1 swapped
 C12  killed  C12 self-check on child 0
@@ -21,8 +21,27 @@ C19  killed  C19 symmetry unchecked
 C20  killed  C20 a bool count accepted
 C21  killed  C21 self-check tolerance unbounded
 C22  killed  C22 p_se over 1 + n_null
-C23  killed  C23 non-finite delta accepted
+C23  killed  C23 non-finite input accepted
 C24  killed  C24 self-check given C_rest + C_stat
 C25  killed  C25 C_stat rank-deficient self-check not skipped
 C26  killed  C26 Hartlap undefined case not guarded
-TOTAL 26: killed 26, declared survivors 0, undeclared 0, not applied 0
+C27  killed  C27 spawn(4)[:3] (child count)
+C28  killed  C28 matrix stream restarted each chunk
+C29  killed  C29 ratio cut strict (>)
+C30  killed  C30 self-check tolerance z fixed at 4
+C31  killed  C31 self-check skipped only at N == K
+C32  killed  C32 C* frozen only for a block sum
+C33  killed  C33 schema renamed
+C34  killed  C34 p convention not recorded
+C35  killed  C35 negative eigenvalues accepted
+C36  killed  C36 N = 1 accepted
+C37  killed  C37 sample-rank bound unchecked
+C38  killed  C38 a used root accepted
+C39  killed  C39 non-finite T_obs graded
+C40  killed  C40 non-finite T* graded
+C41  killed  C41 inputs not snapshotted
+C42  killed  C42 self-check refusal propagates
+C43  killed  C43 block-sum overflow unchecked
+C44  killed  C44 omitted argument defaulted to None-check only
+C45  killed  C45 root record without pool_size
+TOTAL 45: killed 45, declared survivors 0, undeclared 0, not applied 0

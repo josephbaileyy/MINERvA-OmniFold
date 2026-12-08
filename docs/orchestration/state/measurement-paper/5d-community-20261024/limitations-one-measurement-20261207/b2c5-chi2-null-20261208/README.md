@@ -49,7 +49,16 @@ item 2, `nd-unfolding/ref_g1/ref_g1_read.py:162-188`), generalised to any binnin
     T ~ (N−1)K/(N−K)·F(K, N−K) (Hotelling).
   - The empirical CDF at each law quantile must lie within z binomial standard errors of its level, or the verdict is
     "fail".
-  - It is skipped, with the reason, when N − K ≤ 0 or when C_stat has rank below K.
+  - It is "skipped", with the reason, when N − K ≤ 0 or when C_stat's rank at the caller's rank_rel is below K.
+  - It is "refused" when LL5D's rank cut refuses one of its draws. It never raises, so it cannot stop the binning's
+    own result.
+- **What the self-check does not do.** A verdict of "fail", "skipped" or "refused" can accompany a p-value. The check
+  validates only the stat-only limit of the procedure. It does not validate the caller's draw law, its match to the
+  fixed and statistical blocks, or whether independent Gaussian replica resampling suits the production estimator.
+  **The binding declaration must state how each verdict gates a claim**, and it may claim coverage only at the binnings
+  it grades.
+- **Cost model.** The B2 row priced the null draws as re-weightings of existing replicas. This module instead draws
+  fresh Gaussian vectors for C_stat* and eigendecomposes each C*. Its measured cost is given below.
 
 ## Interface (tier3-design's)
 
@@ -77,14 +86,30 @@ chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, 
   - `hartlap`, `self_check`, `root` (entropy and spawn_key).
 - When the binning is not conditioned, `T_obs`, `p_emp`, `p_se` and `quantiles` are None, and `reason` says why.
 
-**Refusals:** `Chi2NullRefusal(RuntimeError)` for any of these:
-- a missing or non-callable `draw`;
-- a missing or non-positive count, or a bool;
-- a cut that is not finite;
-- a `root` that is not a SeedSequence;
-- a non-finite, asymmetric or misshaped input;
-- a `draw` output of the wrong shape or with a non-finite value;
-- a χ² rank cut.
+**Refusals:** `Chi2NullRefusal(RuntimeError)`, raised before anything is graded. The cases:
+- **Arguments:**
+  - an omitted argument (every argument, positional ones included, is refused by name; nothing is defaulted);
+  - a non-callable `draw`;
+  - a non-positive count, or a bool;
+  - a cut or z that is not positive and finite.
+- **The seed root:**
+  - a `root` that is not a SeedSequence;
+  - a root that has already spawned children. Pass a fresh one per binning, so that the recorded entropy, spawn_key
+    and pool_size replay the result.
+- **Inputs:**
+  - a non-float64, ragged, misshaped or non-finite input;
+  - an asymmetric covariance;
+  - a covariance whose smallest eigenvalue is below −rank_rel times its largest absolute eigenvalue. It is never
+    clipped.
+  - N < 2;
+  - C_stat of rank above N − 1 (it cannot then be a sample covariance of N replicas);
+  - a block sum that overflows.
+- **The draws:**
+  - a `draw` output that is not float64 of shape (m, K), or that has a non-finite value (complex, string and integer
+    output are all refused);
+  - a non-finite T_obs or T*;
+  - a χ² that LL5D's rank cut reduces below K, on the observed or a simulated matrix.
+- **Copies.** The inputs are copied on entry, so a callback that changes the caller's arrays cannot change the grade.
 
 **Cost:** measured on this laptop (arm64, 1 thread, nice 19):
 - about 14 ms per null draw at K = 205 and N = 2,000, so 10⁵ draws take about 23 min;
@@ -94,7 +119,7 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
 
 ## Tests and mutants
 
-`test_chi2_null.py` → `test-chi2-null.out.txt`: 30 tests, all with known answers.
+`test_chi2_null.py` → `test-chi2-null.out.txt`: 44 tests, all with known answers.
 - **Laws:**
   - The pure null reproduces Hotelling's law at each quantile within 5 binomial SE. At N = 20 and K = 6, its 0.95
     quantile is more than 1.5× χ²(6)'s.
@@ -121,9 +146,30 @@ The time is the per-draw sample covariance and the eigendecomposition in `chi2_n
   - draw sees child 0's vectors.
   - Draws come in CHUNK-sized pieces.
   - T_obs equals `chi2_nonnull`'s.
-- **Refusals:** every case listed above.
+- **Mixed-block oracle:** comparable, non-commuting blocks, and known draw rows served across a forced chunk
+  boundary. The expected T* are computed independently (eigh, np.cov, solve) from child 1's stream. The test asserts
+  T_obs, an interior tail count (p exactly) and every quantile.
+- **More checks:**
+  - the correlation ratio exactly at the cut;
+  - the contract strings;
+  - exactly 3 children spawned;
+  - z and the self-check's observed fractions;
+  - N ≤ K at equality and below;
+  - a self-check refused or skipped without stopping the grade;
+  - LL5D's rank refusal through the public call.
+- **Refusals:** every case listed above, including the reader's reproductions:
+  - an indefinite C_stat;
+  - a complex draw;
+  - Δ of order 1e200;
+  - N = 1, and N = 2 at rank 2;
+  - a used root;
+  - a callback that mutates C_rest.
 
-`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 26 mutants, all killed, none declared. Each runs in a temp copy
+**The second read** (codex-school, gpt-6.2-sol, high) is in `reads/codex-school-20261208T212915Z/`, committed
+unread. Its verdict was REVISE. `reads/codex-school-20261208T212915Z/DISPOSITIONS.txt` records the fix for each item.
+
+`mutants_chi2_null.py` → `mutants-chi2-null.txt`: 45 mutants, all killed, none declared. C27–C34 are the
+reader's proposals, and C35–C45 cover the fixes. Each runs in a temp copy
 at the module's own depth, with `nd-unfolding/` symlinked, after a baseline.
 
 ```

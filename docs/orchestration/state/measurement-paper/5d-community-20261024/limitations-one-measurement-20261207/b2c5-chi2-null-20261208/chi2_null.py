@@ -101,18 +101,30 @@ def hotelling_ppf(q: float, N: int, K: int) -> float:
     return float((N - 1) * K / (N - K) * stats.f.ppf(q, K, N - K))
 
 
-def self_check(C_stat: np.ndarray, N: int, n: int, z: float, rng: np.random.Generator) -> dict:
+def numerical_rank(C: np.ndarray, rank_rel: float) -> int:
+    lam = np.linalg.eigvalsh(C)
+    lmax = float(lam.max())
+    return int(np.sum(lam > rank_rel * lmax)) if lmax > 0 else 0
+
+
+def self_check(C_stat: np.ndarray, N: int, n: int, z: float, rng: np.random.Generator, rank_rel: float) -> dict:
+    """Never raises: a skip or an LL5D rank refusal inside the check is recorded as its verdict, so it cannot preempt
+    the binning's own result. The skip rule uses the caller's rank_rel, the same cut as the conditioning."""
     K = C_stat.shape[0]
     out = {"n": n, "z": z, "law": "(N-1)K/(N-K) F(K, N-K) with N=%d, K=%d" % (N, K)}
-    L = stat_factor(C_stat)
     if N - K <= 0:
         return {**out, "verdict": "skipped", "reason": "N - K = %d <= 0" % (N - K)}
-    if L.shape[1] < K:
-        return {**out, "verdict": "skipped", "reason": "C_stat has rank %d < K = %d" % (L.shape[1], K)}
+    r = numerical_rank(C_stat, rank_rel)
+    if r < K:
+        return {**out, "verdict": "skipped", "reason": "C_stat has rank %d < K = %d (rank_rel %g)" % (r, K, rank_rel)}
+    L = stat_factor(C_stat)
     T = np.empty(n)
-    for i in range(n):
-        x = (rng.standard_normal(L.shape[1]) @ L.T)[None, :]
-        T[i] = chi2(x, sample_cov(L, N, rng), K)[0]
+    try:
+        for i in range(n):
+            x = (rng.standard_normal(L.shape[1]) @ L.T)[None, :]
+            T[i] = chi2(x, sample_cov(L, N, rng), K)[0]
+    except Chi2NullRefusal as e:
+        return {**out, "verdict": "refused", "reason": str(e)}
     rows = []
     for lev in QUANTILE_LEVELS:
         q = float(lev)
@@ -124,50 +136,92 @@ def self_check(C_stat: np.ndarray, N: int, n: int, z: float, rng: np.random.Gene
     return {**out, "rows": rows, "verdict": "pass" if all(r["pass"] for r in rows) else "fail"}
 
 
+_MISSING = object()          # an omitted argument is refused with Chi2NullRefusal; nothing is defaulted
+
+
+def _given(name: str, v):
+    if v is _MISSING or v is None:
+        raise Chi2NullRefusal("%s is required; nothing is defaulted" % name)
+    return v
+
+
 def _count(name: str, v) -> int:
-    if v is None or isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v <= 0:
+    v = _given(name, v)
+    if isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v <= 0:
         raise Chi2NullRefusal("%s must be a positive integer, got %r" % (name, v))
     return int(v)
 
 
 def _real(name: str, v) -> float:
-    if v is None or isinstance(v, bool) or not isinstance(v, (int, float, np.floating)) or not math.isfinite(v) or v <= 0:
+    v = _given(name, v)
+    if isinstance(v, bool) or not isinstance(v, (int, float, np.floating)) or not math.isfinite(v) or v <= 0:
         raise Chi2NullRefusal("%s must be a positive finite number, got %r" % (name, v))
     return float(v)
 
 
-def _matrix(name: str, a, K: int) -> np.ndarray:
-    a = np.asarray(a)
-    if a.dtype != np.float64 or a.shape != (K, K):
-        raise Chi2NullRefusal("%s must be float64 of shape (%d, %d), got %s %s" % (name, K, K, a.dtype, a.shape))
+def _array(name: str, a, shape) -> np.ndarray:
+    """A private float64 copy (so a caller's later change cannot reach it), of exactly ``shape`` (None: any), all
+    finite."""
+    a = _given(name, a)
+    try:
+        a = np.array(a, copy=True)
+    except (ValueError, TypeError) as e:
+        raise Chi2NullRefusal("%s cannot be read as an array: %s" % (name, e))
+    if a.dtype != np.float64 or (shape is not None and a.shape != shape):
+        raise Chi2NullRefusal("%s must be float64 of shape %s, got %s %s" % (name, shape, a.dtype, a.shape))
     if not np.all(np.isfinite(a)):
         raise Chi2NullRefusal("%s has a non-finite entry" % name)
-    if not np.array_equal(a, a.T):
-        raise Chi2NullRefusal("%s is not symmetric" % name)
     return a
 
 
-def chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, self_check_n, self_check_z) -> dict:
-    d = np.asarray(delta)
-    if d.dtype != np.float64 or d.ndim != 1 or d.size == 0:
-        raise Chi2NullRefusal("delta must be a non-empty float64 vector, got %s %s" % (d.dtype, d.shape))
-    if not np.all(np.isfinite(d)):
-        raise Chi2NullRefusal("delta has a non-finite entry")
+def _covariance(name: str, a, K: int, rank_rel: float) -> np.ndarray:
+    """Symmetric and positive semidefinite: the smallest eigenvalue may fall below 0 only by rank_rel times the
+    largest absolute one (roundoff); anything more negative is refused, never clipped."""
+    a = _array(name, a, (K, K))
+    if not np.array_equal(a, a.T):
+        raise Chi2NullRefusal("%s is not symmetric" % name)
+    lam = np.linalg.eigvalsh(a)
+    scale = float(np.abs(lam).max())
+    if scale > 0 and lam.min() < -rank_rel * scale:
+        raise Chi2NullRefusal("%s is not positive semidefinite: smallest eigenvalue %g, largest |eigenvalue| %g"
+                              % (name, lam.min(), scale))
+    return a
+
+
+def chi2_null(delta=_MISSING, C_rest=_MISSING, C_stat=_MISSING, N=_MISSING, *, draw=_MISSING, n_null=_MISSING,
+              root=_MISSING, rank_rel=_MISSING, eig_ratio=_MISSING, self_check_n=_MISSING,
+              self_check_z=_MISSING) -> dict:
+    rank_rel = _real("rank_rel", rank_rel)
+    eig_ratio = _real("eig_ratio", eig_ratio)
+    d = _array("delta", delta, None)
+    if d.ndim != 1 or d.size == 0:
+        raise Chi2NullRefusal("delta must be a non-empty vector, got shape %s" % (d.shape,))
     K = d.size
-    C_rest = _matrix("C_rest", C_rest, K)
-    C_stat = _matrix("C_stat", C_stat, K)
+    C_rest = _covariance("C_rest", C_rest, K, rank_rel)
+    C_stat = _covariance("C_stat", C_stat, K, rank_rel)
     N = _count("N", N)
+    if N < 2:
+        raise Chi2NullRefusal("N = %d: a ddof-1 sample covariance needs N >= 2" % N)
+    r_stat = numerical_rank(C_stat, rank_rel)
+    if r_stat > N - 1:
+        raise Chi2NullRefusal("C_stat has rank %d > N - 1 = %d: it cannot be a sample covariance of N replicas"
+                              % (r_stat, N - 1))
     n_null = _count("n_null", n_null)
     self_check_n = _count("self_check_n", self_check_n)
     self_check_z = _real("self_check_z", self_check_z)
-    rank_rel = _real("rank_rel", rank_rel)
-    eig_ratio = _real("eig_ratio", eig_ratio)
-    if draw is None or not callable(draw):
-        raise Chi2NullRefusal("the null generator `draw` is required (a callable (rng, m) -> (m, K)); none is defaulted")
+    draw = _given("draw", draw)
+    if not callable(draw):
+        raise Chi2NullRefusal("the null generator `draw` must be a callable (rng, m) -> (m, K) float64")
+    root = _given("root", root)
     if not isinstance(root, np.random.SeedSequence):
         raise Chi2NullRefusal("root must be a numpy SeedSequence from the caller, got %r" % type(root).__name__)
+    if root.n_children_spawned != 0:
+        raise Chi2NullRefusal("root has already spawned %d children: pass a fresh SeedSequence per binning, so the "
+                              "recorded entropy and spawn_key replay this result" % root.n_children_spawned)
 
     C = C_rest + C_stat
+    if not np.all(np.isfinite(C)):
+        raise Chi2NullRefusal("C_rest + C_stat overflows")
     pure = bool(np.all(C_rest == 0))
     if pure:
         hartlap = (N - K - 2) / (N - 1) if N - K - 2 > 0 else "undefined (N - K - 2 = %d <= 0)" % (N - K - 2)
@@ -177,13 +231,16 @@ def chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_rat
     c0, c1, c2 = root.spawn(3)
     out = {"schema": SCHEMA, "K": K, "N": N, "n_null": n_null, **cnd, "hartlap": hartlap,
            "p_convention": "(1 + #{T* >= T_obs}) / (1 + n_null)",
-           "root": {"entropy": root.entropy, "spawn_key": list(root.spawn_key)}}
-    out["self_check"] = self_check(C_stat, N, self_check_n, self_check_z, np.random.default_rng(c2))
+           "root": {"entropy": root.entropy, "spawn_key": list(root.spawn_key), "pool_size": root.pool_size,
+                    "children": 3}}
+    out["self_check"] = self_check(C_stat, N, self_check_n, self_check_z, np.random.default_rng(c2), rank_rel)
     if not cnd["conditioned"]:
         return {**out, "T_obs": None, "p_emp": None, "p_se": None, "quantiles": None,
                 "reason": "not conditioned: no p-value, quantile or substitute is formed"}
 
     T_obs = float(chi2(d[None, :], C, K)[0])
+    if not math.isfinite(T_obs):
+        raise Chi2NullRefusal("T_obs is not finite (%r)" % T_obs)
     rng_vec, rng_mat = np.random.default_rng(c0), np.random.default_rng(c1)
     L = stat_factor(C_stat)
     T = np.empty(n_null)
@@ -191,11 +248,13 @@ def chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_rat
     while done < n_null:
         m = min(fn.CHUNK, n_null - done)
         D = np.asarray(draw(rng_vec, m))
-        if D.shape != (m, K) or not np.all(np.isfinite(D)):
-            raise Chi2NullRefusal("draw returned shape %s (want %s) or a non-finite value" % (D.shape, (m, K)))
+        if D.dtype != np.float64 or D.shape != (m, K) or not np.all(np.isfinite(D)):
+            raise Chi2NullRefusal("draw returned %s %s (want float64 %s, all finite)" % (D.dtype, D.shape, (m, K)))
         for i in range(m):
             T[done + i] = chi2(D[i][None, :], C_rest + sample_cov(L, N, rng_mat), K)[0]
         done += m
+    if not np.all(np.isfinite(T)):
+        raise Chi2NullRefusal("a null statistic is not finite")
     p = (1 + int(np.sum(T >= T_obs))) / (1 + n_null)
     return {**out, "T_obs": T_obs, "p_emp": p, "p_se": math.sqrt(p * (1 - p) / n_null),
             "quantiles": {lev: float(np.quantile(T, float(lev))) for lev in QUANTILE_LEVELS}}

@@ -19,6 +19,13 @@ def spd(K, seed, floor=0.3):
     return X @ X.T / K + floor * np.eye(K)
 
 
+def spread(K, seed, ratio):
+    """positive definite, eigenvalues from 1 down to ratio, random (non-diagonal) eigenvectors"""
+    Q, _ = np.linalg.qr(np.random.default_rng(seed).standard_normal((K, K)))
+    C = (Q * np.geomspace(1.0, ratio, K)) @ Q.T
+    return (C + C.T) / 2
+
+
 def gauss(C):
     L = M.stat_factor(C)
     return lambda rng, m: rng.standard_normal((m, L.shape[1])) @ L.T
@@ -118,8 +125,8 @@ class Conditioning(unittest.TestCase):
 
     def test_ill_conditioned_binning_is_not_graded(self):
         K = 5
-        C = spd(K, 9)
-        C[0, 1] = C[1, 0] = math.sqrt(C[0, 0] * C[1, 1]) * (1 - 1e-13)     # a correlation of 1 - 1e-13
+        C = spread(K, 9, 1e-14)                                 # positive definite, near singular
+        self.assertGreater(np.linalg.eigvalsh(C).min(), 0)
         r = run(np.zeros(K), np.zeros((K, K)), C, 40, n_null=10, eig_ratio=1e-10)
         self.assertFalse(r["conditioned"])
         self.assertLess(r["corr_eig_ratio"], 1e-10)
@@ -144,6 +151,20 @@ class Conditioning(unittest.TestCase):
         self.assertEqual(r["rank"], 3)
         self.assertFalse(r["conditioned"])
         self.assertIsNone(r["p_emp"])
+
+    def test_ratio_equal_to_the_cut_is_conditioned(self):
+        K = 5
+        C = spd(K, 9)
+        ratio = M.conditioning(C, 1e-12, 1e-10)["corr_eig_ratio"]
+        r = run(np.zeros(K), np.zeros((K, K)), C, 40, n_null=10, eig_ratio=ratio)
+        self.assertTrue(r["conditioned"])
+
+    def test_ll5d_rank_cut_refuses_through_the_public_call(self):
+        # the caller's cut (1e-15) keeps a mode LL5D's (1e-12) drops: refused, never graded on K - 1 dimensions
+        K = 4
+        C = spread(K, 9, 1e-13)
+        with self.assertRaises(M.Chi2NullRefusal):
+            run(np.ones(K), np.zeros((K, K)), C, 40, n_null=10, rank_rel=1e-15, eig_ratio=1e-16)
 
     def test_rank_deficient_is_not_graded(self):
         K = 5
@@ -189,9 +210,38 @@ class SelfCheck(unittest.TestCase):
 
     def test_skipped_when_n_le_k(self):
         K = 6
-        sc = run(np.zeros(K), spd(K, 12), spd(K, 10), K, n_null=10)["self_check"]
-        self.assertEqual(sc["verdict"], "skipped")
-        self.assertIn("N - K = 0", sc["reason"])
+        for N in (K, K - 1):
+            C_stat = np.diag([1.0] * (N - 1) + [0.0] * (K - N + 1))        # rank N - 1, as a sample covariance
+            sc = run(np.zeros(K), spd(K, 12), C_stat, N, n_null=10)["self_check"]
+            self.assertEqual(sc["verdict"], "skipped")
+            self.assertIn("N - K = %d" % (N - K), sc["reason"])
+
+    def test_refused_inside_is_recorded_not_raised(self):
+        # rank_rel looser than LL5D's 1e-12: the check runs, LL5D's cut refuses its draws; the binning still grades
+        K = 2
+        r = run(np.zeros(K), np.eye(K), np.diag([1.0, 1e-13]), 40, n_null=20, rank_rel=1e-15, eig_ratio=1e-16)
+        self.assertEqual(r["self_check"]["verdict"], "refused")
+        self.assertIn("numerical rank", r["self_check"]["reason"])
+        self.assertIsNotNone(r["p_emp"])
+
+    def test_roundoff_mode_is_skipped_not_raised(self):
+        K = 2
+        r = run(np.zeros(K), np.eye(K), np.diag([1.0, 1e-16]), 40, n_null=20)
+        self.assertEqual(r["self_check"]["verdict"], "skipped")
+        self.assertIsNotNone(r["p_emp"])
+
+    def test_z_and_fractions_recorded(self):
+        K, N, n = 4, 30, 500
+        C = spd(K, 10)
+        for z in (1e-9, 3.0):
+            sc = run(np.zeros(K), np.zeros((K, K)), C, N, n_null=10, self_check_n=n, self_check_z=z)["self_check"]
+            self.assertEqual((sc["n"], sc["z"]), (n, z))
+            for row in sc["rows"]:
+                q = row["level"]
+                self.assertAlmostEqual(row["tolerance"], z * math.sqrt(q * (1 - q) / n))
+                self.assertEqual(row["pass"], abs(row["observed_fraction"] - q) <= row["tolerance"])
+            if z == 1e-9:
+                self.assertEqual(sc["verdict"], "fail")         # no finite sample hits all three levels exactly
 
     def test_skipped_when_c_stat_rank_deficient(self):
         K = 4
@@ -207,7 +257,50 @@ class Streams(unittest.TestCase):
         a = run(np.ones(K), np.zeros((K, K)), spd(K, 13), 30, n_null=300, root=np.random.SeedSequence(21))
         b = run(np.ones(K), np.zeros((K, K)), spd(K, 13), 30, n_null=300, root=np.random.SeedSequence(21))
         self.assertEqual(a, b)
-        self.assertEqual(a["root"], {"entropy": 21, "spawn_key": []})
+        self.assertEqual(a["root"], {"entropy": 21, "spawn_key": [], "pool_size": 4, "children": 3})
+        self.assertEqual(a["schema"], "chi2-null/1")
+        self.assertEqual(a["p_convention"], "(1 + #{T* >= T_obs}) / (1 + n_null)")
+
+    def test_spawns_exactly_three(self):
+        root = np.random.SeedSequence(22)
+        run(np.ones(3), np.zeros((3, 3)), np.eye(3), 30, n_null=10, root=root)
+        self.assertEqual(root.n_children_spawned, 3)
+
+    def test_mixed_block_oracle(self):
+        # comparable, non-commuting blocks; known draw rows served across a forced chunk boundary; the expected
+        # T* computed here independently (np.linalg.eigh, np.cov, np.linalg.solve) from child 1's stream
+        K, N, n = 4, 12, 23
+        C_rest, C_stat = spread(K, 51, 0.2), spd(K, 52)
+        self.assertFalse(np.allclose(C_rest @ C_stat, C_stat @ C_rest))
+        rows = np.random.default_rng(53).standard_normal((n, K)) * 1.7
+        served = []
+
+        def draw(rng, m):
+            out = rows[len(served):len(served) + m].copy()
+            served.extend(range(m))
+            return out
+        lam, V = np.linalg.eigh(C_stat)
+        Lx = V * np.sqrt(lam)
+        g = np.random.default_rng(np.random.SeedSequence(54).spawn(3)[1])
+        exp = []
+        for i in range(n):
+            S = np.cov(g.standard_normal((N, K)) @ Lx.T, rowvar=False, ddof=1)
+            exp.append(float(rows[i] @ np.linalg.solve(C_rest + S, rows[i])))
+        exp = np.array(exp)
+        d = rows[0] * 0.9
+        t_obs = float(d @ np.linalg.solve(C_rest + C_stat, d))
+        orig = M.fn.CHUNK
+        try:
+            M.fn.CHUNK = 7
+            r = run(d, C_rest, C_stat, N, draw=draw, n_null=n, root=np.random.SeedSequence(54))
+        finally:
+            M.fn.CHUNK = orig
+        self.assertAlmostEqual(r["T_obs"], t_obs, delta=1e-9 * t_obs)
+        self.assertGreater(np.min(np.abs(exp - t_obs)), 1e-6)          # no near-tie: the count is exact
+        self.assertEqual(r["p_emp"], (1 + int(np.sum(exp >= t_obs))) / (1 + n))
+        self.assertTrue(0 < np.sum(exp >= t_obs) < n)                   # an interior count
+        for lev, q in r["quantiles"].items():
+            self.assertAlmostEqual(q, float(np.quantile(exp, float(lev))), delta=1e-9 * abs(q))
 
     def test_self_check_cannot_move_the_main_draws(self):
         K = 4
@@ -222,7 +315,8 @@ class Streams(unittest.TestCase):
         root = np.random.SeedSequence(41)
         c2 = np.random.SeedSequence(41).spawn(3)[2]
         r = run(np.ones(K), np.zeros((K, K)), C, N, n_null=10, root=root, self_check_n=n)
-        self.assertEqual(r["self_check"], M.self_check(C, N, n, KW["self_check_z"], np.random.default_rng(c2)))
+        self.assertEqual(r["self_check"], M.self_check(C, N, n, KW["self_check_z"], np.random.default_rng(c2),
+                                                       KW["rank_rel"]))
 
     def test_children_order(self):
         # child 0 feeds draw; child 1 the matrices: the vectors draw sees are default_rng(child 0)'s
@@ -310,6 +404,70 @@ class Refusals(unittest.TestCase):
         self.refuses(draw=lambda rng, m: np.ones((m, K + 1)))
         self.refuses(draw=lambda rng, m: np.full((m, K), np.nan))
         self.refuses(draw=lambda rng, m: np.ones((m - 1, K)))
+        self.refuses(draw=lambda rng, m: np.full((m, K), 1j))               # complex (reader, 3.2)
+        self.refuses(draw=lambda rng, m: np.full((m, K), "x"))
+        self.refuses(draw=lambda rng, m: np.ones((m, K), dtype=int))
+
+    def test_omitted_arguments_refused(self):
+        K = self.K
+        full = dict(KW, draw=gauss(np.eye(K)), n_null=10, root=np.random.SeedSequence(1))
+        for k in list(full):
+            kw = {x: v for x, v in full.items() if x != k}
+            with self.assertRaisesRegex(M.Chi2NullRefusal, "%s is required" % k):
+                M.chi2_null(np.ones(K), np.zeros((K, K)), np.eye(K), 20, **kw)
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "N is required"):
+            M.chi2_null(np.ones(K), np.zeros((K, K)), np.eye(K), **full)
+
+    def test_not_a_covariance(self):
+        K = 2
+        a = dict(delta=np.ones(K), C_rest=2 * np.eye(K), C_stat=np.diag([1.0, -0.5]), N=20)
+        kw = dict(KW, draw=gauss(np.eye(K)), n_null=10, root=np.random.SeedSequence(1))
+        with self.assertRaises(M.Chi2NullRefusal):                          # reader, 3.1: never clipped
+            M.chi2_null(a["delta"], a["C_rest"], a["C_stat"], a["N"], **kw)
+        with self.assertRaises(M.Chi2NullRefusal):
+            M.chi2_null(a["delta"], np.diag([1.0, -0.5]), np.eye(K) * 2, 20, **kw)
+
+    def test_replica_count(self):
+        K = 2
+        kw = dict(KW, draw=gauss(np.eye(K)), n_null=10, root=np.random.SeedSequence(1))
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "N >= 2"):
+            M.chi2_null(np.ones(K), np.eye(K), np.eye(K), 1, **kw)
+        with self.assertRaisesRegex(M.Chi2NullRefusal, "N >= 2"):          # rank 0 passes the rank bound
+            M.chi2_null(np.ones(K), np.eye(K), np.zeros((K, K)), 1, **dict(kw, root=np.random.SeedSequence(1)))
+        with self.assertRaises(M.Chi2NullRefusal):                          # rank 2 > N - 1 = 1
+            M.chi2_null(np.ones(K), np.eye(K), np.eye(K), 2, **dict(kw, root=np.random.SeedSequence(1)))
+
+    def test_non_finite_statistics(self):
+        K = 2
+        kw = dict(KW, n_null=10, root=np.random.SeedSequence(1))
+        with self.assertRaises(M.Chi2NullRefusal):
+            M.chi2_null(np.full(K, 1e200), np.zeros((K, K)), np.eye(K), 40, draw=gauss(np.eye(K)), **kw)
+        with self.assertRaises(M.Chi2NullRefusal):
+            M.chi2_null(np.ones(K), np.zeros((K, K)), np.eye(K), 40,
+                        draw=lambda rng, m: np.full((m, K), 1e200), **dict(kw, root=np.random.SeedSequence(1)))
+        with self.assertRaises(M.Chi2NullRefusal):                          # the block sum overflows
+            M.chi2_null(np.ones(K), np.eye(K) * 1e308, np.eye(K) * 1e308, 40, draw=gauss(np.eye(K)),
+                        **dict(kw, root=np.random.SeedSequence(1)))
+
+    def test_used_root_refused(self):
+        root = np.random.SeedSequence(1)
+        root.spawn(1)
+        self.refuses(root=root)
+
+    def test_ragged_input_refused(self):
+        self.refuses(delta=[1.0, [2.0, 3.0]])
+
+    def test_inputs_are_snapshotted(self):
+        K = 3
+        C_rest = 0.5 * np.eye(K)
+
+        def mutating(rng, m):
+            C_rest[:] = 100.0
+            return rng.standard_normal((m, K))
+        a = M.chi2_null(np.ones(K), C_rest, np.eye(K), 30, draw=mutating, n_null=50, root=np.random.SeedSequence(2), **KW)
+        b = M.chi2_null(np.ones(K), 0.5 * np.eye(K), np.eye(K), 30, draw=lambda rng, m: rng.standard_normal((m, K)),
+                        n_null=50, root=np.random.SeedSequence(2), **KW)
+        self.assertEqual(a, b)
 
 
 if __name__ == "__main__":

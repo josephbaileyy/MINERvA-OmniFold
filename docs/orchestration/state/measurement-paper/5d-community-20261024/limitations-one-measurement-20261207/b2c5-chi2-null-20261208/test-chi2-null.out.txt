@@ -1,9 +1,11 @@
 test_chi2_refuses_a_rank_cut (__main__.Conditioning.test_chi2_refuses_a_rank_cut) ... ok
 test_correlation_ratio_alone_refuses (__main__.Conditioning.test_correlation_ratio_alone_refuses) ... ok
 test_ill_conditioned_binning_is_not_graded (__main__.Conditioning.test_ill_conditioned_binning_is_not_graded) ... ok
+test_ll5d_rank_cut_refuses_through_the_public_call (__main__.Conditioning.test_ll5d_rank_cut_refuses_through_the_public_call) ... ok
 test_printed_for_a_good_binning (__main__.Conditioning.test_printed_for_a_good_binning) ... ok
 test_rank_alone_refuses (__main__.Conditioning.test_rank_alone_refuses) ... ok
 test_rank_deficient_is_not_graded (__main__.Conditioning.test_rank_deficient_is_not_graded) ... ok
+test_ratio_equal_to_the_cut_is_conditioned (__main__.Conditioning.test_ratio_equal_to_the_cut_is_conditioned) ... ok
 test_block_sum_not_applicable (__main__.Hartlap.test_block_sum_not_applicable) ... ok
 test_hartlap_law_by_mc (__main__.Hartlap.test_hartlap_law_by_mc) ... ok
 test_pure_sample_covariance (__main__.Hartlap.test_pure_sample_covariance) ... ok
@@ -14,22 +16,38 @@ test_p_uniform_under_the_null (__main__.Laws.test_p_uniform_under_the_null) ... 
 test_pure_null_is_hotelling (__main__.Laws.test_pure_null_is_hotelling) ... ok
 test_counts_required (__main__.Refusals.test_counts_required) ... ok
 test_draw_output_checked (__main__.Refusals.test_draw_output_checked) ... ok
+test_inputs_are_snapshotted (__main__.Refusals.test_inputs_are_snapshotted) ... ok
 test_missing_generator (__main__.Refusals.test_missing_generator) ... ok
 test_non_finite_and_shapes (__main__.Refusals.test_non_finite_and_shapes) ... ok
+test_non_finite_statistics (__main__.Refusals.test_non_finite_statistics) ... /Users/josephbailey/lr-wt-b2c5/nd-unfolding/fd_1b_null.py:97: RuntimeWarning: overflow encountered in multiply
+  return np.sum(Z * Z / lam[keep], axis=1), int(keep.sum())
+/Users/josephbailey/lr-wt-b2c5/docs/orchestration/state/measurement-paper/5d-community-20261024/limitations-one-measurement-20261207/b2c5-chi2-null-20261208/chi2_null.py:222: RuntimeWarning: overflow encountered in add
+  C = C_rest + C_stat
+ok
+test_not_a_covariance (__main__.Refusals.test_not_a_covariance) ... ok
+test_omitted_arguments_refused (__main__.Refusals.test_omitted_arguments_refused) ... ok
+test_ragged_input_refused (__main__.Refusals.test_ragged_input_refused) ... ok
+test_replica_count (__main__.Refusals.test_replica_count) ... ok
 test_root_must_be_a_seed_sequence (__main__.Refusals.test_root_must_be_a_seed_sequence) ... ok
+test_used_root_refused (__main__.Refusals.test_used_root_refused) ... ok
 test_fails_on_a_wrong_law (__main__.SelfCheck.test_fails_on_a_wrong_law) ... ok
 test_ignores_c_rest (__main__.SelfCheck.test_ignores_c_rest) ... ok
 test_passes_and_records (__main__.SelfCheck.test_passes_and_records) ... ok
+test_refused_inside_is_recorded_not_raised (__main__.SelfCheck.test_refused_inside_is_recorded_not_raised) ... ok
+test_roundoff_mode_is_skipped_not_raised (__main__.SelfCheck.test_roundoff_mode_is_skipped_not_raised) ... ok
 test_skipped_when_c_stat_rank_deficient (__main__.SelfCheck.test_skipped_when_c_stat_rank_deficient) ... ok
 test_skipped_when_n_le_k (__main__.SelfCheck.test_skipped_when_n_le_k) ... ok
+test_z_and_fractions_recorded (__main__.SelfCheck.test_z_and_fractions_recorded) ... ok
 test_children_order (__main__.Streams.test_children_order) ... ok
 test_draw_in_chunks (__main__.Streams.test_draw_in_chunks) ... ok
+test_mixed_block_oracle (__main__.Streams.test_mixed_block_oracle) ... ok
 test_reproducible_from_the_root (__main__.Streams.test_reproducible_from_the_root) ... ok
 test_self_check_cannot_move_the_main_draws (__main__.Streams.test_self_check_cannot_move_the_main_draws) ... ok
 test_self_check_is_child_2 (__main__.Streams.test_self_check_is_child_2) ... ok
+test_spawns_exactly_three (__main__.Streams.test_spawns_exactly_three) ... ok
 test_uses_ll5d_chi2 (__main__.Streams.test_uses_ll5d_chi2) ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 3.997s
+Ran 44 tests in 4.248s
 
 OK
