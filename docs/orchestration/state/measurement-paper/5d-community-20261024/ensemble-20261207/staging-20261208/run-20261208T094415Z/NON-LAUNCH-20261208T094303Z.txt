@@ -1,0 +1,7 @@
+NON-LAUNCH, 2026-12-08T09:43:03Z (limitation-resolver), recorded at the director's request.
+Under DIRECTOR-GO-20261208-ENSSTAGE-f91d85be, the first command line wrote a console log to
+/Users/josephbailey/lr-data/..., which did not exist yet. The write failed, and the && chain stopped before
+`bash connect_ensemble_stage.sh`. The task output shows three "no such file or directory" lines and exit 1.
+Checks at 09:44Z: pgrep for connect/nersc rc 1, no OUT, and no gate, snapshot or ssh ran. The director verified
+the same at 09:43:51Z and said PROCEED on the same GO. The launcher then ran once, at 09:44:14Z: this directory.
+console.txt is that launch's console log (copied from /Users/josephbailey/lr-data/ensemble-stage-console-20261208T094414Z.log).

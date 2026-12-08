@@ -320,6 +320,18 @@ def _drop(meta: dict, dotted: str) -> None:
         del meta[head]
 
 
+def _has(meta: dict, dotted: str) -> bool:
+    head, _, rest = dotted.partition(".")
+    if not isinstance(meta, dict) or head not in meta:
+        return False
+    return _has(meta[head], rest) if rest else True
+
+
+def per_run_presence(meta: dict) -> dict:
+    """Which PER_RUN key paths this meta holds. A rerun may change a per-run value, never add or drop the key."""
+    return {f: _has(meta, f) for f in PER_RUN}
+
+
 def strip_per_run(meta: dict) -> dict:
     m = json.loads(json.dumps(meta))
     for f in PER_RUN:
@@ -351,7 +363,8 @@ def check_product_link(side_meta: dict, product_arrays: dict) -> None:
 
 def check_rerun(remade: dict, saved: dict) -> dict:
     """C-RERUN / C-BIND: the same members; every non-meta array equal bit for bit, dtype and shape included; the meta
-    (a JSON string member) equal after removing exactly the PER_RUN fields."""
+    (a JSON string member) equal after removing exactly the PER_RUN fields, each of which must be present on both
+    sides or on neither (A3 §6; V2-F2D control 9 (a))."""
     out = {"members_equal": sorted(remade) == sorted(saved), "arrays": {}}
     for k in sorted(set(remade) & set(saved)):
         if k == "meta":
@@ -361,7 +374,9 @@ def check_rerun(remade: dict, saved: dict) -> dict:
     meta_ok = None
     if "meta" in remade and "meta" in saved:
         ma, mb = json.loads(str(remade["meta"])), json.loads(str(saved["meta"]))
-        meta_ok = strip_per_run(ma) == strip_per_run(mb)
+        pa, pb = per_run_presence(ma), per_run_presence(mb)
+        out["per_run_presence_differs"] = sorted(f for f in PER_RUN if pa[f] != pb[f])
+        meta_ok = strip_per_run(ma) == strip_per_run(mb) and not out["per_run_presence_differs"]
     out["meta_equal_minus_per_run"] = meta_ok
     out["pass"] = bool(out["members_equal"] and all(out["arrays"].values()) and meta_ok is not False)
     return out

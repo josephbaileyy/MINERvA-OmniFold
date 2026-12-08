@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -38,6 +39,27 @@ NEW = '''        hp = [(d, v) for d, v in json.loads(os.environ["STUB_HISTS"]).i
             data = subprocess.run(["git", "-C", clone, "show", f"{hp[0][1]}:{rel}"], capture_output=True, check=True).stdout'''
 assert h.STUB.count(OLD) == 1
 h.STUB = h.STUB.replace(OLD, NEW)
+# P rev 2 (#1848; read downstream-r1): U-A ran (job 62732369) from a checkout at its bound M, whose configs pin that
+# M's code (the patch tool at 52a5eda1). HEAD's tool moved, so HEAD's U-A connect is no longer bindable, and the rig
+# runs the U-A connect as it ran: the rig's main, its checkout and the M passed are all U-A's M, read from the submit
+# receipt (exactly one "M <40 hex>" line).
+_ms = [ln for ln in (HERE / "receipts/submit-ua-20261206/code.txt").read_text().splitlines() if ln.startswith("M ")]
+assert len(_ms) == 1 and re.fullmatch(r"M [0-9a-f]{40}", _ms[0]), _ms
+UA_M = _ms[0][2:]
+# Only TestExemptP runs at HEAD: the exempt-P amendment was added to U-A's connect after the run (M's connect has no
+# such path), and HEAD's U-A connect cannot be bound against U-A's recorded configs since P rev 2. For that class
+# alone the stub serves deploy/ at U-A's M (STUB_DEPLOY_REV), a stated fiction: it exercises the exempt gate, not the
+# deploy check, which the M rig covers (test_a_deploy_code_file_at_another_sha_refuses_before_submission).
+OLD_D = '''        elif p.startswith(root + "/deploy/"):
+            data = open(os.path.join(clone, p[len(root + "/deploy/"):]), "rb").read()'''
+NEW_D = '''        elif p.startswith(root + "/deploy/") and os.environ.get("STUB_DEPLOY_REV"):
+            rel = p[len(root + "/deploy/"):]
+            data = subprocess.run(["git", "-C", clone, "show", f"{os.environ['STUB_DEPLOY_REV']}:{rel}"],
+                                  capture_output=True, check=True).stdout
+        elif p.startswith(root + "/deploy/"):
+            data = open(os.path.join(clone, p[len(root + "/deploy/"):]), "rb").read()'''
+assert h.STUB.count(OLD_D) == 1
+h.STUB = h.STUB.replace(OLD_D, NEW_D)
 # U1 amendment (the P pair): a scenario may append rows to the submission log right after the FIRST squeue snapshot,
 # so the re-check before the second fence is exercised
 OLD_SQ = '''    n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included\n'''
@@ -53,15 +75,31 @@ B1_IDS = [l.split()[0] for l in LOG_FIXTURE.splitlines() if l.split()[2:] == ["e
 h.B, h.ROOT, h.NAME, h.CFGS, h.FAMS = UB, ROOT, NAME, CFGS, FAMS
 h.SPARSE = [UB + "/", "docs/orchestration/state/v2-20261130/eavail139/binding3/", "nd-unfolding/*.py",
             "2d-unfolding/unfold_2d_omnifold_unbinned.py"]
-setUpModule, tearDownModule = h.setUpModule, h.tearDownModule
+tearDownModule = h.tearDownModule
+SHARED_U = {}
+
+
+def rig_main(rev):
+    subprocess.run(["git", "-C", str(h.SHARED["bare"]), "branch", "-f", "main", rev], check=True)
+    h.SHARED["head"] = rev
+
+
+def setUpModule():
+    h.setUpModule()
+    SHARED_U["head"] = h.SHARED["head"]
+    rig_main(UA_M)
 
 
 class URig(h.Rig):
     ackfile = None
+    deploy_rev = None
 
     def env(self):
         env = super().env()
         env["STUB_HISTS"] = json.dumps(HISTS)
+        env.pop("STUB_DEPLOY_REV", None)
+        if self.deploy_rev is not None:
+            env["STUB_DEPLOY_REV"] = self.deploy_rev
         env.pop("EAV139_COV2D_ACK_FILE", None)
         if self.ackfile is not None:
             env["EAV139_COV2D_ACK_FILE"] = str(self.ackfile)
@@ -169,6 +207,17 @@ class TestSubmit(Case):
         self.assertIn("remote digests differ", out)
         self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
 
+    def test_a_deploy_code_file_at_another_sha_refuses_before_submission(self):
+        """read downstream-r1: a regular deploy/ file (the patch tool) at another sha refuses, at U-A's own M"""
+        k = [x for x in CFG0["code"] if x.endswith("/deploy/nd-unfolding/eavail139_patch.py")]
+        self.assertEqual(len(k), 1)
+        r = self.make({"corrupt_sha": k[0].split(ROOT + "/", 1)[1]})
+        self.assertEqual(r.m, UA_M)
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("remote digests differ", out)
+        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
+
     def test_a_logged_name_is_never_submitted_again(self):
         r = self.make()
         r.sublog.write_text(f"99999 9000 {NAME}\n")
@@ -265,6 +314,19 @@ class TestExemptP(Case):
     one eav139_ pair, named exactly eav139_b3p, its id the real log's single eav139_b3p row, and the pair and the ack id
     in cov2d's ack text. The log rows come from the committed copy of the real submission log."""
     FOREIGN = "62600001:ibucovF_gpu"
+
+    @classmethod
+    def setUpClass(cls):
+        rig_main(SHARED_U["head"])
+
+    @classmethod
+    def tearDownClass(cls):
+        rig_main(UA_M)
+
+    def make(self, *a, **kw):
+        r = super().make(*a, **kw)
+        r.deploy_rev = UA_M
+        return r
 
     def sub(self, exempt, squeue=None, log=LOG_FIXTURE, ack=None, scenario=None, ackfile=True):
         p_row = P_PAIR.replace(":", "|") + "|PENDING\n"

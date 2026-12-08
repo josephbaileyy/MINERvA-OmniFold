@@ -1,0 +1,1 @@
+account codex-school (CODEX_HOME=~/.codex-school), model: gpt-6.2-sol, reasoning effort high, sandbox read-only; run from a scratch dir of copies

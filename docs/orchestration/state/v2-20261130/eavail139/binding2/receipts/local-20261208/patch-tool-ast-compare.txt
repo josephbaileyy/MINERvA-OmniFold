@@ -1,0 +1,31 @@
+# 2026-12-08T05:57:17Z HEAD=f2f6b1d1be76e50b67d4ca832e812ff64db808c3: eavail139_patch.py at a08982da (blob sha256 52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f) vs HEAD (5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7), top-level AST segments
+top-level defs: old 74 new 77
+byte-identical: 73
+changed: ['main']
+added: ['stdout_to_stderr', '_libc_fflush', '_main']
+removed: []
+copy_one identical
+copy_noatime identical
+read_noatime identical
+refuse_protected identical
+module-level statements: old 34 new 34 identical
+old main vs new _main:
+--- 
++++ 
+@@ -1 +1 @@
+-def main(argv=None) -> int:
++def _main(argv):
+@@ -64 +64 @@
+-        return 5
++        return 5, None
+@@ -68 +68 @@
+-        return 3
++        return 3, None
+@@ -73 +73 @@
+-        return 3
++        return 3, None
+@@ -78,2 +78 @@
+-    print(json.dumps(body, sort_keys=True))
+-    return 0
++    return 0, json.dumps(body, sort_keys=True)
+# rc=0

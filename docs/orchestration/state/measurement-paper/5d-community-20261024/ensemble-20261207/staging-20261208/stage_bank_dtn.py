@@ -9,7 +9,7 @@ and one changed line (`guarded_unlink`). `carryover-697e3099.txt` is the diff; t
 The lift this relies on: cov2d-noatime-probe-20261201/README.md rev 4, bac9e099, the dtn row (node class dtn, mount
 /global/cfs gpfs), plus the director's addition dtn01 x pscratch (rehash of the copies). The director ruled at #1845
 (2026-12-08) that it covers this script's CFS reads on two conditions, checked by lift_check() before any CFS path is
-touched: the interpreter is 3.9.25, and the longest mount prefix of CFS in /proc/self/mounts is gpfs (recorded).
+touched: the interpreter is 3.9.25, and the mount that holds CFS is gpfs (read from /proc/self/mountinfo; recorded).
 THE SOURCES are not protected (cov2d: no relation to the 36). Each is opened by exact name (the directory is never
 listed); stage_one refuses on a digest mismatch or a moved source atime.
 THE FILE SET is the committed table (make_stage_tables.py; set 3's `copied` lines, cross-checked against pins.json
@@ -32,7 +32,7 @@ ROOTS = ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")
 CFS = "/global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207"
 HOOK = None
 PY_WANT = (3, 9, 25)          # the lift's interpreter: dtn01 /usr/bin/python3 as measured (bac9e099 dtn row)
-MOUNTS = "/proc/self/mounts"
+MOUNTS = "/proc/self/mountinfo"
 # --- end of the block
 TAG = "%s.%d" % (os.uname()[1], os.getpid())
 WROTE = [False]
@@ -132,33 +132,53 @@ def same(a, b):
 
 def lift_check():
     """the director's two conditions on the lift (bac9e099, the rev 4 dtn row: node class dtn, mount /global/cfs gpfs),
-    checked before any CFS path is touched: (1) the interpreter is the measured 3.9.25; (2) the longest mount prefix of
-    CFS in /proc/self/mounts has fstype gpfs. Returns that mount line, for the start record."""
+    checked before any CFS path is touched: (1) the interpreter is the measured 3.9.25; (2) the mount that holds CFS
+    has fstype gpfs. Read from /proc/self/mountinfo, which lists the namespace's mounts in mount order (codex re-read
+    2026-12-08, B1 and B2):
+    * parsed as BYTES: rows split on b"\n" only and fields on b" " only (the kernel's separators; any other byte, a
+      tab, \r, NBSP, stays inside its field), each field's octal escapes decoded on its own; a row that is not
+      `id parent maj:min root mountpoint options [optional ...] - fstype source superoptions` (an empty field, no
+      "-", not exactly three fields after it, a non-numeric id) refuses, never skipped;
+    * the deepest mount point at or above CFS decides; every row at that point must be gpfs (a later row there
+      overmounts an earlier one), and the LAST of them is recorded;
+    * a LATER row mounted at that point's parent path or above (an ancestor, or "/") may cover it: that refuses.
+    Returns the recorded row (decoded, surrogateescape), for the start record."""
     v = tuple(sys.version_info[:3])
     if v != PY_WANT:
         end(9, "python %s is not the lift's %s (bac9e099 dtn row); no CFS path touched" % (v, PY_WANT))
     try:
-        with open(MOUNTS, encoding="utf-8", errors="surrogateescape") as f:
-            lines = f.read().splitlines()
+        with open(MOUNTS, "rb") as f:
+            data = f.read()
     except OSError as e:
         end(9, "cannot read %s: %s; no CFS path touched" % (MOUNTS, e))
-    unesc = lambda x: re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), x)
-    cands = []                         # (mount point, fstype, line) for every row whose mount point is CFS or above it
-    for line in lines:
-        parts = line.split()
-        if len(parts) < 3:
+    unesc = lambda b: re.sub(rb"\\([0-7]{3})", lambda m: bytes([int(m.group(1), 8)]), b)
+    show = lambda b: b.decode("utf-8", "surrogateescape")
+    cfs = CFS.encode("utf-8", "surrogateescape")
+    rows = []                          # (mount point, fstype, raw row) in table order
+    for raw in data.split(b"\n"):
+        if raw == b"":
             continue
-        mp = unesc(parts[1])
-        if CFS == mp or CFS.startswith(mp.rstrip("/") + "/"):
-            cands.append((mp, parts[2], line))
+        fl = raw.split(b" ")
+        k = fl.index(b"-", 6) if b"-" in fl[6:] else -1
+        if k < 0 or len(fl) != k + 4 or b"" in fl or not (fl[0].isdigit() and fl[1].isdigit()):
+            end(9, "a malformed row in %s: %r (not gpfs-verifiable, bac9e099 dtn row); no CFS path touched"
+                % (MOUNTS, show(raw)))
+        rows.append((unesc(fl[4]), unesc(fl[k + 1]), raw))
+    under = lambda mp, path: path == mp or path.startswith(mp.rstrip(b"/") + b"/")
+    cands = [(i, r) for i, r in enumerate(rows) if under(r[0], cfs)]
     if not cands:
         end(9, "no mount of %s in %s (bac9e099 dtn row: not gpfs); no CFS path touched" % (CFS, MOUNTS))
-    deepest = max(len(c[0]) for c in cands)
-    at = [c for c in cands if len(c[0]) == deepest]   # rows at one mount point: a later row overmounts an earlier one
-    if any(c[1] != "gpfs" for c in at):
+    deepest = max(len(r[0]) for _, r in cands)
+    at = [(i, r) for i, r in cands if len(r[0]) == deepest]   # rows at one point: a later row overmounts an earlier
+    if any(r[1] != b"gpfs" for _, r in at):
         end(9, "the mount of %s is %r, not gpfs (bac9e099 dtn row); no CFS path touched"
-            % (CFS, [c[2] for c in at]))
-    return at[-1][2]
+            % (CFS, [show(r[2]) for _, r in at]))
+    last_i, last = at[-1]
+    covering = [r for r in rows[last_i + 1:] if under(r[0], last[0])]
+    if covering:
+        end(9, "the gpfs mount of %s may be covered by a later mount %r, not gpfs-verifiable (bac9e099 dtn row); "
+            "no CFS path touched" % (CFS, [show(r[2]) for r in covering]))
+    return show(last[2])
 
 
 def ns_check(when):

@@ -1,0 +1,24 @@
+Read p-rev2-r2 (P rev 2 delta), 2026-12-08T07:21Z-07:24Z. Second family: codex-school, gpt-6.2-sol, high, read-only.
+Verdict: REVISE, 0 BLOCKERs. Under the director's rule (2026-12-08) a REVISE with 0 BLOCKERs binds with these
+dispositions and no re-read, so no code byte changes after this read. Dispositions by the eav139 lane:
+
+Confirmed sound by the reader (r1's BLOCKER closed): config-p-mp1.json and config-p-b5.json use eav139-b3-p2; the
+root and the patch/equiv sha updates account for the whole delta; the driver pin is unchanged; all pins match the
+code copies; inputs, protected-list sha, steps and argv are unchanged apart from the root; config-p-re1.json is
+deleted (head count 0) and no config schedules an re1 step. (Its note that the configs keep a records.mcfile
+reference to re1_env.sh: that is the flux file's provenance record, used by make_config_b3 to pin the MC file's sha,
+not an re1 step.)
+
+1. MAJOR buffered stdout can still escape both guards (an entry-stream write pending before main; a replacement stream
+   a helper retains past main; a helper writing through its own dup of fd 1; a Python flush raising so fflush(NULL) is
+   skipped during an exception unwind): STATED (EAVAIL139-BINDING-3.md section 9, "The delta read"). Each puts text
+   on the real stdout, and the driver's unchanged strict json.loads(stdout) then STOPs the family: fails closed, no
+   product admitted. The real-input evidence is unchanged: rev 1's two real stdout files hold only the [INFO] line
+   and the JSON, which the guard routes to stderr.
+2. MAJOR the driver can lose an equiv refusal's reason in its STOP line: STATED, and section 9's overclaim CORRECTED
+   (r1's disposition 3 said "[REFUSED] ends stderr, so the driver's STOP line quotes the reason"; that is not
+   guaranteed: diagnostics drained at the guard's exit can follow it, and the atime branch quotes only [ATIME] lines).
+   The reason is always in the step's refusal JSON on stdout and in its stderr file, both fetched. Fails closed (STOP).
+3. MAJOR a receipt-write failure after a moved atime drops the atime evidence (exit 1, no [ATIME]): STATED. It needs two
+   failures at once (an O_NOATIME read that moved atime, and a failed receipt write under the quota gate). The driver
+   still STOPs (exit 1, namespace listed). cov2d's records carry these inputs' atimes independently.

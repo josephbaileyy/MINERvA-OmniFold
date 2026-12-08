@@ -1,0 +1,102 @@
+# HEAD=fcd33a9ea2831dd5e1ddd76262047e8ce8965c90 (the run's committed head; output kept from that run) miniconda3 Python 3.12.2
+test_a_foreign_pair_beside_the_p_pair_still_passes (__main__.TestExemptP.test_a_foreign_pair_beside_the_p_pair_still_passes) ... FAIL
+test_a_live_eav139_u1a_beside_the_p_pair_refuses_at_the_fence (__main__.TestExemptP.test_a_live_eav139_u1a_beside_the_p_pair_refuses_at_the_fence) ... ok
+test_a_wrong_id_refuses (__main__.TestExemptP.test_a_wrong_id_refuses) ... ok
+test_any_other_eav139_name_refuses (__main__.TestExemptP.test_any_other_eav139_name_refuses) ... ok
+test_the_ack_file_is_required_and_never_a_symlink (__main__.TestExemptP.test_the_ack_file_is_required_and_never_a_symlink) ... ok
+test_the_ack_file_must_carry_the_pair (__main__.TestExemptP.test_the_ack_file_must_carry_the_pair) ... ok
+test_the_ack_file_must_name_the_ack_id (__main__.TestExemptP.test_the_ack_file_must_name_the_ack_id) ... ok
+test_the_log_is_rechecked_before_the_second_fence (__main__.TestExemptP.test_the_log_is_rechecked_before_the_second_fence) ... FAIL
+test_the_p_pair_passes_with_the_logged_row_and_the_ack_text (__main__.TestExemptP.test_the_p_pair_passes_with_the_logged_row_and_the_ack_text) ... FAIL
+test_the_right_name_with_an_unlogged_id_refuses (__main__.TestExemptP.test_the_right_name_with_an_unlogged_id_refuses) ... ok
+test_this_connects_own_name_refuses (__main__.TestExemptP.test_this_connects_own_name_refuses) ... ok
+test_two_pairs_refuse (__main__.TestExemptP.test_two_pairs_refuse) ... ok
+test_a_product_not_at_its_recorded_sha_refuses (__main__.TestFetch.test_a_product_not_at_its_recorded_sha_refuses) ... ok
+test_happy_fetch_extracts_and_verifies_every_product (__main__.TestFetch.test_happy_fetch_extracts_and_verifies_every_product) ... ok
+test_products_only_at_out_step_depth (__main__.TestFetch.test_products_only_at_out_step_depth) ... ok
+test_read_u1_r1_fetch_refusals (__main__.TestFetch.test_read_u1_r1_fetch_refusals) ... ok
+test_steps_json_must_record_exactly_the_outputs (__main__.TestFetch.test_steps_json_must_record_exactly_the_outputs) ... ok
+test_the_remote_collection_takes_the_products (__main__.TestFetch.test_the_remote_collection_takes_the_products) ... ok
+test_a_logged_name_is_never_submitted_again (__main__.TestSubmit.test_a_logged_name_is_never_submitted_again) ... ok
+test_a_pin_worktree_code_file_at_another_sha_refuses_before_submission (__main__.TestSubmit.test_a_pin_worktree_code_file_at_another_sha_refuses_before_submission) ... ok
+test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script (__main__.TestSubmit.test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script) ... FAIL
+test_the_filled_root_and_lanes (__main__.TestSubmit.test_the_filled_root_and_lanes) ... ok
+test_the_iris_gate_holds_the_u_a_limit (__main__.TestSubmit.test_the_iris_gate_holds_the_u_a_limit) ... FAIL
+
+======================================================================
+FAIL: test_a_foreign_pair_beside_the_p_pair_still_passes (__main__.TestExemptP.test_a_foreign_pair_beside_the_p_pair_still_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py", line 302, in test_a_foreign_pair_beside_the_p_pair_still_passes
+    self.assertEqual(rc, 0, out)
+AssertionError: 7 != 0 : P pair 62727334:eav139_b3p: the log's single eav139_b3p row, and in the ack file (b30f8fa09d89c43ebc7b772ab6a8a3732512a6b4cf980822502f3c92f05bfc52)
+local gates passed: P job, 12 binding files at their shas, M fcd33a9ea2831dd5e1ddd76262047e8ce8965c90, ack TEST-NO-ACK, GO TEST-NO-GO
+power: AC
+cert: 14398 s left
+fence clear at 06:19:26Z
+pscratch used 88.9%; after the P job (+3013438543 bytes and one display unit): 89.0%
+REFUSED: remote digests differ: [('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f'), ('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7')]
+
+
+======================================================================
+FAIL: test_the_log_is_rechecked_before_the_second_fence (__main__.TestExemptP.test_the_log_is_rechecked_before_the_second_fence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py", line 353, in test_the_log_is_rechecked_before_the_second_fence
+    self.assertEqual(rc, 3, out)
+AssertionError: 7 != 3 : P pair 62727334:eav139_b3p: the log's single eav139_b3p row, and in the ack file (89fd23aa631f0c5f6f6a42d36c95ebda68d67807880929f97cff370484e7aa37)
+local gates passed: P job, 12 binding files at their shas, M fcd33a9ea2831dd5e1ddd76262047e8ce8965c90, ack TEST-NO-ACK, GO TEST-NO-GO
+power: AC
+cert: 14399 s left
+fence clear at 06:19:39Z
+pscratch used 88.9%; after the P job (+3013438543 bytes and one display unit): 89.0%
+REFUSED: remote digests differ: [('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f'), ('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7')]
+
+
+======================================================================
+FAIL: test_the_p_pair_passes_with_the_logged_row_and_the_ack_text (__main__.TestExemptP.test_the_p_pair_passes_with_the_logged_row_and_the_ack_text)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py", line 288, in test_the_p_pair_passes_with_the_logged_row_and_the_ack_text
+    self.assertEqual(rc, 0, out)
+AssertionError: 7 != 0 : P pair 62727334:eav139_b3p: the log's single eav139_b3p row, and in the ack file (89fd23aa631f0c5f6f6a42d36c95ebda68d67807880929f97cff370484e7aa37)
+local gates passed: P job, 12 binding files at their shas, M fcd33a9ea2831dd5e1ddd76262047e8ce8965c90, ack TEST-NO-ACK, GO TEST-NO-GO
+power: AC
+cert: 14399 s left
+fence clear at 06:19:41Z
+pscratch used 88.9%; after the P job (+3013438543 bytes and one display unit): 89.0%
+REFUSED: remote digests differ: [('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f'), ('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7')]
+
+
+======================================================================
+FAIL: test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script (__main__.TestSubmit.test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py", line 151, in test_happy_submit_adds_each_pin_worktree_and_checks_it_in_the_job_script
+    self.assertEqual(rc, 0, out)
+AssertionError: 7 != 0 : local gates passed: P job, 12 binding files at their shas, M fcd33a9ea2831dd5e1ddd76262047e8ce8965c90, ack TEST-NO-ACK, GO TEST-NO-GO
+power: AC
+cert: 14398 s left
+fence clear at 06:20:16Z
+pscratch used 88.9%; after the P job (+3013438543 bytes and one display unit): 89.0%
+REFUSED: remote digests differ: [('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f'), ('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7')]
+
+
+======================================================================
+FAIL: test_the_iris_gate_holds_the_u_a_limit (__main__.TestSubmit.test_the_iris_gate_holds_the_u_a_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/wt-eav139/docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py", line 183, in test_the_iris_gate_holds_the_u_a_limit
+    self.assertEqual(rc, 0, out)
+AssertionError: 7 != 0 : local gates passed: P job, 12 binding files at their shas, M fcd33a9ea2831dd5e1ddd76262047e8ce8965c90, ack TEST-NO-ACK, GO TEST-NO-GO
+power: AC
+cert: 14399 s left
+fence clear at 06:20:19Z
+pscratch used 88.9%; after the P job (+3013438543 bytes and one display unit): 89.0%
+REFUSED: remote digests differ: [('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '52a5eda1fe1e54e9f107a9f58736523e288a8082f06dbf548930de3718a5ab4f'), ('/pscratch/sd/j/josephrb/eav139-u1a/deploy/nd-unfolding/eavail139_patch.py', '5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7')]
+
+
+----------------------------------------------------------------------
+Ran 23 tests in 59.301s
+
+FAILED (failures=5)

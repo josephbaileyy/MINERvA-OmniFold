@@ -295,3 +295,137 @@ until then this ruling is the citation):**
   12-09 18:00Z.
 - **The wave-2 critical path:** 2c → 2a admission (G2/G4 against the fetched 2c references, shas from those receipts)
   → 2b.
+
+## 9. P revision 2 (2026-12-07, eav139 lane): the amendment after job 62727334's STOP
+
+**It authorizes nothing.** It amends §1b, §3 and §6b for the P job only. A rev-2 submit needs, as rev 1 did, the
+director's review and GO naming the merge sha, and then cov2d's fence and window. Rev 1 (job 62727334, 555 s on one
+node, receipt `receipts/fetch-20261206/`, PR #1756) STOPped on all four families, with no P product admitted.
+
+| family | rev-1 STOP (`receipts/fetch-20261206/STOP-LINES.txt`) | cause | rev 2 |
+|---|---|---|---|
+| cv | `equiv-cv5d`: "the patch has 0 sentinel rows (by value), not the expected 2801" | §1b's mask read only the truth E_avail column. The cv read (`cvread/`, `receipts/cvread-20261206/cvread.json`) found A1's 2,801 sentinel rows in q3 (1,327) and W (1,474) and none in E_avail | the mask is `any(MCgen < -9000, axis=1)` (below) |
+| mp1 | `patch-mp1_em_p1`: "stdout is not one JSON object" | the patch tool's `--rows current` path calls `collect_signal_nd`, which prints `[INFO] signal: kept=...` on stdout (`unfold_nd_omnifold_unbinned.py:521`) ahead of the JSON. Binding 1's `--rows legacy` path never reached that print | the stdout guard (below) |
+| b5 | `patch-b5_PA`: the same | the same | the same |
+| re1 | `patch-re1_3d`: exit 1, and the 3D omnifile's atime moved (reported to cov2d) | the 3D/4D omnifiles predate `MC_npip` (OI-210) | **dropped** |
+
+**The stdout guard (both tools: `nd-unfolding/eavail139_patch.py`, `eavail139_equiv.py`).** While `main` works, Python's
+`sys.stdout` and fd 1 both point at stderr. Before fd 1 is restored, the Python stdout buffers (the entry `sys.stdout`
+and `sys.__stdout__`) and C stdio (`fflush(NULL)`) are flushed, so what they hold drains to stderr. Only after the
+restore does `main` print the one JSON line; a refusal prints nothing (patch tool) or its one `refused` JSON (equiv
+tool). The driver's strict `json.loads(stdout)` is unchanged: it caught this defect. `[INFO]` lines now land in each
+step's `*.stderr.txt`. The driver acts on stderr's `[ATIME]`, `[LEFT-IN-PLACE]` and `[COV2D]` lines, and quotes
+stderr's last three lines in a non-zero-exit STOP line. An equiv refusal writes a `[REFUSED]` line to stderr and its
+reason in the one `refused` JSON on stdout, which the fetch keeps; a refusal after a read whose atime moved carries
+that read in its JSON and an `[ATIME]` line, which the driver STOPs on as an incident (read p-rev2-r1). The STOP line
+itself is NOT guaranteed to quote the reason (read p-rev2-r2): diagnostics drained at the guard's exit can follow
+`[REFUSED]`, and the driver's atime branch quotes only the `[ATIME]` lines. The reason is then read from the step's
+fetched stdout and stderr files.
+**Not covered (stated limits, read p-rev2-r1):** output printed while the modules import (before `main`), C++ streams
+not synced with stdio, and output from `atexit` handlers or native destructors after `main` returns. Each would put a
+line on stdout, and the driver's strict parse would then STOP the family: it fails closed and never admits a
+product. Real-input evidence for the patch tool: rev 1's `patch-b5_PA.stdout.txt` and `patch-mp1_em_p1.stdout.txt`
+(full runs on the real merges, ROOT teardown included) hold exactly two lines, the `[INFO]` line and the JSON. The
+equiv tool's E3 ROOT path has no such evidence yet; rev 1's cv unit refused before it.
+
+**The 5D CV unit's alignment rule, revised** (it replaces §1b's first bullet; the other bullets stand):
+- the mask is defined BY VALUE: rows of the patch with ANY truth coordinate (any `MCgen` column) below −9000;
+- the re-dump must contain ZERO such rows; the aligned-out count must be exactly 2,801, and the sha256 of the rows'
+  indices (`np.flatnonzero(mask)` as `<i8`) must be the cv read's `18df856a…` (`eavail139_equiv.KI76_IDX_SHA256`,
+  copied from `cvread.json` by command; `TestCvReadFixture` re-reads it from the fixture);
+- the patch's row count minus 2,801 must equal the re-dump's; order is preserved as before.
+
+What the cv read already shows for this unit (`cvread.json`, `redump_overlap.any_lt_minus9000`). After this mask,
+A1's remaining 32,846,302 rows equal the re-dump's in order in MCreco, pass_reco and pass_truth, and no MCgen column
+differs, E_avail included. So E1 should count 0 differing rows. Not yet measured: E2 on w_truth, w_reco and the
+non-row arrays, and E3 (the denominators re-read through both paths). Only the job measures those.
+
+**The P set is now 15 patches** (MP-1 11, 5B 4) plus three equivalence units (5D CV against A1, MP-1 em_p1, 5B PA),
+in three family configs run concurrently (PAR = 3), under a NEW job root `eav139-b3-p2`. Rev 1's root `eav139-b3-p`,
+with its unadmitted candidates, is left untouched, and nothing in rev 2 reads it. RE-1's 3D/4D at 139.57 needs a
+replacement route, a separate package (OI-210).
+
+**Bytes changed against M = `95800673`** (every config sha by command; `make_config_b3.py` at the clean rev-2 commit,
+then `fill_connect_b3.py fill`):
+- `eavail139_patch.py`, `eavail139_equiv.py`: the guard; `eavail139_equiv.py`: the mask.
+- `config-p-{cv,mp1,b5}.json`: only the job root and those two code shas differ from rev 1. `config-p-re1.json` is
+  removed. `protected-list.txt` is byte-identical.
+- `eavail139_b3p_connect.template.sh`: ROOT. Filled `eavail139_b3p_connect.sh`: ROOT, PAR 3, NEED_BYTES 26,027,552,745
+  (was 29,632,563,575), CONFIGS, FILES_SHA. `fill_connect_b3.py`: CONFIGS, PAR, the patched-path root.
+- `eavail139_b3p.sbatch.template`: comments only. The driver `eavail139_b3_job.py` is unchanged (`32885249`).
+
+**Tests (fail at `a08982da`, pass at rev 2; receipts under `receipts/local-20261207/`).**
+- `test_eavail139_patch.py`, 6 new tests (PyROOT). One runs the real collector on the stub loop through `npz --rows
+  current`: stdout is exactly one JSON object and the `[INFO] signal: kept=` line is on stderr. Five are
+  `TestStdoutGuard` cases (two added after read p-rev2-r1): a child whose mode writes through `print`, `sys.stdout.write`,
+  a buffered `sys.__stdout__.write`, `os.write(1)` and unflushed libc `printf`, on a clean run, a refusal and an
+  unexpected exception and with a caller-replaced `sys.stdout`, with fd 1 and `sys.stdout` restored afterwards.
+- `test_eavail139_equiv.py`, 30 tests become 45: 15 new and 5 rewritten (by an AST diff against `a08982da`). `TestAlign`
+  now uses the q3/W layout and adds the E_avail-column case, a two-sentinel row, the strict threshold, the digest, the
+  default digest refusing 2,801 rows at other indices, the digest's encoding against a `struct`-built known answer,
+  the default pins and the row balance. `TestCvReadFixture` checks the pins against the read. `TestStdoutGuard` (3) is
+  the equiv tool's guard, a replaced `sys.stdout`, and its refusal's atime evidence. The guard children drop `PYTHONUNBUFFERED`, so no kill
+  depends on inherited buffering.
+- `test_connect_b3p.py`: three families, and the quota literals recomputed for the new NEED_BYTES (17.966 passes,
+  17.967 refuses).
+
+**Mutants (at `b79ee981`; receipts `receipts/local-20261207/mutants-{b3,patch}-rev2-run.txt`).** The equiv tool has 15
+new ones (`REV2_*` in `mutants_eavail139_b3.py`, each killed by its named test). The full b3 runner, 98 driver and
+equiv mutants, killed 98 of 98. The patch tool has 6 new ones (`P_REV2_*` in `eavail139_mutation.py`), and
+`P_REPORT_ATIME_OFF` is re-anchored on `_main`'s `return 3, None`. These 7 ran against the full patch test file and
+killed 7 of 7. The other 208 patch mutants were NOT re-run. Their anchors sit outside the guard and `main`'s returns
+and still occur exactly once (`--check`: 215, none bad), but this is a stated limit, not a measurement. Two mutants
+(no Python redirect; no `sys.__stdout__` flush) are equivalent while `sys.stdout` is the fd-1 stream, because the
+entry flush then drains both into stderr. The replaced-`sys.stdout` test separates them, and kills both.
+
+**Price (basis: rev 1's measured steps, from the fetched stdout and steps.json).** Rev 1 charged 0.154 node-h
+(555 s). Measured rev-1 steps: patch b5_PA 184.3 s (16.8 M rows); patch mp1_em_p1 354.2 s (32.8 M rows); re-dump
+cv5d 430.1 s (32.8 M rows). Rev 2 runs 3 families on one node. The longest is MP-1: 11 patches × about 354 s, one
+re-dump of about 430 s, the unit's E3 re-read and the check, about 1.3 h. **Expected about 1.3-1.5 node-h; held 4.00
+(the -t limit is unchanged).** The iris gate and the quota gate apply as before.
+
+**The second-family read (`reads/b3-p-rev2-r1/`, one round).** agy (gemini-4-hydrogen-high) hit a 429 quota error and
+Grok its free usage limit, so the read ran on codex-school (gpt-6.2-sol, high, read-only, a packet of copies). It
+returned NOT READY: 1 BLOCKER, 2 MAJOR, 3 MINOR. The BLOCKER was a packet omission (the diff held only the cv config),
+not a code defect. The two MAJORs (buffered Python stdout at restore; a refusal's lost atime evidence and hidden
+reason) and the three MINORs are fixed or stated above, in `DISPOSITIONS.txt`.
+
+**A second implementation (the director, 2026-12-08).** A Codex lane drafted P's revision independently, without the
+real inputs (`~/codex-lane-b/p-revision/`, off-repo; three patches against `d984bdd8`). Compared change by change with
+this one:
+- **The CV mask** is the same expression, `np.any(MCgen < -9000, axis=1)`, with the same zero-in-re-dump, count and
+  row-balance guards and the same order-preserving boolean mask. On the cv read's numbers both give 2,801 rows. The
+  draft pins no index digest; this revision adds the cv read's `18df856a…`. That is strictly stronger: it can only
+  refuse more, and on A1 it passes by the read's own measurement.
+- **The stdout fix:** the draft wraps only the patch tool's mode dispatch in `redirect_stdout(sys.stderr)` (Python
+  level). That fixes the observed `[INFO]` print, but not a write to fd 1, a buffered `sys.__stdout__` or C stdio, and
+  it leaves the equivalence tool unguarded. This revision's guard is a superset. On the observed defect the two
+  behave the same.
+- **RE-1 dropped, three drivers, PAR 3, a new root:** the same. The draft names the root `eav139-b3-p-r2` and the job
+  `eav139_b3p_r2`. This revision uses `eav139-b3-p2` and keeps the job name `eav139_b3p`, so no fence needs a new
+  name. The connect's own fence refuses only a pending or running job of ours, or an `eav139_` job missing from
+  EAV139_LOG, and rev 1's 62727334 is logged there (#1756).
+- **The size bound:** the draft finds a unit's patched member by its config's own `out/` directory, not by the root's
+  name. That rule is adopted here (`fill_connect_b3.py`). NEED_BYTES is unchanged at 26,027,552,745, so both rules
+  agree on these configs.
+- **Downstream:** its PLAN names the U-B `P_ROOT` repin (`binding-u1/make_config_u1.py:263`), as this lane's
+  downstream draft does.
+
+**The delta read (`reads/b3-p-rev2-r2/`, the director's one delta round, 2026-12-08).** Scope: exactly r1's omitted
+diffs (the MP-1 and 5B configs, re1's removal) and the fixes for r1's two MAJORs; codex-school, gpt-6.2-sol, high,
+read-only, a packet of copies. Verdict **REVISE**, 0 BLOCKERs, so it binds with its dispositions and no re-read (the
+director's rule). The reader confirmed the configs: both use `eav139-b3-p2`, the root and the two tool shas account
+for the whole delta, the driver pin is unchanged, every pin matches the code copies, and re1 is fully removed. It
+found three MAJORs. Each fails CLOSED (a STOP, never an admitted product), and each is STATED here, not fixed, so no
+code byte moves after the read:
+- *Buffered stdout outside the guard's reach:* a write pending in the entry stream before `main`, a replacement stream
+  a helper keeps past `main`, a helper writing through its own dup of fd 1, or a Python flush that raises and so skips
+  `fflush(NULL)` during an exception unwind. Any of these puts text on stdout, and the strict parse STOPs the family.
+  The real evidence stands: rev 1's real stdout held only the `[INFO]` line and the JSON.
+- *The STOP line may not quote an equiv refusal's reason* (the corrected sentence above). The reason stays in the
+  step's fetched stdout JSON and stderr.
+- *A receipt-write failure after a moved atime:* if the equiv tool's `os.open`/`write` of its receipt fails (e.g.
+  ENOSPC) after a ROOT read moved an atime, it exits 1 with no `[ATIME]` line. The driver STOPs on exit 1 and lists the
+  namespace, but raises no atime incident. This takes two failures at once: O_NOATIME reads should not move atime, and
+  the quota gate holds NEED_BYTES. cov2d's own records also carry these inputs' atimes (CFS copy B lstat'ed the 8
+  5B inputs at 2026-12-08T04:51Z, per cov2d's message to this lane), so a later listing can still show a move.

@@ -275,7 +275,8 @@ MUTANTS = [
     ('P_PUBLISH_NO_ROLLBACK', PT, '        try:\n            os.rename(final, staged)',
      '        try:\n            pass', [P]),
     ("P_ERROR_ON_GUARD_OFF", PT, '            entry["error"] = f"{k} changed during the read"', "            pass", [P]),
-    ("P_REPORT_ATIME_OFF", PT, "        report_atime()\n        return 3\n    except OSError", "        return 3\n    except OSError", [P]),
+    ("P_REPORT_ATIME_OFF", PT, "        report_atime()\n        return 3, None\n    except OSError",
+     "        return 3, None\n    except OSError", [P]),                     # P rev 2: _main returns (rc, line)
     ("P_STDOUT_ATIME_OFF", PT, '    body = dict(body, atime_changed=[r["path"] for r in READS if r.get("atime_changed")])',
      "    body = dict(body)", [P]),
     ("P_CLOSING_CTIME_DROPPED", PT, 'GUARDED = ("mtime_ns", "ctime_ns", "size", "ino", "dev")',
@@ -476,6 +477,16 @@ MUTANTS = [
      '"57792e42fe3f5a663016f94b91a5631fc50349135c92b35a08eaefcb85812be4"),\n    ("measurement-paper', [S]),
     ("S_NEW_READER", "nd-unfolding/s5p_universe.py", "from __future__ import annotations\n",
      "from __future__ import annotations\n# reads MC_eavail\n", [S]),
+    # ---- P rev 2 (job 62727334's b5/mp1 STOPs): stdout carries only the one JSON object (TestStdoutGuard, and the
+    # real collector's [INFO] line in test_p_rev2_npz_current_stdout_is_one_json_object)
+    ("P_REV2_NO_FD_REDIRECT", PT, "        os.dup2(2, 1)\n", "        pass\n", [P]),
+    ("P_REV2_NO_PY_REDIRECT", PT, "        with contextlib.redirect_stdout(sys.stderr):\n            yield\n",
+     "        with contextlib.nullcontext():\n            yield\n", [P]),
+    ("P_REV2_NO_FFLUSH", PT, "            _libc_fflush()\n", "            pass\n", [P]),
+    ("P_REV2_NO_RESTORE", PT, "            os.dup2(saved, 1)\n", "            pass\n", [P]),
+    ("P_REV2_DUNDER_FLUSH_OFF", PT, "            for s in (entry, sys.__stdout__):\n", "            for s in (entry,):\n", [P]),
+    ("P_REV2_LINE_DROPPED", PT, "        print(line)                                 # the one stdout line",
+     "        pass                                        # the one stdout line", [P]),
 ]
 
 
