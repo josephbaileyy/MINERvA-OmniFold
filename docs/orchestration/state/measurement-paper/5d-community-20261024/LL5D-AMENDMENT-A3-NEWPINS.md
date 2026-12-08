@@ -1,10 +1,12 @@
-# AMENDMENT A3: LL5D reruns read staged copies under new pins (DRAFT rev 2, 2026-12-08)
+# AMENDMENT A3: LL5D reruns read staged copies under new pins (DRAFT rev 3, 2026-12-08)
 
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07 (about 23:25Z), recorded in
-`ensemble-20261207/ENSEMBLE-DECLARATION.md` §1 and §10 at `60eb6d82`: LL5D's input route is (i), new pins on staged
-copies, bound as a tier3-design amendment. For the director's binding. **DRAFT: nothing has run and nothing is
+`ensemble-20261207/ENSEMBLE-DECLARATION.md` §1 and §10 (revision 4, `68951809`, whose §1 also asks for the new sf1
+manifest): LL5D's input route is (i), new pins on staged copies, bound as a tier3-design amendment. For the director's binding. **DRAFT: nothing has run and nothing is
 staged.** Every line cited is at main `96071ad3`. Rev 1 (06999ecd) was read by codex-school (gpt-6.2-sol): REVISE,
-with 2 BLOCKER, 6 MAJOR and 1 MINOR findings. Rev 2 makes every fix (§11).
+with 2 BLOCKER, 6 MAJOR and 1 MINOR findings. Rev 2 makes every fix (§11). Rev 2 (1f6c71b5) was read by agy
+(gemini-4-hydrogen-high): REVISE, with 3 MAJOR and 3 MINOR findings. Rev 3 makes every fix (§11), with the director's
+ruling of 2026-12-08 that one list of per-run fields is bound in the pin manifest.
 
 **Terms.**
 - **LL5D:** the bound held-out coverage study of the 16-cell result (`LL5D-DECLARATION.md`). `ll5d_b.py` is its
@@ -18,6 +20,17 @@ with 2 BLOCKER, 6 MAJOR and 1 MINOR findings. Rev 2 makes every fix (§11).
 - **The deploy checkout:** the repository checkout the reruns import the writer from.
 - **C-RERUN:** ENSEMBLE §5's rule that a rerun reproduces its saved product: arrays bitwise, meta equal apart from the
   per-run fields.
+- **A2:** `LL5D-AMENDMENT-A2-STAT2000.md`, which lifts `ll5d_b`'s statistical-replica limit to 2,000 per held-out tune.
+- **Protected paths:** the 36 paths cov2d's fence freezes against any write or plain read, so that a running blinded
+  study's inputs and their access times stay as they were. The bound inventory lists them.
+- **Access time and `O_NOATIME`:** a plain read updates a file's access time. Scratch purges use access times, and the
+  writer treats a moved access time as a deviation (exit code 8). The writer opens its inputs with the `O_NOATIME` flag,
+  which reads without updating it but needs the reader to own the file and the platform to support the flag
+  (`fd_1b_inv.py:96-105`).
+- **Bridged truth ratios** (`--prep`): the generator-tune shape ratios that make the G18 and AR23 truths.
+  **Clip-prep** (`--clip-prep`): the inputs of the clipped-mean role. **`tdw`:** the truth-denominator event weights.
+- **Fenced step:** a NERSC action that needs cov2d's ack and the director's GO. **DTN:** a data-transfer node.
+  **CFS set-3:** the community-file-system copy of the inputs.
 
 ## 1. What A3 changes, and what it does not
 
@@ -33,11 +46,12 @@ with 2 BLOCKER, 6 MAJOR and 1 MINOR findings. Rev 2 makes every fix (§11).
 (`fd_1b_toys.py:157-164`) is unchanged. The content digests the writer checks are unchanged, and so is every other
 argument (truth, role, threads 32, the items rule).
 
-**It supersedes A2 §2's argument rule where A3 is bound** (A2 rev 4.1 states the same in its §2 and §4):
+**It supersedes A2 §2's argument rule where A3 is bound** (A2 rev 4.2 states the same in its §2 and §4):
 - the reference argv for A2's new ids is the same tune's id-1 stat argv **as rerun under A3**, taken only after that
   rerun passes A2 §4's reproduction;
 - A2's wrapper then replaces only `--items` and `--out`. `--manifest` and its digest are A3's, so A2's "digest
-  unchanged" clause, and its restatement in A2 §2's list of what it needs from ENSEMBLE, no longer apply;
+  unchanged" clause no longer applies. A2 §2's list of what it needs from ENSEMBLE already reads "(three, or two
+  under A3)", and still applies;
 - A2 §4's reproduction of ids 1 to 50 also accepts `pins_sha256` changed, as §6 below allows, and nothing else.
 - A2's scoped override, its fresh output directory per call, and its refusal of any other argument difference stay.
 
@@ -87,7 +101,7 @@ constraint, the two bridged truth ratios and the two clip-prep products.
 | `--npz`, `--bkg` | the writer's constants (`fd_1b_mc.py:380-382`) | sha256 at staging |
 | `--flux-table` | `--expect-flux-table-sha256` (`fd_1b_mc.py:393-395`) | sha256 at staging |
 | `--flux-constraint` | `s1_assemble.CONSTRAINT_SHA256` (`s1_assemble.py:46`, `:135`), reached from the toys' draw (`ll5d_b.py:263`, `fd_1b_toys.py:202-204`, through `fd_1b_mc.via_noatime` `:88-97`) | sha256 at staging |
-| the truth ratios under `--prep` | the committed F1 prep sums (`ll5d.py:558-565` → `fd_1b_mc.py:279-294` → `fd_1b_toys.py:167-178`) | sha256 at staging |
+| the truth ratios under `--prep` | the committed F1 prep sums (`ll5d.py:558-567` → `fd_1b_mc.py:279-294` → `fd_1b_toys.py:167-178`) | sha256 at staging |
 | `--clip-prep` | `--expect-clip-prep-sha256` (`ll5d_b.py:182-188`) | sha256 at staging |
 | the new pins and manifest | `--expect-pins-sha256` (`fd_1b_mc.py:383-384`), `--expect-manifest-sha256` (`ll5d.py:259-260`) | committed before any run (§4) |
 | `f1-prep-SHA256SUMS`, in the deploy checkout | **read plainly, at a path relative to the checkout** (`fd_1b_toys.py:75`), not under `--prep` | its full sha256 equals the committed file's, at deploy (§5) |
@@ -97,25 +111,38 @@ deploy must carry unchanged.
 
 ## 4. The staging receipt, the new pins and the new manifest
 
-**The staging receipt has two parts**, both measured on the staged copies by the fenced staging step:
-- **the directory walk:** one row per file found by walking each staged directory (`path, size, mtime_ns, sha256`).
-  It is the generator's `--staged` input;
-- **the inputs table:** one row per other staged input, with its sha256 checked by the staging step against the
-  digest the writer will check (§3's table).
+**The staging receipt is one file,** made by the fenced staging step on the staged copies: one row per staged file,
+`RECEIPT<TAB>path<TAB>size<TAB>mtime_ns<TAB>sha256` (limitation-resolver's staging package, message of 2026-12-08). Its
+rows fall in two parts:
+- **the directory part:** every file found by walking the two staged directories, `<stage root>/bank` and
+  `<stage root>/bank_detector` (733 rows: 701 + 32). The walk is made by listing the directories, not from a list of
+  intended files;
+- **the inputs part:** every other staged file, under the same stage root: §3's eight payload inputs and the files
+  their staged directories hold. The staging step checks each against its expected digest (§3's table) and checks an
+  exact listing of each staged input directory. The package binds the exact row list.
 
-The walk is made by listing the directories, not from a list of intended files. The staging step refuses a symbolic
-link, a file outside the two roots, and a sha256 that differs from its record.
+**Before any copy,** the staging step resolves real paths and refuses unless: the stage root, the two directory roots
+and every payload destination are canonical absolute paths with no symbolic link or alias in them; they are disjoint
+from each other and from the old bank and detector roots; and none is equal to, under or above any of the 36
+protected paths of the bound inventory (its file and sha256 named in the package). After copying, it refuses a
+symbolic link among the staged files, a walked file outside the stage root, and a sha256 that differs from its
+record.
 
 **The generator** is limitation-resolver's `make_new_pins.py` in the `ll5d_b` package, bound by sha256 in that package
 with its tests. Its inputs: the committed old pins and old manifest, each checked against its bound sha256
-(`5adcd576…`, `3a50f502…`), and the walk. **It refuses unless every rule holds:**
+(`5adcd576…`, `3a50f502…`), the bound protected-path inventory with its sha256, and the full receipt, which it
+projects onto the directory part by the stage root, refusing any row outside the stage root. **It refuses unless
+every rule holds:**
 1. **Exact sets.** The staged bank holds exactly the 701 files the old manifest lists under the old bank path,
-   re-keyed. The staged detector dump holds exactly the 32 pinned detector files, re-keyed. The counts 669, 32, 32
-   and 701 are asserted independently of the inputs. A duplicate, malformed or colliding row is refused.
+   re-keyed. The staged detector dump holds exactly the 32 pinned detector files, re-keyed. Four counts are asserted
+   independently of the inputs: 669 pinned bank files, 32 listed-but-unpinned bank files, 32 pinned detector files,
+   and 701 bank files in all. A duplicate or malformed manifest line or receipt row, or a destination collision, is
+   refused.
 2. **Equal contents.** Each staged file's sha256 equals its record: the old pin's for a pinned file (its size too),
    the old manifest's for a listed-but-unpinned bank file.
-3. **Safe roots.** The two staged roots are canonical absolute paths. Each is disjoint from the other and from every
-   one of the 36 protected paths (not equal to one, under one, or above one), checked against the bound inventory.
+3. **Safe roots.** The stage root and the two staged directory roots are canonical absolute paths. They are disjoint
+   from each other, from the old roots and from every one of the 36 protected paths (not equal to one, under one, or
+   above one), checked against the bound inventory. The staging step made the same check before copying.
 4. **Cross-reference.** The old pins' `manifest_sha256` equals the old manifest's sha256 over its bytes.
 5. **The new pins** are the old pins with:
    - every path re-keyed (old directory → staged directory) and `bank`, `detector_dir` set to the staged roots;
@@ -127,12 +154,17 @@ with its tests. Its inputs: the committed old pins and old manifest, each checke
 7. **`relocation.json`** records old → new for every pinned path, both roots, and the old and new sha256s of the pins
    and of the manifest (over bytes).
 8. The three outputs are written together or not at all.
-- Its real-record tests run at a fixed commit and are mandatory, not skipped: the real walk (the manifest's 701 bank
-  files plus the 32 detector pins) passes; a walk of only the 669 + 32 pinned files is refused.
+- Its real-record tests run at a fixed commit, through its command-line entry point, and are mandatory, not
+  skipped: the full receipt (the directory part's 701 bank files plus the 32 detector pins, and the inputs part)
+  passes; a receipt whose directory part holds only the 669 + 32 pinned files is refused; a row outside the stage
+  root is refused.
+- **The staging step's own tests:** an input whose digest differs, and a staged input directory with an extra or a
+  missing file, are each refused.
 
 **Committed before any run:** the receipt's two parts, the new pins, the new manifest and `relocation.json`. The
 binding names their sha256s. The new pins' and manifest's sha256s become `--expect-pins-sha256` and
-`--expect-manifest-sha256` for every call. The package's launch tables print those values, not the old ones.
+`--expect-manifest-sha256` for every call. The package's launch scripts and README carry those values, not the old
+ones.
 
 **One pins file for the class.** Every rerun and every A2 id uses the same new pins, so every product records the same
 `pins_sha256`. If a pinned file's size or mtime changes, `check_pins` refuses the next computed item. A re-stage makes a
@@ -143,7 +175,7 @@ new pins file. It is reported to the director and added by erratum, with its own
 **The deploy checkout** is at the commit the package binds. Before any call:
 - every module the unfold path imports has the sha256 the binding names. This covers the whole import chain, not only
   the files in `code_digests` (`ll5d_b.py:333-340`), which omits, for example, `s5e_candidate` and `s5p_numerics`;
-- `f1-prep-SHA256SUMS` at the checkout path `fd_1b_toys.py:75` names has the committed file's full sha256.
+- `f1-prep-SHA256SUMS`, at the checkout path that `fd_1b_toys.py:75` names, has the committed file's full sha256.
 
 **The first fenced step** extends ENSEMBLE §1's step (existence, size and `mtime_ns` of every pinned file, and the pins
 file's sha256). A3 adds:
@@ -155,17 +187,22 @@ file's sha256). A3 adds:
   clip-prep products, the toys' flux constraint or the per-universe weights. Those are checked by the writer in each
   call (§3).
 
-**Before each call,** the wrapper re-hashes the staged `cv.npz` against its pin. That costs one read of one file.
+**Before each call,** the wrapper re-hashes the staged `cv.npz` against its pin, reading it through `O_NOATIME`
+(`fd_1b_inv.open_noatime`), never plainly: another lane's running writer may hold `cv.npz` open, and a plain read
+would move its access time and end that call with exit 8. That costs one read of one file.
 
 **The staged inputs stay fixed through the last run.** Nothing writes to the staged roots after staging. They are read
 only through the runs.
 
-**Access times.** The writer opens its inputs through `O_NOATIME` (`fd_1b_inv.py:96-105`), which needs the job's user to
-own the staged files. So the staging step leaves them owned by that user. The writer compares each opened file's
-access time at first open and at the end (`fd_1b_inv.py:107-111`) and returns `ll5d.ATIME_RC` = 8 on a move, with good
-products. That exit is read as A2 §4 reads it: the products are checked, not the exit code alone. No other process
-reads the staged files during the runs, since a plain read would move an access time (as the shared manifest read did
-in LL5D's bulk run).
+**Access times.** The writer opens its inputs through `O_NOATIME` (`fd_1b_inv.py:96-105`), which refuses where the
+platform lacks the flag (`:100-101`) and needs the job's user to own each file. These rules cover every staged file
+and also the new `--pins` and `--manifest`, which the writer opens the same way (`fd_1b_mc.py:383-386`;
+`ll5d.py:259-261`): the staging step leaves them all owned by the job's user, and no process reads any of them plainly
+during the runs, since a plain read would move an access time (as the shared manifest read did in LL5D's bulk run).
+Every preflight or validation read in the run window uses `O_NOATIME`. The writer compares each opened file's access
+time at first open and at the end (`fd_1b_inv.py:107-111`) and returns `ll5d.ATIME_RC` = 8 on a move, with good
+products. That exit is read as A2 §4 reads it: the products are checked, not the exit code alone, and the
+`atime-*.json` file the writer leaves is kept and reported to the director.
 
 ## 6. C-RERUN under A3
 
@@ -174,13 +211,25 @@ in LL5D's bulk run).
   Bitwise reproduction is still to be shown by the pilot.
 - **The comparator** (the package's rerun check) binds the exception and is tested for it:
   - each reference is authenticated against the release manifest's sha256 before comparison;
-  - the rerun comes from a fresh execution into a new directory, with equal member sets;
+  - the rerun comes from a fresh execution into a new directory, shown by C-FRESH's evidence in the wrapper's run
+    record; each product has the reference's zip member set, and each output directory the roster's member set;
   - each array is compared by dtype, shape and bytes;
-  - the meta is parsed and compared strictly after removing exactly `slurm_job`, `seconds_unfold`, `peak_rss_kib` and
-    `refinement.seconds` (A2 §4's list);
-  - `pins_sha256` may differ only as the exact pair old `5adcd576…` → the bound new sha256, and only after the
-    relocation check passes against the bound old pins, new pins, manifests and receipt: the new pins list exactly the
-    old pinned files re-keyed (701 = 669 + 32), each with the old sha256 and size, and `receipt_sha256` unchanged.
+  - the meta is parsed and compared strictly apart from the per-run fields of the one list that the inputs revision's
+    pre-pilot pin manifest binds (the director's ruling of 2026-12-08: ENSEMBLE §5's six, a superset of LL5D's four),
+    and the single `pins_sha256` pair below. Each listed key that the reference holds must be present in the rerun
+    too, as LL5D's rerun comparator required (`compare_rerun.py:106-108`);
+  - `pins_sha256` may differ only as the exact pair old
+    `5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248` → the bound new sha256, written in full, and
+    only after the relocation check passes. **The relocation check:**
+    - **the pins:** the new pins list exactly the old pinned files re-keyed (701 = 669 bank + 32 detector), each with
+      the old sha256 and size; `receipt_sha256` is unchanged; and `manifest_sha256` equals the new manifest's sha256
+      over its bytes;
+    - **the manifest:** the new manifest's bytes equal the old manifest's with only the old bank prefix replaced by the
+      staged bank's, and the six GEANT `tdw` lines carry `ll5d.TDW_REF_SHA256`;
+    - **the receipt:** every pinned file, and each of the 32 listed-but-unpinned bank files, has the receipt's staged
+      sha256 and size, and each pinned file's `mtime_ns` in the new pins equals the receipt's;
+    - **`relocation.json`** (§4 rule 7; ENSEMBLE §1): its old → new map equals the re-keying, its roots are the staged
+      roots, and its four sha256s equal those of the old and new pins and manifests.
 - The entry belongs in ENSEMBLE §5 (i)'s relocation table (ibu-chi).
 - **Any other difference** fails C-RERUN and STOPs the class.
 - **A2's new ids have no saved product.** Their `pins_sha256` must equal the new pins' sha256 and the id-1 rerun's.
@@ -216,10 +265,30 @@ in LL5D's bulk run).
 
 | question | default |
 |---|---|
-| stage the bank's 701 manifest files, or only the 675 the unfold path reads | the 701 (§3); the 675 would select the same universes but change the directory listing |
+| stage the bank's 701 manifest files, or only the 675 the unfold path reads | the 701 (§3); the 675 would select the same universes but change the directory listing, and choosing it would need §4 rule 1's counts, the relocation check's counts and the mandatory tests revised |
 | re-hash every staged file again before the runs, or only `cv.npz` | only `cv.npz`, before each call; every other input is digest-checked by the writer at each read |
 
 ## 11. Revisions
+
+**In rev 3.** Rev 2 (1f6c71b5) was read by agy (gemini-4-hydrogen-high, 2026-12-08T04:03:37Z to 04:08:54Z). Report
+kept outside the repository with its prompt. VERDICT REVISE, with 3 MAJOR and 3 MINOR findings. It found no file on the
+unfold path missed, and confirmed that the re-prefixed sf1 manifest satisfies `ll5d.load_tdw_ref`'s literal-path
+lookup. Of rev 1's nine findings it marked 4 FIXED and 5 PARTLY. Each rev 2 finding and its fix:
+1. MAJOR, access times. The per-call `cv.npz` hash reads through `O_NOATIME`. The ownership, `O_NOATIME` and no-plain-read
+   rules cover `--pins` and `--manifest` too, with the flag's platform support and A2 §4's `atime-*.json` rule (§5).
+2. MAJOR, protected paths. The staging step checks the stage root, both directory roots and every payload destination
+   against the 36-path inventory before any copy, with real paths and no links or aliases. The generator takes the
+   inventory and its sha256 (§4).
+3. MAJOR, the relocation check. It is spelled out against the pins, the manifest, the receipt and `relocation.json`,
+   with the full old digest. Member sets and fresh execution are defined. The per-run fields are the pin manifest's
+   one list, by the director's ruling (§6).
+4. MINOR, the receipt. One receipt in two parts, as limitation-resolver's staging package prints it, projected by the
+   generator through its entry point. The staging step's own tests are required. "Row" is split into manifest lines
+   and receipt rows (§4).
+5. MINOR, cross-references. ENSEMBLE revision 4; A2 §2's item 1 still applies; launch scripts and README; §10's 675
+   option names what it would change; `ll5d.py:558-567`.
+6. MINOR, readability. A2, the protected paths, access times, the bridged ratios, clip-prep, `tdw` and the fenced
+   step are defined; the four counts are labelled.
 
 **In rev 2.** Rev 1 (06999ecd) was read by codex-school (gpt-6.2-sol, 2026-12-08T00:02:32Z to 00:05:07Z). Report kept
 outside the repository with its prompt. VERDICT REVISE. Each finding and its fix:
