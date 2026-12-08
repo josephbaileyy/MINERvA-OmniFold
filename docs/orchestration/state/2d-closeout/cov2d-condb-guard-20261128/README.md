@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 10 (cov2d, 2026-12-08)
+# cov2d condition-(b) guard, rev 10.1 (cov2d, 2026-12-08)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -351,3 +351,21 @@ b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b.
   beside an ended row), the twice-row line and the two pin checks. Guard sha256 e83f49f2899652f929834509696bc959ebf3bd6e6504d6a9b4c30feab6101c5a. Window wrapper re-pinned
   to it (its only change; wrapper sha256 8e7d6aa8916b06149215eac225a128487e7cc8433992213fcd7f6a583bf31dc2), harness 71 of
   71 PASS. Staged, not installed: the director gets both shas before either runs.
+
+**Rev 10.1 (2026-12-08): the U-C pair dropped.** sacct shows `62880831|eav139_u1c|COMPLETED` (eav139's defratio submit
+connect, `sacct -X -n -P -u josephrb -S now-14days`, 2026-12-08T23:05Z, OUT-asc-1/sacct.txt). Rev 10 was guard sha256
+e83f49f2899652f929834509696bc959ebf3bd6e6504d6a9b4c30feab6101c5a.
+- **Pins.** `EXEMPT_PAIRS=''`; `EXEMPT_NAMES` is unchanged (it stays the closed vocabulary). The logic is unchanged: the
+  closed world is rev 9's again, so any unended row refuses.
+- Test cases (rev 10.1): the spent pair now refuses PENDING and RUNNING (printing `sacct unended:` and `sacct exempt
+  rows: 0`) and clears COMPLETED. Rev 10's exact-pair cases run unchanged on a copy that pins `62880831:eav139_u1c`, so
+  the pair logic stays covered. The pin check requires `EXEMPT_PAIRS` empty.
+- Mutants: the four that replaced the committed pair (dropped, id changed, name changed, a second pair) no longer apply.
+  Two are added: the committed list keeping the spent U-C pair, and keeping its name with another id. The other four
+  list mutants now start from the empty list.
+- Results: 385 checks ALL PASS, and 90 of 90 mutants killed (receipts below). Run against the rev 10 guard, the rev 10.1
+  test fails 6 checks: the pin check, the two unended spent-pair cases (exit 0), their two printed lines, and the
+  COMPLETED case's exempt-rows line. Guard sha256 a7a39e69fdc38e8fa8a75724e90ace0b5ad5659e7f681328659484e8f13e6621.
+  Window wrapper re-pinned to it (its only change; wrapper sha256
+  fce0a4306c78588a8fe09d7446c4b1a5a5dac66a9b437656ac0f68dbf679b87c), harness 71 of 71 PASS. Staged, not installed: the
+  director gets both shas before either runs.
