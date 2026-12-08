@@ -97,4 +97,6 @@ should take about a minute. The local wall is 3900 s and the remote timeout 3600
 - `report-codex.txt`: the second-family read of rev 1 (codex-school, gpt-6.2-sol, high; `VERDICT: REVISE`). The other
   readers had no quota: Grok was at its free limit, and agy's Gemini session was spent until 03:44Z. Its findings are
   answered in `dispositions-codex.md`.
+- `report-agy.txt`: the confirm read of rev 2 (agy, gemini-4-hydrogen-high, 2026-12-08T04:13:57Z to 04:17:21Z;
+  `VERDICT: ACCEPT WITH MINOR`). Its five MINORs are answered in `dispositions-agy.md`; none changes a byte.
 - `protected-sets.txt`: the 36 against the union (asked by the director).
