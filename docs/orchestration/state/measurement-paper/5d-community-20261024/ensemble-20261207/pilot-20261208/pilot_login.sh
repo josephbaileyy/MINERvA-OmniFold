@@ -45,7 +45,7 @@ echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 [ "$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an ${J}_ job is queued or running"
-sa=$(sacct -X -n -P -S 2026-11-04 -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/')
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
 ir=$(iris 2>&1) || stop "iris failed"

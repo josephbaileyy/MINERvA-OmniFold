@@ -598,7 +598,12 @@ case "$1" in
   worktree) mkdir -p "$5" ;;
 esac''')
         fake_bin(self.d, "squeue", f'echo "squeue $*" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}')
-        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; exit ${{T_SA_RC:-0}}')
+        # sacct: like NERSC's (2026-12-08 submit, s.err "Too wide of a date range in query"), it refuses a start
+        # that is not a relative window of at most 14 days, the range the cov2d guard uses and that NERSC accepts
+        fake_bin(self.d, "sacct", f'''echo "sacct $*" >> {log}
+s=""; while [ $# -gt 0 ]; do [ "$1" = -S ] && s=$2; shift; done
+case "$s" in now-[0-9]days|now-1[0-4]days) ;; *) echo "sacct: error: Too wide of a date range in query" >&2; exit 1 ;; esac
+exit ${{T_SA_RC:-0}}''')
         fake_bin(self.d, "iris", 'echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
         fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
