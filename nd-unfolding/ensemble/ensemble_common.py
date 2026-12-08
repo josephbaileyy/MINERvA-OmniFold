@@ -265,12 +265,22 @@ def check_entry(meta: dict, shared_entry) -> None:
         raise Refused("C-ROW: the meta's entry_sha256 is not the kinematics file's")
 
 
+def _is_sha256(value) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
 def check_row(meta: dict, table_meta: dict, table_sha256: str, shared_entry) -> None:
-    """C-ROW, on every read: the column or side file was written against THIS kinematics table. Equal entries are not
+    """C-ROW, on every read of a weight column: it was written against THIS kinematics table. Equal entries are not
     enough: the 139 patch can change truth E_avail and keep the same selected rows (second read 3, finding 4), so the
-    definition, the signal dump's digest and the table file's own digest must match too."""
+    definition, the signal dump's digest and the table file's own digest must match too. Missing or malformed digests
+    are refused, never compared as equal."""
     check_entry(meta, shared_entry)
     check_entry(table_meta, shared_entry)
+    for name, value in (("input_npz_sha256", meta.get("input_npz_sha256")),
+                        ("table input_npz_sha256", table_meta.get("input_npz_sha256")),
+                        ("table_sha256", meta.get("table_sha256")), ("the table file's sha256", table_sha256)):
+        if not _is_sha256(value):
+            raise Refused(f"C-ROW: {name} is not a sha256: {value!r}")
     definition = meta.get("definition")
     if definition not in DEFINITIONS or definition != table_meta.get("definition"):
         raise Refused(f"C-ROW: definition {definition!r} is not the table's {table_meta.get('definition')!r}")

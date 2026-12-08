@@ -157,6 +157,44 @@ class DataTests(unittest.TestCase):
             with self.subTest(error=error), self.assertRaisesRegex(data.common.Refused, error):
                 data.common.check_row(col, table_meta, table_sha, entry)
 
+    def test_row_check_refuses_missing_or_malformed_digests(self):
+        # Second read 4, non-blocking 3(b): two metas without input_npz_sha256 must not pass as None == None.
+        entry = np.array([0, 2], dtype=np.uint32)
+        table = {"definition": "135", "n_rows": 2, "entry_sha256": data.common.entry_sha256(entry)}
+        col = data.common.column_meta(entry, entry, "float32", definition="135", table_sha256="b" * 64)
+        for case, c, tm, tsha in (("both missing", col, table, "b" * 64),
+                                  ("table sha", {**col, "input_npz_sha256": "a" * 64},
+                                   {**table, "input_npz_sha256": "a" * 64}, None),
+                                  ("upper case", {**col, "input_npz_sha256": "A" * 64},
+                                   {**table, "input_npz_sha256": "A" * 64}, "b" * 64)):
+            with self.subTest(case=case), self.assertRaisesRegex(data.common.Refused, "is not a sha256"):
+                data.common.check_row(c, tm, tsha, entry)
+
+    def test_split_producer_checkout_is_pinned_and_origins_checked(self):
+        # Second read 4, non-blocking 3(a): the wrapper's own checkout and a separate --producer-repo.
+        producer = self.root / "producer"
+        names = ("s5p_numerics.py", "s5c_unfold.py", "s5e_trace.py", "omnifold_nn_core.py", "xsec_nd.py")
+        nd = Path(data.REPO) / "nd-unfolding"
+        (producer / "nd-unfolding").mkdir(parents=True)
+        (producer / "2d-unfolding").mkdir()
+        digests = {}
+        for name in names + ("s5p_stage1_inspect.py",):
+            (producer / "nd-unfolding" / name).write_bytes((nd / name).read_bytes())
+            digests[name] = data.common.sha256_file(nd / name)
+        twod = Path(data.REPO) / "2d-unfolding" / "unfold_2d_omnifold_unbinned.py"
+        (producer / "2d-unfolding" / twod.name).write_bytes(twod.read_bytes())
+        digests[twod.name] = data.common.sha256_file(twod)
+        digests.pop("s5p_stage1_inspect.py")
+        pins = data.code_pins({"code_sha256": digests}, producer, "s5p_numerics")
+        self.assertTrue(all(producer in path.parents for path in pins))
+        data.verify_pins(pins)
+        (producer / "nd-unfolding" / "s5e_trace.py").write_bytes(b"# changed\n" + (nd / "s5e_trace.py").read_bytes())
+        with self.assertRaisesRegex(data.Stop, "s5e_trace.py differs"):
+            data.verify_pins(pins)
+        # s5e_trace is already imported from the wrapper's checkout, so a pin into the producer clone is refused.
+        with self.assertRaisesRegex(data.Stop, "s5e_trace was loaded from"):
+            data.check_module_origins({producer / "nd-unfolding" / "s5e_trace.py": digests["s5e_trace.py"]})
+
     def test_product_identity_ignores_exactly_the_per_run_fields(self):
         # Second read 3, finding 1: two jobs reproduce a product bit for bit except slurm_job; the side files'
         # link must be equal, and any other change must move it.
