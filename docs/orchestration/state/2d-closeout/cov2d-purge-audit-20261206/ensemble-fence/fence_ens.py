@@ -94,7 +94,7 @@ PIN_ONCE = [
     "set -o noclobber",
     "SNAPDIR=",
     "trap '[ -n \"$SNAPDIR\" ] && { rm -f -- \"$SNAPDIR/a.py\" \"$SNAPDIR/b.py\" \"$SNAPDIR/c.py\"; rmdir -- \"$SNAPDIR\"; }' EXIT",
-    'SNAPDIR=$(mktemp -d "$TPARENT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }',
+    'SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }',
     "SNAP_A=$SNAPDIR/a.py; SNAP_B=$SNAPDIR/b.py; SNAP_C=$SNAPDIR/c.py",
     '  cat -- "$1" > "$2" || { echo "REFUSED: cannot copy $1"; return 3; }',
     '  s=$(shasum -a 256 "$2") || { echo "REFUSED: cannot hash the snapshot of $1"; return 3; }',
@@ -103,11 +103,25 @@ PIN_ONCE = [
     'snapcheck "$SB" "$SNAP_B" "$SB_SHA" || exit 3',
     'snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3',
     "  local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft",
+    # #1852 (codex re-read B3, MAJOR 2): a FIXED snapshot root whose every component is root's or ours, no g/o write
+    'bad=$(safe_dir "${SNAPROOT%/*}") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }',
+    '[ -e "$SNAPROOT" ] || [ -L "$SNAPROOT" ] || /bin/mkdir -m 0700 "$SNAPROOT" || { echo "REFUSED: cannot create $SNAPROOT"; exit 3; }',
+    'bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }',
+    '    { [ "${BASH_REMATCH[1]}" = 0 ] || [ "${BASH_REMATCH[1]}" = "$ME" ]; } || { echo "$cur"; return 1; }',
+    '    [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }',
+    '    [ -d "$cur" ] && [ ! -L "$cur" ] || { echo "$cur"; return 1; }',
 ]
+if "TPARENT" in "\n".join(code) or "TMPDIR" in "\n".join(code):
+    la_bad.append("the snapshot root still depends on TMPDIR")
+try:
+    if not lt.index(PIN_ONCE[-4]) < lt.index(PIN_ONCE[3]):
+        la_bad.append("the snapshot root is checked after the mktemp")
+except ValueError:
+    la_bad.append("the snapshot root check or the mktemp is missing")
 for pl in PIN_ONCE:
     if code.count(pl) != 1:
         la_bad.append("pinned line occurs %d times: %s" % (code.count(pl), pl))
-SSH_BLOCK = """  $CAFF perl -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \\
+SSH_BLOCK = """  $CAFF "$PERL" -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \\
     -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \\
     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \\
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \\
@@ -115,7 +129,9 @@ SSH_BLOCK = """  $CAFF perl -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$S
 """
 if lt.count(SSH_BLOCK) != 1:
     la_bad.append("the ssh call is not exactly the pinned block (-F /dev/null, no proxy, no agent, explicit user/key/cert, IdentitiesOnly, the step's snapshot on stdin)")
-for k, v in (("KEY", "/Users/josephbailey/.ssh/nersc"), ("NUSER", "josephrb"), ("CERT", "/Users/josephbailey/.ssh/nersc-cert.pub")):
+for k, v in (("KEY", "/Users/josephbailey/.ssh/nersc"), ("NUSER", "josephrb"), ("CERT", "/Users/josephbailey/.ssh/nersc-cert.pub"),
+             ("CAFF", '"/usr/bin/caffeinate -is"'), ("PERL", "/usr/bin/perl"), ("STAT", "/usr/bin/stat"),
+             ("SNAPROOT", "/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap")):
     if [l for l in code if l.startswith(k + "=")] != ["%s=%s" % (k, v)]:
         la_bad.append("%s is not %s" % (k, v))
 if [l for l in code if "cat -- " in l] != [PIN_ONCE[5]] or [l for l in code if "shasum" in l] != \
@@ -151,11 +167,12 @@ for nm, text in (("A", ta), ("B", tb), ("C", tc)):
             sc_bad.append("%s: TABLE_S is not S" % nm)
 if const(ta, "CFS") != CFS:
     sc_bad.append("A: CFS is not the tables' cfs")
-if const(ta, "PY_WANT") != (3, 9, 25) or const(ta, "MOUNTS") != "/proc/self/mounts":
-    sc_bad.append("A: the lift's guards are not PY_WANT (3, 9, 25) and MOUNTS /proc/self/mounts")
+if const(ta, "PY_WANT") != (3, 9, 25) or const(ta, "MOUNTS") != "/proc/self/mountinfo":
+    sc_bad.append("A: the lift's guards are not PY_WANT (3, 9, 25) and MOUNTS /proc/self/mountinfo")
 if ta.count("    mount = lift_check()\n") != 1 or not ta.index("    mount = lift_check()\n") < ta.index("    c = os.lstat(CFS)\n") \
-        or ta.count('    if v != PY_WANT:\n') != 1 or ta.count('    if any(c[1] != "gpfs" for c in at):\n') != 1:
-    sc_bad.append("A: lift_check() (python 3.9.25, gpfs mount) does not run once before the first CFS lstat")
+        or ta.count('    if v != PY_WANT:\n') != 1 or ta.count('    if any(r[1] != b"gpfs" for _, r in at):\n') != 1 \
+        or ta.count('    covering = [r for r in rows[last_i + 1:] if under(r[0], last[0])]\n') != 1 or ta.count('    if covering:\n') != 1:
+    sc_bad.append("A: lift_check() (python 3.9.25; gpfs mount; no later covering mount) does not run once before the first CFS lstat")
 if const(tb, "HSI") != HSI:
     sc_bad.append("B: HSI is not %s" % HSI)
 # embedded tables
@@ -261,7 +278,7 @@ if any(len(hs) > 1 for (_t, hs) in cls):
     sc_miss.append("a member under two protected paths")
 print("tape scope:", sc_miss or "exactly {9,10,12,14,15,22,23} plus f0b's 2 unprotected members")
 
-READ_INTERP = {1: ["/usr/bin/python3", "/usr/bin/timeout", "/usr/bin/env", "/usr/bin/nice", "/proc/self/mounts"],
+READ_INTERP = {1: ["/usr/bin/python3", "/usr/bin/timeout", "/usr/bin/env", "/usr/bin/nice", "/proc/self/mountinfo"],
                2: [PY_L, ENV_L, HSI, HOME + "/.netrc", HOME + "/.bashrc", HOME + "/.bash_profile", HOME + "/.profile", "/usr/bin/timeout",
                    "/usr/bin/nice"],
                3: [PY_L, ENV_L, HOME + "/.bashrc", HOME + "/.bash_profile", HOME + "/.profile", "/usr/bin/timeout",
