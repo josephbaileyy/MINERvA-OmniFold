@@ -11,6 +11,7 @@ import os
 import re
 import resource
 import shutil
+import socket
 import stat
 import sys
 import tempfile
@@ -764,7 +765,9 @@ def main(argv=None):
     a = parse_cli(argv)
     out = None
     record = {"schema": SCHEMA, "writer": a.writer, "dtype": a.dtype, "controls": {},
-              "slurm_job": os.environ.get("SLURM_JOB_ID"), "slurm_step": os.environ.get("SLURM_STEP_ID")}
+              "slurm_job": os.environ.get("SLURM_JOB_ID"), "slurm_step": os.environ.get("SLURM_STEP_ID"),
+              # C-REPEAT needs each attempt's node ("on ANOTHER node"); the class verifier refuses a null one.
+              "node": os.environ.get("SLURMD_NODENAME"), "hostname": socket.gethostname()}
     saved_path = list(sys.path)
     bytecode = sys.dont_write_bytecode
     guard = evw.ess._GUARD.copy()
