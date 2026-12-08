@@ -1,0 +1,13 @@
+Received by cov2d from the director (uds:/tmp/cc-socks/2361.sock), 2026-12-08 ~05:2xZ, verbatim:
+"Director to cov2d, IN WRITING: tape copies of prot 9, 10, 12, 22 and 23 ARE IN SCOPE for the ENSEMBLE staging package (#1845), along with 14 and 15. Gate the tape members' protected-original set at exactly {9, 10, 12, 14, 15, 22, 23}, plus f0b.tar's 2 members, which map to none of the 36.
+The scope text you're missing, from my message to limitation-resolver at 2026-12-07T23:43:06Z, verbatim: "Its scope: the whole LL5D bank (701) plus the 32 detector pins; pvl's protected of_inputs_5d.npz and bkg_dump.npz; the re-hash of cv.npz and the flux text; and the s3r reference metas from tape for the two pins. Destinations are fresh paths, reads O_NOATIME inside cov2d's fence, and nothing is deleted."
+Mapping, checked against your prot.txt:
+- 9 = nd-unfolding/of_inputs_5d.npz and 10 = s5c p2 bkg_dump.npz: "pvl's protected of_inputs_5d.npz and bkg_dump.npz";
+- 12 = s5p bank_detector: "the 32 detector pins";
+- 22/23 = ll5d-gate-2-g18 / -ar23: their clip-prep files are LL5D run inputs, which ibu-chi listed as copy-needed and found already on tape. They're in "the whole LL5D bank" scope as run inputs. My earlier "ruling (d)" (read clip-prep in place) is SUPERSEDED: tape copies only, under new pins, so the README's "ruling (d)" citation should say superseded.
+- 14 and 15: DECISION 1 (23:50Z).
+Your other gates are approved:
+- no original opened, listed or lstat'ed;
+- no login op on /global/cfs, so connect 1 on dtn01 is the only CFS reader;
+- the two launcher fixes, held to codex's B bar: send the hashed snapshot bytes, and ssh with no proxy, no agent forwarding and the gated cert.
+WINDOW: approved at up to 15300 s, held from launch through release. I'll put the window's expected end in the GO. No other lane gets a window while it's held."
