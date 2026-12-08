@@ -1,4 +1,4 @@
-# DECLARATION V2-F2D: closure and coverage of the five-observable result on a list of binnings of its fine grid (DRAFT rev 15, 2026-12-08)
+# DECLARATION V2-F2D: closure and coverage of the five-observable result on a list of binnings of its fine grid (DRAFT rev 16, 2026-12-08)
 
 **By** the five-observable lane (tier3-design), on the director's word under item 4 of
 [`DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md`](../../../../DECISION-20261207b-joseph-one-measurement-per-event-ensemble.md),
@@ -49,7 +49,10 @@ every fix (§11). Rev 12 (1344a19e) was read by codex-school2: REVISE, with no B
 and 2 of rev 11's findings FIXED. Rev 13 makes every fix and cites ENSEMBLE revision 4.2 (§11). Rev 13 (0432c319)
 was read by codex-school2: REVISE, with 2 MAJOR and 3 MINOR findings, and 3 of rev 12's findings FIXED. Rev 14
 makes every fix (§11). Rev 14 (760f3339) was read by codex-school2: REVISE, with 1 BLOCKER, 1 MAJOR and 4 MINOR
-findings, and 1 of rev 13's findings FIXED. Rev 15 makes every fix (§11).
+findings, and 1 of rev 13's findings FIXED. Rev 15 makes every fix (§11). Rev 15 (1ff56327) was read by
+codex-school2: REVISE, with no BLOCKER, 3 MAJOR and 2 MINOR findings. Under the director's review cap of 2026-12-08
+that was the last full read: rev 16 makes every fix in one commit, listed in `DISPOSITIONS-rev15-read.md` beside this
+file, with no re-read (§11).
 
 **MEASURES:** nothing.
 - No NERSC contact was made for this draft.
@@ -476,16 +479,19 @@ ENSEMBLE at revision 4.2 (`94564ffe`) and takes exactly these provisions from th
   1. ENSEMBLE §6's main pilot (members 1-7) passes;
   2. the data central value and the 10 endpoints are made with their side files, each passing C-BIND and C-UNION
      (a). The endpoints may come from ENSEMBLE §8's binding runs, which §8 (iv) makes the lateral class's C-BIND
-     run; the central value comes from the data class's production (ENSEMBLE §7 item 1) or from a capture run of the
-     same argv;
+     run. The central value comes from a separately fenced capture run of its recorded argv, with its own GO. It
+     needs no production array, so nothing beyond step 1 is assumed to release it;
   3. LL5D's pilot part (ENSEMBLE §7 item 8, members 8-9) runs, member 9 before member 8's comparison;
   4. C-SURR runs on member 8 with the pinned ε_b.
-  The inputs revision records the exact operand files, by sha256, and the τ that applies. If the pilot measures a
-  per-toy discrepancy above 1e-12, the inputs revision re-declares τ before production, on that measured basis, and
-  member 8's comparison is evaluated again under the re-declared τ, from the same saved operands and output.
-  Production of the `ll5d_b` toys starts only when the pilot record holds a C-SURR PASS under the final τ. ENSEMBLE
-  §6's all-controls PASS is read with C-SURR at that τ. The same τ is pinned for every production toy's receipt and
-  for grading;
+  The pre-pilot pin manifest fixes the operands' identities and source rules, the pinned ε_b, the comparison and the
+  initial τ = 1e-12. A per-toy discrepancy above 1e-12 at the pilot is a pilot measurement pending the final
+  verdict, not yet a FAIL. After the pilot and before production, the inputs revision records the actual operand
+  files by sha256 and the final τ: 1e-12, or a re-declared value on the measured basis. Member 8's comparison is then
+  evaluated again under the final τ, on the same authenticated captures and saved output. Production of the
+  `ll5d_b` toys starts only when that evaluation and every other applicable pilot control PASS. A failed
+  prerequisite or a failed final comparison is a STOP. The final τ is pinned for every production toy's receipt and
+  for grading. ENSEMBLE §6's reference-free leg separately gates the reference-free production (the tune and data
+  replicas 51-2,000);
 - **from A2:**
   - §2, the scoped `STAT_REPLICAS` override and a fresh output directory per call, with the argument rule as A3
     amends it;
@@ -506,17 +512,20 @@ requires matching revisions of A2 and ENSEMBLE, and this declaration cites both.
 **Who checks what.**
 - **The producer** (each wrapper, and the class verifier of ENSEMBLE §7 item 6) runs every control that needs the
   captured rows, the production inputs or the run itself: C-FRESH with the observed hook counts, C-KEY, C-ROW, C-F,
-  C-FILE, C-SELF, C-FLOW, C-IDX, C-READBACK, C-UNION (b), C-LAT, C-DRIFT, C-LINK on the column, C-BIND / C-RERUN for
-  saved-reference members, C-INPUT, C-SAMECODE and C-REPEAT for reference-free members (above), and, per class,
-  C-COMPLETE. The grader never sees the captured rows, so it cannot rerun them.
+  C-FILE, C-SELF, C-FLOW, C-IDX, C-READBACK, C-UNION (b), C-LAT, C-LINK on the column; C-BIND / C-RERUN, with
+  C-DRIFT (which ENSEMBLE §5 defines as C-BIND / C-RERUN and C-F on the production nodes), for saved-reference
+  members; C-INPUT, C-SAMECODE and C-REPEAT for reference-free members (above); and, per class, C-COMPLETE. The grader never sees the captured rows, so it cannot rerun them.
 - **The receipt schema is bound in the pre-pilot pin manifest** (the director's ruling of 2026-12-08). This
   declaration states only the obligations below; the field list is the manifest's.
 - **The pre-pilot pin manifest,** in the inputs revision before the pilot, pins per writer and role: the frozen
   roster, the configuration, the code set with the wrapper's and `ensemble_common`'s sha256s, the input manifest and
-  event-table digests, which producer controls apply to that role (ENSEMBLE §6's list for every member, its extra
-  list for the data members, and, for every `ll5d_b` toy, pilot and production, the signed C-SURR of this section
-  under the C-SURR pilot's final τ; not for the central-at-T null role, which has no draws), the comparator (below),
-  and the receipt's schema.
+  event-table digests, which producer controls apply to that role, the comparator (below), and the receipt's
+  schema. The controls are: for a pilot member, ENSEMBLE §6's list for every member and its extra list for the data
+  members; for a production member, the controls of its mode (above), the mode-free C-FRESH, C-UNION (a) and (b),
+  C-IDX, C-READBACK and C-LINK, and for a data member C-F, C-FILE, C-SELF, C-FLOW, C-KEY and C-ROW; and for every
+  `ll5d_b` toy, pilot and production, the signed C-SURR of this section, with its operands' identities and source
+  rules, the pinned ε_b, the comparison and the initial τ (the final τ follows the C-SURR pilot). C-SURR does not
+  apply to the central-at-T null role, which has no draws.
 - **Each member's receipt** names its roster entry (writer, role, item) and the accepted attempt, and binds what that
   attempt observed: role, item, seeds, configuration, code set, `input_manifest_sha256`, the run record's sha256 and
   its outcome (PASS, no STOP.json), the raw product sha256, `product_identity_sha256`, the side file's sha256, for a
@@ -995,8 +1004,9 @@ count.
 - **A vanished block.** If B[k, k] = 0, S1's 16-cell block for band b is zero and fixes no sign. Then v_b is zero at
   EVERY binning, as in LL5D, even where δ_b is non-zero in finer bins (a cancellation inside the 16 cells can hide
   a fine-grid difference). No ε_b is formed for it. Control 5 (b)'s endpoint check then requires the band's full
-  16-cell Δ_b to be exactly zero. That is `lateral_deltas`' own comparator against the zero block (rtol 1e-10, atol
-  0, `fd_1b_score.py:176-178`), which admits no other value short of underflow. §7.2's fixture uses the same rule. The readout names such a band and prints, per
+  16-cell Δ_b to be exactly zero, entry by entry. That direct check is this declaration's own. `lateral_deltas`
+  compares only the outer product with S1's zero block (rtol 1e-10, atol 0, `fd_1b_score.py:176-178`), which a tiny
+  non-zero Δ_b whose square underflows would pass. §7.2's fixture uses the same exact-zero rule. The readout names such a band and prints, per
   binning, the largest |U δ_b| / 2 it leaves out.
 - **ε_b is bound before the pilot, and checked by the grader.** The inputs revision computes it with control 5 (b)'s
   reference script, from S1's vector v and Δ_ref (the authenticated saved endpoints in their recorded order, endpoint
@@ -1010,7 +1020,8 @@ count.
 - So a toy's lateral draw moves the same fine-grid difference in the same direction at every binning.
 - **The surrogate** is LL5D's: X̂_i = (X_raw,i + Σ_b s_b,i · v_b ∘ g) × (1 + 0.014 z_i), with s_b,i and z_i from the
   toy's meta (`nd-unfolding/fd_1b_score.py:249-257`, as called at `ll5d_b.py:593-614`, where the lateral term is
-  s_b · Δ_b · g / 2 with Δ_b = 2 v_b).
+  s_b · Δ_b · g / 2 with Δ_b = 2 v_b). A band with no ε_b (a vanished band) has v_b = 0 and contributes nothing to
+  the sum, here and in control 5 (c) and (d).
 - **The transfer is applied after projection, at each binning:** g = U x̂_T / U f, with x̂_T the central unfold at T
   and f the data central value, both projected on that binning's U. LL5D passes the central unfold, not the truth
   (`ll5d_b.py:431`, `:613`). At M224-pub x̂_T and f are the two products' `union_xsec`. At C16, on LL5D's strict S1
@@ -1253,17 +1264,22 @@ Per binning:
 
 ## 6. Controls and stops
 
-The tool refuses on any of these, writing nothing past the failed step. Each check below states its condition; its
-outcome is the failure rule here. A STOP is reported unrepaired to the director.
+Each check below states its condition; its outcome is the failure rule here. On a STOP the tool refuses, writing
+nothing past the failed step, and the STOP is reported unrepaired to the director. A named omission removes its
+block, or the NuWro lines, and the run continues.
 
 **The failure rule, for every control,** applied in this order. Every control, 1, 9 and 10 included, reports a
 failed check to this rule; none decides its own outcome.
-- (i) **Identify first.** Before any record is set aside, the receipts and class verifier outputs that name attempts
-  are authenticated by their pinned sha256s. A fetched record is a rejected attempt's only if an authenticated
-  receipt or class output names it so; it is then set aside, unread, and vetoes nothing. Every other file is
-  assigned by the path and roster mapping that the inputs revision supplies: to a required input, to a member of an
-  optional block (its product, side file, receipt or run record), or, for a class verifier's output, to the block
-  whose class it verifies. The mapping assigns a member's files even when its receipt or listing is missing.
+- (i) **Identify first.** Before any record is set aside, the post-production receipt manifest is authenticated by
+  its pinned sha256, then each receipt by the sha256 that manifest lists, and each class verifier's output by its
+  pin. A fetched record is a rejected attempt's only if an authenticated receipt of the same member names it so; it
+  is then set aside, unread, and vetoes nothing. A class verifier's output binds accepted attempts and names no
+  rejection. Every other file is assigned by the path and roster mapping that the inputs revision supplies: to a
+  required input; to a member of an ordinary optional block (its product, side file, receipt or run record); to the
+  NuWro rule (iv) (the NuWro reruns' files and the 2 saved NuWro files); or, for a class verifier's output, to the
+  block whose class it verifies (the model-spread class's output is a shared prerequisite). The mapping assigns a
+  member's files even when its receipt or listing is missing. Missing, corrupt or conflicting attempt evidence for
+  a file takes its owner's outcome below.
 - (ii) **STOP:** a failure of a required input, of a shared prerequisite (the common references, the maps, the
   support reproduction, the model-spread class's PASS), or of a file the mapping assigns to nothing.
 - (iii) **Omit, during admission at step 3:** a failure of any check on a file assigned to an ordinary optional block
@@ -1272,7 +1288,9 @@ failed check to this rule; none decides its own outcome.
   controls 9 and 10 on it. The block is a named omission, and no later check runs on its files.
 - (iv) **NuWro, during admission:** after the model-spread class has passed, a failure of any admission check on a
   NuWro rerun file goes to §3.5's saved-pair check: the saved pair is used if both saved files pass their pins and
-  schemas, and otherwise the descriptive lines are omitted, named. Neither is a STOP.
+  schemas, and otherwise the descriptive lines are omitted, named. Neither is a STOP. For a NuWro file, this rule
+  takes precedence over every clause elsewhere (§3.4, §3.5, controls 1, 9 and 10, and the comparator) that names an
+  omission of an optional block.
 - (v) **STOP, after the roster freezes:** any failure on a kept input, required or in a kept block.
 
 1. **Inputs,** in phases (§6's order). Each file's sha256 must equal its INPUTS.tsv row or its §3.3 pin, and the
@@ -1284,8 +1302,8 @@ failed check to this rule; none decides its own outcome.
      the block. Only a failure of a file identified with the required inputs, or of one identified with nothing, is a
      global STOP.
    - **Rejected attempts' records are set aside, unread.** A fetched file is such a record if an authenticated
-     receipt names it as a rejected attempt's. A record of an optional member whose receipt is missing or corrupt is
-     block-local, and goes with that block.
+     receipt of the same member names it as a rejected attempt's (the failure rule (i)). A record of an optional
+     member whose receipt is missing or corrupt is block-local, and goes with that block.
    - **(a) At step 1,** every required file and common reference, apart from the 2 saved NuWro files: digests,
      listing and the required sets' counts. A missing, repeated or failing one is a STOP.
    - **(b) At step 3,** each optional block's files, inside that block's admission (§3.5): digests, listing, the
@@ -1348,7 +1366,8 @@ failed check to this rule; none decides its own outcome.
      item-`T` product; f^∪, the `union_xsec` of the measurement's central value; Δ_b^∪ from the 10 endpoints' side
      files, endpoint 1 minus endpoint 0, with the MINOS pair rescaled by its parent fine pT bin's X01 factor; and the
      toy's recorded s_b and z. Its X̂ = (U∪₁₆ x_raw^∪ + Σ_b s_b ε_b (U∪₁₆ Δ_b^∪) ∘ (U∪₁₆ x̂_T^∪ / U∪₁₆ f^∪) / 2)
-     (1 + 0.014 z) must equal (c)'s reference for that toy, under §3.4's C-SURR comparison rule. The link to the
+     (1 + 0.014 z), in which a band with no ε_b contributes zero, must equal (c)'s reference for that toy, under
+     §3.4's C-SURR comparison rule. The link to the
      strict reference is checked term by term first, each to 1e-12 relative:
      - U∪₁₆ x_raw^∪ against U₁₆ x(`xsec_flat`) (C-UNION (a));
      - U∪₁₆ x̂_T^∪ against `rm["X_T"]`;
@@ -1413,8 +1432,8 @@ failed check to this rule; none decides its own outcome.
        input and configuration digests equal ibu-chi's bound roster and the pre-pilot pin manifest;
      - **the weights,** from the producer's receipt (§3.4, who checks what): ENSEMBLE §5's C-KEY, C-ROW, C-F, C-FILE,
        C-SELF, C-FLOW and C-READBACK passed. So the stored weight column, at its pilot-selected dtype, rebuilds the
-       product's histogram, and a permutation of weight rows fails C-KEY, including a swap within one fine bin, which
-       the fine histogram cannot see (a union histogram can, if the two rows lie on opposite sides of a shifted edge)
+       product's histogram, and a permutation of weight rows fails C-KEY, including a swap of two rows of unequal weight
+       within one fine bin, which the fine histogram cannot see (a union histogram can, if the two rows lie on opposite sides of a shifted edge)
        (the row-alignment control, DECISION-20261207c `:65`). The grader verifies the receipt; it
        cannot rerun these;
      - **reproduction:** ENSEMBLE §5's C-BIND. The product's non-meta arrays equal the saved file's bitwise, with
@@ -1424,9 +1443,10 @@ failed check to this rule; none decides its own outcome.
      replicas 51-2,000. Both pass the identity check of (b) against their bound roster, seeds and pins. A2's new ids'
      `pins_sha256` must equal both the bound new pins digest and that of the same tune's passing id-1 rerun (A3 §6).
      The
-     measurement's replicas also pass the weight checks of (b), and ENSEMBLE §0.1's C-SAMECODE and, for the members it
-     declares, C-REPEAT, from the receipt. In both, the code digests must equal those of products of the same writer
-     that passed (a) or (b), and every array is finite.
+     measurement's replicas also pass the weight checks of (b). Both sets are reference-free, so both pass ENSEMBLE
+     §0.1's C-SAMECODE, C-INPUT and C-REPEAT (its repeat coverage per node and per writer, from the class verifier's
+     output), from the receipt. In both, the code digests must equal those of products of the same writer that
+     passed (a) or (b), and every array is finite.
    - **The side file's meta** (§3.4) is checked against the run's pins: its `product_identity_sha256` against the
      product beside it, recomputed by the grader (C-LINK), and its code and input digests against the pre-pilot pin
      manifest, by mode: `input_manifest_sha256` is required in a reference-free member's side file and absent from a
@@ -1468,7 +1488,8 @@ failed check to this rule; none decides its own outcome.
       the MINOS factor of each union bin's parent fine pT bin, and checks that it re-sums on the full 16-cell map to
       control 5's Δ_b, to 1e-12 of the largest absolute entry of that Δ_b (ENSEMBLE §5's C-LAT). Δ_b is formed in
       step 3 of the order, before this check.
-    - These checks cannot see weight moved between the two daughters of a split bin. So the wrappers' package must
+    - Parent conservation and the 16-cell check cannot see weight moved between the two daughters of a split bin;
+      C-UNION (b), the producer's independent published-bin histogram, tests the split. So the wrappers' package must
       include an independent event-level histogram of the daughters, before production. It runs on one pilot product
       for each distinct extraction path: each `ll5d_b` role that writes a truth, the stat role, each calibration
       writer, both paths of `pvl_unfold` (the signal-only closure path if its products are made, and the refined
@@ -1507,7 +1528,8 @@ failed check to this rule; none decides its own outcome.
    products by control 1 (c), whose saved pair passes its pins and schemas before it is selected. The grading
    roster is then frozen. Control 1's schema check on the required saved-only references. Control 5 (b)'s reference Δ_ref and the frozen ε_b are formed from the saved endpoints and
    S1, and the endpoint check runs. Then the required members' receipts are verified against both manifests (§3.4),
-   and controls 9 and 10 run on every required input triple and pair. No matrix or residual uses an input
+   and controls 9 and 10 run on the frozen roster: every required input triple and pair, and each kept optional
+   block's, re-run in this pass. No matrix or residual uses an input
    before it passes.
 4. Control 11, once per tune and grid, on the two authenticated seed roles.
 5. Every input is projected at every binning: on the support-masked U for grading, and on the full 16-cell U for
@@ -1719,6 +1741,30 @@ All at main `c539875867909e222510852ed131d202ec67ba0a`.
    (control 5 (d)), with LL5D's sign, which ENSEMBLE revision 4.2 §3.3 states (§3.4).
 
 ## 11. Revisions
+
+### In rev 16
+
+Rev 15 (1ff56327) was read by codex-school2 (gpt-6.2-sol, 2026-12-08T05:28Z to 05:31Z) against ENSEMBLE revision 4.2.
+VERDICT REVISE, with no BLOCKER, 3 MAJOR and 2 MINOR findings, all in this declaration's scope. It marked rev 14's
+findings 3, 4 and 6 FIXED, and 1, 2 and 5 PARTLY. Under the director's review cap (2026-12-08), this was the last full
+read: every finding is fixed in this one commit, with no re-read. `DISPOSITIONS-rev15-read.md`, beside this file, lists
+each finding, its fix and the lines changed. In short:
+
+1. MAJOR, the C-SURR pilot gate. The data central is a separately fenced capture run. The pre-pilot manifest fixes the
+   operands' identities, ε_b, the comparison and the initial τ; an excess is a pilot measurement pending the final τ,
+   recorded before production, under which the saved evidence is evaluated again; a failed prerequisite or final
+   comparison is a STOP. The reference-free leg gates reference-free production.
+2. MAJOR, the failure rule. Receipts are authenticated through the receipt manifest before any record is set aside,
+   and only a receipt of the same member names a rejection. The NuWro files, the 2 saved ones included, belong to
+   rule (iv), which takes precedence. The second pass of controls 9 and 10 names the frozen roster. Only a STOP
+   refuses.
+3. MAJOR, controls by mode. ENSEMBLE §6's list applies to pilot members; production takes its mode's controls plus
+   the mode-free ones. C-DRIFT goes with C-BIND / C-RERUN. Both reference-free replica sets pass C-SAMECODE, C-INPUT
+   and C-REPEAT.
+4. MINOR. The exact-zero check of a vanished band's Δ_b is this declaration's own; `fd_1b_score.py:176-178` checks the
+   outer product (rev 15's §11 entry below overstated that source). A band with no ε_b contributes zero.
+5. MINOR. The row swap is of unequal weights. Only conservation and the 16-cell check are blind to a moved split;
+   C-UNION (b) tests it.
 
 ### In rev 15
 
