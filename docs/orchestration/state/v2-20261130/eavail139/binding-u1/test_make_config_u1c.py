@@ -34,9 +34,8 @@ def setUpModule():
     SHARED["clone"], SHARED["head"] = clone, head
     out = Path(SHARED["td"].name) / "built"
     rc, log = build(str(clone), str(out))
-    if rc != 0:
-        raise SystemExit(f"REFUSED: the HEAD build failed: {log}")
-    SHARED["built"] = out
+    # a refused HEAD build fails every test by name (setUp), never the module: a builder refusal is a finding
+    SHARED["built"], SHARED["build_err"] = out, (None if rc == 0 else log)
 
 
 def tearDownModule():
@@ -83,6 +82,10 @@ def a1_sha():
 
 
 class TestBuild(unittest.TestCase):
+    def setUp(self):
+        if SHARED.get("build_err"):
+            self.fail(f"the HEAD build refused: {SHARED['build_err'][-400:]}")
+
     def out(self, name):
         d = Path(SHARED["td"].name) / name
         self.assertFalse(d.exists())
