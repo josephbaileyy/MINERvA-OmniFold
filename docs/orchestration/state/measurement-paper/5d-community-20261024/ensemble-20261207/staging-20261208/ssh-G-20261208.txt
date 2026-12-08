@@ -1,0 +1,24 @@
+== 2026-12-08T05:41:03Z /usr/bin/ssh -G -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=/Users/josephbailey/.ssh/nersc -o CertificateFile=/Users/josephbailey/.ssh/nersc-cert.pub -o IdentitiesOnly=yes dtn01.nersc.gov   (prints the resolved config; makes no connection)
+user josephrb
+hostname dtn01.nersc.gov
+batchmode yes
+controlmaster false
+identitiesonly yes
+sessiontype default
+stdinnull no
+identityfile /Users/josephbailey/.ssh/nersc
+certificatefile /Users/josephbailey/.ssh/nersc-cert.pub
+forwardagent no
+(no proxyjump/proxycommand/controlpath line: ssh -G prints none for an unset value; -F /dev/null: no user config file is read)
+== 2026-12-08T05:41:03Z /usr/bin/ssh -G -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=/Users/josephbailey/.ssh/nersc -o CertificateFile=/Users/josephbailey/.ssh/nersc-cert.pub -o IdentitiesOnly=yes saul.nersc.gov   (prints the resolved config; makes no connection)
+user josephrb
+hostname saul.nersc.gov
+batchmode yes
+controlmaster false
+identitiesonly yes
+sessiontype default
+stdinnull no
+identityfile /Users/josephbailey/.ssh/nersc
+certificatefile /Users/josephbailey/.ssh/nersc-cert.pub
+forwardagent no
+(no proxyjump/proxycommand/controlpath line: ssh -G prints none for an unset value; -F /dev/null: no user config file is read)
