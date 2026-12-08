@@ -2248,6 +2248,13 @@ docs/orchestration/state/2d-closeout/preservation-20261014/scripts/compare.py	tr
 docs/orchestration/state/2d-closeout/preservation-20261014/scripts/find_1A_copies.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/preservation-20261014/scripts/local_adler.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/preservation-20261014/scripts/remote_adler.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/DECLARATION.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/DISPOSITIONS-rev1-read.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/DISPOSITIONS-rev2-delta-read.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev1/prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev1/report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev2-delta/prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/ref7-rho-scan-20261208/reads/rev2-delta/report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageA/REPORT.md	tracked	MACHINE	state-artifact	2d-closeout		open		exact-path-only	no
 docs/orchestration/state/2d-closeout/stageA/operands/analysis.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageA/operands/inputs.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes

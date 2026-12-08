@@ -1,0 +1,16 @@
+You are the referee who read rev 1 of a statistics design declaration (your report: in/rev1-read-report.txt). This is
+ONE delta read of the fixes to your three BLOCKER findings (1, 2, 3) only. Read ONLY the files in in/. Do not open,
+list or search any other path; open nothing whose path contains cov2d, t2a, regrade, g2r, ibu-coverage, ibucov,
+q_205, production_cov, ptmc or center2d. Write nothing except your final message.
+
+Files: in/DECLARATION-rev2.md (current), in/DECLARATION-rev1.md, in/rev1-to-rev2.diff, in/DISPOSITIONS-rev1-read.md,
+in/rev1-read-report.txt, and context excerpts in/pr1874-run.txt and in/note-excerpts.txt.
+
+For each of BLOCKER 1 (K3 target binding), BLOCKER 2 (family C's PSD hypotheses and fallback) and BLOCKER 3 (the B/C
+bracket by set intersections and terminal runs), say RESOLVED or NOT RESOLVED, with the reason and, if not resolved,
+the smallest fix. Do not re-review MAJOR or MINOR findings or other text, except: report a NEW BLOCKER only if the
+blocker fixes themselves introduced it (a contradiction, an undefined case that leaves a post-hoc choice, or a broken
+guarantee).
+
+Output: "BLOCKER 1: RESOLVED|NOT RESOLVED ...", "BLOCKER 2: ...", "BLOCKER 3: ...", then "NEW BLOCKERS: none" or a
+numbered list, then "DELTA VERDICT: RESOLVED | NOT RESOLVED".
