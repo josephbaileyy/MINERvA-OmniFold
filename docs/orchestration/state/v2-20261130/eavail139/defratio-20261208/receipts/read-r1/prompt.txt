@@ -1,0 +1,29 @@
+You are an independent second reader (read-only) of a small analysis package. Everything you need is in this directory:
+files/ (the package: README.md declaration, asc_defratio.py computation, eav139_asc.sbatch job, eav139_asc_connect.sh
+submit/fetch connect, two test modules, mutants_asc.py) and excerpts/ (verbatim excerpts of the sources the package
+cites: the Ascencio paper text, CVUniverse.h's GetEAvailableTrue, the comparison grid code, step0's code and numbers,
+MP-2's S1 dump code and receipt, the pion-mass helper, and the U1 connect template the connect copies its gates from).
+
+Context. A physics note compares our 4D cross section with MINERvA's low-recoil measurement (Ascencio et al.,
+arXiv:2110.13372) on two cells (E_avail < 0.4 GeV; q3 in [0.4,0.6) and [0.6,1.2) GeV; pz < 20 GeV) and finds ours
+9.2% and 6.0% higher. The two analyses define true E_avail differently. This package computes both definitions on the
+same simulated events (prior level, no unfolding) and reports the ratio per cell. It will run ONCE on a cluster job
+that cannot be cheaply repeated, so errors must be found now.
+
+Please check, citing file:line for each finding:
+1. Definitions: does asc_defratio.py implement Ascencio Eq. (1) as quoted in excerpts/ascencio-*.txt, and our v1/v2
+   definitions as in excerpts/CVUniverse-*.txt and eavail_pion_mass.txt? Are the README's declared choices for what
+   the paper leaves open (antibaryons, nuclei, neutrinos, primary muon, clamp) applied exactly as declared? Any species
+   misclassified by classify() (PDG numbering), any particle counted twice or dropped?
+2. The grid and gates: do the cells and the pz<20 gate match compare_ascencio_fullcov.py's super-cells and the 4D's
+   histogram edge conventions? Is the p_mu<20 variant right, and is its stated limit correct?
+3. Controls: is each control (K1-K7, atime) correct and fail-closed? Does K5 really reproduce step0's numbers on the
+   same rows (selection, expression, tolerances)? Could K3 fail for a benign reason (dtype, summation order)?
+4. Statistics: is the MC-statistics error on the ratio right (README section 4)?
+5. Runtime/memory on a real dump (up to 5.9M rows, ~32M particles per file): anything that could exceed 20 minutes or
+   a node's memory, or break on real dtypes (int32 pdg, float64/float32 E), 0-d arrays, np.load on a file object?
+6. The connect: are its gates fail-closed and are the copied blocks faithful to the template? Does the fetch verify
+   enough to trust the JSON? Any quoting bug in the remote command strings (they pass through ssh and a login shell)?
+7. Tests and mutants: is the per-row reference in test_asc_defratio.py really independent of the vectorized code?
+   Any important behavior no test or mutant covers?
+Rank findings BLOCKER / MAJOR / MINOR / NIT. Say plainly if you find nothing at a level. Do not edit any file.

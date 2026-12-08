@@ -1,0 +1,28 @@
+You are an independent second reader (read-only) of a small analysis package, on its third and final round. Do not
+edit any file, run nothing that writes outside memory, and make no network or cluster connection.
+
+- files/: the package at commit 61e457ff (README.md is the declaration; asc_defratio.py the computation;
+  eav139_asc.sbatch the job; eav139_asc_connect.sh the submit/fetch connect; two test modules; mutants_asc.py).
+- r2-report.md: the round-two report (a different reader account, the same model family), on 7f7123fb.
+- fix.diff: the diff from 7f7123fb to 61e457ff, the author's response to round two.
+- excerpts/: source excerpts (the paper's Eq. (1) and cuts, CVUniverse::GetEAvailableTrue, the pion-mass helper,
+  step 0, the MP-2 S1 receipt and dump notes, the comparison's grid).
+
+The package computes, on the same simulated events, the weighted prior population in two cells (E_avail in [0, 0.4)
+GeV, q3 in [0.4, 0.6) and [0.6, 1.2) GeV/c, pz < 20 GeV/c) under two definitions of true E_avail, and their ratio. It
+runs once on 32.8M rows on a cluster; a wrong number, or a refusal on healthy data that wastes the single job, are the
+costs.
+
+Please answer, briefly:
+
+1. For each MAJOR and MINOR in r2-report.md, is it CLOSED, PARTIAL (what is left) or NOT FIXED by fix.diff? file:line.
+2. Any new defect in fix.diff? In particular: K6 and the n_pi count now in float64 while K3 keeps the stored dtype (is
+   that consistent with step 0's n_pi, which K5 checks to 1e-9?); K8 moved after the classification and restricted to
+   counted particles (can a non-finite energy on a counted particle now escape every control, or reach a sum?); K7 at
+   1e-4 GeV; ctime dropped from the identity; the output write under allow_nan=False; the fetch's reading() rules
+   (can a valid producer output fail them, or an unusable one pass?); the strict sacct and log formats against a real
+   log of lines like "62880831 43200 eav139_u1c"; the 600 s purge slack.
+3. Any refusal now reachable on healthy real inputs?
+4. Any fix with no test that would fail without it?
+
+Rank findings BLOCKER / MAJOR / MINOR / NIT with file:line and a concrete case. Then list what you verified holds.
