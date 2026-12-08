@@ -1,0 +1,1 @@
+tar -tvf: 17 members; EQUAL to the bundle (names, sizes, order)
