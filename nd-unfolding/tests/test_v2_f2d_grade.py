@@ -777,6 +777,75 @@ class SurrogateC16(unittest.TestCase):
         with self.assertRaises(g.Refusal):
             g.surrogate_c16_check(before, ref)
 
+    def union_world(self, flip: str | None = None, seed: int = 21, n: int = 4):
+        """Union ingredients, their parent-conserved fine counterparts, and LL5D's strict reference at C16."""
+        rng = np.random.default_rng(seed)
+        fm = c16_stand_in()
+        w = dict(bu=g.c16_union(fm), bf=g.Binning("C16", "fine", fm, 16), vu=g.volume(g.UNION), vf=g.volume(g.FINE))
+        u2f = g.union_to_fine()
+
+        def to_fine(xu):                     # parent conservation, C-UNION (a)
+            xu = np.atleast_2d(xu)
+            out = np.stack([np.bincount(u2f, weights=r * w["vu"], minlength=w["vf"].size) for r in xu]) / w["vf"]
+            return out if out.shape[0] > 1 else out[0]
+
+        P = lambda x: g.project(x, w["bf"], w["vf"])
+        w.update(xT=rng.uniform(1.0, 2.0, w["vu"].size), f=rng.uniform(0.8, 1.2, w["vu"].size),
+                 xr=rng.uniform(1.0, 2.0, (n, w["vu"].size)),
+                 s={b: rng.choice([-1.0, 1.0], n) for b in self.bands}, z=rng.normal(0.0, 1.0, n))
+        delta = {}
+        for b in self.bands:
+            d = rng.normal(0.0, 0.05, w["vu"].size)
+            D = P(to_fine(d))
+            k = int(np.argmax(np.abs(D)))
+            if (D[k] < 0) != (b == flip):    # make the 16-cell pivot negative only for ``flip``
+                d = -d
+            delta[b] = d
+        w["delta"] = delta
+        D16 = {b: P(to_fine(d)) for b, d in delta.items()}
+        draws = [{"lateral_s": {b: w["s"][b][t] for b in self.bands}, "normalization_z": w["z"][t]} for t in range(n)]
+        w["rm"] = self.remade_deltas({b: 0.25 * np.outer(d, d) for b, d in D16.items()})
+        w["ref"] = self.fs.surrogate(P(to_fine(w["xr"])), draws, w["rm"], P(to_fine(w["f"])), P(to_fine(w["xT"])))
+        w["eps"] = g.lateral_signs({b: d / 2 for b, d in w["rm"].items()}, D16)
+        w["ours"] = lambda xT=None, f=None, eps=None: g.surrogate_union(
+            w["bu"], w["xr"], w["s"], w["z"], w["eps"] if eps is None else eps, w["delta"],
+            w["xT"] if xT is None else xT, w["f"] if f is None else f, self.norm)
+        return w
+
+    def test_union_negative_pivot_and_substituted_centrals(self):
+        """Control 5 (d): an isolated negative-pivot band passes only with eps = -1; a distinguishable tune truth for
+        x_T, or another data central for f, is refused."""
+        b0 = self.bands[0]
+        w = self.union_world(flip=b0)
+        self.assertEqual(w["eps"][b0], -1)
+        self.assertEqual({w["eps"][b] for b in self.bands[1:]}, {1})
+        self.assertLessEqual(g.surrogate_c16_check(w["ours"](), w["ref"]), 1e-12)
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(w["ours"](eps={b: 1 for b in self.bands}), w["ref"])
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(w["ours"](xT=w["xT"] * 1.25), w["ref"])
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(w["ours"](f=w["f"][::-1].copy()), w["ref"])
+
+    def test_union_early_transfer_cannot_cancel(self):
+        """An early transfer whose change cannot cancel inside a cell: f = 1, every shift Delta_b = 0.01 x_T > 0 and every
+        draw s_b = +1. Per cell, early - late = 0.005 n_b (sum x_T^2 vol - (sum x_T vol)^2 / sum vol) > 0 (Cauchy-Schwarz,
+        x_T varying), so transferring before projection raises every cell and is refused."""
+        w = self.union_world()
+        nt, nu = w["xr"].shape
+        f = np.ones(nu)
+        delta = {b: 0.01 * w["xT"] for b in self.bands}
+        s = {b: np.ones(nt) for b in self.bands}
+        eps = {b: 1 for b in self.bands}
+        late = g.surrogate_union(w["bu"], w["xr"], s, w["z"], eps, delta, w["xT"], f, self.norm)
+        Q = lambda x: g.project(x, w["bu"], w["vu"])
+        lat = sum(s[b][:, None] * (delta[b] * w["xT"] / f / 2.0)[None, :] for b in self.bands)
+        early = Q(w["xr"] + lat) * (1.0 + self.norm * w["z"])[:, None]
+        scale = (1.0 + self.norm * w["z"])[:, None]
+        self.assertTrue(np.all((early - late) / scale > 0))
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(early, late)
+
     def test_vanished_block_and_no_sign(self):
         w = self.world()
         v = {b: d / 2 for b, d in w["rm_deltas"].items()}
