@@ -500,6 +500,17 @@ class Controls(unittest.TestCase):
         self.assertTrue(g.compare_rerun(a, a, m, dict(m2, refinement={"ran": False, "seconds": 3.0})))
         self.assertTrue(g.compare_rerun(a, a, m, dict(m2, threads=8)))
 
+    def test_per_run_keys_equal_ensemble_common(self):
+        # ENSEMBLE §5: the per-run list is bound once; ensemble_common.PER_RUN must equal it, and so must the grader's
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ensemble"))
+        try:
+            import ensemble_common as ec
+        finally:
+            sys.path.pop(0)
+        ours = tuple(".".join(k) if isinstance(k, tuple) else k for k in g.PER_RUN_KEYS)
+        self.assertEqual(sorted(ours), sorted(ec.PER_RUN))
+        self.assertEqual(len(ours), 6)
+
     def test_compare_rerun_presence_and_pins(self):
         a = {"xsec_flat": np.arange(5.0)}
         old = "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248"  # A3 §6
