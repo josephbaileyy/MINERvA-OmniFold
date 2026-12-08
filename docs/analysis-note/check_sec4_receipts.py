@@ -2842,7 +2842,7 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 2220, 'make_th2d("hUnfold2D"'),
     ),
     "B4-5": (
-        ("docs/analysis-note/records_r11_trim.tex", 213, "It identified negatively weighted simulated events as the natural in-method "
+        ("docs/analysis-note/records_r11_trim.tex", 196, "It identified negatively weighted simulated events as the natural in-method "
                 "subtraction~\\cite{ATLAS:2024jets}."),
     ),
     "B4-6": (
@@ -2861,8 +2861,8 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
     ),
     "B4-9": (
         ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 151, "14 cells exceed 1 σ_stat."),
-        ("docs/analysis-note/records_r11_trim.tex", 185, "exceeds $1\\sigma_{\\mathrm{stat}}$ in 14 of the 205 bins"),
-        ("docs/analysis-note/records_r11_trim.tex", 188, "does not show which lies closer to truth"),
+        ("docs/analysis-note/records_r11_trim.tex", 168, "exceeds $1\\sigma_{\\mathrm{stat}}$ in 14 of the 205 bins"),
+        ("docs/analysis-note/records_r11_trim.tex", 171, "does not show which lies closer to truth"),
     ),
     "B4-10": (
         ("docs/orchestration/state/2d-closeout/stageF/methods/re1/RE1-REPORT-2.md", 140, "C2 is a closure with 20 seeds. It is **not** a coverage test."),

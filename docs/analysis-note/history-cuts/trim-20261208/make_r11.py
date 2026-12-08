@@ -70,4 +70,5 @@ body=hdr
 for title,f in parts:
     body+="\n\\subsection{%s}\n"%title+scrub(open(S+f+".txt").read())+"\n"
 open("records_r11_trim.tex","w").write(body)
+# The committed file is this output after `python3 reflow_tex.py --note` (TEX-REFLOW joins split comment blocks).
 print("labels in note:",len(note_labels)); print("defined in r11:",sorted(set(re.findall(r"\\label\{([^}]+)\}",body))))
