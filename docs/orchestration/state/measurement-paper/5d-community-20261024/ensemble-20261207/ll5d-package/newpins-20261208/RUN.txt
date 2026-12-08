@@ -1,0 +1,18 @@
+# make_new_pins projection on the real staging receipt, 2026-12-08T09:59:02Z
+tool: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/make_new_pins.py at commit 4d300b12a6c87aa53173a9523dae66eef521aada (blob f5c236b64f733d2111b7f7cb18eefc7c32bca1c0), run via git show, python3 -I (Python 3.12.2)
+receipt: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out at commit a769d60b56a1c1d73acb7a9396cd27279227243e (PR #1857), sha256 c77784f85ce809a2d6cde012cbd69c243ade5ef2b03c92fc1ca95fc63f6ee326
+protected: prot.txt sha256 9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847 (external, cov2d fence-pg-r19)
+argv: --old-pins docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/stage2/pins.json --expect-old-pins-sha256 5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248 --old-manifest docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt --expect-old-manifest-sha256 3a50f502b5a425bc4d116245c36f79bbc279cbd876b87aa72bd0298b001b5031 --staged <receipt above> --stage-root /pscratch/sd/j/josephrb/ensemble-stage-20261208 --new-bank /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank --new-detector-dir /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector --protected /Users/josephbailey/cov2d-ops/scratchpad-20261206/fence-pg-r19/prot.txt --expect-protected-sha256 9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847 --out docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208
+rc=0
+stdout:
+{"new_pins": "PASS", "n_files": 701, "n_staged_unpinned": 32, "receipt_inputs_part": 18, "new_pins_sha256": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a", "new_manifest_sha256": "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3"}
+stderr:
+outputs sha256:
+a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3  inputs-sha256.txt
+0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a  pins.json
+b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e  relocation.json
+independent checks (2026-12-08, a separate script that does not use make_new_pins' code):
+- pins.json manifest_sha256 equals the sha256 of inputs-sha256.txt's bytes; receipt_sha256 is unchanged from the old pins;
+- inputs-sha256.txt equals the old sf1 manifest's bytes with only "<old bank>/" replaced by "<new bank>/" (783 lines each);
+- 701 pinned files = 669 bank + 32 detector. Each is re-keyed with the OLD pin's sha256 and size, and the receipt's
+  sha256, size and mtime_ns agree with it. Mismatches: 0. No new-only keys.
