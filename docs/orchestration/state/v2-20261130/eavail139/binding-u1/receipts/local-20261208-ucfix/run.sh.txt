@@ -1,0 +1,18 @@
+#!/bin/bash
+O=/private/tmp/claude-501/s/351080242123/scratchpad/ucfix-suites
+WT=$HOME/wt-eav139-ucfix
+B=$WT/docs/orchestration/state/v2-20261130/eavail139/binding-u1
+PY=/Users/josephbailey/miniconda3/bin/python3
+cd "$B" || exit 1
+H=$(git rev-parse HEAD)
+hdr() { echo "head $H"; echo "utc $(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "python $($PY -c 'import platform;print(platform.python_version())')"; echo "status-porcelain-lines $(git status --porcelain | wc -l | tr -d ' ')"; }
+for t in test_connect_uc test_connect_u1 test_make_config_u1c test_make_config_u1 test_eavail139_u1_job test_eavail139_bkg_rebind; do
+  hdr > "$O/$t.txt"; $PY -B -m unittest -v $t >> "$O/$t.txt" 2>&1; echo "rc=$?" >> "$O/$t.txt"
+done
+hdr > "$O/uc_schedule.txt"; $PY -I -B uc_schedule.py "$B" >> "$O/uc_schedule.txt" 2>&1; echo "rc=$?" >> "$O/uc_schedule.txt"
+hdr > "$O/listsize_connects.txt"; (cd "$WT" && $PY -I -B "$B/listsize_connects.py" HEAD && $PY -I -B "$B/listsize_connects.py" a0e3c631563be78ef0bb4e2e3629c055b4ba348b) >> "$O/listsize_connects.txt" 2>&1; echo "rc=$?" >> "$O/listsize_connects.txt"
+hdr > "$O/fill-check.txt"; for ph in ua uc; do $PY -I -B fill_connect_u1.py check $ph "$B" >> "$O/fill-check.txt" 2>&1; echo "rc-$ph=$?" >> "$O/fill-check.txt"; done
+hdr > "$O/test_ll5d-Seeds.txt"; (cd "$WT/nd-unfolding/tests" && $PY -B -m unittest -v test_ll5d.Seeds) >> "$O/test_ll5d-Seeds.txt" 2>&1; echo "rc=$?" >> "$O/test_ll5d-Seeds.txt"
+hdr > "$O/mutants_connect_uc.txt"; $PY -B mutants_connect_uc.py >> "$O/mutants_connect_uc.txt" 2>&1; echo "rc=$?" >> "$O/mutants_connect_uc.txt"
+hdr > "$O/mutants_u1c.txt"; $PY -B mutants_u1c.py >> "$O/mutants_u1c.txt" 2>&1; echo "rc=$?" >> "$O/mutants_u1c.txt"
+hdr > "$O/after.txt"; echo DONE >> "$O/after.txt"

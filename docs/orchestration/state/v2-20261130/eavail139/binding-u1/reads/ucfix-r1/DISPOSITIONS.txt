@@ -1,0 +1,34 @@
+Read ucfix-r1 (codex-school, gpt-6.2-sol): VERDICT REVISE, 1 BLOCKER, 2 MAJOR, 2 MINOR. Each is disposed of below.
+
+B1 BLOCKER  both lists hashed rebuilt bytes: $(cat) dropped trailing LFs and NULs, so a stream short by its last
+            LF, with extra LFs, or with a NUL passed RECEIVED (reproduced by the reader)
+            FIXED: LIST_HEAD reads stdin byte for byte with IFS= read -r -d "" (trailing LFs kept; a NUL ends the
+            read) and hashes printf "%s" "$L", the bytes read; the count is wc -l of those bytes. The local side
+            compares wc -l and shasum of the file it sent. The loops read printf "%s" "$L". Locally, a path with any
+            non-printable character (a NUL included) refuses in the list code, before a shell holds it.
+            Tests: test_the_remote_hashes_the_bytes_it_read (drop last byte, extra LF, two LFs, NUL; both scripts),
+            test_any_change_to_either_stream_in_transit_refuses (5 transit changes x 2 lists through the submit),
+            NUL and ESC cases in test_the_lists_are_one_path_per_line_and_whitespace_refuses.
+            Mutants REBUILT_READ, NUL_ALLOWED_CANON, NUL_ALLOWED_REUSED.
+M1 MAJOR    the tests missed the byte-level failure; GLOB_ON could survive (glob runs in the cwd); the two-line
+            guard was untested; no mutant results
+            FIXED: the stub reads sys.stdin.buffer and applies transit changes to raw bytes (and stops at a NUL as
+            read -d "" does); the remote helper can feed raw bytes. The glob test now uses a symlink literally
+            named [s] beside a directory s, run with the remote's cwd at that tree: without set -f the component
+            globs to s and the symlink is missed. test_a_line_between_received_and_checked_refuses covers the
+            two-line guard. Mutants TWO_LINE_GUARD_OFF, GLOB_ON; the 20-mutant run is in the receipts.
+M2 MAJOR    U-A byte identity unverified at HEAD
+            FIXED: TestOtherConnectsUnchanged: U-A's connect is byte-identical to git show a0e3c631 (the base the
+            U-C fence named); fill_connect_u1.py check ua passes and the ua connect holds no RECEIVED; the b1, b2
+            pilot and b3p connects have no diff from a0e3c631. Mutant UA_ON_NEW_TEMPLATE.
+m1 MINOR    non-255 routing depends on RECEIVED (126 launcher, 143 killed ssh)
+            FIXED: remote_list refuses any rc other than 0, 1 and 255 as "no remote verdict: rc N" (exit 6) before
+            the RECEIVED check; the remote scripts exit only 0 or 1. A remote launcher returning 255 remains
+            indistinguishable from transport, and both refuse with no verdict. Test
+            test_an_rc_the_remote_scripts_never_give_is_no_verdict (2, 126, 143; both lists). Mutant
+            NO_VERDICT_GUARD_OFF.
+m2 MINOR    other submit argv ($CODE, $HISTS) can still grow with a larger config
+            BOUNDED, not changed: the happy-submit test requires every ssh command <= 5,691 bytes. That is U-A's
+            remote sha256sum check (same paths, its rig at U-A's M), which NERSC took on 12-06 (receipts/
+            submit-ua-20261206/remote-sha.txt). U-C's longest is that same check, at 5,584 bytes. A config change
+            that grows it past the bound fails the test before any connect.

@@ -1,0 +1,11 @@
+The packet held copies only (scratchpad read-ucfix-r1/inputs; not committed). Sources: branch
+lane/eav139-uc-stdin-20261208 at b506bc61e35a8eb6c78940e4cad4497ba544194f:
+- binding-u1/{eavail139_u1_connect.template.sh,eavail139_u1_connect_uc.sh,fill_connect_u1.py,test_connect_uc.py,
+  mutants_connect_uc.py,listsize_connects.py,test_connect_u1.py};
+- eavail139_u1_connect_uc@a0e3c631.sh (git show at the base, the connect that ran twice);
+- fix.diff (a0e3c631..head for the template, the U-C connect and the filler);
+- section 10 of EAVAIL139-BINDING-U1.md;
+- the R2 attempt's canonical.txt and driver output (~/eavail139-draft/u1c/connects/submit-20261208b*);
+- binding3/test_connect_b3p.py lines 1-330 (the rig and its stub);
+- listsize_connects.py's output at head, and the test_connect_uc run at head (16 OK).
+No mutant results were in the packet: the mutant run was restarted for the here-string change (the reader says so).

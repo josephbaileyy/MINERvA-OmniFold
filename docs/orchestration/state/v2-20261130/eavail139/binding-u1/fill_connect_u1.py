@@ -29,13 +29,14 @@ import sys
 
 B = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
 B3 = "docs/orchestration/state/v2-20261130/eavail139/binding3"
+# U-A ran (job 62732369) and its connect stays as committed (the director, 2026-12-08: other connects unchanged). Its
+# phase fills the template as it stood before INCIDENT 2's stdin fix: the template at TEMPLATE_REV, the last commit
+# that touched it before that fix (git log -1 -- the template, at origin/main a0e3c631).
 PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u1a", "LIMIT": "02:30:00",
-                 "LIMIT_S": "9000", "PAR": "8", "LANES": "8"}}
+                 "LIMIT_S": "9000", "PAR": "8", "LANES": "8", "TEMPLATE_REV": "536f62e75552eb34e16985d7f4e065f6ea904bd1"}}
 # U-C (2b; section 9): ONE job, 24 lanes (one historical S1 line each), at most PAR at a time, so WAVES = 3 (the
-# sbatch supervisor launches each lane as a slot frees). The limit is from U-A's measured S1 universes (735-1,060 s
-# each, fetch-ua-20261206/out/lane{6,7}/out/steps.json, M): a production line of 11 at that maximum is 11,660 s, and
-# three such lines on one slot 34,980 s; 12:00:00 (43,200 s) leaves 23% headroom. A seed line is 10 unfolds (U-A's Set
-# A rows: 710-914 s per unfold, M), at most 9,140 s.
+# sbatch supervisor launches each lane as a slot frees). The limit's basis is uc_schedule.py: U-A's measured maxima
+# in the supervisor's launch order give a 32,650 s makespan, 37,548 s with 15% headroom, under 43,200 s.
 PHASES["uc"] = {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1c", "NAME": "eav139_u1c", "LIMIT": "12:00:00",
                 "LIMIT_S": "43200", "PAR": "8", "WAVES": "3", "LANES": "24"}
 PRODUCT_BYTES = 2 * 95564
@@ -104,7 +105,11 @@ def build(phase, bdir):
             sys.exit(f"REFUSED: {configs[k]} names family {c.get('family')!r} and ns {c.get('ns')!r}, not lane{k}")
     files = [(r, sha256(os.path.join(repo, r))) for r in FIXED + [f"{B}/{n}" for n in configs]]
     need = need_bytes(repo, cfgs)
-    tmpl = open(os.path.join(bdir, "eavail139_u1_connect.template.sh")).read().split("\n")
+    if "TEMPLATE_REV" in v:
+        tmpl = subprocess.run(["git", "-C", repo, "show", f"{v['TEMPLATE_REV']}:{B}/eavail139_u1_connect.template.sh"],
+                              capture_output=True, text=True, check=True).stdout.split("\n")
+    else:
+        tmpl = open(os.path.join(bdir, "eavail139_u1_connect.template.sh")).read().split("\n")
     amap = {"ROOT=__ROOT__": f"ROOT={v['ROOT']}", "NAME=__NAME__": f"NAME={v['NAME']}",
             "LIMIT=__LIMIT__": f"LIMIT={v['LIMIT']}", "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",
             "PAR=__PAR__": f"PAR={v['PAR']}", "NEED_BYTES=__NEED_BYTES__": f"NEED_BYTES={need}",
