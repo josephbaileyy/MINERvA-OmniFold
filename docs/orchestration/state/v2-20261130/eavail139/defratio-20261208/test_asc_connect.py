@@ -359,13 +359,17 @@ class TestSubmit(Case):
         rc, out = r.submit()
         self.assertEqual(rc, 0, out)
         for bad, word in (("4242|eav139_zz\n", "JobID|JobName|State"), ("4242|eav139_zz|COMPLETED|x\n", "JobID|JobName|State"),
-                          ("||\n", "JobID|JobName|State"), ("4242| eav139_zz|COMPLETED\n", "JobID|JobName|State"),
+                          ("4242| eav139_zz|COMPLETED\n", "JobID|JobName|State"),
                           ("4242.fake|eav139_zz|COMPLETED\n", "JobID|JobName|State")):
             r = self.make({"sacct_user": bad})
             rc, out = r.submit()
             self.assertEqual(rc, 5, (bad, out))
             self.assertIn(word, out, bad)
             self.assert_no_sbatch(r)
+        # another lane's rows may carry a spaced State, an array id or empty fields (read defratio-r3 MAJOR 1)
+        r = self.make({"sacct_user": "123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n||\n"})
+        rc, out = r.submit()
+        self.assertEqual(rc, 0, out)
         r = self.make({"sacct_user": "4242|eav139_zz|COMPLETED\n"})
         r.sublog.write_text("4242 nope eav139_zz\n")
         rc, out = r.submit()
@@ -427,9 +431,9 @@ def good_json(r, **over):
 
 
 def fetch_scenario(r, jid="12345", d=None, rc_line="RESULT rc=0 2026-12-09T00:00:00Z", json_sha=None, code=None,
-                   row=None):
+                   row=None, raw=None):
     js = r.t / "remote.json"
-    js.write_text(json.dumps(d if d is not None else good_json(r)))
+    js.write_text(raw if raw is not None else json.dumps(d if d is not None else good_json(r)))
     h = json_sha or sha(js)
     cs = code or sha(r.clone / B / "asc_defratio.py")
     job_out = (f"host nid1 start x\n{cs}  {ROOT}/asc_defratio.py\n{sha(r.clone / B / 'eav139_asc.sbatch')}  "
@@ -510,12 +514,22 @@ class TestFetch(Case):
         d = good_json(r)
         d["ratios"]["pmu_lt_20"]["q3_0.4_0.6"]["v1/v2+antibaryon"] = dict(null)
         d["gate"]["q3_0.6_1.2"]["v2"] = dict(null)
+        d["ratios"]["pz_lt_20"]["q3_0.6_1.2"]["v2/asc"] = dict(null, S_a=3.0)   # an empty primary cell is reported
         fetch_scenario(r, d=d)
         rc, out = self.fetch(r)
         self.assertEqual(rc, 0, out)
         bads = []
         d = good_json(r)
-        d["ratios"]["pz_lt_20"]["q3_0.6_1.2"]["v2/asc"] = dict(null)      # a primary reading may not be null
+        d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/v2"]["ratio"] = 0.96               # not S_a / S_b
+        bads.append((d, "well-formed reading"))
+        d = good_json(r)
+        d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/v2"]["pct"] = 4.0                  # not 100 (ratio - 1)
+        bads.append((d, "well-formed reading"))
+        d = good_json(r)
+        d["ratios"]["pmu_lt_20"]["q3_0.4_0.6"]["v1/asc"].update(S_a=-9.5, S_b=-10.0)  # negative weights
+        bads.append((d, "well-formed reading"))
+        d = good_json(r)
+        d["gate"]["q3_0.6_1.2"]["asc"]["mc_stat_pct"] = -0.1
         bads.append((d, "well-formed reading"))
         d = good_json(r)
         d["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc_clamp"] = {"ratio": 1.0}
@@ -533,6 +547,13 @@ class TestFetch(Case):
             self.assertEqual(rc, 7, (word, out))
             self.assertIn(word, out)
             self.assertFalse((r.t / "FOUT" / "defratio.json").exists())
+        r = self.make()                               # 1e400 parses to inf without a NaN/Infinity constant
+        raw = json.dumps(good_json(r)).replace('"mc_stat_pct": 0.1', '"mc_stat_pct": 1e400', 1)
+        self.assertIn("1e400", raw)
+        fetch_scenario(r, raw=raw)
+        rc, out = self.fetch(r)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("well-formed reading", out)
         r = self.make()
         fetch_scenario(r)
         r.scenario(listing="f ./defratio.json\nf ./extra\n")

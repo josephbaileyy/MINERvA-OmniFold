@@ -580,6 +580,40 @@ class TestRefusals(unittest.TestCase):
         self.assertEqual(rc, 3)
         self.assertIn("changed between stat and open", err)
 
+    def test_a_metadata_only_ctime_change_does_not_refuse(self):
+        fx = Fixture()
+        m = load()
+        real = os.fstat
+
+        class St:
+            def __init__(self, s):
+                for k in ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_atime_ns"):
+                    setattr(self, k, getattr(s, k))
+                self.st_ctime_ns = s.st_ctime_ns + 1000      # a chmod or chgrp: bytes and mtime unchanged
+        with mock.patch.object(m.os, "fstat", lambda fd: St(real(fd))):
+            rc, out, err = fx.run(m=m)
+        self.assertEqual(rc, 0, err)
+
+    def test_an_output_failure_refuses_and_leaves_nothing(self):
+        fx = Fixture()
+        m = load()
+
+        def boom(*a, **k):
+            raise OSError(28, "No space left on device")
+        with mock.patch.object(m.os, "replace", boom):
+            rc, out, err = fx.run(m=m)
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: output: OSError", err)
+        self.assertFalse(out.exists())
+        self.assertFalse(out.with_name(out.name + ".partial").exists())
+        m = load()
+        real = m.gate_ratio
+        with mock.patch.object(m, "gate_ratio", lambda *a: dict(real(*a), ratio=float("nan"))):
+            rc, out, err = fx.run(m=m, out_name="nan.json")
+        self.assertEqual(rc, 3)
+        self.assertIn("REFUSED: output: ValueError", err)
+        self.assertFalse(out.exists())
+
     def test_a_changed_path_identity_alone_stops(self):
         fx = Fixture()
         m = load()

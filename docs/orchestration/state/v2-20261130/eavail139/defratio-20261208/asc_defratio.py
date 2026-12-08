@@ -95,8 +95,9 @@ STEP0 = {
 }
 TOL_SUM_REL = 1e-9
 TOL_REL_CHANGE_ABS = 2e-6
-TOL_K7_GEV = 1e-4     # 0.1 MeV: 1000x below the 100 MeV bins and 45x below one pion's 4.57 MeV shift, which K7
-                      # exists to catch; above float32 rounding of any stored energy below 2 TeV (read r2 MAJOR 1)
+TOL_K7_GEV = 1e-4     # 0.1 MeV per row: 1000x below the 100 MeV bins and 45x below one pion's 4.57 MeV shift, which
+                      # K7 exists to catch; above the float32 rounding of one stored energy below 2 TeV, though a row
+                      # of many float32 energies can sum past it (read r2 MAJOR 1, r3 MINOR); fs_E_dtype is recorded
 
 # asc's species classes. Each particle falls in exactly one; "ours" holds the species v1 and v2 already count.
 CLASSES = ["kaon", "eta_other_meson", "strange_baryon", "e_pm", "antibaryon", "other"]
@@ -533,7 +534,10 @@ def main(argv):
         os.replace(tmp, out)
     except (OSError, ValueError) as e:                       # a NaN in a reading, or a write failure: no output
         print(f"REFUSED: output: {type(e).__name__}: {e}", file=sys.stderr)
-        tmp.unlink(missing_ok=True)
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError as e2:
+            print(f"REFUSED: output: {tmp} could not be removed: {e2}", file=sys.stderr)
         return 3
     print(json.dumps({c: {k: v["pct"] for k, v in res["ratios"]["pz_lt_20"][c].items()} for c in CELLS}))
     return 0

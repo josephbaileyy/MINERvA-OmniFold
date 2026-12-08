@@ -217,7 +217,9 @@ for l in open(sys.argv[2]).read().splitlines():
             sys.exit("a submission-log line is not \x27id limit name\x27: %r" % l)
         logged.add((f[0], f[2]))
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
-odd = [r for r in rows if len(r) != 3 or not ID.fullmatch(r[0]) or not NM.fullmatch(r[1]) or not NM.fullmatch(r[2])]
+# every row has three fields; a row naming eav139 must be well-formed (another lane\x27s row may carry any id, and a
+# State such as "CANCELLED by 1001": read defratio-r3 MAJOR 1)
+odd = [r for r in rows if len(r) != 3 or ("eav139" in r[1] and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]
 if odd:
     sys.exit("sacct rows not JobID|JobName|State: %s" % odd[:3])
 bad = [r for r in rows if r[1].startswith("eav139_") and (r[0], r[1]) not in logged]
@@ -387,25 +389,29 @@ c = d["controls"]
 flags = [c.get("K3_pass"), c.get("K5_step0", {}).get("pass"), c.get("K6_pass"), c.get("K7_pass")]
 if not all(f is True for f in flags):
     sys.exit("a control is not literally true: K3 K5 K6 K7 = %r" % flags)
-def reading(q, primary):
-    """A quotient as quotient() writes it: S_b > 0 with every number finite, or S_b == 0 with null readings; a primary
-    reading must have S_b > 0 (read defratio-r2 MAJOR 3)."""
-    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
-    if not isinstance(q, dict) or not all(num(q.get(k)) for k in ("S_a", "S_b")):
+import math
+def reading(q):
+    """A quotient as quotient() writes it: finite S_a >= 0 and S_b >= 0; if S_b > 0, a finite ratio equal to S_a / S_b,
+    pct = 100 (ratio - 1) and an error >= 0; if S_b == 0, all three null. An empty cell is a valid output: the readout
+    reports it (read defratio-r2 MAJOR 3, r3 MAJOR 2 and MINOR)."""
+    fin = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    if not isinstance(q, dict) or not all(fin(q.get(k)) and q[k] >= 0 for k in ("S_a", "S_b")):
         return False
     if q["S_b"] > 0:
-        return all(isinstance(q.get(k), float) for k in ("ratio", "pct", "mc_stat_pct")) and q["mc_stat_pct"] >= 0
-    return q["S_b"] == 0 and not primary and all(k in q and q[k] is None for k in ("ratio", "pct", "mc_stat_pct"))
+        if not all(fin(q.get(k)) for k in ("ratio", "pct", "mc_stat_pct")) or q["mc_stat_pct"] < 0:
+            return False
+        r = q["S_a"] / q["S_b"]
+        return abs(q["ratio"] - r) <= 1e-12 * max(1.0, abs(r)) and abs(q["pct"] - 100.0 * (q["ratio"] - 1.0)) <= 1e-9
+    return q["S_b"] == 0 and all(k in q and q[k] is None for k in ("ratio", "pct", "mc_stat_pct"))
 pairs = ["%s/%s" % ab for ab in const["BASE_PAIRS"]] + ["v1/v2+" + k for k in const["CLASSES"]]
-PRIMARY = {"v1/asc", "v2/asc", "v1/v2"}
 for g in ("pz_lt_20", "pmu_lt_20"):
     for cell in const["CELLS"]:
         got_p = d["ratios"][g][cell]
-        if sorted(got_p) != sorted(pairs) or not all(reading(got_p[k], g == "pz_lt_20" and k in PRIMARY) for k in pairs):
+        if sorted(got_p) != sorted(pairs) or not all(reading(got_p[k]) for k in pairs):
             sys.exit("ratios[%s][%s] lacks a pair or a well-formed reading" % (g, cell))
 for cell in const["CELLS"]:
     gq = d["gate"][cell]
-    if sorted(gq) != sorted(const["GATE_DEFS"]) or not all(reading(gq[k], False) for k in gq):
+    if sorted(gq) != sorted(const["GATE_DEFS"]) or not all(reading(gq[k]) for k in gq):
         sys.exit("gate[%s] lacks a definition or a well-formed reading" % cell)
 print("fetched: JSON %s, the job\x27s own line; code and inputs are M\x27s and the pins; controls K3 K5 K6 K7 true; every ratio present" % got)' \
       "$OUT/job.out" "$OUT/defratio.unverified.json" "$ROOT" "$FILES_SHA" "$R/$B") > "$OUT/verify.txt" 2>&1 \

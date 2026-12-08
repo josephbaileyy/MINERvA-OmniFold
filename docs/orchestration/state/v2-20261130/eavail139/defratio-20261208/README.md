@@ -37,8 +37,9 @@ a closed list: protons at E − 938.27 MeV, charged pions at E − 135 MeV, π�
 **v2** is the same with 139.57 MeV. It is applied as binding 1's exact shift `MC_eavail − 0.00457 × n_π±`
 (`nd-unfolding/eavail_pion_mass.py`; the script inlines it, and a test holds the two equal).
 
-**Species by PDG number.** The class of a code comes from the quark digits of |pdg| mod 10000, so excited states take
-their ground state's class (13122, Λ(1405), is a strange baryon; 100221 is a meson).
+**Species by PDG number.** Baryon, meson and strange baryon come from the quark digits of |pdg| mod 10000, so an
+excited baryon or meson is one too (13122, Λ(1405), is a strange baryon; 100221 is a meson). The `kaon` class is
+narrower (below).
 
 - **Baryon:** three quark digits (n_q1 > 0, n_q3 > 0). **Strange baryon:** a baryon whose heaviest quark is s (n_q1 = 3).
 - **Meson:** n_q1 = 0, with n_q2 and n_q3 > 0.
@@ -112,7 +113,7 @@ writes nothing.
 | K4 | the primary muon | found in every row (pdg 13 and E = `mc_primFSLepton` E). The excess matches are counted (`K4_extra_primary_muon_matches`); the first is taken, which leaves the energy sum unchanged |
 | K5 | step 0's numbers on the same rows | `rows_kept` exact (32,846,302); `sum_w` and the w-mean of n_π± within 1e-9 relative; each of the 7 fine-bin 135 → 139.57 relative changes within 2e-6 absolute, a NaN failing. Against `eavail-switch-pricing-20261031/step0/step0.json`, read from the 5D omnifile, an independent route to the same rows |
 | K6 | charged pions at or below 139.57 MeV, in double | none; refused at the first (step 0 measured 0 of 34,858,834) |
-| K7 | v2 against the particle-level recompute at 139.57; Ascencio against ours139 + the class terms | every definition finite on every row, and within 1e-4 GeV per row. That is 0.1 MeV: 1000× below the 100 MeV bins, 45× below the one pion's 4.57 MeV shift that K7 exists to catch, and above the float32 rounding of any stored energy below 2 TeV |
+| K7 | v2 against the particle-level recompute at 139.57; Ascencio against ours139 + the class terms | every definition finite on every row, and within 1e-4 GeV per row. That is 0.1 MeV: 1000× below the 100 MeV bins and 45× below the one pion's 4.57 MeV shift that K7 exists to catch. It is above the float32 rounding of one stored energy below 2 TeV. A row of many float32 energies can sum past it (thirty 70 GeV float32 protons give 1.03e-4 GeV, a synthetic case). The JSON records the stored dtype |
 | K8 | the energy of every particle a definition counts | finite (a NaN would drop a row from a cell silently). An excluded particle's non-finite energy enters no sum. It is counted (`K8_nonfinite_excluded_particles`), not refused |
 | — | each input's atime and identity | unchanged after it is read (every input is opened with O_NOATIME) |
 
@@ -157,8 +158,9 @@ under MnvTune-v1, beside 9.2 % and 6.0 %, with the bracket. The note is the dire
     - The fetch of one JSON.
     - The r1 read's fixes, which the template does not have:
       - the ack file is matched by whole tokens;
-      - the sacct fence pairs (id, name) exactly, and refuses any row or log line whose id, name or limit is not
-        well-formed;
+      - the sacct fence pairs (id, name) exactly. It refuses a row that is not three fields, a row naming eav139 whose
+        id or name is not well-formed, and a log line that is not `id limit name`. Other lanes' rows may carry any id
+        or State, such as `CANCELLED by 1001`;
       - the purge parser refuses duplicate and malformed lines, and atimes more than 600 s in the future (its clock is
         read before the stats).
   - **The fetch verifies:**
@@ -169,8 +171,10 @@ under MnvTune-v1, beside 9.2 % and 6.0 %, with the bracket. The note is the dire
     - the JSON's code digest and input digests are M's and the pins;
     - the JSON parses with no NaN or Infinity;
     - K3, K5, K6 and K7 are literally `true`;
-    - every cell holds every ratio and gate quotient, each well-formed: finite S_a, S_b, ratio, pct and error when S_b > 0,
-      or nulls when S_b = 0. The primary readings (v1/asc, v2/asc and v1/v2 under pz < 20) must have S_b > 0.
+    - every cell holds every ratio and gate quotient, each well-formed. That means finite S_a ≥ 0 and S_b ≥ 0. When
+      S_b > 0, the ratio must equal S_a / S_b, pct must equal 100 (ratio − 1), and the error must be finite and ≥ 0.
+      When S_b = 0, all three are null. An empty cell is a valid output, which the readout reports, not a fetch
+      refusal.
 
     The JSON lands as `defratio.unverified.json` and takes its name only after all of that passes.
   - **The fence:** our own jobs refuse unless cov2d's ack exempts them. Of the eav139_ jobs, only U-C's (`eav139_u1c`,
