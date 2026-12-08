@@ -30,13 +30,14 @@ MUTANTS = {
     "NO_CENTRAL_META": ("                          expect={\"construction\": \"data\", \"bootstrap_seed\": None, "
                         "\"jitter_seed\": None})\n",
                         "                          inputs=False)\n"),
-    "CV_ALLCLOSE": ("np.array_equal(sa.xs(cv), sa.xs(central))", "np.allclose(sa.xs(cv), sa.xs(central))"),
+    "CV_ALLCLOSE": ("np.array_equal(sa.xs(cv), sa.xs(central)) and same_bytes(*raw)",
+                    "np.allclose(sa.xs(cv), sa.xs(central))"),
     "NO_FINITE": ("        good, why = sc.gate_finite(p)\n", "        good, why = True, \"\"\n"),
     "NO_MEASURED_CHECK": ("        if measured.get(s[\"path\"]) != (s[\"sha256\"], s[\"sha256\"]):\n",
                           "        if False:\n"),
     "MEASURED_SHA_ONLY": ("measured.get(s[\"path\"]) != (s[\"sha256\"], s[\"sha256\"])",
                           "measured.get(s[\"path\"], (None,))[0] != s[\"sha256\"]"),
-    "NO_DTYPE": ("z[lane][k].dtype == z[ref][k].dtype and ", ""),
+    "NO_DTYPE": ("    return a.dtype == b.dtype and a.shape", "    return a.shape"),
     "STRIP_NOTHING": ("if k != \"seconds\"}", "}"),
     "STRIP_ALL": ("if k != \"seconds\"}", "if False}"),
     "NO_BKG_A1": ("m.get(\"npz_sha256\") == a1,", "True,"),
@@ -47,6 +48,20 @@ MUTANTS = {
     "RECORD_PIN_CHANGED": ("\"d4870b891bdcb10fd0a44ab04410c63291db79afe89117fcc5a4103b391350f3\"",
                            "\"d4870b891bdcb10fd0a44ab04410c63291db79afe89117fcc5a4103b391350f4\""),
     "PILOT_SWAPPED_STEP": ("(\"MaCCQE\", \"1\", 7, 4)", "(\"MaCCQE\", \"1\", 7, 5)"),
+    "NO_BKG_ND": ('BKG_ARRAYS = ("bkg_reco", "bkg_w", "bkg_nd")', 'BKG_ARRAYS = ("bkg_reco", "bkg_w")'),
+    "BKG_NUMERIC_EQUAL": ("same = all(same_bytes(z[lane][k], z[ref][k]) for k in BKG_ARRAYS)",
+                          "same = all(z[lane][k].dtype == z[ref][k].dtype and np.array_equal(z[lane][k], z[ref][k]) "
+                          "for k in BKG_ARRAYS)"),
+    "NO_CENTRAL_BOOTSTRAP": ('expect={"construction": "data", "bootstrap_seed": None, "jitter_seed": None}',
+                             'expect={"construction": "data", "jitter_seed": None}'),
+    "NO_UNIVERSE_IDENTITY": ('    if m.get("universe") != f"{band}:{idx}":\n', '    if False:\n'),
+    "NO_NULL_REF": ("or want is None:", ":"),
+    "NO_CV_IDENTITY": ('m.get("universe") != "CV" or ', ""),
+    "NO_CV_FLAG": (' or (m.get("universe_info") or {}).get("cv_control") is not True', ""),
+    "G4_NUMERIC_ONLY": ("np.array_equal(sa.xs(cv), sa.xs(central)) and same_bytes(*raw)",
+                        "np.array_equal(sa.xs(cv), sa.xs(central))"),
+    "G4_NO_DTYPE": ("if any(r.dtype != np.float64 or r.shape != (n,) for r in raw):", "if False:"),
+    "MALFORMED_TRACEBACK": ("    except Exception as e:   # a malformed", "    except ZeroDivisionError as e:   # a malformed"),
     "REFUSED_IS_PASS": ("        ok = False\n    print(", "        ok = True\n    print("),
 }
 
@@ -86,8 +101,9 @@ def main() -> int:
             gate.write_text(clean.replace(old, new))
             rc, first = run_tests(root)
             gate.write_text(clean)
-            state = "KILLED" if rc != 0 else "SURVIVED"
-            survived += rc == 0
+            # a kill is a named test failing; an import or loader error is BROKEN, which counts against the run
+            state = ("KILLED" if first and "_FailedTest" not in first else "BROKEN") if rc != 0 else "SURVIVED"
+            survived += state != "KILLED"
             print(f"{name} {state} {first}", flush=True)
         print(f"{len(MUTANTS) - survived}/{len(MUTANTS)} killed", flush=True)
         return 1 if survived else 0

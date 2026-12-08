@@ -20,8 +20,16 @@ functions, with these 139.57 substitutions and nothing else:
 * **Central.** At 135, G2 pinned central's sha (fb5cc679). Here central is 2c''s O5, pinned by the fetch manifest,
   and its meta must pass ``check_meta`` as a seed-42 data unfold of A1 with lane 4's background.
 
-Every product is opened only after its sha matches the committed fetch manifest. Every record is sha-pinned.
-Output is PASS/FAIL lines only, never a cross-section value (the H2 rule). Exit 0 when every check passes, else 1.
+Stricter than s1, and stated as such (read r1): every product is opened only after its sha matches the committed
+fetch manifest (a missing, symlinked or mismatched product REFUSES the whole run, where s1 reported a missing
+universe and continued); each universe must be the universe its path names, with every weight digest a sha256 that
+has a reference; the CV control must be the flagged CV universe; G4 additionally requires both xsec_flat arrays to
+be stored as float64 (65,856,) with identical bytes. Every record is sha-pinned; a malformed one REFUSES.
+
+Assumptions: one serial run (``pins()`` is not re-entrant) on read-only local copies that nothing rewrites between
+the sha check and the load. Output is PASS/FAIL/REFUSED lines, never a cross-section value (the H2 rule); earlier
+PASS lines may precede a final STOP. The admission result is the final line and the exit status: 0 only after
+``ALL PASS``; ``--help`` is not a run.
 
 MEASURES: the two gates on the fetched products. CANNOT AUTHORIZE: 2b, or any claim.
 """
@@ -31,6 +39,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -63,6 +72,7 @@ BKG = {lane: f"./out/lane{lane}/out/bkg/bkg_dump.npz" for lane in (4, 6, 7)}
 PILOT = (("Flux", "0", 6, 1), ("Flux", "99", 6, 2), ("2p2h", "0", 6, 3), ("MaCCQE", "1", 7, 4),
          ("FrAbs_pi", "0", 7, 5), ("MinosEfficiency", "0", 7, 6), ("GEANT_Neutron", "1", 7, 7))
 BKG_ARRAYS = ("bkg_reco", "bkg_w", "bkg_nd")
+HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
 class Refused(Exception):
@@ -147,6 +157,29 @@ def weight_maps(lane: int) -> tuple[dict[str, str], dict[str, str]]:
     return bank, det
 
 
+def same_bytes(a: np.ndarray, b: np.ndarray) -> bool:
+    """Bitwise: the same dtype, shape and bytes (+0.0 and -0.0 differ)."""
+    return a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
+
+
+def meta_of(path: Path) -> dict:
+    return json.loads(str(np.load(path, allow_pickle=False)["meta"]))
+
+
+def identity_and_references(path: Path, band: str, idx: str, bank: dict[str, str], det: dict[str, str]) -> str:
+    """Checks check_universe leaves open: the product is the universe its path names, and every weight digest it
+    records is a sha256 with a reference to compare it against (check_universe compares a missing one as None)."""
+    m = meta_of(path)
+    if m.get("universe") != f"{band}:{idx}":
+        return f"meta universe {m.get('universe')!r} is not {band}:{idx}"
+    for k, sha in (m.get("bank_weight_sha256") or {}).items():
+        name = f"{band}_{idx}_{k}.npy"
+        want = det.get(name) if band in sa.DETECTOR_BANDS else bank.get(f"{m.get('bank')}/{name}")
+        if not (isinstance(sha, str) and HEX64.fullmatch(sha)) or want is None:
+            return f"weight file {name}: digest {sha!r} or its reference {want!r} is missing"
+    return ""
+
+
 def backgrounds(fetch: Path, man: dict[str, str], a1: str) -> bool:
     paths = {lane: product(fetch, rel, man) for lane, rel in BKG.items()}
     z = {lane: np.load(p, allow_pickle=False) for lane, p in paths.items()}
@@ -159,7 +192,7 @@ def backgrounds(fetch: Path, man: dict[str, str], a1: str) -> bool:
     for lane in sorted(z):
         if lane == ref:
             continue
-        same = all(z[lane][k].dtype == z[ref][k].dtype and np.array_equal(z[lane][k], z[ref][k]) for k in BKG_ARRAYS)
+        same = all(same_bytes(z[lane][k], z[ref][k]) for k in BKG_ARRAYS)
         ok &= sc.report(f"bkg_lane{lane}_arrays_equal_lane{ref}", same, "background arrays differ")
         ok &= sc.report(f"bkg_lane{lane}_meta_equal_lane{ref}_but_seconds", strip[lane] == strip[ref], "meta differs")
     return ok
@@ -173,6 +206,10 @@ def products_gate(fetch: Path, man: dict[str, str], a1: str) -> bool:
         rel = f"./out/lane{lane}/out/s1_pilot_{step}/S1_{band}_{idx}.npz"
         p = product(fetch, rel, man)
         bank, det = maps[lane]
+        why = identity_and_references(p, band, idx, bank, det)
+        if why:
+            ok &= sc.report(p.name, False, why)
+            continue
         try:
             with pins(a1, man[BKG[lane]]):
                 sa.check_universe(p, band, bank, det)
@@ -187,6 +224,9 @@ def products_gate(fetch: Path, man: dict[str, str], a1: str) -> bool:
 def cv_gate(fetch: Path, man: dict[str, str], a1: str) -> bool:
     """s1_controls.cv: the CV control's meta, central's meta, and their xsec_flat bitwise."""
     cv, central = product(fetch, CV, man), product(fetch, CENTRAL, man)
+    m = meta_of(cv)
+    if m.get("universe") != "CV" or (m.get("universe_info") or {}).get("cv_control") is not True:
+        return sc.report("cv_control_identity", False, f"universe {m.get('universe')!r}, not the flagged CV control")
     try:
         with pins(a1, man[BKG[6]]):
             sa.check_meta(cv, "s5p-universe/1")
@@ -198,8 +238,13 @@ def cv_gate(fetch: Path, man: dict[str, str], a1: str) -> bool:
                           expect={"construction": "data", "bootstrap_seed": None, "jitter_seed": None})
     except SystemExit as e:
         return sc.report("central_meta", False, str(e))
-    return sc.report("cv_control_equals_central_bitwise", np.array_equal(sa.xs(cv), sa.xs(central)),
-                     "xsec_flat differs")
+    raw = [np.load(p, allow_pickle=False)["xsec_flat"] for p in (cv, central)]
+    n = int(np.prod(sa.s1.fine_shape()))
+    if any(r.dtype != np.float64 or r.shape != (n,) for r in raw):
+        return sc.report("cv_control_equals_central_bitwise", False,
+                         f"xsec_flat stored as {[(str(r.dtype), r.shape) for r in raw]}, not float64 ({n},)")
+    return sc.report("cv_control_equals_central_bitwise",
+                     np.array_equal(sa.xs(cv), sa.xs(central)) and same_bytes(*raw), "xsec_flat differs")
 
 
 def main(argv=None) -> int:
@@ -213,6 +258,9 @@ def main(argv=None) -> int:
         ok &= cv_gate(a.fetch, man, a1)
     except Refused as e:
         print(f"REFUSED {e}", flush=True)
+        ok = False
+    except Exception as e:   # a malformed record or product: refuse with the reason, never a traceback-only exit
+        print(f"REFUSED {type(e).__name__}: {e}", flush=True)
         ok = False
     print(f"{'ALL PASS' if ok else 'STOP'} 2a-admission (G3 products, G4 cv; G2 deferred)")
     return 0 if ok else 1

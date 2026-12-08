@@ -170,7 +170,7 @@ class World:
         for lane in (6, 7):
             steps, measured = [], []
             for band, idx, ln, _ in g.PILOT:
-                if ln != lane:
+                if ln != lane or f"{band}_{idx}" in getattr(self, "drop_verify", ()):
                     continue
                 det = band in sa.DETECTOR_BANDS
                 for k in ("wt", "wr", "bkgw", "denom_nd" if det else "tdw"):
@@ -312,6 +312,76 @@ class TestSynthetic(unittest.TestCase):
                    "FAIL bkg_lane6_meta_equal_lane4_but_seconds")
         self.stops(lambda w, s: s == "bkg" and setattr(w, "bkg_meta_over7", {"npz_sha256": SHA135[0]}),
                    "FAIL bkg_lane7_made_from_A1")
+
+    def test_background_bkg_nd_and_signed_zero_differences_fail(self):
+        def m(w, s):
+            if s == "bkg":
+                b = w.bkg["bkg_nd"].copy()
+                b[0, 0, 0, 0, 0] += 1.0
+                w.bkg_over7 = {"bkg_nd": b}
+        self.stops(m, "FAIL bkg_lane7_arrays_equal_lane4")
+        def m2(w, s):
+            if s == "bkg":
+                w.bkg["bkg_w"][3] = 0.0
+                b = w.bkg["bkg_w"].copy()
+                b[3] = -0.0
+                w.bkg_over6 = {"bkg_w": b}
+        self.stops(m2, "FAIL bkg_lane6_arrays_equal_lane4")
+        def m3(w, s):   # the same bytes read as another dtype
+            if s == "bkg":
+                w.bkg_over7 = {"bkg_w": w.bkg["bkg_w"].view(np.int64)}
+        self.stops(m3, "FAIL bkg_lane7_arrays_equal_lane4")
+
+    def test_central_with_a_bootstrap_seed_fails(self):
+        self.stops(lambda w, s: s == "products" and w.meta_over.update(central={"bootstrap_seed": 3}),
+                   "FAIL central_meta: data_b-_j-.npz: bootstrap_seed 3 != None")
+
+    def test_a_universe_whose_meta_is_another_universe_fails(self):
+        def m(w, s):
+            if s == "products":
+                w.meta_over["Flux_0"] = umeta("Flux", "99", w.bkg_sha[6], w.weights)
+        self.stops(m, "FAIL S1_Flux_0.npz: meta universe 'Flux:99' is not Flux:0")
+
+    def test_a_cv_control_that_is_not_the_flagged_cv_fails(self):
+        self.stops(lambda w, s: s == "products" and w.meta_over.update(cv={"universe": "MaRES:0"}),
+                   "FAIL cv_control_identity")
+        self.stops(lambda w, s: s == "products" and w.meta_over.update(cv={"universe_info": {}}),
+                   "FAIL cv_control_identity")
+
+    def test_null_digests_with_no_reference_fail(self):
+        def m(w, s):
+            if s == "products":
+                w.drop_verify = {"2p2h_0"}
+                w.meta_over["2p2h_0"] = {"bank_weight_sha256": {k: None for k in ("wt", "wr", "bkgw", "tdw")}}
+        self.stops(m, "FAIL S1_2p2h_0.npz: weight file 2p2h_0_")
+        def m2(w, s):   # valid digests, but the config no longer lists the files
+            if s == "products":
+                w.drop_verify = {"2p2h_0"}
+        self.stops(m2, "FAIL S1_2p2h_0.npz: weight file 2p2h_0_wt.npy: digest")
+        self.stops(m2, "its reference None is missing")
+
+    def test_g4_refuses_a_float32_store_or_a_signed_zero(self):
+        def m(w, s):
+            if s == "products":
+                w.x = w.x.astype(np.float32).astype(np.float64)
+                w.meta_over["cv_x"] = w.x.astype(np.float32)
+        self.stops(m, "FAIL cv_control_equals_central_bitwise: xsec_flat stored as")
+        def m2(w, s):
+            if s == "products":
+                w.x[9] = 0.0
+                y = w.x.copy()
+                y[9] = -0.0
+                w.meta_over["cv_x"] = y
+        self.stops(m2, "FAIL cv_control_equals_central_bitwise: xsec_flat differs")
+
+    def test_a_malformed_record_is_refused_not_a_traceback(self):
+        w = self.world()
+        (w.rec / "config7.json").write_text("{not json")
+        w.records["config7"] = (str(w.rec / "config7.json"), digest(w.rec / "config7.json"))
+        rc, out = w.run()
+        self.assertEqual(rc, 1)
+        self.assertIn("REFUSED JSONDecodeError", out)
+        self.assertEqual(out.splitlines()[-1], "STOP 2a-admission (G3 products, G4 cv; G2 deferred)")
 
     def test_a_product_not_matching_the_manifest_is_refused_before_it_is_opened(self):
         def m(w, s):

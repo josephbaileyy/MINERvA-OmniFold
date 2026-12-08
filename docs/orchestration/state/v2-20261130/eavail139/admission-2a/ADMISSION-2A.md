@@ -12,8 +12,9 @@
   needs neither: every input is in the U-A fetch on the laptop (§2), so no NERSC contact is made.
 - **A correction to the eav139 lane's 2026-12-08 notes:** the G4 package does NOT run the unchanged
   `s1_controls.py cv`. Its `check_meta` pins the 135 inputs (`of_inputs_5d.npz` 07fccc1a, `bkg_dump.npz`
-  2addac8f), so at 139.57 the unchanged gate fails with "input digests" on every product. This gate calls the same
-  functions with the 139.57 pins (§3).
+  2addac8f). At 139.57 every `check_meta` call therefore fails with "input digests": the unchanged products gate
+  fails each universe, and the unchanged cv gate stops at the CV control's meta before it reaches O5. This gate calls
+  the same functions with the 139.57 pins (§3).
 
 ## 2. Inputs
 
@@ -48,17 +49,33 @@ It is `s1_controls.py`'s `products` and `cv`, through the same `s1_assemble` fun
 
 Unchanged from s1: `check_universe` (estimator, refinement, weight-file keys, the Flux universe's own flux, 2801
 sentinel rows), `gate_finite` (65,856 finite, non-negative entries), and G4's `np.array_equal` on `xsec_flat`.
-Output is PASS/FAIL lines only, never a value (the H2 rule). Exit 0 only when every check passes.
+
+**Stricter than s1** (added after read r1, `reads/r1/DISPOSITIONS.txt`):
+
+- Each of the 12 products is opened only after its sha matches the fetch manifest. A missing, symlinked or
+  mismatched product REFUSES the whole run, where s1 reported a missing universe and continued.
+- Each universe's meta must name the universe its path names. Every weight digest it records must be a sha256 with
+  a reference: `check_universe` compares a missing reference as `None`.
+- The CV control must be the flagged CV universe (`universe` = CV, `universe_info.cv_control` true).
+- Both G4 arrays must be stored as float64 (65,856,) with identical bytes. The background arrays are compared by
+  dtype, shape and bytes, so +0.0 and −0.0 differ.
+- A malformed record or product REFUSES with its reason instead of exiting on a traceback.
+
+Output is PASS/FAIL/REFUSED lines, never a value (the H2 rule). Earlier PASS lines may precede a final STOP. The
+admission result is the last line plus the exit status: 0 only after `ALL PASS`. **Assumptions:** one serial run
+(`pins()` is not re-entrant) on read-only local copies that nothing rewrites between the sha check and the load.
 
 **MEASURES:** the two gates on the fetched pilot products. **CANNOT AUTHORIZE:** 2b, G2, or any claim.
 
 ## 4. Review evidence
 
-- `test_eavail139_2a_gates.py`: 22 tests. Five read the committed records: pins, A1, manifest rows, the pilot table
-  vs `tasks-pilot.tsv` and the lane configs' rerun steps, and the weight maps. Seventeen build a synthetic world and
-  refuse each substitution's failure. Receipt: `receipts/test_run.txt`.
-- `mutants_2a_gates.py`: 20 mutants in a temporary copy, baseline first. Receipt: `receipts/mutants.txt`.
-- One second-family read (codex-school): `reads/r1/`.
+- `test_eavail139_2a_gates.py`: 29 tests. Five read the committed records: pins, A1, manifest rows, the pilot table
+  vs `tasks-pilot.tsv` and the lane configs' rerun steps, and the weight maps. Twenty-four build a synthetic world and
+  check that each failure is refused. Receipt: `receipts/test_run.txt`.
+- `mutants_2a_gates.py`: 30 mutants in a temporary copy, baseline first. A kill is a named test failing; a
+  loader error counts as BROKEN, not killed. Receipt: `receipts/mutants.txt`.
+- One second-family read (codex-school, gpt-6.2-sol): `reads/r1/`, REVISE with 0 BLOCKERs, 3 MAJOR and 3 MINOR,
+  all fixed or stated (`reads/r1/DISPOSITIONS.txt`).
 
 ## 5. Run
 

@@ -1,0 +1,10 @@
+The packet held copies only (scratchpad read-2a-r1/inputs; not committed). Sources, at branch head 3a5ff15e
+(code 876d09ba): admission-2a/{eavail139_2a_gates.py,test_eavail139_2a_gates.py,mutants_2a_gates.py,ADMISSION-2A.md};
+nd-unfolding/{s1_assemble.py,s1_controls.py}; s1/tasks-pilot.tsv; s1/receipts-S1/logs/{G4.log,G3-pilot.log} (as
+G4-135.log, G3-pilot-135.log); binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt and
+out/lane{6,7}/out/steps.json (as steps-lane{6,7}.json); binding-u1/config-ua-lane{6,7}.json;
+binding1/receipts/fetch-run2-20261203/manifest.txt (as b1-manifest.txt); the test and mutant receipts at 876d09ba
+(g2a-test_run.txt, g2a-mutants-run.txt); fetch-meta/*.meta.json = the 12 fetched products' metas and array
+shapes/dtypes, written by the lane from its read-only copies (universe_info values replaced by "<value withheld>"; no
+xsec value). The packet omitted nd-unfolding/s5p_stage1_inspect.py, so the reader could not rerun the suites (it
+says so), and its sandbox denied temp-dir creation.

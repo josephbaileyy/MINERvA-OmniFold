@@ -1,0 +1,17 @@
+You are a second-family reviewer of a small, local, read-only gate script in a physics analysis. Every file you need is a COPY in ./inputs (sha256 list in ./inputs-sha256.txt). Read only ./inputs. Do not run anything that writes outside a temp dir. You may run the tests in a temporary copy if your sandbox allows; say whether you did.
+
+CONTEXT
+- S1 is a 5D unfolding's universe-covariance route. At 135 MeV its pilot was admitted by gates in s1_controls.py: G3 "products" (each universe product made by the declared estimator from the declared source, finite, non-negative) and G4 "cv" (the universe tool's CV control equals the central data unfold bitwise). Historical logs: G3-pilot-135.log, G4-135.log. The pilot's task list: tasks-pilot.tsv.
+- The analysis was rebuilt at an E_avail pion-mass threshold of 139.57 MeV. A rebuild job ("U-A", 8 lanes) remade the pilot (lanes 6 and 7), the central data unfold "O5" (lane 4) and a background re-dump per lane. Its fetched products' sha rows are in npz.manifest.txt; per-lane configs config-ua-lane{6,7}.json (verify steps = the weight files' expected shas; rerun steps = argv); measured receipts steps-lane{6,7}.json. The new signal input "A1" is in b1-manifest.txt.
+- The director ruled: G2 (central == data_R == P5) is DEFERRED; 2a admission rests on G4 plus the products gate.
+- eavail139_2a_gates.py runs G3 and G4 at 139.57 by calling the same s1_assemble functions with substitutions explained in its docstring and ADMISSION-2A.md section 3. test_eavail139_2a_gates.py (22 tests) and mutants_2a_gates.py (20 mutants) are its review evidence; receipts g2a-test_run.txt and g2a-mutants-run.txt. fetch-meta/*.meta.json are the 12 real products' metas and array shapes (universe_info values withheld; no cross-section values are given and none may be requested).
+
+QUESTIONS (answer each with file:line evidence)
+1. Equivalence: apart from the four substitutions in ADMISSION-2A.md section 3, is the gate exactly s1_controls' products + cv? Name any s1 check that was dropped, weakened, or added without being stated.
+2. Sufficiency of the substitutions: does each one make the 139.57 products answer the same question the 135 gate answered? In particular: (a) is per-lane background pinning plus the lane 4/6/7 equivalence check enough to treat the CV control's and O5's backgrounds as the same input? (b) is a universe weight-file digest from the lane config verify step, cross-checked with the lane's measured steps.json, as strong as the 135 check against sf1's manifest / detector receipt? (c) is the central meta check correct for the real O5 meta in fetch-meta?
+3. Against the real metas in fetch-meta: would any check fail or pass for the wrong reason (e.g. a key the gate assumes that the real meta lacks, or a vacuous comparison)? Do not infer or ask for xsec values.
+4. Fail-open paths: any input, record or exception path that yields exit 0 or a PASS without the check having run. Any way the module-global pin swap (pins()) leaks or is bypassed.
+5. Tests and mutants: important gaps (a plausible defect no test kills).
+6. Do the claims in ADMISSION-2A.md and the docstring match the code (counts, paths, rulings)?
+
+FORMAT: first line "VERDICT: READY" or "VERDICT: REVISE" or "VERDICT: NOT READY". Then findings, each tagged BLOCKER / MAJOR / MINOR with file:line and a concrete failing scenario. Then a short "Checked and sound" list. Be concise; no preamble.
