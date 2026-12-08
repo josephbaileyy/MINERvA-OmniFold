@@ -1170,11 +1170,15 @@ to the director.
      reverses an endpoint order then fails, because ε_b comes from Δ_ref and does not follow it. A vanished block
      takes §4.4's zero rule, with no ε_b.
    - **(c) The surrogate at C16** (ENSEMBLE §3.3's C-SURR, run by the grader on LL5D's inputs). For every toy, the
-     grading code's surrogate on the full 16-cell U must equal `fd_1b_score.surrogate`'s output, both given the same
-     operands: the toy's raw projection U₁₆ x(`xsec_flat`), its recorded draws s_b and z, `remade`'s X_T, S1's F
-     (`s1["f"]`) and the lateral shifts Δ_ref. The bound is 1e-12 of the largest absolute entry of that toy's
-     reference surrogate. So the transfer after projection (§4.4) is tested against LL5D's code on the strict S1
-     inputs, not argued.
+     grading code's surrogate on the full 16-cell U must equal the reference `fd_1b_score.surrogate(X_raw, draws,
+     rm["deltas"], s1["f"], rm["X_T"])`, called exactly as `ll5d_b.py:613` calls it, with `rm` = `remade`'s output.
+     Both sides take the toy's raw projection U₁₆ x(`xsec_flat`), its recorded draws s_b and z, `remade`'s X_T and
+     S1's F (`s1["f"]`). The lateral shifts differ by design: the reference uses LL5D's own `rm["deltas"]`, whose
+     largest-magnitude entry `remade` makes positive (`ll5d_b.py:445-449`); the grading code uses its own
+     ε_b · Δ_b, from endpoint 1 minus endpoint 0. So a pair whose pivot entry is negative, which C-LAT's endpoint
+     comparison cannot see, fails here unless ε_b is right (ibu-chi's ENSEMBLE read 5, 2026-12-08). The bound is
+     1e-12 of the largest absolute entry of that toy's reference surrogate. So the transfer after projection (§4.4)
+     is tested against LL5D's code on the strict S1 inputs, not argued.
    - The graded C_T on the fine grid takes the saved release central value and saved endpoints (§4.3's sources), so
      no weight column and no new product can make this control fail. The graded C16 path is not claimed to reproduce
      `remade`: its F is the saved central value's projection and its C_model comes from the 4 C_model reruns. The
@@ -1502,8 +1506,9 @@ per-run list ruling. Each rev 9 finding and its fix:
    grading roster. The model-spread class's PASS is required, with the NuWro pair inside it, and the NuWro grader-side
    checks follow the optional rule. The period truths join the C_PL,5D roster, with an assigned verifier.
 4. MAJOR, control 5. An independent reference script forms Δ_ref and freezes ε_b; the grading code's Δ_b is checked
-   against it. 5 (c) names its operands and scale, and is ENSEMBLE's C-SURR. The C16 claim is scoped to the strict
-   S1 inputs.
+   against it. 5 (c) names its operands and scale, and is ENSEMBLE's C-SURR. Its reference takes LL5D's own
+   `rm["deltas"]`, as ibu-chi's ENSEMBLE read 5 asked, so a sign convention that differs from `remade`'s fails. The
+   C16 claim is scoped to the strict S1 inputs.
 5. MAJOR, side-file rules. A2's "C-F bound" is ENSEMBLE §5's C-UNION (a), which governs. The column dtype is the
    pilot's choice throughout. The period-truth writer's identity, readback and receipt are stated, with no weight
    column. The B12 sentence is corrected.
