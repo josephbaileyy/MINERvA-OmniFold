@@ -96,3 +96,13 @@ compares digests."
 "Readers until the pool refills: Grok for read 3 [...] The next reads go to agy's non-Gemini models [...] then
 codex-school after its 23:57Z session reset. [...] If a read is blocking and nothing is left, go ahead on one
 second-family read and record the gap in the PR."
+
+--- director, codex lane B's review of the no-copy list (2026-12-08, received after 00:10Z)
+"Codex lane B's independent read of #1833's no-copy list is at ~/codex-lane-b/REPORT-1.md (210 lines). Of the 63 rows:
+60 confirmed none, and 3 copies found. Row 1199 (runEventLoopOmniFold_5D_MEFHC.root) is on HPSS, per
+preservation-20261014/outputs/hsi_ls_lR.txt:67. The RE1F P3 and P4 npz have sha-verified laptop copies. All 40 sampled
+copy rows check out. TWO CORRECTIONS that I checked on main: Codex says rows 1878–1879 (the gate-2 clip-prep files) and
+329 (flux_integral_universes_MEFHC.root) have no copy. That is out of date. Both clip-prep files ARE members of B′'s tar
+(cov2d-purge-audit-20261206/stream-list.json, which lists every ll5d-* data file), and flux_integral is in tonight's
+stage-5 tar (#1831), as cov2d said. Codex's report also lists 5B and LL5D staging, control and readout inputs that the
+inventory omits; please check that list against your §2.1."
