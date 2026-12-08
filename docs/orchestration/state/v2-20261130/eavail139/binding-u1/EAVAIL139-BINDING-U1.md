@@ -224,3 +224,61 @@ hold exactly one line matching `M <40 hex>`. Then:
   changed, and were not re-run.
 - Read `reads/downstream-r1/` (codex-school): REVISE, 0 BLOCKERs. Its two MAJORs and three MINORs are fixed above
   (`DISPOSITIONS.txt`).
+
+## 9. U-C (2b; 2026-12-08, eav139 lane): S1 production and seed block, one job
+
+**Authority.** The director, 2026-12-08: 2b option A ADOPTED. 2b binds as its own U job on U1's pattern, with binding 1
+run2's inputs only. Its barrier is 2a admitted, which holds on G3 and G4 (`admission-2a/`, PR #1861) while G2 is
+deferred. The director accepted the stated risk: if G2 later fails, the job (about 7 node-h, below) is redone.
+**This section authorizes nothing.** The connect needs its own cov2d fence and window and the director's GO naming
+its sha.
+
+**What runs.** One lane per historical S1 task line, with the historical rows and only input paths, pins and the
+output directory changed (`make_config_u1.retarget`, as U-A):
+
+| lanes | historical job (`s1/LEDGER.tsv:3-5`) | rows | producer @ pin |
+|---|---|---|---|
+| 0-15 | P1 60233152 and P2 60233153 | `s1/tasks-prod.tsv` `s1_prod_0-15`: 168 universes (162 bank, 6 detector) | `s5p_universe.py` @ d5617470 |
+| 16-23 | the seed block 60233154 | `s1/tasks-seed.tsv` lines 0-7: seeds 45/48/51/54 × b 1-20 (80 unfolds) | `s5p_numerics.py` @ d5617470 |
+
+With the pilot's 7 (2a), the 168 universes are S1's 175 (`s1_assemble.EXPECT`; `tasks-prod.tsv:1`): 100 Flux, 67 model
+(32 bands × 2 and 2p2h × 3; Rvp1pi not run) and 8 detector (4 bands × 2). Each lane first re-makes its own B5 against A1 (`s5c_dump_bkg.py` @
+fc8d1ee8; read u1-r1 BLOCKER 2), as U-A did.
+
+**The pin is the S1 deploy's, not U-A's.** All three historical jobs ran from `/pscratch/.../s1-20261024/deploy/d5617470`
+(`receipts-S1/logs/s1{prodA,prodB,seed}_*.out:1`, `deploy=… pin=d5617470a7d0…`), whose HEAD is in `deploy.log:2`.
+`s5p_numerics.py` differs between that pin and U-A's `abdc88c5` (sha256 of the file at each pin, `git show`: `7ad8ca0f…` vs `9d7c1232…`), so the
+seed rows run at d5617470. The builder refuses unless `deploy.log:2` is that HEAD, each job log's first line names that
+deploy at that HEAD, and both task tables are byte-identical to the deploy's copies (their sha256 rows in deploy.log).
+
+**Pins** are U-A's (§3; `make_config_u1.pins`): A1, `bank_v2` (A2 receipt plus the original bank's manifest),
+`bank_detector_v2` (A3's `detector-dump.json`), the CV omnifile (inventory) and Fᵤ (stageB, copied in-job by the patch
+tool's `copy`). Every input file a step reads is a verify step in its own lane.
+
+**One job, 24 lanes, 8 at a time.** The connect's fence refuses a submit while any job of ours is pending or running
+(only P, `eav139_b3p`, may be exempt; §8 and the template's EXEMPT rule). Three jobs would therefore run one after
+another, under three GOs and six connects. One job runs the same 24 lanes on one exclusive node at PAR 8: the sbatch
+supervisor (unchanged) launches each lane as a slot frees, and a failed lane stops later launches (M13).
+- **Limit 12:00:00 (43,200 s).** U-A's measured S1 universes took 735-1,060 s each
+  (`receipts/fetch-ua-20261206/out/lane{6,7}/out/steps.json`, M). A production line of 11 at that maximum is 11,660 s,
+  and three such lines on one slot 34,980 s, which leaves 23% headroom. A seed line is 10 unfolds (U-A's Set A rows:
+  710-914 s per unfold, M), at most 9,140 s.
+- **Expected about 7.3 h and 7.3 node-h (D).** That is 16 production lines at about 9,100 s (826 s mean per bank
+  universe in U-A's pilot, × 11) plus 8 seed lines at about 8,000 s, over 8 slots. The node-h at the limit is 12, under the
+  declaration's 2b cap of 15 (`v1-declaration/EAVAIL139-V1-DECLARATION.md:67`). The historical 2b was M 5.841.
+- **NEED_BYTES** 3,487,632,315 (the filler's rule, unchanged).
+- `fill_connect_u1.py` gains phase `uc` (ROOT `eav139-u1c`, NAME `eav139_u1c`, PAR 8, WAVES 3). Two rules changed:
+  lanes up to PAR × WAVES (1 for U-A, unchanged), and `lane\d+` in the config pattern (U-A's eight still match;
+  U-A's fill check is unchanged, sha `f1802032`). The connect template, sbatch template, U driver and binding 3's
+  driver are unchanged.
+
+**Files.** `make_config_u1c.py` (it imports `make_config_u1` and reuses its pins, retarget and B5 step); 24
+`config-uc-lane{0..23}.json`; `eavail139_u1_connect_uc.sh`, filled on the anchor lines only; `test_make_config_u1c.py`;
+`mutants_u1c.py`. Commit `a758229c`'s message says the configs are the builder's output "at 1a0d". That is not a sha
+(typed in error). They are `make_config_u1c.py`'s output at `f77b508e`, and the determinism test re-derives them at
+every head.
+
+**After the fetch, not here:** the 2b admission gates, run locally on the fetch like 2a:
+- G3 on all 168 universes;
+- G5 / C-ZERO-SEED: all 80 present, and each seed's vector equal bit for bit to the seed-42 one with the same b. The
+  seed-42 b 1-20 are U-A's Set A, already fetched.

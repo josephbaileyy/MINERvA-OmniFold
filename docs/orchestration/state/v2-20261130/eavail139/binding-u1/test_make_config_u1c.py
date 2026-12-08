@@ -248,6 +248,22 @@ class TestBuild(unittest.TestCase):
             subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q",
                             SHARED["head"]], check=True)
 
+    def test_refuses_a_job_log_that_does_not_name_the_s1_deploy(self):
+        clone = SHARED["clone"]
+        f = clone / S1 / "receipts-S1/logs/s1seed_60233154.out"
+        lines = f.read_text().split("\n")
+        lines[0] = lines[0].replace("pin=d5617470", "pin=00000000")
+        f.write_text("\n".join(lines))
+        subprocess.run(["git", "-C", str(clone), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "t"],
+                       check=True)
+        try:
+            rc, out = build(str(clone), self.out("bad-joblog"))
+            self.assertNotEqual(rc, 0)
+            self.assertIn("does not name the S1 deploy", out)
+        finally:
+            subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q",
+                            SHARED["head"]], check=True)
+
     def test_refuses_a_dirty_checkout(self):
         clone = SHARED["clone"]
         f = clone / S1 / "tasks-prod.tsv"
