@@ -3,7 +3,9 @@
 deterministically from a COMMITTED P fetch (here the SYNTHETIC fixture test-fixtures/p-fetch-SYNTHETIC), and refuses a
 fetch whose receipt and SHA256SUMS disagree or that is not committed (binding 3 section 5b's builder condition).
 The builder needs a clean checkout at HEAD, so each test builds from one shared clone of HEAD (refused under 10 GB)."""
+import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -28,13 +30,13 @@ def setUpModule():
     subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone)], check=True)
     head = subprocess.run(["git", "-C", str(WT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     subprocess.run(["git", "-C", str(clone), "-c", "advice.detachedHead=false", "checkout", "-q", head], check=True)
-    SHARED["clone"] = clone
+    SHARED["clone"], SHARED["head"] = clone, head
     # P rev 2 (#1848): U-A ran (job 62732369) at its bound M; its committed configs are that M's builder output, so
     # they are re-derived there, not at HEAD (HEAD's patch tool sha moved). M is read from the submit receipt.
-    ms = [ln.split()[1] for ln in (HERE / "receipts/submit-ua-20261206/code.txt").read_text().splitlines()
-          if ln.startswith("M ")]
-    if len(ms) != 1 or len(ms[0]) != 40:
-        raise SystemExit(f"REFUSED: U-A's M in receipts/submit-ua-20261206/code.txt is {ms!r}")
+    ms = [ln for ln in (HERE / "receipts/submit-ua-20261206/code.txt").read_text().splitlines() if ln.startswith("M ")]
+    if len(ms) != 1 or not re.fullmatch(r"M [0-9a-f]{40}", ms[0]):
+        raise SystemExit(f"REFUSED: U-A's M line in receipts/submit-ua-20261206/code.txt is {ms!r}")
+    ms = [ms[0][2:]]
     clone_ua = Path(SHARED["td"].name) / "repo-ua-m"
     subprocess.run(["git", "clone", "-q", "--shared", str(WT), str(clone_ua)], check=True)
     subprocess.run(["git", "-C", str(clone_ua), "-c", "advice.detachedHead=false", "checkout", "-q", ms[0]], check=True)
@@ -74,6 +76,30 @@ class TestBuild(unittest.TestCase):
         self.assertEqual(len(tree(m)), 9, sorted(tree(m)))      # eight lane configs and protected-list.txt
         for n, data in tree(m).items():                          # the committed configs are U-A's M's output
             self.assertEqual((HERE / n).read_bytes(), data, f"{n} at U-A's M {SHARED['ua_m']}")
+        # read downstream-r1: HEAD's builder against that baseline. Only code shas of deploy/ files whose bytes moved
+        # between U-A's M and HEAD may differ (git computes that set independently); every other field is equal.
+        head, ua_m, root = SHARED["head"], SHARED["ua_m"], "/pscratch/sd/j/josephrb/eav139-u1a"
+        moved = set(subprocess.run(["git", "-C", str(WT), "diff", "--name-only", ua_m, head], capture_output=True,
+                                   text=True, check=True).stdout.split())
+        ta, tm = tree(a), tree(m)
+        self.assertEqual(sorted(ta), sorted(tm))
+        self.assertEqual(ta["protected-list.txt"], tm["protected-list.txt"])
+        changed = set()
+        for n in ta:
+            if n == "protected-list.txt":
+                continue
+            ca, cm = json.loads(ta[n]), json.loads(tm[n])
+            self.assertEqual({k: v for k, v in ca.items() if k != "code"}, {k: v for k, v in cm.items() if k != "code"}, n)
+            self.assertEqual(sorted(ca["code"]), sorted(cm["code"]), n)
+            for k in ca["code"]:
+                if ca["code"][k] == cm["code"][k]:
+                    continue
+                self.assertTrue(k.startswith(root + "/deploy/"), f"{n}: a pinned-tree sha moved: {k}")
+                rel = k[len(root + "/deploy/"):]
+                self.assertIn(rel, moved, f"{n}: {rel} changed sha but not bytes")
+                self.assertEqual(ca["code"][k], hashlib.sha256((SHARED["clone"] / rel).read_bytes()).hexdigest(), k)
+                changed.add(rel)
+        self.assertEqual(changed, {"nd-unfolding/eavail139_patch.py"}, "measured 2026-12-08: P rev 2's tool only")
 
     def test_ub_is_deterministic_from_the_committed_fetch(self):
         a, b = self.out("ub1"), self.out("ub2")
@@ -113,6 +139,15 @@ class TestBuild(unittest.TestCase):
                     "meson_p1", "em_m1", "em_p1", "other_m1", "other_p1", "xtalk_m1", "xtalk_p1"]}
         products |= {f"{P_ROOT_REV2}/b5/out/b5_{x}_v2.npz" for x in ["PA", "PB", "PC", "ALL"]}
         self.assertLessEqual(products, seen, "every one of the 15 P products is verified (fails closed on 0)")
+        n_read = 0
+        for c in cfgs:                    # read downstream-r1: per lane, each P path a step reads is verified IN that lane
+            verified = {s["path"] for s in c["steps"] if s["kind"] == "verify"}
+            for s in c["steps"]:
+                for x in s.get("argv", []):
+                    if isinstance(x, str) and x.startswith(P_ROOT_REV2 + "/"):
+                        self.assertIn(x, verified, f"{c.get('family')}: {s['name']} reads {x} unverified in its lane")
+                        n_read += 1
+        self.assertGreater(n_read, 0)
         # the receipts verified are the five the check steps read (5B's four and MP-1 zero's), measured 2026-12-08
         self.assertEqual(sorted(p for p in seen - products), sorted(f"{p}.eavail139.json" for p in products
                          if p.endswith("_zero_v2.npz") or "/b5/" in p))
