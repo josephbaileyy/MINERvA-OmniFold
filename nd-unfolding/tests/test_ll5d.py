@@ -59,10 +59,12 @@ OWN_SEED_FILES = ("nd-unfolding/ll5d.py", "nd-unfolding/tests/test_ll5d.py", "nd
 OWN_RECEIPT_PREFIX = _RCPT + "fd/receipts-ll5d/"     # LL5D's own receipt tree (the director, 2026-11-09)
 
 
-#: An LL5D product's file name, which carries its section 3.6 seed (`ll5d_ar23_toy_all_<seed>.npz`). A seed-range token
-#: inside such a name names LL5D's own output, the reason OWN_RECEIPT_PREFIX exists, so it is not a second use of the
-#: seed. Read only from the same line as the bare token (seed_collisions), so a name never excuses another token.
-PRODUCT_NAME_PATTERN = r"ll5d_[A-Za-z0-9_]*?_" + SEED_PATTERN + r"\.npz"
+#: An LL5D product's file name, which carries its section 3.6 seed (`ll5d_ar23_toy_all_<seed>.npz`), or the same name
+#: written without its extension, as a roster or declaration cites a product (`ll5d_ar23_toy_all_<seed>`; ENSEMBLE §6,
+#: 2026-12-08). A seed-range token inside such a name names LL5D's own output, the reason OWN_RECEIPT_PREFIX exists, so
+#: it is not a second use of the seed. Read only from the same line as the bare token (seed_collisions), so a name never
+#: excuses another token. SEED_PATTERN's own trailing guard ends the stem form.
+PRODUCT_NAME_PATTERN = r"ll5d_[A-Za-z0-9_]*?_" + SEED_PATTERN + r"(?:\.npz)?"
 _FD = _RCPT + "fd/"
 #: Hits reviewed one by one (2026-11-30, the director's ratchet ticket), as exact git grep -n -o lines. Each is either
 #: LL5D's own seed declared again by its consumer, or an integer that is not a seed. A new hit, or one of these at
@@ -104,6 +106,12 @@ REVIEWED_SEED_RANGE_HITS = {
        "test_every_other_range_is_s9s ties them to section 9 at its pinned sha"
        for n, t in ((44, "4_751_000"), (44, "4_759_999"), (45, "4_761_000"), (45, "4_769_999"),
                     (46, "4,770,100"), (46, "4,770,600"), (46, "4_770_100"), (46, "4_770_600"))},
+    # ENSEMBLE's roster draft (the director, 2026-12-08): it quotes LL5D's bulk launch of the toy `all_4761060` twice, the
+    # `--items` argument recorded at fd/receipts-ll5d/bulk/node/lanes/node09-lane4.time.extract.txt:2072 and the item
+    # kept from it. LL5D's own toy seed, cited; not a use. One exact line, both tokens.
+    f"{_RCPT}ensemble-20261207/drafts/B-roster.txt:35:4761060":
+        "ENSEMBLE's roster draft quotes LL5D's bulk launch argument `--items all_4761060` (node09-lane4.time.extract.txt"
+        ":2072) and the item kept from it: LL5D's own toy seed, cited, not a use",
     **{f"{_FD}fdbias-v2-20261130/amendA/a1/{r}:{n}:{t}": "a verbatim record of A1's OTHER_RANGES citation (a committed "
        "receipt or read report, not edited)"
        for r, n, t in (("receipts/tests-a1-toys-5.txt", 32, "4,770,100"),
@@ -1059,6 +1067,13 @@ class Seeds(unittest.TestCase):
         self.assertEqual(seed_collisions(["x/connect.sh:8:4761000", "x/connect.sh:7:4761001"], [name]),
                          ["x/connect.sh:8:4761000", "x/connect.sh:7:4761001"])
         self.assertIsNone(re.fullmatch(PRODUCT_NAME_PATTERN, "other_ar23_toy_4761000.npz"))
+        # The stem form (no .npz) is credited the same way, and still excuses only its own token (2026-12-08).
+        stem = "x/decl.md:9:ll5d_ar23_toy_all_4761060"
+        self.assertTrue(re.fullmatch(PRODUCT_NAME_PATTERN, "ll5d_ar23_toy_all_4761060"))
+        self.assertEqual(seed_collisions(["x/decl.md:9:4761060"], [stem]), [])
+        self.assertEqual(seed_collisions(["x/decl.md:9:4761060", "x/decl.md:9:4761060"], [stem]), ["x/decl.md:9:4761060"])
+        self.assertIsNone(re.fullmatch(PRODUCT_NAME_PATTERN, "ll5d_ar23_toy_all_47610601"))
+        self.assertIsNone(re.search(PRODUCT_NAME_PATTERN, "other_4761060"))
         # A reviewed hit is exact: the same token on another line, or in another file, is a collision.
         reviewed = next(iter(REVIEWED_SEED_RANGE_HITS))
         path, n, tok = reviewed.split(":", 2)

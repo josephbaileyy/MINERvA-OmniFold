@@ -17,6 +17,7 @@ Run: python3 -m unittest discover -s docs/orchestration -p 'test_verify_receipt_
 import importlib.util
 import json
 import os
+import re
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -113,6 +114,35 @@ class Extraction(unittest.TestCase):
     def test_non_artifact_extension_is_not_extracted(self):
         """SILENT: a .md path in the area is not a deliverable artifact."""
         self.assertEqual(V.named_artifacts(receipt(AREA + "notes.md")), set())
+
+
+class FurtherExtension(unittest.TestCase):
+    """2026-12-08 (#1845): an artifact extension followed by a further extension names a DIFFERENT file."""
+
+    def test_a_log_txt_is_not_a_log(self):
+        """SILENT: the staging tables' tracked htar log, `...log.txt`, is not an untracked `.log`."""
+        self.assertEqual(V.named_artifacts(receipt(AREA + "x/logs/htar-f0b.log.txt")), set())
+        self.assertEqual(V.bare_citations(json.dumps({"s": "htar-f0b.log.txt"})), set())
+
+    def test_sidecars_are_not_the_artifact(self):
+        for t in ("nuwro.root.par", "W.npz.done", "interim.npz.manifest.json", "a.root.partial.host.1"):
+            self.assertEqual(V.bare_citations(json.dumps({"s": t})), set(), t)
+
+    def test_the_artifact_itself_still_fires(self):
+        """FIRES: a plain name, a name at a sentence end, and a name before a comma are still citations."""
+        self.assertIn(AREA + "x/logs/htar-f0b.log", V.named_artifacts(receipt(AREA + "x/logs/htar-f0b.log")))
+        self.assertEqual(V.bare_citations(json.dumps({"s": "see run.out. Then W.npz, done"})), {"run.out", "W.npz"})
+
+    def test_negative_control_the_old_pattern_reads_the_prefix(self):
+        """Prove the arms above can fail: with the old trailing `\\b` alone, `htar-f0b.log.txt` yields `htar-f0b.log`."""
+        saved = V.PATHLIKE
+        try:
+            V.PATHLIKE = re.compile(r"(?<![%\w./\-])[\w./\-]+(?:" + "|".join(re.escape(e) for e in V.EXT) + r")\b")
+            self.assertEqual(V.bare_citations(json.dumps({"s": "htar-f0b.log.txt"})), {"htar-f0b.log"})
+            self.assertIn(AREA + "x/logs/htar-f0b.log", V.named_artifacts(receipt(AREA + "x/logs/htar-f0b.log.txt")))
+        finally:
+            V.PATHLIKE = saved
+        self.assertEqual(V.bare_citations(json.dumps({"s": "htar-f0b.log.txt"})), set())
 
 
 class SelfTestAndHistory(unittest.TestCase):
@@ -335,6 +365,10 @@ PREPARE_PINS = frozenset((PREPARE_PATH, PREPARE_SHA, t) for t in PREPARE_TOKENS)
 # off the repository by the retention rule (2026-11-28, be7aef6e). Each product's digest is pinned in a committed SHA256SUMS.
 EVW2D_PIN = ('docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/run-20261126/post/out/run.json',
              '445482fe642a36b1330214bd019deb6938047d932009cc2c3110aa5b192f4ade', 'weights.npz')
+# 2026-12-08, proposed with the PATHLIKE fix for the director's ruling (#1845): EVW2D mutation campaign 10 quotes a
+# unittest line naming the fixture file "a.root" in a deleted temp dir.
+MC10_PIN = ('docs/orchestration/state/2d-closeout/evw2d-20261124/receipts/mutation-campaign10.json',
+            'f9e732db6453eb48a5e69c82cce479136d1df45ec74b9334200572fa3523a1ce', 'a.root')
 CENTER2D_PIN = ('docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json',
                 'b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344', 'cov2d_Q_205.npz')
 
@@ -355,20 +389,21 @@ def _findings_without(pins):
 
 
 class PinnedExemptionInventory(unittest.TestCase):
-    """EXEMPT_BARE holds exactly the director's four rulings: 2026-11-13's two (#1139's one envtest pin and the
-    prepare receipt's 12), 2026-11-26's EVW2D product and 2026-11-28's CENTER2D input. Any other triple, or a
+    """EXEMPT_BARE holds exactly the director's five rulings: 2026-11-13's two (#1139's one envtest pin and the
+    prepare receipt's 12), 2026-11-26's EVW2D product, 2026-11-28's CENTER2D input and 2026-12-08's EVW2D
+    mutation-campaign-10 fixture name (proposed with the PATHLIKE fix). Any other triple, or a
     missing one, fails here."""
 
-    def test_exactly_fifteen_pins(self):
-        self.assertEqual(15, len(V.EXEMPT_BARE))
+    def test_exactly_sixteen_pins(self):
+        self.assertEqual(16, len(V.EXEMPT_BARE))
 
-    def test_the_pins_are_exactly_the_four_rulings(self):
-        self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN} | PREPARE_PINS, set(V.EXEMPT_BARE))
+    def test_the_pins_are_exactly_the_five_rulings(self):
+        self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS, set(V.EXEMPT_BARE))
 
-    def test_the_real_corpus_counts_fifteen_exemptions_and_no_finding(self):
+    def test_the_real_corpus_counts_sixteen_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(15, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(16, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):

@@ -1,0 +1,16 @@
+Reader: codex-school (CODEX_HOME=~/.codex-school), model: gpt-6.2-sol (err header), reasoning effort high, --sandbox read-only, -C the packet dir; run 2026-12-08T07:21:05Z to 2026-12-08T07:24:01Z, rc 0.
+The director's ruling (2026-12-08 06:1xZ): ONE narrow re-read of the delta read's BLOCKER fixes at #1845 @ df3a820b (lift_check, the snapshot/trap block, the ssh line). #1845 merged at 766753a2b66be7754ae06bd90d830ee87d879880; the reviewed files are byte-equal there.
+Packet (scratchpad, not committed; copies only): inputs/fixes.diff = the change from the first delta read's state (b3d0ac04 + its delta.diff) to df3a820b, for stage_bank_dtn.py, connect_ensemble_stage.sh, test_ensemble_stage.py, mutants_ensemble_stage.py; the current files; ssh -G output; DISPOSITIONS; the first report; the mutant record; the local man ssh -F text. sha256 as read:
+cbbd4208904d1718eaf8a7cc797619f7fb145c18cc9efea0d35e6ebf776cca26  inputs/connect_ensemble_stage.sh
+5a7c2031d6350ac125762e17370dfa0c0bb54735f990f957a42726f8da5c832f  inputs/DISPOSITIONS.txt
+ebb7128cb1f56f93af4180851995489692ee22a3f6bafeb5aee659f53cc8be5f  inputs/first-read-report.txt
+753ab03681043be2d2ebbbaadb402e1f67fb725944e2bbb4b2599b52afc03d48  inputs/fixes.diff
+5f4a6a161a89ddcf071047b28cb9726f321e1c3743e1b913923ae4dc7e03020b  inputs/man-ssh-F.txt
+bfd681b793bde10f5f411bcb70dd745a10bee07851692f22df55a71332b1cd8c  inputs/mutants_ensemble_stage.py
+c0b8ea42e694b59eadb0d8d5946633558d880d65e9aa721f8edc20d0221e6698  inputs/mutants-ensemble-stage.txt
+6f33280274d82dce724e77117f7539e0342929e6649ce9d17a0f7a73d968291b  inputs/ssh-G-20261208.txt
+7b072dfc0d49da2b16764e563cde9ef393a355c70b949c08ef02f6893b3a3690  inputs/stage_bank_dtn.py
+6a63afc590e0e5f7e0b00276f874770caef7c8849acd0ca6d69c51a6db4107e9  inputs/test_ensemble_stage.py
+27a826e13a9cc6f71408b3d13d242fbad83511614e69b9c3efd2d3531415232b  inputs/test-summary.txt
+prompt.txt sha256 ae1b0875590632214cb79db1fc8e281b2ef5edf4b0d9eab62809dac80b882896
+report-codex.txt sha256 f905e73b1d73f7c3cc3053b6e2bc811e1b7b86ba7c652bcc632b1b98906fb07d (committed before it was read)

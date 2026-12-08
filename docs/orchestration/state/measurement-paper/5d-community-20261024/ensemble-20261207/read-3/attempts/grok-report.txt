@@ -1,0 +1,3 @@
+I'll read the declaration, the earlier reports, and the cited sources, then check each control, count, and code claim against the repository copy.
+
+The declaration is revision 3 and claims to close read 2. I'll check those answers against the wrapper, the cited lines, and the receipts.
