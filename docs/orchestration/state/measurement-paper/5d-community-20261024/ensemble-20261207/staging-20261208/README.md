@@ -5,9 +5,9 @@ read into one fresh directory, and it measures a receipt on those copies:
 
     $S = /pscratch/sd/j/josephrb/ensemble-stage-20261208
 
-The reruns then read only `$S`, under new pins (tier3-design's A3). Nothing here has run. Running needs three
-things: cov2d's fence and ack, the director's ruling on the lift (below), and the director's GO for the launcher's
-sha256.
+The reruns then read only `$S`, under new pins (tier3-design's A3). Nothing here has run. Running needs, in
+order: the merge; cov2d's fence (fence_ens.py) at the merge, its window and ack; then the director's GO for the
+launcher's sha256. The director's ruling on the lift is made (below), with two conditions that connect 1 checks.
 
 ## Scope (the director, 2026-12-07 ~23:48Z, plus DECISION 1 of 2026-12-08 ~00:00Z)
 
@@ -15,7 +15,7 @@ sha256.
 |---|---|---|---|
 | `$S/bank/` | 701: the whole LL5D bank, every sf1-manifest file (669 pinned + 32 listed-but-unpinned) | cov2d's CFS set-3 copy `/global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207/`, read on dtn01 only | set 3's `copied` lines; each checked equal to pins.json 5adcd576 (669) and the sf1 manifest 3a50f502 (701) |
 | `$S/bank_detector/` | the 32 pinned detector files (not the 33rd file B′ holds) | B′ `cov2d-protected-stream-20261206.tar` (HPSS) | pins.json |
-| `$S/clipprep/` | the gate-2 clip-prep files: g18 76154b20…, ar23 c567183d… | B′ (tape copy only, ruling (d)) | the SEALED lines (`connect-pilot.sh`) |
+| `$S/clipprep/` | the gate-2 clip-prep files: g18 76154b20…, ar23 c567183d… | B′ (tape copy, under new pins). The earlier "ruling (d)" is **SUPERSEDED**: tape copies under new pins only, per the director's scope of 2026-12-07 23:43:06Z and DECISION 1; the director confirmed in writing (2026-12-08 05:12Z) that the tape copies of prot 9, 10, 12, 22, 23, 14 and 15 are in scope | the SEALED lines (`connect-pilot.sh`) |
 | `$S/prep/` | the 10 files of f1b3/prep (prot 15; DECISION 1) | B′ | `f1-prep-SHA256SUMS` (committed) plus that file's own digest |
 | `$S/inputs/flux_universes.npz` | prot 14 (DECISION 1) | B `cov2d-protected-20261206.tar` | cdc3da78… (B's record) |
 | `$S/inputs/of_inputs_5d.npz`, `bkg_dump.npz` | pvl's protected 07fccc1a… and 2addac8f… | `mnv-at-risk-20261111/shared_inputs.tar` | `SHA256SUMS.shared_inputs` |
@@ -52,7 +52,22 @@ The launcher makes three attached connects, in order. A nonzero exit at any step
 | 3 | saul | `stage_receipt_login.py` | `exec timeout -k 10 3600 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 <root_6_28>/bin/python3 -I -B -S -` | 3900 s |
 
 The gates are set 1's. The launcher's sha must equal the GO's. The three scripts' sha256s are pinned in the
-launcher. The laptop must be on AC power, cov2d's window must be held with the token, and the cert must have at
+launcher, and **the bytes sent are the hashed bytes** (cov2d):
+- each script is copied once, as an exclusive create, into ONE private `mktemp -d` directory (0700);
+- the parent must be sticky, or ours and not group/other-writable;
+- the COPY is hashed against its pin, and each step sends its copy on stdin;
+- an EXIT trap, set before the directory exists and also run on INT, TERM and HUP, removes the copies and the
+  directory.
+
+**ssh reads no config file** (`-F /dev/null`; cov2d, then codex's delta read). Everything is explicit:
+- `-o User=josephrb -o IdentityFile=~/.ssh/nersc -o CertificateFile=<the gated cert> -o IdentitiesOnly=yes`;
+- `-o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default`;
+- `-o ControlPath=none -o BatchMode=yes`.
+
+`ssh-G-20261208.txt` is `ssh -G` with exactly those options for both hosts (it makes no connection): no proxy,
+controlmaster false, forwardagent no, identitiesonly yes, stdinnull no, the explicit identityfile and the gated
+certificatefile. RCMD_B alone has no `env -i`, because hsi needs the login environment (HOME
+and its token); cov2d accepted that, and the comment is beside RCMD_B. The laptop must be on AC power, cov2d's window must be held with the token, and the cert must have at
 least 15,600 s left at the start and enough before each step for that step's wall. The OUT is
 `~/lr-data/ensemble-stage/run-<UTC>/` (`a|b|c.out`, `.err`, `-rc.txt`, remote-commands.txt, script-sha256.txt,
 window.txt, utc.txt). It is committed unread. Rerunning the same launcher resumes: a final that re-hashes to the table
@@ -75,8 +90,13 @@ about 30–60 min, unknown until run.
   process created with O_EXCL. `carryover-697e3099.txt` is the diff, and the test recomputes it.
   - **The lift this relies on** is `docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/README.md`,
     "Rev 4" and the director's ruling under it (bac9e099): ibucov_f_remote.py 697e3099 `stage` on dtn01 × CFS gpfs,
-    plus the director's addition for dtn01 × pscratch. **Whether it covers `stage_bank_dtn.py`'s sha is the
-    director's ruling at PR:head.**
+    plus the director's addition for dtn01 × pscratch. **The director's ruling at #1845 (2026-12-08):** the lift
+    covers `stage_bank_dtn.py`'s CFS reads on two conditions. The binding cites bac9e099, the rev 4 dtn row, node class
+    dtn, mount /global/cfs gpfs, and the dtn01 × pscratch addition for the rehash of the copies. `lift_check()` meets
+    both conditions before any CFS path is touched (the first CFS lstat included). It refuses (rc 9) unless:
+    (1) `sys.version_info[:3] == (3, 9, 25)`, the measured dtn01 `/usr/bin/python3`;
+    (2) the longest mount prefix of CFS in `/proc/self/mounts` (octal escapes decoded) has fstype `gpfs`.
+    That mount line and the interpreter version go in the `start` record.
   - The CFS set-3 copies are not protected (cov2d: no relation to the 36). stage_one still refuses on a moved source
     atime or a digest mismatch.
 - **No overwrite, no other delete.** Every byte goes first to `$S/.partial/<name>.<host>.<pid>` (O_EXCL; hsi gets to
@@ -119,7 +139,7 @@ listed directory is above one. Proper ancestors are lstat'ed by path lookup only
 
 ## Tests and mutants
 
-- `test_ensemble_stage.py` → `test-ensemble-stage.out.txt`: 57 tests, rc 0. Connect 1's cases run under macOS
+- `test_ensemble_stage.py` → `test-ensemble-stage.out.txt`: 69 tests, rc 0. Connect 1's cases run under macOS
   `/usr/bin/python3` 3.9 (dtn01 runs 3.9). macOS has no O_NOATIME, so the runner sets it to 0, and fixture atimes are
   placed an hour after mtime so that a read does not move them. Atime moves, inode swaps and changes during a read are
   modelled by wrapping `os.lstat` / `os.open` / `os.read`. The cases cover:
@@ -133,7 +153,10 @@ listed directory is above one. Proper ancestors are lstat'ed by path lookup only
     a symlink or wrongly named; dtn01's `/global` spelling; a missing source; a wrong size; an OSError after a write
     (rc 1); an extra name in bank; a partial corrupted before verify; a partial swapped before its link; **both names
     swapped to a foreign inode before the unlink, which is NOT unlinked** (the run ends DONE with `partials_left` 1);
-    a final appearing before its link;
+    a final appearing before its link; **the lift guards**: a wrong interpreter, a non-gpfs mount, a deeper non-gpfs
+    mount under a gpfs one, a name-prefix (not path-prefix) mount, no mount, an unreadable mounts file (each rc 9,
+    nothing written, no start record, no source atime moved), and the longest prefix winning over a shallower
+    non-gpfs line listed first, with the octal-escaped line recorded in `start`;
   - **connect 2:** happy path and resume (the exact hsi argv); hsi rc; a short tar; a symlink member; a hard-link
     member; absolute, duplicate, missing and directory members; a member with the wrong size; a `..` member name; a
     member digest mismatch; a reused tape of the wrong size; a final that differs; a partial swapped before its link;
@@ -143,10 +166,12 @@ listed directory is above one. Proper ancestors are lstat'ed by path lookup only
     corrupted file (all rows still printed, and the row shows the actual sha); an extra name; **a missing file in a
     staged input directory**; nlink 2; mode not 0444; a symlinked staged directory (refused before any read); the
     namespace; an mtime change during a read;
-  - **the launcher (fake ssh):** each gate (including the SA/SC pins, the GO-sha format, the argument count and a
+  - **the launcher (fake ssh):** the hashed snapshot is what is sent, even when a fake pmset (which runs after the
+    hash) rewrites every script on disk, and the snapshots are gone at exit after a run, a check-only and a
+    refusal; the pinned ssh options on every connect; each gate (including the SA/SC pins, the GO-sha format, the argument count and a
     missing lock); the exact three remote commands in order; stop on step a's or step 2's failure; c's failure
     propagates; the per-step cert gate.
-- `mutants_ensemble_stage.py` → `mutants-ensemble-stage.txt`: 41 mutants, baseline first. Results: 39 killed, 2
+- `mutants_ensemble_stage.py` → `mutants-ensemble-stage.txt`: 58 mutants, baseline first. Results: 56 killed, 2
   declared survivors with reasons (A11 needs a second uid; A12 is unreachable), 0 undeclared, 0 not applied.
 
 ## Reads
@@ -170,6 +195,20 @@ Changes since that read:
   - git-blob ids for the two `htar-*.log.txt` sources, whose names trip that check's `.log` pattern.
 
   No embedded block, script byte or launcher byte changed with them.
+- after the director's ruling at #1845 and cov2d's launcher review, all on 2026-12-08:
+  - connect 1's `lift_check` (interpreter 3.9.25; CFS mount gpfs, recorded);
+  - the launcher sends the hashed snapshots;
+  - ssh is pinned (no proxy, no agent forwarding, the gated cert);
+  - the RCMD_B comment;
+  - `/proc/self/mounts` in fence-paths.txt;
+  - "ruling (d)" marked superseded.
+- after codex-school2's delta read (REVISE: 4 BLOCKERs, 4 MAJORs, 1 MINOR; all fixed, see
+  `reads/codex2-delta-20261208/DISPOSITIONS.txt`):
+  - the mount guard refuses any non-gpfs row at the deepest mount point;
+  - the snapshots live in a checked private directory;
+  - ssh `-F /dev/null` with an explicit identity and StdinNull=no;
+  - a forbid-any-CFS-touch test mode;
+  - mutants A21, A22 and L14–L16.
 
 ## Open after the run
 

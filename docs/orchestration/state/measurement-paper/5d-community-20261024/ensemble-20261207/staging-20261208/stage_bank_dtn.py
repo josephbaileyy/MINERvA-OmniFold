@@ -6,8 +6,10 @@ THE READ PATH is remote.py 697e3099's stage (tier3-design, commit 877e85ac): `CH
 `stage_one` are carried between the markers below, byte-identical except for cov2d's ASK-1 condition (the unlink of a
 refused DST only if it is the inode this process created with O_EXCL, under $S): one added line (`made = os.fstat`)
 and one changed line (`guarded_unlink`). `carryover-697e3099.txt` is the diff; the test asserts it on every run.
-The lift this relies on: cov2d-noatime-probe-20261201/README.md rev 4, bac9e099, dtn01 x CFS gpfs, plus the director's
-addition dtn01 x pscratch; the director rules at PR:head whether it covers this script's sha.
+The lift this relies on: cov2d-noatime-probe-20261201/README.md rev 4, bac9e099, the dtn row (node class dtn, mount
+/global/cfs gpfs), plus the director's addition dtn01 x pscratch (rehash of the copies). The director ruled at #1845
+(2026-12-08) that it covers this script's CFS reads on two conditions, checked by lift_check() before any CFS path is
+touched: the interpreter is 3.9.25, and the longest mount prefix of CFS in /proc/self/mounts is gpfs (recorded).
 THE SOURCES are not protected (cov2d: no relation to the 36). Each is opened by exact name (the directory is never
 listed); stage_one refuses on a digest mismatch or a moved source atime.
 THE FILE SET is the committed table (make_stage_tables.py; set 3's `copied` lines, cross-checked against pins.json
@@ -29,6 +31,8 @@ S = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
 ROOTS = ("/pscratch/sd/j/josephrb", "/global/pscratch/sd/j/josephrb")
 CFS = "/global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207"
 HOOK = None
+PY_WANT = (3, 9, 25)          # the lift's interpreter: dtn01 /usr/bin/python3 as measured (bac9e099 dtn row)
+MOUNTS = "/proc/self/mounts"
 # --- end of the block
 TAG = "%s.%d" % (os.uname()[1], os.getpid())
 WROTE = [False]
@@ -126,6 +130,37 @@ def same(a, b):
     return (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino)
 
 
+def lift_check():
+    """the director's two conditions on the lift (bac9e099, the rev 4 dtn row: node class dtn, mount /global/cfs gpfs),
+    checked before any CFS path is touched: (1) the interpreter is the measured 3.9.25; (2) the longest mount prefix of
+    CFS in /proc/self/mounts has fstype gpfs. Returns that mount line, for the start record."""
+    v = tuple(sys.version_info[:3])
+    if v != PY_WANT:
+        end(9, "python %s is not the lift's %s (bac9e099 dtn row); no CFS path touched" % (v, PY_WANT))
+    try:
+        with open(MOUNTS, encoding="utf-8", errors="surrogateescape") as f:
+            lines = f.read().splitlines()
+    except OSError as e:
+        end(9, "cannot read %s: %s; no CFS path touched" % (MOUNTS, e))
+    unesc = lambda x: re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), x)
+    cands = []                         # (mount point, fstype, line) for every row whose mount point is CFS or above it
+    for line in lines:
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        mp = unesc(parts[1])
+        if CFS == mp or CFS.startswith(mp.rstrip("/") + "/"):
+            cands.append((mp, parts[2], line))
+    if not cands:
+        end(9, "no mount of %s in %s (bac9e099 dtn row: not gpfs); no CFS path touched" % (CFS, MOUNTS))
+    deepest = max(len(c[0]) for c in cands)
+    at = [c for c in cands if len(c[0]) == deepest]   # rows at one mount point: a later row overmounts an earlier one
+    if any(c[1] != "gpfs" for c in at):
+        end(9, "the mount of %s is %r, not gpfs (bac9e099 dtn row); no CFS path touched"
+            % (CFS, [c[2] for c in at]))
+    return at[-1][2]
+
+
 def ns_check(when):
     """$S is ROOTS[0]/ensemble-stage-<8 digits> and its realpath (taken first) is that name under one of ROOTS"""
     real = os.path.realpath(S)
@@ -177,7 +212,9 @@ TOTAL = 71581937610
 
 def main():
     assert len(BANK) == 701 and sum(b[1] for b in BANK) == TOTAL and len({b[0] for b in BANK}) == 701
-    say(step="start", host=os.uname()[1], pid=os.getpid(), src=CFS, dest=S + "/bank", files=len(BANK), bytes=TOTAL)
+    mount = lift_check()
+    say(step="start", host=os.uname()[1], pid=os.getpid(), src=CFS, dest=S + "/bank", files=len(BANK), bytes=TOTAL,
+        python=".".join(map(str, sys.version_info[:3])), cfs_mount=mount)
     ns_check("before")
     c = os.lstat(CFS)
     if not st.S_ISDIR(c.st_mode) or os.path.realpath(CFS) != CFS:

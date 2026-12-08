@@ -18,6 +18,8 @@ A, B, C, L = (os.path.join(HERE, n) for n in ("stage_bank_dtn.py", "stage_tape_l
 TABLES = json.load(open(os.path.join(HERE, "tables", "stage-tables.json")))
 REMOTE_PY = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/ibu-coverage-f-20261128/ibucov_f_remote.py"
 PY39 = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
+PY39_VERSION = tuple(int(x) for x in subprocess.run([PY39, "-c", "import sys; print(*sys.version_info[:3])"],
+                                                  capture_output=True, text=True, check=True).stdout.split())
 TS = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
 
 RUNNER = textwrap.dedent('''
@@ -57,7 +59,20 @@ RUNNER = textwrap.dedent('''
             spec["grow_on_read"] = None
         return b
     os.open, os.read = op, rd
-    src = open(sys.argv[1]).read()
+    fb = spec.get("forbid_prefix")
+    if fb:
+        import builtins
+        def guard(f):
+            def g(p, *a, **k):
+                if str(p) == fb or str(p).startswith(fb + "/"):
+                    sys.stderr.write("FORBIDDEN TOUCH %s %s\\n" % (f.__name__, p)); sys.stderr.flush(); os._exit(77)
+                return f(p, *a, **k)
+            g.__name__ = f.__name__
+            return g
+        os.lstat, os.stat, os.open, os.listdir = guard(os.lstat), guard(os.stat), guard(os.open), guard(os.listdir)
+        src_ = open(sys.argv[1]).read()
+        builtins.open = guard(builtins.open)
+    src = src_ if fb else open(sys.argv[1]).read()
     exec(compile(src, sys.argv[1], "exec"), {"__name__": "__main__"})
 ''')
 
@@ -110,6 +125,9 @@ class Fixture:
         self.cfs = self.d + "/cfs/bank"
         for p in (self.root, self.gl, self.cfs, self.d + "/hpss", self.d + "/bin", self.d + "/exist"):
             os.makedirs(p)
+        # connect 1's lift guard reads this as /proc/self/mounts: CFS's longest mount prefix is gpfs
+        self.mounts = self.d + "/mounts"
+        self.write_mounts("rootfs / apfs rw 0 0", "gpfs0 %s gpfs rw,relatime 0 0" % os.path.dirname(self.cfs))
         self.bank = []
         for i, (n, _s, _h, k) in enumerate(TABLES["bank"][:nbank]):
             data = ("bank %d %s\n" % (i, n)).encode() * (1 + i % 3)
@@ -160,14 +178,20 @@ class Fixture:
                 f.write('cat "$src" > "$local"\n')
         os.chmod(h, 0o755)
 
+    def write_mounts(self, *lines):
+        open(self.mounts, "w").write("".join(l + "\n" for l in lines))
+
     def tables_obj(self):
         return {"bank": self.bank, "tars": self.tars, "tape": self.tape, "flux_text": self.flux, "exist": self.exist}
 
-    def script(self, path, hook=None):
+    def script(self, path, hook=None, consts=None):
         src = open(path).read()
         roots = repr((self.root, self.gl))
         if path == A:
-            src = sub_const(src, S=repr(self.S), ROOTS=roots, CFS=repr(self.cfs), HOOK=hook or "None")
+            kv = dict(S=repr(self.S), ROOTS=roots, CFS=repr(self.cfs), HOOK=hook or "None",
+                      PY_WANT="tuple(sys.version_info[:3])", MOUNTS=repr(self.mounts))
+            kv.update(consts or {})
+            src = sub_const(src, **kv)
             src = sub_table(src, "BANK", self.bank)
             src = src.replace("TOTAL = 71581937610", "TOTAL = %d" % self.total)
             src = src.replace("assert len(BANK) == 701", "assert len(BANK) == %d" % len(self.bank))
@@ -183,8 +207,8 @@ class Fixture:
         open(p, "w").write(src)
         return p
 
-    def run(self, path, spec=None, hook=None, py=None):
-        p = self.script(path, hook)
+    def run(self, path, spec=None, hook=None, py=None, consts=None):
+        p = self.script(path, hook, consts)
         open(self.d + "/runner.py", "w").write(RUNNER)
         env = dict(os.environ, T_SPEC=json.dumps(spec or {}))
         r = subprocess.run([py or sys.executable, "-B", self.d + "/runner.py", p], capture_output=True, text=True,
@@ -240,6 +264,16 @@ class Static(unittest.TestCase):
                               capture_output=True, check=True).stdout
         self.assertEqual(base64.b64decode(b64), blob)
         self.assertEqual(sha(blob), "e38ad7d28354d071577113a18c8c569f88b6239f7fb193d20285273f172fc0c2")
+
+    def test_lift_constants(self):
+        src = open(A).read()
+        blk = block(src, "# --- environment-bound constants", "# --- end of the block")
+        self.assertIn("\nPY_WANT = (3, 9, 25)", blk)
+        self.assertIn('\nMOUNTS = "/proc/self/mounts"\n', blk)
+        self.assertEqual(src.count("mount = lift_check()"), 1)
+        # lift_check runs before the first CFS lstat in main
+        m = src[src.index("def main():"):]
+        self.assertLess(m.index("lift_check()"), m.index("os.lstat(CFS)"))
 
     def test_carryover(self):
         orig = subprocess.run(["git", "-C", REPO, "show", "877e85ac:" + REMOTE_PY], capture_output=True, text=True,
@@ -398,12 +432,14 @@ class StepA(unittest.TestCase):
     def test_wrong_name_refused(self):
         src = open(A).read()
         src = sub_const(src, S=repr(self.f.root + "/ibucov-f-x"), ROOTS=repr((self.f.root, self.f.gl)),
-                        CFS=repr(self.f.cfs), HOOK="None")
+                        CFS=repr(self.f.cfs), HOOK="None", PY_WANT="tuple(sys.version_info[:3])",
+                        MOUNTS=repr(self.f.mounts))
         src = sub_table(src, "BANK", self.f.bank).replace("TOTAL = 71581937610", "TOTAL = %d" % self.f.total)
         open(self.f.d + "/a2.py", "w").write(src)
         open(self.f.d + "/runner.py", "w").write(RUNNER)
         r = subprocess.run([PY39, "-B", self.f.d + "/runner.py", self.f.d + "/a2.py"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 9)
+        self.assertIn("namespace", last(r))
         self.assertFalse(os.path.exists(self.f.root + "/ibucov-f-x"))
 
     def test_dtn_spelling_accepted(self):
@@ -472,6 +508,66 @@ class StepA(unittest.TestCase):
         self.assertEqual(len(left), 1)
         self.assertEqual(open(self.f.S + "/.partial/" + left[0], "rb").read(), b"foreign")
         self.assertIn('"partials_left": 1', r.stdout)
+
+    def test_lift_interpreter_guard(self):
+        # the director's condition 1: only the measured 3.9.25; refused before any CFS path is touched
+        before = {n: os.lstat(self.f.cfs + "/" + n).st_atime_ns for n, *_ in self.f.bank[:5]}
+        r = self.f.run(A, py=PY39, consts={"PY_WANT": "(3, 9, 25)"}, spec={"forbid_prefix": self.f.cfs})
+        self.assertNotIn("FORBIDDEN TOUCH", r.stderr)
+        self.assertEqual(r.returncode, 9, last(r))
+        self.assertIn("is not the lift's (3, 9, 25)", last(r))
+        self.assertFalse(os.path.exists(self.f.S + "/bank"))
+        self.assertEqual(steps(r, "start"), [])
+        self.assertEqual({n: os.lstat(self.f.cfs + "/" + n).st_atime_ns for n in before}, before)
+
+    def test_lift_mount_guard(self):
+        # every refusal: rc 9, nothing written, and NO touch of any CFS path (the runner exits 77 on one)
+        cfs_parent = os.path.dirname(self.f.cfs)
+        for lines, why in (
+                (["rootfs / apfs rw 0 0", "nfs0 %s nfs rw 0 0" % cfs_parent], "not gpfs"),
+                (["rootfs / apfs rw 0 0", "gpfs0 %s gpfs rw 0 0" % cfs_parent, "nfs0 %s nfs rw 0 0" % self.f.cfs],
+                 "deeper non-gpfs mount wins"),
+                (["gpfs0 %s gpfs rw 0 0" % cfs_parent[:-1]], "a name prefix (.../cf of .../cfs) is not a path prefix"),
+                (["gpfs0 %s gpfs rw 0 0" % cfs_parent, "nfs0 %s nfs rw 0 0" % cfs_parent], "gpfs overmounted by nfs"),
+                (["nfs0 %s nfs rw 0 0" % cfs_parent, "gpfs0 %s gpfs rw 0 0" % cfs_parent], "nfs and gpfs at one point"),
+                ([], "no mount at all")):
+            self.f.write_mounts(*lines)
+            r = self.f.run(A, py=PY39, spec={"forbid_prefix": self.f.cfs})
+            self.assertNotIn("FORBIDDEN TOUCH", r.stderr, why)
+            self.assertEqual(r.returncode, 9, (why, last(r)))
+            self.assertIn("bac9e099 dtn row", last(r), why)
+            self.assertIn("not gpfs", last(r), why)
+            self.assertFalse(os.path.exists(self.f.S + "/bank"), why)
+        os.unlink(self.f.mounts)
+        r = self.f.run(A, py=PY39)
+        self.assertEqual(r.returncode, 9)
+        self.assertIn("cannot read", last(r))
+
+    def test_lift_mount_longest_prefix_and_record(self):
+        # a shallower non-gpfs mount listed FIRST does not decide: the longest prefix (gpfs) does; it is recorded
+        cfs_parent = os.path.dirname(self.f.cfs)
+        esc = cfs_parent.replace("/", "\\057", 1)          # /proc escapes octal; \057 is "/"
+        line = "gpfs0 %s gpfs rw,relatime 0 0" % esc
+        self.f.write_mounts("nfs0 %s nfs rw 0 0" % os.path.dirname(cfs_parent), "rootfs / apfs rw 0 0", line)
+        r = self.f.run(A, py=PY39)
+        self.assertEqual(r.returncode, 0, last(r))
+        st0 = steps(r, "start")[0]
+        self.assertEqual((st0["cfs_mount"], st0["python"]), (line, "%d.%d.%d" % PY39_VERSION))
+        # two gpfs rows at one point: accepted, and the LAST (visible) row is the one recorded
+        a, b = "gpfs0 %s gpfs rw 0 0" % cfs_parent, "gpfs1 %s gpfs ro 0 0" % cfs_parent
+        self.f.write_mounts(a, b)
+        r = self.f.run(A, py=PY39)
+        self.assertEqual(steps(r, "start")[0]["cfs_mount"], b)
+
+    def test_lift_mount_point_with_a_space(self):
+        # /proc writes a space in a mount point as \040: the decoded point must match, and the raw line is recorded
+        sp = self.f.d + "/c fs"
+        os.makedirs(sp + "/bank")
+        line = "gpfs0 %s gpfs rw 0 0" % sp.replace(" ", "\\040")
+        self.f.write_mounts("rootfs / apfs rw 0 0", line)
+        r = self.f.run(A, py=PY39, consts={"CFS": repr(sp + "/bank")})
+        self.assertEqual(steps(r, "start")[0]["cfs_mount"], line, r.stdout[-800:])
+        self.assertNotIn("gpfs", last(r))            # it stops later (no sources there), not at the mount guard
 
     def test_final_appears_before_link(self):
         hook = "lambda w, p: open(S + '/bank/' + BANK[0][0], 'wb').write(b'q') if w == 'before-link' else None"
@@ -836,8 +932,8 @@ class Launcher(unittest.TestCase):
         self.fake("ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+%sS +%%Y-%%m-%%dT%%H:%%M:%%S)"'
                   % "${T_CERT:-20000}")
         self.fake("ssh", 'h=""; for a; do h="$a"; [ "$a" = dtn01.nersc.gov ] || [ "$a" = saul.nersc.gov ] && break; done\n'
-                         'printf "%s\\n" "$*" >> ' + self.d + '/ssh.log\ncat > /dev/null\nn=$(wc -l < ' + self.d +
-                  '/ssh.log | tr -d " ")\neval "rc=\\${T_RC$n:-0}"\neval "a=\\${T_AFTER$n:-}"\n'
+                         'printf "%s\\n" "$*" >> ' + self.d + '/ssh.log\nn=$(wc -l < ' + self.d +
+                  '/ssh.log | tr -d " ")\ncat > ' + self.d + '/stdin-$n\neval "rc=\\${T_RC$n:-0}"\neval "a=\\${T_AFTER$n:-}"\n'
                   '[ -n "$a" ] && eval "$a"\nexit $rc')
         self.sha = sha(open(self.L, "rb").read())
 
@@ -850,7 +946,9 @@ class Launcher(unittest.TestCase):
         os.chmod(p, 0o755)
 
     def go(self, *args, **env):
-        e = dict(os.environ, PATH=self.d + "/bin:" + os.environ["PATH"], **env)
+        os.makedirs(self.d + "/tmp", exist_ok=True)
+        tmp = env.pop("TMPDIR_OVERRIDE", self.d + "/tmp")
+        e = dict(os.environ, PATH=self.d + "/bin:" + os.environ["PATH"], TMPDIR=tmp, **env)
         return subprocess.run(["bash", self.L] + list(args), capture_output=True, text=True, env=e, timeout=60)
 
     def test_gates(self):
@@ -894,6 +992,66 @@ class Launcher(unittest.TestCase):
         self.assertEqual(len(open(self.d + "/ssh.log").read().splitlines()), 1)
         out = sorted(os.listdir(self.d + "/out"))[-1]
         self.assertEqual(open(self.d + "/out/" + out + "/b-rc.txt").read().strip(), "4")
+
+    def test_sends_the_hashed_snapshot(self):
+        # cov2d: pmset runs after the hash; it rewrites a script on disk; ssh must still get the hashed bytes, and the
+        # three snapshots are gone at exit (also after check-only and after a refusal)
+        orig = {x: open(self.pkg + "/" + x, "rb").read()
+                for x in ("stage_bank_dtn.py", "stage_tape_login.py", "stage_receipt_login.py")}
+        self.fake("pmset", 'for f in %s/*.py; do echo "# changed after the hash" >> "$f"; done\n'
+                  'echo "Now drawing from \'AC Power\'"' % self.pkg)
+        r = self.go(self.sha, "ACK-COV2D-T1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for n, x in ((1, "stage_bank_dtn.py"), (2, "stage_tape_login.py"), (3, "stage_receipt_login.py")):
+            self.assertEqual(open("%s/stdin-%d" % (self.d, n), "rb").read(), orig[x], x)
+            self.assertNotEqual(open(self.pkg + "/" + x, "rb").read(), orig[x])
+        self.assertEqual(os.listdir(self.d + "/tmp"), [])
+        for x, b in orig.items():
+            open(self.pkg + "/" + x, "wb").write(b)
+        self.fake("pmset", "echo \"Now drawing from 'AC Power'\"")
+        self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "--check-only").returncode, 0)
+        self.assertEqual(os.listdir(self.d + "/tmp"), [])
+        open(self.pkg + "/stage_receipt_login.py", "a").write("\n")
+        self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "--check-only").returncode, 3)
+        self.assertEqual(os.listdir(self.d + "/tmp"), [])
+
+    def test_checkout_changed_between_copy_and_hash(self):
+        # codex delta read: the HASHED file must be the snapshot. A fake shasum appends to the checkout script whose
+        # bytes equal the snapshot it is about to hash; the run must still pass and send the original bytes (mutant L9
+        # hashes the checkout instead and refuses)
+        orig = {x: open(self.pkg + "/" + x, "rb").read()
+                for x in ("stage_bank_dtn.py", "stage_tape_login.py", "stage_receipt_login.py")}
+        self.fake("shasum", 'case "$3" in */ens.*/?.py) for f in %s/*.py; do cmp -s "$f" "$3" && echo "# changed '
+                  'between copy and hash" >> "$f"; done ;; esac\nexec /usr/bin/shasum "$@"' % self.pkg)
+        r = self.go(self.sha, "ACK-COV2D-T1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for n, x in ((1, "stage_bank_dtn.py"), (2, "stage_tape_login.py"), (3, "stage_receipt_login.py")):
+            self.assertEqual(open("%s/stdin-%d" % (self.d, n), "rb").read(), orig[x], x)
+            self.assertNotEqual(open(self.pkg + "/" + x, "rb").read(), orig[x], x)
+
+    def test_tmpdir_others_can_write_refused(self):
+        t = self.d + "/opentmp"
+        os.makedirs(t)
+        os.chmod(t, 0o777)
+        r = self.go(self.sha, "ACK-COV2D-T1", "--check-only", TMPDIR_OVERRIDE=t)
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("lets another user replace entries", r.stdout)
+        self.assertEqual(os.listdir(t), [])
+        os.chmod(t, 0o1777)                          # sticky: accepted
+        r = self.go(self.sha, "ACK-COV2D-T1", "--check-only", TMPDIR_OVERRIDE=t)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(os.listdir(t), [])
+
+    def test_ssh_pinned_options(self):
+        r = self.go(self.sha, "ACK-COV2D-T1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for line in open(self.d + "/ssh.log").read().splitlines():
+            self.assertTrue(line.startswith("-F /dev/null "), line)
+            for o in ("-o ProxyJump=none", "-o ProxyCommand=none", "-o ForwardAgent=no", "-o StdinNull=no",
+                      "-o SessionType=default", "-o User=josephrb", "-o IdentityFile=/Users/josephbailey/.ssh/nersc",
+                      "-o CertificateFile=%s/cert.pub" % self.d, "-o IdentitiesOnly=yes", "-o ControlPath=none",
+                      "-o BatchMode=yes"):
+                self.assertIn(o + " ", line)
 
     def test_battery(self):
         self.fake("pmset", "echo \"Now drawing from 'Battery Power'\"")

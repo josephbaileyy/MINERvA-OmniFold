@@ -33,6 +33,7 @@ def main():
     print("# lookup-only ancestors (lstat/realpath by path, never listed): every proper ancestor of each path below")
     for c, h in (("1", "dtn01"), ("2", "saul"), ("3", "saul")):
         add(c, h, "LSTAT", S, "stage scripts S (realpath, namespace check)")
+    add("1", "dtn01", "READ", "/proc/self/mounts", "stage_bank_dtn.py lift_check (CFS longest mount prefix must be gpfs; before any CFS path)")
     add("1", "dtn01", "LSTAT", CFS, "stage_bank_dtn.py CFS (directory, own realpath)")
     for n, size, sha, kind in T["bank"]:
         add("1", "dtn01", "READ", CFS + "/" + n, TB + " bank (%s; set-3 copied line)" % kind)

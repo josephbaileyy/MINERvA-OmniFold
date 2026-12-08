@@ -3,7 +3,9 @@
 #   A  dtn01.nersc.gov  stage_bank_dtn.py      the 701 bank files, CFS set 3 -> $S/bank        (local wall 5700 s)
 #   B  saul.nersc.gov   stage_tape_login.py    49 tape members + the flux text -> $S/...     (local wall 5700 s)
 #   C  saul.nersc.gov   stage_receipt_login.py the receipt over the 751 staged files          (local wall 3900 s)
-# Each script goes on stdin to the remote python; nothing else is sent. A rerun of the same launcher resumes (finals
+# Each script goes on stdin to the remote python, as the private snapshot whose bytes were hashed against the pin
+# (cov2d); nothing else is sent. ssh runs with NO config file (-F /dev/null): the user, key and gated cert are
+# given explicitly, IdentitiesOnly, no proxy, no agent forwarding, stdin not nulled (codex delta read 2026-12-08). A rerun of the same launcher resumes (finals
 # that re-hash to the table are skipped; nothing is replaced or deleted). Runs only on the director's GO for THIS
 # file's sha, inside cov2d's held window.
 # usage: connect_ensemble_stage.sh <sha256 of this file named in the GO> <cov2d window token> [--check-only]
@@ -19,6 +21,8 @@ SSH=/usr/bin/ssh
 PMSET=pmset
 LOCK=/Users/josephbailey/.cov2d/window.lock
 CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+KEY=/Users/josephbailey/.ssh/nersc
+NUSER=josephrb
 OUTROOT=/Users/josephbailey/lr-data/ensemble-stage
 CAFF="caffeinate -is"
 HOST_A=dtn01.nersc.gov
@@ -27,11 +31,13 @@ HOST_L=saul.nersc.gov
 SA=$HERE/stage_bank_dtn.py
 SB=$HERE/stage_tape_login.py
 SC=$HERE/stage_receipt_login.py
-SA_SHA=cc57c1bc7613ea9e88879add0dfadb2e283770a8ea32dee0df6dd2072810285f
+SA_SHA=7b072dfc0d49da2b16764e563cde9ef393a355c70b949c08ef02f6893b3a3690
 SB_SHA=b7d47cb8378147cca5b9dd2869524811dced45e0d66a0bc63de677ae4805e2aa
 SC_SHA=bdd3d1ccd64236a9b3e7d9b2fd724e33e1d4355c83f5241b760361ef9fcd3f2f
 PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
+# RCMD_B has no `env -i`, unlike A and C: hsi needs the login environment (HOME and its token, ~/.netrc). cov2d
+# accepted that reason; the fence pins all three RCMD strings exactly.
 RCMD_B="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S -"
 RCMD_C="exec timeout -k 10 3600 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
 [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
@@ -40,11 +46,35 @@ GOSHA=$1; TOKEN=$2; FLAG=${3:-}
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
-for p in "$SA:$SA_SHA" "$SB:$SB_SHA" "$SC:$SC_SHA"; do
-  f=${p%%:*}; want=${p##*:}
-  s=$(shasum -a 256 "$f") || { echo "REFUSED: cannot hash $f"; exit 3; }
-  [ "${s%% *}" = "$want" ] || { echo "REFUSED: $f is ${s%% *}, not the pinned $want"; exit 3; }
-done
+# Send the hashed bytes (cov2d): each script is copied once into a PRIVATE directory (mktemp -d, mode 0700, in a
+# parent that only we or root can rename in: owned by us and not group/other-writable, or sticky), the COPY is hashed
+# against its pin, and step() sends that copy, so no later change to the checkout reaches a remote python. The EXIT
+# trap is set before the directory exists, names fixed files inside it only when it is set, and also runs on INT,
+# TERM and HUP (SIGKILL cannot be trapped: at worst the private directory is left behind, never anything else).
+SNAPDIR=
+trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/a.py" "$SNAPDIR/b.py" "$SNAPDIR/c.py"; rmdir -- "$SNAPDIR"; }' EXIT
+trap 'exit 130' INT TERM HUP
+TPARENT=${TMPDIR:-/tmp}
+TPARENT=${TPARENT%/}
+pst=$(/usr/bin/stat -f '%u %Mp%Lp' "$TPARENT" 2>/dev/null) || { echo "REFUSED: cannot stat $TPARENT"; exit 3; }
+[ -d "$TPARENT" ] && [ ! -L "$TPARENT" ] || { echo "REFUSED: $TPARENT is not a plain directory"; exit 3; }
+puid=${pst%% *}; pmode=${pst##* }
+[[ "$pmode" =~ ^[0-7]{3,4}$ ]] || { echo "REFUSED: $TPARENT has an unreadable mode $pmode"; exit 3; }
+if [ $(( 8#$pmode & 8#1000 )) -eq 0 ]; then                          # not sticky: only we may write in it
+  [ "$puid" = "$(id -u)" ] && [ $(( 8#$pmode & 8#022 )) -eq 0 ] \
+    || { echo "REFUSED: $TPARENT (uid $puid mode $pmode) lets another user replace entries"; exit 3; }
+fi
+SNAPDIR=$(mktemp -d "$TPARENT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
+SNAP_A=$SNAPDIR/a.py; SNAP_B=$SNAPDIR/b.py; SNAP_C=$SNAPDIR/c.py
+snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
+  local s
+  cat -- "$1" > "$2" || { echo "REFUSED: cannot copy $1"; return 3; }
+  s=$(shasum -a 256 "$2") || { echo "REFUSED: cannot hash the snapshot of $1"; return 3; }
+  [ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is ${s%% *}, not the pinned $3"; return 3; }
+}
+snapcheck "$SA" "$SNAP_A" "$SA_SHA" || exit 3
+snapcheck "$SB" "$SNAP_B" "$SB_SHA" || exit 3
+snapcheck "$SC" "$SNAP_C" "$SC_SHA" || exit 3
 [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
 batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
 case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
@@ -63,7 +93,7 @@ TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/run-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
 echo "OUT=$OUT"
 printf 'A %s %s\nB %s %s\nC %s %s\n' "$HOST_A" "$RCMD_A" "$HOST_L" "$RCMD_B" "$HOST_L" "$RCMD_C" > "$OUT/remote-commands.txt"
-shasum -a 256 "$SA" "$SB" "$SC" > "$OUT/script-sha256.txt"
+printf '%s  %s (sent as its verified snapshot)\n' "$SA_SHA" "$SA" "$SB_SHA" "$SB" "$SC_SHA" "$SC" > "$OUT/script-sha256.txt"
 printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
 echo "token $TOKEN" > "$OUT/window.txt"
 echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
@@ -74,8 +104,10 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
   fi
   echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
-  $CAFF perl -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -T -o ControlPath=none -o BatchMode=yes \
-    -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR "$host" "$rcmd" \
+  $CAFF perl -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \
+    -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
+    -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
+    -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
     < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
   rc=$?
   echo "$rc" > "$OUT/$x-rc.txt"
@@ -83,8 +115,8 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"
 }
-step a "$HOST_A" "$RCMD_A" "$SA" 5700 || exit $?
-step b "$HOST_L" "$RCMD_B" "$SB" 5700 || exit $?
-step c "$HOST_L" "$RCMD_C" "$SC" 3900 || exit $?
+step a "$HOST_A" "$RCMD_A" "$SNAP_A" 5700 || exit $?
+step b "$HOST_L" "$RCMD_B" "$SNAP_B" 5700 || exit $?
+step c "$HOST_L" "$RCMD_C" "$SNAP_C" 3900 || exit $?
 echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
 exit 0
