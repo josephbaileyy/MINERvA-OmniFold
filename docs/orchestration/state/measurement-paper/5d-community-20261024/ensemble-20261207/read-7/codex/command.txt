@@ -1,0 +1,14 @@
+account: codex-school (CODEX_HOME=/Users/josephbailey/.codex-school), codex-cli 0.172.0, model gpt-6.2-sol (stderr header: model: gpt-6.2-sol), effort high, sandbox read-only, --skip-git-repo-check, cwd /Users/josephbailey/ibu-chi-ops/ensemble-decl-20261207/read-7
+scope: DELTA read 7 of revision 4.3, diff 8dc25e38..27690bf1 of ENSEMBLE-DECLARATION.md; packet = that diff, the declaration at 27690bf1, read 6's report and DISPOSITIONS, code copies (ll5d_b.py, fd_1b_score.py, s1_assemble.py, ll5d.py) at 27690bf1
+runner: run.sh sha256 4c315d83a02b6baf7a50eee86e532f191d347844f26e7e32f852f388057b12ac
+packet sha256:
+8508dab4c3d4d3e4a7dae790b9155ebae094d865ab07c4f8685623a1b6605781  delta-ENSEMBLE-DECLARATION.diff
+a8480c1f721332854d2f502e9fca1f33b1125c649c86cc5a00374dd3ea7889c7  ENSEMBLE-DECLARATION-27690bf1.md
+eff4c2c019b8566ffd8756dc0204c5539d724ae1430c13e46d1b2a7bc0615f42  read-6-DISPOSITIONS.txt
+128437bee017b6986afc15b32c68a29340e76928b0fd946c53fa4100ea1540d8  read-6-report.txt
+c6c9a45fa93c6590c4fdf0d9b7d29f01cccf97b281e469fa29a3d2f34b4618fd  code/fd_1b_score.py
+24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb  code/ll5d_b.py
+2b0224c6fe52c5bb2d3fe64d461ac9edb80ebd191b0ab2f892dec605a0b56a14  code/ll5d.py
+b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7  code/s1_assemble.py
+start=2026-12-08T08:55:14Z
+rc=0 end=2026-12-08T08:57:00Z

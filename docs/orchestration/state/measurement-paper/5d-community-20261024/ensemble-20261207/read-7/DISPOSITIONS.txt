@@ -1,0 +1,21 @@
+DISPOSITIONS of delta read 7 (codex-school gpt-6.2-sol high, 8dc25e38..27690bf1, revision 4.3): VERDICT: NO BLOCKER.
+Seven non-blocking notes. Under the director's review cap, a read with no BLOCKER binds with its dispositions and no
+re-read. Two notes ask for text; both are applied in the commit that records this read.
+
+1 (A1 folded in correctly)          confirms; no text.
+2 (B1; ":484 'That is C-SURR's job' is imprecise")
+                                    APPLIED: §3.3 C-LAT bullet now says the sign is held by the per-band binding of
+                                    eps_b and C-SURR checks the 16-cell sum.
+3 (B2 inputs and identities)        confirms; no text.
+4 (C1 citations correct; branch-head and push-status details go beyond C1 and are not verified by the packet)
+                                    no text: the A3 head 8fcbeb33 and "not pushed" are this lane's own check
+                                    (git log 68bd197c..lane/ll5d-newpins-amendment-20261207 shows merges only;
+                                    git diff 68bd197c 8fcbeb33 -- LL5D-AMENDMENT-A3-NEWPINS.md is empty; git ls-remote
+                                    shows no such remote branch), at 2026-12-08T08:50Z.
+5 (D1 implemented)                  confirms; no text.
+6 (the A1 table row abbreviates "(U16 Delta_b^union)[k]")
+                                    APPLIED: the row now says "the sign of (U16 Delta_b^union)[k]".
+7 (controls, bounds, refusals preserved)
+                                    confirms; no text.
+
+Also in the same commit, no content change: one overlong §3.3 line reflowed.
