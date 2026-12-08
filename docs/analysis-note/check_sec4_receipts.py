@@ -708,7 +708,7 @@ T2A_SENTENCE = ("The per-bin biases are small but coherent, and the mean offset 
                 "$\\chi^2/\\mathrm{ndf}$ of \\fvval{t2a-bias-ndf-ar23} and \\fvval{t2a-bias-ndf-g18}.")
 # Sec. 4 rewrite 2026-12-08: the sentence above replaced "Under the covariance rebuilt at each tune, the mean offset from the
 # truth alone gives ... at the first tune and ... at the second, so that covariance does not describe the estimator's bias
-# at these tunes." (kept verbatim in records_r12_sec4.tex). The record and covariance (G2R's C_T') are unchanged.
+# at these tunes." (kept verbatim in records_r12_sec4.tex). The record and the covariance it uses are unchanged.
 
 
 # Sec. 3.2's C2 statistical-covariance sentences and Fig. c2-stat-spectra (Joseph 2026-11-27). Records: c2_corr.json and
@@ -2240,7 +2240,7 @@ def _b3_follows(sources: dict[str, str], label: str, file: str, target: str) -> 
 # Sec. 4 rewrite 2026-12-08: a structural row whose sentence left the note checks the same structure in the verbatim
 # records copy, where the note's labels are stripped: `head` (the text the label stood on) occurs once, and `target` once
 # after it, with no earlier-wording heading (a demoted \\section/\\subsection/\\paragraph) between them.
-_R12_COV2D_HEAD = "\\paragraph{Coverage at held-out tunes.}"
+_R12_TUNES_HEAD = "\\paragraph{Coverage at held-out tunes.}"
 
 
 def _r12_follows(sources: dict[str, str], head: str, target: str) -> bool:
@@ -2314,8 +2314,8 @@ BATCH3_CLAIMS = (
                 and _b3_follows(s, "sec:closure-interval-diagnostics", "sec4_closure.tex", _B3_CT4))),
     ("batch 3 B3-10: Sec. 3.3 gives the muon cross section's per-bin and joint results (its label heads both)",
      "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin and joint results for the muon cross section.",
-     lambda s: (_r12_follows(s, _R12_COV2D_HEAD, "\\lrval{cov2d-ar23-nflagged}")
-                and _r12_follows(s, _R12_COV2D_HEAD, "\\lrval{cov2d-ar23-joint}")
+     lambda s: (_r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-nflagged}")
+                and _r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-joint}")
                 and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ar23-joint}"))),
     ("batch 3: the AI disclosure points to the replay appendix by label, not a hard-coded number (app:release heads the "
      "replay-package paragraph)", "main_note.tex",
