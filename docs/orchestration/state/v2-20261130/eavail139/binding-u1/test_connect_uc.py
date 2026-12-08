@@ -324,6 +324,56 @@ RB=(/usr/bin/env -i PATH={self.t}/shim:/usr/bin:/bin HOME=/tmp /bin/bash --nopro
         self.assertEqual(out[0], head)
 
 
+class TestAckFieldsAndFence(Case):
+    """The director's token fix (2026-12-08): the ack id and the P pair are matched as whole fields, where grep -qwF took
+    "A1" inside "A1-old" and failed open; the sacct fence pairs (id, name) exactly, the id as sacct prints it."""
+
+    def sub(self, ack, scenario=None):
+        p_row = u.P_PAIR.replace(":", "|") + "|PENDING\n"
+        r = UCRig({"iris": h.iris_charged(20000 - 100), "squeue": p_row, **(scenario or {})}, exempt=u.P_PAIR)
+        self.addCleanup(r.cleanup)
+        r.sublog.write_text(u.LOG_FIXTURE)
+        r.ackfile = r.t / "cov2d-ack.txt"
+        r.ackfile.write_text(ack)
+        rc, out = self.submit(r)
+        return r, rc, out
+
+    def test_a_colliding_ack_id_refuses_with_no_call(self):
+        for ack in (f"token=TEST-NO-ACK-old exempt={u.P_PAIR}\n", f"token=XTEST-NO-ACK exempt={u.P_PAIR}\n",
+                    f"token=TEST-NO-ACK.v2 exempt={u.P_PAIR}\n"):
+            r, rc, out = self.sub(ack)
+            self.assertEqual(rc, 3, (ack, out))
+            self.assertIn("whole fields: TEST-NO-ACK", out, ack)
+            self.assertEqual(r.calls(), [], ack)
+
+    def test_a_colliding_pair_refuses_with_no_call(self):
+        for ack in (f"token=TEST-NO-ACK exempt={u.P_PAIR}.x\n", f"token=TEST-NO-ACK exempt=1{u.P_PAIR}\n",
+                    f"token=TEST-NO-ACK exempt={u.P_PAIR}-old\n"):
+            r, rc, out = self.sub(ack)
+            self.assertEqual(rc, 3, (ack, out))
+            self.assertIn("whole fields: " + u.P_PAIR, out, ack)
+            self.assertEqual(r.calls(), [], ack)
+
+    def test_punctuation_around_whole_fields_passes(self):
+        r, rc, out = self.sub(f"cov2d -> eav139: token=TEST-NO-ACK, one U-C submit; exempt={u.P_PAIR}.\n")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(any("sbatch --parsable" in c for c in r.calls()))
+
+    def test_the_fence_pairs_id_and_name_and_keeps_the_suffix(self):
+        b1 = u.B1_IDS[0]
+        for rows, word in ((f"{b1}|eav139_zz|COMPLETED\n", "unlogged"),            # a logged id under another name
+                           (f"{b1}.batch|eav139_b1|COMPLETED\n", "JobID|JobName|State"),   # the suffix is kept
+                           (f"{b1}| eav139_b1|COMPLETED\n", "JobID|JobName|State")):
+            r = self.make({"sacct_user": rows})
+            rc, out = self.submit(r)
+            self.assertEqual(rc, 5, (rows, out))
+            self.assertIn(word, out, rows)
+            self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), rows)
+        r = self.make({"sacct_user": f"{b1}|eav139_b1|COMPLETED\n123|other|CANCELLED by 1001\n124_[1-3]|x|PENDING\n"})
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)                   # the logged pair and other lanes\' rows pass
+
+
 class TestOtherConnectsUnchanged(unittest.TestCase):
     """condition 5: U-A's filled connect is byte-identical to its version at the fix's base, origin/main a0e3c631 (read
     from git, the connect U-C's fence named), and the ua phase still fills it"""
