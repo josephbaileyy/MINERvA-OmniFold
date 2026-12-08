@@ -447,6 +447,23 @@ def surrogate(X_raw: np.ndarray, s: dict, z: np.ndarray, eps: dict, delta: dict,
     return (X_raw + lat) * (1.0 + norm * np.asarray(z, float))[:, None]
 
 
+def c16_union(c16_fine_map: np.ndarray) -> Binning:
+    """Control 5 (d)'s U-union-16: each union bin takes the cell of the fine bin it lies in."""
+    idx = np.asarray(c16_fine_map, int)[union_to_fine()]
+    if not np.array_equal(idx >= 0, omega_mask(UNION)):
+        raise Refusal("control 5 (d): the 16-cell map on the union grid does not cover Omega_u exactly")
+    return Binning("C16-union", "union", idx, 16)
+
+
+def surrogate_union(b: Binning, x_raw: np.ndarray, s: dict, z: np.ndarray, eps: dict, delta: dict, x_T: np.ndarray,
+                    f: np.ndarray, norm: float) -> np.ndarray:
+    """Section 4.4's surrogate from union ingredients at binning ``b``: every density is projected first, then the
+    lateral shift is transferred by g = (U x_T) / (U f) (ENSEMBLE section 3.3's C-SURR formula)."""
+    vol = volume(UNION if b.grid == "union" else FINE)
+    P = lambda a: project(a, b, vol)
+    return surrogate(P(x_raw), s, z, eps, {k: P(v) for k, v in delta.items()}, P(f), P(x_T), norm)
+
+
 def surrogate_c16_check(ours: np.ndarray, reference: np.ndarray, rtol: float = 1e-12) -> float:
     """Control 5 (c), ENSEMBLE's C-SURR: per toy, max |ours - reference| <= rtol * max |reference|. Returns the
     largest per-toy relative miss; a miss above ``rtol`` is a Refusal."""

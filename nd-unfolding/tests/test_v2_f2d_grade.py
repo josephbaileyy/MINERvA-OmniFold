@@ -743,6 +743,40 @@ class SurrogateC16(unittest.TestCase):
         with self.assertRaises(g.Refusal):
             g.surrogate_c16_check(far, ref)
 
+    def test_union_path_matches_and_transfer_before_projection_fails(self):
+        """Control 5 (d): union ingredients whose transfer ratio differs between the slivers of a cell. Projected
+        first, the surrogate equals LL5D's on the parent-conserved fine operands; transferred first, it fails."""
+        rng = np.random.default_rng(11)
+        fm = c16_stand_in()
+        bu, bf = g.c16_union(fm), g.Binning("C16", "fine", fm, 16)
+        vu, vf = g.volume(g.UNION), g.volume(g.FINE)
+        u2f, nf = g.union_to_fine(), vf.size
+
+        def to_fine(xu):                     # parent conservation, C-UNION (a)
+            xu = np.atleast_2d(xu)
+            out = np.stack([np.bincount(u2f, weights=r * vu, minlength=nf) for r in xu]) / vf
+            return out if out.shape[0] > 1 else out[0]
+
+        n = 4
+        xT_u, f_u = rng.uniform(1.0, 2.0, vu.size), rng.uniform(0.8, 1.2, vu.size)
+        xr_u = rng.uniform(1.0, 2.0, (n, vu.size))
+        delta_u = {b: rng.normal(0.0, 0.05, vu.size) for b in self.bands}
+        s = {b: rng.choice([-1.0, 1.0], n) for b in self.bands}
+        z = rng.normal(0.0, 1.0, n)
+        draws = [{"lateral_s": {b: s[b][t] for b in self.bands}, "normalization_z": z[t]} for t in range(n)]
+        P = lambda x: g.project(x, bf, vf)
+        D16 = {b: P(to_fine(d)) for b, d in delta_u.items()}
+        rm_deltas = self.remade_deltas({b: 0.25 * np.outer(d, d) for b, d in D16.items()})
+        ref = self.fs.surrogate(P(to_fine(xr_u)), draws, rm_deltas, P(to_fine(f_u)), P(to_fine(xT_u)))
+        eps = g.lateral_signs({b: d / 2 for b, d in rm_deltas.items()}, D16)
+        ours = g.surrogate_union(bu, xr_u, s, z, eps, delta_u, xT_u, f_u, self.norm)
+        self.assertLessEqual(g.surrogate_c16_check(ours, ref), 1e-12)
+        Q = lambda x: g.project(x, bu, vu)
+        lat = sum(s[b][:, None] * (eps[b] * delta_u[b] * xT_u / f_u / 2.0)[None, :] for b in self.bands)
+        before = (Q(xr_u + lat)) * (1.0 + self.norm * z)[:, None]
+        with self.assertRaises(g.Refusal):
+            g.surrogate_c16_check(before, ref)
+
     def test_vanished_block_and_no_sign(self):
         w = self.world()
         v = {b: d / 2 for b, d in w["rm_deltas"].items()}
