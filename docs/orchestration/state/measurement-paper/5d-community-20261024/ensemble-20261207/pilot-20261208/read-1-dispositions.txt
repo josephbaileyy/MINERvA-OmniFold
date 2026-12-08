@@ -1,0 +1,51 @@
+ENSEMBLE pilot package: second read 1. Dispositions (ibu-chi-squared-issue, 2026-12-08)
+
+Reader: codex-school, gpt-6.2-sol (headless codex exec, read-only, on a packet of copied package files plus context
+excerpts). The report is verbatim in read-1-report.txt. The read saw the package before LR's rows existed, so its
+"LR rows unavailable" was true at that time.
+
+BLOCKER 1  incomplete roster can submit                      FIXED
+  run_pilot.load_tables requires the attempt names to equal --roster exactly. Deferral is allowed only with gate
+  flux-addendum. pilot_login.sh pins ROSTER and derives the producer worktrees from the validated tables. The preflight
+  runs before either sbatch.
+BLOCKER 2  scheduler outages pass the exclusion gates         FIXED
+  The exit status of squeue, sacct, iris, lfs quota and every git query is checked before its output is filtered
+  (pilot_login.sh, sbatch_pilot.sh).
+BLOCKER 3  input and code failures surface after submission   FIXED, with one bound kept
+  The preflight (run_pilot.py --pass preflight) runs at login. It fences every read before touching it, checks each
+  receipted read by size and mtime_ns, checks the committed inputs, and checks every code_sha256 pin at its producer
+  worktree. The flux file is hashed only after the fence check.
+  Kept: the full re-hash of every read stays in the wrapper at run time (ensemble_data), not at login.
+BLOCKER 4  LR rows can bypass staging or freshness             FIXED, with one part left to the wrapper
+  make_lr_tables refuses:
+    a fenced read, argv value (including --opt=value) or tar;
+    a staged read that is not a RECEIPT row with that sha256;
+    an absolute argv path that is neither a declared read nor a directory holding one;
+    an argv without exactly one {OUT}.
+  The driver creates {OUT} new and empty.
+  Left to the wrapper: the code guard against the fetched reference runs inside the ens_* wrapper at run time
+  (--code-reference), before any product is written. It is not repeated at login.
+BLOCKER 5  C-REPEAT can pass incomplete or failed evidence    FIXED
+  The driver refuses empty record, product or bitwise lists, in the tables and again in run_pilot. Both steps must be
+  [rc 0, PASS]. The two Slurm job ids and the two nodes must be non-null and distinct. check_rerun must give
+  meta_equal_minus_per_run True.
+BLOCKER 6  verified bytes can differ from executed bytes      6b, 6c FIXED; 6a NOT FIXED (recorded)
+  6b: Slurm is given a private copy of the job script, mode 0500, checked against the bound sha256.
+  6c: run_pilot and pilot_refs hash and parse the same bytes.
+  6a: the launcher still hashes itself while bash reads it incrementally. This form is inherited from the merged
+      connect_ensemble_stage.sh. The director's GO names the sha. README "Open risks".
+BLOCKER 7  evidence can be mixed or become unreachable         FIXED
+  PW is reserved by an exclusive mkdir. Each job id is written as soon as sbatch returns it. pilot_fetch.sh reports a
+  partial submit.
+MAJOR  four CPU lanes can serialize (GPU GRES)                 NOT FIXED (recorded)
+  The steps keep the measured gpu-timing packing (G2x4 ran concurrently with the same srun form). run_pilot records
+  each step's start and end, so the pilot shows whether they overlapped. README "Open risks".
+MAJOR  ExcludeNodeList is the wrong field                      FIXED
+  The field is now ExcNodeList, and it is read back. The driver's same-node refusal is kept.
+MAJOR  make_lr_tables fails under -I                           FIXED
+  The script directory is put on sys.path explicitly. The command ran at 25b09f27, rc 0.
+MINOR  fetch can exit 0 after a failed query                   FIXED
+  fail() sets RC=3, and the script exits with RC.
+
+Each fix is covered by test_pilot.py (35 tests). The mutants that guard it are listed in mutants-pilot.txt
+(35 of 35 killed at 1b3933d6).
