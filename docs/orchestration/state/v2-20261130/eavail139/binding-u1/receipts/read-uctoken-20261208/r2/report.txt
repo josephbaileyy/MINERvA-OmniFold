@@ -1,0 +1,23 @@
+No BLOCKER or MAJOR remains for the supplied ack formats and log records. The remaining findings are MINOR.
+
+### Round-one findings
+
+| Finding | Rev 2 status |
+|---|---|
+| MAJOR · Ack accepts slash and repeated-punctuation collisions | **CLOSED.** Both collisions now refuse. [Connect:139](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:139) |
+| MAJOR · Ack refuses a trailing colon or a literal period in the ID | **CLOSED.** Both cases now pass. [Connect:140](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:140) |
+| MAJOR · Other-lane `other_eav139_notes` blocks submit | **CLOSED.** The three-field example passes. [Connect:278](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:278) |
+| MINOR · Log requires single spaces | **PARTIAL.** Tabs and repeated spaces pass. A form feed or vertical tab within an LF-delimited record still blocks submit because `splitlines()` breaks the record before `split()` runs. [Connect:271](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:271) |
+| MINOR · Coverage gaps | **PARTIAL.** Fetch with the P exemption remains untested in the supplied suite. The suffix mutant still changes only the refusal diagnostic. The tests also let a name-only membership check survive, and omit independent malformed log field-count, ID, and name cases. [Tests:335](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/test_connect_uc.py:335) [Mutants:57](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/mutants_connect_uc.py:57) |
+
+### Additional MINOR findings
+
+- An exact delimiter-bearing ID such as `A=1` passes the environment check, but `token=A=1 exempt=62727334:eav139_b3p` now refuses on submit or fetch with the P exemption. This follows the requested delimiter rule and affects neither supplied ID. [Connect:94](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:94) [Connect:139](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:139)
+- A logged owned row such as `62433042|eav139_b1|` passes with an empty State. The supplied empty-fields case covers `||`, which is an other-lane row. [Connect:279](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:279) [Tests:415](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/test_connect_uc.py:415)
+
+### Verified
+
+- The ack parser rejects prefix, suffix, and embedded collisions across retained characters, with the specified exception for one final `.` or `:`. Both real token formats pass when the required pair is present. The window excerpt alone refuses because it lacks that pair. [Connect:139](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:139)
+- Every parsed owned row needs an exact logged `(id, name)` pair. Dotted IDs refuse even if copied into the log. All five real log pairs pass, as do three-field other-lane examples with array ranges or `CANCELLED by 1001`. I found no false refusal among those inputs. [Connect:269](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/eavail139_u1_connect_uc.sh:269) [Real log](/Users/josephbailey/second-reads/eav139-uctoken-r2/files/real-log.txt)
+- Both diffs apply identical shell hunks to the template and U-C, including context. Neither diff touches U-A. Full-file parity outside the hunks is unverified because the template was absent. [fix.diff:1](/Users/josephbailey/second-reads/eav139-uctoken-r2/fix.diff:1) [rev2.diff:1](/Users/josephbailey/second-reads/eav139-uctoken-r2/rev2.diff:1)
+- Bash syntax passed. In-memory parser replay passed all eight supplied tests and killed all 16 token and fence mutants. The full harness creates files, so verification stopped at parser replay.

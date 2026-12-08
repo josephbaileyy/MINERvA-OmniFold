@@ -1,0 +1,32 @@
+You are an independent second reader (read-only) of a small fix to a cluster submit/fetch connect script, on its
+second round. Do not edit any file, run nothing that writes outside memory, and make no network or cluster connection.
+
+- fix.diff: the whole change, against main. It edits the connect template and the U-C connect filled from it (the two
+  must stay equal outside the filled lines), adds tests to test_connect_uc.py, and adds mutants to mutants_connect_uc.py.
+- rev2.diff: the change since round one (the author's response to r1-report.md).
+- r1-report.md: the round-one report (same account and model).
+- files/: the filled U-C connect, the test and mutant files, and real-log.txt (the real submission log the fence
+  reads; lines are "jobid limit_s name").
+
+The defect, as the project director recorded it: the connect matched cov2d's acknowledgement file with `grep -qwF`, so
+the ack id "A1" was found inside "A1-old" (and a pair inside "PAIR.x"), which fails OPEN. Its sacct fence matched our
+own eav139_ jobs against the log by job id only, with any ".suffix" stripped. The director's instruction: use exact
+field equality for the ack, match the job name too in the fence, and keep the suffix. Real ack texts look like
+"cov2d -> ibu-chi: token=TEST-NO-ACK, ONE U-A submit ... guard exempt=62727334:eav139_b3p" or "window token
+ACK-COV2D-EAV139-UC-20261208T133744Z, launch_by 14:37:44Z".
+
+The rev 2 rule: the ack text is split only at whitespace and , ; = ( ) " ' < >; a field matches exactly, or with ONE
+final "." or ":" dropped. The fence owns sacct rows whose stripped name starts "eav139_"; only those must be
+well-formed and logged as (id, name); every row must have three fields; log lines split at any whitespace.
+
+Please answer, briefly:
+
+1. For each MAJOR and MINOR in r1-report.md: CLOSED, PARTIAL (what is left) or NOT FIXED? file:line.
+2. Does the rev 2 ack check refuse every collision (prefix, suffix, embedded, any separator it keeps) and accept every
+   real ack format above? Give a concrete text it wrongly accepts or wrongly refuses, if any.
+3. Does the fence refuse an unlogged eav139_ job in every form while accepting other lanes' legitimate sacct rows and
+   the real log's lines? Any healthy input that now refuses and would cost a submission or a fetch?
+4. Are the template and the filled U-C connect changed identically? Is U-A's connect untouched?
+5. Is each new branch tested, with a mutant a test kills? Name any untested branch.
+
+Rank findings BLOCKER / MAJOR / MINOR / NIT with file:line. Then list what you verified holds.
