@@ -60,7 +60,9 @@ lane's seed-census rule.
   jobs ended FAILED 8:0 for that declared reason (`bulk/README.md`). Do not read the exit code alone.
 - **Meta fields that can differ on a rerun** without a change of product: `slurm_job`, `seconds_unfold`,
   `peak_rss_kib` and `refinement.seconds`. LL5D's rc-129 rerun allowed exactly those four
-  (`fd/receipts-ll5d/bulk/rerun129/package/compare_rerun.py:16-25`, `:37`), and A2 §4 keeps that list. `threads` and
+  (`fd/receipts-ll5d/bulk/rerun129/package/compare_rerun.py:16-25`, `:37`). A2 §4 (rev 4.2) now cites one list, bound
+  in the inputs revision's pre-pilot pin manifest, which carries ENSEMBLE §5's six per-run fields, a superset of these
+  four. `threads` and
   `numpy_version` are compared, so the rerun must use the recorded thread count and environment.
 - **The arguments.** The archived argv writes to LL5D's own directory, and its `--manifest` path is under a deploy
   directory marked for removal. Replace exactly three arguments (A2 §2): `--items` with the call's items, `--out` with

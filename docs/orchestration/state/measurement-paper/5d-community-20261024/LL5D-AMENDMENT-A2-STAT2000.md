@@ -1,4 +1,4 @@
-# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 4.1, 2026-12-08)
+# AMENDMENT A2: 2,000 statistical replicas at each held-out tune (DRAFT rev 4.2, 2026-12-08)
 
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07 that lifting `ll5d_b`'s replica
 limit is a change to a bound writer, owned by this lane and declared as an amendment. For the director's binding.
@@ -31,9 +31,9 @@ findings. Rev 3 (07ee8d7f) was read by agy: REVISE, with 2 MAJOR and 3 MINOR fin
   bins (the union of `s5p_stage1_inspect.py:38-44`'s 14-bin edges and the published edges of
   `docs/orchestration/state/ibu-chi2-20261123/edges/README.md:8-10`) × 16 × 7 × 7 × 6 = 79,968 bins. The fine grid has
   14 × 16 × 7 × 7 × 6 = 65,856.
-- **C-F bound:** the interface's check that each fine bin's union daughters, times their volumes, sum to the fine
-  bin's value times its volume. ibu-chi's message of 2026-12-07 gives a relative 1e-12 for float64 products and 1e-6
-  for float32; ENSEMBLE-DECLARATION §5 is the binding text.
+- **C-F bound:** in this text, the interface's union conservation check, ENSEMBLE-DECLARATION revision 4 §5's
+  C-UNION (a): each fine bin's union daughters, times their volumes, sum to the fine bin's value times its volume, to
+  1e-12 relative, for every product (the side file is float64). ENSEMBLE §5 is the binding text.
 - **Held-out tune:** G18_10a_02_11b (G18) or AR23_20i_00_000 (AR23), two GENIE v3 tunes held out of the analysis.
   `ll5d_b` unfolds pseudo-data made at each of them.
 - **Statistical replica:** one unfold of a resampled copy of the pseudo-data and simulation. The spread of the
@@ -122,8 +122,9 @@ its saved product.
 **What this needs from ENSEMBLE-DECLARATION** (restated so that this text can be checked on its own):
 1. the wrapper runs the writer's `main()` unchanged, with the recorded argv apart from the replacements above (three,
    or two under A3);
-2. the side file `<product-stem>.union.npz` holds `union_xsec`, float64 of shape (17, 16, 7, 7, 6), and a meta naming
-   the product's sha256 and the wrapper's own code sha256;
+2. the side file `<product-stem>.union.npz` holds `union_xsec`, float64 of shape (17, 16, 7, 7, 6), and ENSEMBLE §3.3's
+   meta: `product_identity_sha256` (the link to the product, C-LINK) and the wrapper's own code sha256, with the raw
+   product sha256 in the run record `run.json`;
 3. a failed control writes STOP.json and no side file.
 
 ## 3. The replicas and their seeds
@@ -196,7 +197,7 @@ the ensemble complete. A failure writes STOP.json and no side file.
 - **The product:** the file name, role `stat`, truth, and item equal to `str(b)` (the file name uses the literal item
   and the check uses `int(item)`, `ll5d_b.py:86`, `:254`); `xsec_flat` is float64 of shape (65,856,) and finite.
 - **The meta:** `stat_seed` = `ll5d.STAT_SEED[T]`, `bootstrap_seed` = b and `jitter_seed` = 100 + b. Every other key
-  equals the id-1 rerun's, except `item`, the four per-run fields of the next paragraph, and the refinement's
+  equals the id-1 rerun's, except `item`, the per-run fields of the next paragraph, and the refinement's
   data-dependent fields: every key of `s5n_pseudo.refinement_evidence` apart from `ran` and `classifier_params`
   (`s5n_pseudo.py:293-302`), and `n_observed_rows` and `n_template_rows` (`s5e_trace.py:434`). So `schema`,
   `config`, `iters`, `estimator_seed`, `threads`, `numpy_version`, the input, background, pins, flux-table and
@@ -204,16 +205,20 @@ the ensemble complete. A failure writes STOP.json and no side file.
   compared.
 - **The id-1 rerun is the reference only after it passes the reproduction below.** Until then no id above 50 is
   marked done.
-- **The side file:** `union_xsec` present, float64, shape (17, 16, 7, 7, 6) and finite; its meta names this product's
-  sha256 and the wrapper's code sha256; and the C-F bound holds, with exact zeros under a zero fine bin.
+- **The side file:** `union_xsec` present, float64, shape (17, 16, 7, 7, 6) and finite; its meta's
+  `product_identity_sha256` equals this product's, recomputed from the product as read back (C-LINK), and it names
+  the wrapper's code sha256; the member's `run.json` names the product's raw sha256; and the C-F bound holds, with
+  exact zeros under a zero fine bin.
 
 **Ids 1 to 50: reproduction, member by member,** as LL5D's rc-129 rerun comparator did
 (`fd/receipts-ll5d/bulk/rerun129/package/compare_rerun.py:6-25`, `:37`):
 - the zip member sets are equal;
 - each numeric member has equal name, dtype, shape and bytes;
-- the meta, parsed as JSON, is equal on every key except four per-run fields fixed now: `slurm_job`,
-  `seconds_unfold`, `peak_rss_kib` and `refinement.seconds`. `code_sha256`, `threads` and `numpy_version` are
-  compared. Under A3, `pins_sha256` may also differ, only as A3 §6 allows.
+- the meta, parsed as JSON, is equal on every key except the per-run fields of the one list, which the inputs
+  revision's pre-pilot pin manifest binds (the director's ruling of 2026-12-08). That list carries ENSEMBLE §5's six
+  per-run fields, a superset of the four LL5D's rc-129 rerun allowed (`slurm_job`, `seconds_unfold`, `peak_rss_kib`
+  and `refinement.seconds`). `code_sha256`, `threads` and `numpy_version` are compared. Under A3, `pins_sha256` may
+  also differ, only as A3 §6 allows.
 
 **The roster:** exactly ids 1 to 2,000 per tune, each once, and no other stat file in the output directory.
 
@@ -232,8 +237,8 @@ the ensemble complete. A failure writes STOP.json and no side file.
 - An independent script rebuilds those arrays from the steps of §3 with `numpy.random.default_rng` called directly at
   the declared seeds, and must match them.
 - An independent event-level histogram of the union daughters, from the replica's own unfolded per-event weights at
-  their truth coordinates, must equal the side file's `union_xsec` bin by bin, within the C-F bound's relative
-  tolerance for the dtype (1e-12 for float64). This is the check the per-product C-F sum
+  their truth coordinates, must equal the side file's `union_xsec` bin by bin, to 1e-12 relative (ENSEMBLE §5's
+  C-UNION (b) bound). This is the check the per-product C-F sum
   cannot make, since it cannot see weight moved between two daughters.
 
 ## 5. Cost
@@ -266,6 +271,11 @@ the ensemble complete. A failure writes STOP.json and no side file.
 same-seed references and where the argv is. It binds nothing.
 
 ## 8. Revisions
+
+**In rev 4.2** (2026-12-08, the director's ruling on the per-run field list). The per-run fields of §4 are no longer
+listed here: the inputs revision's pre-pilot pin manifest binds the one list, which carries ENSEMBLE §5's six. The
+side file's link is ENSEMBLE revision 4 §3.3's `product_identity_sha256` (C-LINK), with the raw product sha256 in
+`run.json`, and the C-F bound is C-UNION (a) at 1e-12 for every product. No other rule changes.
 
 **In rev 4.1** (2026-12-08, the director's word that A3's supersession be stated in both documents). Rev 4 (09cca440)
 was read by agy (gemini-4-hydrogen-high): ACCEPT WITH MINOR, and its minor findings were fixed at 01695d7f. Rev 4.1
