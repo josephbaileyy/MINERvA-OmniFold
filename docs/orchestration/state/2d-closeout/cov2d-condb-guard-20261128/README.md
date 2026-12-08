@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 9 (cov2d, 2026-12-06)
+# cov2d condition-(b) guard, rev 10 (cov2d, 2026-12-08)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -327,3 +327,27 @@ header line. Rev 8b was guard sha256 350b8afa667f6b5e05d9e34e63b76dee6cef612f195
   (gen5d/mnvtune_v1_xsec5d.npz in c-atime-before/after.txt; gen5d_fluxfix/nuwro_cv_xsec5d_full.npz and
   gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz in a1-atime-before/after.txt). Those three already have HPSS copies
   (the gencmp-e/e2 archives), so archiving them again is redundant but harmless.
+
+**Rev 10 (2026-12-08): one exact pair for eav139's U-C job** (the director's ruling, option (A)). eav139's EAVAIL139
+U-C (2b) submit (binding U1, connect 8a0082d4 at M ab0b156b) queued job 62880831 (`eav139_u1c`) at 15:33-15:36Z.
+Under rev 9 that unended row refuses every cov2d window until the job ends (test-only start 2026-12-09T21:59:05, at
+most 12 h of run), which would block LR's ENSEMBLE flux addendum and the pilot. Rev 9 was guard sha256
+b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b.
+- **Pins.** `EXEMPT_NAMES` gains `eav139_u1c`; `EXEMPT_PAIRS='62880831:eav139_u1c'`, the exact pair only. The logic is
+  unchanged.
+- **Basis.** cov2d's U-C fence (CLEAR at ab0b156b, 25 of 25 plants) found one protected relation,
+  `flux_integral_universes_MEFHC.root`, read only through the patch tool's O_NOATIME copy, as U-A's; every write is under
+  `/pscratch/sd/j/josephrb/eav139-u1c`. A window is issued beside it only for a fenced set disjoint from U-C's.
+- **Drop.** The pair is dropped (rev 10.1, `EXEMPT_PAIRS=''`) once sacct shows 62880831 terminal. cov2d checks at
+  eav139's run-end message for that job, and the next guard run after it shows the row ended.
+- Test cases (rev 10): the pair clears PENDING, RUNNING and COMPLETED and prints its exempt row; a different id with the
+  same name refuses (62880832, 62880830, 628808310), as do the id's array task, the same id with another name, a
+  longer or upper-case name, two rows of the pair, the pair beside an unknown live name, and the pair beside a second
+  live `eav139_u1c` id. The pin checks now require exactly `62880831:eav139_u1c` and the closed set with `eav139_u1c`.
+- Mutants added: the committed pair dropped, its id changed, its name changed, a second pair beside it, and the closed
+  set losing `eav139_u1c`. "Exempt by name only (any JobID)", rev 4's, is the mutant for the different-id case.
+- Results: 378 checks ALL PASS (test a3cb5edd), and 92 of 92 mutants killed (both receipts run at 16:07Z on 12-08).
+  Run against the rev 9 guard, the rev 10 test fails 8 checks: three clearing U-C cases (five checks: pending, running,
+  beside an ended row), the twice-row line and the two pin checks. Guard sha256 e83f49f2899652f929834509696bc959ebf3bd6e6504d6a9b4c30feab6101c5a. Window wrapper re-pinned
+  to it (its only change; wrapper sha256 8e7d6aa8916b06149215eac225a128487e7cc8433992213fcd7f6a583bf31dc2), harness 71 of
+  71 PASS. Staged, not installed: the director gets both shas before either runs.

@@ -1,0 +1,1 @@
+05bc26a5280ee0ee54f5791d4c003ddcd8c33d2be5f5d292650006205a325c48  /Users/josephbailey/lr-wt-fluxrun/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/flux-addendum-20261208/stage_flux_addendum_login.py (sent as its verified snapshot)

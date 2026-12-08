@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 9.
+"""Mutation driver for cov2d_condb_guard.sh rev 10.
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero. The committed
@@ -103,14 +103,21 @@ MUTANTS += [
     ("repeated name allowed", '    case $nms in *" $nm "*) return 1 ;; esac\n', ""),
     ("malformed pins exit 0", "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 3; }",
      "exemption pins malformed: '$EXEMPT_PAIRS'\"; fin 0; }"),
-    ('closed set widened', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 qpsign'"),
-    ('closed set narrowed', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'", "EXEMPT_NAMES='ibucovf_manifest'"),
-    ('closed set loses eav139_b3p', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'"),
-    ('closed set loses ibucovf_gpu_bulk_2', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'"),
-    ('committed list keeps bulk pair 1', "EXEMPT_PAIRS=''", "EXEMPT_PAIRS='62744020:ibucovf_gpu_bulk_1'"),
-    ('committed list keeps all four bulk pairs', "EXEMPT_PAIRS=''", "EXEMPT_PAIRS='62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4'"),
-    ('committed list keeps the spent U-A pair', "EXEMPT_PAIRS=''", "EXEMPT_PAIRS='62732369:eav139_u1a'"),
-    ('committed list set to the test id', "EXEMPT_PAIRS=''", "EXEMPT_PAIRS='99999:ibucovf_manifest'"),
+    ('closed set widened', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c qpsign'"),
+    ('closed set narrowed', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'", "EXEMPT_NAMES='ibucovf_manifest'"),
+    ('closed set loses eav139_b3p', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'"),
+    ('closed set loses ibucovf_gpu_bulk_2', "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'", "EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'"),
+    ('committed list keeps bulk pair 1', "EXEMPT_PAIRS='62880831:eav139_u1c'", "EXEMPT_PAIRS='62744020:ibucovf_gpu_bulk_1'"),
+    ('committed list keeps all four bulk pairs', "EXEMPT_PAIRS='62880831:eav139_u1c'", "EXEMPT_PAIRS='62744020:ibucovf_gpu_bulk_1 62744027:ibucovf_gpu_bulk_2 62744035:ibucovf_gpu_bulk_3 62744044:ibucovf_gpu_bulk_4'"),
+    ('committed list keeps the spent U-A pair', "EXEMPT_PAIRS='62880831:eav139_u1c'", "EXEMPT_PAIRS='62732369:eav139_u1a'"),
+    ('committed list set to the test id', "EXEMPT_PAIRS='62880831:eav139_u1c'", "EXEMPT_PAIRS='99999:ibucovf_manifest'"),
+    # rev 10: the committed U-C pair (the director's conditions, 2026-12-08)
+    ('committed U-C pair dropped', "EXEMPT_PAIRS='62880831:eav139_u1c'", "EXEMPT_PAIRS=''"),
+    ('committed U-C pair id changed', "EXEMPT_PAIRS='62880831:eav139_u1c'", "EXEMPT_PAIRS='62880832:eav139_u1c'"),
+    ('committed U-C pair name changed', "EXEMPT_PAIRS='62880831:eav139_u1c'", "EXEMPT_PAIRS='62880831:eav139_u1a'"),
+    ('committed U-C pair plus the next id', "EXEMPT_PAIRS='62880831:eav139_u1c'",
+     "EXEMPT_PAIRS='62880831:eav139_u1c 62880832:eav139_u1a'"),
+    ('closed set loses eav139_u1c', " eav139_u1c'\nEXEMPT_PAIRS=", "'\nEXEMPT_PAIRS="),
 ]
 
 
