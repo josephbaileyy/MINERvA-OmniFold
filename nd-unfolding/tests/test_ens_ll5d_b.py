@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Tests of ens_ll5d_b with a stand-in ll5d_b (same argv, same module-level STAT_REPLICAS check at call time, same
+skip-existing and atime-rc behaviour) over ens_capture's stand-in s5c/s5n. Run: python3 -B test_ens_ll5d_b.py"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+_T = Path(__file__).resolve().parent
+sys.path.insert(0, str(_T))
+sys.path.insert(0, str(_T.parent / "ensemble"))
+import ens_capture as cap  # noqa: E402
+import ens_ll5d_b as w  # noqa: E402
+import ensemble_common as ec  # noqa: E402
+import test_ens_capture as tc  # noqa: E402
+
+STAT_SEED = {"g18": 4_770_100, "ar23": 4_770_200}             # ll5d.py:81 @ main 371679058
+JITTER_OFFSET = 100
+ATIME_RC = 8
+
+
+def make_mods(atime=False, bad_jitter=False):
+    s5c, s5n = tc.stand_ins()
+    inputs = tc.make_inputs(n=8_000)
+    seen = []
+    ll5d = types.SimpleNamespace(STAT_SEED=STAT_SEED, ATIME_RC=ATIME_RC)
+    mc = types.SimpleNamespace(JITTER_OFFSET=JITTER_OFFSET)
+    mod = types.SimpleNamespace(STAT_REPLICAS=tuple(range(1, 51)))
+
+    def main(argv):
+        p = argparse.ArgumentParser()
+        p.add_argument("cmd")
+        for k in ("--truth", "--role", "--items", "--out"):
+            p.add_argument(k, required=True)
+        p.add_argument("--threads", default="1")
+        p.add_argument("--npz", default=None)
+        a = p.parse_args(argv)
+        seen.append(tuple(mod.STAT_REPLICAS))
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        for it in a.items.split(","):
+            name = f"ll5d_{a.truth}_{a.role}_{it}.npz"
+            if (out / name).exists():
+                continue                                   # ll5d_b.py:310-311
+            extra = {"truth": a.truth, "role": a.role, "item": it, "code_sha256": {"ll5d_b.py": "x"}}
+            if a.role == "stat":
+                b = int(it)
+                if b not in mod.STAT_REPLICAS:             # ll5d_b.py:255, read at call time
+                    raise RuntimeError(f"stat replica {b} is not one of set A's")
+                extra.update(stat_seed=STAT_SEED[a.truth], bootstrap_seed=b,
+                             jitter_seed=JITTER_OFFSET + b + (1 if bad_jitter else 0))
+            tc.writer(s5c, s5n, out, name, inputs, truth=a.role in w.XTRUE_ROLES, meta_extra=extra)
+        return ATIME_RC if atime else 0
+    mod.main = main
+    return {"ll5d_b": mod, "ll5d": ll5d, "mc": mc, "s5c_unfold": s5c, "s5n_pseudo": s5n,
+            "flat_index": tc.flat_index}, seen
+
+
+def argv(out, truth="g18", role="toy", items="all_3620000,minus2_3620000", extra=()):
+    return ["unfold", "--npz", "/x/of_inputs_5d.npz", "--truth", truth, "--role", role, "--items", items,
+            "--out", str(out), "--threads", "32", *extra]
+
+
+class Wrapper(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def record(self, out):
+        recs = list((out / cap.SIDE_DIR).glob("RUN-*.json"))
+        self.assertEqual(len(recs), 1)
+        return json.loads(recs[0].read_text())
+
+    def test_toys_pass(self):
+        mods, seen = make_mods()
+        out = self.root / "u"
+        self.assertEqual(w.run(argv(out), None, mods, definition="135"), 0)
+        rec = self.record(out)
+        self.assertTrue(rec["complete"]["pass"])
+        self.assertEqual(len(rec["side_files"]), 2)
+        self.assertEqual(seen, [tuple(range(1, 51))])     # no override for a non-stat role
+
+    def test_stat_le_50_no_override(self):
+        mods, seen = make_mods()
+        out = self.root / "u"
+        self.assertEqual(w.run(argv(out, role="stat", items="1,2,50"), None, mods, definition="135"), 0)
+        self.assertEqual(seen, [tuple(range(1, 51))])
+        rec = self.record(out)
+        self.assertTrue(rec["stat_meta"]["pass"])
+        _, side = ec.read_npz_hashed(cap.side_path(out / "ll5d_g18_stat_1.npz"))
+        self.assertNotIn("union_xtrue", side)
+
+    def test_a2_ids_above_50(self):
+        mods, seen = make_mods()
+        out = self.root / "u"
+        ref = argv(self.root / "ref", role="stat", items="1")
+        self.assertEqual(w.run(argv(out, role="stat", items="51,2000"), ref, mods, definition="135"), 0)
+        self.assertEqual(seen, [tuple(range(1, 2001))])
+        self.assertEqual(mods["ll5d_b"].STAT_REPLICAS, tuple(range(1, 51)))   # restored
+        self.assertTrue(self.record(out)["a2"]["override"])
+
+    def test_a2_restored_after_crash(self):
+        mods, _ = make_mods()
+        ref = argv(self.root / "ref", role="stat", items="1")
+
+        def boom(argv_):
+            raise ec.Refused("crash inside the writer")
+        mods["ll5d_b"].main = boom
+        self.assertEqual(w.run(argv(self.root / "u", role="stat", items="51"), ref, mods, definition="135"), w.RC_STOP)
+        self.assertEqual(mods["ll5d_b"].STAT_REPLICAS, tuple(range(1, 51)))
+
+    # ------------------------------------------------------------------------------------- refusals
+
+    def test_above_50_needs_reference(self):
+        mods, seen = make_mods()
+        with self.assertRaises(ec.Refused):
+            w.run(argv(self.root / "u", role="stat", items="51"), None, mods, definition="135")
+        self.assertEqual(seen, [])                         # the writer never ran
+
+    def test_reference_differs_beyond_items_out(self):
+        mods, seen = make_mods()
+        ref = argv(self.root / "ref", role="stat", items="1")
+        ref[ref.index("--threads") + 1] = "16"
+        with self.assertRaises(ec.Refused):
+            w.run(argv(self.root / "u", role="stat", items="51"), ref, mods, definition="135")
+        self.assertEqual(seen, [])
+
+    def test_reference_not_id1(self):
+        mods, _ = make_mods()
+        ref = argv(self.root / "ref", role="stat", items="2")
+        with self.assertRaises(ec.Refused):
+            w.run(argv(self.root / "u", role="stat", items="51"), ref, mods, definition="135")
+
+    def test_above_50_at_data_refused(self):
+        mods, _ = make_mods()
+        ref = argv(self.root / "ref", truth="data", role="stat", items="1")
+        with self.assertRaises(ec.Refused):
+            w.run(argv(self.root / "u", truth="data", role="stat", items="51"), ref, mods, definition="135")
+
+    def test_above_2000_refused(self):
+        mods, _ = make_mods()
+        ref = argv(self.root / "ref", role="stat", items="1")
+        with self.assertRaises(ec.Refused):
+            w.run(argv(self.root / "u", role="stat", items="51,2001"), ref, mods, definition="135")
+
+    def test_nonempty_out_refused(self):
+        mods, seen = make_mods()
+        out = self.root / "u"
+        out.mkdir()
+        (out / "ll5d_g18_toy_all_3620000.npz").write_bytes(b"old")
+        with self.assertRaises(ec.Refused):
+            w.run(argv(out), None, mods, definition="135")
+        self.assertEqual(seen, [])
+
+    def test_atime_rc_with_good_products(self):
+        mods, _ = make_mods(atime=True)
+        out = self.root / "u"
+        self.assertEqual(w.run(argv(out), None, mods, definition="135"), ATIME_RC)
+        rec = self.record(out)
+        self.assertTrue(rec["atime_moved"])
+        self.assertTrue(rec["complete"]["pass"])
+
+    def test_bad_jitter_seed_stops(self):
+        mods, _ = make_mods(bad_jitter=True)
+        self.assertEqual(w.run(argv(self.root / "u", role="stat", items="1,2"), None, mods, definition="135"), w.RC_STOP)
+
+    def test_writer_own_refusal_stops(self):
+        mods, _ = make_mods()
+
+        def refusal(argv_):
+            raise RuntimeError("ll5d_b.Refusal: r_T > 0 fails")       # ll5d_b.Refusal is a RuntimeError
+        mods["ll5d_b"].main = refusal
+        out = self.root / "u"
+        self.assertEqual(w.run(argv(out), None, mods, definition="135"), w.RC_STOP)
+        self.assertIn("RuntimeError", self.record(out)["refused"])
+
+    def test_strip_values_forms(self):
+        self.assertEqual(w.strip_values(["a", "--items", "1", "--out=x", "b"]), ["a", "b"])
+
+
+class RerunA3(unittest.TestCase):
+    """ll5d_b's rerun-check turns on A3 rev 4.1 §6's two comparator rules (tier3-design, 2026-12-08)."""
+    OLD, NEW = tc.Rerun.OLD, tc.Rerun.NEW
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.inputs = tc.make_inputs()
+        self.n = 0
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def product(self, sub, meta_extra):
+        s5c, s5n = tc.stand_ins(1.0)
+        tc.writer(s5c, s5n, sub, "ll5d_x.npz", self.inputs, meta_extra=meta_extra)
+        return sub / "ll5d_x.npz"
+
+    def check(self, saved_extra, remade_extra, verdict="PASS"):
+        self.n += 1
+        d = self.root / ("case%d" % self.n)
+        a = self.product(d / "saved", saved_extra)
+        self.product(d / "remade", remade_extra)
+        man = d / "man.tsv"
+        man.write_text("ll5d_x.npz\t%s\n" % ec.sha256_file(a))
+        return w.rerun_check_dir(d / "remade", d / "saved", man, (self.OLD, self.NEW), verdict)
+
+    def test_pins_pair_and_symmetric_per_run(self):
+        ok = self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.NEW})
+        self.assertTrue(ok["pass"], ok)
+        self.assertEqual(ok["n_checked"], 1)
+        self.assertFalse(self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.NEW}, verdict="FAIL")["pass"])
+        self.assertFalse(self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.OLD})["pass"])
+        self.assertFalse(self.check({"pins_sha256": self.OLD, "slurm_job": "7"}, {"pins_sha256": self.NEW})["pass"])
+
+    def test_cli_requires_the_pair_and_verdict(self):
+        base = ["rerun-check", "--remade", str(self.root), "--saved", str(self.root), "--manifest",
+                str(self.root / "m"), "--out", str(self.root / "o.json")]
+        given = (("--pins-old", self.OLD), ("--pins-new", self.NEW), ("--relocation-verdict", "PASS"))
+        for drop in ("--pins-old", "--pins-new", "--relocation-verdict"):
+            extra = [x for k, v in given if k != drop for x in (k, v)]
+            with self.assertRaises(SystemExit) as cm:
+                w.main(base + extra)
+            self.assertEqual(cm.exception.code, 2, drop)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

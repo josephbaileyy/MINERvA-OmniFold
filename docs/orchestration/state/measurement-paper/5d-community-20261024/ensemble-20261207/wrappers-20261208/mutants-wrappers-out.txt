@@ -1,0 +1,97 @@
+BASELINE PASS
+M01 killed  ensemble/ens_capture.py: return a.shape == b.shape and a.tobytes() == b.tobytes()
+M02 killed  ensemble/ens_capture.py: ok = bool(ours.size == n and np.array_equal(ours.astype(np.float64), h
+M03 killed  ensemble/ens_capture.py: if self.n_unfolds_since_write != 1:
+M04 killed  ensemble/ens_capture.py: if dest.exists():
+            tmp.unlink()
+M05 killed  ensemble/ens_capture.py: if out.exists() and (not out.is_dir() or any(out.iterdir())):
+M06 killed  ensemble/ens_capture.py: row["pass"] = bool(row["link_matches"] and row["definition_matches"] a
+M07 killed  ensemble/ens_capture.py: row["pass"] = bool(row["link_matches"] and row["definition_matches"] a
+M08 killed  ensemble/ens_ll5d_b.py: if strip_values(argv) != strip_values(reference_argv):
+M09 killed  ensemble/ens_ll5d_b.py: if (ref.truth, ref.role, ref.item_list) != (a.truth, "stat", ["1"]):
+M10 killed  ensemble/ens_ll5d_b.py: finally:
+        ll5d_b_mod.STAT_REPLICAS = before
+M11 killed  ensemble/ens_ll5d_b.py: if a.truth not in A2_TRUTHS:
+M12 killed  ensemble/ens_ll5d_b.py: if any(b not in A2_IDS for b in ids):
+M13 killed  ensemble/ens_ll5d_b.py: XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")
+M14 killed  ensemble/ens_ll5d_b.py: and m.get("jitter_seed") == jitter_offset + b and
+M15 SURVIVED (declared: `refused is None` is redundant with `rc`: a refusal always leaves rc None)  ensemble/ens_ll5d_b.py: ok = (refused is None and rc is not None and (rc & ~atime_rc) == 0
+M16 killed  ensemble/ens_s5n_pseudo.py: if a.bkg_mode != "negweight-refined":
+M17 killed  ensemble/ens_s5n_pseudo.py: if any(x == f or x.startswith(f + "=") for x in argv):
+M18 killed  ensemble/ens_s5n_pseudo.py: if cap.side_path(out).exists() or cap.stop_path(out).exists():
+M19 killed  ensemble/ens_capture.py: if box.get("calls", 1) != 1:
+M20 SURVIVED (declared: the truth's constant factor (2 vs 1) cancels in phi_f (C-UNION (a) scale invariance))  ensemble/ens_capture.py: return inputs["MCgen"], np.asarray(inputs["pass_truth"], bool), inputs
+M21 SURVIVED (declared: the truth's constant factor (2 vs 1) cancels in phi_f (C-UNION (a) scale invariance))  ensemble/ens_capture.py: tw = factor * np.asarray(twt)[sel] * np.asarray(r)[sel]
+M22 killed  ensemble/ens_capture.py: if "input_npz_sha256" in pmeta:
+M23 killed  ensemble/ens_capture.py: tw = factor * np.asarray(twt)[sel] * np.asarray(r)[sel]
+M24 killed  ensemble/ens_capture.py: w = push * np.asarray(w_truth)[m]
+M25 killed  ensemble/ens_s5p_nullexp.py: cap.require_new_out(out)
+M26 killed  ensemble/ens_s5p_nullexp.py: complete=cap.complete(out, a.names, {n: True for n in a.names}, defini
+M27 killed  ensemble/ens_pvl_unfold.py: if out.exists() or cap.side_path(out).exists() or cap.stop_path(out).e
+M28 killed  ensemble/ens_pvl_unfold.py: complete=cap.complete(out.parent, [out.name], {out.name: a.closure}, d
+M29 killed  ensemble/ens_pvl_unfold.py: except SystemExit as exc:
+M30 killed  ensemble/ens_pvl_unfold.py: truth_target=(mods["pvl_lib"], "closure_inputs", cap.rows_closure_inpu
+M31 killed  ensemble/ens_capture.py: ok = bool(r_hs and r_sha == s_sha and r_hp and s_hp)
+M32 killed  ensemble/ens_capture.py: if not (s_hs and s_sha):
+M33 SURVIVED (declared: and->or on the null parent: the differing `alternative` stays in the strict meta comparison and fails it)  ensemble/ens_capture.py: if r_par is None and s_par is None:
+M34 killed  ensemble/ens_capture.py: out["pass"] = bool(out["pass"] and all(v["pass"] for v in paths.values
+M35 killed  ensemble/ens_s5p_nullexp.py: PATH_FIELDS = (("hypothesis.path", "hypothesis.sha256"), ("alternative
+M36 killed  ensemble/ens_pvl_unfold.py: PATH_FIELDS = (("ratio_file", "ratio_sha256"),)
+M37 killed  ensemble/ens_s5n_pseudo.py: if len(argv) < 3 or argv[0] != "--candidate" or argv[2] != "--":
+M38 killed  ensemble/ens_s5n_pseudo.py: rc = mods["s5e_candidate"].main(argv)
+M39 killed  ensemble/overlay_check.py: it["head_is_pin"] = {"pass": bool(re.fullmatch(r"[0-9a-f]{40}", pin)) 
+M40 killed  ensemble/overlay_check.py: it["no_tracked_change"] = {"pass": wt == 0 and ix == 0, "worktree_rc":
+M41 killed  ensemble/overlay_check.py: it["overlay_adds_only"] = {"pass": not outside and not tracked_overlay
+M42 killed  ensemble/overlay_check.py: files[rel] = {"pass": disk is not None and disk == pinned and (want is
+M43 killed  ensemble/overlay_check.py: hk[h] = {"pass": rel in files and files[rel]["pass"], "file": rel}
+M44 killed  ensemble/ens_capture.py: if have != want:
+M45 killed  ensemble/ens_capture.py: if len(hits) != 1:
+M46 killed  ensemble/ens_capture.py: row_ok = bool(files) and not bad
+M47 killed  ensemble/ens_capture.py: rows, ok = [], bool(references)
+M48 killed  ensemble/ens_capture.py: files = {k: v for k, v in record.items() if isinstance(v, str) and _HE
+M49 killed  ensemble/ens_capture.py: raise ec.Refused("code guard: " + json.dumps([r for r in g["rows"] if 
+M50 killed  ensemble/ens_s5p_nullexp.py: guard = cap.guard_or_refuse(code_refs, producer_repo)
+M51 killed  ensemble/ens_capture.py: row["pass"] = bool(row["link_matches"] and row["definition_matches"] a
+M52 killed  ensemble/ens_capture.py: row["pass"] = bool(row["link_matches"] and row["definition_matches"] a
+M53 killed  ensemble/ens_capture.py: if definition not in ec.DEFINITIONS:
+M54 killed  ensemble/ens_capture.py: if "definition" in pmeta and pmeta["definition"] != self.definition:
+M55 killed  ensemble/ens_capture.py: ec.check_product_link(json.loads(str(side_back["meta"])), prod_back)
+M56 killed  ensemble/ens_capture.py: if prod_sha_again != product_sha:
+M57 killed  ensemble/ens_capture.py: for need in ("--definition", "--producer-repo"):
+M58 killed  ensemble/ens_capture.py: elif head[0] in opts:
+M59 killed  ensemble/ens_capture.py: if opts["--definition"] not in ec.DEFINITIONS:
+M60 killed  ensemble/ens_capture.py: if deploy_root is None:
+M61 killed  ensemble/ens_capture.py: sys.path[:] = [q for q in sys.path if not q or Path(q).resolve() != ow
+M62 killed  ensemble/ens_capture.py: if missing:
+        raise ec.Refused(f"producer checkout
+M63 killed  ensemble/ens_capture.py: if where not in allowed:
+M64 killed  ensemble/ens_capture.py: if not rec["pass"]:
+        raise ec.Refused(f"modules not loaded
+M65 killed  ensemble/ens_s5p_nullexp.py: and record.get("module_origins_after", {"pass": True})["pass"])
+M66 killed  ensemble/ens_ll5d_lat.py: x0 = x0 * s[0][parent][lift]
+M67 killed  ensemble/ens_ll5d_lat.py: parent = ec.union_to_fine_pt(ue, fine_edges)
+M68 SURVIVED (declared: MINOS `scale is None` refusal dropped: np.asarray(None) has shape (), so the shape check refuses the same call)  ensemble/ens_ll5d_lat.py: if scale is None:
+            raise
+M69 killed  ensemble/ens_ll5d_lat.py: elif scale is not None:
+M70 killed  ensemble/ens_ll5d_lat.py: if s.shape != (2, n_pt):
+M71 killed  ensemble/ens_ll5d_lat.py: reshape(tuple(len(e) - 1 for e in ue)) * ec.volume(ue))
+M72 killed  ensemble/ens_ll5d_lat.py: ok = rel <= LAT_RTOL
+M73 killed  ensemble/ens_ll5d_lat.py: rel, ok = (0.0 if miss == 0.0 else float("inf")), miss == 0.0
+M74 killed  ensemble/ens_ll5d_lat.py: if meta.get("fine_edges_sha256") != ec.edges_sha256(fe):
+M75 killed  ensemble/ens_ll5d_lat.py: if meta.get("union_edges_sha256") != ec.edges_sha256(ue):
+M76 killed  ensemble/ens_ll5d_lat.py: if not np.array_equal(np.asarray(side[f"union_edges_{k}"], float), e):
+M77 killed  ensemble/ens_ll5d_lat.py: if x.shape != shape:
+M78 killed  ensemble/ens_ll5d_lat.py: return x1 - x0
+M79 killed  ensemble/ens_capture.py: one_sided = [f for f in ec.PER_RUN if _has_dotted(r_meta, f) != _has_d
+M80 killed  ensemble/ens_capture.py: return _has_dotted(meta[head], rest) if rest else True
+M81 killed  ensemble/ens_capture.py: got["saved"] == old and got["remade"] == new and relocation_verdict ==
+M82 killed  ensemble/ens_capture.py: got["saved"] == old and got["remade"] == new and relocation_verdict ==
+M83 killed  ensemble/ens_capture.py: got["saved"] == old and got["remade"] == new and relocation_verdict ==
+M84 killed  ensemble/ens_capture.py: if not (_hex64(old) and _hex64(new) and old != new):
+M85 killed  ensemble/ens_ll5d_b.py: per_run_symmetric=True,
+M86 killed  ensemble/ens_capture.py: and all(v["pass"] for v in a3.values()))
+M87 killed  ensemble/ens_capture.py: s_meta.pop("pins_sha256", None)
+        r_meta.pop("pins_sha256", None
+M88 killed  ensemble/ens_capture.py: all(c in "0123456789abcdef" for c in x)
+mutants=88 killed=83 declared_survivors=5 undeclared_or_not_applied=0
+rc=0
