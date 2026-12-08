@@ -1,0 +1,37 @@
+# ENSEMBLE (B) wrapper tests at 2026-12-08T11:45:24Z; Python 3.12.2; numpy 1.26.4; checkout af09d830a2eb3595a5b3f1881274fa131c999085 + this PR's files; ensemble_common blob 170b6ce76c95a326bf51734337db7ceeb2b3d504
+== tests/test_ens_capture.py
+----------------------------------------------------------------------
+Ran 32 tests in 3.618s
+
+OK
+== tests/test_ens_ll5d_b.py
+----------------------------------------------------------------------
+Ran 16 tests in 0.265s
+
+OK
+== tests/test_ens_s5n_pseudo.py
+----------------------------------------------------------------------
+Ran 12 tests in 0.144s
+
+OK
+== tests/test_ens_s5p_nullexp_pvl.py
+----------------------------------------------------------------------
+Ran 13 tests in 0.260s
+
+OK
+== tests/test_overlay_check.py
+----------------------------------------------------------------------
+Ran 13 tests in 3.026s
+
+OK
+== tests/test_code_guard.py
+----------------------------------------------------------------------
+Ran 15 tests in 1.147s
+
+OK
+== tests/test_ens_ll5d_lat.py
+----------------------------------------------------------------------
+Ran 13 tests in 0.359s
+
+OK
+rc=0

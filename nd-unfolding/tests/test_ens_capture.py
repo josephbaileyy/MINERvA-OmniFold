@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""Tests of ens_capture with stand-in writer modules (no lightgbm, no inputs). Each refusal has a mutant that must
+FAIL; the happy path must PASS. Run: python3 -B test_ens_capture.py"""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+_ENS = Path(__file__).resolve().parents[1] / "ensemble"
+sys.path.insert(0, str(_ENS))
+import ens_capture as cap  # noqa: E402
+import ensemble_common as ec  # noqa: E402
+
+
+def flat_index(coords, edges):
+    """s5e_trace.flat_index, verbatim (s5e_trace.py:75-89 @ main 371679058)."""
+    shape = tuple(len(e) - 1 for e in edges)
+    ok = np.ones(coords.shape[0], bool)
+    parts = []
+    for k, e in enumerate(edges):
+        e = np.asarray(e, float)
+        x = np.asarray(coords[:, k], float)
+        i = np.searchsorted(e, x, side="right") - 1
+        i[x == e[-1]] = len(e) - 2
+        ok &= (i >= 0) & (i < len(e) - 1)
+        parts.append(np.clip(i, 0, len(e) - 2))
+    flat = np.ravel_multi_index(parts, shape)
+    flat[~ok] = -1
+    return flat
+
+
+EDGES = [np.asarray(ec.OUR_PT, float), np.array([1.5, 3.0, 6.0, 20.0]), np.array([0.0, 0.5, 2.0]),
+         np.array([0.0, 1.0, 3.0]), np.array([0.8, 1.5, 4.0])]
+
+
+def make_inputs(n=40_000, seed=0):
+    rng = np.random.default_rng(seed)
+    lo = np.array([e[0] for e in EDGES])
+    hi = np.array([e[-1] for e in EDGES])
+    gen = (lo + (hi - lo) * rng.random((n, 5)) * 1.02).astype(np.float32)     # ~2% of rows outside
+    gen[:50, 0] = np.float32(0.33)                                            # rows on a fine pT edge
+    return {"MCgen": gen, "pass_truth": rng.random(n) < 0.9, "w_truth": rng.uniform(0.5, 1.5, n), "edges": EDGES,
+            "denom": rng.uniform(0.6, 0.9, tuple(len(e) - 1 for e in EDGES))}
+
+
+def stand_ins(push_scale=1.0):
+    """Stand-ins for s5c_unfold (with .onc) and s5n_pseudo, shaped like the real call paths."""
+    onc = types.SimpleNamespace()
+
+    def omnifold_loop(gen, w):
+        rng = np.random.default_rng(7)
+        return None, push_scale * rng.uniform(0.8, 1.2, gen.shape[0])
+    onc.omnifold_loop = omnifold_loop
+
+    def unfold(unf_in, config, seed, threads, iters):
+        m = unf_in["pass_truth"]
+        _, push = s5c.onc.omnifold_loop(unf_in["MCgen"][m], unf_in["w_truth"][m])
+        unf, _ = np.histogramdd(unf_in["MCgen"][m], bins=unf_in["edges"], weights=push * unf_in["w_truth"][m])
+        return unf / unf_in["denom"], [{"p": 1}]
+    s5c = types.SimpleNamespace(onc=onc, unfold=unfold)
+
+    def true_xsec(inputs, is_b, r):
+        sel = is_b & inputs["pass_truth"]
+        h, _ = np.histogramdd(inputs["MCgen"][sel], bins=inputs["edges"], weights=2.0 * inputs["w_truth"][sel] * r[sel])
+        return h / inputs["denom"]
+
+    def write_product(out, arrays, meta):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(out.name + f".partial-{os.getpid()}.npz")
+        np.savez_compressed(tmp, **arrays, meta=json.dumps(meta, default=str))
+        if out.exists():
+            tmp.unlink()
+            return 3
+        os.replace(tmp, out)
+        return 0
+    s5n = types.SimpleNamespace(true_xsec=true_xsec, write_product=write_product)
+    return s5c, s5n
+
+
+def writer(s5c, s5n, out: Path, name: str, inputs, truth=True, n_unfolds=1, tamper_xs=None, tamper_xt=None,
+           meta_extra=None):
+    """A stand-in writer: true_xsec, unfold(s), write_product (the ll5d_b / s5n_pseudo order)."""
+    r = np.random.default_rng(3).uniform(0.9, 1.1, inputs["MCgen"].shape[0])
+    is_b = np.ones(inputs["MCgen"].shape[0], bool)
+    x_true = s5n.true_xsec(dict(inputs, w_truth=0.5 * inputs["w_truth"]), is_b, r) if truth else None
+    for _ in range(n_unfolds):
+        xs, _ = s5c.unfold(inputs, "deterministic", 42, 1, 5)
+    arrays = {"xsec_flat": np.asarray(xs, float).ravel(order="C")}
+    if tamper_xs is not None:
+        arrays["xsec_flat"] = tamper_xs(arrays["xsec_flat"])
+    if truth:
+        arrays["xtrue_flat"] = np.asarray(x_true, float).ravel(order="C")
+        if tamper_xt is not None:
+            arrays["xtrue_flat"] = tamper_xt(arrays["xtrue_flat"])
+    meta = {"schema": "stand-in/1", "threads": 1, "numpy_version": np.__version__, "seconds_unfold": 1.0,
+            **(meta_extra or {})}
+    return s5n.write_product(out / name, arrays, meta)
+
+
+class Capture(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name) / "out"
+        self.inputs = make_inputs()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_one(self, flat=flat_index, definition="135", **kw):
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat, "stand-in", definition=definition)
+        with c.installed():
+            rc = writer(s5c, s5n, self.out, "p_g18_toy_1.npz", self.inputs, **kw)
+        return c, s5c, s5n, rc
+
+    def test_happy_path(self):
+        c, s5c, s5n, rc = self.run_one()
+        self.assertEqual(rc, 0)
+        p = self.out / "p_g18_toy_1.npz"
+        s = cap.side_path(p)
+        self.assertTrue(s.exists())
+        _, side = ec.read_npz_hashed(s)
+        meta = json.loads(str(side["meta"]))
+        _, prod_arrays = ec.read_npz_hashed(p)
+        self.assertEqual(meta["product_identity_sha256"], ec.product_identity_sha256(prod_arrays))
+        self.assertEqual(meta["definition"], "135")
+        self.assertEqual(set(meta), {"schema", "writer", "product", "definition", "product_identity_sha256",
+                                     "union_edges_sha256", "fine_edges_sha256", "code_sha256"})  # nothing per-run
+        self.assertEqual(c.written[0]["product_sha256"], ec.sha256_file(p))   # the raw sha: the run record only
+        self.assertTrue(c.written[0]["controls"]["link"]["pass"])
+        for k in ("result_idx", "result_union_a", "truth_idx", "truth_union_a"):
+            self.assertTrue(c.written[0]["controls"][k]["pass"], k)          # verdicts: the run record
+        self.assertEqual(side["union_xsec"].shape, (17, 3, 2, 2, 2))
+        # the published-grid projection of the result is finite and the union re-sums to the fine grid
+        _, prod = ec.read_npz_hashed(p)
+        chk = ec.check_union(side["union_xsec"], [side[f"union_edges_{k}"] for k in range(5)], prod["xsec_flat"], EDGES)
+        self.assertTrue(chk["pass"])
+        self.assertTrue(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
+
+    def test_complete_refuses_replaced_product(self):
+        self.run_one()
+        p = self.out / "p_g18_toy_1.npz"
+        _, prod = ec.read_npz_hashed(p)
+        p.unlink()
+        np.savez_compressed(p, **{k: v for k, v in prod.items() if k != "meta"}, meta=json.dumps({"other": 1}))
+        res = cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")
+        self.assertFalse(res["pass"])
+        self.assertFalse(res["rows"][0]["link_matches"])
+
+    def test_complete_refuses_other_definition_and_raw_sha(self):
+        self.run_one()
+        name = "p_g18_toy_1.npz"
+        other = cap.complete(self.out, [name], {name: True}, "139")
+        self.assertFalse(other["rows"][0]["definition_matches"])
+        self.assertTrue(other["rows"][0]["link_matches"])          # only the definition differs ...
+        self.assertFalse(other["pass"])                            # ... and that alone fails C-COMPLETE
+        s = cap.side_path(self.out / name)
+        _, side = ec.read_npz_hashed(s)
+        meta = json.loads(str(side["meta"]))
+        meta["product_sha256"] = ec.sha256_file(self.out / name)
+        s.unlink()
+        np.savez(s, **{k: v for k, v in side.items() if k != "meta"}, meta=np.array(json.dumps(meta, sort_keys=True)))
+        row = cap.complete(self.out, [name], {name: True}, "135")["rows"][0]
+        self.assertTrue(row["link_matches"])
+        self.assertFalse(row["no_raw_sha"])
+        self.assertFalse(row["pass"])
+
+    def test_identity_ignores_exactly_the_per_run_fields(self):
+        """C-REPEAT / C-LINK (declaration rev 4): products that differ ONLY in per-run fields (slurm_job, timing) have
+        byte-identical side files; a product differing in any other meta field links to another identity."""
+        self.run_one(meta_extra={"slurm_job": "111", "seconds_load": 1.0})
+        first = cap.side_path(self.out / "p_g18_toy_1.npz").read_bytes()
+        self.assertNotEqual(ec.sha256_file(self.out / "p_g18_toy_1.npz"), "")
+        raw_first = ec.sha256_file(self.out / "p_g18_toy_1.npz")
+        self.out = Path(self.tmp.name) / "out2"
+        self.run_one(meta_extra={"slurm_job": "222", "seconds_load": 9.0})
+        self.assertNotEqual(ec.sha256_file(self.out / "p_g18_toy_1.npz"), raw_first)   # the raw bytes differ
+        self.assertEqual(cap.side_path(self.out / "p_g18_toy_1.npz").read_bytes(), first)
+        self.out = Path(self.tmp.name) / "out3"
+        self.run_one(meta_extra={"slurm_job": "111", "seconds_load": 1.0, "threads_note": "x"})
+        self.assertNotEqual(cap.side_path(self.out / "p_g18_toy_1.npz").read_bytes(), first)
+
+    def test_product_definition_disagrees_stops(self):
+        c, _, _, rc = None, None, None, None
+        with self.assertRaises(ec.Refused):
+            self.run_one(meta_extra={"definition": "139"})
+        self.assertFalse(cap.side_path(self.out / "p_g18_toy_1.npz").exists())
+        self.assertTrue(cap.stop_path(self.out / "p_g18_toy_1.npz").exists())
+
+    def test_stop_file_names_the_attempts_node(self):
+        """C-REPEAT ("on ANOTHER node") and V2-F2D section 3.4 (2026-12-08): a STOP file names the attempt's Slurm node
+        and host, under ensemble_data's two keys; off Slurm `node` is present and null."""
+        with mock.patch.dict(os.environ, {"SLURMD_NODENAME": "nid001234"}):
+            with self.assertRaises(ec.Refused):
+                self.run_one(meta_extra={"definition": "139"})
+        stop = json.loads(cap.stop_path(self.out / "p_g18_toy_1.npz").read_text())
+        self.assertEqual((stop["node"], stop["hostname"]), ("nid001234", socket.gethostname()))
+        with mock.patch.dict(os.environ):
+            os.environ.pop("SLURMD_NODENAME", None)
+            self.assertEqual(cap.attempt_node(), {"node": None, "hostname": socket.gethostname()})
+
+    def test_unknown_definition_refused(self):
+        s5c, s5n = stand_ins()
+        for bad in ("136", 135, None, ""):
+            with self.assertRaises(ec.Refused, msg=repr(bad)):
+                cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition=bad)
+
+    def test_link_refused_when_the_product_changes_during_the_write(self):
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        real = ec.read_npz_hashed
+        calls = {"n": 0}
+
+        def swapped(path):
+            calls["n"] += 1
+            sha, arr = real(path)
+            if Path(path).name == "p_g18_toy_1.npz" and calls["n"] > 1:    # the C-LINK re-read of the product
+                arr = dict(arr, meta=np.array(json.dumps({"schema": "other"})))
+            return sha, arr
+        ec.read_npz_hashed = swapped
+        try:
+            with c.installed(), self.assertRaises(ec.Refused):
+                writer(s5c, s5n, self.out, "p_g18_toy_1.npz", self.inputs)
+        finally:
+            ec.read_npz_hashed = real
+
+    def test_product_bytes_changed_after_hashing_refused(self):
+        """The product is re-hashed after its side file is written: a product whose bytes changed in between (even
+        with the same arrays, as here) is refused, so the run record's raw sha256 is the product's on disk."""
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        real = ec.read_npz_hashed
+        calls = {"n": 0}
+
+        def rehashed(path):
+            sha, arr = real(path)
+            if Path(path).name == "p_g18_toy_1.npz":
+                calls["n"] += 1
+                if calls["n"] > 1:                                       # the re-read after the side file
+                    sha = "0" * 64
+            return sha, arr
+        ec.read_npz_hashed = rehashed
+        try:
+            with c.installed(), self.assertRaises(ec.Refused):
+                writer(s5c, s5n, self.out, "p_g18_toy_1.npz", self.inputs)
+        finally:
+            ec.read_npz_hashed = real
+        self.assertGreater(calls["n"], 1)
+        self.assertEqual(c.written, [])
+
+    def test_repeat_gives_identical_side_file(self):
+        """C-REPEAT's shape: the same product in a separate run, another job id, a later time, another out
+        directory: the side file's bytes are equal (np.savez fixes the zip date_time on this numpy)."""
+        import time
+        self.run_one()
+        first = cap.side_path(self.out / "p_g18_toy_1.npz").read_bytes()
+        self.out = Path(self.tmp.name) / "out2"
+        os.environ["SLURM_JOB_ID"] = "999"
+        try:
+            time.sleep(2.1)
+            self.run_one()
+        finally:
+            del os.environ["SLURM_JOB_ID"]
+        self.assertEqual(cap.side_path(self.out / "p_g18_toy_1.npz").read_bytes(), first)
+
+    def test_input_npz_sha_carried(self):
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        with c.installed():
+            writer(s5c, s5n, self.out, "q.npz", self.inputs, meta_extra={"input_npz_sha256": "07fccc1a"})
+        _, side = ec.read_npz_hashed(cap.side_path(self.out / "q.npz"))
+        self.assertEqual(json.loads(str(side["meta"]))["input_npz_sha256"], "07fccc1a")
+
+    def test_union_values_independent(self):
+        """The union histograms against an independent formula. In the stand-in, x_f = sum_{rows in f} w / denom_f,
+        so phi_f = vol_f / denom_f and the union density is sum_{rows in u} w_r vol_{f(r)} / (denom_{f(r)} vol_u):
+        a direct np.histogramdd on the union edges. This checks the per-row weights themselves (wpush, r), which
+        C-UNION (a) cannot see (phi_f makes (a) hold for ANY row weights)."""
+        c, s5c, s5n, rc = self.run_one()
+        _, side = ec.read_npz_hashed(cap.side_path(self.out / "p_g18_toy_1.npz"))
+        ue = [side[f"union_edges_{k}"] for k in range(5)]
+        inp = self.inputs
+        vol_f = ec.volume(EDGES).ravel()
+        vol_u = ec.volume(ue)
+        dn = inp["denom"].ravel()
+
+        def expect(gen, w):
+            fi = flat_index(gen, EDGES)
+            ok = fi >= 0
+            ww = np.zeros(len(w))
+            ww[ok] = w[ok] * vol_f[fi[ok]] / dn[fi[ok]]
+            h, _ = np.histogramdd(gen, bins=ue, weights=ww)
+            return h / vol_u
+        m = inp["pass_truth"]
+        push = np.random.default_rng(7).uniform(0.8, 1.2, int(m.sum()))            # the stand-in loop's push
+        res = expect(inp["MCgen"][m], push * inp["w_truth"][m])
+        r = np.random.default_rng(3).uniform(0.9, 1.1, inp["MCgen"].shape[0])       # the stand-in writer's r
+        tru = expect(inp["MCgen"][m], 2.0 * 0.5 * inp["w_truth"][m] * r[m])
+        for got, want in ((side["union_xsec"], res), (side["union_xtrue"], tru)):
+            nz = want != 0
+            self.assertTrue(np.all(got[~nz] == 0))
+            self.assertLess(float(np.max(np.abs(got[nz] / want[nz] - 1))), 1e-12)
+
+    def test_originals_restored(self):
+        s5c, s5n = stand_ins()
+        orig = (s5c.unfold, s5n.true_xsec, s5n.write_product)
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        with self.assertRaises(RuntimeError):
+            with c.installed():
+                raise RuntimeError("the writer crashed")
+        self.assertEqual((s5c.unfold, s5n.true_xsec, s5n.write_product), orig)
+
+    def test_side_not_matched_by_product_glob(self):
+        self.run_one()
+        self.assertEqual(sorted(x.name for x in self.out.glob("p_g18_toy_*.npz")), ["p_g18_toy_1.npz"])
+
+    def test_no_xtrue_no_union_xtrue(self):
+        self.run_one(truth=False)
+        _, side = ec.read_npz_hashed(cap.side_path(self.out / "p_g18_toy_1.npz"))
+        self.assertNotIn("union_xtrue", side)
+        self.assertFalse(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
+
+    # ------------------------------------------------------------------------- mutants: each must refuse
+
+    def assert_stopped(self, **kw):
+        with self.assertRaises(ec.Refused):
+            self.run_one(**kw)
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertFalse(cap.side_path(p).exists())
+        self.assertTrue(cap.stop_path(p).exists())
+        self.assertFalse(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
+
+    def test_mutant_xs_one_ulp(self):
+        self.assert_stopped(tamper_xs=lambda x: np.where(x != 0, np.nextafter(x, np.inf), x))
+
+    def test_mutant_xtrue_one_ulp(self):
+        self.assert_stopped(tamper_xt=lambda x: np.where(x != 0, np.nextafter(x, np.inf), x))
+
+    def test_mutant_two_unfolds(self):
+        self.assert_stopped(n_unfolds=2)
+
+    def test_mutant_shifted_index(self):
+        def bad(coords, edges):
+            f = flat_index(coords, edges)
+            k = np.flatnonzero(f >= 0)[:5]
+            f[k] = (f[k] + 1) % int(np.prod([len(e) - 1 for e in edges]))
+            return f
+        self.assert_stopped(flat=bad)
+
+    def test_mutant_existing_side(self):
+        s = cap.side_path(self.out / "p_g18_toy_1.npz")
+        s.parent.mkdir(parents=True)
+        s.write_bytes(b"old")
+        with self.assertRaises(ec.Refused):
+            self.run_one()
+        self.assertEqual(s.read_bytes(), b"old")                     # the existing file is never overwritten
+        self.assertTrue(cap.stop_path(self.out / "p_g18_toy_1.npz").exists())
+        self.assertEqual(list(s.parent.glob("*.partial-*")), [])     # no partial left behind
+
+    def test_require_new_out(self):
+        cap.require_new_out(self.out)               # absent: fine
+        self.out.mkdir()
+        cap.require_new_out(self.out)               # empty: fine
+        (self.out / "x").write_text("")
+        with self.assertRaises(ec.Refused):
+            cap.require_new_out(self.out)
+
+
+class Rerun(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.inputs = make_inputs()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def make(self, sub, **kw):
+        s5c, s5n = stand_ins(kw.pop("push_scale", 1.0))
+        writer(s5c, s5n, self.root / sub, "p.npz", self.inputs, **kw)
+        return self.root / sub / "p.npz"
+
+    def test_identical_and_per_run(self):
+        # per-run VALUES differ; the keys are on both sides (A3 §6: a per-run key may not appear on one side only)
+        a = self.make("a", meta_extra={"seconds_unfold": 1.0, "slurm_job": "0"})
+        b = self.make("b", meta_extra={"seconds_unfold": 99.0, "slurm_job": "1"})
+        self.assertTrue(cap.rerun_check(b, a, ec.sha256_file(a))["pass"])
+
+    def test_threads_differ_fails(self):
+        a, b = self.make("a"), self.make("b", meta_extra={"threads": 32})
+        self.assertFalse(cap.rerun_check(b, a, ec.sha256_file(a))["pass"])
+
+    def test_array_differs_fails(self):
+        a, b = self.make("a"), self.make("b", push_scale=1.0 + 1e-12)
+        self.assertFalse(cap.rerun_check(b, a, ec.sha256_file(a))["pass"])
+
+    PF = (("hypothesis.path", "hypothesis.sha256"), ("alternative.path", "alternative.sha256"))
+
+    def hyp(self, path, sha, alt=None):
+        return {"hypothesis": {"path": path, "label": "sJ", "sha256": sha}, "alternative": alt}
+
+    def test_path_moved_same_content_passes(self):
+        a = self.make("a", meta_extra=self.hyp("/pscratch/sd/j/josephrb/s5p-20260926/ratios/h.json", "ab"))
+        b = self.make("b", meta_extra=self.hyp("/global/cfs/restore/ratios/h.json", "ab"))
+        self.assertFalse(cap.rerun_check(b, a, ec.sha256_file(a))["pass"])           # strict without the ruling
+        res = cap.rerun_check(b, a, ec.sha256_file(a), self.PF)
+        self.assertTrue(res["pass"])
+        self.assertEqual(res["path_content"]["hypothesis.path"]["remade_path"], "/global/cfs/restore/ratios/h.json")
+
+    def test_path_moved_other_content_fails(self):
+        a = self.make("a", meta_extra=self.hyp("/old/h.json", "ab"))
+        b = self.make("b", meta_extra=self.hyp("/new/h.json", "cd"))
+        self.assertFalse(cap.rerun_check(b, a, ec.sha256_file(a), self.PF)["pass"])
+
+    def test_reference_without_sha_keeps_path_strict(self):      # §5 C-BIND (ii): excluded ONLY beside a sha
+        a = self.make("a", meta_extra=self.hyp("/old/h.json", None))
+        self.assertFalse(cap.rerun_check(self.make("b", meta_extra=self.hyp("/new/h.json", None)), a,
+                                         ec.sha256_file(a), self.PF)["pass"])                      # path moved
+        self.assertFalse(cap.rerun_check(self.make("c", meta_extra=self.hyp("/new/h.json", "ab")), a,
+                                         ec.sha256_file(a), self.PF)["pass"])                      # sha only in rerun
+        self.assertTrue(cap.rerun_check(self.make("d", meta_extra=self.hyp("/old/h.json", None)), a,
+                                        ec.sha256_file(a), self.PF)["pass"])                       # same path
+
+    def test_other_meta_still_strict_under_path_rule(self):
+        a = self.make("a", meta_extra=self.hyp("/old/h.json", "ab"))
+        b = self.make("b", meta_extra={**self.hyp("/new/h.json", "ab"), "threads": 32})
+        self.assertFalse(cap.rerun_check(b, a, ec.sha256_file(a), self.PF)["pass"])
+
+    def test_alternative_present_in_one_only_fails(self):
+        a = self.make("a", meta_extra=self.hyp("/old/h.json", "ab"))
+        b = self.make("b", meta_extra=self.hyp("/old/h.json", "ab", alt={"path": "/x", "sha256": "ee"}))
+        self.assertFalse(cap.rerun_check(b, a, ec.sha256_file(a), self.PF)["pass"])
+
+    OLD, NEW = "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248", "1" * 64
+
+    def test_a3_per_run_key_on_one_side_fails(self):
+        # A3 rev 4.1 §6: a per-run key present on either side must be present on both (grader compare_rerun)
+        for i, extra in enumerate(({"slurm_job": "1"}, {"refinement": {"seconds": 1.0, "n": 3}})):
+            a = self.make("a%d" % i, meta_extra=extra)
+            base = {"refinement": {"n": 3}} if "refinement" in extra else {}
+            b = self.make("b%d" % i, meta_extra=base)
+            res = cap.rerun_check(b, a, ec.sha256_file(a), per_run_symmetric=True)
+            self.assertFalse(res["pass"], extra)
+            self.assertEqual(res["a3"]["per_run_symmetric"]["one_sided"],
+                             ["slurm_job"] if "slurm_job" in extra else ["refinement.seconds"])
+        a = self.make("c", meta_extra={"slurm_job": "1", "refinement": {"seconds": 1.0}})
+        b = self.make("d", meta_extra={"slurm_job": "2", "refinement": {"seconds": 9.0}})
+        self.assertTrue(cap.rerun_check(b, a, ec.sha256_file(a), per_run_symmetric=True)["pass"])   # both: values free
+
+    def test_a3_pins_pair(self):
+        a = self.make("a", meta_extra={"pins_sha256": self.OLD})
+        b = self.make("b", meta_extra={"pins_sha256": self.NEW})
+        sa = ec.sha256_file(a)
+        self.assertFalse(cap.rerun_check(b, a, sa)["pass"])                                 # strict without the pair
+        res = cap.rerun_check(b, a, sa, pins_pair=(self.OLD, self.NEW), relocation_verdict="PASS")
+        self.assertTrue(res["pass"])
+        self.assertEqual((res["a3"]["pins_pair"]["saved"], res["a3"]["pins_pair"]["remade"]), (self.OLD, self.NEW))
+        for v in (None, "FAIL", "pass"):                                                    # only the verdict PASS
+            self.assertFalse(cap.rerun_check(b, a, sa, pins_pair=(self.OLD, self.NEW), relocation_verdict=v)["pass"])
+        c = self.make("c", meta_extra={"pins_sha256": "2" * 64})                            # another new sha
+        self.assertFalse(cap.rerun_check(c, a, sa, pins_pair=(self.OLD, self.NEW), relocation_verdict="PASS")["pass"])
+        d = self.make("d", meta_extra={"pins_sha256": self.NEW})                            # saved is not the old
+        self.assertFalse(cap.rerun_check(b, d, ec.sha256_file(d), pins_pair=(self.OLD, self.NEW),
+                                         relocation_verdict="PASS")["pass"])
+        e = self.make("e")                                                                  # pins missing in rerun
+        self.assertFalse(cap.rerun_check(e, a, sa, pins_pair=(self.OLD, self.NEW), relocation_verdict="PASS")["pass"])
+        f = self.make("f", meta_extra={"pins_sha256": self.NEW, "threads": 32})            # other meta still strict
+        self.assertFalse(cap.rerun_check(f, a, sa, pins_pair=(self.OLD, self.NEW), relocation_verdict="PASS")["pass"])
+        for bad in ((self.OLD, self.OLD), (self.OLD, "abc"), (self.OLD.upper(), self.NEW)):
+            with self.assertRaises(ec.Refused):
+                cap.rerun_check(b, a, sa, pins_pair=bad, relocation_verdict="PASS")
+
+    def test_wrong_manifest_sha_refused(self):
+        a, b = self.make("a"), self.make("b")
+        with self.assertRaises(ec.Refused):
+            cap.rerun_check(b, a, "0" * 64)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
