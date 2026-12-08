@@ -35,7 +35,9 @@ MUTANTS = {
     "KAON_CLASS_DROPS_K0L": (S, "kaon = (a == 321) | (a == 311) | (pdg == 130) | (pdg == 310)", "kaon = (a == 321) | (a == 311) | (pdg == 310)", T_S),
     # the grid and the gates
     "PZ_GATE_INCLUSIVE": (S, '"pz_lt_20": base & (f32(pz) < PZ_MU_MAX)', '"pz_lt_20": base & (f32(pz) <= PZ_MU_MAX)', T_S),
-    "Q3_UPPER_INCLUSIVE": (S, "(q3 >= lo_hi[0]) & (q3 < lo_hi[1])", "(q3 >= lo_hi[0]) & (q3 <= lo_hi[1])", T_S),
+    # (q3 < hi -> q3 <= hi is equivalent after the float32 cast: no float32 value equals 0.4, 0.6 or 1.2; the cast
+    # itself is FLOAT32_CAST_OFF. E_avail = 0 is exact, so its lower edge is observable.)
+    "EA_LOWER_EXCLUSIVE": (S, "(ea >= EA_CELL[0])", "(ea > EA_CELL[0])", T_S),
     "PMU_GATE_IS_PZ": (S, '"pmu_lt_20": base & (pmu > 1.5) & (pmu < PZ_MU_MAX)', '"pmu_lt_20": base & (pz < PZ_MU_MAX)', T_S),
     "PMU_LOWER_INCLUSIVE": (S, "(pmu > 1.5)", "(pmu >= 1.5)", T_S),
     "FLOAT32_CAST_OFF": (S, "    return np.asarray(x).astype(np.float32).astype(np.float64)", "    return np.asarray(x, np.float64)", T_S),

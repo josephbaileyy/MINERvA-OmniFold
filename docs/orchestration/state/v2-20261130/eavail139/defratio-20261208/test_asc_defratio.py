@@ -166,6 +166,8 @@ def make_rows(rng, n, designed=False):
             q3, pz, pt, w = 0.5, 10.0, 0.5, 12000.0   # raw weight 12000 is cut; scaled (x 0.25) it would not be
         elif u < 0.26:
             q3, w = 1.25, 9000.0                      # raw 9000 is kept (outside the cells)
+        elif u < 0.29:
+            pz, pt = 19.9999999, 0.0                  # float32 pz is 20.0: out of pz < 20; p_mu < 20 keeps it
         rows.append((parts, mu, lepE, pt, pz, q3, W, w))
     return rows
 
@@ -389,6 +391,8 @@ class TestEndToEnd(unittest.TestCase):
         self.assertTrue(any(r[7] == 12000.0 for r in fx.rows) and any(r[7] == 9000.0 for r in fx.rows))
         self.assertTrue(any(r[4] == 1.5 and r[3] == 0.0 for r in fx.rows))
         self.assertTrue(any(r[4] == 19.95 for r in fx.rows))
+        self.assertTrue(any(r[4] == 19.9999999 and f32(r[4]) == 20.0 for r in fx.rows))
+        self.assertTrue(any(not r[0][:r[1]] + r[0][r[1] + 1:] for r in fx.rows))   # a row with E_avail = 0 exactly
 
     def test_mc_stat_error_is_the_per_row_delta_method(self):
         fx = Fixture(seed=11)
