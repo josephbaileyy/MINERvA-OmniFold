@@ -42,7 +42,7 @@ MUTANTS = {
     "LOOP_STDIN_EATER": (CONNECT, 'test -e "$p" </dev/null || {', 'test -e "$p" && cat >/dev/null || {', T_UC),
     "DROP_DEVNULL_STAT": (CONNECT, 'stat -c "%X %s %n" "$p" </dev/null || exit 1', 'stat -c "%X %s %n" "$p" || exit 1',
                           T_UC),
-    "LOOP_READS_SSH_STDIN": (CONNECT, 'done <<< "$L"; echo CHECKED $k', 'done; echo CHECKED $k', T_UC),
+    "LOOP_READS_SSH_STDIN": (CONNECT, 'done < <(printf "%s\\n" "$L"); echo CHECKED $k', 'done; echo CHECKED $k', T_UC),
     "GLOB_ON": (CONNECT, "LIST_HEAD='set -f; L=$(cat);", "LIST_HEAD='L=$(cat);", T_UC),
     # condition 3: whitespace refuses before sending
     "WHITESPACE_ALLOWED_CANON": (CONNECT, "\n       or any(ch.isspace() for ch in p)]", "]", T_UC),

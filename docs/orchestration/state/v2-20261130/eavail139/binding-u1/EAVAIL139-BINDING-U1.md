@@ -337,9 +337,10 @@ built so that the next connect proves delivery rather than assuming it (the dire
 2. The remote script (`LIST_HEAD`) runs `set -f` and reads stdin once into a variable. It then prints
    `RECEIVED <count> <sha256 of the list>` before checking anything. The connect refuses unless that line is the
    count and sha256 of the list it sent, so a truncated or altered delivery refuses.
-3. The canonical loop (`CANON_SH`) walks its own copy from a here-string, with every inner command on `</dev/null`,
-   and prints `CHECKED <count>` at the end. The connect refuses unless the output is exactly those two lines and the
-   count is the list's, so a loop command that ate a path refuses. `MISSING` and `SYMLINK-COMPONENT` are unchanged.
+3. The canonical loop (`CANON_SH`) walks its own copy from a pipe (`done < <(printf …)`), with every inner command
+   on `</dev/null`. A here-string is not used: bash before 5.1 writes it to a temporary file in /tmp, outside the
+   job root. The loop prints `CHECKED <count>` at the end. The connect refuses unless the output is exactly
+   those two lines and the count is the list's, so a loop command that ate a path refuses. `MISSING` and `SYMLINK-COMPONENT` are unchanged.
    The symlink walk splits on `/` by parameter expansion, not `echo | tr`: a `</dev/null` on that `tr` would have
    emptied the walk silently.
 4. The purge-age loop (`ATIME_SH`) stats each path, with `stat` on `</dev/null`. The connect drops `RECEIVED` and

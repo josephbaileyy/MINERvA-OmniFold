@@ -171,12 +171,12 @@ ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF
 # INCIDENT 2 (2026-12-08; the director's ruling): a path list goes on stdin, one path per line, never in argv. U-C's
 # 677 paths (46,282 bytes in one ssh argv) were reset twice at the canonical check. The remote script reads stdin
 # once and prints RECEIVED <count> <sha256 of the list> before it checks anything. It then walks its own copy of the
-# list from a here-string, with every inner command on </dev/null, so no command in the loop can take a path meant
-# for the loop. The connect refuses unless RECEIVED is the list it sent: a truncated stdin refuses, never passes.
+# list from a pipe (process substitution: no temporary file on NERSC, where a bash < 5.1 here-string would write
+# one in /tmp), with every inner command on </dev/null, so no command in the loop can take a path meant for the loop. The connect refuses unless RECEIVED is the list it sent: a truncated stdin refuses, never passes.
 # ssh's rc 255 is TRANSPORT (no remote verdict), reported apart from the remote's MISSING / SYMLINK-COMPONENT.
 LIST_HEAD='set -f; L=$(cat); n=$(printf "%s\n" "$L" | wc -l); h=$(printf "%s\n" "$L" | sha256sum); echo RECEIVED $n ${h%% *}'
-CANON_SH="$LIST_HEAD"'; k=0; while IFS= read -r p; do q=; for c in ${p//\// }; do q=$q/$c; test -L "$q" </dev/null && { echo SYMLINK-COMPONENT $q; exit 1; }; done; test -e "$p" </dev/null || { echo MISSING $p; exit 1; }; k=$((k + 1)); done <<< "$L"; echo CHECKED $k'
-ATIME_SH="$LIST_HEAD"'; date +%s </dev/null; while IFS= read -r p; do stat -c "%X %s %n" "$p" </dev/null || exit 1; done <<< "$L"'
+CANON_SH="$LIST_HEAD"'; k=0; while IFS= read -r p; do q=; for c in ${p//\// }; do q=$q/$c; test -L "$q" </dev/null && { echo SYMLINK-COMPONENT $q; exit 1; }; done; test -e "$p" </dev/null || { echo MISSING $p; exit 1; }; k=$((k + 1)); done < <(printf "%s\n" "$L"); echo CHECKED $k'
+ATIME_SH="$LIST_HEAD"'; date +%s </dev/null; while IFS= read -r p; do stat -c "%X %s %n" "$p" </dev/null || exit 1; done < <(printf "%s\n" "$L")'
 # remote_list WHAT LIST SCRIPT STDOUT STDERR: SCRIPT runs remotely with LIST on stdin. Returns the remote's rc after
 # refusing on TRANSPORT (rc 255) or on a RECEIVED line that is not LIST's count and sha256.
 remote_list() {
