@@ -14,13 +14,19 @@ A12 swap guard: parent test dropped           SURVIVED (declared: unreachable: g
 A13 pre-link inode check dropped              KILLED by test_partial_swapped_before_link
 A14 post-link unlink trusts lstat(final)      KILLED by test_both_names_swapped_before_unlink
 A15 lift interpreter guard dropped            KILLED by test_lift_interpreter_guard
-A16 lift mount fstype not checked             KILLED by test_lift_mount_guard
-A17 lift mount: first match, not longest      KILLED by setUpClass, test_both_names_swapped_before_unlink, test_digest_mismatch_unlinks_own_partial, test_dtn_spelling_accepted
+A16 lift mount fstype not checked             KILLED by test_lift_mount_guard, test_lift_rows_split_on_the_kernel_separators_only
+A17 lift mount: first match, not deepest      KILLED by setUpClass, test_both_names_swapped_before_unlink, test_digest_mismatch_unlinks_own_partial, test_dtn_spelling_accepted
 A18 lift interpreter pin loosened             KILLED by test_lift_constants
-A19 mount line not recorded                   KILLED by test_lift_mount_longest_prefix_and_record, test_lift_mount_point_with_a_space
-A20 lift_check not called                     KILLED by test_lift_constants, test_lift_interpreter_guard, test_lift_mount_guard, test_lift_mount_longest_prefix_and_record
-A21 a CFS lstat before the lift check         KILLED by test_lift_constants, test_lift_interpreter_guard, test_lift_mount_guard
+A19 mount line not recorded                   KILLED by test_lift_later_mount_covers_the_gpfs_mount, test_lift_mount_longest_prefix_and_record, test_lift_mount_point_with_a_space
+A20 lift_check not called                     KILLED by test_lift_constants, test_lift_interpreter_guard, test_lift_later_mount_covers_the_gpfs_mount, test_lift_malformed_rows_refuse
+A21 a CFS lstat before the lift check         KILLED by test_lift_constants, test_lift_interpreter_guard, test_lift_later_mount_covers_the_gpfs_mount, test_lift_malformed_rows_refuse
 A22 only the visible row at the mount point is checked KILLED by test_lift_mount_guard
+A23 B1: a later covering mount accepted       KILLED by test_lift_later_mount_covers_the_gpfs_mount
+A24 B2: rows split by splitlines()            KILLED by test_lift_rows_split_on_the_kernel_separators_only
+A25 B2: fields split on any whitespace        KILLED by test_lift_malformed_rows_refuse, test_lift_rows_split_on_the_kernel_separators_only
+A26 B2: field count not checked               KILLED by test_lift_malformed_rows_refuse
+A27 B2: mount point not unescaped             KILLED by test_lift_mount_longest_prefix_and_record, test_lift_mount_point_with_a_space
+A28 B2: empty field accepted                  KILLED by test_lift_malformed_rows_refuse
 B1 hard links allowed in a tar                KILLED by test_hardlink_member_refused
 B2 member size not checked                    KILLED by test_member_wrong_size_or_missing
 B3 hsi rc ignored                             KILLED by test_hsi_fails
@@ -49,12 +55,20 @@ L5 GO sha gate dropped                        KILLED by test_gates
 L6 script pin gate dropped                    KILLED by test_gates, test_more_gates, test_sends_the_hashed_snapshot
 L7 remote command loses env -i on C           KILLED by test_fence_paths_current, test_sequence_and_stop
 L8 the checkout is sent, not the snapshot     KILLED by test_checkout_changed_between_copy_and_hash, test_sends_the_hashed_snapshot
-L9 the checkout is hashed, not the snapshot   KILLED by test_checkout_changed_between_copy_and_hash
-L10 snapshots left behind                     KILLED by test_sends_the_hashed_snapshot, test_tmpdir_others_can_write_refused
+L9 the checkout is hashed, not the snapshot   KILLED by test_checkout_changed_between_copy_and_hash, test_tmpdir_is_never_used
+L10 snapshots left behind                     KILLED by test_sends_the_hashed_snapshot, test_snapshot_parent_every_component_checked
 L11 ssh ProxyJump from the config             KILLED by test_ssh_pinned_options
 L12 ssh agent forwarding from the config      KILLED by test_ssh_pinned_options
 L13 ssh cert not pinned                       KILLED by test_ssh_pinned_options
-L14 TMPDIR parent not checked                 KILLED by test_tmpdir_others_can_write_refused
+L14 snapshot parent: owner not checked        KILLED by test_snapshot_parent_foreign_owner_refused
 L15 ssh reads the user config                 KILLED by test_ssh_pinned_options
 L16 ssh stdin can be nulled by config         KILLED by test_ssh_pinned_options
-mutants=58 killed=56 declared_survivors=2 undeclared_survivors=0 not_applied=0
+L17 snapshot parent: g/o write not checked    KILLED by test_snapshot_parent_every_component_checked
+L18 snapshot parent: symlink accepted         KILLED by test_snapshot_parent_symlink_refused
+L19 snapshot parent: ancestors not checked    KILLED by test_snapshot_parent_foreign_owner_refused
+L20 snapshot parent: sticky exception         KILLED by test_snapshot_parent_every_component_checked
+L21 snapshot made under $TMPDIR               KILLED by test_tmpdir_is_never_used
+L22 perl from PATH                            KILLED by test_absolute_helpers
+L23 caffeinate from PATH                      KILLED by test_absolute_helpers
+mutants=71 killed=69 declared_survivors=2 undeclared_survivors=0 not_applied=0
+rc=0

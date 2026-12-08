@@ -1,0 +1,2 @@
+account=codex-school CODEX_HOME=~/.codex-school model=gpt-6.2-sol effort=high sandbox=workspace-write cwd=/Users/josephbailey/ibu-chi-ops/ensemble-writer-20261207/draft-W/out reads=/Users/josephbailey/ensemble-writer-wt@ce9eda9120966107d0e4da6bfbbe828a681a691e start=2026-12-07T21:28:47Z
+rc=0 end=2026-12-07T21:41:25Z
