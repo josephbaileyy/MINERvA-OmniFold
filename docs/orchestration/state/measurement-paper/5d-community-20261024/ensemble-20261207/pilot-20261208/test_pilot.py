@@ -308,7 +308,8 @@ class Driver(unittest.TestCase):
                  "t2": {"cmd": ["--bkg=/anywhere/.tape/x.npz"]},         # any .tape component, as --opt=value
                  "t3": {"reads": {str(self.d / "link"): "0" * 64}},      # a read that is a symlink into a .tape
                  "t4": {"cmd": ["--argv-json", "{W}/in/argv.json"]},     # a JSON file the cmd names holds one
-                 "t5": {"cmd": ["--x", "{OUT}/../.tape/y"]}}             # a per-pass placeholder does not hide it
+                 "t5": {"cmd": ["--x", "{OUT}/../.tape/y"]},             # a per-pass placeholder does not hide it
+                 "t6": {"cmd": ["--bkg=rel/.tape/x.npz"]}}               # a RELATIVE path (cwd-resolved) too
         for name, kw in cases.items():
             a = self.attempt(name)
             a["cmd"] += kw.get("cmd", [])
