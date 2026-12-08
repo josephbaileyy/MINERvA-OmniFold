@@ -52,7 +52,8 @@ def scrub(src):
     src=re.sub(r"\\(section|subsection|subsubsection)\{([^}]*)\}",r"\\paragraph{\2 (earlier wording).}",src)
     return src
 parts=[("Sec.~5, Cross-section measurement (whole section as it stood before the rewrite)","sec5-old.tex"),
-       ("Records, comparison statistics: the paragraph on the distance with our covariance alone (as it stood before the correction)","statmethods-84-old.tex")]
+       ("Records, comparison statistics: the paragraph on the distance with our covariance alone (as it stood before the correction)","statmethods-84-old.tex"),
+       ("Sec.~5.1, the sentence on the summed covariances, cut from the rewritten text when the correlation scan replaced it (2026-12-08)","sec5-rewrite-cut-combined.tex")]
 hdr=r"""% Sec. 5 rewrite 2026-12-08 (Joseph, in the director-note session: "okay can you push sec 4 and 5 to overleaf when ready").
 % The note's Sec. 5 was rewritten shorter with Joseph. The earlier text is kept here VERBATIM (comments included), so every
 % removed sentence, footnote, and caption stays public and citable. The records paragraph on the distance with our covariance

@@ -5547,15 +5547,19 @@ def trim_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # rate-only distance on the published edges.
 S5R_QR = "2d-closeout/diag-qr-alone-vs-ref7-20261208/run.txt"  # PR #1874, merged in bd75b8dd
 S5R_VPUB = "2d-closeout/diag-vpub-rate-only-published-20261208/run.txt"  # PR #1875, merged in 5c2ae37b
-S5R_OVERRIDE = None  # the self-test plants altered receipt text here: {"qr": str, "vpub": str}
+S5R_RHO = "2d-closeout/ref7-rho-scan-receipt-20261208"  # PR #1879, merged in 51580e2a: the cross-correlation scan
+S5R_OVERRIDE = None  # the self-test plants altered receipt text here: {"qr": str, "vpub": str, "rho": str}
 
 
 def _s5r_receipt(key: str) -> str:
     if S5R_OVERRIDE is not None:
         t = S5R_OVERRIDE[key]
     else:
-        p = STATE / {"qr": S5R_QR, "vpub": S5R_VPUB}[key]
+        p = STATE / {"qr": S5R_QR, "vpub": S5R_VPUB, "rho": S5R_RHO + "/run.txt"}[key]
         t = p.read_text() if p.exists() else ""
+        if key == "rho":  # the scan's exit status as well as its last line
+            rc = STATE / S5R_RHO / "run.rc.txt"
+            t = t if rc.exists() and rc.read_text().split()[:1] == ["rc=0"] else ""
     return t if t.rstrip().endswith("RESULT: OK") else ""
 
 
@@ -5596,6 +5600,39 @@ def _s5r_oofvc_moves(d: dict, s: dict[str, str]) -> bool:
 def _s5r_quad_max(s: dict[str, str]) -> float:
     q = r10_records()["quad4"]["quadrants"]
     return max(abs(100 * (q[k]["sixteen"]["S16"] - q[k]["published"]["S"]) / q[k]["published"]["S"]) for k in ("QA", "QB", "QC", "QD"))
+
+
+def _s5r_rho_shape() -> tuple:
+    """(joint rho*, upper end of the joint N), shape, our grid, c = 1e-15, PRIMARY, families B and C (#1879 run.txt
+    section 5): D is [rho*, 1] and N is [0, N_hi]. C's 10 tau_205 sensitivity must leave the headline sets UNCHANGED,
+    or C does not enter (the director's ruling in the receipt's README)."""
+    t = _s5r_receipt("rho")
+    if "shape: joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED" not in t:
+        return ()
+    m = _s5r_one(r"ours c=1e-15  PRIMARY     shape JOINT D \[([0-9.]+), 1\.000\] \| N \[0\.000, ([0-9.]+)\] \| "
+                 r"rho\* ([0-9.]+)  \[B and C\]", t)
+    return (float(m[0]), float(m[1])) if m and m[0] == m[2] else ()
+
+
+def _s5r_rho_rate(s: dict[str, str]) -> bool:
+    """Rates: joint D none and joint N all of [0, 1], our grid, c = 1e-15, PRIMARY, B and C; sensitivity UNCHANGED."""
+    t = _s5r_receipt("rho")
+    return ("rate : joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED" in t
+            and _s5r_one(r"(ours c=1e-15  PRIMARY     rate  JOINT D none \| N \[0\.000, 1\.000\] \| rho\* none  \[B and C\])",
+                         t) != ())
+
+
+def _s5r_rho_nearly(s: dict[str, str]) -> bool:
+    """'nearly independent': the shapes' joint N ends below 0.1 and below the joint rho*."""
+    r = _s5r_rho_shape()
+    return bool(r) and r[1] < 0.1 and r[1] < r[0]
+
+
+def _s5r_shared(s: dict[str, str]) -> bool:
+    """The two results share data and flux: the statement Fig. muon-projections' caption and the records' comparison
+    statistics make (text consistency; no number)."""
+    return ("The two results share data and flux.}" in s["sec5_xsec.tex"]
+            and "the cross-covariance from the shared data and systematics is unavailable" in text("records_noteapp_statmethods.tex", s))
 
 
 def _s5r_closest_b(s: dict[str, str]) -> bool:
@@ -5684,6 +5721,16 @@ S5R_CLAIMS = (
      lambda s: _r11_omits(s) and _r11_nocov(s)),
     ("S5R-26 Sec. 5.3: every hydrocarbon prediction below the data in every high-pT cell (generators' record)",
      "In central value, every hydrocarbon prediction falls below the data in every high-$p_T$ cell", _highpt_margins),
+    ("S5R-28 Sec. 5.1: the integrated cross sections agree for every assumed correlation (PR #1879 run.txt: rate JOINT "
+     "D none, N [0, 1])",
+     "The integrated cross sections agree whether the two results are assumed independent or fully correlated.",
+     _s5r_rho_rate),
+    ("S5R-29 Sec. 5.1: the shapes agree only if the results are nearly independent (PR #1879 run.txt: shape JOINT N "
+     "[0, 0.084], below 0.1 and below rho*)",
+     "The shapes agree only if the results are nearly independent:", _s5r_rho_nearly),
+    ("S5R-30 Sec. 5.1: the two results share data and flux, so they are not independent (Fig. muon-projections caption; "
+     "records comparison statistics)",
+     "The two results share data and flux, so they are not independent.", _s5r_shared),
     ("S5R-27 Sec. 5.3: all three miss R08 and R14, and only those, by more than twice the per-cell uncertainty (R7-S1b)",
      "and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a "
      "test.", lambda s: _r7_twice()),
@@ -5726,6 +5773,10 @@ S5R_PRINTED = (
      r"a separate purity-subtracted check that adds hadronic mass is within \$([0-9.]+)\\%\$ of the 4D integral\.",
      lambda: tuple(100 * (float(x) - 1) for x in _s5r_one(r"gives an integral ([0-9.]+) times that of the corresponding 4D "
                                                           r"unfolding\.", text("records_r13_sec5.tex", load()))), "round"),
+    ("S5R-P12 Sec. 5.1: the shapes differ beyond the combined uncertainties above a correlation of about 0.1 (PR #1879 "
+     "run.txt: shape JOINT rho* 0.112, our grid, c = 1e-15)", "sec5_xsec.tex",
+     r"for any correlation above about ([0-9.]+), they differ beyond the combined uncertainties\.",
+     lambda: _s5r_rho_shape()[:1], "round"),
     ("S5R-P10 records statmethods: Q_R alone at the 1e-10 cutoff, 198 of 205 modes, 19.11 per bin (PR #1874)",
      "records_noteapp_statmethods.tex",
      r"and ([0-9.]+) when only the ([0-9]+) modes above \$10\^\{-10\}\\lambda_\{\\max\}\$ are kept",
@@ -6974,7 +7025,11 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-P8", S5, "In the 3D result, 41\\% of", "In the 3D result, 42\\% of"),
               ("S5R-P9", S5, "differ by at most $2.4\\%$ in", "differ by at most $2.5\\%$ in"),
               ("S5R-P11", S5, "is within $0.11\\%$ of the 4D integral", "is within $0.12\\%$ of the 4D integral"),
-              ("S5R-P10", "records_noteapp_statmethods.tex", "and 19.11 when only the 198 modes", "and 19.12 when only the 198 modes"))
+              ("S5R-P10", "records_noteapp_statmethods.tex", "and 19.11 when only the 198 modes", "and 19.12 when only the 198 modes"),
+              ("S5R-28", S5, "assumed independent or fully correlated", "assumed independent or partly correlated"),
+              ("S5R-29", S5, "only if the results are nearly independent:", "only if the results are strongly correlated:"),
+              ("S5R-30", S5, "so they are not independent.", "so they are independent."),
+              ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"))
     labs = {r[0].split(" ")[0]: r[0] for r in sec5r_claims(base)}
     for key, f, old_s, new_s in plants:
         if base[f].count(old_s) != 1:
@@ -6984,14 +7039,25 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  S5R: {old_s} -> {new_s}")
         else:
             caught += 1; print(f"  caught      S5R: {old_s} -> {new_s}")
-    qr, vp = _s5r_receipt("qr"), _s5r_receipt("vpub")
+    qr, vp, rh = _s5r_receipt("qr"), _s5r_receipt("vpub"), _s5r_receipt("rho")
     for key, rec, old_s, new_s in (("S5R-P3", "qr", "/ 205 = 21.9588   PASS", "/ 205 = 21.9688   PASS"),
                                    ("S5R-P5", "qr", "Jacobian shape = 4532.9723 (/204", "Jacobian shape = 4534.9723 (/204"),
                                    ("S5R-P6", "qr", "; rate-only = 0.0414", "; rate-only = 0.0424"),
                                    ("S5R-P6", "vpub", "rate-only  = 0.045033", "rate-only  = 0.046033"),
                                    ("S5R-P10", "qr", "/ 205 = 19.1059", "/ 205 = 19.1259"),
-                                   ("S5R-P3", "qr", "RESULT: OK", "RESULT: FAIL")):
-        t = {"qr": qr, "vpub": vp}
+                                   ("S5R-P3", "qr", "RESULT: OK", "RESULT: FAIL"),
+                                   ("S5R-P12", "rho", "shape JOINT D [0.112, 1.000] | N [0.000, 0.084] | rho* 0.112",
+                                    "shape JOINT D [0.312, 1.000] | N [0.000, 0.284] | rho* 0.312"),
+                                   ("S5R-P12", "rho", "shape: joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED",
+                                    "shape: joint D and N with C at tau_205 vs at 10 tau_205: CHANGED"),
+                                   ("S5R-29", "rho", "shape JOINT D [0.112, 1.000] | N [0.000, 0.084] | rho* 0.112",
+                                    "shape JOINT D [0.112, 1.000] | N [0.000, 0.104] | rho* 0.112"),
+                                   ("S5R-28", "rho", "ours c=1e-15  PRIMARY     rate  JOINT D none | N [0.000, 1.000] | rho* none",
+                                    "ours c=1e-15  PRIMARY     rate  JOINT D [0.900, 1.000] | N [0.000, 0.899] | rho* 0.900"),
+                                   ("S5R-28", "rho", "rate : joint D and N with C at tau_205 vs at 10 tau_205: UNCHANGED",
+                                    "rate : joint D and N with C at tau_205 vs at 10 tau_205: CHANGED"),
+                                   ("S5R-28", "rho", "RESULT: OK", "RESULT: FAIL")):
+        t = {"qr": qr, "vpub": vp, "rho": rh}
         if t[rec].count(old_s) != 1:
             ok = False; print(f"  NOT FOUND   S5R receipt mutation {old_s!r}"); continue
         t[rec] = t[rec].replace(old_s, new_s)

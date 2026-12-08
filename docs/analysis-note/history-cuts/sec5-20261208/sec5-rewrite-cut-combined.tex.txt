@@ -1,0 +1,1 @@
+Adding the two covariances counts the shared data and flux uncertainties twice and gives $\fpeval{round(\chiCombined,2)}$ per bin.
