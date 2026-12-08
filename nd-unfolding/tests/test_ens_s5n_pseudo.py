@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
 import sys
 import tempfile
 import types
@@ -166,6 +167,8 @@ class Wrapper(unittest.TestCase):
         self.assertEqual(w.run(argv(out, "--pseudo-seeds", "5:6"), mods, definition="135"), w.RC_STOP)
         rec = json.loads(next((out / cap.SIDE_DIR).glob("RUN-*.json")).read_text())
         self.assertFalse(rec["complete"]["pass"])
+        self.assertEqual(rec["hostname"], socket.gethostname())       # C-REPEAT's node (null off Slurm)
+        self.assertIn("node", rec)
         self.assertTrue(cap.stop_path(out / "nominal_a0_s5.npz").exists())
 
 

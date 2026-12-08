@@ -28,8 +28,8 @@ correctly leave it uncalled.
 | `nd-unfolding/ensemble/ens_s5p_nullexp.py` | `run -- <argv>`, `rerun-check`; default hooks; dev flags allowed and recorded (F0 row 4 is expectation mode) |
 | `nd-unfolding/ensemble/ens_pvl_unfold.py` | `run -- <argv>`, `rerun-check`; hooks `pvl_unfold.unfold` (+ `pvl_unfold.onc`) and `pvl_lib.closure_inputs` |
 | `nd-unfolding/ensemble/overlay_check.py` | proof that a CODE_PIN deploy's overlay is inert (the director's condition 2) |
-| `nd-unfolding/tests/test_ens_*.py`, `test_overlay_check.py`, `test_code_guard.py` | 113 tests in 7 files; `tests-out.txt` |
-| `mutants_wrappers.py` → `mutants-wrappers-out.txt` | 88 hand mutants on a temp copy, baseline first |
+| `nd-unfolding/tests/test_ens_*.py`, `test_overlay_check.py`, `test_code_guard.py` | 114 tests in 7 files; `tests-out.txt` |
+| `mutants_wrappers.py` → `mutants-wrappers-out.txt` | 95 hand mutants on a temp copy, baseline first |
 
 Run the tests from the checkout: `python3 -B nd-unfolding/tests/<file>.py`. `test_ens_ll5d_lat.py` extracts the
 producer modules from ONE commit, `40112a3e7`, with `git archive` into a temporary directory, and checks the grader's
@@ -95,9 +95,18 @@ through `LR_REPO` if that is set.
     merges, the wrapper's own rule (1) becomes redundant with `check_rerun`'s, and M79/M80 will survive as
     equivalents. The mutant record below is against main's blob.
 
+14. **Each attempt's node** (ibu-chi, from tier3-design's report, 2026-12-08). C-REPEAT ("on ANOTHER node") and
+    V2-F2D §3.4 need it. Every run record (`RUN-*.json`) and every STOP file carries `node` (`SLURMD_NODENAME`; null
+    off Slurm, and the class verifier refuses a null one) and `hostname`. These are the same two keys as ibu-chi's
+    `ensemble_data` record (`writer/ensemble-run-node-20261208` @ 08ca9b7c), through one helper,
+    `ens_capture.attempt_node`. Side files never carry them (decision 6; `test_happy_path` pins the side meta's keys).
+15. **No LL5D seed is restated.** `test_ens_ll5d_b.py` reads `ll5d.STAT_SEED` from the checkout's `ll5d.py` by AST,
+    because LL5D's seed range is LL5D's alone (`test_ll5d.py Seeds`; ci_local at 6e8b3226 failed on the restated
+    pair).
+
 ## Mutants
 
-88 hand mutants (M79–M88 are A3 §6's rules), run by `mutants_wrappers.py`. The equivalent survivors, declared in the runner:
+95 hand mutants (M79–M88 are A3 §6's rules; M89–M95 the attempt's node), run by `mutants_wrappers.py`. The equivalent survivors, declared in the runner:
 - M15: `refused is None` is redundant with `rc`.
 - M20, M21: the truth's constant factor, by φ_f's scale invariance.
 - M33: `and`→`or` on the null parent; the differing `alternative` still fails the strict meta comparison.

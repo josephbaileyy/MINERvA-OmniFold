@@ -46,6 +46,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import types
@@ -68,6 +69,14 @@ def side_path(product: Path) -> Path:
     product = Path(product)
     stem = product.name[:-4] if product.name.endswith(".npz") else product.name
     return product.parent / SIDE_DIR / (stem + SIDE_SUFFIX)
+
+
+def attempt_node() -> dict:
+    """Where this attempt ran, for its run record and STOP file: C-REPEAT ("on ANOTHER node") and V2-F2D section 3.4
+    need it (tier3-design, 2026-12-08). The same two keys as ensemble_data's record (ibu-chi, 2026-12-08), so one
+    verifier reads every class. `node` is null off Slurm; the class verifier refuses a null one. Never in a side
+    file, whose meta a repeat on another node must reproduce."""
+    return {"node": os.environ.get("SLURMD_NODENAME"), "hostname": socket.gethostname()}
 
 
 def stop_path(product: Path) -> Path:
@@ -266,7 +275,7 @@ class UnionCapture:
         p = stop_path(product)
         p.parent.mkdir(parents=True, exist_ok=True)
         ec.write_json_atomic(p, {"schema": SCHEMA_SIDE, "verdict": "STOP", "product": product.name, "why": why,
-                                 "code_sha256": code_digests(self.extra_code)})
+                                 "code_sha256": code_digests(self.extra_code), **attempt_node()})
 
     # ------------------------------------------------------------------------------------------- install
 

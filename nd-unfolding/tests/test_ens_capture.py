@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import sys
 import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -193,6 +195,18 @@ class Capture(unittest.TestCase):
             self.run_one(meta_extra={"definition": "139"})
         self.assertFalse(cap.side_path(self.out / "p_g18_toy_1.npz").exists())
         self.assertTrue(cap.stop_path(self.out / "p_g18_toy_1.npz").exists())
+
+    def test_stop_file_names_the_attempts_node(self):
+        """C-REPEAT ("on ANOTHER node") and V2-F2D section 3.4 (2026-12-08): a STOP file names the attempt's Slurm node
+        and host, under ensemble_data's two keys; off Slurm `node` is present and null."""
+        with mock.patch.dict(os.environ, {"SLURMD_NODENAME": "nid001234"}):
+            with self.assertRaises(ec.Refused):
+                self.run_one(meta_extra={"definition": "139"})
+        stop = json.loads(cap.stop_path(self.out / "p_g18_toy_1.npz").read_text())
+        self.assertEqual((stop["node"], stop["hostname"]), ("nid001234", socket.gethostname()))
+        with mock.patch.dict(os.environ):
+            os.environ.pop("SLURMD_NODENAME", None)
+            self.assertEqual(cap.attempt_node(), {"node": None, "hostname": socket.gethostname()})
 
     def test_unknown_definition_refused(self):
         s5c, s5n = stand_ins()

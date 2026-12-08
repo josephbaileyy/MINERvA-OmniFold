@@ -183,7 +183,7 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "a2": plan, "definition": definition,
               "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
-              "slurm_job": os.environ.get("SLURM_JOB_ID"), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard}
+              "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard}
     rc, refused = None, None
     try:
         with a2_override(mods["ll5d_b"], plan), c.installed():

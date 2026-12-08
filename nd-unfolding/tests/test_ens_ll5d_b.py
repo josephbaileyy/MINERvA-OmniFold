@@ -7,12 +7,14 @@ import argparse
 import ast
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -100,8 +102,10 @@ class Wrapper(unittest.TestCase):
     def test_toys_pass(self):
         mods, seen = make_mods()
         out = self.root / "u"
-        self.assertEqual(w.run(argv(out), None, mods, definition="135"), 0)
+        with mock.patch.dict(os.environ, {"SLURMD_NODENAME": "nid001234"}):
+            self.assertEqual(w.run(argv(out), None, mods, definition="135"), 0)
         rec = self.record(out)
+        self.assertEqual((rec["node"], rec["hostname"]), ("nid001234", socket.gethostname()))   # C-REPEAT's node
         self.assertTrue(rec["complete"]["pass"])
         self.assertEqual(len(rec["side_files"]), 2)
         self.assertEqual(seen, [tuple(range(1, 51))])     # no override for a non-stat role

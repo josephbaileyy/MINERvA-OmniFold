@@ -99,6 +99,14 @@ M = [
  ('ensemble/ens_capture.py', ' and all(v["pass"] for v in a3.values()))', ')'),
  ('ensemble/ens_capture.py', '        s_meta.pop("pins_sha256", None)\n        r_meta.pop("pins_sha256", None)', '        pass'),
  ('ensemble/ens_capture.py', 'all(c in "0123456789abcdef" for c in x)', 'all(c in "0123456789abcdefABCDEF" for c in x)'),
+ # M89-M95: each attempt's node in its run record and STOP file (C-REPEAT, V2-F2D section 3.4; 2026-12-08)
+ ('ensemble/ens_ll5d_b.py', '**cap.attempt_node(), ', ''),
+ ('ensemble/ens_s5n_pseudo.py', '**cap.attempt_node(), ', ''),
+ ('ensemble/ens_s5p_nullexp.py', '**cap.attempt_node(), ', ''),
+ ('ensemble/ens_pvl_unfold.py', '**cap.attempt_node(), ', ''),
+ ('ensemble/ens_capture.py', 'code_digests(self.extra_code), **attempt_node()}', 'code_digests(self.extra_code)}'),
+ ('ensemble/ens_capture.py', 'os.environ.get("SLURMD_NODENAME")', 'os.environ.get("SLURM_JOB_ID")'),
+ ('ensemble/ens_capture.py', '"hostname": socket.gethostname()}', '"hostname": None}'),
 ]
 TESTS = ["tests/test_ens_capture.py", "tests/test_ens_ll5d_b.py", "tests/test_ens_s5n_pseudo.py",
          "tests/test_ens_s5p_nullexp_pvl.py", "tests/test_overlay_check.py", "tests/test_code_guard.py",

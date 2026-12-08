@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
 import sys
 import tempfile
 import types
@@ -80,6 +81,8 @@ class NullExp(unittest.TestCase):
         self.assertEqual(sides, [f"cal_sJ_s{s}.union.npz" for s in (100, 101, 102)])
         rec = json.loads(next((out / cap.SIDE_DIR).glob("RUN-*.json")).read_text())
         self.assertEqual(rec["development_flags"], ["--expectation", "--no-nuisance"])
+        self.assertEqual(rec["hostname"], socket.gethostname())       # C-REPEAT's node (null off Slurm)
+        self.assertIn("node", rec)
         _, side = ec.read_npz_hashed(out / cap.SIDE_DIR / "cal_sJ_s100.union.npz")
         self.assertIn("union_xtrue", side)
 
@@ -226,6 +229,8 @@ class Pvl(unittest.TestCase):
         self.assertEqual(wp.run(pargv(out), mods, definition="135"), wp.RC_STOP)
         rec = json.loads(next((out.parent / cap.SIDE_DIR).glob("RUN-*.json")).read_text())
         self.assertEqual(rec["refused"], "SystemExit(2)")
+        self.assertEqual(rec["hostname"], socket.gethostname())       # C-REPEAT's node, on a STOPped attempt too
+        self.assertIn("node", rec)
 
     def test_rerun_check_moved_ratio(self):
         a_out, b_out = self.root / "saved" / "x.npz", self.root / "remade" / "x.npz"
