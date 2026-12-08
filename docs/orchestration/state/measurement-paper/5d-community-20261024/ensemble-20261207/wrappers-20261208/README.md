@@ -95,6 +95,15 @@ through `LR_REPO` if that is set.
     merges, the wrapper's own rule (1) becomes redundant with `check_rerun`'s, and M79/M80 will survive as
     equivalents. The mutant record below is against main's blob.
 
+    Update (2026-12-08): that change merged (#1859, 5595b73e); main's `ensemble_common.py` is now blob `1ff8b777`.
+    Against it, the wrapper's rule (1) is redundant with `check_rerun`'s, so M79/M80 are equivalent survivors there.
+    The mutant record below was run against the earlier blob `170b6ce7` and has not been re-run.
+
+    A3 rev 4.1 (merged, #1863 at 8ac7ba06), §6, re-checked on 2026-12-08: its symmetric presence over ENSEMBLE §5's six
+    per-run keys is `per_run_symmetric` over `ec.PER_RUN` (the same six); its exact pins pair (old `5adcd576…` → the
+    bound new sha256, only after the relocation check passes) is `pins_pair` with `relocation_verdict == "PASS"`. They
+    match. The old sha256 is an argument (`--pins-old`), so the launch package must bind it to `5adcd576…` in full.
+
 14. **Each attempt's node** (ibu-chi, from tier3-design's report, 2026-12-08). C-REPEAT ("on ANOTHER node") and
     V2-F2D §3.4 need it. Every run record (`RUN-*.json`) and every STOP file carries `node` (`SLURMD_NODENAME`; null
     off Slurm, and the class verifier refuses a null one) and `hostname`. These are the same two keys as ibu-chi's
