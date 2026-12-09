@@ -43,3 +43,9 @@ REVIEWED_NARROWING_COST goes 23 -> 24. Enumerated with and without the table: on
 (nd-unfolding/s5p_input_dumps.py, 8ea98b26), and none leaves.
 
 After all three edits: verify_hash_bindings.py rc 0; pytest nd-unfolding/tests/test_hash_bindings.py 33 passed.
+
+Re-count at the PR:head merge of main 40eab5cb (2026-12-09). Main had moved 192 -> 194 (b225ea9c: LR's re-pilot and
+final-members tables), so this package, merging second, re-counts as the director ruled. receipt_inventory() over
+every live receipt, with and without tables/latredump.json, on the merged tree: without it 194 / b225ea9c (main's
+constants exactly); with it 205 / af10353b. The same eleven ADDED as above, nothing removed or repointed.
+The constants are now 205 / af10353bac7d5bf9325ae4d05e9f99c581510c38588467ce9f9e13efaa0a6390.

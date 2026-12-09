@@ -278,10 +278,13 @@ eav139's fetch must land within the scratch retention window.
 
 ## Commit-gate rulings needed
 
-- `verify_hash_bindings.py`'s receipt-binding inventory goes 192 → 203: the roster and the ten references that
-  `tables/latredump.json` pins.
+- `verify_hash_bindings.py`'s receipt-binding inventory: this package's delta (192 → 203: the roster and the ten
+  references that `tables/latredump.json` pins) was ACCEPTED by the director on 2026-12-09. Main had moved to 194 (LR's
+  re-pilot tables), so at the PR:head merge it was re-counted on main: 194 → 205 (`af10353b`), the same eleven ADDED,
+  nothing removed or repointed (`binding-delta.txt`).
 - `test_hash_bindings.py`: the dumper's revision pin joins `REVIEWED_REVISION_PINNED`, and `REVIEWED_NARROWING_COST`
   goes 23 → 24.
 
-Both are PENDING the director's ruling, as rulings (a) and the second ruling were for the pilot. The enumeration and
+The inventory delta is ruled (above). The `test_hash_bindings.py` change is PENDING the director's ruling, as rulings
+(a) and the second ruling were for the pilot. The enumeration and
 the power tests are in `binding-delta.txt`.
