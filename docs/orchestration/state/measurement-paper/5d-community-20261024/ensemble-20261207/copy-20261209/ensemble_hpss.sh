@@ -35,9 +35,13 @@ TARP=$H/$R.tar.part
 set -o noclobber
 export LC_ALL=C
 bail() { echo "STOP (nothing archived): $*"; exit 9; }
-case "$DEST$LIST$LIST_SHA$SUMS_SHA$H$R$LANE$PY$CODE$HPSS_PY_SHA$COPY_PY_SHA" in *__*) bail "an unfilled launcher value";; esac
+for v in "$DEST" "$LIST" "$LIST_SHA" "$SUMS_SHA" "$H" "$R" "$LANE" "$PY" "$CODE" "$HPSS_PY_SHA" "$COPY_PY_SHA"; do
+  case "$v" in ""|__*__) bail "an unfilled launcher value";; esac   # each value alone: a path may hold "__"
+done
 for t in hsi hpssquota sha256sum awk cmp tar tee mkfifo grep; do command -v "$t" > /dev/null || bail "no $t on $(hostname)"; done
 [ -x "$PY" ] || bail "no $PY"
+[[ $R =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$ ]] || bail "the archive name $R is not [A-Za-z0-9._-]"
+[[ $H =~ ^(/[A-Za-z0-9._-]+)+$ ]] || bail "the HPSS directory $H is not a plain absolute path"
 [ -n "$SLURM_JOB_ID" ] || bail "not inside a Slurm job (the CFS copy is read from a job, never a login node)"
 for f in "ensemble_hpss.py:$HPSS_PY_SHA" "ensemble_copy.py:$COPY_PY_SHA"; do
   s=$(sha256sum < "$CODE/${f%%:*}" | cut -d' ' -f1)
@@ -65,7 +69,8 @@ echo "HPSS used $used of $quota bytes; the archive needs about $need"
 [ $(( used + need )) -le "$quota" ] || bail "the archive does not fit the HPSS quota"
 hsi -q "mkdir -p $H" 2>&1 || bail "hsi mkdir $H"
 hsi -q "ls -l $H" > "$O/hsi-ls-before.txt" 2>&1 || bail "hsi could not list $H"
-grep -Eq "(^|[[:space:]/])\.?$R\.(tar|tar\.part|put-pilot)\$" "$O/hsi-ls-before.txt"; g=$?
+Re=$(printf '%s' "$R" | sed 's/[.]/[.]/g')     # R is [A-Za-z0-9._-] (checked above): only "." is special to grep -E
+grep -Eq "(^|[[:space:]/])\.?$Re\.(tar|tar\.part|put-pilot)\$" "$O/hsi-ls-before.txt"; g=$?
 case "$g" in 0) bail "$H already holds an archive or pilot name";; 1) echo "no archive name in $H";; *) bail "grep rc $g";; esac
 PILOT="$H/.$R.put-pilot"
 printf 'ensemble copy hsi pilot %s\n' "$(date -u +%FT%TZ)" > "$O/pilot.txt"

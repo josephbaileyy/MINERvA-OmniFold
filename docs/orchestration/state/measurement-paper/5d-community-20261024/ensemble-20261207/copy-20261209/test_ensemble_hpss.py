@@ -193,6 +193,11 @@ class BeforeHpss(Harness):
                 self.assert_stopped(rc, out, "an unfilled launcher value")
                 self.assertFalse(self.lane.exists())
 
+    def test_a_filled_value_holding_a_double_underscore_is_not_unfilled(self):
+        rc, out = self.run_it(ARCHIVE_NAME="ens__copy")
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((self.hpss / H.lstrip("/") / "ens__copy.tar").exists())
+
     def test_the_code_must_be_at_its_pins(self):
         rc, out = self.run_it(HPSS_PY_SHA="0" * 64)
         self.assert_stopped(rc, out, "ensemble_hpss.py is %s, not its pin" % sha((HERE / "ensemble_hpss.py").read_bytes()))
@@ -278,6 +283,31 @@ class BeforeHpss(Harness):
     def test_the_pilot(self):
         rc, out = self.run_it(env={"STUB_PILOT_FAIL": "1"})
         self.assert_stopped(rc, out, "pilot failed")
+
+    def test_an_unsafe_archive_name_or_hpss_dir_refuses(self):
+        for over, needle in (({"ARCHIVE_NAME": "a+b"}, "is not [A-Za-z0-9._-]"), ({"ARCHIVE_NAME": "-x"}, "is not [A-Za-z0-9._-]"),
+                             ({"HPSS_DIR": "/home/j/a+b"}, "not a plain absolute path"),
+                             ({"HPSS_DIR": "home/j"}, "not a plain absolute path")):
+            with self.subTest(over=over):
+                rc, out = self.run_it(**over)
+                self.assertEqual(rc, 9, out)
+                self.assertIn(needle, out)
+                self.assertFalse(self.lane.exists())
+
+    def test_a_dot_in_the_archive_name_matches_only_a_dot(self):
+        """The name check escapes '.', so an existing 'ensXcopy.tar' is not taken for 'ens.copy.tar' (and the reverse
+        miss, an existing 'ens.copy.tar' unseen, cannot happen)."""
+        d = self.hpss / H.lstrip("/")
+        d.mkdir(parents=True)
+        (d / "ensXcopy.tar").write_bytes(b"other")
+        rc, out = self.run_it(ARCHIVE_NAME="ens.copy")
+        self.assertEqual(rc, 0, out)
+        (d / "ens.copy.tar").unlink()
+        shutil.rmtree(self.lane)
+        (d / "ens.copy.tar.part").write_bytes(b"old")
+        rc, out = self.run_it(ARCHIVE_NAME="ens.copy")
+        self.assertEqual(rc, 9, out)
+        self.assertIn("already holds an archive or pilot name", out)
 
     def test_an_existing_name_refuses(self):
         for name in (R + ".tar", R + ".tar.part", "." + R + ".put-pilot"):

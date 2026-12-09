@@ -1,5 +1,6 @@
-"""ENSEMBLE §7 item 3, step 1: copy one class's verified outputs from pscratch to a NEW CFS directory, inside a COMPUTE job
-(cov2d, 2026-12-09: not dtn01, whose pscratch spelling differs; never a login node, since login x CFS is banned).
+"""ENSEMBLE §7 item 3, step 1: copy one class's verified outputs from pscratch to a NEW CFS directory, inside a Slurm job
+(cov2d, 2026-12-09: "a COMPUTE job (regular or xfer QOS)"; not dtn01, whose pscratch spelling differs; never from a
+login session, since login x CFS is banned). sbatch_ensemble_copy.sh runs it in an xfer-QOS job.
 
     python3 -I -B -S ensemble_copy.py --stage STAGE --list LIST.tsv --expect-list-sha256 SHA \\
         --dest-parent DEST_PARENT --dest-name NAME --cap-bytes N

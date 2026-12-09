@@ -81,11 +81,11 @@ echo "wrapper porcelain=[$st] head=$h"
 cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 ba3a6bd00991f48715c42017ad3d7a705b7cf5b335079620268a7670f3965acb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
-177c29c32aab25e8522265ef4276df497f77e53784af2f1107fdf78485da5c8c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
-2dcbc379c1f28467bf1e8e6df420785909c4a402738a0e91131086c2b8bf84a8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+200dba2c46c41aa79818b399b6e9470888170fd8547dd7ec695a565857ea0265  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
+d1309968e89d12d0f528e449a623eb4656dc2e322effcacbeedc3dc380fc45f6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
 da9fab2eb780f01db15f510c93609478b381440768620593427b6938a372906f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
 e0fcd33ab121667a5ac831e2161b0ef4e4d5ba43c3a2103a57d31dcb2d946328  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
-097948cc3802d30fa038b0027704755f6144f745f0b7204ef5d616ed82b56932  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
+fda7f23e9184d60cd824151d492f42eb085cdcc72aefba184c5c4899b7c3e94b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
 85744dbe46da36dc1648c61e2fe3336e9717f6e753467a81f04530c42f2ee678  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
 cc3585b494ec88ec8890c4fca22b1fb805cc352cc66b9f012cf451d4ee53cf89  nd-unfolding/ensemble/ensemble_common.py
 SUMS

@@ -7,7 +7,7 @@ A row names the class's pscratch stage and the class verifier's pinned inputs (f
 copy's directory name and byte cap (for ensemble_copy.py), the HPSS directory and archive name (for ensemble_hpss.sh)
 and the three jobs' time limits. Every value must match a strict pattern, so a printed line is safe to `eval`:
 absolute paths of [A-Za-z0-9._/+-] with no empty, `.`, `..` or `.tape` component; sha256 as 64 hex; names of
-[A-Za-z0-9._+-]; times HH:MM:SS. A row that is missing, has an unknown or missing key, or holds a bad value refuses
+[A-Za-z0-9._-] (no character grep -E reads as an operator, but the dot, which ensemble_hpss.sh escapes); times HH:MM:SS. A row that is missing, has an unknown or missing key, or holds a bad value refuses
 (exit 2). The repeats table and its sha256 are both given or both null.
 """
 import json
@@ -16,7 +16,7 @@ import sys
 
 SCHEMA = "ensemble-copy-specs/1"
 PATH = re.compile(r"^(/[A-Za-z0-9._+-]+)+$")
-NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$")
+NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 CLASS = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 HEX = re.compile(r"^[0-9a-f]{64}$")
 TL = re.compile(r"^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$")
