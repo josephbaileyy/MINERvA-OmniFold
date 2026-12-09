@@ -127,12 +127,13 @@ python3 -B fill_pins.py --check
     - **C13** (pass-1 realpath): `lstat_dirs` already refuses a symlinked component, and the path is normalized by
       the fence;
     - **C16** (the copied size): pass 1 fixes the size, and the unchanged key after the read fixes it again.
-- **Run 2** (the eight, `--only`): PENDING.
+- **Run 2** at `2884f32a` (`mutants-ensemble-copy-run2.txt`, `--only` the eight): baseline PASS, **8 of 8 killed**. All 98 are
+  now killed except the two declared equivalents.
 
 ## Still to do
 
-- Mutant run 2 (the eight survivors), then the PR:head checks and the PR (stacked on #1918, whose class verifier the
-  list builder imports).
+- The PR (stacked on #1918, whose class verifier the list builder imports). Once #1918 merges: merge main in, change
+  the base to main (no rebase), and regenerate the manifest before any CI grant.
 - ONE codex read of the whole package on codex-school2, after its 2026-12-10 07:42Z reset.
 - cov2d's fence review, then CI on a grant.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
