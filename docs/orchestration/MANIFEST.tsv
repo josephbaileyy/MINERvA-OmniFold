@@ -1017,7 +1017,6 @@ docs/orchestration/state/2d-closeout/c04-repair/scripts/run_repair.sh	tracked	MA
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/DISPOSITIONS-rev11.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/INCIDENT-20261201-CV-ATIME.md	tracked	MACHINE	state-artifact	2d-closeout	20261201	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
-docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/backup-44b70ea5.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/baseline-final.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/baseline-post.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/cov2d-window-guard.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -1056,6 +1055,7 @@ docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/survivors-final.
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/test_cov2d_condb_guard.out.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/test_cov2d_condb_guard.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/test_rev11_helpers.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/tests/backup-44b70ea5.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/wl-harness-r11.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/wl-harness.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/wl-r11-run.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
