@@ -1,0 +1,142 @@
+# test_pilot_c.py (sha256 0c8d506a39043e9b1f6cc17ee69258cd4603cb8d83f789dfbe9ad8f377cdd96b, the fix 65e384ea's) run against 291c100c's package (read 1's head), in the mirror
+# ~/ensemble-repilot-mirror-wt detached at 291c100c with only test_pilot_c.py replaced; restored after. rc=1.
+# The STOP tests for read 1's BLOCKING findings fail here: B1 test_another_spelling_of_ensemble_data_is_refused,
+# test_a_relative_file_option_is_refused, test_file_options_are_ensemble_datas; B2
+# test_submit_needs_a_committed_passing_smoke_at_the_same_m; B3 test_step_cert_gate_fails_closed and
+# test_cert_gate_fails_closed (1234567890: 10 digits passed the old first gate); B4
+# test_pin_check_takes_no_tag_and_checks_the_hasher. INCIDENTAL: test_modes, test_sends_the_mode and
+# test_inner_pins_against_m fail because the old launcher calls 'git cat-file -e', which the fix's fake git no
+# longer serves (the fix uses 'cat-file -t'); they are not evidence of a defect.
+....FF..F.....FFFFFFF........
+======================================================================
+FAIL: test_a_relative_file_option_is_refused (__main__.InputRoots.test_a_relative_file_option_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 178, in test_a_relative_file_option_is_refused
+    self.assertEqual(self.run_check(doc), 1, argv)
+AssertionError: 0 != 1 : ['--npz', 'relative.npz']
+
+======================================================================
+FAIL: test_another_spelling_of_ensemble_data_is_refused (__main__.InputRoots.test_another_spelling_of_ensemble_data_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 169, in test_another_spelling_of_ensemble_data_is_refused
+    self.assertEqual(self.run_check(self.edit_cmd("m1-float32", respell(spelling))), 1, spelling)
+AssertionError: 0 != 1 : {W}/nd-unfolding/ensemble/./ensemble_data.py
+
+======================================================================
+FAIL: test_file_options_are_ensemble_datas (__main__.InputRoots.test_file_options_are_ensemble_datas)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 182, in test_file_options_are_ensemble_datas
+    self.assertEqual(cir.FILE_OPTIONS, eval(re.search(r"^FILE_OPTIONS = (\(.*?\))$", src, re.M)[1]))
+AssertionError: Tuples differ: ('--argv-json', '--relocation', '--read-pins') != ('--npz', '--bkg', '--bank', '--weights-dir',[37 chars]tio')
+
+First differing element 0:
+'--argv-json'
+'--npz'
+
+Second tuple contains 3 additional elements.
+First extra element 3:
+'--weights-dir'
+
+- ('--argv-json', '--relocation', '--read-pins')
++ ('--npz',
++  '--bkg',
++  '--bank',
++  '--weights-dir',
++  '--flux-universe-file',
++  '--eavail-ratio')
+
+======================================================================
+FAIL: test_cert_gate_fails_closed (__main__.Launcher.test_cert_gate_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 492, in test_cert_gate_fails_closed
+    self.assertEqual(r.returncode, 4, (bad, r.stdout))
+AssertionError: 7 != 4 : ('1234567890', 'blinding: 13 bound table files and the login snapshot name no .tape path\nREFUSED: pins: dddddddddddddddddddddddddddddddddddddddd is not a commit in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pilot-c-conn-zw9xf9ul/repo (fetch it first)\n')
+
+======================================================================
+FAIL: test_inner_pins_against_m (__main__.Launcher.test_inner_pins_against_m)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 436, in test_inner_pins_against_m
+    self.assertIn("is not an object", r.stdout)
+AssertionError: 'is not an object' not found in 'blinding: 13 bound table files and the login snapshot name no .tape path\nREFUSED: pins: eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee is not a commit in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pilot-c-conn-h_d0m7c_/repo (fetch it first)\n'
+
+======================================================================
+FAIL: test_modes (__main__.Launcher.test_modes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 415, in test_modes
+    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+AssertionError: 7 != 0 : blinding: 13 bound table files and the login snapshot name no .tape path
+REFUSED: pins: dddddddddddddddddddddddddddddddddddddddd is not a commit in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pilot-c-conn-nr3_yvtn/repo (fetch it first)
+
+
+======================================================================
+FAIL: test_pin_check_takes_no_tag_and_checks_the_hasher (__main__.Launcher.test_pin_check_takes_no_tag_and_checks_the_hasher)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 468, in test_pin_check_takes_no_tag_and_checks_the_hasher
+    self.assertIn("is a tag, not a commit", r.stdout)
+AssertionError: 'is a tag, not a commit' not found in 'blinding: 13 bound table files and the login snapshot name no .tape path\nREFUSED: pins: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is not a commit in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pilot-c-conn-enq0gzpm/repo (fetch it first)\n'
+
+======================================================================
+FAIL: test_sends_the_mode (__main__.Launcher.test_sends_the_mode)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 426, in test_sends_the_mode
+    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+AssertionError: 7 != 0 : blinding: 13 bound table files and the login snapshot name no .tape path
+REFUSED: pins: dddddddddddddddddddddddddddddddddddddddd is not a commit in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pilot-c-conn-6qq9iu7s/repo (fetch it first)
+
+
+======================================================================
+FAIL: test_step_cert_gate_fails_closed (__main__.Launcher.test_step_cert_gate_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 501, in test_step_cert_gate_fails_closed
+    self.assertEqual(r.returncode, 4, (bad, r.stdout))
+AssertionError: 7 != 4 : ('', 'blinding: 13 bound table files and the login snapshot name no .tape path\nREFUSED: pins: dddddddddddddddddddddddddddddddddddddddd is not a commit in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pilot-c-conn-oox96u1l/repo (fetch it first)\n')
+
+======================================================================
+FAIL: test_submit_needs_a_committed_passing_smoke_at_the_same_m (__main__.Launcher.test_submit_needs_a_committed_passing_smoke_at_the_same_m)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 448, in test_submit_needs_a_committed_passing_smoke_at_the_same_m
+    self.assertEqual(r.returncode, 8, r.stdout)
+AssertionError: 7 != 8 : blinding: 13 bound table files and the login snapshot name no .tape path
+REFUSED: pins: dddddddddddddddddddddddddddddddddddddddd is not a commit in /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/pilot-c-conn-go21nwgk/repo (fetch it first)
+
+
+----------------------------------------------------------------------
+Ran 29 tests in 9.134s
+
+FAILED (failures=10)
+pilot-c: OK
+input roots: 6 ensemble_data entries carry the 4 stage roots; 46 named paths inside
+input roots: 5 ensemble_data entries carry the 4 stage roots; 46 named paths inside
+REFUSED: input roots: [Errno 2] No such file or directory: '/Users/josephbailey/ensemble-repilot-mirror-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/missing/argv.json'
+input roots: 6 ensemble_data entries carry the 4 stage roots; 50 named paths inside
+input roots: 2 ensemble_data entries carry the 4 stage roots; 6 named paths inside
+REFUSED: input roots: no ensemble_data entry in the tables
+REFUSED: input roots: lr.json: m5: --input-root on a command that is not ensemble_data's
+REFUSED: usage: check_input_roots.py TABLE.json [...]
+REFUSED: input roots: t.json: m1-float64: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape/x.npz']
+REFUSED: input roots: t.json: m1-float64: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/other/x.npz']
+REFUSED: input roots: t.json: m1-float64: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/../.tape']
+REFUSED: input roots: t.json: m1-float64: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/bankx']
+REFUSED: input roots: t.json: m1-float64: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/../.tape/f.root']
+REFUSED: input roots: t.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux']
+REFUSED: input roots: t.json: m1-float32: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux']
+REFUSED: input roots: t.json: m4-float32: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux']
+REFUSED: input roots: t.json: m2-float32: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux']
+REFUSED: input roots: t.json: m3-float32: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux']
+REFUSED: input roots: t.json: m1-float64: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux']
+REFUSED: input roots: --input-root must be a separate pair, not '--input-root=/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector'
+input roots: 6 ensemble_data entries carry the 4 stage roots; 50 named paths inside
+REFUSED: input roots: t.json: m2-float32: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/other/x']
+REFUSED: input roots: t.json: m2-float32: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/elsewhere']
+REFUSED: input roots: t.json: m3-float32: outside the stage roots: ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/other.root']
+REFUSED: input roots: pilot-members.json: the table step: --input-root is [], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux']

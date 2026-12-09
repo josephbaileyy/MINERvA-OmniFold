@@ -1,0 +1,22 @@
+# sha256  packet-name  source (path at commit c36758aa3b8f03469a7ae57d08930d6ee568f02d; excerpts name their line range)
+b8249f1aa703dfcadce3ad78e2f6d7150e31e27702d0ba2b67497f51e85e8c75  binding-delta.txt  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/binding-delta.txt
+2e133f299437036f4e21a53899b5d0a5f0006913255582cf761f4e6c15c017f9  connect_latredump.sh  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/connect_latredump.sh
+792fd4bf260268a129ae34b58e6f8422ba3daccfb4688c57cd0e1c20fe1365b8  DECLARATION-s0-38-180.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:38-180
+afb16fd0460dfd5ed29292c4fad02da1e3546eb7377f97017594d47b1e2f1ba0  DECLARATION-s2-304-386.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:304-386
+f815bf839eb45ec1e65668d5669bdfb96a3213238d370ec2e684125756fb3cc0  DECLARATION-s8-681-717.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:681-717
+71eef28c1c73bf48af483aa14e2240e1f71e7dd1f126b9ec0243dbb4dc2d08b5  fill_pins.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/fill_pins.py
+2cd89988b87fea5c03011fce73f52fc64c6fbd81cab69921a9c210edb571986a  latredump_fetch.sh  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_fetch.sh
+9b8877a6d4d4fc0da81a42cc2d444d15c0a70830af71162af7ed8084e75455ab  latredump_login.sh  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/latredump_login.sh
+1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959  latredump.json  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
+aa60e9337aa43c9dd4afc90589ed7e1012c211e51f3755514b9d26cea84fd446  make_latredump_tables.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/make_latredump_tables.py
+46827aa48b0bb4247578fecd43b10e8b5d1f1b88a300c94a3104b9e807f76527  mutants_latredump.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants_latredump.py
+30c2878555e56e9c1afdf77e26672048fe0bc5c8b1ba11bea5a63cfefae430ab  mutants-latredump-survivors.txt  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants-latredump-survivors.txt
+ec61a669652d7bf70129cb5a8a5c9d2a0556d99af638646e939be39e43bac63a  mutants-latredump.txt  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/mutants-latredump.txt
+5f69ea9ba471076c4da5840cf0a3641cf86dbfb5b41ac38f39185872caafca60  README.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/README.md
+1606e0222e41b6710a211bdd1ae9f00459847674981bd8b024c43b2bd1d412ab  run_latredump.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
+927443658fc551b4ea069d7943304e7c0827107c783d5c3f363c4374edb46500  s2-dump-tasks.tsv  docs/orchestration/state/s5p/s2-dump-tasks.tsv
+6e8e26b2b87ce711b6e9ab8e660e431adbf322955c739f91ba07ea823a43494f  s3-latdump-tasks.tsv  docs/orchestration/state/s5p/s3-latdump-tasks.tsv
+14d8095ca04c83ecfdb56d4d4cf2c649fb85f08a6d491f158013c73a01f5bdd4  s3-latunfold-tasks.tsv  docs/orchestration/state/s5p/s3-latunfold-tasks.tsv
+7e925087b45b99dd94b75e45a09b5ef6dca826f594c86307c6c7d09f15058807  s5p_input_dumps.py  nd-unfolding/s5p_input_dumps.py
+11abc6835003445d07c49c032b712dfe5c1cc51f31e2eb3cf8edf85dca1b99b8  sbatch_latredump.sh  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh
+eaf92d93417fc62702b01b6c01da14f0a0618c61f16018d1274c971e1736a381  test_latredump.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py

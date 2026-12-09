@@ -1,0 +1,116 @@
+Running the wrapper and release revert checks against `wl-r11-run.sh` in temporary directories; waiting for the background run to finish.
+Waiting for the remaining wrapper/release mutant checks (`task-63`) to finish.
+Waiting for the final two release mutant checks (`task-69`) to finish.
+Local tests passed as staged: [test_rev11_helpers.py](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/test_rev11_helpers.py) exited 0 (`ALL PASS`, 132/132 checks), and [wl-r11-run.sh](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/wl-r11-run.sh) exited 0 (`R11 pass 250 fail 0`). All probes and revert checks ran in memory or temporary directories without modifying workspace files or touching `~/.cov2d`.
+
+## 1. Status of r3 findings
+
+1. **r3 Finding 1 (Registry handoff during a guard check) — PARTLY FIXED (MAJOR remaining gap).**
+   The sum now reads `$LEDGER` and `$REGF` before the pipeline and checks exit status ([cov2d-window-guard.sh:334-341](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L334-L341)), and release appends `$REGF` before rewriting `$LOCK` ([cov2d-window-release.sh:141-151](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-release.sh#L141-L151)). However, excluding the already-known malformed-`TERMINAL` and directory-replacement issues, the `TERMINAL` de-duplication check at [cov2d-window-guard.sh:326](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L326) still ignores `awk`'s exit status (`! awk ... "$LEDGER" 2>/dev/null`): if a job in `$ENDED` was already marked `TERMINAL` by another wrapper while the guard ran and `$LEDGER` turns write-only (`chmod 0200`) before step 4, line 326 treats `awk` rc 2 as "absent" and appends a duplicate `TERMINAL` row before line 334 refuses, which causes [cov2d_overlap_set.py:46-47](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_overlap_set.py#L46-L47) to reject the ledger (`TERMINAL for an unregistered or already ended job`).
+
+2. **r3 Finding 2 (Whole-word match) — FIXED.** (Already fixed in r3.)
+
+3. **r3 Finding 3 (Single-use tokens) — FIXED.**
+   [cov2d-window-guard.sh:204-211](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L204-L211) splits `awk` exit status `0` (used), `1` (absent), and `*` (read error, refuses before appending `OPEN`). (Note: macOS `awk` returns `1` on a directory, so a directory at `$LEDGER` passes `case 1)` and fails immediately after at `ledger OPEN` on line 213.)
+
+4. **r3 Finding 4 (OUTFILE and fence paths) — PARTLY FIXED.**
+   `.` and `..` components are refused ([cov2d-window-guard.sh:61-62](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L61-L62)), `OUTFILE` creation uses `mktemp` + fd 7 + `ln` instead of `noclobber` ([cov2d-window-guard.sh:279-284](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L279-L284)), and all writes go through fd 7. What remains is the set of TOCTOU/cleanup gaps you already listed (re-reading `$OUT` by name, swapping a symlinked parent mid-run, stray temp name on `TERM`, and `wd`'s `sleep` outliving the wrapper).
+
+5. **r3 Finding 5 (TERM after the PENDING -> HELD rename) — FIXED.**
+   `SIGS=''; quiet` ([cov2d-window-guard.sh:363](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L363)) keeps `INT`/`TERM`/`HUP` ignored through the `PENDING` check, `ledger HELD`, `write_lock`, `mutex_drop`, and `exit 0`.
+
+6. **r3 Finding 6 (SSH gate) — PARTLY FIXED.**
+   The six specific r3 issues (`rsync -e` trailing options after `$RSH`, bindings in prose, `x=$("ssh" ...)`, quoted tool paths with spaces, `"${SSH[0]}"`, and `$'ProxyJump\tjump'`) are fixed. Remaining misses and new regressions are below (none repeating your already-known list).
+
+---
+
+## 2. Regressions and new findings in r4
+
+### Wrapper / release
+- **MINOR — Unreadable (`0200`) ledger appends a duplicate `TERMINAL` row.** ([cov2d-window-guard.sh:325-329](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L325-L329))
+  As noted under Finding 1: if `$ENDED` contains a pair already marked `TERMINAL` concurrently and `$LEDGER` is `chmod 0200` when step 4 starts, `! awk ... "$LEDGER" 2>/dev/null` treats rc 2 as false and appends a second `TERMINAL` row before line 334 refuses, breaking subsequent runs of `cov2d_overlap_set.py`.
+
+### SSH gate (`cov2d_ssh_gate.py`) — r4 regressions (safe inputs now refused)
+- **MAJOR — Prefix-match regression on `${VAR...}` refuses unrelated braced variables such as `${SSH2}` and `${SSH_HOST}`.** ([cov2d_ssh_gate.py:341](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L341), [cov2d_ssh_gate.py:258-265](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L258-L265))
+  Line 341 changed `ref` from `\{%s(?:\[[@*]\])?\}` to `\{%s(\[[^\]]*\])?([^}]*)\}` without a boundary after `%s`. Whenever `SSH` is bound, any braced reference whose name starts with `SSH` matches `v="SSH"` with non-empty `g2`, causing `ref_pre` to drop the variable's options and `opts_safe` to check the remaining line as `ssh`. Every example below passed in r3 and returns `STOP` in r4:
+  - `SSH="ssh -S none"\nSSH2="$SSH -o BatchMode=yes"\n"${SSH2}" saul true` (braced use of r4's own chained binding)
+  - `SSH="ssh -S none"\nSSH_HOST=saul\nssh -S none "${SSH_HOST}" true`
+  - `SSH="ssh -S none"\nprintf "%s\n" "${SSH_HOST}"`
+- **MAJOR — `rsync --rsh "$RSH"` flags parsed as `ssh` options.** ([cov2d_ssh_gate.py:338-354](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L338-L354))
+  In r3, safe string bindings were omitted from the variable-use loop; in r4, every use of a bound variable is checked as `ssh` options + following words. `rsync -e "$RSH"` accidentally avoids this because `-e "` matches line 347's `-[a-zA-Z]\s*"?$` test-operand regex, whereas `--rsh "$RSH"` does not, so `rsync`'s own flags (`-o` owner, `-S` sparse, `-J` omit-link-times) are parsed as `ssh` flags and refused:
+  - `RSH="ssh -F /dev/null"\nrsync --rsh "$RSH" -o -a x saul:y` (r3: `CLEAR`; r4: `STOP`)
+  - `RSH="ssh -F /dev/null"\nrsync --rsh "$RSH" -S x saul:y` (r3: `CLEAR`; r4: `STOP`)
+- **MAJOR — `--` does not end option parsing for `ssh`.** ([cov2d_ssh_gate.py:80-87](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L80-L87))
+  In r3, `opts_safe` stopped at `--`. In r4, `w == "--"` neither increments `nops` nor breaks, so remote-command flags after `--` (either before or after the host) are parsed as `ssh` options:
+  - `ssh -o ControlPath=none -- saul -J jump` (r3: `CLEAR`; r4: `STOP`)
+  - `ssh -o ControlPath=none saul -- -S /tmp/x` (r3: `CLEAR`; r4: `STOP`)
+- **MAJOR — Quoted array element in binding (`SSH=("/usr/bin/ssh")`) flagged as an `ssh` invocation.** ([cov2d_ssh_gate.py:43](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L43), [cov2d_ssh_gate.py:255](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L255), [cov2d_ssh_gate.py:307-310](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L307-L310))
+  Neither `BIND` nor `TBIND` permits quotes after `(`, so `SSH=("/usr/bin/ssh")` is not recorded as a binding (leaving `"${SSH[@]}"` unlinked); additionally, because r4 cuts segments at `(`, `QCMD` matches `"/usr/bin/ssh"` right after `(` with an empty `QPRE` and flags the assignment itself even when all uses supply `-S none`:
+  - `SSH=("/usr/bin/ssh")\n"${SSH[@]}" -S none saul true` (r3: `CLEAR`; r4: `STOP` on line 1)
+- **MINOR — `-o` keyword grammar rejects digits.** ([cov2d_ssh_gate.py:100](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L100))
+  `[A-Za-z]+` refuses valid OpenSSH options containing digits, such as `PKCS11Provider`:
+  - `ssh -o ControlPath=none -o PKCS11Provider=none saul true` (r3: `CLEAR`; r4: `STOP`)
+
+### SSH gate (`cov2d_ssh_gate.py`) — false negatives (unsafe inputs passing as `CLEAR`) and other false positives
+- **MAJOR — `VAR= ssh ...` misclassified as a variable binding and skipped (`CLEAR`).** ([cov2d_ssh_gate.py:43](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L43), [cov2d_ssh_gate.py:312-315](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L312-L315))
+  `BIND` allows `\s*` even when `m.group(2)` is `None`. In bash, `SSH= ssh saul true` assigns empty string to `SSH` for that command and executes `ssh saul true`, but `cov2d_ssh_gate.py` treats `SSH=` as a binding, suppresses `ssh` via both `bstarts` (line 312) and `re.search(r"!?=$", pre)` (line 315), sees no `$SSH` uses, and returns `CLEAR`:
+  - `SSH= ssh saul true` (`CLEAR`)
+  - `env FOO= ssh saul true` (`CLEAR`)
+- **MAJOR — `rsync` checks only the first `-e` / `--rsh` flag (`CLEAR`).** ([cov2d_ssh_gate.py:320](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L320))
+  `re.search` matches only the first `-e` or `--rsh`, whereas `rsync` honors the last one:
+  - `rsync -e "ssh -S none" -e "ssh" x saul:y` (`CLEAR`)
+  - `rsync -e "ssh -S none" --rsh=ssh x saul:y` (`CLEAR`)
+- **MAJOR — Single-quoted `)` inside `"$( ... )"` closes `blank()`'s substitution depth (`CLEAR`).** ([cov2d_ssh_gate.py:177-182](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L177-L182))
+  Unlike `q_state()`, `blank()` does not track quotes when `depth > 0`. A `)` inside `')'` drops `depth` to `0`, causing `blank(quotes=True)` to blank subsequent commands in the `$(...)` as double-quoted prose:
+  - `echo "$(echo ')'; ssh saul true)"` (`CLEAR`)
+- **MAJOR — Unmatched `<<<` and `>|` redirections stop post-host option scanning (`CLEAR`).** ([cov2d_ssh_gate.py:45](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L45), [cov2d_ssh_gate.py:76-79](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L76-L79))
+  `REDIR` matches `<<<` as `<<` with `group(1) == "<"`, advancing `i` by 1 instead of 2 so the here-string word becomes `nops=2` (`break`); `>|` does not match `REDIR` at all. Both ignore trailing options after the host:
+  - `ssh -o ControlPath=none saul <<< x -J jump true` (`CLEAR`)
+  - `ssh -o ControlPath=none saul >| /tmp/out -J jump true` (`CLEAR`)
+- **MAJOR — Quoted tool path with space in a variable binding not tracked (`CLEAR`).** ([cov2d_ssh_gate.py:39](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L39), [cov2d_ssh_gate.py:43](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L43))
+  `QCMD` was widened for spaces in r4, but `TOOLP` (used by `BIND`) was not:
+  - `SSH="/tmp/with space/ssh"\n"$SSH" saul true` (`CLEAR`)
+- **MINOR — `nohup` / `env` / `time` before a quoted tool name missed (`CLEAR`).** ([cov2d_ssh_gate.py:42](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L42))
+  `QPRE` does not accept `nohup`, `env`, or `time`:
+  - `nohup "/usr/bin/ssh" saul true &` (`CLEAR`)
+- **MINOR — Self-appending safe options or escaped quotes inside a double-quoted binding cause false positives (`STOP`).** ([cov2d_ssh_gate.py:245](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L245), [cov2d_ssh_gate.py:292-295](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L292-L295))
+  - `SSH=ssh\nSSH="$SSH -S none"\n$SSH saul true` (`STOP`, because the initial unsafe `binds['SSH']` tuple is retained and checked by `all(...)`)
+  - `SSH="ssh -o \"ControlPath=none\""\n$SSH saul true` (`STOP`, because `value_words` uses `code.find('"', s)`, truncating at `\"`)
+
+---
+
+## 3. Assessment of `DECLARED` in `mutate_rev11_wrapper.py`
+
+All 7 entries ([mutate_rev11_wrapper.py:181-197](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/mutate_rev11_wrapper.py#L181-L197)) are technically accurate in describing what the mutants change, with three practical caveats about testability in a local harness:
+
+- `"the real ssh line drops the registry pairs"`: **Honest.** Harness sets `COV2D_TEST=1`, and `/usr/bin/ssh` is an absolute path that a `PATH` shim cannot intercept.
+- `"mutex_drop's owner check removed"`: **Mostly honest, slightly overstated.** It is true that behavior differs only if `$MUTEX` is deleted and recreated while held, though a `PATH` shim on `mv` or `awk` (as used in R11/R13f) could simulate that deterministically rather than requiring a timed hand edit.
+- `"on_exit's 'jobs -p' fallback removed"`: **Honest.** Only a signal between `... &` and `pid=$!` exercises it, with no external command in between.
+- `"release: fence CLEAR / single RESULT checks removed"`: **Honest (equivalent).** Because r4's wrapper hashes the same `$FCOPY` it checked for one `RESULT: CLEAR` line, any file matching `fence=` already satisfies those checks (modulo SHA-256 collision resistance).
+- `"release: the exit-5 branches (lock rewrite fails after the registry append; RELEASE append fails)"`: **Honest, though harness-reachable via `PATH` shims.** Fault injection between commands is indeed needed, and `chmod`, `rm`, and `mv` in [cov2d-window-release.sh:143-151](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-release.sh#L143-L151) are bare `PATH` commands, so shims could exercise both exit-5 branches just as R13f shims `mv`.
+- `"release: signals not ignored during the writes"`: **Honest, same caveat.** A `PATH` shim on `chmod`/`rm`/`mv` could send `TERM` deterministically without needing race timing.
+- `"wrapper: fence checked and hashed by name instead of one copy"`: **Honest** (requires changing `$FENCE` between `grep` and `shasum`, though a `PATH` shim on `shasum` could also trigger it).
+
+---
+
+## 4. Tests that still pass if an r4 fix (or mutant) is reverted
+
+### Existing mutant in `mutate_rev11_wrapper.py` that survives `wl-r11-run.sh`
+- **`cov2d-window-release.sh: reg_has: a registry read error taken as 'absent'`** ([mutate_rev11_wrapper.py:153](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/mutate_rev11_wrapper.py#L153), [wl-harness-r11.sh:387-388](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/wl-harness-r11.sh#L387-L388)):
+  Running this mutant against `wl-r11-run.sh` passes **`250/250` (`rc=0`)**. R13h sets `chmod 000 "$T/fenced-jobs.tsv"`, so when `reg_has` returns `1`, execution continues to `printf '%s' "$ROWS" >> "$REGF"` ([cov2d-window-release.sh:143](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-release.sh#L143)), which also fails with permission denied (`exit 2`), keeping the block and leaving `reg_n` at `1`. Testing with `chmod 0200` (write-only, unreadable, like R13b/R13k) would distinguish them.
+
+### Additional r4 fixes/sub-fixes whose reversion passes `wl-r11-run.sh` (`250/250`)
+- **`cov2d-window-guard.sh` sum `REGV` validation** ([cov2d-window-guard.sh:338](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L338)): removing `"$REGV"` from step 4's `awk` command passes 250/250; R6 only tests a malformed registry before step 3 (caught at line 270), never a registry becoming malformed mid-run.
+- **`cov2d-window-guard.sh` `out_same` `! -L "$OUT"` check** ([cov2d-window-guard.sh:282](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L282)): R13e replaces `$OUT` with a new file rather than a symlink pointing back to `$OUT.moved`.
+- **`cov2d-window-guard.sh` `>&7` on `local start` and `bash "$STUB"`** ([cov2d-window-guard.sh:285](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L285), [cov2d-window-guard.sh:287](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d-window-guard.sh#L287)): reverting those two to `>> "$OUT"` passes 250/250 because R13e moves `$OUT` only after `$STUB` has already opened it.
+- **`cov2d-window-guard.sh` `[ -L "$LEDGER" ]` (line 204) and `[ -L "$REGF" ]` (lines 269, 336)**, and **`cov2d-window-release.sh` `[ -L "$REGF" ]` (line 42)**: reverting each passes 250/250 (no dangling symlink tests for `$LEDGER` or `$REGF`).
+- **`cov2d-window-release.sh` under-mutex `reg_has` check (line 136)**: removing `! reg_has "${e%%:*}"` under the mutex passes 250/250 (R13h applies `chmod 000` before `relr`, hitting line 121).
+
+### Additional r4 fixes/sub-fixes whose reversion passes `test_rev11_helpers.py` (`132/132`)
+- **`opts_safe`: `-F` after the host never makes `ssh` safe (`nf0 > 0` -> `bool(fvals)`)** ([cov2d_ssh_gate.py:124](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L124)): `ssh saul -F /dev/null true` is not tested (`STOP`).
+- **`TBIND`: depth > 1 (`range(5)` -> `range(1)`) and array-as-scalar check (`pre = o if (not arr or full_arr) else []` -> `pre = o`)** ([cov2d_ssh_gate.py:279](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L279), [cov2d_ssh_gate.py:293](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L293)): 3-hop bindings and `SSH=(ssh -S none); SSH2="$SSH"; $SSH2 saul true` are not tested.
+- **`ref_pre`: array `"${SSH[*]}"` rejected (`g1 == "[@]"` -> `g1 in ("[@]", "[*]")`) and scalar `"${SSH[0]}"` accepted** ([cov2d_ssh_gate.py:262-264](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L262-L264)): `SSH=(ssh -S none); "${SSH[*]}" saul true` (`STOP`) and `SSH='ssh -S none'; "${SSH[0]}" saul true` (`CLEAR`) are not tested.
+- **`q_state`: nested `(`/` )` inside `$( )`** ([cov2d_ssh_gate.py:215-217](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L215-L217)): e.g. `echo "$( (SSH=ssh); $SSH saul true)"` is not tested.
+- **`seg_words`: single-quote tails and `opts_safe`: `re.S` on `-o`** ([cov2d_ssh_gate.py:60](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L60), [cov2d_ssh_gate.py:100](file:///Users/josephbailey/second-reads/guard-rev11-r4-20261209/files/cov2d_ssh_gate.py#L100)): neither single-quoted cut segments nor multiline `-o` values are tested.
+
+REVISE

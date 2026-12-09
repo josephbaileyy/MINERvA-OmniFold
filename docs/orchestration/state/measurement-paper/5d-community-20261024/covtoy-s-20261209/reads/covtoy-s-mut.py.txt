@@ -1,0 +1,115 @@
+"""Mutants for v2_f2d_covtoy_s.py. Each mutant edits one module in a temp tree (real copies of nd-unfolding's
+top-level .py files, symlinks for the rest) and runs the listed test files there; a probe checks that every v2_f2d
+module the tests load comes from the tree (or, for a module the tests do not mutate, has bytes equal to the tree's).
+The baseline runs first. Usage: covtoy-s-mut.py <worktree> [name filter...]"""
+import hashlib, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+WT = Path(sys.argv[1]).resolve()
+ND = WT / "nd-unfolding"
+PY = "/Users/josephbailey/miniconda3/bin/python3"
+AD = "v2_f2d_covtoy_s.py"
+TESTS = {AD: ["covtoy_s"]}
+MUTANTS = [
+    (AD, 'inside: added shift scaled by (1 + 0.014 z)', '    base = vg.surrogate(X_raw, s, z, eps, delta, F, X_T, NORM)\n    if not np.any(shifts):\n        return base\n    out = base + shifts\n', '    base = vg.surrogate(np.asarray(X_raw, float) + shifts, s, z, eps, delta, F, X_T, NORM)\n    if not np.any(shifts):\n        return base\n    out = base\n'),
+    (AD, 'period uses the raw shares', '    e = _shares(e)\n    cum = np.cumsum', '    _shares(e)\n    cum = np.cumsum'),
+    (AD, 'period clamp removed', '    return PERIODS[min(int(np.searchsorted(cum, u, side="right")), len(PERIODS) - 1)]', '    return PERIODS[int(np.searchsorted(cum, u, side="right"))]'),
+    (AD, 'shares at a relative tolerance', 'abs(float(v.sum()) - 1.0) > SHARE_TOL', 'not math.isclose(v.sum(), 1.0, abs_tol=SHARE_TOL)'),
+    (AD, 'shares not normalized', '    v = v / v.sum()\n', ''),
+    (AD, 'S uses the raw shares', '    check_matched compares the two."""\n    e = _shares(e)\n', '    check_matched compares the two."""\n'),
+    (AD, 'zero shift added anyway', '    if not np.any(shifts):\n        return base\n', ''),
+    (AD, 'surrogate output unchecked', '    if not np.all(np.isfinite(out)):\n        raise Refusal("a surrogate value is not finite")\n    return out', '    return out'),
+    (AD, 'scored truth positivity unchecked', '    _positive("T_i", T)\n', ''),
+    (AD, 'scored estimate finiteness unchecked', '    if not np.all(np.isfinite(X_hat)):\n        raise Refusal("a surrogate value is not finite")\n    _positive', '    _positive'),
+    (AD, 'errors sign flipped', '    return X_hat - T\n', '    return T - X_hat\n'),
+    (AD, 'surrogate skips the transfer check', '    transfer(X_T, F)\n', ''),
+    (AD, 'shift shape and finiteness unchecked', '    if shifts.shape != np.shape(X_raw) or not np.all(np.isfinite(shifts)):', '    if False:'),
+    (AD, 'period law at uniform probabilities', '    return laws + [fn.Discrete.centred(vals, [e[P] for P in PERIODS])]', '    return laws + [fn.Discrete.centred(vals, [1 / 3] * 3)]'),
+    (AD, 'species law at half amplitude', 'fn.Discrete.two_point(2.0 * d[s] * gamma)', 'fn.Discrete.two_point(d[s] * gamma)'),
+    (AD, 'k = V2', '"k": V2 / (1.0 - V2)', '"k": V2'),
+    (AD, 'U T_P positivity unchecked', 'r[P] = x / _positive(f"U T_{P}", UTP[P])', 'r[P] = x / np.asarray(UTP[P], float)'),
+    (AD, 'm_bar positivity unchecked', '    m = _positive("m_bar", sum(e[P] * r[P] for P in PERIODS))', '    m = sum(e[P] * r[P] for P in PERIODS)'),
+    (AD, 'transfer inputs unchecked', '    return _positive("U x_hat_T", Ux_T) / _positive("U f", Uf)', '    return np.asarray(Ux_T, float) / np.asarray(Uf, float)'),
+    (AD, 'sign threshold 0.6', 'signs = [1 if x < 0.5 else -1', 'signs = [1 if x < 0.6 else -1'),
+    (AD, 'stream ignores the truth', 'entropy=[stream_constant(), truth_index, int(seed)]', 'entropy=[stream_constant(), int(seed)]'),
+    (AD, 'added_cov omits C_PL', '    return C_resp + x[:, None] * P_rel * x[None, :]', '    return C_resp'),
+    (AD, 'period shift k not sqrt(k)', '    return A + math.sqrt(k) * np.asarray', '    return A + k * np.asarray'),
+    (AD, 'species full span', '(np.asarray(hi[s], float) - np.asarray(lo[s], float)) / 2.0', '(np.asarray(hi[s], float) - np.asarray(lo[s], float))'),
+    (AD, 'stream tag changed', 'STREAM_TAG = "COVTOY-ALLBLOCK-20261209"', 'STREAM_TAG = "COVTOY-ALLBLOCK-20261208"'),
+]
+
+
+def tree(module, text):
+    d = Path(tempfile.mkdtemp(prefix="delta1mut-", dir=os.environ.get("TMPDIR")))
+    for e in WT.iterdir():
+        if e.name not in ("nd-unfolding", ".git"):
+            (d / e.name).symlink_to(e)
+    nd = d / "nd-unfolding"
+    nd.mkdir()
+    for e in ND.iterdir():
+        if e.name in ("tests", "__pycache__"):
+            continue
+        if e.suffix == ".py" and e.is_file():
+            shutil.copy(e, nd / e.name)
+        else:
+            (nd / e.name).symlink_to(e)
+    if module:
+        (nd / module).write_text(text)
+    t = nd / "tests"
+    t.mkdir()
+    for e in (ND / "tests").iterdir():
+        if e.name == "__pycache__":
+            continue
+        if e.name.startswith("test_v2_f2d_"):
+            shutil.copy(e, t / e.name)
+        else:
+            (t / e.name).symlink_to(e)
+    return d, nd
+
+
+def run(module, text, tests):
+    d, nd = tree(module, text)
+    try:
+        for x in tests:
+            code = ("import sys; sys.argv=['t']; sys.path.insert(0, 'tests'); import test_v2_f2d_%s; "
+                    "print('\\n'.join(sorted(m.__file__ for n, m in sys.modules.items() if n.startswith('v2_f2d_'))))"
+                    % x)
+            p = subprocess.run([PY, "-B", "-c", code], capture_output=True, text=True, cwd=str(nd))
+            files = p.stdout.split()
+            bad = [f for f in files if not f.startswith(str(nd) + "/")
+                   and (Path(f).name == module or Path(f).read_bytes() != (nd / Path(f).name).read_bytes())]
+            if p.returncode != 0 or not files or bad:
+                sys.exit(f"HARNESS INVALID ({module}, {x}): {bad or p.stderr[-400:]}")
+        r = subprocess.run([PY, "-B", "-m", "pytest", "-q"] + ([] if os.environ.get("MUT_ALL") else ["-x"])
+                           + ["-p", "no:cacheprovider"]
+                           + [f"tests/test_v2_f2d_{x}.py" for x in tests], capture_output=True, text=True,
+                           cwd=str(nd), timeout=1200)
+        tail = [ln for ln in r.stdout.splitlines() if ln.strip()]
+        first = next((ln for ln in tail if ln.startswith("FAILED") or ln.startswith("ERROR")), tail[-1] if tail else "")
+        if os.environ.get("MUT_ALL"):
+            first = " | ".join(ln.split(" - ")[0] for ln in tail if ln.startswith(("FAILED", "ERROR"))) + " :: " + tail[-1]
+        return r.returncode, first
+    finally:
+        shutil.rmtree(d)
+
+
+for m in sorted(set(TESTS)):
+    rc, tail = run(None, None, TESTS[m])
+    print(f"baseline {m} {TESTS[m]} rc={rc} {tail}", flush=True)
+    if rc != 0:
+        sys.exit("baseline fails: no mutant run")
+ONLY = sys.argv[2:]
+killed = 0
+if ONLY:
+    MUTANTS = [m for m in MUTANTS if any(o in m[1] for o in ONLY)]
+for module, name, old, new in MUTANTS:
+    src = (ND / module).read_text()
+    n = src.count(old)
+    if n != 1:
+        print(f"SKIP-NOT-UNIQUE ({n}) {module} {name}", flush=True)
+        continue
+    rc, tail = run(module, src.replace(old, new), TESTS[module])
+    ok = rc != 0
+    killed += ok
+    print(f"{'KILLED' if ok else 'SURVIVED'} rc={rc} {module} {name} :: {tail}", flush=True)
+print(f"{killed}/{len(MUTANTS)} killed")
+print(f"{AD} sha256 {hashlib.sha256((ND / AD).read_bytes()).hexdigest()}")
