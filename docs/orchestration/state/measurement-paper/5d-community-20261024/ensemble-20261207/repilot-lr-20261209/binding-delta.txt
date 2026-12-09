@@ -1,0 +1,42 @@
+Receipt-binding inventory delta for the m5-m7 re-pilot package (verify_hash_bindings.py RECEIPT_BINDING_COUNT 192 -> 193).
+Measured 2026-12-09T03:32:22Z at branch head 3305e3b0f57fa4183b8da0d1907876ce00434751 plus this package (uncommitted).
+
+receipt_inventory() rows WITHOUT repilot-lr-20261209/ (glob skip) vs WITH it:
+49a50
+> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json	b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce
+193c194
+< # 192 7e601e9a26090c3e97b9b855f948851c8862f8eeaae82520c8e38cfaa5bd2f76
+---
+> # 193 25cf6433daa369e3493cc81b1577d341c09aff86287c4d7bc0b2775f1f1f96f3
+
+pilot-members.json on disk: b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce
+
+Power test, after the bump:
+  verify_hash_bindings.py on the package as generated: rc=0
+  one hex digit flipped (b44f4c93... -> c44f4c93...) in tables/repilot-table.json's from.sha256: rc=1, line:
+    MISMATCH docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json
+  file restored: 22c7fd2bc0ca9290979acf75c17b939c7b6936de17ac18d0c127bb780baece39
+
+Enumeration script (scratch, run from the checkout root; arg = a path substring to skip):
+    import glob, json, os, sys
+    sys.path.insert(0, "docs/orchestration")
+    import verify_hash_bindings as v
+    root = os.path.abspath(".")
+    skip = sys.argv[1] if len(sys.argv) > 1 else None
+    pairs = []
+    for f in glob.glob(os.path.join(root, "docs/**/*.json"), recursive=True) + glob.glob(os.path.join(root, "nd-unfolding/**/*.json"), recursive=True):
+        if skip and skip in f:
+            continue
+        try:
+            doc = json.load(open(f))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if isinstance(doc, dict) and v.NEGATIVE_CONTROL_MARKER in doc:
+            continue
+        try:
+            v.collect(doc, os.path.relpath(f, root), pairs, [], [])
+        except OSError:
+            continue
+    rows, dig = v.receipt_inventory(pairs, root, v.tracked_paths(root))
+    for r in rows: print("\t".join(r))
+    print("#", len(rows), dig)

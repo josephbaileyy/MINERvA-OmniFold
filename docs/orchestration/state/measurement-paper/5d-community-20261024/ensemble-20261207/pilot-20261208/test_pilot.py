@@ -204,6 +204,8 @@ args = sys.argv[1:]
 out = Path(args[args.index("--out") + 1]); name = args[args.index("--name") + 1]
 spec = json.loads(os.environ.get("FAKE_SPEC", "{}")).get(name, {})
 assert out.is_dir() and not any(out.iterdir()), "the wrapper takes a new empty --out"
+if spec.get("precreate"):
+    (out.parent / spec["precreate"]).mkdir()           # another attempt's out directory
 (out / "ensemble-union").mkdir()
 np.savez(out / (name + ".npz"), xsec_flat=np.arange(3.0), meta=np.array(json.dumps({"tag": name})))
 (out / "ensemble-union" / (name + ".union.npz")).write_bytes(b"side")
@@ -412,6 +414,18 @@ class Driver(unittest.TestCase):
         self.assertEqual(self.run_pass("repeat", spec, "nid3", job="1", root="repeat2", roster={"e1"}), 3)
         rep = json.loads((self.d / "repeat2/c-repeat.json").read_text())
         self.assertIn("two named Slurm jobs", rep["attempts"]["e1"]["error"])
+
+    def test_the_out_dir_is_fresh_and_job_owned(self):
+        """Each make_out attempt's --out is created by the driver, empty, mode 0700, owned by the job's uid; one that
+        exists already (here made by a wave-1 attempt) is refused before its wrapper runs."""
+        spec = self.tables([self.ens_attempt("e1", wave=1)], "own.json")
+        self.assertEqual(self.run_pass("main", spec, "nid1", root="own", roster={"e1"}), 0)
+        st = os.stat(self.d / "own/e1")
+        self.assertEqual((st.st_mode & 0o777, st.st_uid), (0o700, os.getuid()))
+        spec = self.tables([self.ens_attempt("f1", wave=1), self.ens_attempt("f2", wave=2)], "pre.json")
+        self.refused("File exists", "main", spec, "nid1", root="pre", roster={"f1", "f2"},
+                     fake={"f1": {"precreate": "f2"}})
+        self.assertEqual(list((self.d / "pre/f2").iterdir()), [])          # f2's wrapper never ran
 
     def test_roster_deferral_fence_and_receipt_refusals(self):
         self.refused("are not the roster", "main", self.tables([self.attempt("a1")]), "nid1", roster={"a1", "zz"})

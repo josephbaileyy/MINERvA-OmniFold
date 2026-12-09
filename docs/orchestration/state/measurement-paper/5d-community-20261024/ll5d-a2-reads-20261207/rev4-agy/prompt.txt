@@ -1,0 +1,15 @@
+READ-ONLY: never write, edit, move or delete any file anywhere; never run git. Print the whole report as your final answer on stdout.
+
+You are a second reader from another model family. Re-read one draft amendment after its fixes. The working directory holds a partial copy of a physics analysis repository (docs/orchestration, nd-unfolding, tools). Beside it: ../rev3-read-report.txt, your report on rev 3. ibu-chi's ENSEMBLE-DECLARATION.md is not in the snapshot; the draft restates what it needs from it. Do not open any .npz file.
+
+THE DRAFT: docs/orchestration/state/measurement-paper/5d-community-20261024/LL5D-AMENDMENT-A2-STAT2000.md (rev 4), and the note beside it, LL5D-WRAPPER-ROLES-NOTE.md. Section 8 lists how each rev 3 finding (and earlier ones) was answered.
+
+CHECK:
+a. For each of the five findings in ../rev3-read-report.txt: FIXED, PARTLY (what is missing) or NOT FIXED, with the draft's line.
+b. The mechanism (section 2) against nd-unfolding/ll5d_b.py: the override, its scope, the argv replacement, the reasons given. Can the override leak, or can a rerun pass without running?
+c. The seed account and the arithmetic bound in section 3: is each stated coincidence correct and complete, and is the bound derived correctly for a ddof-1 sample covariance?
+d. The controls (section 4): can each new and rerun product be authenticated?
+e. Every file:line citation: list each one that does not say what the draft says.
+f. Anything wrong, inconsistent or overclaimed. It must be readable by a physicist outside the project.
+
+OUTPUT: first line VERDICT: ACCEPT, ACCEPT WITH MINOR or REVISE. Then numbered findings, most serious first, tagged BLOCKER, MAJOR or MINOR, each with the line, evidence and fix. Then the status table for (a), and what you checked and found correct.
