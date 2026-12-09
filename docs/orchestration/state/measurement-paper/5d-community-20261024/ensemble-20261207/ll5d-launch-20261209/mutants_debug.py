@@ -28,7 +28,7 @@ MUTANTS = {
  "R-step-any": ('            for s in DRY_STEPS}', '            for s in (*DRY_STEPS, "fit")}'),
  "M-rerun-manifest-unchecked": ('    committed(wrapper, {"path": table["rerun_manifest"], "sha256": table["rerun_manifest_sha256"]}, "the rerun manifest")',
                                 '    pass'),
- "A-receipt-any-dir": ('real.parent.name == "debug" and is_debug_pw(real.parent.parent)', 'real.parent.name == "debug"'),
+ "A-receipt-any-dir": ('real.parent.name == "debug"\n            and is_debug_pw(real.parent.parent)', 'real.parent.name == "debug"'),
  "A-receipt-symlink-unresolved": ('    real = Path(path).resolve(strict=True)', '    real = Path(path)'),
  "A-receipt-not-rehashed": ('    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f"--debug-receipt', '    if False:\n        raise Refused(f"--debug-receipt'),
  "A-receipt-relative-ok": (' or not Path(path).is_absolute():', ':'),

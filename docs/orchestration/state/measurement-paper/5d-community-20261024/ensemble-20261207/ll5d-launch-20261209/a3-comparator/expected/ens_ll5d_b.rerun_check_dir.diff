@@ -1,0 +1,20 @@
+--- af09d830a:nd-unfolding/ensemble/ens_ll5d_b.py:rerun_check_dir
++++ HEAD:nd-unfolding/ensemble/ens_ll5d_b.py:rerun_check_dir
+@@ -11,11 +11,13 @@
+         name, sha = line.split("\t")[:2]
+         want[name] = sha
+     rows, ok = [], True
+-    for p in sorted(Path(remade).glob("ll5d_*.npz")):
+-        if p.name not in want:
+-            continue
++    names, member_set = cap.rerun_member_set(remade, want, "ll5d_*.npz")   # exactly the manifest's products (A3 §6)
++    for name in names:
++        p = Path(remade) / name
+         res = cap.rerun_check(p, Path(saved) / p.name, want[p.name], per_run_symmetric=True,
+                               pins_pair=pins_pair, relocation_verdict=relocation_verdict)
+         rows.append({"product": p.name, **res})
+         ok &= res["pass"]
+-    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows), "n_checked": len(rows), "rows": rows}
++    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows and not member_set["missing"]
++                                                     and not member_set["extra"]),
++            "n_checked": len(rows), "member_set": member_set, "rows": rows}

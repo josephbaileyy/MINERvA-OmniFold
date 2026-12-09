@@ -807,6 +807,31 @@ class DebugPass(unittest.TestCase):
             with self.subTest(main=main_node, node=node), self.assertRaisesRegex(rl.Refused, "both must be known"):
                 rl.witness_gate({"node": main_node}, {"node": node}, 4)
 
+    def test_the_repeat_pass_refuses_the_main_elements_node_before_running(self):
+        """main() itself applies the witness gate: on the main element's node the repeat pass runs nothing."""
+        pw = self.t / "ps" / "ensemble-ll5d-rerun-20261209T130000Z"
+        g = {"plan": {"members_per_task": 1, "n_members": 1, "n_tasks": 1}, "n_reads": 0, "relocation_verdict": "PASS",
+             "table_ref": {"t": 1}, "plan_ref": {"p": 1}, "members": [{"name": "m0"}]}
+        put(pw, "first/launch-run.json", json.dumps({"pass_all": True, "table": {"t": 1}, "plan": {"p": 1}}).encode())
+        put(pw, "main/task-0/launch-run.json", json.dumps({"pass": "main", "table": {"t": 1}, "plan": {"p": 1},
+                                                           "task": 0, "node": "nid1"}).encode())
+        argv = ["--pass", "repeat", "--set", "rerun", "--pw", str(pw), "--wrapper", str(self.t), "--producer", str(self.t),
+                "--refs", str(self.t), "--table", "t:" + "a" * 64, "--plan", "p:" + "b" * 64, "--task", "0",
+                "--debug-receipt", "/r:" + "c" * 64]
+        ran = []
+        for node, want_ran in (("nid1", []), ("nid2", [["m0"]])):
+            if (pw / "repeat").exists():
+                import shutil
+                shutil.rmtree(pw / "repeat")
+            with mock.patch.dict(os.environ, {}), mock.patch.object(rl, "gates", lambda a, out: g), \
+                    mock.patch.object(rl, "base_record", lambda *x: {"node": node}), \
+                    mock.patch.object(rl, "run_members", lambda g, a, root, ms, rec: ran.append([m["name"] for m in ms])
+                                      or (_ for _ in ()).throw(rl.Refused("stop after the control (test)"))):
+                os.environ.pop(rl.DRY_ENV, None)
+                self.assertEqual(rl.main(argv), 2)
+            self.assertEqual(ran, want_ran)                  # the control: on another node the witness runs
+            ran.clear()
+
     def test_a_changed_receipt_file_is_refused(self):
         """The director's addition: the file on pscratch re-hashed; any mismatch with the GO's sha refuses."""
         spec = self.receipt()
