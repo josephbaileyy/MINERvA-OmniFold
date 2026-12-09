@@ -178,7 +178,7 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
   re-derived from its product in both trees. It changed because the NEW fixtures' stand-in products record
   `input_npz_sha256` in their meta, as the real writers do (s5p_nullexp.py:349 @4f5a613f, s5n_pseudo.py:415
   @abdc88c5, pvl_unfold.py:194 @ee299e10), and the capture now requires it. m1's fixture is unchanged, and so is
-  its identity. Class WrapperDelta tests the comparison and the record.
+  its identity. Class WrapperDelta tests the comparison and the record; `mutants-wrapper-delta.txt`: W1-W6 killed.
 - `mutants-pilot-c.txt`: MA–MT on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
   the HEAD-pin test fails. MH is the pilot's own `step()` gate, and ML–MR restore each defect read 1 found.
 - `red-at-291c100c.txt`: the fix's tests run against the read's head: the new STOP tests fail there.
