@@ -11,6 +11,7 @@ import io
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -34,6 +35,13 @@ import test_ens_s5n_pseudo as ts  # noqa: E402
 import test_ens_s5p_nullexp_pvl as tn  # noqa: E402
 
 KLASS = "closure and coverage (F0, 8,545)"
+
+
+def npz_bytes(flux=(1.0, 1.5, 2.0), data_pot=1.25e20, n_nucleons=3.5e30) -> bytes:
+    """A --npz holding the three members the wrappers read before the writer (the normalization)."""
+    buf = io.BytesIO()
+    np.savez(buf, flux=np.asarray(flux, np.float64), data_pot=np.float64(data_pot), n_nucleons=np.float64(n_nucleons))
+    return buf.getvalue()
 
 
 def git_repo(root: Path, files: dict) -> Path:
@@ -124,7 +132,7 @@ class FreeB(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.npz, self.bkg = self.root / "in" / "of_inputs_5d.npz", self.root / "in" / "bkg_dump.npz"
         self.npz.parent.mkdir()
-        self.npz.write_bytes(b"signal")
+        self.npz.write_bytes(npz_bytes())
         self.bkg.write_bytes(b"background")
         self.npz_sha, self.bkg_sha = ec.sha256_file(self.npz), ec.sha256_file(self.bkg)
         self.deploy = git_repo(self.root / "deploy", {"nd-unfolding/s5n_pseudo.py": "writer v1\n"})
@@ -352,10 +360,10 @@ class FreeB(unittest.TestCase):
         names = [r["product"] for r in run["side_files"]]
         args = (out, names, dict.fromkeys(names, True), "139")
         mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
-        self.assertTrue(cap.complete(*args, written=run["side_files"], mode=mode)["pass"])
+        self.assertTrue(cap.complete(*args, written=run["side_files"], mode=mode, normalization=run["normalization"])["pass"])
         side = out / cap.SIDE_DIR / run["side_files"][0]["side"]
         side.write_bytes(side.read_bytes() + b"\0")
-        rows = cap.complete(*args, written=run["side_files"], mode=mode)["rows"]
+        rows = cap.complete(*args, written=run["side_files"], mode=mode, normalization=run["normalization"])["rows"]
         self.assertFalse(rows[0]["side_bytes_recorded"])
         self.assertFalse(rows[0]["pass"])
         self.assertTrue(rows[1]["pass"])
@@ -569,13 +577,57 @@ class FreeB(unittest.TestCase):
         args = (out, names, dict.fromkeys(names, True), "139")
         mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
         stray = {**run["side_files"][0], "product": "stray.npz"}
-        res = cap.complete(*args, written=[*run["side_files"], stray], mode=mode)
+        res = cap.complete(*args, written=[*run["side_files"], stray], mode=mode, normalization=run["normalization"])
         self.assertEqual((res["pass"], res["unexpected_products"], res["n_pass"]), (False, ["stray.npz"], 2))
         (out / names[0]).write_bytes(b"not an npz")
-        res = cap.complete(*args, written=run["side_files"], mode=mode)
+        res = cap.complete(*args, written=run["side_files"], mode=mode, normalization=run["normalization"])
         self.assertFalse(res["pass"])
         self.assertIn("unreadable", res["rows"][0])
         self.assertTrue(res["rows"][1]["pass"])
+
+    def test_the_normalization_is_the_pinned_npz_s_in_the_record_and_every_side(self):
+        """LR's spec (the director, 2026-12-09): data_pot, n_nucleons and the flux digest of the --npz, bound to its
+        C-INPUT pin, in the run record and every side file. The expected values are computed here, not by the code."""
+        import hashlib
+        out = self.root / "free"
+        self.assertEqual(self.run_free(out), 0)
+        want = {"source": "--npz", "input_npz_sha256": self.npz_sha, "data_pot": 1.25e20, "n_nucleons": 3.5e30,
+                "flux_cv_sha256": hashlib.sha256(np.array([1.0, 1.5, 2.0], "<f8").tobytes()).hexdigest(),
+                "flux_cv_dtype": "<f8", "flux_cv_shape": [3], "extraction": ec.NPZ_EXTRACTION}
+        (done,) = out.glob("*.done")
+        _, run = ec.done_chain(done, ec.sha256_file(done), cap.SCHEMA_DONE)
+        self.assertEqual(run["normalization"], want)
+        for rec in run["side_files"]:
+            _, side = ec.read_npz_hashed(out / cap.SIDE_DIR / rec["side"])
+            self.assertEqual(json.loads(str(side["meta"]))["normalization"], want)
+
+    def test_a_changed_flux_is_another_digest_and_stops_the_reference_free_run(self):
+        """A --npz with another flux has another flux digest; in the reference-free mode it is also another file than
+        C-INPUT pinned, so the run STOPs before the writer."""
+        before = ec.normalization_of_npz(self.npz)
+        self.npz.write_bytes(npz_bytes(flux=(1.0, 1.5, 2.5)))
+        self.assertNotEqual(ec.normalization_of_npz(self.npz)["flux_cv_sha256"], before["flux_cv_sha256"])
+        calls = []
+        mods = self.mods()
+        real = mods["s5e_candidate"].main
+        mods["s5e_candidate"].main = lambda argv: calls.append(1) or real(argv)
+        a = self.argv(self.root / "free", "--pseudo-seeds", "5:6")
+        mode = cap.RunMode(self.free_opts(rows=self.rows(a, range(5, 7))), [], writer=w.WRITER, role="pseudo")
+        with self.assertRaisesRegex(ec.Refused, "C-INPUT"):
+            w.run(a, mods, None, self.deploy, definition="139", mode=mode)
+        self.assertEqual(calls, [])
+
+    def test_side_files_are_bitwise_equal_on_two_nodes(self):
+        """C-REPEAT with the normalization in the side meta: two runs of one member on two nodes write side files
+        equal byte for byte (the normalization holds nothing per-run)."""
+        sides = []
+        for k, node in enumerate(("nid00001", "nid00002")):
+            env = {"SLURMD_NODENAME": node, "SLURM_JOB_ID": str(1000 + k)}
+            with mock.patch.dict(os.environ, env), mock.patch.object(socket, "gethostname", return_value=node):
+                self.assertEqual(self.run_free(self.root / f"node{k}"), 0)
+            sides.append(sorted((q.name, q.read_bytes()) for q in (self.root / f"node{k}" / cap.SIDE_DIR).glob("*.union.npz")))
+        self.assertEqual(len(sides[0]), 2)
+        self.assertEqual(sides[0], sides[1])
 
     def test_delta_majors_direct_extra_npz_bad_meta_and_inputs_after_the_writer(self):
         """Delta read, MAJOR 6 and 4: an npz the writer wrote itself (no capture record) beside its products fails
@@ -591,9 +643,9 @@ class FreeB(unittest.TestCase):
         mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
         before = cap.npz_listing(out)
         np.savez(out / "direct.npz", x=np.zeros(1))
-        res = cap.complete(*args, written=run["side_files"], mode=mode, before=before)
+        res = cap.complete(*args, written=run["side_files"], mode=mode, normalization=run["normalization"], before=before)
         self.assertEqual((res["pass"], res["unexpected_products"]), (False, ["direct.npz"]))
-        res = cap.complete(*args, written=run["side_files"], mode=mode, before=before | {"direct.npz"})
+        res = cap.complete(*args, written=run["side_files"], mode=mode, normalization=run["normalization"], before=before | {"direct.npz"})
         self.assertTrue(res["pass"], res)
         (out / "direct.npz").unlink()
         meta_bad = out / names[0]
@@ -602,7 +654,7 @@ class FreeB(unittest.TestCase):
         for bad in ("{not json", "[1]"):                       # not JSON; JSON but not an object
             arrays["meta"] = np.array(bad)
             np.savez(meta_bad, **arrays)
-            res = cap.complete(*args, written=run["side_files"], mode=mode, before=before)
+            res = cap.complete(*args, written=run["side_files"], mode=mode, normalization=run["normalization"], before=before)
             self.assertFalse(res["pass"])
             self.assertIn("unreadable", res["rows"][0])
         mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
@@ -748,7 +800,7 @@ class World:
         for flag, rel in files.items():                      # --flag -> a file under stage/
             q = self.inp / rel
             q.parent.mkdir(parents=True, exist_ok=True)
-            q.write_bytes(f"{flag} bytes".encode())
+            q.write_bytes(npz_bytes() if flag == "--npz" else f"{flag} bytes".encode())
             self.paths[flag] = q
         for flag, (name, n) in dirs.items():                 # --flag -> stage/<name>/ with n files, one nested
             d = self.inp / name

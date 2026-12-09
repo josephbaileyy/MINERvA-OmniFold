@@ -1,0 +1,11 @@
+{"out": "S1_FrElas_N_0.npz", "rc": 0, "seconds_unfold": 817.624, "wt_over_cv_median": 1.0000000040707737, "denom_over_cv_total": 0.9999823042326408, "bkgw_over_cv_total": 0.9995284890137404}
+{"out": "S1_FrElas_N_1.npz", "rc": 0, "seconds_unfold": 699.113, "wt_over_cv_median": 0.9999999956708737, "denom_over_cv_total": 1.0000128989540364, "bkgw_over_cv_total": 1.0004375986930865}
+{"out": "S1_FrElas_pi_0.npz", "rc": 0, "seconds_unfold": 688.624, "wt_over_cv_median": 1.000000004449399, "denom_over_cv_total": 0.9999942477866168, "bkgw_over_cv_total": 0.9996138538926712}
+{"out": "S1_FrElas_pi_1.npz", "rc": 0, "seconds_unfold": 678.74, "wt_over_cv_median": 0.9999999952646147, "denom_over_cv_total": 1.0000071087164077, "bkgw_over_cv_total": 1.0004015165119884}
+{"out": "S1_FrInel_N_0.npz", "rc": 0, "seconds_unfold": 676.259, "wt_over_cv_median": 1.0000000087368024, "denom_over_cv_total": 1.0000056207076966, "bkgw_over_cv_total": 1.000450458635306}
+{"out": "S1_FrInel_N_1.npz", "rc": 0, "seconds_unfold": 688.54, "wt_over_cv_median": 0.9999999912748689, "denom_over_cv_total": 0.9999942089016313, "bkgw_over_cv_total": 0.9995319437120075}
+{"out": "S1_FrPiProd_N_0.npz", "rc": 0, "seconds_unfold": 671.376, "wt_over_cv_median": 1.0000000039339696, "denom_over_cv_total": 1.0000044390646172, "bkgw_over_cv_total": 0.9997041588605723}
+{"out": "S1_FrPiProd_N_1.npz", "rc": 0, "seconds_unfold": 683.195, "wt_over_cv_median": 0.9999999960624721, "denom_over_cv_total": 0.9999955678060745, "bkgw_over_cv_total": 1.00029593851223}
+{"out": "S1_FrPiProd_pi_0.npz", "rc": 0, "seconds_unfold": 691.188, "wt_over_cv_median": 1.0000000040183288, "denom_over_cv_total": 1.0000001729846968, "bkgw_over_cv_total": 0.9996433796410814}
+{"out": "S1_FrPiProd_pi_1.npz", "rc": 0, "seconds_unfold": 687.619, "wt_over_cv_median": 0.9999999959681122, "denom_over_cv_total": 0.9999997111074296, "bkgw_over_cv_total": 1.0003498379411069}
+{"out": "S1_HighQ2_0.npz", "rc": 0, "seconds_unfold": 742.678, "wt_over_cv_median": 1.000000004984285, "denom_over_cv_total": 1.0089171133837747, "bkgw_over_cv_total": 1.0027030937857535}

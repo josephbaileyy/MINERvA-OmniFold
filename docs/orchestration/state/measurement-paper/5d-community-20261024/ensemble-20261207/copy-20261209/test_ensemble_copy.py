@@ -1,0 +1,594 @@
+"""Tests of ensemble_copy_list.py and ensemble_copy.py on classes built by the class verifier's own fixture
+(test_ensemble_class_verify.Fixture: publish_verdict and finish_run layouts), verified by the real verifier first.
+
+    python3 -B test_ensemble_copy.py
+"""
+import hashlib
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+CV = HERE.parent / "class-verifier-20261209"
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(CV))
+import ensemble_copy as ec  # noqa: E402
+import ensemble_copy_list as ecl  # noqa: E402
+import ensemble_class_verify as v  # noqa: E402
+import test_ensemble_class_verify as tcv  # noqa: E402
+
+PROTECTED_SOURCE = ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/d2s0e1-20261127/"
+                    "production-config.ready.json")
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+class Base(unittest.TestCase):
+    kind, klass, mode = "A", "laterals", "reproduction"
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="enscopy-")).resolve()
+        (self.d / "stage").mkdir()
+        self.f = tcv.Fixture(self.d / "stage", self.klass, 3, self.kind, mode=self.mode)
+        self.protected = [str(self.d / ("protected-%02d" % i)) for i in range(36)]
+        self.repeats = None
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    # the class verifier, then the list builder, in this process against the fixture's roster
+    def roster(self):
+        return mock.patch.multiple(v, ROSTER=self.f.roster, ROSTER_SHA=sha(self.f.roster.read_bytes()))
+
+    def verify(self):
+        report = self.f.d / "report.json"
+        if report.exists():
+            report.unlink()
+        argv = ["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(report)]
+        if self.repeats is not None:
+            argv += ["--repeats", str(self.repeats), "--expect-repeats-sha256", sha(self.repeats.read_bytes())]
+        with self.roster(), mock.patch("sys.stdout", new_callable=_Buf):
+            rc = v.main(argv)
+        return rc, report
+
+    def list_argv(self, report, out=None, **over):
+        args = {"--class": self.klass, "--stage": str(self.f.d), "--root": str(self.f.root),
+                "--manifest": str(self.f.manifest), "--expect-manifest-sha256": sha(self.f.manifest.read_bytes()),
+                "--report": str(report), "--expect-report-sha256": sha(report.read_bytes()),
+                "--out": str(out or self.d / "list.tsv")}
+        if self.repeats is not None:
+            args.update({"--repeats": str(self.repeats), "--expect-repeats-sha256": sha(self.repeats.read_bytes())})
+        args.update(over)
+        return [x for k, val in args.items() if val is not None for x in (k, val)]
+
+    def make_list(self, expect_rc=0, needle=None, **over):
+        rc, report = self.verify()
+        self.assertEqual(rc, 0, "the class verifier did not pass the fixture")
+        out = self.d / "list.tsv"
+        if out.exists():
+            out.unlink()
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
+                mock.patch("sys.stdout", new_callable=_Buf):
+            got = ecl.main(self.list_argv(report, **over), protected=self.protected)
+        self.assertEqual(got, expect_rc, err.text)
+        if needle:
+            self.assertIn(needle, err.text)
+        return out if got == 0 else None
+
+    def rows(self, out):
+        return ec.parse_list(out.read_bytes())
+
+    # the copy
+    def copy(self, out, expect_rc=0, needle=None, hook=None, dest_name="ens-copy-test", cap=None, list_sha=None):
+        (self.d / "cfs").mkdir(exist_ok=True)
+        argv = ["--stage", str(self.f.d), "--list", str(out), "--expect-list-sha256", list_sha or sha(out.read_bytes()),
+                "--dest-parent", str(self.d / "cfs"), "--dest-name", dest_name,
+                "--cap-bytes", str(cap if cap is not None else 1 << 40)]
+        with mock.patch("sys.stdout", new_callable=_Buf) as so:
+            rc = ec.main(argv, protected=self.protected, hook=hook)
+        last = so.text.strip().split("\n")[-1]
+        self.assertEqual(rc, expect_rc, so.text)
+        if needle:
+            self.assertIn(needle, last)
+        return self.d / "cfs" / dest_name, so.text
+
+
+class _Buf:
+    def __init__(self):
+        self.text = ""
+
+    def write(self, s):
+        self.text += s
+
+    def flush(self):
+        pass
+
+
+class Protected(unittest.TestCase):
+    def test_the_embedded_list_is_the_committed_36(self):
+        doc = json.loads((REPO / PROTECTED_SOURCE).read_text())
+        self.assertEqual(ec.protected_paths(), doc["cov2d_protected_paths"])
+        self.assertEqual(sha(ec.PROTECTED.encode()), ec.PROTECTED_SHA256)
+
+    def test_an_altered_list_is_refused(self):
+        with self.assertRaisesRegex(ec.Stop, "differs from its pinned sha256"):
+            ec.protected_paths(ec.PROTECTED + "/x\n")
+        text = ec.PROTECTED.rstrip("\n").rsplit("\n", 1)[0] + "\n"          # the last path dropped
+        with self.assertRaisesRegex(ec.Stop, "36 distinct"):
+            ec.protected_paths(text, sha(text.encode()))
+        text = ec.PROTECTED + ec.PROTECTED.split("\n")[1] + "\n"           # 37 lines, one repeated
+        with self.assertRaisesRegex(ec.Stop, "36 distinct"):
+            ec.protected_paths(text, sha(text.encode()))
+
+    def test_relations(self):
+        self.assertEqual(ec.relation("/a/b", "/a/b"), "EQUAL")
+        self.assertEqual(ec.relation("/a/b/c", "/a/b"), "UNDER")
+        self.assertEqual(ec.relation("/a", "/a/b"), "ABOVE")
+        self.assertIsNone(ec.relation("/a/bc", "/a/b"))
+        self.assertIsNone(ec.relation("/a/b", "/a/bc"))
+
+
+class List(Base):
+    def test_an_a_class_lists_every_evidence_file_and_the_receipts(self):
+        out = self.make_list()
+        rows = self.rows(out)
+        kinds = [r[0] for r in rows]
+        self.assertEqual((kinds.count("evidence"), kinds.count("receipt"), kinds.count("rejected")), (18, 2, 0))
+        for kind, rel, size, digest in rows:              # every digest and size is the file's own
+            raw = (self.f.d / rel).read_bytes()
+            self.assertEqual((sha(raw), len(raw)), (digest, size), rel)
+        names = {r[1].rsplit("/", 1)[-1] for r in rows if r[1].startswith("root/lat_E1_b-_j-/")}
+        self.assertEqual(names, {"ensemble_data.done", "SHA256SUMS", "run.json", "lat_E1_b-_j-.npz",
+                                 "lat_E1_b-_j-.union.npz", "lat_E1_b-_j-.w.npz"})
+
+    def test_an_extra_or_special_file_in_the_class_root_refuses(self):
+        (self.f.root / "lat_E1_b-_j-" / "stray.log").write_text("x")
+        self.make_list(2, "stray.log is neither evidence nor under a rejected attempt")
+        (self.f.root / "lat_E1_b-_j-" / "stray.log").unlink()
+        os.symlink(self.f.root / "lat_E0_b-_j-" / "run.json", self.f.root / "lat_E1_b-_j-" / "link.json")
+        self.make_list(2, "is neither a directory nor a regular file")
+        (self.f.root / "lat_E1_b-_j-" / "link.json").unlink()
+        os.mkfifo(str(self.f.root / "fifo"))
+        self.make_list(2, "fifo is neither a directory nor a regular file")
+
+    def test_an_evidence_file_missing_from_the_class_root_refuses(self):
+        """The list builder runs after the verifier; a file removed in between is a missing evidence file."""
+        rc, report = self.verify()
+        (self.f.root / "lat_E1_b-_j-" / "SHA256SUMS").unlink()
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(self.list_argv(report), protected=self.protected), 2)
+        self.assertIn("SHA256SUMS", err.text)
+
+    def test_an_existing_out_is_never_overwritten(self):
+        rc, report = self.verify()
+        out = self.d / "list.tsv"
+        out.write_text("old\n")
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(self.list_argv(report), protected=self.protected), 2)
+        self.assertIn("%s exists" % out, err.text)
+        self.assertEqual(out.read_text(), "old\n")
+
+    def test_rejected_attempts_are_listed_without_a_digest(self):
+        stop = self.f.root / "retry" / "lat_E1_a1"
+        stop.mkdir(parents=True)
+        (stop / "STOP.json").write_text(json.dumps({"error": "C-BIND"}))
+        (stop / "sub").mkdir()
+        (stop / "sub" / "partial.npz").write_bytes(b"x" * 7)
+        rows = [dict(r) for r in self.f.rows]
+        rows[1]["rejected_attempts"] = "retry/lat_E1_a1"
+        self.f.write(rows=rows)
+        got = [r for r in self.rows(self.make_list()) if r[0] == "rejected"]
+        self.assertEqual(got, [("rejected", "root/retry/lat_E1_a1/STOP.json", len((stop / "STOP.json").read_bytes()), "-"),
+                               ("rejected", "root/retry/lat_E1_a1/sub/partial.npz", 7, "-")])
+
+    def test_the_report_must_be_this_classs_pass(self):
+        rc, report = self.verify()
+        cases = [
+            (lambda r: r["C-COMPLETE"].update({"pass": False}), "not a C-COMPLETE and C-REPEAT PASS"),
+            (lambda r: r["C-REPEAT"].update({"pass": False}), "not a C-COMPLETE and C-REPEAT PASS"),
+            (lambda r: r.update({"failed": {"x": "y"}}), "nothing failed or missing"),
+            (lambda r: r["manifest"].update({"sha256": "0" * 64}), "not this manifest's"),
+            (lambda r: r["roster"].update({"sha256": "0" * 64}), "not on the frozen roster"),
+            (lambda r: r.update({"class": "universes"}), "the report's class"),
+            (lambda r: r["members"].pop("lat_E0_b-_j-.npz"), "verified members are not the manifest's"),
+            (lambda r: r["members"]["lat_E0_b-_j-.npz"].update({"attempt": "x"}), "attempt is not the manifest's"),
+            (lambda r: r["C-REPEAT"].update({"repeats": {"sha256": "1" * 64}}), "repeats table is"),
+            (lambda r: r["C-REPEAT"].update({"witnesses": [{"member": "m", "attempt": "a"}]}), "witnesses are not"),
+        ]
+        base = json.loads(report.read_text())
+        for edit, needle in cases:
+            with self.subTest(needle=needle):
+                doc = json.loads(json.dumps(base))
+                edit(doc)
+                bad = self.f.d / "bad-report.json"
+                bad.write_text(json.dumps(doc))
+                with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+                    self.assertEqual(ecl.main(self.list_argv(bad), protected=self.protected), 2)
+                self.assertIn(needle, err.text)
+                bad.unlink()
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(self.list_argv(report, **{"--expect-report-sha256": "0" * 64}),
+                                      protected=self.protected), 2)
+        self.assertIn("the report", err.text)
+
+    def test_the_fence_refuses_protected_and_tape_paths(self):
+        self.protected[5] = str(self.f.root / "lat_E1_b-_j-")       # a protected directory inside the class root
+        self.make_list(2, "--stage %s is ABOVE protected" % self.f.d)
+        self.protected[5] = str(self.f.root / "lat_E1_b-_j-" / "run.json")
+        self.make_list(2, "--stage %s is ABOVE protected" % self.f.d)
+        self.protected[5] = str(self.f.d)                           # the stage under a protected path
+        self.make_list(2, "--stage %s is EQUAL protected" % self.f.d)
+        self.protected[5] = str(self.d / "protected-05")
+        (self.f.root / ".tape").mkdir()
+        (self.f.root / ".tape" / "x").write_text("x")
+        self.make_list(2, "has a .tape component")
+
+    def test_a_protected_path_reached_through_a_symlink_refuses(self):
+        """The realpath leg: a receipt whose path is clean but whose realpath is protected."""
+        target = self.d / "protected-07"
+        target.mkdir()
+        shutil.copy(self.f.manifest, target / "manifest.tsv")
+        os.symlink(target, self.f.d / "via")
+        rc, report = self.verify()
+        argv = self.list_argv(report, **{"--manifest": str(self.f.d / "via" / "manifest.tsv")})
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(argv, protected=self.protected), 2)
+        self.assertIn("is UNDER protected %s" % target, err.text)
+
+    def test_receipts_and_root_must_lie_under_the_stage(self):
+        rc, report = self.verify()
+        outside = self.d / "report.json"
+        shutil.copy(report, outside)
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(self.list_argv(outside), protected=self.protected), 2)
+        self.assertIn("is not under --stage", err.text)
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(self.list_argv(report, **{"--root": str(self.d)}), protected=self.protected), 2)
+        self.assertIn("--root %s is not under --stage" % self.d, err.text)
+
+    def test_the_list_is_exclusive(self):
+        out = self.make_list()
+        rc, report = self.verify()
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(self.list_argv(report, out=out), protected=self.protected), 2)
+        self.assertIn("exists", err.text)
+
+
+class ListB(Base):
+    kind, klass, mode = "B", "model spread", "reference-free"
+
+    def test_one_invocation_of_several_members_is_listed_once(self):
+        self.f.add_b_members(["batch_s1.npz", "batch_s2.npz"], 10, task="task-7")
+        self.f.write()
+        w = self.f.add_b_members(["lat_E1_b-_j-.npz"], 1, node="nid00200", task="repeat-1", job="2000",
+                                 register=False)[0]
+        self.repeats = self.f.write_repeats([w])
+        rows = self.rows(self.make_list())
+        task7 = sorted(r[1].rsplit("/", 1)[-1] for r in rows if r[1].startswith("root/task-7/"))
+        self.assertEqual(task7, ["RUN-pvl_unfold-task-7.SHA256SUMS", "RUN-pvl_unfold-task-7.done",
+                                 "RUN-pvl_unfold-task-7.json", "batch_s1.npz", "batch_s1.union.npz", "batch_s2.npz",
+                                 "batch_s2.union.npz"])
+        self.assertTrue(any(r[1].startswith("root/repeat-1/") for r in rows))    # the witness is copied too
+        self.assertEqual([r[1] for r in rows if r[0] == "receipt"], ["manifest.tsv", "repeats.tsv", "report.json"])
+
+    def test_without_its_witnesses_a_reference_free_class_has_no_pass_to_copy(self):
+        rc, report = self.verify()
+        self.assertEqual(rc, 3)
+
+
+class ListFormat(unittest.TestCase):
+    def good(self):
+        return [("evidence", "a/b.npz", 3, "a" * 64), ("receipt", "m.tsv", 1, "b" * 64), ("rejected", "r/x", 0, "-")]
+
+    def test_the_writer_and_the_reader_agree(self):
+        self.assertEqual(ec.parse_list(ec.list_text(self.good()).encode()), sorted(self.good(), key=lambda r: r[1]))
+
+    def test_malformed_lists_are_refused(self):
+        text = ec.list_text(self.good())
+        cases = [
+            (text.replace("evidence", "other"), "kind"),
+            (text.replace("a" * 64, "-"), "'-' only for a rejected"),
+            (text.replace("\t3\t", "\t03\t"), "size"),
+            (text.replace("a/b.npz", "a/../b.npz"), "'..'"),
+            (text.replace("a/b.npz", "a/.tape/b.npz"), ".tape"),
+            (text.replace("a/b.npz", "/a/b.npz"), "not a plain relative path"),
+            (text[:-1], "LF"),
+            (text.replace("# ensemble-copy-list/1", "# ensemble-copy-list/2"), "first lines"),
+            ("\n".join(text.split("\n")[:2] + list(reversed(text.split("\n")[2:-1]))) + "\n", "sorted"),
+            (text + text.split("\n")[2] + "\n", "sorted by path, or a path is listed twice"),
+        ]
+        for bad, needle in cases:
+            with self.subTest(needle=needle):
+                with self.assertRaises(ec.Stop) as cm:
+                    ec.parse_list(bad.encode())
+                self.assertIn(needle, cm.exception.msg)
+
+
+class Copy(Base):
+    def test_a_class_is_copied_and_verified(self):
+        out = self.make_list()
+        dest, log = self.copy(out, needle="ENS-COPY DONE files=20")
+        rows = self.rows(out)
+        sums = (dest / "COPY.SHA256SUMS").read_text()
+        self.assertEqual(sums, "".join("%s  %s\n" % (sha((self.f.d / r[1]).read_bytes()), r[1])
+                                       for r in sorted(rows, key=lambda r: r[1])))
+        for r in rows:
+            self.assertEqual((dest / r[1]).read_bytes(), (self.f.d / r[1]).read_bytes())
+        rec = json.loads((dest / "COPY-RECORD.json").read_text())
+        self.assertEqual((rec["schema"], rec["files"], rec["list_sha256"], rec["sums_sha256"]),
+                         (ec.RECORD_SCHEMA, 20, sha(out.read_bytes()), sha(sums.encode())))
+        self.assertEqual(sorted(p.name for p in dest.rglob("*") if ".partial." in p.name), [])
+
+    def test_refusals_before_anything_is_written(self):
+        out = self.make_list()
+        (self.d / "cfs" / "taken").mkdir(parents=True)
+        self.copy(out, 9, "exists (the copy goes to a NEW directory)", dest_name="taken")
+        self.copy(out, 9, "LIST:", list_sha="0" * 64)
+        self.copy(out, 9, "CAP: the list holds", cap=10)
+        self.copy(out, 9, "is not one name", dest_name="a/b")
+        self.copy(out, 9, "'..' component", dest_name="..")
+        self.assertEqual(sorted(p.name for p in (self.d / "cfs").iterdir()), ["taken"])
+
+    def test_pass_1_refuses_a_changed_or_linked_source(self):
+        out = self.make_list()
+        run = self.f.root / "lat_E1_b-_j-" / "run.json"
+        raw = run.read_bytes()
+        run.write_bytes(raw + b" ")
+        self.copy(out, 9, "size %d" % len(raw))
+        run.write_bytes(raw)
+        moved = self.f.root / "lat_E1_b-_j-" / "run.moved"
+        run.rename(moved)
+        os.symlink(moved, run)
+        self.copy(out, 9, "expected a regular file")
+        run.unlink()
+        moved.rename(run)
+        d = self.f.root / "lat_E1_b-_j-"
+        d.rename(self.f.root / "real")
+        os.symlink(self.f.root / "real", d)
+        self.copy(out, 9, "is not a directory, or is a symlink")
+        self.assertFalse((self.d / "cfs" / "ens-copy-test").exists())
+
+    def test_a_source_hard_link_is_refused(self):
+        out = self.make_list()
+        os.link(self.f.root / "lat_E1_b-_j-" / "run.json", self.d / "elsewhere.json")
+        self.copy(out, 9, "nlink 2")
+
+    def test_the_fence_refuses_before_pass_1(self):
+        out = self.make_list()
+        self.protected[3] = str(self.f.root / "lat_E2_b-_j-")
+        self.copy(out, 9, "--stage %s is ABOVE protected %s" % (self.f.d, self.protected[3]))
+        self.protected[3] = str(self.d / "cfs")
+        self.copy(out, 9, "--dest-parent %s is EQUAL protected" % (self.d / "cfs"))
+        self.assertFalse((self.d / "cfs" / "ens-copy-test").exists())
+
+    def test_a_digest_that_is_not_the_lists_fails_after_writing(self):
+        out = self.make_list()
+        run = self.f.root / "lat_E1_b-_j-" / "run.json"
+        raw = run.read_bytes()
+        run.write_bytes(raw[:-2] + b"\n\n" if raw[-2:] != b"\n\n" else raw[:-2] + b" \n")   # same size, other bytes
+        dest, _ = self.copy(out, 1, "not the list's")
+        self.assertFalse((dest / "root/lat_E1_b-_j-/run.json").exists())
+
+    def test_a_source_changed_mid_copy_fails(self):
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "after-copy" and path.endswith("lat_E1_b-_j-/run.json"):
+                os.utime(path, ns=(0, 0))
+        self.copy(out, 1, "changed during the read", hook=hook)
+
+        def hook2(step, path):
+            if step == "before-open" and path.endswith("lat_E2_b-_j-/run.json"):
+                os.utime(path, ns=(0, 0))
+        self.copy(out, 1, "changed between pass 1 and the open", hook=hook2, dest_name="second")
+
+    def test_an_earlier_source_changed_after_its_copy_fails_at_the_last_lstat(self):
+        out = self.make_list()
+        first = self.f.root / "lat_E0_b-_j-" / "run.json"
+
+        def hook(step, path):
+            if step == "after-copy" and path.endswith("lat_E2_b-_j-/run.json"):
+                os.utime(first, ns=(0, 0))
+        self.copy(out, 1, "root/lat_E0_b-_j-/run.json changed after the copy", hook=hook)
+
+    def test_a_source_swapped_for_a_link_before_the_open_is_not_followed(self):
+        """O_NOFOLLOW: the open itself fails (ELOOP), so a link is never read; a stop after a write is rc 1."""
+        out = self.make_list()
+        twin = self.d / "twin.json"
+
+        def hook(step, path):
+            if step == "before-open" and path.endswith("lat_E1_b-_j-/run.json"):
+                shutil.copyfile(path, twin)
+                os.unlink(path)
+                os.symlink(twin, path)
+        dest, log = self.copy(out, 1, "OSError", hook=hook)
+        self.assertIn("Too many levels of symbolic links", log.strip().split("\n")[-1])
+
+    def test_an_os_error_after_a_write_is_rc_1(self):
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "after-copy":
+                raise PermissionError(13, "denied by the test", path)
+        self.copy(out, 1, "PermissionError", hook=hook)
+
+    def test_a_cfs_copy_that_re_reads_otherwise_fails_before_its_final_name(self):
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "before-verify" and "run.json.partial." in path:
+                with open(path, "r+b") as fh:
+                    fh.write(b"X")
+        dest, _ = self.copy(out, 1, "the CFS copy re-reads as", hook=hook)
+        self.assertFalse(any(p.name == "run.json" for p in dest.rglob("run.json")))
+
+    def test_a_final_name_taken_meanwhile_fails(self):
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "before-verify" and "run.json.partial." in path:
+                Path(path.split(".partial.")[0]).write_text("other")
+        self.copy(out, 1, "exists: another instance wrote it", hook=hook)
+
+    def test_rejected_files_are_copied_and_hashed(self):
+        stop = self.f.root / "retry" / "a1"
+        stop.mkdir(parents=True)
+        (stop / "STOP.json").write_text("{}")
+        rows = [dict(r) for r in self.f.rows]
+        rows[1]["rejected_attempts"] = "retry/a1"
+        self.f.write(rows=rows)
+        out = self.make_list()
+        dest, _ = self.copy(out)
+        self.assertIn("%s  root/retry/a1/STOP.json\n" % sha(b"{}"), (dest / "COPY.SHA256SUMS").read_text())
+
+
+class Read1List(Base):
+    """Read 1 (codex-school, abe194e3): F1, F2 and F8 on the list builder."""
+
+    def test_f1_a_receipt_spelled_through_a_symlink_and_dotdot_refuses(self):
+        os.symlink(self.f.root, self.f.d / "alias")        # alias/../manifest.tsv folds to the manifest when normalized
+        self.make_list(2, "is not an absolute, normalized path",
+                       **{"--manifest": str(self.f.d / "alias") + "/../" + self.f.manifest.name})
+
+    def test_f1_a_symlinked_receipt_or_receipt_directory_refuses(self):
+        link = self.f.d / "m-link.tsv"
+        os.symlink(self.f.manifest, link)
+        self.make_list(2, "a symlink refuses", **{"--manifest": str(link)})
+        real = self.f.d / "realdir"
+        real.mkdir()
+        shutil.copyfile(self.f.manifest, real / "manifest.tsv")
+        os.symlink(real, self.f.d / "linkdir")
+        self.make_list(2, "is not a directory, or is a symlink", **{"--manifest": str(self.f.d / "linkdir/manifest.tsv")})
+
+    def test_f1_an_out_under_a_protected_path_refuses_before_its_existence_check(self):
+        rc, report = self.verify()
+        self.assertEqual(rc, 0)
+        bad = self.protected[3] + "/list.tsv"
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
+                mock.patch("sys.stdout", new_callable=_Buf), \
+                mock.patch("os.path.lexists", side_effect=AssertionError("lexists ran before the fence")):
+            got = ecl.main(self.list_argv(report, out=bad), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("FENCE: --out", err.text)
+
+    def test_f2_a_tape_directory_in_the_class_root_is_refused_before_it_is_listed(self):
+        rc, report = self.verify()                        # the verifier passes the class, then .tape appears
+        self.assertEqual(rc, 0)
+        tape = self.f.root / "lat_E1_b-_j-" / ".tape"
+        tape.mkdir()
+        (tape / "x").write_text("x")
+        real = os.listdir
+
+        def listdir(p):
+            if Path(p).name == ".tape":
+                raise AssertionError("the .tape directory was listed")
+            return real(p)
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
+                mock.patch("sys.stdout", new_callable=_Buf), mock.patch("os.listdir", side_effect=listdir):
+            got = ecl.main(self.list_argv(report), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("has a .tape component", err.text)
+
+    def test_f8_every_class_has_one_launch_slug(self):
+        slugs = [ecl.slug(k) for k in v.KIND]
+        self.assertEqual(len(set(slugs)), len(v.KIND))
+        for k, s in zip(v.KIND, slugs):
+            self.assertRegex(s, r"^[a-z][a-z0-9_-]{0,40}$")
+            self.assertEqual(ecl.resolve_class(s), k)
+            self.assertEqual(ecl.resolve_class(k), k)
+        self.assertEqual(ecl.slug("C_PL,5D"), "c-pl-5d")
+        with self.assertRaisesRegex(ecl.Refused, "nor exactly one class's slug"):
+            ecl.resolve_class("c-pl")
+
+
+class Read1ListB(Base):
+    kind, klass, mode = "B", "model spread", "reference-free"
+
+    def test_f8_a_class_whose_name_has_a_space_lists_by_its_slug(self):
+        w = self.f.add_b_members(["lat_E1_b-_j-.npz"], 1, node="nid00200", task="repeat-1", job="2000",
+                                 register=False)[0]
+        self.repeats = self.f.write_repeats([w])
+        rows = self.rows(self.make_list(**{"--class": "model-spread"}))
+        self.assertTrue(any(r[1].startswith("root/repeat-1/") for r in rows))
+
+
+class Read1Fence(unittest.TestCase):
+    """F3: the lexical pass ends before realpath(); resolve=False never calls it."""
+
+    def test_f3_a_protected_spelling_refuses_without_a_realpath(self):
+        q = ec.protected_paths()
+        with mock.patch("os.path.realpath", side_effect=AssertionError("realpath before the lexical refusal")):
+            for p in (q[0], q[0] + "/x", q[0].rsplit("/", 1)[0]):
+                with self.assertRaisesRegex(ec.Stop, "is (EQUAL|UNDER|ABOVE) protected"):
+                    ec.fence(p, q, "t")
+            ec.fence("/pscratch/sd/j/josephrb/ensemble-copy-20261209/x", q, "t", resolve=False)
+
+
+class Read1Copy(Base):
+    def test_f3_a_symlinked_list_refuses(self):
+        out = self.make_list()
+        link = self.d / "list-link.tsv"
+        os.symlink(out, link)
+        self.copy(link, expect_rc=9, needle="a symlink refuses", list_sha=sha(out.read_bytes()))
+        self.assertFalse((self.d / "cfs" / "ens-copy-test").exists())
+
+
+class Read2(Base):
+    """Read 2 (delta, codex-school): N3, no realpath() or open before the lexical fence and the lstat walk."""
+
+    def test_n3_an_existing_out_symlink_refuses_without_a_realpath(self):
+        rc, report = self.verify()
+        self.assertEqual(rc, 0)
+        out = self.d / "list.tsv"
+        os.symlink(self.protected[0], out)
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, mock.patch("sys.stdout", new_callable=_Buf), \
+                mock.patch("os.path.realpath", side_effect=AssertionError("realpath on --out")):
+            got = ecl.main(self.list_argv(report, out=out), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("exists", err.text)
+
+    def test_n3_an_out_in_a_symlinked_directory_refuses(self):
+        rc, report = self.verify()
+        real = self.d / "real-out"
+        real.mkdir()
+        os.symlink(real, self.d / "out-link")
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, mock.patch("sys.stdout", new_callable=_Buf):
+            got = ecl.main(self.list_argv(report, out=self.d / "out-link/list.tsv"), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("is not a directory, or is a symlink (--out's directory)", err.text)
+        self.assertEqual(os.listdir(real), [])
+
+    def test_n3_a_list_in_a_symlinked_directory_refuses(self):
+        out = self.make_list()
+        real = self.d / "real-list"
+        real.mkdir()
+        shutil.copyfile(out, real / "list.tsv")
+        os.symlink(real, self.d / "list-dir-link")
+        self.copy(self.d / "list-dir-link/list.tsv", expect_rc=9, needle="(--list's directory)",
+                  list_sha=sha(out.read_bytes()))
+
+    def test_n3_a_symlinked_list_refuses_without_a_realpath(self):
+        out = self.make_list()
+        link = self.d / "list-link.tsv"
+        os.symlink(out, link)
+        (self.d / "cfs").mkdir(exist_ok=True)
+        argv = ["--stage", str(self.f.d), "--list", str(link), "--expect-list-sha256", sha(out.read_bytes()),
+                "--dest-parent", str(self.d / "cfs"), "--dest-name", "x", "--cap-bytes", "1"]
+        with mock.patch("sys.stdout", new_callable=_Buf) as so, \
+                mock.patch("os.path.realpath", side_effect=AssertionError("realpath on --list")):
+            rc = ec.main(argv, protected=self.protected)
+        self.assertEqual(rc, 9, so.text)
+        self.assertIn("a symlink refuses", so.text)
+
+
+if __name__ == "__main__":
+    unittest.main()

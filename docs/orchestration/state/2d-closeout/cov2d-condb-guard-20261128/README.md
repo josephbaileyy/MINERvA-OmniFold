@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard, rev 10.1 (cov2d, 2026-12-08)
+# cov2d condition-(b) guard and parallel windows, rev 11.1 (cov2d, 2026-12-09)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -234,9 +234,20 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 262 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 504 checks (rev 11.1). The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
 | `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 80 exact-string mutants of a temporary copy (44 for the families and parsing, 36 for the exemption list) and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | The receipts: one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 80 of 80 mutants are killed. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt`, `mutants-r111.txt` | Rev 10.1's receipts (`mutants.txt`; the test output is now rev 11.1's; `mutants-r111.txt` is rev 11.1's 9 targeted mutants): one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 80 of 80 mutants are killed. |
+| `guard-main.sh` | A symlink to `cov2d_condb_guard.sh`: the window wrapper pins the guard's sha under this name and runs it from beside itself. |
+| `cov2d-window-guard.sh`, `cov2d-window-release.sh` | Rev 11's window wrapper and release (see the rev 11 section); rev 11.1 changed only the wrapper's `GUARD_SHA` pin. |
+| `cov2d_ssh_gate.py`, `cov2d_overlap_set.py` | The fence's ssh-multiplexing gate and the overlap tool for the atime audit. |
+| `wl-harness.sh`, `wl-harness-r11.sh`, `wl-r11-run.sh`, `tests/backup-44b70ea5.py` | The local window harness (full, rev 11 cases, fast runner) and the backup tool (sha cb420a8c, a test fixture) whose NerscGate it runs. `backup-44b70ea5.py` is a symlink to it, the name the harness reads; the copy sits under `tests/` because the guarded-run census counts `preexec_fn` in every non-test `*.py`. |
+| `test_rev11_helpers.py`, `mutate_rev11_wrapper.py`, `run-mutants.sh` | The gate and overlap tests, and the rev 11 mutation driver and campaign runner. |
+| `baseline-final.txt`, `mutants-*-final.txt`, `mutants-final-log.txt`, `mutants-guard-r4.txt` | The final campaign (2026-12-09) and guard-main's full mutant run. |
+| `survivors-final.txt`, `baseline-post.txt`, `mutants-post-survivors.txt` | The post-campaign rerun of the survivors under the R14 cases. |
+| `shas-at-campaign.txt`, `shas-post-campaign.txt` | The sha256 of every input at the campaign and at the rerun. |
+| `DISPOSITIONS-rev11.md`, `reads/rev11-r4/` | Every r4 finding with its disposition and test; the read prompts and agy's report. |
+| `status/` | The STATUS-ONLY launcher `cov2d_status.sh` with its test, fence and mutation driver and their receipts. |
+| `receipts/` | The first status-only guard receipt (2026-12-09). |
 
 ## What it checks
 
@@ -369,3 +380,230 @@ e83f49f2899652f929834509696bc959ebf3bd6e6504d6a9b4c30feab6101c5a.
   Window wrapper re-pinned to it (its only change; wrapper sha256
   fce0a4306c78588a8fe09d7446c4b1a5a5dac66a9b437656ac0f68dbf679b87c), harness 71 of 71 PASS. Staged, not installed: the
   director gets both shas before either runs.
+
+## Rev 11
+
+**Rev 11 (2026-12-09): parallel windows.** The director decided on 2026-12-09, at Joseph's request, that NERSC connects
+may run in parallel while keeping the blinding guarantee. This replaces his decision (a) from earlier that day ("no
+guard change"). His three points:
+1. More than one window may be held at once if each package's own fence is CLEAR, meaning its read set is disjoint
+   from the 36 protected paths.
+2. A job submitted under a CLEAR fence and a released window does not refuse other windows. Any other unended job
+   still refuses (closed world).
+3. The atime audit stays and covers every window that overlaps in time. Any protected atime move STOPs all of them.
+
+cov2d added four conditions, and the director approved them:
+- (A) Exemption comes from records.
+- (B) The audit counts running jobs.
+- (C) Attribution is the only loss.
+- (D) Reservations are SUMMED across held windows rather than accepted. This is the director's choice, because the CPU
+  allocation is tight.
+He also approved a fence gate on ssh multiplexing.
+
+What changed, file by file (final). All on 2026-12-09: the codex-school read of r1 returned REVISE; the probes of the r2
+delta read found five more defects; the r3 delta read returned REVISE on read-error handling, OUTFILE races, TERM
+after HELD and the ssh gate. Two reads of r4 followed. The codex-school read was cut off before its report, but its
+probes found one BLOCKER: a registry replaced by a directory reads as empty to awk (rc 0), so the sum under-counted
+and a window was HELD. The agy (gemini-4-hydrogen-high) read returned REVISE with MAJORs and MINORs, mostly in the ssh
+gate. By the director's ruling r4 was the last read: every finding is fixed in this final or kept fail-closed with a
+reason (DISPOSITIONS-rev11.md), and the BLOCKER's reproduction is harness case R13m, which must STOP, with a
+killed mutant:
+- **`cov2d_condb_guard.sh`** (guard-main, run over ssh):
+  - A second positional argument, `REG`, carries the registry's pairs. It follows `EXEMPT_PAIRS`' grammar. No id may
+    repeat across the two lists. Names may repeat in `REG`, because two windows' jobs can share a name, but never
+    within `EXEMPT_PAIRS`. Registry names are not held to `EXEMPT_NAMES`, since the registry is their provenance.
+    `EXEMPT_PAIRS` stays `''`.
+  - Each `REG` pair must match exactly one sacct row. A registered job with no row in the 14-day range refuses.
+  - After the sacct verdict, the guard reads the balances: `iris` (m3246, m3246_g; the smaller of the user and project
+    remainders), `showquota` (pscratch free) and `cfsquota m3246` (free, quota). Each row is held to its exact field
+    count. It prints one line, `resource cpu=… gpu=… pscratch_gib=… cfs_gib=… cfs_quota_gib=…`. Any failure or
+    unparsable value refuses.
+- **`cov2d-window-guard.sh TOKEN LANE OUTFILE CAP_UTC 'cpu=N gpu=N pscratch=N cfs=N' FENCE_OUT`** (the window wrapper,
+  laptop side):
+  - All six arguments are required. FENCE_OUT is the package's fence output: a regular file with exactly one `RESULT:`
+    line, and that line is `RESULT: CLEAR`. The check and the sha256 read one private copy, and that sha goes into the
+    block.
+  - OUTFILE and FENCE_OUT are absolute paths of `[A-Za-z0-9._/@+-]` with no `.` or `..` component (a symlinked
+    directory before `..` would mislead the state-dir check). OUTFILE must not exist (not even as a dangling symlink)
+    and must not be inside `~/.cov2d`. OUTFILE is then named by its directory's physical path, so a symlinked parent
+    swapped later cannot move it (final).
+  - OUTFILE is created as a temp file in its directory, opened once, and hard-linked to its name, which fails if
+    anything (a FIFO or symlink too) appeared there. Every write goes through that one open file. Before it is read
+    back, the name must still be that file (same inode), or no ack. It is read back once, through a second descriptor
+    opened on the same file, never by name (final). A signal between the link and the temp name's removal removes the
+    temp name; the watchdog's sleep ends with the watchdog.
+  - Tokens are single-use: a token that appears anywhere in the ledger refuses, even after its release. A ledger that
+    cannot be read refuses; it is not taken as "token absent".
+  - The ledger and the registry must each be absent or a regular file that is not a symlink: at the token check (exit
+    2), before the guard runs and again at the sum (exit 3). awk reads a directory as empty with status 0, so a
+    directory would otherwise under-count (the r4 BLOCKER, final). A TERMINAL row must be exactly
+    `<utc> TERMINAL - <id>:<name>`; any other TERMINAL row refuses rather than marking a job terminal (final).
+  - `~/.cov2d/window.lock` holds one 6-line block per window: `token=`, `lane=`, `issued_utc=`, `launch_by_utc=`,
+    `reserve=`, `fence=`. Blocks are separated by a blank line.
+  - Until the window is HELD, the block's first line is `token=PENDING-<TOKEN>-<pid>`. No launcher's
+    `grep -qx "token=$TOKEN"` and no release can use it. `backup.py` defers on the file either way. A wrapper's
+    cleanup removes only its own PENDING block.
+  - The lock is rewritten whole (temp file, then rename) under the mutex directory `~/.cov2d/window.mutex`. The mutex
+    holds an owner file with the owner's pid, and only that owner removes it. A held mutex is waited on for 30 s and is
+    never broken. A KILLed wrapper can leave a stale mutex; every later ack then refuses until cov2d clears it by hand,
+    after checking that the pid in the owner file is dead.
+  - The lock is deleted only when its last block goes. A token already present (HELD or PENDING) refuses, and so does a
+    malformed lock, including a rev 10 4-line block or an r1 5-line one.
+  - The guard gets the registry pairs registered in the last 14 days and not yet TERMINAL in the ledger.
+  - On CLEAR, under the mutex, the wrapper sums: every other block's reserve (PENDING ones included), plus one reserve
+    per registering token while any of its jobs is not known terminal, plus this reserve. The registry and the ledger's
+    TERMINAL rows are read afresh under the mutex, so a job registered while this wrapper's guard ran (not passed to it)
+    still counts. A read error or a malformed row refuses: an unread registry would under-count. The window is HELD only
+    if every remainder is at or above its floor, compared exactly (to 1e-6, for binary rounding only): cpu 20 node-h,
+    gpu 0, pscratch 50 GiB, cfs 5% of quota.
+  - A STATUS-ONLY window (reserve `cpu=0 gpu=0 pscratch=0 cfs=0`: a fenced launcher that runs only sacct/squeue, with
+    no file reads and no submits) uses nothing, so the floors do not refuse it (final; director 2026-12-09, from Joseph,
+    so that every submit can be checked at its expected start plus about 10 min). It still needs a CLEAR fence, and it
+    is still refused beside any unended job that is not registered (closed world). Harness case R13v.
+  - Every lock change (OPEN, HELD, DROPPED) and every registry job first seen terminal (TERMINAL, under the mutex) is
+    appended to `~/.cov2d/window-ledger.tsv`. The TERMINAL check refuses on a ledger read error rather than appending a
+    duplicate row (final). A failed OPEN or HELD append refuses, so no window is held that the
+    ledger does not show.
+  - From the HELD write to `exit 0`, INT, TERM and HUP are ignored, so no signal can leave a HELD block behind a non-0
+    exit. Before that point a signal removes this wrapper's own PENDING block.
+- **`cov2d-window-release.sh TOKEN [--register 'ID:NAME …' --fence FENCE_OUT --out COMMIT:PATH]`**:
+  - Releases TOKEN's HELD block. A PENDING block is never released here.
+  - With `--register`, the evidence checks run before the mutex. They refuse unless:
+    - the fence output is a regular file with one `RESULT: CLEAR` line, and its sha256 is the block's `fence=`;
+    - the commit is on a remote-tracking ref after a fetch, and PATH is `[A-Za-z0-9._/@+-]+`;
+    - `COMMIT:PATH` is a blob with one line naming both the id and the name as whole words, for every pair;
+    - no id is already registered or repeated (names may repeat); a registry that cannot be read, or that is not a
+      regular file (a directory or a symlink, final), refuses, before the mutex and again under it.
+  - Under the mutex, with signals ignored, in this order: ledger REGISTER rows, the registry rows
+    (`~/.cov2d/fenced-jobs.tsv`, 0600, 8 fields: id, name, token, fence sha256, COMMIT:PATH, reserve, registered_utc,
+    fence path), the lock rewrite, then ledger RELEASE. The registry comes before the lock (r4), so a job's reserve is
+    never in neither. A failed registry append keeps the block (exit 2). If the lock rewrite fails after the registry
+    rows are written, exit 5: release again without `--register`.
+- **`cov2d_overlap_set.py LEDGER T0 T1`**: prints every window (OPEN to RELEASE/DROPPED) and fenced job alive between
+  two audit listings. A job counts from its token's OPEN, since it may have been submitted any time in that window,
+  until its TERMINAL. No end means still alive. The tool fails closed on a malformed or out-of-order ledger, a REGISTER
+  outside its token's open window, or one id under two tokens. A retried release's repeated REGISTER line is kept once.
+- **The audit (condition B):** `cov2d_protected_listing.py` rev 2 (stat-only, under its own GO), compared with the
+  previous listing. On any protected atime move, cov2d STOPs every item the overlap tool prints, by hand: it messages
+  each lane and the director and gives no new ack until the director rules. Cadence: one listing before the first
+  concurrent pair, at least daily while concurrent work runs, and one at each quiet point.
+- **`cov2d_ssh_gate.py FILE…`**: a fence gate, because `~/.ssh/config` multiplexes saul/perlmutter/login with
+  ControlMaster auto. Every ssh, scp or rsync a launcher runs must use no control socket.
+  - The check is per command segment. A tool's segment runs to the first unquoted `;`, `&`, `|` or backtick, or the `)`
+    that closes the group it is in, at its own nesting depth: a `( )` or `$( )` after the tool is part of the segment
+    (final: a cut at `$(` hid the options after it). Backslash escapes are skipped, and `>|` is a redirect, not a pipe.
+    Words that do not split (unbalanced quotes) are unsafe; the r4 "close the quote" reading is gone (final).
+  - For ssh it reads the options before the host and those between the host and the command: OpenSSH parses options
+    after the destination too. Options after the host can make a connection unsafe but never safe. `--` ends the
+    options, as in OpenSSH (final). Redirections (`<<<`, `>|`, `2>&1`, …) are skipped with their word. For scp it reads
+    every word, and `-S` must name an ssh (final: it is the program scp runs).
+  - rsync's remote shell is the value of its LAST `-e`/`--rsh`, read from its own words; `-ae` clusters are read, and a
+    cluster where a value-taking option (`B f T M @`) comes before the `e` is unsafe (final).
+  - A tool is found by any path (`/usr/bin/ssh`, `/bin/ssh`, `$HOME/bin/ssh`), as `\ssh`, and as a quoted command name
+    (`"ssh" host`, `"/a b/ssh" host`), also after `exec`, `command`, `nohup`, `time`, `env` or `nice` (final).
+  - An `-o` value must be `KEY=VALUE` or `KEY VALUE` (a key may hold digits, `PKCS11Provider`); anything else (`$'…'`)
+    is unsafe.
+  - Every ControlPath given must be `none` (ssh takes the first `-o` value but the last `-S`, so any mix is unsafe), or
+    none is given and every `-F` is `/dev/null`. `-J`, `-o ProxyJump=` and `-o ProxyCommand=` other than `none` are
+    unsafe: the jump connection is a second ssh that does not get these options.
+  - Bindings are tracked: quoted ones (`SSH="ssh …"`), bindings to bindings (`SSH2="$SSH -o …"`), and only outside
+    quoted text. Every use is checked as the binding's words followed by the words after the use, so
+    `"$SSH" -S /tmp/x host` is unsafe even when `SSH` alone is safe. An array gives its full words only as
+    `"${SSH[@]}"`; `$SSH`, `${SSH[0]}` and every other form give the tool alone. rsync `-e`/`--rsh` accepts a string
+    binding plus its own further options, judged together. Final: `NAME= ssh host` runs ssh (an empty assignment for
+    one command), so it is checked, not taken as a binding; `NAME=("ssh" …)` and a quoted path with spaces are
+    bindings; `${SSH2}` and `${SSH_HOST}` are not uses of `SSH`; quotes inside a quoted `$( )` are tracked, so a `)` in
+    `')'` does not end it.
+  - Kept fail-closed on purpose (STOP; the fence reads these by hand): a remote command quoted over several lines, a
+    bound variable used as a plain argument or inside the remote command, a later array element as the command, an ssh
+    line in a heredoc body, a re-binding that keeps an earlier unsafe value, an escaped quote inside a quoted binding.
+  - Stated limits: eval'd strings, sourced files and functions defined elsewhere are not seen, so the fence reads those
+    by hand. A ProxyJump set in an ssh config file is not seen (the real `~/.ssh/config` sets one only for `nid*`
+    hosts). The gate judges each connection; it does not count them, since "one connect per launcher" is the fence's
+    own rule.
+
+What rev 11 gives up (condition C): under the closed world, cov2d's own snapshots and fences never overlapped any
+foreign job. Rev 11 relies on fence correctness plus after-the-fact atime detection. atime detects plain reads only. An
+O_NOATIME read of a protected pscratch file is invisible, as it already was, so the loss is attribution in the failure
+case, which is a STOP anyway.
+
+Compatibility:
+- tier3's committed IBUCOV-F run2 list and remove launchers (`ibucovf_run2_list.sh`, `ibucovf_run2_remove.sh`) require
+  a single `launch_by_utc` in the lock. They refuse while any other window is held (fail closed), so they run alone.
+- Every other committed launcher reads the lock only with `grep -qx "token=$TOKEN"`.
+
+Concurrency limits of the per-connect resource gates (iris half-balance, lfs headroom, eav139's quota) remain in each
+lane. The wrapper's sum is the cross-window check.
+
+**Post-campaign cases (R14, 2026-12-09).** The final campaign ran 169 wrapper and release mutants and killed 159. It
+declared 12, with reasons. guard-main's one r4 survivor ("uniqueness not shared across lists") is killed; its full run
+is 122 of 123, and that 123rd is the same mutant. The 10 survivors are each killed by a case appended at the END of
+`wl-harness-r11.sh` (R14a to R14j).
+- R14a: the same token while its block is HELD and the ledger is missing.
+- R14b/c: a 7-line block refuses, with a 6-line control. The survivor named "5-line block" in fact admitted 7 or more
+  lines.
+- R14d: text before the reserve grammar.
+- R14e/f: a registry reserve off the grammar, and a duplicate registry id. Both must refuse BEFORE the guard runs:
+  the sum re-checks the registry, so losing the first check shows only as the guard having run.
+- R14g/h/i: release with an unpushed commit, with a tree as the OUT, and with a repeated `--register` id.
+- R14j: two resource lines must refuse before the sum, so no TERMINAL row is written.
+
+Every check before them is unchanged, so a mutant killed in the campaign stays killed. The survivors alone were rerun
+through the same driver (`MUT_ONLY=survivors-final.txt`): 10 of 10 killed. The unmutated harness passes: fast 330 of
+330, full 400 of 400 (`baseline-post.txt`).
+
+**The STATUS-ONLY launcher (`status/cov2d_status.sh`).**
+- **Usage:** `cov2d_status.sh TOKEN OUTDIR JOBIDS [--qos]`.
+- **Window:** it runs only inside a HELD window whose block reserves `cpu=0 gpu=0 pscratch=0 cfs=0`. The wrapper
+  holds such a window beside running registered jobs even when their reserves leave a balance below its floor
+  (harness case R13v). It still refuses beside any unregistered job.
+- **The connect:** one `/usr/bin/ssh -o ControlPath=none` connect runs a fixed remote script.
+  - `sacct -X -P -j` on the given ids.
+  - `squeue --me`, and `squeue --start --me`.
+  - With `--qos`, `sacctmgr -P show qos`.
+  - No file reads and no CFS. There is a local wall, and each rc is gated.
+- **Results:**
+  - test: ALL PASS (89).
+  - `fence_status.py`: CLEAR, and 15 of 15 plants tripped.
+  - mutants: 31 of 31 killed, 2 declared.
+  - The test's orphan check follows the hang stub's own pid. It used to be a system-wide `pgrep`, which other lanes'
+    `sleep 30` tripped.
+
+## Rev 11.1
+
+**Rev 11.1 (2026-12-09): registry ids are also listed by `sacct -j`.** The director ruled it after the pilot-c smoke
+incident. The smoke window released at 2026-12-09T19:49:57Z with `62927881:enspilotcs_main 62927882:enspilotcs_repeat`
+registered. The repeat job waits on `afterany` and has no EligibleTime, so the guard's window listing (`sacct -S -E`) has
+no row for it. Rev 11 printed `no row for registry pair 62927882:enspilotcs_repeat` and refused every window, the
+zero-reserve status window included (19:50:12Z and 20:04:14Z, login nodes).
+
+- **The change (guard only, plus the wrapper's guard-sha pin):** when registry pairs are passed, the guard runs a second
+  read-only query, `sacct -X -n -P -j <the registry ids> -o JobID,JobName,State`, with no `-S/-E` (Slurm's `-j`
+  default range). Its rows are merged only for JobIDs that have no row in the window listing, traced as
+  `sacct from -j: <row>`, and classified exactly as window rows: an exact pair is exempt, any other unended row
+  refuses, a malformed row refuses. A failing `-j` query refuses. Without registry pairs no `-j` query runs.
+- **Unchanged:** the closed world, and the wrapper's rule of exactly one `sacct exempt:` row per passed pair. A pair
+  with no row in EITHER query still prints `no row for registry pair ...` and refuses; it is never read as non-terminal.
+- **Tests.** `test_cov2d_condb_guard.sh` adds the `r111_` cases, with the incident's ids and rows: the window listing
+  without the pending repeat and `-j` listing it PENDING CLEARs, with one exempt row per pair; a pair absent from
+  both queries refuses; `-j` rows with another name, an unregistered live job, a malformed row and a failing `-j` all
+  refuse; a JobID in both listings is counted once; no `-j` call without a registry. Run against rev 11's guard, the
+  incident case refuses (exit 3) as it did at 19:50Z. `wl-harness-r11.sh` adds R15, which runs the REAL guard under
+  scheduler shims inside the wrapper: the pending job listed only by `-j` acks and its 18000 gpu reserve is counted
+  (a further 500 does not fit), and an id absent from both queries refuses.
+- **Mutants.** Eight new mutants in `mutate_cov2d_condb_guard.py`, one per new behaviour, plus the existing
+  "a pair with no sacct row passes": see `mutants-r111.txt`.
+- **The delta read** (`reads/rev111/`): codex-school gpt-6.2-sol on commit 459f6657, verdict CHANGES NEEDED. The
+  readers the director named were unavailable (Copilot: no premium model; codex-school2: weekly limit). Dispositions:
+  - **Fixed (D1, A1, A2):** a JobID in both listings whose `-j` row differs from its window row was dropped unseen,
+    so a window `COMPLETED` beside a `-j` `PENDING` cleared and released the job's reserve. Such a row now refuses
+    (`sacct differs between the two queries: <window row> / <-j row>`); a retry settles a state change between the
+    two queries. `r111_state_differs` exits 0 on 459f6657's guard and 3 now.
+  - **Tests added (C1-C3):** `r111_state_differs`, `r111_name_differs`, `r111_j_malformed_pairs_present` and
+    `r111_j_extra_name_pair_present` refuse for the named reason while the window already supplies every pair. A new
+    mutant drops the disagreement refusal.
+  - **Pre-existing, unchanged (A3, A4, D2):** a duplicate row refuses (fail-closed); an exempt row's state is not
+    validated and the JobID pattern admits `8_`; a CRLF row keeps a reserve counted (fail-closed). Each behaves the
+    same for window rows in rev 11; sacct emits neither duplicates without `-D` nor CRLF.
+    <!-- absence-ok: describes the guard's code paths and sacct's output format, not a missing result -->
+  - **Cosmetic, unchanged (A5):** the trace line `rows from the -j query only: 0` also prints without a registry.

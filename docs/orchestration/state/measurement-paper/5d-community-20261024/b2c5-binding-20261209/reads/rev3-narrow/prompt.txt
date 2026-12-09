@@ -1,0 +1,9 @@
+You are a NARROW delta reader. Read-only; work only from ./in/. Review ONLY the fixes for two BLOCKERs of the previous delta read (in/rev2-delta-report.txt, section "Defects introduced by rev 2", the first two items: "The Gaussian can silently sample a different covariance" = N1, and "The prediction rule treats disjoint events as proof of independence" = N2). Nothing else is in scope.
+
+The fixes are in in/rev2-to-rev3.diff (the full rev 3 is in/B2C5-DECLARATION-rev3.md, for line numbers). The numerical evidence for N1 is in/whitened-roundoff.txt (a script and its output). The bound module is in/chi2_null.py.txt; LL5D's null code is in/fd_1b_null-L1-130.py.txt.
+
+Check, running Python where a claim is numerical:
+1. N1: Does rev 3's sampling rule (the driver's own clipped factor R, and S = G+ + the laws' covariances) together with its two matching checks (check_matched entry by entry, and the whitened spectral-norm check on the correlation scale at 1e-6 over the modes the chi-square keeps) prevent the sampled covariance from differing from the graded C_eff in any scored direction by more than the tolerance? Is the whitened check correctly defined relative to how chi2_null scores (its C_s and fd_1b_null.chi2_nonnull's kept modes)? Does whitened-roundoff.txt support the stated roundoff and the claim that the read's case STOPs? Is there a remaining path by which the draw differs from what is checked?
+2. N2: Do the three classes (a0, a1, a2) and their consequences (block added only for a1, labelled and never "disfavoured" for a2) close the defect? Is "affirmative independence record" defined well enough to be checked?
+
+Classify each problem as BLOCKER (it would grade or claim wrongly), MAJOR or MINOR, citing file:line. End with exactly one line: VERDICT: N1 and N2 CLOSED, CLOSED WITH FIXES (no blockers), or BLOCKER REMAINS.

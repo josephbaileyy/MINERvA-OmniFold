@@ -1,0 +1,5 @@
+reader: codex-school (CODEX_HOME=~/.codex-school), model gpt-6.2-sol, reasoning_effort high, sandbox read-only
+packet: delta.diff (abe194e3..878e4ea7, package files, mutants excluded) + 12 changed files at e583a814749c375d16e9c52635ae11064c17977c + read1 report
+Wed Dec  9 20:31:18 UTC 2026
+rc=0
+Wed Dec  9 20:34:06 UTC 2026

@@ -1,0 +1,50 @@
+read b2-a1-r1 (codex-school, gpt-6.2-sol high, 2026-12-09 10:47:48-10:59:53Z): VERDICT NOT READY, 2 BLOCKER, 4 MAJOR, 1 MINOR.
+The director (2026-12-09): fix all; each BLOCKER's reproduction is a STOP test red at 59981b72 plus a killed mutant;
+B1 and B2 go to cov2d for a fence-logic review before PR:head; ONE delta re-check is the last round; anything still
+open goes to the director as a residual.
+
+B1 (protected paths reachable before or outside the path gate) -- FIXED at 17af4dbe.
+  eavail139_b2_job.py: path_forms / strings_in / protected_hits; code keys and env values checked before any hash;
+  every string of a step (dict keys, '=' and ':' parts, relative words against tool_cwd, normpath and realpath);
+  receipt reads must be declared (inputs, pins_file, --protected-list operand; binding 3's fetched b5_PA receipt shows
+  exactly those) whatever their atime. Tests TestReadA1R1.test_b1_* (4, FAIL at 59981b72: red-at-59981b72.txt);
+  test_fill_b2 ...generated_plan_names_no_protected_path_in_any_form (real 36-path list, 10 configs). Mutants R1_B1_*.
+B2 (an exempt read not bound to an earlier verify; identity checked before only / skipped with unchanged atime) --
+  FIXED at 17af4dbe for the driver's part: an earlier verify step and a receipt are required; every read of a verified
+  or exempt path is bound before AND after; every exempt input must be read. Tests test_b2_* (4, FAIL at 59981b72).
+  Mutants R1_B2_*. RESIDUAL (to the director): an ancestor directory of a CFS omnifile redirected between the patch
+  tool's two path snapshots and restored before the second; closing it needs fd-based identity inside ROOT's open,
+  which the path-snapshot design (cov2d's ruling (a)) does not give. It needs a writer in josephrb's m3246 CFS tree
+  during the job. Packet limit noted: the real patch and C-EXACT sources were not in the packet.
+cov2d's fence review of B1/B2 (2026-12-09; cov2d-fence-review-20261209.txt), NOT OK with 1 MAJOR, then its re-check
+  (cov2d-fence-recheck-20261209.txt): items 2/4/5 and 3 FIXED at d308c438; 1a (inverted boundary) and 1b (path globs),
+  3(i) (protected-end.json required by the fetch and the fill's pilot gate) and 3(ii) (atime mode per path; CFS
+  relatime per the ensemble staging READOUT line 9) FIXED at 6ee3e766/20d667fe; cov2d's re-check of 20d667fe: 1a/1b
+  OK plus bare globs refused, FIXED at ee7af36c (cov2d's fixture, mutant R1_B1_GLOB_PATHS_ONLY). cov2d: "with the
+  bare-glob line in, my fence review of amendment 1 is OK. No re-check is needed for a one-line change that has its
+  test and mutant: just name the head in your PR:head message."
+MAJOR 1 (source bracket) -- FIXED at ee7af36c. verify/consume src pass canonical() at pre-flight; open_source re-checks
+  the realpath before and after the open and nlink on the lstat; close_source lstats the path, then fstats the fd,
+  while the fd is open (ino, dev, size, mtime, ctime and nlink 1 on both; realpath again), then closes. §8.2 item 2
+  says so. Tests TestSourceBracket (7). Mutants R1_M1_* (8); A1_SOURCE_* re-anchored.
+MAJOR 2 (consume cleanup / bkgrec) -- FIXED at 9e82c4fa. Every failure after the O_EXCL create removes the copy only
+  while our fd is open on the inode the path names (drop_if_mine); the readback's fd must be our inode; the record
+  is fstat(fo). bkgrec hashes and np.loads ONE O_NOFOLLOW fd whose ino/dev/size are the consume record's, unchanged
+  through the load. The lstat-to-unlink swap by a second writer in our own namespace stays the accepted M12
+  residual. Tests TestConsumeAndBkgIdentity (6). Mutants R1_M2_* (8); A1_CONSUME_SRC_DOUBLE_SLASH_OFF retired as
+  equivalent (canonical(src) refuses '//').
+MAJOR 3 (s8 record read twice; fill embeds an unvalidated record) -- FIXED at d308c438. s8_records reads the record
+  once and pins the sha of those bytes; the fill re-runs s8_records for each config's record (basename
+  {endpoint}.json, consume shas == the record). Tests in test_fill_b2 TestS8Records/TestAmendment1. Mutants R1_FILL_*.
+MAJOR 4 (tests) -- FIXED at 5a8de049. Behavioural no-walk test; the generated plan (make_cfg, with its check step)
+  run end to end (mutant target makejob, 3 plan mutants); the SYMLINK-COMPONENT command must name every consume src;
+  the quota boundary sees KEEP and DEPLOY each alone (4-decimal used); the PAR test sits where the retired stage cap
+  would differ. The connect-template mutants (quota terms, stage cap) were spot-checked on a scratch template copy
+  (the mutant runner cannot run the connect harness, which clones a committed head); the consume-src path
+  extraction mutant is reasoned, not run: no step's inputs name a section 8 dump, so dropping the consume term
+  removes them from the command the new test reads.
+MINOR (wording) -- FIXED at d308c438 (same dumper at other paths; exit 7 before the remote root or submit; ten dumps
+  ~0.48 node-h = 0.430 x 10/9).
+Also found and fixed while testing: the connect harness's setUpModule had been failing since d308c438 (the sparse
+  work tree lacked the latunf task table; the s8 records were staged after the fill), and 6ee3e766's fetch check
+  had two apostrophes inside the shell's single-quoted python3 -c block (the filled connect did not parse; 31 FAIL).

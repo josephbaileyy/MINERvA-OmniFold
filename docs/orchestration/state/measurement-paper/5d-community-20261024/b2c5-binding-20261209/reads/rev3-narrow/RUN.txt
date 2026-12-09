@@ -1,0 +1,17 @@
+B2C5 declaration rev 3: the one narrow read of N1 and N2 (the delta read's two BLOCKERs), on the director's ruling
+account: codex-school (CODEX_HOME=~/.codex-school); OpenAI Codex v0.172.0
+model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only; session id: 01a25945-6401-7150-8d25-671ae6b2c5d7
+declaration under read: rev 3 at 50318fe46 (manifest 02b84c7d7)
+started 2026-12-09T05:27:27Z (prompt.txt mtime); report written 2026-12-09T05:30:32Z; rc=0; tokens used 71,671
+verdict: BLOCKER REMAINS (N1: BLOCKER; N2: closed, with a MINOR)
+
+packet in/ sha256 (in-SHA256SUMS.txt, as built; all OK on re-check):
+ff3ffd96c6b7de4a8196a64f6898aecd545b53f2f4f7fc5bce412c16957d8b7b  in/B2C5-DECLARATION-rev3.md
+93a9146979c06faf3618def1a8a44983ce427f3c246f71519b3bb448967b663b  in/chi2_null.py.txt
+fe612cb38e55d0543614078301b32228ed4608548c939dc7e3d3764d123795b2  in/fd_1b_null-L1-130.py.txt
+c335c19b17d6717856de8130e15f93fc65401d61393f6d080f1c729f368bf88d  in/rev2-delta-report.txt
+75539c67ae1cf843edf6a3fbdc469221590ab057b9cd0f07061bbef261d44752  in/rev2-to-rev3.diff
+aacb04264e09e86700321d515cfb28219afe14e292fc405f605ec2c2192b4616  in/whitened-roundoff.txt
+
+report.txt sha256: 32f912b77a0e69821b6fbe2510933587c9948c5af65386a2158c596a16e62774
+prompt.txt sha256: 3ffcedc686c647871e9e8c13892af910db2babed13a01d6adf053d1631f5b649

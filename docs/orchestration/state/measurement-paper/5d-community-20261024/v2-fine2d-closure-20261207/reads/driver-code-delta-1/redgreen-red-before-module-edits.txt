@@ -1,0 +1,40 @@
+== admit rc=1
+  FAILED tests/test_v2_f2d_admit.py::DeltaRead::test_a_record_set_aside_must_sit_in_the_rejected_attempt
+  FAILED tests/test_v2_f2d_admit.py::DeltaRead::test_an_interrupted_check_leaves_its_block_unresolved
+== stage rc=1
+  PASSED tests/test_v2_f2d_stage.py::DeltaRead::test_a_malformed_required_file_still_stops
+  FAILED tests/test_v2_f2d_stage.py::DeltaRead::test_a_malformed_mapped_rerun_file_goes_to_its_owner
+  FAILED tests/test_v2_f2d_stage.py::DeltaRead::test_a_symlink_at_a_saved_nuwro_path_goes_to_its_owner
+  FAILED tests/test_v2_f2d_stage.py::DeltaRead::test_an_unreadable_subtree_stops
+== grade rc=1
+  PASSED tests/test_v2_f2d_grade.py::DeltaRead::test_c16_passes_all_zero
+  FAILED tests/test_v2_f2d_grade.py::DeltaRead::test_c16_refuses_an_infinite_discrepancy
+  FAILED tests/test_v2_f2d_grade.py::DeltaRead::test_c_lat_refuses_a_surplus_endpoint
+== driver rc=1
+  FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_link_to_a_commit_off_the_history_is_refused
+  FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_null_support_result_is_refused_down_the_chain
+  FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_predecessor_without_its_result_is_refused
+  FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_forged_git_ids_in_a_link_are_refused
+  FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_null_values_are_refused_at_write
+  FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_score_is_fenced_until_a_bound_manifest_exists
+  FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_the_score_record_cites_the_bound_manifest
+== support rc=0
+  PASSED tests/test_v2_f2d_support.py::DeltaRead::test_m224_pub_on_the_published_edges_by_hand
+== sequence rc=1
+  PASSED tests/test_v2_f2d_sequence.py::DeltaRead::test_q_is_formed_from_the_same_draws
+  FAILED tests/test_v2_f2d_sequence.py::DeltaRead::test_the_marginal_reference_comes_before_the_joint_gates
+  FAILED tests/test_v2_f2d_sequence.py::DeltaRead::test_ungradable_contents_are_never_formed
+probe admit: 1 v2_f2d modules from the temp tree
+probe stage: 2 v2_f2d modules from the temp tree
+probe grade: 1 v2_f2d modules from the temp tree
+probe driver: 2 v2_f2d modules from the temp tree
+probe support: 2 v2_f2d modules from the temp tree; ['v2_f2d_grade.py'] from the worktree, bytes equal to the tree's
+probe sequence: 2 v2_f2d modules from the temp tree
+  v2_f2d_admit.py sha256 4b8eda30bdcc5634e40864a000e548c833e610d75086dfcfa05a38d9006d97ec
+  v2_f2d_stage.py sha256 4692a1c86deeb87f073dc521d2a8032eb674eef157a41158efee2dfd2d6357f1
+  v2_f2d_grade.py sha256 61d9133c09d422c18f8efb6291b674a6f6f5f5daf3365dd5f1c83054902e8760
+  v2_f2d_driver.py sha256 07af94baf62f29ab6247f61ae7d453210e4b6a1e112a005cd5916dfa5fa9cad9
+  v2_f2d_gate.py sha256 78b54f8b938912b7c8c64d76ffb7bf6acb62c5608771924559107b260d5695d4
+  v2_f2d_support.py sha256 bb3f5b4fdbc40fd04f470597dbcb92b2c85509211a830bc77664495607c9047c
+  v2_f2d_sequence.py sha256 24538ccf4f3008e0123c151f1e6874e2b824f086410301294b7b23bb354f65fb
+  v2_f2d_side.py sha256 2540e3bb13cece622a15267829fdcf94d41c0d6397b889973cbf0e7513b6c781

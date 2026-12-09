@@ -53,6 +53,16 @@ class Refused(Exception):
     """A control or a premise failed: the caller writes STOP.json and no side file or column."""
 
 
+class DryRunStop(BaseException):
+    """ENS_DRY_RUN's stop at the writer's first estimator step (LR's spec (a), the director, 2026-12-09). A
+    BaseException, so neither a writer's nor a wrapper's ``except Exception`` takes it, and not one of the STOP errors:
+    only ``ens_capture.call_writer`` catches it. ``step`` is the hook that fired."""
+
+    def __init__(self, step: str):
+        super().__init__(step)
+        self.step = step
+
+
 # ----------------------------------------------------------------------------------------------- digests and files
 
 
@@ -306,6 +316,71 @@ def check_f(column, dtype: str, rehist, xsec_flat, cells) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------------ normalization
+
+NORMALIZATION_FIELDS = frozenset({"source", "input_npz_sha256", "data_pot", "n_nucleons", "flux_cv_sha256",
+                                  "flux_cv_dtype", "flux_cv_shape", "extraction"})
+EXTRACTION_FIELDS = frozenset({"source", "universes", "flux_universe", "flux_table_sha256", "pins_sha256"})
+# The extraction used the --npz's CV flux and denominator (every wrapper but ens_ll5d_b; LR, 2026-12-09).
+NPZ_EXTRACTION = {"source": "--npz", "universes": [], "flux_universe": None, "flux_table_sha256": None,
+                  "pins_sha256": None}
+
+
+def normalization_of(d, input_npz_sha256: str | None = None) -> dict:
+    """The extraction's normalization inputs as the --npz holds them (LR's spec, the director, 2026-12-09), for every
+    side file's and run record's meta: ``data_pot``, ``n_nucleons`` and the --npz's (CV) flux array's sha256 over its
+    little-endian, C-order bytes (with its dtype and shape), named ``flux_cv_*`` so it is never read as the flux an
+    extraction used. ``extraction`` says which flux and denominator the extraction used: the --npz's here
+    (``NPZ_EXTRACTION``); a writer that composes universes replaces it per product (ens_capture.extraction_of). ``d`` is the open --npz or the writer's own ``load_inputs`` dict; only
+    these three members are read. ``input_npz_sha256`` binds the values to the file they came from (the C-INPUT pin or
+    the recorded digest); with None the caller fills it in. Missing or unreadable members are refused."""
+    try:
+        flux = np.asarray(d["flux"])
+        if flux.dtype.kind not in "fiu":                # an object array's bytes are pointers, not values
+            raise TypeError(f"flux is {flux.dtype}, not a numeric array")
+        data_pot, n_nucleons = float(d["data_pot"]), float(d["n_nucleons"])
+        little = flux.dtype.newbyteorder("<")
+        flux_sha = sha256_bytes(np.ascontiguousarray(flux).astype(little).tobytes(order="C"))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise Refused(f"normalization: the --npz's flux, data_pot or n_nucleons cannot be read "
+                      f"({type(exc).__name__}: {exc})") from exc
+    out = {"source": "--npz", "data_pot": data_pot, "n_nucleons": n_nucleons, "flux_cv_sha256": flux_sha,
+           "flux_cv_dtype": little.str, "flux_cv_shape": list(flux.shape), "extraction": dict(NPZ_EXTRACTION)}
+    if input_npz_sha256 is not None:
+        if not _is_sha256(input_npz_sha256):
+            raise Refused(f"normalization: {input_npz_sha256!r} is not a sha256")
+        out["input_npz_sha256"] = input_npz_sha256
+    return out
+
+
+def normalization_of_npz(path, input_npz_sha256: str | None = None) -> dict:
+    """``normalization_of`` on the --npz file itself, read once and lazily (only the three members are inflated)."""
+    with np.load(path, allow_pickle=False) as d:
+        return normalization_of(d, input_npz_sha256)
+
+
+def check_extraction(ex) -> bool:
+    """An extraction sub-block is well formed: its exact fields; universes a list of tags; the table and pins digests
+    present exactly when it names universes; its flux universe one of them, or null."""
+    if not isinstance(ex, dict) or set(ex) != EXTRACTION_FIELDS or ex["source"] not in ("--npz", "product-meta"):
+        return False
+    u = ex["universes"]
+    if not isinstance(u, list) or not all(isinstance(t, str) and t for t in u):
+        return False
+    digests = [ex["flux_table_sha256"], ex["pins_sha256"]]
+    named = all(_is_sha256(d) for d in digests) if u else all(d is None for d in digests)
+    return named and (ex["flux_universe"] is None or ex["flux_universe"] in u)
+
+
+def check_normalization(norm, input_npz_sha256) -> bool:
+    """A recorded normalization is complete and bound to the product's input digest."""
+    return (isinstance(norm, dict) and set(norm) == NORMALIZATION_FIELDS and norm["source"] == "--npz"
+            and _is_sha256(norm["input_npz_sha256"]) and norm["input_npz_sha256"] == input_npz_sha256
+            and _is_sha256(norm["flux_cv_sha256"]) and isinstance(norm["flux_cv_shape"], list)
+            and all(isinstance(norm[k], float) for k in ("data_pot", "n_nucleons"))
+            and check_extraction(norm["extraction"]))
+
+
 # ------------------------------------------------------------------------------------------ rerun reproduction
 
 
@@ -339,25 +414,31 @@ def strip_per_run(meta: dict) -> dict:
     return m
 
 
-def product_identity_sha256(arrays: dict) -> str:
+def product_identity_sha256(arrays: dict, meta_field: str = "meta") -> str:
     """A product's identity across reruns, for the side files' link to it (C-REPEAT): every non-meta array (name,
     dtype, shape, length and bytes, in name order) and the meta with exactly the PER_RUN fields removed, as canonical
     JSON. Two products equal in check_rerun's sense have the same identity; the raw file sha256, which changes with
-    slurm_job (s5p_numerics.py:203-217), stays in run.json."""
+    slurm_job (s5p_numerics.py:203-217), stays in run.json.
+
+    ``meta_field`` names the member holding the JSON meta: "meta" for every ensemble writer, "meta_json" for the
+    period-truth writer (V2-F2D §3.5: its identity parses meta_json and removes the per-run fields). Whatever the
+    member's name, the meta is hashed under the same tag, b"meta\\0", so a product's identity does not depend on what
+    its meta member is called (tier3-design, 2026-12-09). The default leaves every identity unchanged.
+    Note: np.ascontiguousarray makes a 0-d array shape (1,), so a 0-d array and a length-one vector hash equal."""
     h = hashlib.sha256()
-    for name in sorted(k for k in arrays if k != "meta"):
+    for name in sorted(k for k in arrays if k != meta_field):
         a = np.ascontiguousarray(arrays[name])
         raw = a.tobytes()
         h.update(json.dumps([name, a.dtype.str, list(a.shape), len(raw)]).encode() + b"\0" + raw)
-    if "meta" in arrays:
-        meta = strip_per_run(json.loads(str(arrays["meta"])))
+    if meta_field in arrays:
+        meta = strip_per_run(json.loads(str(arrays[meta_field])))
         h.update(b"meta\0" + json.dumps(meta, sort_keys=True, separators=(",", ":")).encode())
     return h.hexdigest()
 
 
-def check_product_link(side_meta: dict, product_arrays: dict) -> None:
+def check_product_link(side_meta: dict, product_arrays: dict, meta_field: str = "meta") -> None:
     """A side file belongs to this product: its product_identity_sha256 is the product's, recomputed."""
-    if side_meta.get("product_identity_sha256") != product_identity_sha256(product_arrays):
+    if side_meta.get("product_identity_sha256") != product_identity_sha256(product_arrays, meta_field):
         raise Refused("C-LINK: the side file's product_identity_sha256 is not this product's")
 
 

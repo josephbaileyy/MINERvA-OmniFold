@@ -12,8 +12,30 @@ The control (the unmutated copy) must pass every test first, for each target.
 `--discover OUT.json` runs every mutant and records the tests each one fails (targets are chosen from that by meaning).
 
 Equivalent mutants left out, with the reason:
-- the driver's "output already exists" pre-flight: every output must lie under out/ or stage/, and both must be empty
-  (P4), so an existing output is always caught by the emptiness check first;
+- the driver's "output already exists" pre-flight: every output must lie under out/, which must be empty (P4), so an
+  existing output is always caught by the emptiness check first;
+- the consume src's ".." check: the src's dirname must equal s8_dump_dir (itself refused with a ".." component) and
+  its basename is fixed, so a ".." component can never pass the dirname check;
+- the receipt's protected-read check (read b2-a1-r1 B1): every declared read (inputs, pins_file, the --protected-list
+  operand) is a string of the step, which pre-flight already refused if related to a protected path, so a protected
+  read is always also an undeclared one; the check stays as defence in depth;
+- bind_source_reads' "no earlier verify" STOP: pre-flight requires an earlier verify step for each exempt input and
+  (read b2-a1-r2) distinct step names, and a failed verify stops the run, so a later read of an exempt input always
+  finds its verify record (a deletion would also be caught by the later missing-exempt-read check);
+- make_config_b2.s8_records' single read (read b2-a1-r1): hashing the validated bytes instead of re-reading the file
+  differs only when the record is replaced between two reads, which no unit test can schedule; the code is one read;
+- P4's own namespace-related-to-protected check (P4_NS_RELATED_OFF, retired with read b2-a1-r2): the whole-config
+  scan before it refuses a namespace related to a protected path first; P4 stays as defence in depth;
+- consume's record from fstat(fo) rather than lstat(dst) (R1_M2_RECORD_FROM_PATH, retired with read b2-a1-r2): the
+  final-name check just before it requires the path's ino, dev, size, mtime and ctime to equal the fd's;
+- the code-and-env scan after P6 (R1_B1_CODE_KEY_UNCHECKED, R1_B1_ENV_UNSCANNED, retired with read b2-a1-r2): the
+  whole-config scan right after P5 covers every code key and env value, so that later check was removed;
+- pilot_par's after-paths line (R1_FILL_PILOT_END_RECORD_AFTER_UNCHECKED, retired with read b2-a1-r2): read b2-a1-r2
+  replaced that line with the whole-row after == before comparison, and R2_FILL_PILOT_ROWS_UNCOMPARED drops it;
+- path_forms' collapse of repeated slashes: for a path that exists, realpath already normalizes a leading '//'; the
+  collapse covers spellings that do not resolve, which the rig's protected files always do;
+- the consume src's lexical "//" check (A1_CONSUME_SRC_DOUBLE_SLASH_OFF, retired with read b2-a1-r1 MAJOR 1): the
+  canonical(src) that follows refuses "//" itself, so the lexical check is defence in depth only;
 - C-EXACT's row count in the digest: the sorted matrix has a fixed width (7 float64 columns), so its byte length
   already encodes the row count.
 
@@ -21,6 +43,7 @@ Usage: mutants_eavail139_b2.py OUT.json      exit 0 only if every control passes
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -33,8 +56,18 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
                     re.M)
 TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            "cexact": ("eavail139_cexact.py", "test_eavail139_cexact.py"),
-           "fill": ("fill_connect_b2.py", "test_fill_b2.py")}
-SUPPORT = ["eavail139_b2_connect.template.sh", "make_config_b2.py", "eavail139_b2.sbatch.template", "protected-list.txt"]
+           "fill": ("fill_connect_b2.py", "test_fill_b2.py"),
+           "make": ("make_config_b2.py", "test_fill_b2.py"),
+           # MAJOR 4 (read b2-a1-r1): the generated plan, run end to end by the driver's suite
+           "makejob": ("make_config_b2.py", "test_eavail139_b2_job.py"),
+           # cov2d (2026-12-09): the connect template's code-list gate, run from the template text by a fast suite
+           "connect": ("eavail139_b2_connect.template.sh", "test_connect_code_b2.py"),
+           # the director (2026-12-09): the test Rig itself, so dropping its temp-dir cleanup must be caught
+           "rig": ("test_eavail139_b2_job.py", "test_eavail139_b2_job.py")}
+SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
+# test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
+SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                          check=True).stdout.strip()
 WRAPPER = r"""
 import json, sys, unittest
 sys.path.insert(0, ".")
@@ -50,6 +83,7 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('rig', 'RIG_TEMP_DIR_NOT_REMOVED', 'self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)\n        self.root = Path(self._td.name).resolve()', 'self.root = Path(tempfile.mkdtemp()).resolve()', 'test_one_rig_lifecycle_leaves_the_temp_dir_empty'),
     ('fill', 'M18_REGEN_BYTES_OFF', '                open(os.path.join(bdir, n), "rb").read() != open(gen[n], "rb").read():', '                False:', 'test_a_changed_step_or_pin_refuses'),
     ('fill', 'M18_REGEN_SET_OFF', 'bad = [] if have == want else', 'bad = [] if True else', 'test_an_extra_or_missing_config_refuses'),
     ('job', 'R4_CONFIG_ENV_SCRUB_OFF', '    if back:\n        raise Refused(PREFLIGHT, f"P9 the config sets', '    if False:\n        raise Refused(PREFLIGHT, f"P9 the config sets', 'test_r4_a_config_that_restores_a_scrubbed_variable_refuses'),
@@ -58,28 +92,12 @@ MUTANTS = [
     ('job', 'R4_RECEIPT_MODE_OFF', 'if rec.get("mode") != "cexact":                            # read b2-r4', 'if rec.get("mode") not in ("cexact", "check"):  # read b2-r4', 'test_r4_a_receipt_of_another_mode_refuses'),
     ('job', 'R4_HOOK_PY_ONLY', 'if n.split(".")[0] in ("sitecustomize", "usercustomize")', 'if n in ("sitecustomize.py", "usercustomize.py")', 'test_r4_a_sitecustomize_package_on_pythonpath_refuses'),
     ('job', 'P5_SLURM_OFF', 'if not env.get("SLURM_JOB_ID"):', 'if False:', 'test_not_in_slurm_refused'),
-    ('job', 'P4_NS_RELATED_OFF', 'if related(ns, p):                                     # cov2d condition 2: unrelated to the 36', 'if False:', 'test_namespace_related_to_protected_refused'),
     ('job', 'P2_UNKNOWN_KIND_OFF', 'if s.get("kind") not in KINDS:', 'if False:', 'test_unknown_kind_refused'),
-    ('job', 'P4_STAGE_DIR_NONEMPTY_OFF', 'if os.listdir(d):', 'if False:', 'test_a_stray_file_in_the_stage_dir_refuses'),
-    ('job', 'P2_EXEMPT_OUTSIDE_STAGE_OFF', 'if not under(p, cfg["stage_dir"]):\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']} exempt ROOT input', 'if False:\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']} exempt ROOT input', 'test_exempt_input_outside_stage_refused_at_preflight'),
-    ('job', 'CONFIG_STAGE_SHA_HEX_OFF', 'if s.get("kind") == "stage" and not is_sha(s.get("sha256")):', 'if False:', 'test_config_stage_sha_must_be_hex'),
-    ('job', 'STAGE_SHA_CHECK_OFF', '    if got != want:\n        st = os.lstat(dst)', '    if False:\n        st = os.lstat(dst)', 'test_stage_sha_mismatch_stops_and_removes_copy'),
-    ('job', 'STAGE_NO_EXCL', 'fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)', 'fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)', 'test_stage_never_truncates_an_existing_destination'),
-    ('job', 'DUMP_MISSING_FLAG_OFF', '    if miss:\n        raise Refused(STOP, f"{s[\'name\']}: argv lacks {miss}', '    if False:\n        raise Refused(STOP, f"{s[\'name\']}: argv lacks {miss}', 'test_missing_mcfile_refuses_before_exec'),
-    ('job', 'DUMP_OUTSIDE_NS_OFF', 'if not under(flags[f], cfg["ns"]):', 'if False:', 'test_path_outside_namespace_refuses_before_exec'),
-    ('job', 'DUMP_PRINTED_SHA_OFF', 'if not isinstance(body, dict) or body.get("npz_sha256") != got:', 'if False:', 'test_printed_sha_must_match_file'),
-    ('job', 'DUMP_INPUT_CHANGED_OFF', 'if not before[p].get("exists") or any(before[p].get(k) != after[p].get(k) for k in INPUT_GUARDED):', 'if False:', 'test_input_changed_during_dump_stops'),
     ('job', 'CNULL_OFF', 'if got != s["expect_sha256"]:', 'if False:', 'test_cnull_pass_and_pilot_stop'),
     ('job', 'CNULL_PILOT_TEXT_OFF', 'extra = " PILOT C-NULL FAILED: STOP and report before any further staging (R2)" if cfg.get("pilot") else ""', 'extra = ""', 'test_cnull_pass_and_pilot_stop'),
-    ('job', 'UNSTAGE_IDENTITY_OFF', 'if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != want:', 'if False:', 'test_unstage_refuses_a_replaced_file_and_keeps_it'),
-    ('job', 'UNSTAGE_OWNERSHIP_OFF', 'if rec is None or rec.get("staged") != s["path"]:', 'if False and rec is None:', 'test_unstage_without_a_clean_stage_stops'),
     ('job', 'BKG_KEYSET_OFF', 'if sorted(rec) != ["bkg_nd", "bkg_reco", "bkg_w", "meta"]:', 'if False:', 'test_g10_a_missing_bkg_array_stops'),
     ('job', 'BKG_META_LINK_OFF', 'if not isinstance(meta, dict) or meta.get("npz_sha256") != sha256_nofollow(s["npz"]):', 'if False:', 'test_m16_bkg_meta_must_name_the_npz'),
-    ('job', 'STAGE_READBACK_OFF', '    if back != got:', '    if False:', 'test_g6_a_bad_readback_stops_and_removes'),
-    ('job', 'STAGE_MTIME_NOT_CARRIED', '            os.utime(fo, ns=(time.time_ns(), src_st.st_mtime_ns))\n', '', 'test_b2_stage_carries_the_source_mtime'),
-    ('job', 'DUMP_INPUT_NOT_PRODUCED_OFF', 'if os.path.realpath(p) != p or p not in produced_files:', 'if False:', 'test_b6_dump_refuses_an_input_no_step_produced'),
     ('job', 'PREFLIGHT_OUT_OK_BYPASSED', '    out_ok = False                    # B1', '    out_ok = True                     # B1', 'test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out'),
-    ('job', 'STAGE_SRC_UNBOUND', 'if not (isinstance(src, str) and os.path.isabs(src) and "//" not in src', 'if False and not (isinstance(src, str) and os.path.isabs(src) and "//" not in src', 'test_m7_src_must_be_a_literal_file_in_the_cfs_dir'),
     ('job', 'TOOL_RC_OFF', 'if rc not in s.get("ok_rc", [0]):', 'if False:', 'test_a_non_zero_tool_exit_stops_even_with_good_json'),
     ('job', 'TOOL_VERDICT_OFF', '    if body.get("verdict") != want or rec.get("verdict") != want:', '    if False:', 'test_the_verdict_is_checked_when_its_rc_is_allowed'),
     ('job', 'EXEMPT_PATH_OFF', 'if not isinstance(p, str) or p not in s.get("exempt_root_inputs", []):', 'if not isinstance(p, str):', 'test_non_exempt_root_read_stops'),
@@ -95,24 +113,16 @@ MUTANTS = [
     ('cexact', 'CX_EXISTING_RECEIPT_OFF', '        if os.path.lexists(a.out):', '        if False:', 'test_existing_receipt_refused'),
     ('cexact', 'CX_PIN_HEX_OFF', '        if not (len(a.cv_sha256) == 64 and all(c in "0123456789abcdef" for c in a.cv_sha256)):', '        if False:', 'test_bad_pin_refused'),
     ('cexact', 'CX_NOATIME_FALLBACK', '    if na is None:\n        raise Refused("O_NOATIME is not available on this platform; no fallback")', '    if na is None:\n        na = 0', 'test_no_noatime_refuses_without_fallback'),
-    ('job', 'B6_CTIME_OFF', '(st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != produced_files[p]:', '(st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns) != produced_files[p][:4]:', 'test_b6_a_copy_rewritten_in_place_with_the_same_size_refuses'),
-    ('job', 'B6_COPY_REHASH_OFF', 'if p in copy_sha and sha256_nofollow(p) != copy_sha[p]:', 'if False:', 'test_b6_a_copy_not_at_its_receipt_sha_refuses'),
-    ('job', 'M7_STAGE_SRC_NAME_OFF', 'if os.path.basename(src) != want or os.path.basename(dst) != want or os.path.dirname(dst) != cfg["stage_dir"]:', 'if os.path.basename(dst) != want or os.path.dirname(dst) != cfg["stage_dir"]:', 'test_m7_a_stage_src_with_another_basename_refuses'),
-    ('job', 'M7_STAGE_DST_NAME_OFF', 'if os.path.basename(src) != want or os.path.basename(dst) != want or os.path.dirname(dst) != cfg["stage_dir"]:', 'if os.path.basename(src) != want:', 'test_m7_a_stage_dst_with_another_name_refuses'),
-    ('job', 'M7_STAGED_READ_BINDING_OFF', '        bind_staged_reads(s, produced, rec)\n', '        pass\n', 'test_m7_a_read_of_another_inode_at_the_staged_path_refuses'),
     ('job', 'M10_IDENTITY_FIELDS_OFF', 'if not all(k in r["before"] and k in r["after"] for k in INPUT_GUARDED):', 'if False:', 'test_m10_empty_identity_records_refuse'),
     ('job', 'M10_RECEIPT_VERDICT_OFF', '    if body.get("verdict") != want or rec.get("verdict") != want:', '    if body.get("verdict") != want:', 'test_m10_a_receipt_verdict_differ_with_exit_zero_refuses'),
     ('job', 'M10_STDOUT_VERDICT_OFF', '    if body.get("verdict") != want or rec.get("verdict") != want:', '    if rec.get("verdict") != want:', 'test_m10_a_stdout_differ_with_a_receipt_equal_refuses'),
     ('job', 'M10_DIGEST_AGREEMENT_OFF', 'sorted(d) == sorted(trees) and d == body.get(k)', 'sorted(d) == sorted(trees)', 'test_m10_printed_and_recorded_digests_must_agree'),
     ('job', 'M10_READS_EXACT_OFF', '    if paths != sorted(s.get("inputs", [])):', '    if False:', 'test_m10_a_receipt_with_an_extra_read_refuses'),
-    ('job', 'M12_UNSTAGE_CEXACT_OFF', '        raise Refused(STOP, f"{s[\'name\']}: no clean, EQUAL C-EXACT of {s[\'path\']} in this run")', '        pass', 'test_m12_unstage_without_a_cexact_refuses_and_keeps_the_copy'),
     ('job', 'M14_AUX_WRITE_UNGUARDED', '        aux = aux_write(os.path.join(out, "STOP-COV2D.txt"), "\\n".join(lines) + "\\n")', '        write_new(os.path.join(out, "STOP-COV2D.txt"), "\\n".join(lines) + "\\n"); aux = ""', 'test_m14_a_failed_stop_cov2d_write_keeps_the_atime_line'),
     ('job', 'M14_CATCHALL_OFF', '    except Exception as e:                                     # M14 (read b2-r2): nothing escapes without a STOP', '    except ZeroDivisionError as e:', 'test_m14_an_unexpected_exception_is_a_stop'),
     ('job', 'M14_NS_LISTING_OFF', '            aux += aux_write(os.path.join(cfg["out"], "NS-LISTING.json"),\n                             lambda: json.dumps(ns_listing(cfg["ns"]), indent=1) + "\\n")   # M14: the promised listing\n', '', 'test_m14_an_oserror_outside_a_tool_lists_the_namespace'),
-    ('job', 'M16_DUMP_BKG_SHA_OFF', '    if body.get("bkg_sha256") != bgot:', '    if False:', 'test_m16_a_wrong_printed_bkg_sha_refuses'),
-    ('job', 'M16_BKG_FROM_THE_DUMP_OFF', '    if len(dumped) != 1 or sha256_nofollow(s["bkg"]) != dumped[0]:', '    if False:', 'test_m16_a_bkg_no_dump_printed_refuses'),
     ('job', 'M16_DUPLICATES_OFF', '            if len(z.files) != len(set(z.files)):', '            if False:', 'test_m16_duplicate_bkg_members_refuse'),
-    ('job', 'N4_META_SHAPE_OFF', '        if meta_a.shape != ():', '        if False:', 'test_n4_a_multi_element_meta_is_a_stop_not_a_crash'),
+    ('job', 'N4_META_SHAPE_OFF', '    if meta_a.shape != ():', '    if False:', 'test_n4_a_multi_element_meta_is_a_stop_not_a_crash'),
     ('job', 'B3_SCRUB_OFF', '    env = {k: v for k, v in os.environ.items() if k not in SCRUB}', '    env = dict(os.environ)', 'test_b3_startup_hooks_never_reach_a_child'),
     ('job', 'B3_NOUSERSITE_OFF', '    env["PYTHONNOUSERSITE"] = "1"\n', '', 'test_b3_startup_hooks_never_reach_a_child'),
     ('job', 'B3_PYTHONPATH_OFF', '        if not (c and os.path.isabs(c) and under(os.path.realpath(c), prefix)):', '        if False:', 'test_b3_a_pythonpath_outside_the_env_refuses'),
@@ -129,9 +139,129 @@ MUTANTS = [
     ('fill', 'FILL_CAP_MARGIN_OFF', '    want = math.ceil(9 / par) * elapsed * 1.25', '    want = math.ceil(9 / par) * elapsed', 'test_m17_the_boundary'),
     ('fill', 'FILL_ROSTER_OFF', '    if sorted(configs) != want_names:', '    if False:', 'test_m18_a_config_outside_the_roster_refuses'),
     ('fill', 'FILL_CONFIG_FIELDS_OFF', '        if got != want:\n            sys.exit(f"REFUSED: config-{phase}', '        if False:\n            sys.exit(f"REFUSED: config-{phase}', 'test_m18_a_config_with_another_field_refuses'),
-    ('job', 'DECLARED_INPUTS_UNREAD_OFF', '        if miss:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', '        if False:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', 'test_p_r1_a_receipt_must_record_reading_every_declared_input'),
     ('job', 'STARTUP_HOOK_OFF', '        if hooks:', '        if False:', 'test_p_r1_a_startup_hook_on_pythonpath_refuses'),
     ('job', 'CONFIG_SHAPE_OFF', '        raise ValueError("the config is not an object with a list of step objects")', '        pass', 'test_p_r1_a_null_config_is_a_config_refusal'),
+    # binding 2 AMENDMENT 1: in-place verify, consume of section 8's dumps, zero protected reads
+    ('job', 'A1_STAGE_DIR_ACCEPTED', '    if "stage_dir" in cfg:                                     # AMENDMENT 1: nothing is staged', '    if False:', 'test_a_stage_dir_in_the_config_refuses'),
+    ('job', 'A1_S8_DIR_LITERAL_OFF', 'if not (isinstance(s8, str) and os.path.isabs(s8) and "//" not in s8 and ".." not in s8.split("/")):', 'if not isinstance(s8, str):', 'test_an_s8_dir_related_to_the_namespace_or_a_protected_path_refuses'),
+    ('job', 'A1_S8_DIR_RELATED_OFF', 'if related(s8, ns) or any(related(s8, p) for p in cfg["protected"]):', 'if False:', 'test_an_s8_dir_related_to_the_namespace_or_a_protected_path_refuses'),
+    ('job', 'A1_OUT_NONEMPTY_OFF', 'if os.listdir(d):', 'if False:', 'test_a_stray_file_in_out_refuses'),
+    ('job', 'A1_PROTECTED_READS_ACCEPTED', '        if s.get("protected_reads"):                           # AMENDMENT 1: zero protected reads', '        if False:', 'test_a_step_declaring_protected_reads_refuses'),
+    ('job', 'A1_PROTECTED_PATHS_OFF', '        if bad:\n            raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: {bad} related to a protected path', '        if False:\n            raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: {bad} related to a protected path', 'test_a_tool_naming_a_protected_path_refuses_before_any_run'),
+    ('job', 'A1_VERIFY_SRC_UNBOUND', 'if not (isinstance(src, str) and os.path.isabs(src) and "//" not in src', 'if False and not (isinstance(src, str) and os.path.isabs(src) and "//" not in src', 'test_the_src_must_be_a_literal_file_in_the_cfs_dir'),
+    ('job', 'A1_VERIFY_SRC_NAME_OFF', "            if os.path.basename(src) != want:\n                raise Refused(PREFLIGHT, f\"P2 {s['name']}: src must be the endpoint's", "            if False:\n                raise Refused(PREFLIGHT, f\"P2 {s['name']}: src must be the endpoint's", 'test_the_src_must_be_the_endpoints_file'),
+    ('job', 'A1_VERIFY_OUTPUTS_ACCEPTED', '            if s.get("outputs"):\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: a verify step writes nothing")', '            if False:\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: a verify step writes nothing")', 'test_a_verify_step_with_outputs_refuses'),
+    ('job', 'A1_CONSUME_SRC_UNBOUND', 'if not (isinstance(src, str) and os.path.dirname(src) == s8 and os.path.basename(src) == names[s["role"]]', 'if False and not (isinstance(src, str) and os.path.dirname(src) == s8 and os.path.basename(src) == names[s["role"]]', 'test_the_src_must_be_the_endpoints_file_in_the_s8_dir'),
+    ('job', 'A1_CONSUME_DST_UNBOUND', 'if dst != os.path.join(out, names[s["role"]]) or s.get("outputs") != [dst]:', 'if False:', 'test_the_src_must_be_the_endpoints_file_in_the_s8_dir'),
+    ('job', 'A1_EXEMPT_NOT_VERIFIED_OFF', '            if p not in verified:', '            if False:', 'test_an_exempt_input_no_verify_step_names_refuses_at_preflight'),
+    ('job', 'A1_CONFIG_SHA_HEX_OFF', '        if s.get("kind") in ("verify", "consume") and not is_sha(s.get("sha256")):', '        if False:', 'test_config_verify_and_consume_sha_must_be_hex'),
+    ('job', 'A1_SOURCE_NLINK_OFF', '    if not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1 or before.get("nlink") != 1:\n        os.close(fi)', '    if not stat_mod.S_ISREG(st.st_mode):\n        os.close(fi)', 'test_a_source_with_two_links_stops'),
+    ('job', 'A1_SOURCE_LSTAT_OPEN_OFF', '    if row_ident(before) != ident(st) or not resolves_to_itself(src):', '    if False:', 'test_a_source_changed_between_lstat_and_open_stops'),
+    ('job', 'A1_SOURCE_CHANGED_OFF', '    if ident(st1) != ident(st0) or row_ident(after) != ident(st0) or st1.st_nlink != 1 or after.get("nlink") != 1 \\\n            or not real:', '    if False:', 'test_a_source_changed_during_the_read_stops'),
+    ('job', 'A1_SOURCE_CHANGED_PATH_ONLY', '    if ident(st1) != ident(st0) or row_ident(after)', '    if False or row_ident(after)', 'test_m1_a_write_between_the_closes_lstat_and_fstat_stops'),
+    ('job', 'A1_VERIFY_SHA_OFF', '    if got != want:                                            # never deleted: it is not ours', '    if False:', 'test_verify_sha_mismatch_stops_and_keeps_the_source'),
+    ('job', 'A1_VERIFY_DELETES_SOURCE', '        raise Refused(STOP, f"{s[\'name\']}: {src} hashes to', '        os.unlink(src); raise Refused(STOP, f"{s[\'name\']}: {src} hashes to', 'test_verify_sha_mismatch_stops_and_keeps_the_source'),
+    ('job', 'A1_CONSUME_NO_EXCL', '        fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)', '        fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)', 'test_consume_never_truncates_an_existing_destination'),
+    ('job', 'A1_CONSUME_SHA_OFF', '        if not same or back != got or got != want:', '        if not same or back != got:', 'test_a_sha_other_than_section_8s_stops_and_removes_our_copy'),
+    ('job', 'A1_CONSUME_READBACK_OFF', '        if not same or back != got or got != want:', '        if not same or got != want:', 'test_a_bad_readback_stops_and_removes'),
+    ('job', 'A1_CONSUME_KEEPS_A_BAD_COPY', '            os.unlink(dst)\n            return True', '            return True', 'test_a_sha_other_than_section_8s_stops_and_removes_our_copy'),
+    ('job', 'A1_SOURCE_READ_BINDING_OFF', '        bind_source_reads(s, produced, rec)\n', '        pass\n', 'test_a_read_of_another_identity_at_the_verified_path_refuses'),
+    ('job', 'A1_BKG_FROM_THE_CONSUME_OFF', '        if file_sha != made[0]["dump_bkg_sha256"]:', '        if False:', 'test_m16_a_bkg_no_consume_copied_refuses'),
+    ('job', 'A1_BKG_ROLE_OFF', '    if s["role"] == "bkg":\n        rec.update({"dump_bkg": dst', '    if True:\n        rec.update({"dump_bkg": dst', 'test_m16_a_bkg_consumed_as_the_npz_role_refuses'),
+    ('job', 'DECLARED_INPUTS_UNREAD_OFF', '        if miss:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', '        if False:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', 'test_a_receipt_must_record_reading_every_declared_input'),
+    ('fill', 'R1_FILL_ANOTHER_ENDPOINTS_RECORD', '        if os.path.basename(rel) != f"{e}.json":', '        if False:', 'test_a_config_repointed_at_another_endpoints_record_refuses'),
+    ('fill', 'R1_FILL_CONSUME_SHAS_UNCHECKED', '        if got[3] != want or cons != {"npz": got[0], "bkg": got[1]}:', '        if got[3] != want:', 'test_a_config_whose_consume_sha_is_not_its_records_refuses'),
+    ('fill', 'R1_FILL_RECORD_UNVALIDATED', '        got = mk.s8_records(repo, os.path.dirname(rel), [e], mk.latunf_refs(repo))[e]', '        got = [{x.get("role"): x.get("sha256") for x in c["steps"] if x.get("kind") == "consume"}.get(k) for k in ("npz", "bkg")] + [rel, want]', 'test_an_embedded_record_failing_the_bind_time_cnull_refuses'),
+    ('fill', 'A1_FILL_S8_SINGLE_OFF', '        if not (isinstance(rec, dict) and len(rec) == 1):', '        if not (isinstance(rec, dict) and len(rec) >= 1):', 'test_a_config_naming_two_s8_records_refuses'),
+    ('fill', 'A1_FILL_S8_SHA_OFF', ' or sha256(os.path.join(repo, rel)) != want:', ':', 'test_an_s8_record_not_at_its_pinned_sha_refuses'),
+    ('fill', 'A1_FILL_S8_NOT_PINNED', ' + s8_files(bdir, configs, parsed)', ' + ([] if s8_files(bdir, configs, parsed) else [])', 'test_the_s8_record_is_in_files_sha'),
+    ('fill', 'A1_FILL_KEEP_WITHOUT_V2', 'KEEP_BYTES = str(1576830768 + 1548357412 + ', 'KEEP_BYTES = str(1576830768 + ', 'test_keep_bytes_and_no_stage_anchor'),
+    ('fill', 'A1_FILL_CHECK_WITHOUT_S8', '    if argv[0] == "check" and not s8:', '    if False:', 'test_check_without_s8_refuses'),
+    ('make', 'A1_MK_REL_DIR_OFF', '    if os.path.isabs(rel_dir) or ".." in rel_dir.split("/"):', '    if False:', 'test_a_non_relative_records_dir_refuses'),
+    ('make', 'A1_MK_TRACKED_OFF', '                and tracked(repo, rel)):', '                and True):', 'test_an_untracked_record_refuses'),
+    ('make', 'A1_MK_SYMLINK_OFF', 'and not os.path.islink(os.path.join(repo, rel))', 'and True', 'test_a_symlinked_or_missing_record_refuses'),
+    ('make', 'A1_MK_OUTPUTS_SUBSET', 'sorted(outs) == sorted(names)', 'set(names) <= set(outs)', 'test_outputs_must_be_exactly_the_two_names_with_sha256s'),
+    ('make', 'A1_MK_OUTPUTS_HEX_OFF', 'isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in outs.values())):', 'isinstance(v, str) for v in outs.values())):', 'test_outputs_must_be_exactly_the_two_names_with_sha256s'),
+    ('make', 'A1_MK_ENDPOINT_OFF', 'if r.get("endpoint") != e or ', 'if ', 'test_a_failed_or_foreign_record_refuses'),
+    ('make', 'A1_MK_VERDICT_OFF', 'r.get("verdict") != "PASS" or ', '', 'test_a_failed_or_foreign_record_refuses'),
+    ('make', 'A1_MK_TEST_I_TRUTHY', 't1.get("pass") is not True:', 'not t1.get("pass"):', 'test_a_failed_or_foreign_record_refuses'),
+    ('make', 'A1_MK_CNULL_EQUAL_OFF', 't2.get("equal") is True and ', '', 'test_the_bind_time_cnull'),
+    ('make', 'A1_MK_CNULL_NOT_THE_PIN', 't2.get("new") == t2.get("pin") == ref[e] == outs[names[0]]', 't2.get("new") == t2.get("pin") == outs[names[0]]', 'test_the_bind_time_cnull'),
+    ('make', 'A1_MK_CNULL_OUTPUT_OFF', 't2.get("new") == t2.get("pin") == ref[e] == outs[names[0]]', 't2.get("new") == t2.get("pin") == ref[e]', 'test_the_bind_time_cnull'),
+    ('make', 'A1_MK_OUT_FLAGS_OFF', '        if flags != {"--out": f"{S8_DUMPS}/{names[0]}", "--out-bkg": f"{S8_DUMPS}/{names[1]}"} or \\', '        if False or \\', 'test_the_dumper_wrote_into_s8_dumps'),
+    ('make', 'A1_MK_OUT_COUNT_OFF', '                sum(x in ("--out", "--out-bkg") for x in cmd) != 2:', '                False:', 'test_the_dumper_wrote_into_s8_dumps'),
+    # read b2-a1-r1: B1 (every path-bearing string, before any read) and B2 (exempt reads bound to an earlier verify)
+    ('job', 'R1_B1_EQ_AND_COLON_FORMS_OFF', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))', 'parts = {w}', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_SUBSTRING_RULE_OFF', ' for q in prot) or embeds(w, prot) or \\\n', ' for q in prot) or \\\n', 'test_b1_a_protected_path_inside_a_word_refuses'),
+    ('job', 'R1_COV2D_END_SNAPSHOT_OFF', '        if changed:\n            code = COV2D', '        if False:\n            code = COV2D', 'test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop'),
+    ('job', 'R1_B1_RELATIVE_WITHOUT_CWD_SKIPPED', '            cwd = os.getcwd()', '            return []', 'test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd'),
+    ('job', 'R1_B1_RELATIVE_UNRESOLVED', '        w = os.path.join(cwd, w)', '        return []', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_ARGV_ONLY', 'bad = sorted(set(protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))) |\n                     set(protected_hits(cfg, list(strings_in(s)))))', 'bad = protected_hits(cfg, [x for x in s.get("argv", []) if isinstance(x, str)], s.get("tool_cwd"))', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_DICT_KEYS_UNSCANNED', '        for k, v in x.items():\n            yield from strings_in(k)\n', '        for k, v in x.items():\n', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_UNDECLARED_READ_ACCEPTED', '        if r["path"] not in declared_reads(s):', '        if False:', 'test_b1_an_undeclared_read_in_a_receipt_stops_whatever_its_atime'),
+    ('job', 'R1_B2_ANY_VERIFY', 'verified = [v.get("src") for v in cfg["steps"][:i] if v.get("kind") == "verify"]', 'verified = [v.get("src") for v in cfg["steps"] if v.get("kind") == "verify"]', 'test_b2_a_verify_after_the_patch_refuses'),
+    ('job', 'R1_B2_NO_RECEIPT_ACCEPTED', '        if s.get("exempt_root_inputs") and not s.get("receipt"):', '        if False:', 'test_b2_an_exempt_input_without_a_receipt_refuses'),
+    ('job', 'R1_B2_BEFORE_ONLY', '        for side in ("before", "after"):', '        for side in ("before",):', 'test_b2_an_unchanged_atime_read_whose_after_identity_differs_stops'),
+    ('job', 'R1_B1_BOUNDARY_SET_RESTORED', 'if k == len(w) or w[k] not in NAME_CHARS:', 'if k == len(w) or w[k] in "/:,; \\t\\n\\"\'":', 'test_b1_a_protected_path_then_any_non_name_character_refuses'),
+    ('job', 'R1_B1_BOUNDARY_ANY_CHAR', 'if k == len(w) or w[k] not in NAME_CHARS:', 'if True:', 'test_b1_a_protected_path_then_any_non_name_character_refuses'),
+    ('job', 'R1_B1_GLOB_RULE_OFF', ' or embeds(w, prot) or \\\n                globbed(w):', ' or embeds(w, prot):', 'test_b1_a_path_glob_refuses'),
+    ('job', 'R1_B1_GLOB_PATHS_ONLY', '    if "*" in w or "[" in w:\n        return True\n    if "?" in w:', '    if "/" not in w:\n        return False\n    if "*" in w or "[" in w:\n        return True\n    if "?" in w:', 'test_b1_a_bare_glob_in_a_cwd_with_a_link_into_a_protected_dir_refuses'),
+    ('job', 'R1_B1_GLOB_STAR_ONLY', '    if "*" in w or "[" in w:', '    if "*" in w:', 'test_b1_a_path_glob_refuses'),
+    ('job', 'R1_B1_GLOB_QUERY_ANYWHERE', '        return not ("://" in w and', '        return not (', 'test_b1_a_path_glob_refuses'),
+    ('job', 'R1_B1_GLOB_URL_QUERY_REFUSED', '    if "?" in w:\n        return not (', '    if "?" in w:\n        return True or not (', 'test_b1_a_path_glob_refuses'),
+    ('job', 'R1_END_RECORD_OFF', '        if out_ok:\n            # cov2d\'s re-check (i)', '        if False:\n            # cov2d\'s re-check (i)', 'test_b1_a_clean_run_writes_the_end_record_in_the_manifest'),
+    ('job', 'R1_END_RECORD_CHANGED_EMPTIED', '"complete": True, "changed": changed,', '"complete": True, "changed": [],', 'test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop'),
+    ('job', 'R1_ATIME_RELATIME_AS_STRICT', '            v["read_visible"] = bool(r["atime_ns"] <=', '            v["read_visible"] = True or bool(r["atime_ns"] <=', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
+    ('job', 'R1_ATIME_NOATIME_IGNORED', '        elif "noatime" in opts or (r.get("type") == "dir" and "nodiratime" in opts):', '        elif False:', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
+    ('job', 'R1_ATIME_CTIME_IGNORED', 'max(r["mtime_ns"], r.get("ctime_ns", 0))', 'r["mtime_ns"]', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
+    ('job', 'R1_ATIME_MOUNT_PREFIX_LOOSE', 'p == x[0] or p.startswith(x[0].rstrip("/") + "/")', 'p.startswith(x[0])', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
+    ('fill', 'R1_FILL_PILOT_END_RECORD_UNCHECKED', '    if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []', '    if False and not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
+    ('fill', 'R1_FILL_PILOT_END_RECORD_CHANGED_IGNORED', 'pe.get("complete") is True and pe.get("changed") == []\n            and', 'pe.get("complete") is True\n            and', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
+    ('job', 'R1_M1_VERIFY_SRC_NOT_CANONICAL', '            canonical(src, f"{s[\'name\']} src")       # MAJOR 1 (read b2-a1-r1): no symlinked or \'.\' ancestor\n            want =', '            want =', 'test_m1_a_src_under_a_symlinked_ancestor_refuses_at_preflight'),
+    ('job', 'R1_M1_CONSUME_SRC_NOT_CANONICAL', '{names[s[\'role\']]}")\n            canonical(src, f"{s[\'name\']} src")', '{names[s[\'role\']]}")\n            pass', 'test_m1_a_src_under_a_symlinked_ancestor_refuses_at_preflight'),
+    ('job', 'R1_M1_OPEN_REALPATH_OFF', '    if not resolves_to_itself(src):\n        raise Refused(STOP, f"{s[\'name\']}: {src} is not its realpath at the open', '    if False:\n        raise Refused(STOP, f"{s[\'name\']}: {src} is not its realpath at the open', 'test_m1_an_ancestor_that_became_a_symlink_after_the_preflight_stops_at_the_open'),
+    ('job', 'R1_M1_CLOSE_BEFORE_LSTAT', '    try:\n        after = lstat_row(src)\n        st1 = os.fstat(fi)\n        real = resolves_to_itself(src)\n    finally:\n        os.close(fi)', '    st1 = os.fstat(fi)\n    os.close(fi)\n    after = lstat_row(src)\n    real = resolves_to_itself(src)', 'test_m1_the_path_is_lstatted_while_the_fd_is_still_open'),
+    ('job', 'R1_M1_ROW_CTIME_DROPPED', ' or row_ident(after) != ident(st0) or', ' or row_ident(after)[:4] != ident(st0)[:4] or', 'test_m1_a_path_row_with_another_ctime_stops'),
+    ('job', 'R1_M1_CLOSE_NLINK_UNCHECKED', ' or st1.st_nlink != 1 or after.get("nlink") != 1 \\\n', ' \\\n', 'test_m1_a_path_row_or_fd_with_two_links_at_the_close_stops'),
+    ('job', 'R1_M1_CLOSE_REALPATH_UNCHECKED', '            or not real:', '            or False:', 'test_m1_the_path_must_still_be_its_realpath_at_the_close'),
+    ('job', 'R1_M2_READBACK_INODE_UNCHECKED', '        if not same or back != got or got != want:', '        if back != got or got != want:', 'test_m2_a_readback_from_another_inode_stops_and_leaves_it'),
+    ('job', 'R1_M2_CLEANUP_AFTER_CLOSE', '        gone = drop_if_mine(dst, fo, mine)', '        os.close(fo)\n        fo = os.open(os.devnull, os.O_RDONLY)\n        gone = drop_if_mine(dst, fo, mine)', 'test_m2_cleanup_runs_while_our_fd_is_still_open'),
+    ('job', 'R1_M2_NO_CLEANUP_ON_EXCEPTION', '    except BaseException as e:\n        if fi_open:', '    except Refused as e:\n        if fi_open:', 'test_m2_a_failure_after_the_copy_removes_our_copy'),
+    ('job', 'R1_M2_DROP_IDENTITY_OFF', '        if (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev):\n            os.unlink(dst)', '        if True:\n            os.unlink(dst)', 'test_m2_a_readback_from_another_inode_stops_and_leaves_it'),
+    ('job', 'R1_M2_BKG_IDENT_OFF', '(made[0]["ino"], made[0]["dev"], made[0]["size"])', '(st.st_ino, st.st_dev, st.st_size)', 'test_m2_a_bkg_swapped_for_the_same_bytes_refuses'),
+    ('job', 'R1_M2_BKG_LOADS_PATH', '            with np.load(f, allow_pickle=False) as z:', '            with np.load(s["bkg"], allow_pickle=False) as z:', 'test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load'),
+    ('job', 'R1_M2_BKG_END_IDENT_OFF', '        if ident(os.fstat(f.fileno())) != ident(st):', '        if False:', 'test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load'),
+    ('makejob', 'R1_M4_PLAN_CHECK_CONSUMES_ANOTHER_FIELD', '"consumes": [{"step": f"patch-{e}", "field": "out", "out": v2}]', '"consumes": [{"step": f"patch-{e}", "field": "dst", "out": v2}]', 'test_the_generated_plan_runs_clean_through_its_check_step'),
+    ('makejob', 'R1_M4_PLAN_PATCH_OMNI_UNDECLARED', '         "inputs": [lat, omni], "outputs": [v2], "receipt"', '         "inputs": [lat], "outputs": [v2], "receipt"', 'test_the_generated_plan_runs_clean_through_its_check_step'),
+    ('makejob', 'R1_M4_PLAN_CHECK_PINS_ANOTHER_STEP', '"pins": {v2: {"from_step": f"patch-{e}", "field": "out_sha256"}}', '"pins": {v2: {"from_step": f"cexact-{e}", "field": "out_sha256"}}', 'test_the_generated_plan_runs_clean_through_its_check_step'),
+    ('job', 'R1_M4_VERIFY_LISTS_ITS_DIR', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    fi, before, st0 = open_source(s, src)\n    h, n =', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    os.listdir(os.path.dirname(src))\n    fi, before, st0 = open_source(s, src)\n    h, n =', 'test_verify_and_consume_never_list_or_walk_when_run'),
+    ('job', 'R2_SCAN_TOOL_CWD_ONLY', '        bad = sorted(set(protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))) |\n                     set(protected_hits(cfg, list(strings_in(s)))))', '        bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))', 'test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says'),
+    ('job', 'R2_OPERANDS_NOT_CANONICAL', '            canonical(s.get(k), f"{s[\'name\']} {k}")          # read b2-a1-r2 (BLOCKER)', '            pass  # read b2-a1-r2 (BLOCKER)', 'test_r2_a_driver_operand_must_be_literal'),
+    ('job', 'R2_URL_PATHS_OFF', '        parts |= set(url_paths(w))', '        parts |= set()', 'test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit'),
+    ('job', 'R2_QUERY_STRIP_OFF', '        parts |= {x.split("?", 1)[0].split("#", 1)[0] for x in parts}', '        parts |= set()', 'test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit'),
+    ('job', 'R2_GLOBAL_SCAN_OFF', '    if bad:\n        raise Refused(PREFLIGHT, f"P3 config {bad}', '    if False:\n        raise Refused(PREFLIGHT, f"P3 config {bad}', 'test_r2_every_non_step_config_string_is_scanned_before_any_read'),
+    ('job', 'R2_P5_AFTER_A_RESOLVE', '    if not env.get("SLURM_JOB_ID"):                           # P5 first', '    if os.path.realpath(cfg["python"]) and not env.get("SLURM_JOB_ID"):  # P5 first', 'test_r2_p5_comes_before_any_config_word_is_resolved'),
+    ('job', 'R2_DUP_NAMES_ACCEPTED', '    if len(set(names)) != len(names) or not all(', '    if not all(', 'test_r2_duplicate_step_names_refuse'),
+    ('job', 'R2_END_LSTAT_ERROR_RAISES', '            except OSError as e:\n                after.append({"path": r0["path"], "lstat_error": repr(e)})', '            except OSError as e:\n                raise', 'test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record'),
+    ('job', 'R2_END_ATIME_IGNORED', 'for a, b in zip(rows, after) if a != b]', 'for a, b in zip(rows, after) if dict(a, atime_ns=0) != dict(b, atime_ns=0)]', 'test_r2_an_atime_only_change_at_the_end_is_a_cov2d_stop'),
+    ('job', 'R2_HASH_END_IDENT_OFF', '        if ident(os.fstat(fd)) != ident(st):                   # read b2-a1-r2', '        if False:                   # read b2-a1-r2', 'test_r2_a_file_written_while_it_is_hashed_stops'),
+    ('job', 'R2_CONSUME_FINAL_NAME_OFF', '        if row_ident(lstat_row(dst)) != ident(st):', '        if False:', 'test_m2_a_final_name_swapped_after_the_readback_stops'),
+    ('job', 'R2_OPEN_NOFOLLOW_OFF', '    fi = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)', '    fi = os.open(src, os.O_RDONLY)', 'test_r2_open_source_refuses_a_leaf_symlink_by_o_nofollow_alone'),
+    ('job', 'R2_ATIME_NODIRATIME_IGNORED', ' or (r.get("type") == "dir" and "nodiratime" in opts)', '', 'test_r2_atime_modes_nodiratime_and_strict_by_default'),
+    ('job', 'R2_ATIME_DEFAULT_RELATIME', '        elif "relatime" not in opts:', '        elif "strictatime" in opts:', 'test_r2_atime_modes_nodiratime_and_strict_by_default'),
+    ('fill', 'R2_FILL_PILOT_SUMS_UNCHECKED', '    if sums.get("protected-end.json") != hashlib.sha256(pe_raw).hexdigest():', '    if False:', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
+    ('fill', 'R2_FILL_PILOT_ROWS_UNCOMPARED', '            and pe.get("after") == pe.get("before")):', '            and True):', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
+    ('fill', 'R2_FILL_CONFIG_READ_TWICE', '    parsed = {n: json.loads(raw[n]) for n in configs}', '    parsed = {n: json.load(open(os.path.join(bdir, n))) for n in configs}', 'test_the_fill_reads_each_config_once'),
+    ('job', 'R2_PSCRATCH_ROOT_RESOLVED', 'if not under(ns, cfg["pscratch_root"]):', 'if not under(ns, os.path.realpath(cfg["pscratch_root"])):', 'test_r2_pscratch_root_is_never_resolved_opened_or_listed'),
+    ('job', 'R2_PSCRATCH_ROOT_SCANNED', 'if k not in ("protected", "steps", "pscratch_root")', 'if k not in ("protected", "steps")', 'test_r2_pscratch_root_is_never_resolved_opened_or_listed'),
+    ('connect', 'R2C_SUM_PATH_NOT_REGULAR_UNCHECKED', 'if notreg or not reads:\n', 'if False:\n', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
+    ('connect', 'R2C_BINDING_FILES_UNCHECKED', 'reads = bind + [p[len(dep):] for p in code]', 'reads = [p[len(dep):] for p in code]', 'test_the_binding_files_are_held_to_the_same_rule'),
+    ('connect', 'R2C_BINDING_SHELL_CHARS_UNCHECKED', 'if unsafe:\n', 'if False:\n', 'test_binding_paths_with_shell_characters_refuse'),
+    ('connect', 'R2C_BINDING_LINES_DROPPED', 'bind = [l.split(" ", 1)[1] if " " in l else l for l in files.splitlines() if l.strip()]', 'bind = [l.split()[1] for l in files.splitlines() if len(l.split()) == 2]', 'test_binding_paths_with_shell_characters_refuse'),
+    ('connect', 'R2C_SYMLINK_MODE_ACCEPTED', '([b"100644", b"blob"], [b"100755", b"blob"])', '([b"100644", b"blob"], [b"100755", b"blob"], [b"120000", b"blob"])', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
+    ('connect', 'R2C_TREE_NAME_UNCOMPARED', 'if name != p.encode() or meta', 'if meta', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
+    ('connect', 'R2C_CODE_PROTECTED_UNCHECKED', ' or any(rel(p, q) for q in prot)]', ']', 'test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected'),
+    ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 
 
@@ -144,7 +274,7 @@ def run(td, test):
     if rj.exists():
         rj.unlink()
     p = subprocess.run([sys.executable, "-B", "-c", WRAPPER, test[:-3]], cwd=td, capture_output=True, text=True,
-                       timeout=900)
+                       timeout=900, env={**os.environ, "B2_SRC_REPO": SRC_REPO})
     return p.returncode, p.stdout + p.stderr, (json.loads(rj.read_text()) if rj.is_file() else {})
 
 
@@ -195,7 +325,10 @@ def main(argv=None):
             else:
                 mt = text.replace(old, new, 1)
                 try:
-                    compile(mt, src, "exec")
+                    if src.endswith(".py"):
+                        compile(mt, src, "exec")
+                    elif subprocess.run(["bash", "-n"], input=mt, text=True, capture_output=True).returncode:
+                        raise SyntaxError("bash -n refused it")
                 except SyntaxError as e:
                     v, why = "INVALID", f"does not compile: {e}"
                 else:

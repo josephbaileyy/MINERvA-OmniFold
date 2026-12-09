@@ -1,0 +1,38 @@
+You are an independent second reader (read-only) of a new local admission-gate package in a physics analysis
+repository (MINERvA OmniFold, the EAVAIL139 campaign at 139.57 MeV). Read ONLY the files in this directory. Do not
+edit any file, run nothing that writes outside memory, and make no network or cluster connection. Be adversarial:
+look for ways the package is wrong, fails OPEN, or would refuse a healthy fetch, not for style.
+
+CONTEXT. A cluster job ("U-C", 24 lanes) re-ran S1's production (168 model/flux/detector "universes") and its seed
+block (estimator seeds 45/48/51/54 x bootstrap replicas b 1-20 = 80 unfolds) at 139.57 MeV. Its products have NOT
+been fetched yet. This package is written and pre-registered before any of them is read. After the fetch it will:
+(1) build the committed receipt from the fetch's OUT directory (uc_receipt.py), (2) run the admission gates
+(eavail139_2b_gates.py), (3) run the readout of cost/time/memory (uc_readout.py). The gates print PASS/FAIL/REFUSED
+only, never a cross-section value. The 2a gate (files/eavail139_2a_gates.py, already reviewed and run) is imported.
+
+FILES. change.diff is the full diff against main. files/ holds the package (eavail139_2b_gates.py, uc_readout.py,
+uc_receipt.py, test_eavail139_2b_gates.py, test_uc_receipt.py, mutants_2b_gates.py, ADMISSION-2B.md), the imported
+2a gate and its doc, nd-unfolding's s1_assemble.py and s1_controls.py, uc_schedule.py, three of the 24 lane configs
+(lane0 production, lane15 detector, lane16 seed), the historical task tables, the governing excerpts
+(binding-u1-section9.md, s1-declaration-section4-gates.md, v1-declaration-row2b-and-czeroseed.md), and U-A's real
+fetch receipt rows for comparison (ua-npz.manifest.txt, ua-lane6-steps.json, ua-sacct-job.txt, ua-sacct-steps.txt)
+plus the U-C connect's fetch phase (uc-connect-fetch-phase-lines410-620.sh). test_run.txt is the suite at b65c4c82 (test files unchanged at head.txt; only the mutant copy list changed since);
+mutants-partial.txt is a mutant run stopped early at the previous head (13 of its then 56 mutants; the full 69 are running now). files/fetch-uc.sh is the launcher whose OUT and rc/UTC/driver files uc_receipt.py consumes (stem fetch-20261209).
+
+Please answer, briefly, each with file:line:
+
+1. Does each gate implement its governing declaration? G3 (S1-DECLARATION section 4 G3 plus the 2a substitutions),
+   G5 (S1's G5), C-ZERO-SEED (v1 declaration section 4: for every b, each seed's 16-cell vector equals seed 42's bit
+   for bit; seed-42 references are U-A Set A lane k rep{k}, b = 5k+1..5k+5). Is the correction to binding section 9
+   (G5 is NOT "bootstrap and jitter None") right? Is the stricter-than-declared fine-grid clause justified and stated?
+2. Fail-open: give any concrete input on which the gate prints ALL PASS while a declared condition is false (the
+   plan, manifest exactness, steps.json shas, the committed-receipt rule, pins restored, background equality, the
+   b -> reference wiring, the universe/seed sets).
+3. Healthy-input refusal: would a real U-C fetch (same connect template as U-A; compare U-A's receipt rows) be refused
+   or STOPped by a wrong assumption: manifest/receipt format, steps.json fields, rc.txt, background meta equality
+   between U-A and U-C lanes, git state of the run worktree, path forms, the receipt builder's renames or refusals?
+4. Readout: are R1-R8's ranges derived correctly from binding section 9 and the declaration, and computed correctly
+   (node-h, MaxRSS units, per-unit seconds)? Can each be formed from the receipt the connect writes?
+5. Tests and mutants: name any untested branch, or a mutant no test can kill.
+
+Rank findings BLOCKER / MAJOR / MINOR / NIT with file:line. Then list what you verified holds.

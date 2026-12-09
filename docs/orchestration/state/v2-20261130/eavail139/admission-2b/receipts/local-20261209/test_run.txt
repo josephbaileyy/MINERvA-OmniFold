@@ -1,0 +1,97 @@
+head e02442eae70581bb0b8cefcffd31fb9e54841ea5
+utc 2026-12-09T04:43:32Z
+clean 0
+python 3.12.2 numpy 1.26.4
+test_a_clean_tracked_file_is_returned (test_eavail139_2b_gates.TestCommitted.test_a_clean_tracked_file_is_returned) ... ok
+test_an_assume_unchanged_edit_is_refused_and_head_is_what_is_read (test_eavail139_2b_gates.TestCommitted.test_an_assume_unchanged_edit_is_refused_and_head_is_what_is_read)
+read r1 MAJOR 3: git diff can be told to look away; the bytes cannot. ... ok
+test_untracked_modified_staged_and_symlinked_files_are_refused (test_eavail139_2b_gates.TestCommitted.test_untracked_modified_staged_and_symlinked_files_are_refused) ... ok
+test_a_changed_u_a_step_log_is_refused (test_eavail139_2b_gates.TestReadout.test_a_changed_u_a_step_log_is_refused) ... ok
+test_a_job_like_the_prediction_is_within_every_range (test_eavail139_2b_gates.TestReadout.test_a_job_like_the_prediction_is_within_every_range) ... /Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane0/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane1/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane2/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane3/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane4/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane5/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane6/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/uc_schedule.py:27: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-uc-gates/docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/out/lane7/out/steps.json' mode='r' encoding='UTF-8'>
+  steps = json.load(open(os.path.join(bdir, UA, f"lane{lane}", "out", "steps.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_kb_units (test_eavail139_2b_gates.TestReadout.test_kb_units) ... ok
+test_malformed_receipts_are_refused (test_eavail139_2b_gates.TestReadout.test_malformed_receipts_are_refused) ... ok
+test_slow_large_or_failed_jobs_read_outside (test_eavail139_2b_gates.TestReadout.test_slow_large_or_failed_jobs_read_outside) ... ok
+test_every_record_matches_its_pin (test_eavail139_2b_gates.TestRecords.test_every_record_matches_its_pin) ... ok
+test_lane_plans_are_the_historical_task_lines_and_expect (test_eavail139_2b_gates.TestRecords.test_lane_plans_are_the_historical_task_lines_and_expect) ... ok
+test_receipt_pattern (test_eavail139_2b_gates.TestRecords.test_receipt_pattern) ... ok
+test_the_two_definition_cells_used_by_the_tests_exist (test_eavail139_2b_gates.TestRecords.test_the_two_definition_cells_used_by_the_tests_exist) ... ok
+test_ua_and_uc_backgrounds_are_one_command_on_one_input (test_eavail139_2b_gates.TestRecords.test_ua_and_uc_backgrounds_are_one_command_on_one_input)
+The background metas can equal U-A lane 4's apart from seconds only if every lane ran the same tool pin ... ok
+test_ua_manifest_lists_the_seed_42_references_and_backgrounds (test_eavail139_2b_gates.TestRecords.test_ua_manifest_lists_the_seed_42_references_and_backgrounds) ... ok
+test_a_changed_config_or_task_table_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_changed_config_or_task_table_is_refused) ... ok
+test_a_clean_world_passes_every_check_and_prints_no_value (test_eavail139_2b_gates.TestSynthetic.test_a_clean_world_passes_every_check_and_prints_no_value) ... ok
+test_a_config_not_expecting_a1_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_config_not_expecting_a1_is_refused) ... ok
+test_a_config_that_is_not_its_task_line_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_config_that_is_not_its_task_line_is_refused) ... ok
+test_a_failed_fetch_rc_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_failed_fetch_rc_is_refused) ... ok
+test_a_failed_rerun_step_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_failed_rerun_step_is_refused) ... ok
+test_a_malformed_or_duplicated_manifest_row_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_malformed_or_duplicated_manifest_row_is_refused) ... ok
+test_a_malformed_product_is_refused_not_a_traceback (test_eavail139_2b_gates.TestSynthetic.test_a_malformed_product_is_refused_not_a_traceback) ... ok
+test_a_manifest_sha_that_steps_json_did_not_record_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_manifest_sha_that_steps_json_did_not_record_is_refused) ... ok
+test_a_manifest_without_u_as_header_or_with_a_false_byte_count_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_manifest_without_u_as_header_or_with_a_false_byte_count_is_refused) ... ok
+test_a_missing_h2_definition_is_refused_not_a_traceback (test_eavail139_2b_gates.TestSynthetic.test_a_missing_h2_definition_is_refused_not_a_traceback) ... ok
+test_a_missing_seed_product_row_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_missing_seed_product_row_is_refused) ... ok
+test_a_product_not_matching_its_manifest_row_or_missing_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_product_not_matching_its_manifest_row_or_missing_is_refused) ... ok
+test_a_receipt_outside_the_pattern_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_receipt_outside_the_pattern_is_refused) ... ok
+test_a_short_seed_table_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_short_seed_table_is_refused) ... ok
+test_a_universe_or_seed_set_other_than_declared_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_universe_or_seed_set_other_than_declared_is_refused) ... ok
+test_a_weight_sha_the_lane_did_not_measure_is_refused (test_eavail139_2b_gates.TestSynthetic.test_a_weight_sha_the_lane_did_not_measure_is_refused) ... ok
+test_an_extra_manifest_row_is_refused (test_eavail139_2b_gates.TestSynthetic.test_an_extra_manifest_row_is_refused) ... ok
+test_an_uncommitted_receipt_file_is_refused (test_eavail139_2b_gates.TestSynthetic.test_an_uncommitted_receipt_file_is_refused) ... ok
+test_background_differences_fail_on_uc_and_ua_lanes (test_eavail139_2b_gates.TestSynthetic.test_background_differences_fail_on_uc_and_ua_lanes) ... ok
+test_background_meta_other_than_seconds_or_not_from_a1_fails (test_eavail139_2b_gates.TestSynthetic.test_background_meta_other_than_seconds_or_not_from_a1_fails) ... ok
+test_g3_a_flux_universe_naming_another_flux_file_fails (test_eavail139_2b_gates.TestSynthetic.test_g3_a_flux_universe_naming_another_flux_file_fails) ... ok
+test_g3_a_flux_universe_without_its_flux_fails (test_eavail139_2b_gates.TestSynthetic.test_g3_a_flux_universe_without_its_flux_fails) ... ok
+test_g3_a_universe_naming_another_universe_or_a_wrong_weight_fails (test_eavail139_2b_gates.TestSynthetic.test_g3_a_universe_naming_another_universe_or_a_wrong_weight_fails) ... ok
+test_g3_a_universe_with_another_lanes_background_fails (test_eavail139_2b_gates.TestSynthetic.test_g3_a_universe_with_another_lanes_background_fails) ... ok
+test_g3_and_g5_refuse_complex_or_two_dimensional_stores (test_eavail139_2b_gates.TestSynthetic.test_g3_and_g5_refuse_complex_or_two_dimensional_stores) ... ok
+test_g3_negative_or_nonfinite_universes_fail_on_uc_and_on_the_pilot (test_eavail139_2b_gates.TestSynthetic.test_g3_negative_or_nonfinite_universes_fail_on_uc_and_on_the_pilot) ... ok
+test_g5_a_negative_or_nonfinite_seed_product_or_reference_fails (test_eavail139_2b_gates.TestSynthetic.test_g5_a_negative_or_nonfinite_seed_product_or_reference_fails) ... ok
+test_g5_a_reference_that_is_not_seed_42_or_its_b_fails (test_eavail139_2b_gates.TestSynthetic.test_g5_a_reference_that_is_not_seed_42_or_its_b_fails) ... ok
+test_g5_a_seed_product_naming_another_lanes_background_fails (test_eavail139_2b_gates.TestSynthetic.test_g5_a_seed_product_naming_another_lanes_background_fails) ... ok
+test_g5_each_declared_seed_field_fails_when_wrong (test_eavail139_2b_gates.TestSynthetic.test_g5_each_declared_seed_field_fails_when_wrong) ... ok
+test_merged_renamed_or_widened_steps_json_entries_are_refused (test_eavail139_2b_gates.TestSynthetic.test_merged_renamed_or_widened_steps_json_entries_are_refused) ... ok
+test_pins_are_restored_after_a_stop (test_eavail139_2b_gates.TestSynthetic.test_pins_are_restored_after_a_stop) ... ok
+test_the_header_is_u_as_and_the_receipt_builders (test_eavail139_2b_gates.TestSynthetic.test_the_header_is_u_as_and_the_receipt_builders) ... ok
+test_zero_seed_fails_on_a_reported_cell (test_eavail139_2b_gates.TestSynthetic.test_zero_seed_fails_on_a_reported_cell) ... ok
+test_zero_seed_is_stricter_than_declared_on_an_unreported_cell_and_a_signed_zero (test_eavail139_2b_gates.TestSynthetic.test_zero_seed_is_stricter_than_declared_on_an_unreported_cell_and_a_signed_zero) ... ok
+test_zero_seed_one_ulp_in_a_reported_cell_can_vanish_from_the_cells_and_still_fails (test_eavail139_2b_gates.TestSynthetic.test_zero_seed_one_ulp_in_a_reported_cell_can_vanish_from_the_cells_and_still_fails)
+Measured while building this gate: one ULP in a reported fine cell left the 16-cell vector bitwise ... ok
+test_zero_seed_refuses_a_float32_store (test_eavail139_2b_gates.TestSynthetic.test_zero_seed_refuses_a_float32_store) ... ok
+test_a_fetch_out_becomes_its_receipt (test_uc_receipt.TestReceipt.test_a_fetch_out_becomes_its_receipt) ... ok
+test_a_malformed_launcher_rc_is_refused (test_uc_receipt.TestReceipt.test_a_malformed_launcher_rc_is_refused) ... ok
+test_a_missing_launcher_file_is_refused (test_uc_receipt.TestReceipt.test_a_missing_launcher_file_is_refused) ... ok
+test_a_nonzero_fetch_rc_is_recorded_not_hidden (test_uc_receipt.TestReceipt.test_a_nonzero_fetch_rc_is_recorded_not_hidden) ... ok
+test_a_symlink_atime_name_big_file_or_collision_is_refused_and_leaves_nothing (test_uc_receipt.TestReceipt.test_a_symlink_atime_name_big_file_or_collision_is_refused_and_leaves_nothing) ... ok
+test_an_existing_receipt_or_a_bad_name_is_refused (test_uc_receipt.TestReceipt.test_an_existing_receipt_or_a_bad_name_is_refused) ... ok
+test_no_product_or_missing_launcher_file_is_refused (test_uc_receipt.TestReceipt.test_no_product_or_missing_launcher_file_is_refused) ... ok
+test_the_manifest_matches_the_2b_gates_parser (test_uc_receipt.TestReceipt.test_the_manifest_matches_the_2b_gates_parser) ... ok
+
+----------------------------------------------------------------------
+Ran 60 tests in 141.037s
+
+OK
+rc 0

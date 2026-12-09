@@ -1,0 +1,55 @@
+# B2C5 rev 4 section 3: the whitened check from the exact discrepancy (laptop; OMP/OPENBLAS/VECLIB threads = 1)
+# run: python3 method-check.py <b2c5 worktree>, worktree at rev 4 (uncommitted) on 02b84c7d7
+## script
+# B2C5 rev 4, section 3: the whitened check from the exact discrepancy (nd-unfolding/b2c5_whitened.py), against the
+# rev 3 narrow read's K = 16 case, the delta read's K = 224 case and legitimately built matrices; and, for the
+# record, the alternative of whitening each contribution, summing with math.fsum and subtracting I.
+import math, sys
+import numpy as np
+WT = sys.argv[1]
+sys.path.insert(0, WT + "/nd-unfolding/tests"); sys.path.insert(0, WT + "/nd-unfolding")
+import b2c5_whitened as bw
+import test_b2c5_whitened as T
+
+def per_contribution(R, laws, C, compensated):
+    d = np.sqrt(np.diag(C)); lam, W = np.linalg.eigh(C / d[:, None] / d[None, :])
+    keep = lam > bw.RANK_REL * lam.max(); A = (W[:, keep] / np.sqrt(lam[keep])) / d[:, None]; r = A.shape[1]
+    parts = np.stack([w * np.outer(A.T @ x, A.T @ x) for w, x in bw._terms(R, laws)])
+    S = (np.array([[math.fsum(parts[:, i, j]) for j in range(r)] for i in range(r)]) if compensated
+         else parts.sum(axis=0))
+    return float(np.linalg.norm(S - np.eye(r), 2))
+
+cases = [("narrow read K=16", T.reader_k16()), ("narrow read K=16, laws reversed", T.reader_k16(reverse=True)),
+         ("delta read K=224, clipped", T.delta_read_k224(False)), ("delta read K=224, |lambda|", T.delta_read_k224(True))]
+cases += [("legitimate, target cond %.0e" % c, T.legitimate(c)) for c in (1e8, 1e9, 1e10, 1e11)]
+print("numpy", np.__version__)
+R, laws, C = T.reader_k16()
+print("narrow read oracle (Decimal, 65 digits): relative variance excess along e0-e1 = %.6e" % T.reader_oracle(R, laws, C))
+for name, (R, laws, C) in cases:
+    m = bw.whitened_miss(R, laws, C)
+    try:
+        bw.check_whitened(R, laws, C); out = "PASS"
+    except bw.Refusal:
+        out = "STOP"
+    print("%-34s corr cond %.2e | exact discrepancy %.4e %s | per-contribution fsum-I %.4e, plain-I %.4e" % (
+        name, T.corr_cond(C), m, out, per_contribution(R, laws, C, True), per_contribution(R, laws, C, False)))
+
+import time
+for name, c in (("K=16 narrow read", T.reader_k16()), ("K=224 legitimate, 60 laws", T.legitimate(1e10))):
+    ts = []
+    for _ in range(3):
+        t = time.perf_counter(); bw.whitened_miss(*c); ts.append(time.perf_counter() - t)
+    print("time %-26s terms %d, best of 3: %.3f s (one core)" % (name, c[0].shape[1] + sum(l.probs.size + 1 for l in c[1]), min(ts)))
+## output
+numpy 1.26.4
+narrow read oracle (Decimal, 65 digits): relative variance excess along e0-e1 = 1.460314e-06
+narrow read K=16                   corr cond 4.29e+09 | exact discrepancy 1.4603e-06 STOP | per-contribution fsum-I 1.4155e-06, plain-I 1.4155e-06
+narrow read K=16, laws reversed    corr cond 4.29e+09 | exact discrepancy 1.4603e-06 STOP | per-contribution fsum-I 1.4155e-06, plain-I 1.4155e-06
+delta read K=224, clipped          corr cond 1.00e+00 | exact discrepancy 2.4623e-01 STOP | per-contribution fsum-I 2.4623e-01, plain-I 2.4623e-01
+delta read K=224, |lambda|         corr cond 1.00e+00 | exact discrepancy 4.9246e-01 STOP | per-contribution fsum-I 4.9246e-01, plain-I 4.9246e-01
+legitimate, target cond 1e+08      corr cond 9.40e+07 | exact discrepancy 4.0841e-09 PASS | per-contribution fsum-I 6.4759e-09, plain-I 6.4759e-09
+legitimate, target cond 1e+09      corr cond 9.27e+08 | exact discrepancy 3.7571e-08 PASS | per-contribution fsum-I 4.9587e-08, plain-I 4.9587e-08
+legitimate, target cond 1e+10      corr cond 8.87e+09 | exact discrepancy 3.6881e-07 PASS | per-contribution fsum-I 4.2196e-07, plain-I 4.2196e-07
+legitimate, target cond 1e+11      corr cond 7.23e+10 | exact discrepancy 2.3317e-06 STOP | per-contribution fsum-I 4.1993e-06, plain-I 4.1993e-06
+time K=16 narrow read           terms 68, best of 3: 0.002 s (one core)
+time K=224 legitimate, 60 laws  terms 404, best of 3: 0.333 s (one core)

@@ -1,6 +1,3 @@
-# bash test_cov2d_condb_guard.sh
-# run: 2026-12-08T23:34:28Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 a7a39e69fdc38e8fa8a75724e90ace0b5ad5659e7f681328659484e8f13e6621  cov2d_condb_guard.sh
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -365,8 +362,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-24T15:34:44 is 1209600s back (>= 172800)
-ok   start 2026-11-24T15:34:44 is at most 14 days back
+ok   start 2026-11-25T12:11:50 is 1209600s back (>= 172800)
+ok   start 2026-11-25T12:11:50 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
@@ -385,6 +382,124 @@ ok   other shm file kept (exit 3)
 ok   self outside shm kept (exit 3)
 ok   dotdot path to self kept (exit 3)
 ok   arbitrary file kept (exit 3)
+ok   r11_resource_line (exit 0)
+ok   r11_resource_line prints 'resource cpu=53.1 gpu=18409.2 pscratch_gib=3747.8 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+ok   r11 balance calls are iris, showquota, cfsquota m3246, once each
+ok   r11_iris_user_min (exit 0)
+ok   r11_iris_user_min prints 'resource cpu=10.0 gpu=89999.0 pscratch_gib=3747.8 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+ok   r11_iris_fails (exit 3)
+ok   r11_showquota_fails (exit 3)
+ok   r11_cfsquota_fails (exit 3)
+ok   r11_iris_no_gpu_row (exit 3)
+ok   r11_iris_no_cpu_row (exit 3)
+ok   r11_iris_cpu_twice (exit 3)
+ok   r11_iris_nonnumeric (exit 3)
+ok   r11_iris_empty (exit 3)
+ok   r11_sq_no_pscratch (exit 3)
+ok   r11_sq_bad_unit (exit 3)
+ok   r11_sq_pscratch_twice (exit 3)
+ok   r11_sq_gib_tib (exit 0)
+ok   r11_sq_gib_tib prints 'resource cpu=53.1 gpu=18409.2 pscratch_gib=512.0 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+ok   r11_cq_nonnumeric (exit 3)
+ok   r11_cq_other_project (exit 3)
+ok   r11_cq_twice (exit 3)
+ok   r11_sacct_refuses_first (exit 3)
+ok   r11 no balance read after a sacct refusal
+ok   r11_reg_two_live (exit 0)
+ok   r11_reg_two_live prints 'sacct exempt: 62899491|enspilot_main|RUNNING'
+ok   r11_reg_two_live prints 'sacct exempt: 62899492|enspilot_repeat|PENDING'
+ok   r11_reg_two_live prints 'sacct exempt rows: 2'
+ok   r11_reg_two_live prints 'sacct matching rows: 2'
+ok   r11_reg_two_live prints 'guard host=stubhost utc=2026-12-09T20:11:53Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62899491:enspilot_main 62899492:enspilot_repeat'
+ok   r11_reg_one_of_two (exit 3)
+ok   r11_reg_one_of_two prints 'sacct unended: 62899492|enspilot_repeat|PENDING'
+ok   r11_reg_one_of_two prints 'sacct exempt rows: 1'
+ok   r11_reg_other_id (exit 3)
+ok   r11_reg_other_name (exit 3)
+ok   r11_reg_array_task (exit 3)
+ok   r11_reg_upper (exit 3)
+ok   r11_reg_twice (exit 3)
+ok   r11_reg_twice prints 'sacct more than one row for exempt pair 62899491:enspilot_main'
+ok   r11_reg_plus_unknown (exit 3)
+ok   r11_reg_ended (exit 0)
+ok   r11_reg_empty_refuses (exit 3)
+ok   r11_reg_names_repeat (exit 0)
+ok   r11_reg_names_repeat prints 'sacct exempt rows: 2'
+ok   r11_reg_ids_repeat (exit 3)
+ok   r11_reg_ids_repeat prints 'GUARD REFUSED: registry pairs malformed or repeat a pin: '1:enspilot_main 1:enspilot_repeat''
+ok   r11_reg_missing_row (exit 3)
+ok   r11_reg_missing_row prints 'sacct no row for registry pair 62899491:enspilot_main'
+ok   r11_reg_one_missing (exit 3)
+ok   r11_reg_one_missing prints 'sacct no row for registry pair 5:other'
+ok   r11_iris_short_row (exit 3)
+ok   r11_iris_long_row (exit 3)
+ok   r11_sq_short_row (exit 3)
+ok   r11_sq_pct_not_pct (exit 3)
+ok   r11_cq_short_row (exit 3)
+ok   r11_cq_long_row (exit 3)
+ok   r11_reg_malformed[62899491:enspilot_main ] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot_main ]
+ok   r11_reg_malformed[ 62899491:enspilot_main] (exit 3)
+ok   r11 malformed registry refused before sacct [ 62899491:enspilot_main]
+ok   r11_reg_malformed[62899491:enspilot_main  62899492:enspilot_repeat] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot_main  62899492:enspilot_repeat]
+ok   r11_reg_malformed[62899491:Enspilot] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:Enspilot]
+ok   r11_reg_malformed[62899491:] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:]
+ok   r11_reg_malformed[:enspilot_main] (exit 3)
+ok   r11 malformed registry refused before sacct [:enspilot_main]
+ok   r11_reg_malformed[x1:enspilot_main] (exit 3)
+ok   r11 malformed registry refused before sacct [x1:enspilot_main]
+ok   r11_reg_malformed[62899491:enspilot-main] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot-main]
+ok   r11_reg_malformed[62899491:a;b] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:a;b]
+ok   r11_reg_malformed[62899491:enspilot_main 62899491:enspilot_repeat] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:enspilot_main 62899491:enspilot_repeat]
+ok   r11_reg_malformed[62899491:a'b] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:a'b]
+ok   r11_reg_malformed[62899491:a$(id)] (exit 3)
+ok   r11 malformed registry refused before sacct [62899491:a$(id)]
+ok   copy with '99999:ibucovf_manifest' made
+ok   r11_reg_repeats_pin_id (exit 3)
+ok   r11_reg_repeats_pin_id prints 'GUARD REFUSED: registry pairs malformed or repeat a pin: '99999:enspilot_main''
+ok   r11_reg_shares_pin_name (exit 0)
+ok   r11_reg_shares_pin_name prints 'sacct exempt rows: 2'
+ok   r11_pin_and_reg (exit 0)
+ok   r11_pin_and_reg prints 'sacct exempt rows: 2'
+ok   copy with '99999:enspilot_main' made
+ok   r11_pin_open_name_refuses (exit 3)
+ok   r111_dependency_pending_via_j (exit 0)
+ok   r111_dependency_pending_via_j prints 'sacct exempt: 62927882|enspilotcs_repeat|PENDING'
+ok   r111_dependency_pending_via_j prints 'sacct from -j: 62927882|enspilotcs_repeat|PENDING'
+ok   r111_dependency_pending_via_j prints 'sacct exempt rows: 2'
+ok   r111_dependency_pending_via_j prints 'sacct rows from the -j query only: 1'
+ok   r111_one_exempt_row_main (^sacct exempt: 62927881| x1)
+ok   r111_one_exempt_row_repeat (^sacct exempt: 62927882| x1)
+ok   r111 -j query names exactly the registry ids
+ok   r111_absent_from_both (exit 3)
+ok   r111_absent_from_both prints 'sacct no row for registry pair 62927882:enspilotcs_repeat'
+ok   r111_absent_from_both_empty_j (exit 3)
+ok   r111_j_other_name (exit 3)
+ok   r111_j_unregistered_live (exit 3)
+ok   r111_j_malformed (exit 3)
+ok   r111_j_fails (exit 3)
+ok   r111_j_fails prints 'GUARD REFUSED: sacct -j failed'
+ok   r111_window_row_wins (exit 0)
+ok   r111_window_row_wins prints 'sacct exempt rows: 2'
+ok   r111_window_row_wins prints 'sacct rows from the -j query only: 0'
+ok   r111_j_terminal (exit 0)
+ok   r111_j_terminal prints 'sacct exempt: 62927882|enspilotcs_repeat|COMPLETED'
+ok   r111_no_registry_no_j (exit 0)
+ok   r111 no -j call without a registry
+ok   r111_state_differs (exit 3)
+ok   r111_state_differs prints 'sacct differs between the two queries: 62927882|enspilotcs_repeat|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+ok   r111_name_differs (exit 3)
+ok   r111_name_differs prints 'sacct differs between the two queries: 62927882|other|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+ok   r111_j_malformed_pairs_present (exit 3)
+ok   r111_j_malformed_pairs_present prints 'sacct malformed: 62927882|enspilotcs_repeat'
+ok   r111_j_extra_name_pair_present (exit 3)
+ok   r111_j_extra_name_pair_present prints 'sacct unended: 62927882|other|PENDING'
 ok   squeue never called
 ALL PASS
-# exit 0
