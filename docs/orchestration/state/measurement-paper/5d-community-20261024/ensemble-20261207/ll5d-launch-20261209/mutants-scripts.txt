@@ -8,7 +8,7 @@ KILLED J-exclude-whole-array [sbatch_ll5d.sh, JobScript]: FAIL: test_the_main_pa
 KILLED J-bound-unchecked [sbatch_ll5d.sh, JobScript]: FAIL: test_the_deploy_gates (__main__.JobScript.test_the_deploy_gates)
 KILLED J-debug-argc-loose [sbatch_ll5d.sh, JobScript]: FAIL: test_refusals (__main__.JobScript.test_refusals) (what='debug with a plan')
 KILLED L-switch-not-refused [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='ENS_DRY_RUN in the login')
-KILLED L-debug-tl-unbounded [ll5d_login.sh, Login]: FAIL: test_a_late_failure_cancels_every_job (__main__.Login.test_a_late_failure_cancels_every_job)
+KILLED L-debug-tl-unbounded [ll5d_login.sh, Login]: FAIL: test_the_debug_time_limit_cannot_exceed_30_min (__main__.Login.test_the_debug_time_limit_cannot_exceed_30_min)
 KILLED L-debug-under-regular [ll5d_login.sh, Login]: FAIL: test_debug_submits_one_job_under_the_debug_qos (__main__.Login.test_debug_submits_one_job_under_the_debug_qos)
 KILLED L-table-sums-unchecked [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='other table bytes')
 KILLED L-receipt-any-pw [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='a receipt of the other set')
@@ -24,11 +24,11 @@ KILLED C-receipt-any-set [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__
 KILLED C-fetch-any-name [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates) (args=('fetch', 'ensemble-ll5d-rerun-x'))
 KILLED C-blinding-no-rows [connect_ll5d.sh, Launcher]: ERROR: test_blinding (__main__.Launcher.test_blinding)
 KILLED F-deploy-listed [ll5d_fetch.sh, Fetch]: FAIL: test_a_smoke_pw (__main__.Fetch.test_a_smoke_pw)
-SURVIVED F-any-name [ll5d_fetch.sh, Fetch]: tests passed
+KILLED F-any-name [ll5d_fetch.sh, Fetch]: FAIL: test_an_existing_pw_of_another_package_is_refused (__main__.Fetch.test_an_existing_pw_of_another_package_is_refused)
 KILLED R-digest-unchecked [ll5d_refs.py, Refs]: FAIL: test_refusals (__main__.Refs.test_refusals) (what='a wrong digest')
 KILLED R-size-unchecked [ll5d_refs.py, Refs]: FAIL: test_refusals (__main__.Refs.test_refusals) (what='a wrong size')
-SURVIVED R-ref-dir-unchecked [ll5d_refs.py, Refs]: tests passed
+KILLED R-ref-dir-unchecked [ll5d_refs.py, Refs]: FAIL: test_refusals (__main__.Refs.test_refusals) (what='outside ref_dir')
 KILLED R-no-code-refs [ll5d_refs.py, Refs]: ERROR: test_the_new_set_fetches_only_its_code_references (__main__.Refs.test_the_new_set_fetches_only_its_code_references)
-SURVIVED R-dup-bytes-unchecked [ll5d_refs.py, Refs]: tests passed
+KILLED R-dup-bytes-unchecked [ll5d_refs.py, Refs]: FAIL: test_refusals (__main__.Refs.test_refusals) (what='two entries, other bytes')
 KILLED P-setup-unbound [fill_ll5d_pins.py, Pins]: FAIL: test_fill_check_is_clean (__main__.Pins.test_fill_check_is_clean)
-killed 28 of 32
+killed 31 of 32
