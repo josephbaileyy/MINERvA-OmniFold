@@ -1,6 +1,7 @@
 #!/bin/bash
-# ENSEMBLE §7 item 3, step 2: the HPSS archive of one class's CFS copy, run INSIDE an xfer-QOS job (cov2d, 2026-12-09:
-# the CFS copy is read from a job, never from a login node). The model is cov2d's b2 stream
+# ENSEMBLE §7 item 3, step 2: the HPSS archive of one class's CFS copy, run INSIDE an xfer-QOS job, on an xfer node
+# (login06 class: RECEIPT-20260820-oi50-hashverify.md). It reads only the CFS copy this package wrote; no protected path
+# is read (cov2d's 2026-12-09 fence review: xfer x CFS allowed for that copy). The model is cov2d's b2 stream
 # (cov2d_protected_stream_hpss_b2.sh): htar is user-blocked on login nodes (0b88b68c), so the archive is a GNU tar
 # STREAM into `hsi put -`.
 #

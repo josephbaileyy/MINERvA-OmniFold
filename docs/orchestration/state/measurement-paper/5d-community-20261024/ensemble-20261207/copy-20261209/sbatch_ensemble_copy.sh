@@ -11,11 +11,12 @@
 #         GO's sha; then COPY.SHA256SUMS and COPY-RECORD.json are copied back to PW (pscratch) at the digests the copy
 #         printed, so that the fetch and the next login never read CFS;
 #   hpss: ensemble_hpss.sh, filled here from the row, the GO's two shas and the bound code digests, into PW/job/.
-# CFS is read and written only here, inside the job (cov2d, 2026-12-09: never login x CFS). Writes on pscratch only
-# under PW. Not under set -u.
+# CFS is read and written only here, inside the job: an xfer node (login06 class: RECEIPT-20260820-oi50-hashverify.md).
+# cov2d ruled xfer x CFS allowed (2026-12-09 fence review): a write to a NEW dir and a read-back of that same copy, both
+# unprotected; no protected path is read. Writes on pscratch only under PW. Not under set -u.
 # --- environment-bound constants (the test rewrites only this block)
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
-DEST_PARENT=/global/cfs/cdirs/m3246/josephrb
+DEST_PARENT=/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209   # NOT .../josephrb, which is ABOVE protected paths
 # --- end of the block
 PW=$1; M=$2; C=$3; MODE=$4; LSHA=$5; SSHA=$6
 CR=${PW%/*/*}
@@ -68,6 +69,8 @@ case "$MODE" in
     L=$CR/$C/list/list.tsv
     s=$(sha256sum < "$L") || stop "cannot hash $L"
     [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
+    # one mkdir (never -p) when absent; ensemble_copy.py then lstats it and requires it to be its own realpath
+    if [ ! -e "$DEST_PARENT" ] && [ ! -L "$DEST_PARENT" ]; then mkdir "$DEST_PARENT" || stop "mkdir $DEST_PARENT"; fi
     "$PY" -I -B -S "$W/$HERE/ensemble_copy.py" --stage "$S_stage" --list "$L" --expect-list-sha256 "$LSHA" \
       --dest-parent "$DEST_PARENT" --dest-name "$S_dest_name" --cap-bytes "$S_cap_bytes" > "$out.out" 2> "$out.err"
     rc=$?

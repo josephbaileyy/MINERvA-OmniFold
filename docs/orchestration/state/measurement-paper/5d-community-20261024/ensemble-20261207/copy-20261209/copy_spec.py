@@ -8,11 +8,16 @@ copy's directory name and byte cap (for ensemble_copy.py), the HPSS directory an
 and the three jobs' time limits. Every value must match a strict pattern, so a printed line is safe to `eval`:
 absolute paths of [A-Za-z0-9._/+-] with no empty, `.`, `..` or `.tape` component; sha256 as 64 hex; names of
 [A-Za-z0-9._-] (no character grep -E reads as an operator, but the dot, which ensemble_hpss.sh escapes); times HH:MM:SS. A row that is missing, has an unknown or missing key, or holds a bad value refuses
-(exit 2). The repeats table and its sha256 are both given or both null.
+(exit 2). The repeats table and its sha256 are both given or both null. Every path value (the stage, the receipts, the
+HPSS directory) is fenced against cov2d's 36 (ensemble_copy.fence), so a row can never name a protected path.
 """
 import json
+import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ensemble_copy as ec  # noqa: E402
 
 SCHEMA = "ensemble-copy-specs/1"
 PATH = re.compile(r"^(/[A-Za-z0-9._+-]+)+$")
@@ -36,7 +41,17 @@ def clean_path(v, k):
     return v
 
 
-def row(doc, klass):
+def fenced(out, protected):
+    """Every path value against cov2d's 36 (ensemble_copy.fence: EQUAL, UNDER or ABOVE, as written and by realpath)."""
+    for k in sorted(out):
+        if KEYS.get(k) is PATH and out[k]:
+            try:
+                ec.fence(out[k], protected, k)
+            except ec.Stop as exc:
+                raise Refuse(exc.msg)
+
+
+def row(doc, klass, protected=None):
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or set(doc) != {"schema", "classes"} or \
             not isinstance(doc["classes"], dict):
         raise Refuse("the specs file is not %s" % SCHEMA)
@@ -74,6 +89,7 @@ def row(doc, klass):
     for k in ("root", "manifest", "report") + (("repeats",) if out["repeats"] else ()):
         if not (out[k] + "/").startswith(out["stage"] + "/"):
             raise Refuse("%s %s is not under the stage %s" % (k, out[k], out["stage"]))
+    fenced(out, ec.protected_paths() if protected is None else protected)
     return out
 
 
@@ -86,6 +102,9 @@ def main(argv=None):
         with open(argv[0], "rb") as fh:
             doc = json.loads(fh.read().decode("utf-8"))
         out = row(doc, argv[1])
+    except ec.Stop as exc:
+        sys.stderr.write("COPY-SPEC REFUSED: %s\n" % exc.msg)
+        return 2
     except (Refuse, OSError, ValueError) as exc:
         sys.stderr.write("COPY-SPEC REFUSED: %s\n" % exc)
         return 2

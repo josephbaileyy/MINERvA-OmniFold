@@ -24,11 +24,16 @@ charges no CPU or GPU node-h. The connect is attached, and the OUT is committed 
 - **CFS is touched only inside the jobs.** The login step reads only pscratch: the earlier phases' `list.tsv`,
   `COPY.SHA256SUMS` and `copy.out`, at the GO's shas. The fetch reads only pscratch. The copy job writes the two record
   files back to pscratch at the digest its DONE line printed, so no later step needs CFS.
-- **xfer-QOS jobs land on the cron partition,** which are login-class hosts (`RECEIPT-20260820-oi50-hashverify.md`:
-  login06; `RECEIPT-20260925-d3-hpss-backup-of-nine-sole-copy-objects.md`: login16). cov2d's 2026-12-09 ruling classes such a job as compute × CFS: "the copy:
-  run it inside a COMPUTE job (regular or xfer QOS)" and "HPSS: an xfer-QOS job. It tars from the CFS copy
-  (compute × CFS, unprotected)". If cov2d's fence review says otherwise for the copy, `-q xfer` in `copy_login.sh`
-  becomes `-q regular -C cpu -N 1` for that phase, plus an iris reserve gate.
+- **xfer-QOS jobs run on xfer nodes,** which are login-class hosts on the cron partition
+  (`RECEIPT-20260820-oi50-hashverify.md`: login06; `RECEIPT-20260925-d3-hpss-backup-of-nine-sole-copy-objects.md`:
+  login16). An xfer job is NOT a compute job; cov2d corrected its earlier label. cov2d's #1922 fence review (2026-12-09)
+  **allows xfer × CFS for the copy and HPSS phases**. The CFS I/O is a write to a NEW directory and a read-back of that
+  same copy, both unprotected, and fence() refuses all 36 before any open. The login × CFS ban (director, 12-01) covers
+  reads of the 36. If the package ever read a CFS path it did not create, that read would fall back under the ban.
+- **The CFS parent is `/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209`.** `.../josephrb` itself is ABOVE a
+  protected path, so the fence would refuse every copy; this was cov2d's B1. The copy job creates the parent with one
+  `mkdir` (not `-p`) when it is absent. A test fences the REAL literals: this parent and `$CR` in `copy_login.sh` and
+  `copy_fetch.sh`. `copy_spec.py` fences every row path, including `hpss_dir`.
 
 ## Commands (laptop, from this directory, on the director's GO)
 
@@ -77,9 +82,14 @@ Each fetch's OUT gives the sha the next GO names:
   5 file(s))". The one ssh runs with `-F /dev/null -o ControlPath=none -o ProxyJump=none -o ProxyCommand=none`.
 - **(iii) A rev 11 window.**
   - The launcher refuses without the held token in `~/.cov2d/window.lock`.
-  - What to reserve: `cpu=0 gpu=0` (xfer). For pscratch, `NEED_KIB` is 4 GiB (the deploy, the list, the logs).
-  - For CFS, the class row's `cap_bytes`. The copy refuses a list whose total exceeds it, and the window keeps 5% of
-    the CFS quota free.
+  - Reserves, per cov2d's ruling: `pscratch=4` for ALL three phases (`NEED_KIB` is 4 GiB); `cfs=0` for list and
+    hpss; for copy, `cfs` = ceil(cap_bytes / 2^30) GiB. The copy refuses a list whose total exceeds `cap_bytes`.
+  - `cpu=0 gpu=0` holds only if the GO request cites a receipt showing an earlier xfer job charged 0 node-h (sacct or
+    iris for oi50 or a b2 HPSS job). Without one, reserve the wall in node-h.
+  - FENCE_OUT is cov2d's own fence output, written at M under `cov2d-fences-20261207/ens-copy-<M8>/`:
+    - list: the code at M plus the class row;
+    - copy: the same, plus the class's `list.tsv`;
+    - hpss: the same, plus the copy's record members.
 - **(iv) Register the job ids** with `cov2d-window-release.sh --register` after each submit (Commands, above).
 - **(v) `..` and symlinked components are refused before anything opens.** Pass 1 lstats every component of the stage
   and of each path. A link is refused, and each file must be its own realpath. The opens are O_NOFOLLOW.
@@ -103,7 +113,7 @@ own put/get pilot. These premises are measured there, not assumed:
 - `test_ensemble_hpss.py` (28): the filled `ensemble_hpss.sh` under bash, with stub hsi and hpssquota (a fake HPSS
   dir) and a GNU-style `tar -tvf`. It covers the happy path, every refusal before HPSS, and every failure after the
   stream (the archive is not renamed).
-- `test_ensemble_copy_launch.py` (26):
+- `test_ensemble_copy_launch.py` (31):
   - `copy_spec`; the pins; the ssh options;
   - **list → copy → hpss end to end through the real job script** on the fixture, with a fake CFS and stub hsi;
   - the job's, the login's, the launcher's and the fetch's refusals.

@@ -111,6 +111,24 @@ class Spec(unittest.TestCase):
         r = dict(self.ROW, **over)
         return {"schema": copy_spec.SCHEMA, "classes": {CLASS: r}}
 
+    def test_every_row_path_is_fenced_against_the_real_36(self):
+        q = tec.ec.protected_paths()
+        under = q[0] + "/s"
+        doc = self.doc(stage=under, root=under + "/root", manifest=under + "/m.tsv", report=under + "/r.json")
+        with self.assertRaisesRegex(copy_spec.Refuse, "is UNDER protected"):
+            copy_spec.row(doc, CLASS)
+        above = q[0].rsplit("/", 2)[0]
+        doc = self.doc(stage=above, root=above + "/zz-root", manifest=above + "/zz-m.tsv", report=above + "/zz-r.json")
+        with self.assertRaisesRegex(copy_spec.Refuse, "is (ABOVE|UNDER) protected"):
+            copy_spec.row(doc, CLASS)
+        with self.assertRaisesRegex(copy_spec.Refuse, "hpss_dir .* is (EQUAL|ABOVE|UNDER) protected"):
+            copy_spec.row(self.doc(hpss_dir=q[0]), CLASS)
+
+    def test_every_committed_row_passes_the_real_fence(self):
+        doc = json.loads((HERE / "copy-specs.json").read_text())
+        for klass in doc["classes"]:
+            copy_spec.row(doc, klass)                      # raises on any protected or unclean path
+
     def test_a_row_prints_safe_assignments(self):
         out = copy_spec.row(self.doc(), CLASS)
         self.assertEqual((out["repeats"], out["cap_bytes"], out["tl_hpss"]), ("", "10", "02:00:00"))
@@ -203,6 +221,41 @@ class Pins(unittest.TestCase):
             self.assertEqual(r.returncode, 0, f + r.stderr)
 
 
+def sub1(src, name, value):
+    """Rewrite the one `NAME=...` line of a shell file; fails loudly if there is not exactly one."""
+    out, n = re.subn(r"^%s=.*$" % name, lambda m: "%s=%s" % (name, value), src, flags=re.M)
+    assert n == 1, "%d %s= lines" % (n, name)
+    return out
+
+
+def literal(f, name):
+    """A NAME=value line of a committed shell file, with $P expanded from that file's own P= line."""
+    src = (HERE / f).read_text()
+    vals = dict(re.findall(r"^([A-Z_]+)=(\S+)", src, re.M))
+    return vals[name].replace("$P", vals.get("P", "$P"))
+
+
+class RealLiterals(unittest.TestCase):
+    """The REAL roots the launchers write under (the tests elsewhere replace them) pass the real fence (cov2d's #1922
+    review, B1: DEST_PARENT=/global/cfs/cdirs/m3246/josephrb is ABOVE a protected path)."""
+
+    def test_the_roots_pass_the_real_fence(self):
+        q = tec.ec.protected_paths()
+        roots = {"the job's DEST_PARENT": literal("sbatch_ensemble_copy.sh", "DEST_PARENT"),
+                 "the login's CR": literal("copy_login.sh", "CR"), "the fetch's CR": literal("copy_fetch.sh", "CR")}
+        self.assertEqual(roots["the login's CR"], roots["the fetch's CR"])
+        self.assertEqual(roots["the job's DEST_PARENT"], "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209")
+        for what, path in roots.items():
+            with self.subTest(what=what):
+                tec.ec.fence(path, q, what)                # raises Stop on EQUAL, UNDER or ABOVE
+                for klass, mode in ((CLASS, "list"), ("universes", "hpss")):
+                    tec.ec.fence("%s/%s/%s" % (path, klass, mode), q, what)
+
+    def test_the_old_parent_is_refused(self):
+        with self.assertRaisesRegex(tec.ec.Stop, "is ABOVE protected"):
+            tec.ec.fence("/global/cfs/cdirs/m3246/josephrb", tec.ec.protected_paths(), "DEST_PARENT")
+
+
 class World(tec.Base):
     """The fixture class, a fixture repo (BOUND from this tree; the verifier pinned to the fixture's roster; a class
     row for the fixture in copy-specs.json), pscratch and CFS stand-ins, and the GNU / HPSS stubs."""
@@ -252,8 +305,8 @@ class World(tec.Base):
     # the job script
     def job_script(self):
         src = (HERE / "sbatch_ensemble_copy.sh").read_text()
-        src = src.replace("PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3\n", "PY=%s\n" % sys.executable, 1)
-        src = src.replace("DEST_PARENT=/global/cfs/cdirs/m3246/josephrb\n", "DEST_PARENT=%s\n" % self.cfs, 1)
+        src = sub1(src, "PY", sys.executable)
+        src = sub1(src, "DEST_PARENT", self.cfs)
         f = self.d / "job.sh"
         f.write_text(src)
         return f
@@ -358,6 +411,14 @@ class Job(World):
         self.assertEqual(rc, 2, out)
         self.assertIn("STOP the class row (copy_spec.py)", out)
 
+    def test_the_copy_creates_dest_parent_once_when_absent(self):
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        shutil.rmtree(self.cfs)                              # absent: one mkdir (its parent exists)
+        rc, out, pw = self.job("copy", lsha)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((self.cfs / "ens-copy-laterals" / "COPY.SHA256SUMS").exists())
+
     def test_the_copy_refuses_a_list_not_at_the_gos_sha(self):
         rc, out, pw = self.job("list")
         self.assertEqual(rc, 0, out)
@@ -397,8 +458,7 @@ class Login(World):
     def setUp(self):
         super().setUp()
         src = (HERE / "copy_login.sh").read_text()
-        src = src.replace("P=/pscratch/sd/j/josephrb\n", "P=%s\n" % self.ps, 1)
-        src = src.replace("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", "PYL=%s" % sys.executable, 1)
+        src = sub1(sub1(src, "P", self.ps), "PYL", sys.executable)
         src = fp.BLOCK.sub(lambda m: m.group(1) + self.bound(self.repo) + m.group(3), src, count=1)
         self.script = self.d / "login.sh"
         self.script.write_text(src)
@@ -608,7 +668,7 @@ class Fetch(World):
         super().setUp()
         src = (HERE / "copy_fetch.sh").read_text()
         self.script = self.d / "fetch.sh"
-        self.script.write_text(src.replace("CR=/pscratch/sd/j/josephrb/ensemble-copy-20261209\n", "CR=%s\n" % self.cr, 1))
+        self.script.write_text(sub1(src, "CR", self.cr))
         fake_bin(self.d, "sacct", 'echo "JobID|JobName|State"; echo "$2|enscopy_copy|COMPLETED"; exit ${T_SA_RC:-0}')
         fake_bin(self.d, "hostname", "echo login01")
 
