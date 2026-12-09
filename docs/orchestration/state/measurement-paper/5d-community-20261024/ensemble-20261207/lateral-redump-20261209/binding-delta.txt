@@ -1,0 +1,45 @@
+verify_hash_bindings.py receipt-binding inventory: 192 -> 203, digest 7e601e9a -> 5350adc7 (ENSEMBLE §8 lateral re-dump
+package, 2026-12-09). PENDING the director's ruling, sought at the PR:head as the pilot's bumps were (rulings (a) and the
+second ruling of 2026-12-08).
+
+Measured on branch lane/ens-lateral-redump-20261209 (base 6ed069ba), working tree with this package added. Rows come
+from receipt_inventory() over every live receipt with and without tables/latredump.json (sha256 1bbb5fc0...), the
+package's only JSON. Without it: 192 / 7e601e9a, the constant before the bump. With it: 203 / 5350adc7. Eleven ADDED,
+none removed or repointed, all OK:
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv   c4b08f33
+  ADDED  .../s1/readout/s1_assembly/lat_BeamAngleX_0_b-_j-.npz          2e9613f9
+  ADDED  .../s1/readout/s1_assembly/lat_BeamAngleX_1_b-_j-.npz          a0045ee1
+  ADDED  .../s1/readout/s1_assembly/lat_BeamAngleY_0_b-_j-.npz          5d6cc270
+  ADDED  .../s1/readout/s1_assembly/lat_BeamAngleY_1_b-_j-.npz          90e212a3
+  ADDED  .../s1/readout/s1_assembly/lat_MuonResolution_0_b-_j-.npz      960c807c
+  ADDED  .../s1/readout/s1_assembly/lat_MuonResolution_1_b-_j-.npz      ad166a54
+  ADDED  .../s1/readout/s1_assembly/lat_Muon_Energy_MINERvA_0_b-_j-.npz 31f12699
+  ADDED  .../s1/readout/s1_assembly/lat_Muon_Energy_MINERvA_1_b-_j-.npz 6ce24a9d
+  ADDED  .../s1/readout/s1_assembly/lat_Muon_Energy_MINOS_0_b-_j-.npz   6c7587e0
+  ADDED  .../s1/readout/s1_assembly/lat_Muon_Energy_MINOS_1_b-_j-.npz   c255b855
+They are the frozen roster and the ten committed lateral references the re-unfolds must reproduce (C-BIND). The table
+also pins the fence (production-config.ready.json f92d034d), already inventoried by the pilot.
+
+Power test, before the bump: the last hex digit of each of the twelve tracked pins in tables/latredump.json flipped,
+then the checker, then the file restored (sha256 1bbb5fc0... before and after):
+  flip f92d034d rc=1  MISMATCH .../fd/rpd-reco/p0e1-20261126/production-config.ready.json
+  flip c4b08f33 rc=1  MISMATCH .../release-finegrid-20261207/RELEASE-MANIFEST.tsv
+  flip 2e9613f9 rc=1  MISMATCH .../lat_BeamAngleX_0_b-_j-.npz
+  flip a0045ee1 rc=1  MISMATCH .../lat_BeamAngleX_1_b-_j-.npz
+  flip 5d6cc270 rc=1  MISMATCH .../lat_BeamAngleY_0_b-_j-.npz
+  flip 90e212a3 rc=1  MISMATCH .../lat_BeamAngleY_1_b-_j-.npz
+  flip 960c807c rc=1  MISMATCH .../lat_MuonResolution_0_b-_j-.npz
+  flip ad166a54 rc=1  MISMATCH .../lat_MuonResolution_1_b-_j-.npz
+  flip 31f12699 rc=1  MISMATCH .../lat_Muon_Energy_MINERvA_0_b-_j-.npz
+  flip 6ce24a9d rc=1  MISMATCH .../lat_Muon_Energy_MINERvA_1_b-_j-.npz
+  flip 6c7587e0 rc=1  MISMATCH .../lat_Muon_Energy_MINOS_0_b-_j-.npz
+  flip c255b855 rc=1  MISMATCH .../lat_Muon_Energy_MINOS_1_b-_j-.npz
+
+The dumper pin. The table pins nd-unfolding/s5p_input_dumps.py at the producer commit c1cba7bf (8ea98b26); the worktree
+file has moved on (7e925087), so the pin carries `revision` and the collector routes it to the revision-pinned set.
+`git show c1cba7bf:nd-unfolding/s5p_input_dumps.py | sha256sum` is 8ea98b26..., and c1cba7bf is an ancestor of HEAD
+(git merge-base --is-ancestor, rc 0). test_hash_bindings.py: the quad joins REVIEWED_REVISION_PINNED, and
+REVIEWED_NARROWING_COST goes 23 -> 24. Enumerated with and without the table: one row joins the cost set,
+(nd-unfolding/s5p_input_dumps.py, 8ea98b26), and none leaves.
+
+After all three edits: verify_hash_bindings.py rc 0; pytest nd-unfolding/tests/test_hash_bindings.py 33 passed.
