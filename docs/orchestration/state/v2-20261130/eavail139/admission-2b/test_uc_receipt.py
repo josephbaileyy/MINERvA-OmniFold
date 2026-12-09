@@ -25,6 +25,7 @@ class TestReceipt(unittest.TestCase):
         self.repo, self.out, self.launch = self.tmp / "repo", self.tmp / "launch" / STEM, self.tmp / "launch"
         (self.repo / RECEIPT).parent.mkdir(parents=True)
         files = {"sacct-job.txt": "1|eav139_u1c|COMPLETED|0:0|5|node=1|r|m|\n", "job.err": "e\n", "job.out": "o\n",
+                 "start_utc.txt": "2026-12-10T01:00:10Z\n", "end_utc.txt": "2026-12-10T01:04:50Z\n",
                  "out/lane0/out/steps.json": "[]\n", "out/lane0/out/rerun-bkg.stderr.txt": "x\n",
                  "out/driver-config-uc-lane0.log": "log\n", "out/lane0/out/SHA256SUMS": "s\n"}
         for rel, text in files.items():
@@ -60,16 +61,19 @@ class TestReceipt(unittest.TestCase):
     def test_a_fetch_out_becomes_its_receipt(self):
         rc, out = self.run_main()
         self.assertEqual(rc, 0, out)
-        self.assertIn("7 files copied, 2 products listed, fetch rc 0", out)
+        self.assertIn("9 files copied, 2 products listed, fetch rc 0", out)
         d = self.repo / RECEIPT
         got = sorted(str(p.relative_to(d)) for p in d.rglob("*") if p.is_file())
         self.assertEqual(got, sorted([
             "sacct-job.txt", "job.err.txt", "job.out.txt", "out/lane0/out/steps.json", "out/lane0/out/rerun-bkg.stderr.txt",
             "out/driver-config-uc-lane0.log.txt", "out/lane0/out/SHA256SUMS", "npz.manifest.txt",
-            "out.tar.manifest.txt", "rc.txt", "start_utc.txt", "end_utc.txt", "driver.txt", "driver.err.txt"]))
+            "out.tar.manifest.txt", "rc.txt", "start_utc.txt", "end_utc.txt", "launcher-start_utc.txt",
+            "launcher-end_utc.txt", "launcher-driver.txt", "launcher-driver.err.txt"]))
         self.assertEqual((d / "job.err.txt").read_bytes(), b"e\n")
         self.assertEqual((d / "rc.txt").read_text(), "0\n")
-        self.assertEqual((d / "start_utc.txt").read_text(), "2026-12-10T01:00:00Z\n")
+        self.assertEqual((d / "start_utc.txt").read_text(), "2026-12-10T01:00:10Z\n")   # the connect's own
+        self.assertEqual((d / "launcher-start_utc.txt").read_text(), "2026-12-10T01:00:00Z\n")
+        self.assertEqual((d / "launcher-driver.txt").read_text(), "driver out\n")
         rows = (d / "npz.manifest.txt").read_text().splitlines()
         self.assertEqual(rows[0], u.HEADER)
         sha = lambda b: hashlib.sha256(b).hexdigest()
@@ -83,7 +87,8 @@ class TestReceipt(unittest.TestCase):
         spec2 = importlib.util.spec_from_file_location("g2b", HERE / "eavail139_2b_gates.py")
         g = importlib.util.module_from_spec(spec2)
         spec2.loader.exec_module(g)
-        man = g.strict_manifest(self.repo / RECEIPT / "npz.manifest.txt")
+        man, size = g.strict_manifest((self.repo / RECEIPT / "npz.manifest.txt").read_text())
+        self.assertEqual(size["./out/lane0/out/bkg/bkg_dump.npz"], 9)
         self.assertEqual(sorted(man), ["./out/lane0/out/bkg/bkg_dump.npz",
                                        "./out/lane16/out/s1_seed45_0/S1seed45_b1_j101.npz"])
 
@@ -107,6 +112,9 @@ class TestReceipt(unittest.TestCase):
         os.symlink("job.err", self.out / "link.txt")
         self.refused("symlink")
         (self.out / "link.txt").unlink()
+        os.symlink("out", self.out / "dirlink")       # read r1 MINOR 1: rglob does not enter it
+        self.refused("symlink: dirlink")
+        (self.out / "dirlink").unlink()
         (self.out / "out/atime-probe.txt").write_text("a\n")
         self.refused("atime-named")
         (self.out / "out/atime-probe.txt").unlink()
@@ -119,6 +127,9 @@ class TestReceipt(unittest.TestCase):
         (self.out / "rc.txt").write_text("0\n")
         self.refused("would land on rc.txt")
         (self.out / "rc.txt").unlink()
+        (self.out / "launcher-driver.txt").write_text("x\n")
+        self.refused("would land on launcher-driver.txt")
+        (self.out / "launcher-driver.txt").unlink()
         self.assertEqual(self.run_main()[0], 0)
 
     def test_no_product_or_missing_launcher_file_is_refused(self):

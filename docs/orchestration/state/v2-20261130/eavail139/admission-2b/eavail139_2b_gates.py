@@ -28,8 +28,11 @@ Before any product is opened, the plan must hold: the fetch receipt is committed
 its ``rc.txt`` is 0, every U-C lane config is the committed one (sha pins below), each lane's producer step is its
 historical task line (``s1/tasks-prod.tsv``, ``s1/tasks-seed.tsv``) with A1 expected, the fetch manifest lists
 exactly the products the configs declare (no row missing, extra, duplicated or malformed), each manifest sha is the
-one the lane's ``steps.json`` recorded, and each weight-file sha in a config is the one the lane measured. A
-product is opened only after its sha matches its manifest row.
+one its step recorded in the lane's ``steps.json`` (which lists exactly the config's two rerun steps, in order, each
+with exactly its declared outputs), and each weight-file sha in a config is the one the lane measured. A product is
+opened only after its sha and byte count match its manifest row. Receipt files are read as the HEAD blob, and only
+when the working copy has its exact bytes. Added to G3 and G5 (read r1): ``xsec_flat`` is stored as float64
+(65,856,), and a universe's ``flux_universe_file`` is its lane producer's ``--flux-universe-file``.
 
 Output is PASS/FAIL/REFUSED lines, never a cross-section value (the H2 rule); earlier PASS lines may precede a
 final STOP. The admission result is the final line and the exit status: 0 only after ``ALL PASS``.
@@ -100,6 +103,8 @@ UA_BKG_LANES = (0, 1, 2, 3, 4, 6, 7)
 UA_BKG_REF = 4
 RECEIPT_RE = re.compile(rf"{re.escape(BU)}/receipts/fetch-uc-\d{{8}}")
 HEX64 = g2a.HEX64
+HEADER = ("the fetched U products (*.npz, not committed; the connect checked each against steps.json): "
+          "sha256, bytes, path")   # U-A's npz.manifest.txt line 1; uc_receipt.py writes the same
 
 
 def ua_ref(b: int) -> tuple[int, str]:
@@ -117,31 +122,65 @@ def record(name: str) -> Path:
     return p
 
 
-def committed(rel: str) -> Path:
-    """A repo file that is tracked and unchanged from HEAD: the fetch receipt is committed before it is read."""
+def committed(rel: str) -> str:
+    """The text of a receipt file as committed at HEAD: the fetch receipt is committed before it is read. The
+    working copy must be a regular file with the HEAD blob's exact bytes (so an index flag such as assume-unchanged
+    cannot hide an edit), and the HEAD blob is what is parsed (read r1 MAJOR 3)."""
     p = REPO / rel
     if subprocess.run(["git", "-C", str(REPO), "ls-files", "--error-unmatch", "--", rel],
                       capture_output=True).returncode:
         raise Refused(f"{rel} is not tracked")
-    if subprocess.run(["git", "-C", str(REPO), "diff", "--quiet", "HEAD", "--", rel],
-                      capture_output=True).returncode:
-        raise Refused(f"{rel} differs from HEAD")
+    blob = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", f"HEAD:{rel}"], capture_output=True)
+    if blob.returncode:
+        raise Refused(f"{rel} is not in HEAD")
     if p.is_symlink() or not p.is_file():
         raise Refused(f"{rel}: missing or not a regular file")
-    return p
+    if p.read_bytes() != blob.stdout:
+        raise Refused(f"{rel} differs from HEAD")
+    return blob.stdout.decode()
 
 
-def strict_manifest(path: Path) -> dict[str, str]:
-    """npz.manifest.txt: one header line, then ``sha256  bytes  ./path`` rows; any other row REFUSES."""
-    out = {}
-    for n, line in enumerate(path.read_text().splitlines()[1:], 2):
+def strict_manifest(text: str) -> tuple[dict[str, str], dict[str, int]]:
+    """npz.manifest.txt: U-A's header line, then ``sha256  bytes  ./path`` rows; any other row REFUSES.
+    Returns ({./path: sha256}, {./path: bytes})."""
+    lines = text.splitlines()
+    if not lines or lines[0] != HEADER:
+        raise Refused(f"fetch manifest header is {lines[:1]!r}, not U-A's")
+    out, size = {}, {}
+    for n, line in enumerate(lines[1:], 2):
         t = line.split()
         if len(t) != 3 or not HEX64.fullmatch(t[0]) or not t[1].isdigit() or not t[2].startswith("./out/lane"):
             raise Refused(f"fetch manifest line {n} is malformed: {line[:120]!r}")
         if t[2] in out:
             raise Refused(f"fetch manifest lists {t[2]} twice")
         out[t[2]] = t[0]
-    return out
+        size[t[2]] = int(t[1])
+    return out, size
+
+
+def opened(fetch: Path, rel: str, man: tuple[dict[str, str], dict[str, int]]) -> Path:
+    """g2a.product (sha match, regular file), and the byte count its manifest row records."""
+    p = g2a.product(fetch, rel, man[0])
+    if p.stat().st_size != man[1][rel]:
+        raise Refused(f"{rel}: {p.stat().st_size} bytes, not the manifest's {man[1][rel]}")
+    return p
+
+
+def stored(p: Path) -> str:
+    """'' when xsec_flat is stored as float64 (65,856,); else the reason (read r1 MAJOR 1: a complex or 2-D array
+    passes gate_finite after its conversion)."""
+    raw = np.load(p, allow_pickle=False)["xsec_flat"]
+    n = int(np.prod(sa.s1.fine_shape()))
+    return "" if raw.dtype == np.float64 and raw.shape == (n,) else f"xsec_flat stored as {raw.dtype} {raw.shape}"
+
+
+def flux_file(p: Path, band: str, want: str | None) -> str:
+    """'' when the universe names its lane's staged flux file (or none, outside Flux); check_universe only asks a
+    Flux universe for a truthy path (read r1 MAJOR 1)."""
+    got = g2a.meta_of(p).get("flux_universe_file")
+    if got == want or (got is None and band != sa.FLUX):
+        return ""
+    return f"flux_universe_file {got!r} is not the lane's {want!r}"
 
 
 def argv_of(av: list[str], flag: str) -> str:
@@ -191,7 +230,9 @@ def lane_plan(k: int, a1: str, prod: list[list[str]], seed: list[list[str]]) -> 
         want = [f"{ns}/out/{hist[0]}/S1seed{s}_b{b}_j{100 + b}.npz" for s, b in items]
     if st["outputs"] != want:
         raise Refused(f"config{k} {st['name']}: outputs are not its task line's products")
-    return {"k": k, "config": c, "ns": ns, "step": st["name"], "items": items,
+    flux = argv_of(st["argv"], "--flux-universe-file") if k in PROD_LANES else None
+    return {"k": k, "config": c, "ns": ns, "step": st["name"], "items": items, "flux": flux,
+            "outputs": {"rerun-bkg": rr[0]["outputs"], st["name"]: want},
             "bkg": fetch_rel(rr[0]["outputs"][0]), "products": [fetch_rel(p) for p in want],
             "abs": dict(zip([fetch_rel(p) for p in [rr[0]["outputs"][0], *want]], [rr[0]["outputs"][0], *want]))}
 
@@ -200,16 +241,20 @@ def lane_receipt(lp: dict, receipt: str, man: dict[str, str]) -> tuple[dict[str,
     """Lane k's steps.json (committed): each fetched product's manifest sha is the sha the lane recorded for it, and
     each config verify sha is the one the lane measured. Returns (bank_listed, detector_listed)."""
     k = lp["k"]
-    log = json.loads(committed(f"{receipt}/out/lane{k}/out/steps.json").read_text())
+    log = json.loads(committed(f"{receipt}/out/lane{k}/out/steps.json"))
+    reruns = [s for s in log if s.get("kind") == "rerun"]
+    if [s.get("step") for s in reruns] != list(lp["outputs"]):
+        raise Refused(f"lane {k}: steps.json rerun steps {[s.get('step') for s in reruns]}, not {list(lp['outputs'])}")
     recorded = {}
-    for s in log:
-        if s.get("kind") == "rerun":
-            if s.get("rc") != 0:
-                raise Refused(f"lane {k} {s.get('step')}: steps.json rc {s.get('rc')!r}")
-            recorded.update(s.get("outputs") or {})
+    for s in reruns:                       # each step, its own outputs exactly (read r1 MAJOR 2)
+        if s.get("rc") != 0:
+            raise Refused(f"lane {k} {s.get('step')}: steps.json rc {s.get('rc')!r}")
+        if sorted(s.get("outputs") or {}) != sorted(lp["outputs"][s["step"]]):
+            raise Refused(f"lane {k} {s['step']}: steps.json outputs are not the step's declared outputs")
+        recorded.update(s["outputs"])
     for rel, ab in lp["abs"].items():
-        if recorded.get(ab) != man[rel]:
-            raise Refused(f"lane {k} {rel}: manifest sha {man[rel]} is not steps.json's {recorded.get(ab)}")
+        if recorded.get(ab) != man[0][rel]:
+            raise Refused(f"lane {k} {rel}: manifest sha {man[0][rel]} is not steps.json's {recorded.get(ab)}")
     measured = {s["path"]: (s.get("sha256"), s.get("expect")) for s in log if s.get("kind") == "verify"}
     bank, det = {}, {}
     for s in lp["config"]["steps"]:
@@ -234,18 +279,18 @@ def plan_lanes(a1: str | None = None) -> list[dict]:
     return [lane_plan(k, a1, prod, seed) for k in LANES]
 
 
-def plan(receipt: str, a1: str) -> tuple[dict[str, str], list[dict]]:
+def plan(receipt: str, a1: str) -> tuple[tuple[dict[str, str], dict[str, int]], list[dict]]:
     """Every check that needs no product: REFUSES on the first failure."""
     if not RECEIPT_RE.fullmatch(receipt):
         raise Refused(f"--receipt {receipt!r} is not {BU}/receipts/fetch-uc-YYYYMMDD")
-    if committed(f"{receipt}/rc.txt").read_text().strip() != "0":
+    if committed(f"{receipt}/rc.txt").strip() != "0":
         raise Refused(f"{receipt}/rc.txt is not 0")
     man = strict_manifest(committed(f"{receipt}/npz.manifest.txt"))
     lanes = plan_lanes(a1)
     want = {r for lp in lanes for r in (lp["bkg"], *lp["products"])}
-    if set(man) != want:
-        raise Refused(f"fetch manifest rows differ from the configs' products: missing {sorted(want - set(man))[:3]}, "
-                      f"extra {sorted(set(man) - want)[:3]}")
+    if set(man[0]) != want:
+        raise Refused(f"fetch manifest rows differ from the configs' products: missing {sorted(want - set(man[0]))[:3]}, "
+                      f"extra {sorted(set(man[0]) - want)[:3]}")
     uni = [it for lp in lanes[:16] for it in lp["items"]] + [(b, i) for b, i, _, _ in g2a.PILOT]
     expect = sorted((b, str(i)) for b, n in sa.EXPECT.items() for i in range(n))
     if sorted(uni) != expect:
@@ -258,11 +303,10 @@ def plan(receipt: str, a1: str) -> tuple[dict[str, str], list[dict]]:
     return man, lanes
 
 
-def backgrounds(uc_fetch: Path, man: dict[str, str], ua_fetch: Path, ua_man: dict[str, str], a1: str,
-                lanes: list[dict]) -> bool:
+def backgrounds(uc_fetch: Path, man, ua_fetch: Path, ua_man, a1: str, lanes: list[dict]) -> bool:
     """Every background read here: made from A1, and bitwise U-A lane 4's apart from the meta's seconds."""
-    paths = {("ua", k): g2a.product(ua_fetch, f"./out/lane{k}/out/bkg/bkg_dump.npz", ua_man) for k in UA_BKG_LANES}
-    paths.update({("uc", lp["k"]): g2a.product(uc_fetch, lp["bkg"], man) for lp in lanes})
+    paths = {("ua", k): opened(ua_fetch, f"./out/lane{k}/out/bkg/bkg_dump.npz", ua_man) for k in UA_BKG_LANES}
+    paths.update({("uc", lp["k"]): opened(uc_fetch, lp["bkg"], man) for lp in lanes})
     ref = ("ua", UA_BKG_REF)
     z = {key: np.load(p, allow_pickle=False) for key, p in paths.items()}
     metas = {key: json.loads(str(z[key]["meta"])) for key in z}
@@ -279,18 +323,34 @@ def backgrounds(uc_fetch: Path, man: dict[str, str], ua_fetch: Path, ua_man: dic
     return ok
 
 
-def universes(uc_fetch: Path, man: dict[str, str], a1: str, lanes: list[dict]) -> bool:
-    """G3 on U-C lanes 0-15's 168 universes (U-A's 7 run through g2a.products_gate)."""
+def pilot_extra(ua_fetch: Path, ua_man) -> bool:
+    """For U-A's 7 pilot universes (G3 by g2a.products_gate), the two checks this gate adds: the stored array, and
+    the flux file the lane config passed."""
+    ok = True
+    for band, idx, lane, step in g2a.PILOT:
+        p = opened(ua_fetch, f"./out/lane{lane}/out/s1_pilot_{step}/S1_{band}_{idx}.npz", ua_man)
+        st = [s for s in json.loads(g2a.record(f"config{lane}").read_text())["steps"]
+              if s["name"] == f"rerun-s1_pilot_{step}"]
+        if len(st) != 1:
+            raise Refused(f"U-A config{lane} has no single rerun-s1_pilot_{step}")
+        why = stored(p) or flux_file(p, band, argv_of(st[0]["argv"], "--flux-universe-file"))
+        ok &= sc.report(f"{p.name}_stored_and_flux_file", not why, why)
+    return ok
+
+
+def universes(uc_fetch: Path, man, a1: str, lanes: list[dict]) -> bool:
+    """G3 on U-C lanes 0-15's 168 universes (U-A's 7 run through g2a.products_gate and pilot_extra)."""
     ok = True
     for lp in lanes[:16]:
         for (band, idx), rel in zip(lp["items"], lp["products"]):
-            p = g2a.product(uc_fetch, rel, man)
-            why = g2a.identity_and_references(p, band, idx, lp["bank"], lp["det"])
+            p = opened(uc_fetch, rel, man)
+            why = (g2a.identity_and_references(p, band, idx, lp["bank"], lp["det"]) or stored(p)
+                   or flux_file(p, band, lp["flux"]))
             if why:
                 ok &= sc.report(p.name, False, why)
                 continue
             try:
-                with pins(a1, man[lp["bkg"]]):
+                with pins(a1, man[0][lp["bkg"]]):
                     sa.check_universe(p, band, lp["bank"], lp["det"])
             except SystemExit as e:
                 ok &= sc.report(p.name, False, str(e))
@@ -307,23 +367,25 @@ def seed_meta(p: Path, s: int, b: int, a1: str, bkg: str, label: str) -> bool:
                                                                 "jitter_seed": 100 + b, "coords": "float64"})
     except SystemExit as e:
         return sc.report(label, False, str(e))
+    why = stored(p)
+    if why:
+        return sc.report(label, False, why)
     good, why = sc.gate_finite(p)
     return sc.report(label, good, why)
 
 
-def seeds_and_zero(uc_fetch: Path, man: dict[str, str], ua_fetch: Path, ua_man: dict[str, str], a1: str,
-                   lanes: list[dict]) -> bool:
+def seeds_and_zero(uc_fetch: Path, man, ua_fetch: Path, ua_man, a1: str, lanes: list[dict]) -> bool:
     """G5 on the 20 seed-42 references and the 80 seed products, then C-ZERO-SEED pair by pair."""
     ok = True
     refs, got = {}, {}
     for b in REPLICAS:
         k, rel = ua_ref(b)
-        refs[b] = g2a.product(ua_fetch, rel, ua_man)
-        ok &= seed_meta(refs[b], 42, b, a1, ua_man[f"./out/lane{k}/out/bkg/bkg_dump.npz"], f"seed42_ref_{refs[b].name}")
+        refs[b] = opened(ua_fetch, rel, ua_man)
+        ok &= seed_meta(refs[b], 42, b, a1, ua_man[0][f"./out/lane{k}/out/bkg/bkg_dump.npz"], f"seed42_ref_{refs[b].name}")
     for lp in lanes[16:]:
         for (s, b), rel in zip(lp["items"], lp["products"]):
-            got[s, b] = g2a.product(uc_fetch, rel, man)
-            ok &= seed_meta(got[s, b], s, b, a1, man[lp["bkg"]], got[s, b].name)
+            got[s, b] = opened(uc_fetch, rel, man)
+            ok &= seed_meta(got[s, b], s, b, a1, man[0][lp["bkg"]], got[s, b].name)
     U = sa.functional_matrix(sa.fine_map(REPO / DEFINITION))
     n = int(np.prod(sa.s1.fine_shape()))
     for b in REPLICAS:
@@ -349,17 +411,20 @@ def main(argv=None) -> int:
     ap.add_argument("--ua-fetch", type=Path, required=True, help="the directory holding the U-A fetch's ./out tree")
     a = ap.parse_args(argv)
     try:
-        ua_man, a1 = g2a.fetch_manifest(), g2a.a1_sha()
+        ua_man, a1 = strict_manifest(g2a.record("manifest").read_text()), g2a.a1_sha()
+        if ua_man[0] != g2a.fetch_manifest():
+            raise Refused("U-A's manifest parses differently under the strict reader")
         man, lanes = plan(a.receipt, a1)
         ok = backgrounds(a.fetch, man, a.ua_fetch, ua_man, a1, lanes)
-        ok &= g2a.products_gate(a.ua_fetch, ua_man, a1)
+        ok &= g2a.products_gate(a.ua_fetch, ua_man[0], a1)
+        ok &= pilot_extra(a.ua_fetch, ua_man)
         ok &= universes(a.fetch, man, a1, lanes)
         ok &= seeds_and_zero(a.fetch, man, a.ua_fetch, ua_man, a1, lanes)
     except Refused as e:
         print(f"REFUSED {e}", flush=True)
         ok = False
-    except Exception as e:   # a malformed record or product: refuse with the reason, never a traceback-only exit
-        print(f"REFUSED {type(e).__name__}: {e}", flush=True)
+    except (Exception, SystemExit) as e:   # a malformed record or product, or s1_assemble's SystemExit (the H2
+        print(f"REFUSED {type(e).__name__}: {e}", flush=True)   # definition): the reason, never a traceback-only exit
         ok = False
     print(f"{'ALL PASS' if ok else 'STOP'} 2b-admission (G3 175 universes, G5 100 seed products, C-ZERO-SEED 80 pairs)")
     return 0 if ok else 1

@@ -40,12 +40,24 @@ CAP_NODE_H = 15.0                   # v1-declaration/EAVAIL139-V1-DECLARATION.md
 HIST_NODE_H = 5.841                 # M: the 135 S1 jobs P1 + P2 + seed (s1/LEDGER.tsv:3-5)
 NODE_KB = 487_802 * 1024            # M: the node's mem=487802M (U-A sacct-job.txt)
 RSS_BOUND_KB = 8 * 23_515_276       # D: 8 seed lanes at the historical seed line's MaxRSS, ~188 GB
+# U-A's eight steps.json, whose maxima uc_schedule.caps reads (shasum -a 256 at 6ed069ba; lanes 6-7 equal the 2a
+# gate's pins), so that R6-R7's thresholds cannot move under an unchanged U-C receipt (read r1 MINOR 2)
+UA_STEPS_SHA256 = {
+    0: "32001112ce9e866004abb606bec411ecafa45684a1dd123e81380b3fa8bedac9",
+    1: "68a1d9e24239144f543148892d83e853696d1f8133608045d91728ad3358bac4",
+    2: "6330ae04b77a51a808707a7ae2d260296de407226c307475b064d91c047a7cf1",
+    3: "d15c89948a8b440938eff0a60e1b814787ccb67e0d125c047596b3bf128d1611",
+    4: "f3b2bcfd6f71bf00ceb7013aa1c46b7d1da9b7557849fce163407262a537b7b1",
+    5: "746140d9bc8c4879da4821f9f27c2163728b31d388383edc614785df371b436e",
+    6: "2b1208b9efcf7f419feafdb4800d5da71d05cbf68189e22662d82b954eee796b",
+    7: "3f1171c5452174b5986aa79e3f37fd53eddfafac466d89dfca904967cd96eccd",
+}
 HIST_PER_UNIVERSE_S = 690           # M: about 7,232 s / ~10.5 universes per 135 production line
 UA_MEAN_UNIVERSE_S = 826            # M: U-A's mean per bank universe (EAVAIL139-BINDING-U1.md section 9)
 
 
-def sacct_rows(path: Path) -> list[list[str]]:
-    return [line.split("|") for line in path.read_text().splitlines() if line.strip()]
+def sacct_rows(text: str) -> list[list[str]]:
+    return [line.split("|") for line in text.splitlines() if line.strip()]
 
 
 def kb(field: str) -> int:
@@ -76,7 +88,7 @@ def units(receipt: str) -> dict:
     """Per lane: the producer step's seconds per unit (universe or unfold) and the lane's summed step seconds."""
     out = {}
     for lp in g.plan_lanes():
-        log = json.loads(g.committed(f"{receipt}/out/lane{lp['k']}/out/steps.json").read_text())
+        log = json.loads(g.committed(f"{receipt}/out/lane{lp['k']}/out/steps.json"))
         st = [s for s in log if s.get("step") == lp["step"]]
         if len(st) != 1 or not isinstance(st[0].get("seconds"), (int, float)):
             raise Refused(f"lane {lp['k']}: steps.json has no single timed {lp['step']}")
@@ -86,8 +98,10 @@ def units(receipt: str) -> dict:
     return out
 
 
-def line(name: str, value, lo, hi, note: str) -> str:
-    return f"{'WITHIN' if lo <= value <= hi else 'OUTSIDE'} {name} {value} in [{lo}, {hi}] ({note})"
+def line(name: str, value, lo, hi, note: str, digits: int = 3) -> str:
+    """The verdict on the unrounded value; the value is printed rounded (read r1 MINOR 2)."""
+    shown = round(value, digits) if isinstance(value, float) else value
+    return f"{'WITHIN' if lo <= value <= hi else 'OUTSIDE'} {name} {shown} in [{lo}, {hi}] ({note})"
 
 
 def main(argv=None) -> int:
@@ -99,6 +113,10 @@ def main(argv=None) -> int:
             raise Refused(f"--receipt {a.receipt!r} is not {g.BU}/receipts/fetch-uc-YYYYMMDD")
         j = job(a.receipt)
         u = units(a.receipt)
+        for k, want in UA_STEPS_SHA256.items():
+            rel = f"{g.BU}/{uc_schedule.UA}/lane{k}/out/steps.json"
+            if g.g2a.sha256(g.REPO / rel) != want:
+                raise Refused(f"record {rel}: sha256 is not {want}")
         uni_cap, unf_cap, _, _ = uc_schedule.caps(str(g.REPO / g.BU))
     except Refused as e:
         print(f"REFUSED {e}", flush=True)
@@ -106,7 +124,7 @@ def main(argv=None) -> int:
     except (Exception, SystemExit) as e:
         print(f"REFUSED {type(e).__name__}: {e}", flush=True)
         return 1
-    node_h = round(j["elapsed_s"] * j["nodes"] / 3600, 3)
+    node_h = j["elapsed_s"] * j["nodes"] / 3600
     per = {kind: max(v["per_unit_s"] for v in u.values() if v["kind"] == kind) for kind in ("universe", "unfold")}
     mean_uni = sum(v["per_unit_s"] * v["n"] for v in u.values() if v["kind"] == "universe") / sum(
         v["n"] for v in u.values() if v["kind"] == "universe")
@@ -116,10 +134,13 @@ def main(argv=None) -> int:
         line("R3_node_h", node_h, EXPECT_S[0] / 3600, EXPECT_S[1] / 3600, f"cap {CAP_NODE_H}; 135 M {HIST_NODE_H}"),
         line("R4_node_h_under_cap", node_h, 0, CAP_NODE_H, "the declaration's 2b cap"),
         line("R5_batch_maxrss_kb", j["batch_maxrss_kb"], 0, RSS_BOUND_KB, f"D bound ~188 GB; node {NODE_KB} KiB"),
-        line("R6_max_s_per_universe", round(per["universe"], 1), 0, uni_cap, "U-A's maximum, the schedule's cap"),
-        line("R7_max_s_per_unfold", round(per["unfold"], 1), 0, round(unf_cap, 1), "U-A's maximum, the schedule's cap"),
-        line("R8_mean_s_per_universe", round(mean_uni, 1), HIST_PER_UNIVERSE_S, UA_MEAN_UNIVERSE_S,
-             f"135 M ~{HIST_PER_UNIVERSE_S} to U-A's bank mean {UA_MEAN_UNIVERSE_S}, the basis of R2"),
+        line("R6_max_lane_mean_s_per_universe", per["universe"], 0, uni_cap,
+             "the slowest lane's mean, vs U-A's longest universe, the schedule's cap", 1),
+        line("R7_max_lane_mean_s_per_unfold", per["unfold"], 0, unf_cap,
+             "the slowest lane's mean, vs U-A's longest unfold, the schedule's cap", 1),
+        line("R8_mean_s_per_universe", mean_uni, HIST_PER_UNIVERSE_S, UA_MEAN_UNIVERSE_S,
+             f"135 ~{HIST_PER_UNIVERSE_S} (wall time / universes, approximate) to U-A's bank mean "
+             f"{UA_MEAN_UNIVERSE_S}, the basis of R2", 1),
     ]
     print("\n".join(out))
     print(json.dumps({"job": j, "node_h": node_h, "lanes": u, "caps_s": {"universe": uni_cap, "unfold": unf_cap},

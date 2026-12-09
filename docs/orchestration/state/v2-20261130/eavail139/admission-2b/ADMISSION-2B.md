@@ -38,25 +38,28 @@ It imports the 2a gate (`admission-2a/eavail139_2a_gates.py`, reviewed: read r1,
 functions; nothing of it is copied.
 
 **The plan, before any product is opened** (any failure REFUSES the run):
-- the receipt is under `binding-u1/receipts/fetch-uc-YYYYMMDD`, and every receipt file read is tracked and unchanged
-  from HEAD (the evidence is committed before it is read, in code); its `rc.txt` is 0;
+- the receipt is under `binding-u1/receipts/fetch-uc-YYYYMMDD`. Every receipt file read is tracked and in HEAD; its
+  working copy has the HEAD blob's exact bytes, and the HEAD blob is what is parsed, so an index flag such as
+  assume-unchanged cannot hide an edit (read r1 MAJOR 3). Its `rc.txt` is 0;
 - each lane config has its pinned sha, family `lane{k}` and namespace; its producer step is its historical task
   line (`tasks-prod.tsv` line k's `--universes`, `tasks-seed.tsv` line k−16's `--estimator-seed` and `--pairs`,
   every pair b:100+b), expects A1, and declares exactly that line's products;
 - the 168 universes with U-A's 7 pilot universes are exactly `s1_assemble.EXPECT`'s 175 (100 Flux, 67 model,
   8 detector), and the seed products are exactly seeds 45/48/51/54 × b 1-20;
-- the fetch manifest lists exactly the configs' 272 products (24 backgrounds, 168 universes, 80 seed products):
-  a missing, extra, duplicated or malformed row REFUSES;
-- each manifest sha is the sha the lane's `steps.json` recorded for that output, every rerun step has rc 0, and each
+- the fetch manifest starts with U-A's header line and lists exactly the configs' 272 products (24 backgrounds, 168
+  universes, 80 seed products): a missing, extra, duplicated or malformed row REFUSES;
+- each lane's `steps.json` records exactly its config's two rerun steps, in order, each with rc 0 and exactly that
+  step's declared outputs (read r1 MAJOR 2); each manifest sha is the sha the step recorded for that output; each
   config weight-file sha is the one the lane measured (`sha256 == expect`).
 
-**The gates, on products opened only after their sha matches the manifest:**
+**The gates, on products opened only after their sha and byte count match the manifest** (U-A's products against
+U-A's pinned manifest, read under the same strict parser):
 
 | gate | on | passes iff |
 |---|---|---|
 | backgrounds | U-C's 24 dumps and U-A's lanes 0-4, 6, 7 | `npz_sha256` is A1; `bkg_reco`/`bkg_w`/`bkg_nd` have U-A lane 4's dtype, shape and bytes; the meta equals lane 4's apart from `seconds`. This makes the seed-42 references' background and U-C's the same input |
-| **G3** | U-A's 7 pilot universes (2a's products gate, re-run) and U-C's 168 | `check_universe` under A1 and the product's own lane's background, 2a's identity and reference checks (the meta names the universe its path names; every weight digest is a sha256 equal to its lane config's), and `gate_finite` (65,856 finite, ≥ 0) |
-| **G5** | the 20 seed-42 references (at seed 42) and the 80 seed products (at their seed) | `check_meta` `s5p-numerics/1`, config R, 5 iterations, B0 100/8 at the seed, refinement 400/31 at seed + 3, A1 and the lane's own background, construction `data`, `bootstrap_seed` b, `jitter_seed` 100 + b, coords float64; `gate_finite` |
+| **G3** | U-A's 7 pilot universes (2a's products gate, re-run, plus one added line each) and U-C's 168 | `check_universe` under A1 and the product's own lane's background, 2a's identity and reference checks (the meta names the universe its path names; every weight digest is a sha256 equal to its lane config's), and `gate_finite` (65,856 finite, ≥ 0). Added (read r1 MAJOR 1): `xsec_flat` is stored as float64 (65,856,), since a complex or 2-D array passes `gate_finite` after conversion; and `flux_universe_file` is exactly the lane producer's `--flux-universe-file` (`check_universe` asks a Flux universe only for a truthy path; the tool records the argument for every band) |
+| **G5** | the 20 seed-42 references (at seed 42) and the 80 seed products (at their seed) | `check_meta` `s5p-numerics/1`, config R, 5 iterations, B0 100/8 at the seed, refinement 400/31 at seed + 3, A1 and the lane's own background, construction `data`, `bootstrap_seed` b, `jitter_seed` 100 + b, coords float64; `xsec_flat` stored as float64 (65,856,); `gate_finite` |
 | **C-ZERO-SEED** | 80 pairs (seed s, b) against the seed-42 row with the same b | the 16-cell vectors `U @ xsec_flat` (U from `fine_map`, `functional_matrix`) are bitwise equal, **and** both stored `xsec_flat` are float64 (65,856,) with identical bytes |
 
 **Stricter than declared, and stated as such.** EAVAIL139-V1-DECLARATION.md section 4 declares the equality on the
@@ -65,10 +68,13 @@ gate: one ULP added to a reported fine cell left the 16-cell vector bitwise unch
 sum rounds it away (`test_zero_seed_one_ulp_in_a_reported_cell_can_vanish_from_the_cells_and_still_fails`). So the
 declared predicate alone cannot tell a deterministic estimator from one that moves the fine grid below the rounding
 of the cell sums. If the fine arrays differ while the cells agree, the pair FAILS with that reason. That is a STOP,
-and the director rules (section 1).
+and the director rules (section 1). The converse cannot happen: byte-identical float64 arrays give identical cell
+vectors under the same deterministic projection, so a "fine only" variant of the test is an equivalent mutant and is
+not in the mutant set (read r1 MINOR 3).
 
-Output is PASS/FAIL/REFUSED lines, never a value (the H2 rule). A clean run prints 447 lines: 91 background, 175
-universe, 100 seed, 80 zero-seed and the final line. The admission result is the last line plus the exit status: 0
+Output is PASS/FAIL/REFUSED lines, never a value (the H2 rule). A clean run prints 454 lines: 91 background, 175
+universe, 7 added pilot lines, 100 seed, 80 zero-seed and the final line. Any error, including `s1_assemble`'s
+`SystemExit` on a missing or altered H2 definition, prints REFUSED and the final STOP. The admission result is the last line plus the exit status: 0
 only after `ALL PASS`. **Assumptions:** one serial run (`pins()` is not re-entrant) on read-only local copies that
 nothing rewrites between the sha check and the load.
 
@@ -88,11 +94,14 @@ here before the fetch. Sources are EAVAIL139-BINDING-U1.md section 9 unless name
 | R3 node-h | ElapsedRaw × nodes / 3600 | 6.0-7.3 | D, as R2; the 135 S1 jobs took M 5.841 |
 | R4 node-h under the cap | as R3 | ≤ 15.0 | EAVAIL139-V1-DECLARATION.md:67, row 2b |
 | R5 batch MaxRSS | `sacct-steps.txt` `<jid>.batch` | ≤ 188,122,208 KiB | D: 8 lanes at the historical seed line's 23,515,276K; node 487,802M; U-A's batch M 163,070,064K |
-| R6 longest seconds per universe | each production lane's producer step / its universes | ≤ U-A's maximum (1,059.8 s, `uc_schedule.caps`) | the schedule's cap |
-| R7 longest seconds per unfold | each seed lane's producer step / 10 | ≤ U-A's maximum (914.1 s) | the schedule's cap |
-| R8 mean seconds per universe | all 168 | 690-826 s | M: about 690 s at 135 (7,232 s / ~10.5 a line) to U-A's bank mean 826 s, the basis of R2 |
+| R6 slowest lane's mean seconds per universe | each production lane's producer step / its universes | ≤ U-A's longest universe (1,059.8 s, `uc_schedule.caps`) | the schedule's cap. A lane mean: `steps.json` times the step, not each universe, so a single slow universe is not recoverable |
+| R7 slowest lane's mean seconds per unfold | each seed lane's producer step / 10 | ≤ U-A's longest unfold (914.1 s) | as R6 |
+| R8 mean seconds per universe | all 168 | 690-826 s | about 690 s at 135 (7,232 s wall / ~10.5 a line: an approximation) to U-A's bank mean 826 s, the basis of R2 |
 
-The last line is a JSON object of every reading, with per-lane timings. The estimate-versus-actual line for the job
+Each verdict is taken on the unrounded value; the printed value is rounded (read r1 MINOR 2: 26,281 s is 7.30028
+node-h, OUTSIDE both R2 and R3). R6-R7's caps come from U-A's eight `steps.json`, which the readout checks against
+their sha256 first, so that the thresholds cannot move under an unchanged U-C receipt. The last line is a JSON object
+of every reading, with per-lane timings. The estimate-versus-actual line for the job
 (R2-R4) goes into the PR:head message and the lane's resume log.
 
 ## 5. The receipt: `uc_receipt.py`
@@ -103,24 +112,29 @@ U-A's receipt was assembled at commit time by the lane that fetched it (827d2f1d
 every regular file is copied byte for byte at its OUT path, except the products (`*.npz`) and `out.tar`; a name
 ending `.err`, `.log` or `.out` gets `.txt` appended (gitignored suffixes; the driver already writes
 `.stdout.txt`/`.stderr.txt`); `npz.manifest.txt` lists every product as `sha256  bytes  ./path` under U-A's header;
-`rc.txt`, `start_utc.txt`, `end_utc.txt`, `driver.txt` and `driver.err.txt` come from the launcher's files. Hashing a
-product is not reading it. It REFUSES, leaving nothing, if the receipt exists, OUT holds a symlink, a non-product file
-over 5 MB, an atime-named file (cov2d's ruling first) or two names that would land on one, or the launcher's rc file
-is not exactly `rc=N`. A nonzero fetch rc is written as is; the gate then refuses on it.
+`rc.txt` comes from the launcher's `rc=N`, and the launcher's UTC and driver files are copied as `launcher-start_utc.txt`,
+`launcher-end_utc.txt`, `launcher-driver.txt` and `launcher-driver.err.txt`. The connect's own `start_utc.txt` and
+`end_utc.txt`, which it writes into OUT on every fetch and on a STOP, are kept as they are (read r1 MINOR 1: the first
+draft reserved those two names and so would have refused every fetch). Hashing a product is not reading it. It
+REFUSES, leaving nothing, if the receipt exists, OUT holds a symlink (to a file or a directory), a non-product file
+over 5 MiB (U-A's largest receipt file is 14 KB), an atime-named file (cov2d's ruling first) or two names that would
+land on one, or the launcher's rc file is not exactly `rc=N`. A nonzero fetch rc is written as is; the gate then
+refuses on it.
 
 ## 6. Review evidence
 
-- `test_eavail139_2b_gates.py`: 42 tests. `TestRecords` (6) reads committed records: the pins, the 24 lane plans
+- `test_eavail139_2b_gates.py`: 51 tests. `TestRecords` (6) reads committed records: the pins, the 24 lane plans
   against the task tables and EXPECT, U-A's manifest rows for the references and backgrounds, and that every U-A and
-  U-C background step is one tool pin on one omnifile and A1. `TestCommitted` (2)
-  exercises the committed-receipt rule in a temporary git repository. `TestSynthetic` (30) builds a synthetic U-C
-  fetch, receipt and U-A fetch from the real committed configs and checks that each rule refuses what it should.
-  `TestReadout` (4) does the same for the readout. `test_uc_receipt.py`: 8 tests on synthetic OUT directories,
+  U-C background step is one tool pin on one omnifile and A1. `TestCommitted` (3) exercises the committed-receipt
+  rule in a temporary git repository, including an assume-unchanged edit. `TestSynthetic` (37) builds a synthetic
+  U-C fetch, receipt and U-A fetch from the real committed configs and checks that each rule refuses what it should.
+  `TestReadout` (5) does the same for the readout. `test_uc_receipt.py`: 8 tests on synthetic OUT directories,
   including that its manifest parses under the gate's strict reader. Receipt: `receipts/local-<date>/test_run.txt`.
-- `mutants_2b_gates.py`: 69 mutants (48 of the gate, 8 of the readout, 13 of the receipt builder) in a temporary
+- `mutants_2b_gates.py`: 86 mutants (62 of the gate, 10 of the readout, 14 of the receipt builder) in a temporary
   copy, baseline first, each against its own tests. A kill is a named test failing; a loader error is BROKEN, not
   killed. Receipt: `receipts/local-<date>/mutants.txt`.
-- One second-family read (codex-school, gpt-6.2-sol): `reads/r1/`.
+- One second-family read (codex-school, gpt-6.2-sol): `reads/r1/`, REVISE with 0 BLOCKERs, 3 MAJOR and 3 MINOR, all
+  fixed or stated (`reads/r1/DISPOSITIONS.txt`).
 
 ## 7. Run, once the fetch lands
 

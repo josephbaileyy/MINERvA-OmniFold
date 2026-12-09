@@ -11,13 +11,15 @@ does the same mechanically, so that the 2b gate's inputs come from a tested tool
 * a name ending ``.err``, ``.log`` or ``.out`` gets ``.txt`` appended (those suffixes are gitignored), bytes unchanged;
 * ``npz.manifest.txt`` lists every product as ``sha256  bytes  ./path`` under U-A's header, sorted by path, and
   ``out.tar.manifest.txt`` gives out.tar's sha256;
-* ``rc.txt``, ``start_utc.txt`` and ``end_utc.txt`` come from the launcher's ``STEM.rc.txt`` (exactly ``rc=N``),
-  ``fetch-start-utc.txt`` and ``fetch-end-utc.txt``; its ``STEM.driver.txt`` and ``STEM.driver.err.txt`` are copied
-  as ``driver.txt`` and ``driver.err.txt``.
+* ``rc.txt`` comes from the launcher's ``STEM.rc.txt`` (exactly ``rc=N``); the launcher's ``fetch-start-utc.txt``,
+  ``fetch-end-utc.txt``, ``STEM.driver.txt`` and ``STEM.driver.err.txt`` are copied as ``launcher-start_utc.txt``,
+  ``launcher-end_utc.txt``, ``launcher-driver.txt`` and ``launcher-driver.err.txt``. The connect's own
+  ``start_utc.txt`` and ``end_utc.txt`` (written into OUT on every fetch, and on a STOP) are kept as they are.
 
 Hashing a product is not reading it: no product is opened as data. REFUSES (exit 1, nothing left behind) if the
-receipt exists, OUT holds a symlink or a non-product file over 5 MB, a name would land on another, or any name
-contains "atime" (such files join cov2d's fence and are committed only on its ruling).
+receipt exists, OUT holds a symlink (to a file or a directory) or a non-product file over 5 MiB (U-A's largest
+receipt file is 14 KB), a name would land on another, or any name contains "atime" (such files join cov2d's fence
+and are committed only on its ruling).
 
 MEASURES: nothing. CANNOT AUTHORIZE: anything.
 """
@@ -34,6 +36,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[6]
 HEADER = "the fetched U products (*.npz, not committed; the connect checked each against steps.json): sha256, bytes, path"
 RENAME = (".err", ".log", ".out")
+LAUNCHER = {"fetch-start-utc.txt": "launcher-start_utc.txt", "fetch-end-utc.txt": "launcher-end_utc.txt",
+            "{stem}.driver.txt": "launcher-driver.txt", "{stem}.driver.err.txt": "launcher-driver.err.txt"}
+RESERVED = ("npz.manifest.txt", "out.tar.manifest.txt", "rc.txt", *LAUNCHER.values())
 MAX_BYTES = 5 * 1024 * 1024
 RECEIPT_RE = re.compile(r"docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-\d{8}")
 
@@ -56,12 +61,17 @@ def build(out: Path, launcher: Path, stem: str, dest: Path) -> dict:
     m = re.fullmatch(r"rc=(\d+)", rc)
     if not m:
         raise Refused(f"{stem}.rc.txt is {rc!r}, not rc=N")
-    files = sorted(p for p in out.rglob("*") if not p.is_dir())
+    entries = sorted(out.rglob("*"))
+    links = [p for p in entries if p.is_symlink()]
+    if links:                              # rglob lists a directory symlink without entering it (read r1 MINOR 1)
+        raise Refused(f"OUT holds a symlink: {links[0].relative_to(out)}")
     products, written = [], {}
-    for p in files:
+    for p in entries:
         rel = p.relative_to(out)
-        if p.is_symlink() or not p.is_file():
-            raise Refused(f"OUT holds a symlink or special file: {rel}")
+        if p.is_dir():
+            continue
+        if not p.is_file():
+            raise Refused(f"OUT holds a special file: {rel}")
         if "atime" in str(rel).lower():
             raise Refused(f"OUT holds an atime-named file {rel}: cov2d's ruling first")
         if p.suffix == ".npz":
@@ -72,8 +82,7 @@ def build(out: Path, launcher: Path, stem: str, dest: Path) -> dict:
         if p.stat().st_size > MAX_BYTES:
             raise Refused(f"{rel} is {p.stat().st_size} bytes, over {MAX_BYTES}: not a receipt file")
         name = str(rel) + ".txt" if rel.suffix in RENAME else str(rel)
-        if name in written or name in ("npz.manifest.txt", "out.tar.manifest.txt", "rc.txt", "start_utc.txt",
-                                        "end_utc.txt", "driver.txt", "driver.err.txt"):
+        if name in written or name in RESERVED:
             raise Refused(f"{rel} would land on {name}, which is already taken")
         written[name] = p
     if not products:
@@ -88,9 +97,8 @@ def build(out: Path, launcher: Path, stem: str, dest: Path) -> dict:
         "out.tar (not committed: the fetched small-files tar, extracted into out/ by the connect)\n"
         + (f"{sha256(tar)}  out.tar\n" if tar.is_file() else "absent\n"))
     (dest / "rc.txt").write_text(m.group(1) + "\n")
-    for src, name in (("fetch-start-utc.txt", "start_utc.txt"), ("fetch-end-utc.txt", "end_utc.txt"),
-                      (f"{stem}.driver.txt", "driver.txt"), (f"{stem}.driver.err.txt", "driver.err.txt")):
-        shutil.copyfile(launcher / src, dest / name)
+    for src, name in LAUNCHER.items():
+        shutil.copyfile(launcher / src.format(stem=stem), dest / name)
     return {"copied": len(written), "products": len(products), "rc": int(m.group(1))}
 
 

@@ -78,7 +78,13 @@ def numerics_meta(seed, b, bkg):
             "jitter_seed": 100 + b, "coords": "float64"}
 
 
-def universe_meta(band, idx, bkg, weights):
+def pilot_flux(lane, step):
+    st = [s for s in json.loads((REPO / g2a.RECORDS[f"config{lane}"][0]).read_text())["steps"]
+          if s["name"] == f"rerun-s1_pilot_{step}"][0]
+    return g.argv_of(st["argv"], "--flux-universe-file")
+
+
+def universe_meta(band, idx, bkg, weights, flux):
     det = band in sa.DETECTOR_BANDS
     keys = ("wt", "wr", "bkgw", "denom_nd" if det else "tdw")
     m = {"schema": "s5p-universe/1", "config": "R", "capacity": None, "iters": 5, "estimator_seed": 42,
@@ -87,8 +93,7 @@ def universe_meta(band, idx, bkg, weights):
          "input_npz_sha256": A1, "bkg_dump_sha256": bkg, "bank": BANK, "alignment": {"sentinel_rows": 2801},
          "universe": f"{band}:{idx}", "bank_weight_sha256": {k: weights[f"{band}_{idx}_{k}.npy"] for k in keys},
          "universe_info": {"flux_ratio_mean": 1.0} if band == sa.FLUX else {}}
-    if band == sa.FLUX:
-        m["flux_universe_file"] = "/x/flux_integral_universes_MEFHC.root"
+    m["flux_universe_file"] = flux     # the tool records the lane's --flux-universe-file for every band
     return m
 
 
@@ -109,7 +114,8 @@ class World:
         self.bkg_meta = {"schema": "bkg/1", "npz_sha256": A1, "seconds": 1.0, "check": "ok"}
         self.bkg_over, self.bkg_meta_over = {}, {}       # key ('uc'|'ua', lane) -> arrays / meta fields
         self.meta_over, self.x_over = {}, {}             # product rel -> meta fields / xsec_flat
-        self.manifest_over, self.manifest_drop, self.manifest_extra = {}, set(), []
+        self.manifest_over, self.manifest_drop, self.manifest_extra, self.size_over = {}, set(), [], {}
+        self.header = g.HEADER
         self.steps_over = {}                             # lane -> callable(list of steps.json entries)
         self.rc = "0"
         self.sacct_job = "62999999|eav139_u1c|COMPLETED|0:0|24000|billing=256,cpu=256,mem=487802M,node=1|regular_1|m3246|"
@@ -139,7 +145,7 @@ class World:
         for band, idx, lane, step in g2a.PILOT:
             w = config_weights(REPO / g2a.RECORDS[f"config{lane}"][0])
             self.npz(self.ua, f"./out/lane{lane}/out/s1_pilot_{step}/S1_{band}_{idx}.npz", self.x + 1,
-                     universe_meta(band, idx, self.ua_bkg[lane], w))
+                     universe_meta(band, idx, self.ua_bkg[lane], w, pilot_flux(lane, step)))
         for b in g.REPLICAS:
             k, rel = g.ua_ref(b)
             self.npz(self.ua, rel, self.x, numerics_meta(42, b, self.ua_bkg[k]))
@@ -151,7 +157,7 @@ class World:
             if k in g.PROD_LANES:
                 w = config_weights(REPO / g.RECORDS[f"config{k}"][0])
                 for (band, idx), rel in zip(lp["items"], lp["products"]):
-                    self.npz(self.uc, rel, self.x + 1, universe_meta(band, idx, self.uc_bkg[k], w))
+                    self.npz(self.uc, rel, self.x + 1, universe_meta(band, idx, self.uc_bkg[k], w, lp["flux"]))
             else:
                 for (s, b), rel in zip(lp["items"], lp["products"]):
                     self.npz(self.uc, rel, self.x, numerics_meta(s, b, self.uc_bkg[k]))
@@ -161,11 +167,11 @@ class World:
         return self
 
     def write_records(self):
-        rows = ["the fetched U products: sha256, bytes, path"]
+        rows = [self.header]
         for p in sorted(self.uc.rglob("*.npz")):
             rel = "./" + str(p.relative_to(self.uc))
             if rel not in self.manifest_drop:
-                rows.append(f"{self.manifest_over.get(rel, digest(p))}  {p.stat().st_size}  {rel}")
+                rows.append(f"{self.manifest_over.get(rel, digest(p))}  {self.size_over.get(rel, p.stat().st_size)}  {rel}")
         rows += self.manifest_extra
         self.rec.mkdir(parents=True, exist_ok=True)
         (self.rec / "npz.manifest.txt").write_text("\n".join(rows) + "\n")
@@ -189,7 +195,7 @@ class World:
             d = self.rec / f"out/lane{k}/out"
             d.mkdir(parents=True, exist_ok=True)
             (d / "steps.json").write_text(json.dumps(log))
-        man = ["header"] + [f"{digest(p)}  {p.stat().st_size}  ./{p.relative_to(self.ua)}"
+        man = [g.HEADER] + [f"{digest(p)}  {p.stat().st_size}  ./{p.relative_to(self.ua)}"
                             for p in sorted(self.ua.rglob("*.npz"))]
         (self.root / "ua-manifest.txt").write_text("\n".join(man) + "\n")
 
@@ -197,7 +203,7 @@ class World:
         p = self.repo / rel
         if p.is_symlink() or not p.is_file():
             raise g.Refused(f"{rel} is not tracked")
-        return p
+        return p.read_text()
 
     @contextlib.contextmanager
     def patched(self):
@@ -282,7 +288,16 @@ class TestCommitted(unittest.TestCase):
             return g.committed(rel)
 
     def test_a_clean_tracked_file_is_returned(self):
-        self.assertEqual(self.call("a.txt"), self.tmp / "a.txt")
+        self.assertEqual(self.call("a.txt"), "a\n")
+
+    def test_an_assume_unchanged_edit_is_refused_and_head_is_what_is_read(self):
+        """read r1 MAJOR 3: git diff can be told to look away; the bytes cannot."""
+        self.git("update-index", "--assume-unchanged", "t.txt")
+        (self.tmp / "t.txt").write_text("0\n")
+        r = subprocess.run(["git", "-C", str(self.tmp), "diff", "--quiet", "HEAD", "--", "t.txt"])
+        self.assertEqual(r.returncode, 0)            # the old check would have passed
+        with self.assertRaisesRegex(g.Refused, "differs from HEAD"):
+            self.call("t.txt")
 
     def test_untracked_modified_staged_and_symlinked_files_are_refused(self):
         (self.tmp / "u.txt").write_text("u\n")
@@ -295,6 +310,10 @@ class TestCommitted(unittest.TestCase):
         self.git("add", "t.txt")
         with self.assertRaisesRegex(g.Refused, "differs from HEAD"):
             self.call("t.txt")
+        (self.tmp / "n.txt").write_text("new\n")
+        self.git("add", "n.txt")                       # tracked in the index, not in HEAD
+        with self.assertRaisesRegex(g.Refused, "is not in HEAD"):
+            self.call("n.txt")
         with self.assertRaisesRegex(g.Refused, "not a regular file"):
             self.call("l.txt")
 
@@ -328,12 +347,13 @@ class TestSynthetic(unittest.TestCase):
         self.assertEqual(rc, 0, out[-3000:])
         lines = out.splitlines()
         self.assertEqual(lines[-1], f"ALL PASS {FINAL}")
-        self.assertEqual(len(lines), 31 + 30 * 2 + 7 + 168 + 20 + 80 + 80 + 1)
+        self.assertEqual(len(lines), 31 + 30 * 2 + 7 + 7 + 168 + 20 + 80 + 80 + 1)
+        self.assertEqual(sum(l.endswith("_stored_and_flux_file") for l in lines), 7)
         self.assertTrue(all(l.startswith(("PASS ", "ALL PASS ")) for l in lines), out)
         self.assertEqual(sum(l.startswith("PASS zero_seed_") for l in lines), 80)
         self.assertEqual(sum(l.startswith("PASS seed42_ref_") for l in lines), 20)
         self.assertEqual(sum(l.startswith("PASS S1seed") for l in lines), 80)
-        self.assertEqual(sum(l.startswith("PASS S1_") for l in lines), 175)
+        self.assertEqual(sum(l.startswith("PASS S1_") and not l.endswith("_file") for l in lines), 175)
         self.assertNotIn(repr(float(w.x[1] + 1))[:6], out)
         self.assertEqual((sa.INPUT_NPZ_SHA256, sa.BKG_SHA256), SHA135)
 
@@ -478,7 +498,9 @@ class TestSynthetic(unittest.TestCase):
     def test_g3_a_flux_universe_without_its_flux_fails(self):
         rel = LANES[1]["products"][0]
         self.stops(lambda w, s: s == "arrays" and w.meta_over.update({rel: {"flux_universe_file": None}}),
-                   "a Flux universe without its own flux")
+                   "flux_universe_file None is not the lane's")
+        self.stops(lambda w, s: s == "arrays" and w.meta_over.update({rel: {"universe_info": {}}}),
+                   "a Flux universe without its own flux")       # check_universe's own clause, still reached
 
     def test_g5_each_declared_seed_field_fails_when_wrong(self):
         rel = LANES[19]["products"][3]
@@ -588,6 +610,91 @@ class TestSynthetic(unittest.TestCase):
         out = self.stops(m, "REFUSED JSONDecodeError")
         self.assertNotIn("Traceback", out)
 
+    # ---- read r1 MAJOR 1: the flux file and the stored array
+    def test_g3_a_flux_universe_naming_another_flux_file_fails(self):
+        rel = LANES[2]["products"][4]
+        self.stops(lambda w, s: s == "arrays" and w.meta_over.update({rel: {"flux_universe_file": "/wrong.root"}}),
+                   f"FAIL {Path(rel).name}: flux_universe_file '/wrong.root' is not the lane's")
+        pilot = "./out/lane6/out/s1_pilot_2/S1_Flux_99.npz"
+        self.stops(lambda w, s: s == "arrays" and w.meta_over.update({pilot: {"flux_universe_file": "/wrong.root"}}),
+                   "FAIL S1_Flux_99.npz_stored_and_flux_file: flux_universe_file '/wrong.root'")
+        other = LANES[9]["products"][3]             # a model universe naming a flux file other than its lane's
+        self.stops(lambda w, s: s == "arrays" and w.meta_over.update({other: {"flux_universe_file": "/wrong.root"}}),
+                   f"FAIL {Path(other).name}: flux_universe_file")
+
+    def test_g3_and_g5_refuse_complex_or_two_dimensional_stores(self):
+        rel = LANES[4]["products"][0]
+        y = (((np.arange(N) % 97) + 1) / 7.0 + 1).astype(complex)
+        y.imag[:] = np.inf
+        self.stops(lambda w, s: s == "arrays" and w.x_over.update({rel: y}),
+                   f"FAIL {Path(rel).name}: xsec_flat stored as complex128 (65856,)")
+        z = (((np.arange(N) % 97) + 1) / 7.0 + 1).reshape(-1, 2)
+        self.stops(lambda w, s: s == "arrays" and w.x_over.update({rel: z}),
+                   f"FAIL {Path(rel).name}: xsec_flat stored as float64 (32928, 2)")
+        pilot = "./out/lane7/out/s1_pilot_7/S1_GEANT_Neutron_1.npz"
+        self.stops(lambda w, s: s == "arrays" and w.x_over.update({pilot: z}),
+                   "FAIL S1_GEANT_Neutron_1.npz_stored_and_flux_file: xsec_flat stored as float64 (32928, 2)")
+        seed = LANES[18]["products"][0]
+        self.stops(lambda w, s: s == "arrays" and w.x_over.update({seed: z - 1}),
+                   f"FAIL {Path(seed).name}: xsec_flat stored as float64 (32928, 2)")
+
+    # ---- read r1 MAJOR 2: per-step receipt identity and the manifest's header and byte counts
+    def test_merged_renamed_or_widened_steps_json_entries_are_refused(self):
+        def merged(log):
+            a, b = log[-2], log[-1]
+            b["outputs"].update(a["outputs"])
+            b["step"] = "wrong producer"
+            log.remove(a)
+        self.refuses_before_any_product(lambda w, s: s == "products" and w.steps_over.update({0: merged}),
+                                        "lane 0: steps.json rerun steps ['wrong producer']")
+        def moved(log):                              # the background's output listed under the producer
+            log[-1]["outputs"].update(log[-2]["outputs"])
+        self.refuses_before_any_product(lambda w, s: s == "products" and w.steps_over.update({11: moved}),
+                                        "lane 11 rerun-s1_prod_11: steps.json outputs are not the step's declared")
+        def swapped(log):
+            log[-2], log[-1] = log[-1], log[-2]
+        self.refuses_before_any_product(lambda w, s: s == "products" and w.steps_over.update({20: swapped}),
+                                        "lane 20: steps.json rerun steps")
+
+    def test_a_manifest_without_u_as_header_or_with_a_false_byte_count_is_refused(self):
+        rel = LANES[0]["products"][0]
+        def m(w, s):
+            if s == "products":
+                w.header = "a" * 64 + f"  10  {rel}"
+        self.refuses_before_any_product(m, "fetch manifest header is")
+        rel2 = LANES[17]["products"][1]
+        out = self.stops(lambda w, s: s == "products" and w.size_over.update({rel2: 0}),
+                         f"REFUSED {rel2}: ")
+        self.assertIn("bytes, not the manifest's 0", out)
+
+    def test_the_header_is_u_as_and_the_receipt_builders(self):
+        self.assertEqual((REPO / g2a.RECORDS["manifest"][0]).read_text().splitlines()[0], g.HEADER)
+        spec2 = importlib.util.spec_from_file_location("uc_receipt", HERE / "uc_receipt.py")
+        u = importlib.util.module_from_spec(spec2)
+        spec2.loader.exec_module(u)
+        self.assertEqual(u.HEADER, g.HEADER)
+
+    # ---- read r1 MINOR 3
+    def test_a_short_seed_table_is_refused(self):
+        rows = (REPO / g.RECORDS["tasks-seed"][0]).read_text().splitlines()
+        alt = self.tmp / "tasks-seed.tsv"
+        alt.write_text("\n".join(rows[:-1]) + "\n")
+        with mock.patch.dict(g.RECORDS, {"tasks-seed": (str(alt), digest(alt))}):
+            with self.assertRaisesRegex(g.Refused, "16 production and 8 seed"):
+                g.plan_lanes(A1)
+
+    def test_a_missing_h2_definition_is_refused_not_a_traceback(self):
+        w = self.world()
+        with mock.patch.object(g, "DEFINITION", "nd-unfolding/pv-ladder/readouts/no-such.json"):
+            rc, out = w.run()
+        self.assertEqual(rc, 1)
+        self.assertIn("REFUSED FileNotFoundError", out)
+        self.assertEqual(out.splitlines()[-1], f"STOP {FINAL}")
+        with mock.patch.object(sa, "DEFINITION_SHA256", "0" * 64):
+            rc, out = w.run()
+        self.assertIn("REFUSED SystemExit: H2 definition", out)
+        self.assertEqual(out.splitlines()[-1], f"STOP {FINAL}")
+
     def test_pins_are_restored_after_a_stop(self):
         rel = LANES[16]["products"][1]
         self.stops(lambda w, s: s == "arrays" and w.meta_over.update({rel: {"input_npz_sha256": SHA135[0]}}),
@@ -624,7 +731,7 @@ class TestReadout(unittest.TestCase):
         self.assertEqual(len(lines), 9)
         self.assertTrue(all(l.startswith("WITHIN R") for l in lines[:8]), out)
         js = json.loads(lines[-1])
-        self.assertEqual(js["node_h"], round(24000 / 3600, 3))
+        self.assertEqual(js["node_h"], 24000 / 3600)
         self.assertEqual(js["job"]["batch_maxrss_kb"], 150_000_000)
         self.assertEqual(len(js["lanes"]), 24)
         self.assertAlmostEqual(js["mean_s_per_universe"], 700.0)
@@ -633,8 +740,8 @@ class TestReadout(unittest.TestCase):
         rc, out = self.readout(sacct_job="62999999|eav139_u1c|COMPLETED|0:0|43000|billing=256,node=1|r|m|",
                                sacct_steps="62999999.batch|200G|0|43000", seconds={3: 1100.0 * 11, 20: 950.0 * 10})
         self.assertEqual(rc, 0, out)
-        for name in ("R2_elapsed_s 43000", "R3_node_h", "R5_batch_maxrss_kb 209715200", "R6_max_s_per_universe 1100.0",
-                     "R7_max_s_per_unfold 950.0"):
+        for name in ("R2_elapsed_s 43000", "R3_node_h", "R5_batch_maxrss_kb 209715200", "R6_max_lane_mean_s_per_universe 1100.0",
+                     "R7_max_lane_mean_s_per_unfold 950.0"):
             self.assertIn(f"OUTSIDE {name}", out)
         self.assertIn("WITHIN R4_node_h_under_cap", out)
         rc, out = self.readout(sacct_job="62999999|eav139_u1c|FAILED|1:0|100|node=1|r|m|")
@@ -643,6 +750,11 @@ class TestReadout(unittest.TestCase):
         self.assertIn("OUTSIDE R4_node_h_under_cap 16.667", out)
         rc, out = self.readout(sacct_job="62999999|eav139_u1c|COMPLETED|0:0|18000|billing=512,node=2|r|m|")
         self.assertIn("OUTSIDE R3_node_h 10.0", out)
+        rc, out = self.readout(sacct_job="62999999|eav139_u1c|COMPLETED|0:0|26281|node=1|r|m|")
+        self.assertIn("OUTSIDE R2_elapsed_s 26281", out)       # read r1 MINOR 2: 7.30028 rounds to 7.3
+        self.assertIn("OUTSIDE R3_node_h 7.3 in", out)
+        rc, out = self.readout(seconds={5: 1059.85 * 11})
+        self.assertIn("OUTSIDE R6_max_lane_mean_s_per_universe 1059.8 in [0, 1059.8]", out)   # unrounded 1059.85
 
     def test_malformed_receipts_are_refused(self):
         for over, needle in (({"sacct_job": "62999999|eav139_u1a|COMPLETED|0:0|1|node=1"}, "is not one eav139_u1c row"),
@@ -656,6 +768,12 @@ class TestReadout(unittest.TestCase):
             rc, out = run(["--receipt", "x"], ro.main)
         self.assertEqual(rc, 1)
         self.assertIn("REFUSED --receipt", out)
+
+    def test_a_changed_u_a_step_log_is_refused(self):
+        with mock.patch.dict(ro.UA_STEPS_SHA256, {3: "0" * 64}):
+            rc, out = self.readout()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("fetch-ua-20261206/out/lane3/out/steps.json: sha256 is not", out)
 
     def test_kb_units(self):
         self.assertEqual(ro.kb("163070064K"), 163070064)
