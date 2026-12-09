@@ -169,8 +169,10 @@ def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
             raise ec.Refused(f"{name}'s s5c_unfold is another module object")
     if ll5d_b.s5n_pseudo is not s5n_pseudo or fd_1b_mc.s5n_pseudo is not s5n_pseudo:
         raise ec.Refused("ll5d_b / fd_1b_mc import another s5n_pseudo module object")
+    if s5p_numerics.s5e_trace is not s5e_trace or s5e_trace.s5n_pseudo is not s5n_pseudo:
+        raise ec.Refused("s5p_numerics / s5e_trace import another s5e_trace / s5n_pseudo module object")
     mods = {"ll5d_b": ll5d_b, "ll5d": ll5d, "mc": fd_1b_mc, "s5c_unfold": s5c_unfold, "s5n_pseudo": s5n_pseudo,
-            "s5p_numerics": s5p_numerics, "flat_index": s5e_trace.flat_index}
+            "s5p_numerics": s5p_numerics, "s5e_trace": s5e_trace, "flat_index": s5e_trace.flat_index}
     mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
     mods["_producer_dirs"] = dirs
     return mods
@@ -188,6 +190,7 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
     a = parse_writer_argv(argv)
     out = Path(a.out)
     cap.require_new_out(out)
+    dry = cap.dry_run_switch(out)
     plan = a2_plan(a, argv, reference_argv)
     names = [f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list]
     mode = mode or cap.RunMode({"definition": definition}, code_refs, writer=WRITER, role=a.role)
@@ -198,21 +201,18 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
     mode.expect_recorded({"input_npz_sha256": a.npz, "bkg_dump_sha256": a.bkg})
     norm = cap.normalization(a.npz, mode)      # the --npz's data_pot, n_nucleons, flux: read once
     c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER, extra,
-                         definition=definition, side_meta_extra=mode.side_meta_extra(), normalization=norm)
+                         definition=definition, side_meta_extra=mode.side_meta_extra(), normalization=norm,
+                         dry_run=dry, s5e_trace=mods.get("s5e_trace"))
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "a2": plan, "definition": definition,
               "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
               "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard,
               **mode.record(), "input_check": inputs, "normalization": norm}
     before = cap.npz_listing(out)          # complete() fails a new npz it does not expect
-    rc, refused = None, None
-    try:
-        with a2_override(mods["ll5d_b"], plan), c.installed():
-            rc = mods["ll5d_b"].main(argv)
-    except SystemExit as exc:      # a writer's argparse error or sys.exit: recorded, never escapes the record
-        refused = f"SystemExit({exc.code})"
-    except Exception as exc:          # the writer's own Refusal (a RuntimeError), a capture refusal, or any crash
-        refused = f"{type(exc).__name__}: {exc}"
+    rc, refused, step = cap.call_writer(c, mods["ll5d_b"].main, argv, (a2_override(mods["ll5d_b"], plan),))
+    if dry:                                       # ENS_DRY_RUN: nothing after the stop runs, nothing is written
+        return cap.dry_run_end("ens_ll5d_b", WRITER, mode.role, names[0], argv, producer_repo,
+                               record["code_sha256"], rc, refused, step, RC_STOP)
     atime_rc = getattr(mods["ll5d"], "ATIME_RC", 8)
     record.update(writer_rc=rc, atime_moved=bool(rc is not None and rc & atime_rc), refused=refused,
                   side_files=c.written,
@@ -283,6 +283,7 @@ def main(argv=None) -> int:
         try:
             sra = opts.get("stat_reference_argv")
             ref = json.loads(Path(sra).read_text()) if sra else None
+            cap.dry_run_switch(Path(parse_writer_argv(wargv).out))      # before any producer import
             mode = cap.RunMode(opts, refs, writer=WRITER, role=parse_writer_argv(wargv).role)
             preflight(wargv, mode, opts["producer_repo"])
             mods = load_modules(opts["producer_repo"], pinned=mode.pinned_code())
