@@ -6,7 +6,9 @@
 - every attempt carries --class before its first "--", with its class (one class per validation);
 - m7b is m7 apart from the attempt name, note, wave and class; m7g differs from m7 exactly in the data-mode tokens,
   the ratio, the product, the record and STOP names and the reference, each value from its committed source;
-- pilot_refs.entries takes the table (m7 and m7b share one reference; m7g's is pvl_products.tar's).
+- pilot_refs.entries takes the table (m7 and m7b share one reference; m7g's is pvl_products.tar's);
+- every attempt's product is listed in the pinned 135 release manifest UNDER ITS CLASS, at its reference's digest and
+  size: C-SAMECODE's validation check (ens_capture.validation_rerun, the class and saved-digest rule) will hold.
 """
 import copy
 import hashlib
@@ -126,6 +128,22 @@ class Final(unittest.TestCase):
         ent = pilot_refs.entries([self.specs()[0]])
         self.assertEqual(len(ent), 4)                      # m5, m6, m7 = m7b, m7g
         self.assertEqual({e["hpss_tar"].rsplit("/", 1)[-1] for e in ent.values()}, {"f0b.tar", "pvl_products.tar"})
+
+    def test_every_product_is_its_class_in_the_release_manifest(self):
+        import csv
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        import ens_capture
+        raw = Path(ens_capture.RELEASE).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), ens_capture.RELEASE_SHA)
+        rows = [r for r in csv.DictReader(raw.decode().splitlines(), delimiter="\t")
+                if r["content"] == ens_capture.RELEASE_CONTENT]
+        listed = {(r["ensemble"], r["file_name"]): (r["sha256"], int(r["bytes"])) for r in rows}
+        for a in load()["attempts"]:
+            key = (mft.CLASSES[a["attempt"]], a["product"])
+            with self.subTest(attempt=a["attempt"]):
+                self.assertIn(key, listed)
+                self.assertEqual(listed[key], (a["reference_tape"]["sha256"], a["reference_tape"]["bytes"]))
+                self.assertIn(key[0], ens_capture.B_CLASSES[a["cmd"][0].rsplit("/ens_", 1)[-1][:-3]])
 
     def test_the_generator_refuses_a_class_twice(self):
         with self.assertRaises(mft.Refused):

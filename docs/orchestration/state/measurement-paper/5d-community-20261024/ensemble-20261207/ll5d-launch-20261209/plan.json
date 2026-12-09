@@ -1,0 +1,17 @@
+{
+ "schema": "ensemble-ll5d-plan/1",
+ "note": "Every null is a BOUND PARAMETER, not a default: run_ll5d_launch.py refuses a set while any of its fields, or any gate it needs, is null. The job plan (packing, walls, concurrency, reservation) is fixed only after the pilot (ENSEMBLE §4); the gates are the bindings and receipts named in README §4. Filling a field is a commit with its basis, named in the GO.",
+ "sets": {
+  "rerun": {"members_per_task": null, "time_limit": null, "array_max_concurrent": null, "reservation_node_h": null,
+            "first_time_limit": null, "run_tag": null, "basis": null},
+  "new": {"members_per_task": null, "time_limit": null, "array_max_concurrent": null, "reservation_node_h": null,
+          "first_time_limit": null, "run_tag": null, "basis": null}
+ },
+ "gates": {
+  "ll5d_pilot_part": {"main_record": null, "c_repeat": null, "attempts": null},
+  "a3_binding": null,
+  "a2_binding": null,
+  "rerun_class_pass": null,
+  "debug_run": {"rerun": null, "new": null}
+ }
+}

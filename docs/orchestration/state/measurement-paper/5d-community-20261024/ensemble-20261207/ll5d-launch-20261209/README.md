@@ -1,0 +1,117 @@
+# ENSEMBLE (B), the ll5d_b launch package (limitation-resolver, 2026-12-09)
+
+The `ll5d_b` class of ENSEMBLE (B) is 1,662 reruns of LL5D products (C-RERUN against their tape references) plus
+A2's 3,900 new stat ids (51–2000). This directory holds the class table's generator, the job driver, its member
+step, the bound plan and the tests. **It authorizes no run.** Each set runs under its own login package and GO, and
+that login is not written yet (see "Still owed").
+
+## Files
+
+| file | what |
+|---|---|
+| `make_launch_tables.py` | the class table, generated from committed files at two pinned commits (`git show`; no digest typed) |
+| `tables/SHA256SUMS` | the sha256 of the generated `ll5d-launch.json` and `rerun-manifest.tsv` |
+| `tables/rerun-manifest.tsv` | C-RERUN's manifest (product, saved sha256), the generator's output, committed |
+| `run_ll5d_launch.py` | the job driver: passes `preflight`, `first`, `main`, `repeat`, `debug`; every gate in code |
+| `ll5d_step.py` | one member step: `cv.npz` re-hashed, then exec of `ens_ll5d_b.py run` |
+| `plan.json` | the bound plan: every null is an UNBOUND parameter or gate, and the driver refuses while one is null |
+| `test_ll5d_launch.py` | the driver's gates on its run path (31 tests) |
+| `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
+
+## The class table is regenerated, not committed
+
+`ll5d-launch.json` (1.7 MB) names all 5,562 member products by file name. The receipt-artifact gate
+(`verify_receipt_artifacts.py`) reads each one as a bare citation of a missing file (measured: `5562 missing` with
+the file staged). Per-token exemptions cannot cover that.
+
+The generator is deterministic: two runs gave identical bytes. So only the table's sha256 is committed
+(`tables/SHA256SUMS`, line 1), and the login regenerates it and refuses any other bytes:
+
+    python3 -I make_launch_tables.py --repo <checkout> \
+        --commit bd11b5940010bf7bc1c9d5e40b4b389e8db229df \
+        --producer a08982dab5109e8f8037c9dd3319235bf46a6f1c --out <PW>/tables
+
+- `--commit` is the main at which the sources were read (#1900's merge).
+- `--producer` is the class's deploy. At a08982da the 21 writer blobs are byte-identical to the references'
+  (`../ll5d-package/README.md`, "Deploy").
+- At those two commits it prints `{"tables": "PASS", "members": 5562, "rerun": 1662, "new": 3900, ...}` with the
+  pins pair old `5adcd576…`, new `0eff51c0…` (A3 §6).
+
+`rerun-manifest.tsv` is committed: its rows name products in TSV, which the gate does not read as citations. The
+table pins it (`rerun_manifest_sha256`), and the driver refuses a manifest with other bytes before any pass.
+
+## Modes, at #1900's code
+
+Both sets run in the REPRODUCTION mode, `--definition 135 --producer-repo P --code-reference R`, plus
+`--stat-reference-argv F` for the `new` set:
+- the reruns have saved references;
+- A2's ids 51–2000 have none. The director kept 135 reproduction for them: they are bound by the code guard of the
+  id-1 reference and by A2 §3's argv rule (`reference-free-20261209/DESIGN.md`, "Kept").
+
+The reference-free options and the directory census (`--dir-census`) belong to `--reference-free`, and the
+reproduction parse refuses them (`ens_capture.split_run_args`). So this package passes neither.
+
+## The debug pass
+
+Joseph's rule via the director (2026-12-09): before a production submit, run the job's actual entrypoint with its
+real argv on real inputs, and record rc 0 in a receipt.
+- The director approved the "first-unfold stop". On ens-build's trace it moved to the FIRST ESTIMATOR STEP, because
+  every path fits a negative-weight refinement before its unfold.
+- `--pass debug` runs only in a debug PW: a directory named `ensemble-debug-*` that holds `ENS-DEBUG-PW.json`
+  (`ensemble-debug-pw/1`).
+- It runs the first member of each role of the set through the same `step_cmd` as `main`, with `ENS_DRY_RUN=1`. The
+  wrapper runs everything up to the first estimator step for real, then stops.
+- A member passes only if all three hold:
+  - rc is 0;
+  - its stdout holds exactly one `DRY-RUN` line, `DRY-RUN PASS reached-estimator writer=ll5d_b role=<role>
+    product=<product> step=<measured_side|refine|unfold|omnifold_loop>`;
+  - its out directory holds no file.
+- The receipt is `debug/debug-run.json` (`ensemble-ll5d-debug/1`).
+- The director's conditions, each tested and mutant-checked:
+  1. Production never sees it. Every other pass refuses `ENS_DRY_RUN` in its environment (any value) and refuses a
+     debug PW.
+  2. The stop's code is in the wrappers, which are in C-SAMECODE (ens-build's PR).
+  3. `check_plan` requires the plan's `debug_run.<set>`: a committed, pinned receipt that is a PASS of THIS set on
+     THIS table, producer commit, code digests and deploy merge commit, covering every role.
+- **The deploy merge commit:** every record carries `deploy_commit`, the wrapper checkout's HEAD, and `deploy_head`
+  refuses a checkout with a tracked change. The gate requires the receipt's commit to equal the submit's. This is
+  the declaration's "at the SAME merge commit as the submit" (revision 4.6, §6).
+- Mutants (`mutants-debug.txt`): 19 of 19 killed after a passing baseline, each by the test meant for it.
+
+**Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the
+table step and one member per wrapper kind, with a time limit of at most 30 min, in a fresh namespace, at the SAME
+merge commit as the submit". For this package:
+- **The real sbatch script:** the production job script takes the pass as an argument. The smoke submits the SAME
+  script bytes under the debug QOS with `--pass debug`, so no second script exists to drift. This is still owed,
+  with the login.
+- **The real argv:** each smoke member's argv is built by `step_cmd`, the function `main` uses, and its sha256 is in
+  the receipt.
+- **The table step:** ll5d_b has no kinematics table step. Its analogs are the class table's regeneration at the
+  login, checked against `tables/SHA256SUMS`, and the gates every pass runs: sources, pins pair, producer clone,
+  fence, receipted reads and A3's relocation verdict. The smoke runs both. The `first` pass (A3 §5) is read-only
+  and runs before the array in production. Whether the smoke must also run it is the director's call; the default
+  is no.
+- **One member per wrapper kind:** stricter here: one member per ROLE of the set.
+- **Fresh namespace:** a new `ensemble-debug-*` PW. The pass refuses an existing `debug/` directory.
+
+## Commands
+
+    python3 -B test_ll5d_launch.py
+    python3 -B mutants_debug.py <a COPY of this directory, beside a copy of ../pilot-20261208> > mutants-debug.txt
+
+## Still owed
+
+- **The login, sbatch and launcher.** They need:
+  - the regeneration above;
+  - the job-script refusal of `ENS_DRY_RUN`, with its test;
+  - `squeue --start` into the OUT (SQUEUE_START, as in `../repilot-lr-20261209/make_repilot.py`).
+- **The plan's fields:** set after the pilot (ENSEMBLE §4).
+- **The plan's gates:**
+  - `ll5d_pilot_part`, which needs the LL5D pilot part (members 8–9) to PASS;
+  - `a3_binding` and `a2_binding`;
+  - `debug_run`.
+- **`rerun_class_pass`** (set `new`). Its verifier is owed by this lane and not written yet, so the gate stays
+  UNBOUND and refuses. It will read the rerun set's committed launch records.
+  <!-- absence-ok: owed work of this package (an unwritten verifier of this lane's own gate), not a claim about a result -->
+
+- **ens-build's ENS_DRY_RUN wrapper change**, which must merge before any debug pass runs.

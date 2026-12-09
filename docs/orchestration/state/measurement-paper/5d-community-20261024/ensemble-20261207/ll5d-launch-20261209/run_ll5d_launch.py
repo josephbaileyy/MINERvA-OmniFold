@@ -1,0 +1,762 @@
+#!/usr/bin/env python3
+"""The ll5d_b launch package's job driver (ENSEMBLE (B), the LL5D class): one set of the class table, run as Slurm
+arrays of members under the bound plan, with every gate checked in code.
+
+    python3 -I -B run_ll5d_launch.py --pass preflight --set S --pw PW --wrapper W --producer PROD --refs REFS \\
+        --table T.json:SHA --plan P.json:SHA
+    ... --pass first                    (the job before the array: A3 §5's first fenced step, read-only)
+    ... --pass main   [--task K]        (array element K; K defaults to SLURM_ARRAY_TASK_ID)
+    ... --pass repeat [--task K]        (C-REPEAT witness of main element K, on ANOTHER node)
+    ... --pass debug  (no --plan)       (the real-entrypoint dry run, in a DEBUG PW only; see THE DEBUG PASS)
+
+THE SETS. ``rerun`` = the 1,662 reruns (C-RERUN against the tape references); ``new`` = A2's 3,900 new stat ids.
+
+GATES (every pass, before anything runs; each a refusal, rc 2):
+* the table and the plan are named with their sha256; every source the table names is re-hashed in W;
+* the pins pair: the OLD pins sha256 is extracted from A3 §6 (``make_launch_tables.pins_old_from_a3``) in W and
+  must equal the old pins file's sha256 and the table's; the NEW is the sha256 of the committed new pins. The pair
+  is passed to ``rerun-check`` from these computed values, never from a literal;
+* the plan's set has every field bound (no null), and its gates are bound and hold:
+  - ``ll5d_pilot_part`` (ALL sets; the director, 2026-12-09: the LL5D array needs the LL5D pilot part PASSED): its
+    main record (``ensemble-pilot-run/1``, pass ``main``, ``pass_all`` true) holds the named attempts, which are
+    ENSEMBLE §6's members 8 and 9 exactly, each rc 0 and PASS; its C-REPEAT record (``ensemble-pilot-c-repeat/1``)
+    passes, and passes for each named attempt;
+  - ``a3_binding`` (ALL sets): the binding record names A3's sha256, the new pins' sha256 and the new manifest's;
+  - ``a2_binding`` (set ``new``): the binding record names A2's sha256;
+  - ``rerun_class_pass`` (set ``new``; C-SAMECODE): ``verify_ll5d_class.py``'s verdict for set ``rerun`` is PASS, on
+    this table, this producer, and the same wrapper, capture, ensemble_common and driver sha256s as this deploy;
+* the producer clone: every ``nd-unfolding/*.py`` has the table's sha256 (the whole import chain, A3 §5), and
+  ``f1-prep-SHA256SUMS`` has the committed sha256 that equals the staged prep's;
+* every read (the staged inputs, ``cv.npz``, both staged roots, the clip-prep files) is tested against the 36
+  protected paths of the pinned fence before it is touched; every cmd token and read is refused if it names the
+  staged root's ``.tape`` (the pilot's blinding rule, ``run_pilot.check_blinding``);
+* each receipted read has the receipt's size and mtime_ns (lstat), ``cv.npz`` its pin's;
+* A3 §6's relocation verdict: the table's verifier (``a3_relocation_check.py``, tier3's, committed and re-hashed) runs
+  ``verify-verdict`` on the table's verdict file, its sha256 and the pins pair. ``rerun-check`` receives
+  ``--relocation-verdict PASS`` only if that exits 0 and prints exactly one line, ``PASS``; anything else is a STOP
+  (the director, 2026-12-09). The driver never computes the verdict itself.
+``main`` also requires the ``first`` pass's record to be PASS on the same table and plan; ``repeat`` requires the
+main element's record.
+
+THE FIRST PASS (A3 §5): every pinned file of the new pins exists, regular, with its size and mtime_ns; ``cv.npz``
+and the six GEANT ``tdw`` files are hashed through O_NOATIME against the pin and the new manifest; one call of the
+producer's ``ll5d.load_world`` on the staged argv (it writes nothing); no access time moved.
+
+A MEMBER is one srun step (``run_pilot.SRUN``, 4 lanes x 32 CPUs; waves of ``run_pilot.LANES``) of
+``ll5d_step.py`` (cv.npz re-hashed, then exec of ``ens_ll5d_b.py run --definition 135 --producer-repo PROD
+--code-reference <its reference> [--stat-reference-argv F] -- unfold <WORLD> --truth --role --items --out
+--threads 32 [--clip-prep ...]``), into a new empty ``--out``. Truth, role and item are parsed from the product name.
+Its verdict is PASS only if ALL hold:
+* the wrapper's own rule (``run_pilot.read_record``, ``ens-stdout``): rc 0, last stdout line PASS, one run record;
+* the out directory holds exactly the member's product as ``*.npz``;
+* the run record's side file entry for the product carries passing controls C-IDX, C-UNION (a), C-UNION (b) and
+  C-LINK for the result, and for the truth where the product holds ``xtrue_flat`` (ENSEMBLE §5, §6: every member;
+  C-UNION (b) on every side file). A missing control is a STOP;
+* set ``rerun``: ``ens_ll5d_b.py rerun-check`` (C-RERUN with A3 §6's pins pair and symmetric per-run keys) exits 0
+  with pass and exactly one product checked, and the product's zip member set equals its reference's;
+* set ``new``: the product's ``pins_sha256`` is the new pins' sha256 (A3 §6).
+A failed member is reported, never repaired or retried.
+
+REPEAT: element K re-runs the FIRST member of main element K (one witness per array task; there is one writer) on
+another node, and passes ``run_pilot.c_repeat``. A witness on main element K's node is refused before it runs.
+
+THE DEBUG PASS (Joseph's rule via the director, 2026-12-09: before a production submit, the job's ACTUAL entrypoint
+with its real argv on real inputs, rc 0 in a receipt; the director approved the "first-unfold stop", moved to the
+FIRST ESTIMATOR STEP on ens-build's trace: every path fits a refinement before its unfold). Only in a DEBUG
+PW: a directory named ``ensemble-debug-*`` holding ``ENS-DEBUG-PW.json`` (``ensemble-debug-pw/1``). With the same
+gates as every pass except the plan (the receipt is bound in the plan, so the plan cannot bind the receipt), it runs
+the FIRST member of each role of the set, in table order, through the same ``step_cmd`` as ``main`` (``ll5d_step.py``
+then ``ens_ll5d_b.py run``), with ``ENS_DRY_RUN=1``: everything up to the writer's first estimator step (the negative-weight
+refinement or the unfold, whichever comes first) runs for real, and the wrapper stops there. A member passes only if
+rc is 0, its stdout has exactly one line starting ``DRY-RUN``, equal to ``DRY-RUN PASS reached-estimator writer=ll5d_b
+role=<its role> product=<its product> step=<S>`` with S one of ``DRY_STEPS``, and its out directory holds no file. The receipt
+(``debug/debug-run.json``, ``ensemble-ll5d-debug/1``) records the table, producer commit and code digests, and each
+member's argv, its sha256, rc and line.
+PRODUCTION NEVER SEES IT: every other pass refuses ``ENS_DRY_RUN`` in its environment (any value) and refuses a
+debug PW; ``check_plan`` requires the plan's ``debug_run.<set>`` receipt, committed and pinned, to be a PASS of this
+set on THIS table, producer commit, code digests and deploy merge commit (the wrapper checkout's clean HEAD; the
+declaration's "SAME merge commit as the submit"), covering every role of the set.
+
+Writes only under PW: ``preflight.json``, ``first/``, ``main/task-<K>/``, ``repeat/task-<K>/``, ``debug/``, each
+refusing an existing directory. Exit 0 only if everything passed.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PILOT = HERE.parent / "pilot-20261208"
+for _p in (HERE, PILOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import make_launch_tables as mlt  # noqa: E402
+import run_pilot as rp  # noqa: E402
+
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209"
+WRAPPER = "nd-unfolding/ensemble/ens_ll5d_b.py"
+DEFINITION = "135"                       # ENSEMBLE §0.1: the validation and every C-RERUN run on 135
+WRITER = "ll5d_b"
+XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")       # ens_ll5d_b.XTRUE_ROLES
+RESULT_CONTROLS = ("result_idx", "result_union_a", "result_union_b", "link")
+TRUTH_CONTROLS = ("truth_idx", "truth_union_a", "truth_union_b")
+DRY_ENV = "ENS_DRY_RUN"
+DEBUG_PW = re.compile(r"ensemble-debug-[A-Za-z0-9_.+-]+")
+DEBUG_MARKER = "ENS-DEBUG-PW.json"
+DEBUG_RECEIPT = "ensemble-ll5d-debug/1"
+DRY_STEPS = ("measured_side", "refine", "unfold", "omnifold_loop")   # ens-build's hook points, the first one reached
+SET_FIELDS = ("members_per_task", "time_limit", "array_max_concurrent", "reservation_node_h", "first_time_limit",
+              "run_tag", "basis")
+CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
+              "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
+              f"{PKG}/run_ll5d_launch.py", f"{PKG}/ll5d_step.py", f"{PKG}/make_launch_tables.py",
+              "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py")
+PILOT_MEMBERS = {8, 9}                   # ENSEMBLE §6: ll5d_b's toy and central-at-T pilot members
+HEX64 = re.compile(r"[0-9a-f]{64}")
+TL = re.compile(r"(\d{1,2}):([0-5]\d):([0-5]\d)")
+Refused = rp.Refused
+
+
+def now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def load_named(spec: str, schema: str) -> tuple[dict, dict]:
+    path, sep, digest = spec.rpartition(":")
+    if not sep or not HEX64.fullmatch(digest):
+        raise Refused(f"{spec}: expected PATH:SHA256")
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise Refused(f"{path} is not {digest}")
+    doc = json.loads(raw)
+    if doc.get("schema") != schema:
+        raise Refused(f"{path}: schema {doc.get('schema')!r}, not {schema}")
+    return doc, {"path": str(Path(path).resolve()), "sha256": digest}
+
+
+def committed(wrapper: Path, ref, what: str) -> bytes:
+    if not (isinstance(ref, dict) and isinstance(ref.get("path"), str) and HEX64.fullmatch(str(ref.get("sha256")))):
+        raise Refused(f"UNBOUND: {what} needs a committed {{path, sha256}}")
+    p = Path(ref["path"])
+    if p.is_absolute() or ".." in p.parts:
+        raise Refused(f"{what}: {p} is not a repository-relative path")
+    raw = (wrapper / p).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+        raise Refused(f"{what}: {p} is not {ref['sha256']}")
+    return raw
+
+
+def deploy_head(wrapper: Path) -> str:
+    """The deploy's merge commit: the wrapper checkout's HEAD, which must be clean (declaration rev 4.6 §6: the smoke
+    runs at the SAME merge commit as the submit)."""
+    head = subprocess.run(["git", "-C", str(wrapper), "rev-parse", "HEAD"], stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True)
+    dirty = subprocess.run(["git", "-C", str(wrapper), "status", "--porcelain", "--untracked-files=no"],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    sha = head.stdout.strip()
+    if head.returncode or dirty.returncode or not re.fullmatch(r"[0-9a-f]{40}", sha) or dirty.stdout.strip():
+        raise Refused(f"the deploy {wrapper} has no clean 40-hex HEAD (rc {head.returncode}/{dirty.returncode})")
+    return sha
+
+
+def code_digests(wrapper: Path) -> dict:
+    return {rel: rp.sha256_file(wrapper / rel) for rel in CODE_FILES}
+
+
+def tl_hours(s) -> float:
+    m = TL.fullmatch(str(s))
+    if not m:
+        raise Refused(f"time limit {s!r} is not HH:MM:SS")
+    return int(m.group(1)) + int(m.group(2)) / 60 + int(m.group(3)) / 3600
+
+
+# ---------------------------------------------------------------------------------------------------- the plan
+
+def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Path) -> dict:
+    s = plan["sets"][which]
+    missing = [k for k in SET_FIELDS if s.get(k) is None]
+    if missing:
+        raise Refused(f"UNBOUND: plan set {which!r} has null {missing}")
+    if not (isinstance(s["members_per_task"], int) and s["members_per_task"] >= 1
+            and isinstance(s["array_max_concurrent"], int) and s["array_max_concurrent"] >= 1
+            and isinstance(s["reservation_node_h"], (int, float)) and s["reservation_node_h"] > 0
+            and re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))):
+        raise Refused(f"plan set {which!r}: a field has the wrong type or form")
+    committed(wrapper, s["basis"], f"plan set {which!r} basis")
+    members = set_members(table, which)
+    n_tasks = math.ceil(len(members) / s["members_per_task"])
+    need = 2 * n_tasks * tl_hours(s["time_limit"]) + tl_hours(s["first_time_limit"])
+    if s["reservation_node_h"] + 1e-9 < need:
+        raise Refused(f"plan set {which!r}: reservation {s['reservation_node_h']} node-h is under the arrays' "
+                      f"{need:.2f} (2 x {n_tasks} tasks x {s['time_limit']} + the first step)")
+    g = plan["gates"]
+    out = {"ll5d_pilot_part": pilot_part_gate(g.get("ll5d_pilot_part") or {}, wrapper),
+           "a3_binding": binding_gate(g.get("a3_binding"), wrapper, "a3_binding",
+                                      [table["sources"]["a3"]["sha256"], table["pins_pair"]["new"],
+                                       table["manifest_new_sha256"]])}
+    out["debug_run"] = debug_gate((g.get("debug_run") or {}).get(which), wrapper, which, table, table_ref)
+    if which == "new":
+        out["a2_binding"] = binding_gate(g.get("a2_binding"), wrapper, "a2_binding", [table["sources"]["a2"]["sha256"]])
+        out["rerun_class_pass"] = class_gate(g.get("rerun_class_pass"), wrapper, table, table_ref)
+    return {"n_members": len(members), "n_tasks": n_tasks, "reserved_node_h": round(need, 3), **s, "gates": out}
+
+
+def pilot_part_gate(g: dict, wrapper: Path) -> dict:
+    if not (g.get("main_record") and g.get("c_repeat") and g.get("attempts")):
+        raise Refused("UNBOUND: gate ll5d_pilot_part (the LL5D pilot part, members 8-9, must have PASSED)")
+    main = json.loads(committed(wrapper, g["main_record"], "ll5d_pilot_part main record"))
+    rep = json.loads(committed(wrapper, g["c_repeat"], "ll5d_pilot_part C-REPEAT record"))
+    names = g["attempts"]
+    if not (isinstance(names, list) and len(names) == len(PILOT_MEMBERS) and len(set(names)) == len(names)):
+        raise Refused("ll5d_pilot_part: attempts must name the two LL5D pilot attempts")
+    if not (main.get("schema") == "ensemble-pilot-run/1" and main.get("pass") == "main" and main.get("pass_all") is True):
+        raise Refused("ll5d_pilot_part: the main record is not a passing main pass")
+    rows = [main.get("attempts", {}).get(n) or {} for n in names]
+    if {r.get("member") for r in rows} != PILOT_MEMBERS:
+        raise Refused(f"ll5d_pilot_part: the named attempts are members {sorted(str(r.get('member')) for r in rows)}, "
+                      f"not ENSEMBLE §6's {sorted(PILOT_MEMBERS)}")
+    if not all(r.get("rc") == 0 and r.get("verdict") == "PASS" for r in rows):
+        raise Refused("ll5d_pilot_part: a named attempt did not exit 0 with PASS")
+    if not (rep.get("schema") == "ensemble-pilot-c-repeat/1" and rep.get("pass") is True
+            and all((rep.get("attempts", {}).get(n) or {}).get("pass") is True for n in names)):
+        raise Refused("ll5d_pilot_part: C-REPEAT did not pass for every named attempt")
+    return {"pass": True, "attempts": names}
+
+
+def binding_gate(ref, wrapper: Path, what: str, must_name: list[str]) -> dict:
+    text = committed(wrapper, ref, what).decode()
+    absent = [x for x in must_name if x not in text]
+    if absent:
+        raise Refused(f"{what}: the binding record does not name {absent} in full")
+    return {"pass": True, "path": ref["path"]}
+
+
+def class_gate(ref, wrapper: Path, table: dict, table_ref: dict) -> dict:
+    v = json.loads(committed(wrapper, ref, "rerun_class_pass"))
+    ok = (v.get("schema") == "ensemble-ll5d-class/1" and v.get("set") == "rerun" and v.get("verdict") == "PASS"
+          and v.get("table_sha256") == table_ref["sha256"] and v.get("producer_commit") == table["producer_commit"]
+          and v.get("code") == code_digests(wrapper))
+    if not ok:
+        raise Refused("rerun_class_pass: not a PASS of set rerun on this table, producer and code (C-SAMECODE)")
+    return {"pass": True}
+
+
+def debug_gate(ref, wrapper: Path, which: str, table: dict, table_ref: dict) -> dict:
+    """The submit gate on the debug pass (the director's conditions, 2026-12-09; declaration rev 4.6 §6): a committed,
+    pinned receipt that is a PASS of THIS set on THIS table, producer commit, code digests and deploy merge commit,
+    with every role of the set run and passing."""
+    if ref is None:
+        raise Refused(f"UNBOUND: gate debug_run.{which} (the real-entrypoint dry run must have PASSED)")
+    d = json.loads(committed(wrapper, ref, f"debug_run.{which}"))
+    roles = {mlt.parse_product(m["product"])[1] for m in set_members(table, which)}
+    rows = d.get("attempts") if isinstance(d.get("attempts"), dict) else {}
+    checks = {"schema": d.get("schema") == DEBUG_RECEIPT, "set": d.get("set") == which,
+              "pass_all": d.get("pass_all") is True,
+              "table": (d.get("table") or {}).get("sha256") == table_ref["sha256"],
+              "producer": d.get("producer_commit") == table["producer_commit"],
+              "code": d.get("code") == code_digests(wrapper),
+              "deploy": d.get("deploy_commit") == deploy_head(wrapper),
+              "roles": {r.get("role") for r in rows.values()} == roles and len(rows) == len(roles),
+              "members": bool(rows) and all(r.get("rc") == 0 and r.get("verdict") == "PASS" for r in rows.values())}
+    failed = [k for k, v in checks.items() if not v]
+    if failed:
+        raise Refused(f"debug_run.{which}: the receipt is not a PASS on this set, table, producer and code ({failed})")
+    return {"pass": True, "path": ref["path"]}
+
+
+def is_debug_pw(pw: Path) -> bool:
+    """A DEBUG PW: its name is ``ensemble-debug-*`` AND it holds the marker, a regular file of schema
+    ``ensemble-debug-pw/1`` (the name alone is not enough)."""
+    m = pw / DEBUG_MARKER
+    if not (DEBUG_PW.fullmatch(pw.name) and m.is_file() and not m.is_symlink()):
+        return False
+    try:
+        return json.loads(m.read_text()).get("schema") == "ensemble-debug-pw/1"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def mode_guard(a) -> None:
+    """Production never sees the dry run; the dry run never sees production (the director's condition 1)."""
+    if a.which == "debug":
+        if not is_debug_pw(a.pw):
+            raise Refused(f"the debug pass runs only in a debug PW (ensemble-debug-* holding {DEBUG_MARKER}), "
+                          f"not {a.pw}")
+        if os.environ.get(DRY_ENV, "1") != "1":
+            raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r}: only the driver sets it, to 1")
+        return
+    if DRY_ENV in os.environ:
+        raise Refused(f"{DRY_ENV} is set in a {a.which} pass's environment: production never runs the dry run")
+    if DEBUG_PW.fullmatch(a.pw.name) or (a.pw / DEBUG_MARKER).exists():
+        raise Refused(f"{a.pw} is a debug PW: production never writes there")
+
+
+def debug_members(members: list[dict]) -> list[dict]:
+    """The FIRST member of each role of the set, in table order."""
+    seen, out = set(), []
+    for m in members:
+        role = mlt.parse_product(m["product"])[1]
+        if role not in seen:
+            seen.add(role)
+            out.append(m)
+    return out
+
+
+def debug_checks(member: dict, out: Path, log: Path, rc: int) -> dict:
+    _, role, _ = mlt.parse_product(member["product"])
+    want = {f"DRY-RUN PASS reached-estimator writer={WRITER} role={role} product={member['product']} step={s}"
+            for s in DRY_STEPS}
+    lines = [l for l in log.with_suffix(".out").read_text(errors="replace").splitlines()
+             if l.startswith("DRY-RUN")]
+    files = sorted(str(p.relative_to(out)) for p in out.rglob("*") if not p.is_dir()) if out.is_dir() else ["<no out>"]
+    res = {"rc": rc, "role": role, "dry_run_lines": lines, "out_files": files[:20],
+           "reached_estimator": len(lines) == 1 and lines[0] in want, "nothing_written": files == []}
+    res["verdict"] = "PASS" if rc == 0 and res["reached_estimator"] and res["nothing_written"] else "STOP"
+    return res
+
+
+def run_debug(g: dict, a, root: Path, record: dict) -> bool:
+    os.environ[DRY_ENV] = "1"                       # set HERE only, after mode_guard; inherited by every srun step
+    logs = root / "logs"
+    logs.mkdir()
+    ok = True
+    mine = debug_members(g["members"])
+    record["members"] = [m["name"] for m in mine]
+    for w0 in range(0, len(mine), rp.LANES):
+        running = []
+        for m in mine[w0:w0 + rp.LANES]:
+            out = root / m["name"]
+            stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
+            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref)
+            out.mkdir(mode=0o700)
+            proc, argv, files = rp.launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
+            record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
+                                             "argv_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
+                                             "start_utc": now()}
+            running.append((m, out, proc, files, time.monotonic()))
+        for m, out, proc, files, started in running:
+            code = proc.wait()
+            for fh in files:
+                fh.close()
+            row = record["attempts"][m["name"]]
+            row.update(seconds=round(time.monotonic() - started, 3), end_utc=now(),
+                       **debug_checks(m, out, logs / m["name"], code))
+            ok &= row["verdict"] == "PASS"
+        print(f"debug wave {w0 // rp.LANES + 1}: " + " ".join(
+            f"{m['name']}={record['attempts'][m['name']]['verdict']}" for m, *_ in running), flush=True)
+    return ok
+
+
+# ---------------------------------------------------------------------------------------------- the members
+
+def set_members(table: dict, which: str) -> list[dict]:
+    if which not in ("rerun", "new"):
+        raise Refused(f"unknown set {which!r}")
+    return [m for m in table["members"] if m["set"] == which]
+
+
+def task_members(members: list[dict], n: int, k: int) -> list[dict]:
+    if not (isinstance(k, int) and 0 <= k and k * n < len(members)):
+        raise Refused(f"task {k} is outside 0..{math.ceil(len(members) / n) - 1}")
+    return members[k * n:(k + 1) * n]
+
+
+def world_argv(table: dict, wrapper: Path) -> list[str]:
+    w, f = table["world"], table["world"]["files"]
+    return ["--npz", f["--npz"], "--bkg", f["--bkg"], "--bank", w["bank"], "--detector-dir", w["detector_dir"],
+            "--pins", str(wrapper / w["pins"]), "--expect-pins-sha256", table["pins_pair"]["new"],
+            "--flux-constraint", f["--flux-constraint"], "--flux-table", f["--flux-table"],
+            "--expect-flux-table-sha256", w["expect_flux_table_sha256"], "--prep", w["prep"],
+            "--manifest", str(wrapper / w["manifest"]), "--expect-manifest-sha256", table["manifest_new_sha256"]]
+
+
+def writer_argv(table: dict, wrapper: Path, member: dict, out) -> list[str]:
+    truth, role, item = mlt.parse_product(member["product"])
+    argv = ["unfold", *world_argv(table, wrapper), "--truth", truth, "--role", role, "--items", item,
+            "--out", str(out), "--threads", str(table["world"]["threads"])]
+    if role == "clipmean":
+        cp = table["clip_prep"][truth]
+        argv += ["--clip-prep", cp["path"], "--expect-clip-prep-sha256", cp["sha256"]]
+    return argv
+
+
+def step_cmd(table: dict, wrapper: Path, producer: Path, refs: Path, member: dict, out, stat_ref) -> list[str]:
+    cmd = [str(wrapper / PKG / "ll5d_step.py"), "--producer", str(producer), "--cv", table["cv"]["path"],
+           "--cv-sha256", table["cv"]["sha256"], "--", str(wrapper / WRAPPER), "run", "--definition", DEFINITION,
+           "--producer-repo", str(producer), "--code-reference", str(refs / member["code_reference"])]
+    if member["set"] == "new":
+        cmd += ["--stat-reference-argv", str(stat_ref)]
+    return [*cmd, "--", *writer_argv(table, wrapper, member, out)]
+
+
+def attempt(member: dict) -> dict:
+    truth, role, _ = mlt.parse_product(member["product"])
+    return {"attempt": member["name"], "writer": WRITER, "verdict_rule": "ens-stdout", "member": member["name"],
+            "repeat": {"record": f"ensemble-union/RUN-{truth}-{role}-*-*.json", "products": [member["product"]],
+                       "bitwise": ["ensemble-union/*.union.npz"]}}
+
+
+def stat_reference(table: dict, wrapper: Path, member: dict, root: Path) -> Path:
+    """The same tune's id-1 stat argv (A2 §3), built by the same code as every call, at ROOT/stat-reference/."""
+    by_name = {m["name"]: m for m in table["members"]}
+    ref = by_name[member["stat_reference"]]
+    path = root / "stat-reference" / f"{ref['name']}.json"
+    if not path.exists():
+        path.parent.mkdir(exist_ok=True)
+        with open(path, "x") as fh:
+            json.dump(writer_argv(table, wrapper, ref, root / ref["name"]), fh)
+    return path
+
+
+# ---------------------------------------------------------------------------------------------- the checks
+
+def check_sources(table: dict, wrapper: Path) -> None:
+    for k, src in table["sources"].items():
+        committed(wrapper, src, f"table source {k}")
+    # C-RERUN's manifest is the generator's output, committed beside it: its bytes must be the table's
+    committed(wrapper, {"path": table["rerun_manifest"], "sha256": table["rerun_manifest_sha256"]}, "the rerun manifest")
+    a3 = (wrapper / table["sources"]["a3"]["path"]).read_text()
+    old = mlt.pins_old_from_a3(a3)
+    if not (old == table["pins_pair"]["old"] == table["sources"]["pins_old"]["sha256"]):
+        raise Refused("the old pins sha256 extracted from A3 §6 is not the old pins file's or the table's")
+    if table["pins_pair"]["new"] != table["sources"]["pins_new"]["sha256"] or old == table["pins_pair"]["new"]:
+        raise Refused("the new pins sha256 is not the committed new pins file's")
+
+
+def check_producer(table: dict, producer: Path) -> None:
+    on_disk = sorted(str(p.relative_to(producer)) for p in (producer / "nd-unfolding").glob("*.py"))
+    if on_disk != sorted(table["producer_code_sha256"]):
+        raise Refused("the producer's nd-unfolding/*.py set is not the table's")
+    for rel, digest in table["producer_code_sha256"].items():
+        if rp.sha256_file(producer / rel) != digest:
+            raise Refused(f"{rel} at the producer is not {digest}")
+    f1 = table["f1_prep_sums"]
+    if rp.sha256_file(producer / f1["path"]) != f1["sha256"]:
+        raise Refused("f1-prep-SHA256SUMS at the producer is not the committed one")
+
+
+def reads_of(table: dict) -> list[str]:
+    w = table["world"]
+    return [*table["reads_receipted"], table["cv"]["path"], w["bank"], w["detector_dir"],
+            *(c["path"] for c in table["clip_prep"].values())]
+
+
+def check_reads(table: dict, wrapper: Path, members: list[dict], producer: Path, refs: Path) -> int:
+    roots = rp.fence_roots(wrapper, table["fence"])
+    for path in reads_of(table):
+        if rp.fenced(path, roots) or any(r.startswith(path.rstrip("/") + "/") for r in roots):
+            raise Refused(f"{path} lies under, at or above a cov2d protected path")
+    for m in members:
+        cmd = step_cmd(table, wrapper, producer, refs, m, "/OUT", "/ROOT/stat-reference.json")
+        rp.check_blinding(m["name"], cmd, [], wrapper)
+    rp.check_blinding("reads", [], reads_of(table), wrapper)
+    n = 0
+    for path, row in [*table["reads_receipted"].items(), *((c["path"], c) for c in table["clip_prep"].values()),
+                      (table["cv"]["path"], table["cv"])]:
+        st = os.lstat(path)
+        if (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):
+            raise Refused(f"{path} is not the receipted file (size or mtime_ns differs)")
+        n += 1
+    return n
+
+
+def manifest_lines(raw: bytes) -> dict[str, str]:
+    out = {}
+    for line in raw.decode().splitlines():
+        if not line.strip():
+            continue
+        m = re.fullmatch(r"([0-9a-f]{64})  (/\S+)", line)
+        if not m or m.group(2) in out:
+            raise Refused(f"malformed or duplicate manifest line: {line[:200]}")
+        out[m.group(2)] = m.group(1)
+    return out
+
+
+def relocation(table: dict, table_ref: dict, wrapper: Path, python: str, out: Path) -> str:
+    """A3 §6: the verdict ``rerun-check`` receives is PASS only from tier3's ``verify-verdict`` (rc 0, one line PASS)."""
+    chk, ver = table["sources"]["a3_checker"], table["sources"]["a3_verdict"]
+    committed(wrapper, chk, "the A3 relocation verifier")
+    committed(wrapper, ver, "the A3 relocation verdict")
+    argv = [python, "-I", "-B", str(wrapper / chk["path"]), "verify-verdict", "--verdict", str(wrapper / ver["path"]),
+            "--verdict-sha256", ver["sha256"], "--old-pins-sha256", table["pins_pair"]["old"],
+            "--new-pins-sha256", table["pins_pair"]["new"]]
+    r = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    verdict = "PASS" if r.returncode == 0 and r.stdout.splitlines() == ["PASS"] else "FAIL"
+    with open(out, "x") as fh:
+        json.dump({"schema": "ll5d-relocation-verify/1", "verdict": verdict, "rc": r.returncode, "argv": argv,
+                   "stdout": r.stdout[-2000:], "stderr": r.stderr[-2000:], "checker": chk, "verdict_file": ver,
+                   "table": table_ref}, fh, indent=1, sort_keys=True)
+    if verdict != "PASS":
+        raise Refused(f"A3 §6's verify-verdict did not pass (rc {r.returncode}): {r.stdout.strip()[-300:]}")
+    return verdict
+
+
+def gates(a, out_reloc: Path) -> dict:
+    table, table_ref = load_named(a.table, "ensemble-ll5d-launch/1")
+    wrapper = a.wrapper.resolve()
+    check_sources(table, wrapper)
+    plan_out, plan_ref = None, None
+    if a.which != "debug":                           # the plan binds the debug receipt, so the debug pass has none
+        plan, plan_ref = load_named(a.plan, "ensemble-ll5d-plan/1")
+        plan_out = check_plan(plan, a.set, table, table_ref, wrapper)
+    check_producer(table, a.producer)
+    members = set_members(table, a.set)
+    n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
+    verdict = relocation(table, table_ref, wrapper, a.python, out_reloc)
+    return {"table": table, "table_ref": table_ref, "plan": plan_out, "plan_ref": plan_ref, "wrapper": wrapper,
+            "members": members, "n_reads": n_reads, "relocation_verdict": verdict}
+
+
+# ---------------------------------------------------------------------------------------------- the passes
+
+def first_pass(g: dict, a, root: Path) -> dict:
+    table, wrapper = g["table"], g["wrapper"]
+    sys.path.insert(0, str(a.producer / "nd-unfolding"))
+    import fd_1b_inv as inv
+    import ll5d
+    import ll5d_b
+    pins = json.loads((wrapper / table["world"]["pins"]).read_bytes())
+    bad = []
+    for path, row in pins["files"].items():
+        try:
+            st = os.lstat(path)
+            if not (os.path.isfile(path) and not os.path.islink(path)
+                    and (st.st_size, st.st_mtime_ns) == (row["size"], row["mtime_ns"])):
+                bad.append(path)
+        except OSError:
+            bad.append(path)
+    rec = {"pinned_files": len(pins["files"]), "pinned_bad": bad[:20], "n_pinned_bad": len(bad)}
+    rec["cv_sha256"] = inv.sha256_noatime(Path(table["cv"]["path"]))
+    manifest = manifest_lines((wrapper / table["world"]["manifest"]).read_bytes())
+    tdw = {}
+    for tag in ll5d.GEANT_BANK_TAGS:
+        p = f"{table['world']['bank']}/{tag}_tdw.npy"
+        tdw[p] = {"sha256": inv.sha256_noatime(Path(p)), "manifest": manifest.get(p)}
+    rec["tdw"] = tdw
+    ap = argparse.ArgumentParser()
+    ll5d_b._world_args(ap)
+    started = time.monotonic()
+    world, _ = ll5d.load_world(ap.parse_args(world_argv(table, wrapper)))
+    rec["load_world"] = {"seconds": round(time.monotonic() - started, 3), "keys": sorted(world)}
+    rec["atime"] = inv.atime_check()
+    rec["checks"] = {
+        "pinned_files": not bad and len(pins["files"]) == 701,
+        "cv": rec["cv_sha256"] == table["cv"]["sha256"],
+        "tdw_six": len(tdw) == 6 and all(v["sha256"] == v["manifest"] == ll5d.TDW_REF_SHA256 for v in tdw.values()),
+        "load_world": True,
+        "atime_unmoved": not rec["atime"]["moved"],
+    }
+    rec["pass_all"] = all(rec["checks"].values())
+    return rec
+
+
+def side_controls(out: Path, member: dict, record_glob: str) -> dict:
+    hits = sorted(out.glob(record_glob))
+    if len(hits) != 1:
+        return {"pass": False, "why": f"{len(hits)} run records"}
+    rec = json.loads(hits[0].read_text())
+    sides = [s for s in rec.get("side_files") or [] if s.get("product") == member["product"]]
+    if len(sides) != 1:
+        return {"pass": False, "why": f"{len(sides)} side file entries for {member['product']}"}
+    _, role, _ = mlt.parse_product(member["product"])
+    want = [*RESULT_CONTROLS, *(TRUTH_CONTROLS if role in XTRUE_ROLES else ())]
+    got = sides[0].get("controls") or {}
+    missing = [k for k in want if (got.get(k) or {}).get("pass") is not True]
+    return {"pass": not missing, "required": want, "failed_or_missing": missing}
+
+
+def member_checks(g: dict, a, member: dict, out: Path, root: Path) -> dict:
+    table, wrapper = g["table"], g["wrapper"]
+    res = {"exact_products": sorted(p.name for p in out.glob("*.npz")) == [member["product"]]}
+    res["side_controls"] = side_controls(out, member, attempt(member)["repeat"]["record"])
+    if member["set"] == "rerun":
+        saved = a.refs / table["ref_dir"]
+        o = root / "rerun" / f"{member['name']}.json"
+        o.parent.mkdir(exist_ok=True)
+        r = subprocess.run([a.python, "-B", str(wrapper / WRAPPER), "rerun-check", "--remade", str(out),
+                            "--saved", str(saved), "--manifest", str(wrapper / table["rerun_manifest"]),
+                            "--out", str(o), "--pins-old", table["pins_pair"]["old"],
+                            "--pins-new", table["pins_pair"]["new"], "--relocation-verdict", g["relocation_verdict"]],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        doc = json.loads(o.read_text()) if o.is_file() else {}
+        res["rerun"] = {"rc": r.returncode, "n_checked": doc.get("n_checked"), "stdout": r.stdout.strip()[-300:],
+                        "pass": r.returncode == 0 and doc.get("pass") is True and doc.get("n_checked") == 1}
+        try:
+            with zipfile.ZipFile(out / member["product"]) as z1, zipfile.ZipFile(saved / member["product"]) as z2:
+                res["zip_members"] = sorted(z1.namelist()) == sorted(z2.namelist())
+        except (OSError, zipfile.BadZipFile):
+            res["zip_members"] = False
+    else:
+        import numpy as np
+        try:
+            with np.load(out / member["product"], allow_pickle=False) as z:
+                meta = json.loads(str(z["meta"]))
+            res["pins_sha256"] = meta.get("pins_sha256") == table["pins_pair"]["new"]
+        except (OSError, ValueError, KeyError):
+            res["pins_sha256"] = False
+    res["pass"] = all(v if isinstance(v, bool) else v.get("pass") for k, v in res.items())
+    return res
+
+
+def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bool:
+    logs = root / "logs"
+    logs.mkdir()
+    ok = True
+    for w0 in range(0, len(members), rp.LANES):
+        running = []
+        for m in members[w0:w0 + rp.LANES]:
+            out = root / m["name"]
+            stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
+            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref)
+            out.mkdir(mode=0o700)
+            proc, argv, files = rp.launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
+            record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
+                                             "start_utc": now()}
+            running.append((m, out, proc, files, time.monotonic()))
+        for m, out, proc, files, started in running:
+            code = proc.wait()
+            for fh in files:
+                fh.close()
+            row = record["attempts"][m["name"]]
+            row.update(rc=code, seconds=round(time.monotonic() - started, 3), end_utc=now(),
+                       **rp.read_record(out, attempt(m), logs / m["name"], code))
+            row["checks"] = member_checks(g, a, m, out, root)
+            if row["verdict"] == "PASS" and not row["checks"]["pass"]:
+                row["verdict"] = "STOP"
+            ok &= code == 0 and row["verdict"] == "PASS"
+        print(f"wave {w0 // rp.LANES + 1}: " + " ".join(f"{m['name']}=rc{record['attempts'][m['name']]['rc']}"
+                                                    for m, *_ in running), flush=True)
+    return ok
+
+
+def base_record(g: dict, a, which: str) -> dict:
+    return {"schema": "ensemble-ll5d-run/1", "pass": which, "set": a.set, "task": a.task,
+            "table": g["table_ref"], "plan": g["plan_ref"], "producer_commit": g["table"]["producer_commit"],
+            "code": code_digests(g["wrapper"]), "deploy_commit": deploy_head(g["wrapper"]),
+            "relocation_verdict": g["relocation_verdict"],
+            "slurm_job": os.environ.get("SLURM_JOB_ID"), "array_job": os.environ.get("SLURM_ARRAY_JOB_ID"),
+            "node": os.environ.get("SLURMD_NODENAME"), "hostname": socket.gethostname(),
+            "python": sys.version.split()[0], "start_utc": now(), "attempts": {}}
+
+
+def write_json_x(path: Path, doc: dict) -> None:
+    with open(path, "x") as fh:
+        fh.write(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+
+
+def parse(argv):
+    ap = argparse.ArgumentParser(allow_abbrev=False)
+    ap.add_argument("--pass", dest="which", choices=("preflight", "first", "main", "repeat", "debug"), required=True)
+    ap.add_argument("--set", required=True, choices=("rerun", "new"))
+    ap.add_argument("--pw", type=Path, required=True)
+    ap.add_argument("--wrapper", type=Path, required=True)
+    ap.add_argument("--producer", type=Path, required=True)
+    ap.add_argument("--refs", type=Path, required=True)
+    ap.add_argument("--table", required=True, help="PATH:SHA256")
+    ap.add_argument("--plan", default=None, help="PATH:SHA256 (every pass but debug)")
+    ap.add_argument("--task", type=int, default=None)
+    ap.add_argument("--srun-json", default=json.dumps(rp.SRUN))
+    ap.add_argument("--python", default=sys.executable)
+    a = ap.parse_args(argv)
+    a.srun = json.loads(a.srun_json)
+    if not isinstance(a.srun, list) or not all(isinstance(t, str) for t in a.srun):
+        ap.error("--srun-json must be a JSON list of strings")
+    if a.which in ("main", "repeat") and a.task is None:
+        env = os.environ.get("SLURM_ARRAY_TASK_ID", "")
+        if not env.isdigit():
+            ap.error("--task or SLURM_ARRAY_TASK_ID is needed on the main and repeat passes")
+        a.task = int(env)
+    if a.which in ("preflight", "first", "debug") and a.task is not None:
+        ap.error("--task is given only on the main and repeat passes")
+    if (a.plan is None) != (a.which == "debug"):
+        ap.error("--plan is given on every pass but debug, and never on debug")
+    a.producer, a.refs, a.pw = a.producer.resolve(), a.refs.resolve(), a.pw.resolve()
+    return a
+
+
+def main(argv=None) -> int:
+    a = parse(argv)
+    try:
+        if not a.pw.is_dir():
+            raise Refused(f"{a.pw} is not a directory")
+        mode_guard(a)
+        root = {"preflight": a.pw / "preflight", "first": a.pw / "first", "debug": a.pw / "debug",
+                "main": a.pw / "main" / f"task-{a.task}", "repeat": a.pw / "repeat" / f"task-{a.task}"}[a.which]
+        if root.exists():
+            raise Refused(f"{root} exists")
+        root.parent.mkdir(exist_ok=True)
+        root.mkdir()
+        g = gates(a, root / "relocation-check.json")
+        record = base_record(g, a, a.which)
+        if a.which == "debug":
+            record["schema"] = DEBUG_RECEIPT
+            record["dry_run_env"] = "1"
+            record["pass_all"] = run_debug(g, a, root, record)
+            record["end_utc"] = now()
+            write_json_x(root / "debug-run.json", record)
+            print(f"ll5d debug: {'PASS' if record['pass_all'] else 'FAIL'}", flush=True)
+            return 0 if record["pass_all"] else 3
+        n = g["plan"]["members_per_task"]
+        print(f"gates: set {a.set}, {g['plan']['n_members']} members, {g['plan']['n_tasks']} tasks of {n}, "
+              f"{g['n_reads']} reads checked, relocation {g['relocation_verdict']}", flush=True)
+        if a.which == "preflight":
+            record.update(plan_summary={k: v for k, v in g["plan"].items() if k != "gates"}, gates=g["plan"]["gates"],
+                          pass_all=True)
+            write_json_x(root / "preflight.json", record)
+            print(json.dumps({"preflight": "PASS", "n_tasks": g["plan"]["n_tasks"],
+                              "reserved_node_h": g["plan"]["reserved_node_h"],
+                              "time_limit": g["plan"]["time_limit"], "first_time_limit": g["plan"]["first_time_limit"],
+                              "array_max_concurrent": g["plan"]["array_max_concurrent"]}), flush=True)
+            return 0
+        if a.which == "first":
+            record.update(first=first_pass(g, a, root))
+            record["pass_all"] = record["first"]["pass_all"]
+            write_json_x(root / "launch-run.json", record)
+            print(f"first: {'PASS' if record['pass_all'] else 'FAIL'}", flush=True)
+            return 0 if record["pass_all"] else 3
+        first = json.loads((a.pw / "first" / "launch-run.json").read_text())
+        if not (first.get("pass_all") is True and first.get("table") == g["table_ref"] and first.get("plan") == g["plan_ref"]):
+            raise Refused("the first step's record is not a PASS on this table and plan")
+        mine = task_members(g["members"], n, a.task)
+        if a.which == "main":
+            record["members"] = [m["name"] for m in mine]
+            ok = run_members(g, a, root, mine, record)
+        else:
+            main_root = a.pw / "main" / f"task-{a.task}"
+            main_rec = json.loads((main_root / "launch-run.json").read_text())
+            if not (main_rec.get("pass") == "main" and main_rec.get("table") == g["table_ref"]
+                    and main_rec.get("plan") == g["plan_ref"] and main_rec.get("task") == a.task):
+                raise Refused("the main element's record is not this table, plan and task")
+            if not main_rec.get("node") or main_rec["node"] == record["node"]:
+                raise Refused(f"the witness would run on {record['node']}, main element {a.task}'s node")
+            witness = [mine[0]]
+            record["members"] = [witness[0]["name"]]
+            ok = run_members(g, a, root, witness, record)
+            sys.path.insert(0, str(g["wrapper"] / "nd-unfolding/ensemble"))
+            import ensemble_common as common
+            result, rep_ok = rp.c_repeat([attempt(witness[0])], main_rec, record, main_root, root, common)
+            record["c_repeat"] = {"pass": rep_ok, "attempts": result}
+            ok &= rep_ok
+            print(f"C-REPEAT {'PASS' if rep_ok else 'FAIL'}", flush=True)
+        record["pass_all"] = ok
+        record["end_utc"] = now()
+        write_json_x(root / "launch-run.json", record)
+        print(f"ll5d launch {a.which} task {a.task}: {'PASS' if ok else 'FAIL'}", flush=True)
+        return 0 if ok else 3
+    except (Refused, OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

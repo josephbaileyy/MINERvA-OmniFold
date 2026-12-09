@@ -1,5 +1,12 @@
 # m5–m7 re-pilot package (limitation-resolver, 2026-12-09)
 
+> **Status, 2026-12-09:** this package's m5–m7 re-pilot will NOT be launched. The pilot's jobs died at the table
+> step: `ensemble_data`'s guard refused its own plain read of `argv.json` under the /pscratch deploy (make-table
+> rc 8 after 3 s; ibu-chi's incident report). This package runs that same table step, so it would die at the same
+> point. The director ruled ONE combined re-pilot of members 1–7, built by ibu-chi from the pilot's own tables after
+> the fix and behind a debug-QOS smoke. `tables/final-members.json` (the final same-code pilot) is unaffected and
+> current.
+
 The director's decision (A) of 2026-12-09 puts C-UNION (b) in `ens_capture.side()`, on PR
 lane/ens-capture-union-b-20261209. That PR also carries the fixes from its read 1: the union controls run on the side
 file as read back; a truth capture serves one product unless the writer declares a reuse key; each wrapper's
@@ -100,8 +107,15 @@ the pilot's own `make_lr_tables.convert` from its committed rows, and requires t
 - **Why genie_mec:** it is the J5 vertex step that finished first. The three vertex steps shared one job and one start
   (pv-ladder `RUN.md`), and the committed stat receipt `fd/receipts-ref-g1/atime/stat-all-20261105T154245Z.txt` gives
   it the earliest mtime. Per-step `seconds_unfold` exists only in the products' metas, which are on HPSS.
-- **Waves:** `run_pilot.load_tables` allows at most LANES = 4 attempts per wave, so m7b and m7g form wave 3. Each job is
-  then the table step plus two waves, about 0.8 h, within the pilot's TL of 1.5 h.
+- **Waves:** `run_pilot.load_tables` allows at most LANES = 4 attempts per wave, counted across ALL tables of the job.
+  The pilot's tables load into one job (`pilot_login.sh:30`, `:126`, `:130`; ibu-chi, 2026-12-09). So with members
+  1–4 in the same pilot, each job runs the table step plus THREE waves:
+  - wave 1: m1–m4 float32;
+  - wave 2: m1-float64, m5, m6, m7;
+  - wave 3: m7b, m7g.
+  The time against the pilot's TL (1.5 h) is not assumed. It is derived from the re-pilot's measured per-wave times
+  once its fetch lands. (Corrected 2026-12-09: an earlier version said two waves and about 0.8 h, with no measured
+  basis.)
 - **Not yet checked:** that `genie_mec.json` is present on pscratch. The staging existence list covered `nuwro.json`
   only, so the final pilot's login must stat it, or stage it from the `pvl_prep` tar, before any submit.
 - **Not yet built:** the final pilot's own login, fetch and launcher, and its roster with any other lane's members.
