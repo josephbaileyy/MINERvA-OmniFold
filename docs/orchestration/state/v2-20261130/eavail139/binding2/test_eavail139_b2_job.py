@@ -267,6 +267,41 @@ class TestVerify(unittest.TestCase):
         self.assertIn("not the recorded", r.stop())
         self.assertTrue(r.cfs.is_file())                          # never deleted: it is not ours
 
+    def test_verify_and_consume_never_list_or_walk_when_run(self):
+        """MAJOR 4 (read b2-a1-r1): behavioural, not a source grep: every listing, walk and glob entry point is
+        recorded while the verify and consume steps run (a helper that walked would show here)"""
+        import glob as glob_mod
+        r = Rig()
+        calls, saved = [], []
+        targets = [(os, "listdir"), (os, "scandir"), (os, "walk"), (os, "fwalk"), (glob_mod, "glob"),
+                   (glob_mod, "iglob"), (Path, "iterdir"), (Path, "glob"), (Path, "rglob")]
+        orig_v, orig_c = job.step_verify, job.step_consume
+
+        def watched(fn):
+            def run(*a, **k):
+                for mod, name in targets:
+                    f = getattr(mod, name)
+                    saved.append((mod, name, f))
+
+                    def rec(*x, _n=name, _f=f, **y):
+                        calls.append(_n)
+                        return _f(*x, **y)
+                    setattr(mod, name, rec)
+                try:
+                    return fn(*a, **k)
+                finally:
+                    while saved:
+                        mod, name, f = saved.pop()
+                        setattr(mod, name, f)
+            return run
+        job.step_verify, job.step_consume = watched(orig_v), watched(orig_c)
+        try:
+            rc = r.run(input_steps(r))
+        finally:
+            job.step_verify, job.step_consume = orig_v, orig_c
+        self.assertEqual(rc, 0, r.stop())
+        self.assertEqual(calls, [])
+
     def test_verify_and_consume_never_list_or_walk(self):
         src = (HERE / "eavail139_b2_job.py").read_text()
         body = src[src.index("def open_source"):src.index("def step_cnull")]
@@ -875,6 +910,44 @@ class TestToolsAndPreflight(unittest.TestCase):
 
 class TestEndpointChain(unittest.TestCase):
     """The production step chain for one endpoint, as make_config_b2.py writes it, end to end."""
+
+    def test_the_generated_plan_runs_clean_through_its_check_step(self):
+        """MAJOR 4 (read b2-a1-r1): the plan make_config_b2 itself writes (endpoint_steps and make_cfg's check step,
+        with the patch's declared inputs, pins and --protected-list), not a hand-built one, run end to end with the
+        fake tools at the deploy paths the plan names; only the NERSC roots are repointed into the rig"""
+        import make_config_b2 as mk
+        r = Rig()
+        keep = {k: getattr(mk, k) for k in ("CFSDIR", "S8_DUMPS", "CVOMNI")}
+        mk.CFSDIR, mk.S8_DUMPS, mk.CVOMNI = str(r.root / "cfs"), str(r.s8), str(r.cv)
+        try:
+            root = r.root / "gen"
+            deploy = root / "deploy"
+            tool = deploy / "nd-unfolding" / "eavail139_patch.py"
+            cx = deploy / mk.BINDING / "eavail139_cexact.py"
+            for f in (tool, cx):
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(FAKE_TOOL)
+            pl = deploy / mk.BINDING / "protected-list.txt"
+            pl.write_text(f"# list\n{r.prot}\n")
+            (root / "E" / "out").mkdir(parents=True)
+            s8 = {"E": (sha(r.s8 / "lat_E.npz"), sha(r.s8 / "lat_E_bkg.npz"), "s8rec/E.json", "0" * 64)}
+            cfg = mk.make_cfg("pilot", "E", str(root), [str(r.prot)], sha(pl), {str(tool): sha(tool), str(cx): sha(cx)},
+                              "ROOT", {"E": (r.cfs.name, sha(r.cfs))}, {"E": sha(r.s8 / "lat_E.npz")}, sha(r.cv), s8)
+        finally:
+            for k, v in keep.items():
+                setattr(mk, k, v)
+        base = r.cfg([])
+        cfg.update({k: base[k] for k in ("python", "python_version", "env_prefix", "compute_host_prefix")})
+        cfg["pscratch_root"] = str(r.root)
+        self.assertEqual([s["kind"] for s in cfg["steps"]],
+                         ["verify", "consume", "consume", "cnull", "bkgrec", "tool", "tool", "tool"])
+        rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+        self.assertEqual(rc, 0, out)
+        log = json.loads((root / "E" / "out" / "steps.json").read_text())
+        self.assertEqual([x["step"] for x in log],
+                         ["verify-E", "consume-npz-E", "consume-bkg-E", "cnull-E", "bkg-E", "patch-E", "cexact-E",
+                          "check"])
+        self.assertTrue(json.loads((root / "E" / "out" / "protected-end.json").read_text())["complete"])
 
     def test_the_full_chain_runs_clean(self):
         r = Rig()

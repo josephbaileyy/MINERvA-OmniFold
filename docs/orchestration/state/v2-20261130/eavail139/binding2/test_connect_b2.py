@@ -462,19 +462,56 @@ class TestSubmit(RigCase):
             self.assertEqual(rc, 0 if ok else 7, (used, out))
             self.assertIn(f"keep {keep} bytes each, deploy {deploy}", (r.t / "OUT" / "quota.txt").read_text())
 
-    def test_the_quota_code_takes_no_stage_operand(self):
-        """the template's own quota code, run on a recorded snapshot: N = 9 and PAR 3 give par.txt 3 (no cap)"""
+    @staticmethod
+    def quota_code():
+        """the template's own quota code (the shell's single quote ends it)"""
         lines = (HERE / "eavail139_b2_connect.template.sh").read_text().splitlines()
         i = next(k for k, l in enumerate(lines) if l.startswith("U = {")) - 1
         j = next(k for k, l in enumerate(lines) if k > i and l.startswith("open(sys.argv[3]"))
-        code = "\n".join(lines[i:j] + [lines[j].split("'", 1)[0]])     # the shell quote ends the code
+        return "\n".join(lines[i:j] + [lines[j].split("'", 1)[0]])
+
+    def run_quota(self, used, par, keep, n, deploy):
         td = tempfile.TemporaryDirectory(); self.addCleanup(td.cleanup)
-        sq, par = Path(td.name) / "sq.txt", Path(td.name) / "par.txt"
-        sq.write_text(quota("17.00"))
-        p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(sq), "3", str(par), str(3125732408), "9",
-                            str(10**9)], capture_output=True, text=True)
-        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        self.assertEqual(par.read_text(), "3\n")
+        sq, pf = Path(td.name) / "sq.txt", Path(td.name) / "par.txt"
+        sq.write_text(quota(used))
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", self.quota_code(), str(sq), str(par), str(pf), str(keep),
+                            str(n), str(deploy)], capture_output=True, text=True)
+        return p.returncode, p.stdout + p.stderr, (pf.read_text() if pf.exists() else None)
+
+    @staticmethod
+    def room(used, keep, n, deploy):
+        """ROOM from the recorded row's printed quota (20.00 TiB, lowered one printed unit) and a used value printed
+        with len(decimals) digits (its pad is one unit of that precision)"""
+        dec = len(used.split(".")[1])
+        return 0.90 * (20.00 - 0.01) * 2**40 - (float(used) + 10**-dec) * 2**40 - n * keep - deploy
+
+    def test_the_quota_code_takes_no_stage_operand(self):
+        """the template's own quota code, run on a recorded snapshot: N = 9 and PAR 3 give par.txt 3 (no cap), at the
+        largest used that fits, where the retired stage cap floor(room / 53,845,919,075) would have lowered PAR"""
+        keep, n, deploy, old_stage = 3125732408, 9, 10**9, 53845919075
+        used = max((f"{u / 100:.2f}" for u in range(1600, 1800) if self.room(f"{u / 100:.2f}", keep, n, deploy) >= 0),
+                   key=float)
+        self.assertLess(self.room(used, keep, n, deploy) // old_stage, 3)        # the old cap would differ here
+        rc, out, par = self.run_quota(used, 3, keep, n, deploy)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(par, "3\n")
+
+    def test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone(self):
+        """MAJOR 4 (read b2-a1-r1): at 0.01 TiB the grid is coarser than KEEP_BYTES (3.1 GB) and DEPLOY_BYTES (2.0 GB),
+        so a dropped term could leave every case unchanged. With used printed to 4 decimals (the recorded row, used
+        value only, D3) the grid is 0.0001 TiB; for each term a used value whose ROOM is in [-3/4, -1/4] of that term
+        must refuse (it would fit without the term), and one in [1/4, 3/4] must fit"""
+        sys.path.insert(0, str(HERE))
+        import fill_connect_b2 as fill
+        keep, deploy, n = int(fill.KEEP_BYTES), fill.deploy_bytes(), 1
+        grid = [f"{u / 10000:.4f}" for u in range(170000, 180000)]
+        for term in (keep, deploy):
+            for lo, hi, ok in ((-0.75, -0.25, False), (0.25, 0.75, True)):
+                used = next(u for u in grid if lo * term <= self.room(u, keep, n, deploy) <= hi * term)
+                rc, out, par = self.run_quota(used, 1, keep, n, deploy)
+                self.assertEqual(rc == 0, ok, (term, used, out))
+                if not ok:
+                    self.assertIn("does not fit under 90%", out)
 
     def test_cpu_balance_gate_with_both_recorded_iris_reads(self):
         """the director, 2026-12-05: held = 7200 s x 1 node = 2.00 node-h; 11-24 leaves 630.4 and 12-05 86.4"""
@@ -505,6 +542,20 @@ class TestSubmit(RigCase):
             self.assertIn(rc, (6, 7), (sc, out))
             self.assertIn(why, out, sc)
             self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), sc)
+
+    def test_the_symlink_check_names_every_consume_src(self):
+        """MAJOR 4 (read b2-a1-r1): the stub answers any SYMLINK-COMPONENT command, so the command itself must be shown
+        to carry each config's consume sources (section 8's dumps) and the pscratch root"""
+        r = self.make()
+        rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+        self.assertEqual(rc, 0, out)
+        cmd = [c for c in r.calls() if "SYMLINK-COMPONENT" in c]
+        self.assertEqual(len(cmd), 1)
+        cfgs = sorted((r.clone / B).glob("config-pilot-*.json"))
+        srcs = [s["src"] for c in cfgs for s in json.loads(c.read_text())["steps"] if s["kind"] == "consume"]
+        self.assertEqual(len(srcs), 2 * len(cfgs))
+        for p in srcs + ["/pscratch/sd/j/josephrb"]:
+            self.assertIn(f" {p} ", f" {cmd[0].split('for p in ', 1)[1].split('; do', 1)[0]} ", p)
 
     def test_a_symlinked_input_component_refuses(self):
         r = self.make({"canonical_out": "SYMLINK-COMPONENT /pscratch/sd/j/josephrb/MINERvA-OmniFold\n", "canonical_rc": 1})

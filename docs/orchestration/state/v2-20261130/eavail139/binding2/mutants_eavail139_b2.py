@@ -46,7 +46,9 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
 TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            "cexact": ("eavail139_cexact.py", "test_eavail139_cexact.py"),
            "fill": ("fill_connect_b2.py", "test_fill_b2.py"),
-           "make": ("make_config_b2.py", "test_fill_b2.py")}
+           "make": ("make_config_b2.py", "test_fill_b2.py"),
+           # MAJOR 4 (read b2-a1-r1): the generated plan, run end to end by the driver's suite
+           "makejob": ("make_config_b2.py", "test_eavail139_b2_job.py")}
 SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -218,6 +220,10 @@ MUTANTS = [
     ('job', 'R1_M2_BKG_IDENT_OFF', '(made[0]["ino"], made[0]["dev"], made[0]["size"])', '(st.st_ino, st.st_dev, st.st_size)', 'test_m2_a_bkg_swapped_for_the_same_bytes_refuses'),
     ('job', 'R1_M2_BKG_LOADS_PATH', '            with np.load(f, allow_pickle=False) as z:', '            with np.load(s["bkg"], allow_pickle=False) as z:', 'test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load'),
     ('job', 'R1_M2_BKG_END_IDENT_OFF', '        if ident(os.fstat(f.fileno())) != ident(st):', '        if False:', 'test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load'),
+    ('makejob', 'R1_M4_PLAN_CHECK_CONSUMES_ANOTHER_FIELD', '"consumes": [{"step": f"patch-{e}", "field": "out", "out": v2}]', '"consumes": [{"step": f"patch-{e}", "field": "dst", "out": v2}]', 'test_the_generated_plan_runs_clean_through_its_check_step'),
+    ('makejob', 'R1_M4_PLAN_PATCH_OMNI_UNDECLARED', '         "inputs": [lat, omni], "outputs": [v2], "receipt"', '         "inputs": [lat], "outputs": [v2], "receipt"', 'test_the_generated_plan_runs_clean_through_its_check_step'),
+    ('makejob', 'R1_M4_PLAN_CHECK_PINS_ANOTHER_STEP', '"pins": {v2: {"from_step": f"patch-{e}", "field": "out_sha256"}}', '"pins": {v2: {"from_step": f"cexact-{e}", "field": "out_sha256"}}', 'test_the_generated_plan_runs_clean_through_its_check_step'),
+    ('job', 'R1_M4_VERIFY_LISTS_ITS_DIR', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    fi, before, st0 = open_source(s, src)\n    h, n =', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    os.listdir(os.path.dirname(src))\n    fi, before, st0 = open_source(s, src)\n    h, n =', 'test_verify_and_consume_never_list_or_walk_when_run'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 
