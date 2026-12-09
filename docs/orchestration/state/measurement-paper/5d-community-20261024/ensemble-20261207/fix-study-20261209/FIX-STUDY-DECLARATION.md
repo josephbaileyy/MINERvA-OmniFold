@@ -1,441 +1,609 @@
-# FIX-STUDY DECLARATION, rev 0 (DRAFT): a stabilised estimator for version 2, entering as a later code version
+# FIX-STUDY DECLARATION, rev 1 (DRAFT): a stabilised estimator for version 2, entering as a later code version
 
-**Status: DRAFT for one independent read. Nothing has run, and nothing runs before the director's GO.**
-No step is bound. Each step's code is written and bound after this design is read.
+**Status: DRAFT. Nothing has run, and nothing runs before the director's GO.**
+- No step is bound. Each step's code is written and bound after this design.
+- Rev 0 (`348a3f02`) was read by codex-school (gpt-6.2-sol, high), with the outputs in `read-codex-school-1/`. The
+  verdict was NOT READY (7 blockers, 16 majors, 3 minors). Rev 1 answers every finding;
+  `read-codex-school-1/DISPOSITIONS.txt` maps each finding to its fix.
 
-Drafted by limitation-resolver for the director, 2026-12-09. Citations are to origin/main `00eda69e` unless a line names
-another commit or an open PR.
+**Written by** limitation-resolver for the director, 2026-12-09. Citations are to origin/main `00eda69e` unless a line
+names another commit. Section 0's writer map was re-checked at `34f11696`.
 
 **Authority and scope.**
 - `DECISION-20261207c-joseph-limitations-choices.md` item 2 (O2): both fixes are tested in parallel with the base
-  production. On 2026-12-11 Joseph decides whether version 2 uses either. If he says yes, the affected production
-  reruns with it.
+  production. On 2026-12-11 Joseph decides whether version 2 uses either.
 - The director's brief of 2026-12-09:
   - version 2 runs on the CURRENT estimator;
   - this study runs beside it and enters later as a code version under ENSEMBLE §0.1, before the GPU allocation
-    expires (about one month);
-  - gates first, then (ii) to (v), a backup arm, and a price per step.
-- ENSEMBLE §0.1 (`ENSEMBLE-DECLARATION.md:133-138`): an estimator fix is a new code version with no saved reference.
-  It gets its own validation package (§7 item 7, `:717`). C-SAMECODE then takes that package as its reference
-  (`:144`).
+    expires (about one month).
+- ENSEMBLE §0.1 (`ENSEMBLE-DECLARATION.md:133-138`): an estimator fix is a new code version, with its own validation
+  package (§7 item 7, `:717`). C-SAMECODE then takes that package as its reference (`:144`).
+- **Data reads** (the director, 2026-12-09, by the delegation of 2026-11-30 (c); only publishing and outside contact
+  stay Joseph's):
+  - no separate yes from Joseph is needed;
+  - each data read (D-STRAD on data, G5, step (v)) needs its own GO from the director, with a short decision record;
+  - Joseph is told.
 
-**CITABLE FOR:** the design, gates, decisions and price of the study, as declared.
+  A3R16's own yes from Joseph (2026-11-28) predates that delegation.
+
+**CITABLE FOR:** the design, gates, decisions and price, as declared.
 
 **NOT CITABLE FOR:**
 - any result;
 - any statement about the real data's rounding spread beyond what a gate below measures;
-- any change to version 2's estimator, to any note or paper wording, or to the records of RS1, ENS1, FD-STAB, s5e or
-  PILOT-FB. An outcome goes to Joseph through the director as an option.
+- any change to version 2's estimator, to any printed number or wording, or to the records of RS1, ENS1, FD-STAB,
+  s5e or PILOT-FB.
 
-**Inputs read for this draft:**
-- ibu-chi's memo, draft PR #1906 at `651e236b` (`ensemble-20261207/memos-20261209/ESTIMATOR-MEMO.md`);
-- REPORT-10, the fact-check of that memo (`~/codex-lane-b/factcheck-memo2/REPORT-10.md`, outside the repo);
-- the outside reviews (`~/director-tools/hub/from-desk/estimator-reviews-20261209.md`). These are INFORMATION ONLY.
-  §11 lists every claim used here, with its check against the repo, or a flag where none was made.
+**Inputs.**
+- ibu-chi's memo, draft PR #1906 at `651e236b`.
+- REPORT-10, outside the repo.
+- The outside reviews (`~/director-tools/hub/from-desk/estimator-reviews-20261209.md`), INFORMATION ONLY. §11 lists
+  each claim used, with its check or a flag.
 
-## 0. A fact the director should see before the gates: version 2's base already has candidate R
+## 0. Version 2's writers already run candidate R
 
-The memo and the 12-07 choice sheet describe "candidate R" as a fix still to test (limitations row B20). On main,
-version 2's writers already run it:
-- the central, stat, seed, lateral and C_resp classes run `s5p_numerics.main` (ENSEMBLE §2's writer table,
-  `ENSEMBLE-DECLARATION.md:211-216`);
-- `s5p_numerics.py:125` allows only `--config R`, which is also the default, and `:158` installs it
-  (`s5e_candidate.install`);
-- the s5p record found that every refinement classifier carries R's 400/31 at random_state 45, with 0 violations over
-  628 products (`RECORD-20260927-s5p-stage2-exit.md`, "Row-order and estimator checks").
+The writer table is ENSEMBLE §2 (`ENSEMBLE-DECLARATION.md:209-224`). Each writer class's refinement, by its own install
+line, at `34f11696`:
 
-So "candidate R" is configuration (e) (`registry/ESTIMATORS.tsv` row `e-R-joint-test`). R was not *adopted* for the
-5D paper: s5e's assessment read A_FAIL on A3 (`OUTCOME-20260926-…:87`). But for version 2's s5p-family writers it is
-the base, not a candidate.
+| writer (classes) | install | refinement |
+|---|---|---|
+| `s5p_numerics.main` (central, stat set A, seeds, laterals, C_resp; and the run-period child) | `s5p_numerics.py:125` allows only `--config R`; `:158` installs it | R |
+| `s5p_universe.main` (universes) | `s5p_universe.py:165`, `:173` | R |
+| `s5e_candidate.main` (F0 rows 1–2) | installs R (`ENSEMBLE-DECLARATION.md:218`) | R |
+| `s5p_nullexp.main` (F0 rows 4–6) | `s5p_nullexp.py:276`, `:287` | R |
+| `pvl_unfold.main` (F0 row 3, model spread) | `pv-ladder/pvl_unfold.py:159-160` installs R for arm e. All six ensemble rows are arm e (`pv-ladder/tasks.tsv:26-31`) | R |
+| `ll5d_b.main` (LL5D) | `ll5d_b.py:298` installs `toys.CONFIG`, which `fd_1b_toys.py:73` sets to "R" | R |
 
-**What this changes in the design.**
-- The R factor of the 2×2 (§4) is still meaningful. Its two levels are:
-  - B0: the refinement at the F2 parameters, 100 trees and 8 leaves (configuration (d));
-  - R: the refinement at 400 trees and 31 leaves (configuration (e)).
-- The question for version 2 becomes "does R's background-bias repair survive the tie fix?" rather than "add R".
-- **Open item O1 for the director:** confirm which refinement level each version-2 writer class runs. The F0 rows run
-  `s5e_candidate.main`, which also installs R (`:218`). `pvl_unfold` and `ll5d_b` are not checked here.
-  <!-- absence-ok: scope of this draft's check, naming the classes it did not inspect -->
+- The pvl and ll5d rows were reported by ens-build (read-only, 2026-12-09), and this lane re-read them at `34f11696`.
+- The s5p record found R's 400/31 at random_state 45 on all 628 products it checked (`RECORD-20260927-s5p-stage2-exit.md:33-34`).
+  That is a historical check. The class map above is the code. The effective flags of each production class are
+  pinned by C-SAMECODE at its pilot (ENSEMBLE §0.1), not here.
 
-## 1. The gates, and the decision each one triggers (step (i))
+**So:**
+- version 2's base is configuration (e), called (T0,R) below;
+- the 2×2's R factor is B0 (100/8, configuration (d)) against R (400/31);
+- the question is whether R's background-bias repair survives the tie fix. The director accepted this framing on
+  2026-12-09.
 
-Each gate has one time, one owner of the reading, and one named outcome per branch. They are adopted, not inherited.
-The memo's precedents (FD-STAB's 0.3/1.0 bars, "no worse at any F0b truth", pseudo-data only) become bound gates here
-only through this declaration's binding. Each states its source.
+## 1. The gates, the routes, and the decision each gate triggers (step (i))
 
-**The fixed estimator.** Every gate grades a configuration fixed before any data read:
-- T1 = PILOT-FB's E1 policy (`max_bin` 255, q_i = i/(n+1)), with the edges built from simulation only (§3);
-- R = 400/31;
-- the OmniFold estimators at F2 (100/8, deterministic, `bin_construct_sample_cnt` = all rows;
-  `s5c_unfold.py:54-60`).
+### 1.1 The candidates, frozen in order before any read
 
-Nothing is tuned on data. A data read (G5, G6) measures only the numerical spread of an already-fixed configuration,
-as s5e's A3 did (`contract-amendment-3-…json`, `criteria.A3`).
+| # | candidate | what it is | eligible for adoption |
+|---|---|---|---|
+| **C1** | (T1, R) | PILOT-FB-S fixed edges (§3) on every LightGBM model; refinement 400/31; OmniFold estimators at F2 (100/8, deterministic, `bin_construct_sample_cnt` = all rows; `s5c_unfold.py:54-60`) | yes |
+| **C2** | H-RFF | the hybrid: T0 loop; the refinement replaced by S-RFF (§6) | yes, if it opens |
+| **C3′** | H-SPL | the hybrid with S-SPL (§6) | yes, if it opens and C2 fails |
+| — | (T1, B0) | a factor cell only | **no.** It drops R, which version 2's base has (§0), and with it B20's repair |
+| — | S-MLP | the reference smooth model (§6) | only under C-REPEAT-DET (§6.3) |
 
-| gate | when | what must hold | if it holds | if it fails |
-|---|---|---|---|---|
-| **G0, the null pair** | step (ii), first | two runs of the current estimator (T0,R), same input, same seed, separate processes, are bitwise equal at every stage traced (bins, model text, raw scores, log-weights) | (ii)'s divergence readings are valid | **STOP: REPEAT BROKEN.** C-REPEAT's premise fails before any estimator question. Report to the director; nothing else in this study runs |
-| **G1, the first divergence** | step (ii) | a reading, not a pass: the stage at which a jittered run first differs from its base, per half-iteration (§2) | **BINS-FIRST** or **SCORES-FIRST** (the K1 channel, at training or at prediction): (iii) runs as declared | **SPLITS-FIRST** (bins equal, trees differ) or **WEIGHTS-FIRST** (scores equal, log-weights differ): fixed bins cannot be the whole fix. (iii) still runs, since it is cheap and bound. The backup arm (§6) opens in parallel, and (iv) waits for the director |
-| **G2, fixed bins remove the spread** | step (iii), PILOT-FB-S | PILOT-FB's own §5.2 outcome, read unchanged, on the sim-built edges: OPTION A or B (S1 band R: at most 10% of (e)'s spread, and S2 STAB_PASS) | T1 enters the 2×2 | OPTION C or D (REDUCED): T1 enters the 2×2, and the backup arm opens. NOT A REMEDY or NOT AN OPTION: the backup arm replaces T1 in the 2×2. Any PILOT-FB gate outcome (INFEASIBLE, NOT REPRODUCED, PREMISE FAILED …): the director decides |
-| **G3, stability on the 2×2's input** | step (iv) | for each T1 cell: FD-STAB's statistic (25 disjoint jitter pairs, mean median ≤ 0.3 and mean max ≤ 1.0 pseudo-σ; `FD-STAB-DECLARATION.md` §4.3) | the cell may be adopted | the cell is NOT ADOPTABLE |
-| **G4, bias no worse, and R's repair survives** | step (iv) | (a) no worse at all 17 F0b truths than (T0,R), version 2's base, by FD-STAB §5.2's measured floor; (b) for the (T1,R) cell: s5e's A1, which is C3 on the 40 fresh nominal background-inclusive experiments (`criteria.A1`, `criteria.C3`) | the cell may be adopted | (a) fails: NOT ADOPTABLE. (b) fails with (a) passing: **R's repair does not survive T1.** The cell is reported; adopting it would trade B20's bias for stability, which is Joseph's call |
-| **G5, the rounding spread on data** | after G3 and G4 pass for (T1,R) | s5e's A3 data clause, unchanged: the edge-safe float32-ulp jitter moves the 153 functionals by ≤ 0.3 data-σ (median) and ≤ 1.0 (max) (`criteria.A3`). R read 0.78 and 2.58; B0 read 0.80 and 2.48 (`OUTCOME-20260926-…:81,92-93`). The 16 cells' V1 (A3R16) is reported beside it | **ADOPTABLE**: the candidate goes to its validation package (G7) and to Joseph's choice | **NOT ADOPTABLE.** Version 2 stays on the current estimator, and A9 stays a stated limitation |
-| **G6, the variance decomposition's control** | step (v) | the nested estimate of the numerical share for (T0,R) reproduces s5p's absorbed share on J (about 37%, `RECORD-20260927-s5p-stage2-exit.md:45`) within its own 90% interval | the decomposition's readings for (T1,R) are reported | **INVALID**: the decomposition is not trusted, and no σ-reduction figure goes to Joseph |
-| **G7, the validation package** | before any production with the fix | ENSEMBLE §0.1: C-REPEAT on every writer, every internal control, and the declared comparison with the unfixed result, which is a measurement, not a gate (`ENSEMBLE-DECLARATION.md:133-138`, `:146`) | the fix's production may be launched on the director's GO | no production with the fix |
+- Each candidate's configuration, edge files, basis and λ are fixed and hashed before its first gate. Nothing is
+  tuned on data.
+- **One real-data trial per candidate.** G5 runs at most once per candidate, in the order above. A G5 FAIL ends that
+  candidate. Only the next candidate in the order may have a G5 trial, and only if its own G3 and G4 have passed.
 
-**The 2026-12-11 decision, by what will exist then.**
-- **If G5 has not read ADOPTABLE by 12-11** (the likely case; §8 has the calendar): the record supports only "not yet".
-  Version 2 starts on the current estimator. A candidate that later reads ADOPTABLE and passes G7 enters as its own
-  code version under §0.1, before the GPU allocation expires. This is ibu-chi's suggested default (memo, "Director's
-  recommendation slot").
-- **If G5 has read ADOPTABLE by 12-11:** the choice is Joseph's, with G4(b)'s reading and G6's σ figure beside it.
+### 1.2 The route, one per eligible candidate
 
-**What no gate here decides:** coverage, the bias term (row A3), and model dependence on data. G4 compares the fixed
-cell with the present one at the F0b truths, but it does not re-grade the paper's closure. ENSEMBLE's coverage and
-closure families run on whichever code version production uses.
+C1: G0 → G1 → G2 → G3 → G4 → G5 → G7. C2 and C3′: G3 → G4 → G5 → G7 (no G0–G2; they have no fixed bins).
+
+**Owners.**
+- This lane computes each reading.
+- The director rules on every INVALID, INCOMPLETE and STOP: one rerun, an amendment, or the end of the route.
+- Joseph rules only where a branch names him.
+
+**Precedence.** Within a gate, the first outcome below that applies is the gate's outcome. Across gates, a route
+stops at its first non-passing gate, except where a branch says otherwise.
+
+### 1.3 The gates
+
+| gate | when | what must hold | outcomes |
+|---|---|---|---|
+| **G0, the null pair and the reproduction** | step (ii), its own job, **before any other step is submitted** | (a) the traced base reproduces RS1's pinned A0 base bitwise in `xsec_flat`, so the tracer is a pass-through (RS1's G3 pattern, `RS1-DECLARATION.md:262`); (b) two traced runs of the base in separate processes are bitwise equal at every traced quantity (§2) | **HOLDS:** step (iii) and the (T0,·) arms of (iv) may be submitted. **NOT REPRODUCED** (a fails): STOP; the tracer or the input changed; the director rules. **REPEAT BROKEN** (b fails): STOP; C-REPEAT's premise fails before any estimator question; nothing else in this study runs |
+| **G1, the first divergence** | step (ii), after G0 | a reading per jitter pair (§2.3). The study's reading is the label all three pairs share | **INPUT-CROSSING-FIRST** or **SCORE-CROSSING-FIRST** (the K1 channel at training or at prediction): (iii) runs as declared. **STRUCTURE-FIRST** (equal bin indices, different split features or thresholds), **LEAF-ONLY** (equal structure, different leaf values) or **UPDATE-FIRST** (equal scores, different update operands): fixed bins cannot be the whole fix. (iii) still runs; C2 opens in parallel; (iv) waits for the director's release. **NO-DIVERGENCE** (a jittered run equal to its base everywhere): JITTER NOT APPLIED if J (§2.2) fails, else INVALID; the director rules. **EXTRACTION-ONLY** (all update operands equal, the cross section different): INVALID, since extraction is deterministic in the weights; the director rules. **MIXED** (pairs disagree): (iii) runs; (iv) waits for the director. **TRACE INVALID** (a trace missing, unparsable, or failing its own hash): INCOMPLETE; the director rules |
+| **G2, fixed bins hold and remove the spread** | step (iii), PILOT-FB-S, after G0 | PILOT-FB's §5.2 outcome, read unchanged (`PILOT-FB-DECLARATION.md:322-356`), on §3's edges | **OPTION A** or **OPTION B** (S1 band R, STAB_PASS): C1 continues to G3. **OPTION C** or **OPTION D** (S1 band P, STAB_PASS): C1 continues to G3, and C2 opens in parallel. **NO OPTION STATEMENT** (S1 INCONCLUSIVE): C1 stops; C2 opens; the director may bind a larger pilot as an amendment. **NOT A REMEDY** or **NOT AN OPTION AS DECLARED:** C1 stops; C2 opens. **INFEASIBLE:** C1 stops; C2 opens. **INPUTS CHANGED, RUN REFUSED, INCOMPLETE, NOT REPRODUCED, JITTER NOT APPLIED, PREMISE FAILED (G2, G3, identity), INVALID:** C1 is held; the director rules (one rerun, or the end of C1). **If G1 held (iv),** C1 continues only on the director's release, whatever G2 reads |
+| **G3, stability, with its informativeness check** | step (iv), per candidate | (a) **validity:** every product finite; every σ_j finite and > 0; J and the identity witness (PILOT-FB §5.1) hold on every C1 fit, and the refinement-identity witness on every C2/C3′ fit. (b) **informativeness:** the matching adaptive control, (T0,R) for C1, C2 and C3′, FAILS FD-STAB's bars on this input (FD-STAB §4.4's G0). (c) the candidate meets FD-STAB's statistic: 25 disjoint jitter pairs, mean median ≤ 0.3 and mean max ≤ 1.0 pseudo-σ (FD-STAB §4.3) | **PASS:** to G4. **FAIL** (c): the candidate stops. **UNINFORMATIVE** (b): the route stops; the director rules. (T0,R) failed at 0.759 / 6.83 on this input before (`fd_stab.json:6-7`, as RS1 quotes it), so (b) is expected to hold, but it is re-measured at the bound code. **INVALID** (a): the director rules. (T0,B0)'s own informativeness is reported only; no adoption reads it |
+| **G4, bias no worse, and R's repair kept** | step (iv), per candidate that passed G3 | (a) no worse than (T0,R) at all 17 distinct F0b truths, by FD-STAB §5.2's measured floor, unchanged, zero-floor branch included. (b) **calibration:** s5e's C3 on the 40 fresh nominal background-inclusive experiments (`criteria.A1`, `criteria.C3`). (c) **the repair** (§4.3): the paired background-only bias at the KNOWN_ISSUES 75 worst cells is at most 20% of (T1,B0)'s for C1, and at most 20% of (T0,B0)'s for C2/C3′. That is s5e's measured ">80% fall", made a bound | **PASS** (a, b, c): to G5. **FAIL** (a): the candidate stops. **FAIL** (b) or (c) with (a) passing: the candidate stops, **unless Joseph authorizes an exception** (trading B20's repair for stability). The director records his choice; with it, the candidate continues to G5 marked "B20 repair not kept". **INVALID** (zero floor, or a non-finite metric): the director rules |
+| **G5, the rounding spread on data** | after G4, one trial per candidate (§1.1) | s5e's full A3, bound in §1.4 | **PASS:** ADOPTABLE; to G7 and Joseph's choice. **FAIL:** the candidate is NOT ADOPTABLE; the next candidate's route may continue (§1.1). If none passes, version 2 stays on the current estimator and A9 stays stated. **JITTER NOT APPLIED, INVALID:** no reading; the director rules on one rerun of the same trial |
+| **G6, the decomposition's control** | step (v) | §5.4 | **HOLDS:** (v)'s readings are reported. **FAILS** or **INSUFFICIENT PRECISION:** (v)'s readings are not used; no σ figure goes to Joseph. Neither outcome changes any other gate |
+| **G7, the validation package** | before any production with the fix | §1.5 | **COMPLETE:** the director may GO the fix's production for the classes and definitions the package covers. **INCOMPLETE or PARTIAL:** no production with the fix for any class or definition it does not cover |
+
+### 1.4 G5 in full: s5e's A3, on data, for one candidate
+
+This is s5e's A3 (`contract-amendment-3-…json`, `criteria.A3`) with its operands fixed:
+- **Functionals:** the 153 reported functionals (`s5c_coverage.reported_functionals`).
+- **The data clause:**
+  - per functional j, r_j = F_j(jitter)/F_j(base) − 1, for edge-safe float32-ulp jitters 1 and 2 (`s5e_trace.jitter_coords`,
+    through `s5p_numerics.jittered`, as s5e's A3 data probe);
+  - d_j = max over the two jitters of |r_j|/σ_data,j. The median and the maximum of d_j over the 153 must be ≤ 0.3 and
+    ≤ 1.0.
+- **The denominator is the current estimator's, for every candidate:**
+  - σ_data,j is the per-functional data-bootstrap σ of (T0,R), from s5p's refit-per-replica bootstrap, read from the
+    committed s5p products that gave 0.368% on J (`RECORD-20260927-…:41`);
+  - a candidate's own, possibly wider σ cannot be used, so a pass cannot be bought by a wider interval;
+  - **Open item O9:** the exact receipt path and sha256 of that per-functional σ is pinned at binding. If no
+    per-functional receipt exists, G5 cannot run until one is made from the committed replicas, in an amendment.
+    <!-- absence-ok: a conditional rule for binding (what happens if the receipt is not found), not a claim that it does not exist -->
+- **The seed and permutation clause, kept:** an estimator seed probe (seed 43) and two row-permutation probes must each
+  move every functional by ≤ 0.05 σ_data,j. That is A3's first clause, unchanged.
+- **Witnesses:** J for both jitters (the jittered source arrays differ from the base's, and equal the bound jitter's
+  rebuild); finite products; the identity witness of the candidate's configuration. A failed witness reads JITTER NOT
+  APPLIED or INVALID.
+- **Unfolds:** the base, 2 jitters, seed 43 and 2 permutations, so 6.
+- **Reported beside it, not gated:** the 16 cells' V1, A3R16's recipe (`A3R16-AMENDMENT-1.md` §1, pinned at binding),
+  and D-STRAD's data counts (§3.3).
+
+R read 0.78 / 2.58 on this clause, and B0 read 0.80 / 2.48, both on R's data-σ scale (`OUTCOME-20260926-…:81,92-93`).
+
+### 1.5 G7, and what must exist before a launch
+
+- **G7 is ENSEMBLE §0.1's package for the fix:**
+  - C-REPEAT on every writer class that production with the fix will run;
+  - every internal control;
+  - the declared comparison with the unfixed result, a measurement, not a gate.
+
+  It runs per definition (135 and 139.57) for every class it covers (`DECISION-20261207c…:15-24`;
+  `ENSEMBLE-DECLARATION.md:126-148`).
+- **The scientific validation before release** is ENSEMBLE's own families (F0 closures, calibration and power, the
+  coverage toys), rerun on the fixed code version. The production price (§8) covers them: they are part of the
+  16,521 reruns. This study does not replace them. G4 shows only "no worse than the base" at the F0b truths, on
+  FD-STAB's noise-free closures at one split, with a floor transferred from one stability experiment
+  (FD-STAB §3.2, §5.2). That is a screen, not a grading of closure or coverage.
+- **Eligible scope:** the classes in §0's map, all of which install R. A fix adopted for some classes and not others
+  is not offered: it would mix code versions within one measurement.
+
+### 1.6 The 2026-12-11 decision, by what will exist then
+
+- **If no candidate has read G5 PASS by 12-11** (the expected case; §8's calendar): the record supports only "not
+  yet". Version 2 starts on the current estimator. A candidate that later passes G5 and G7 enters as its own code
+  version under §0.1, before the GPU allocation expires. This matches ibu-chi's default and Joseph's direction, as the
+  director relayed it on 2026-12-09.
+- **If a candidate has read G5 PASS by 12-11:** the choice is Joseph's. G4's readings go beside it. G6's σ figure goes
+  too if (v) has read HOLDS; otherwise it is marked pending, and no σ-reduction figure is quoted.
 
 ## 2. Step (ii): the DIVERGENCE test
 
-**The question:** for a pair of runs whose inputs differ only by the protocol's rounding jitter, where does the result
-first diverge? The stages, in each half-iteration, are bins → splits → scores → log-weights.
+**The question.** For a pair of runs whose inputs differ only by the protocol's rounding jitter, where does the result
+first change, and through which channel?
 
-**The half-iterations.** Per OmniFold iteration k = 1…5:
-- step 1: clf1, then the regressor;
-- step 2: clf2.
+### 2.1 The runs
 
-The refinement runs once, before the loop. These are the four roles of PILOT-FB §2 item 1
-(`PILOT-FB-DECLARATION.md`), traced in the order the loop calls them.
+They use RS1's pseudo-experiment: FD-STAB's GiBUU-like stability truth, pseudo-seed 990000, configuration (e), 32
+threads.
+- the float32 base, traced, twice, in separate processes (G0);
+- protocol jitters 1, 2 and 3, traced, through `s5p_numerics.jittered`, as RS1's A0.
 
-**The pairs, on RS1's pseudo-experiment** (FD-STAB's GiBUU-like stability truth, pseudo-seed 990000, configuration
-(e), 32 threads):
-- **the null pair** (G0): the float32 base, run twice in separate processes;
-- **three jitter pairs:** the base against protocol jitters 1, 2 and 3 (`s5e_trace.py:358-368`, through
-  `s5p_numerics.jittered`, as RS1's A0).
+That is 5 unfolds in one job.
 
-That is 5 unfolds. RS1's A0 base and jitters 1–3 are pinned (`receipts/full-a1/read/runs-SHA256SUMS`). The traced
-runs must reproduce them bitwise in `xsec_flat`, which checks that the tracer is a pass-through, as RS1's G3 did.
+### 2.2 What is traced: only quantities that can be read exactly
 
-**What is traced, per role and half-iteration.** Each item is a sha256 plus a difference measure:
+For each role in call order:
+- the refinement, once, before the loop;
+- then, per OmniFold iteration k = 1…5: clf1, the regressor, clf2.
 
-| stage | what is read | its hash | its difference measure |
-|---|---|---|---|
-| bins | the fitted Dataset's per-feature `bin_upper_bound` and each fit and scored row's bin index (PILOT-FB's G3 dump route, `fb_pilot_probe.py` at code bound `378f0bed`) | per feature | the count of rows whose bin index changed, per feature |
-| splits | the model text at `{:.17g}` (`tree.cpp:351-352`): split feature, threshold, `decision_type`, leaf values | per tree | the first tree and node that differ, and whether the feature or threshold differs or only a leaf value |
-| scores | the raw score (logit) on the fit and scored rows | per role | RMS and max of the raw-score difference; the count of scored rows that cross a stored threshold |
-| log-weights | the pushed log-weight per row after the half-iteration | per half-iteration | RMS and max of Δ log w; the weight quantiles (p50, p99, p99.9, max); Kish N_eff = (Σw)²/Σw² |
+| stage | what is read | how it is read exactly |
+|---|---|---|
+| **training partition** | each fit row's bin index per feature | PILOT-FB G3(a)'s route: rebuild a Dataset from the captured fit matrix and the estimator's own Dataset parameters, then `Dataset._dump_text` (`PILOT-FB-DECLARATION.md:280-287`). Exact because the mapper is a deterministic function of the matrix and the parameters (`bin_construct_sample_cnt` = all rows). The dump's `forced_bins` section is NOT used. The full mapper's bounds are not read; a bound that is never a threshold acts on no row (`:299-300,311-314`) |
+| **structure** | per tree: split features, thresholds at `{:.17g}`, `decision_type` | the model text (`tree.cpp:351-352`) |
+| **leaf values** | per tree: leaf outputs | the model text |
+| **score crossings** | per scored row: the leaf it reaches, in the base model, from the base input and from the jittered input | rescoring with the BASE model, so a crossing is a property of the input, not of a changed model |
+| **update operands** | exactly what the loop consumes | see below |
 
-**The reading (G1),** for each jitter pair: the first (iteration, half, role, stage) whose hash differs. The pair's
-label is that stage: BINS-FIRST, SPLITS-FIRST, SCORES-FIRST or WEIGHTS-FIRST. The study's reading is the label shared
-by all three pairs. If they disagree, it is MIXED, and the director decides.
+**The update operands, by the code** (`omnifold_nn_core.py:152-155,229-268`):
+- clf1: the clipped odds p/(1−p) on `MCreco[pass_reco]` (`new_w[pass_reco]`);
+- the regressor: its raw predictions on `MCgen[~pass_reco]`, which can be ≤ 0, so they are recorded as raw values;
+- `w_pull` and `w_push`, as raw values;
+- the refinement: g, the factor 2g − 1, the clipped count, and `w_ref` (`refine_stay_positive`).
+
+Every operand is recorded as its raw float64 value. A log is taken only of a positive quantity, and only in the
+readouts.
+
+**J**, the jitter witness: each jittered run's source arrays differ from the base's and equal the bound jitter's
+rebuild (PILOT-FB's J).
+
+### 2.3 The reading (G1), per jitter pair
+
+The first role and iteration, in call order, at which a consequential difference appears, labelled by its channel:
+- **INPUT-CROSSING-FIRST:** a fit row's bin index differs. This is ties crossing at training.
+- **SCORE-CROSSING-FIRST:** equal bin indices and equal models so far, but a scored row reaches a different leaf of
+  the base model from its jittered input. This is a crossing at prediction, the channel PILOT-FB names for V's 10⁻⁶
+  residual.
+- **STRUCTURE-FIRST:** equal bin indices, different split features or thresholds.
+- **LEAF-ONLY:** equal structure, different leaf values.
+- **UPDATE-FIRST:** equal models and leaves reached, different update operands.
+- **NO-DIVERGENCE** and **EXTRACTION-ONLY:** as G1 defines them.
+
+A difference counts as **consequential** only at the stages above. A bound that changed but is never a threshold
+and moves no row's index is not one.
 
 **Readouts, with no criterion:**
-- whether the first divergence is in the refinement or in the loop. RS1 established only that the refinement is a
-  sufficient entry (K5). Joining K1 and K5 was not a declared reading there (RS1 outcome, "Not a declared reading").
-  This test reads it directly;
-- the per-iteration growth of the log-weight difference, beside RS1's per-iteration spread (1.00 → 1.35);
-- the regressor's scored rows that cross a threshold: the channel PILOT-FB names for V's 10⁻⁶ residual
-  (PILOT-FB §5.3).
+- the first divergence's role: refinement or loop. RS1 left the joining of K1 and K5 undeclared (RS1 outcome, "Not a
+  declared reading");
+- per iteration, the RMS and max of each operand's difference;
+- the weight quantiles and Kish N_eff = (Σw)²/Σw² of `w_push`;
+- the count of scored rows that cross, per role.
 
-**A cost saving, if it holds.** RS1's run recorded each fit's model dump (`RS1-DECLARATION.md:436`). If those dumps
-survive on pscratch and verify against RS1's receipt, the splits stage of the three jitter pairs can be read from them
-with no unfold. Bins and scores still need the new tracer, so the plan prices the full 5 unfolds.
+**What it cannot say:** G1 is chronological. It locates the first consequential difference, which is where a fix must
+act first. It does not show that later differences are caused by the first. Rescoring with the base model separates
+input crossings from model changes at a stage. A causal decomposition of later stages is not declared.
 
-**Price:** see §8, row (ii).
+**A possible saving, not priced in:** if RS1's per-fit model dumps (`RS1-DECLARATION.md:436`) survive on pscratch and
+verify against RS1's receipt, the structure and leaf stages of RS1's jitters can be cross-checked with no unfold.
 
-## 3. Step (iii): PILOT-FB-S, fixed bins built from simulation
+## 3. Step (iii): PILOT-FB-S, fixed bins placed from simulation
 
-**What is bound:** PILOT-FB (declaration rev 3 at M_PFB `522ac0b6`; code at M_PFBC `378f0bed`; approved by Joseph,
-`DECISION-20261117b-joseph-note-plan.md` item 3). It is unrun.
+**What is bound:** PILOT-FB (declaration rev 3 at `522ac0b6`; code at `378f0bed`; approved by Joseph,
+`DECISION-20261117b-joseph-note-plan.md` item 3). It is unrun. This step is an addendum to PILOT-FB and changes one
+rule.
 
-**What this step changes,** as an addendum to PILOT-FB and to nothing else: **the edges are built from simulation
-rows only.**
-- PILOT-FB §3 builds each role's edges from U, the role's fit column together with its scored column. For clf1 and
-  the refinement, the fit matrix contains the observed rows (`omnifold_nn_core.py:251`; `s5n_pseudo.py:226`).
-  So on data, PILOT-FB's own §9 says, "the edges would come from the data's own unperturbed inputs".
-- **PILOT-FB-S:**
-  - F and U are restricted to simulation rows:
-    - clf1: `MCreco[pass_reco]`;
-    - the regressor and clf2: their `MCgen` rows, unchanged;
-    - the refinement: the template rows `tmpl[ok_t]`;
-  - the admissibility (rules 1–5) and placement (rule 6) are PILOT-FB's, unchanged, applied to these columns.
+### 3.1 The change: placement from simulation; admissibility and checks on the full populations
 
-**Why simulation and not data.**
-- The edges become a pinned input of the code version, the same for every member that shares the simulation. They do
-  not move with the data version.
-- A bootstrap does not condition on a data-dependent preprocessing choice. Outside review #3 raises this ("If the
-  reference map is estimated from measured data …"); here it is a design choice, not a verified claim.
-- The data bootstrap weights rows by Poisson draws (set A's writer, `s5p_numerics.py:11`; also `bootstrap_nd.py:50-51`). LightGBM's bins do not read weights
-  (PILOT-FB §2 item 2). So whether replicas already share bins depends on whether any path drops zero-weight rows.
-  That is not checked here: it is open item O2, and step (v)'s tracer reads it.
+- **Placement (PILOT-FB §3 rule 6)** uses only the role's simulation fit rows (the reference population):
+  - clf1: `MCreco[pass_reco]`;
+  - the regressor and clf2: their `MCgen` rows;
+  - the refinement: the template rows `tmpl[ok_t]`.
 
-**The new risk, and its reading: data straddlers.**
-- With sim-built edges, an observed value can lie within its own ½-spacing envelope of an edge. A jitter or a real
-  rounding difference can then move it across.
-- On pseudo-data, the observed rows are drawn from MC rows (`fd_1b_toys.py:14-17`; `s5n_pseudo.build_data`), so their
-  values are simulation values. The count is expected to be zero there, and the pseudo-data pilot cannot measure
-  this risk.
-- **Reading D-STRAD, on data,** before G5: per role and feature, the count of observed rows whose envelope
-  [u − ½s(u), u + ½s(u)] contains an edge.
-  - It reads only the observed coordinates and the edge files, and runs no unfold.
-  - It is a readout, not a gate. G5 is the gate that measures the consequence.
-  - If the count is non-zero, G5's reading carries it beside the result.
-- **Members with different simulation coordinates** (laterals and universes that shift reco values) get edges built
-  from their own simulation, by the same rule. One edge set per distinct simulation digest is pinned in the code
-  version's manifest.
+  The quantile targets t_i come from these rows.
+- **Everything else stays on the full populations**, so PILOT-FB's conditional proof (`:294-302`) keeps its premises:
+  - rules 1–2 (finite; the zero band) apply to the full fit and scored columns U, observed rows included;
+  - **z** (rule 3) is computed from the full fit column, as LightGBM computes it;
+  - rule 5's admissible gaps are gaps between consecutive distinct values of the full U, observed rows included.
+- **What that means:**
+  - an edge is never placed inside the envelope of any row the fit or the scoring can see;
+  - observed rows move no edge's quantile target, but they do restrict which gaps are admissible.
 
-**Gates:** PILOT-FB's §5.1 gates G4, G0, G1, J, G2, G3 and identity, unchanged, with G0 evaluated on the sim-only
-columns. **Outcome:** PILOT-FB's §5.2, unchanged. That outcome is this study's G2 (§1).
+  This is the sense in which the edges are "built from simulation": the data choose nothing except which gaps an
+  edge may not use.
+- **G0 (PILOT-FB's), G2, G3 and identity:** PILOT-FB's, unchanged, on the full populations. G2 compares each fit and
+  scored row's intended index under the jitter, with observed rows among them.
 
-**The verified LightGBM behaviour this rests on** (PILOT-FB §2 item 3, read at v4.6.0 source, `bin.cpp:157-235`):
-- forced bounds are inserted;
-- the rest of the budget is refilled greedily from the data;
+**Why placement from simulation.**
+- The quantile positions do not move with the data version, or with a data-bootstrap replica's Poisson counts.
+- Every member that shares the simulation and the observed coordinates shares one edge set.
+- The edge files are pinned inputs of the code version.
+
+### 3.2 Bootstrap replicas and z
+
+- **The refinement's rows change per replica.** `signed_sample` drops observed rows with count 0 and template rows
+  with weight 0 (`s5n_pseudo.py:222-228`). A replica's refinement fit column is therefore a subset of the base's.
+- **What a subset can and cannot change:**
+  - a subset cannot make an admissible gap inadmissible (fewer values, same envelopes), so the edges stay admissible;
+  - it can change z, if every value beyond ±K is dropped, and therefore the number of edges LightGBM accepts.
+- **The rule:** each fit's z is recomputed from its actual fit column and must equal the edge file's z. Otherwise the
+  fit refuses: PREMISE FAILED (z).
+  - In step (v) this is checked on every replica fit, as a witness.
+  - In production it is a run-time control of the code version.
+- **The loop's rows** are not dropped by Poisson weights: they enter as weights (`bootstrap_replica`,
+  `s5n_pseudo.py:207-219`). Whether any other path drops rows is checked by the same z and identity witnesses.
+  - Open item O2 is resolved for the refinement and narrowed for the loop.
+
+### 3.3 D-STRAD: rows at risk, and rows that crossed
+
+The stability construction draws its pseudo-data from pools disjoint from the ones unfolded:
+- signal source B against unfolding half A;
+- background source C against template D (FD-STAB §3.1, `FD-STAB-DECLARATION.md:87-90`).
+
+So the observed rows' values need not occur among the simulation rows, on pseudo-data as on data. Rev 0 said
+otherwise; that was wrong (read finding 14).
+
+**Per role and feature:**
+- **potential straddlers:** rows of the full U whose envelope [u − ½s(u), u + ½s(u)] contains an element of the
+  intended upper-bound list (±K, the edges, +∞). This is a count against the effective bounds. By §3.1's
+  admissibility it is zero for every row present when the edges were placed. It can be non-zero only for rows not
+  present then: another data version, another member's coordinates, or a real rounding difference larger than ½
+  spacing (KNOWN_ISSUES 79);
+- **realized crossings:** rows whose bin index under an actual jitter differs from the base's. This is G2's per-row
+  comparison, reported per row class (simulation, observed).
+
+**Where it is read:**
+- on pseudo-data, inside step (iii), where it is G2's own evidence;
+- on data, before G5: a count only, no unfold, with its own director's GO (header). It reads the observed coordinates
+  and the edge files.
+
+**What limits the claim:**
+- any stability statement holds for the protocol jitter, and for rows present when the edges were placed;
+- a non-zero potential-straddler count on data is printed beside G5's reading, with the rows at risk per role;
+- two jitters can miss a crossing. So G5's reading is a bound on the protocol perturbation, not a guarantee for
+  every perturbation.
+
+### 3.4 Members with other coordinates
+
+Laterals and any member whose coordinates differ get edges by the same rule from their own full populations, one edge
+set per distinct input digest. Each set is pinned in the code version's manifest.
+
+**The LightGBM behaviour this rests on** (PILOT-FB §2 item 3, read at v4.6.0, `bin.cpp:157-235`):
+- forced bounds are inserted, and the rest of the budget is refilled greedily;
 - an unopenable file is ignored with only a warning.
 
-So forced bins do not fix the bins by themselves. PILOT-FB's G3 reads the boundaries the fitted model uses. This agrees
-with outside reviews #2 and #3 ("verify the actual constructed bins in your installed version"). **Open item O3:**
-the production environment's LightGBM version must equal the version PILOT-FB's G3 tests ran on (4.6.0,
-`code*/tests_lightgbm.txt`), or G3 is re-run on it.
+So G3 reads the boundaries that act. **Open item O3:** the production environment's LightGBM version must equal the
+version of PILOT-FB's G3 tests (`code*/tests_lightgbm.txt`), or G3's tests are re-run on it.
 
-**Price:** see §8, row (iii).
+## 4. Step (iv): the 2×2 on paired pseudo-data
 
-## 4. Step (iv): the 2×2, tie-preserving × R, on paired pseudo-data
+### 4.1 The cells
 
-**The factors:**
-- T ∈ {T0: LightGBM's adaptive bins, the present estimator; T1: PILOT-FB-S edges};
-- R ∈ {B0: refinement 100/8; R: refinement 400/31}.
-
-| cell | is | products |
+| cell | is | how it runs |
 |---|---|---|
-| (T0, B0) | configuration (d), `d-N-B0` | new: stability input; F0b closures; background-inclusive closures reused from s5e's B0 arm if pinned (O4) |
-| **(T0, R)** | **configuration (e), version 2's base** (§0) | stability input and closures reused from FD-STAB's control (pinned, `fd/receipts-stab-a1r/`); s5e's 40 fresh R experiments reused if pinned (O4) |
-| (T1, B0) | new | all new |
-| **(T1, R)** | **the candidate** | all new |
+| (T0, B0) | configuration (d) | **new.** `s5p_numerics` accepts only R (`:125`), so the study's wrapper rebinds the refinement's capacity to 100/8, with no bound module edited. The identity witness records the refinement's parameters on every fit |
+| **(T0, R)** | version 2's base (§0) | FD-STAB's control products and s5e's 40 fresh R assessment experiments, reused after §4.2's checks |
+| (T1, B0) | a factor cell | new |
+| **(T1, R)** | **C1** | new |
 
-**Paired.** All four cells run:
-- the same pseudo-experiments (FD-STAB's stability input, its 17 distinct F0b truths, s5e's 40 fresh nominal
-  experiments);
-- the same pseudo-seeds and the same jitter seeds 1–51.
+- A **C2 or C3′ cell**, if one opens, runs the same inputs as one more cell, (T0, smooth refinement).
+- **The inputs, shared by every cell:**
+  - FD-STAB's stability input (§3.1 there: base and jitters 1–51);
+  - its 17 distinct F0b truths' noise-free closures at split seed 991000 (§3.2 there);
+  - s5e's 40 fresh nominal background-inclusive experiments, for C3;
+  - two noise-free expectation closures at the nominal truth, one background-inclusive and one signal-only, for the
+    repair (§4.3).
+- s5e's B0 has development products, not a matching 40-experiment assessment family. So (T0,B0)'s 40 are new.
 
-So every contrast is a paired difference. A reused product enters only if it reproduces bitwise, which is RS1's G1
-pattern: one rerun per reused family.
+### 4.2 Pairing and reuse
 
-**Readings per cell:** G3 (stability) and G4(a) (bias, against (T0,R)); G4(b) (C3) for the R cells.
+- **A pairing manifest, one row per product:** cell, writer, code sha256, input digests, truth, split seed,
+  pseudo-seed, jitter seed, and the product's row-identity digest.
+  - Every contrast reads paired rows only.
+  - A row with any field unequal to its partner's, other than the cell's factors, refuses.
+- **A reused product is credited only if:**
+  - its committed sha256 is in its family's committed SHA256SUMS;
+  - its manifest row (lineage, input definition, seeds) matches the new cells' rows;
+  - one product per reused family is rerun at the bound code and equals it bitwise.
 
-**The contrasts, as readouts with no criterion:**
-- **R's repair under each T.** The paired change in the KNOWN_ISSUES 75 joint cells' background bias (J85–J107), from
-  B0 to R, at T0 and at T1. s5e measured a fall of more than 80% at T0 (KNOWN_ISSUES 75). The interaction is the
-  difference of the two falls.
-- **T's stability gain under each R.** FD-STAB's statistic, from T0 to T1, at B0 and at R.
-- **The shift.** Each T1 cell's base against its T0 cell's base, median and max over the 153 functionals in pseudo-σ.
-  On one pseudo-experiment this is a shift, not a bias (PILOT-FB §6).
+  That rerun is a spot check of the family, stated as such.
+- **If a family fails these checks,** its products are rerun (§8's fallback line).
 
-**The floor where T1 removes the spread.** FD-STAB §5.2 builds Δ from both arms' rounding SDs,
-Δ = 3 × 1.20 × √(s_c² + s_control²). With T1, s_c may be near 0, but s_control, from (T0,R), is not. So Δ stays
-positive, and FD-STAB's "zero floor is INVALID" branch arises only if both SDs are 0 at a truth. That branch is kept
-unchanged.
+### 4.3 The readings
 
-**Price:** see §8, row (iv).
+- **Per eligible cell:** G3 and G4.
+- **The repair (G4(c)).**
+  - Per cell, the background-only bias is b_bkg = X(background-inclusive)/X(signal-only) − 1, on the two
+    noise-free expectation closures, per functional. This is the paired attribution s5e used ("source/template split
+    excluded", KNOWN_ISSUES 75).
+  - The repair statistic for C1 is the median, over KNOWN_ISSUES 75's worst cells J85–J107, of
+    |b_bkg(T1,R)| / |b_bkg(T1,B0)|. G4(c) passes iff it is ≤ 0.2.
+  - C3 (G4(b)) is the calibration check beside it. C3 alone can pass while scatter grows, so it is not the repair
+    test.
+- **Contrasts, with no criterion:**
+  - R's repair at T0 and at T1, and their difference (the interaction);
+  - T's stability gain at B0 and at R;
+  - each T1 base's shift from its T0 base, in pseudo-σ.
 
-## 5. Step (v): a nested repeat × bootstrap variance decomposition
+  On one pseudo-experiment a shift is not a bias (PILOT-FB §6).
+- **The floor where T1 removes the spread.** FD-STAB §5.2's Δ = 3 × 1.20 × √(s_c² + s_control²) stays positive
+  through s_control, from (T0,R). The zero-floor branch is kept unchanged.
 
-**The model.** θ is a reported functional, B a data-bootstrap replica, and U the numerical perturbation, here the
-protocol's jitter:
+## 5. Step (v): a nested bootstrap × jitter variance decomposition, on data
 
-Var(θ) = Var_B(E_U[θ | B]) + E_B[Var_U(θ | B)],
+### 5.1 The design
 
-that is, between-replica variance plus within-replica numerical variance. Outside reviews #2 and #3 both propose it.
-It is a standard identity, and the variance components below are estimated from it.
+- **Outer:** 50 data-bootstrap replicas b = 1…50, set A's seeds (`s5n_pseudo.bootstrap_replica`).
+- **Inner:** 4 jitters per replica, drawn IID. The jitter seed is keyed by (b, k), k = 1…4: independent across
+  replicas, and the SAME seed for both arms at the same (b, k), so the arms are paired draw by draw. The unjittered
+  replica (U = 0) is a separate reference, not an inner draw.
+- **Arms:** (T0,R) and C1. That is 2 × 50 × 4 = 400 data unfolds, plus the 50 unjittered replicas per arm.
+  - (T0,R)'s 50 unjittered replicas are set A's b1–b50, credited under §4.2's checks.
+  - C1's 50 are new.
+- **Reuse of s5p's jittered replicas:** credited product by product, only where the seed, lineage, input definition
+  and bootstrap multiplicities equal this design's (§4.2). The writer takes both seeds (`s5p_numerics.py:9-16`), but
+  that establishes only that it can. Open item O8 counts the credits.
 
-**The design, on data, numerical only:**
-- **(T0, R):** the 50 committed stat replicas b1–b50 (ENSEMBLE §2's set A) as U = 0, plus 3 jitters each = 150 new
-  unfolds. Reusing the 50 requires that they reproduce bitwise, which is set A's C-BIND, already part of version 2.
-- **(T1, R):** the same 50 replica seeds, at U = 0 and 3 jitters = 200 unfolds.
-- **Paired by replica:** both arms use the same Poisson draws, so the per-functional σ ratio, T1 against T0, is a
-  paired estimate.
+### 5.2 The estimators, per functional
 
-**Part of (T0,R) may already be on record.** The writer takes a bootstrap seed and a jitter seed together (`s5p_numerics.py:9-13`). s5p measured the rounding spread inside replicas: σ_num,rep / σ_num,base has median 1.02 on J (`RECORD-20260927-…:41-44`). If those jittered-replica products are pinned and reproduce, they replace (T0,R)'s 150 new unfolds, and (v) costs 200. **Open item O8.**
+With θ_{b,k}, k = 1…4:
+- **W** = mean over b of the within-replica sample variance (ddof 1) of θ_{b,1…4}. This is E_B[Var_U].
+- **Between** = sample variance over b of the replica means, minus W/4. This is Var_B(E_U). It can be negative: it is
+  reported as computed, with a flag, and not clipped.
+- **Intervals:** 90%, by resampling replicas (2,000 resamples).
+- **Exclusions:** a functional with zero total is INVALID and excluded. More than 10% excluded makes the arm INVALID.
+- **On the 16 cells' covariance:**
+  - both component matrices;
+  - their eigenvalues, with negative eigenvalues of the corrected between matrix flagged, not clipped;
+  - the share of the leading eigenvector.
 
-**Estimators.** E_B[Var_U] is the mean over replicas of the within-replica SD² (ddof 1, 4 values: about 150 degrees
-of freedom). Var_B(E_U) is the SD² of the replica means, minus E_B[Var_U]/4. Both carry 90% bootstrap-over-replicas
-intervals. They are computed:
-- per functional, and summarized as the median over the 153;
-- on the 16 cells' full covariance: both component matrices, their eigenvalues, and the share of the leading
-  eigenvector. Review #3 notes that coherent numerical distortions can matter beyond the per-functional variance.
+  An eigendirection whose resampled interval spans zero is labelled unstable.
+- The degrees of freedom are not quoted as 150. The intervals come from the resampling.
 
-**G6 (the control).** For (T0,R), the J-median share E_B[Var_U]/Var(θ) must contain s5p's 37% in its 90% interval.
+### 5.3 The readings, with no criterion
 
-**Readouts, with no criterion** (they go to Joseph beside G5):
-- the share under (T1,R);
-- the paired σ ratio per functional;
-- the implied error-bar reduction.
+- **The stress components** of each arm: W and Between, and W's share. This is a sensitivity to the declared jitter,
+  not a production error component.
+  - The jitter is a stress perturbation, not a measured distribution of real rounding differences.
+  - s5p's absorption reading is a historical statement about that perturbation. It does not turn W into an error-budget
+    term.
+- **The production-relevant change:** the paired covariance of the UNJITTERED replicas, C1 against (T0,R), per
+  functional and on the 16 cells, with resampling intervals. This is the change in the error bar production would
+  quote.
+  - A ratio below 1 says the fix narrows the bootstrap interval.
+  - Whether that is because rounding noise left the bootstrap is what W's change suggests. The arithmetic 1 − √(1 − f)
+    is not used in its place.
 
-At a share f removed entirely, with the between part unchanged, the reduction is 1 − √(1 − f). At f = 0.37 that is
-20.6%. That arithmetic is review #3's and is correct as arithmetic. Whether the between part is unchanged is exactly
-what the paired ratio measures, so the figure is not assumed.
+### 5.4 G6, the control: reproduce the historical number with its own operands
 
-**The caveat on interpretation (review #3, accepted).** The jitter is a declared stress perturbation, not a
-measured distribution of real rounding differences. So E_B[Var_U] is a sensitivity measure. The s5p reading that the
-data bootstrap already absorbs it (`RECORD-20260927-…:38-45`) is what makes its share a variance share.
+- **G6a, arithmetic:** from s5p's committed products, recompute s5p's statistic exactly as recorded.
+  - The operands are the per-functional σ_num,rep (the jittered-replica spread) and the refit-bootstrap σ.
+  - The statistic is σ_num,rep² / σ_boot² on J, as a median.
+  - It must reproduce the record's reading of about 37% (`RECORD-20260927-…:41-45`) to its printed precision.
+  - It fails if the record's operands cannot be found or do not reproduce it. Then no comparison with 37% is made.
+- **G6b, matched estimand:** this design's (T0,R) analogue is W divided by the variance of the unjittered replicas
+  over b.
+  - Its J median must lie within 2 of its own resampling SEs of G6a's value.
+  - That SE must be ≤ 0.08 absolute. Otherwise the reading is INSUFFICIENT PRECISION, so a wide interval cannot pass.
+- **Outcomes:** HOLDS (a and b); FAILS; INSUFFICIENT PRECISION.
 
-**Price:** see §8, row (v).
+## 6. The backup arm: a smooth refinement
 
-## 6. The backup arm, if the tie fix fails: a smooth classifier
+### 6.1 When it opens, and where it acts
 
-**When it opens:** G1 reads SPLITS-FIRST or WEIGHTS-FIRST; or G2 reads REDUCED, NOT A REMEDY or NOT AN OPTION; or
-G3, G4 or G5 fails for (T1,R).
+**It opens on any of:**
+- G1: STRUCTURE-FIRST, LEAF-ONLY, UPDATE-FIRST or MIXED;
+- G2: OPTION C or D, NO OPTION STATEMENT, NOT A REMEDY, NOT AN OPTION AS DECLARED or INFEASIBLE;
+- G3, G4 or G5 failing for C1.
 
-**Where it replaces LightGBM, first:** the refinement only, a hybrid. RS1's K5 makes the refinement a sufficient entry
-for the spread. R's background repair is a refinement-capacity effect (KNOWN_ISSUES 75; s5e scope, `decision.scope_of_R`).
-Replacing only that stage is the smallest change with evidence behind it. Review #3 suggests the same hybrid; here
-it rests on K5, not on the review. Replacing the loop's classifiers too is a second step, declared only if the
-hybrid's G3 fails.
+**Where:** the refinement only, a hybrid. The reasons:
+- RS1's K5 makes the refinement a sufficient entry for the spread, on one pseudo-experiment;
+- R's background repair is a refinement-capacity effect (KNOWN_ISSUES 75; `decision.scope_of_R`).
 
-**The candidates,** in order:
-1. **S-RFF: fixed-basis logistic regression.**
-   - Random Fourier features, with the frequency matrix drawn ONCE from a pinned seed and stored as a pinned input.
-     D ∈ {64, 128, 256}, selected on pseudo-data development only.
-   - The model is weighted logistic regression with L2 regularization. With non-negative weights and λ > 0 the
-     objective is strictly convex, so the optimum is unique.
-   - The solver is deterministic L-BFGS or Newton, in float64, on CPU, with a fixed thread count.
-   - The refinement's weights are signed (Stay-Positive refines negative weights). So the convexity statement holds
-     for the classifier the refinement trains on its class labels with non-negative sample weights. **Open item O5:**
-     confirm that `refine_stay_positive`'s classifier sees only non-negative sample weights; if not, convexity is not
-     claimed.
-2. **S-SPL: an additive and pairwise B-spline logistic model** on the five axes. The same solver, with knots fixed
-   from simulation quantiles and pinned.
-3. **S-MLP: a small MLP**, as the OmniFold-precedent reference: 2–3 hidden layers, 32–128 wide, SiLU, AdamW, BCE with
-   logits. These are review #2's suggestions, not tested here.
+**What K5 leaves open:** whether the loop alone also carries the spread. S-omni read C on the functionals and
+INCONCLUSIVE on the cells. A hybrid that keeps a sensitive loop fails G3, and then replacing the loop's classifiers
+is a separate declaration.
 
-**C-REPEAT for this arm.** C-REPEAT requires a repeat to equal the first run bit for bit, on another node
-(`ENSEMBLE-DECLARATION.md:146`).
-- **S-RFF and S-SPL** can meet C-REPEAT as written, if the solver's reductions are deterministic for a fixed thread
-  count and BLAS library on the node class. That is a property to measure, not to assume. Their first pilot runs
-  C-REPEAT exactly as LightGBM's did (`gpu-timing-20261023/REPORT.md`, K-T1 bitwise 16 of 16).
-- **S-MLP on GPU is not bitwise reproducible by default.** Floating-point atomics and algorithm selection in GPU
-  libraries make repeated training differ in the last bits. Deterministic modes exist, for example PyTorch's
-  `torch.use_deterministic_algorithms(True)` with `CUBLAS_WORKSPACE_CONFIG`. They are slower, and they do not promise
-  equality across GPU models or library versions. This is general knowledge, not verified in this repo (§11). The MLP
-  is also non-convex: it trades the rounding spread for initialization and optimization spread.
+### 6.2 The candidates
 
-**What replaces C-REPEAT for S-MLP:**
-- **(a) C-REPEAT-DET, preferred.** Train in the library's deterministic mode, pinned to one GPU model, driver and
-  library version. C-REPEAT then stays bitwise, per node class, and its pilot measures it. If it holds, nothing below
-  is needed.
-- **(b) C-REPLAY plus C-SPREAD, if (a) fails.**
-  - **C-REPLAY:** each trained model's parameters are saved and hashed. Re-applying the saved model to the same rows
-    must reproduce the column bit for bit, on CPU, in float64. So the product is reproducible from the model, though
-    not from retraining.
-  - **C-SPREAD:** a retrain at the same seed, on another node, may differ by at most band R of the current
-    estimator's measured rounding spread (10% of the (T0,R) spread per functional, S1's band). The retraining spread
-    is then measured by step (v), with U = training seeds, and enters the error budget as a component.
-  - C-SAMECODE and C-INPUT are unchanged. C-BIND, which binds to saved references, has no reference to bind to for a
-    new code version (§0.1).
-- **The cost of (b):** C-REPEAT's "every node's output has a repeat witness" becomes "every node's model replays".
-  The retrain-equality guarantee is replaced by a measured tolerance. This is a weaker reproducibility claim, and the
-  note would have to say so.
+**C2, S-RFF: random-Fourier-feature logistic regression.**
+- **Features:** each axis standardized by the simulation template rows' mean and SD (pinned). The frequency matrix is
+  drawn once from a pinned seed, with bandwidth ℓ = 1 in standardized units, and stored as a pinned input.
+- **Model:** weighted logistic regression on the cos features, with an intercept. L2 penalty λ on every coefficient
+  but the intercept.
+- **Fit weights:** `refine_stay_positive` fits labels (signed_w > 0) with sample weights |signed_w|
+  (`unfold_2d_omnifold_unbinned.py`, `refine_stay_positive`). Zero-weight rows are dropped (`signed_sample`). So every
+  fit weight is > 0.
+- **Convexity:** with λ > 0, positive total weight in each class (both are refused otherwise), and the unpenalized
+  intercept, the objective is strictly convex in the penalized coefficients. Its minimizer is unique and finite when
+  the classes overlap. Non-overlapping classes refuse.
+  - Open item O5 is resolved.
+- **Solver:** L-BFGS in float64, on CPU, with a fixed thread count and a fixed tolerance and iteration cap. A fit that
+  stops at the cap refuses.
+- **Selection, on pseudo-data development only, frozen before G3:**
+  - D ∈ {64, 128, 256} and λ ∈ {10⁻⁴, 10⁻³, 10⁻²} × N_rows;
+  - chosen by s5e's development rule: K1 passes, and K2 and K3 are not worse than B0 (`development_exit_change`);
+  - ties go to the smaller D, then the larger λ.
 
-**Gates for the arm:** G3, G4 and G5, unchanged, on the hybrid (T0 loop, smooth refinement) in the R-factor's place.
-G4(b) asks whether the smooth refinement keeps R's background repair (C3).
+**C3′, S-SPL: an additive and pairwise cubic B-spline logistic model** on the five axes.
+- The knots are at simulation-template quantiles (8 per axis), pinned. The tensor-product pairs use 4 knots per axis.
+- Same solver, penalties, refusals and selection rule. λ is selected from the same grid.
 
-**What is not claimed:** that any smooth model meets G4(b). Review #2's argument that fixed-basis models suit a
-repeated-reweighting workload is an expectation, untested here.
-<!-- absence-ok: scope of the backup arm's claims, not a statement that a result is missing -->
+**S-MLP, the reference:** 2–3 hidden layers, 32–128 wide, SiLU, AdamW, BCE with logits. These are review #2's
+settings, held as hypotheses. It is adoptable only under §6.3.
 
-**The feature-cache size, by this analysis's row count:** 32,849,103 truth-passing simulated events
-(`appD_reproducibility.tex:28`). One float32 RFF cache is 32,849,103 × D × 4 B: 8.4 GB at D = 64, 16.8 GB at
-D = 128, 33.6 GB at D = 256. The refinement's rows are the background-template and observed rows, far fewer. **Open
-item O6:** the refinement's row count, which sets the real cache.
+**What is not claimed:**
+- that any smooth model passes G4(c);
+- that fixed-basis models are cheaper here. Review #2 argues it; it is untested.
+<!-- absence-ok: scope of this declaration's claims about an outside review's argument, not a claim that a result is missing -->
 
-**Price:** see §8, row (vi).
+**Cache size:** the refinement's rows are the observed and template rows, not the 32,849,103 truth-passing events
+(`appD_reproducibility.tex:28`), so the cache is far smaller. **Open item O6:** the refinement's row count, which sets
+it.
+
+### 6.3 C-REPEAT for this arm
+
+C-REPEAT requires each repeat, on another node, to equal the first run bit for bit on the product's arrays, the column
+and the side file (`ENSEMBLE-DECLARATION.md:146`).
+- **C2 and C3′ (CPU, float64)** must meet C-REPEAT as written. Their G7 pilot measures it on every node class, as
+  LightGBM's was (`gpu-timing-20261023/REPORT.md`, K-T1 bitwise 16 of 16).
+  - Deterministic reductions for a fixed thread count and BLAS library are a premise to measure, not to assume.
+  - If C-REPEAT fails, the candidate is NOT ADOPTABLE.
+- **S-MLP on GPU:** repeated GPU training is not bitwise reproducible by default, because of floating-point atomics
+  and algorithm selection in GPU libraries. Deterministic modes exist, for example PyTorch's
+  `torch.use_deterministic_algorithms(True)` with `CUBLAS_WORKSPACE_CONFIG`; they are slower and promise nothing
+  across GPU models or library versions. This is general knowledge, unverified in this repo.
+  - **C-REPEAT-DET** is the only route this declaration accepts. Training runs in the deterministic mode, pinned to
+    one GPU model, driver and library version. C-REPEAT is then kept as written, with every cross-node witness and
+    every artifact check, per node class.
+  - **If C-REPEAT-DET fails, S-MLP is NOT ADOPTABLE under this declaration.** A replay-based replacement would need an
+    ENSEMBLE contract amendment, declared and bound separately. Its own designs would have to keep two things apart:
+    - **execution nondeterminism:** fixed-seed retrains across nodes;
+    - **initialization sensitivity:** varied seeds.
+
+    It would also need a finite tolerance with a zero-spread rule, and a full end-to-end replay of every required
+    artifact. Rev 0's C-REPLAY plus C-SPREAD conflated the two kinds of spread and misused S1's median band as a
+    pointwise tolerance (read finding 21), so it is withdrawn.
+
+**The gates for this arm:** G3, G4 and G5, as §1 routes them. G4(c) compares the smooth refinement's background-only
+bias with (T0,B0)'s.
 
 ## 7. Data use, stated once
 
-- (ii), (iii), (iv) and the backup arm's development use pseudo-data only. No hyperparameter is chosen on data. The
-  RFF D and the spline knots are chosen on pseudo-data development.
-- G5, D-STRAD and step (v) read the real data, and measure only the numerical spread of a configuration fixed before
-  the read. This is s5e's A3 data clause and A3R16's precedent (A3R16 README, "Authority": Joseph's yes, 2026-11-28).
-  **Open item O7:** whether Joseph's 12-07 O2 yes covers these data reads, or each needs its own yes, as A3R16 had.
-  The director decides, by the reserved-acts rule.
+- (ii), (iii), (iv) and the backup arm's development use pseudo-data only. No hyperparameter is chosen on data.
+- D-STRAD's data count, G5 and step (v) read the real data. They measure only the numerical behaviour of a
+  configuration fixed before the read, as s5e's A3 data clause did.
+- Each data read needs its own director's GO, with a decision record, and Joseph is told (header).
 - No outcome changes any printed number or wording.
 
 ## 8. Price per step
 
 **Units:**
-- CPU pseudo-data unfold: 0.022828 CPU node-h, 657 s of one of 8 lanes (`FD-STAB-DECLARATION.md` §7; measured
-  about 408 s, so the unit is conservative, `RS1-DECLARATION.md:356-358`).
-- Data unfold on a GPU node's CPUs, packed 4 × 32: 0.028559 GPU node-h at seconds_unfold, 411.25 s median
-  (`ENSEMBLE-DECLARATION.md:533`). Step wall is 507–528 s.
-- Allowances: +10% for tracers (RS1's), +15% for dataset dumps (PILOT-FB's).
+- CPU pseudo-data unfold: 0.022828 CPU node-h, 657 s of one of 8 lanes (FD-STAB §7). Measured about 408 s, so the
+  unit is conservative (`RS1-DECLARATION.md:356-358`).
+- Data unfold on a GPU node's CPUs, packed 4 × 32: 0.028559 GPU node-h at seconds_unfold (411.25 s median). Step
+  elapsed is 507–528 s (`ENSEMBLE-DECLARATION.md:533`).
+- Allowances: +10% for the tracer, +15% for dataset dumps and witnesses.
 
-**Lane-h** are this lane's estimates, with no measured basis for these step types on record. Each covers: code,
-tests, a mutation run, one independent read and its dispositions. **Wait** is queue plus gate time. The one measured
-queue is the first pilot's GPU jobs: 200 s and 598 s from submit to start (memo, from PR #1910's sacct). No CPU-regular
-queue wait is measured here (RS1's sacct row does not carry Submit).
+**Lane-h** are this lane's estimates: no measured basis for these step types is on record. **Waits** are queue and
+gate times. The one measured queue is the first pilot's GPU jobs, 200 s and 598 s from submit to start (the memo,
+citing PR #1910's sacct: secondary evidence). RS1's committed sacct row has no Submit field, so this draft has no
+CPU-regular queue figure.
 <!-- absence-ok: what this draft measured, not a claim that a record is missing elsewhere -->
 
 | step | unfolds | CPU node-h | GPU node-h | lane-h (est.) | wait (est.) |
 |---|---:|---:|---:|---:|---|
-| (i) gates (this draft) | 0 | 0 | 0 | 3 (draft) + 1 (dispositions) | one read, about 1 h wall |
-| (ii) divergence | 5 | 0.13 at unit+10%; **0.25 charged** (one exclusive node, about 15 min) | 0 | 6 | one queue + fence acks |
-| (iii) PILOT-FB-S | 24 | 0.63 expected, **cap 0.9** (PILOT-FB §7, unchanged) | 0 | 5 (addendum, code delta, tests, read) | one queue |
-| D-STRAD (data count) | 0 | 0.05 (one compute-node read; CFS reads off the login node) | 0 | 2 | data fence + director GO |
-| (iv) 2×2 | 3 new cells × 70 = 210, plus 2 × 40 C3 experiments = 290 | 6.62 at unit; **7.6 at +15%; cap 10** | 0 | 10 | one queue; wall about 2.5 h on 3 nodes (about 12 unfolds per lane) |
-| G5, A3 on data | 1 base + 2 jitters = 3 (s5e's design) | 0 | 0.09 at unit; **0.5 charged** (one node, 4 × 32 packing) | 3 | data fence + director GO |
-| (v) nested | 150 + 200 = 350 | 0 | 10.0 at unit; 12.3–12.9 at step wall | 6 | one array; wall about 1.3 h on 8 nodes (about 11 unfolds per lane) |
-| (vi) backup arm, if opened | development 40 + G3–G5 as (iv) for one cell, about 110 | about 2.5 | about 2 for an S-MLP pilot | 25–35 (new estimator code, its tests and read) | days |
-| **G7 validation package** | per ENSEMBLE §7 item 7 | — | priced in its own declaration | 8 | — |
-| **production rerun with the fix** | all three ENSEMBLE families | — | **471.8** at seconds_unfold, 581.6–605.8 at step wall (memo; `ENSEMBLE-DECLARATION.md:545-548`) | — | the campaign's own |
+| (i) gates | 0 | 0 | 0 | 3 + 3 (rev 1 dispositions) | one read, about 1 h |
+| (ii) divergence and G0 | 5 | 0.13 at unit +10%; **0.25 charged** (one exclusive node, one wave) | 0 | 6 | one queue; (iii) is submitted only after G0 |
+| (iii) PILOT-FB-S | 24 | 0.63 expected, **cap 0.9** (PILOT-FB §7) | 0 | 5 | one queue, after G0 |
+| D-STRAD on data | 0 | 0.05 (one compute-node count; no login-node CFS read) | 0 | 2 | data fence and GO |
+| (iv) 2×2 | 3 cells × 70 + 3 × 40 C3 + 8 expectation closures + 3 reuse witnesses = **341** | 7.78 at unit; **8.95 at +15%; cap 12** | 0 | 12 | 15 waves on 3 nodes, about 2.7 h at unit |
+| (iv) fallback, no reuse | + 70 + 40 = 451 | 11.84 at +15% (inside the cap) | 0 | — | about 3.6 h |
+| G5, per candidate | 6 | 0 | 0.17 at unit; **0.5 charged** (one node, 2 waves) | 3 | data fence and GO |
+| (v) nested | 400 (+ 50 new unjittered for C1) | 0 | 11.42 at unit (400); 14.08–14.67 at step elapsed; +1.43 for C1's 50 unjittered | 6 | 13 waves on 8 nodes, 1.83–1.91 h |
+| backup arm, per smooth candidate | 40 development + 52 + 18 + 40 + 2 = **152** | 3.47 at unit; 3.99 at +15% | G5 0.5 charged | 25–35 for the first (new estimator code, tests, read); about 8 for the second | days |
+| S-MLP's C-REPEAT-DET pilot, if run | — | — | about 2 (an estimate, not a measurement) | 10 | days |
+| G7 package | per ENSEMBLE §7 item 7 | — | priced in its own declaration | 8 | — |
+| production rerun with the fix | 16,521 (2,310 + 4,000 + 10,211) | — | **471.82** at unit; **581.68–605.77** at step elapsed | — | the campaign's own |
 
-**Totals, the main path (ii)–(v) without the backup arm:** about 8.5 CPU node-h (caps 11.2), about 12.8 GPU node-h,
-and about 36 lane-h. Its GPU node-h are under 3% of the rerun's 471.8 that it would justify.
+**The main path,** (ii) through (v) with G5 for C1 only, no backup arm and full reuse:
+- 9.88 CPU node-h (caps 13.2);
+- 11.92 GPU node-h at unit, 14.58–15.17 at step elapsed, plus 1.43 for C1's unjittered replicas;
+- 39 lane-h, with (i).
 
-**Calendar, on the main path, from a GO:**
-- (ii) and (iii) can share one connect window;
-- (iv) waits on G2;
+The GPU part is about 3% of the rerun it could justify.
+
+**Calendar from a GO:**
+- (ii) runs first;
+- after G0, (iii) and (iv)'s (T0,·) cells run;
+- (iv)'s T1 cells wait on G2 (and on the director's release, if G1 held them);
 - G5 waits on G3 and G4;
-- (v) can run beside (iv) for its (T0,R) arm.
+- (v)'s (T0,R) arm can run beside (iv).
 
-With same-day reads, G5 reads at the earliest about two working days after the GO. So a GO on 12-09 makes 12-11 tight,
-and "not yet" is the likely 12-11 reading (§1).
+With same-day reads, C1's G5 reads at the earliest about two working days after the GO. So 12-11 reads "not yet"
+(§1.6).
 
 ## 9. Predictions, stated before anything runs (expectations, not criteria)
 
 - G0 holds: C-BIND and K-T1 measured bitwise reruns.
-- G1 reads BINS-FIRST, with the first divergence in the refinement, from K1 and K5. There is no evidence yet for where
-  the first divergence sits.
-- G2 reads OPTION A (PILOT-FB §5.3's own prediction), with D-STRAD non-zero on data.
-- G4(b): no expectation. Whether R's capacity is the same capacity that exploits the broken ties is exactly the
-  2×2's interaction.
-- G5: no expectation. The data's spread is 7× the nominal pseudo-data spread at the GiBUU departure (s5p record).
-  Whether straddlers carry it is D-STRAD's question.
+- G1 reads INPUT-CROSSING-FIRST, from K1. Whether that first crossing sits in the refinement is K5's open join. This
+  draft has no expectation for it.
+- G2 reads OPTION A or B. PILOT-FB §5.3 predicts REMOVED and STAB_PASS, and states no expectation for S3.
+- G4(c): no expectation. Whether R's capacity is what exploits the broken ties is the 2×2's interaction.
+- G5: no expectation. On pseudo-data the spread at the GiBUU departure is 7× its nominal size. On data it is about
+  20× the nominal pseudo-data spread (`RECORD-20260927-…:47-48`). Whether rows at risk carry it is D-STRAD's question.
 
-## 10. Open items for the read and the director
+## 10. Open items
 
-| # | item | who |
+| # | item | status / who |
 |---|---|---|
-| O1 | the refinement level of each version-2 writer class (§0) | director, from the ENSEMBLE roster |
-| O2 | whether any bootstrap path drops zero-weight rows (bins per replica) | step (v)'s tracer; a code read first |
-| O3 | the LightGBM version of the production environment against PILOT-FB's G3 tests | the G7 package |
-| O4 | whether s5e's B0 and R assessment products are pinned and reproducible for reuse | this lane, from `state/s5e/` receipts |
-| O5 | the sign of the refinement classifier's sample weights (convexity of S-RFF) | the backup arm's design |
-| O6 | the refinement's row count (the backup arm's cache) | the backup arm's design |
-| O7 | whether the data reads (D-STRAD, G5, (v)) need their own yes from Joseph | director |
-| O8 | whether s5p's jittered bootstrap replicas are pinned and reproducible, to reuse for (v)'s (T0,R) arm | this lane, from `state/s5p/` receipts |
+| O1 | refinement level per writer class | **RESOLVED** (§0; ens-build, re-read at `34f11696`) |
+| O2 | rows dropped per bootstrap replica | **RESOLVED for the refinement** (§3.2: `signed_sample` drops zero rows); the loop is covered by the z and identity witnesses |
+| O3 | production LightGBM version against PILOT-FB's G3 tests | the G7 package |
+| O4 | s5e's R assessment products and FD-STAB's control: pinned and reproducible | this lane, by §4.2's checks, before binding |
+| O5 | the refinement's fit-weight sign | **RESOLVED** (§6.2: \|w\| > 0) |
+| O6 | the refinement's row count (cache size) | the backup arm's design |
+| O7 | Joseph's yes for data reads | **RESOLVED** (the director, 2026-12-09: a director's GO per read, recorded; Joseph told) |
+| O8 | s5p's jittered replicas credited to (v) | this lane, product by product (§5.1) |
+| O9 | the per-functional data σ receipt for G5's denominator | this lane, before binding (§1.4) |
 
-## 11. The outside reviews: what this draft used, and how each claim was checked
+## 11. The outside reviews: what this draft uses, and how each claim was checked
 
 | claim (review) | used where | checked against | status |
 |---|---|---|---|
-| forced bins can still be refilled greedily; verify the effective bins (#2, #3) | §3 | PILOT-FB §2 item 3 (`bin.cpp:157-235` at v4.6.0) and its G3 | **VERIFIED** by PILOT-FB's source reading; G3 tests it end to end |
-| `deterministic`, `force_row_wise`, `bin_construct_sample_cnt` = all rows (#3) | §1 | `s5c_unfold.py:54-60` | **VERIFIED**: already in the deterministic configuration |
-| bins depend on values and counts, not weights | §3 | PILOT-FB §2 item 2 (`bin.cpp:338-391`) | **VERIFIED** by that reading |
-| the nested decomposition Var_B(E_U) + E_B(Var_U) (#2, #3) | §5 | the law of total variance | standard; used as a definition |
-| 1 − √(1 − 0.37) ≈ 20.6% (#3) | §5 | arithmetic, recomputed: 0.2063 | correct as arithmetic; its premise is measured, not assumed |
-| a single-stage perturbation localizes the entry (#3) | §2 | RS1's S-ref and S-omni already did this (K5) | **already on record**; (ii) refines it per stage |
-| the 2 × 2 × 2 factorial with a fixed-binning factor (#3) | §4 | — | adapted: fixed bins ARE the tie-preserving fix here (§3), so T has two levels |
-| GPU MLP training is not bitwise reproducible by default; deterministic modes exist (#2; the director) | §6 | not checked in this repo | **FLAGGED**: general knowledge; S-MLP's pilot measures it |
-| RFF and spline logistic models with L2 are convex with a unique optimum (#2) | §6 | standard for non-negative weights and λ > 0 | stated with O5's condition |
-| `Dataset(reference=…)` reuses bin mappers (#2) | not used | the production code uses the sklearn API (`omnifold_nn_core.py:144-148`) | **NOT USED**: not checked |
-| uLSIF direct density-ratio estimation (#2) | not used | — | not adopted: it changes the objective and needs positivity handling (the review's own caveats) |
-| proposed targets "numerical share below 5%" and others (#3) | not used | — | not adopted: G5 keeps s5e's bound A3 bars, which R failed, so the fix is graded on the test that failed |
-| a high-capacity classifier reduces background bias (#3) | §4 | KNOWN_ISSUES 75; s5e outcome | **VERIFIED** for the refinement's 400/31 at T0; the 2×2 tests it at T1 |
+| forced bins are refilled greedily; verify the effective bins (#2, #3) | §3 | PILOT-FB §2 item 3 (`bin.cpp:157-235`) and its G3 | **VERIFIED** by PILOT-FB's source reading. That fixed bins preserve ties for the actual fit and scoring populations is a hypothesis, tested by G2 |
+| `deterministic`, `force_row_wise`, `bin_construct_sample_cnt` = all rows (#3) | §1.1 | `s5c_unfold.py:54-60` | **VERIFIED**: already in the deterministic configuration |
+| bins read values and counts, not weights | §3.2 | PILOT-FB §2 item 2 (`bin.cpp:338-391`) | **VERIFIED** by that reading; dropped rows are handled separately (§3.2) |
+| the nested decomposition (#2, #3) | §5 | the law of total variance; the IID inner design of §5.1 | used as a definition, with W/4 for 4 IID inner draws |
+| 1 − √(1 − 0.37) ≈ 20.6% (#3) | not used for a figure | arithmetic: 0.2063 | correct as arithmetic. Its premises (an unchanged between part, a representative perturbation) are NOT established. §5.3 measures the unjittered covariance change instead |
+| a single-stage perturbation localizes the entry (#3) | §2 | RS1's S-ref and S-omni (K5) | already on record; §2 reads the channel per stage |
+| a factorial with a fixed-binning factor (#3) | §4 | — | adapted: fixed bins are the tie fix here, so T has two levels |
+| GPU training is not bitwise reproducible by default (#2; the director) | §6.3 | not checked in this repo | **FLAGGED**: general knowledge; only C-REPEAT-DET is accepted |
+| RFF and spline logistic models are convex (#2) | §6.2 | the fit weights, `refine_stay_positive` | stated with its conditions: λ > 0, weights > 0, both classes present, overlapping classes |
+| the MLP settings (#2) | §6.2 | — | **HYPOTHESES**, not tested |
+| `Dataset(reference=…)` reuses mappers (#2) | not used | the production code uses the sklearn API (`omnifold_nn_core.py:144-148`) | not used, not checked |
+| uLSIF (#2) | not used | — | not adopted (the review's own caveats) |
+| "numerical share below 5%" targets (#3) | not used | — | not adopted: G5 keeps s5e's A3, the test R failed |
+| higher capacity reduces background bias (#3) | §4.3 | KNOWN_ISSUES 75; the s5e outcome | **VERIFIED** for the refinement at T0; G4(c) tests it at T1 |
