@@ -78,8 +78,8 @@ def committed(rel):
 class Fixture:
     """A class of n members under root, each laid out as ensemble_data.run_member publishes it."""
 
-    def __init__(self, d, klass="laterals", n=3, kind="A"):
-        self.d, self.klass, self.kind = d, klass, kind
+    def __init__(self, d, klass="laterals", n=3, kind="A", mode="reproduction"):
+        self.d, self.klass, self.kind, self.mode = d, klass, kind, mode
         self.code = data.wrapper_code_digests()
         self.root = d / "root"
         self.root.mkdir()
@@ -88,15 +88,23 @@ class Fixture:
             self.add_member(f"lat_E{i}_b-_j-.npz", i)
         self.write()
 
-    def add_member(self, name, i, node="nid00100"):
+    def add_member(self, name, i, node="nid00100", attempt=None, job="1000", register=True, writer=None,
+                   per_run=True):
+        """One (A) member's out dir, or (register=False) a separate attempt of it: a C-REPEAT witness, whose
+        ensemble-class-repeats/1 row is returned. ``job`` is a per-run field; per_run=False drops slurm_job."""
         if self.kind == "B":
-            return self.add_b_members([name], i, node=node)
+            return self.add_b_members([name], i, node=node, task=attempt, job=job, register=register,
+                                      writer=writer or "pvl_unfold", per_run=per_run)
         stem = name[:-4]
-        out = self.root / stem
+        attempt = attempt or stem
+        out = self.root / attempt
         prod_dir = out / "product"
         prod_dir.mkdir(parents=True)
+        pmeta = {"tag": stem, "slurm_job": job, "seconds_unfold": 1.5 + i + int(job) % 7}
+        if not per_run:
+            pmeta.pop("slurm_job")
         product = {"xsec_flat": np.arange(6, dtype=np.float64) + i, "shape": np.array([2, 3]),
-                   "meta": data.meta_array({"tag": stem, "slurm_job": "1000", "seconds_unfold": 1.5 + i})}
+                   "meta": data.meta_array(pmeta)}
         p_sha = common.write_npz_x(prod_dir / name, product)
         identity = common.product_identity_sha256(product)
         side_meta = {"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
@@ -116,24 +124,30 @@ class Fixture:
             c_sha = common.write_npz_x(prod_dir / "ensemble-columns" / f"{stem}.w.npz", {"w": w, "meta": data.meta_array(meta)})
             digests[f"product/ensemble-columns/{stem}.w.npz"] = c_sha
             col = f"{stem}/product/ensemble-columns/{stem}.w.npz"
-        record = {"schema": data.SCHEMA, "writer": "s5p_numerics", "dtype": "float32", "controls": {},
-                  "slurm_job": "1000", "node": node, "product_sha256": p_sha, "product_identity_sha256": identity,
+        record = {"schema": data.SCHEMA, "writer": writer or "s5p_numerics", "dtype": "float32", "controls": {},
+                  "mode": "reproduction", "slurm_job": job, "node": node, "product_sha256": p_sha, "product_identity_sha256": identity,
                   "stem": stem, "reference_sha256": sha(f"reference {name}".encode())}   # ensemble_data's C-BIND
         assert data.publish_verdict(out, record, digests, "PASS") == 0
         ref = sha(f"reference {name}".encode())
         done = out / data.DONE
+        if not register:
+            return {"member": name, "attempt": attempt, "done": f"{attempt}/{data.DONE}",
+                    "done_sha256": sha(done.read_bytes()), "product_sha256": p_sha, "side_sha256": s_sha,
+                    "column_sha256": c_sha}
         self.rows.append({"member": name, "reference_sha256": ref, "done": f"{stem}/{data.DONE}",
                           "done_sha256": sha(done.read_bytes()), "product": f"{stem}/product/{name}",
                           "product_sha256": p_sha, "side": f"{stem}/product/ensemble-union/{stem}.union.npz",
-                          "side_sha256": s_sha, "column": col, "column_sha256": c_sha})
+                          "side_sha256": s_sha, "column": col, "column_sha256": c_sha, "attempt": stem,
+                          "rejected_attempts": "-", "rerun_sha256": "-"})
         self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(i), "content": "fine-grid unfold",
                                  "file_name": name, "sha256": ref, "bytes": "1", "location": "x", "verification": "v",
                                  "pin": "p", "bytes_record": "r"})
 
-    def b_product(self, where, name, i):
+    def b_product(self, where, name, i, job="1000", per_run=True):
         stem = name[:-4]
+        pmeta = {"tag": stem, "slurm_job": job} if per_run else {"tag": stem}
         product = {"xsec_flat": np.arange(6, dtype=np.float64) + i, "shape": np.array([2, 3]),
-                   "meta": data.meta_array({"tag": stem, "slurm_job": "1000"})}
+                   "meta": data.meta_array(pmeta)}
         p_sha = common.write_npz_x(where / name, product)
         identity = common.product_identity_sha256(product)
         side_meta = {"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
@@ -144,24 +158,32 @@ class Fixture:
         return {"product": name, "stem": stem, "product_sha256": p_sha, "product_identity_sha256": identity,
                 "side": f"{stem}.union.npz", "side_sha256": s_sha, "controls": {}}
 
-    def add_b_members(self, names, i, node="nid00100", task=None):
+    def add_b_members(self, names, i, node="nid00100", task=None, job="1000", register=True, writer="pvl_unfold",
+                      per_run=True):
         """ONE (B) invocation writing ``names`` into one out directory, ended by finish_run: its record, SUMS and
-        marker hold every product of the invocation (ens_capture.finish_run)."""
+        marker hold every product of the invocation (ens_capture.finish_run). register=False: a separate attempt
+        (a C-REPEAT witness), returning its ensemble-class-repeats/1 rows."""
         task = task or names[0][:-4]
         where = self.root / task
         where.mkdir()
-        written = [self.b_product(where, n, i + k) for k, n in enumerate(names)]
-        record = {"schema": "ens-capture-run", "writer": "pvl_unfold", "node": node, "slurm_job": "1000",
-                  "side_files": written, "complete": {"pass": True}}
+        written = [self.b_product(where, n, i + k, job, per_run) for k, n in enumerate(names)]
+        record = {"schema": "ens-capture-run", "writer": writer, "node": node, "slurm_job": job,
+                  "mode": self.mode, "side_files": written, "complete": {"pass": True}}
         rec_name = f"RUN-pvl_unfold-{task}.json"
         assert FINISH_RUN(where, rec_name, record, True, list(names))
         done = where / f"RUN-pvl_unfold-{task}.done"
+        if not register:
+            return [{"member": n, "attempt": task, "done": f"{task}/{done.name}", "done_sha256": sha(done.read_bytes()),
+                     "product_sha256": w["product_sha256"], "side_sha256": w["side_sha256"], "column_sha256": "-"}
+                    for n, w in zip(names, written)]
         for k, (n, w) in enumerate(zip(names, written)):
             ref = sha(f"reference {n}".encode())
             self.rows.append({"member": n, "reference_sha256": ref, "done": f"{task}/{done.name}",
                               "done_sha256": sha(done.read_bytes()), "product": f"{task}/{n}",
                               "product_sha256": w["product_sha256"], "side": f"{task}/{cap.SIDE_DIR}/{w['side']}",
-                              "side_sha256": w["side_sha256"], "column": "-", "column_sha256": "-"})
+                              "side_sha256": w["side_sha256"], "column": "-", "column_sha256": "-",
+                              "attempt": task, "rejected_attempts": "-",
+                              "rerun_sha256": sha(f"rerun {n}".encode()) if self.mode == "reproduction" else "-"})
             self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(i + k),
                                      "content": "fine-grid unfold", "file_name": n, "sha256": ref, "bytes": "1",
                                      "location": "x", "verification": "v", "pin": "p", "bytes_record": "r"})
@@ -179,13 +201,23 @@ class Fixture:
         self.roster = self.d / "roster.tsv"
         self.roster.write_text(buf.getvalue())
 
-    def run(self, klass=None, report=None, manifest_sha=None, roster_sha=None, expect_code=None, fresh=True):
+    def write_repeats(self, rows, header=None, final_newline=True):
+        lines = [f"# {v.REPEATS_SCHEMA}", "\t".join(header or v.REPEATS_COLUMNS)]
+        lines += ["\t".join(r[c] for c in v.REPEATS_COLUMNS) for r in rows]
+        self.repeats = self.d / "repeats.tsv"
+        self.repeats.write_text("\n".join(lines) + ("\n" if final_newline else ""))
+        return self.repeats
+
+    def run(self, klass=None, report=None, manifest_sha=None, roster_sha=None, expect_code=None, fresh=True,
+            repeats=None, repeats_sha=None):
         report = report or self.d / "report.json"
         if fresh and report.exists():
             report.unlink()
         argv = ["--class", klass or self.klass, "--manifest", str(self.manifest),
                 "--expect-manifest-sha256", manifest_sha or sha(self.manifest.read_bytes()), "--root", str(self.root),
                 "--report", str(report)]
+        if repeats is not None:
+            argv += ["--repeats", str(repeats), "--expect-repeats-sha256", repeats_sha or sha(Path(repeats).read_bytes())]
         if expect_code is not None:
             code = self.d / "expect-code.json"
             code.write_text(json.dumps(expect_code))
@@ -628,7 +660,8 @@ class MemberFailures(Base):
         artifacts at their digests, and member 1's output is gone."""
         shutil.rmtree(self.out(1))
         rows = [dict(r) for r in self.f.rows]
-        for k in ("done", "done_sha256", "product", "product_sha256", "side", "side_sha256", "column", "column_sha256"):
+        for k in ("done", "done_sha256", "product", "product_sha256", "side", "side_sha256", "column", "column_sha256",
+                  "attempt"):
             rows[1][k] = rows[0][k]
         self.f.write(rows=rows)
         self.failed("is not the member lat_E1_b-_j-.npz", shared=("lat_E0_b-_j-.npz",))
@@ -861,6 +894,304 @@ class ClassB(Base):
         rows[1]["done_sha256"] = sha((out / "RUN-pvl_unfold-lat_E1_b-_j-.done").read_bytes())
         self.f.write(rows=rows)
         self.failed("does not list the product")
+
+
+class Manifest2(Base):
+    """ensemble-class-manifest/2 (the V2-F2D pin-manifest schema rev 3, (1); DECISION-20261209c): attempt,
+    rejected_attempts and rerun_sha256, and the report's per-member additions of (2)."""
+    out = MemberFailures.out
+    _rewrite_run = MemberFailures._rewrite_run
+
+    def rows_with(self, i, **cells):
+        rows = [dict(r) for r in self.f.rows]
+        rows[i].update(cells)
+        self.f.write(rows=rows)
+
+    def test_m2_the_report_carries_attempt_record_writer_and_mode(self):
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        m = rep["members"]["lat_E1_b-_j-.npz"]
+        listed = json.loads((self.out(1) / data.DONE).read_text())["products"]["run.json"]
+        self.assertEqual((m["attempt"], m["run_record_sha256"], m["writer"], m["mode"], m["reference_free"]),
+                         ("lat_E1_b-_j-", listed, "s5p_numerics", "reproduction", False))
+        self.assertEqual(m["run_record_sha256"], sha((self.out(1) / "run.json").read_bytes()))
+        self.assertEqual((m["rejected_attempts"], m["rerun_sha256"], m["rejected"]), ([], "-", {}))
+        c = rep["C-REPEAT"]
+        self.assertEqual((c["pass"], c["n_reference_free"], c["witnesses"], rep["repeats"]), (True, 0, [], []))
+        self.assertIn("C-REPEAT PASS: 0 witness(es)", r.stdout)
+
+    def test_m2_the_header_is_version_2s(self):
+        lines = self.f.manifest.read_text().split("\n")
+        self.f.manifest.write_text("\n".join(["# ensemble-class-manifest/1"] + lines[1:]))
+        self.refused("does not start with '# ensemble-class-manifest/2'")
+        self.f.write(header=list(v.MANIFEST_COLUMNS[:10]) + ["attempt", "rejected", "rerun_sha256"])
+        self.refused("the manifest's header is not")
+
+    def test_m2_the_attempt_is_the_done_markers_directory(self):
+        self.rows_with(1, attempt="lat_E0_b-_j-")
+        self.refused("is not the directory of done")
+        self.rows_with(1, attempt="lat_E1_b-_j-/.")
+        self.refused("is not a plain relative path")
+        rows = [dict(r) for r in self.f.rows]
+        rows[1].update(done=data.DONE)
+        self.f.write(rows=rows)
+        self.refused("is not inside an attempt directory")
+
+    def test_m2_rerun_sha256_form_and_kind(self):
+        self.rows_with(1, rerun_sha256="xyz")
+        self.refused("rerun_sha256 is neither 64 hex nor -")
+        self.rows_with(1, rerun_sha256="c" * 64)              # (A): control 9 is in the run record, never a rerun file
+        self.failed("a (B) reproduction member binds its ensemble-rerun/1 result")
+
+    def test_m2_a_run_record_without_a_known_mode_fails(self):
+        self._rewrite_run(1, mode="saved")
+        self.failed("the run record's mode is 'saved'")
+        self._rewrite_run(1, mode=None)
+        self.failed("the run record's mode is None")
+
+    def stop_dir(self, rel, stop=True, verdict=None):
+        where = self.f.root / rel
+        where.mkdir(parents=True)
+        if stop:
+            (where / "STOP.json").write_text(json.dumps({"error": "C-BIND failed"}))
+        if verdict is not None:
+            (where / data.DONE).write_text(json.dumps({"schema": data.SCHEMA, "verdict": verdict, "products": {}}))
+        return rel
+
+    def test_m2_rejected_attempts_pass_when_each_is_a_rejected_directory(self):
+        self.stop_dir("retry/lat_E1_a1")
+        self.stop_dir("retry/lat_E1_a2", stop=False, verdict="FAIL")
+        self.rows_with(1, rejected_attempts="retry/lat_E1_a1,retry/lat_E1_a2")
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        m = rep["members"]["lat_E1_b-_j-.npz"]
+        self.assertEqual(m["rejected_attempts"], ["retry/lat_E1_a1", "retry/lat_E1_a2"])
+        self.assertEqual(m["rejected"]["retry/lat_E1_a1"], {"stop": True, "markers": {}})
+        self.assertEqual(m["rejected"]["retry/lat_E1_a2"], {"stop": False, "markers": {data.DONE: "FAIL"}})
+
+    def test_m2_a_rejected_attempt_that_is_not_rejected_fails(self):
+        self.stop_dir("retry/a1", stop=True, verdict="PASS")
+        self.rows_with(1, rejected_attempts="retry/a1")
+        self.failed("holds a PASS done marker")
+        self.stop_dir("retry/a2", stop=False)
+        self.rows_with(1, rejected_attempts="retry/a2")
+        self.failed("holds neither STOP.json nor a non-PASS done marker")
+        self.rows_with(1, rejected_attempts="retry/gone")
+        self.failed("retry/gone is not a directory")
+        self.stop_dir("elsewhere/a3")
+        os.symlink(self.f.root / "elsewhere", self.f.root / "linked")
+        self.rows_with(1, rejected_attempts="linked/a3")
+        self.failed("passes through a symlink")
+        (self.f.root / "retry" / "a4").mkdir()
+        os.symlink(self.f.root / "elsewhere" / "a3" / "STOP.json", self.f.root / "retry" / "a4" / "STOP.json")
+        self.rows_with(1, rejected_attempts="retry/a4")
+        self.failed("holds neither STOP.json")                # a linked STOP.json is not a regular file
+        (self.f.root / "retry" / "a5").mkdir()
+        self.stop_dir("elsewhere/a6", stop=False, verdict="FAIL")
+        os.symlink(self.f.root / "elsewhere" / "a6" / data.DONE, self.f.root / "retry" / "a5" / data.DONE)
+        self.rows_with(1, rejected_attempts="retry/a5")
+        self.failed(f"rejected attempt retry/a5: {data.DONE} is not a regular file")
+
+    def test_m2_conflicting_attempts_are_refused(self):
+        self.stop_dir("retry/a1")
+        self.rows_with(1, rejected_attempts="retry/a1,retry/a1")
+        self.refused("a rejected attempt is named twice")
+        self.rows_with(1, rejected_attempts="lat_E1_b-_j-")
+        self.refused("the accepted attempt is also rejected")
+        self.rows_with(1, rejected_attempts="lat_E0_b-_j-")    # another member's accepted attempt
+        self.refused("are also an accepted attempt (conflicting evidence)")
+        self.rows_with(1, rejected_attempts="retry/../x")
+        self.refused("is not a plain relative path")
+
+    def test_m2_an_a_witness_is_verified_though_no_member_is_reference_free(self):
+        """(A) members are all reproduction under the frozen roster, so coverage asks for none; a listed witness is
+        still verified, column included."""
+        w = self.f.add_member("lat_E1_b-_j-.npz", 1, node="nid00200", attempt="repeat/lat_E1", job="2000",
+                              register=False)
+        rep_path = self.f.write_repeats([w])
+        r, rep = self.f.run(repeats=rep_path)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotEqual(w["product_sha256"], self.f.rows[1]["product_sha256"])   # slurm_job differs
+        self.assertEqual(rep["repeats"], [{"member": "lat_E1_b-_j-.npz", "node": "nid00100", "witness_node": "nid00200",
+                                           "attempt": "repeat/lat_E1"}])
+        bad = dict(w, column_sha256=self.f.rows[0]["column_sha256"])
+        r, rep = self.f.run(repeats=self.f.write_repeats([bad]))
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertIn("lists 0 columns", rep["C-REPEAT"]["failed"]["lat_E1_b-_j-.npz@repeat/lat_E1"])
+
+
+class Repeat(Base):
+    """C-REPEAT (ENSEMBLE §0.1; schema rev 3, (2)) on a reference-free (B) class."""
+    kind, klass = "B", "model spread"
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="classver-"))
+        self.f = Fixture(self.d, self.klass, 3, self.kind, mode="reference-free")
+
+    def witness(self, i=1, node="nid00200", **kw):
+        return self.f.add_b_members([f"lat_E{i}_b-_j-.npz"], i, node=node, task=f"repeat-{i}-{node}",
+                                    job=kw.pop("job", "2000"), register=False, **kw)[0]
+
+    def run_with(self, rows, **kw):
+        return self.f.run(repeats=self.f.write_repeats(rows), **kw)
+
+    def assert_repeat_fails(self, rows, needle, key="lat_E1_b-_j-.npz@repeat-1-nid00200"):
+        r, rep = self.run_with(rows)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertFalse(rep["C-REPEAT"]["pass"])
+        self.assertIn(needle, rep["C-REPEAT"]["failed"][key])
+        return rep
+
+    def test_without_witnesses_a_reference_free_class_fails_c_repeat(self):
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertTrue(all(m["reference_free"] for m in rep["members"].values()))
+        self.assertEqual((rep["C-REPEAT"]["missing_nodes"], rep["C-REPEAT"]["missing_writers"]),
+                         (["nid00100"], ["pvl_unfold"]))
+        self.assertIn("C-REPEAT FAIL", r.stdout)
+
+    def test_a_witness_on_another_node_covers_its_node_and_writer(self):
+        r, rep = self.run_with([self.witness()])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(rep["repeats"], [{"member": "lat_E1_b-_j-.npz", "node": "nid00100",
+                                           "witness_node": "nid00200", "attempt": "repeat-1-nid00200"}])
+        self.assertEqual((rep["C-REPEAT"]["missing_nodes"], rep["C-REPEAT"]["missing_writers"]), ([], []))
+
+    def test_every_node_needs_its_witness(self):
+        self.f.add_b_members(["lat_E7_b-_j-.npz"], 7, node="nid00300")
+        self.f.write()
+        r, rep = self.run_with([self.witness()])
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertEqual(rep["C-REPEAT"]["missing_nodes"], ["nid00300"])
+        self.assertEqual(rep["C-REPEAT"]["failed"], {})
+
+    def test_every_writer_needs_its_witness(self):
+        self.f.add_b_members(["lat_E7_b-_j-.npz"], 7, writer="s5n_pseudo")
+        self.f.write()
+        r, rep = self.run_with([self.witness()])
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertEqual((rep["C-REPEAT"]["missing_nodes"], rep["C-REPEAT"]["missing_writers"]), ([], ["s5n_pseudo"]))
+
+    def test_a_witness_on_the_members_own_node_fails(self):
+        self.assert_repeat_fails([self.witness(node="nid00100")], "ran on the member's own node",
+                                 key="lat_E1_b-_j-.npz@repeat-1-nid00100")
+
+    def test_a_witness_by_another_writer_fails(self):
+        self.assert_repeat_fails([self.witness(writer="s5n_pseudo")], "the witness is s5n_pseudo/reference-free")
+
+    def test_a_witness_whose_per_run_fields_differ_in_presence_fails_check_rerun(self):
+        """Same identity (strip_per_run), so the side file is the member's bit for bit; check_rerun still requires
+        each PER_RUN field on both sides or neither."""
+        w = self.witness(per_run=False)
+        self.assertEqual(w["side_sha256"], self.f.rows[1]["side_sha256"])
+        self.assertIn("check_rerun fails", self.assert_repeat_fails([w], "check_rerun fails")["C-REPEAT"]["failed"][
+            "lat_E1_b-_j-.npz@repeat-1-nid00200"])
+
+    def test_a_witness_of_another_product_fails(self):
+        w = self.f.add_b_members(["lat_E1_b-_j-.npz"], 9, node="nid00200", task="repeat-1-nid00200", job="2000",
+                                 register=False)[0]
+        self.assert_repeat_fails([w], "is not the member's bit for bit")
+
+    def test_a_witness_at_another_digest_fails(self):
+        w = dict(self.witness(), done_sha256="d" * 64)
+        self.assert_repeat_fails([w], "the witness's done marker")
+        w = dict(self.witness(i=2), product_sha256="e" * 64)
+        self.assert_repeat_fails([w], "lists 0 products", key="lat_E2_b-_j-.npz@repeat-2-nid00200")
+
+    def test_a_witness_of_a_failed_member_does_not_count(self):
+        w = self.witness()
+        rows = [dict(r) for r in self.f.rows]
+        rows[1]["side_sha256"] = "f" * 64
+        self.f.write(rows=rows)
+        r, rep = self.run_with([dict(w, side_sha256="f" * 64)])
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertEqual(rep["C-REPEAT"]["failed"], {"lat_E1_b-_j-.npz@repeat-1-nid00200": "its member did not verify"})
+
+    def test_a_witness_of_a_saved_reference_member_covers_no_reference_free_node(self):
+        """Coverage counts witnesses of reference-free members only: a reproduction member on the same node, with a
+        passing witness, leaves the node uncovered."""
+        self.f.mode = "reproduction"
+        self.f.add_b_members(["lat_E7_b-_j-.npz"], 7)
+        w = self.witness(i=7)
+        self.f.mode = "reference-free"
+        self.f.write()
+        r, rep = self.run_with([w])
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertEqual(rep["C-REPEAT"]["failed"], {})
+        self.assertEqual(len(rep["repeats"]), 1)
+        self.assertEqual(rep["C-REPEAT"]["missing_nodes"], ["nid00100"])
+
+    def test_a_witness_of_a_member_failing_the_one_run_check_does_not_count(self):
+        """C-REPEAT runs after the one-run check: member 1's row names member 0's run, so both fail, and a witness of
+        member 0 then has no verified member."""
+        w = self.witness(i=0)
+        rows = [dict(r) for r in self.f.rows]
+        for k in ("done", "done_sha256", "product", "product_sha256", "side", "side_sha256", "attempt"):
+            rows[1][k] = rows[0][k]
+        self.f.write(rows=rows)
+        r, rep = self.run_with([w])
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("lat_E0_b-_j-.npz", rep["failed"])
+        self.assertEqual(rep["C-REPEAT"]["failed"], {"lat_E0_b-_j-.npz@repeat-0-nid00200": "its member did not verify"})
+
+    def test_a_b_reproduction_member_needs_its_rerun_result(self):
+        (self.d / "x").mkdir()
+        f = Fixture(self.d / "x", self.klass, 2, "B")                  # the reproduction mode
+        self.assertTrue(all(len(r["rerun_sha256"]) == 64 for r in f.rows))
+        r, rep = f.run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(rep["C-REPEAT"]["n_reference_free"], 0)
+        rows = [dict(row) for row in f.rows]
+        rows[1]["rerun_sha256"] = "-"
+        f.write(rows=rows)
+        r, rep = f.run()
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("a (B) reproduction member binds", rep["failed"]["lat_E1_b-_j-.npz"])
+        rows = [dict(row) for row in self.f.rows]          # and a reference-free member names none
+        rows[1]["rerun_sha256"] = "c" * 64
+        self.f.write(rows=rows)
+        r, rep = self.run_with([self.witness()])
+        self.assertIn("any other member has none", rep["failed"]["lat_E1_b-_j-.npz"])
+
+    def test_the_repeats_table_form(self):
+        w = self.witness()
+        self.f.write_repeats([w])
+        r, rep = self.f.run(repeats=self.f.repeats, repeats_sha="0" * 64)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("the repeats table", r.stderr)
+        cases = [
+            ([dict(w, member="nope.npz")], {}, "is not a manifest member"),
+            ([dict(w, attempt="lat_E0_b-_j-", done="lat_E0_b-_j-/" + w["done"].split("/")[1])], {},
+             "is a manifest row's own attempt"),
+            ([dict(w, attempt="elsewhere")], {}, "is not the directory of done"),
+            ([w, w], {}, "is listed twice"),
+            ([dict(w, product_sha256="x")], {}, "product_sha256 is not 64 hex"),
+            ([dict(w, column_sha256="a" * 64)], {}, "column_sha256 is 64 hex for an (A) class and - for a (B)"),
+            ([w], {"header": list(v.REPEATS_COLUMNS[:-1]) + ["col"]}, "the repeats table's header is not"),
+            ([w], {"final_newline": False}, "is not LF-terminated"),
+        ]
+        for rows, kw, needle in cases:
+            with self.subTest(needle=needle):
+                r, rep = self.f.run(repeats=self.f.write_repeats(rows, **kw))
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(needle, r.stderr)
+                self.assertIsNone(rep)
+
+    def test_repeats_and_its_pin_go_together(self):
+        self.f.write_repeats([self.witness()])
+        argv = ["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(self.d / "x.json"),
+                "--repeats", str(self.f.repeats)]
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())):
+            with self.assertRaisesRegex(v.Refused, "go together"):
+                v.verify(v.parse(argv))
+            with self.assertRaisesRegex(v.Refused, "go together"):
+                v.verify(v.parse(argv[:-2] + ["--expect-repeats-sha256", "a" * 64]))
 
 
 class FrozenRoster(unittest.TestCase):
