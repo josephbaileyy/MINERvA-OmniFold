@@ -1,0 +1,5 @@
+local gates passed: M 143484e3f7b6d819874ca00da199fb8acfe54dcf, 2 job files at M, ack ACK-COV2D-EAV139-ASCFETCH-20261209T000253Z, GO DIRECTOR-GO-20261209-EAV139FETCH-143484e3
+power: AC
+cert: 30059 s left
+fetched: JSON 9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d, the job's own line; code and inputs are M's and the pins; controls K3 K5 K6 K7 true; every ratio present
+eav139_asc fetch OK: 2026-12-09T00:03:50Z to 2026-12-09T00:04:09Z

@@ -1,0 +1,6 @@
+cov2d -> eav139: the eav139_asc FETCH window is HELD.
+window token ACK-COV2D-EAV139-ASCFETCH-20261209T000253Z, launch_by 01:02:53Z (no exempt pair)
+token=ACK-COV2D-EAV139-ASCFETCH-20261209T000253Z
+lane=eav139
+issued_utc=2026-12-09T00:02:53Z
+launch_by_utc=2026-12-09T01:02:53Z
