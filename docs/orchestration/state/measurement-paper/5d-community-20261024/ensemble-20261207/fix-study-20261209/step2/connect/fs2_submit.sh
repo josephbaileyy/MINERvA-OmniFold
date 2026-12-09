@@ -4,10 +4,12 @@
 # commit on main that the director names (the deploy is M, not a branch pin; the director's condition (a), 2026-12-09).
 # In order:
 #   no fs2_div job queued or running; the NEW root absent;
-#   the COV2D fence: STOP if any cov2d-* job is queued or running (fail closed; this job reads no COV2D input);
+#   the COV2D fence: STOP if any cov2d-* job is queued or running (fail closed). The inputs are the ensemble stage's
+#     own copies (ensemble-stage-20261208/inputs/, the same sha256s), never the originals, which are on cov2d's
+#     protected list (cov2d's condition A, the director's condition (e), 2026-12-09);
 #   iris against the half-balance rule;
-#   a stat of both inputs and of RS1's pinned A0 base, whose sha256 is read O_NOATIME (system python3 -I) and must be
-#     the pin in RS1's runs-SHA256SUMS;
+#   a stat of both staged inputs and of RS1's pinned A0 base; each one's sha256, read O_NOATIME (system python3 -I),
+#     must be its pin (the inputs: the stability input's 07fccc1a…/2addac8f…; the base: RS1's runs-SHA256SUMS);
 #   a fresh clone into the NEW root at M, clean, M an ancestor of origin/main, with its blobs and the declaration's
 #     sha256 at their pins;
 #   the queue from the probe's own tasks, at the digest computed on the laptop from the same arguments;
@@ -15,18 +17,22 @@
 #     base bitwise, so a changed environment is a STOP here, at 0 node-h, not a NOT REPRODUCED after the job);
 #   the smoke: sbatch --test-only with the real entry point and arguments (no job);
 #   one sbatch: sbatch_fs2.sh, --time=TLIMIT; scontrol's TimeLimit must read TLIMIT, or the job is cancelled at once.
-# Writes only under the NEW root (refused if it exists). RS1's root is read (O_NOATIME), never written. No set -u.
+# Writes only under the NEW root (refused if it exists). RS1's root and the staged inputs are read, never written.
+# No set -u.
 SELF=$1
 PIN=$2
 NEW=/pscratch/sd/j/josephrb/fs2-20261209
 PRICE=0.34
 TLIMIT=00:20:00
 JOB=fs2_div
-NPZ=/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz
-BKG=/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz
+STAGE=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs
+NPZ=$STAGE/of_inputs_5d.npz
+BKG=$STAGE/bkg_dump.npz
+NPZ_SHA=07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
+BKG_SHA=2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955
 RS1=/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz
 RS1_SHA=fd9f4b353915916a4af97e9594ce0c6507ebc9698c31519a5488a0eb635af7b8
-QSHA=0b72674350260b43347a8af4d92291f7023c0283967559abb511d8a6eede8f91
+QSHA=847aff9fba11fafdb28473e84b5a6f033ff372616407f0cbbfcaedf15e091c4b
 DECL=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/FIX-STUDY-DECLARATION.md
 DECL_SHA=1ac714959105b9faca4d8d9f270648f3187bd1e5603ee3e9cd7cf175d754880f
 ENV_WANT="python 3.11.14 lightgbm 4.6.0 scipy 1.16.3 numpy 1.26.4"
@@ -59,9 +65,10 @@ bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}')
 echo "balance_node_h=$bal half=$(awk -v b="$bal" 'BEGIN{printf "%.1f", b/2}') price=$PRICE"
 awk -v b="$bal" -v c=$PRICE 'BEGIN{exit !(c <= b/2)}' || { echo "STOP: the price is above half the balance"; finish 9; }
 
-echo "== stat and the RS1 base"
+echo "== stat, then the sha256 of each input, read O_NOATIME (system python3 -I)"
 for f in "$NPZ" "$BKG" "$RS1"; do stat -c '%n size=%s mtime=%y atime=%x' "$f" || { echo "STOP: input missing"; finish 9; }; done
-got=$(/usr/bin/python3 -I -c '
+noatime_sha() {
+  /usr/bin/python3 -I -c '
 import hashlib, os, sys
 fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NOATIME)
 h = hashlib.sha256()
@@ -71,10 +78,15 @@ while True:
         break
     h.update(b)
 os.close(fd)
-print(h.hexdigest())' "$RS1") || { echo "STOP: the O_NOATIME read of the RS1 base failed"; finish 4; }
-echo "rs1 base sha256 $got"
-[ "$got" = "$RS1_SHA" ] || { echo "STOP: the RS1 base is not its pin"; finish 4; }
-stat -c '%n atime=%x (after)' "$RS1"
+print(h.hexdigest())' "$1"
+}
+for pair in "$NPZ $NPZ_SHA" "$BKG $BKG_SHA" "$RS1 $RS1_SHA"; do
+  f=${pair% *}; want=${pair#* }
+  got=$(noatime_sha "$f") || { echo "STOP: the O_NOATIME read of $f failed"; finish 4; }
+  echo "sha256 $got $f"
+  [ "$got" = "$want" ] || { echo "STOP: $f is not its pin $want"; finish 4; }
+  stat -c '%n atime=%x (after)' "$f"
+done
 
 echo "== the clone"
 git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git "$NEW/deploy" > "$NEW/logs/clone.log" 2>&1 || { echo "STOP: clone"; finish 3; }
@@ -111,8 +123,7 @@ echo "== the queue"
 ( source "$NEW/deploy/setup_salloc_env.sh" > "$NEW/logs/env-tasks.log" 2>&1
   cd "$NEW/deploy" && PYTHONDONTWRITEBYTECODE=1 python3 -B nd-unfolding/fs_divergence_probe.py tasks \
     --out "$NEW/queue.tsv" --npz "$NPZ" --bkg "$BKG" \
-    --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f \
-    --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --runs "$NEW/runs" ) \
+    --expect-npz-sha256 "$NPZ_SHA" --expect-bkg-sha256 "$BKG_SHA" --runs "$NEW/runs" ) \
   || { echo "STOP: tasks"; finish 5; }
 qs=$(sha256sum "$NEW/queue.tsv" | cut -d' ' -f1); echo "queue.tsv $qs"
 [ "$qs" = "$QSHA" ] || { echo "STOP: the queue is not the one sent"; finish 5; }

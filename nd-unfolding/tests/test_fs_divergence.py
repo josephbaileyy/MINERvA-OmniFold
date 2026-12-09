@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -631,6 +632,65 @@ class Queue(unittest.TestCase):
             self.assertEqual(cols[cols.index("--threads") + 1], "32")
             self.assertEqual(cols[cols.index("--pseudo-seed") + 1], "990000")
             self.assertEqual(cols[cols.index("--config") + 1], "R")
+
+
+CONNECT = (ND.parent / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+           "fix-study-20261209/step2/connect")
+# cov2d's protected entries 9 and 10 (the originals of the stability input), and the original roots they sit under.
+# cov2d runs its own fence of the package at M against all 36 entries; this test keeps these two out of the code.
+PROTECTED = ("/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+             "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz")
+PROTECTED_ROOTS = ("/pscratch/sd/j/josephrb/MINERvA-OmniFold", "/pscratch/sd/j/josephrb/s5c-20260924")
+ALLOWED = ("/pscratch/sd/j/josephrb/fs2-20261209", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+           "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0")
+PATH_TOKEN = re.compile(r"(?<![\w:/.$])/[\w.*?\[\]-]+(?:/[\w.*?\[\]-]*)*")
+
+
+def _under(p: str, root: str) -> bool:
+    return p == root or p.startswith(root.rstrip("/") + "/")
+
+
+class Paths(unittest.TestCase):
+    """The director's condition (e) / cov2d's condition A: the package never names an original of the stability input,
+    a path under its roots, or an ancestor of one; every /pscratch path it names lies under the three allowed roots."""
+
+    FILES = (ND / "sbatch_fs2.sh", ND / "fs_divergence_probe.py", ND / "fs_divergence_analyze.py",
+             CONNECT / "fs2_submit.sh", CONNECT / "fs2_submit.template.sh", CONNECT / "fs2_launch.sh",
+             CONNECT / "gen_fs2_connect.py")
+
+    def check_text(self, where, text):
+        self.assertNotIn("s5c-20260924", text, where)
+        self.assertNotIn("MINERvA-OmniFold/nd-unfolding", text, where)
+        for tok in PATH_TOKEN.findall(text):
+            p = tok.rstrip("/.") or "/"
+            for prot in PROTECTED + PROTECTED_ROOTS:
+                self.assertFalse(_under(p, prot) or _under(prot, p), f"{where}: {tok} meets {prot}")
+            if _under(p, "/pscratch"):
+                self.assertFalse(set(p) & set("*?["), f"{where}: a glob {tok}")
+                self.assertTrue(any(_under(p, a) for a in ALLOWED), f"{where}: {tok} is outside the allowed roots")
+
+    def test_the_package_names_no_protected_path(self):
+        for f in self.FILES:
+            self.check_text(str(f), f.read_text())
+
+    def test_the_submit_script_reads_the_staged_inputs(self):
+        for f in (CONNECT / "fs2_submit.sh", CONNECT / "fs2_submit.template.sh"):
+            v = {}
+            for m in re.finditer(r"^([A-Z_]+)=(\S+)$", f.read_text(), re.M):
+                v[m.group(1)] = re.sub(r"\$([A-Z_]+)", lambda r: v[r.group(1)], m.group(2))
+            self.assertEqual(v["NPZ"], ALLOWED[1] + "/of_inputs_5d.npz", f)
+            self.assertEqual(v["BKG"], ALLOWED[1] + "/bkg_dump.npz", f)
+            a = types.SimpleNamespace(npz=Path(v["NPZ"]), bkg=Path(v["BKG"]), runs=Path(v["NEW"]) / "runs",
+                                      expect_npz_sha256=v["NPZ_SHA"], expect_bkg_sha256=v["BKG_SHA"])
+            self.check_text(f"{f} queue", "\n".join(fdp.task_lines(a)))
+
+    def test_the_check_refuses_each_kind(self):
+        for bad in (PROTECTED[0], "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/other.npz",
+                    "/pscratch/sd/j/josephrb", "/pscratch/sd/j/josephrb/*/runs", "/pscratch/sd/j/josephrb/elsewhere/x",
+                    "ROOT=/pscratch/sd/j/josephrb/MINERvA-OmniFold"):
+            with self.assertRaises(AssertionError, msg=bad):
+                self.check_text("probe", f"x {bad} y")
+        self.check_text("probe", f"x {ALLOWED[0]}/runs y /usr/bin/python3 https://github.com/a/b.git")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 
     python -B nd-unfolding/tests/fs_divergence_mutation.py [--python PY]
 
-Runs on a copy of nd-unfolding/ in a private temporary directory (never the live tree), baseline first: the unmutated
+Runs on a copy of nd-unfolding/ (and step2/connect/) in a private temporary directory (never the live tree), baseline first: the unmutated
 copy must pass. One mutant at a time, serially.
 """
 import argparse
@@ -15,6 +15,9 @@ import tempfile
 from pathlib import Path
 
 ND = Path(__file__).resolve().parents[1]
+# step2/connect/, relative to nd-unfolding/
+CONNECT = ("../docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+           "fix-study-20261209/step2/connect/")
 
 MUTANTS = [
     ("fs_divergence_analyze.py", 'ORDER = (("input", "INPUT-CROSSING-FIRST"), ("structure", "STRUCTURE-FIRST"), ("leaf", "LEAF-ONLY"),\n         ("score", "SCORE-CROSSING-FIRST"), ("update", "UPDATE-FIRST"))',
@@ -36,6 +39,11 @@ MUTANTS = [
     ("fs_divergence_probe.py", '    if len(pairs) != 1 or pairs[0] not in allowed:', '    if len(pairs) < 1:', "pair check loosened"),
     ("fs_divergence_probe.py", '        if prev is not None and prev["digest"] == dig and prev["dataset_params"] == dsp:',
      '        if prev is not None:', "partition reused for a different matrix"),
+    (CONNECT + "fs2_submit.sh", "STAGE=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs\nNPZ=$STAGE/of_inputs_5d.npz",
+     "STAGE=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs\nNPZ=/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     "the submit script reads a protected original"),
+    ("sbatch_fs2.sh", "#SBATCH --export=ALL,HOME=/global/homes/j/josephrb",
+     "#SBATCH --export=ALL,HOME=/global/homes/j/josephrb\n# scratch /pscratch/sd/j/josephrb", "the job names an ancestor of a protected path"),
 ]
 
 
@@ -54,10 +62,11 @@ def main() -> int:
     a = ap.parse_args()
     base = os.environ.get("TMPDIR") or None
     with tempfile.TemporaryDirectory(dir=base) as t:
-        root = Path(t) / "c"
+        root = Path(t).resolve() / "c"  # unittest maps a path to a module only if it is under the cwd, unaliased
         shutil.copytree(ND, root / "nd-unfolding", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         (root / "2d-unfolding").mkdir()  # s5n_pseudo.code_digests hashes the driver (read, never imported here)
         shutil.copy2(ND.parent / "2d-unfolding" / "unfold_2d_omnifold_unbinned.py", root / "2d-unfolding")
+        shutil.copytree((ND / CONNECT).resolve(), (root / "nd-unfolding" / CONNECT).resolve())  # tests.Paths reads it
         rc = run_tests(a.python, root)
         print(f"baseline rc={rc}", flush=True)
         if rc != 0:
