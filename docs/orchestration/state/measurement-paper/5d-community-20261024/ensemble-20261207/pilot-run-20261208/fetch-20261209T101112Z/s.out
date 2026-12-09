@@ -1,0 +1,198 @@
+host=login39 start=2026-12-09T10:11:15Z
+main job 62899491
+repeat job 62899492
+== sacct 62899491,62899492
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+62899491|enspilot_main|FAILED|2:0|2026-12-08T17:02:17|2026-12-08T17:03:06|49|nid003992||billing=128,cpu=128,energy=10711,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62899491.batch|batch|FAILED|2:0|2026-12-08T17:02:17|2026-12-08T17:03:06|49|nid003992|578148K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62899491.extern|extern|COMPLETED|0:0|2026-12-08T17:02:17|2026-12-08T17:03:06|49|nid003992||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62899491.0|make-table|FAILED|8:0|2026-12-08T17:03:03|2026-12-08T17:03:06|3|nid003992|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62899492|enspilot_repeat|FAILED|2:0|2026-12-08T17:08:55|2026-12-08T17:09:19|24|nid002357||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62899492.batch|batch|FAILED|2:0|2026-12-08T17:08:55|2026-12-08T17:09:19|24|nid002357|0|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62899492.extern|extern|COMPLETED|0:0|2026-12-08T17:08:55|2026-12-08T17:09:19|24|nid002357||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-20261208/logs/enspilot_main_62899491.out sha256=553f811d31b35e55a27ad038543c3f53278053dcf57e028b478ad662282e26be bytes=1246
+host=nid003992 node=nid003992 job=62899491 pass=main start=2026-12-09T01:02:25Z
+wrapper head=ac0f44df22db415faf3125430ff83e29bc424ff1 porcelain=[]
+producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 head=4231b14de5ea693e92cb31b1358a816b5c2f6625 porcelain=[]
+producer 4f5a613f383d3776db0be64eccc05e2d89af4a86 head=4f5a613f383d3776db0be64eccc05e2d89af4a86 porcelain=[]
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[]
+producer ee299e106ca0a79fc5710666a9bcb3a9587f4677 head=ee299e106ca0a79fc5710666a9bcb3a9587f4677 porcelain=[]
+repeat 62899492 ExcNodeList=nid003992
+pyroot ok
+preflight: 8 attempts, 0 deferred, 768 reads checked
+STOP: the table step exited 8
+run_pilot rc=2
+e40590471dcb1cd702d53c363208793b713c5df5c17b6060f0703a66f6f3e03d  /pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/logs-table/make-table.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/logs-table/make-table.out
+59d16251df9bc58d034878c89dd20e6aa817a417d6e5008d35c3d4c68807911f  /pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/pilot-run.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+end=2026-12-09T01:03:06Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-20261208/logs/enspilot_repeat_62899492.out sha256=900bdfb7b5001962312a14607262d361c7671f5f6323dd94b8efda8a9692553f bytes=1139
+host=nid002357 node=nid002357 job=62899492 pass=repeat start=2026-12-09T01:08:59Z
+wrapper head=ac0f44df22db415faf3125430ff83e29bc424ff1 porcelain=[]
+producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 head=4231b14de5ea693e92cb31b1358a816b5c2f6625 porcelain=[]
+producer 4f5a613f383d3776db0be64eccc05e2d89af4a86 head=4f5a613f383d3776db0be64eccc05e2d89af4a86 porcelain=[]
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[]
+producer ee299e106ca0a79fc5710666a9bcb3a9587f4677 head=ee299e106ca0a79fc5710666a9bcb3a9587f4677 porcelain=[]
+pyroot ok
+preflight: 8 attempts, 0 deferred, 768 reads checked
+STOP: [Errno 2] No such file or directory: '/pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/table/of_inputs_5d.table.npz'
+run_pilot rc=2
+find: ‘/pscratch/sd/j/josephrb/ensemble-pilot-20261208/repeat’: No such file or directory
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+find: ‘/pscratch/sd/j/josephrb/ensemble-pilot-20261208/repeat’: No such file or directory
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+end=2026-12-09T01:09:19Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-20261208/logs/env-main.log sha256=1ed99a75fac9fd2659aaa7690774e7e6d88d220d8c44cc2e37d307039a649efb bytes=428
+/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-20261208/logs/env-repeat.log sha256=1ed99a75fac9fd2659aaa7690774e7e6d88d220d8c44cc2e37d307039a649efb bytes=428
+/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-20261208/logs/login.log sha256=ed0389de675e40122d926edae7585bc9bdb19a1993f6c7a6872bfa6373057033 bytes=4478
+host=login03 start=2026-12-09T00:48:01Z M=ac0f44df22db415faf3125430ff83e29bc424ff1 pid=953642
+wrapper porcelain=[] head=ac0f44df22db415faf3125430ff83e29bc424ff1
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/sbatch_pilot.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float64/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/read-pins.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producers: 4231b14de5ea693e92cb31b1358a816b5c2f6625 4f5a613f383d3776db0be64eccc05e2d89af4a86 abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677
+producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 porcelain=[] head=4231b14de5ea693e92cb31b1358a816b5c2f6625
+producer 4f5a613f383d3776db0be64eccc05e2d89af4a86 porcelain=[] head=4f5a613f383d3776db0be64eccc05e2d89af4a86
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+producer ee299e106ca0a79fc5710666a9bcb3a9587f4677 porcelain=[] head=ee299e106ca0a79fc5710666a9bcb3a9587f4677
+preflight: 8 attempts, 0 deferred, 768 reads checked
+flux 5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb
+references=3
+hsi-get /home/j/josephrb/mnv-at-risk-20261111/f0b.tar rc=0
+ref pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_CV/cal_GENIE_2_12_10_CV_s1220000.npz sha256=152616be4b1ccca809fed68d3622814ee0cdd562ef5691ff5d7e8c00919f23b5 bytes=185035
+ref pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz sha256=f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55 bytes=183934
+ref pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz sha256=fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182 bytes=188455
+main 62899491 (held)
+repeat 62899492 (after 62899491)
+62899491 TimeLimit=01:30:00
+62899492 TimeLimit=01:30:00
+JobId=62899491 JobName=enspilot_main Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=None Dependency=(null) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=62899492 JobName=enspilot_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62899491(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+SUBMITTED main=62899491 repeat=62899492
+end=2026-12-09T00:59:02Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/pilot-run.json sha256=59d16251df9bc58d034878c89dd20e6aa817a417d6e5008d35c3d4c68807911f bytes=2362
+{
+ "attempts": {},
+ "hostname": "nid003992",
+ "node": "nid003992",
+ "pass": "main",
+ "python": "3.11.14",
+ "schema": "ensemble-pilot-run/1",
+ "slurm_job": "62899491",
+ "table": {
+  "argv": [
+   "srun",
+   "--exact",
+   "-n1",
+   "-c",
+   "32",
+   "--mem",
+   "56G",
+   "--job-name",
+   "make-table",
+   "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+   "-B",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_numerics",
+   "--argv-json",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+   "--table",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/table/of_inputs_5d.table.npz",
+   "--make-table",
+   "--out-root",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/main",
+   "--producer-repo",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+  ],
+  "path": "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/main/table/of_inputs_5d.table.npz",
+  "rc": 8,
+  "seconds": 3.129,
+  "sha256": null
+ },
+ "tables": [
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json",
+   "sha256": "82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c",
+   "table": null
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json",
+   "sha256": "b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce",
+   "table": {
+    "cmd": [
+     "{W}/nd-unfolding/ensemble/ensemble_data.py",
+     "--writer",
+     "s5p_numerics",
+     "--argv-json",
+     "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+     "--table",
+     "{TABLE}",
+     "--make-table",
+     "--out-root",
+     "{ROOT}",
+     "--producer-repo",
+     "{PROD}"
+    ],
+    "path": "table/of_inputs_5d.table.npz",
+    "producer_commit": "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   }
+  }
+ ]
+}
+
+== TAIL main/logs-table/make-table.err
+ensemble_data: STOP: ess_capture: a plain read of /pscratch/sd/j/josephrb/ensemble-pilot-20261208/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json (protected trees are read only through O_NOATIME)
+srun: error: nid003992: task 0: Exited with exit code 8
+srun: Terminating StepId=62899491.0
+== MANIFEST (every file under PW except the deploy)
+53a0bd87d168fd2a506215cbb884c7e9174d0950118ab34eaac47d0c1293c4cb	3969	bound.sha256
+8a2d212437cacf95960f217364e1b8b19eeda6ff6259e1f333deb8d577df42ab	3634	job/sbatch_pilot.sh
+553f811d31b35e55a27ad038543c3f53278053dcf57e028b478ad662282e26be	1246	logs/enspilot_main_62899491.out
+900bdfb7b5001962312a14607262d361c7671f5f6323dd94b8efda8a9692553f	1139	logs/enspilot_repeat_62899492.out
+1ed99a75fac9fd2659aaa7690774e7e6d88d220d8c44cc2e37d307039a649efb	428	logs/env-main.log
+1ed99a75fac9fd2659aaa7690774e7e6d88d220d8c44cc2e37d307039a649efb	428	logs/env-repeat.log
+ed0389de675e40122d926edae7585bc9bdb19a1993f6c7a6872bfa6373057033	4478	logs/login.log
+1e12c7402b998d3df2263345524f4f23b0da53064b8ba9dbc7186c6df05b7b0c	9	main.jobid
+e40590471dcb1cd702d53c363208793b713c5df5c17b6060f0703a66f6f3e03d	390	main/logs-table/make-table.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs-table/make-table.out
+59d16251df9bc58d034878c89dd20e6aa817a417d6e5008d35c3d4c68807911f	2362	main/pilot-run.json
+fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182	188455	refs/pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz
+f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55	183934	refs/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz
+152616be4b1ccca809fed68d3622814ee0cdd562ef5691ff5d7e8c00919f23b5	185035	refs/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_CV/cal_GENIE_2_12_10_CV_s1220000.npz
+cd942d15d7a6e8753df194003e4d13ad20c8da199f502223ce5b3ee401054a0a	1590736896	refs-tar/0.tar
+77da6ecc9616911fd5c6f5d1018fd3041f1fcd3f79afb56e7d9b855d6c5a036a	9	repeat.jobid
+end=2026-12-09T10:11:24Z rc=0
