@@ -285,6 +285,8 @@ def listed(name, base, pattern, roots):
     dirpart, _, leaf = pattern.rpartition("/")
     if not leaf or any(ch in dirpart for ch in "*?["):
         raise Refused(f"{name}: {pattern}: the directory part must be literal")
+    if pattern.startswith("/") or "**" in leaf:          # cov2d's re-review MINORs: no escape from base, one component
+        raise Refused(f"{name}: {pattern}: a pattern is relative to its pass root and globs one plain component")
     d = checked_dir(name, base / dirpart, roots) if dirpart else base
     return sorted(f"{dirpart}/{p.name}" if dirpart else p.name
                   for p in d.glob(leaf) if not stat.S_ISDIR(os.lstat(p).st_mode))

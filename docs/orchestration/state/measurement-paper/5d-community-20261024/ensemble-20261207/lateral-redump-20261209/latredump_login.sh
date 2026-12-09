@@ -81,7 +81,7 @@ st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-p
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
-f1655d11c6f7c4b8a42f35c8d71c12500b7b3e9ac01a96c709af75736cc4d614  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
+c655d0c0b6f80fa3cda3362742beaa8d8c0bea2cdfe1f30c0fe2d8c1abf79446  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
 dcedb4f6741c71c1b4a7bacba477a8d5318bc897e8dd2cf1bd20e57f9e206830  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh
 1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
 2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f  nd-unfolding/ensemble/ens_capture.py

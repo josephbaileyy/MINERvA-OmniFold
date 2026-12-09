@@ -131,6 +131,8 @@ MUTANTS = [
      "    d = checked_dir(name, base / dirpart, roots) if dirpart else base", "    d = base / dirpart if dirpart else base"),
     ("R56 a wildcard directory part accepted", RUN, '    if not leaf or any(ch in dirpart for ch in "*?["):',
      "    if not leaf:"),
+    ("R57 an absolute pattern accepted", RUN, '    if pattern.startswith("/") or "**" in leaf:', '    if "**" in leaf:'),
+    ("R58 a ** leaf accepted", RUN, '    if pattern.startswith("/") or "**" in leaf:', '    if pattern.startswith("/"):'),
     ("J9 a failed read-back's output trusted", JOB, '      if js=$(scontrol show job "$REPEAT"); then',
      '      if js=$(scontrol show job "$REPEAT"; true); then'),
     ("J10 hostnames' failed output trusted", JOB, '2>/dev/null) || exc=', '2>/dev/null) || true'),

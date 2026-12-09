@@ -1031,6 +1031,9 @@ class Driver(unittest.TestCase):
         self.assertEqual([p for p in seen if "ensemble-columns" in p or ".tape" in p], [])
         with self.assertRaisesRegex(rl.Refused, "must be literal"):
             rl.listed("E", d, "prod*/x.npz", [])
+        for bad in ("/etc/*.conf", f"{e}/product/*.npz", "product/**", "**"):       # cov2d's re-review MINORs
+            with self.subTest(bad), self.assertRaisesRegex(rl.Refused, "relative to its pass root"):
+                rl.listed("E", d, bad, [])
         (e / "product" / "p.npz").write_bytes(b"p")
         (e / "product" / "sub").mkdir()
         with mock.patch("os.scandir", spy("scandir")), mock.patch("os.listdir", spy("listdir")):

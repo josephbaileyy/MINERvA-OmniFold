@@ -68,7 +68,7 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 | `latredump_fetch.sh` | the login fetch. It is read-only: job ids, sacct, logs, the run records, `c-repeat.json`, per-endpoint records, and a manifest. No npz |
 | `connect_latredump.sh` | the laptop launcher: `pilot-20261208/connect_pilot.sh` with names-only changes (a test enforces the diff) |
 | `fill_pins.py` | fills, or `--check`s, the table pin, the producer and the bound blobs in the login script, and the two script digests in the launcher |
-| `test_latredump.py`, `mutants_latredump.py` | the tests (54), and the mutants each of which they must kill (96: run 1's 81, seven of them re-anchored to the read-1 code, plus 15 for the read-1 fixes; `--only` runs a subset) |
+| `test_latredump.py`, `mutants_latredump.py` | the tests (67), and the mutants each of which they must kill (118: the 96-run's set, plus 22 for the delta read and cov2d's two reviews, with 13 re-anchored; `--only` runs a subset) |
 | `mutants-latredump.txt` | run 1, at `40d20ecf` (35 tests): baseline PASS, 62 of 81 killed, 19 survived. Each line names the tests that failed |
 | `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. The full 96-mutant run at the final head is GO from the director (one process, nice 19, load < 12) |
 | `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run below |
@@ -110,6 +110,70 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
     test (iv) must fail exactly that endpoint.
 - **Q4, G8.** It was killed only by an IndexError. `test_a_duplicated_roster_row_refuses` now kills it by a FAIL of
   the refusal itself.
+
+## After codex-school delta read 2 (`read-codex-school-2/`, at `c44694e7`: NOT READY) and cov2d's two fence reviews
+
+The delta read found two BLOCKERs and three lesser defects (fixed at `34f8cf2d`). cov2d's review of that fix found one
+BLOCKER and two MAJORs (fixed at `5bd6270b`), and its re-review found two more defects (fixed at `6df31554`). cov2d
+reproduced each of its findings. The design that came out of the three rounds:
+
+- **One path resolution: `walk`.** It is used IN PLACE of `realpath` and `resolve()`:
+  - It resolves one component at a time, checking each spelling against the CFS prefixes BEFORE that component is
+    lstat-ed.
+  - It reads a link (`readlink`, never followed) and walks its target the same way.
+  - Past a missing component it goes on by spelling alone, with no lookup, still refusing a CFS spelling. Python's
+    `realpath` steps over a missing component and looks up what follows; cov2d's fixture was
+    `missing/../../<CFS>/x`.
+  - Any `..` component in a path it is given is refused (`no_dotdot`): abspath collapses `..` by spelling, while the
+    kernel resolves the links before it.
+  - A relative path is joined to the working directory, never collapsed.
+  - CFS has two spellings, `/global/cfs` and NERSC's read-only DVS mount `/dvs_ro/cfs`. **Open:** whether any other
+    CFS alias is visible on a login node is not confirmed. A second mount point is caught only by its spelling.
+- **One way to open a file: `open_input`.** It works in this order:
+  1. the fence and the `.tape` rule on the path's spelling and on its walk;
+  2. no link in the final position;
+  3. every component present;
+  4. `lstat` regular;
+  5. `os.open(O_NOFOLLOW)` and `fstat` regular.
+
+  It covers every read, at login and on the compute nodes:
+  - the table, the fence, the dumper and code set, the roster and references, and the checkout files;
+  - the CV receipt (the walk's own `lstat`);
+  - the CFS sources on the compute node, the dumper log and the bkg meta;
+  - the dump records and the pass records;
+  - the record-named argv and table paths, which must also lie under the main pass's root;
+  - the made tables, the products, the reference, and C-REPEAT's npz and side files.
+
+  `test_every_read_goes_through_open_input` (AST) fails on any other read form in `run_latredump.py`, and on
+  `realpath` or `resolve()` in the login code.
+- **A directory is checked before it is listed.**
+  - `<E>` passes `checked_dir` (fenced, not a link, a directory) before `run.json` or a product is read.
+  - A pattern's directory part must be literal, and passes `checked_dir` before anything in it is listed. Only the
+    final component is globbed, inside the walked directory. Before this, a linked `product/ensemble-columns` was
+    listed behind a `.tape` link before the open refused it.
+- **cov2d's OK at `6df31554`, with two MINORs, hardened at the next commit.** A pattern may not start with `/` (it
+  would escape its pass root), and its leaf must be one plain component (no `**`). The table's three patterns are
+  neither. **Noted, not changed:** a relative argv token would be fenced against the driver's working directory, while
+  the dumper runs in the producer clone. No table token is relative today.
+- **Lesser fixes (delta read):**
+  - C-BIND flags must be `is True` (JSON `1` is refused).
+  - `dump-one` hashes outputs only after rc 0.
+  - The job script never trusts a failed read-back's output, and stops main when the repeat can be neither excluded
+    nor cancelled.
+  - The fetch takes `sha256sum`'s and `sort`'s own status.
+- **The lookup trap** used by the login tests patches `os.path.realpath`, `os.stat`, `os.lstat`, `builtins.open`,
+  `os.open` and `os.readlink`. The delta read noted that `Path.read_bytes` bypasses `builtins.open`; the driver no
+  longer calls it, and the AST test keeps it out.
+- **Residual, unchanged:** the launcher's `certleft` reads `ssh-keygen -L` through a pipe, as item 3 of read 1
+  states.
+
+Tests: 67, all OK. Mutants: 118 in total, adding to the 96-run's set:
+- R40–R45, J9–J11, F3 and F4 for the delta read. R44 is its "most important missing mutant", a tolerant `same_bits`.
+- R46–R53 for cov2d's review. R46 is cov2d's own: the walk ending at a missing component.
+- R54–R58 for the re-review and its two MINORs.
+- 13 re-anchored to the new code.
+
+With the `..` refusal in place, putting `abspath` back is equivalent; R54 removes the refusal itself.
 
 ## Commands
 
