@@ -351,8 +351,10 @@ def mountinfo():
 
 def atime_visibility(rows, t0_ns, mounts=None):
     """cov2d's re-check (ii): per protected path, its mount and whether a read during the job would move its atime:
-    noatime never; strictatime always; relatime (the default; CFS is 'gpfs ... relatime') only if the atime at the
-    pre-flight was not after both mtime and ctime, or was at least 24 h before the job's start"""
+    noatime never, nor nodiratime for a directory; strict when the options do not show relatime (Linux prints
+    relatime; neither relatime nor strictatime shown means strict); relatime (CFS on dtn01 is 'gpfs ... relatime')
+    only if the atime at the pre-flight was not after both mtime and ctime, or was at least 24 h before the job's
+    start"""
     mounts = mountinfo() if mounts is None else mounts
     out = {}
     for r in rows:

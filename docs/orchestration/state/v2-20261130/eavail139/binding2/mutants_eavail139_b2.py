@@ -28,6 +28,8 @@ Equivalent mutants left out, with the reason:
   scan before it refuses a namespace related to a protected path first; P4 stays as defence in depth;
 - consume's record from fstat(fo) rather than lstat(dst) (R1_M2_RECORD_FROM_PATH, retired with read b2-a1-r2): the
   final-name check just before it requires the path's ino, dev, size, mtime and ctime to equal the fd's;
+- pilot_par's after-paths line (R1_FILL_PILOT_END_RECORD_AFTER_UNCHECKED, retired with read b2-a1-r2): read b2-a1-r2
+  replaced that line with the whole-row after == before comparison, and R2_FILL_PILOT_ROWS_UNCOMPARED drops it;
 - path_forms' collapse of repeated slashes: for a path that exists, realpath already normalizes a leading '//'; the
   collapse covers spellings that do not resolve, which the rig's protected files always do;
 - the consume src's lexical "//" check (A1_CONSUME_SRC_DOUBLE_SLASH_OFF, retired with read b2-a1-r1 MAJOR 1): the
