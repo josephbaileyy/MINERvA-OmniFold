@@ -363,8 +363,13 @@ saved 139 product exists to bind it. Test: `test_delta_b4_a_reproduction_with_no
 It drives a real wrapper on 139 and on 135 with no reference, and on 139 with one; the writer never runs. Mutants:
 D-B4-*.
 
-Not changed, for the director: a 135 reproduction of a product with no saved reference still runs, under the code
-guard of the references given. A2's `ll5d_b` stat replicas 51–2000 are planned this way.
+**Kept, by the director's ruling (2026-12-09):** a 135 reproduction of a product with no saved reference still runs.
+It is bound by C-SAMECODE (the code guard of the references given) and by the C-INPUT pins, so it is not B4's
+unbound case. The named use is A2's `ll5d_b` stat replicas 51–2000.
+
+**139 pvl members (ruled, LR's #1902):** the final pilot adds m7b (`closure_nuwro`, class `model spread`) and m7g
+(`genie_mec` data, class `model spread`). One class per validation; `samecode_guard` is unchanged
+(`final-members.json` in #1902).
 
 **MAJORs fixed** (those touching C-SAMECODE, C-NOREF or C-INPUT may not stay residual: the director, 2026-12-09):
 - `complete()` fails an npz the writer wrote itself, any new one beside its products that it does not expect. Each
