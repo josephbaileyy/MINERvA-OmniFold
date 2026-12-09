@@ -1,0 +1,24 @@
+You are an independent second reader (read-only) of a short readout of one computation. Do not edit any file, run
+nothing that writes outside memory, and make no network or cluster connection.
+
+files/:
+- READOUT-20261209.md: the readout under review.
+- defratio.json: the job's output, the only source of its numbers.
+- README.md: the package's declaration. Section 4 fixes the readings before the run, including the wording rules: no
+  PASS, "explains" or "consistent" wording.
+- sec5_xsec-line85.tex: the note sentence with the measured 9.2 % and 6.0 %.
+- sacct-job.txt, driver.txt: the job's accounting row and the fetch connect's output.
+
+Please answer, briefly:
+
+1. Does every number in the readout equal (to its printed rounding) the JSON value or the stated arithmetic on it? Name
+   any that does not, with the JSON key and the correct value.
+2. Is each qualitative statement supported by the JSON? This covers the sign, "lower than", the bracket having zero
+   width, "no particle outside v1's four species" in the lower cell, the kaon/strange-baryon rows, η absent, the
+   muon-gate term, the controls and the cost.
+3. Is the cell↔offset mapping (9.2 % ↔ q3 [0.4, 0.6), 6.0 % ↔ [0.6, 1.2)) the note sentence's?
+4. Does the readout keep to the declaration: prior-level and model-dependent labels, the fixed readings, the wording
+   rules, nothing claimed about data or an unfolded effect? Is the proposed note sentence accurate and within those rules?
+5. Anything that should be in it and is missing?
+
+Rank findings BLOCKER / MAJOR / MINOR / NIT with file:line. Then list what you verified holds.
