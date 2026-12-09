@@ -194,6 +194,12 @@ MUTANTS = [
     ("V90 a failed witness passes C-REPEAT", V, 'out["pass"] = not out["failed"] and ', 'out["pass"] = '),
     ("V91 the exit code ignores C-REPEAT", V, 'return 0 if c["pass"] and r["pass"] else 3', 'return 0 if c["pass"] else 3'),
     ("V92 C-REPEAT before the one-run check", V, V92_BLOCK, V92_MOVED),
+    # the director's ruling on #1918: one invocation per --out
+    ("V93 two invocations in one attempt accepted", V, "    if len(markers) > 1:\n        raise Refused(",
+     "    if False:\n        raise Refused("),
+    ("V94 an accepted attempt's markers not counted", V,
+     "    one_invocation(sorted(n for n in list_inside(root, ddir) if is_marker(n, kind)), ddir)\n", ""),
+    ("V95 a rejected attempt's markers not counted", V, "    one_invocation(markers, rel)\n", ""),
 ]
 
 

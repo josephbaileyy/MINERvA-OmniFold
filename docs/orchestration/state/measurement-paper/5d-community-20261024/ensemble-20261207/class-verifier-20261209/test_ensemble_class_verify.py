@@ -1138,6 +1138,29 @@ class Repeat(Base):
         self.assertIn("lat_E0_b-_j-.npz", rep["failed"])
         self.assertEqual(rep["C-REPEAT"]["failed"], {"lat_E0_b-_j-.npz@repeat-0-nid00200": "its member did not verify"})
 
+    def test_an_attempt_shared_by_two_invocations_is_refused(self):
+        """One invocation per --out: a second finish_run in member 1's directory (a retry beside the accepted run)
+        refuses the class; so does a rejected attempt or a witness holding two markers."""
+        where = self.f.root / "lat_E1_b-_j-"
+        retry = {"schema": "ens-capture-run", "writer": "pvl_unfold", "node": "nid00100", "slurm_job": "1001",
+                 "mode": "reference-free", "side_files": [], "complete": {"pass": False}}
+        FINISH_RUN(where, "RUN-pvl_unfold-retry.json", retry, False, [])
+        self.refused("attempt lat_E1_b-_j- holds 2 done markers")
+        (where / "RUN-pvl_unfold-retry.done").unlink()
+        (self.f.root / "rej" / "a").mkdir(parents=True)
+        for name in ("x.done", "y.done"):
+            (self.f.root / "rej" / "a" / name).write_text(json.dumps({"verdict": "FAIL"}))
+        rows = [dict(r) for r in self.f.rows]
+        rows[1]["rejected_attempts"] = "rej/a"
+        self.f.write(rows=rows)
+        self.refused("attempt rej/a holds 2 done markers")
+        self.f.write()
+        w = self.witness()
+        (self.f.root / w["attempt"] / "z.done").write_text(json.dumps({"verdict": "FAIL"}))
+        r, rep = self.run_with([w])
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn(f"attempt {w['attempt']} holds 2 done markers", r.stderr)
+
     def test_a_b_reproduction_member_needs_its_rerun_result(self):
         (self.d / "x").mkdir()
         f = Fixture(self.d / "x", self.klass, 2, "B")                  # the reproduction mode

@@ -333,11 +333,25 @@ def list_inside(root, rel):
             os.close(fd)
 
 
+def is_marker(name, kind):
+    """A done marker's file name: (A) ``ensemble_data.done``; (B) ``<record stem>.done``."""
+    return name == A_DONE if kind == "A" else name.endswith(".done") and name != ".done"
+
+
+def one_invocation(markers, rel):
+    """One invocation per --out (the director's ruling on #1918, 2026-12-09): an attempt id is a directory, so a
+    directory holding two invocations' markers would make one id both accepted and rejected. A package that shares an
+    out directory is refused, never resolved per member."""
+    if len(markers) > 1:
+        raise Refused(f"attempt {rel} holds {len(markers)} done markers {markers}: every invocation needs its own --out")
+
+
 def check_rejected(root, rel, kind):
     """A rejected attempt (schema rev 3, (1)): a directory holding STOP.json, or a done marker of its kind whose
     verdict is not PASS, and NO marker whose verdict is PASS (that would make it an accepted attempt too)."""
     entries = list_inside(root, rel)
-    markers = sorted(n for n in entries if (n == A_DONE if kind == "A" else n.endswith(".done") and n != ".done"))
+    markers = sorted(n for n in entries if is_marker(n, kind))
+    one_invocation(markers, rel)
     verdicts = {}
     for name in markers:
         if not entries[name]:
@@ -425,6 +439,7 @@ def check_member(root, row, kind, cache):
         raise Incomplete(f"the done marker is {done.get('schema')!r} with verdict {done.get('verdict')!r}")
     ddir = rels["done"].rsplit("/", 1)[0] if "/" in rels["done"] else ""
     sums_name, record_name = layout(kind, rels["done"], done)
+    one_invocation(sorted(n for n in list_inside(root, ddir) if is_marker(n, kind)), ddir)
 
     def under(rel):
         return f"{ddir}/{plain(rel)}" if ddir else plain(rel)

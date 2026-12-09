@@ -132,10 +132,11 @@ two byte for byte. It skips, saying why, until the first head that holds both #1
 
 - **Who writes the manifest and the repeats table.** Default: each class's arrays package, from its fetched records.
   A manifest builder can join this package once one class's run layout exists.
-- **Shared (B) out directories.** `finish_run` names its files after the record, so two invocations may share one
-  `--out` (pvl_unfold, a single-product s5n_pseudo). An attempt id is a directory, so a retry in the same directory
-  makes the accepted and the rejected attempt one id. The verifier refuses that as conflicting evidence. Default:
-  each arrays package gives every invocation its own `--out`.
+- **Shared (B) out directories: REFUSED** (the director's ruling, 2026-12-09). `finish_run` names its files after
+  the record, so two invocations may share one `--out` (pvl_unfold, a single-product s5n_pseudo). An attempt id is a
+  directory, so a retry in the same directory would make the accepted and the rejected attempt one id. Every
+  accepted, rejected and witness attempt directory must hold exactly one done marker, its own; otherwise the class
+  is refused (exit 2). Each arrays package must give every invocation its own `--out`.
 - **Reference-free rosters.** Every row of the frozen release roster has a saved reference.
   - On 135, `ensemble_data`'s C-NOREF runs an (A) member with a saved reference in the reproduction mode, and the
     verifier requires its record to carry the roster's reference.
