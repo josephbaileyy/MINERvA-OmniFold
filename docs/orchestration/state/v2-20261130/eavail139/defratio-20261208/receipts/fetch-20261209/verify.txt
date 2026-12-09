@@ -1,0 +1,1 @@
+fetched: JSON 9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d, the job's own line; code and inputs are M's and the pins; controls K3 K5 K6 K7 true; every ratio present

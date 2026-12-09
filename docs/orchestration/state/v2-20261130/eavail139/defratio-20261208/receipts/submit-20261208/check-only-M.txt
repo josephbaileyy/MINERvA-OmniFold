@@ -1,0 +1,5 @@
+exempt 62880831:eav139_u1c: in the ack file (1d71e92813c57ce6dba8f389a676129b61dd085b97a6fd4ccd155442cf6a96cd)
+local gates passed: M 143484e3f7b6d819874ca00da199fb8acfe54dcf, 2 job files at M, ack ACK-COV2D-EAV139-ASC-20261208T223008Z, GO CHECK-ONLY-NO-GO
+power: AC
+cert: 33636 s left
+check-only: every local gate passed; no connect made

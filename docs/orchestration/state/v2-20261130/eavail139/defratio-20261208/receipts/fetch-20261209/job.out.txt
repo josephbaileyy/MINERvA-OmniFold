@@ -1,0 +1,18 @@
+host nid004731 start 2026-12-08T23:27:10Z
+4a4e1eb535c8878173f2677c98958287a980a1739a3b9c5d0aafd5d117885405  /pscratch/sd/j/josephrb/eav139-asc-20261208/asc_defratio.py
+4774110f3c71027487ac57ae3a8262546f1d3e817f0e9c9b2e9c4c72410106a8  /pscratch/sd/j/josephrb/eav139-asc-20261208/eav139_asc.sbatch
+1A done 11.1 s
+1B done 13.7 s
+1C done 19.1 s
+1D done 34.9 s
+1E done 48.4 s
+1F done 67.4 s
+1G done 83.2 s
+1L done 84.5 s
+1M done 108.2 s
+1N done 121.9 s
+1O done 125.7 s
+1P done 130.8 s
+{"q3_0.4_0.6": {"v1/asc": -0.06584395067219528, "v2/asc": 0.0, "v1/v2": -0.06584395067219528, "v1/asc_anti": -0.06584395067219528, "v1/asc_clamp": -0.06584395067219528, "v1/v2+kaon": -0.06584395067219528, "v1/v2+eta_other_meson": -0.06584395067219528, "v1/v2+strange_baryon": -0.06584395067219528, "v1/v2+e_pm": -0.06584395067219528, "v1/v2+antibaryon": -0.06584395067219528, "v1/v2+other": -0.06584395067219528}, "q3_0.6_1.2": {"v1/asc": -0.7058343383626653, "v2/asc": 0.15416289971443842, "v1/v2": -0.8586734821379616, "v1/asc_anti": -0.7058343383626653, "v1/asc_clamp": -0.7058343383626653, "v1/v2+kaon": -0.7106233637272474, "v1/v2+eta_other_meson": -0.8586734821379616, "v1/v2+strange_baryon": -0.7777527103942417, "v1/v2+e_pm": -0.8543533883354604, "v1/v2+antibaryon": -0.8586734821379616, "v1/v2+other": -0.8582188616980235}}
+RESULT rc=0 2026-12-08T23:29:24Z
+9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d  /pscratch/sd/j/josephrb/eav139-asc-20261208/out/defratio.json

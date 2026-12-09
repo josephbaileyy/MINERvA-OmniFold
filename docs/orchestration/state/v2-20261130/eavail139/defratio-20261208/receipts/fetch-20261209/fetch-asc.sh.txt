@@ -1,0 +1,27 @@
+#!/bin/bash
+# fetch eav139_asc job 62897721 at M: args TOKEN LAUNCH_BY(YYYY-MM-DDTHH:MM:SSZ) GO; the ack text must be saved first
+set -u
+TOK=${1:?cov2d token}; BY=${2:?launch_by}; GO=${3:?GO id}
+D=$HOME/eavail139-draft/defratio-asc
+WT=$HOME/wt-eav139-asc-run
+M=143484e3f7b6d819874ca00da199fb8acfe54dcf
+JID=62897721
+C=$WT/docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc_connect.sh
+ACKF=$D/cov2d-ack-$TOK.txt
+[ -f "$ACKF" ] || { echo "REFUSED: no saved ack text $ACKF"; exit 3; }
+[ "$(git -C "$WT" rev-parse HEAD)" = "$M" ] || { echo "REFUSED: run worktree HEAD is not M"; exit 3; }
+[ -z "$(git -C "$WT" status --porcelain --ignored)" ] || { echo "REFUSED: run worktree not clean"; exit 3; }
+now=$(date -u +%s); by=$(date -u -j -f %Y-%m-%dT%H:%M:%SZ "$BY" +%s) || { echo "REFUSED: launch_by '$BY'"; exit 3; }
+[ "$now" -lt "$by" ] || { echo "REFUSED: past cov2d's launch_by $BY: ask cov2d to re-guard"; exit 3; }
+! pgrep -f nersc >/dev/null || { echo "REFUSED: a nersc process is live"; exit 3; }
+[ ! -e "$D/FETCH-asc-1" ] || { echo "REFUSED: fetch OUT exists"; exit 3; }
+date -u +%FT%TZ > "$D/fetch-start-utc.txt"
+EAV139_LOG=$HOME/eavail139-draft/binding1/connects/EAV139_LOG.txt \
+EAV139_COV2D_ACK="$TOK" \
+EAV139_COV2D_ACK_FILE="$ACKF" \
+EAV139_DIRECTOR_GO="$GO" \
+bash "$C" fetch "$JID" "$D/FETCH-asc-1" "$M" < /dev/null > "$D/fetch-stdout.txt" 2> "$D/fetch-stderr.txt"
+rc=$?
+echo "rc=$rc" > "$D/fetch-rc.txt"
+date -u +%FT%TZ > "$D/fetch-end-utc.txt"
+exit $rc
