@@ -98,12 +98,12 @@ own put/get pilot. These premises are measured there, not assumed:
 
 ## Tests
 
-- `test_ensemble_copy.py` (26): the list and the copy, on the class verifier's fixture, verified by the real verifier
+- `test_ensemble_copy.py` (30): the list and the copy, on the class verifier's fixture, verified by the real verifier
   first.
-- `test_ensemble_hpss.py` (25): the filled `ensemble_hpss.sh` under bash, with stub hsi and hpssquota (a fake HPSS
+- `test_ensemble_hpss.py` (28): the filled `ensemble_hpss.sh` under bash, with stub hsi and hpssquota (a fake HPSS
   dir) and a GNU-style `tar -tvf`. It covers the happy path, every refusal before HPSS, and every failure after the
   stream (the archive is not renamed).
-- `test_ensemble_copy_launch.py` (24):
+- `test_ensemble_copy_launch.py` (26):
   - `copy_spec`; the pins; the ssh options;
   - **list → copy → hpss end to end through the real job script** on the fixture, with a fake CFS and stub hsi;
   - the job's, the login's, the launcher's and the fetch's refusals.
@@ -114,9 +114,25 @@ python3 -B test_ensemble_copy.py && python3 -B test_ensemble_hpss.py && python3 
 python3 -B fill_pins.py --check
 ```
 
+## Mutants
+
+`mutants_ensemble_copy.py` defines 98 mutants across the nine files; each one removes or weakens one check.
+- It runs on a mirror, with a baseline first.
+- After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
+- It runs all three suites.
+
+- **Run 1** at `6facaf16` (`mutants-ensemble-copy-run1.txt`): baseline PASS; 88 of 98 killed.
+  - Eight survivors were test gaps. Tests for them landed at `a5f25ae4`: C19, C20, C23, L13, H3, H8, G7, K5.
+  - Two are **declared equivalent**, and their checks are kept as defence in depth:
+    - **C13** (pass-1 realpath): `lstat_dirs` already refuses a symlinked component, and the path is normalized by
+      the fence;
+    - **C16** (the copied size): pass 1 fixes the size, and the unchanged key after the read fixes it again.
+- **Run 2** (the eight, `--only`): PENDING.
+
 ## Still to do
 
-- Mutants, then the PR:head checks and the PR (stacked on #1918, whose class verifier the list builder imports).
+- Mutant run 2 (the eight survivors), then the PR:head checks and the PR (stacked on #1918, whose class verifier the
+  list builder imports).
 - ONE codex read of the whole package on codex-school2, after its 2026-12-10 07:42Z reset.
 - cov2d's fence review, then CI on a grant.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
