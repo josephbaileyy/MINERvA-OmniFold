@@ -90,8 +90,8 @@ self-consistent member with exactly one property wrong, and it asserts the reaso
 
 ## Tests and mutants
 
-`test_ensemble_class_verify.py`: 31 tests. `mutants_class_verify.py` defines 32 mutants, each removing or weakening
-one check.
+`test_ensemble_class_verify.py`: 47 tests (1 skipped until #1900 is on main; 31 at runs 1-2). `mutants_class_verify.py`
+defines 48 mutants (32 at runs 1-2), each removing or weakening one check; `--only V19 ...` runs a subset.
 - **Run 1** at `80de797d` (`mutants-class-verify.txt`): 30 of 32 killed. V7 (SHA256SUMS not compared with the done
   marker) and V28 (the manifest's line endings not checked) survived.
 - **Two tests added** at `ffa87360`: `test_sha256sums_listing_another_set_than_the_done_marker` and
@@ -129,4 +129,10 @@ arrays package's. A row is bound to its run by the product name, the run record'
 listing.
 
 `mutants_class_verify.py` gains V33–V48, one per new check; the anchors of V7, V8, V9, V15 and V26 follow the code.
-Run 3 is recorded in `mutants-class-verify-run3.txt`.
+- **Run 3** at `3506a851` (`mutants-class-verify-run3.txt`, one job, nice 19): 46 of 48 killed. V19 (the report
+  may be overwritten) survived because `open(..., "x")` also refuses, with a message that also says "exists"; V35
+  (the (A) marker name not checked) survived the 47 tests as they stood: none renamed the (A) marker.
+  <!-- absence-ok: a statement about this package's own test file at 3506a851, evidenced by the run-3 line itself -->
+- **Tests strengthened** at `916d90f2`: `test_the_report_is_exclusive` requires the verifier's own refusal
+  before any read; `test_an_a_marker_under_another_name_fails`.
+- **Survivors re-run** at `916d90f2` (`mutants-class-verify-run3-survivors.txt`): V19 and V35 killed.
