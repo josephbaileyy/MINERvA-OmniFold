@@ -1,0 +1,8 @@
+# date -u: 2026-12-09T10:44:14Z
+# checkout HEAD: 5c2c2564efdbe86e265a2d0f0bbd6b9f1c7fdb66 (unfixed ensemble_data.py sha256 75b3d3294b018816813c0ef8f83438b6fda100a74a68750d9ea5d3275179cef0)
+# test file: draft 7b9d98f6b53cb6bb32a6234d9c341a4d22cceeca
+# cmd: python3 -B demo_old_failure.py
+checkout: /Users/josephbailey/ensemble-guardfix-oldcode-wt/nd-unfolding/ensemble/ensemble_data.py
+rc: 8
+stderr: ensemble_data: STOP: ess_capture: a plain read of /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpy_kq2w77/deploy/attempt/argv.json (protected trees are read only through O_NOATIME)
+# rc of demo: 0
