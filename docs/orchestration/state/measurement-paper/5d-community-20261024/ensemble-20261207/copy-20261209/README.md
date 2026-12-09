@@ -34,6 +34,10 @@ charges no CPU or GPU node-h. The connect is attached, and the OUT is committed 
   protected path, so the fence would refuse every copy; this was cov2d's B1. The copy job creates the parent with one
   `mkdir` (not `-p`) when it is absent. A test fences the REAL literals: this parent and `$CR` in `copy_login.sh` and
   `copy_fetch.sh`. `copy_spec.py` fences every row path, including `hpss_dir`.
+- **The login makes no filesystem call on a class row's values.** `copy_spec.py` fences them lexically only
+  (`resolve=False`), and the stage must lie under the pscratch root, passed as its third argument: the login passes
+  `$P`, the job `${CR%/*}`. A CFS-rooted row is refused before anything is looked up. The job's tools then re-fence
+  everything by realpath.
 
 ## Commands (laptop, from this directory, on the director's GO)
 
@@ -46,7 +50,10 @@ connect_ensemble_copy.sh <sha> <token> submit <M> <class> hpss <list sha256> <su
 connect_ensemble_copy.sh <sha> <token> fetch <class> hpss
 ```
 
-M is a commit holding this package and the class's row in `copy-specs.json`. The committed table has NO rows: a row is
+`<class>` is the class's launch slug: the declaration's name in lowercase, with each run of other characters turned
+into one `-` (`C_PL,5D` is `c-pl-5d`, `model spread` is `model-spread`). `ensemble_copy_list.py` resolves it to exactly
+one class, and the slug keys the class's row. M is a commit holding this package and the class's row in
+`copy-specs.json`. The committed table has NO rows: a row is
 added, from the class verifier's receipts, once that class has landed. After each submit:
 - register the job id with cov2d (`cov2d-window-release.sh TOKEN --register 'ID:enscopy_<phase>' --fence FENCE_OUT
   --out COMMIT:PATH`);
@@ -73,8 +80,12 @@ Each fetch's OUT gives the sha the next GO names:
 - **(i) The read set is disjoint from the 36, with no `.tape` component, and no login × CFS.**
   - The 36 are embedded in `ensemble_copy.py`, from the committed `production-config.ready.json`, at a pinned sha256
     (test: `Protected`).
-  - `fence()` refuses EQUAL, UNDER and ABOVE, by spelling and by realpath. It covers the stage, every listed path,
-    the receipts, DEST_PARENT, DEST and every HPSS member, before any open.
+  - `fence()` refuses EQUAL, UNDER and ABOVE, first by spelling, then by realpath. The lexical pass ends before
+    `realpath()` runs, so a written path that names a protected tree is refused without a lookup inside it. It covers
+    the stage, every listed path, the receipts, `--list`, `--out`, each census directory before it is listed,
+    DEST_PARENT, DEST and every HPSS member, before any open.
+  - Every path argument of the list builder must be absolute and already normalized as written: `alias/../x` is
+    refused, not folded.
   - `clean_parts()` refuses an empty, `.`, `..` or `.tape` component; `copy_spec.py` refuses the same in every row
     path.
   - At M, cov2d gets the exact source list: the list phase's `list.tsv`, which is the copy's whole read set.
@@ -93,6 +104,13 @@ Each fetch's OUT gives the sha the next GO names:
 - **(iv) Register the job ids** with `cov2d-window-release.sh --register` after each submit (Commands, above).
 - **(v) `..` and symlinked components are refused before anything opens.** Pass 1 lstats every component of the stage
   and of each path. A link is refused, and each file must be its own realpath. The opens are O_NOFOLLOW.
+  - The receipts are lstat'd down from the root and opened O_NOFOLLOW; `--list` is opened O_NOFOLLOW; the HPSS
+    `--dest` must be its own realpath before its sums are read.
+  - The login, the job and the fetch refuse a symlink anywhere from `$CR` down, top-down (each name is lstat'd, nothing
+    is followed). Every pscratch file they read must be a regular file. The fetch prunes and reports a `.tape`
+    directory, and ignores a symlinked job id.
+  - The job's `bound.sha256` must name exactly the nine bound files. The record files it exports must be regular, and
+    it writes under `noclobber`.
 
 ## Premises to confirm on the real entrypoint (the smoke)
 
@@ -108,15 +126,17 @@ own put/get pilot. These premises are measured there, not assumed:
 
 ## Tests
 
-- `test_ensemble_copy.py` (30): the list and the copy, on the class verifier's fixture, verified by the real verifier
+- `test_ensemble_copy.py` (38): the list and the copy, on the class verifier's fixture, verified by the real verifier
   first.
-- `test_ensemble_hpss.py` (28): the filled `ensemble_hpss.sh` under bash, with stub hsi and hpssquota (a fake HPSS
+- `test_ensemble_hpss.py` (34): the filled `ensemble_hpss.sh` under bash, with stub hsi and hpssquota (a fake HPSS
   dir) and a GNU-style `tar -tvf`. It covers the happy path, every refusal before HPSS, and every failure after the
   stream (the archive is not renamed).
-- `test_ensemble_copy_launch.py` (31):
+- `test_ensemble_copy_launch.py` (50):
   - `copy_spec`; the pins; the ssh options;
   - **list → copy → hpss end to end through the real job script** on the fixture, with a fake CFS and stub hsi;
-  - the job's, the login's, the launcher's and the fetch's refusals.
+  - the job's, the login's, the launcher's and the fetch's refusals;
+  - `Read1*`: one STOP test per read-1 fix, each built from the reader's own reproduction, and the single-writer
+    invariant's own test (`test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`).
   - GNU `sha256sum -c --quiet`, `find -printf` and `stat -c` are Python stand-ins (macOS has none of them).
 
 ```
@@ -126,7 +146,7 @@ python3 -B fill_pins.py --check
 
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 103 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 129 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
@@ -144,11 +164,44 @@ python3 -B fill_pins.py --check
     pscratch root in the login step and in the fetch; the class row's paths not fenced; DEST_PARENT never created.
   - J3's anchor moved with the B1 edit, so it was re-run.
   - All 103 are killed except the two declared equivalents.
+- **Run 4** at `878e4ea7` (`mutants-ensemble-copy-run4.txt`, `--only` 29): baseline PASS, **29 of 29 killed**, each by its own read-1 test. All 129 are killed except C13 and C16, the two declared equivalents.
+  - R1–R23 (plus R16b) are new, one per read-1 fix. H9 and S8 were compound, and each is split: H9a/H9b
+    (the read-back's stream digest / its members), S8a/S8b (hashverify / hashcreate).
+  - C7's anchor moved with F3.
+
+## Read 1 and its triage (2026-12-09)
+
+codex-school (gpt-6.2-sol, high, read-only) read the package at `abe194e3`: **NOT READY**, 12 BLOCKER, 3 MAJOR
+(`reads/read1-codex-school-report.txt`; prompt, packet sums and run record beside it). The director accepted this
+triage on 2026-12-09.
+
+| fix | finding | what changed |
+|---|---|---|
+| F1 | a receipt spelled `alias/../x` was fenced as normalized but opened as written; `--out` was not fenced | the list builder's paths must be absolute and normalized as written; the receipts are lstat'd down from the root and opened O_NOFOLLOW; `--out` is fenced first |
+| F2 | the census walked into a `.tape` directory | each directory is fenced before it is listed |
+| F3 | `fence()` called `realpath()` before the lexical check; `--list` was opened following a symlink | the lexical pass ends first; `resolve=False` makes no filesystem call; `--list` is fenced and opened O_NOFOLLOW |
+| F4 | a symlinked HPSS `--dest` was read; the record's `dest` was not checked | `--dest` must be its own realpath; the record's `dest` and `files` must be this copy's |
+| F5 | the filled `ensemble_hpss.sh` accepted `..` and `.tape` in H | refused |
+| F6 | the login and the fetch could follow a pscratch symlink to CFS; `copy_spec` realpath()ed row values on the login | no symlink from `$CR` down, and regular files only, in the login, the job and the fetch; `copy_spec` is lexical, with the stage under the pscratch root; the fetch prunes `.tape` |
+| F7 | one valid line in `bound.sha256` passed the job's `sha256sum -c`; the record exports followed symlinks | exactly the nine names; regular-file exports; `noclobber` |
+| F8 | the launch chain's class pattern refused 10 of the 12 declared classes | the launch slug, resolved by the list builder |
+| H9, S8 | compound mutants | split (Mutants, run 4), with a test for each half |
+
+**Residuals** (accepted by the director, 2026-12-09), each with the invariant it relies on:
+
+| residual | why it is accepted | invariant | where the invariant is held |
+|---|---|---|---|
+| a concurrent writer swaps a source parent for a symlink after pass 1, or changes a partial before `link()` | only this lane writes these trees; dir-fd plumbing would be a redesign | the stage is frozen once the class verifier passes; the destination is a NEW directory the copy creates; one enscopy_ job at a time | the class verifier's report and manifest pins; `ensemble_copy.py` refuses an existing destination (C10); the login refuses while an enscopy_ job is queued (G4, `test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`) |
+| `members.json` swapped between `check` and `stream` | it is written exclusively, in the job's own new lane directory, by the same job | one writer of `$LANE` | `ensemble_hpss.sh` refuses an existing `$LANE` (S3); one enscopy_ job at a time (G4) |
+| a second HPSS writer claims the part or final name, or replaces the part before `mv` | only enscopy_hpss writes `<hpss_dir>`, one job at a time | one enscopy_ job at a time; the names are absent when the job starts | G4 and its test; the before-listing refuses a held name (S5) |
+| the launcher's file replaced while bash reads it | the launcher runs from the lane's own checkout | the lane's checkout is not edited while a launch runs | the lane's rules (no edit during a run) |
+| a rejected attempt's file listed with `-`, so a same-length change after the list phase is copied | the grader sets rejected attempts aside unread, by design; the copy's own sums bind what HPSS archives | the copy's `COPY.SHA256SUMS` is the archive's authority for every file | `ensemble_hpss.py` streams each member at its sums digest (H7) |
+| a file added under the class root after the list phase is not copied | it is not verified evidence; the list's census is the gate | the census equals the list at the list phase | `ensemble_copy_list.py`'s census (`List.test_an_extra_or_special_file_in_the_class_root_refuses`) |
+| the copy CLI run by hand on a login node | the sanctioned route is the launcher; `SLURM_JOB_ID` is an accident guard | copies run only through `connect_ensemble_copy.sh` on a director GO | the director's GO; the launcher's gates |
 
 ## Still to do
 
-- The PR (stacked on #1918, whose class verifier the list builder imports). Once #1918 merges: merge main in, change
-  the base to main (no rebase), and regenerate the manifest before any CI grant.
-- ONE second read of the whole package, on whichever reader is free first: Copilot CLI, codex-school or agy (director, 2026-12-09).
-- cov2d's fence review, then CI on a grant.
+- cov2d's re-review of the fence deltas F1–F7; then ONE delta read on the BLOCKER fixes only (the director: the last
+  read; anything left goes to the director as a residual).
+- Hosted record-checks SUCCESS at the head, then PR:head to the director.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
