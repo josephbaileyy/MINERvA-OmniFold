@@ -45,10 +45,11 @@ and reaffirmed by him on 2026-12-09: "ideally this isn't my decision right?".
    The rev 4.2 delta read (`a3-relocation-20261209/reads/rev42-delta/report.txt`) found no BLOCKER, 6 MAJOR and
    2 MINOR findings. Rev 4.3 addresses all eight in one commit, as listed in
    `a3-relocation-20261209/DISPOSITIONS-rev42-delta.md`.
-   - Six are fixed.
+   - Findings 1–7 are marked FIXED in the text and the checker.
    - Finding 8 is ACCEPTED as a limit of the review packet.
-   - Findings 5 and 6 leave launch-side work open, which A3 §9 (lines 358–365) records: the comparator's exact member
-     set, and the launch scripts' `verify-verdict` call. Those are exactly the two launch conditions in item 3.
+   - The fixes for findings 5 and 6 still leave launch-side work open, which A3 §9 (lines 358–365) records: the
+     comparator's exact member set, and the launch scripts' `verify-verdict` call. Those are exactly the two launch
+     conditions in item 3.
    (Correction 2026-12-09: the first text said "fixes all of them"; Codex lane B's fact-check found it too broad.)
    Under the review cap a REVISE with no BLOCKER binds with its dispositions; there is no further read. The binding includes `a3_relocation_check.py` and its tests as merged.
 3. **Two launch conditions.** No `ll5d_b` production work may launch until BOTH are on main, including A2's new ids.
