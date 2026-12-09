@@ -41,7 +41,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_c.sh
 SF=$HERE/fetch_c.sh
-SL_SHA=b132d8e11864a0abee971948b61aa0177d7c5987963387e5f1712836c7c460e6
+SL_SHA=22cc6850a7cbdd2c88fac5058f30f1fc213f626e9a3e7dea6e88fc70839833cd
 SF_SHA=a5b3217f5fcb3f157b0cb79be7b8124252c3ae8f829c6b1ca6862f98e7014b1a
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
