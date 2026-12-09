@@ -286,6 +286,14 @@ exec {sys.executable} "$@"''')
     def calls(self):
         return self.log.read_text() if self.log.exists() else ""
 
+    def clear(self):
+        """Remove every PW and the call log: a PW is named by the UTC second, so two runs in one second collide
+        (a correct STOP, but not the one a test means)."""
+        for p in (self.d / "ps").iterdir():
+            shutil.rmtree(p)
+        if self.log.exists():
+            self.log.unlink()
+
     def pws(self, prefix):
         return sorted(p for p in (self.d / "ps").iterdir() if re.fullmatch(rf"{prefix}{TS_RE}", p.name))
 
@@ -351,42 +359,42 @@ exec {sys.executable} "$@"''')
     def test_gates_before_sbatch(self):
         rec = self.receipt()
         cases = {
-            "M": ((("abc", "debug", "rerun")), {}),
-            "mode": ((M, "fetch", "rerun"), {}),
-            "set": ((M, "debug", "both"), {}),
-            "debug with a receipt": ((M, "debug", "rerun", rec), {}),
-            "submit without one": ((M, "submit", "rerun"), {}),
-            "a receipt of the other set": ((M, "submit", "new", rec), {}),
-            "a receipt outside a debug PW": ((M, "submit", "rerun", rec.replace("ensemble-debug-ll5d", "ensemble-ll5d")), {}),
-            "a receipt not debug-run.json": ((M, "submit", "rerun", rec.replace("debug-run.json", "x.json")), {}),
-            "ENS_DRY_RUN in the login": ((M, "debug", "rerun"), {"ENS_DRY_RUN": "1"}),
-            "a queued ensll5d job": ((M, "debug", "rerun"), {"T_QUEUED": "ensll5d_new_main"}),
-            "a queued smoke": ((M, "submit", "rerun", rec), {"T_QUEUED": "ensll5ddbg_rerun"}),
-            "squeue failed": ((M, "debug", "rerun"), {"T_SQ_RC": "1"}),
-            "an unended cov2d job": ((M, "debug", "rerun"), {"T_COV": "1"}),
-            "the generator failed": ((M, "debug", "rerun"), {"T_GEN": "1"}),
-            "other table bytes": ((M, "debug", "rerun"), {"T_TABLE_DRIFT": "1"}),
-            "the preflight": ((M, "submit", "rerun", rec), {"T_PREFLIGHT": "2"}),
-            "no preflight line": ((M, "submit", "rerun", rec), {"T_PF": "{}"}),
-            "a malformed plan value": ((M, "submit", "rerun", rec),
+            "M": ('STOP M is not 40 hex', (("abc", "debug", "rerun")), {}),
+            "mode": ('STOP mode must be debug or submit', (M, "fetch", "rerun"), {}),
+            "set": ('STOP set must be rerun or new', (M, "debug", "both"), {}),
+            "debug with a receipt": ('STOP usage: <M> debug <set>', (M, "debug", "rerun", rec), {}),
+            "submit without one": ('STOP usage: <M> submit', (M, "submit", "rerun"), {}),
+            "a receipt of the other set": ('STOP the receipt is not', (M, "submit", "new", rec), {}),
+            "a receipt outside a debug PW": ('STOP the receipt is not', (M, "submit", "rerun", rec.replace("ensemble-debug-ll5d", "ensemble-ll5d")), {}),
+            "a receipt not debug-run.json": ('STOP the receipt is not', (M, "submit", "rerun", rec.replace("debug-run.json", "x.json")), {}),
+            "ENS_DRY_RUN in the login": ('STOP ENS_DRY_RUN is set in the login environment', (M, "debug", "rerun"), {"ENS_DRY_RUN": "1"}),
+            "a queued ensll5d job": ('job is queued or running', (M, "debug", "rerun"), {"T_QUEUED": "ensll5d_new_main"}),
+            "a queued smoke": ('job is queued or running', (M, "submit", "rerun", rec), {"T_QUEUED": "ensll5ddbg_rerun"}),
+            "squeue failed": ('STOP squeue failed', (M, "debug", "rerun"), {"T_SQ_RC": "1"}),
+            "an unended cov2d job": ('a cov2d job is unended', (M, "debug", "rerun"), {"T_COV": "1"}),
+            "the generator failed": ("the class table's regeneration", (M, "debug", "rerun"), {"T_GEN": "1"}),
+            "other table bytes": ('the regenerated tables are not tables/SHA256SUMS', (M, "debug", "rerun"), {"T_TABLE_DRIFT": "1"}),
+            "the preflight": ('STOP the preflight', (M, "submit", "rerun", rec), {"T_PREFLIGHT": "2"}),
+            "no preflight line": ("could not read the preflight's plan values", (M, "submit", "rerun", rec), {"T_PF": "{}"}),
+            "a malformed plan value": ("could not read the preflight's plan values", (M, "submit", "rerun", rec),
                                        {"T_PF": json.dumps({**self.PF, "array_max_concurrent": "8; rm -rf /"})}),
-            "zero tasks": ((M, "submit", "rerun", rec), {"T_PF": json.dumps({**self.PF, "n_tasks": 0})}),
-            "a fractional concurrency": ((M, "submit", "rerun", rec),
+            "zero tasks": ("could not read the preflight's plan values", (M, "submit", "rerun", rec), {"T_PF": json.dumps({**self.PF, "n_tasks": 0})}),
+            "a fractional concurrency": ("could not read the preflight's plan values", (M, "submit", "rerun", rec),
                                          {"T_PF": json.dumps({**self.PF, "array_max_concurrent": 2.5})}),
-            "iris": ((M, "debug", "rerun"), {"T_USED": "999.9"}),
-            "the reservation above half": ((M, "submit", "rerun", rec), {"T_ALLOC": "280"}),
-            "lfs": ((M, "debug", "rerun"), {"T_KB": "21474836000"}),
-            "the plan's scratch need": ((M, "submit", "rerun", rec),
+            "iris": ('above half the balance', (M, "debug", "rerun"), {"T_USED": "999.9"}),
+            "the reservation above half": ('above half the balance', (M, "submit", "rerun", rec), {"T_ALLOC": "280"}),
+            "lfs": ('pscratch headroom', (M, "debug", "rerun"), {"T_KB": "21474836000"}),
+            "the plan's scratch need": ('pscratch headroom', (M, "submit", "rerun", rec),
                                         {"T_PF": json.dumps({**self.PF, "scratch_need_kib": 21474836480})}),
-            "the references": ((M, "debug", "rerun"), {"T_REFS": "2"}),
+            "the references": ('the tape references', (M, "debug", "rerun"), {"T_REFS": "2"}),
         }
-        for what, (args, env) in cases.items():
+        self.assertEqual(len(cases), 25)                         # every case names the STOP it must hit
+        for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
-                if self.log.exists():
-                    self.log.unlink()
+                self.clear()                                       # no earlier case's PW can collide by name
                 r = self.go(*args, **env)
                 self.assertEqual(r.returncode, 2, what + r.stdout)
-                self.assertIn("STOP", r.stdout)
+                self.assertIn(why, r.stdout)
                 self.assertNotIn("sbatch", self.calls())
 
     def test_the_login_refuses_before_squeue_when_the_switch_is_set(self):
@@ -397,17 +405,20 @@ exec {sys.executable} "$@"''')
     def test_a_late_failure_cancels_every_job(self):
         r = self.go(M, "submit", "rerun", self.receipt(), T_REPFAIL="1")
         self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP sbatch repeat", r.stdout)
         self.assertIn("scancel 101 102", self.calls())
         self.assertNotIn("scontrol release", self.calls())
-        self.log.unlink()
+        self.clear()
         (self.d / "tl.102").write_text("02:00:00")                 # a main array that is not the plan's limit
         r = self.go(M, "submit", "rerun", self.receipt())
         self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP job 102's time limit", r.stdout)
         self.assertIn("scancel 101 102 103", self.calls())
         self.assertNotIn("scontrol release", self.calls())
-        self.log.unlink()
+        self.clear()
         r = self.go(M, "debug", "rerun", T_TL="01:00:00")
         self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP job 201's time limit", r.stdout)
         self.assertIn("scancel 201", self.calls())
 
     def test_the_debug_time_limit_cannot_exceed_30_min(self):
