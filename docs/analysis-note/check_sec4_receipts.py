@@ -86,6 +86,12 @@ def _ws(s: str) -> str:
     return re.sub(r"\s+", " ", s)
 
 
+@functools.lru_cache(maxsize=256)
+def _wsj(s: str) -> str:
+    """" ".join(s.split()), cached on the string's content."""
+    return " ".join(s.split())
+
+
 def receipt(rel: str) -> dict:
     """A committed JSON receipt; a `.json.gz` one (the Stage F rebuild commits its budget gzipped) is read by suffix."""
     path = STATE / rel
@@ -2085,7 +2091,7 @@ AUDIT2_FILES = {"cov2d": "docs/orchestration/state/measurement-paper/5d-communit
 def audit2() -> dict:
     if AUDIT2_OVERRIDE is not None:
         return AUDIT2_OVERRIDE
-    return {k: " ".join((STATE.parents[2] / v).read_text().split()) for k, v in AUDIT2_FILES.items()}
+    return {k: _wsj((STATE.parents[2] / v).read_text()) for k, v in AUDIT2_FILES.items()}
 
 
 def _a2_has(d: dict, key: str, *phrases: str) -> bool:
@@ -2438,10 +2444,15 @@ def b3w() -> dict:
     return d
 
 
+@functools.lru_cache(maxsize=64)
+def _b3w_values_t(fv: str, lr: str) -> tuple[tuple[str, str], ...]:
+    """The fv@ and lr@ macros of two source texts, in order, cached on the texts' content."""
+    return (tuple(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", fv))
+            + tuple(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", lr)))
+
+
 def _b3w_values(sources: dict[str, str]) -> dict[str, str]:
-    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", sources["values_fived16.tex"]))
-    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", sources["values_landed.tex"]))
-    return v
+    return dict(_b3w_values_t(sources["values_fived16.tex"], sources["values_landed.tex"]))
 
 
 def _b3w_hidden(d: dict) -> bool:
@@ -5124,6 +5135,12 @@ GAP1_CLAIMS = (
 GAP1_VERSIONS = "gap 1: every printed GiBUU and NuWro version is its record's (GiBUU 2019, NuWro 21.09) in every note source"
 
 
+@functools.lru_cache(maxsize=256)
+def _gap1_versions(t: str) -> tuple[tuple[str, str], ...]:
+    """GAP1_VERSION.findall(t), cached on the text's content."""
+    return tuple(GAP1_VERSION.findall(t))
+
+
 def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = gap1()
     out = []
@@ -5133,7 +5150,7 @@ def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
     found: dict[str, set] = {}
     for f in sorted(k for k in sources if k.endswith(".tex")):
-        for g, v in GAP1_VERSION.findall(text(f, sources)):
+        for g, v in _gap1_versions(text(f, sources)):
             found.setdefault(g, set()).add(v)
     good = {g: sorted(v) for g, v in found.items()} == {g: [v] for g, v in GAP1_EXPECT.items()} and _g1_nuwro(d, sources) \
         and _g1_gibuu(d, sources)

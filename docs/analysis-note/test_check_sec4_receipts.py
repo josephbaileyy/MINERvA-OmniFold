@@ -216,6 +216,15 @@ def test_the_text_cache_agrees_with_the_strip_on_every_loaded_source():
     for n in names:
         m = re.findall(r"\\@namedef\{fv@" + re.escape(n) + r"\}\{([^}]*)\}", t)
         assert chk._fv(src, n) == (m[0] if len(m) == 1 else "<missing>"), n
+    # Q1b: the other content-keyed caches give what their uncached forms gave, on every loaded source
+    for s in src.values():
+        assert chk._wsj(s) == " ".join(s.split())
+        assert chk._gap1_versions(s) == tuple(chk.GAP1_VERSION.findall(s))
+    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", src["values_fived16.tex"]))
+    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", src["values_landed.tex"]))
+    assert chk._b3w_values(src) == v and len(v) > 3000
+    planted = dict(src, **{"values_landed.tex": src["values_landed.tex"] + "\n\\@namedef{lr@q1b-plant}{1}\n"})
+    assert chk._b3w_values(planted)["q1b-plant"] == "1" and "q1b-plant" not in chk._b3w_values(src)
 
 
 def test_the_absent_scope_walks_again_when_an_input_changes(tmp_path, monkeypatch):
