@@ -7,14 +7,14 @@ that agents follow, see `AGENTS.md`.
 ## The note
 
 - **Source:** `docs/analysis-note/`. The driver is `main_note.tex`.
-  - It inputs `part1_intro.tex` to `part6_validity.tex`. Each part inputs one section file:
+  - It inputs the section files directly:
     - `sec_intro.tex`: Introduction;
-    - `sec2_method.tex`: Data and unfolding methodology;
-    - `sec3_twod.tex`: Two-dimensional benchmark against MINERvA;
-    - `sec4_higherdim.tex`: Hadronic observables;
-    - `sec5_multidim.tex`: Five-observable cross section;
-    - `sec6_conclusions.tex`: Discussion and conclusions.
-  - The appendices are `appA_methods.tex` to `appD_reproducibility.tex`.
+    - `sec2_datasets.tex`: Datasets;
+    - `sec3_strategy.tex`: Measurement strategy;
+    - `sec4_closure.tex`: Closure tests;
+    - `sec5_xsec.tex`: Cross-section measurement;
+    - `sec6_conclusions.tex`: Conclusions.
+  - The one appendix is `appD_reproducibility.tex`.
   - A `.tex` file in that folder that `main_note.tex` does not reach belongs to another document (below) or is
     history.
 - **The other documents built from the same folder:**
