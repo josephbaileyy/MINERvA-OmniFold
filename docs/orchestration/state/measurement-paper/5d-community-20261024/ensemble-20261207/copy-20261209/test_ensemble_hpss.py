@@ -52,6 +52,7 @@ case $c in
 esac
 '''
 QUOTA = r'''#!/bin/bash
+[ -n "$STUB_Q_TOUCH" ] && "$STUB_PY" -c 'import os,sys; s=os.lstat(sys.argv[1]); os.utime(sys.argv[1], ns=(s.st_atime_ns, s.st_mtime_ns + 10**9))' "$STUB_Q_TOUCH"
 echo "| josephrb usage on HPSS charged to m3246 |  ${STUB_USED:-464.00GiB} |   ${STUB_QUOTA:-512.00GiB} |          90.6% |"
 '''
 
@@ -244,6 +245,21 @@ class BeforeHpss(Harness):
         rc, out = self.run_it()
         self.assert_stopped(rc, out, "is not this copy's record")
 
+    def test_sums_must_agree_with_the_lists_digests(self):
+        """A record forged to name another list (one digest changed) is refused on that digest."""
+        rows = self.rows(self.list)
+        k = next(i for i, r in enumerate(rows) if r[3] != "-")
+        rows[k] = rows[k][:3] + ("f" * 64,)
+        list2 = self.d / "list2.tsv"
+        list2.write_text(ec.list_text(rows))
+        rec = self.dest / "COPY-RECORD.json"
+        os.chmod(rec, 0o600)
+        doc = json.loads(rec.read_text())
+        doc["list_sha256"] = sha(list2.read_bytes())
+        rec.write_text(json.dumps(doc))
+        rc, out = self.run_it(LIST=str(list2), LIST_SHA=sha(list2.read_bytes()))
+        self.assert_stopped(rc, out, "%s: COPY.SHA256SUMS says" % rows[k][1])
+
     def test_a_changed_or_linked_member_refuses(self):
         rows = self.rows(self.list)
         f = self.dest / rows[3][1]
@@ -353,6 +369,12 @@ class AfterTheStream(Harness):
     def test_a_hashverify_failure_is_not_renamed(self):
         rc, out = self.run_it(env={"STUB_HV_FAIL": "1"})
         self.assert_not_renamed(rc, out, "hashverify rc=1")
+
+    def test_a_member_changed_between_pass_1_and_the_stream_aborts_it(self):
+        f = self.dest / self.rows(self.list)[4][1]
+        rc, out = self.run_it(env={"STUB_Q_TOUCH": str(f)})        # hpssquota runs between check and stream
+        self.assert_not_renamed(rc, out, "%s changed between pass 1 and the open" % f)
+        self.assertIn("STOP: the stream or the put failed", out)
 
     def test_a_member_changed_during_the_archive_is_not_renamed(self):
         f = self.dest / self.rows(self.list)[5][1]

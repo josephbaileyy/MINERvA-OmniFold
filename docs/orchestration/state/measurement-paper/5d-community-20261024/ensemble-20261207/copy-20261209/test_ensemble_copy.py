@@ -168,6 +168,15 @@ class List(Base):
             self.assertEqual(ecl.main(self.list_argv(report), protected=self.protected), 2)
         self.assertIn("SHA256SUMS", err.text)
 
+    def test_an_existing_out_is_never_overwritten(self):
+        rc, report = self.verify()
+        out = self.d / "list.tsv"
+        out.write_text("old\n")
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err:
+            self.assertEqual(ecl.main(self.list_argv(report), protected=self.protected), 2)
+        self.assertIn("%s exists" % out, err.text)
+        self.assertEqual(out.read_text(), "old\n")
+
     def test_rejected_attempts_are_listed_without_a_digest(self):
         stop = self.f.root / "retry" / "lat_E1_a1"
         stop.mkdir(parents=True)
@@ -381,6 +390,36 @@ class Copy(Base):
             if step == "before-open" and path.endswith("lat_E2_b-_j-/run.json"):
                 os.utime(path, ns=(0, 0))
         self.copy(out, 1, "changed between pass 1 and the open", hook=hook2, dest_name="second")
+
+    def test_an_earlier_source_changed_after_its_copy_fails_at_the_last_lstat(self):
+        out = self.make_list()
+        first = self.f.root / "lat_E0_b-_j-" / "run.json"
+
+        def hook(step, path):
+            if step == "after-copy" and path.endswith("lat_E2_b-_j-/run.json"):
+                os.utime(first, ns=(0, 0))
+        self.copy(out, 1, "root/lat_E0_b-_j-/run.json changed after the copy", hook=hook)
+
+    def test_a_source_swapped_for_a_link_before_the_open_is_not_followed(self):
+        """O_NOFOLLOW: the open itself fails (ELOOP), so a link is never read; a stop after a write is rc 1."""
+        out = self.make_list()
+        twin = self.d / "twin.json"
+
+        def hook(step, path):
+            if step == "before-open" and path.endswith("lat_E1_b-_j-/run.json"):
+                shutil.copyfile(path, twin)
+                os.unlink(path)
+                os.symlink(twin, path)
+        dest, log = self.copy(out, 1, "OSError", hook=hook)
+        self.assertIn("Too many levels of symbolic links", log.strip().split("\n")[-1])
+
+    def test_an_os_error_after_a_write_is_rc_1(self):
+        out = self.make_list()
+
+        def hook(step, path):
+            if step == "after-copy":
+                raise PermissionError(13, "denied by the test", path)
+        self.copy(out, 1, "PermissionError", hook=hook)
 
     def test_a_cfs_copy_that_re_reads_otherwise_fails_before_its_final_name(self):
         out = self.make_list()

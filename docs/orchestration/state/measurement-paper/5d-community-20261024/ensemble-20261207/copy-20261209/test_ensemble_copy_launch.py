@@ -495,9 +495,11 @@ esac''')
                           "%s %s %s list" % ((self.cr / CLASS / "list",) * 3 + (M, CLASS))] * 2)
         self.assertIn("scancel 555", self.calls())                    # the time limit read back wrong: cancelled
         (self.cr / CLASS / "list").mkdir(parents=True)
+        n0 = len(self.calls())
         r = self.go(M, CLASS, "list")
         self.assertEqual(r.returncode, 2)
-        self.assertIn("exists", r.stdout)
+        self.assertIn("STOP %s exists" % (self.cr / CLASS / "list"), r.stdout)
+        self.assertEqual(self.calls()[n0:], "")                              # refused before any Slurm or git call
 
     def test_a_job_script_copy_that_is_not_the_bound_one_refuses(self):
         fake_bin(self.d, "cp", '/bin/cp "$@" && case "${@: -1}" in */job/sbatch_ensemble_copy.sh) printf x >> "${@: -1}";; esac')
@@ -564,7 +566,10 @@ class Launcher(unittest.TestCase):
         for args, rc in bad:
             with self.subTest(args=args):
                 self.assertEqual(self.go(*args).returncode, rc)
-        self.assertEqual(self.go(self.sha, t, "submit", M, CLASS, "list", T_CERT="1000").returncode, 4)
+        r = self.go(self.sha, t, "submit", M, CLASS, "list", T_CERT="1000")
+        self.assertEqual(r.returncode, 4, r.stdout)
+        self.assertIn("REFUSED: the NERSC cert has", r.stdout)
+        self.assertFalse((self.d / "out").exists())                          # refused before any OUT exists
         for args in (("submit", M, CLASS, "list"), ("submit", M, CLASS, "copy", a), ("submit", M, CLASS, "hpss", a, b),
                      ("fetch", CLASS, "copy")):
             r = self.go(self.sha, t, *args, "--check-only")
