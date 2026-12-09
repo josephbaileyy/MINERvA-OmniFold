@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 10, sections 2 and 4).
+"""V2-F2D grading core: binning maps, the declared statistics and the controls (DECLARATION.md rev 16, sections 2, 4
+and 6).
 
 The declaration is docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/.
-This module holds pure functions only: the eight binnings' maps on the fine and union grids, per-cell and joint
+This module holds pure functions, except that read_accepted_attempt and member_attempts read a staged attempt
+directory: the 17 binnings' maps on the fine and union grids, per-cell and joint
 closure, the fixed-C_T coverage reference and the estimation-noise diagnostic, per-cell and joint coverage, the family
-list, and the verdict rule. File reading, the controls of section 6 and the run driver come in later commits.
+list, the verdict rule, and the controls of section 6 as checks on what they are given. The support step is
+v2_f2d_support.py; the run driver comes in a later commit.
 
 MEASURES: arithmetic on arrays it is given. CANNOT AUTHORIZE: a run, a verdict on real files before the declaration
 is bound, or any wording.
@@ -205,6 +208,8 @@ def support_reproduction(rows: dict, reference: dict, rtol: float = 1e-12) -> fl
         ref = np.asarray(reference[key], float)
         if ref.shape != got.shape:
             raise Refusal(f"support reproduction: {key} has {ref.size} boxes, not {got.size}")
+        if not (np.all(np.isfinite(ref)) and np.all(np.isfinite(got))):
+            raise Refusal(f"support reproduction: a non-finite {key} box")       # one NaN would hide every miss
         worst = max(worst, float(np.max(np.abs(got - ref) / np.maximum(np.abs(ref), np.finfo(float).tiny))))
     if worst > rtol:
         raise Refusal(f"support reproduction misses by {worst:.3e} relative (tolerance {rtol:g})")
@@ -316,7 +321,8 @@ def stat_factor(C_stat: np.ndarray) -> np.ndarray:
 
 
 def stream_root(null_seed: int, binning_index: int, branch_index: int) -> np.random.SeedSequence:
-    """Section 4.3: the root for tune/reading k (its ll5d.NULL_SEED entry), binning i (0-7) and branch j (0, 1)."""
+    """Section 4.3: the root for tune/reading k (its ll5d.NULL_SEED entry), binning i (0-16, BINNINGS order) and branch
+    j (0, 1)."""
     if not 0 <= binning_index < len(BINNINGS) or branch_index not in (0, 1):
         raise Refusal(f"no stream root for binning {binning_index}, branch {branch_index}")
     return np.random.SeedSequence(entropy=[int(null_seed), int(binning_index), int(branch_index)])
@@ -335,40 +341,61 @@ def _joint_inside(E: np.ndarray, C_T: np.ndarray, cut: float) -> np.ndarray:
     return chi2 <= cut
 
 
-def fixed_reference(laws, gauss: np.ndarray, C_T: np.ndarray, seed: int, joint: bool, n_mc: int = REF_N) -> dict:
+def _reference_draws(laws, gauss: np.ndarray, seed: int, n_mc: int):
+    """The reference's vectors: fd_1b_null.simulate's, in its chunks from default_rng(seed). Every call with the same
+    seed yields the same draws, so the marginal and joint contents can be formed in two passes over one sample."""
+    rng = np.random.default_rng(seed)
+    done = 0
+    while done < n_mc:
+        m = min(fn.CHUNK, n_mc - done)
+        yield fn.simulate(laws, gauss, m, rng)
+        done += m
+
+
+def fixed_reference(laws, gauss: np.ndarray, C_T: np.ndarray, seed: int, joint: bool, n_mc: int = REF_N,
+                    gradable: np.ndarray | None = None) -> dict:
     """Sections 4.3-4.4: pi_m(T) and q(T) with C_T held fixed, each minus SE_MARGIN Monte Carlo errors, clipped.
 
-    The vectors are fd_1b_null.simulate's, drawn in its chunks from default_rng(seed), so the per-bin contents equal
-    null_contents' p_cell at the same seed. The per-bin path forms no inverse and runs at any K, K = 1 included. The
-    joint content is formed only when ``joint`` (the family exists and C_T passed its gates).
+    The per-bin contents equal null_contents' p_cell at the same seed. They are formed for the ``gradable`` bins only
+    (all bins when None); an ungradable bin's entries are NaN, nothing of it formed. The per-bin path forms no inverse
+    and runs at any K, K = 1 included. The joint content is formed here only when ``joint``; section 4.6's sequence
+    forms it after its gates instead, with ``joint_reference`` on the same draws.
     """
     fn.check_matched(laws, gauss, C_T)
     K = C_T.shape[0]
-    sigma = np.sqrt(np.clip(np.diag(C_T), 0.0, None))
-    cut = fn.chi2_ppf(P0, K) if joint else None
-    rng = np.random.default_rng(seed)
-    inside, jin, done = np.zeros(K), 0, 0
-    while done < n_mc:
-        m = min(fn.CHUNK, n_mc - done)
-        E = fn.simulate(laws, gauss, m, rng)
-        inside += np.sum(np.abs(E) <= sigma, axis=0)
-        if joint:
-            jin += int(np.sum(_joint_inside(E, C_T, cut)))
-        done += m
-    p = inside / n_mc
+    use = np.ones(K, bool) if gradable is None else np.asarray(gradable, bool)
+    if use.shape != (K,):
+        raise Refusal(f"the gradable mask has shape {use.shape}, not ({K},)")
+    sigma = np.sqrt(np.clip(np.diag(C_T)[use], 0.0, None))
+    inside = np.zeros(int(use.sum()))
+    for E in _reference_draws(laws, gauss, seed, n_mc):
+        inside += np.sum(np.abs(np.asarray(E[:, use], float)) <= sigma, axis=0)
+    p = np.full(K, np.nan)
+    p[use] = inside / n_mc
     se = np.sqrt(p * (1 - p) / n_mc)
     out = {"p_cell": p, "se_cell": se, "p_used": np.clip(p - SE_MARGIN * se, 0.0, 1.0), "seed": seed, "n_mc": n_mc,
            "q_joint": None, "se_joint": None, "q_used": None}
     if joint:
-        q = jin / n_mc
-        sq = math.sqrt(q * (1 - q) / n_mc)
-        out.update(q_joint=q, se_joint=sq, q_used=min(max(q - SE_MARGIN * sq, 0.0), 1.0), chi2_cut=cut)
+        out.update(joint_reference(laws, gauss, C_T, seed, n_mc))
     return out
+
+
+def joint_reference(laws, gauss: np.ndarray, C_T: np.ndarray, seed: int, n_mc: int = REF_N) -> dict:
+    """q(T), the joint content of the reference's draws (the same seed and chunks as ``fixed_reference``'s) against
+    C_T, minus SE_MARGIN Monte Carlo errors, clipped. Called only once C_T has passed the joint gates."""
+    K = C_T.shape[0]
+    cut = fn.chi2_ppf(P0, K)
+    jin = 0
+    for E in _reference_draws(laws, gauss, seed, n_mc):
+        jin += int(np.sum(_joint_inside(np.asarray(E, float), C_T, cut)))
+    q = jin / n_mc
+    sq = math.sqrt(q * (1 - q) / n_mc)
+    return {"q_joint": q, "se_joint": sq, "q_used": min(max(q - SE_MARGIN * sq, 0.0), 1.0), "chi2_cut": cut}
 
 
 def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, rng_mat: np.random.Generator,
                      rng_vec: np.random.Generator, joint: bool, n_mat: int = DIAG_MATRICES,
-                     n_vec: int = DIAG_VECTORS) -> dict:
+                     n_vec: int = DIAG_VECTORS, gradable: np.ndarray | None = None) -> dict:
     """Section 4.3's estimation-noise contents, frozen before any toy error is formed.
 
     Matrix l: N vectors from a Gaussian with covariance C_stat; their sample covariance (ddof 1) replaces C_stat in
@@ -377,10 +404,14 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
     (the matrix leaves that bin's average); a non-finite entry anywhere in C_T*(l) is a Refusal (section 4.6).
     q[l] their joint content
     against C_T*(l), NaN for a matrix that fails the full-rank or correlation-eigenvalue rule, or when not ``joint``.
+    Per-bin contents are formed for the ``gradable`` bins only (all bins when None); the others are NaN, unformed.
     """
     C_rest = gauss_rest + sum((law.cov() for law in laws), np.zeros_like(gauss_rest))
     gauss = gauss_rest + C_stat
     K = C_rest.shape[0]
+    use = np.ones(K, bool) if gradable is None else np.asarray(gradable, bool)
+    if use.shape != (K,):
+        raise Refusal(f"the gradable mask has shape {use.shape}, not ({K},)")
     L = stat_factor(C_stat)
     cut = fn.chi2_ppf(P0, K) if joint else None
     pi, q = np.empty((n_mat, K)), np.full(n_mat, np.nan)
@@ -391,10 +422,11 @@ def noise_diagnostic(laws, gauss_rest: np.ndarray, C_stat: np.ndarray, N: int, r
             raise Refusal(f"section 4.6: simulated matrix {ell} has a non-finite entry")
         E = fn.simulate(laws, gauss, n_vec, rng_vec)
         d = np.diag(Ct)
-        ok = np.isfinite(d) & (d > 0)
-        pi[ell] = np.where(ok, np.mean(np.abs(E) <= np.sqrt(np.where(ok, d, 0.0)), axis=0), np.nan)
+        ok = use & np.isfinite(d) & (d > 0)
+        pi[ell] = np.nan
+        pi[ell, ok] = np.mean(np.abs(np.asarray(E[:, ok], float)) <= np.sqrt(d[ok]), axis=0)
         if joint and joint_conditioned(Ct):
-            q[ell] = float(np.mean(_joint_inside(E, Ct, cut)))
+            q[ell] = float(np.mean(_joint_inside(np.asarray(E, float), Ct, cut)))
     return {"pi": pi, "q": q, "n_mat": n_mat, "n_vec": n_vec, "N": N}
 
 
@@ -591,7 +623,8 @@ def compare_rerun(saved: dict, rerun: dict, saved_meta: dict, rerun_meta: dict, 
 
 def cf_check(union_x: np.ndarray, fine_x: np.ndarray, rtol: float) -> dict:
     """Control 10: union daughters times their volumes, summed onto this analysis's pT edges, against the fine value
-    times its volume. Exact zeros under a zero fine bin; elsewhere a relative bound rtol."""
+    times its volume. Under a zero fine bin every daughter is exactly zero (not only their sum); elsewhere a relative
+    bound rtol."""
     u = np.asarray(union_x, float).ravel(order="C")
     f = np.asarray(fine_x, float).ravel(order="C")
     if u.size != int(np.prod(shape_of(UNION))) or f.size != int(np.prod(shape_of(FINE))):
@@ -599,11 +632,57 @@ def cf_check(union_x: np.ndarray, fine_x: np.ndarray, rtol: float) -> dict:
     summed = np.bincount(union_to_fine(), weights=u * volume(UNION), minlength=f.size)
     parent = f * volume(FINE)
     zero = parent == 0
-    zero_ok = bool(np.all(summed[zero] == 0))
+    zero_ok = bool(np.all(u[zero[union_to_fine()]] == 0))
     with np.errstate(divide="ignore", invalid="ignore"):
         rel = np.where(zero, 0.0, np.abs(summed - parent) / np.abs(parent))
     worst = float(rel.max()) if rel.size else 0.0
     return {"pass": zero_ok and np.all(np.isfinite(rel)) and worst <= rtol, "zero_ok": zero_ok, "max_rel": worst}
+
+
+def c16_side_check(union_x: np.ndarray, fine_x: np.ndarray, c16_fine_map: np.ndarray, rtol: float = 1e-12) -> dict:
+    """Control 10's 16-cell check: the side array summed inside Omega_u on the full 16-cell map (U-union-16) equals
+    the product summed inside Omega on U16, cell by cell, to rtol of the largest absolute cell. It has its own bound:
+    parent conservation does not imply it when signed contributions cancel inside a cell."""
+    fm = np.asarray(c16_fine_map, int)
+    ours = project(np.asarray(union_x, float).ravel(order="C"), c16_union(fm), volume(UNION))
+    ref = project(np.asarray(fine_x, float).ravel(order="C"), Binning("C16", "fine", fm, 16), volume(FINE))
+    scale = float(np.max(np.abs(ref)))
+    worst = float(np.max(np.abs(ours - ref)))
+    ok = math.isfinite(scale) and worst <= rtol * scale             # a NaN, or an overflow to inf, fails
+    return {"pass": bool(ok), "max_abs": worst, "scale": scale}
+
+
+def lateral_resum_check(union_endpoints: dict, delta: dict, c16_fine_map: np.ndarray, minos: str,
+                        scale: np.ndarray, rtol: float = 1e-12) -> dict:
+    """Control 10's lateral re-sum (ENSEMBLE section 5's C-LAT): for each band b, Delta_b^U = endpoint 1 minus
+    endpoint 0 of the endpoints' ``union_xsec``, the ``minos`` pair each rescaled by ``scale[i]``
+    (s1_assemble.x01_scale's (2, n_pT) factors) at its union bin's parent fine pT bin, re-sums on U-union-16 to
+    control 5's Delta_b, to rtol
+    of Delta_b's largest absolute entry. ``union_endpoints`` maps each band to exactly its (endpoint 0, endpoint 1)
+    arrays; its bands must be ``delta``'s. Returns the largest miss relative to that scale per band; a miss is a Refusal."""
+    if set(union_endpoints) != set(delta):
+        raise Refusal(f"C-LAT: endpoint bands {sorted(union_endpoints)} are not Delta's {sorted(delta)}")
+    b16, vol = c16_union(np.asarray(c16_fine_map, int)), volume(UNION)
+    pt_parent = axis_indices(FINE)[0][union_to_fine()]
+    scale = np.asarray(scale, float)
+    out = {}
+    for b in sorted(delta):
+        if len(union_endpoints[b]) != 2:
+            raise Refusal(f"C-LAT {b}: {len(union_endpoints[b])} endpoints, not the pair (endpoint 0, endpoint 1)")
+        xs = []
+        for i, x in enumerate(union_endpoints[b]):
+            x = np.asarray(x, float).ravel(order="C")
+            xs.append(x * scale[i][pt_parent] if b == minos else x)
+        got = project(xs[1] - xs[0], b16, vol)
+        want = np.asarray(delta[b], float)
+        if got.shape != want.shape or not (np.all(np.isfinite(got)) and np.all(np.isfinite(want))):
+            raise Refusal(f"C-LAT {b}: a non-finite or misshapen Delta")
+        miss = float(np.max(np.abs(got - want)))
+        top = float(np.max(np.abs(want)))
+        if not miss <= rtol * top:
+            raise Refusal(f"C-LAT {b}: the union endpoints miss Delta_b by {miss:.3e} (bound {rtol:g} x {top:.3e})")
+        out[b] = miss / top if top > 0 else 0.0
+    return out
 
 
 def seed_control(central_fine, seed_fine, central_union, seed_union) -> bool:

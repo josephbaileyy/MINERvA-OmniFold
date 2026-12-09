@@ -1,0 +1,17 @@
+You are the ONE delta reader for a statistics binding declaration ("B2C5"). Read-only. Work only from the files in ./in/.
+
+Context: rev 1 had a full read (in/rev1-read-report.txt: REVISE, two BLOCKERs, six MAJORs, three MINORs). The author wrote rev 2 (in/B2C5-DECLARATION-rev2.md; the diff is in/rev1-to-rev2.diff) and a dispositions table (in/DISPOSITIONS-rev1.md). The bound module is in/chi2_null.py.txt with its README (in/chi2_null-README.md); LL5D's null code is in/fd_1b_null-L1-130.py.txt. The V2-F2D, release-README, s1_assemble and rho-scan files are line-numbered excerpts. in/provenance.txt has command outputs for the hashes, merge and search claims.
+
+Under the review rules, this is the only read rev 2 gets. Please do the following:
+1. For each of the 11 rev-1 findings: is it RESOLVED, PARTLY resolved, or NOT resolved by rev 2? Cite rev 2's line numbers and the evidence.
+2. Find NEW defects that rev 2 introduces, especially in:
+   - the Holm procedure on p+ with withheld binnings at p+ = 1 (§5);
+   - the effective stat block C_stat,eff and check_matched against C_eff (§3). Check it against chi2_null.py's stat_modes and _chi2_null scaling;
+   - the per-block law table (§3), including whether the C_PL,5D three-point law's covariance equals diag(f) P_rel diag(f) under the release recipe's definitions, and the two_point factor of 2;
+   - the PSD and symmetry stages (§2), and the claim about numpy's multivariate_normal(method="eigh");
+   - the gate order and the withheld and unavailable writing (§5);
+   - the cost arithmetic (§7). The K values are in the V2-F2D §2.4 excerpt.
+   Run Python where a claim is numerical.
+3. Classify each item as BLOCKER (the binding would grade or claim wrongly), MAJOR, or MINOR. Cite file:line for each.
+
+End with exactly one line: VERDICT: BIND, BIND AFTER FIXES (no blockers), or REVISE (blockers remain).
