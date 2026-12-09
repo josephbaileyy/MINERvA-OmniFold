@@ -7,6 +7,19 @@ committed fetch OUT, so it runs as soon as that OUT lands.
 It applies the bounds of ENSEMBLE-DECLARATION.md rev 4.4. It changes no bound and no verdict rule, and it adds none:
 everything it reads is §5 and §6.
 
+## Which run binds (the director, 2026-12-09)
+
+This pilot is NOT the binding validation. Neither is limitation-resolver's m5–m7 re-pilot. Both are early real-data
+signals.
+- The reference-free mode needs changes to `ensemble_data.py` and `ens_capture.py`: ens-build drafts them and LR
+  co-signs.
+- After those merge, a FINAL same-code validation pilot reruns every class whose code changed (members 1–4 included),
+  plus the reference-free leg (§6).
+- That final pilot is production's C-SAMECODE reference (§0.1).
+
+A PASS here therefore binds no production array. A FAIL here is still a finding, reported unrepaired, and it goes to
+the code that the final pilot will run.
+
 ## Verdicts
 
 The declaration (§6) says "PASS only if every control passes".
