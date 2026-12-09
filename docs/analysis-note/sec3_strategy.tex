@@ -1,7 +1,5 @@
-% Body restructure into Ben's outline (DECISION-20261207): lines moved verbatim from faf760cb0573; history-cuts/move-manifest-restructure-20261207.tsv lists every line's source (BODY-MOVES checks it).
 \section{Measurement strategy}
 
-% sec2_method:96-104 (heading renamed from 'OmniFold implementation and background subtraction')
 \subsection{OmniFold overview}
 \label{sec:omnifold-implementation}
 \label{sec:method}
@@ -12,7 +10,6 @@ OmniFold estimates the truth distribution by iteratively reweighting simulated e
 Truth signal events without a selected reconstructed partner enter the second step. The denominator for the selection efficiency is the full sample of $32\,849\,103$ generated signal events, including those that fail reconstruction or selection. At each iteration, a regressor trained with uniform weights on matched events predicts first-step weights for missed events from their truth observables. This corrects for selection efficiency using the simulated acceptance and assumes that the weights transfer from matched to missed events at the same truth inputs. This transfer has not been validated. At very low simulated efficiency the regressor extrapolates from matched events. We use five OmniFold iterations, with gradient-boosted-tree classifiers and regressor. The classifiers train and evaluate on the full samples without a held-out split, cross-fitting, or early stopping. The iteration count and learner capacity regularize the weights. The final weights can be integrated on any reporting grid.
 % Search: (carried with the claim from sec6_conclusions.tex, Sec. 6 trim 2026-12-07) miss fill; missed events; transfer validation; regressor validation (CATALOG.md, OUTCOME-*.md, KNOWN_ISSUES.md, docs/analysis-note/*.tex: no validation found; Tier 3's MO arm is a simulation diagnostic, readout b0362c38 labels "consistent with a limit set at the misses") @ 6acfe7377
 
-% sec2_method:109-182 (J3, DECISION-20261207 default: folded under OmniFold overview, demoted)
 \subsubsection{Estimators and cross-section extraction}
 \label{sec:estimators-and-extraction}
 \label{sec:method-config}
@@ -46,10 +43,6 @@ The 2D result follows the $14\times16$ layout of 205 reported muon bins, with th
 The 3D and 4D results are reported as central values only. The \resSixteen{} gives cell integrals in $\mathrm{cm}^2$ per nucleon (Sec.~\ref{sec:five-dimensional-reporting}).
 
 \paragraph{AI assistance.} AI language-model agents assisted with the analysis code, statistical procedures, computing campaigns, and internal reviews. The \hyperref[sec:ai-use-disclosure]{AI Use Disclosure} gives the tools and versions, the first author's role, and the verification procedure.
-% 2026-11-21 (journal-editor; Joseph via the rewrite helper and the director): the methods pointer the APS policy asks for
-% (https://journals.aps.org/authors/appropriate-use-ai-tools: AI used to conduct the research "must, like any tool, be
-% disclosed within the paper's methods section"); wording as the director proposed. The longer draft is
-% MINERvA-Agentic-Research/study/APS-AI-METHODS-DRAFT-20261116.md, "Proposed Methods paragraph".
 
 \paragraph{What the results support.} \phantomsection\label{sec:result-uses} The 2D muon cross section supports a benchmark of the integral with propagated uncertainties, and shape comparisons. Its \lrval{q-ncells} bin values are released with $\CrepTwoD$, with $V_{\mathrm{prior}}$ separately, and with per-event weights (Appendix~\ref{app:release-weights-2d}). It shares inputs with Ref.~\cite{MINERvA:2021owq}. Its covariance gives no calibrated significance for generator comparisons. The joint intervals fall short at held-out tunes (Sec.~\ref{sec:coverage-tunes}), and the statistical term has no separate coverage test (the records companion~\cite{NoteRecords2026}, Two-dimensional statistical intervals).
 % Search: (carried with the claim from sec4_closure.tex:23, gap 3) coverage test of the quoted 2D statistical block (Q_R block, S1); held-out-MC re-test; KNOWN_ISSUES 85; statband-retest; coverage_fixed_truth/n2; COV2D; REGRADE (the primer's search at 0d919b1a, rerun; REGRADE-DECLARATION.md grades the COV2D toys against C_T + C_run(T), the full covariance, not the statistical block) @ caae27166e85
@@ -62,12 +55,9 @@ The sixteen-cell cross section supports comparison with generator predictions. I
 The \resJoint{} give released decisions on ten hybrid hypotheses, under their simulation calibration. They do not physically exclude a generator. The decisions carry six conditions, including an unmeasured false-rejection rate for null data and the absence of a dedicated calorimetric recoil-energy-scale variation (the records companion~\cite{NoteRecords2026}, Conditions on the decisions), and the NuWro total-rate decision depends on the target correction. The records companion~\cite{NoteRecords2026}, Summary of higher-dimensional validation, gives the higher-dimensional validation tests in detail.
 % Search: (carried with the claim from sec5_xsec.tex:191, gap 3) rejection rate null; null rejection rate; processed like the data (docs/analysis-note, docs/orchestration incl. state/2d-closeout; M2-AUDIT.md:187 "None of rejection rates under null pseudo-data processed like the data"; appA sec:joint5d-conditions item 4 "No rejection rate has been measured") @ 2cf2fc2aa
 
-% PASS2: Numbers: the supplied source prints the quantitative values as literals, including the numerical arguments of \SI. The published POT here (1.061 x 10^21) is the same literal value that sec_experiment.tex writes as 10.61 x 10^20. The seven q_3 bins are confirmed in the original note's Appendix D.1.2, whose TeX is not in inputs2. References: all retained references have targets in this file or new-labels.md. The former selection-features, observable-definitions, and 3D-configuration tables (tab:selection-features, tab:observables-impl, tab:3d-configs) and the separate driver subsection (sec:method-driver) have no retained equivalent floats or heading here. The corner plot is assigned to Appendix C.2. The migration plot (fig:migration) is absent from the rewritten section and has no destination in the supplied label map. Figure asset: control_plots.pdf is listed in figures.txt, but not staged in inputs2.
-
 \subsection{Background subtraction}
 \label{app:negative-weight-background}
 \label{app:negweight}
-% Trim round 2026-12-08 (Joseph, in the director-note session; cut map history-cuts/trim-20261208/): text below written with Joseph. Removed text moved verbatim to the records companion (records_r11_trim.tex); ledger history-cuts/trim-20261208/records-move.tsv.
 
 The selected data contain background, and an unbinned unfolding has to remove it without bringing bins back in. The usual method, binned purity subtraction, downweights every data event in a reconstructed bin by the bin's estimated signal fraction. Because it treats every event in a bin equally, it gets the bin's total right but not the shape inside the bin. If a bin's background sits mostly near one edge, purity weighting removes the same fraction of events everywhere in the bin instead.
 
@@ -92,7 +82,6 @@ On the real data, where the truth is unknown, switching methods changes the resu
 \label{sec:muon-cross-section-covariance}
 \label{sec:systematics}
 \label{sec:uq-combine}
-% Trim round 2026-12-08 (Joseph, in the director-note session): text below written with Joseph. Removed text moved verbatim to the records companion (records_r11_trim.tex); ledger history-cuts/trim-20261208/records-move.tsv. Section labels kept as anchors.
 
 \phantomsection\label{sec:uq-universes}The uncertainty of the 2D result is a sum of four covariances: the systematic variations, the statistics, the training seeds, and the differences between run periods (Table~\ref{tab:muon-uncertainty-budget}). The systematic variations, with the normalization, dominate at $5.93\%$ in the median bin, led by the flux at $\fluxBand\%$. The run-period term comes next at $2.09\%$, the statistics give $0.676\%$, and the training seeds are negligible at $0.048\%$.\phantomsection\label{sec:uq-ml}
 
@@ -137,7 +126,6 @@ The run-period term covers a change in the data between run periods that we do n
 \label{sec:fived16-cov}
 The five-observable covariance $\CrepFiveD$ is built the same way, with four changes. It includes the starting-shape term and adds a term for the energy response to protons, mesons, electromagnetic showers, and other deposits. It has no seed term because its training is deterministic. Its statistical and systematic part is scaled up by factors of \fvval{vf-phi-1} to \fvval{vf-phi-3} to match the spread seen in pseudo-experiments. The result is a median uncertainty of $\fvval{sigmed-reported}\%$ per cell, led by the flux and the starting shape.
 
-% (trim round 2026-12-08: the two Search lines below are carried with their claims from the replaced Sec. 3.3 text)
 % Search: C_model normalization; cmodel normalization; prior normalization dependence; normalization of the prior; shape-only reweighting; C_model rate (no record tests the prior's normalization; C_model is the generator-shape term, DECISION-20261024-joseph-2d-model-dependence-component.md:7,21,43) @ caae27166e85
 % Search: run-period covariance validation; run-period block scale; C_PL coverage; C_run coverage test; RPD; RPD-RECO; REGRADE (DECISION-20261102-joseph-quadrant-sentence-sec4-and-validations.md:30: the block's size cannot be validated with three groups; RPD and RPD-RECO diagnose its cause; REGRADE grades toys against C_rep, which includes the block, and does not validate its scale) @ caae27166e85
 \phantomsection

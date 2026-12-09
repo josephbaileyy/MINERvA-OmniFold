@@ -1,0 +1,5 @@
+eav139 Rig temp-dir leak receipt (binding3), head 31977d61e611eacaea8d56f143d1d126e32ab080, base (main) bddd2bec120895fa9996b519b8823dcf64b3a028; Python 3.12.2; 2026-12-09T21:29:52Z
+Method: each suite run gets a fresh private TMPDIR (mktemp -d), and its entries are counted when the run ends.
+  bddd2bec (main): test_eavail139_b3_job.py -> Ran 95 tests in 5.799s OK ; entries left in TMPDIR: 107
+  31977d61 (head): test_eavail139_b3_job.py -> Ran 96 tests in 4.941s OK ; entries left in TMPDIR: 0
+  RIG_TEMP_DIR_NOT_REMOVED (mutants_eavail139_b3.py's rig target, applied to a copy of test_eavail139_b3_job.py at head): killed; rc 1; FAIL ['test_one_rig_lifecycle_leaves_the_temp_dir_empty']; ERROR 0

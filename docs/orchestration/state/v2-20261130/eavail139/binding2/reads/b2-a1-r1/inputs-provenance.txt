@@ -1,0 +1,10 @@
+The packet was a scratch directory of COPIES (not committed here), at head da0e09a7a6817c151c1bc815ccb607631af23041, base b3e7373b224ef84f6f655bc40946d4aba0503052 (main at the branch point).
+- inputs/amend1.diff = git diff <base> <head> -- binding2 ':(exclude)*/receipts/*';
+- inputs/copies/: binding2/{eavail139_b2_job.py, make_config_b2.py, fill_connect_b2.py, eavail139_b2_connect.template.sh,
+  eavail139_b2.sbatch.template, b2_fixture.py, test_eavail139_b2_job.py, test_fill_b2.py, test_connect_b2.py,
+  mutants_eavail139_b2.py, EAVAIL139-BINDING-2.md, protected-list.txt, config-pilot-BeamAngleX_1.json (pre-amendment, kept)}
+  at <head> (paths with / -> _); ENSEMBLE section 8's run_latredump.py and tables/latredump.json at
+  lane/ens-lateral-redump-20261209 853c5dd5fb41cb8ff6578d88d1799b250b3fdb8b (ens_*);
+- inputs/evidence/: cov2d-ruling.txt (verbatim), s8-table-vs-latunf-pins.txt, test-summaries.txt, mutants-summary.txt,
+  diffstat.txt, head.txt, base.txt.
+inputs-sha256.txt lists every packet file's sha256.

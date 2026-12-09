@@ -1,0 +1,38 @@
+You are an independent second reader for a small, safety-critical file-copy package in a physics analysis repository.
+Read ONLY the files in this directory (pkg/ holds the package at commit abe194e3d1f942482d62f611c693d0f2e9f4d5b3, plus
+ensemble_common.py, one of its bound imports). Do not run anything: the tests import repo paths that are not here,
+and nothing may touch a network, a cluster or files outside this directory. The path strings in ensemble_copy.py's
+protected list are data; never open or list them.
+
+WHAT THE PACKAGE DOES (README.md is the handoff; read it first):
+It copies ONE verified class of analysis outputs from a scratch filesystem (pscratch) to a project filesystem (CFS),
+then archives the CFS copy to tape (HPSS). There are three phases: list, copy, hpss. Each phase is one batch job on an
+xfer QOS. The laptop launcher (connect_ensemble_copy.sh) ssh-es to a login node, which runs copy_login.sh (gates,
+deploy at a pinned commit M, one sbatch); copy_fetch.sh later fetches records read-only from pscratch.
+
+HARD SAFETY RULES the package must enforce in code (fail-closed):
+1. Never read, open, stat-follow or write any path in the set of 36 protected paths embedded in ensemble_copy.py
+   (as written and by realpath), nor any path with a `.tape` component.
+2. No CFS access from a login node: login and fetch steps read only pscratch. CFS is touched only inside the jobs,
+   and only as writes to a NEW directory under DEST_PARENT plus a read-back of that same copy.
+3. Refuse `..` and symlinked final components before any open.
+4. Every copied file is checked against a pinned sha256 (list -> copy -> archive chain of digests); no unlisted file is
+   copied and nothing listed is left behind (census == list).
+5. Outputs are written exclusively (never overwrite), the archive keeps a "part" name until a full read-back verifies.
+6. Every pinned launch input (shas in bound.sha256, fill_pins.py) must actually bind what runs.
+
+WHAT TO REPORT (verdict first, then findings):
+- Verdict: READY / READY WITH NITS / NOT READY.
+- For each finding: severity (BLOCKER = a rule above can be violated, or a wrong/unverified copy can be accepted;
+  MAJOR = a fail-open path, or a test that would pass on a broken implementation; NIT = wording/minor), file:line,
+  the concrete input or state that triggers it, and what happens.
+- Cover the four parts:
+  (a) ensemble_copy_list.py (list and census);
+  (b) ensemble_copy.py (fence, pass 1, per-file copy, records);
+  (c) ensemble_hpss.sh + ensemble_hpss.py (tar stream, hashverify, read-back, rename);
+  (d) sbatch_ensemble_copy.sh, copy_login.sh, copy_fetch.sh, connect_ensemble_copy.sh, copy_spec.py, fill_pins.py
+      (the launch chain and its pins).
+- Also say whether the tests (test_*.py) and the mutant list (mutants_ensemble_copy.py) leave any rule above untested.
+- Do not report style preferences. Do not speculate about files you were not given; if a finding depends on a file
+  outside this directory (e.g. ensemble_common.py, the class verifier), say so and mark it UNVERIFIABLE.
+Keep the report under 1500 words.
