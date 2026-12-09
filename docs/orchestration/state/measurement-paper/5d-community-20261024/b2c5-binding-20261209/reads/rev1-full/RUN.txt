@@ -1,0 +1,20 @@
+B2C5 declaration rev 1: full second read
+account: codex-school (CODEX_HOME=~/.codex-school); codex-cli 0.172.0
+model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only; session 01a258db-751f-7222-be17-1d4f65a3e20b
+declaration under read: commit 9cd0cecfc (rev 1, DECLARATION.md at 80c191263)
+started 2026-12-09T03:31:41Z (prompt.txt mtime); report written 2026-12-09T03:34:47Z; rc=0
+verdict: REVISE (2 BLOCKER, 6 MAJOR, 3 MINOR)
+
+packet in/ sha256 (in-SHA256SUMS.txt, as built):
+cbf1e80e82f61383c454b5863fc4cabfcf928e6c37648aa0ba9afec6e09d8f5e  B2C5-DECLARATION-rev1.md
+e5e8c193f708de3b5b0b145822bdf190a12a1694c058fa5b5522a4fd79211709  chi2_null-README.md
+93a9146979c06faf3618def1a8a44983ce427f3c246f71519b3bb448967b663b  chi2_null.py.txt
+48b2bb075a854b18b48425b9a05fdfc185c6dd282883dd393ebea3d1cca327e6  DECISION-20261207c-L55-70.md.txt
+fe612cb38e55d0543614078301b32228ed4608548c939dc7e3d3764d123795b2  fd_1b_null-L1-130.py.txt
+d34b3b21de902e1cab20a196e44653b058922564831b37a18f75453de1576569  LIMITATIONS-rows-B2-B18-C5-A16.txt
+123818f7f2b75cd6370055b37952a677c7ab35efec8d0fceaafebb7d1cf47bef  ll5d_b-L425-456.py.txt
+687b5daec29fe434c8a4f30adddd60e1511ecc3b4d60289aee49ca56806ea334  ref7-rho-scan-DECL-L70-115.md.txt
+0b677e7fcdd119cd7c2711bcc9415934013042fad46dd71dbe2e19bb3c167416  V2F2D-2.4-binnings-L245-304.md.txt
+6ca0fd2fdd9d163a69447a320e134d7eee992bdb5434d8029814ae58c98ae324  V2F2D-4.3-4.5-L830-1100.md.txt
+
+report.txt sha256: 9f501308854288d3819314922b11ddf8202f0b97bba141e55893900eb8281e93
