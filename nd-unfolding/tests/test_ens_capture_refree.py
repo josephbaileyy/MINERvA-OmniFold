@@ -613,6 +613,31 @@ class FreeB(unittest.TestCase):
         self.assertFalse(after["pass"])
         self.assertEqual(list(after["changed"]), [str(Path(os.path.abspath(self.npz)))])
 
+    def test_delta_a_file_added_to_the_producer_while_the_writer_runs_fails_the_run(self):
+        """BLOCKER 3 through the wrapper (run 1, D-B3-s5n-after-weak survived): an untracked module appearing in the
+        producer tree during the writer (a lazy import's shadow) FAILS the run via origins_after, which scans again."""
+        prod = git_repo(self.root / "prod", {"nd-unfolding/lrprod_tracked.py": "T = 1\n"})
+        saved_path = list(sys.path)
+        self.addCleanup(lambda: sys.path.__setitem__(slice(None), saved_path))
+        dirs = cap.producer_first(prod, ("nd-unfolding",))
+        out = self.root / "free"
+        a = self.argv(out, "--pseudo-seeds", "5:6")
+        opts = self.free_opts(rows=self.rows(a, range(5, 7)))
+        mode = cap.RunMode(opts, [], writer=w.WRITER, role="pseudo")
+        mods = self.mods()
+        mods["_producer_dirs"] = dirs
+        real = mods["s5e_candidate"].main
+
+        def shadow(argv):
+            (prod / "nd-unfolding" / "lrprod_late.py").write_text("RAN = True\n")
+            return real(argv)
+        mods["s5e_candidate"].main = shadow
+        self.assertEqual(w.run(a, mods, None, self.deploy, definition="139", mode=mode), w.RC_STOP)
+        rec = json.loads(next((out / cap.SIDE_DIR).glob("RUN-*.json")).read_text())
+        self.assertFalse(rec["module_origins_after"]["pass"])
+        self.assertIn("untracked", rec["module_origins_after"]["error"])
+        self.assertEqual(rec["verdict"], "FAIL")
+
     def test_delta_an_input_swapped_while_the_writer_runs_fails_the_run(self):
         """MAJOR 4 through the wrapper: the writer's own open sees another file than C-INPUT pinned; the run FAILS
         (inputs_after) and its marker says FAIL."""

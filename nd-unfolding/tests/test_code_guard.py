@@ -251,6 +251,22 @@ class ProducerRepo(unittest.TestCase):
         self.assertIn("untracked", after["error"])
         self.assertIsNotNone(sys.pycache_prefix)          # no bytecode is read from the checkout's __pycache__
 
+    def test_delta_b3_a_module_from_a_nested_checkout_is_not_the_producers(self):
+        """tracked_origins takes THE producer checkout's index, never the checkout found by walking up from the file:
+        a module committed in a nested repository under a producer directory is refused (run 1, D-B3-foreign-root-ok
+        survived: the scan refuses such a file too, so this is the second guard, tested on its own)."""
+        nested = self.root / "prod" / "nd-unfolding" / "nested"
+        nested.mkdir()
+        (nested / "lrprod_nested.py").write_text("N = 1\n")
+        git(self.root, "init", "-q", str(nested))
+        git(nested, "add", "-A")
+        git(nested, "commit", "-q", "-m", "foreign")
+        dirs = [(self.root / "prod" / d).resolve() for d in ("nd-unfolding", "2d-unfolding")]
+        rec = {"origins": {"lrprod_nested": str(nested / "lrprod_nested.py")}}
+        got = cap.tracked_origins(dirs, rec)
+        self.assertFalse(got["pass"])
+        self.assertIn("not the producer's", got["not_tracked_or_pinned"]["lrprod_nested"])
+
     def test_missing_producer_dir_refused(self):
         with self.assertRaises(ec.Refused):
             cap.producer_first(self.root / "prod", ("nd-unfolding/pv-ladder",))
