@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""V2-F2D grading core: binning maps and the declared statistics (DECLARATION.md rev 10, sections 2 and 4).
+"""V2-F2D grading core: binning maps, the declared statistics and the controls (DECLARATION.md rev 16, sections 2, 4
+and 6).
 
 The declaration is docs/orchestration/state/measurement-paper/5d-community-20261024/v2-fine2d-closure-20261207/.
-This module holds pure functions only: the eight binnings' maps on the fine and union grids, per-cell and joint
+This module holds pure functions, except that read_accepted_attempt and member_attempts read a staged attempt
+directory: the 17 binnings' maps on the fine and union grids, per-cell and joint
 closure, the fixed-C_T coverage reference and the estimation-noise diagnostic, per-cell and joint coverage, the family
-list, and the verdict rule. File reading, the controls of section 6 and the run driver come in later commits.
+list, the verdict rule, and the controls of section 6 as checks on what they are given. The support step is
+v2_f2d_support.py; the run driver comes in a later commit.
 
 MEASURES: arithmetic on arrays it is given. CANNOT AUTHORIZE: a run, a verdict on real files before the declaration
 is bound, or any wording.
@@ -316,7 +319,8 @@ def stat_factor(C_stat: np.ndarray) -> np.ndarray:
 
 
 def stream_root(null_seed: int, binning_index: int, branch_index: int) -> np.random.SeedSequence:
-    """Section 4.3: the root for tune/reading k (its ll5d.NULL_SEED entry), binning i (0-7) and branch j (0, 1)."""
+    """Section 4.3: the root for tune/reading k (its ll5d.NULL_SEED entry), binning i (0-16, BINNINGS order) and branch
+    j (0, 1)."""
     if not 0 <= binning_index < len(BINNINGS) or branch_index not in (0, 1):
         raise Refusal(f"no stream root for binning {binning_index}, branch {branch_index}")
     return np.random.SeedSequence(entropy=[int(null_seed), int(binning_index), int(branch_index)])
