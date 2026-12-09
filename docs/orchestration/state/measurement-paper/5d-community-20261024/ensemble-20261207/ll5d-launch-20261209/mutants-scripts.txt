@@ -18,7 +18,7 @@ KILLED L-repeat-afterany [ll5d_login.sh, Login]: FAIL: test_submit_runs_the_pref
 KILLED L-main-not-cancelled [ll5d_login.sh, Login]: FAIL: test_a_late_failure_cancels_every_job (__main__.Login.test_a_late_failure_cancels_every_job)
 KILLED L-no-debug-marker [ll5d_login.sh, Login]: ERROR: test_debug_submits_one_job_under_the_debug_qos (__main__.Login.test_debug_submits_one_job_under_the_debug_qos)
 KILLED L-receipt-not-to-preflight [ll5d_login.sh, Login]: FAIL: test_submit_runs_the_preflight_then_first_main_and_repeat (__main__.Login.test_submit_runs_the_preflight_then_first_main_and_repeat)
-SURVIVED L-plan-values-unchecked [ll5d_login.sh, Login]: tests passed
+KILLED L-plan-values-unchecked [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='a malformed plan value')
 KILLED L-cov2d-unchecked [ll5d_login.sh, Login]: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='an unended cov2d job')
 KILLED C-receipt-any-set [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates) (args=('submit', 'cccccccccccccccccccccccccccccccccccccccc', 'new', '/pscratch/sd/j/josephrb/ensemble-debug-ll5d-rerun-20261209T120000Z/debug/debug-run.json:4444444444444444444444444444444444444444444444444444444444444444'))
 KILLED C-fetch-any-name [connect_ll5d.sh, Launcher]: FAIL: test_gates (__main__.Launcher.test_gates) (args=('fetch', 'ensemble-ll5d-rerun-x'))
@@ -31,4 +31,4 @@ KILLED R-ref-dir-unchecked [ll5d_refs.py, Refs]: FAIL: test_refusals (__main__.R
 KILLED R-no-code-refs [ll5d_refs.py, Refs]: ERROR: test_the_new_set_fetches_only_its_code_references (__main__.Refs.test_the_new_set_fetches_only_its_code_references)
 KILLED R-dup-bytes-unchecked [ll5d_refs.py, Refs]: FAIL: test_refusals (__main__.Refs.test_refusals) (what='two entries, other bytes')
 KILLED P-setup-unbound [fill_ll5d_pins.py, Pins]: FAIL: test_fill_check_is_clean (__main__.Pins.test_fill_check_is_clean)
-killed 31 of 32
+killed 32 of 32
