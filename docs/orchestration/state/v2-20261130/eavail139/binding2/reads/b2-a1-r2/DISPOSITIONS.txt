@@ -1,0 +1,69 @@
+Read b2-a1-r2 (codex-school, the ONE delta re-check after read b2-a1-r1; head fe03f854): VERDICT NOT READY,
+1 new BLOCKER, 6 MAJOR (5 code, 1 tests), 2 MINOR; of read 1's items: MAJOR 1 and the MINOR CLOSED, B1, B2, MAJOR 2-4 PARTLY.
+The director's rule (2026-12-09): "The ONE delta re-check is the last round; anything still open comes to me as a
+residual." So the fixes below were made at 9d5bf9859 and NO second-family read has seen them; what stays open is
+listed under RESIDUALS for the director. Red-at records: red-at-fe03f854.txt (9 of TestReadA1R2's 11 FAIL at the
+reviewed head; the other 2 are isolation tests for kills, not reproductions), red-at-59981b72.txt (the BLOCKER tests:
+the scanner did not exist before r1, so the BLOCKER is a gap in r1's fix).
+
+BLOCKER (a step's driver-side operand resolved against tool_cwd, not the driver's cwd; an XRootD-style URL with a ./
+component and a ?query missed) -- FIXED at 9d5bf9859. Every step string is scanned against tool_cwd AND the driver's
+own cwd; the operands the driver opens itself (cnull npz, bkgrec bkg/npz/out_json) must be canonical; url_paths()
+adds the path of scheme://authority/path; each part is also scanned with ?query and #fragment cut; path_forms adds
+the slash-collapsed normpath and its realpath. Tests test_r2_a_* (3; red at fe03f854). Mutants R2_SCAN_TOOL_CWD_ONLY,
+R2_OPERANDS_NOT_CANONICAL, R2_URL_PATHS_OFF, R2_QUERY_STRIP_OFF.
+B1 PARTLY (login-side sha256sum of $CODE without the protected check; protected_list_file and other config words
+read or resolved before a check; realpath(cfg["python"]) before P5) -- FIXED at 9d5bf9859. Pre-flight order is now
+P5, then a scan of every non-step config string (all keys except protected, steps, and pscratch_root, which is
+lexical only and an ancestor by design), then P8. The connect checks on the laptop that every CODE path is a literal
+file under $ROOT/deploy/ unrelated to the protected list, before the login sha256sum. Tests
+test_r2_every_non_step_config_string_is_scanned_before_any_read, test_r2_p5_comes_before_any_config_word_is_resolved,
+test_connect_b2 TestSubmit.test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected. Mutants
+R2_GLOBAL_SCAN_OFF, R2_P5_AFTER_A_RESOLVE.
+At c9df7ce5 (the receipt run at fc914c1b showed R1_B1_CODE_KEY_UNCHECKED and R1_B1_ENV_UNSCANNED surviving): read 1's
+code-and-env scan after P6 is covered by the whole-config scan, so it was removed and the two mutants retired.
+MAJOR (end-record readers accept contradictory rows; the pilot gate skips SHA256SUMS) -- FIXED at 9d5bf9859. Both the
+fetch reader and pilot_par require after == before (whole rows), changed == [] and complete; pilot_par requires
+out/BeamAngleX_1/out/SHA256SUMS listing protected-end.json at its sha. Tests: test_fill_b2 missing, unlisted and
+wrong-sha manifests, contradictory rows; test_connect_b2's fetch end-record contradictory case. Mutants
+R2_FILL_PILOT_SUMS_UNCHECKED, R2_FILL_PILOT_ROWS_UNCOMPARED (R1_FILL_PILOT_END_RECORD_AFTER_UNCHECKED retired as
+covered).
+MAJOR (a closing lstat error suppresses the COV2D incident and the end record) -- FIXED at 9d5bf9859. Each closing
+lstat is tried separately; an error is recorded as {"path", "lstat_error"} and counts as a change (COV2D STOP with
+the end record). Test test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record; mutant R2_END_LSTAT_ERROR_RAISES.
+MAJOR (duplicate step name lets C-EXACT overwrite the verify record) -- FIXED at 9d5bf9859: step names must be
+distinct non-empty strings (P2). Test test_r2_duplicate_step_names_refuse; mutant R2_DUP_NAMES_ACCEPTED.
+MAJOR (consume clean with an unverified final name; fstat(fo) outside the cleanup try) -- FIXED at 9d5bf9859 except
+the race in RESIDUALS. sha256_ident refuses an identity change between the opening and closing fstat ("changed while
+it was hashed"); after the readback, consume requires row_ident(lstat_row(dst)) == ident(fstat(fo)) ("no longer
+names the copy this step wrote and read back"); mine = os.fstat(fo) is inside the try that closes both fds and drops
+the copy. Tests test_r2_a_file_written_while_it_is_hashed_stops, test_m2_a_final_name_swapped_after_the_readback_stops
+(replaces test_m2_the_record_is_our_fds_identity_not_the_paths, which expected the swap to pass). Mutants
+R2_HASH_END_IDENT_OFF, R2_CONSUME_FINAL_NAME_OFF (R1_M2_RECORD_FROM_PATH retired: the final-name check makes it
+equivalent).
+MAJOR (fill pins config bytes it did not validate) -- FIXED at 9d5bf9859: build reads each config once; the pinned
+sha is of the same bytes check_configs and s8_files parse. Test test_the_fill_reads_each_config_once; mutant
+R2_FILL_CONFIG_READ_TWICE.
+MINOR (atime_visibility) -- FIXED at 9d5bf9859: noatime -> not visible; nodiratime on a directory -> not visible;
+neither relatime nor strictatime printed -> strict (visible); otherwise the relatime rule. Test
+test_r2_atime_modes_nodiratime_and_strict_by_default; mutants R2_ATIME_NODIRATIME_IGNORED, R2_ATIME_DEFAULT_RELATIME.
+The CFS record is dtn01's (ensemble staging READOUT line 9), not a compute node's: §8.6 says so (fe03f854).
+MAJOR (tests: kills through a diagnostic or a second control) -- PARTLY. FIXED: an atime-only end change
+(test_r2_an_atime_only_change_at_the_end_is_a_cov2d_stop, mutant R2_END_ATIME_IGNORED) and an O_NOFOLLOW-only source
+probe (test_r2_open_source_refuses_a_leaf_symlink_by_o_nofollow_alone, mutant R2_OPEN_NOFOLLOW_OFF). OPEN (RESIDUALS):
+R1_FILL_ANOTHER_ENDPOINTS_RECORD and A1_FILL_S8_SHA_OFF are killed only because the refusal text changes (a later
+digest check still refuses); R1_B1_EQ_AND_COLON_FORMS_OFF's kill does not isolate the colon parser.
+MINOR (docstring equivalence notes) -- PARTLY. The "earlier verify always leaves a record" note now rests on the
+distinct-names check (fixed). OPEN (RESIDUALS): the receipt-time protected_hits check after pre-flight, the output
+appearing between the empty-directory check and its lexists check, s8_records' single read (a read hook could
+schedule the substitution), and C-EXACT's digest without the row count (verdict-equivalent, digest not). These are
+documented as defence in depth or verdict equivalence, not proved equivalent.
+
+RESIDUALS for the director (open after the last round):
+1. B2's ROOT ancestor swap-and-restore between the patch tool's two path snapshots (needs a writer in josephrb's
+   m3246 CFS tree during the job); accepted by cov2d under ruling (a).
+2. MAJOR 2's lstat-to-unlink race in our own job namespace (drop_if_mine), and operations after creation outside the
+   cleanup boundary; needs a writer in the job's own pscratch namespace.
+3. MAJOR 4: the generated chain uses synthetic receipts; the real patch and C-EXACT sources were not in the packet.
+4. The three kills through diagnostics, and the four docstring notes, above.
+5. The 9d5bf9859 fixes themselves have had no second-family read.

@@ -1,19 +1,19 @@
 {
  "schema": "eavail139-b2-mutation/1",
- "harness_sha256": "78b76cf1dd15f08861d74b8e493000b157f62fa051712e4e3df3ec672cd44c42",
+ "harness_sha256": "2e786002e267cb91219f29fc41688a28fff230187c215e9312c73b5014370fc4",
  "files": {
-  "eavail139_b2_job.py": "f45550bf9a8f6f87acf52f78334318e76691578758100866af4c50f0b089dd78",
-  "test_eavail139_b2_job.py": "f471918721bcd50b80f2164e941a0717d2b661b7ee790ec913606af59681adef",
+  "eavail139_b2_job.py": "79f78a418b13aebd6d2cbfe3138aa323eeac5227f47c2fd5a77fc993985f5c87",
+  "test_eavail139_b2_job.py": "a084e536459a2d5d309eb721faef3206073225cb1d2879ad074343a09b934cad",
   "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
   "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
-  "fill_connect_b2.py": "880a6c95e0dd51e1382d0b0b5ba3cf6c82fb25789ae2c2164a1dbe2e3b31ee86",
-  "test_fill_b2.py": "f294223fb2c8d259b23ff732ebfbe7d77787c6c9c0b0fcf8909a8568086a80c2",
+  "fill_connect_b2.py": "f560c453f1db2d1daad71b3ffc469bb6d05429e462051f4c55664c172e396c95",
+  "test_fill_b2.py": "eeabcef68cf6e2df8f4a98032e55e7c19e5440ab370be8f9d6d5a3b27b8a6295",
   "make_config_b2.py": "10e924398e41657e16eeaa03a089608c1b42ed0e39bd56436e546829aa294b3e"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tests": 106,
+   "tests": 117,
    "not_ok": []
   },
   "cexact": {
@@ -23,17 +23,17 @@
   },
   "fill": {
    "rc": 0,
-   "tests": 40,
+   "tests": 41,
    "not_ok": []
   },
   "make": {
    "rc": 0,
-   "tests": 40,
+   "tests": 41,
    "not_ok": []
   },
   "makejob": {
    "rc": 0,
-   "tests": 106,
+   "tests": 117,
    "not_ok": []
   }
  },
@@ -92,14 +92,7 @@
    "name": "P5_SLURM_OFF",
    "test": "test_not_in_slurm_refused",
    "verdict": "killed",
-   "why": "test_not_in_slurm_refused FAIL"
-  },
-  {
-   "target": "job",
-   "name": "P4_NS_RELATED_OFF",
-   "test": "test_namespace_related_to_protected_refused",
-   "verdict": "killed",
-   "why": "test_namespace_related_to_protected_refused FAIL"
+   "why": "test_not_in_slurm_refused FAIL (+1 more)"
   },
   {
    "target": "job",
@@ -141,7 +134,7 @@
    "name": "PREFLIGHT_OUT_OK_BYPASSED",
    "test": "test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out",
    "verdict": "killed",
-   "why": "test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out FAIL"
+   "why": "test_b1_preflight_refusal_writes_nothing_into_an_unvalidated_out FAIL (+1 more)"
   },
   {
    "target": "job",
@@ -484,7 +477,7 @@
    "name": "A1_PROTECTED_PATHS_OFF",
    "test": "test_a_tool_naming_a_protected_path_refuses_before_any_run",
    "verdict": "killed",
-   "why": "test_a_tool_naming_a_protected_path_refuses_before_any_run FAIL (+6 more)"
+   "why": "test_a_tool_naming_a_protected_path_refuses_before_any_run FAIL (+7 more)"
   },
   {
    "target": "job",
@@ -782,24 +775,10 @@
   },
   {
    "target": "job",
-   "name": "R1_B1_CODE_KEY_UNCHECKED",
-   "test": "test_b1_a_protected_code_key_is_refused_before_it_is_read",
-   "verdict": "killed",
-   "why": "test_b1_a_protected_code_key_is_refused_before_it_is_read FAIL (+1 more)"
-  },
-  {
-   "target": "job",
-   "name": "R1_B1_ENV_UNSCANNED",
-   "test": "test_b1_a_protected_env_value_refuses",
-   "verdict": "killed",
-   "why": "test_b1_a_protected_env_value_refuses FAIL"
-  },
-  {
-   "target": "job",
    "name": "R1_B1_EQ_AND_COLON_FORMS_OFF",
    "test": "test_b1_protected_operands_in_any_spelling_refuse",
    "verdict": "killed",
-   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL"
+   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL (+1 more)"
   },
   {
    "target": "job",
@@ -813,35 +792,35 @@
    "name": "R1_COV2D_END_SNAPSHOT_OFF",
    "test": "test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop",
    "verdict": "killed",
-   "why": "test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop FAIL"
+   "why": "test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop FAIL (+2 more)"
   },
   {
    "target": "job",
    "name": "R1_B1_RELATIVE_WITHOUT_CWD_SKIPPED",
    "test": "test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd",
    "verdict": "killed",
-   "why": "test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd FAIL"
+   "why": "test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd FAIL (+1 more)"
   },
   {
    "target": "job",
    "name": "R1_B1_RELATIVE_UNRESOLVED",
    "test": "test_b1_protected_operands_in_any_spelling_refuse",
    "verdict": "killed",
-   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL (+2 more)"
+   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL (+3 more)"
   },
   {
    "target": "job",
    "name": "R1_B1_ARGV_ONLY",
    "test": "test_b1_protected_operands_in_any_spelling_refuse",
    "verdict": "killed",
-   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL (+2 more)"
+   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL (+3 more)"
   },
   {
    "target": "job",
    "name": "R1_B1_DICT_KEYS_UNSCANNED",
    "test": "test_b1_protected_operands_in_any_spelling_refuse",
    "verdict": "killed",
-   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL"
+   "why": "test_b1_protected_operands_in_any_spelling_refuse FAIL (+1 more)"
   },
   {
    "target": "job",
@@ -918,21 +897,21 @@
    "name": "R1_B1_GLOB_URL_QUERY_REFUSED",
    "test": "test_b1_a_path_glob_refuses",
    "verdict": "killed",
-   "why": "test_b1_a_path_glob_refuses FAIL"
+   "why": "test_b1_a_path_glob_refuses FAIL (+1 more)"
   },
   {
    "target": "job",
    "name": "R1_END_RECORD_OFF",
    "test": "test_b1_a_clean_run_writes_the_end_record_in_the_manifest",
    "verdict": "killed",
-   "why": "test_b1_a_clean_run_writes_the_end_record_in_the_manifest FAIL (+3 more)"
+   "why": "test_b1_a_clean_run_writes_the_end_record_in_the_manifest FAIL (+5 more)"
   },
   {
    "target": "job",
    "name": "R1_END_RECORD_CHANGED_EMPTIED",
    "test": "test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop",
    "verdict": "killed",
-   "why": "test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop FAIL"
+   "why": "test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop FAIL (+2 more)"
   },
   {
    "target": "job",
@@ -946,7 +925,7 @@
    "name": "R1_ATIME_NOATIME_IGNORED",
    "test": "test_b1_a_atime_visibility_follows_the_mount_mode",
    "verdict": "killed",
-   "why": "test_b1_a_atime_visibility_follows_the_mount_mode FAIL"
+   "why": "test_b1_a_atime_visibility_follows_the_mount_mode FAIL (+1 more)"
   },
   {
    "target": "job",
@@ -972,13 +951,6 @@
   {
    "target": "fill",
    "name": "R1_FILL_PILOT_END_RECORD_CHANGED_IGNORED",
-   "test": "test_a_pilot_without_a_clean_protected_end_record_refuses",
-   "verdict": "killed",
-   "why": "test_a_pilot_without_a_clean_protected_end_record_refuses FAIL"
-  },
-  {
-   "target": "fill",
-   "name": "R1_FILL_PILOT_END_RECORD_AFTER_UNCHECKED",
    "test": "test_a_pilot_without_a_clean_protected_end_record_refuses",
    "verdict": "killed",
    "why": "test_a_pilot_without_a_clean_protected_end_record_refuses FAIL"
@@ -1055,17 +1027,10 @@
   },
   {
    "target": "job",
-   "name": "R1_M2_RECORD_FROM_PATH",
-   "test": "test_m2_the_record_is_our_fds_identity_not_the_paths",
-   "verdict": "killed",
-   "why": "test_m2_the_record_is_our_fds_identity_not_the_paths FAIL"
-  },
-  {
-   "target": "job",
    "name": "R1_M2_DROP_IDENTITY_OFF",
    "test": "test_m2_a_readback_from_another_inode_stops_and_leaves_it",
    "verdict": "killed",
-   "why": "test_m2_a_readback_from_another_inode_stops_and_leaves_it FAIL"
+   "why": "test_m2_a_readback_from_another_inode_stops_and_leaves_it FAIL (+1 more)"
   },
   {
    "target": "job",
@@ -1118,6 +1083,125 @@
   },
   {
    "target": "job",
+   "name": "R2_SCAN_TOOL_CWD_ONLY",
+   "test": "test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says",
+   "verdict": "killed",
+   "why": "test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_OPERANDS_NOT_CANONICAL",
+   "test": "test_r2_a_driver_operand_must_be_literal",
+   "verdict": "killed",
+   "why": "test_r2_a_driver_operand_must_be_literal FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_URL_PATHS_OFF",
+   "test": "test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit",
+   "verdict": "killed",
+   "why": "test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_QUERY_STRIP_OFF",
+   "test": "test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit",
+   "verdict": "killed",
+   "why": "test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_GLOBAL_SCAN_OFF",
+   "test": "test_r2_every_non_step_config_string_is_scanned_before_any_read",
+   "verdict": "killed",
+   "why": "test_r2_every_non_step_config_string_is_scanned_before_any_read FAIL (+3 more)"
+  },
+  {
+   "target": "job",
+   "name": "R2_P5_AFTER_A_RESOLVE",
+   "test": "test_r2_p5_comes_before_any_config_word_is_resolved",
+   "verdict": "killed",
+   "why": "test_r2_p5_comes_before_any_config_word_is_resolved FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_DUP_NAMES_ACCEPTED",
+   "test": "test_r2_duplicate_step_names_refuse",
+   "verdict": "killed",
+   "why": "test_r2_duplicate_step_names_refuse FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_END_LSTAT_ERROR_RAISES",
+   "test": "test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record",
+   "verdict": "killed",
+   "why": "test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_END_ATIME_IGNORED",
+   "test": "test_r2_an_atime_only_change_at_the_end_is_a_cov2d_stop",
+   "verdict": "killed",
+   "why": "test_r2_an_atime_only_change_at_the_end_is_a_cov2d_stop FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_HASH_END_IDENT_OFF",
+   "test": "test_r2_a_file_written_while_it_is_hashed_stops",
+   "verdict": "killed",
+   "why": "test_r2_a_file_written_while_it_is_hashed_stops FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_CONSUME_FINAL_NAME_OFF",
+   "test": "test_m2_a_final_name_swapped_after_the_readback_stops",
+   "verdict": "killed",
+   "why": "test_m2_a_final_name_swapped_after_the_readback_stops FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_OPEN_NOFOLLOW_OFF",
+   "test": "test_r2_open_source_refuses_a_leaf_symlink_by_o_nofollow_alone",
+   "verdict": "killed",
+   "why": "test_r2_open_source_refuses_a_leaf_symlink_by_o_nofollow_alone FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_ATIME_NODIRATIME_IGNORED",
+   "test": "test_r2_atime_modes_nodiratime_and_strict_by_default",
+   "verdict": "killed",
+   "why": "test_r2_atime_modes_nodiratime_and_strict_by_default FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_ATIME_DEFAULT_RELATIME",
+   "test": "test_r2_atime_modes_nodiratime_and_strict_by_default",
+   "verdict": "killed",
+   "why": "test_r2_atime_modes_nodiratime_and_strict_by_default FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "R2_FILL_PILOT_SUMS_UNCHECKED",
+   "test": "test_a_pilot_without_a_clean_protected_end_record_refuses",
+   "verdict": "killed",
+   "why": "test_a_pilot_without_a_clean_protected_end_record_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "R2_FILL_PILOT_ROWS_UNCOMPARED",
+   "test": "test_a_pilot_without_a_clean_protected_end_record_refuses",
+   "verdict": "killed",
+   "why": "test_a_pilot_without_a_clean_protected_end_record_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "R2_FILL_CONFIG_READ_TWICE",
+   "test": "test_the_fill_reads_each_config_once",
+   "verdict": "killed",
+   "why": "test_the_fill_reads_each_config_once FAIL"
+  },
+  {
+   "target": "job",
    "name": "R1_B2_EXEMPT_UNREAD_ACCEPTED",
    "test": "test_b2_an_exempt_input_the_receipt_never_reads_stops",
    "verdict": "killed",
@@ -1125,7 +1209,7 @@
   }
  ],
  "summary": {
-  "mutants": 155,
-  "killed": 155
+  "mutants": 167,
+  "killed": 167
  }
 }

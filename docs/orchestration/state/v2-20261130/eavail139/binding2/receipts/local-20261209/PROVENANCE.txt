@@ -1,13 +1,15 @@
 binding 2 AMENDMENT 1, local receipts (eav139, 2026-12-09).
 - run-head.txt, *_run.txt, mutants-run.txt, mutants-b2.json.txt: every binding-2 suite, binding-u1/test_connect_uc.py and
-  mutants_eavail139_b2.py, run by one script at head fe03f854 (tree clean before and after; per-run TMPDIR under
-  /private/tmp, short for macOS AF_UNIX paths), miniconda python 3.12.2, nice 19, BLAS threads 1. These replace the
-  first run at da0e09a7: they are after read b2-a1-r1's fixes, cov2d's fence re-check and the merge of main
-  (c7ce2d67). Results: job 106, cexact 20, closure 5, fill 40, connect 57, connect_uc 29 OK; mutants 155/155 killed.
-  A run at c7ce2d67 gave 154/155 (R1_END_RECORD_OFF INVALID: ERROR in the generated-plan test), fixed at fe03f854.
+  mutants_eavail139_b2.py, run by one script at head c9df7ce5 (tree clean before and after; per-run TMPDIR under
+  /private/tmp, short for macOS AF_UNIX paths, removed at exit), miniconda python 3.12.2, nice 19, BLAS threads 1.
+  These replace the run at fe03f854 (155/155): they come after read b2-a1-r2's fixes (9d5bf9859, fc914c1b,
+  c9df7ce5). Results: job 117, cexact 20, closure 5, fill 41, connect 58, connect_uc 29 OK; mutants 167/167 killed.
+  A run at fc914c1b gave 165/169: R1_B1_CODE_KEY_UNCHECKED and R1_B1_ENV_UNSCANNED survived (read 1's code-and-env
+  scan, covered by the whole-config scan: removed and retired at c9df7ce5), and R1_END_RECORD_OFF and
+  R1_M2_DROP_IDENTITY_OFF were INVALID (three read-2 tests raised instead of failing; fixed at c9df7ce5).
   test_sbatch_b2.py needs bash >= 4 and was not run: the region it executes (from `rc_all=0`) hashes
-  4446ea114516d550ca0680ec1c3d7cea8f73f3c88a83b10a5ab1cea9882b5184 at the branch base b3e7373b, at da0e09a7 and at
-  fe03f854 (recomputed for each).
+  4446ea114516d550ca0680ec1c3d7cea8f73f3c88a83b10a5ab1cea9882b5184 at the branch base b3e7373b, at fe03f854 and at
+  c9df7ce5 (recomputed for each).
 - s8-table-vs-latunf-pins.txt: ENSEMBLE section 8's tables/latredump.json at lane/ens-lateral-redump-20261209
   853c5dd5fb41cb8ff6578d88d1799b250b3fdb8b, each endpoint's dump.old_npz_sha256 vs make_config_b2.records' latunf
   reference: endpoint sets equal (10), mismatches none.
