@@ -21,8 +21,8 @@ Those are the defaults. A writer with its own unfold or truth function names the
 The side file is matched to the product by VALUE: the captured ``xs`` must equal the product's ``xsec_flat`` bit for
 bit, and for a product with ``xtrue_flat`` the captured ``x_true`` must equal it bit for bit. No match, or two
 different matches, is a refusal. This is what binds a side file to its product; the order of calls is not trusted.
-A truth capture serves ONE product with ``xtrue_flat``: a second such product with no truth call in between is
-refused, since equal fine totals cannot show that its truth rows are the captured ones (a skipped truth hook; codex-school
+A truth capture serves ONE product write: a product with ``xtrue_flat`` that follows any product write (with or
+without a truth, refused or not) with no truth call in between is refused, since equal fine totals cannot show that its truth rows are the captured ones (a skipped truth hook; codex-school
 read 1 of decision (A), finding 4). A writer that computes one truth and writes several products from it
 (``s5n_pseudo --bootstrap-seeds``) declares ``truth_reuse_key``: a function of the product's meta naming the truth it
 was made from. A capture is then reused only by products whose key equals the first one's.
@@ -105,6 +105,12 @@ def _import_union_published():
 
 
 _ensemble_data = _import_union_published()
+for _mod, _want in ((_ensemble_data, _HERE / "ensemble_data.py"),
+                    (_ensemble_data.evw, _HERE.parent / "evw5d" / "evw5d.py")):
+    if Path(_mod.__file__).resolve() != _want.resolve():   # a cached module of the same name, from elsewhere
+        raise SystemExit(f"ens_capture: {_mod.__name__} was loaded from {_mod.__file__}, not {_want}: refusing")
+if Path(_ensemble_data.evw.ESS_PATH).resolve() != (_HERE.parent / "ess_e" / "ess_capture.py").resolve():
+    raise SystemExit(f"ens_capture: evw5d's ESS_PATH is {_ensemble_data.evw.ESS_PATH}: refusing")
 check_union_published = _ensemble_data.check_union_published
 # the files C-UNION (b) executes, recorded with the wrapper's own in code_digests
 UNION_B_FILES = {"ensemble_data.py": Path(_ensemble_data.__file__).resolve(),
@@ -200,7 +206,8 @@ class UnionCapture:
         self.n_unfolds_since_write = 0
         self.truth = None           # (MCgen, row mask, w_truth, r, factor, xtrue_flat) of the last truth call
         self.truth_reuse_key = truth_reuse_key
-        self.truth_uses, self.truth_key = 0, None   # products bound to the last truth capture, and their key
+        self.truth_uses, self.truth_key = 0, None   # product writes since the last truth capture, and their key
+        self._truth_bound = False
         self.written: list[dict] = []
         self._orig = {}
 
@@ -238,14 +245,21 @@ class UnionCapture:
         return res
 
     def _write_product(self, out, arrays, meta):
-        rc = self._orig["write_product"](out, arrays, meta)
-        if rc == 0:
-            try:
-                self.side(Path(out), arrays)
-            except Exception as exc:                # any failure: STOP, no side file, the job ends
-                self._stop(Path(out), f"{type(exc).__name__}: {exc}")
-                raise
-        self.result, self.n_unfolds_since_write = None, 0
+        self._truth_bound = False
+        try:
+            rc = self._orig["write_product"](out, arrays, meta)
+            if rc == 0:
+                try:
+                    self.side(Path(out), arrays)
+                except Exception as exc:                # any failure: STOP, no side file, the job ends
+                    self._stop(Path(out), f"{type(exc).__name__}: {exc}")
+                    raise
+        finally:
+            # A product that did not bind the truth capture (no xtrue_flat, a nonzero writer status, a refusal)
+            # still consumes it: a later product may not claim a capture made before this write.
+            if self.truth is not None and not self._truth_bound:
+                self.truth_uses += 1
+            self.result, self.n_unfolds_since_write = None, 0
         return rc
 
     # ------------------------------------------------------------------------------------------ the side file
@@ -283,12 +297,13 @@ class UnionCapture:
             key = (None if self.truth_reuse_key is None
                    else json.dumps(self.truth_reuse_key(pmeta), sort_keys=True, default=str))
             if self.truth_uses and key is None:
-                raise ec.Refused(f"{product.name}: no truth call since the last product with xtrue_flat; a truth "
-                                 f"capture serves one product unless the writer declares a truth_reuse_key")
+                raise ec.Refused(f"{product.name}: no truth call since the last product write; a truth capture "
+                                 f"serves one product unless the writer declares a truth_reuse_key")
             if self.truth_uses and key != self.truth_key:
                 raise ec.Refused(f"{product.name}: reuses the last truth capture, but its truth key {key} is not "
                                  f"the capture's {self.truth_key}")
             self.truth_uses, self.truth_key = self.truth_uses + 1, key
+            self._truth_bound = True
             controls["truth_capture"] = {"use": self.truth_uses, "reuse_key": key, "pass": True}
             tgen, sel, twt, r, factor, _ = self.truth
             tc = np.asarray(tgen)[sel]
@@ -323,6 +338,8 @@ class UnionCapture:
             side_sha, side_back = ec.read_npz_hashed(tmp)
             if side_sha != written:
                 raise ec.Refused(f"{dest.name}: the partial read back is not the bytes written")
+            if json.loads(str(side_back["meta"])) != json.loads(str(out_arrays["meta"])):
+                raise ec.Refused(f"{dest.name}: the partial's meta read back is not the meta written")
             saved_ue = [side_back[f"union_edges_{k}"] for k in range(len(ue))]
             self._union_controls(product.name, "result", side_back["union_xsec"], saved_ue, coords, w, fi, xs, edges,
                                  controls)
@@ -337,10 +354,14 @@ class UnionCapture:
             controls["link"] = {"product_identity_sha256": identity, "pass": True}
             if dest.exists():
                 raise ec.Refused(f"{dest.name} exists already: the out directory was not new")
+            os.replace(tmp, dest)
         except BaseException:
             tmp.unlink(missing_ok=True)
             raise
-        os.replace(tmp, dest)
+        # the published bytes are the checked bytes (a change between the readback and the rename is refused)
+        if ec.sha256_file(dest) != side_sha:
+            dest.unlink(missing_ok=True)
+            raise ec.Refused(f"{dest.name}: the published side file is not the bytes the controls checked")
         rec = {"product": product.name, "product_sha256": product_sha, "product_identity_sha256": identity,
                "side": dest.name, "side_sha256": side_sha, "controls": controls, "n_result_rows": int(coords.shape[0]),
                "n_truth_rows": int(tc.shape[0]) if "union_xtrue" in out_arrays else None}
@@ -633,7 +654,10 @@ def rerun_member_set(remade: Path, want: dict, pattern: str = "*.npz") -> tuple[
     """The remade directory's products against the manifest's names (A3 rev 4.1 §6: each output directory holds
     exactly the roster's products, none missing, none extra). Returns (the names in both, sorted;
     {"missing": [...], "extra": [...]}); a rerun-check passes only when both lists are empty."""
-    have = {p.name for p in Path(remade).glob(pattern)}
+    have = {p.name for p in Path(remade).glob(pattern) if p.is_file() and not p.is_symlink()}
+    odd = sorted(p.name for p in Path(remade).glob(pattern) if not (p.is_file() and not p.is_symlink()))
+    if odd:
+        raise ec.Refused(f"{remade}: {odd} match {pattern} but are not regular files")
     return sorted(have & set(want)), {"missing": sorted(set(want) - have), "extra": sorted(have - set(want))}
 
 

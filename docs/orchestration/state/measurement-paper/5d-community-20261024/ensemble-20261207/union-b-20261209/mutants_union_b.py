@@ -8,7 +8,7 @@ sha-pinned ``nd-unfolding/ess_e/ess_capture.py`` at import. The earlier runner's
 has none of them, so its baseline cannot pass any more. Here the copy is
 ``<tmp>/nd-unfolding/{ensemble,evw5d,ess_e,tests}``. Each mutant is one exact substitution in a fresh copy; the seven wrapper
 test files run in it (LR_REPO points test_ens_ll5d_lat's grader extraction at this checkout). The unmutated copy runs
-first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U33.
+first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U39.
 
 M04's text (``if dest.exists():`` then ``tmp.unlink()``) is gone: the existence check now sits inside the readback
 ``try``, whose ``except`` removes the partial. M04 is applied to the same check in its new place (``M04_NOW``).
@@ -84,7 +84,7 @@ NEW = [
     (C, "            ec.check_product_link(json.loads(str(side_back[\"meta\"])), prod_back)\n", ""),  # U20 no C-LINK
     (C, '            raise ec.Refused(f"{name}: C-UNION (b) fails for the {role} {controls[f\'{role}_union_b\']}")',
         "            pass"),                                                                 # U21 (b) FAIL not raised
-    (C, "        os.replace(tmp, dest)\n", "        os.replace(tmp, dest)\n        tmp.touch()\n"),  # U22 partial left
+    (C, "            os.replace(tmp, dest)\n", "            os.replace(tmp, dest)\n            tmp.touch()\n"),  # U22 partial left
     # finding 4 (the director's ruling: inside (A)): a truth capture serves one product unless a reuse key is declared
     (C, "            if self.truth_uses and key is None:", "            if False:"),        # U23 skipped hook admitted
     (C, "            if self.truth_uses and key != self.truth_key:", "            if False:"),  # U24 other key admitted
@@ -99,6 +99,16 @@ NEW = [
     (C, '{"missing": sorted(set(want) - have),', '{"missing": [],'),                       # U30 missing ignored
 ] + [(f, SET_PASS, "),") for f in ("ensemble/ens_s5n_pseudo.py", "ensemble/ens_s5p_nullexp.py",
                                      "ensemble/ens_pvl_unfold.py")]               # U31-U33 the set ignored per wrapper
+NEW += [   # codex-school read 2's findings
+    (C, "        if ec.sha256_file(dest) != side_sha:", "        if False:"),         # U34 published bytes unchecked
+    (C, '            if json.loads(str(side_back["meta"])) != json.loads(str(out_arrays["meta"])):',
+        "            if False:"),                                                   # U35 saved meta unchecked
+    (C, "            if self.truth is not None and not self._truth_bound:", "            if False:"),  # U36 unbound kept
+    (C, "    if Path(_mod.__file__).resolve() != _want.resolve():", "    if False:"),  # U37 a cached module used
+    (C, "    if odd:", "    if False:"),                                             # U38 non-files counted
+    (C, "            os.replace(tmp, dest)\n        except BaseException:\n            tmp.unlink(missing_ok=True)\n            raise\n",
+        "        except BaseException:\n            tmp.unlink(missing_ok=True)\n            raise\n        os.replace(tmp, dest)\n"),  # U39 rename outside the cleanup (read 1's code)
+]
 
 
 def run_all(root):

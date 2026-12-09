@@ -560,6 +560,49 @@ class UnionB(unittest.TestCase):
                 p = self.out / "p_g18_toy_1.npz"
                 self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
 
+    def side_dir_is_only_stop(self):
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def test_a_partial_changed_after_its_readback_is_not_published(self):
+        """Read 2, finding 1: bytes changed between the readback and the rename are refused, and the published file
+        is removed."""
+        real = os.replace
+
+        def tamper(src, dst):
+            if cap.SIDE_SUFFIX + ".partial-" in str(src):
+                with open(src, "ab") as fh:
+                    fh.write(b"x")
+            return real(src, dst)
+        with mock.patch.object(cap.os, "replace", tamper), self.assertRaises(ec.Refused) as cm:
+            self.run_one()
+        self.assertIn("not the bytes the controls checked", str(cm.exception))
+        self.side_dir_is_only_stop()
+
+    def test_a_failed_rename_leaves_no_partial(self):
+        real = os.replace
+
+        def fail(src, dst):
+            if cap.SIDE_SUFFIX + ".partial-" in str(src):
+                raise OSError("rename failed")
+            return real(src, dst)
+        with mock.patch.object(cap.os, "replace", fail), self.assertRaises(OSError):
+            self.run_one()
+        self.side_dir_is_only_stop()
+
+    def test_saved_meta_must_be_the_meta_written(self):
+        """Read 2, finding 2: a write that changes the side file's meta (and returns its true digest) is refused."""
+        real = ec.write_npz_x
+
+        def tampered(path, arrays):
+            m = json.loads(str(arrays["meta"]))
+            m["definition"] = "139"
+            return real(path, dict(arrays, meta=np.array(json.dumps(m, sort_keys=True))))
+        with mock.patch.object(ec, "write_npz_x", tampered), self.assertRaises(ec.Refused) as cm:
+            self.run_one()
+        self.assertIn("meta read back is not the meta written", str(cm.exception))
+        self.side_dir_is_only_stop()
+
     def test_saved_union_edges_are_the_ones_checked(self):
         """The union controls take the union edges from the side file as read back: a write that shifts one saved
         edge is refused (C-UNION (b)'s grid check), with no side file left."""
@@ -660,9 +703,54 @@ class UnionB(unittest.TestCase):
         self.assertIn("reuses the last truth capture", str(cm.exception))
         self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
 
+    def test_a_truth_left_unbound_by_a_product_cannot_be_claimed_later(self):
+        """Read 2, finding 4: a truth computed for a product written WITHOUT xtrue_flat (or with a nonzero writer
+        status) is consumed by that write; a later product claiming it with no truth call STOPs."""
+        for first_rc in (0, 3):
+            with self.subTest(first_rc=first_rc):
+                self.out = Path(self.tmp.name) / f"unbound-{first_rc}"
+                s5c, s5n = stand_ins()
+                c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+                r = np.random.default_rng(3).uniform(0.9, 1.1, self.inputs["MCgen"].shape[0])
+                with c.installed(), self.assertRaises(ec.Refused) as cm:
+                    x_true = s5n.true_xsec(dict(self.inputs, w_truth=0.5 * self.inputs["w_truth"]),
+                                           np.arange(r.size) % 3 != 0, r)
+                    xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
+                    if first_rc == 0:                              # a product with no truth
+                        s5n.write_product(self.out / "p0.npz", {"xsec_flat": np.asarray(xs, float).ravel()}, {})
+                    else:                                          # a writer status != 0: no side file
+                        (self.out).mkdir(parents=True)
+                        (self.out / "p0.npz").write_bytes(b"x")
+                        self.assertEqual(s5n.write_product(self.out / "p0.npz", {"xsec_flat": xs.ravel()}, {}), 3)
+                    xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
+                    s5n.write_product(self.out / "p1.npz", {"xsec_flat": np.asarray(xs, float).ravel(),
+                                                            "xtrue_flat": np.asarray(x_true, float).ravel()}, {})
+                self.assertIn("no truth call since the last product write", str(cm.exception))
+                self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
+
     def test_a_new_truth_call_starts_a_new_capture(self):
         c, rc = self.run_one()                         # one truth call, one product
         self.assertEqual(c.written[0]["controls"]["truth_capture"], {"use": 1, "reuse_key": None, "pass": True})
+
+    def test_a_cached_module_of_the_same_name_from_elsewhere_is_refused(self):
+        """Read 2, finding 3: an ensemble_data (or evw5d) already in sys.modules from another path is not used."""
+        for name in ("ensemble_data", "evw5d"):
+            with self.subTest(name=name):
+                here = Path(cap.__file__).resolve().parent
+                real = {"ensemble_data": here / "ensemble_data.py", "evw5d": here.parent / "evw5d" / "evw5d.py"}[name]
+                code = textwrap.dedent(f"""
+                    import importlib.util, sys
+                    sys.path[:0] = [{str(here)!r}, {str(here.parent / "evw5d")!r}]
+                    spec = importlib.util.spec_from_file_location({name!r}, {str(real)!r})
+                    mod = importlib.util.module_from_spec(spec); sys.modules[{name!r}] = mod
+                    spec.loader.exec_module(mod)
+                    mod.__file__ = "/elsewhere/{name}.py"          # the same module, cached from another path
+                    sys.path[:] = [q for q in sys.path if q != {str(here.parent / "evw5d")!r}]
+                    import ens_capture
+                """)
+                r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=120)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn(f"{name} was loaded from /elsewhere/{name}.py", r.stderr)
 
     def test_the_import_leaves_sys_path_as_it_was(self):
         """Importing ensemble_data for C-UNION (b) does not leave the wrapper checkout's directories first on

@@ -268,6 +268,10 @@ class Pvl(unittest.TestCase):
         res = wp.rerun_check_dir(b_out.parent, a_out.parent, man)
         self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [], "extra": ["y.npz"]}))
         (b_out.parent / "y.npz").unlink()
+        (b_out.parent / "d.npz").mkdir()                                     # not a regular file: refused
+        with self.assertRaises(ec.Refused):
+            wp.rerun_check_dir(b_out.parent, a_out.parent, man)
+        (b_out.parent / "d.npz").rmdir()
         man.write_text(f"x.npz\t{ec.sha256_file(a_out)}\nz.npz\t{'0' * 64}\n")   # a missing one: fails
         res = wp.rerun_check_dir(b_out.parent, a_out.parent, man)
         self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": ["z.npz"], "extra": []}))
