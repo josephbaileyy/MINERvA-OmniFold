@@ -190,6 +190,16 @@ READOUTS = {
     # B4, the cross-fitting and regularization probe (OUTCOME-20261105-fd-stab-none-pass.md, verdict NONE_PASS): the
     # readout, sha256 653356ae56087ea74621e61a60c829d63be9a9f15b0b35941e641b22f0be8ea3; b4_values() below
     "fdstab": (f"{FD}/fd/receipts-stab-a1r/readout/readout-2/fd_stab.json", "653356ae"),
+    # Q1 (note-exec, 2026-12-09; director-note's brief): Sec. 5.2's definition-ratio sentence. R = sigma_v1 / sigma_asc
+    # per cell, the EAVAIL139 definition-ratio run (job 62897721; READOUT-20261209.md, second read r1; sha256
+    # 9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d). The measured offsets at full precision are
+    # the installed fig:ascencio capture's plotted points (note-figpass-20261119 f4fix, arm 1 = arm 0, sha256
+    # 6223f7d8180798d6eddda7bbd284427aba315509df7d66aae4607669d878ca08), whose rounding is RE-1 configuration (e)'s
+    # printed log (re1/run2/f/new/f_redraw4d.log, the run behind the printed 9.2 and 6.0); defratio_values() below
+    "defratio": ("docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/fetch-20261209/defratio.json", "9e1333b7"),
+    "ascfig": ("docs/orchestration/state/2d-closeout/stageF/methods/note-figpass-20261119/runs/f4fix/arm1/capture/f4fix/"
+               "ascencio_fullcov_compare_central.pdf.npz", "6223f7d8"),
+    "re1asc": ("docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/f/new/f_redraw4d.log", "eb138186"),
 }
 # the committed readouts without the run-period block, for the "-nopl" keys; C_e^infl (V_F, readings #1368): the
 # without-C_PL5D arm's V_F readouts (vf-nopl-S, vf-nopl-E); the data product is one V_F file holding both arms
@@ -251,7 +261,8 @@ def paper_prec(k, x):
 # from it only in three row labels and six negative-distance strings; the check passes on both).
 FIGURES = {"fd_g_fig_modes.pdf": ("fd/fig22-labels-20261129/figures", "6bd800cb")}
 # the readouts that are text receipts, not JSON
-TEXT_READOUTS = {"gprobe", "e2sens", "s1code", "ll5ddecl", "regenAp1a"}
+TEXT_READOUTS = {"gprobe", "e2sens", "s1code", "ll5ddecl", "regenAp1a", "re1asc"}
+NPZ_READOUTS = {"ascfig"}     # a figure capture: read by npz_f8() (no numpy on the hub VM's gate python)
 CELLS = [f"R{i:02d}" for i in range(16)]
 PRED = {"genie_cv": "gcv", "genie_mec": "gmec", "nuwro": "nuwro", "gibuu": "gibuu", "mnvtune_v1": "tune"}
 # each graded fake-data truth's printed name (for the generated list) and the words a sentence uses for it (for the check)
@@ -308,8 +319,29 @@ def load(readouts=None):
         sha = hashlib.sha256(raw).hexdigest()
         if not sha.startswith(pin):
             sys.exit(f"make_values_fived16: {rel} has sha256 {sha[:12]}, pinned {pin}: refusing")
-        data[key] = raw.decode() if key in TEXT_READOUTS else json.loads(raw)
+        data[key] = npz_f8(raw) if key in NPZ_READOUTS else raw.decode() if key in TEXT_READOUTS else json.loads(raw)
     return data
+
+
+def npz_f8(raw):
+    """An .npz's little-endian float64 arrays as flat tuples, {member name: values}, read with the standard library
+    (format 1.0/2.0 headers, C order). Any other dtype is skipped."""
+    import io
+    import struct
+    import zipfile
+    out = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        for n in z.namelist():
+            b = z.read(n)
+            assert b[:6] == b"\x93NUMPY", f"{n} is not an .npy member"
+            off, hl = (10, struct.unpack("<H", b[8:10])[0]) if b[6] == 1 else (12, struct.unpack("<I", b[8:12])[0])
+            h = ast.literal_eval(b[off:off + hl].decode("latin1"))
+            if h["descr"] != "<f8":
+                continue
+            assert not h["fortran_order"], n
+            cnt = math.prod(h["shape"])
+            out[n] = struct.unpack(f"<{cnt}d", b[off + hl:off + hl + 8 * cnt])
+    return out
 
 
 def pct(x):              # a relative sigma (fraction) as a percent, two decimals
@@ -1905,6 +1937,60 @@ def b4_values(d):
     return v
 
 
+DEFR_CELLS = (("q3_0.4_0.6", "lo", "0.4,0.6"), ("q3_0.6_1.2", "hi", "0.6,1.2"))
+DEFR_RED, DEFR_BLACK = (0.7529411764705882, 0.2235294117647059, 0.16862745098039217, 1.0), (0.0, 0.0, 0.0, 1.0)
+
+
+def sig1(x):
+    """x > 0 at one significant figure, fixed point (0.0658 -> "0.07", 0.7058 -> "0.7")."""
+    e = math.floor(math.log10(x))
+    s = f"{round(x, -e):.{max(0, -e)}f}"
+    assert len(s.replace("0", "").replace(".", "")) == 1, f"{x} does not print at one significant figure: {s}"
+    return s
+
+
+def defratio_values(d):
+    """Q1, Sec. 5.2: on the same simulated events (MINERvA Tune v1, pz < 20 GeV/c, the comparison's muon cut), our
+    definition of true E_avail puts each cell's prior population below Ascencio et al.'s Eq. (1) by 100 (1 - R)
+    (ascdef-lo, ascdef-hi; one significant figure, as the readout's sentence prints them). The antibaryon and clamp
+    variants of Eq. (1) give the same R (the choices Eq. (1) leaves open). The offsets corrected for R are
+    100 (m / R - 1), m = ours / Ascencio from the fig:ascencio capture's full-precision points (ascdef-corr-lo,
+    ascdef-corr-hi; one decimal, as the measured offsets print). R's MC statistics must be below half a printed unit."""
+    x, f, log = d["defratio"], d["ascfig"], d["re1asc"]
+    assert x["schema"] == "eav139-asc-defratio/1"
+    c = x["controls"]
+    assert c["K3_pass"] is True and c["K5_step0"]["pass"] is True and c["K6_pass"] is True and c["K7_pass"] is True
+    assert c["K4_extra_primary_muon_matches"] == 0 and c["K8_nonfinite_excluded_particles"] == 0
+    # the capture's points: ours (red, filled) then Ascencio (black, open), lower q3 interval first
+    pts = [(f[f"i{i}.color.npy"], f[f"i{i}.xy.npy"]) for i in range(10) if f"i{i}.xy.npy" in f]
+    assert [col for col, _ in pts] == [DEFR_RED, DEFR_BLACK, DEFR_RED, DEFR_BLACK], "the capture's points moved"
+    assert all(len(xy) == 2 and xy[0] == 0.2 for _, xy in pts), "a capture point is not one E_avail < 0.4 GeV value"
+    ours, asc = [xy[1] for col, xy in pts if col == DEFR_RED], [xy[1] for col, xy in pts if col == DEFR_BLACK]
+    rows = re.findall(r"\[cmp\] \[(0\.4,0\.6|0\.6,1\.2)\) GeV  \[0\.0,0\.4\) GeV\s+(\S+)\s+(\S+)\s+(\S+)\s+([+-][0-9.]+)%",
+                      log)
+    assert [r[0] for r in rows] == [q for _, _, q in DEFR_CELLS], "RE-1's log does not print the two cells once each"
+    v = {}
+    for k, (cell, tag, q) in enumerate(DEFR_CELLS):
+        o, a = ours[k], asc[k]
+        assert (f"{o:.3e}", f"{a:.3e}", f"{o / a:.3f}", f"{100 * (o / a - 1):+.1f}") == rows[k][1:], \
+            f"the capture's {q} points do not round to RE-1 configuration (e)'s log"
+        r = x["ratios"]["pz_lt_20"][cell]
+        p = r["v1/asc"]
+        assert abs(p["S_a"] / p["S_b"] - p["ratio"]) < 1e-12 and abs(100 * (p["ratio"] - 1) - p["pct"]) < 1e-9
+        assert r["v1/asc_anti"]["ratio"] == p["ratio"] == r["v1/asc_clamp"]["ratio"], "a variant of Eq. (1) moves R"
+        assert p["ratio"] < 1, "our definition's population is not below Eq. (1)'s"
+        R, s = p["ratio"], p["mc_stat_pct"] / 100
+        m = o / a
+        lo_txt, corr_txt = sig1(100 * (1 - R)), f"{100 * (m / R - 1):.1f}"
+        # R's MC statistics stay below half a printed unit of each value (100 R s for both, as m / R is linear in 1/R)
+        sd_lo, sd_corr = 100 * R * s, 100 * (m / R) * s
+        assert sd_lo < 0.5 * 10 ** -len(lo_txt.split(".")[1]) and sd_corr < 0.05, \
+            f"{cell}: R's MC statistics exceed half a printed unit"
+        v[f"ascdef-{tag}"], v[f"ascdef-corr-{tag}"] = lo_txt, corr_txt
+    assert (v["ascdef-lo"], v["ascdef-hi"], v["ascdef-corr-lo"], v["ascdef-corr-hi"]) == ("0.07", "0.7", "9.3", "6.7")
+    return v
+
+
 def currency_values(d, base):
     """The note's currency UPDATEs (currency check of 2fe070fec; the combined plan section 6): the keys the paper prints
     for the same records, computed by the paper's own producers (ported above from make_values_fived16.py at
@@ -2033,6 +2119,7 @@ def currency_values(d, base):
         v[f"rp-pc-lev-{tag}-lo"], v[f"rp-pc-lev-{tag}-hi"] = f"{100 * (min(x) - 1):.1f}", f"{100 * (max(x) - 1):.1f}"
     v.update(recov_values(d))                                   # U6
     v.update(b4_values(d))                                      # B4 (sec4 cross-fitting sentences)
+    v.update(defratio_values(d))                                # Q1 (Sec. 5.2's definition-ratio sentence)
     # DECISION-20261119g: the descriptive chi2/ndf between the recorded OmniFold E_R and binned IBU on the published
     # covariance, IBU on the refined and on the signed target, at K=5 and K=10; printed at three decimals, as the
     # referee's sentence. IBUSD-PE: on the published pT edges (tier1/signed, run outside the launcher, so its readout
@@ -2480,6 +2567,22 @@ def self_test():
          lambda d: d["ibusd"].__setitem__("status", "FAIL")),
         ("an ibusd K = 10 signed distance equal to the our-edges 3.065877",
          lambda d: d["ibusd"]["distances"]["10"]["er_vs_signed"].update(chi2_ndf=3.065877, chi2=3.065877 * 205)),
+    )
+    a3_mutants += (                                          # Q1: the definition-ratio sentence's values
+        ("a defratio R of 0.9921 in the upper cell (it would print 0.8 and 6.8)",
+         lambda d: d["defratio"]["ratios"]["pz_lt_20"]["q3_0.6_1.2"]["v1/asc"].update(ratio=0.9921, S_a=0.9921, S_b=1.0,
+                                                                                     pct=-0.79)),
+        ("a defratio clamp variant whose R differs (the choices Eq. (1) leaves open would move it)",
+         lambda d: d["defratio"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc_clamp"].__setitem__("ratio", 0.9990)),
+        ("a defratio readout whose K7 control fails",
+         lambda d: d["defratio"]["controls"].__setitem__("K7_pass", False)),
+        ("a capture point that no longer rounds to RE-1's log (1.442e-38, the K3 product)",
+         lambda d: d["ascfig"].__setitem__("i5.xy.npy", (0.2, 1.4421e-38))),
+        ("RE-1's log with the K3 product's upper-cell row (+6.3%)",
+         lambda d: d.__setitem__("re1asc", d["re1asc"].replace("1.438e-38   1.357e-38   1.060     +6.0%",
+                                                               "1.442e-38   1.357e-38   1.063     +6.3%"))),
+        ("a capture whose lower-cell Ascencio point moves by 4e-4 (2.350e-38, no longer the log's 2.349e-38)",
+         lambda d: d["ascfig"].__setitem__("i2.xy.npy", (0.2, 2.3487271999999998e-38 * 1.0004))),
     )
     base = all_values()                                      # values() does not reach the currency keys
     for what, plant in a3_mutants:
