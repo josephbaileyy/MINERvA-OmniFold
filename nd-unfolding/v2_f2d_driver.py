@@ -66,44 +66,83 @@ def _write_new(path: Path, data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+#: The keys each phase's result must carry (section 6's order and section 7.3). The values are the phase body's; an
+#: empty or partial result is refused, never recorded as PASS.
+REQUIRED = {
+    "support": ("control_1a", "control_2", "support_receipt", "ledger", "stream_roots"),
+    "prepare": ("roster", "control_11", "step5", "skipped"),
+    "score": ("control_7", "verdicts"),
+}
+
+
+def _hex(x, n: int) -> bool:
+    return isinstance(x, str) and len(x) == n and all(c in "0123456789abcdef" for c in x)
+
+
+def _committed_record(repo: Path, path: Path, phase: str, expect_sha256: str | None) -> tuple[dict, dict]:
+    """One record, gated and parsed from the same bytes the gate authenticated. Returns (gate result, record)."""
+    if not path.is_file() or path.is_symlink():
+        raise DriverRefusal(f"the {phase} record {path} does not exist as a regular file")
+    raw = path.read_bytes()
+    g = gate.require_committed(repo, path, expect_sha256)
+    if hashlib.sha256(raw).hexdigest() != g["sha256"]:
+        raise DriverRefusal(f"the {phase} record changed while it was being checked")
+    try:
+        rec = json.loads(raw)
+    except ValueError as exc:
+        raise DriverRefusal(f"the {phase} record is not JSON: {exc}")
+    if not isinstance(rec, dict) or rec.get("schema") != SCHEMA or rec.get("phase") != phase:
+        raise DriverRefusal(f"{path} is not a {phase} record")
+    if rec.get("status") != "PASS":
+        raise DriverRefusal(f"the {phase} record's status is {rec.get('status')!r}")
+    return g, rec
+
+
+def _cited(rec: dict, phase: str) -> dict:
+    c = rec.get("previous")
+    if not (isinstance(c, dict) and isinstance(c.get("path"), str) and _hex(c.get("sha256"), 64)
+            and _hex(c.get("head"), 40) and _hex(c.get("blob"), 40)):
+        raise DriverRefusal(f"the {phase} record's link to its predecessor is missing or incomplete: {c!r}")
+    return c
+
+
 def previous(repo: Path, receipts: Path, phase: str) -> dict | None:
-    """The gate for ``phase``: the previous phase's record committed, clean tree, and its sha256 equal to the one the
-    record before it chained (for ``prepare``, the support record's own; for ``score``, the one ``prepare`` cites)."""
+    """The gate for ``phase``: the previous phase's record committed with a clean tree, a PASS record of its phase
+    parsed from the very bytes the gate authenticated, and its whole chain back to ``support`` intact: each record's
+    complete link (path, sha256, head, blob) names its predecessor's committed bytes."""
     i = PHASES.index(phase)
     if i == 0:
         return None
-    prev = record_path(receipts, PHASES[i - 1])
-    if not prev.is_file():
-        raise DriverRefusal(f"{phase}: the {PHASES[i - 1]} record {prev} does not exist")
-    try:
-        rec = json.loads(prev.read_bytes())
-    except ValueError as exc:
-        raise DriverRefusal(f"{phase}: the {PHASES[i - 1]} record is not JSON: {exc}")
-    if not isinstance(rec, dict) or rec.get("schema") != SCHEMA or rec.get("phase") != PHASES[i - 1]:
-        raise DriverRefusal(f"{phase}: {prev} is not a {PHASES[i - 1]} record")
-    if rec.get("status") != "PASS":
-        raise DriverRefusal(f"{phase}: the {PHASES[i - 1]} record's status is {rec.get('status')!r}")
-    if i >= 2:
-        cited = rec.get("previous") or {}
-        before = record_path(receipts, PHASES[i - 2])
-        g0 = gate.require_committed(repo, before, cited.get("sha256"))
-        if cited.get("path") != g0["path"]:
-            raise DriverRefusal(f"{phase}: the {PHASES[i - 1]} record cites {cited.get('path')!r}, not {g0['path']}")
-    return gate.require_committed(repo, prev)
+    g, rec = _committed_record(repo, record_path(receipts, PHASES[i - 1]), PHASES[i - 1], None)
+    for j in range(i - 1, 0, -1):                       # walk the chain back to support
+        cited = _cited(rec, PHASES[j])
+        before = record_path(receipts, PHASES[j - 1])
+        g0, rec = _committed_record(repo, before, PHASES[j - 1], cited["sha256"])
+        if cited["path"] != g0["path"]:
+            raise DriverRefusal(f"the {PHASES[j]} record cites {cited['path']!r}, not {g0['path']}")
+    if rec.get("previous") is not None:
+        raise DriverRefusal("the support record cites a predecessor")
+    return g
 
 
 def run_phase(repo: Path, receipts: Path, phase: str, body: Callable[[dict | None], dict],
               out: Callable[[str], None] = print) -> dict:
-    """Run one phase: the gate, then ``body(previous_gate)``, which returns the phase's result (JSON-able). The record
-    is {schema, phase, status, previous, result} and is written once. A body that raises writes nothing past its
-    step: the exception propagates and no record is written. Prints only the record's path and sha256."""
+    """Run one phase: refuse first if its record exists, then the gate, then ``body(previous_gate)``, which returns
+    the phase's result (JSON-able, with every key of REQUIRED[phase]). The record is {schema, phase, status,
+    previous, result} and is written once. A body that raises writes nothing: the exception propagates. Prints only
+    the record's path and sha256."""
+    path = record_path(receipts, phase)
+    if path.exists() or path.is_symlink():
+        raise DriverRefusal(f"{path} exists: a phase never runs twice")
     g = previous(Path(repo), Path(receipts), phase)
     result = body(g)
     if not isinstance(result, dict):
         raise DriverRefusal(f"{phase}: the phase body returned {type(result).__name__}, not a dict")
+    missing = [k for k in REQUIRED[phase] if k not in result]
+    if missing:
+        raise DriverRefusal(f"{phase}: the result lacks {missing}; nothing is recorded")
     rec = {"schema": SCHEMA, "phase": phase, "status": "PASS", "previous": g, "result": result}
     data = _canonical(rec)
-    path = record_path(receipts, phase)
     sha = _write_new(path, data)
     out(f"{phase}: wrote {path} sha256 {sha}; commit it before the next phase"
         + ("; it is read first by the director (section 7.3)" if phase == "score" else ""))

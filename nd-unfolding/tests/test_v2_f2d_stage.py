@@ -41,11 +41,13 @@ class Stage(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def check(self):
-        return st.control_1a(self.rows, self.repo, self.stage, ROLES)
+    def check(self, mapped=frozenset()):
+        out, paths, self.later = st.control_1a(self.rows, self.repo, self.stage, mapped, ROLES)
+        return out, paths
 
     def test_pass(self):
         out, paths = self.check()
+        self.assertEqual(self.later, {})
         self.assertTrue(out["pass"])
         self.assertEqual((out["files"], out["repo"], out["staged"]), (4, 1, 3))
         self.assertEqual(paths["f0.npz"], self.repo / "docs" / "s1" / "f0.npz")
@@ -144,6 +146,81 @@ class Stage(unittest.TestCase):
         self.assertTrue(out["pass"])
         self.assertNotIn("nu.npz", paths)
 
+    def deferred_pair(self):
+        for name in ("nuwro-saved.npz", "nuwro-tune.npz"):
+            (self.stage / "saved" / name).write_bytes(b"bytes that match no row")
+            self.rows.append({"role": "CAL-DESCRIPTIVE", "file_name": name, "sha256": "0" * 64, "bytes": "1",
+                              "location": f"hpss:/home/x/t.tar#{name}"})
+
+    def test_the_saved_nuwro_pair_is_not_checked_at_step_1(self):
+        """Wrong bytes on both saved NuWro files: step 1 passes and hands them to step 3 unhashed."""
+        self.deferred_pair()
+        out, paths = self.check()
+        self.assertTrue(out["pass"])
+        self.assertEqual(sorted(self.later), ["saved/nuwro-saved.npz", "saved/nuwro-tune.npz"])
+        self.assertNotIn("nuwro-saved.npz", paths)
+        self.assertEqual(out["later"], 2)
+
+    def test_the_default_roles_leave_the_saved_nuwro_pair_to_step_3(self):
+        self.assertNotIn("CAL-DESCRIPTIVE", st.STEP1_ROLES)
+        self.assertEqual(st.STEP1_ROLES, {"BAND": 254, "CAL-CLOSURE": 220, "HELDOUT-NULL": 454, "HELDOUT-TOY": 1200})
+        self.assertEqual(st.DEFERRED_ROLES, {"CAL-DESCRIPTIVE": 2})
+
+    def test_a_location_neither_repo_nor_hpss_is_refused(self):
+        for i in (0, 2):
+            with self.subTest(row=i):
+                keep = self.rows[i]["location"]
+                self.rows[i]["location"] = "s3://bucket/" + self.rows[i]["file_name"]
+                self.refuses()
+                self.rows[i]["location"] = keep
+        self.deferred_pair()
+        self.rows[-1]["location"] = "file:/x/nuwro-tune.npz"
+        self.refuses()
+
+    def rerun(self, rel, data=b"rerun bytes"):
+        p = self.stage / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        return rel
+
+    def test_mapped_rerun_files_go_to_step_3_and_unmapped_ones_stop(self):
+        a = self.rerun("reruns/C_resp/s1/A1/x.npz")
+        b = self.rerun("reruns/C_resp/s1/A0/STOP.json")
+        out, paths = self.check({a, b})
+        self.assertEqual(sorted(self.later), sorted([a, b]))
+        self.assertEqual(out["staged"], 3)
+        with self.assertRaises(g.Refusal):
+            self.check({a})                                     # the STOP.json is identified with nothing
+
+    def test_a_mapped_record_in_saved_is_not_a_global_stop(self):
+        rel = self.rerun("saved/A0-STOP.json")
+        self.check({rel})
+        self.assertEqual(list(self.later), [rel])
+        with self.assertRaises(g.Refusal):
+            self.check()
+
+    def test_a_symlink_anywhere_under_the_stage_is_refused(self):
+        a = self.rerun("reruns/C_resp/s1/A1/x.npz")
+        os.symlink(self.stage / a, self.stage / "reruns" / "C_resp" / "link.npz")
+        with self.assertRaises(g.Refusal):
+            self.check({a, "reruns/C_resp/link.npz"})
+        (self.stage / "reruns" / "C_resp" / "link.npz").unlink()
+        os.symlink(self.stage / "reruns" / "C_resp" / "s1", self.stage / "reruns" / "dirlink")
+        with self.assertRaises(g.Refusal):
+            self.check({a})
+
+    def test_a_file_listed_twice_with_the_counts_unchanged_is_refused(self):
+        self.rows[1] = dict(self.rows[0], location=self.rows[1]["location"], file_name=self.rows[0]["file_name"])
+        (self.stage / "saved" / "f1.npz").unlink()
+        self.assertEqual(sum(r["role"] == "BAND" for r in self.rows), 2)
+        with self.assertRaisesRegex(g.Refusal, "listed twice"):
+            self.check()
+
+    def test_a_size_only_mismatch_is_refused(self):
+        self.rows[2]["bytes"] = str(int(self.rows[2]["bytes"]) + 1)
+        with self.assertRaisesRegex(g.Refusal, "sha256 or bytes differ"):
+            self.check()
+
     def test_saved_must_be_a_directory(self):
         for e in (self.stage / "saved").iterdir():
             e.unlink()
@@ -166,6 +243,10 @@ class RealInputs(unittest.TestCase):
         self.assertEqual((len(rows), len(repo_rows), len(tape)), (2130, 213, 1917))
         self.assertTrue(all(r["location"].startswith("hpss:") for r in tape))
         self.assertEqual(len({r["file_name"] for r in rows}), len(rows))
+        later = st.used_rows(g.read_inputs(INPUTS.read_text()), st.DEFERRED_ROLES)
+        self.assertEqual(len(later), 2)
+        self.assertTrue(all(r["location"].startswith(st.TAPE_PREFIX) for r in later))
+        self.assertEqual(len(st.used_rows(rows, st.STEP1_ROLES)), 2128)
         for r in repo_rows:
             p = st.repo_path(r, _ND.parent)
             self.assertTrue(p.is_file() and not p.is_symlink(), r["file_name"])

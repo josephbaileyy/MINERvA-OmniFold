@@ -16,7 +16,7 @@ NUWRO = ["nuwro/a", "nuwro/b"]
 SAVED = ["nuwro/saved-a", "nuwro/saved-b"]
 
 
-def owners(resp=RESP, pl=PL):
+def owners(resp=RESP, pl=PL, nuwro=NUWRO, saved=SAVED):
     o = {"req/central": ad.Owner("required", "req/central"), "req/toy1": ad.Owner("required", "req/toy1"),
          "maps": ad.Owner("shared", "maps"), "model-spread:class": ad.Owner("shared", "model-spread:class")}
     o.update({m: ad.Owner("block", m, "C_resp") for m in resp})
@@ -25,8 +25,8 @@ def owners(resp=RESP, pl=PL):
         o["resp:class"] = ad.Owner("block", "resp:class", "C_resp", evidence=True)
     if pl:
         o["pl:class"] = ad.Owner("block", "pl:class", "C_PL5D", evidence=True)
-    o.update({m: ad.Owner("nuwro", m) for m in NUWRO})
-    o.update({m: ad.Owner("nuwro-saved", m) for m in SAVED})
+    o.update({m: ad.Owner("nuwro", m) for m in nuwro})
+    o.update({m: ad.Owner("nuwro-saved", m) for m in saved})
     return o
 
 
@@ -55,8 +55,8 @@ def admitted(fails=(), nuwro_fails=(), saved_fails=(), own=None):
     kept = {b: a.resolve_block(b, p.checks(*BLOCK_CHECKS)) for b in ad.OPTIONAL_BLOCKS}
     n = Planted(nuwro_fails)
     s = Planted(saved_fails)
-    choice = a.resolve_nuwro(NUWRO, n.checks("present", "digest", "receipt", "control9", "control10"),
-                             SAVED, s.checks("pin", "schema"))
+    choice = a.resolve_nuwro(n.checks("present", "digest", "receipt", "control9", "control10"),
+                             s.checks("pin", "schema"))
     return a, kept, choice, p
 
 
@@ -69,22 +69,38 @@ class Classify(unittest.TestCase):
                         "reruns/resp/B0/STOP.json": ad.Located("resp/s2", "B0")}
 
     def test_rejected_attempt_is_set_aside_only_on_an_authenticated_receipt(self):
-        kept, aside = ad.classify(self.mapping, self.mapping, self.own, {"resp/s1": {"A0"}})
+        kept, aside, conflicts = ad.classify(self.mapping, self.mapping, self.own, {"resp/s1": "A1"},
+                                             {"resp/s1": {"A0"}})
+        self.assertEqual(conflicts, {})
         self.assertEqual(aside, ["reruns/resp/A0/STOP.json"])
         # resp/s2's receipt is missing: its record is not set aside, it stays block-local
         self.assertEqual(kept["reruns/resp/B0/STOP.json"], self.own["resp/s2"])
         self.assertEqual(kept["saved/central.npz"].kind, "required")
 
     def test_a_rejected_id_of_another_member_sets_nothing_aside(self):
-        kept, aside = ad.classify(self.mapping, self.mapping, self.own, {"resp/s2": {"A0"}})
+        kept, aside, conflicts = ad.classify(self.mapping, self.mapping, self.own, {}, {"resp/s2": {"A0"}})
         self.assertEqual(aside, [])
         self.assertIn("reruns/resp/A0/STOP.json", kept)
 
     def test_an_unassigned_file_stops(self):
         with self.assertRaises(ad.Stop):
-            ad.classify(list(self.mapping) + ["saved/stray.npz"], self.mapping, self.own, {})
+            ad.classify(list(self.mapping) + ["saved/stray.npz"], self.mapping, self.own, {}, {})
         with self.assertRaises(ad.Stop):
-            ad.classify(["x"], {"x": ad.Located("no-such-member")}, self.own, {})
+            ad.classify(["x"], {"x": ad.Located("no-such-member")}, self.own, {}, {})
+
+    def test_a_receipt_for_an_unmapped_member_stops(self):
+        for acc, rej in (({"no-such": "A0"}, {}), ({}, {"no-such": {"A0"}})):
+            with self.subTest(acc=acc, rej=rej), self.assertRaises(ad.Stop):
+                ad.classify(self.mapping, self.mapping, self.own, acc, rej)
+
+    def test_conflicting_attempt_evidence_sets_nothing_aside(self):
+        for acc, rej, why in (({"resp/s1": "A0"}, {"resp/s1": {"A0"}}, "both accepted and rejected"),
+                              ({}, {"resp/s1": ["A0", "A0"]}, "not a set")):
+            with self.subTest(why):
+                kept, aside, conflicts = ad.classify(self.mapping, self.mapping, self.own, acc, rej)
+                self.assertEqual(aside, [])
+                self.assertIn(why, conflicts["resp/s1"])
+                self.assertEqual(kept["reruns/resp/A0/STOP.json"], self.own["resp/s1"])
 
 
 class Owners(unittest.TestCase):
@@ -99,7 +115,7 @@ class Owners(unittest.TestCase):
         with self.assertRaises(ad.Stop):
             ad.Admission(owners(resp=RESP[:7]))
         with self.assertRaises(ad.Stop):
-            ad.Admission({"a": ad.Owner("required", "b")})
+            ad.Admission({**owners(), "a": ad.Owner("required", "b")})
         ad.Admission(owners(resp=[], pl=[]))                 # no rerun roster at all is not partial
 
 
@@ -122,7 +138,7 @@ class FailureRule(unittest.TestCase):
             with self.assertRaises(ad.Stop):
                 a.fail(m, "digest")
         with self.assertRaises(ad.Stop):
-            ad.Admission(owners()).resolve_nuwro(NUWRO, [], SAVED, [])
+            ad.Admission(owners()).resolve_nuwro(Planted().checks("present"), Planted().checks("pin"))
 
 
 class Blocks(unittest.TestCase):
@@ -158,10 +174,22 @@ class Blocks(unittest.TestCase):
     def test_a_block_with_no_roster_is_a_named_omission(self):
         a = ad.Admission(owners(resp=[]))
         a.require_model_spread(True)
-        self.assertFalse(a.resolve_block("C_resp", []))
+        self.assertFalse(a.resolve_block("C_resp", Planted().checks("present")))
         self.assertEqual(a.omitted["C_resp"]["check"], "roster")
         with self.assertRaises(ad.Stop):
-            a.resolve_block("C_x", [])
+            a.resolve_block("C_x", Planted().checks("present"))
+
+    def test_resolution_order_and_inputs(self):
+        a = ad.Admission(owners())
+        with self.assertRaises(ad.Stop):
+            a.resolve_block("C_resp", Planted().checks("present"))        # before the model-spread PASS
+        self.assertEqual(a.resolved, set())
+        a.require_model_spread(True)
+        with self.assertRaises(ad.Stop):
+            a.resolve_block("C_resp", [])                                 # no acceptance check
+        self.assertTrue(a.resolve_block("C_resp", Planted().checks("present")))
+        with self.assertRaises(ad.Stop):
+            a.resolve_block("C_resp", Planted().checks("present"))        # twice
 
     def test_a_kept_block_failing_after_the_freeze_stops(self):
         a, kept, choice, p = admitted()
@@ -171,7 +199,7 @@ class Blocks(unittest.TestCase):
         with self.assertRaises(ad.Stop):
             a.fail("req/central", "control6")
         with self.assertRaises(ad.Stop):
-            a.resolve_block("C_resp", [])
+            a.resolve_block("C_resp", Planted().checks("present"))
 
 
 class Nuwro(unittest.TestCase):
@@ -199,10 +227,35 @@ class Nuwro(unittest.TestCase):
                 self.assertEqual(set(r["nuwro_reason"]), {"rerun", "saved"})
                 a.fail("nuwro/saved-a", "control6")                    # not kept: ignored
 
-    def test_one_staged_rerun_is_a_failure_of_the_pair(self):
+    def test_no_rerun_in_the_mapping_is_a_failure_of_the_pair(self):
+        a = ad.Admission(owners(nuwro=[]))
+        a.require_model_spread(True)
+        p, s = Planted(), Planted()
+        self.assertEqual(a.resolve_nuwro(p.checks("present"), s.checks("pin")), "saved")
+        self.assertEqual(p.calls, [])
+        self.assertEqual(sorted(m for _, m in s.calls), SAVED)
+        self.assertIn("not in the mapping", a.nuwro_reason["rerun"])
+
+    def test_the_checks_run_on_the_mapping_members(self):
         a = ad.Admission(owners())
         a.require_model_spread(True)
-        self.assertEqual(a.resolve_nuwro(NUWRO[:1], [], SAVED, []), "saved")
+        p = Planted()
+        a.resolve_nuwro(p.checks("present"), Planted().checks("pin"))
+        self.assertEqual(sorted(m for _, m in p.calls), NUWRO)
+
+    def test_the_mapping_holds_two_reruns_or_none_and_two_saved_files(self):
+        for nuwro, saved in ((NUWRO[:1], SAVED), (NUWRO + ["nuwro/c"], SAVED), (NUWRO, SAVED[:1]), (NUWRO, []),
+                             ([], SAVED + ["nuwro/saved-c"])):
+            with self.subTest(nuwro=nuwro, saved=saved), self.assertRaises(ad.Stop):
+                ad.Admission(owners(nuwro=nuwro, saved=saved))
+
+    def test_empty_checks_stop(self):
+        for c, s in (([], Planted().checks("pin")), (Planted().checks("present"), [])):
+            a = ad.Admission(owners())
+            a.require_model_spread(True)
+            with self.assertRaises(ad.Stop):
+                a.resolve_nuwro(c, s)
+            self.assertIsNone(a.nuwro)
 
     def test_a_kept_nuwro_file_failing_after_the_freeze_stops(self):
         for fails, kept_member in (({}, "nuwro/a"), ({("digest", "nuwro/a"): "x"}, "nuwro/saved-a")):
@@ -211,22 +264,10 @@ class Nuwro(unittest.TestCase):
             with self.assertRaises(ad.Stop):
                 a.fail(kept_member, "control6")
 
-    def test_one_saved_file_omits_the_lines(self):
-        a = ad.Admission(owners())
-        a.require_model_spread(True)
-        self.assertEqual(a.resolve_nuwro(NUWRO[:1], [], SAVED[:1], []), "omitted")
-
-    def test_members_of_another_kind_stop(self):
-        for reruns, saved in ((["req/central", NUWRO[1]], SAVED), (NUWRO, [SAVED[0], NUWRO[0]])):
-            a = ad.Admission(owners())
-            a.require_model_spread(True)
-            with self.assertRaises(ad.Stop):
-                a.resolve_nuwro(reruns, [], saved, [])
-
     def test_resolved_once(self):
         a, kept, choice, p = admitted()
         with self.assertRaises(ad.Stop):
-            a.resolve_nuwro(NUWRO, [], SAVED, [])
+            a.resolve_nuwro(Planted().checks("present"), Planted().checks("pin"))
 
 
 class Freeze(unittest.TestCase):
@@ -235,8 +276,17 @@ class Freeze(unittest.TestCase):
         with self.assertRaises(ad.Stop):
             a.freeze()                                         # before the model-spread PASS
         a.require_model_spread(True)
+        for b in ad.OPTIONAL_BLOCKS:
+            a.resolve_block(b, Planted().checks("present"))
         with self.assertRaises(ad.Stop):
             a.freeze()                                         # before the NuWro rule
+        a = ad.Admission(owners())
+        a.require_model_spread(True)
+        a.resolve_nuwro(Planted().checks("present"), Planted().checks("pin"))
+        a.resolve_block("C_resp", Planted().checks("present"))
+        with self.assertRaises(ad.Stop):
+            a.freeze()                                         # C_PL5D unresolved: never frozen as kept
+        self.assertIsNone(a.frozen)
         a1, *_ = admitted({("digest", "pl/t2"): "x"})
         a2, *_ = admitted({("digest", "pl/t2"): "x"})
         r1, r2 = a1.freeze(), a2.freeze()

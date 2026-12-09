@@ -61,20 +61,36 @@ class Located:
 
 
 def classify(fetched: Iterable[str], mapping: dict[str, Located], owners: dict[str, Owner],
-             rejected: dict[str, set[str]]) -> tuple[dict[str, Owner], list[str]]:
-    """The failure rule (i). ``mapping`` places each file; ``owners`` gives each member's owner; ``rejected`` maps a
-    member to the attempts its AUTHENTICATED receipt names as rejected (a member whose receipt is missing or corrupt
-    has none, so its records stay with its owner). Returns (owner of each kept file, files set aside)."""
+             accepted: dict[str, str], rejected: dict[str, set[str]]
+             ) -> tuple[dict[str, Owner], list[str], dict[str, str]]:
+    """The failure rule (i). ``mapping`` places each file; ``owners`` gives each member's owner. ``accepted`` and
+    ``rejected`` give, per member, the attempts its receipt accepts and rejects, and must hold only members whose
+    receipt was AUTHENTICATED first (the manifest by its pin, the receipt by the manifest's sha256). A member whose
+    receipt is missing or corrupt is absent from both, so its records stay with its owner.
+
+    Conflicting attempt evidence (an attempt both accepted and rejected, or a rejected list that is not a set of
+    distinct ids) sets nothing aside for that member: the conflict is returned, for its owner's outcome. Returns
+    (owner of each kept file, files set aside, conflicts by member)."""
+    conflicts = {}
+    for m, rej in rejected.items():
+        if not isinstance(rej, (set, frozenset)):
+            conflicts[m] = "its rejected attempts are not a set of distinct ids"
+        elif m in accepted and accepted[m] in rej:
+            conflicts[m] = f"attempt {accepted[m]} is both accepted and rejected"
+    unknown = sorted((set(accepted) | set(rejected)) - set(owners))
+    if unknown:
+        raise Stop(f"receipts for members the mapping does not hold: {unknown}")
     out, aside = {}, []
     for f in sorted(set(fetched)):
         loc = mapping.get(f)
         if loc is None or loc.member not in owners:
             raise Stop(f"{f}: a fetched file the mapping assigns to nothing")
-        if loc.attempt is not None and loc.attempt in rejected.get(loc.member, set()):
+        if (loc.member not in conflicts and loc.attempt is not None
+                and loc.attempt in rejected.get(loc.member, set())):
             aside.append(f)
             continue
         out[f] = owners[loc.member]
-    return out, aside
+    return out, aside, conflicts
 
 
 @dataclass
@@ -86,6 +102,7 @@ class Admission:
     nuwro_reason: dict | None = None
     model_spread_pass: bool = False
     frozen: str | None = None                                       # sha256 of the frozen roster
+    resolved: set = field(default_factory=set)                      # optional blocks resolve_block has decided
     _in_nuwro: bool = False
 
     def __post_init__(self):
@@ -96,6 +113,12 @@ class Admission:
             n = len(self.block_members(b))
             if n not in (0, BLOCK_SIZES[b]):
                 raise Stop(f"block {b}: the mapping lists {n} roster members, not {BLOCK_SIZES[b]} (no partial block)")
+        n_rerun, n_saved = len(self.kind_members("nuwro")), len(self.kind_members("nuwro-saved"))
+        if n_rerun not in (0, 2) or n_saved != 2:
+            raise Stop(f"the mapping lists {n_rerun} NuWro reruns (0 or 2) and {n_saved} saved NuWro files (2)")
+
+    def kind_members(self, kind: str) -> list[str]:
+        return sorted(m for m, o in self.owners.items() if o.kind == kind)
 
     def block_members(self, block: str, evidence: bool = False) -> list[str]:
         return sorted(m for m, o in self.owners.items()
@@ -134,10 +157,15 @@ class Admission:
     def resolve_block(self, block: str, checks: list[tuple[str, Callable[[str], list[str]]]]) -> bool:
         """Run every acceptance check on the block's whole roster from the mapping, its class evidence included,
         stopping at the block's first failure. An absent member fails the caller's presence check. True if kept."""
-        if self.frozen is not None:
-            raise Stop("an optional block resolved after the roster froze")
         if block not in OPTIONAL_BLOCKS:
             raise Stop(f"{block!r} is not an optional block")
+        if not self.model_spread_pass:
+            raise Stop(f"block {block} resolved before the model-spread class passed (step 3's order)")
+        if block in self.resolved:
+            raise Stop(f"block {block} resolved twice")            # freeze needs both resolved: none after it
+        if not checks:
+            raise Stop(f"block {block}: no acceptance check given")
+        self.resolved.add(block)
         members = self.block_members(block, evidence=True)
         if not self.block_members(block):
             self.omitted.setdefault(block, {"member": "-", "check": "roster", "detail": "no member in the mapping"})
@@ -150,18 +178,17 @@ class Admission:
                     self.fail(m, name, problem)
         return block not in self.omitted
 
-    def resolve_nuwro(self, reruns: list[str], checks: list[tuple[str, Callable[[str], list[str]]]],
-                      saved: list[str], saved_checks: list[tuple[str, Callable[[str], list[str]]]]) -> str:
+    def resolve_nuwro(self, checks: list[tuple[str, Callable[[str], list[str]]]],
+                      saved_checks: list[tuple[str, Callable[[str], list[str]]]]) -> str:
         """Section 3.5's NuWro rule, after the model-spread PASS: the reruns if every check passes; otherwise the saved
         pair if both saved files pass their pins and schemas; otherwise the NuWro lines are omitted, named."""
         if not self.model_spread_pass:
             raise Stop("the NuWro pair resolved before the model-spread class passed")
         if self.frozen is not None or self.nuwro is not None:
             raise Stop("the NuWro pair resolved twice, or after the roster froze")
-        for kind, ms in (("nuwro", reruns), ("nuwro-saved", saved)):
-            bad = [m for m in ms if self.owners.get(m) != Owner(kind, m)]
-            if bad:
-                raise Stop(f"not {kind} members: {bad}")
+        if not checks or not saved_checks:
+            raise Stop("the NuWro rule needs its admission checks and the saved pair's pin and schema checks")
+        reruns, saved = self.kind_members("nuwro"), self.kind_members("nuwro-saved")
         self._in_nuwro = True
         try:
             return self._nuwro(reruns, checks, saved, saved_checks)
@@ -171,7 +198,7 @@ class Admission:
     def _nuwro(self, reruns, checks, saved, saved_checks) -> str:
         try:
             if len(reruns) != 2:
-                raise _NuwroFailure("nuwro", f"{len(reruns)} NuWro reruns staged, not 2")
+                raise _NuwroFailure("nuwro", "the NuWro reruns are not in the mapping")
             for name, check in checks:
                 for m in reruns:
                     for problem in check(m):
@@ -181,8 +208,6 @@ class Admission:
         except _NuwroFailure as exc:
             self.nuwro_reason = {"rerun": str(exc)}
         try:
-            if len(saved) != 2:
-                raise _NuwroFailure("nuwro-saved", f"{len(saved)} saved NuWro files, not 2")
             for name, check in saved_checks:
                 for m in saved:
                     for problem in check(m):
@@ -200,6 +225,9 @@ class Admission:
             raise Stop("the roster is already frozen")
         if not self.model_spread_pass or self.nuwro is None:
             raise Stop("the roster froze before the model-spread PASS and the NuWro rule")
+        unresolved = [b for b in OPTIONAL_BLOCKS if b not in self.resolved]
+        if unresolved:
+            raise Stop(f"the roster froze before blocks {unresolved} were resolved")
         kept = sorted(m for m, o in self.owners.items()
                       if o.kind in ("required", "shared")
                       or (o.kind == "block" and o.block not in self.omitted)

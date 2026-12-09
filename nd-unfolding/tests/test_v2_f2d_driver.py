@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 _ND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ND))
@@ -31,6 +32,7 @@ class Phases(unittest.TestCase):
         git(self.repo, "commit", "-q", "-m", "init")
         self.rc = self.repo / "receipts"
         self.printed = []
+        self.calls = []
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -40,7 +42,8 @@ class Phases(unittest.TestCase):
 
         def default(g):
             seen["gate"] = g
-            return result if result is not None else {"phase": phase}
+            self.calls.append(phase)
+            return {**{k: f"{phase}:{k}" for k in dr.REQUIRED[phase]}, **(result or {})}
         out = dr.run_phase(self.repo, self.rc, phase, body or default, out=self.printed.append)
         return out, seen.get("gate")
 
@@ -121,19 +124,98 @@ class Phases(unittest.TestCase):
         with self.assertRaises(dr.DriverRefusal):
             self.run_phase("prepare")
 
-    def test_records_are_written_once(self):
+    def test_records_are_written_once_and_the_body_never_runs_twice(self):
         self.run_phase("support")
         with self.assertRaises(dr.DriverRefusal):
             self.run_phase("support")
+        self.assertEqual(self.calls, ["support"])
+        self.commit("support")
+        self.run_phase("prepare")
+        self.commit("prepare")
+        self.run_phase("score")
+        self.commit("score")
+        with self.assertRaises(dr.DriverRefusal):
+            self.run_phase("score")
+        self.assertEqual(self.calls, ["support", "prepare", "score"])
+
+    def test_an_empty_or_partial_result_is_refused(self):
+        for bad in ({}, {k: 1 for k in dr.REQUIRED["support"][:-1]}):
+            with self.assertRaises(dr.DriverRefusal):
+                self.run_phase("support", body=lambda g, b=bad: b)
+        self.assertFalse(dr.record_path(self.rc, "support").exists())
+
+    def test_a_link_without_its_digest_is_refused(self):
+        """The read's case: drop the cited sha256 and replace the support record by non-JSON, commit both."""
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        pp, sp = dr.record_path(self.rc, "prepare"), dr.record_path(self.rc, "support")
+        rec = json.loads(pp.read_text())
+        for field in ("sha256", "head", "blob", "path"):
+            with self.subTest(field=field):
+                r = json.loads(json.dumps(rec))
+                del r["previous"][field]
+                pp.write_text(json.dumps(r))
+                sp.write_text("not json\n")
+                self.commit("prepare", "support", msg=f"drop {field}")
+                with self.assertRaises((dr.DriverRefusal, vg.GateRefusal)):
+                    self.run_phase("score")
+        self.assertNotIn("score", self.calls)
+
+    def test_an_incomplete_link_is_refused_with_its_predecessor_intact(self):
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        pp = dr.record_path(self.rc, "prepare")
+        rec = json.loads(pp.read_text())
+        for field, bad in (("head", None), ("blob", "abc"), ("head", "g" * 40)):
+            with self.subTest(field=field, bad=bad):
+                r = json.loads(json.dumps(rec))
+                if bad is None:
+                    del r["previous"][field]
+                else:
+                    r["previous"][field] = bad
+                pp.write_text(json.dumps(r))
+                self.commit("prepare", msg=f"bad {field}")
+                with self.assertRaises(dr.DriverRefusal):
+                    self.run_phase("score")
+        self.assertNotIn("score", self.calls)
+
+    def test_a_non_dict_result_holding_every_key_is_refused(self):
+        with self.assertRaises(dr.DriverRefusal):
+            self.run_phase("support", body=lambda g: list(dr.REQUIRED["support"]))
+        self.assertFalse(dr.record_path(self.rc, "support").exists())
+
+    def test_bytes_other_than_the_gated_ones_are_refused(self):
+        self.run_phase("support")
+        self.commit("support")
+        real = dr.gate.require_committed
+
+        def other_bytes(repo, path, expect=None):
+            return {**real(repo, path, expect), "sha256": "0" * 64}
+        with mock.patch.object(dr.gate, "require_committed", other_bytes), self.assertRaises(dr.DriverRefusal):
+            self.run_phase("prepare")
+        self.assertNotIn("prepare", self.calls)
+
+    def test_a_support_record_with_a_predecessor_is_refused(self):
+        self.run_phase("support")
+        sp = dr.record_path(self.rc, "support")
+        r = json.loads(sp.read_text())
+        r["previous"] = {"path": "x", "sha256": "0" * 64, "head": "0" * 40, "blob": "0" * 40}
+        sp.write_text(json.dumps(r))
+        self.commit("support")
+        with self.assertRaises(dr.DriverRefusal):
+            self.run_phase("prepare")
 
     def test_a_failing_body_writes_nothing(self):
         def stop(g):
             raise RuntimeError("STOP: control 3")
         with self.assertRaises(RuntimeError):
             self.run_phase("support", body=stop)
-        for bad in (lambda g: ["not a dict"], lambda g: {"x": float("nan")}):
-            with self.assertRaises((dr.DriverRefusal, ValueError)):
-                self.run_phase("support", body=bad)
+        with self.assertRaises(dr.DriverRefusal):
+            self.run_phase("support", body=lambda g: ["not a dict"])
+        with self.assertRaises(ValueError):                    # every required key, one NaN value
+            self.run_phase("support", body=lambda g: {**{k: 1 for k in dr.REQUIRED["support"]}, "x": float("nan")})
         self.assertFalse(self.rc.exists() and any(self.rc.iterdir()))
         self.assertEqual(self.printed, [])
 
