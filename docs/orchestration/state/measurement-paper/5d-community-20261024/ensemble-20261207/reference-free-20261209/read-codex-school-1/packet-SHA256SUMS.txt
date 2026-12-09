@@ -1,0 +1,15 @@
+# sha256  packet-name  source (at commit 90bbe365c1992fee7d31f8443f1318501bd8a84d unless the name says otherwise; excerpts name their line range)
+ccaa15935193d6a1c30644cf94f6af0bd4008cc3e8e2ee547c148623dd78a392  DECLARATION-s0.1-57-100.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:57-100
+0bf7fed5616ffd23f2f85b0f1a0c5ba62464c91df675f20e3ae5db2a6e3eb2aa  DECLARATION-s5-566-612.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:566-612
+c438fc1aca7d3d84d5d9470888558b8efd96613037aa9005740dbf4f3c2871ec  DECLARATION-s7-661-680.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:661-680
+2a55d193d12db6ce5e2a775f7305cf479a003f9b8840c8e0d14f15c19437ec90  delta.diff  git diff b782f001..90bbe365 (MANIFEST.tsv excluded)
+114099248692e036bea9b94e122332e1dd9a7dba86f1d304971b3a5b820e5fe9  DESIGN.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/reference-free-20261209/DESIGN.md
+344caaa44bc8f2694e347410954973ecf988dff95f836a84a5d35c82c546c714  ens_capture.py  nd-unfolding/ensemble/ens_capture.py
+ad7078726c966e6e38ce879e4908454e51b3c84571ffa49ccf4b891ddfb44734  ens_ll5d_b.py  nd-unfolding/ensemble/ens_ll5d_b.py
+3a7bce5dfe5feb33f5498a5ebd97179d8004b65a4e772706fb9f4ed0394696fb  ens_pvl_unfold.py  nd-unfolding/ensemble/ens_pvl_unfold.py
+8b22800ac8b4ed2bfa556dee5c656fdb81797059a7ec8a98959c316301442a59  ens_s5n_pseudo.py  nd-unfolding/ensemble/ens_s5n_pseudo.py
+4794704576f471065b1bcf501e162d8a29f90668491a1d103c048cab3d862462  ens_s5p_nullexp.py  nd-unfolding/ensemble/ens_s5p_nullexp.py
+439a1d21ae8972d02865984a349f3e8070c7b5d2d728c05cdea13f47e0b530c1  ensemble_common.py  nd-unfolding/ensemble/ensemble_common.py
+e1dba6bbc60df0b87f30a2c7b243ecfd833884b98273af305c8e8cd69dd69de8  ensemble_data.py  nd-unfolding/ensemble/ensemble_data.py
+578f4a27ffebefdcea85ce86dfec729a5f704b00907d70b06c59d145144b8493  test_ens_capture_refree.py  nd-unfolding/tests/test_ens_capture_refree.py
+618a5fcce2898a3a6c9980a7be806b042187159cd206d9261a09ed18476dcec4  test_ensemble_data.py  nd-unfolding/ensemble/test_ensemble_data.py

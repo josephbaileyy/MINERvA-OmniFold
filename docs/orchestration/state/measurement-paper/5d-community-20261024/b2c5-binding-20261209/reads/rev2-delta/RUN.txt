@@ -1,0 +1,27 @@
+B2C5 declaration rev 2: the one delta read (rev 1 -> rev 2 and DISPOSITIONS-rev1.md)
+account: codex-school (CODEX_HOME=~/.codex-school); OpenAI Codex v0.172.0
+model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only; session id: 01a25924-7cf1-7ad0-be82-dce91743576c
+declaration under read: rev 2 at 701d5c6ee (manifest a9c4e3132)
+started 2026-12-09T04:51:29Z (prompt.txt mtime); report written 2026-12-09T04:55:36Z; rc=0
+verdict: REVISE (rev-1 findings: 5 RESOLVED, 6 PARTLY; new: 2 BLOCKER, 2 MAJOR, 3 MINOR)
+
+packet in/ sha256 (in-SHA256SUMS.txt, as built):
+bb7ec802ac5c5515594a512ed567ee4b5ef5b3c3b95dfccb27a79a554148f319  in/B2C5-DECLARATION-rev2.md
+e5e8c193f708de3b5b0b145822bdf190a12a1694c058fa5b5522a4fd79211709  in/chi2_null-README.md
+93a9146979c06faf3618def1a8a44983ce427f3c246f71519b3bb448967b663b  in/chi2_null.py.txt
+48b2bb075a854b18b48425b9a05fdfc185c6dd282883dd393ebea3d1cca327e6  in/DECISION-20261207c-L55-70.md.txt
+b6e94bc2207d21fd2903aaf4aeb137746c583a2cbef44b6dcee10914e40279c2  in/DISPOSITIONS-rev1.md
+fe612cb38e55d0543614078301b32228ed4608548c939dc7e3d3764d123795b2  in/fd_1b_null-L1-130.py.txt
+d34b3b21de902e1cab20a196e44653b058922564831b37a18f75453de1576569  in/LIMITATIONS-rows-B2-B18-C5-A16.txt
+4e09d6b83e4bc7886db6ac39dee267e1b3279d7fe35883abe3fce05f207b9f71  in/provenance.txt
+687b5daec29fe434c8a4f30adddd60e1511ecc3b4d60289aee49ca56806ea334  in/ref7-rho-scan-DECL-L70-115.md.txt
+c319d76959fd1824a470c40c1b0e7e6febe65277e7962789eb856f6ce6424268  in/release-README-L155-206.md.txt
+9f501308854288d3819314922b11ddf8202f0b97bba141e55893900eb8281e93  in/rev1-read-report.txt
+3c0b98bef2e0dd1bbcc84069b491fa1057a2473fb67eb8b70a86777f4d242a4b  in/rev1-to-rev2.diff
+9f8b978f8c90caceff54d3046f728fa1dbf45896fc0ef7f06ddaa107cf3a7717  in/s1_assemble-L125-165.py.txt
+237cec8cd4c205661277eb9a83df2f92cb7ae2be44a76c649bfa81b34df70721  in/V2F2D-2.3-L193-245.md.txt
+0b677e7fcdd119cd7c2711bcc9415934013042fad46dd71dbe2e19bb3c167416  in/V2F2D-2.4-binnings-L245-304.md.txt
+2ecb010a79e8acc536fb42949871826dc22af005d5a85f1400d1a449f1acf540  in/V2F2D-3.5-L653-740.md.txt
+6ca0fd2fdd9d163a69447a320e134d7eee992bdb5434d8029814ae58c98ae324  in/V2F2D-4.3-4.5-L830-1100.md.txt
+
+report.txt sha256: c335c19b17d6717856de8130e15f93fc65401d61393f6d080f1c729f368bf88d
