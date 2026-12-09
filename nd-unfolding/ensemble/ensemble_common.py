@@ -306,6 +306,51 @@ def check_f(column, dtype: str, rehist, xsec_flat, cells) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------------ normalization
+
+NORMALIZATION_FIELDS = frozenset({"source", "input_npz_sha256", "data_pot", "n_nucleons", "flux_sha256", "flux_dtype",
+                                  "flux_shape"})
+
+
+def normalization_of(d, input_npz_sha256: str | None = None) -> dict:
+    """The extraction's normalization inputs as the --npz holds them (LR's spec, the director, 2026-12-09), for every
+    side file's and run record's meta: ``data_pot``, ``n_nucleons`` and the flux array's sha256 over its little-endian,
+    C-order bytes (with its dtype and shape). ``d`` is the open --npz or the writer's own ``load_inputs`` dict; only
+    these three members are read. ``input_npz_sha256`` binds the values to the file they came from (the C-INPUT pin or
+    the recorded digest); with None the caller fills it in. Missing or unreadable members are refused."""
+    try:
+        flux = np.asarray(d["flux"])
+        if flux.dtype.kind not in "fiu":                # an object array's bytes are pointers, not values
+            raise TypeError(f"flux is {flux.dtype}, not a numeric array")
+        data_pot, n_nucleons = float(d["data_pot"]), float(d["n_nucleons"])
+        little = flux.dtype.newbyteorder("<")
+        flux_sha = sha256_bytes(np.ascontiguousarray(flux).astype(little).tobytes(order="C"))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise Refused(f"normalization: the --npz's flux, data_pot or n_nucleons cannot be read "
+                      f"({type(exc).__name__}: {exc})") from exc
+    out = {"source": "--npz", "data_pot": data_pot, "n_nucleons": n_nucleons, "flux_sha256": flux_sha,
+           "flux_dtype": little.str, "flux_shape": list(flux.shape)}
+    if input_npz_sha256 is not None:
+        if not _is_sha256(input_npz_sha256):
+            raise Refused(f"normalization: {input_npz_sha256!r} is not a sha256")
+        out["input_npz_sha256"] = input_npz_sha256
+    return out
+
+
+def normalization_of_npz(path, input_npz_sha256: str | None = None) -> dict:
+    """``normalization_of`` on the --npz file itself, read once and lazily (only the three members are inflated)."""
+    with np.load(path, allow_pickle=False) as d:
+        return normalization_of(d, input_npz_sha256)
+
+
+def check_normalization(norm, input_npz_sha256) -> bool:
+    """A recorded normalization is complete and bound to the product's input digest."""
+    return (isinstance(norm, dict) and set(norm) == NORMALIZATION_FIELDS and norm["source"] == "--npz"
+            and _is_sha256(norm["input_npz_sha256"]) and norm["input_npz_sha256"] == input_npz_sha256
+            and _is_sha256(norm["flux_sha256"]) and isinstance(norm["flux_shape"], list)
+            and all(isinstance(norm[k], float) for k in ("data_pot", "n_nucleons")))
+
+
 # ------------------------------------------------------------------------------------------ rerun reproduction
 
 

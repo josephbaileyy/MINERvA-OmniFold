@@ -489,6 +489,22 @@ class DataTests(World, unittest.TestCase):
 
 
 
+    def test_the_normalization_is_recorded_in_the_run_and_the_side(self):
+        """LR's spec (the director, 2026-12-09), (A): data_pot, n_nucleons and the flux digest from the writer's own
+        load_inputs dict, bound to the pinned --npz digest, in run.json and the union side file. Expected values are
+        computed here from the fixture's inputs (flux = ones, data_pot = n_nucleons = 1)."""
+        import hashlib
+        out = self.root / "out"
+        self.assertEqual(self.synthetic_attempt(out, "float64"), 0)
+        n_flux = len(self.world.inputs["edges"][0]) - 1
+        want = {"source": "--npz", "input_npz_sha256": self.world.signal_sha, "data_pot": 1.0, "n_nucleons": 1.0,
+                "flux_sha256": hashlib.sha256(np.ones(n_flux, "<f8").tobytes()).hexdigest(), "flux_dtype": "<f8",
+                "flux_shape": [n_flux]}
+        run = json.loads((out / "run.json").read_text())
+        self.assertEqual(run["normalization"], want)
+        with np.load(out / "product/ensemble-union/data_b-_j-.union.npz", allow_pickle=False) as z:
+            self.assertEqual(json.loads(str(z["meta"]))["normalization"], want)
+
     def test_the_side_is_built_from_the_stored_column(self):
         """C-UNION (b) from the stored column (Codex A TASK-6; the director's ruling, 2026-12-09): with --dtype float32
         and weights the cast rounds, the side and C-UNION (b) get the column as read back from disk, promoted to

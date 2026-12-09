@@ -200,8 +200,10 @@ class UnionCapture:
 
     def __init__(self, s5c_unfold, s5n_pseudo, flat_index, writer: str, extra_code: dict | None = None,
                  unfold_target=None, onc=None, truth_target=None, *, definition: str, truth_reuse_key=None,
-                 side_meta_extra: dict | None = None):
-        """unfold_target: (module, attribute) of the function that runs ONE OmniFold loop and histograms
+                 side_meta_extra: dict | None = None, normalization: dict | None = None):
+        """normalization: ``normalization(a.npz, mode)`` of the writer's --npz, read before the writer; every side file
+        carries it, bound to the product's recorded input_npz_sha256 (required: a capture without one refuses).
+        unfold_target: (module, attribute) of the function that runs ONE OmniFold loop and histograms
         wpush * w_truth over its first argument's pass_truth rows (default ``s5c_unfold.unfold``; pv-ladder:
         ``pvl_unfold.unfold``). onc: the omnifold_nn_core module that function calls (default ``s5c_unfold.onc``).
         truth_target: (module, attribute, rows) where rows(args, kwargs, result) gives (MCgen, row mask, w_truth, r,
@@ -225,6 +227,10 @@ class UnionCapture:
         self.side_meta_extra = dict(side_meta_extra or {})
         if set(self.side_meta_extra) - {"input_manifest_sha256"}:
             raise ec.Refused(f"undeclared side meta fields {sorted(self.side_meta_extra)}")
+        if not isinstance(normalization, dict) or set(normalization) - ec.NORMALIZATION_FIELDS or (
+                set(ec.NORMALIZATION_FIELDS) - set(normalization) - {"input_npz_sha256"}):
+            raise ec.Refused("a capture needs the --npz's normalization (data_pot, n_nucleons, flux sha256)")
+        self.normalization = dict(normalization)
         self.truth_uses, self.truth_key = 0, None   # product writes since the last truth capture, and their key
         self._truth_bound = False
         self.written: list[dict] = []
@@ -348,6 +354,14 @@ class UnionCapture:
                              f"{self.definition!r}")
         if "input_npz_sha256" in pmeta:
             meta["input_npz_sha256"] = pmeta["input_npz_sha256"]
+        norm = dict(self.normalization)
+        recorded = pmeta.get("input_npz_sha256")
+        if "input_npz_sha256" not in norm:              # reproduction: the product's recorded digest binds it
+            norm["input_npz_sha256"] = recorded
+        if not ec.check_normalization(norm, recorded):
+            raise ec.Refused(f"{product.name}: the product's input_npz_sha256 {recorded!r} does not bind the "
+                             f"normalization read from the --npz ({norm.get('input_npz_sha256')!r})")
+        meta["normalization"] = norm
         out_arrays["meta"] = np.array(json.dumps(meta, sort_keys=True, default=str))
         dest = side_path(product)
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -766,7 +780,8 @@ def npz_listing(where: Path) -> set[str]:
 
 
 def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], definition: str, *,
-             written: list[dict] | None = None, mode: "RunMode | None" = None, before: set[str] | None = None) -> dict:
+             written: list[dict] | None = None, mode: "RunMode | None" = None, before: set[str] | None = None,
+             normalization: dict | None = None) -> dict:
     """C-COMPLETE for one job: every expected product has its side file; the side file links to the product on disk
     (C-LINK: product_identity_sha256 recomputed from the product), carries the run's definition and no raw
     product_sha256, and holds union_xtrue exactly when the product holds xtrue_flat. Nothing is filled by
@@ -776,7 +791,9 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
     name each product, and the product's and side file's bytes on disk must hash to that record's ``product_sha256``
     and ``side_sha256``. A file changed after its record FAILS its row; with no ``written`` list every row fails.
     In the reference-free mode (``mode``) each side file must also carry the run's ``input_manifest_sha256``, and each
-    product's meta the input digests the manifest pins (``RunMode.recorded_inputs``)."""
+    product's meta the input digests the manifest pins (``RunMode.recorded_inputs``).
+    Every side file carries the run's ``normalization`` (the values the wrapper read from --npz), bound to its product's
+    recorded input_npz_sha256; a side file without one FAILS its row, and so does every row when none is given."""
     rows, ok = [], True
     by_product: dict[str, list[dict]] = {}
     for rec in written or ():
@@ -819,10 +836,17 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
             row["mode_meta_matches"] = all(meta.get(k) == v for k, v in extra.items()) and (
                 bool(extra) or "input_manifest_sha256" not in meta)
             row["inputs_recorded"] = mode.check_recorded(prod_meta) if mode is not None else True
+            norm = meta.get("normalization")
+            row["normalization_matches"] = bool(
+                isinstance(normalization, dict) and isinstance(norm, dict)
+                and ec.check_normalization(norm, prod_meta.get("input_npz_sha256"))
+                and {k: v for k, v in norm.items() if k != "input_npz_sha256"}
+                == {k: v for k, v in normalization.items() if k != "input_npz_sha256"}
+                and normalization.get("input_npz_sha256", norm["input_npz_sha256"]) == norm["input_npz_sha256"])
             row["pass"] = bool(row["link_matches"] and row["definition_matches"] and row["no_raw_sha"]
                                and row["xtrue_matches"] and row["product_bytes_recorded"]
                                and row["side_bytes_recorded"] and row["mode_meta_matches"]
-                               and row["inputs_recorded"] and not row["stop"])
+                               and row["inputs_recorded"] and row["normalization_matches"] and not row["stop"])
         else:
             row["pass"] = False
         ok &= row["pass"]
@@ -830,6 +854,18 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
     # a product the capture wrote that the invocation does not expect FAILS the run (read 1, M6)
     return {"pass": bool(ok and not stray), "n_expected": len(expected), "n_pass": sum(r["pass"] for r in rows),
             "rows": rows, "unexpected_products": stray}
+
+
+def normalization(npz, mode: "RunMode") -> dict:
+    """The --npz's normalization, read once before the writer (after C-INPUT pinned the file). In the reference-free
+    mode it is bound to the C-INPUT pin of this path; in reproduction, UnionCapture.side binds it to each product's
+    recorded input_npz_sha256."""
+    pin = None
+    if mode.free:
+        pin = mode.matched.get(str(Path(os.path.abspath(npz))))
+        if pin is None:
+            raise ec.Refused(f"normalization: C-INPUT did not pin the --npz {npz}")
+    return ec.normalization_of_npz(npz, pin)
 
 
 # ---------------------------------------------------------------------- the reference-free mode (design note, (B))

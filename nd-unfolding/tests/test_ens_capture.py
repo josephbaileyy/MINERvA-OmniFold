@@ -88,6 +88,17 @@ def stand_ins(push_scale=1.0):
     return s5c, s5n
 
 
+# The stand-in --npz's normalization (reproduction mode: each side binds it to the product's recorded digest).
+NPZ_SHA = ec.sha256_bytes(b"the stand-in --npz")
+NORM = ec.normalization_of({"flux": np.linspace(1.0, 2.0, 4), "data_pot": 1.25e20, "n_nucleons": 3.5e30})
+
+
+def complete(*args, **kwargs):
+    """cap.complete with the run's normalization, as every wrapper passes it."""
+    kwargs.setdefault("normalization", NORM)
+    return cap.complete(*args, **kwargs)
+
+
 def writer(s5c, s5n, out: Path, name: str, inputs, truth=True, n_unfolds=1, tamper_xs=None, tamper_xt=None,
            meta_extra=None):
     """A stand-in writer: true_xsec, unfold(s), write_product (the ll5d_b / s5n_pseudo order)."""
@@ -104,7 +115,7 @@ def writer(s5c, s5n, out: Path, name: str, inputs, truth=True, n_unfolds=1, tamp
         if tamper_xt is not None:
             arrays["xtrue_flat"] = tamper_xt(arrays["xtrue_flat"])
     meta = {"schema": "stand-in/1", "threads": 1, "numpy_version": np.__version__, "seconds_unfold": 1.0,
-            **(meta_extra or {})}
+            "input_npz_sha256": NPZ_SHA, **(meta_extra or {})}
     return s5n.write_product(out / name, arrays, meta)
 
 
@@ -119,7 +130,7 @@ class Capture(unittest.TestCase):
 
     def run_one(self, flat=flat_index, definition="135", **kw):
         s5c, s5n = stand_ins()
-        c = cap.UnionCapture(s5c, s5n, flat, "stand-in", definition=definition)
+        c = cap.UnionCapture(s5c, s5n, flat, "stand-in", normalization=NORM, definition=definition)
         with c.installed():
             rc = writer(s5c, s5n, self.out, "p_g18_toy_1.npz", self.inputs, **kw)
         return c, s5c, s5n, rc
@@ -136,7 +147,8 @@ class Capture(unittest.TestCase):
         self.assertEqual(meta["product_identity_sha256"], ec.product_identity_sha256(prod_arrays))
         self.assertEqual(meta["definition"], "135")
         self.assertEqual(set(meta), {"schema", "writer", "product", "definition", "product_identity_sha256",
-                                     "union_edges_sha256", "fine_edges_sha256", "code_sha256"})  # nothing per-run
+                                     "union_edges_sha256", "fine_edges_sha256", "code_sha256",
+                                     "input_npz_sha256", "normalization"})  # nothing per-run
         self.assertEqual(c.written[0]["product_sha256"], ec.sha256_file(p))   # the raw sha: the run record only
         self.assertTrue(c.written[0]["controls"]["link"]["pass"])
         for k in ("result_idx", "result_union_a", "result_union_b", "truth_idx", "truth_union_a", "truth_union_b"):
@@ -147,10 +159,10 @@ class Capture(unittest.TestCase):
         _, prod = ec.read_npz_hashed(p)
         chk = ec.check_union(side["union_xsec"], [side[f"union_edges_{k}"] for k in range(5)], prod["xsec_flat"], EDGES)
         self.assertTrue(chk["pass"])
-        self.assertTrue(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135",
+        self.assertTrue(complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135",
                                      written=c.written)["pass"])
         # with no run record, nothing is complete (the director, 2026-12-09: the record's digests are the authority)
-        self.assertFalse(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
+        self.assertFalse(complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
 
     def test_complete_refuses_replaced_product(self):
         c, *_ = self.run_one()
@@ -158,7 +170,7 @@ class Capture(unittest.TestCase):
         _, prod = ec.read_npz_hashed(p)
         p.unlink()
         np.savez_compressed(p, **{k: v for k, v in prod.items() if k != "meta"}, meta=json.dumps({"other": 1}))
-        res = cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135", written=c.written)
+        res = complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135", written=c.written)
         self.assertFalse(res["pass"])
         self.assertFalse(res["rows"][0]["link_matches"])
         self.assertFalse(res["rows"][0]["product_bytes_recorded"])
@@ -166,7 +178,7 @@ class Capture(unittest.TestCase):
     def test_complete_refuses_other_definition_and_raw_sha(self):
         c, *_ = self.run_one()
         name = "p_g18_toy_1.npz"
-        other = cap.complete(self.out, [name], {name: True}, "139", written=c.written)
+        other = complete(self.out, [name], {name: True}, "139", written=c.written)
         self.assertFalse(other["rows"][0]["definition_matches"])
         self.assertTrue(other["rows"][0]["link_matches"])          # only the definition differs ...
         self.assertFalse(other["pass"])                            # ... and that alone fails C-COMPLETE
@@ -176,7 +188,7 @@ class Capture(unittest.TestCase):
         meta["product_sha256"] = ec.sha256_file(self.out / name)
         s.unlink()
         np.savez(s, **{k: v for k, v in side.items() if k != "meta"}, meta=np.array(json.dumps(meta, sort_keys=True)))
-        row = cap.complete(self.out, [name], {name: True}, "135", written=c.written)["rows"][0]
+        row = complete(self.out, [name], {name: True}, "135", written=c.written)["rows"][0]
         self.assertTrue(row["link_matches"])
         self.assertFalse(row["no_raw_sha"])
         self.assertFalse(row["side_bytes_recorded"])           # the side file changed after its record
@@ -220,11 +232,11 @@ class Capture(unittest.TestCase):
         s5c, s5n = stand_ins()
         for bad in ("136", 135, None, ""):
             with self.assertRaises(ec.Refused, msg=repr(bad)):
-                cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition=bad)
+                cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition=bad)
 
     def test_link_refused_when_the_product_changes_during_the_write(self):
         s5c, s5n = stand_ins()
-        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
         real = ec.read_npz_hashed
         calls = {"n": 0}
 
@@ -245,7 +257,7 @@ class Capture(unittest.TestCase):
         """The product is re-hashed after its side file is written: a product whose bytes changed in between (even
         with the same arrays, as here) is refused, so the run record's raw sha256 is the product's on disk."""
         s5c, s5n = stand_ins()
-        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
         real = ec.read_npz_hashed
         calls = {"n": 0}
 
@@ -282,11 +294,11 @@ class Capture(unittest.TestCase):
 
     def test_input_npz_sha_carried(self):
         s5c, s5n = stand_ins()
-        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
         with c.installed():
-            writer(s5c, s5n, self.out, "q.npz", self.inputs, meta_extra={"input_npz_sha256": "07fccc1a"})
+            writer(s5c, s5n, self.out, "q.npz", self.inputs, meta_extra={"input_npz_sha256": "07fccc1a" * 8})
         _, side = ec.read_npz_hashed(cap.side_path(self.out / "q.npz"))
-        self.assertEqual(json.loads(str(side["meta"]))["input_npz_sha256"], "07fccc1a")
+        self.assertEqual(json.loads(str(side["meta"]))["input_npz_sha256"], "07fccc1a" * 8)
 
     def test_union_values_independent(self):
         """The union histograms against an independent formula. In the stand-in, x_f = sum_{rows in f} w / denom_f,
@@ -322,7 +334,7 @@ class Capture(unittest.TestCase):
     def test_originals_restored(self):
         s5c, s5n = stand_ins()
         orig = (s5c.unfold, s5n.true_xsec, s5n.write_product)
-        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
         with self.assertRaises(RuntimeError):
             with c.installed():
                 raise RuntimeError("the writer crashed")
@@ -336,7 +348,7 @@ class Capture(unittest.TestCase):
         self.run_one(truth=False)
         _, side = ec.read_npz_hashed(cap.side_path(self.out / "p_g18_toy_1.npz"))
         self.assertNotIn("union_xtrue", side)
-        self.assertFalse(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
+        self.assertFalse(complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
 
     # ------------------------------------------------------------------------- mutants: each must refuse
 
@@ -346,7 +358,7 @@ class Capture(unittest.TestCase):
         p = self.out / "p_g18_toy_1.npz"
         self.assertFalse(cap.side_path(p).exists())
         self.assertTrue(cap.stop_path(p).exists())
-        self.assertFalse(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
+        self.assertFalse(complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
 
     def test_mutant_xs_one_ulp(self):
         self.assert_stopped(tamper_xs=lambda x: np.where(x != 0, np.nextafter(x, np.inf), x))
@@ -448,7 +460,7 @@ class UnionB(unittest.TestCase):
 
     def run_one(self, truth=True):
         s5c, s5n = stand_ins()
-        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
         with c.installed():
             rc = writer(s5c, s5n, self.out, "p_g18_toy_1.npz", self.inputs, truth=truth)
         return c, rc
@@ -629,7 +641,7 @@ class UnionB(unittest.TestCase):
         self.assertIn("not the bytes the controls checked", str(cm.exception))
         p = self.out / "p_g18_toy_1.npz"
         self.assertTrue(cap.stop_path(p).exists())
-        self.assertFalse(cap.complete(self.out, [p.name], {p.name: True}, "135")["pass"])
+        self.assertFalse(complete(self.out, [p.name], {p.name: True}, "135")["pass"])
 
     def test_a_write_that_fails_after_creating_the_partial_leaves_none(self):
         """Read 3, finding 4: the partial write is inside the cleanup (a disk-full error after the exclusive create
@@ -736,7 +748,7 @@ class UnionB(unittest.TestCase):
         """One truth call, then two products with its xtrue_flat (the second's truth hook skipped: identical fine
         truth totals by construction)."""
         s5c, s5n = stand_ins()
-        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135", truth_reuse_key=key)
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135", truth_reuse_key=key)
         r = np.random.default_rng(3).uniform(0.9, 1.1, self.inputs["MCgen"].shape[0])
         rcs = []
         with c.installed():
@@ -745,7 +757,8 @@ class UnionB(unittest.TestCase):
             for i, m in enumerate(metas):
                 xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
                 rcs.append(s5n.write_product(self.out / f"p{i}.npz", {"xsec_flat": np.asarray(xs, float).ravel(),
-                                             "xtrue_flat": np.asarray(x_true, float).ravel()}, {"schema": "s", **m}))
+                                             "xtrue_flat": np.asarray(x_true, float).ravel()},
+                                             {"schema": "s", "input_npz_sha256": NPZ_SHA, **m}))
         return c, rcs
 
     def test_a_second_product_with_the_truth_hook_skipped_stops(self):
@@ -776,21 +789,23 @@ class UnionB(unittest.TestCase):
             with self.subTest(first_rc=first_rc):
                 self.out = Path(self.tmp.name) / f"unbound-{first_rc}"
                 s5c, s5n = stand_ins()
-                c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+                c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
                 r = np.random.default_rng(3).uniform(0.9, 1.1, self.inputs["MCgen"].shape[0])
                 with c.installed(), self.assertRaises(ec.Refused) as cm:
                     x_true = s5n.true_xsec(dict(self.inputs, w_truth=0.5 * self.inputs["w_truth"]),
                                            np.arange(r.size) % 3 != 0, r)
                     xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
                     if first_rc == 0:                              # a product with no truth
-                        s5n.write_product(self.out / "p0.npz", {"xsec_flat": np.asarray(xs, float).ravel()}, {})
+                        s5n.write_product(self.out / "p0.npz", {"xsec_flat": np.asarray(xs, float).ravel()},
+                                          {"input_npz_sha256": NPZ_SHA})
                     else:                                          # a writer status != 0: no side file
                         (self.out).mkdir(parents=True)
                         (self.out / "p0.npz").write_bytes(b"x")
                         self.assertEqual(s5n.write_product(self.out / "p0.npz", {"xsec_flat": xs.ravel()}, {}), 3)
                     xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
                     s5n.write_product(self.out / "p1.npz", {"xsec_flat": np.asarray(xs, float).ravel(),
-                                                            "xtrue_flat": np.asarray(x_true, float).ravel()}, {})
+                                                            "xtrue_flat": np.asarray(x_true, float).ravel()},
+                                      {"input_npz_sha256": NPZ_SHA})
                 self.assertIn("no truth call since the last product write", str(cm.exception))
                 self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
 
@@ -939,6 +954,85 @@ class Rerun(unittest.TestCase):
         a, b = self.make("a"), self.make("b")
         with self.assertRaises(ec.Refused):
             cap.rerun_check(b, a, "0" * 64)
+
+
+class Normalization(unittest.TestCase):
+    """The --npz's normalization in every side file (LR's spec, the director, 2026-12-09)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name) / "out"
+        self.inputs = make_inputs()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_the_values_and_the_flux_digest_are_the_npz_s(self):
+        """Distinct values, so a member read from another key is caught; the flux digest is over the little-endian
+        C-order bytes of the array AS STORED (a float32 flux is not hashed as float64), whatever its byte order."""
+        import hashlib
+        flux = np.array([[1.0, 2.5], [3.25, 4.0]], dtype=">f4")
+        got = ec.normalization_of({"flux": flux, "data_pot": np.float64(1.75e20), "n_nucleons": np.float64(2.5e30)},
+                                  "ab" * 32)
+        want = hashlib.sha256(np.array([1.0, 2.5, 3.25, 4.0], dtype="<f4").tobytes()).hexdigest()
+        self.assertEqual(got, {"source": "--npz", "input_npz_sha256": "ab" * 32, "data_pot": 1.75e20,
+                               "n_nucleons": 2.5e30, "flux_sha256": want, "flux_dtype": "<f4", "flux_shape": [2, 2]})
+        self.assertNotEqual(want, hashlib.sha256(flux.astype("<f8").tobytes()).hexdigest())
+        self.assertEqual(ec.normalization_of({"flux": np.asfortranarray(flux.astype("<f4")), "data_pot": 1.75e20,
+                                              "n_nucleons": 2.5e30})["flux_sha256"], want)
+        npz = Path(self.tmp.name) / "in.npz"
+        np.savez(npz, flux=flux, data_pot=np.float64(1.75e20), n_nucleons=np.float64(2.5e30), MCgen=np.zeros(3))
+        self.assertEqual(ec.normalization_of_npz(npz, "ab" * 32), got)
+        for bad in ({"flux": flux, "data_pot": 1.0}, {"flux": np.array(["x"], object), "data_pot": 1.0, "n_nucleons": 1.0}):
+            with self.assertRaisesRegex(ec.Refused, "normalization"):
+                ec.normalization_of(bad)
+        with self.assertRaisesRegex(ec.Refused, "is not a sha256"):
+            ec.normalization_of({"flux": flux, "data_pot": 1.0, "n_nucleons": 1.0}, "07fccc1a")
+
+    def test_every_side_carries_it_bound_to_the_product_s_digest(self):
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
+        with c.installed():
+            self.assertEqual(writer(s5c, s5n, self.out, "p.npz", self.inputs), 0)
+        _, side = ec.read_npz_hashed(cap.side_path(self.out / "p.npz"))
+        self.assertEqual(json.loads(str(side["meta"]))["normalization"], {**NORM, "input_npz_sha256": NPZ_SHA})
+        self.assertTrue(complete(self.out, ["p.npz"], {"p.npz": True}, "135", written=c.written)["pass"])
+        other = {**NORM, "data_pot": 2 * NORM["data_pot"]}
+        row = complete(self.out, ["p.npz"], {"p.npz": True}, "135", written=c.written, normalization=other)["rows"][0]
+        self.assertEqual((row["normalization_matches"], row["pass"], row["link_matches"]), (False, False, True))
+
+    def test_a_capture_without_one_or_a_product_without_a_digest_refuses(self):
+        s5c, s5n = stand_ins()
+        for bad in (None, {}, {**NORM, "extra": 1}, {k: v for k, v in NORM.items() if k != "flux_sha256"}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ec.Refused, "needs the --npz's normalization"):
+                cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=bad, definition="135")
+        for meta, needle in (({"input_npz_sha256": None}, "does not bind"), ({"input_npz_sha256": "07fccc1a"}, "does not bind")):
+            out = self.out / str(len(needle)) / ("n" if meta["input_npz_sha256"] is None else "s")
+            c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
+            with self.subTest(meta=meta), c.installed(), self.assertRaisesRegex(ec.Refused, needle):
+                writer(s5c, s5n, out, "p.npz", self.inputs, meta_extra=meta)
+            self.assertFalse(cap.side_path(out / "p.npz").exists())
+        pinned = {**NORM, "input_npz_sha256": "cd" * 32}                   # reference-free: the C-INPUT pin
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=pinned, definition="135")
+        with c.installed(), self.assertRaisesRegex(ec.Refused, "does not bind"):
+            writer(s5c, s5n, self.out / "pin", "p.npz", self.inputs)          # the product records NPZ_SHA
+
+    def test_a_side_without_it_fails_complete(self):
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=NORM, definition="135")
+        with c.installed():
+            writer(s5c, s5n, self.out, "p.npz", self.inputs)
+        s = cap.side_path(self.out / "p.npz")
+        _, side = ec.read_npz_hashed(s)
+        meta = json.loads(str(side["meta"]))
+        del meta["normalization"]
+        side = {**side, "meta": np.array(json.dumps(meta, sort_keys=True))}
+        s.unlink()
+        digest = ec.write_npz_x(s, side)
+        written = [{**c.written[0], "side_sha256": digest}]
+        row = complete(self.out, ["p.npz"], {"p.npz": True}, "135", written=written)["rows"][0]
+        self.assertEqual((row["normalization_matches"], row["side_bytes_recorded"], row["pass"]), (False, True, False))
+        self.assertFalse(cap.complete(self.out, ["p.npz"], {"p.npz": True}, "135", written=c.written)["pass"])
 
 
 if __name__ == "__main__":

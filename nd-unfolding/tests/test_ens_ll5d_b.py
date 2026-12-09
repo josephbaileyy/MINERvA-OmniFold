@@ -31,14 +31,19 @@ import test_ens_capture as tc  # noqa: E402
 # tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
 # (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
 _UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+# The wrappers read the --npz's normalization before the writer; these suites' --npz paths are argv strings, not
+# files. The read itself, and its binding, are tested in test_ens_capture and test_ens_capture_refree.
+_NO_NPZ = mock.patch.object(cap, "normalization", lambda npz, mode: tc.NORM)
 
 
 def setUpModule():
     _UNBOUND.start()
+    _NO_NPZ.start()
 
 
 def tearDownModule():
     _UNBOUND.stop()
+    _NO_NPZ.stop()
 
 REPO = Path(os.environ.get("LR_REPO") or subprocess.run(
     ["git", "-C", str(_T), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())

@@ -196,13 +196,14 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
     inputs = mode.check_inputs(files={getattr(a, k.replace("-", "_")): k for k in READ_FILES},
                                dirs={getattr(a, k.replace("-", "_")): k for k in READ_DIRS})
     mode.expect_recorded({"input_npz_sha256": a.npz, "bkg_dump_sha256": a.bkg})
+    norm = cap.normalization(a.npz, mode)      # the --npz's data_pot, n_nucleons, flux: read once
     c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER, extra,
-                         definition=definition, side_meta_extra=mode.side_meta_extra())
+                         definition=definition, side_meta_extra=mode.side_meta_extra(), normalization=norm)
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "a2": plan, "definition": definition,
               "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
               "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard,
-              **mode.record(), "input_check": inputs}
+              **mode.record(), "input_check": inputs, "normalization": norm}
     before = cap.npz_listing(out)          # complete() fails a new npz it does not expect
     rc, refused = None, None
     try:
@@ -217,7 +218,7 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
                   side_files=c.written,
                   stat_replicas_after=list(mods["ll5d_b"].STAT_REPLICAS)[-1:])
     record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition,
-                                      written=c.written, mode=mode, before=before)
+                                      written=c.written, mode=mode, before=before, normalization=norm)
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
         record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code())
     record["inputs_after"] = mode.recheck_inputs()  # C-INPUT again after the writer's own opens (delta read)
