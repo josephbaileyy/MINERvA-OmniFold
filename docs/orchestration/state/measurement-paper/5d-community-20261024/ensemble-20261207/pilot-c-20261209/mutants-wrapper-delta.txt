@@ -1,0 +1,19 @@
+wrapper_delta_check.py compare() mutants W1-W6 on a detached mirror at c0d3c09cc510d7d7d298e20a8fe71b5644f8c19a; class WrapperDelta only; nice 19, BLAS 1
+W1 numeric diff ignored; W2 link rule off; W3 meta value change allowed; W4 same nonzero rc passes; W5 lost key allowed; W6 link rule keeps only 'p in results'
+baseline:
+OK
+W1 KILLED
+    FAIL: test_a_numeric_array_change_fails (__main__.WrapperDelta.test_a_numeric_array_change_fails)
+W2 KILLED
+    FAIL: test_a_changed_link_needs_its_product_rederived_and_passing (__main__.WrapperDelta.test_a_changed_link_needs_its_product_rederived_and_passing)
+W3 KILLED
+    FAIL: test_a_changed_link_needs_its_product_rederived_and_passing (__main__.WrapperDelta.test_a_changed_link_needs_its_product_rederived_and_passing)
+    FAIL: test_meta_may_only_gain_keys (__main__.WrapperDelta.test_meta_may_only_gain_keys)
+W4 KILLED
+    FAIL: test_files_records_and_exit_codes (__main__.WrapperDelta.test_files_records_and_exit_codes)
+W5 KILLED
+    FAIL: test_meta_may_only_gain_keys (__main__.WrapperDelta.test_meta_may_only_gain_keys)
+W6 KILLED
+    FAIL: test_a_changed_link_needs_its_product_rederived_and_passing (__main__.WrapperDelta.test_a_changed_link_needs_its_product_rederived_and_passing)
+mirror clean=True
+mirror removed
