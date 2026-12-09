@@ -5,11 +5,12 @@ roster and its class manifest. It recomputes C-LINK for every side file and colu
 nothing here runs on NERSC, and it reads only the files a manifest names.
 
     python3 -I -B ensemble_class_verify.py --class <roster ensemble> --manifest M.tsv --expect-manifest-sha256 <sha> \
-        --root <dir the manifest's paths are under> --report OUT.json
+        --root <dir the manifest's paths are under> [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
     python3 -B test_ensemble_class_verify.py
     python3 -B mutants_class_verify.py [--jobs 1]       # on mirrors, never the live tree
 
-Exit 0: complete. 3: incomplete (a member missing or failing; never filled by substitution). 2: refused (a pin, the
+Exit 0: C-COMPLETE and C-REPEAT pass. 3: either does not (a member missing or failing, never filled by substitution;
+or a witness failing or missing). 2: refused (a pin, the
 manifest's form, an unknown class, or a member outside the roster). The report is written exclusively.
 
 ## The roster
@@ -24,15 +25,66 @@ universes 175, laterals 10, C_resp 11, C_PL,5D 34, F0 8,545, model spread 6, and
 captures is those seven classes: central, set A, seeds, universes, laterals, C_resp and C_PL,5D. Columns are
 required for (A) and forbidden for (B).
 
-## The class manifest (`ensemble-class-manifest/1`), a new format this package defines
+## The class manifest (`ensemble-class-manifest/2`)
 
-    # ensemble-class-manifest/1
+Version 2 is the member receipt of the V2-F2D pin-manifest schema rev 3, (1) (`PIN-MANIFEST-SCHEMA-DRAFT.md`,
+`755d423c…`, bound by `DECISION-20261209c`). Version 1, which #1899 shipped, is no longer read.
+
+    # ensemble-class-manifest/2
     member  reference_sha256  done  done_sha256  product  product_sha256  side  side_sha256  column  column_sha256
+    attempt  rejected_attempts  rerun_sha256
 
 There is one tab-separated row per member, with LF line ends. The member and its reference sha256 are a roster row
 of the class. The paths are relative to `--root`, with no `..`, no absolute path and no symlink at any level. For a
 (B) row, `column` and `column_sha256` are `-`. The class's arrays package (§7 item 1) writes the manifest after its
 runs, and its sha256 goes into that package's records.
+
+The three version-2 columns:
+- **`attempt`:** the accepted attempt id. An attempt is one `--out` directory, and its id is the done marker's
+  directory relative to `--root`, so it must equal the directory of `done`, as text. Several rows may name one
+  attempt, since one invocation can write several members.
+- **`rejected_attempts`:** comma-separated attempt ids, or `-`.
+  - Each is checked on disk: a directory, reached with `O_NOFOLLOW` at every component, holding a regular-file
+    `STOP.json` or a done marker of the class's kind whose verdict is not PASS.
+  - It must hold no PASS marker.
+  - An id named twice, the row's own attempt, or another row's accepted attempt is refused as conflicting evidence
+    (`v2_f2d_admit.classify`).
+- **`rerun_sha256`:** 64 hex for a (B) member whose run record is in the reproduction mode (its control 9 is the
+  separate `ensemble-rerun/1` result). It is `-` for every other member: (A)'s control 9 is in its run record's
+  `controls`, and a reference-free member has none. The verifier has no path to the rerun result and does not open
+  it; the grader authenticates it by this digest (schema (3)).
+
+## The report's version-2 additions (schema rev 3, (2))
+
+The report stays `ensemble-class-verify/1`. Per verified member it adds:
+- `attempt`;
+- `run_record_sha256`: the done marker's listed digest of the run record, re-hashed;
+- the run record's `writer` and `mode`, and `reference_free`. The mode is `reproduction` or `reference-free`;
+  anything else fails the member;
+- `rejected_attempts` and `rejected`, the evidence found for each rejected attempt;
+- `rerun_sha256`.
+
+**C-REPEAT** (ENSEMBLE §0.1) comes from a pinned `--repeats R.tsv`:
+
+    # ensemble-class-repeats/1
+    member  attempt  done  done_sha256  product_sha256  side_sha256  column_sha256
+
+- **Each row is one witness.** It is a separate attempt of a manifest member: never a row's accepted or rejected
+  attempt, and named once per member.
+- **The witness is verified exactly as a member is.** Its product, side file and column are found in its marker's
+  listing by the row's digests. Then:
+  - it ran on another node than the member's;
+  - it has the same writer and mode;
+  - its product equals the member's under `ensemble_common.check_rerun`;
+  - its side file and column are the member's bit for bit. The side file carries the code set and the identity.
+- **The report** carries `repeats [{member, node, witness_node, attempt}]` and
+  `C-REPEAT {pass, witnesses, failed, missing_nodes, missing_writers, n_reference_free}`.
+- **C-REPEAT passes** when every witness passes and every node and every writer of an accepted reference-free
+  member has a passing witness of a reference-free member.
+- **Order.** It runs after the one-run check, so a member that check fails cannot be witnessed.
+- **With no reference-free member** and no `--repeats`, C-REPEAT passes with nothing to cover.
+- **Measured:** `np.savez` writes every zip entry at 1980-01-01 (numpy 1.26.4), so a remade side file is
+  byte-identical. Bit equality is the declaration's rule, not a tolerance.
 
 ## Per member
 
@@ -78,8 +130,21 @@ two byte for byte. It skips, saying why, until the first head that holds both #1
 
 ## Decisions this leaves, with defaults
 
-- **Who writes the manifest.** Default: each class's arrays package, from its fetched records. A manifest builder can
-  join this package once one class's run layout exists.
+- **Who writes the manifest and the repeats table.** Default: each class's arrays package, from its fetched records.
+  A manifest builder can join this package once one class's run layout exists.
+- **Shared (B) out directories: REFUSED** (the director's ruling, 2026-12-09). `finish_run` names its files after
+  the record, so two invocations may share one `--out` (pvl_unfold, a single-product s5n_pseudo). An attempt id is a
+  directory, so a retry in the same directory would make the accepted and the rejected attempt one id. Every
+  accepted, rejected and witness attempt directory must hold exactly one done marker, its own; otherwise the class
+  is refused (exit 2). Each arrays package must give every invocation its own `--out`.
+- **Reference-free rosters.** Every row of the frozen release roster has a saved reference.
+  - On 135, `ensemble_data`'s C-NOREF runs an (A) member with a saved reference in the reproduction mode, and the
+    verifier requires its record to carry the roster's reference.
+  - The b51-b2000 replicas take their keys from the NEW frozen roster that ENSEMBLE §1:229 requires before their
+    array. Reading that roster is a follow-up for when it exists.
+  - Default: until then, only (B) members of the release roster can be reference-free here.
+- **Period truths' `meta_json`.** The C-LINK identity and `check_rerun` read `meta`. A period-truth product
+  (`meta_field` `meta_json`, schema (5)) waits for #1907.
 
 ## Fixtures
 
@@ -197,3 +262,22 @@ open after the first sees other bytes. Mutant: V52.
   product digest.
 - **Test added** at `14f8fb24`: `test_delta_b1_a_rerun_of_another_member_under_this_name_fails_both`.
 - **Survivor re-run** at `14f8fb24` (`mutants-class-verify-run4-survivor.txt`): V50 killed. All 58 are killed.
+
+## manifest/2 and C-REPEAT (the V2-F2D pin-manifest schema rev 3, (1) and (2))
+
+`test_ensemble_class_verify.py` has 78 tests (54 before). The 24 new tests are in `Manifest2` and `Repeat`, each
+asserting its reason:
+- `Manifest2` covers the (A) report additions, the version-2 header, the attempt rule, `rerun_sha256`'s form and
+  kind, an unknown mode, rejected attempts (passing and failing, symlinked directories and files included),
+  conflicts, and an (A) witness.
+- `Repeat` covers a reference-free (B) class: no witness, coverage by node and by writer, a witness on the member's
+  own node or by another writer, `check_rerun`'s per-run presence rule, another product, other digests, a failed
+  member, a saved-reference witness covering nothing, the one-run check's order, and the repeats table's form and
+  pin.
+
+`mutants_class_verify.py` adds V59–V92, one per new check, and extends V28's anchor to the manifest's own schema line.
+- **Run 5** at `2dfe59fc` (`mutants-class-verify-run5.txt`, one job, nice 19): baseline PASS (78 tests), and
+  92 of 92 killed.
+- **One invocation per `--out`** (the director's ruling, 2026-12-09): `test_an_attempt_shared_by_two_invocations_is_refused`
+  (79 tests). Mutants V93–V95, at `94c7a9e4` (`mutants-class-verify-run6-one-invocation.txt`, `--only V93 V94 V95`):
+  baseline PASS (79 tests), 3 of 3 killed. V1–V92 are unchanged by this commit's checks, which only add refusals.

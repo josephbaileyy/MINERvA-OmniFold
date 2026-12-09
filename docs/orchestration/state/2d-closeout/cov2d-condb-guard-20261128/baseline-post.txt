@@ -1,0 +1,5 @@
+fast rc=0
+R11 pass 330 fail 0
+full rc=0
+  PASS real ~/.cov2d unchanged (existed=1)
+HARNESS pass 400 fail 0

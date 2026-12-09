@@ -1,0 +1,14 @@
+You are a second reader for a DELTA read. Read only the files in the current directory. Write nothing and run nothing that writes. Report defects; do not praise.
+
+Context. This is a launch package for one small NERSC step of a physics analysis: re-dumping ten "lateral-endpoint" input npz files from the merged ROOT files on CFS, and re-unfolding each to prove the new dumps bind to the committed results (DECLARATION-s8-681-717.md, section 8). A first read (read1-report.txt) returned NOT READY with 2 BLOCKERs and 3 MAJORs. The package was changed to fix them. delta.diff is the full change from the read-1 commit to the current head, for the package's code, tests and README (receipts excluded). The current files are given whole: run_latredump.py, latredump_login.sh, connect_latredump.sh, sbatch_latredump.sh, latredump_fetch.sh, make_latredump_tables.py, test_latredump.py, mutants_latredump.py, README.md. Mutant records: mutants-latredump-96.txt (all 96 mutants at the fix head: 93 killed, R37-R39 survived) and mutants-latredump-96-survivors.txt (R37-R39 re-run after the tests were strengthened).
+
+This is the LAST read under the project's cap rule: each BLOCKER you report must come with a concrete reproduction (inputs, the line that misbehaves, the wrong outcome) that can be turned into a failing test. Do not re-raise a read-1 finding unless the fix is wrong or incomplete; say which.
+
+Questions (cite file:line for every claim):
+D1. For each read-1 finding 1-6 and the Q4 G8 note: is the fix in delta.diff correct and complete? Answer FIXED, PARTLY (say what remains) or NOT FIXED, each with file:line.
+D2. Finding 1: can ANY path the login preflight handles under /global/cfs, the table's CFS directory or the --mcfile path be looked up on the filesystem (realpath, stat, lstat, open, exists, glob) on the login node? Trace every call from latredump_login.sh into run_latredump.py's preflight.
+D3. Finding 2: does (iv) now refuse (a) a product one ULP off with the wrapper reporting PASS, (b) an empty or extra lateral_pin_changes map, (c) captured_equals_remade or captured_shape_equals_remade false? Is the driver's own comparison bitwise (dtype, shape and bytes), and is it made against the pinned committed reference file?
+D4. Did the fixes introduce a new defect: a gate that fails open, a status masked by a pipe, an unquoted variable in rm/mv/cp, a path opened before its fence, or GPU work after a failed check?
+D5. Tests and mutants: do the new tests fail for the reason they claim (not an incidental error)? Do R37, R38 and R39 now die for the right reason in the survivors record? Name the most important mutation still missing.
+
+End with one line: VERDICT READY or VERDICT NOT READY.

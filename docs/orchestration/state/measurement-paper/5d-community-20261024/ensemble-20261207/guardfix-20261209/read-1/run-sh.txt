@@ -1,0 +1,16 @@
+#!/bin/bash
+# usage: run.sh <worktree> <branch> <base-sha> <head-sha>   (codex-school, read-only; stdin closed)
+set -u
+d=$(cd "$(dirname "$0")" && pwd); wt=${1:?wt}; br=${2:?branch}; base=${3:?base}; head=${4:?head}
+[ "$(git -C "$wt" rev-parse HEAD)" = "$head" ] || { echo "HEAD mismatch"; exit 2; }
+[ -z "$(git -C "$wt" status --porcelain)" ] || { echo "worktree not clean"; exit 2; }
+[ -e "$d/report.md" ] && { echo "report.md exists"; exit 2; }
+sed -e "s|@WT@|$wt|g" -e "s|@BRANCH@|$br|g" -e "s|@BASE@|$base|g" -e "s|@HEAD@|$head|g" "$d/prompt.tmpl" > "$d/prompt.txt"
+{ echo "account: codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol, effort high, sandbox read-only"
+  echo "cwd: $wt, branch $br, base $base, HEAD $head"; echo "start=$(date -u +%FT%TZ)"; } > "$d/command.txt"
+CODEX_HOME=$HOME/.codex-school /Users/josephbailey/.local/bin/codex exec -C "$wt" --sandbox read-only -m gpt-6.2-sol \
+  -c model_reasoning_effort=high --output-last-message "$d/report.md" "$(cat "$d/prompt.txt")" \
+  </dev/null >"$d/codex-out.txt" 2>"$d/codex-err.txt"
+rc=$?
+echo "rc=$rc end=$(date -u +%FT%TZ)" >> "$d/command.txt"
+exit $rc

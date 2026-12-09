@@ -1,0 +1,23 @@
+KILLED cov2d-window-guard.sh: same token not refused
+KILLED cov2d-window-guard.sh: a 5-line block (r1 lock) accepted
+KILLED cov2d-window-guard.sh: reserve regex loosened
+KILLED cov2d-window-guard.sh: registry reserve grammar not checked
+KILLED cov2d-window-guard.sh: registry duplicate id accepted
+KILLED cov2d-window-guard.sh: registry malformed ignored
+KILLED cov2d-window-guard.sh: resource line count not checked
+KILLED cov2d-window-release.sh: commit reachability not checked
+KILLED cov2d-window-release.sh: a tree accepted as the OUT
+KILLED cov2d-window-release.sh: repeated id in --register allowed
+DECLARED the real ssh line drops the registry pairs: the harness runs the stub path; the real ssh line is held by the fence on this file (its argv is read in the review) and by the first real ack's guard output (registry=... in the header)
+DECLARED mutex_drop's owner check removed: changes behavior only if the mutex is deleted and re-created while its owner holds it (a stale-mutex clear at the wrong time). A PATH shim on mv or awk could stage that (agy read of r4); this harness does not, so it is read in the review, not run
+DECLARED on_exit's 'jobs -p' fallback removed: changes behavior only for a signal between '&' and 'pid=$!' (one shell step); not reproducible without a scheduler-level race; read in the review
+DECLARED release: fence CLEAR / single RESULT checks removed: equivalent: the fence must hash to the block's fence= sha, and r4's wrapper takes that sha from the same private copy it checked for one 'RESULT: CLEAR' line, so any file with that sha passes those checks (the sha mutant is run)
+DECLARED release: the exit-5 branches (lock rewrite fails after the registry append; RELEASE append fails): need a fault between two commands under the mutex; a PATH shim on chmod/rm/mv could inject it (agy read of r4), this harness does not: read in the review, not run
+DECLARED release: signals not ignored during the writes: need a signal between two writes under the mutex; a PATH shim could send it (agy read of r4), this harness does not: read in the review, not run
+DECLARED wrapper: fence checked and hashed by name instead of one copy: differs only if the fence file changes between the check and the hash; a PATH shim on shasum could do it (agy read of r4), this harness does not: read in the review
+DECLARED wrapper: out_same's ! -L removed: equivalent: macOS stat -f %i reports a symlink's own inode (checked 2026-12-09), so a symlink at OUTFILE never matches the temp file's inode
+DECLARED wrapper: guard output written by name instead of fd 7 (local start, the stub/ssh line): fail-closed equivalent: unswapped, the name is fd 7's inode; swapped and left, out_same refuses; swapped and put back, the read through fd 8 lacks the guard's output, so no GUARD CLEAR
+DECLARED wrapper: the regular-file check before ENDED_LEDGER removed: equivalent in outcome: the token check (exit 2) and the sum (exit 3, R13m) refuse a non-regular ledger or registry on either side of it
+DECLARED wrapper: the watchdog's sleep not ended with the watchdog: changes only an orphan 'sleep 120' left for up to 120 s (no lock, ledger or exit status effect); checked by hand with pgrep after a harness run
+DECLARED gate: re.S removed from the -o grammar: only refuses more (a multi-line -o value would no longer parse): the fail-closed direction; no launcher uses one (188-file sweep unchanged)
+total 10 run, killed 10; declared 12 (MUT_ONLY)

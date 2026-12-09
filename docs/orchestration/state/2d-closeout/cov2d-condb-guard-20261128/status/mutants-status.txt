@@ -1,0 +1,34 @@
+KILLED argument count not checked
+KILLED 4th argument not checked
+KILLED token grammar loosened
+KILLED job id grammar loosened
+KILLED 21 ids allowed
+KILLED test variables honoured without COV2D_TEST=1
+KILLED COV2D_TEST_WALL alone not refused
+KILLED symlinked lock accepted
+KILLED token on any line of a block
+KILLED a token twice accepted
+KILLED zero reserve not checked
+KILLED zero reserve matched as a substring
+KILLED relative OUTDIR accepted
+KILLED OUTDIR characters not checked
+KILLED dot components accepted
+KILLED existing OUTDIR accepted
+KILLED dangling-symlink OUTDIR accepted
+KILLED squeue for every user
+KILLED the qos query always run
+KILLED the qos query never run
+KILLED ids not passed to sacct
+KILLED an extra remote read
+KILLED ControlPath not set
+KILLED watchdog does not kill the connect
+KILLED connect rc not gated
+KILLED header not gated
+KILLED local wall not gated
+KILLED end marker not gated
+KILLED section list not gated
+KILLED section count not gated
+KILLED a query's rc not gated
+DECLARED set -o noclobber removed: OUTDIR is created by mkdir just before, so status.txt cannot pre-exist; equivalent
+DECLARED the wall grammar check removed: WALL is 120 outside test mode; in test mode the tests set it; equivalent for the real connect
+total 31 run, killed 31; declared 2
