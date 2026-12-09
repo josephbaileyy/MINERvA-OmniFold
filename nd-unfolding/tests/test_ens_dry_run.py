@@ -200,8 +200,9 @@ class DryRun(unittest.TestCase):
                 self.assertEqual(rec["role"], role, label)
 
     def test_the_line_names_the_hook_that_fired(self):
-        """A writer that reaches measured_side, or refine, first: the line's step is that hook."""
-        for hook in ("measured_side", "refine"):
+        """A writer that reaches measured_side, refine, or (the second net) omnifold_loop first: the line's step is
+        that hook."""
+        for hook in ("measured_side", "refine", "omnifold_loop"):
             with self.subTest(hook):
                 pw = make_pw(self.root / hook)
                 mods = tsp.nullexp_mods()
@@ -209,7 +210,8 @@ class DryRun(unittest.TestCase):
                 inner = mods["writer"].main
 
                 def main(argv, inner=inner, mods=mods, hook=hook):
-                    target = mods["s5e_trace"] if hook == "measured_side" else mods["s5n_pseudo"]
+                    target = {"measured_side": mods["s5e_trace"], "refine": mods["s5n_pseudo"],
+                              "omnifold_loop": mods["s5c_unfold"].onc}[hook]
                     getattr(target, hook)({}, 42, 1)                  # resolved at call time, as the real callers do
                     return inner(argv)
                 mods["writer"].main = main
@@ -285,6 +287,46 @@ class DryRun(unittest.TestCase):
         self.assertEqual(rc, wnull.RC_STOP)
         self.assertEqual(dry_lines(out), [])
         self.assertEqual(json.loads(out.splitlines()[-1])["refused"], "SystemExit(2)")
+        self.assertEqual(files_under(pw), [cap.DEBUG_PW_MARKER])
+
+    def test_a_writer_s_own_except_exception_cannot_swallow_the_stop(self):
+        """DryRunStop is a BaseException (LR): a writer's ``except Exception`` around its estimator call must not turn
+        the stop into a return."""
+        pw = make_pw(self.root)
+        mods = tsp.nullexp_mods()
+        arm(mods)
+
+        def main(argv, mods=mods):
+            try:
+                mods["s5c_unfold"].unfold({}, "deterministic", 42, 1, 5)
+            except Exception:
+                return 0
+            return 0
+        mods["writer"].main = main
+        rc, out = dry(lambda: wnull.run(tsp.nargv(pw / "out"), mods, definition="135"))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(dry_lines(out), ["DRY-RUN PASS reached-estimator writer=s5p_nullexp role=null "
+                                          "product=cal_sJ_s100.npz step=unfold"])
+
+    def test_a_writer_that_swallows_the_first_stop_is_refused(self):
+        """Only the FIRST hook's stop counts: a writer that catches it (``except BaseException``) and goes on to a
+        second hook is a STOP, never a PASS at the later step."""
+        pw = make_pw(self.root)
+        mods = tsp.nullexp_mods()
+        arm(mods)
+
+        def main(argv, mods=mods):
+            try:
+                mods["s5n_pseudo"].refine({}, 42, 1)
+            except BaseException:
+                pass
+            mods["s5c_unfold"].unfold({}, "deterministic", 42, 1, 5)
+            return 0
+        mods["writer"].main = main
+        rc, out = dry(lambda: wnull.run(tsp.nargv(pw / "out"), mods, definition="135"))
+        self.assertEqual(rc, wnull.RC_STOP, out)
+        self.assertEqual(dry_lines(out), [])
+        self.assertIn("is not this capture's first dry-run stop 'refine'", json.loads(out.splitlines()[-1])["refused"])
         self.assertEqual(files_under(pw), [cap.DEBUG_PW_MARKER])
 
     def test_a_writer_that_returns_without_an_estimator_step_fails(self):
