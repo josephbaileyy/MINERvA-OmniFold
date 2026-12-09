@@ -15,4 +15,12 @@ mode `smoke` (PW `/pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261209`, jobs
 - `fence_pilot_c_plants.py` / `plants-smoke-34f11696.txt`: 30 planted defects, each trips its own gate; baseline CLEAR.
   (`--trial`, used only before M existed at the draft head 291c100c, removes the M-on-main gate; not used here.)
 
-The window, guard output and release records are added to this directory at END.
+The window records (guard rev 11, installed copy):
+- Smoke window `ACK-COV2D-ENSPILOTCSMOKE-20261209T194401Z` (reserve `cpu=0 gpu=1 pscratch=50 cfs=0`):
+  `wrapper-pilotcsmoke-20261209T194401Z.log.txt` and its guard output `guard-pilotcsmoke-20261209T194401Z.txt`
+  (GUARD CLEAR). `release-pilotcsmoke.txt`: released with `--register '62927881:enspilotcs_main
+  62927882:enspilotcs_repeat'`.
+- Zero-reserve status windows `ACK-COV2D-PILOTCSTATUS-20261209T195009Z` and `-20261209T200409Z`: both GUARD REFUSED,
+  `no row for registry pair 62927882:enspilotcs_repeat`. The repeat job waits on afterany, so rev 11's `sacct -S -E`
+  listing has no row for it. Their guard sacct rows are the status records: `62927881|enspilotcs_main|RUNNING` at
+  19:50:12Z and at 20:04:14Z. Fix: guard rev 11.1 (`sacct -j` over the registry ids).
