@@ -1,0 +1,4 @@
+blinding: 13 bound table files and the login snapshot name no .tape path
+pins: the 29 bound files are their blobs at M
+gates passed: launcher a969888f8d7601a77a70437bcb31474f46d31a0e4ec03520ec3256dbc23b8389, mode smoke, script b132d8e11864a0abee971948b61aa0177d7c5987963387e5f1712836c7c460e6, token ACK-COV2D-ENSPILOTCSMOKE-20261209T194401Z, AC, cert 73807s
+check-only: no connect made
