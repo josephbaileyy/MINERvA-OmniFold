@@ -53,6 +53,7 @@ MUTANTS = [
      '{ scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }', '{ echo "cancelled ${JOBS[*]}"; }'),
     ("L9 main job id not persisted", "pilot_login.sh",
      'JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"', 'JOBS+=("$main")'),
+    ("L10 sacct start is a fixed date", "pilot_login.sh", "sacct -X -n -P -S now-14days ", "sacct -X -n -P -S 2026-11-04 "),
     ("L8 flux file not checked", "pilot_login.sh",
      '[ "$f" = "$FLUX_SHA" ] || stop', "true || stop"),
     ("C1 snapshot pin not compared", "connect_pilot.sh", '[ "${s%% *}" = "$3" ] ||', "true ||"),
