@@ -264,7 +264,11 @@ bad = [p for p in code if not p.startswith(dep) or any(x in ("", ".", "..") for 
        or any(ch in p for ch in "*?[ \t\n;|&$`\x22\x27\x5c") or any(rel(p, q) for q in prot)]
 if bad or not code:
     sys.exit("code path(s) not literal files under ROOT/deploy, or related to a protected path: %r" % bad)
-reads = [l.split()[1] for l in files.splitlines() if len(l.split()) == 2] + [p[len(dep):] for p in code]
+bind = [l.split(" ", 1)[1] if " " in l else l for l in files.splitlines() if l.strip()]     # every line is checked
+unsafe = [p for p in bind if any(ch in p for ch in "*?[ \t\n;|&$`\x22\x27\x5c") or any(x in ("", ".", "..") for x in p.split("/"))]
+if unsafe:
+    sys.exit("binding path(s) the login sha256sum reads hold a shell or glob character or an empty, . or .. part: %r" % unsafe)
+reads = bind + [p[len(dep):] for p in code]
 notreg = []
 for p in reads:
     got = subprocess.run(["git", "--literal-pathspecs", "-C", repo, "ls-tree", "--full-tree", "-r", "-z", m, "--", p],

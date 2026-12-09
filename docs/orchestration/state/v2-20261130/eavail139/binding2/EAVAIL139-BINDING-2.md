@@ -506,6 +506,9 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
     at any component, and git tracks symlinks, so every path it reads (the binding files and the code list) must
     also be a regular blob in M (mode 100644 or 100755) in the laptop checkout at M. A path below a symlinked
     directory is not in M's tree, so it refuses too (cov2d's fence review of this delta, 2026-12-09).
+    The binding paths are spliced into that remote command unquoted, as the code paths are, so they are held to the
+    code paths' rule as well. Each line is checked, and a path with a shell or glob character, or with an empty,
+    `.` or `..` part, refuses (cov2d's nit, 2026-12-09).
   - pscratch_root is the one config string the pre-flight scan leaves out, because it is compared lexically and
     nothing else. A test records every resolve, stat, open and listing of it during a whole run, and requires that
     there are none (cov2d, 2026-12-09).

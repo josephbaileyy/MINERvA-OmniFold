@@ -42,7 +42,8 @@ class CodeListGate(unittest.TestCase):
         git(self.repo, "init", "-q")
         for rel, body in (("nd-unfolding/a.py", "a"), ("b/c.py", "c"), ("ok.py", "ok"), ("real/x.py", "x"),
                           ("bind/f.json", "{}"), ("ex.sh", "e"),
-                          ("prot/p.py", "p")):                   # a protected path that is also a file in M
+                          ("prot/p.py", "p"), ("semi;x.py", "s"), ("dol$x.py", "d"), ("back`x.py", "b"),
+                          ("sp ace.py", "w"), ("quo'x.py", "q")):    # regular files in M whose names a shell would run
             (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / rel).write_text(body)
         os.chmod(self.repo / "ex.sh", 0o755)
@@ -93,6 +94,14 @@ class CodeListGate(unittest.TestCase):
             self.assertNotEqual(rc, 0, bad)
             self.assertIn("not regular files in M", out, bad)
             self.assertIn(repr(bad), out, bad)
+
+    def test_binding_paths_with_shell_characters_refuse(self):
+        """cov2d (2026-12-09): binding paths are spliced unquoted into the remote sha256sum command, so each is held to
+        the code paths' character rule; these names are regular files in M, so only that rule refuses them"""
+        for bad in ("semi;x.py", "dol$x.py", "back`x.py", "sp ace.py", "quo'x.py", "./ok.py", "b//c.py"):
+            rc, out = self.run_gate(["/r/deploy/ok.py"], files=f"0000 bind/f.json\n1111 {bad}")
+            self.assertNotEqual(rc, 0, bad)
+            self.assertIn("hold a shell or glob character", out, bad)
 
     def test_the_rule_reads_m_not_the_working_tree(self):
         """a link added to the checkout after M (uncommitted) is not in M, and a file replaced by a link after M stays
