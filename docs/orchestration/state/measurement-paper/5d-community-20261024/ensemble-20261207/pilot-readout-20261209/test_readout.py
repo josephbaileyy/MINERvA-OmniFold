@@ -120,6 +120,7 @@ class Fixture:
             "meta_equal_minus_per_run": True, "per_run_presence_differs": [], "path_content": {},
             "saved_sha256": LR[att]["reference_tape"]["sha256"]}]} for att in R.ROSTER_57}
         self.end_rc, self.ssh_rc = 0, "0"
+        self.rerun_remade, self.loaded = {}, {}
 
     def finish_sums(self):
         for p in R.PASSES:
@@ -167,9 +168,16 @@ class Fixture:
             f"JobId={JOBS['repeat']} JobName=enspilot_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING \n"
             f"SUBMITTED main={JOBS['main']} repeat={JOBS['repeat']}\nend=2026-12-09T00:59:02Z\n")
         rb = b""
+        w = f"{R.PW}/deploy/wrapper/nd-unfolding/ensemble"
         for att, row in self.rerun.items():
             b = json.dumps(row).encode()
-            rb += f"== FILE {PW}/rerun/{att}.json sha256={h(b)} bytes={len(b)}\n".encode() + b + b"\n"
+            prod = LR[att]["product"]
+            rb += (f"rerun-input {att} remade={self.rerun_remade.get(att, h(allb[f'main/{att}/{prod}']))} "
+                   f"saved={LR[att]['reference_tape']['sha256']}\n").encode()
+            rb += f"== FILE {R.PW}/rerun/{att}.json sha256={h(b)} bytes={len(b)}\n".encode() + b + b"\n"
+            rb += (f"== TAIL rerun/{att}.log\n" + '{"rerun": "PASS", "n_checked": 1}\n'
+                   + "".join(f"loaded {m} {self.loaded.get(m, f'{w}/{m}.py')}\n" for m in ("ens_capture", "ensemble_common"))
+                   + "loaded numpy /x/numpy/__init__.py\n").encode()
         (rer / "s.out").write_bytes(rb + b"end=2026-12-09T05:02:00Z rc=0\n")
         (rer / "s-rc.txt").write_text("0\n")
         return fetch, sub, rer
@@ -331,6 +339,13 @@ class Readout(unittest.TestCase):
     def test_rerun_path_field(self):
         self.defect(lambda f: f.rerun["m7"]["rows"][0].update(path_content={"ratio_file": {"pass": False}}),
                     "m7", "main", "C-RERUN", rerun=True)
+
+    def test_rerun_on_another_product_fails(self):
+        self.defect(lambda f: f.rerun_remade.__setitem__("m6", "ab" * 32), "m6", "main", "C-RERUN", rerun=True)
+
+    def test_rerun_helpers_loaded_elsewhere_fails(self):
+        self.defect(lambda f: f.loaded.__setitem__("ensemble_common", "/tmp/ensemble_common.py"), "m7", "main",
+                    "C-RERUN", rerun=True)
 
     def test_rerun_missing_row_fails(self):
         self.defect(lambda f: f.rerun.pop("m6"), "m6", "main", "C-RERUN", rerun=True)

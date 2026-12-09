@@ -66,7 +66,7 @@ class Refused(Exception):
 def parse_fetch(raw: bytes) -> dict:
     """pilot_fetch.sh's stdout: FILE blocks (exactly `bytes` bytes after the header, then the "\\n" echo adds),
     TAIL blocks, the sacct block, the job ids, the MANIFEST and the end line."""
-    files, tails, sacct, jobs, manifest, end = {}, {}, [], {}, {}, None
+    files, tails, sacct, jobs, manifest, end, inputs = {}, {}, [], {}, {}, None, {}
     pos, n = 0, len(raw)
     section = None
     while pos < n:
@@ -96,6 +96,9 @@ def parse_fetch(raw: bytes) -> dict:
             end, section = line, None
         elif (m := re.fullmatch(r"(main|repeat) job (\d+)", line)):
             jobs[m.group(1)] = m.group(2)
+        elif (m := re.fullmatch(r"rerun-input (\S+) remade=([0-9a-f]{64}) saved=([0-9a-f]{64})", line)):
+            inputs[m.group(1)] = {"remade": m.group(2), "saved": m.group(3)}
+            section = None
         elif section and section[0] == "tail":
             tails[section[1]].append(line)
         elif section and section[0] == "sacct" and line:
@@ -105,7 +108,8 @@ def parse_fetch(raw: bytes) -> dict:
             if len(parts) != 3 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
                 raise Refused(f"MANIFEST row does not parse: {line[:200]}")
             manifest[parts[2]] = {"sha256": parts[0], "bytes": int(parts[1])}
-    return {"files": files, "tails": tails, "sacct": sacct, "jobs": jobs, "manifest": manifest, "end": end}
+    return {"files": files, "tails": tails, "sacct": sacct, "jobs": jobs, "manifest": manifest, "end": end,
+            "inputs": inputs}
 
 
 def json_file(fetch: dict, rel: str):
@@ -333,6 +337,19 @@ def drift_gate(run: dict | None, att: str, bind_ok: bool, f_ok: bool, sa: dict, 
     return gate(ok, "bind or C-F, the srun packing, the GPU allocation or the node", node=a.get("node"))
 
 
+def rerun_inputs_ok(rerun: dict, fetch: dict, att: str, spec: dict) -> bool:
+    """The rerun compared THE product the fetch listed (its MANIFEST digest under main/<att>/) with the pinned
+    reference, and its ens_capture and ensemble_common came from the deploy's wrapper clone (delta read 1)."""
+    seen = rerun["inputs"].get(att) or {}
+    listed = (fetch["manifest"].get(f"main/{att}/{spec['product']}") or {}).get("sha256")
+    w = f"{PW}/deploy/wrapper/nd-unfolding/ensemble"
+    log = rerun["tails"].get(f"rerun/{att}.log", [])
+    loaded = {l.split()[1]: l.split()[2] for l in log if l.startswith("loaded ") and len(l.split()) == 3}
+    return (listed is not None and seen.get("remade") == listed and seen.get("saved") == spec["reference_tape"]["sha256"]
+            and loaded.get("ens_capture") == f"{w}/ens_capture.py"
+            and loaded.get("ensemble_common") == f"{w}/ensemble_common.py")
+
+
 # --------------------------------------------------------------------------------------------- the readout
 
 
@@ -371,6 +388,7 @@ def readout(fetch_dir: Path, submit_dir: Path, tables: Path, rerun_dir: Path | N
     if rerun_dir is not None:
         rr = parse_fetch((rerun_dir / "s.out").read_bytes())
         rerun = {"rc": (rerun_dir / "s-rc.txt").read_text().strip(), "end": rr["end"], "sacct": sacct_rows(rr),
+                 "inputs": rr["inputs"], "tails": rr["tails"],
                  "rows": {att: json.loads(rr["files"][f"{PW}/rerun/{att}.json"]["body"])
                           for att in ROSTER_57 if f"{PW}/rerun/{att}.json" in rr["files"]}}
     for att in ROSTER:
@@ -394,6 +412,9 @@ def readout(fetch_dir: Path, submit_dir: Path, tables: Path, rerun_dir: Path | N
                     elif not (isinstance(row, dict) and row.get("pass") is True and row.get("n_checked") == 1
                               and len(row.get("rows") or []) == 1 and row["rows"][0].get("product") == lr[att]["product"]):
                         g["C-RERUN"] = gate(False, "the rerun record is missing, fails, or checks another product")
+                    elif not rerun_inputs_ok(rerun, fetch, att, lr[att]):
+                        g["C-RERUN"] = gate(False, "the rerun's inputs are not the fetched product and the pinned "
+                                                   "reference, or the wrapper's helpers loaded from elsewhere")
                     else:
                         g["C-RERUN"] = rerun_reading(row["rows"][0], lr[att]["reference_tape"]["sha256"])
                     st = g["C-RERUN"]["status"]

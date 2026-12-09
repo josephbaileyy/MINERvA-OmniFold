@@ -107,14 +107,23 @@ in order:
 
 It reads pscratch only: never CFS, never HPSS, never `.tape`. Its only write is `PW/rerun/`.
 
+Delta read 1 (codex-school, `read-1/`) found it NOT READY: three blockers (containment, a git index refresh, cached
+bytecode) and four non-blocking items. All are answered in `read-1/DISPOSITIONS.txt`:
+- every path is resolved and must stay under PW's resolution, with no `.tape` and no CFS;
+- git runs with `--no-optional-locks`;
+- python runs with `-X pycache_prefix` at a path that is never created, and prints the files it loaded;
+- each member prints its remade and saved sha256 (`rerun-input …`). The readout requires these to be the fetch
+  MANIFEST's digest and the pinned reference, and requires the helpers to have loaded from the deploy's wrapper
+  clone.
+
     connect_rerun.sh <its sha256> <cov2d token> rerun [--check-only]
 
 ## Commands
 
     python3 -I readout_pilot.py --fetch <fetch OUT> --submit ../pilot-run-20261208/submit-20261209T004757Z \
         --tables ../pilot-20261208/tables [--rerun <rerun OUT>] --out <readout.json>
-    python3 -B test_readout.py        # 31 tests, on synthetic receipts; one runs the REAL pilot_fetch.sh
-    python3 -B test_rerun.py          # 14 tests; the real wrapper files at M on synthetic products
+    python3 -B test_readout.py        # 33 tests, on synthetic receipts; one runs the REAL pilot_fetch.sh
+    python3 -B test_rerun.py          # 17 tests; the real wrapper files at M on synthetic products
     python3 -B mutants_readout.py     # writes mutants-readout.txt (on a mirror)
 
 ## Files
@@ -127,3 +136,4 @@ It reads pscratch only: never CFS, never HPSS, never `.tape`. Its only write is 
 | `connect_rerun.sh` | its laptop launcher |
 | `test_rerun.py` | the tests of both, and their pins |
 | `mutants_readout.py`, `mutants-readout.txt` | the mutants and their record: baseline OK, every mutant killed |
+| `read-1/` | the delta read of the rerun connect: prompt, command, packet digests, report, dispositions |

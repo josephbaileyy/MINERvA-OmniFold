@@ -28,7 +28,7 @@ SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
 HOST_L=saul.nersc.gov
 # --- end of the block
 SR=$HERE/pilot_rerun.sh
-SR_SHA=59fa74d46da8f3ec7ba6ec766ef91336c8728d9b1f6f6c05a92a9f1e05cba7fa
+SR_SHA=95a306a62bdb15adfbcb55bd2aee333ed5dc955ef8bbc6f38bbd5e54775da92a
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   rerun) [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> rerun [--check-only]"; exit 2; }

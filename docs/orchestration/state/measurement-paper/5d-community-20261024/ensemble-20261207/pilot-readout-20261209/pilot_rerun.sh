@@ -11,6 +11,12 @@
 # Writes: PW/rerun/ only (created exclusively: a second run refuses). Never CFS, HPSS or the staged root's .tape.
 # Prints each rerun record as `== FILE <path> sha256=<d> bytes=<n>` + its bytes + "\n" (pilot_fetch.sh's form), and
 # ends with `end=<UTC> rc=<RC>`: 0 when every check ran and passed, 3 when any query or check failed. Not under set -u.
+# Containment (delta read 1, codex-school, 2026-12-09): every path it reads or writes is resolved (readlink -f) and
+# must be the same path under PW's own resolution, with no .tape component and nothing under /global/cfs, so no
+# symlink can redirect a read or the PW/rerun write; git runs with --no-optional-locks (no index refresh: nothing is
+# written in the deploy); python runs with -X pycache_prefix at a new empty dir, so no cached bytecode is read, and
+# prints the interpreter, numpy and each loaded module's file; each member's remade and saved sha256 are printed
+# before its check (`rerun-input <att> remade=<d> saved=<d>`), for the readout to match against the fetch MANIFEST.
 M=ac0f44df22db415faf3125430ff83e29bc424ff1
 PW=/pscratch/sd/j/josephrb/ensemble-pilot-20261208
 W=$PW/deploy/wrapper
@@ -21,6 +27,14 @@ stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ) rc=2"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 RC=0
 fail() { echo "RERUN-ERROR $*"; RC=3; }
+PWR=$(readlink -f -- "$PW") && [ -n "$PWR" ] || stop "cannot resolve $PW"
+case "$PWR/" in /global/cfs/*|*/.tape/*) stop "$PW resolves to $PWR" ;; esac
+contained() {   # contained <path>: it resolves to PW's resolution + the same suffix, with no .tape and no CFS
+  local r
+  r=$(readlink -f -- "$1") || return 1
+  [ "$r" = "$PWR${1#"$PW"}" ] || return 1
+  case "$r/" in /global/cfs/*|*/.tape/*) return 1 ;; esac
+}
 echo "== squeue --me --start"
 squeue --me --start || fail "squeue rc $?"
 ids=
@@ -32,7 +46,9 @@ done
 echo "== sacct $ids"
 sacct -X -j "$ids" -P -o JobID,JobName,Submit,Eligible,Start,End,State,ExitCode || fail "sacct rc $?"
 # the deploy: the wrapper clone clean at M, and the five files the checks import at their M digests
-h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
+contained "$W" || stop "$W is not contained under $PW"
+h=$(git -C "$W" --no-optional-locks rev-parse HEAD) || stop "git rev-parse"
+st=$(git -C "$W" --no-optional-locks status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
 (cd "$W" && sha256sum -c --strict - <<'SUMS'
@@ -45,6 +61,25 @@ SUMS
 ) || stop "a wrapper file is not its M digest"
 [ -x "$PYL" ] || stop "no $PYL"
 mkdir "$PW/rerun" || stop "cannot create $PW/rerun (exists?)"
+contained "$PW/rerun" || stop "$PW/rerun is not contained"
+NOPYC=$PW/rerun/.no-pycache                      # never created: no cached bytecode is read, none is written
+"$PYL" -I -B -X pycache_prefix="$NOPYC" -c 'import sys, numpy; print("python", sys.version.split()[0], sys.executable, "numpy", numpy.__version__)' \
+  || stop "python does not start"
+# runs the wrapper file as __main__ (as `python3 FILE` does: its dir first on sys.path), then prints the file of every
+# loaded module that is not part of the standard library, so the record shows which helper sources ran
+LOADER='import runpy, sys
+f = sys.argv[1]; sys.argv = sys.argv[1:]; sys.path.insert(0, f.rsplit("/", 1)[0])
+try:
+    runpy.run_path(f, run_name="__main__")
+except SystemExit as e:
+    code = e.code
+else:
+    code = 0
+for n, m in sorted(sys.modules.items()):
+    p = getattr(m, "__file__", None) or ""
+    if n.split(".")[0] in ("ens_capture", "ensemble_common", "numpy") and "." not in n:
+        print("loaded", n, p, file=sys.stderr)
+sys.exit(code)'
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 # attempt, writer, product, its reference's sha256 (tables/lr-members.json reference_tape), the reference's directory
 # under PW/refs (its tar member path's directory)
@@ -54,8 +89,12 @@ while read -r att w prod want sub; do
   case "$remade/$saved/" in *"/.tape/"*) stop "$att: a path names .tape" ;; esac
   [ -f "$remade/$prod" ] || { fail "$att: no remade $remade/$prod"; continue; }
   [ -f "$saved/$prod" ] || { fail "$att: no reference $saved/$prod"; continue; }
+  for x in "$remade" "$remade/$prod" "$saved" "$saved/$prod"; do contained "$x" || stop "$att: $x is not contained under $PW"; done
+  rs=$(sha256sum "$remade/$prod" | cut -d' ' -f1) && ss=$(sha256sum "$saved/$prod" | cut -d' ' -f1) \
+    || { fail "$att: cannot hash the inputs"; continue; }
+  echo "rerun-input $att remade=$rs saved=$ss"
   printf '%s\t%s\n' "$prod" "$want" > "$PW/rerun/$att.manifest" || { fail "$att: manifest"; continue; }
-  (cd "$PW/rerun" && nice -n 19 "$PYL" -I -B "$W/$E/ens_$w.py" rerun-check --remade "$remade" --saved "$saved" \
+  (cd "$PW/rerun" && nice -n 19 "$PYL" -I -B -X pycache_prefix="$NOPYC" -c "$LOADER" "$W/$E/ens_$w.py" rerun-check --remade "$remade" --saved "$saved" \
       --manifest "$PW/rerun/$att.manifest" --out "$rec") > "$PW/rerun/$att.log" 2>&1
   rc=$?
   echo "$att rerun-check rc=$rc"

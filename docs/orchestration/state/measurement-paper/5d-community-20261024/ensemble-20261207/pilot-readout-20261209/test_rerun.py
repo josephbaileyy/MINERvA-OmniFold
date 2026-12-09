@@ -130,7 +130,9 @@ class Remote(unittest.TestCase):
         fake_bin(self.d, "sacct", f'echo "$*" >> {self.d}/sacct.log\necho "JobID|JobName|Submit|Eligible|Start|End|State|ExitCode"\n'
                                   'echo "62899491|enspilot_main|2026-12-09T00:58:40|2026-12-09T00:59:00|2026-12-09T03:00:00|2026-12-09T03:30:00|COMPLETED|0:0"\n'
                                   'echo "62899492|enspilot_repeat|2026-12-09T00:58:45|2026-12-09T03:30:00|2026-12-09T03:45:00|2026-12-09T04:15:00|COMPLETED|0:0"')
-        fake_bin(self.d, "git", f'case "$3" in rev-parse) echo "${{T_HEAD:-{M}}}";; status) echo -n "$T_DIRTY";; esac')
+        # git must be called with --no-optional-locks (delta read 1: no index refresh in the deploy)
+        fake_bin(self.d, "git", f'[ "$3" = --no-optional-locks ] || exit 9\n'
+                                f'case "$4" in rev-parse) echo "${{T_HEAD:-{M}}}";; status) echo -n "$T_DIRTY";; esac')
         fake_bin(self.d, "stat", f'[ "$1" = -c ] && [ "$2" = %s ] || exit 9\nexec {PY} -c "import os,sys;print(os.path.getsize(sys.argv[1]))" "$3"')
         # GNU sha256sum: `-c --strict -` (a checklist on stdin) and plain `FILE`
         fake_bin(self.d, "sha256sum", f'''exec {PY} -c "
@@ -180,6 +182,15 @@ print(hashlib.sha256(open(a[0],'rb').read()).hexdigest()+'  '+a[0])" "$@"''')
             self.assertEqual(rs["62899491"]["Eligible"], "2026-12-09T00:59:00")
         finally:
             R.PW = old
+        w = self.pw / "deploy/wrapper/nd-unfolding/ensemble"
+        for a in R.ROSTER_57:
+            log = (self.pw / "rerun" / f"{a}.log").read_text()
+            self.assertIn(f"loaded ens_capture {w}/ens_capture.py\n", log)
+            self.assertIn(f"loaded ensemble_common {w}/ensemble_common.py\n", log)
+            prod = LR[a]["product"]
+            self.assertIn(f"rerun-input {a} remade={sha((self.pw / 'main' / a / prod).read_bytes())} "
+                          f"saved={self.ref_sha[a]}\n", r.stdout)
+        self.assertFalse(list(self.pw.rglob("__pycache__")))
         self.assertEqual(sorted(p.name for p in (self.pw / "rerun").iterdir()),
                          sorted(f"{a}.{x}" for a in R.ROSTER_57 for x in ("json", "log", "manifest")))
 
@@ -253,6 +264,38 @@ print(hashlib.sha256(open(a[0],'rb').read()).hexdigest()+'  '+a[0])" "$@"''')
         r = self.go()
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("names .tape", r.stdout)
+
+    def test_a_symlinked_reference_stops(self):
+        p = self.pw / "refs" / LR["m6"]["reference_tape"]["member"]
+        elsewhere = self.d / "elsewhere.npz"
+        p.rename(elsewhere)
+        p.symlink_to(elsewhere)
+        r = self.go()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("is not contained", r.stdout)
+
+    def test_a_symlinked_rerun_dir_stops(self):
+        (self.d / "away").mkdir()
+        (self.pw / "rerun").symlink_to(self.d / "away")
+        r = self.go()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(list((self.d / "away").iterdir()), [])
+
+    def test_cached_bytecode_is_not_read(self):
+        """A poisoned unchecked-hash .pyc of ensemble_common beside the source: python would load it without
+        -X pycache_prefix; with it, the source runs and the checks pass."""
+        import py_compile
+        w = self.pw / "deploy/wrapper/nd-unfolding/ensemble"
+        bad = self.d / "poison" / "ensemble_common.py"
+        bad.parent.mkdir()
+        src = (w / "ensemble_common.py").read_text()
+        self.assertEqual(src.count("def check_rerun("), 1)
+        bad.write_text(src.replace("def check_rerun(", "def check_rerun(*a, **k):\n    return {'pass': False}\n\n\ndef _unused(", 1))
+        tag = sys.implementation.cache_tag
+        py_compile.compile(str(bad), cfile=str(w / "__pycache__" / f"ensemble_common.{tag}.pyc"), doraise=True,
+                           invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+        r = self.go()
+        self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_query_failure_is_rc3(self):
         fake_bin(self.d, "squeue", "exit 1")
