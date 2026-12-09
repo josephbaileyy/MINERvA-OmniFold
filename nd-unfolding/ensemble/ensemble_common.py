@@ -14,7 +14,7 @@ correction, phi_f = xsec_flat_f * vol_f / sum_{rows in f} w (the proj5d tool's c
 per-writer constants). So the union histogram re-sums exactly to the fine grid (C-UNION (a)). The within-cell
 approximation at the three shifted pT edges is what closure on the published edges then measures.
 
-The tools here import only numpy. A wrapper passes in the writer's ``flat_index`` (s5e_trace.flat_index) so that its
+The tools here import only numpy (and run git for C-INPUT's receipts). A wrapper passes in the writer's ``flat_index`` (s5e_trace.flat_index) so that its
 binning convention (last edge inclusive) is the estimator's own.
 
 MEASURES: nothing by itself. CANNOT AUTHORIZE: any change to a writer, a product or a reported number.
@@ -359,6 +359,150 @@ def check_product_link(side_meta: dict, product_arrays: dict) -> None:
     """A side file belongs to this product: its product_identity_sha256 is the product's, recomputed."""
     if side_meta.get("product_identity_sha256") != product_identity_sha256(product_arrays):
         raise Refused("C-LINK: the side file's product_identity_sha256 is not this product's")
+
+
+# ------------------------------------------------------------------------- the reference-free mode (§0.1, §7 item 5)
+
+SCHEMA_INPUTS = "ensemble-inputs/1"
+SCHEMA_ROSTER = "ensemble-roster/1"
+ROSTER_COLUMNS = ("definition", "class", "writer", "stem", "task_argv_sha256")
+
+
+def _strict_json(raw: bytes):
+    def pairs(items):
+        keys = [k for k, _ in items]
+        if len(keys) != len(set(keys)):
+            raise Refused("a JSON object repeats a key")
+        return dict(items)
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs)
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise Refused(f"not strict UTF-8 JSON: {exc}") from None
+
+
+def input_manifest(raw: bytes, definition: str) -> list[dict]:
+    """C-INPUT's pins: an ``ensemble-inputs/1`` JSON of the definition's inputs, each ``{name, sha256, receipt}``.
+    ``name`` is a relative path suffix (no ``..``, no leading ``/``), unique in the manifest. On ``139`` every entry
+    cites a ``receipt`` (a repository path), checked by ``check_receipts``; on ``135`` it may be null."""
+    doc = _strict_json(raw)
+    if not isinstance(doc, dict) or set(doc) != {"schema", "definition", "inputs"} or doc["schema"] != SCHEMA_INPUTS:
+        raise Refused(f"C-INPUT: the input manifest is not an {SCHEMA_INPUTS} object of schema, definition, inputs")
+    if doc["definition"] not in DEFINITIONS or doc["definition"] != definition:
+        raise Refused(f"C-INPUT: the input manifest is for definition {doc['definition']!r}, the run is {definition!r}")
+    entries = doc["inputs"]
+    if not isinstance(entries, list) or not entries:
+        raise Refused("C-INPUT: the input manifest lists no inputs")
+    names = set()
+    for e in entries:
+        if not isinstance(e, dict) or set(e) != {"name", "sha256", "receipt"}:
+            raise Refused(f"C-INPUT: entry {e!r} is not {{name, sha256, receipt}}")
+        parts = Path(e["name"]).parts if isinstance(e["name"], str) else ()
+        if not parts or Path(e["name"]).is_absolute() or ".." in parts or e["name"] in names:
+            raise Refused(f"C-INPUT: entry name {e['name']!r} is empty, absolute, dotted or repeated")
+        names.add(e["name"])
+        if not _is_sha256(e["sha256"]):
+            raise Refused(f"C-INPUT: entry {e['name']} has no sha256")
+        receipt = e["receipt"]
+        if receipt is None and definition == "139":
+            raise Refused(f"C-INPUT: the 139 pin {e['name']} cites no binding receipt: the class is held")
+        if receipt is not None and (not isinstance(receipt, str) or not receipt or Path(receipt).is_absolute()
+                                    or ".." in Path(receipt).parts):
+            raise Refused(f"C-INPUT: entry {e['name']} has a malformed receipt {receipt!r}")
+    return entries
+
+
+def match_input(path, entries: list[dict]) -> dict:
+    """The ONE manifest entry whose name is a component-wise suffix of ``path`` (lexical, absolute). None or two is a
+    refusal; the caller then pins the file to that entry's sha256."""
+    parts = Path(os.path.abspath(path)).parts
+    hits = [e for e in entries if parts[-len(Path(e["name"]).parts):] == Path(e["name"]).parts]
+    if len(hits) != 1:
+        raise Refused(f"C-INPUT: {path} matches {len(hits)} input manifest entries, not one")
+    return hits[0]
+
+
+def check_receipts(entries: list[dict], repo: Path) -> dict:
+    """Each matched entry's receipt is a file tracked in ``repo`` whose bytes contain the entry's sha256."""
+    import subprocess
+    out = {}
+    for e in entries:
+        if e["receipt"] is None:
+            continue
+        r = subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", "--", e["receipt"]],
+                           capture_output=True)
+        path = Path(repo) / e["receipt"]
+        if r.returncode != 0 or path.is_symlink() or not path.is_file():
+            raise Refused(f"C-INPUT: the receipt {e['receipt']} of {e['name']} is not a tracked regular file")
+        if e["sha256"].encode() not in path.read_bytes():
+            raise Refused(f"C-INPUT: the receipt {e['receipt']} does not record {e['name']}'s sha256")
+        out[e["name"]] = e["receipt"]
+    return out
+
+
+def roster_row(raw: bytes, definition: str, writer: str, stem: str, task_argv_sha256: str) -> dict:
+    """The ONE ``ensemble-roster/1`` row of a reference-free member: its definition, writer, product stem and the
+    sha256 of its task argv, frozen before its array. A repeated row, or none, is a refusal."""
+    text = raw.decode("utf-8")
+    lines = text.split("\n")
+    if not text.endswith("\n") or "\r" in text or lines[0] != f"# {SCHEMA_ROSTER}" \
+            or lines[1] != "\t".join(ROSTER_COLUMNS):
+        raise Refused(f"the roster is not an LF-terminated {SCHEMA_ROSTER} TSV of {' '.join(ROSTER_COLUMNS)}")
+    rows, hits = set(), []
+    for n, line in enumerate(lines[2:-1], start=3):
+        cells = tuple(line.split("\t"))
+        if len(cells) != len(ROSTER_COLUMNS) or cells in rows or not _is_sha256(cells[4]):
+            raise Refused(f"roster line {n} is malformed or repeated")
+        rows.add(cells)
+        if (cells[0], cells[2], cells[3]) == (definition, writer, stem):
+            hits.append(dict(zip(ROSTER_COLUMNS, cells)))
+    if len(hits) != 1 or hits[0]["task_argv_sha256"] != task_argv_sha256:
+        raise Refused(f"{stem} ({writer}, {definition}) with this argv is not exactly one row of the frozen roster")
+    return hits[0]
+
+
+def parse_sums(raw: bytes) -> dict:
+    """SHA256SUMS as evw5d.sums_text writes it: sorted ``<sha256>  <path>`` lines, LF, no repeats."""
+    text = raw.decode("ascii")
+    if not text.endswith("\n") or "\r" in text:
+        raise Refused("SHA256SUMS is not LF-terminated")
+    out = {}
+    for line in text[:-1].split("\n"):
+        digest, sep, path = line.partition("  ")
+        if not sep or not _is_sha256(digest) or not path or path in out:
+            raise Refused(f"SHA256SUMS line {line!r} is malformed or repeated")
+        out[path] = digest
+    if list(out) != sorted(out):
+        raise Refused("SHA256SUMS is not sorted")
+    return out
+
+
+def done_chain(done: Path, expect_sha256: str, schema: str, record: str | None = None) -> tuple[dict, dict]:
+    """A finished attempt's records, each hashed against the one before it: the done marker against
+    ``expect_sha256``; its schema and a PASS verdict; SHA256SUMS against the marker's digest, listing exactly its
+    products; and the run record (``record``, or the marker's ``run_record``) against its listed digest. Returns
+    (marker, run record)."""
+    done = Path(done)
+    raw = done.read_bytes()
+    if sha256_bytes(raw) != expect_sha256:
+        raise Refused(f"{done} is not the pinned done marker")
+    marker = _strict_json(raw)
+    if not isinstance(marker, dict) or marker.get("schema") != schema or marker.get("verdict") != "PASS":
+        raise Refused(f"{done} is not a {schema} marker with verdict PASS")
+    products = marker.get("products")
+    sums = done.parent / "SHA256SUMS"
+    if not isinstance(products, dict) or sha256_file(sums) != marker.get("sha256sums_sha256") \
+            or parse_sums(sums.read_bytes()) != products:
+        raise Refused(f"{done}: SHA256SUMS is not the marker's, or does not list exactly its products")
+    rel = record if record is not None else marker.get("run_record")
+    if not isinstance(rel, str) or rel not in products or ".." in Path(rel).parts or Path(rel).is_absolute():
+        raise Refused(f"{done}: the marker lists no run record {rel!r}")
+    run_raw = (done.parent / rel).read_bytes()
+    if sha256_bytes(run_raw) != products[rel]:
+        raise Refused(f"{done}: the run record {rel} is not the bytes the marker lists")
+    run = _strict_json(run_raw)
+    if not isinstance(run, dict):
+        raise Refused(f"{done}: the run record is not a JSON object")
+    return marker, run
 
 
 def check_rerun(remade: dict, saved: dict) -> dict:

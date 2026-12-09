@@ -23,7 +23,9 @@ with patch.object(data.sys, "dont_write_bytecode", True):
     import xsec_nd
 
 
-class DataTests(unittest.TestCase):
+class World:
+    """The synthetic data world the end-to-end tests run attempts on."""
+
     def setUp(self):
         work = tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent)
         self.addCleanup(work.cleanup)
@@ -34,6 +36,86 @@ class DataTests(unittest.TestCase):
                 "--reference", str(self.root / "reference.npz"), "--expect-reference-sha256", "a" * 64,
                 "--table", str(self.root / "table.npz"), "--out", str(out), "--out-root", str(self.root)]
 
+    def synthetic_attempt(self, out, dtype, changed_ref=False, lossy=False):
+        edges = [np.asarray(s1.FINE[axis], float) for axis in s1.AXES]
+        coords = np.array([[.072, 2.3, .05, .1, .5], [1., 2.3, .05, .1, .5],
+                           [.080, 2.3, .05, .1, .5]], dtype=np.float32)
+        mask = np.array([True, False, True])
+        prior = np.array([1.25, 0., 2.5])
+        pushes = np.array([1.123456789, 2.547831012] if lossy else [1.5, 2.5])
+        shape = tuple(len(edge) - 1 for edge in edges)
+        inputs = {"MCgen": coords, "pass_truth": mask, "pass_reco": mask, "w_truth": prior,
+                  "edges": edges, "denom_nd": np.ones(shape), "flux": np.ones(shape[0]),
+                  "data_pot": 1., "n_nucleons": 1.}
+        maps = data.evw.driver_maps(inputs, pushes * prior[mask], prior[mask], coords[mask],
+                                    xsec_nd.extract_cross_section_nd)
+        signal, table_path, reference = [self.root / f"{name}.npz" for name in ("input", "table", "reference")]
+        signal_sha = data.common.write_npz_x(signal, {
+            "MCgen": coords, "pass_truth": mask, "pass_reco": mask, "w_truth": prior, "nedges": np.array(len(edges)),
+            **{f"edges_{i}": edge for i, edge in enumerate(edges)},
+        })
+        background = self.root / "background.npz"
+        bkg_sha = data.common.write_npz_x(background, {"x": np.array([0.])})
+        task = self.root / "argv.json"
+        task.write_text(json.dumps(["--npz", str(signal), "--bkg", str(background),
+                                    "--expect-npz-sha256", signal_sha, "--expect-bkg-sha256", bkg_sha,
+                                    "--construction", "data", "--pairs=-:-", "--tag", "data",
+                                    "--out", str(self.root / "unused-out")]))
+        table_cli = ["--writer", "s5p_numerics", "--argv-json", str(task), "--make-table",
+                     "--table", str(table_path), "--out-root", str(self.root)]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(data.main(table_cli), 0)
+            digest = data.common.sha256_file(table_path)
+            self.assertEqual(data.main(table_cli), 8)
+            self.assertEqual(data.common.sha256_file(table_path), digest)
+        with np.load(table_path, allow_pickle=False) as arrays:
+            # EVW5D's key: the MCgen index of each pass_truth row (mask [T, F, T]).
+            np.testing.assert_array_equal(arrays["entry"], [0, 2])
+        xs = maps["xs"]
+        code = {**s5p_numerics.s5n_pseudo.code_digests(),
+                "s5e_trace.py": data.common.sha256_file(Path(s5e_trace.__file__)),
+                "s5p_numerics.py": data.common.sha256_file(Path(s5p_numerics.__file__))}
+        meta = data.meta_array({"seconds_unfold": 1, "input_npz_sha256": signal_sha,
+                                "bkg_dump_sha256": bkg_sha, "code_sha256": code})
+        product = {"xsec_flat": xs.ravel(), "shape": np.array(shape), "meta": meta}
+        ref = {**product, "xsec_flat": 2 * xs.ravel()} if changed_ref else product
+        ref_sha = data.common.write_npz_x(reference, ref)
+        name = "data_b-_j-.npz"
+        roster = self.root / "roster.tsv"
+        roster.write_text("ensemble\tcontent\tfile_name\tsha256\n"
+                          f"central (CV) result\tfine-grid unfold\t{name}\t{ref_sha}\n")
+
+        # The world, for tests that run a second attempt on it (the reference-free tests).
+        self.world = SimpleNamespace(signal=signal, signal_sha=signal_sha, background=background, bkg_sha=bkg_sha,
+                                     task=task, product=product, name=name, xs=xs, pushes=pushes, inputs=inputs,
+                                     code=code, writer_calls=0)
+        cli = self.cli(out)
+        cli[cli.index("--expect-reference-sha256") + 1] = ref_sha
+        cli.extend(["--roster", str(roster), "--expect-roster-sha256", data.common.sha256_file(roster)])
+        return self.run_world(cli, dtype)
+
+    def run_world(self, cli, dtype, product=None):
+        w = self.world
+
+        def unfold(d):
+            return w.xs, s5c_unfold.onc.omnifold_loop()[1]
+
+        def writer(argv):
+            w.writer_calls += 1
+            s5c_unfold.unfold(w.inputs)
+            writer_out = Path(argv[argv.index("--out") + 1])
+            data.common.write_npz_x(writer_out / w.name, w.product if product is None else product)
+            return 0
+
+        with patch.object(s5p_numerics, "main", writer), \
+                patch.object(s5c_unfold, "unfold", unfold), \
+                patch.object(s5c_unfold.onc, "omnifold_loop", return_value=(None, w.pushes)), \
+                contextlib.redirect_stderr(io.StringIO()):
+            return data.main([*cli, "--dtype", dtype])
+
+
+
+class DataTests(World, unittest.TestCase):
     def test_existing_out_is_untouched(self):
         out = self.root / "attempt"
         out.mkdir()
@@ -315,73 +397,6 @@ class DataTests(unittest.TestCase):
         with self.assertRaisesRegex(data.Stop, "cov2d protected"):
             data.read_pins("s5p_universe", args, metadata, {}, (weights,))
 
-    def synthetic_attempt(self, out, dtype, changed_ref=False, lossy=False):
-        edges = [np.asarray(s1.FINE[axis], float) for axis in s1.AXES]
-        coords = np.array([[.072, 2.3, .05, .1, .5], [1., 2.3, .05, .1, .5],
-                           [.080, 2.3, .05, .1, .5]], dtype=np.float32)
-        mask = np.array([True, False, True])
-        prior = np.array([1.25, 0., 2.5])
-        pushes = np.array([1.123456789, 2.547831012] if lossy else [1.5, 2.5])
-        shape = tuple(len(edge) - 1 for edge in edges)
-        inputs = {"MCgen": coords, "pass_truth": mask, "pass_reco": mask, "w_truth": prior,
-                  "edges": edges, "denom_nd": np.ones(shape), "flux": np.ones(shape[0]),
-                  "data_pot": 1., "n_nucleons": 1.}
-        maps = data.evw.driver_maps(inputs, pushes * prior[mask], prior[mask], coords[mask],
-                                    xsec_nd.extract_cross_section_nd)
-        signal, table_path, reference = [self.root / f"{name}.npz" for name in ("input", "table", "reference")]
-        signal_sha = data.common.write_npz_x(signal, {
-            "MCgen": coords, "pass_truth": mask, "pass_reco": mask, "w_truth": prior, "nedges": np.array(len(edges)),
-            **{f"edges_{i}": edge for i, edge in enumerate(edges)},
-        })
-        background = self.root / "background.npz"
-        bkg_sha = data.common.write_npz_x(background, {"x": np.array([0.])})
-        task = self.root / "argv.json"
-        task.write_text(json.dumps(["--npz", str(signal), "--bkg", str(background),
-                                    "--expect-npz-sha256", signal_sha, "--expect-bkg-sha256", bkg_sha,
-                                    "--construction", "data", "--pairs=-:-", "--tag", "data",
-                                    "--out", str(self.root / "unused-out")]))
-        table_cli = ["--writer", "s5p_numerics", "--argv-json", str(task), "--make-table",
-                     "--table", str(table_path), "--out-root", str(self.root)]
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(data.main(table_cli), 0)
-            digest = data.common.sha256_file(table_path)
-            self.assertEqual(data.main(table_cli), 8)
-            self.assertEqual(data.common.sha256_file(table_path), digest)
-        with np.load(table_path, allow_pickle=False) as arrays:
-            # EVW5D's key: the MCgen index of each pass_truth row (mask [T, F, T]).
-            np.testing.assert_array_equal(arrays["entry"], [0, 2])
-        xs = maps["xs"]
-        code = {**s5p_numerics.s5n_pseudo.code_digests(),
-                "s5e_trace.py": data.common.sha256_file(Path(s5e_trace.__file__)),
-                "s5p_numerics.py": data.common.sha256_file(Path(s5p_numerics.__file__))}
-        meta = data.meta_array({"seconds_unfold": 1, "input_npz_sha256": signal_sha,
-                                "bkg_dump_sha256": bkg_sha, "code_sha256": code})
-        product = {"xsec_flat": xs.ravel(), "shape": np.array(shape), "meta": meta}
-        ref = {**product, "xsec_flat": 2 * xs.ravel()} if changed_ref else product
-        ref_sha = data.common.write_npz_x(reference, ref)
-        name = "data_b-_j-.npz"
-        roster = self.root / "roster.tsv"
-        roster.write_text("ensemble\tcontent\tfile_name\tsha256\n"
-                          f"central (CV) result\tfine-grid unfold\t{name}\t{ref_sha}\n")
-
-        def unfold(d):
-            return xs, s5c_unfold.onc.omnifold_loop()[1]
-
-        def writer(argv):
-            s5c_unfold.unfold(inputs)
-            writer_out = Path(argv[argv.index("--out") + 1])
-            data.common.write_npz_x(writer_out / name, product)
-            return 0
-
-        cli = self.cli(out)
-        cli[cli.index("--expect-reference-sha256") + 1] = ref_sha
-        cli.extend(["--roster", str(roster), "--expect-roster-sha256", data.common.sha256_file(roster)])
-        with patch.object(s5p_numerics, "main", writer), \
-                patch.object(s5c_unfold, "unfold", unfold), \
-                patch.object(s5c_unfold.onc, "omnifold_loop", return_value=(None, pushes)), \
-                contextlib.redirect_stderr(io.StringIO()):
-            return data.main([*cli, "--dtype", dtype])
-
     def test_binding_mismatch_leaves_only_stop(self):
         out = self.root / "out"
         self.assertEqual(self.synthetic_attempt(out, "float32", changed_ref=True), 8)
@@ -471,6 +486,230 @@ class DataTests(unittest.TestCase):
         self.assertFalse(run["controls"]["C-F"]["pass"])
         self.assertTrue(run["controls"]["C-FLOW"]["pass"])
         self.assertEqual([path.name for path in (out / "product").iterdir()], ["data_b-_j-.npz"])
+
+
+
+class ReferenceFreeTests(World, unittest.TestCase):
+    """The reference-free mode (declaration §0.1, §7 item 5; design note reference-free-20261209/DESIGN.md)."""
+
+    def setUp(self):
+        super().setUp()
+        val = self.root / "validation"
+        self.assertEqual(self.synthetic_attempt(val, "float64"), 0)   # the class's passing 135 validation
+        self.val_done = val / data.DONE
+        # C-INPUT's receipts are tracked files of the wrapper checkout: a small git repository stands in for it.
+        self.repo = self.root / "repo"
+        (self.repo / "receipts").mkdir(parents=True)
+        self.receipt = self.repo / "receipts" / "binding.txt"
+        self.receipt.write_text(f"{self.world.signal_sha}  input.npz\n{self.world.bkg_sha}  background.npz\n")
+        import subprocess
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        subprocess.run(["git", "-C", str(self.repo), "add", "receipts/binding.txt"], check=True)
+        self.table = self.root / "table139.npz"
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(data.main(["--writer", "s5p_numerics", "--argv-json", str(self.world.task),
+                                        "--make-table", "--definition", "139", "--table", str(self.table),
+                                        "--out-root", str(self.root)]), 0)
+        self.entries = [{"name": "input.npz", "sha256": self.world.signal_sha, "receipt": "receipts/binding.txt"},
+                        {"name": "background.npz", "sha256": self.world.bkg_sha, "receipt": "receipts/binding.txt"}]
+        self.rows = [("139", "central (CV) result", "s5p_numerics", "data_b-_j-", self.argv_sha())]
+
+    def argv_sha(self):
+        return data.common.sha256_file(self.world.task)
+
+    def free_cli(self, out, definition="139", manifest_doc=None, rows=None, val_sha=None, extra=()):
+        manifest = self.root / "inputs.json"
+        manifest.write_text(json.dumps(manifest_doc or {"schema": "ensemble-inputs/1", "definition": definition,
+                                                        "inputs": self.entries}))
+        roster = self.root / "free-roster.tsv"
+        lines = ["# ensemble-roster/1", "\t".join(data.common.ROSTER_COLUMNS)]
+        lines += ["\t".join(row) for row in (self.rows if rows is None else rows)]
+        roster.write_text("\n".join(lines) + "\n")
+        return ["--writer", "s5p_numerics", "--argv-json", str(self.world.task), "--reference-free",
+                "--definition", definition, "--input-manifest", str(manifest),
+                "--expect-input-manifest-sha256", data.common.sha256_file(manifest),
+                "--validation", str(self.val_done),
+                "--expect-validation-sha256", val_sha or data.common.sha256_file(self.val_done),
+                "--roster", str(roster), "--expect-roster-sha256", data.common.sha256_file(roster),
+                "--table", str(self.table), "--out", str(out), "--out-root", str(self.root),
+                "--producer-repo", str(data.REPO), *extra]
+
+    def run_free(self, cli, dtype="float64", product=None):
+        with patch.object(data, "RECEIPT_REPO", self.repo):
+            return self.run_world(cli, dtype, product)
+
+    def stopped_before_the_writer(self, cli, needle):
+        out = Path(cli[cli.index("--out") + 1])
+        calls = self.world.writer_calls
+        self.assertEqual(self.run_free(cli), 8)
+        self.assertEqual([p.name for p in out.iterdir()], ["STOP.json"])
+        self.assertIn(needle, json.loads((out / "STOP.json").read_text())["error"])
+        self.assertEqual(self.world.writer_calls, calls, "the writer ran before the refusal")
+
+    def forge_validation(self, verdict="PASS", **fields):
+        """Re-publish the validation through publish_verdict with run.json fields changed: a self-consistent chain."""
+        out = self.val_done.parent
+        run = json.loads((out / "run.json").read_text())
+        marker = json.loads(self.val_done.read_text())
+        digests = {k: d for k, d in marker["products"].items() if k != "run.json"}
+        for name in ("run.json", "SHA256SUMS", data.DONE):
+            (out / name).unlink()
+        run.update(fields)
+        run.pop("peak_rss_kib", None)
+        data.publish_verdict(out, run, digests, verdict)
+
+    def test_a_reference_free_member_passes_with_its_records(self):
+        out = self.root / "free"
+        cli = self.free_cli(out)
+        self.assertEqual(self.run_free(cli), 0)
+        run = json.loads((out / "run.json").read_text())
+        self.assertEqual((run["mode"], run["definition"], run["verdict"]), ("reference-free", "139", "PASS"))
+        manifest_sha = cli[cli.index("--expect-input-manifest-sha256") + 1]
+        self.assertEqual(run["input_manifest_sha256"], manifest_sha)
+        self.assertEqual(run["validation"]["sha256"], data.common.sha256_file(self.val_done))
+        self.assertNotIn("C-BIND", run["controls"])
+        for control in ("C-CAPTURE", "C-SAMECODE", "C-INPUT", "C-REHASH", "C-F", "C-UNION (b)", "C-LINK"):
+            self.assertTrue(run["controls"][control]["pass"], control)
+        self.assertEqual(run["input_receipts"], {"input.npz": "receipts/binding.txt",
+                                                 "background.npz": "receipts/binding.txt"})
+        marker = json.loads((out / data.DONE).read_text())
+        for rel in ("product/ensemble-columns/data_b-_j-.w.npz", "product/ensemble-union/data_b-_j-.union.npz"):
+            with np.load(out / rel, allow_pickle=False) as arrays:
+                meta = json.loads(str(arrays["meta"]))
+            self.assertEqual((meta["definition"], meta["input_manifest_sha256"]), ("139", manifest_sha), rel)
+            self.assertEqual(data.common.sha256_file(out / rel), marker["products"][rel])
+
+    def test_the_reproduction_mode_writes_no_manifest_digest(self):
+        val = self.val_done.parent
+        run = json.loads((val / "run.json").read_text())
+        self.assertEqual((run["mode"], run["definition"]), ("reproduction", "135"))
+        self.assertEqual(run["wrapper_code_sha256"], data.wrapper_code_digests())
+        self.assertEqual(run["reference_code_sha256"], self.world.code)
+        for rel in ("product/ensemble-columns/data_b-_j-.w.npz", "product/ensemble-union/data_b-_j-.union.npz"):
+            with np.load(val / rel, allow_pickle=False) as arrays:
+                self.assertNotIn("input_manifest_sha256", json.loads(str(arrays["meta"])))
+
+    def test_c_input_refusals_stop_before_the_writer(self):
+        e = self.entries
+        cases = [
+            ("another definition", dict(manifest_doc={"schema": "ensemble-inputs/1", "definition": "135",
+                                                      "inputs": e}), "definition '135'"),
+            ("a read with no entry", dict(manifest_doc={"schema": "ensemble-inputs/1", "definition": "139",
+                                                        "inputs": e[:1]}), "matches 0"),
+            ("two entries for one read", dict(manifest_doc={"schema": "ensemble-inputs/1", "definition": "139",
+                                                            "inputs": [*e, {**e[1], "name": f"{self.root.name}/"
+                                                                            "background.npz"}]}), "matches 2"),
+            ("a 139 pin with no receipt", dict(manifest_doc={"schema": "ensemble-inputs/1", "definition": "139",
+                                                             "inputs": [e[0], {**e[1], "receipt": None}]}),
+             "cites no binding receipt"),
+            ("an untracked receipt", dict(manifest_doc={"schema": "ensemble-inputs/1", "definition": "139",
+                                                        "inputs": [e[0], {**e[1], "receipt": "receipts/x.txt"}]}),
+             "not a tracked regular file"),
+            ("a manifest digest not the argv's", dict(manifest_doc={"schema": "ensemble-inputs/1", "definition": "139",
+                                                                    "inputs": [e[0], {**e[1], "sha256": "c" * 64}]}),
+             "C-INPUT: the producer argv"),
+        ]
+        (self.repo / "receipts" / "x.txt").write_text(self.world.bkg_sha)
+        for case, kw, needle in cases:
+            with self.subTest(case=case):
+                self.stopped_before_the_writer(self.free_cli(self.root / case.replace(" ", "-"), **kw), needle)
+
+    def test_a_receipt_that_does_not_record_the_pin(self):
+        self.receipt.write_text(f"{self.world.signal_sha}  input.npz\n")
+        self.stopped_before_the_writer(self.free_cli(self.root / "free"), "does not record background.npz")
+
+    def test_a_wrong_manifest_digest(self):
+        cli = self.free_cli(self.root / "free")
+        cli[cli.index("--expect-input-manifest-sha256") + 1] = "c" * 64
+        self.stopped_before_the_writer(cli, "C-PINS")
+
+    def test_c_samecode_refusals_stop_before_the_writer(self):
+        cases = [
+            ("another wrapper sha", dict(wrapper_code_sha256={"ensemble_data.py": "c" * 64}), "wrapper sha256"),
+            ("another writer", dict(writer="s5p_universe"), "writer"),
+            ("a 139 validation", dict(definition="139"), "definition"),
+            ("a reference-free validation", dict(mode="reference-free"), "mode"),
+            ("a failed C-BIND", dict(controls={"C-BIND": {"pass": False}}), "C-BIND"),
+            ("a run before this revision", dict(wrapper_code_sha256=None), "wrapper sha256"),
+            ("no producer code set", dict(reference_code_sha256={}), "no producer code set"),
+            ("another class", dict(data_classes=["C_stat set A"]), "not of the class"),
+        ]
+        original = {name: (self.val_done.parent / name).read_bytes() for name in ("run.json", "SHA256SUMS", data.DONE)}
+        for case, fields, needle in cases:
+            with self.subTest(case=case):
+                self.forge_validation(**fields)
+                self.stopped_before_the_writer(self.free_cli(self.root / case.replace(" ", "-")), needle)
+                for name, raw in original.items():
+                    (self.val_done.parent / name).write_bytes(raw)
+
+    def test_a_validation_that_failed_or_is_not_the_pinned_one(self):
+        self.stopped_before_the_writer(self.free_cli(self.root / "pin", val_sha="c" * 64), "not the pinned done marker")
+        self.forge_validation(verdict="FAIL")
+        self.stopped_before_the_writer(self.free_cli(self.root / "fail"), "verdict PASS")
+
+    def test_roster_refusals_stop_before_the_writer(self):
+        row = self.rows[0]
+        cases = [
+            ("an argv not frozen", [(*row[:4], "c" * 64)], "not exactly one row"),
+            ("a repeated row", [row, row], "malformed or repeated"),
+            ("a row of another definition", [("135", *row[1:])], "not exactly one row"),
+            ("a class the writer does not serve", [(row[0], "universes", *row[2:])], "not a data class"),
+        ]
+        for case, rows, needle in cases:
+            with self.subTest(case=case):
+                self.stopped_before_the_writer(self.free_cli(self.root / case.replace(" ", "-"), rows=rows), needle)
+
+    def test_a_135_member_with_a_saved_reference_is_refused(self):
+        # data_b-_j-.npz is the 135 release's central value (RELEASE-MANIFEST.tsv): it runs C-BIND.
+        self.rows = [("135", *self.rows[0][1:])]
+        entries = [{**entry, "receipt": None} for entry in self.entries]
+        cli = self.free_cli(self.root / "free", definition="135",
+                            manifest_doc={"schema": "ensemble-inputs/1", "definition": "135", "inputs": entries})
+        self.stopped_before_the_writer(cli, "C-NOREF")
+
+    def test_a_product_on_another_code_set_or_inputs_stops(self):
+        for case, change, needle in (("code", {"code_sha256": {**self.world.code, "s5p_numerics.py": "c" * 64}},
+                                      "C-SAMECODE"),
+                                     ("inputs", {"bkg_dump_sha256": "c" * 64}, "C-INPUT")):
+            with self.subTest(case=case):
+                meta = {**json.loads(str(self.world.product["meta"])), **change}
+                product = {**self.world.product, "meta": data.meta_array(meta)}
+                out = self.root / case
+                self.assertEqual(self.run_free(self.free_cli(out), product=product), 8)
+                self.assertIn(needle, json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_side_file_changed_after_its_record_fails(self):
+        real = Path.rename
+
+        def rename(path, target):
+            result = real(path, target)
+            if str(target).endswith(".union.npz"):
+                with open(target, "ab") as stream:
+                    stream.write(b"\0")
+            return result
+
+        out = self.root / "free"
+        with patch.object(data.Path, "rename", rename):
+            self.assertEqual(self.run_free(self.free_cli(out)), 3)
+        run = json.loads((out / "run.json").read_text())
+        self.assertEqual(run["verdict"], "FAIL")
+        self.assertEqual(run["controls"]["C-REHASH"]["changed"], ["product/ensemble-union/data_b-_j-.union.npz"])
+
+    def test_the_cli_keeps_the_modes_apart(self):
+        free = self.free_cli(self.root / "free")
+        cases = [
+            ("a reference", [*free, "--reference", "r.npz", "--expect-reference-sha256", "a" * 64]),
+            ("a relocation", [*free, "--relocation", "r.json"]),
+            ("no definition", [arg for i, arg in enumerate(free)
+                               if arg != "--definition" and free[i - 1] != "--definition"]),
+            ("manifest options without the mode", [*self.cli(self.root / "x"), "--input-manifest", "m.json"]),
+            ("a 139 reproduction on the default roster", [*self.cli(self.root / "y"), "--definition", "139"]),
+        ]
+        for case, argv in cases:
+            with self.subTest(case=case), contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit) as raised:
+                data.parse_cli(argv)
+            self.assertEqual(raised.exception.code, 2)
 
 
 if __name__ == "__main__":
