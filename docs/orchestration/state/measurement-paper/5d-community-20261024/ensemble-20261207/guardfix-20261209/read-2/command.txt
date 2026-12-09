@@ -1,0 +1,4 @@
+account: codex-school (CODEX_HOME=/Users/josephbailey/.codex-school), model gpt-6.2-sol, effort high, sandbox read-only
+cwd: /Users/josephbailey/ensemble-guardfix-wt, branch fix/ensemble-guard-roots-20261209, base 125bfe45511cc757929ddf0deb3d5aa304a74345, HEAD 9418894ea38e0bb12fbbf011237939648fba0924
+start=2026-12-09T16:24:28Z
+rc=0 end=2026-12-09T16:30:42Z

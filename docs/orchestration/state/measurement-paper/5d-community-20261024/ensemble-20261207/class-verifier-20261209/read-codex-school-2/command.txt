@@ -1,0 +1,6 @@
+#!/bin/bash
+S=/private/tmp/claude-501/s/598715867534/scratchpad/read-classver-2
+echo "start=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > $S/run.txt
+CODEX_HOME=$HOME/.codex-school /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $S/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $S/report.txt "$(cat $S/prompt.txt)" </dev/null >$S/stdout.txt 2>$S/stderr.txt
+rc=$?
+echo "rc=$rc" >> $S/run.txt; echo "end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> $S/run.txt

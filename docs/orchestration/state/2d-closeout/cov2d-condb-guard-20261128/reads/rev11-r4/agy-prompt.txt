@@ -1,0 +1,83 @@
+# Code-correctness review: rev 11 r4 of a research group's job-window bookkeeping (diff r3 -> r4)
+
+You are a careful code reviewer for a physics analysis group. Read only the files in this directory. Do not run anything
+that uses the network or touches ~/.cov2d. You may run the local tests; they work in temporary directories.
+
+## What this code is
+This is the same tool you reviewed at r3; your r3 report is `r3-report.md`. In short:
+- `cov2d-window-guard.sh` checks a shared supercomputer account's resources before one of the group's own scripts
+  submits work. It then records a "window" (a 6-line block) in a lock file. Several windows may be open at once. It
+  refuses a new window if the summed reservations would go below fixed floors.
+- `cov2d-window-release.sh` closes a window and records the batch jobs the window started.
+- `cov2d_overlap_set.py` lists the windows that overlapped in time.
+- `cov2d_ssh_gate.py` is a linter. It checks that the group's shell scripts connect to the cluster with settings that do
+  not reuse a shared connection.
+- `files/README-rev11-section.md` is the design handoff text.
+
+## What r4 changes (diffs r3 -> r4 are in `diffs/`, full files in `files/`)
+Your r3 findings and the r4 fix for each:
+1. Registry read error at the sum (BLOCKER). The sum's registry and ledger reads now run before the pipeline. Their
+   exit status is checked; a read error or a malformed row refuses. Release now appends the registry rows BEFORE it
+   rewrites the lock, so a job's reserve is never missing from both.
+2. Token check read error (MAJOR). awk's exit status is split: 0 = used, 1 = absent, anything else refuses.
+3. OUTFILE paths (MAJOR). `.` and `..` components are refused in OUTFILE and FENCE_OUT. OUTFILE is created as follows:
+   a mktemp in its directory is opened on fd 7, then hard-linked to the name (link fails on any existing entry,
+   including a FIFO), then the temp name is removed. Every write goes to fd 7. Before OUTFILE is read back, the name
+   must still be the same inode.
+4. TERM after the HELD rename (MAJOR). From the HELD write to `exit 0`, INT/TERM/HUP are ignored. The release ignores
+   signals during its writes.
+5. ssh gate:
+   - Every use of a bound variable is checked as the binding's words followed by the words after the use. The checker
+     no longer keeps separate "safe" and "unsafe" variable sets.
+   - Bindings count only outside quoted text. Bindings to bindings are followed (`SSH2="$SSH ..."`).
+   - Segments are also cut at `(`. A segment cut inside a quoted `$( )` is read with its quote closed, but only when the
+     whole line's quotes balance.
+   - Quoted tool paths may contain spaces. `$HOME/bin/ssh` and `\ssh` are found.
+   - An `-o` value off the KEY=VALUE / KEY VALUE grammar is unsafe (covers `$'...'`).
+   - Any array reference other than `"${A[@]}"` gives the tool alone.
+   - "Two connections" stays allowed by design: the r3 prompt's "exactly one connection" was my error, and counting
+     connections is a separate fence's job. Please do not report it again.
+6. Things r4 found itself:
+   - OpenSSH parses options after the destination (ssh.c re-runs getopt after the host). So
+     `ssh -o ControlPath=none host -S /tmp/sock cmd` was a miss in r3. r4 reads options up to the command; options after
+     the host can make it unsafe but never safe.
+   - `SSH=ssh; $SSH host` was a miss in r3: the binding regex did not allow `;` after the tool.
+   - The cut at `)` inside a quoted remote command made r3 STOP on 12 real, safe launchers. The quote closing fixes that.
+7. The wrapper now checks the fence output for CLEAR and hashes it from one private copy. That makes the release's own
+   fence checks redundant, and that mutant is declared equivalent.
+8. Tests and mutants:
+   - Harness section R13 (end of wl-harness-r11.sh) has one case per fix. 25 of its checks fail on the r3 bytes (R13i, j and l pass on r3: they exist to kill mutants).
+   - R12 now asserts that the pause was reached and that the refusal came from the sum.
+   - Helper tests have 25 new gate cases.
+   - The mutant driver: the stale strings were renewed, 30 mutants were added (generated from exact substrings), the
+     crashing "quoted bindings" mutant was fixed, and the declarations were rewritten per your r3 review.
+   - The 47 gate/overlap mutants were all killed in a local run. The wrapper/release mutants run in a later campaign.
+   - Results at staging: test-r11.out 472/472, test-helpers.out 132/132, harness.txt 320/320, r11-fast.txt 250/250.
+
+## What to report (rank BLOCKER > MAJOR > MINOR; cite file:line; give a reproducing input)
+1. Each of your r3 findings: FIXED, PARTLY FIXED (say what is left), or NOT FIXED.
+2. Any regression r4 introduces, especially:
+   - a window held that the lock or ledger does not show;
+   - a sum that leaves out a reservation;
+   - a mutex left behind;
+   - a script the linter now passes that would use a shared connection or a proxy;
+   - a real, safe launcher the linter now refuses.
+3. The DECLARED list in mutate_rev11_wrapper.py: is each reason honest?
+4. Tests that would still pass if one r4 fix were reverted.
+
+Do not report style. End with a one-line verdict: ACCEPT, ACCEPT WITH MINOR, or REVISE.
+
+## Reader setup (this run)
+You are reader gemini-4-hydrogen-high. READ-ONLY: do not create, modify or delete any file anywhere; print your whole
+report to stdout only. The inputs are copies in this directory: files/, diffs/, r3-report.md.
+An earlier reader of r4 was cut off before writing a report. Its probes found these, which I already know and will fix;
+do not repeat them, look for anything else:
+- linter: options after a quoted "$( )" are not read: `ssh -S none -p "$(printf 22)" -J jump host true` and
+  `ssh -S none "$(printf host)" -J jump true` pass (the segment is cut at the "(").
+- linter: an `-e` inside another option's value is taken as rsync's -e: `rsync -a x h:y --exclude="foo -e 'ssh -S none' bar"`
+  passes; and `scp -S /tmp/wrapper` (scp's -S names the program scp runs) passes.
+- linter, safe input refused: `-o User=alice\(test\)`, `rsync -ae '...'`, `rsync -e "'/a b/ssh' -S none"`, a remote command
+  quoted over several lines, `echo "$SSH"`, `"${SSH[1]}"`, a heredoc body.
+- wrapper: a malformed TERMINAL row (`123:job trailing`) still marks the job terminal; a registry replaced by a directory
+  mid-run; OUTFILE read back by name after the inode check; a symlinked OUTFILE parent swapped mid-run; a stray temp
+  OUTFILE name left by a TERM after the link; the watchdog's sleep outlives the wrapper.
