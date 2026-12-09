@@ -1,0 +1,3 @@
+model: gpt-6.2-sol
+provider: openai
+reasoning effort: high

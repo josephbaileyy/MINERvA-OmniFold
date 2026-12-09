@@ -1,0 +1,334 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:25Z",
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+  "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "expect": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "size": 4825716683,
+  "seconds": 4.0,
+  "end": "2026-12-08T18:49:29Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:29Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_bkgw.npy",
+  "sha256": "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956",
+  "expect": "4f207f4600027a5878f43c8bcd88e13e0698c8fa45cb2435be23c0076f30f956",
+  "size": 2486316,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:29Z"
+ },
+ {
+  "step": "verify-02",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:29Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_denom_nd.npy",
+  "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "expect": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "size": 526976,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:29Z"
+ },
+ {
+  "step": "verify-03",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:29Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_wr.npy",
+  "sha256": "745de05b51596960edf3523a2ac68345a536cdec0a909049304433640cd9ad18",
+  "expect": "745de05b51596960edf3523a2ac68345a536cdec0a909049304433640cd9ad18",
+  "size": 131396540,
+  "seconds": 0.2,
+  "end": "2026-12-08T18:49:29Z"
+ },
+ {
+  "step": "verify-04",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:29Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Neutron_0_wt.npy",
+  "sha256": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "expect": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "size": 131396540,
+  "seconds": 0.3,
+  "end": "2026-12-08T18:49:29Z"
+ },
+ {
+  "step": "verify-05",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:29Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_0_bkgw.npy",
+  "sha256": "398583a19786a933df8252122d967007fc7c8e448b14e8d135bf30a934f2a9db",
+  "expect": "398583a19786a933df8252122d967007fc7c8e448b14e8d135bf30a934f2a9db",
+  "size": 2486316,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:29Z"
+ },
+ {
+  "step": "verify-06",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:29Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_0_denom_nd.npy",
+  "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "expect": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "size": 526976,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:29Z"
+ },
+ {
+  "step": "verify-07",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:29Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_0_wr.npy",
+  "sha256": "76dc0d33de858f26da462cbce0b2d93930b723f474dca9cc91485ba49818fc5f",
+  "expect": "76dc0d33de858f26da462cbce0b2d93930b723f474dca9cc91485ba49818fc5f",
+  "size": 131396540,
+  "seconds": 0.3,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-08",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_0_wt.npy",
+  "sha256": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "expect": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "size": 131396540,
+  "seconds": 0.2,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-09",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_1_bkgw.npy",
+  "sha256": "c95f59bb6f925a86d0f429a1eb955d19a5414ddcdcc91f6ac654869e39b81637",
+  "expect": "c95f59bb6f925a86d0f429a1eb955d19a5414ddcdcc91f6ac654869e39b81637",
+  "size": 2486316,
+  "seconds": 0.1,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-10",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_1_denom_nd.npy",
+  "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "expect": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "size": 526976,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-11",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_1_wr.npy",
+  "sha256": "2a9dbadc40ecac636d457055c9f53a8f22eaf93ee7fa48124eaf6e21232f2fd0",
+  "expect": "2a9dbadc40ecac636d457055c9f53a8f22eaf93ee7fa48124eaf6e21232f2fd0",
+  "size": 131396540,
+  "seconds": 0.2,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-12",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Pion_1_wt.npy",
+  "sha256": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "expect": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "size": 131396540,
+  "seconds": 0.2,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-13",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_0_bkgw.npy",
+  "sha256": "e69b6a2336155e10f6be4d3836113a138a101ddf11da45c95cf194f0eafc61f5",
+  "expect": "e69b6a2336155e10f6be4d3836113a138a101ddf11da45c95cf194f0eafc61f5",
+  "size": 2486316,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-14",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_0_denom_nd.npy",
+  "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "expect": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "size": 526976,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:30Z"
+ },
+ {
+  "step": "verify-15",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:30Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_0_wr.npy",
+  "sha256": "bb074b8ce9f1ae8b4754f6aa622f21153b158e89730620b27a00167ac10a47d1",
+  "expect": "bb074b8ce9f1ae8b4754f6aa622f21153b158e89730620b27a00167ac10a47d1",
+  "size": 131396540,
+  "seconds": 0.2,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-16",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_0_wt.npy",
+  "sha256": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "expect": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "size": 131396540,
+  "seconds": 0.2,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-17",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_1_bkgw.npy",
+  "sha256": "eaccb0dcfeff1590647eccbd938cafb579a61cd441d9b6fa28ce5ad4fb6753c2",
+  "expect": "eaccb0dcfeff1590647eccbd938cafb579a61cd441d9b6fa28ce5ad4fb6753c2",
+  "size": 2486316,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-18",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_1_denom_nd.npy",
+  "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "expect": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "size": 526976,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-19",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_1_wr.npy",
+  "sha256": "f514fc8600d5f70828563c8e84a54963a382362a8afc8288928b939c981819cf",
+  "expect": "f514fc8600d5f70828563c8e84a54963a382362a8afc8288928b939c981819cf",
+  "size": 131396540,
+  "seconds": 0.2,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-20",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/GEANT_Proton_1_wt.npy",
+  "sha256": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "expect": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "size": 131396540,
+  "seconds": 0.3,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-21",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/MinosEfficiency_1_bkgw.npy",
+  "sha256": "4dcf31a6af85f0c7a9559ff05fb385be0793b159e6783ab8de388058ddcbb4c0",
+  "expect": "4dcf31a6af85f0c7a9559ff05fb385be0793b159e6783ab8de388058ddcbb4c0",
+  "size": 2486316,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-22",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/MinosEfficiency_1_denom_nd.npy",
+  "sha256": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "expect": "166d840be15d7a122d7f894c161975faa8f778dd6bf068199f7acd7ec28434e1",
+  "size": 526976,
+  "seconds": 0.0,
+  "end": "2026-12-08T18:49:31Z"
+ },
+ {
+  "step": "verify-23",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:31Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/MinosEfficiency_1_wr.npy",
+  "sha256": "4d9f951c27a3a0e89028f6207c6aaadda95f367d0d036ba477a69728118b7903",
+  "expect": "4d9f951c27a3a0e89028f6207c6aaadda95f367d0d036ba477a69728118b7903",
+  "size": 131396540,
+  "seconds": 0.3,
+  "end": "2026-12-08T18:49:32Z"
+ },
+ {
+  "step": "verify-24",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:32Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2/MinosEfficiency_1_wt.npy",
+  "sha256": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "expect": "df9d872711db61ab10f15a07c510052452cfe9c001c618142897e1b3bc4f0396",
+  "size": 131396540,
+  "seconds": 0.3,
+  "end": "2026-12-08T18:49:32Z"
+ },
+ {
+  "step": "verify-25",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:32Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2/cv.npz",
+  "sha256": "a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd",
+  "expect": "a91ada468314a2183bdd77d17cbcee6ef6357c58dee7c7377838f38d758ea8cd",
+  "size": 2163649648,
+  "seconds": 2.0,
+  "end": "2026-12-08T18:49:34Z"
+ },
+ {
+  "step": "verify-26",
+  "kind": "verify",
+  "start": "2026-12-08T18:49:34Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "expect": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "size": 1548458731,
+  "seconds": 1.4,
+  "end": "2026-12-08T18:49:35Z"
+ },
+ {
+  "step": "copy-fu",
+  "kind": "tool",
+  "start": "2026-12-08T18:49:35Z",
+  "rc": 0,
+  "seconds": 4.6,
+  "end": "2026-12-08T18:49:40Z"
+ },
+ {
+  "step": "rerun-bkg",
+  "kind": "rerun",
+  "start": "2026-12-08T18:49:40Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane15/out/bkg/bkg_dump.npz": "5b60e47fe331a10f4d668cc0eb1d96b89bce1e5a724325f252d600434873537d"
+  },
+  "seconds": 69.6,
+  "end": "2026-12-08T18:50:49Z"
+ },
+ {
+  "step": "rerun-s1_prod_15",
+  "kind": "rerun",
+  "start": "2026-12-08T18:50:49Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane15/out/s1_prod_15/S1_GEANT_Neutron_0.npz": "0d25f96e9cf3bc879b5255655620064c825a711b3883e02c27e7ea162b2250f3",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane15/out/s1_prod_15/S1_GEANT_Pion_0.npz": "54d875b13fb730b3a13fcaa5cd4252d9fde71a4453555a7dd3d2da5b65c636f2",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane15/out/s1_prod_15/S1_GEANT_Pion_1.npz": "992f0f7d844e25caecd476cfad5bbe8abb2dbaa9898a6468d5915e327878887b",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane15/out/s1_prod_15/S1_GEANT_Proton_0.npz": "b8a1a8f2c36147c672f4e46eacee896170f3774393a419621518d44a26736939",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane15/out/s1_prod_15/S1_GEANT_Proton_1.npz": "641f60a0a826f779a5b4ccb418b2857073fd86e12c7810763af23158f2cbbf69",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane15/out/s1_prod_15/S1_MinosEfficiency_1.npz": "ca16772e9e1e553d7f070ac7d1891074edd154f331c6c2d36c2e4785dd7a20fd"
+  },
+  "seconds": 4243.4,
+  "end": "2026-12-08T20:01:33Z"
+ }
+]
