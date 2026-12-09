@@ -1,0 +1,67 @@
+DISPOSITIONS of read-codex-school-2: the delta read of rev 1 at e822da77, on codex-school (gpt-6.2-sol, high).
+Verdict NOT READY: BLOCKERS=6, MAJORS=4, MINORS=2. The report was committed UNREAD at 4cddf55b.
+The director's rule for this read: it is the last read under the cap. Each BLOCKER is fixed with a recorded
+disposition, and anything left goes to the director as a residual. The fixes are in FIX-STUDY-DECLARATION.md rev 1.1.
+limitation-resolver, 2026-12-09.
+
+BLOCKERS (all FIXED in rev 1.1)
+B1 finding 1 (release rule). G0 now releases only step (iii). Step (iv)'s T0 cells start only after G1 reads INPUT-
+   or SCORE-CROSSING-FIRST. Its T1 cells start after G2. On STRUCTURE-, LEAF-, UPDATE-FIRST or MIXED, all of (iv)
+   waits for the director. The 5 unfolds stay in one wave (the one-wave charge stands); on a G0 failure the jitter
+   products are discarded unread. §1.3 G0/G1, §8 calendar.
+B2 finding 4 (routes). S-MLP is placed as C4, after C3', and only with a passed C-REPEAT-DET pilot. §1.1: G5 entry
+   requires G3 PASS and either G4 PASS, or G4(a) PASS plus Joseph's exception recorded BEFORE the G5 trial. The next
+   candidate after any stop (gate FAIL, G5 FAIL, G7 FAIL, or the director ending a route) is the next in order
+   C1 -> C2 -> C3' -> C4.
+B3 finding 5 (G5 operands). §1.4 rewritten. The denominator is pinned (O9 RESOLVED): state/s5p/stage2/
+   stage2_receipt.json, sha256 0daa7cd8a677a38a9a489d033f5052e5a78d05b52abc3e968228131d462c2846,
+   study_N.N1_data.{J,H2,EW}.sigma_boot_rel (109 + 32 + 42 = 183 entries; R's 50-replica refit bootstrap on data).
+   Checked here:
+   - J median 0.3677% = the record's 0.368%;
+   - the median of sigma_num_rep^2/sigma_boot^2 on J recomputes to 0.36941 = the receipt's median_absorption.
+   Because s5e's per-functional data sigma is not committed (FD-STAB:156), G5 is DECLARED as a substitution: A3's
+   bars on s5p's 183 entries and sigma, not s5e's 153. A complete-operand rule (finite, non-zero base; sigma > 0;
+   one-to-one name mapping pinned at binding) gives INVALID before grading. J1-J3 must hold on what each role
+   received.
+B4 finding 14, the edge binding point. New §3.4. One edge set per member input, built ONCE from the unjittered,
+   un-resampled base construction (simulation rows, observed rows at count > 0, template rows at weight > 0).
+   - Pseudo-data sets are built in the prep steps of (iii) and (iv).
+   - The data set is built in its own edge-prep step, under a director's GO, before D-STRAD and G5. Its sha256 joins
+     the candidate's frozen configuration before G5.
+   - It is reused unchanged by every replica, jitter, permutation and probe, and never rebuilt.
+B5 finding 14, z and the loop. §3.2 corrected. signed_sample's observed rows are also clf1's measured matrix, so
+   replica drops reach the loop. Rev 1's "the loop's rows are not dropped" was WRONG. Equal z certifies only the
+   edge budget. New §3.5 binds PILOT-FB's effective-partition witnesses (G2, G3(a)-(c), identity, per-fit z) on every
+   fit of every graded T1 product, in G3, G4, G5 and (v). A failure makes the product PREMISE FAILED, and the gate it
+   feeds reads INVALID (the director rules). The cost is the +15% allowance, now applied to every T1 product (§8).
+B6 finding 26 (release criteria). §1.5: the release criteria are version 2's own, as bound for the base by
+   ENSEMBLE and the closure-and-coverage declaration, unchanged, applied to the fixed version on both definitions
+   and every class. Every validation run precedes release. ALL OR NONE: any family, writer or definition failing
+   means no release of the fixed version; v2 releases on the base. G7 allows no partial production (§1.3 G7).
+
+MAJORS
+M1 (G4 repair, median vs every cell; C3 label): FIXED. G4(c) requires EVERY worst cell <= 0.2; a zero denominator
+   reads INVALID. G4(b) is relabelled "nominal closure (s5e's A1)"; A2 is stated as not part of the screen.
+M2 (A3 seed and permutation population): FIXED. The clause runs on pseudo-experiment 800000 with s5e's committed
+   pseudo sigma (assess_receipt 84266e30), as A3 bound it. G5 = 3 data + 4 pseudo-data unfolds (§1.4, §8).
+M3 (D-STRAD "effective" and the "bound" wording): FIXED. It counts against the INTENDED bounds, with only the zero
+   bounds present for that role and feature; they are effective only where §3.5 holds. Two jitters are stated as
+   two sampled draws, not a bound over the range (§3.3).
+M4 (16,521 excludes the 139.57 leg and the coverage toys): FIXED in wording (§1.5, §8): the 471.82 is the 135 base
+   families only; the 139.57 leg and the coverage-toy family come on top, priced in ENSEMBLE. RESIDUAL R2 below.
+
+MINORS
+m1 (§2.2 "acts on no row" lacks the training condition): FIXED ("never a threshold AND changes no training-row
+   index").
+m2 (§0 "every row read at 34f11696"): FIXED. §0 names which lines were read at which sha; git diff 00eda69e
+   34f11696 on s5p_numerics, s5e_candidate, s5n_pseudo, omnifold_nn_core and unfold_2d_omnifold_unbinned is empty;
+   F0 rows 1-2 now cite s5e_candidate.py:59 plus ENSEMBLE's table.
+
+RESIDUALS for the director (no further read under the cap)
+R1 G5's substitution (s5p's 183 entries and sigma in place of s5e's 153 and uncommitted sigma) is declared, but no
+   reader has checked rev 1.1's text of it. The one-to-one mapping of the functional definitions onto the receipt's
+   entries is pinned at binding. If it cannot be made one to one, G5 cannot run without an amendment.
+R2 The fixed-estimator production price covers the 135 base families only (471.82 at unit). The 139.57 leg and the
+   coverage-toy family are ENSEMBLE's separate lines. The full fixed-scope price is taken from ENSEMBLE at G7.
+R3 Rev 1.1's new text (§1.4, §3.4, §3.5, §1.5) was not read by an independent reader. Per the director's rule, these
+   go to the director as this record of what changed, not to a third read.
