@@ -26,6 +26,13 @@ Per product, before the side file is written:
 * C-IDX: the rows' fine index (``s5e_trace.flat_index``, histogramdd's convention) gives, cell by cell, exactly the
   unweighted counts of ``np.histogramdd`` on the same rows and edges (integers: equality, not a tolerance).
 * C-UNION (a), for the result and, where present, the truth (``ensemble_common.check_union``).
+* C-UNION (b), for the result and, where present, the truth, after each C-UNION (a) (ENSEMBLE §5: on EVERY side file;
+  §6: on every member; the director's decision (A), 2026-12-09): ``ensemble_data.check_union_published``, a second
+  code path that sums the captured rows directly into MINERvA's 14 pT bins x p∥ x the three hadronic axes, with each
+  row's weight phi_f * w recomputed from the captured rows and fine cross section, never from the union histogram,
+  and compares it per hadronic cell with the union histogram's projection onto the same bins (``UNION_RTOL``). A
+  delta moved between two slivers of one fine pT bin keeps C-UNION (a) and fails here. Its result goes in the run
+  record's controls (``result_union_b``, ``truth_union_b``).
 A failure writes ``STOP-<product>.json`` in the side directory, no side file, and raises ``ensemble_common.Refused``,
 which ends the writer's job: the class is then incomplete (C-COMPLETE), reported unrepaired.
 
@@ -59,6 +66,23 @@ _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 import ensemble_common as ec  # noqa: E402
+
+
+def _import_union_published():
+    """``ensemble_data.check_union_published`` (C-UNION (b)), imported with ``sys.path`` restored afterwards.
+    ``ensemble_data`` puts the wrapper checkout's ``nd-unfolding``, ``evw5d`` and ``2d-unfolding`` first on
+    ``sys.path`` when it is imported (``ensemble_data.py:33-36``); left there, they would come before the producer
+    clone's directories for the writer's own (lazy) imports, against the producer-first deploy rule
+    (``producer_first``). The modules it loads (ensemble_common, evw5d) stay loaded."""
+    saved = list(sys.path)
+    try:
+        import ensemble_data
+    finally:
+        sys.path[:] = saved
+    return ensemble_data.check_union_published
+
+
+check_union_published = _import_union_published()
 
 SIDE_DIR = "ensemble-union"
 SIDE_SUFFIX = ".union.npz"
@@ -218,6 +242,9 @@ class UnionCapture:
         controls["result_union_a"] = ec.check_union(H, ue, xs, edges)
         if not controls["result_union_a"]["pass"]:
             raise ec.Refused(f"{product.name}: C-UNION (a) fails for the result {controls['result_union_a']}")
+        controls["result_union_b"] = check_union_published(H, ue, coords, w, fi, xs, edges)
+        if not controls["result_union_b"]["pass"]:
+            raise ec.Refused(f"{product.name}: C-UNION (b) fails for the result {controls['result_union_b']}")
         out_arrays["union_xsec"] = H
         if "xtrue_flat" in arrays:
             xt = np.asarray(arrays["xtrue_flat"], np.float64)
@@ -234,6 +261,9 @@ class UnionCapture:
             controls["truth_union_a"] = ec.check_union(Ht, ue, xt, edges)
             if not controls["truth_union_a"]["pass"]:
                 raise ec.Refused(f"{product.name}: C-UNION (a) fails for the truth {controls['truth_union_a']}")
+            controls["truth_union_b"] = check_union_published(Ht, ue, tc, tw, tfi, xt, edges)
+            if not controls["truth_union_b"]["pass"]:
+                raise ec.Refused(f"{product.name}: C-UNION (b) fails for the truth {controls['truth_union_b']}")
             out_arrays["union_xtrue"] = Ht
         for k, e in enumerate(ue):
             out_arrays[f"union_edges_{k}"] = np.asarray(e, np.float64)

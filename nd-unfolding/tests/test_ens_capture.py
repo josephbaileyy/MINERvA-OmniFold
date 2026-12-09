@@ -137,8 +137,9 @@ class Capture(unittest.TestCase):
                                      "union_edges_sha256", "fine_edges_sha256", "code_sha256"})  # nothing per-run
         self.assertEqual(c.written[0]["product_sha256"], ec.sha256_file(p))   # the raw sha: the run record only
         self.assertTrue(c.written[0]["controls"]["link"]["pass"])
-        for k in ("result_idx", "result_union_a", "truth_idx", "truth_union_a"):
+        for k in ("result_idx", "result_union_a", "result_union_b", "truth_idx", "truth_union_a", "truth_union_b"):
             self.assertTrue(c.written[0]["controls"][k]["pass"], k)          # verdicts: the run record
+            self.assertIn(k, c.written[0]["controls"])
         self.assertEqual(side["union_xsec"].shape, (17, 3, 2, 2, 2))
         # the published-grid projection of the result is finite and the union re-sums to the fine grid
         _, prod = ec.read_npz_hashed(p)
@@ -373,6 +374,132 @@ class Capture(unittest.TestCase):
         (self.out / "x").write_text("")
         with self.assertRaises(ec.Refused):
             cap.require_new_out(self.out)
+
+
+def sliver_pair(ue):
+    """Two union pT bins inside ONE fine pT bin, on either side of a published pT edge (a sliver pair)."""
+    m = ec.union_to_fine_pt(ue, EDGES)
+    pub = set(np.round(ec.PUB_PT, 12))
+    for i in range(len(m) - 1):
+        if m[i] == m[i + 1] and round(float(ue[0][i + 1]), 12) in pub:
+            return i, i + 1
+    raise AssertionError("no sliver pair in the union grid")
+
+
+def move_within_sliver_pair(H, ue):
+    """Move half of one union cell's integrated content to its sliver partner: the sum over the pair (C-UNION (a))
+    is unchanged, the two published bins are not (C-UNION (b))."""
+    i, j = sliver_pair(ue)
+    vol = ec.volume(ue)
+    U = np.asarray(H, np.float64) * vol
+    k = tuple(int(x) for x in np.argwhere(U[i] > 0)[0])
+    d = 0.5 * U[(i, *k)]
+    H = np.array(H, np.float64, copy=True)
+    H[(i, *k)] -= d / vol[(i, *k)]
+    H[(j, *k)] += d / vol[(j, *k)]
+    return H
+
+
+class UnionB(unittest.TestCase):
+    """C-UNION (b) in the production run path (ENSEMBLE §5, §6; the director's decision (A), 2026-12-09)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name) / "out"
+        self.inputs = make_inputs()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_one(self, truth=True):
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        with c.installed():
+            rc = writer(s5c, s5n, self.out, "p_g18_toy_1.npz", self.inputs, truth=truth)
+        return c, rc
+
+    def test_both_controls_pass_and_are_recorded(self):
+        c, rc = self.run_one()
+        self.assertEqual(rc, 0)
+        ctl = c.written[0]["controls"]
+        for k in ("result_union_b", "truth_union_b"):
+            self.assertTrue(ctl[k]["pass"], k)
+            self.assertLessEqual(ctl[k]["max_rel"], ec.UNION_RTOL)
+            self.assertEqual(ctl[k]["rtol"], ec.UNION_RTOL)
+
+    def test_the_call_is_made_for_the_result_and_the_truth(self):
+        """Fails if the C-UNION (b) call is removed from side(): one call per union histogram, on the captured rows."""
+        real, calls = cap.check_union_published, []
+
+        def spy(union, union_edges, coords, weights, fine_index, xsec_flat, fine_edges):
+            calls.append((np.shape(union), len(coords), len(weights), len(fine_index), np.asarray(xsec_flat).size))
+            return real(union, union_edges, coords, weights, fine_index, xsec_flat, fine_edges)
+        with mock.patch.object(cap, "check_union_published", spy):
+            c, rc = self.run_one(truth=True)
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(calls), 2)                                # the result, then the truth
+        n_result = c.written[0]["n_result_rows"]
+        n_truth = c.written[0]["n_truth_rows"]
+        self.assertEqual([x[1] for x in calls], [n_result, n_truth])
+        self.assertTrue(all(x[1] == x[2] == x[3] for x in calls))
+        self.out = Path(self.tmp.name) / "out2"
+        calls.clear()
+        with mock.patch.object(cap, "check_union_published", spy):
+            c, rc = self.run_one(truth=False)
+        self.assertEqual((rc, len(calls)), (0, 1))                     # no truth: the result only
+        self.assertNotIn("truth_union_b", c.written[0]["controls"])
+
+    def test_a_failing_verdict_stops_with_no_side_file(self):
+        for which in (0, 1):                                           # the result's call, then the truth's
+            with self.subTest(which=which):
+                self.out = Path(self.tmp.name) / f"out-fail-{which}"
+                real, n = cap.check_union_published, {"k": 0}
+
+                def failing(*args):
+                    res = real(*args)
+                    n["k"] += 1
+                    return dict(res, **{"pass": False}) if n["k"] == which + 1 else res
+                with mock.patch.object(cap, "check_union_published", failing), self.assertRaises(ec.Refused) as cm:
+                    self.run_one()
+                self.assertIn("C-UNION (b)", str(cm.exception))
+                p = self.out / "p_g18_toy_1.npz"
+                self.assertFalse(cap.side_path(p).exists())
+                self.assertIn("C-UNION (b)", json.loads(cap.stop_path(p).read_text())["why"])
+
+    def test_a_delta_moved_between_slivers_fails_b_not_a(self):
+        """The defect C-UNION (b) exists for: mass moved between two slivers of one fine pT bin. C-UNION (a) still
+        passes on the tampered histogram; C-UNION (b) refuses it, for the result and for the truth."""
+        for which in ("result", "truth"):
+            with self.subTest(which=which):
+                self.out = Path(self.tmp.name) / f"out-{which}"
+                real, n, seen = ec.union_histogram, {"k": 0}, {}
+
+                def tampered(coords, w, fi, xs, edges, flat, good_flat=None):
+                    H, ue = real(coords, w, fi, xs, edges, flat, good_flat=good_flat)
+                    n["k"] += 1
+                    if n["k"] == (1 if which == "result" else 2):
+                        H = move_within_sliver_pair(H, ue)
+                        seen["a"] = ec.check_union(H, ue, xs, edges)
+                    return H, ue
+                with mock.patch.object(ec, "union_histogram", tampered), self.assertRaises(ec.Refused) as cm:
+                    self.run_one()
+                self.assertTrue(seen["a"]["pass"])                     # C-UNION (a) cannot see it ...
+                self.assertIn(f"C-UNION (b) fails for the {which}", str(cm.exception))   # ... (b) refuses it
+                p = self.out / "p_g18_toy_1.npz"
+                self.assertFalse(cap.side_path(p).exists())
+                self.assertTrue(cap.stop_path(p).exists())
+
+    def test_the_import_leaves_sys_path_as_it_was(self):
+        """Importing ensemble_data for C-UNION (b) does not leave the wrapper checkout's directories first on
+        sys.path (the producer-first deploy rule)."""
+        import importlib
+        before = list(sys.path)
+        sys.modules.pop("ensemble_data", None)
+        importlib.reload(cap)
+        try:
+            self.assertEqual(sys.path, before)
+        finally:
+            sys.path[:] = before
 
 
 class Rerun(unittest.TestCase):
