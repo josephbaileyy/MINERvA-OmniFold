@@ -22,8 +22,10 @@ A0 float32 base (``runs/A0/rs1_A0_b-_j-.npz``); its digest must equal ``--rs1-ba
   inputs. The study's reading is the label all three pairs share, else MIXED.
 * **Structure, two definitions, both reported.** ``declared``: split features, thresholds as the model text writes
   them ({:.17g}), decision types and the tree topology (§2.2). ``bin_space``: the same, with each threshold replaced by
-  its bin-space index on the training rows (``fs_divergence_probe.threshold_bins``). The study's G1 reads ``declared``
-  unless the compute-director rules otherwise. ``bin_space`` is printed beside it.
+  its bin-space index on the training rows (``fs_divergence_probe.threshold_bins``). **G1's reading is ``bin_space``**
+  (step2/README.md, Amendment A1: the compute-director's pre-data ruling of 2026-12-09). Under the protocol jitter every
+  distinct value moves, so the literal threshold values move whatever the partition does, and the declared reading
+  could not test what it is meant to. ``declared`` is printed beside it as ``reading_declared``.
 
 MEASURES: the five traces. CANNOT AUTHORIZE: a remedy, the release of step (iii) or (iv) (the director reads G0 and G1
 against §1.3), or any change to the estimator.
@@ -51,6 +53,7 @@ BASES = ("fs2_base_a", "fs2_base_b")
 JITTERS = ("fs2_j1", "fs2_j2", "fs2_j3")
 PRODUCT = "fs2_b-_j{j}.npz"
 STRUCTURE_KEYS = ("num_leaves", "split_feature", "decision_type", "left_child", "right_child")
+PRIMARY = "bin_space (Amendment A1, the compute-director's pre-data ruling, 2026-12-09)"
 QUANTILES = (0.0, 0.001, 0.01, 0.1, 0.5, 0.9, 0.99, 0.999, 1.0)
 
 
@@ -316,7 +319,8 @@ def analyze(runs: Path, rs1_base: Path, rs1_sha: str, threads: int) -> dict:
         rec["G1"] = {"status": "INCOMPLETE", "reading": "TRACE INVALID", "why": str(exc), "pairs": pairs}
         return rec
     rec["G1"] = {"status": "READ", "pairs": pairs,
-                 "reading": study_reading(pairs, "declared"), "reading_bin_space": study_reading(pairs, "bin_space")}
+                 "reading": study_reading(pairs, "bin_space"), "reading_declared": study_reading(pairs, "declared"),
+                 "primary": PRIMARY}
     return rec
 
 
@@ -343,7 +347,7 @@ def main(argv=None) -> int:
     a.out.write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
     g1 = rec["G1"]
     print(json.dumps({"G0": rec["G0"]["status"], "G1": g1.get("reading", g1["status"]),
-                      "G1_bin_space": g1.get("reading_bin_space")}))
+                      "G1_declared": g1.get("reading_declared")}))
     return 0
 
 

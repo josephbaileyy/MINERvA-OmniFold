@@ -253,6 +253,8 @@ class Reading(Fixture):
         rec = self.analyze()
         self.assertEqual(rec["G0"]["status"], "HOLDS")
         self.assertEqual(rec["G1"]["status"], "READ")
+        self.assertTrue(rec["G1"]["primary"].startswith("bin_space"))  # Amendment A1
+        self.assertIn("reading_declared", rec["G1"])
         self.assertIn(rec["G1"]["reading"], {"INPUT-CROSSING-FIRST", "SCORE-CROSSING-FIRST", "STRUCTURE-FIRST",
                                              "LEAF-ONLY", "UPDATE-FIRST", "MIXED"})
         for p in rec["G1"]["pairs"].values():
@@ -326,7 +328,7 @@ class Reading(Fixture):
     def label(self, runs, structure="declared"):
         rec = self.analyze(runs)
         self.assertEqual(rec["G0"]["status"], "HOLDS")
-        return rec["G1"]["reading" if structure == "declared" else "reading_bin_space"], rec
+        return rec["G1"]["reading_declared" if structure == "declared" else "reading"], rec
 
     def test_no_divergence_with_j_reads_invalid_and_without_j_reads_jitter_not_applied(self):
         _, rec = self.label(self.jitter_from_base())
@@ -388,7 +390,7 @@ class Reading(Fixture):
         runs = self.jitter_from_base(self.edit_model("threshold", 1))
         lab, rec = self.label(runs)
         self.assertEqual(lab, "STRUCTURE-FIRST")
-        self.assertEqual(rec["G1"]["reading_bin_space"], "NO-DIVERGENCE")
+        self.assertEqual(rec["G1"]["reading"], "NO-DIVERGENCE")  # A1: the primary reading is bin space
         self.assertTrue(rec["G1"]["pairs"]["fs2_j1"]["stages"][1]["threshold_values_differ"])
 
     def test_structure_precedes_leaf_values_within_a_stage(self):
@@ -399,7 +401,7 @@ class Reading(Fixture):
                 c(div, prod, tr)
         lab, rec = self.label(self.jitter_from_base(change))
         self.assertEqual(lab, "STRUCTURE-FIRST")
-        self.assertEqual(rec["G1"]["reading_bin_space"], "LEAF-ONLY")
+        self.assertEqual(rec["G1"]["reading"], "LEAF-ONLY")
 
     def test_a_scored_row_crossing_is_score_crossing_first(self):
         def change(div, prod, tr):
