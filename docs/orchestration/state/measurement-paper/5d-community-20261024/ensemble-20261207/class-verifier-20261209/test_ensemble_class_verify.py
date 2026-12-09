@@ -118,7 +118,7 @@ class Fixture:
             col = f"{stem}/product/ensemble-columns/{stem}.w.npz"
         record = {"schema": data.SCHEMA, "writer": "s5p_numerics", "dtype": "float32", "controls": {},
                   "slurm_job": "1000", "node": node, "product_sha256": p_sha, "product_identity_sha256": identity,
-                  "stem": stem}
+                  "stem": stem, "reference_sha256": sha(f"reference {name}".encode())}   # ensemble_data's C-BIND
         assert data.publish_verdict(out, record, digests, "PASS") == 0
         ref = sha(f"reference {name}".encode())
         done = out / data.DONE
@@ -197,6 +197,26 @@ class Fixture:
         return r, rep
 
 
+class _Writer:
+    """open(path, "x") that really creates the file, with a write object standing in for the handle's writes."""
+
+    def __init__(self, path, writer):
+        self.fh = io.open(path, "x")
+        self.writer = writer
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.fh.close()
+
+    def write(self, text):
+        return self.writer.write(text)
+
+    def flush(self):
+        return None
+
+
 class Base(unittest.TestCase):
     kind, klass = "A", "laterals"
 
@@ -207,13 +227,17 @@ class Base(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.d)
 
-    def failed(self, needle, member="lat_E1_b-_j-.npz"):
+    def failed(self, needle, member="lat_E1_b-_j-.npz", shared=()):
+        """``shared``: members that also fail because the tested member's row names an artifact of theirs (one run,
+        one member: #1899 read 2, BLOCKER 1)."""
         r, rep = self.f.run()
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         self.assertFalse(rep["C-COMPLETE"]["pass"])
         self.assertIn(member, rep["failed"], rep["failed"])
         self.assertIn(needle, rep["failed"][member])
-        self.assertEqual(len(rep["members"]), 2)
+        for other in shared:
+            self.assertIn(f"is also member(s) ['{member}']'s", rep["failed"][other])
+        self.assertEqual(len(rep["members"]), 2 - len(shared))
         return rep
 
     def refused(self, needle, **kw):
@@ -328,6 +352,99 @@ class MemberFailures(Base):
     def out(self, i=1):
         return self.f.root / f"lat_E{i}_b-_j-"
 
+    def verify_here(self, read=None):
+        """verify() in this process against the fixture's roster, with read_inside optionally replaced."""
+        argv = ["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(self.d / "x.json")]
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), \
+                mock.patch.object(v, "read_inside", read or v.read_inside):
+            return v.verify(v.parse(argv))
+
+    def test_delta_b1_a_copied_run_regenerated_for_another_member_fails_both(self):
+        """#1899 read 2, BLOCKER 1, the reader's reproduction: member 0's product, side file and column copied under
+        member 1's names, member 1's run record and row regenerated to agree. Both rows would count the same bytes;
+        both fail."""
+        rels = {"product": "product/lat_E{}_b-_j-.npz", "side": "product/ensemble-union/lat_E{}_b-_j-.union.npz",
+                "column": "product/ensemble-columns/lat_E{}_b-_j-.w.npz"}
+        rows = [dict(r) for r in self.f.rows]
+        digest = {}
+        for key, rel in rels.items():
+            raw = (self.out(0) / rel.format(0)).read_bytes()
+            (self.out(1) / rel.format(1)).write_bytes(raw)
+            rows[1][f"{key}_sha256"] = digest[rel.format(1)] = sha(raw)
+        self.f.rows = rows
+        run0 = json.loads((self.out(0) / "run.json").read_text())
+        self._rewrite_run(1, digest=digest, product_sha256=run0["product_sha256"],
+                          product_identity_sha256=run0["product_identity_sha256"])
+        rep = self.verify_here()
+        self.assertFalse(rep["C-COMPLETE"]["pass"])
+        for name, other in (("lat_E0_b-_j-.npz", "lat_E1_b-_j-.npz"), ("lat_E1_b-_j-.npz", "lat_E0_b-_j-.npz")):
+            self.assertIn(f"is also member(s) ['{other}']'s", rep["failed"][name])
+        self.assertEqual(sorted(rep["members"]), ["lat_E2_b-_j-.npz"])
+
+    def test_delta_b1_an_a_run_of_another_members_reference_fails(self):
+        """BLOCKER 1, (A): the run record's C-BIND reference must be the member's roster reference."""
+        ref0 = json.loads((self.out(0) / "run.json").read_text())["reference_sha256"]
+        self._rewrite_run(1, reference_sha256=ref0)
+        self.failed("is not the member's roster reference")
+
+    def test_delta_b2_the_run_record_is_parsed_from_the_bytes_it_was_hashed_in(self):
+        """#1899 read 2, BLOCKER 2, the reader's reproduction: the run record changes between the open that hashes
+        it and a later open. The verdict never rests on unhashed record bytes: the member fails."""
+        real, seen = v.read_inside, {}
+        rel = "lat_E1_b-_j-/run.json"
+
+        def read(root, r):
+            raw = real(root, r)
+            if r == rel:
+                seen[r] = seen.get(r, 0) + 1
+                if seen[r] > 1:                                  # every open after the first sees other bytes
+                    doc = json.loads(raw)
+                    doc["node"] = "nid99999"
+                    return json.dumps(doc).encode()
+            return raw
+        rep = self.verify_here(read)
+        self.assertGreater(seen[rel], 1)
+        self.assertIn("lat_E1_b-_j-.npz", rep["failed"])
+        self.assertIn("the run record", rep["failed"]["lat_E1_b-_j-.npz"])
+        self.assertNotIn("nid99999", json.dumps(rep["members"]))
+
+    def test_delta_q4_a_malformed_zip_and_a_failed_report_write(self):
+        """#1899 read 2, Q4: a digest-matching npz whose ZIP central directory is broken fails its member (exit 3, no
+        traceback); a report write that fails after the exclusive open leaves no file (exit 2)."""
+        p = self.out() / "product/lat_E1_b-_j-.npz"
+        raw = p.read_bytes()
+        self._replace(1, "product", p, raw[:-30])
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("lat_E1_b-_j-.npz", rep["failed"])
+        report = self.d / "partial.json"
+
+        class Boom:
+            def write(self, text):
+                raise OSError("disk full")
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), \
+                mock.patch("builtins.open", side_effect=lambda *a, **k: _Writer(a[0], Boom())):
+            rc = v.main(["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                         sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(report)])
+        self.assertEqual(rc, 2)
+        self.assertFalse(os.path.lexists(report))
+
+    def test_delta_q2_a_root_given_as_a_symlink_is_refused(self):
+        """#1899 read 2, Q2: --root is never resolved through a symlink."""
+        link = self.d / "root-link"
+        link.symlink_to(self.f.root)
+        argv = ["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                sha(self.f.manifest.read_bytes()), "--root", str(link), "--report", str(self.d / "y.json")]
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), \
+                self.assertRaises(v.Refused) as cm:
+            v.verify(v.parse(argv))
+        self.assertIn("is a symlink", str(cm.exception))
+
     def test_a_file_at_another_digest(self):
         rows = [dict(r) for r in self.f.rows]
         rows[1]["side_sha256"] = "d" * 64
@@ -367,13 +484,13 @@ class MemberFailures(Base):
         p = self.out() / "product/ensemble-union/lat_E1_b-_j-.union.npz"
         q = self.out(0) / "product/ensemble-union/lat_E0_b-_j-.union.npz"
         self._replace(1, "side", p, q.read_bytes())
-        self.failed("C-LINK")
+        self.failed("C-LINK", shared=("lat_E0_b-_j-.npz",))
 
     def test_a_column_of_another_product(self):
         p = self.out() / "product/ensemble-columns/lat_E1_b-_j-.w.npz"
         q = self.out(0) / "product/ensemble-columns/lat_E0_b-_j-.w.npz"
         self._replace(1, "column", p, q.read_bytes())
-        self.failed("C-LINK")
+        self.failed("C-LINK", shared=("lat_E0_b-_j-.npz",))
 
     def test_a_column_whose_dtype_is_not_its_meta_s(self):
         p = self.out() / "product/ensemble-columns/lat_E1_b-_j-.w.npz"
@@ -488,7 +605,7 @@ class MemberFailures(Base):
         for k in ("done", "done_sha256", "product", "product_sha256", "side", "side_sha256", "column", "column_sha256"):
             rows[1][k] = rows[0][k]
         self.f.write(rows=rows)
-        self.failed("is not the member lat_E1_b-_j-.npz")
+        self.failed("is not the member lat_E1_b-_j-.npz", shared=("lat_E0_b-_j-.npz",))
 
     def test_the_cli_takes_no_roster(self):
         r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ensemble_class_verify.py"), "--class", "laterals",
@@ -588,6 +705,28 @@ class MemberFailures(Base):
 
 class ClassB(Base):
     kind, klass = "B", "model spread"
+
+    def test_delta_q3_a_b_product_listed_in_another_directory_fails(self):
+        """#1899 read 2, Q3: finish_run lists the product at entry["product"] beside the marker. A marker and sums
+        re-made to list it under a subdirectory, at its digest, otherwise consistent, fail the member."""
+        task, name = "lat_E1_b-_j-", "lat_E1_b-_j-.npz"
+        where = self.f.root / task
+        done = where / f"RUN-pvl_unfold-{task}.done"
+        (where / "sub").mkdir()
+        (where / name).rename(where / "sub" / name)
+        marker = json.loads(done.read_text())
+        products = marker["products"]
+        products[f"sub/{name}"] = products.pop(name)
+        sums = "".join(f"{d}  {q}\n" for q, d in sorted(products.items())).encode()
+        (where / marker["sha256sums"]).write_bytes(sums)
+        marker["sha256sums_sha256"] = sha(sums)
+        done.write_text(json.dumps(marker))
+        rows = [dict(r) for r in self.f.rows]
+        rows[1].update(product=f"{task}/sub/{name}", done_sha256=sha(done.read_bytes()))
+        self.f.write(rows=rows)
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("not where finish_run lists them", rep["failed"][name])
 
     def test_a_b_class_has_no_column(self):
         r, rep = self.f.run()

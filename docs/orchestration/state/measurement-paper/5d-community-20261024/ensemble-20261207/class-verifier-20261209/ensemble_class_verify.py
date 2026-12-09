@@ -53,6 +53,7 @@ import json
 import os
 import re
 import stat
+import zipfile
 import sys
 from pathlib import Path
 
@@ -171,21 +172,45 @@ def inside(root, rel):
     return path
 
 
+DIR_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_DIRECTORY", 0)
+
+
+class Root:
+    """--root, opened ONCE as a directory descriptor (never resolved through a symlink): every read walks down from
+    this descriptor, so replacing --root or an ancestor of it later cannot redirect a read (#1899 read 2, Q2 MAJOR)."""
+
+    def __init__(self, path):
+        self.path = Path(os.path.abspath(path))
+        if self.path.is_symlink():
+            raise Refused(f"--root {path} is a symlink")
+        self.fd = os.open(self.path, DIR_FLAGS)
+
+    def close(self):
+        os.close(self.fd)
+
+
 def read_inside(root, rel):
-    """Open the file ``rel`` names under root with O_NOFOLLOW at every component, so a component renamed into a
-    symlink after ``inside`` checked it cannot redirect the read outside root (#1899 read 1, M7)."""
-    inside(root, rel)
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_DIRECTORY", 0)
-    fd = os.open(root, flags)
+    """Open the file ``rel`` names under root with O_NOFOLLOW at every component, walking down from root's ONE
+    descriptor, so a component renamed into a symlink after ``inside`` checked it cannot redirect the read outside
+    root (#1899 read 1, M7; read 2). ``root`` is a Root, or a path opened for this one read."""
+    anchor = root if isinstance(root, Root) else Root(root)
     try:
-        parts = rel.split("/")
-        for part in parts[:-1]:
-            nxt = os.open(part, flags, dir_fd=fd)
-            os.close(fd)
-            fd = nxt
-        leaf = os.open(parts[-1], os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0), dir_fd=fd)
+        inside(anchor.path, rel)
+        fd = anchor.fd
+        try:
+            parts = rel.split("/")
+            for part in parts[:-1]:
+                nxt = os.open(part, DIR_FLAGS, dir_fd=fd)
+                if fd != anchor.fd:
+                    os.close(fd)
+                fd = nxt
+            leaf = os.open(parts[-1], os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0), dir_fd=fd)
+        finally:
+            if fd != anchor.fd:
+                os.close(fd)
     finally:
-        os.close(fd)
+        if anchor is not root:
+            anchor.close()
     with os.fdopen(leaf, "rb") as fh:
         if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
             raise Incomplete(f"{rel} is not a regular file")
@@ -289,7 +314,8 @@ def check_member(root, row, kind, cache):
         full = under(rel)
         if cache.get(full) != digest:
             load_hashed(root, full, digest, "a listed file", cache)
-    run = strict_json(read_inside(root, under(record_name)), "the run record")
+    # the record is parsed from the bytes it was hashed in, never a second open (#1899 read 2, BLOCKER 2)
+    run = strict_json(load_hashed(root, under(record_name), products[record_name], "the run record"), "the run record")
     product = npz(raw["product"], "the product")
     meta_of(product, "the product")
     zero_d = sorted(k for k, a in product.items() if k != "meta" and a.ndim == 0)
@@ -302,12 +328,19 @@ def check_member(root, row, kind, cache):
         raise Incomplete("the run record names no node")
     if kind == "A":
         entry = run
+        if run.get("reference_sha256") != row["reference_sha256"]:     # C-BIND against THIS member's reference
+            raise Incomplete(f"the run record's reference_sha256 {run.get('reference_sha256')!r} is not the member's "
+                             f"roster reference (#1899 read 2, BLOCKER 1)")
     else:                                                     # finish_run: the product's record in side_files (B2)
         entries = [e for e in run.get("side_files") or () if isinstance(e, dict) and e.get("product") == member]
         if len(entries) != 1:
             raise Incomplete(f"the run record has {len(entries)} side_files records of {member}, not one")
         entry = entries[0]
         side_name = rels["side"].rsplit("/", 1)[-1]
+        prefix = f"{ddir}/" if ddir else ""
+        if (rels["product"], rels["side"]) != (prefix + member, f"{prefix}{B_SIDE_DIR}/{side_name}"):
+            raise Incomplete(f"the product and side are not where finish_run lists them: {member} and "
+                             f"{B_SIDE_DIR}/{side_name} beside the marker (#1899 read 2, Q3)")
         if (entry.get("side"), entry.get("side_sha256")) != (side_name, row["side_sha256"]):
             raise Incomplete(f"the run record's side file of {member} is not {side_name} at the manifest's digest")
         if not (isinstance(run.get("complete"), dict) and run["complete"].get("pass") is True):
@@ -363,7 +396,8 @@ def common_parse_sums(raw):
     return out
 
 
-MEMBER_ERRORS = (Incomplete, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError)
+MEMBER_ERRORS = (Incomplete, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
+                 zipfile.BadZipFile, EOFError)
 
 
 def verify(a):
@@ -382,17 +416,34 @@ def verify(a):
         if not isinstance(expect_code, dict) or not expect_code or not all(
                 isinstance(v, str) and HEX64.fullmatch(v) for v in expect_code.values()):
             raise Refused("--expect-code-sha256 is not a JSON object of path -> sha256")
-    root = Path(a.root).resolve()
+    root = Root(a.root)
     report = {"schema": "ensemble-class-verify/1", "class": a.klass, "kind": kind,
               "roster": {"path": str(ROSTER), "sha256": ROSTER_SHA, "members": len(members)},
               "manifest": {"path": str(a.manifest), "sha256": a.expect_manifest_sha256, "rows": len(rows)},
               "missing": sorted(set(members) - set(rows)), "failed": {}, "members": {}}
     cache = {}
-    for name in sorted(rows):
-        try:
-            report["members"][name] = check_member(root, rows[name], kind, cache)
-        except MEMBER_ERRORS as exc:
-            report["failed"][name] = f"{type(exc).__name__}: {exc}" if not isinstance(exc, Incomplete) else str(exc)
+    try:
+        for name in sorted(rows):
+            try:
+                report["members"][name] = check_member(root, rows[name], kind, cache)
+            except MEMBER_ERRORS as exc:
+                report["failed"][name] = f"{type(exc).__name__}: {exc}" if not isinstance(exc, Incomplete) else str(exc)
+    finally:
+        root.close()
+    # One run, one member: no two members may count the same product, side file, column or product identity
+    # (#1899 read 2, BLOCKER 1). Every member sharing one fails.
+    shared = {}
+    for name, row in rows.items():
+        for key in ("product_sha256", "side_sha256", "column_sha256"):
+            if row[key] != "-":
+                shared.setdefault((key, row[key]), []).append(name)
+    for name, m in report["members"].items():
+        shared.setdefault(("product_identity_sha256", m["product_identity_sha256"]), []).append(name)
+    for (key, _), names in sorted(shared.items()):
+        if len(set(names)) > 1:
+            for name in sorted(set(names)):
+                report["members"].pop(name, None)
+                report["failed"].setdefault(name, f"its {key} is also member(s) {sorted(set(names) - {name})}'s")
     codes = {json.dumps(m["code_sha256"], sort_keys=True) for m in report["members"].values()}
     report["code_sha256"] = json.loads(codes.pop()) if len(codes) == 1 else None
     report["code_uniform"] = len(codes) == 0 and report["code_sha256"] is not None
@@ -424,9 +475,16 @@ def main(argv=None):
         if os.path.lexists(a.report):
             raise Refused(f"{a.report} exists")
         report = verify(a)
+        text = json.dumps(report, indent=1, sort_keys=True) + "\n"
         with open(a.report, "x") as fh:                        # exclusive; a failure is a refusal (M6)
-            fh.write(json.dumps(report, indent=1, sort_keys=True) + "\n")
-    except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError) as exc:
+            try:
+                fh.write(text)
+                fh.flush()
+            except BaseException:                              # no empty or partial report is left (read 2, Q4)
+                os.unlink(a.report)
+                raise
+    except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
+            zipfile.BadZipFile, EOFError) as exc:
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     c = report["C-COMPLETE"]

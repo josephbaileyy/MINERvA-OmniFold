@@ -131,7 +131,7 @@ listing.
 `mutants_class_verify.py` gains V33–V48, one per new check; the anchors of V7, V8, V9, V15 and V26 follow the code.
 - **Run 3** at `3506a851` (`mutants-class-verify-run3.txt`, one job, nice 19): 46 of 48 killed. V19 (the report
   may be overwritten) survived because `open(..., "x")` also refuses, with a message that also says "exists"; V35
-  (the (A) marker name not checked) survived the 47 tests as they stood: none renamed the (A) marker.
+  (the (A) marker name not checked) survived the 46 tests as they stood: none renamed the (A) marker.
   <!-- absence-ok: a statement about this package's own test file at 3506a851, evidenced by the run-3 line itself -->
 - **Tests strengthened** at `916d90f2`: `test_the_report_is_exclusive` requires the verifier's own refusal
   before any read; `test_an_a_marker_under_another_name_fails`.
