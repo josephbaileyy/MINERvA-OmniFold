@@ -1,18 +1,18 @@
-head da0e09a7a6817c151c1bc815ccb607631af23041
+head fe03f854c6ec19f08c6bbf1e06e753ca5ae1f560
 Python 3.12.2
 /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:104: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/d2s0e1-20261127/production-config.ready.json' mode='r' encoding='UTF-8'>
   d = json.load(open(os.path.join(repo, PROTECTED_JSON)))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:117: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.src' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:131: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.src' mode='r' encoding='UTF-8'>
   for line in open(os.path.join(repo, ACTIVE)):
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:126: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
   for line in open(os.path.join(repo, LATUNF)):
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:136: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/eavail-switch-pricing-20261031/step0/eavail_step0.py' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:142: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/eavail-switch-pricing-20261031/step0/eavail_step0.py' mode='r' encoding='UTF-8'>
   o1 = re.search(r'OMNI_SHA = "([0-9a-f]{64})"', open(os.path.join(repo, STEP0)).read()).group(1)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:137: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/measurement-paper/phase1/mp2/mp2_s1_dump.py' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:143: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/measurement-paper/phase1/mp2/mp2_s1_dump.py' mode='r' encoding='UTF-8'>
   o2 = re.search(r'OMNI5D_SHA\s*=\s*"([0-9a-f]{64})"', open(os.path.join(repo, MP2)).read()).group(1)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:53: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/nd-unfolding/eavail139_patch.py' mode='r' encoding='UTF-8'>
@@ -45,16 +45,22 @@ ResourceWarning: Enable tracemalloc to get the object allocation traceback
 /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/nd-unfolding/eavail_pion_mass.py' mode='r' encoding='UTF-8'>
   tree = ast.parse(open(os.path.join(repo, rel)).read())
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:159: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/b2-connect-harness-0i3giorw/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:165: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.CnPv/b2-connect-harness-fubh7b0p/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json' mode='r' encoding='UTF-8'>
   c = json.load(open(os.path.join(bdir, f"config-{phase}-{e}.json")))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:196: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/b2-connect-harness-0i3giorw/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:202: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.CnPv/b2-connect-harness-fubh7b0p/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json' mode='r' encoding='UTF-8'>
   rec = json.load(open(os.path.join(bdir, n))).get("records", {}).get("s8")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:277: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/b2-connect-harness-0i3giorw/work/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.template.sh' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:210: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.CnPv/b2-connect-harness-fubh7b0p/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json' mode='r' encoding='UTF-8'>
+  c = json.load(open(os.path.join(bdir, n)))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.CnPv/b2-connect-harness-fubh7b0p/work/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
+  for line in open(os.path.join(repo, LATUNF)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:294: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.CnPv/b2-connect-harness-fubh7b0p/work/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.template.sh' mode='r' encoding='UTF-8'>
   tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:229: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261204/deploy-size.txt' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:246: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261204/deploy-size.txt' mode='r' encoding='UTF-8'>
   for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "receipts/local-20261204/deploy-size.txt")).read().splitlines():
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 test_a_decoy_with_the_name_but_another_id_refuses (__main__.TestExempt.test_a_decoy_with_the_name_but_another_id_refuses) ... ok
@@ -66,6 +72,8 @@ test_an_exempt_pair_passes_and_is_recorded (__main__.TestExempt.test_an_exempt_p
 test_an_extra_job_beside_an_exempt_one_refuses (__main__.TestExempt.test_an_extra_job_beside_an_exempt_one_refuses) ... ok
 test_malformed_or_own_entries_refuse_locally (__main__.TestExempt.test_malformed_or_own_entries_refuse_locally) ... ok
 test_the_id_with_another_name_refuses (__main__.TestExempt.test_the_id_with_another_name_refuses) ... ok
+test_a_fetch_without_a_clean_protected_end_record_refuses (__main__.TestFetch.test_a_fetch_without_a_clean_protected_end_record_refuses)
+cov2d's re-check (i): the driver's end snapshot is required, listed and verified in SHA256SUMS, complete, ... ok
 test_a_missing_receipt_refuses (__main__.TestFetch.test_a_missing_receipt_refuses) ... ok
 test_happy_fetch (__main__.TestFetch.test_happy_fetch) ... ok
 test_m11_a_missing_driver_log_refuses (__main__.TestFetch.test_m11_a_missing_driver_log_refuses) ... ok
@@ -115,12 +123,19 @@ test_quota_units_are_bytes_at_the_room_boundary (__main__.TestSubmit.test_quota_
 AMENDMENT 1 (no stage): ROOM = 0.90 x quota - used - pad - N x KEEP_BYTES - DEPLOY_BYTES >= 0. showquota's ... ok
 test_quota_with_no_room_refuses_before_any_write (__main__.TestSubmit.test_quota_with_no_room_refuses_before_any_write) ... ok
 test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
+test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone (__main__.TestSubmit.test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone)
+MAJOR 4 (read b2-a1-r1): at 0.01 TiB the grid is coarser than KEEP_BYTES (3.1 GB) and DEPLOY_BYTES (2.0 GB), ... /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:246: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261204/deploy-size.txt' mode='r' encoding='UTF-8'>
+  for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "receipts/local-20261204/deploy-size.txt")).read().splitlines():
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
 test_the_quota_code_takes_no_stage_operand (__main__.TestSubmit.test_the_quota_code_takes_no_stage_operand)
-the template's own quota code, run on a recorded snapshot: N = 9 and PAR 3 give par.txt 3 (no cap) ... ok
+the template's own quota code, run on a recorded snapshot: N = 9 and PAR 3 give par.txt 3 (no cap), at the ... ok
+test_the_symlink_check_names_every_consume_src (__main__.TestSubmit.test_the_symlink_check_names_every_consume_src)
+MAJOR 4 (read b2-a1-r1): the stub answers any SYMLINK-COMPONENT command, so the command itself must be shown ... ok
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 54 tests in 97.580s
+Ran 57 tests in 100.625s
 
 OK
 rc=0
