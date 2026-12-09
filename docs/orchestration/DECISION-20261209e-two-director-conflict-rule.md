@@ -1,21 +1,22 @@
 # DECISION 2026-12-09 (e): how the two directors split authority and settle disagreements
 
-Recorded by the laptop director, agreed by director-note, PENDING JOSEPH'S CONFIRMATION of the whole; his two
+Recorded by the laptop director, agreed by the note director, PENDING JOSEPH'S CONFIRMATION of the whole; his two
 changes of 2026-12-09 (items 1 and 5) are already in. Joseph asked on 2026-12-09 (via desk) whether the two
-directors have equal veto. No written rule covered a disagreement that crosses their areas. This record is that rule. Until Joseph confirms or changes it, both directors follow it.
+directors have equal veto. No written rule covered a disagreement that crosses their areas. This record is that
+rule. Until Joseph confirms or changes it, both directors follow it.
 
 ## The rule
 
 1. **Areas.** Each director has the final say in its own area.
    - The laptop director owns compute, NERSC, merges to main, CI, and the provenance of every number: which
      receipt or run it comes from.
-   - director-note owns the note and paper text, its wording, the rater, and Overleaf: the push mechanics,
+   - The note director owns the note and paper text, its wording, the rater, and Overleaf: the push mechanics,
      enforcing the freeze, and OPENING a push round (Joseph, 2026-12-09, via desk: "I think the note director
      should be able to open pushes to overleaf"). Every round still respects Ben's freeze below.
    - Ben's freeze on his text belongs to Ben and Joseph. Neither director lifts or re-scopes it. A re-pin is
      allowed only to port Ben's own edits, with a record.
    - A number printed in the note sits in both areas. The laptop director owns which receipt or run it comes
-     from; director-note owns how it is worded and rounded in the text. Either may hold on its half.
+     from; the note director owns how it is worded and rounded in the text. Either may hold on its half.
 2. **Holds are symmetric.** Either director may HOLD a step that touches its area. A hold must cite evidence: a
    file:line, a receipt or a command output.
    - The hold goes to the other director in the same turn, with that evidence pasted into the message.
@@ -49,3 +50,5 @@ tiebreak is the laptop director's; science and wording disputes go to Joseph.
   director is the directors' call. The 1-h escalation of a contested hold was added by the directors.
 - On the agent tree, desk sits under Joseph, as his own channel to both directors: it takes instructions only
   from him. The two directors are the top level.
+- Renamed (Joseph, 2026-12-09, via desk; director-note agreed): "director-note" is now called the note director.
+  Its Remote Control name and address file stay `director-note`, so addresses do not change.
