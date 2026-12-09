@@ -1,0 +1,44 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY review. Do not modify,
+create or delete any file. Read only files under ./inputs (copies made for you). Your final message is the report.
+
+CONTEXT. Binding 2 is a NERSC job design: for each of ten "lateral" endpoints E it produced lat_E.npz (a signal dump)
+and lat_E_bkg.npz by running a historical dumper on a CFS ROOT omnifile, then patched the npz (eavail139_patch.py npz)
+and checked event-multiset identity with the CV omnifile (eavail139_cexact.py, C-EXACT). This PR is binding 2
+AMENDMENT 1 (inputs/copies/..._EAVAIL139-BINDING-2.md section 8 is its text; the director approved the design,
+cov2d (the lane that owns protected-file atime) ruled the in-place read allowed: inputs/evidence/cov2d-ruling.txt):
+1. CONSUME: instead of re-dumping, each endpoint copies ENSEMBLE section 8's already-made dumps
+   (PW/dump/dumps/lat_E{,_bkg}.npz) into its namespace at the sha section 8's committed record gives. The old dump,
+   and the copies of two PROTECTED inputs it needed, are removed: binding 2 must now have ZERO protected reads.
+2. BIND-TIME C-NULL: make_config_b2.s8_records refuses to build configs unless each record shows PASS and its signal
+   npz sha equal to the historical (latunf) pin; the in-job C-NULL is kept.
+3. IN PLACE: the ten CFS omnifiles are no longer staged (copied) to pscratch; a new "verify" step hashes each in
+   place under an identity bracket; the patch (ROOT TFile.Open, atime moves: allowed, recorded) and C-EXACT
+   (O_NOATIME, fail closed) read the CFS path directly. The stage, unstage and the historical deploy clone are gone;
+   the connect's pscratch gate becomes ROOM >= 0 instead of capping PAR.
+The diff is inputs/amend1.diff (base = evidence/base.txt = main, head = evidence/head.txt; receipts excluded).
+Full copies of the changed code are in inputs/copies/. Test and mutant summaries: evidence/test-summaries.txt,
+evidence/mutants-summary.txt. ENSEMBLE section 8 producer and table: copies/ens_run_latredump.py, copies/ens_tables_latredump.json (record shape: dump_one); evidence/s8-table-vs-latunf-pins.txt compares its pins with binding 2's.
+
+QUESTIONS.
+(a) Zero protected reads: can any step, config field or tool argv still reach a protected path (inputs/copies/
+    ..._protected-list.txt), directly or through a parent/child path? Does pre-flight cover every path-bearing field?
+(b) Verify and consume (eavail139_b2_job.py open_source, close_source, step_verify, step_consume, bind_source_reads):
+    is the identity bracket sound (TOCTOU between lstat/open/read/close; hard links; a symlink at any point)? Can a
+    sha mismatch ever delete a file that is not ours? Can a consume leave a partial or bad copy that a later step
+    trusts? Is a patch read of the CFS path bound to the identity the verify step hashed?
+(c) The bind-time C-NULL (make_config_b2.s8_records) and its plumbing (records.s8 in each config; fill_connect_b2
+    s8_files puts the record in FILES_SHA): can a record that does not prove the dump equal to the pin pass? Can a
+    config be built or filled with a record other than the one checked?
+(d) Pre-flight: are the old kinds (stage, dump, unstage) and a stage_dir really refused; could an old (pre-amendment)
+    committed config still run under the new driver? Are verify/consume src/dst bindings tight (directory, basename,
+    role, outputs)?
+(e) Connect and quota: is ROOM computed in bytes with the stated pads; does removing the PAR cap or the deploy-hist
+    clone drop any check the job script or the fetch still relies on (inputs/copies/..._connect.template.sh,
+    ..._sbatch.template)?
+(f) Tests and mutants: does any new test pass vacuously, or assert wording rather than behaviour where behaviour is
+    checkable? Is any refusal listed in (a)-(e) without a mutant that the named test kills?
+(g) Any stated fact in section 8 that the inputs contradict.
+
+REPORT. Start with one line: VERDICT: READY, VERDICT: REVISE (only MAJOR/MINOR, no BLOCKER), or VERDICT: NOT READY
+(any BLOCKER). Then each finding tagged BLOCKER, MAJOR or MINOR, with file and quoted code and a concrete failure
+scenario. Say what you checked and found sound. Do not invent line numbers.
