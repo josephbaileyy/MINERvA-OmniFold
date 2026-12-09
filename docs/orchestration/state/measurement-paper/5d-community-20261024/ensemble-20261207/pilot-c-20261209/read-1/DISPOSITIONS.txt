@@ -1,7 +1,7 @@
 pilot-c-20261209 read 1: the ONLY round (the director, 2026-12-09: a BLOCKER gets a STOP test and a mutant, no
 third read). Reader: codex-school, gpt-6.2-sol, effort high, read-only; 18:17:56Z-18:22:51Z, rc 0; HEAD 291c100c,
 base main 301d61e9. Verdict: NOT READY, 4 BLOCKING, 3 NON-BLOCKING. I checked each against the code: all real.
-The fix commit follows 291c100c. Tests named below FAIL at 291c100c and pass at the fix (../red-at-291c100c.txt);
+The fix is 65e384ea (+ 8ed75f8a, the power rule). Tests named below FAIL at 291c100c and pass at the fix (../red-at-291c100c.txt);
 mutants ML-MR (../mutants-pilot-c.txt) restore each defect.
 
 B1 (BLOCKING) check_input_roots.py recognised ensemble_data only by the exact string; a relative producer file
