@@ -5,7 +5,9 @@
 # M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
 # same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
 # 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
-#   1. the arguments; ENS_DRY_RUN is not in this shell's environment (sbatch would export it to the job);
+#   1. the arguments; ENS_DRY_RUN is not in this shell's environment (sbatch would export it to the job), nor any
+#      Slurm input variable (SBATCH_*, SALLOC_*, SRUN_*: sbatch reads them as options, e.g. SBATCH_ARRAY_INX), nor
+#      SLURM_JOB_ID (the login never runs inside a job);
 #   2. no ensll5d job is queued (either set, either mode); no cov2d job is unended (squeue, sacct);
 #   3. the PW, new and named by the UTC second: ensemble-debug-ll5d-<set>-<UTC> (debug; it gets ENS-DEBUG-PW.json)
 #      or ensemble-ll5d-<set>-<UTC> (submit), reserved by an exclusive mkdir;
@@ -20,9 +22,16 @@
 #   8. the set's tape references (ll5d_refs.py: hsi get + Python tarfile, never htar), each by size and sha256;
 #   9. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
 #      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
-#      the main array element by element (aftercorr), every id written at once, every TimeLimit read back, then the
-#      first job released. Any failure after a job id exists cancels every job submitted. Then squeue --start into
-#      the OUT (a failure is reported, not a STOP: the jobs exist).
+#      the main array element by element (aftercorr), every id written at once, every job read back (ONE record each:
+#      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1) at the plan's throttle; the
+#      smoke and the first job are no array), then the first job released. Then squeue --start into the OUT (a failure
+#      is reported, not a STOP: the jobs exist), then the read-backs for the record.
+# CANCEL (#1916 read 1, BLOCKER 1): from the first sbatch on, ANY way out but the final exit 0 cancels this run's jobs:
+# a STOP, a TERM/INT/HUP (the remote `timeout` TERMs the process group), a SIGPIPE (the log tee or the connection is
+# gone), or an exit by any other path (EXIT trap). It cancels by id (JOBS) AND by this mode's job names (an sbatch
+# Slurm accepted whose id was lost), each name checked to be this package's (ensll5d*, never another lane's), then
+# reads the queue back; the result goes to PW/logs/cancel.txt directly (the tee may be dead) and is "CANCEL FAILED"
+# if a scancel failed or a job is still queued.
 # Writes only under PW. Reads, besides the deploy: the staged inputs (6: lstat, through the driver's gates) and the
 # reference tars on HPSS (8). Not under set -u.
 M=$1; MODE=$2; SET=$3; RECEIPT=${4:-}
@@ -35,8 +44,35 @@ COMMIT=bd11b5940010bf7bc1c9d5e40b4b389e8db229df      # the main whose files the 
 PRODUCER=a08982dab5109e8f8037c9dd3319235bf46a6f1c    # the class's deploy (README, "Deploy")
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # rev 4.6 §6: the smoke's time limit is at most 30 min
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the regenerated table, the set's references
-JOBS=()
-stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
+NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'   # this package's job names, and only those
+cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
+  [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
+  CANCELLED=1
+  trap '' PIPE TERM INT HUP
+  [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
+  local rc=0 n left msg
+  if [ "${#JOBS[@]}" -gt 0 ]; then scancel "${JOBS[@]}" || rc=1; fi
+  for n in "${NAMES[@]}"; do
+    [[ $n =~ $NAME_RE ]] || { rc=1; continue; }          # never a name that could reach another lane's job
+    scancel -u josephrb -n "$n" || rc=1
+  done
+  if [ "${#NAMES[@]}" -gt 0 ]; then
+    left=$(squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; left="(squeue failed)"; }
+    left=$(printf '%s\n' "$left" | awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF')
+    [ -z "$left" ] || rc=1
+  fi
+  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}]"
+  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] still queued=[$(printf '%s' "$left" | tr '\n' ';')]"; fi
+  [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
+  echo "$msg"
+}
+stop() { trap '' PIPE; cancel_all; echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+trap 'stop "signal TERM"' TERM
+trap 'stop "signal INT"' INT
+trap 'stop "signal HUP"' HUP
+trap 'stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
+trap '[ -n "$DONE" ] || cancel_all' EXIT
 case "$MODE" in
   debug)  [ "$#" -eq 3 ] || { echo "STOP usage: <M> debug <set>"; exit 2; } ;;
   submit) [ "$#" -eq 4 ] || { echo "STOP usage: <M> submit <set> <receipt PATH:SHA>"; exit 2; }
@@ -48,6 +84,8 @@ esac
 case "$SET" in rerun|new) ;; *) echo "STOP set must be rerun or new"; exit 2 ;; esac
 [[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
+bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
+[ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
 awk -v t="$DEBUG_TL" 'BEGIN{split(t, a, ":"); exit !(a[1]*3600 + a[2]*60 + a[3] <= 1800)}' \
   || { echo "STOP the debug time limit $DEBUG_TL is above 30 min"; exit 2; }
 TS=$(date -u +%Y%m%dT%H%M%SZ)
@@ -57,12 +95,15 @@ DD=$PW/deploy; W=$DD/wrapper
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET PW=$PW"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-[ "$(printf '%s\n' "$sq" | awk -v j="$J" 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an $J job is queued or running"
+nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
+[ "$nq" = 0 ] || stop "an $J job is queued or running"
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
-cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/')
+cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
+  || stop "could not read sacct's rows"
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
 mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+CLOG=$PW/logs/cancel.txt
 exec > >(tee -a "$PW/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET pid=$$"
 if [ "$MODE" = debug ]; then
@@ -75,12 +116,12 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 # --- BOUND (written by fill_ll5d_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-e11211bb993bd5cac354f2724084bb888adbbee15ebfa3e708ada5e0c1b70611  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
-c7046eae0680b22606d6dc891518f6c5b65d3ab6eb3ccad1098f6681f60e818c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
+264543b26be89f7fd834a8262d998e7cf9cd8d947cf48b0cde7b93cedda6749f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
+d592e92f792134e8cca37a3bdee92509af8965b7ed9947d092195254e71d13ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
 c80e260d54968956d87744419f934423404cc196c645ca4be047ca9522836396  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-11f211846ccd0b010b6e22f81f607140d03a2f250a9a917fae03fc01427607d6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
-9a21410d02ebe4c1fefbfebb67e4acf67b2ae47f0d44545a1dfe6229eb56048a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
+c2cca5c6589193ede13f56c9cc6661af9d0f4d12526a7125ff54b82de4afab0d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+cf41290810f6355e1b744f650e45df22c3343a6dc449daa5c8f58c0b2c723a61  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 23af60edc59561b7eba7e2ada12471ffbf71e638c8a57af35f11295a4507977d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
@@ -152,23 +193,39 @@ cp "$W/$HERE/sbatch_ll5d.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job s
 want=$(awk -v f="$HERE/sbatch_ll5d.sh" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
 SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
-tlcheck() {   # tlcheck <job id> <time limit>: every record of the job (an array's too) has the limit
-  local sj tl
+jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
+  local sj n kv t
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
-  tl=$(printf '%s\n' "$sj" | grep -oE "TimeLimit=[^ ]*" | sort -u); echo "$1 $(echo $tl)"
-  [ "$tl" = "TimeLimit=$2" ] || stop "job $1's time limit is [${tl}], not $2"
+  n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+  kv=" $(tr '\n' ' ' <<< "$sj") "
+  echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "$kv" | tr -d '\n')"
+  [ "$n" = 1 ] || stop "job $1 has $n records, not one (every element must still be pending)"
+  [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
+  [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
+  [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  if [ "$#" -eq 4 ]; then
+    [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
+    return 0
+  fi
+  [[ $kv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "array $1 shows no ArrayTaskId"
+  t=${BASH_REMATCH[1]}; t=${t%"%$6"}
+  [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [${BASH_REMATCH[1]}], not $5 at %$6"
+  [[ $kv == *" ArrayTaskThrottle=$6 "* ]] || stop "array $1's throttle is not $6"
 }
+if [ "$MODE" = debug ]; then NAMES=("${J}dbg_$SET"); else NAMES=("${J}_${SET}_first" "${J}_${SET}_main" "${J}_${SET}_repeat"); fi
+for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || stop "job name $n is not this package's"; done
 if [ "$MODE" = debug ]; then
   dbg=$(sbatch --parsable "${SB[@]}" -q debug -t "$TL" -J "${J}dbg_$SET" -o "$PW/logs/%x_%j.out" \
         "$JOB" "$PW" "$M" "$SET" debug "$TABLE") || stop "sbatch debug"
   dbg=${dbg%%;*}; [[ $dbg =~ ^[0-9]+$ ]] || stop "sbatch debug printed [$dbg]"
   JOBS+=("$dbg"); echo "$dbg" > "$PW/debug.jobid" || stop "debug.jobid"
-  tlcheck "$dbg" "$TL"
-  scontrol show job "$dbg" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
+  jobcheck "$dbg" debug "$TL" "${J}dbg_$SET"
   sqs=$(squeue -j "$dbg" --start -o '%i %T %r %S' 2>&1); sqrc=$?
   echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
+  scontrol show job "$dbg" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
   echo "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
   echo "end=$(date -u +%FT%TZ)"
+  DONE=1
   exit 0
 fi
 ARR=0-$((NT - 1))%$CONC
@@ -187,13 +244,17 @@ rep=$(sbatch --parsable "${SB[@]}" -q regular -t "$TL" --array="$ARR" --dependen
 rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
 JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
 echo "repeat $rep array $ARR (aftercorr $main)"
-tlcheck "$first" "$FTL"; tlcheck "$main" "$TL"; tlcheck "$rep" "$TL"
+if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
+jobcheck "$first" regular "$FTL" "${J}_${SET}_first"
+jobcheck "$main" regular "$TL" "${J}_${SET}_main" "$RANGE" "$CONC"
+jobcheck "$rep" regular "$TL" "${J}_${SET}_repeat" "$RANGE" "$CONC"
 scontrol release "$first" || stop "release $first"
-for j in "$first" "$main" "$rep"; do
-  scontrol show job "$j" | grep -oE "(JobId|ArrayJobId|ArrayTaskId|ArrayTaskThrottle|JobName|JobState|Reason|Dependency|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | sort -u | tr '\n' ' '; echo
-done
 # the start estimate, into the OUT (the director, 2026-12-09); the jobs exist now, so a failure is reported, not a STOP
 sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
+DONE=1                                   # released and estimated: from here nothing cancels (the read-backs are records)
+for j in "$first" "$main" "$rep"; do
+  scontrol show job "$j" | grep -oE "(JobId|ArrayJobId|ArrayTaskId|ArrayTaskThrottle|JobName|JobState|Reason|Dependency|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | sort -u | tr '\n' ' '; echo
+done
 echo "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
 echo "end=$(date -u +%FT%TZ)"

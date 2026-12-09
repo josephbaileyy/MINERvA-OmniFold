@@ -366,8 +366,9 @@ class DebugPass(unittest.TestCase):
 
     def test_the_debug_pass_refuses_another_value_of_the_switch(self):
         ok = self.pw("ensemble-debug-ll5d-1")
-        for v in ("0", "true", ""):
-            with self.subTest(v=v), mock.patch.dict(os.environ, {rl.DRY_ENV: v}), self.assertRaises(rl.Refused):
+        for v in ("0", "true", "", "1"):                # "1" too: only the driver sets it (#1916 read 1, MAJOR 5)
+            with self.subTest(v=v), mock.patch.dict(os.environ, {rl.DRY_ENV: v}), \
+                    self.assertRaisesRegex(rl.Refused, "is inherited"):
                 rl.mode_guard(self.args("debug", ok))
 
     def test_production_refuses_the_switch_in_its_environment(self):
@@ -517,7 +518,7 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "pilot_part_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "binding_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "class_gate", lambda *a: {"pass": True}), \
-                mock.patch.object(rl, "debug_gate", lambda ref, *a: seen.append(ref) or {"pass": True}):
+                mock.patch.object(rl, "debug_gate", lambda ref, *a, **k: seen.append((ref, k)) or {"pass": True}):
             sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
                         "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "run_tag": "x",
                         "basis": {"path": "b", "sha256": "a" * 64}} for k in ("rerun", "new")}
@@ -525,23 +526,28 @@ class DebugPass(unittest.TestCase):
             table = {"sources": {"a3": {"sha256": "x"}, "a2": {"sha256": "y"}}, "pins_pair": {"new": "n"},
                      "manifest_new_sha256": "m"}
             for which, want in (("rerun", "R"), ("new", "N")):
-                out = rl.check_plan(plan, which, table, {"sha256": "t"}, self.t, want)
+                out = rl.check_plan(plan, which, table, {"sha256": "t"}, self.t, want, scratch=self.t,
+                                    slurm=which == "rerun")
                 self.assertEqual(out["gates"]["debug_run"], {"pass": True})
-        self.assertEqual(seen, ["R", "N"])
+        self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True}), ("N", {"scratch": self.t, "slurm": False})])
 
     def test_gates_passes_the_argument_to_check_plan(self):
         """gates() hands check_plan the --debug-receipt argument (not a plan field) on a production pass."""
         seen = []
-        a = SimpleNamespace(table="T", plan="P", which="main", set="rerun", wrapper=self.t, producer=self.t,
-                            refs=self.t, python=sys.executable, debug_receipt="SPEC")
         with mock.patch.object(rl, "load_named", lambda spec, schema: ({"members": []}, {"sha256": "t"})), \
+                mock.patch.object(rl, "committed_table", lambda *x: seen.append("TABLE")), \
                 mock.patch.object(rl, "check_sources", lambda *x: None), \
                 mock.patch.object(rl, "check_producer", lambda *x: None), \
                 mock.patch.object(rl, "check_reads", lambda *x: 0), \
                 mock.patch.object(rl, "relocation", lambda *x: "PASS"), \
-                mock.patch.object(rl, "check_plan", lambda *x: seen.append(x[-1]) or {}):
-            rl.gates(a, self.t / "r.json")
-        self.assertEqual(seen, ["SPEC"])
+                mock.patch.object(rl, "check_plan", lambda *x, **k: seen.append((x[-1], k)) or {}):
+            for which in ("preflight", "first", "main", "repeat"):
+                a = SimpleNamespace(table="T", plan="P", which=which, set="rerun", wrapper=self.t, producer=self.t,
+                                    refs=self.t, python=sys.executable, debug_receipt="SPEC", pw=self.t / "ps" / "pw")
+                rl.gates(a, self.t / f"r-{which}.json")
+        # sacct binds the receipt to its job at the preflight only (the login node); the scratch root is the PW's parent
+        self.assertEqual(seen, [x for w in ("preflight", "first", "main", "repeat")
+                                for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}))])
 
     def test_the_receipt_must_be_debug_run_json_of_a_debug_pw(self):
         """The director's addition (2026-12-09): a receipt whose path, after symlinks, is not
@@ -562,11 +568,12 @@ class DebugPass(unittest.TestCase):
             put(ok_pw, rel, raw)
             with self.subTest(what=what), self.assertRaisesRegex(rl.Refused, "is not debug/debug-run.json of a debug PW"):
                 self.gate(f"{ok_pw}/{rel}:{digest}")
-        link = self.t / "elsewhere" / "debug" / "debug-run.json"   # a link INTO a debug PW passes (resolved)...
-        link.parent.mkdir(parents=True)
+        link = self.t / "elsewhere" / "debug" / "debug-run.json"   # a link INTO a debug PW refuses too (#1916
+        link.parent.mkdir(parents=True)                             # read 1, Q3: PATH must be its own real path)...
         link.symlink_to(path)
-        self.assertTrue(self.gate(f"{link}:{digest}")["pass"])
-        out = self.pw("ensemble-debug-linkout")                     # ...a link OUT of one refuses
+        with self.assertRaisesRegex(rl.Refused, "with no symlink"):
+            self.gate(f"{link}:{digest}")
+        out = self.pw("ensemble-debug-linkout")                     # ...and a link OUT of one
         (out / "debug").mkdir()
         (out / "debug" / "debug-run.json").symlink_to(homes["no marker"] / "debug" / "debug-run.json")
         with self.assertRaisesRegex(rl.Refused, "is not debug/debug-run.json of a debug PW"):
@@ -592,6 +599,213 @@ class DebugPass(unittest.TestCase):
         (g / "f").write_text("b")                          # a tracked change: not the commit
         with self.assertRaises(rl.Refused):
             rl.deploy_head(g)
+
+    # --- #1916 read 1, BLOCKER 2: the receipt is bound to its Slurm job (the reader's reproduction, ruling 1)
+    ROW = {"JobID": "201", "JobName": "ensll5ddbg_rerun", "Account": "m3246_g", "QOS": "gpu_debug",
+           "TimelimitRaw": "30", "State": "COMPLETED", "ExitCode": "0:0", "NodeList": "nid004242"}
+
+    def slurm_receipt(self, n=0, which="rerun", jobid="201", copy=True, **over):
+        """A debug PW as the login and the smoke leave it: ensemble-debug-ll5d-<set>-<UTC> under ps/, debug.jobid, the
+        private job-script copy, and a receipt whose contents pass every content check."""
+        ps = self.t / "ps"
+        d = ps / f"ensemble-debug-ll5d-{which}-20261209T1200{n:02d}Z"
+        (d / "job").mkdir(parents=True)
+        (d / rl.DEBUG_MARKER).write_text(json.dumps({"schema": "ensemble-debug-pw/1"}))
+        if jobid is not None:
+            (d / "debug.jobid").write_text(jobid + "\n")
+        src = (HERE / "sbatch_ll5d.sh").read_bytes()
+        put(self.t, f"{rl.PKG}/sbatch_ll5d.sh", src)
+        if copy:
+            (d / "job" / "sbatch_ll5d.sh").write_bytes(src)
+        doc = {"schema": rl.DEBUG_RECEIPT, "set": which, "pass_all": True, "table": {"sha256": "t" * 64},
+               "producer_commit": "p" * 40, "code": self.CODE, "deploy_commit": "m" * 40, "slurm_job": "201",
+               "array_job": None, "node": "nid004242",
+               "attempts": {"a": {"role": "stat", "rc": 0, "verdict": "PASS"},
+                            "c": {"role": "toy", "rc": 0, "verdict": "PASS"}}}
+        doc.update(over)
+        raw = json.dumps(doc).encode()
+        put(d, "debug/debug-run.json", raw)
+        return f"{d}/debug/debug-run.json:{sha(raw)}"
+
+    def slurm_gate(self, ref, rows, which="rerun"):
+        with mock.patch.object(rl, "code_digests", lambda w: self.CODE), \
+                mock.patch.object(rl, "deploy_head", lambda w: "m" * 40), \
+                mock.patch.object(rl, "sacct_job", lambda jid: rows):
+            return rl.debug_gate(ref, self.t, which, {"members": self.MEMBERS, "producer_commit": "p" * 40},
+                                 {"sha256": "t" * 64}, scratch=self.t / "ps", slurm=True)
+
+    def row(self, **over):
+        return [[{**self.ROW, **over}[k] for k in rl.SACCT_FIELDS]]
+
+    def test_a_hand_written_passing_receipt_with_no_slurm_job_is_refused(self):
+        """The reader's reproduction: a driver run by hand in a marked debug PW writes a receipt that passes every
+        content check; with no matching sacct allocation it refuses."""
+        ref = self.slurm_receipt()
+        self.assertTrue(self.gate(ref)["pass"])                         # the content checks alone pass it
+        with self.assertRaisesRegex(rl.Refused, "sacct gave 0 rows"):
+            self.slurm_gate(ref, [])
+        out = self.slurm_gate(ref, self.row())
+        self.assertEqual((out["pass"], out["job"]["job"], out["job"]["sacct"]["QOS"]), (True, "201", "gpu_debug"))
+        self.assertEqual(self.slurm_gate(ref, self.row(QOS="debug"))["job"]["pass"], True)
+
+    def test_the_slurm_job_must_be_the_smoke(self):
+        bad = {"JobName": self.row(JobName="ensll5ddbg_new"), "Account": self.row(Account="m9999"),
+               "QOS": self.row(QOS="gpu_regular"), "TimelimitRaw": self.row(TimelimitRaw="31"),
+               "State": self.row(State="FAILED"), "ExitCode": self.row(ExitCode="1:0"),
+               "NodeList": self.row(NodeList="nid000001"), "JobID": self.row(JobID="202")}
+        ref = self.slurm_receipt()
+        for field, rows in bad.items():
+            with self.subTest(field=field), self.assertRaisesRegex(rl.Refused, f"fails \\[.*'{field}'"):
+                self.slurm_gate(ref, rows)
+        with self.assertRaisesRegex(rl.Refused, "not one allocation"):
+            self.slurm_gate(ref, self.row() * 2)
+        cases = {"another job id in the receipt": (dict(n=1, slurm_job="999"), "is not the PW's debug.jobid"),
+                 "an array element": (dict(n=2, array_job="77"), "is not the PW's debug.jobid"),
+                 "no node": (dict(n=3, node=None), "'NodeList'"),
+                 "another job-script copy": (dict(n=4, copy=False), "is not this deploy's sbatch_ll5d.sh")}
+        for what, (kw, why) in cases.items():
+            with self.subTest(what=what):
+                n = kw.pop("n")
+                copy = kw.pop("copy", True)
+                ref = self.slurm_receipt(n, copy=copy, **kw)
+                if not copy:
+                    (Path(ref.rsplit(":", 1)[0]).parent.parent / "job" / "sbatch_ll5d.sh").write_text("other\n")
+                with self.assertRaisesRegex(rl.Refused, why):
+                    self.slurm_gate(ref, self.row())
+
+    def test_sacct_failing_refuses(self):
+        with mock.patch.object(rl.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1, stdout="",
+                                                                                      stderr="sacct: error")):
+            with self.assertRaisesRegex(rl.Refused, "sacct -j 201 failed"):
+                rl.sacct_job("201")
+        seen = []
+        with mock.patch.object(rl.subprocess, "run", lambda argv, **k: seen.append(argv) or SimpleNamespace(
+                returncode=0, stdout="201|ensll5ddbg_rerun|m3246_g|gpu_debug|30|COMPLETED|0:0|nid1\n", stderr="")):
+            self.assertEqual(rl.sacct_job("201"), [["201", "ensll5ddbg_rerun", "m3246_g", "gpu_debug", "30",
+                                                    "COMPLETED", "0:0", "nid1"]])
+        self.assertEqual(seen[0][:6], ["sacct", "-X", "-n", "-P", "-j", "201"])
+
+    def test_the_receipt_pw_is_this_sets_under_the_scratch_root(self):
+        """#1916 read 1, Q3: the receipt's PW is ensemble-debug-ll5d-<set>-<UTC> directly under the PW's scratch
+        root."""
+        ref = self.slurm_receipt(5)
+        with self.assertRaisesRegex(rl.Refused, "its PW is not ensemble-debug-ll5d-new-<UTC>"):
+            self.slurm_gate(ref, self.row(), which="new")
+        other = self.t / "other"
+        other.mkdir()
+        pw = Path(ref.rsplit(":", 1)[0]).parent.parent
+        pw.rename(other / pw.name)
+        with self.assertRaisesRegex(rl.Refused, "its PW is not ensemble-debug-ll5d-rerun-<UTC> under"):
+            self.slurm_gate(f"{other / pw.name}/debug/debug-run.json:{ref.rsplit(':', 1)[1]}", self.row())
+
+    def test_the_first_pass_needs_the_preflights_sacct_pass(self):
+        ref = {"path": "/ps/ensemble-debug-ll5d-rerun-20261209T120000Z/debug/debug-run.json", "sha256": "4" * 64}
+        g = {"table_ref": {"sha256": "t"}, "plan_ref": {"sha256": "p"}, "plan": {"gates": {"debug_run": ref}}}
+        good = {"pass": "preflight", "pass_all": True, "table": {"sha256": "t"}, "plan": {"sha256": "p"},
+                "gates": {"debug_run": {"pass": True, **ref, "job": {"pass": True, "job": "201"}}}}
+        pw = self.t / "pw"
+
+        def gate(doc):
+            if (pw / "preflight").exists():
+                (pw / "preflight" / "preflight.json").unlink()
+            put(pw, "preflight/preflight.json", json.dumps(doc).encode())
+            return rl.preflight_gate(SimpleNamespace(pw=pw), g)
+
+        self.assertEqual(gate(good), {"pass": True, "job": "201"})
+        dr = good["gates"]["debug_run"]
+        for what, doc in {"not a PASS": {**good, "pass_all": False}, "another table": {**good, "table": {"sha256": "u"}},
+                          "another plan": {**good, "plan": {"sha256": "q"}},
+                          "another receipt": {**good, "gates": {"debug_run": {**dr, "sha256": "5" * 64}}},
+                          "no sacct job": {**good, "gates": {"debug_run": {k: v for k, v in dr.items() if k != "job"}}},
+                          "a failed sacct job": {**good, "gates": {"debug_run": {**dr, "job": {"pass": False}}}},
+                          "another pass's record": {**good, "pass": "first"}}.items():
+            with self.subTest(what=what), self.assertRaisesRegex(rl.Refused, "the preflight's record is not a PASS"):
+                gate(doc)
+        (pw / "preflight" / "preflight.json").unlink()
+        with self.assertRaises(FileNotFoundError):
+            rl.preflight_gate(SimpleNamespace(pw=pw), g)
+
+    def test_main_runs_the_first_pass_only_after_the_preflight_gate(self):
+        pw = self.t / "ps" / "ensemble-ll5d-rerun-20261209T120000Z"
+        pw.mkdir(parents=True)
+        ran = []
+
+        def refuse(a, g):
+            raise rl.Refused("the preflight's record is not a PASS (test)")
+        argv = ["--pass", "first", "--set", "rerun", "--pw", str(pw), "--wrapper", str(self.t), "--producer", str(self.t),
+                "--refs", str(self.t), "--table", "t:" + "a" * 64, "--plan", "p:" + "b" * 64,
+                "--debug-receipt", "/r:" + "c" * 64]
+        g = {"plan": {"members_per_task": 1, "n_members": 1, "n_tasks": 1}, "n_reads": 0, "relocation_verdict": "PASS"}
+        for gate, want_rc, want_ran in ((refuse, 2, []), (lambda a, g: {"pass": True, "job": "201"}, 0, [1])):
+            if (pw / "first").exists():
+                import shutil
+                shutil.rmtree(pw / "first")
+            with mock.patch.dict(os.environ, {}), mock.patch.object(rl, "gates", lambda a, out: g), \
+                    mock.patch.object(rl, "base_record", lambda *x: {}), mock.patch.object(rl, "preflight_gate", gate), \
+                    mock.patch.object(rl, "first_pass", lambda *x: ran.append(1) or {"pass_all": True}):
+                os.environ.pop(rl.DRY_ENV, None)
+                self.assertEqual(rl.main(argv), want_rc)
+            self.assertEqual(ran, want_ran)                  # the control: with a passing gate the first pass runs
+        self.assertEqual(json.loads((pw / "first" / "launch-run.json").read_text())["preflight"]["job"], "201")
+
+    # --- #1916 read 1, MAJOR 8: only the committed table
+    def test_only_the_committed_table_is_used(self):
+        put(self.t, f"{rl.PKG}/tables/SHA256SUMS", f"{'a' * 64}  ll5d-launch.json\n{'b' * 64}  x.json\n".encode())
+        rl.committed_table(self.t, {"sha256": "a" * 64})
+        with self.assertRaisesRegex(rl.Refused, "is not the committed tables/SHA256SUMS"):
+            rl.committed_table(self.t, {"sha256": "b" * 64})
+
+    # --- #1916 read 1, MAJOR 5: the step's own environment agrees with the pass
+    def test_the_step_flag_follows_the_pass(self):
+        table = {"cv": {"path": "/cv.npz", "sha256": "c" * 64}}
+        m = {"set": "rerun", "code_reference": "r.npz"}
+        with mock.patch.object(rl, "writer_argv", lambda *a: ["W"]):
+            prod = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None)
+            dbg = rl.step_cmd(table, self.t, self.t, self.t, m, "/o", None, dry=True)
+        self.assertEqual(prod[prod.index("--dry-run") + 1], "0")
+        self.assertEqual(dbg[dbg.index("--dry-run") + 1], "1")
+        seen = []
+        root = self.t / "dbg2"
+        root.mkdir()
+        g = {"table": {}, "wrapper": self.t, "members": [m for m in self.MEMBERS if m["set"] == "rerun"]}
+        a = SimpleNamespace(producer=self.t, refs=self.t, srun=[], python=sys.executable)
+
+        def fake_launch(cmd, log, srun, python, name):
+            log.with_suffix(".out").write_text("")
+            return SimpleNamespace(wait=lambda: 3), ["fake"], []
+        with mock.patch.dict(os.environ, {}), mock.patch.object(rl.rp, "launch", fake_launch), \
+                mock.patch.object(rl, "step_cmd", lambda *x, **k: seen.append(k) or ["true"]):
+            os.environ.pop(rl.DRY_ENV, None)
+            rl.run_debug(g, a, root, {"attempts": {}})
+        self.assertEqual(seen, [{"dry": True}] * 2)
+
+    def test_the_step_refuses_an_env_that_is_not_its_pass(self):
+        import subprocess
+        base = [sys.executable, "-I", "-B", str(HERE / "ll5d_step.py"), "--producer", str(self.t / "noproducer"),
+                "--cv", str(self.t / "cv.npz"), "--cv-sha256", "c" * 64]
+        tail = ["--", "ens_ll5d_b.py", "run"]
+        env0 = {k: v for k, v in os.environ.items() if k != rl.DRY_ENV}
+        for dry, env, refused in (("0", {rl.DRY_ENV: "1"}, True), ("0", {rl.DRY_ENV: ""}, True),
+                                  ("1", {}, True), ("1", {rl.DRY_ENV: "0"}, True),
+                                  ("0", {}, False), ("1", {rl.DRY_ENV: "1"}, False)):
+            with self.subTest(dry=dry, env=env):
+                r = subprocess.run([*base, "--dry-run", dry, *tail], capture_output=True, text=True,
+                                   env={**env0, **env}, timeout=60)
+                self.assertEqual(r.returncode, 9, r.stdout + r.stderr)
+                said = json.loads(r.stdout.splitlines()[-1])["refused"]
+                if refused:
+                    self.assertIn("ENS_DRY_RUN=", said)
+                else:                                   # past the guard: the cv read (no producer here) stops it
+                    self.assertIn("cv.npz unread", said)
+        r = subprocess.run([*base, *tail], capture_output=True, text=True, env=env0, timeout=60)
+        self.assertIn("--dry-run", json.loads(r.stdout.splitlines()[-1])["refused"])
+
+    # --- #1916 read 1, MAJOR 6: the witness's node
+    def test_the_witness_needs_two_known_different_nodes(self):
+        rl.witness_gate({"node": "nid1"}, {"node": "nid2"}, 4)
+        for main_node, node in (("nid1", "nid1"), ("nid1", None), ("nid1", ""), (None, "nid2"), ("", "nid2")):
+            with self.subTest(main=main_node, node=node), self.assertRaisesRegex(rl.Refused, "both must be known"):
+                rl.witness_gate({"node": main_node}, {"node": node}, 4)
 
     def test_a_changed_receipt_file_is_refused(self):
         """The director's addition: the file on pscratch re-hashed; any mismatch with the GO's sha refuses."""

@@ -13,7 +13,10 @@ Each distinct HPSS tar is fetched ONCE by the pilot's ``pilot_refs.fetch`` (``hs
 stdin /dev/null, the local name checked absent first) and opened ONCE with Python's tarfile (never htar). Each member
 is streamed into ``<dest>/<its path inside the tar>``, created exclusively, hashed as it is written, and kept only if
 its size and sha256 are the entry's (``pilot_refs.extract``'s rule, with the tar opened once instead of per member).
-A member path must be relative, with no "." or ".." component. Writes ``<dest>/../refs.json`` (the list, by
+A member path must be relative, with no "." or ".." component; each directory under ``<dest>`` is made here, never a
+symlink, and the file is opened O_EXCL|O_NOFOLLOW under ``<dest>``'s real path (#1916 read 1, MINOR 9). A refused
+file is kept as ``<name>.REFUSED`` only by a hard link that cannot replace an existing file. The table's sha256 must be
+the one this package's committed ``tables/SHA256SUMS`` names (MAJOR 8). Writes ``<dest>/../refs.json`` (the list, by
 exclusive create). Exit 0 only if every reference is in place; nothing in ``<dest>`` is ever overwritten.
 """
 from __future__ import annotations
@@ -36,10 +39,20 @@ SAFE = re.compile(r"[A-Za-z0-9_.+-]+")
 Refused = pilot_refs.Refused
 
 
+def committed_table_sha(sums: Path = HERE / "tables" / "SHA256SUMS") -> str:
+    rows = [l.split() for l in sums.read_text().splitlines() if l.strip()]
+    want = [r[0] for r in rows if len(r) == 2 and r[1] == "ll5d-launch.json"]
+    if len(want) != 1 or not HEX64.fullmatch(want[0]):
+        raise Refused(f"{sums} names no single ll5d-launch.json")
+    return want[0]
+
+
 def load_table(spec: str) -> dict:
     path, sep, digest = spec.rpartition(":")
     if not sep or not HEX64.fullmatch(digest):
         raise Refused(f"{spec}: expected PATH:SHA256")
+    if digest != committed_table_sha():
+        raise Refused(f"{spec}: {digest} is not the committed tables/SHA256SUMS' ll5d-launch.json")
     raw = Path(path).read_bytes()                         # hashed and parsed from the same bytes
     if hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{path} is not {digest}")
@@ -85,15 +98,30 @@ def needed(table: dict, which: str) -> dict[str, dict]:
     return {p: by[p] for p in sorted(paths)}
 
 
+def make_dirs(dest: Path, rel_parts: tuple[str, ...]) -> Path:
+    """``dest``'s real path, then each directory of ``rel_parts`` under it, made or found as a real directory (never a
+    symlink): the target's parent, under dest."""
+    cur = dest.resolve(strict=True)
+    for part in rel_parts:
+        cur = cur / part
+        try:
+            os.mkdir(cur, 0o755)
+        except FileExistsError:
+            pass
+        if cur.is_symlink() or not cur.is_dir():
+            raise Refused(f"{cur} is not a real directory under {dest}")
+    return cur
+
+
 def extract_from(tf: tarfile.TarFile, members: dict, ref: dict, dest: Path) -> None:
-    target = dest / ref["member"]
-    target.parent.mkdir(parents=True, exist_ok=True)
+    parts = tuple(ref["member"].split("/"))
+    target = make_dirs(dest, parts[:-1]) / parts[-1]
     info = members.get(ref["member"])
     if info is None or not info.isfile() or info.size != ref["bytes"]:
         raise Refused(f"{ref['member']} is not a regular file of {ref['bytes']} bytes in {ref['hpss_tar']}")
     src = tf.extractfile(info)
     h = hashlib.sha256()
-    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     try:
         with os.fdopen(fd, "wb") as out:
             for block in iter(lambda: src.read(1 << 20), b""):
@@ -103,7 +131,10 @@ def extract_from(tf: tarfile.TarFile, members: dict, ref: dict, dest: Path) -> N
         target.unlink()
         raise
     if h.hexdigest() != ref["sha256"] or pilot_refs.sha256_file(target) != ref["sha256"]:
-        target.rename(target.with_name(target.name + ".REFUSED"))
+        try:
+            os.link(target, target.with_name(target.name + ".REFUSED"))    # FileExistsError: never replaces a file
+        finally:
+            target.unlink()                                               # the wrong bytes never stay at the name
         raise Refused(f"{ref['member']} hashes to {h.hexdigest()}, not {ref['sha256']}")
 
 

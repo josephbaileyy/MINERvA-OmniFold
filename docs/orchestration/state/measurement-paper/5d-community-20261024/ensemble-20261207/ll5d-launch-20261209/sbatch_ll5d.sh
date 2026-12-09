@@ -14,11 +14,14 @@
 #      clean at its commit;
 #   5. the main pass excludes its node from the SAME element of the repeat array (scontrol update, read back); the
 #      driver refuses a repeat on the main element's node all the same, so a failed update cannot pass C-REPEAT.
+#   6. the analysis environment: python3, after the setup script, is the login's interpreter PY (same real path) and
+#      reports 3.11 by running (#1916 read 1, MAJOR 4: the setup script's own rc is that of its last export).
 # Then run_ll5d_launch.py --pass <pass> under the analysis environment; it re-checks every gate. Writes only under PW.
 # Not under set -u (the environment's setup scripts are not -u clean).
 PW=$1; M=$2; SET=$3; PASS=$4
 DD=$PW/deploy; W=$DD/wrapper
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
+PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3     # the login's interpreter (ll5d_login.sh PYL)
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID array=$SLURM_ARRAY_JOB_ID task=$SLURM_ARRAY_TASK_ID pass=$PASS set=$SET start=$(date -u +%FT%TZ)"
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job's environment (only the driver's debug pass sets it)"
@@ -58,7 +61,11 @@ if [ "$PASS" = main ]; then
 fi
 source "$W/setup_salloc_env.sh" > "$PW/logs/env-$PASS-${SLURM_JOB_ID:-x}.log" 2>&1
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after the environment's setup script"
-case "$(python3 -V 2>&1)" in *3.11*) ;; *) stop "environment did not activate ($(python3 -V 2>&1))" ;; esac
+p3=$(command -v python3) && p3=$(readlink -f "$p3") && want=$(readlink -f "$PY") \
+  || stop "environment did not activate (no python3, or $PY does not resolve)"
+[ -n "$p3" ] && [ "$p3" = "$want" ] || stop "environment did not activate (python3 is [$p3], not $PY = [$want])"
+pv=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])') || stop "environment did not activate (python3 did not run)"
+[ "$pv" = 3.11 ] || stop "environment did not activate (python $pv, not 3.11)"
 # No thread variables are set, as in the pilot's job script (C-BIND is bitwise).
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 A=(--pass "$PASS" --set "$SET" --pw "$PW" --wrapper "$W" --producer "$PROD" --refs "$PW/refs" --table "$TABLE")

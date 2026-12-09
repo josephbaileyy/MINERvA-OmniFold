@@ -1,7 +1,8 @@
 #!/bin/bash
 # The ll5d_b launch package's laptop launcher: ONE attached connect to saul per call. Derived from
 # repilot-lr-20261209/connect_repilot.sh (whose gates, snapshot and step it carries unchanged): only the modes, the
-# scripts sent and their pins, the OUT root and the blinding scan's rows differ (test_ll5d_launch.Launcher checks it).
+# scripts sent and their pins, the OUT root, the blinding scan's rows and the cert reads differ (test_ll5d_scripts.Pins
+# checks the whole file against the committed launcher-vs-repilot.diff).
 #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <rerun|new> [--check-only]
 #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new> <receipt> [--check-only]
 #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> [--check-only]
@@ -40,8 +41,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/ll5d_login.sh
 SF=$HERE/ll5d_fetch.sh
-SL_SHA=e47934263451fea2706e7948da3765d7f6c8123d1896f728a8b62f58996cc553
-SF_SHA=c763da065c4fe8629a7e12c18ee3d8d8e2b1626a6e6af1f0f1c1935e23a68360
+SL_SHA=fc2959b44935530d21bd7437ed18085d3d029f4350683486df2acd823ad755f9
+SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -103,14 +104,17 @@ case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC p
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
-certleft() {
-  local end
-  end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
+certleft() {   # seconds left on CERT, or -1: every command it reads must succeed (#1916 read 1, MAJOR 4)
+  local out end e now
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  end=$(sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p' <<< "$out") || { echo -1; return; }
   [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
-  echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) && now=$(date -u +%s) || { echo -1; return; }
+  [[ "$e" =~ ^[0-9]+$ && "$now" =~ ^[0-9]+$ ]] || { echo -1; return; }
+  echo $(( e - now ))
 }
 left=$(certleft)
-[ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
+[[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
 TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
 if [ "$MODE" != fetch ]; then
   ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
@@ -142,7 +146,7 @@ echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
 step() {   # step <x> <host> <remote command> <script> <local wall s>
   local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
   lft=$(certleft)
-  if [ "$lft" -lt $(( wall + 300 )) ]; then
+  if ! [[ "$lft" =~ ^-?[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
   fi
   echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"

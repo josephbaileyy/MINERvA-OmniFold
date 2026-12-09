@@ -52,6 +52,43 @@ MUTANTS = {
  "R-no-code-refs": ("ll5d_refs.py", 'paths = {m["code_reference"] for m in members}', 'paths = set()', "Refs"),
  "R-dup-bytes-unchecked": ("ll5d_refs.py", 'if prev and (prev["sha256"], prev["bytes"], prev["hpss_tar"]) != (ref["sha256"], ref["bytes"], ref["hpss_tar"]):',
                            'if False:', "Refs"),
+ # #1916 read 1, BLOCKER 1 (Login): the cancel on every way out, by id and by name, and its report
+ "L-no-term-trap": ("ll5d_login.sh", "trap 'stop \"signal TERM\"' TERM", "true", "Login"),
+ "L-cancel-ids-only": ("ll5d_login.sh", '    scancel -u josephrb -n "$n" || rc=1', '    :', "Login"),
+ "L-cancel-failure-hidden": ("ll5d_login.sh", 'if [ "$rc" -eq 0 ]; then msg="cancelled', 'if true; then msg="cancelled', "Login"),
+ "L-residual-unchecked": ("ll5d_login.sh", '    [ -z "$left" ] || rc=1', '    :', "Login"),
+ "L-no-cancel-log": ("ll5d_login.sh", 'CLOG=$PW/logs/cancel.txt', 'CLOG=', "Login"),
+ "L-name-guard-off": ("ll5d_login.sh", 'for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || stop', 'for n in "${NAMES[@]}"; do true || stop', "Login"),
+ "L-name-re-loose": ("ll5d_login.sh", "NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'", "NAME_RE='^ens'", "Login"),
+ # MAJOR 3 / 4 / 6 and Q6 (Login)
+ "L-sbatch-env-ok": ("ll5d_login.sh", '[ -z "$bad" ] || { echo "STOP Slurm input variables', 'true || { echo "STOP Slurm input variables', "Login"),
+ "L-queue-count-unchecked": ("ll5d_login.sh", ' || stop "could not count the queued jobs"', '', "Login"),
+ "L-sacct-parse-unchecked": ("ll5d_login.sh", '  || stop "could not read sacct\'s rows"', '  || true', "Login"),
+ "L-records-any": ("ll5d_login.sh", '[ "$n" = 1 ] || stop "job $1 has $n records', 'true || stop "job $1 has $n records', "Login"),
+ "L-range-any": ("ll5d_login.sh", '[ "$t" = "$5" ] || stop "array $1', 'true || stop "array $1', "Login"),
+ "L-throttle-any": ("ll5d_login.sh", '[[ $kv == *" ArrayTaskThrottle=$6 "* ]] || stop', 'true || stop', "Login"),
+ "L-qos-any": ("ll5d_login.sh", '[[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop', 'true || stop', "Login"),
+ "L-name-readback-any": ("ll5d_login.sh", '[[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop', 'true || stop', "Login"),
+ "L-array-debug-ok": ("ll5d_login.sh", '[[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop', 'true || stop', "Login"),
+ "L-job-copy-unchecked": ("ll5d_login.sh", '|| stop "the job script copy is not the bound one"', '|| true', "Login"),
+ # MAJOR 4 (JobScript, Launcher)
+ "J-python-any": ("sbatch_ll5d.sh", '[ -n "$p3" ] && [ "$p3" = "$want" ] || stop', 'true || stop', "JobScript"),
+ "J-version-any": ("sbatch_ll5d.sh", '[ "$pv" = 3.11 ] || stop', 'true || stop', "JobScript"),
+ "J-python-rc-ignored": ("sbatch_ll5d.sh", '|| stop "environment did not activate (python3 did not run)"', '|| true', "JobScript"),
+ "C-keygen-rc-ignored": ("connect_ll5d.sh", 'out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }',
+                         'out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null)', "Launcher"),
+ # MAJOR 7 (Fetch)
+ "F-symlink-read": ("ll5d_fetch.sh", 'do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done', 'do cur=$cur/$part; done', "Fetch"),
+ "F-hardlink-read": ("ll5d_fetch.sh", '[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]', "Fetch"),
+ "F-name-unchecked": ("ll5d_fetch.sh", '        if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):', '        if False:', "Fetch"),
+ "F-tails-unplain": ("ll5d_fetch.sh", '    if plain "$f"; then echo "== TAIL', '    if true; then echo "== TAIL', "Fetch"),
+ # MAJOR 8, MINOR 9 (Refs)
+ "R-table-not-committed": ("ll5d_refs.py", '    if digest != committed_table_sha():', '    if False:', "Refs"),
+ "R-symlink-dir-ok": ("ll5d_refs.py", '        if cur.is_symlink() or not cur.is_dir():', '        if not cur.is_dir():', "Refs"),
+ "R-refused-overwrite": ("ll5d_refs.py", '            os.link(target, target.with_name(target.name + ".REFUSED"))',
+                         '            os.replace(target, target.with_name(target.name + ".REFUSED"))', "Refs"),
+ # Q6 (Pins): the launcher's whole-file diff
+ "P-launcher-line-changed": ("connect_ll5d.sh", '[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }', '[ -e "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }', "Pins"),
  # the pins (Pins)
  "P-setup-unbound": ("fill_ll5d_pins.py", '"nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]', '"nd-unfolding/evw5d/evw5d.py"]', "Pins"),
 }

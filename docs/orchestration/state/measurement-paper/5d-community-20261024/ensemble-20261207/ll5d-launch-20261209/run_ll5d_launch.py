@@ -93,6 +93,7 @@ import math
 import os
 import re
 import socket
+import stat
 import subprocess
 import sys
 import time
@@ -189,7 +190,8 @@ def tl_hours(s) -> float:
 PLAN_GATES = {"ll5d_pilot_part", "a3_binding", "a2_binding", "rerun_class_pass"}
 
 
-def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Path, debug_receipt) -> dict:
+def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Path, debug_receipt, *,
+               scratch: Path | None = None, slurm: bool = False) -> dict:
     if set(plan.get("gates") or {}) != PLAN_GATES:
         raise Refused(f"the plan's gates are {sorted(plan.get('gates') or {})}, not {sorted(PLAN_GATES)} (the debug "
                       "receipt is --debug-receipt, never a plan field)")
@@ -215,7 +217,7 @@ def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Pa
            "a3_binding": binding_gate(g.get("a3_binding"), wrapper, "a3_binding",
                                       [table["sources"]["a3"]["sha256"], table["pins_pair"]["new"],
                                        table["manifest_new_sha256"]])}
-    out["debug_run"] = debug_gate(debug_receipt, wrapper, which, table, table_ref)
+    out["debug_run"] = debug_gate(debug_receipt, wrapper, which, table, table_ref, scratch=scratch, slurm=slurm)
     if which == "new":
         out["a2_binding"] = binding_gate(g.get("a2_binding"), wrapper, "a2_binding", [table["sources"]["a2"]["sha256"]])
         out["rerun_class_pass"] = class_gate(g.get("rerun_class_pass"), wrapper, table, table_ref)
@@ -262,29 +264,88 @@ def class_gate(ref, wrapper: Path, table: dict, table_ref: dict) -> dict:
     return {"pass": True}
 
 
-def debug_receipt_bytes(spec) -> tuple[bytes, dict]:
-    """``PATH:SHA`` of the debug pass's receipt: PATH, after symlinks, is ``<debug PW>/debug/debug-run.json`` (a
-    regular file in a directory ``is_debug_pw`` accepts), and its bytes re-hash to SHA (the director, 2026-12-09)."""
+def debug_receipt_bytes(spec, which: str | None = None, scratch: Path | None = None) -> tuple[bytes, dict]:
+    """``PATH:SHA`` of the debug pass's receipt: PATH is ``<debug PW>/debug/debug-run.json`` with NO symlink on the
+    way (PATH is its own real path; read once, O_NOFOLLOW), a regular file in a directory ``is_debug_pw`` accepts, and
+    its bytes re-hash to SHA (the director, 2026-12-09). Given ``which`` and ``scratch`` (every caller but the unit
+    tests of the path rule), the PW is ``ensemble-debug-ll5d-<which>-<UTC>`` directly under ``scratch`` (#1916 read 1,
+    Q3)."""
     if spec is None:
         raise Refused("UNBOUND: --debug-receipt (the real-entrypoint dry run must have PASSED; the submit GO names it)")
     path, sep, digest = str(spec).rpartition(":")
     if not sep or not HEX64.fullmatch(digest) or not Path(path).is_absolute():
         raise Refused(f"--debug-receipt {spec}: expected ABSOLUTE-PATH:SHA256")
     real = Path(path).resolve(strict=True)
-    if not (real.name == "debug-run.json" and real.parent.name == "debug" and is_debug_pw(real.parent.parent)
-            and real.is_file()):
-        raise Refused(f"--debug-receipt {path} ({real}) is not debug/debug-run.json of a debug PW")
-    raw = real.read_bytes()
+    if not (real == Path(path) and real.name == "debug-run.json" and real.parent.name == "debug"
+            and is_debug_pw(real.parent.parent)):
+        raise Refused(f"--debug-receipt {path} ({real}) is not debug/debug-run.json of a debug PW, with no symlink")
+    pw = real.parent.parent
+    if which is not None and not (re.fullmatch(rf"ensemble-debug-ll5d-{which}-\d{{8}}T\d{{6}}Z", pw.name)
+                                  and scratch is not None and pw.parent == Path(scratch).resolve()):
+        raise Refused(f"--debug-receipt {path}: its PW is not ensemble-debug-ll5d-{which}-<UTC> under {scratch}")
+    fd = os.open(real, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise Refused(f"--debug-receipt {real} is not a regular file")
+        with os.fdopen(fd, "rb", closefd=False) as fh:
+            raw = fh.read()
+    finally:
+        os.close(fd)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"--debug-receipt {real} re-hashes to {hashlib.sha256(raw).hexdigest()}, not {digest}")
     return raw, {"path": str(real), "sha256": digest}
 
 
-def debug_gate(spec, wrapper: Path, which: str, table: dict, table_ref: dict) -> dict:
+SACCT_FIELDS = ("JobID", "JobName", "Account", "QOS", "TimelimitRaw", "State", "ExitCode", "NodeList")
+DEBUG_QOS = ("debug", "gpu_debug")       # -q debug, as Perlmutter's accounting names it (committed sacct rows)
+
+
+def sacct_job(jid: str) -> list[list[str]]:
+    """``sacct -X -n -P -j <jid>`` rows (the allocation only), split on ``|``; a failed sacct refuses."""
+    r = subprocess.run(["sacct", "-X", "-n", "-P", "-j", jid, "-o", ",".join(SACCT_FIELDS)], stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, timeout=300)
+    if r.returncode:
+        raise Refused(f"sacct -j {jid} failed (rc {r.returncode}): {r.stderr.strip()[-300:]}")
+    return [line.split("|") for line in r.stdout.splitlines() if line.strip()]
+
+
+def debug_job_gate(receipt: Path, d: dict, which: str, wrapper: Path) -> dict:
+    """The smoke WAS a Slurm job (#1916 read 1, BLOCKER 2; rev 4.6 §6): the receipt's ``slurm_job`` is the debug PW's
+    ``debug.jobid`` (written by the login at sbatch), not an array element, and sacct shows exactly that allocation:
+    named ``ensll5ddbg_<set>``, account m3246_g, QOS debug, time limit at most 30 min, COMPLETED with exit 0:0 (the
+    job script exits with the driver's rc), on the receipt's node. The PW's private job-script copy is the deploy's
+    bytes. A receipt written by a driver run by hand has no such job."""
+    pw = receipt.parent.parent
+    jid = (pw / "debug.jobid").read_text().strip()
+    if not re.fullmatch(r"\d+", jid) or str(d.get("slurm_job")) != jid or d.get("array_job") not in (None, ""):
+        raise Refused(f"debug job: the receipt's slurm_job {d.get('slurm_job')!r} (array {d.get('array_job')!r}) is "
+                      f"not the PW's debug.jobid {jid!r}")
+    job = pw / "job" / "sbatch_ll5d.sh"
+    if job.is_symlink() or rp.sha256_file(job) != rp.sha256_file(wrapper / PKG / "sbatch_ll5d.sh"):
+        raise Refused(f"debug job: {job} is not this deploy's sbatch_ll5d.sh")
+    rows = sacct_job(jid)
+    if len(rows) != 1 or len(rows[0]) != len(SACCT_FIELDS):
+        raise Refused(f"debug job {jid}: sacct gave {len(rows)} rows, not one allocation: {rows[:3]}")
+    row = dict(zip(SACCT_FIELDS, rows[0]))
+    checks = {"JobID": row["JobID"] == jid, "JobName": row["JobName"] == f"ensll5ddbg_{which}",
+              "Account": row["Account"] == "m3246_g", "QOS": row["QOS"] in DEBUG_QOS,
+              "TimelimitRaw": row["TimelimitRaw"].isdigit() and 0 < int(row["TimelimitRaw"]) <= 30,
+              "State": row["State"] == "COMPLETED", "ExitCode": row["ExitCode"] == "0:0",
+              "NodeList": bool(d.get("node")) and row["NodeList"] == d.get("node")}
+    failed = [k for k, v in checks.items() if not v]
+    if failed:
+        raise Refused(f"debug job {jid}: sacct {row} fails {failed}")
+    return {"pass": True, "job": jid, "sacct": row}
+
+
+def debug_gate(spec, wrapper: Path, which: str, table: dict, table_ref: dict, *, scratch: Path | None = None,
+               slurm: bool = False) -> dict:
     """The submit gate on the debug pass (the director's conditions, 2026-12-09; declaration rev 4.6 §6): the receipt
     named by ``--debug-receipt`` is a PASS of THIS set on THIS table, producer commit, code digests and deploy merge
-    commit, with every role of the set run and passing."""
-    raw, ref = debug_receipt_bytes(spec)
+    commit, with every role of the set run and passing. With ``slurm`` (the preflight, on the login node), the receipt
+    is also bound to its Slurm job by sacct (``debug_job_gate``); the later passes take the preflight's record of it
+    (``preflight_gate``)."""
+    raw, ref = debug_receipt_bytes(spec, which if scratch is not None else None, scratch)
     d = json.loads(raw)
     roles = {mlt.parse_product(m["product"])[1] for m in set_members(table, which)}
     rows = d.get("attempts") if isinstance(d.get("attempts"), dict) else {}
@@ -299,7 +360,10 @@ def debug_gate(spec, wrapper: Path, which: str, table: dict, table_ref: dict) ->
     failed = [k for k, v in checks.items() if not v]
     if failed:
         raise Refused(f"debug_run.{which}: the receipt is not a PASS on this set, table, producer and code ({failed})")
-    return {"pass": True, **ref}
+    out = {"pass": True, **ref}
+    if slurm:
+        out["job"] = debug_job_gate(Path(ref["path"]), d, which, wrapper)
+    return out
 
 
 def is_debug_pw(pw: Path) -> bool:
@@ -320,8 +384,8 @@ def mode_guard(a) -> None:
         if not is_debug_pw(a.pw):
             raise Refused(f"the debug pass runs only in a debug PW (ensemble-debug-* holding {DEBUG_MARKER}), "
                           f"not {a.pw}")
-        if os.environ.get(DRY_ENV, "1") != "1":
-            raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r}: only the driver sets it, to 1")
+        if DRY_ENV in os.environ:                   # #1916 read 1, MAJOR 5: not even "1" may be inherited
+            raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r} is inherited: only the driver's debug pass sets it")
         return
     if DRY_ENV in os.environ:
         raise Refused(f"{DRY_ENV} is set in a {a.which} pass's environment: production never runs the dry run")
@@ -365,7 +429,7 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
         for m in mine[w0:w0 + rp.LANES]:
             out = root / m["name"]
             stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
-            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref)
+            cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref, dry=True)
             out.mkdir(mode=0o700)
             proc, argv, files = rp.launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
@@ -418,9 +482,13 @@ def writer_argv(table: dict, wrapper: Path, member: dict, out) -> list[str]:
     return argv
 
 
-def step_cmd(table: dict, wrapper: Path, producer: Path, refs: Path, member: dict, out, stat_ref) -> list[str]:
+def step_cmd(table: dict, wrapper: Path, producer: Path, refs: Path, member: dict, out, stat_ref,
+             dry: bool = False) -> list[str]:
+    """``dry``: the step's ``--dry-run`` (1 on the debug pass only); ll5d_step.py refuses an ENS_DRY_RUN that does not
+    match it, in the step's own environment (a TaskProlog's export included: #1916 read 1, MAJOR 5)."""
     cmd = [str(wrapper / PKG / "ll5d_step.py"), "--producer", str(producer), "--cv", table["cv"]["path"],
-           "--cv-sha256", table["cv"]["sha256"], "--", str(wrapper / WRAPPER), "run", "--definition", DEFINITION,
+           "--cv-sha256", table["cv"]["sha256"], "--dry-run", "1" if dry else "0", "--", str(wrapper / WRAPPER),
+           "run", "--definition", DEFINITION,
            "--producer-repo", str(producer), "--code-reference", str(refs / member["code_reference"])]
     if member["set"] == "new":
         cmd += ["--stat-reference-argv", str(stat_ref)]
@@ -529,14 +597,40 @@ def relocation(table: dict, table_ref: dict, wrapper: Path, python: str, out: Pa
     return verdict
 
 
+def committed_table(wrapper: Path, table_ref: dict) -> None:
+    """The table's sha256 is the one the deploy's committed ``tables/SHA256SUMS`` names for ``ll5d-launch.json``: a
+    direct invocation cannot bring other table bytes with their own matching sha (#1916 read 1, MAJOR 8)."""
+    sums = [l.split() for l in (wrapper / PKG / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()]
+    want = [s[0] for s in sums if len(s) == 2 and s[1] == "ll5d-launch.json"]
+    if len(want) != 1 or table_ref["sha256"] != want[0]:
+        raise Refused(f"the table {table_ref['sha256']} is not the committed tables/SHA256SUMS' ll5d-launch.json {want}")
+
+
+def preflight_gate(a, g: dict) -> dict:
+    """The first pass runs only after a PASSING preflight in this PW on the same table, plan and debug receipt, whose
+    debug gate bound the receipt to its Slurm job by sacct (#1916 read 1, BLOCKER 2). main and repeat take the first
+    pass's record."""
+    pre = json.loads((a.pw / "preflight" / "preflight.json").read_text())
+    mine, theirs = g["plan"]["gates"]["debug_run"], (pre.get("gates") or {}).get("debug_run") or {}
+    ok = (pre.get("pass") == "preflight" and pre.get("pass_all") is True and pre.get("table") == g["table_ref"]
+          and pre.get("plan") == g["plan_ref"] and theirs.get("pass") is True
+          and (theirs.get("path"), theirs.get("sha256")) == (mine.get("path"), mine.get("sha256"))
+          and isinstance(theirs.get("job"), dict) and theirs["job"].get("pass") is True)
+    if not ok:
+        raise Refused("the preflight's record is not a PASS on this table, plan and debug receipt with its sacct job")
+    return {"pass": True, "job": theirs["job"]["job"]}
+
+
 def gates(a, out_reloc: Path) -> dict:
     table, table_ref = load_named(a.table, "ensemble-ll5d-launch/1")
     wrapper = a.wrapper.resolve()
+    committed_table(wrapper, table_ref)
     check_sources(table, wrapper)
     plan_out, plan_ref = None, None
     if a.which != "debug":                           # the plan binds the debug receipt, so the debug pass has none
         plan, plan_ref = load_named(a.plan, "ensemble-ll5d-plan/1")
-        plan_out = check_plan(plan, a.set, table, table_ref, wrapper, a.debug_receipt)
+        plan_out = check_plan(plan, a.set, table, table_ref, wrapper, a.debug_receipt, scratch=a.pw.parent,
+                              slurm=a.which == "preflight")
     check_producer(table, a.producer)
     members = set_members(table, a.set)
     n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
@@ -667,6 +761,14 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
     return ok
 
 
+def witness_gate(main_rec: dict, record: dict, task) -> None:
+    """C-REPEAT's witness runs on ANOTHER node than its main element: both nodes must be known (a missing
+    SLURMD_NODENAME is not a different node: #1916 read 1, MAJOR 6) and differ."""
+    if not main_rec.get("node") or not record.get("node") or main_rec["node"] == record["node"]:
+        raise Refused(f"the witness would run on {record.get('node')!r}, main element {task}'s node "
+                      f"{main_rec.get('node')!r} (both must be known and differ)")
+
+
 def base_record(g: dict, a, which: str) -> dict:
     return {"schema": "ensemble-ll5d-run/1", "pass": which, "set": a.set, "task": a.task,
             "table": g["table_ref"], "plan": g["plan_ref"], "producer_commit": g["table"]["producer_commit"],
@@ -752,6 +854,7 @@ def main(argv=None) -> int:
                               "scratch_need_kib": g["plan"]["scratch_need_kib"]}), flush=True)
             return 0
         if a.which == "first":
+            record["preflight"] = preflight_gate(a, g)
             record.update(first=first_pass(g, a, root))
             record["pass_all"] = record["first"]["pass_all"]
             write_json_x(root / "launch-run.json", record)
@@ -770,8 +873,7 @@ def main(argv=None) -> int:
             if not (main_rec.get("pass") == "main" and main_rec.get("table") == g["table_ref"]
                     and main_rec.get("plan") == g["plan_ref"] and main_rec.get("task") == a.task):
                 raise Refused("the main element's record is not this table, plan and task")
-            if not main_rec.get("node") or main_rec["node"] == record["node"]:
-                raise Refused(f"the witness would run on {record['node']}, main element {a.task}'s node")
+            witness_gate(main_rec, record, a.task)
             witness = [mine[0]]
             record["members"] = [witness[0]["name"]]
             ok = run_members(g, a, root, witness, record)

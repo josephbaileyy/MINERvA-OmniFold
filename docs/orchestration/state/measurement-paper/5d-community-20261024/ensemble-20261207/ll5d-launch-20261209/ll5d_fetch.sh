@@ -7,6 +7,9 @@
 # relocation-check.json, debug-run.json, launch-run.json, preflight.json, rerun/*.json); the tail of each member's
 # stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; then a
 # MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
+# Content is printed only from a PLAIN file (#1916 read 1, MAJOR 7): every component below PW a real directory or
+# file (no symlink), one hard link, not under deploy/, not an .npz; anything else is listed as SKIPPED, never read.
+# Member names from a record must be plain names ([A-Za-z0-9_.+-]+) before they reach a path.
 PS=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
@@ -27,14 +30,24 @@ if [ -n "$ids" ]; then
   echo "== sacct $ids"
   sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
+plain() {   # plain <path under PW>
+  local rel=${1#"$PW"/} cur=$PW part parts
+  [ "$rel" != "$1" ] || return 1
+  case "/$rel/" in /deploy/*|*/../*|*/./*|*//*) return 1 ;; esac
+  case "$rel" in *.npz) return 1 ;; esac
+  IFS=/ read -r -a parts <<< "$rel"
+  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done
+  [ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]
+}
 show() { echo "== FILE ${1#$PW/} sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json "$PW"/refs.json \
          "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
          "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json "$PW"/main/task-*/rerun/*.json "$PW"/repeat/task-*/rerun/*.json; do
-  [ -f "$f" ] && show "$f"
+  [ -e "$f" ] || [ -L "$f" ] || continue
+  if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, deploy/ or npz)"; fi
 done
 # member log tails: every member of a smoke; in production only those whose record row is not PASS
-tails=$("$PYL" -I -B -c 'import json, pathlib, sys
+tails=$("$PYL" -I -B -c 'import json, pathlib, re, sys
 pw = pathlib.Path(sys.argv[1]); debug = pw.name.startswith("ensemble-debug-")
 for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/launch-run.json"), *pw.glob("repeat/task-*/launch-run.json")]):
     try:
@@ -42,6 +55,8 @@ for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/launc
     except ValueError:
         print(f"{rec.parent}\t*"); continue
     for name, row in sorted(rows.items()):
+        if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
+            print(f"{rec.parent}\t!"); continue
         if debug or row.get("verdict") != "PASS":
             print(f"{rec.parent}\t{name}")
 for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
@@ -49,8 +64,11 @@ for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob
         print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
 while IFS=$'\t' read -r root name; do
   [ -n "$root" ] || continue
-  for f in "$root"/logs/$name.out "$root"/logs/$name.err; do
-    [ -f "$f" ] && { echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; }
+  [ "$name" = "!" ] && { echo "== TAIL ${root#$PW/}: a member name that is not a plain name (not read)"; continue; }
+  if [ "$name" = "*" ]; then fs=("$root"/logs/*.out "$root"/logs/*.err); else fs=("$root/logs/$name.out" "$root/logs/$name.err"); fi
+  for f in "${fs[@]}"; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    if plain "$f"; then echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
   done
 done <<< "$tails"
 echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above)"
