@@ -4,7 +4,7 @@
 Usage: realchain_b2.py REPO ROOT RECEIPT_DIR
   REPO         a clean checkout at the binding's commit M
   ROOT         an empty directory on a noatime mount (realchain_b2.sh makes one: an APFS image attached noatime)
-  RECEIPT_DIR  must not exist; receives RESULT.json, the config, the driver's stdout and out/'s JSON records
+  RECEIPT_DIR  must not exist; receives RESULT.json, the config, the driver's stdout and every file in out/
 
 What is real here:
 - the config comes from make_config_b2.make_cfg / endpoint_steps (the generator itself, imported from REPO) for the
@@ -291,9 +291,8 @@ def main(argv):
     (Path(rdir) / "driver-stdout.txt").write_text(buf.getvalue())
     (Path(rdir) / "config-pilot-local.json").write_text(cfgf.read_text())
     os.makedirs(Path(rdir) / "out")
-    for f in sorted(out.iterdir()):
-        if f.suffix in (".json", ".txt"):
-            shutil.copyfile(f, Path(rdir) / "out" / f.name)
+    for f in sorted(out.iterdir()):                 # every file the job wrote (the npz are small on stub inputs)
+        shutil.copyfile(f, Path(rdir) / "out" / f.name)
     shutil.copyfile(gen / "cexact-control.json", Path(rdir) / "cexact-control.json") \
         if (gen / "cexact-control.json").is_file() else None
     import numpy, uproot, ROOT  # noqa: E401
