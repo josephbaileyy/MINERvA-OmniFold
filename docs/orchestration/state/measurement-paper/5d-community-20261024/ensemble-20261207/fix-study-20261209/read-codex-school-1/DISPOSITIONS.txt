@@ -1,0 +1,85 @@
+DISPOSITIONS of read-codex-school-1 (codex-school, gpt-6.2-sol, high; rev 0 at 348a3f02;
+verdict NOT READY, BLOCKERS=7 MAJORS=16 MINORS=3). The report was committed UNREAD at 81fbf77a.
+Each finding is ACCEPTED, and its fix is in FIX-STUDY-DECLARATION.md rev 1 at the section named.
+limitation-resolver, 2026-12-09.
+
+1  BLOCKER  G0 release, G1 branches, reproduction failure.          ACCEPTED. §1.3 G0: its own job, before
+            any other submit; NOT REPRODUCED and REPEAT BROKEN branches. G1: NO-DIVERGENCE, EXTRACTION-ONLY,
+            MIXED and TRACE INVALID branches. §8: (iii) is submitted after G0.
+2  MAJOR    G2 routing incomplete; G1-hold precedence; backup cell.  ACCEPTED. §1.3 G2 routes every PILOT-FB
+            §5.2 outcome by name (NO OPTION STATEMENT included). A G1 hold beats G2's entry. The backup is
+            one more cell (T0, smooth refinement) graded against (T0,R) and (T0,B0) (§4.1, §6.3).
+3  MAJOR    FD-STAB's informativeness gate dropped; validity.       ACCEPTED. §1.3 G3(a) validity witnesses;
+            G3(b) informativeness: the matching adaptive control must FAIL, else UNINFORMATIVE.
+4  BLOCKER  no single route per candidate; G4(b) exception path.    ACCEPTED. §1.1 frozen candidate order
+            (C1, C2, C3'); (T1,B0) is not eligible; one G5 trial per candidate. §1.2 routes, owners and
+            precedence. G4 lets Joseph authorize an exception, recorded by the director.
+5  BLOCKER  G5 underdefined; denominator; A3's seed and permutation clause. ACCEPTED. §1.4: the 153
+            functionals, r_j, the max over jitters 1-2, then the median and max; denominator = (T0,R)'s
+            per-functional data sigma for every candidate (O9 pins its receipt); the seed-43 and
+            two-permutation clause kept; J and INVALID branches; one trial per candidate.
+6  MAJOR    G6 neither equivalence nor reproduction.                ACCEPTED. §5.4: G6a recomputes s5p's
+            statistic from its own operands; G6b is a matched estimand within 2 SE, with SE <= 0.08 absolute,
+            else INSUFFICIENT PRECISION.
+7  MAJOR    G6 pending at decision; G7 partial.                     ACCEPTED. §1.6: with G6 pending, no
+            sigma figure is quoted. §1.5 and G7: no production for any class or definition the package does
+            not cover.
+8  MAJOR    §0 overgeneralized.                                     ACCEPTED, and RESOLVED by the code. §0 now
+            maps every writer class's install line at 34f11696 (s5p_universe, s5p_nullexp, pvl_unfold arm e,
+            ll5d_b via fd_1b_toys CONFIG): all R. Effective flags are pinned by C-SAMECODE at each pilot.
+9  MINOR    7x is pseudo GiBUU vs nominal; OPTION A not predicted.  ACCEPTED. §9 corrected: OPTION A or B;
+            7x pseudo-data and the 20x data-vs-nominal figure, each named.
+10 MINOR    secondary evidence unlabeled.                           ACCEPTED. RS1's G3 cited at RS1:262; A3R16's
+            V1 recipe pinned at binding; the queue figures labeled secondary (§8).
+11 MAJOR    §11 promotes two unverified premises.                   ACCEPTED. §11: tie preservation for the
+            actual populations is a hypothesis tested by G2; the premises of 20.6% are NOT established; the
+            MLP settings are hypotheses.
+12 BLOCKER  the dump route cannot read the full mapper.             ACCEPTED. §2.2: the observable is narrowed
+            to training-row indices (PILOT-FB G3(a)), the model text and base-model rescoring.
+13 MAJOR    chronology vs cause; wrong update operands.             ACCEPTED. §2.2 traces the loop's actual
+            operands (clipped odds, raw regressor outputs, w_pull, w_push, the refinement's g, 2g-1 and
+            w_ref) as raw values. §2.3 separates STRUCTURE from LEAF-ONLY, counts only consequential
+            differences, and states G1 as chronological, with base-model rescoring for input crossings.
+14 BLOCKER  sim-only placement breaks the admissibility premises.   ACCEPTED. §3.1: placement from the
+            simulation rows only; rules 1-2, z, rule 5 and G2/G3 on the FULL populations. §3.2: per-replica
+            drops (signed_sample) and a per-fit z witness. Rev 0's claim that pseudo-observed values are
+            MC values was WRONG: FD-STAB's pools B and C are disjoint from A and D (§3.3).
+15 MAJOR    D-STRAD: potential vs realized crossings.               ACCEPTED. §3.3: potential straddlers
+            counted against the effective bound list (+-K, the edges, +inf), realized crossings from G2's
+            per-row comparison, and the limits of the claim stated.
+16 MAJOR    pairing manifest; reuse; B0 route; the repair statistic. ACCEPTED. §4.2 manifest and reuse rule
+            (spot check stated as such). §4.1: B0 runs through the study's wrapper (s5p_numerics allows only
+            R), and (T0,B0)'s 40 C3 experiments are new. §4.3 / G4(c): a paired background-only bias ratio
+            <= 0.2 at J85-J107; C3 is kept as calibration only.
+17 MAJOR    (v) reuse claimed from capability.                      ACCEPTED. §5.1: credit product by product
+            (O8).
+18 MAJOR    W/4 needs IID inner draws; negative components.         ACCEPTED. §5.1: 4 IID jitters keyed by
+            (b,k), paired across arms; U=0 as a reference only. §5.2: negative components and eigenvalues
+            are flagged, not clipped; no 150-df claim.
+19 MAJOR    sigma-ratio interpretation.                             ACCEPTED. §5.3: stress components are
+            sensitivities; the production-relevant figure is the paired UNJITTERED covariance change.
+20 MAJOR    convexity conditions; selection rules.                  ACCEPTED. Checked refine_stay_positive:
+            fit(feat, labels, sample_weight=|signed_w|) on rows with nonzero weight, so all fit weights are
+            > 0 (O5 resolved). §6.2 binds the scaling, the basis, the lambda grid, the selection rule, the
+            refusals and the intercept condition. §6.1 states what K5 leaves open.
+21 BLOCKER  C-REPLAY + C-SPREAD unsound.                            ACCEPTED. §6.3: withdrawn. Only
+            C-REPEAT-DET is accepted. A replay route would need a separately bound ENSEMBLE amendment that
+            separates execution nondeterminism from initialization sensitivity.
+22 MAJOR    (iv) price: C3 omitted; fallback; walls.                ACCEPTED. §8: 341 unfolds, 8.95 at +15%,
+            cap 12; fallback 451 = 11.84; 15 waves, about 2.7 h.
+23 MAJOR    (v) and G5 price; walls.                                ACCEPTED. §8: 400 + 50 unfolds; 11.42 at
+            unit, 14.08-14.67 at step elapsed; 13 waves, 1.83-1.91 h; G5 is 6 unfolds, 0.17.
+24 MAJOR    backup price omits C3.                                  ACCEPTED. §8: 152 unfolds per smooth
+            candidate, 3.99 at +15%, plus G5 and the C-REPEAT-DET pilot.
+25 MINOR    totals and rounding.                                    ACCEPTED. §8: rerun 471.82 at unit,
+            581.68-605.77 at step elapsed by direct multiplication (16,521 products); main path 9.88 CPU
+            (caps 13.2), 11.92 GPU at unit; lane-h recounted.
+26 BLOCKER  evidence too narrow for adoption.                       ACCEPTED. §1.5: eligible scope = every
+            R-installing class, both definitions, all-or-none; G7 per class and definition; ENSEMBLE's own
+            validation families rerun on the fixed code before release; G4 named as a screen, not a grading.
+
+Also folded into rev 1:
+- the director's O7 ruling (a director's GO per data read; Joseph told);
+- O1 (ens-build's writer map, re-read at 34f11696).
+
+Second read: none ordered. The director decides whether rev 1 gets a delta read before any binding.
