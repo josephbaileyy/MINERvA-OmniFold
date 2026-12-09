@@ -91,12 +91,26 @@ Everything else is PILOT-FB's, on the **full** populations, exactly as bound:
 - **The root:** a NEW fresh root, not `pfb-20261117`. The job refuses if the root exists.
   - The job-name family is new, so its GO must reach every fenced lane (cov2d included) before submission.
   - Propose the root and family names in the GO request; the director fixes them.
+- **The derived job files** (the compute-director's ruling (b), 2026-12-09). The bound files hard-code the root and
+  the `pfb_*` family (`sbatch_pfb.sh:121-144`, `pfb_smoke_prep.sh:97`, `fb_pilot_analyze.py:80-81,616-619`), and they
+  name the entry point `fb_pilot_probe.py` (`sbatch_pfb.sh:205,225`, `pfb_smoke_prep.sh:156`). So step (iii) adds
+  three NEW derived files and edits none of the bound ones:
+  - `sbatch_pfb_s.sh` (from `sbatch_pfb.sh`);
+  - `pfb_s_smoke_prep.sh` (from `pfb_smoke_prep.sh`);
+  - `fb_pilot_s_analyze.py` (from `fb_pilot_analyze.py`).
+
+  Each derived file has an **allowlisted diff test** against its bound parent. The test fails on any changed line
+  outside the allowlist, so a derived file can change only the root, the family, the entry point and the variant
+  check. The root and family values come from the GO.
 
 ## 3. Outputs
 
-**`edges/INDEX.json`** uses the new schema `"pfb-s-edges/1"`. It is the PILOT-FB schema (`build_edges`, lines
-177-189) plus these fields:
+**`edges/INDEX.json`** keeps `"schema": "pfb-edges/1"` (the compute-director's ruling (a), 2026-12-09:
+`fb_pilot_analyze.py:377-379` refuses any other schema). It is the PILOT-FB index (`build_edges`, lines 177-189) plus
+these fields:
 - top level:
+  - `"variant": "pfb-s-edges/1"`. `fb_pilot_s_analyze.py` refuses an INDEX that lacks this variant, so no
+    PILOT-FB index can be read as an S index;
   - `"placement": "simulation"`;
   - `"inputs"`: the npz and bkg sha256, the pseudo-seed and the truth;
   - `"base_code"`: `"378f0bed"` plus the sha256 of each bound file it imports;
@@ -110,11 +124,12 @@ Everything else is PILOT-FB's, on the **full** populations, exactly as bound:
 
 The edge JSON files keep PILOT-FB's native format and names. Their sha256s go into INDEX.json as PILOT-FB records
 them. The run path's existing check (`fb_pilot_probe.install`, `mode == "run"`) then verifies each file against
-INDEX.json unchanged. It reads `schema` nowhere, so the new schema string needs no run-path change. A test must show
-this.
+INDEX.json unchanged. A test must show that the bound run path accepts the S index, and that `fb_pilot_s_analyze.py`
+refuses an index without `"variant": "pfb-s-edges/1"`.
 
-**Products and gate records:** PILOT-FB's, unchanged, read by `fb_pilot_analyze.py` unchanged for G2's §5.2
-outcome (`PILOT-FB-DECLARATION.md:322-356`).
+**Products and gate records:** PILOT-FB's, unchanged. They are read for G2's §5.2 outcome
+(`PILOT-FB-DECLARATION.md:322-356`) by `fb_pilot_s_analyze.py`, whose reading logic is the bound parent's under the
+allowlisted diff test.
 
 **The new witnesses,** in each product's meta, in a block `"pfb_s"` (schema `"pfb-s-witness/1"`):
 
@@ -143,8 +158,9 @@ G2, G3(a)–(c) and identity stay PILOT-FB's own records, on every fit.
      and zero weights;
    - the mutant uses the observed block, or the template rows with zero weight.
 5. **INDEX.json:**
-   - the schema fields above are present and complete;
+   - the fields above are present and complete, with `"schema": "pfb-edges/1"` and `"variant": "pfb-s-edges/1"`;
    - the bound run path accepts it;
+   - `fb_pilot_s_analyze.py` refuses an index without the variant (the mutant drops the check);
    - a one-byte change to an edge file refuses at run, as PILOT-FB's does.
 6. **The z witness:** a replica-like fit column with every value beyond +K dropped reads PREMISE FAILED (z), and
    the product is still written and flagged.
@@ -152,10 +168,12 @@ G2, G3(a)–(c) and identity stay PILOT-FB's own records, on every fit.
    - prep counts are 0 on the prep rows;
    - one injected observed row inside an edge's envelope counts 1 (class "observed");
    - realized crossings agree with G2's per-row comparison on a two-product fixture.
-8. **The bound files are untouched:** a test that sha256s each bound PILOT-FB file against the bound-files table above and fails
+8. **The derived files:** each of `sbatch_pfb_s.sh`, `pfb_s_smoke_prep.sh` and `fb_pilot_s_analyze.py` passes
+   its allowlisted diff test against its parent. A mutant that changes a line outside the allowlist must die.
+9. **The bound files are untouched:** a test that sha256s each bound PILOT-FB file against the bound-files table above and fails
    on any change.
-9. **O3:** a stub version 4.5.0 refuses.
-10. **Mutation:** use PILOT-FB's mutation harness pattern (`tests/fb_pilot_mutation.py`).
+10. **O3:** a stub version 4.5.0 refuses.
+11. **Mutation:** use PILOT-FB's mutation harness pattern (`tests/fb_pilot_mutation.py`).
     - Run it on a copy outside the live tree, baseline first.
     - Include new data files in the copy list.
     - One worker, nice 19, BLAS threads = 1.
