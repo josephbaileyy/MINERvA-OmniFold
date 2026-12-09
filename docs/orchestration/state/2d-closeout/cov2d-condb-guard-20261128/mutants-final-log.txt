@@ -1,0 +1,38 @@
+2026-12-09T10:18:19Z start pid 34184
+cov2d-window-guard.sh: OK
+cov2d-window-release.sh: OK
+guard-main.sh: OK
+cov2d_ssh_gate.py: OK
+cov2d_overlap_set.py: OK
+test_cov2d_condb_guard.sh: OK
+test_rev11_helpers.py: OK
+wl-harness.sh: OK
+wl-harness-r11.sh: OK
+wl-r11-run.sh: OK
+mutate_cov2d_condb_guard.py: OK
+mutate_rev11_wrapper.py: OK
+backup-44b70ea5.py: OK
+run-mutants.sh: OK
+2026-12-09T10:18:19Z load 9.11 < 12: go
+2026-12-09T10:18:19Z baseline start
+2026-12-09T10:23:35Z baseline ok (ALL PASS|R11 pass 287 fail 0|HARNESS pass 357 fail 0|ALL PASS|)
+2026-12-09T10:23:35Z guard-main survivor start
+2026-12-09T10:23:59Z guard-main survivor rc 0
+2026-12-09T10:23:59Z wrapper driver start
+2026-12-09T13:02:45Z wrapper driver rc 1
+cov2d-window-guard.sh: OK
+cov2d-window-release.sh: OK
+guard-main.sh: OK
+cov2d_ssh_gate.py: OK
+cov2d_overlap_set.py: OK
+test_cov2d_condb_guard.sh: OK
+test_rev11_helpers.py: OK
+wl-harness.sh: OK
+wl-harness-r11.sh: OK
+wl-r11-run.sh: OK
+mutate_cov2d_condb_guard.py: OK
+mutate_rev11_wrapper.py: OK
+backup-44b70ea5.py: OK
+run-mutants.sh: OK
+2026-12-09T13:02:45Z inputs unchanged at end
+2026-12-09T13:02:45Z end
