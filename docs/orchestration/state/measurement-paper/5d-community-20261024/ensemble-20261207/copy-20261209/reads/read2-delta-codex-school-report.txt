@@ -1,0 +1,30 @@
+**NOT READY.** Static review only. The login path can still touch CFS, and the job still trusts an unauthenticated pin manifest.
+
+### 1. Read 1 blockers
+
+Read 1 has 11 BLOCKER bullets. I’ve split its HPSS destination and record finding into two entries.
+
+1. **FIXED — F1 receipt and output reproductions.** `ensemble_copy_list.py:57–60,68–82,181–184,244–253` rejects `alias/../manifest.tsv`, refuses receipt symlinks, and fences `--out` before its existence check. Tests: `test_ensemble_copy.py:457,462,472`. See the output regression below.
+2. **FIXED — F2 `.tape` census descent.** `ensemble_copy_list.py:134–141` fences the directory before `listdir`. Test: `test_ensemble_copy.py:483`. The separate verifier marker-read finding remains unverifiable at `ensemble_copy_list.py:111–115,192–201`.
+3. **STILL OPEN — F3 resolved paths.** `ensemble_copy.py:169–178` now rejects protected spellings before lookup, and `:181–190,292–293` rejects a final `--list` symlink. Tests: `test_ensemble_copy.py:527,537`. An innocent-looking `alias/file` still triggers lookups inside a protected target during `realpath`. Naming the canonical target of a protected spelling that is itself a symlink still passes. An unprotected symlinked list parent also passes.
+4. **RESIDUAL — Rejected `-` digests and files added after listing.**
+5. **RESIDUAL — Parent swaps after pass 1 and partial changes before `link()`.**
+6. **FIXED — F4 symlinked HPSS destination.** `ensemble_hpss.py:65–70` rejects it before reading sums. Test: `test_ensemble_hpss.py:414`.
+7. **STILL OPEN — F4 record provenance.** `ensemble_hpss.py:82–90` checks `dest` and `files` (`test_ensemble_hpss.py:420` exercises `dest`). A regular replica with matching sums and a record edited to name the replica still passes. Changing only `stage` or `slurm_job` also passes.
+8. **RESIDUAL — `members.json` replacement inside the lane.**
+9. **RESIDUAL — Second HPSS writer. FIXED — F5 unsafe `H` components.** `ensemble_hpss.sh:45–46` rejects them. Test: `test_ensemble_hpss.py:429`.
+10. **STILL OPEN — F6 login containment.** `copy_spec.py:49–55,95–101` validates row values without filesystem calls. Test: `test_ensemble_copy_launch.py:721`. But `copy_fetch.sh:32–39` expands `logs/*` and `lane/hpss/*` through symlinked directories. A static `logs` symlink to CFS causes directory enumeration, hashing and `cat` on login. `copy_login.sh:103` also follows a bound-file symlink in a clean checkout.
+11. **STILL OPEN — Job context, destination setup and exports.** Hand-running the copy CLI is **RESIDUAL**. Both wrappers accept `SLURM_JOB_ID=1` as proof of context (`sbatch_ensemble_copy.sh:27`, `ensemble_hpss.sh:47`). A static symlink above an absent `DEST_PARENT` redirects the shell’s `mkdir` before Python checks it (`sbatch_ensemble_copy.sh:85–88`). Export checks cover final source links and existing regular outputs (`:39–41,95–101`, tests `test_ensemble_copy_launch.py:834,853`), but `noclobber` permits a pre-existing FIFO and the exported JSON has no DONE digest to check.
+12. **STILL OPEN — F7 job pins.** `sbatch_ensemble_copy.sh:48–55` rejects shortened inventories (`test_ensemble_copy_launch.py:814`). A full replacement manifest with a matching digest for an edited, Git assume-unchanged helper still passes the clean-checkout and checksum gates. Helpers are reopened by pathname. Launcher replacement mid-read is **RESIDUAL**.
+
+### 2. New defects and fence behavior
+
+- **BLOCKER — `copy_login.sh:49–50,58,63` and `copy_fetch.sh:18–25`.** The new guards run `-d` or `-f` before `-L`. A CFS-targeting phase, receipt or job-ID symlink causes a target stat before refusal. The STOP tests observe the outcome after that access. Login’s fixed quota and interpreter paths also sit outside the two named trees (`copy_login.sh:27,77,104`).
+- **BLOCKER — `copy_fetch.sh:43–49`.** The new `.tape` diagnostic feeds raw names into the same line parser as file records. An empty `.tape` under a directory named `decoy\ntrap\tignored` produces a record that hashes `$PW/trap`, even if `trap` is a symlink to CFS. A regular file named `TAPE` also produces a false fetch error.
+- **BLOCKER — `ensemble_copy_list.py:248–250`, `ensemble_hpss.py:64–69`.** The added fences resolve an existing output symlink or HPSS list symlink before the old `lexists` or `O_NOFOLLOW` refusal. A protected target now receives metadata lookups on those inputs.
+- The default fence preserves the old refusal set for a stable filesystem. `resolve=False` drops resolved-path refusals (`copy_spec.py:55`). A locally symlinked `hpss_dir` that the old row parser refused can now reach HSI. The HPSS shell checks its spelling only (`ensemble_hpss.sh:45–46,72–73`).
+
+### 3. Residual invariants
+
+- **README:194–196.** Report and manifest pins authenticate receipts and leave the stage writable. `squeue` is a snapshot before `sbatch`, so simultaneous submits for different classes can both pass (`copy_login.sh:69–72,82–83,115–116`). Exclusive lane creation reserves one pathname. It does not establish sole writers for the lane or HPSS directory. The HPSS before-listing checks absence only at listing time.
+- **README:199.** The census compares one traversal against the list. A file added after its directory was scanned can be missed before the list phase ends (`ensemble_copy_list.py:134–147,202–214`).
