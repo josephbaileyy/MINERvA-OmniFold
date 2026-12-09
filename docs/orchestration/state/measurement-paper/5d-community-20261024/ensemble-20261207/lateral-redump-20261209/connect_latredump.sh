@@ -36,7 +36,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/latredump_login.sh
 SF=$HERE/latredump_fetch.sh
-SL_SHA=87ff79d312ad8ca641d2d371ed57dc66a1fdd7269435a5fe669b6d6b88194d51
+SL_SHA=7bdbbed0bdf3260fe3bd88c54dccc9a7f58a2567672212d46966e8b9d42063a1
 SF_SHA=f1109558c4927ac27e8423f0d1a379cf4f0b8c44c0597c90e8d72dd7b630e994
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in

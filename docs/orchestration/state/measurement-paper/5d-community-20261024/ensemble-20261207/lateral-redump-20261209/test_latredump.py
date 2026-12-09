@@ -12,6 +12,7 @@
 - sbatch_latredump.sh, latredump_login.sh and connect_latredump.sh with fake git, squeue, sacct, iris, lfs, sbatch,
   scontrol, ssh, pmset and ssh-keygen.
 """
+import contextlib
 import copy
 import hashlib
 import json
@@ -413,6 +414,28 @@ class World:
                         "--root", str(self.d / "repeat"), job=job, node=node, **env)
 
 
+@contextlib.contextmanager
+def lookup_trap(banned):
+    """In process: realpath, stat, lstat, open and os.open raise on any path under ``banned``; yields the hits."""
+    from unittest import mock
+    touched = []
+    real = {"realpath": os.path.realpath, "stat": os.stat, "lstat": os.lstat, "open": open, "os.open": os.open,
+            "readlink": os.readlink}
+
+    def guard(name):
+        def f(path, *args, **kw):
+            v = os.path.abspath(os.fspath(path)) if isinstance(path, (str, bytes, os.PathLike)) else ""
+            if any(v == b or v.startswith(b.rstrip("/") + "/") for b in banned):
+                touched.append((name, v))
+                raise PermissionError(f"{name} on CFS: {v}")
+            return real[name](path, *args, **kw)
+        return f
+    with mock.patch("os.path.realpath", guard("realpath")), mock.patch("os.stat", guard("stat")), \
+            mock.patch("os.lstat", guard("lstat")), mock.patch("builtins.open", guard("open")), \
+            mock.patch("os.open", guard("os.open")), mock.patch("os.readlink", guard("readlink")):
+        yield touched
+
+
 class Driver(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="latredump-")).resolve()
@@ -802,6 +825,169 @@ class Driver(unittest.TestCase):
         r = w.run("--pass", "preflight")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("never looks up", r.stderr)
+
+    # --- cov2d's fence review of 34f8cf2d: the walk past a missing component; every open through open_input
+    def test_a_missing_component_does_not_end_the_walk(self):
+        """cov2d's BLOCKER, their fixture: a staged link whose target is ``missing/../../<CFS>/x``. realpath steps over
+        the missing component and looks up CFS; the walk goes on by spelling and refuses with zero CFS lookups."""
+        w = self.w
+        cfs = Path(w.table["cfs_dir"])
+        (cfs / "x").write_bytes(b"decoy")
+        stage = self.d / "stage"
+        stage.mkdir()
+        link = stage / "L"
+        link.symlink_to(f"missing/../../{cfs.name}/x")
+        lex = (str(cfs), w.table["mcfile"]["path"])
+        with lookup_trap(lex) as touched:
+            with self.assertRaisesRegex(rl.Refused, "never looks up"):
+                rl.walk("t", str(link), lex)
+            with self.assertRaisesRegex(rl.Refused, "never looks up"):
+                rl.check_path("t", str(link), ["/nonexistent-root"], lex)
+        self.assertEqual(touched, [])
+        w.table["cv_npz"]["path"] = str(link)
+        for e in w.table["endpoints"]:
+            argv = e["dump"]["argv"]
+            argv[argv.index("--cv-npz") + 1] = str(link)
+        w.write_table()
+        table, _ = rl.load_table(w.spec)
+        a = rl.parse(["--pass", "preflight", "--wrapper", str(w.W), "--producer", str(w.P), "--table", w.spec])
+        with lookup_trap(lex) as touched, self.assertRaisesRegex(rl.Refused, "never looks up"):
+            rl.preflight(table, a)
+        self.assertEqual(touched, [])
+        self.assertEqual(rl.walk("t", str(stage / "missing" / ".." / "y"))[1], False)     # nothing past it exists
+
+    def test_login_reads_inside_the_checkouts_never_follow_a_link_into_cfs(self):
+        """cov2d's MAJOR 2: a tracked (or staged) link inside either checkout, the --producer itself, and the --table,
+        each leading into CFS with the pinned bytes waiting there. Refused at login with zero CFS lookups."""
+        cfs = Path(self.w.table["cfs_dir"])
+
+        def roster(w):
+            p = w.W / w.table["roster"]["path"]
+            (cfs / "roster").write_bytes(p.read_bytes())
+            p.unlink()
+            p.symlink_to(cfs / "roster")
+            return {}
+
+        def code(w):
+            p = w.P / "nd-unfolding/s5p_numerics.py"
+            (cfs / "code.py").write_bytes(p.read_bytes())
+            p.unlink()
+            p.symlink_to(cfs / "code.py")
+            return {}
+
+        def producer(w):
+            shutil.copytree(w.P, cfs / "PROD", symlinks=True)
+            (w.d / "plink").symlink_to(cfs / "PROD")
+            return {"producer": str(w.d / "plink")}
+
+        def code_dir(w):
+            shutil.move(str(w.P / "nd-unfolding"), str(cfs / "nd"))
+            (w.P / "nd-unfolding").symlink_to(cfs / "nd")
+            return {}
+        for label, make in (("roster", roster), ("code", code), ("producer", producer), ("code dir", code_dir)):
+            with self.subTest(label):
+                d = self.d / f"m2-{label.replace(' ', '-')}"
+                d.mkdir()
+                w = World(d)
+                cfs = Path(w.table["cfs_dir"])
+                table, _ = rl.load_table(w.spec)
+                over = make(w)
+                a = rl.parse(["--pass", "preflight", "--wrapper", str(w.W), "--producer", over.get("producer", str(w.P)),
+                              "--table", w.spec])
+                with lookup_trap((str(cfs), w.table["mcfile"]["path"])) as touched, \
+                        self.assertRaisesRegex(rl.Refused, "never looks up|a symlink"):
+                    rl.preflight(table, a)
+                self.assertEqual(touched, [])
+        from unittest import mock
+        tl = self.d / "tlink"
+        tl.symlink_to(cfs)
+        shutil.copy(self.w.tpath, cfs / self.w.tpath.name)
+        with mock.patch.object(rl, "CFS", (str(cfs),)), lookup_trap((str(cfs),)) as touched, \
+                self.assertRaisesRegex(rl.Refused, "never looks up"):
+            rl.load_table(f"{tl / self.w.tpath.name}:{self.w.spec.rsplit(':', 1)[1]}")
+        self.assertEqual(touched, [])
+
+    def test_every_cfs_spelling_is_fenced_by_its_spelling(self):
+        """cov2d's MINOR 4: NERSC's read-only DVS mount of CFS is a second spelling of the same filesystem; a login token
+        spelled under it is never looked up (no walk could tell it is CFS)."""
+        self.assertIn("/dvs_ro/cfs", rl.CFS)
+        with lookup_trap(("/dvs_ro",)) as touched:
+            rl.check_path("x", "/dvs_ro/cfs/cdirs/minerva/a.root", ["/nonexistent-root"], rl.cfs_prefixes(self.w.table))
+        self.assertEqual(touched, [])
+
+    def test_every_read_goes_through_open_input(self):
+        """cov2d's MAJORs 2 and 3: the driver opens a file to read it ONLY through open_input (walk, fence, lstat-regular,
+        O_NOFOLLOW). Every other read form is absent from run_latredump.py, and realpath and resolve() are absent from
+        the code that runs at login."""
+        import ast
+        tree = ast.parse((HERE / "run_latredump.py").read_text())
+        login = {"load_table", "fence_roots", "preflight", "check_path", "fence_one", "fenced", "walk", "checked",
+                 "open_input", "read_input", "sha256_file", "main", "cfs_prefixes", "under", "dump_argv", "fill"}
+        bad = []
+        for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+            handles = {item.optional_vars.id for wi in ast.walk(fn) if isinstance(wi, ast.With) for item in wi.items
+                       if isinstance(item.context_expr, ast.Call)
+                       and getattr(item.context_expr.func, "id", None) == "open_input"
+                       and isinstance(item.optional_vars, ast.Name)}
+            for c in (n for n in ast.walk(fn) if isinstance(n, ast.Call)):
+                f, at = c.func, f"{fn.name}:{c.lineno}"
+                attr = f.attr if isinstance(f, ast.Attribute) else None
+                owner = getattr(getattr(f, "value", None), "id", None)
+                if attr in ("read_bytes", "read_text", "is_file", "exists", "isfile", "read_npz_hashed", "realpath",
+                            "open_text", "loadtxt", "fromfile"):
+                    bad.append(f"{at} .{attr}")
+                if attr == "stat" and owner == "os":
+                    bad.append(f"{at} os.stat")
+                if attr in ("open", "fdopen") and owner == "os" and fn.name != "open_input":
+                    bad.append(f"{at} os.{attr}")
+                if isinstance(f, ast.Name) and f.id == "open":
+                    mode = c.args[1].value if len(c.args) > 1 and isinstance(c.args[1], ast.Constant) else None
+                    if mode not in ("x", "w", "a"):
+                        bad.append(f"{at} open mode {mode!r}")
+                if attr == "load" and owner == "np":
+                    arg = c.args[0]
+                    if not ((isinstance(arg, ast.Name) and arg.id in handles)
+                            or (isinstance(arg, ast.Call) and getattr(arg.func, "attr", None) == "BytesIO"
+                                and getattr(arg.args[0].func, "id", None) == "read_input")):
+                        bad.append(f"{at} np.load not through open_input")
+                if attr == "resolve" and fn.name in login:
+                    bad.append(f"{at} resolve() at login")
+        self.assertEqual(sorted(set(bad)), [])
+
+    def test_a_linked_run_directory_is_refused(self):
+        """cov2d's MAJOR 3: <E> is read (run.json) before (iv); it must be a real directory, not a link, even to an
+        ordinary place that holds a plausible record."""
+        real = self.d / "elsewhere-E"
+        real.mkdir()
+        (real / "run.json").write_text(json.dumps({"verdict": "PASS"}))
+        link = self.d / "E-link"
+        link.symlink_to(real)
+        self.assertEqual(rl.run_record(real, [])["verdict"], "PASS")
+        rec = rl.run_record(link, [])
+        self.assertIsNone(rec["verdict"])
+        self.assertIn("a symlink", rec["error"])
+        self.assertEqual(rl.run_record(self.d / "absent", []), {"verdict": None, "error": "no run record"})
+        (real / "STOP.json").write_text("{}")
+        (real / "run.json").unlink()
+        (real / "run.json").symlink_to(real / "STOP.json")
+        self.assertIn("a symlink", rl.run_record(real, [])["error"])
+
+    def test_the_repeat_refuses_a_record_named_path_outside_the_main_root(self):
+        """cov2d's MAJOR 3: the repeat hashes the argv_json and table paths the main RECORD names. A path outside the
+        main pass's root, with the very bytes the record pins, is refused before the repeat spends a step."""
+        self.assertEqual(self.w.dump().returncode, 0)
+        self.assertEqual(self.w.main().returncode, 0)
+        mpath = self.d / "main/main-run.json"
+        main = json.loads(mpath.read_text())
+        row = main["endpoints"]["BeamAngleY_1"]["argv_json"]
+        outside = self.d / "outside-argv.json"
+        shutil.copy(row["path"], outside)
+        row["path"] = str(outside)
+        mpath.write_text(json.dumps(main))
+        r = self.w.repeat()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("is not under its root", r.stderr)
+        self.assertFalse((self.d / "repeat").exists())
 
     def test_waves_hold_at_most_four(self):
         d = self.d / "waves"
