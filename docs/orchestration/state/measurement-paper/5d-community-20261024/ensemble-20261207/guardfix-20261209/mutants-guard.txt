@@ -1,0 +1,12 @@
+mirror /Users/josephbailey/ensemble-guardfix-mirror-wt ensemble_data sha256 05c4d26a352721e0fa96b4026f161d70880c0e7f64a60100bb3f149616b868fb
+BASELINE rc=0 OK
+M1 allowed roots hard-coded (input roots ignored, a fixed stage path instead): KILLED (rc=1; FAILED (failures=6))
+M2 a plain (non-O_NOATIME) read outside the roots accepted by the guard: KILLED (rc=1; FAILED (failures=1))
+M3a the guard's allowed roots widened to the whole protected trees: KILLED (rc=1; FAILED (failures=1))
+M3b a root that is or contains a protected tree accepted: KILLED (rc=1; FAILED (failures=1))
+M4 the cov2d-path check of the named roots dropped: KILLED (rc=1; FAILED (failures=1))
+M5a an argv path outside the roots accepted (static check skipped): KILLED (rc=1; FAILED (failures=4))
+M5b argv paths not collected: KILLED (rc=1; FAILED (failures=33))
+M7 the CLI's own files checked only after the JSON files are read: KILLED (rc=1; FAILED (failures=1))
+M6 symlink resolution ignored (lexical containment only): KILLED (rc=1; FAILED (failures=1))
+SUMMARY 9/9 killed; mirror restored sha256 05c4d26a352721e0fa96b4026f161d70880c0e7f64a60100bb3f149616b868fb

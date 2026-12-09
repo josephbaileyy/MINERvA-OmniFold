@@ -214,6 +214,96 @@ def check_paths(paths, protected):
             raise Stop(f"read or write intersects a cov2d protected path: {path}")
 
 
+# --------------------------------------------------------------------------------------------- allowed read roots
+# The ESS read guard (ess_capture.install_guard) refuses a plain read anywhere under ess.PROTECTED (/pscratch,
+# /global/cfs) outside its allowed roots. The pilot deploys this wrapper, its producer clones and its staged inputs
+# under /pscratch, so the allowed roots are taken from the invocation, never written here: the output root, this
+# wrapper's own checkout, the producer checkout and each --input-root the package declares (the ruling of 2026-12-09,
+# after jobs 62899491/2 stopped on a plain read of the deploy's argv JSON). A read anywhere else under a protected
+# tree still needs O_NOATIME, and check_paths still refuses the cov2d paths before any open.
+
+TAPE_PART = ".tape"
+
+
+def allowed_roots(out_root, producer_repo, input_roots):
+    """Each allowed root as (absolute, resolved) paths. Each must be an existing directory and none may be '/'."""
+    roots = []
+    for root in (out_root, REPO, producer_repo, *input_roots):
+        root = Path(root)
+        if not root.is_absolute():
+            raise Stop(f"an allowed read root must be absolute: {root}")
+        real = root.resolve(strict=True)
+        if not real.is_dir() or real == Path(real.anchor):
+            raise Stop(f"an allowed read root must be a directory below '/': {root}")
+        if TAPE_PART in Path(os.path.abspath(root)).parts or TAPE_PART in real.parts:
+            raise Stop(f"an allowed read root names {TAPE_PART}: {root}")
+        for top in evw.ess.PROTECTED:
+            top = Path(top).resolve()
+            if top.is_relative_to(real):
+                raise Stop(f"an allowed read root may not be or contain the protected tree {top}: {root}")
+        roots.append((Path(os.path.abspath(root)), real))
+    return roots
+
+
+def within(path, roots):
+    """True if the path, both as written and with every symlink resolved, lies inside one of the allowed roots."""
+    path = Path(path)
+    lexical, real = Path(os.path.abspath(path)), path.resolve()
+    if TAPE_PART in lexical.parts or TAPE_PART in real.parts:
+        return False
+    inside = lambda p: any(p.is_relative_to(a) or p.is_relative_to(r) for a, r in roots)
+    return inside(lexical) and any(real.is_relative_to(r) for _, r in roots)
+
+
+def argv_paths(argv):
+    """Every absolute path an argv names, as a token or as an --option=value's value."""
+    for token in argv:
+        for value in (token, token.partition("=")[2] if token.startswith("--") else ""):
+            if value.startswith("/"):
+                yield value
+
+
+def json_paths(path, field):
+    """The paths a relocation (the rerun spellings, its inner values) or read-pins (its keys) JSON names."""
+    if path is None:
+        return []
+    obj = evw.strict_json(path.read_bytes())
+    if not isinstance(obj, dict):
+        raise Stop(f"{path} must be a JSON object")
+    if field == "relocation":
+        if not all(isinstance(m, dict) for m in obj.values()):
+            raise Stop(f"{path}: each relocation field must map saved to rerun spellings")
+        return [v for m in obj.values() for v in m.values()]
+    return list(obj)
+
+
+def check_reads_within(a, roots, protected):
+    """The static pre-guard check: every path this invocation and its producer argv name, including files that a
+    compiled library (ROOT) opens where Python's audit hook cannot see them, lies inside the allowed roots."""
+    named = [*filter(None, (a.argv_json, a.reference, a.table, a.relocation, a.read_pins, a.roster, a.input_manifest,
+                             a.validation, a.out))]
+    # The CLI's own files first, so that the JSON files read below are known to lie inside the roots.
+    require_within(named, roots, protected)
+    argv = evw.strict_json(a.argv_json.read_bytes())
+    if not isinstance(argv, list) or not all(isinstance(arg, str) for arg in argv):
+        raise Stop("--argv-json must contain a list of producer argument strings")
+    # The producer's --out is replaced by the attempt's own directory (rewrite_output), so it is not read.
+    out_at = [i + 1 for i, arg in enumerate(argv) if arg == "--out"]
+    argv = [arg for i, arg in enumerate(argv) if i not in out_at and not arg.startswith("--out=")]
+    paths = [*argv_paths(argv), *json_paths(a.relocation, "relocation"), *json_paths(a.read_pins, "read-pins")]
+    if not all(isinstance(path, str) for path in paths):
+        raise Stop("a relocation or read-pins entry is not a path string")
+    require_within(paths, roots, protected)
+
+
+def require_within(paths, roots, protected):
+    check_paths(paths, protected)
+    for path in paths:
+        if not within(path, roots):
+            raise Stop(f"a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): "
+                       f"{path}")
+
+
 def read_pins(writer, args, ref_meta, supplemental, protected):
     """The reproduction mode's read pins: the signal and background from the producer argv, the rest from the
     reference's meta and --read-pins."""
@@ -921,6 +1011,8 @@ def parse_cli(argv):
                         help="frozen roster: the release-format TSV (default) or, reference-free, ensemble-roster/1")
     parser.add_argument("--expect-roster-sha256")
     parser.add_argument("--producer-repo", type=Path, default=REPO, help="read-only producer checkout")
+    parser.add_argument("--input-root", type=Path, action="append", default=[],
+                        help="a directory of staged inputs that may be read plainly (repeatable; the package's)")
     parser.add_argument("--definition", choices=common.DEFINITIONS,
                         help=f"truth definition (declaration §0.1); default {DEFAULT_DEFINITION} except reference-free")
     parser.add_argument("--reference-free", action="store_true",
@@ -978,12 +1070,17 @@ def main(argv=None):
         protected = tuple(Path(path) for path in evw.strict_json(pinned_bytes(FENCE, FENCE_SHA))
                           ["cov2d_protected_paths"])
         check_paths([a.out, a.table] if a.make_table else [a.out], protected)
+        a.producer_repo = a.producer_repo.resolve()
+        # A member reads the kinematics table that --make-table wrote, possibly under another pass's root (the
+        # repeat pass reads the main pass's table), so its directory is a root for member runs.
+        table_dir = [] if a.make_table else [Path(os.path.abspath(a.table)).parent]
+        check_paths([a.argv_json, a.relocation, a.read_pins, *a.input_root, *table_dir], protected)
+        roots = allowed_roots(root, a.producer_repo, [*a.input_root, *table_dir])
+        check_reads_within(a, roots, protected)
         if a.out is not None:
             out = create_out(a.out, root)
-        # ESS permits plain reads inside the designated output root. Stage
-        # inputs outside protected trees before invoking this wrapper.
-        evw.ess.install_guard(evw.ess.PROTECTED, [str(root)], getattr(os, "O_NOATIME", 0))
-        a.producer_repo = a.producer_repo.resolve()
+        # Plain reads are permitted inside the allowed roots only (see allowed_roots).
+        evw.ess.install_guard(evw.ess.PROTECTED, [str(real) for _, real in roots], getattr(os, "O_NOATIME", 0))
         sys.path[:0] = [str(a.producer_repo / sub) for sub in ("nd-unfolding", "2d-unfolding")]
         if a.make_table:
             check_paths([a.argv_json], protected)

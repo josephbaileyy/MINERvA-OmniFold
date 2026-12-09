@@ -521,6 +521,9 @@ class ReferenceFreeTests(World, unittest.TestCase):
 
     def setUp(self):
         super().setUp()
+        self.free_world()
+
+    def free_world(self):
         val = self.root / "validation"
         self.assertEqual(self.synthetic_attempt(val, "float64"), 0)   # the class's passing 135 validation
         self.val_done = val / data.DONE
@@ -816,6 +819,189 @@ class ReferenceFreeTests(World, unittest.TestCase):
                     self.assertRaises(SystemExit) as raised:
                 data.parse_cli(argv)
             self.assertEqual(raised.exception.code, 2)
+
+
+class ProtectedRootTests(World, unittest.TestCase):
+    """The production layout under the ESS read guard (the pilot's jobs 62899491/2 stopped here, 2026-12-09).
+
+    On the cluster ess.PROTECTED is /pscratch and /global/cfs, and the wrapper checkout, the producer clone, the staged
+    inputs and the output root all sit under /pscratch. Here ess.PROTECTED is one temporary directory P, which holds
+    a wrapper checkout (data.REPO), a producer clone, a stage of inputs, an output root and one unrelated file. Off
+    Linux there is no O_NOATIME, so every read under P outside the allowed roots is refused, as a plain read is on
+    the cluster. The world is built first, unguarded, by ReferenceFreeTests.setUp, then copied into P."""
+
+    free_world, free_cli, run_free, argv_sha = (ReferenceFreeTests.free_world, ReferenceFreeTests.free_cli,
+                                                ReferenceFreeTests.run_free, ReferenceFreeTests.argv_sha)
+
+    def setUp(self):
+        super().setUp()
+        self.free_world()
+        top = tempfile.TemporaryDirectory()
+        self.addCleanup(top.cleanup)
+        self.top = Path(top.name).resolve()
+        repo, w = Path(data.REPO), self.world
+        self.deploy, self.producer = self.top / "deploy", self.top / "producer"
+        self.stage, self.out_root = self.top / "stage" / "inputs", self.top / "out"
+        self.elsewhere = self.top / "elsewhere" / "unrelated.npz"
+        for d in (self.deploy / "attempt", self.producer / "nd-unfolding", self.stage, self.out_root,
+                  self.elsewhere.parent):
+            d.mkdir(parents=True)
+        self.elsewhere.write_bytes(b"not an input")
+        # The wrapper checkout: the files a run reads from data.REPO under the guard.
+        h2 = data.evw.ess.REPO["h2"][0]
+        (self.deploy / h2).parent.mkdir(parents=True)
+        (self.deploy / h2).write_bytes((repo / h2).read_bytes())
+        # The producer clone: the files --make-table pins.
+        for name in ("s5e_trace.py", "s5p_stage1_inspect.py", "xsec_nd.py"):
+            (self.producer / "nd-unfolding" / name).write_bytes((repo / "nd-unfolding" / name).read_bytes())
+        for src in (w.signal, w.background):
+            (self.stage / src.name).write_bytes(src.read_bytes())
+        argv = json.loads(w.task.read_text())
+        argv[argv.index("--npz") + 1] = str(self.stage / w.signal.name)
+        argv[argv.index("--bkg") + 1] = str(self.stage / w.background.name)
+        self.task = self.deploy / "attempt" / "argv.json"
+        self.task.write_text(json.dumps(argv))
+        for name in ("reference.npz", "roster.tsv"):
+            (self.deploy / "attempt" / name).write_bytes((self.root / name).read_bytes())
+        val = self.deploy / "validation"
+        val.mkdir()
+        for f in self.val_done.parent.iterdir():
+            if f.is_file():
+                (val / f.name).write_bytes(f.read_bytes())
+        self.val_done = val / data.DONE
+        self.table = self.out_root / "table.npz"
+        self.guard = (patch.object(data.evw.ess, "PROTECTED", (str(self.top),)),
+                      patch.object(data, "REPO", self.deploy))
+
+    def guarded(self, fn, *args):
+        with self.guard[0], self.guard[1], contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            return fn(*args), err.getvalue()
+
+    def make_table(self, *extra):
+        return self.guarded(data.main, ["--writer", "s5p_numerics", "--argv-json", str(self.task), "--make-table",
+                                        "--table", str(self.table), "--out-root", str(self.out_root),
+                                        "--producer-repo", str(self.producer), *extra])
+
+    def member_cli(self, out, *extra):
+        ref = self.deploy / "attempt" / "reference.npz"
+        roster = self.deploy / "attempt" / "roster.tsv"
+        return ["--writer", "s5p_numerics", "--argv-json", str(self.task), "--reference", str(ref),
+                "--expect-reference-sha256", data.common.sha256_file(ref), "--table", str(self.table),
+                "--out", str(out), "--out-root", str(self.out_root), "--producer-repo", str(repo_of(data)),
+                "--roster", str(roster), "--expect-roster-sha256", data.common.sha256_file(roster), *extra]
+
+    def run_guarded(self, cli, run=None):
+        return self.guarded(run or self.run_world, cli, "float64")[0]
+
+    def test_make_table_and_both_member_modes_pass_with_the_package_roots(self):
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 0, err)
+        out = self.out_root / "m1"
+        self.assertEqual(self.run_guarded(self.member_cli(out, "--input-root", str(self.stage))), 0)
+        self.assertEqual(json.loads((out / "run.json").read_text())["verdict"], "PASS")
+        self.assertEqual(self.make_table("--input-root", str(self.stage), "--definition", "139")[0], 8)  # exists
+        table139 = self.out_root / "table139.npz"
+        self.table = table139
+        self.assertEqual(self.make_table("--input-root", str(self.stage), "--definition", "139")[0], 0)
+        free = self.out_root / "free"
+        cli = self.free_cli(free, extra=("--input-root", str(self.stage)))
+        cli[cli.index("--argv-json") + 1] = str(self.task)
+        cli[cli.index("--out-root") + 1] = str(self.out_root)
+        cli[cli.index("--validation") + 1] = str(self.val_done)
+        cli[cli.index("--expect-validation-sha256") + 1] = data.common.sha256_file(self.val_done)
+        cli[cli.index("--table") + 1] = str(table139)
+        for opt in ("--input-manifest", "--roster"):     # copied into the wrapper checkout, with their pins
+            src = Path(cli[cli.index(opt) + 1])
+            dst = self.deploy / "attempt" / src.name
+            dst.write_bytes(src.read_bytes())
+            cli[cli.index(opt) + 1] = str(dst)
+        self.rows = [("139", "central (CV) result", "s5p_numerics", "data_b-_j-",
+                      data.common.sha256_file(self.task))]
+        roster = self.deploy / "attempt" / "free-roster.tsv"
+        lines = ["# ensemble-roster/1", "\t".join(data.common.ROSTER_COLUMNS), "\t".join(self.rows[0])]
+        roster.write_text("\n".join(lines) + "\n")
+        cli[cli.index("--roster") + 1] = str(roster)
+        cli[cli.index("--expect-roster-sha256") + 1] = data.common.sha256_file(roster)
+        self.assertEqual(self.run_guarded(cli, self.run_free), 0)
+        self.assertEqual(json.loads((free / "run.json").read_text())["verdict"], "PASS")
+
+    def test_the_inputs_need_their_declared_root(self):
+        # Without --input-root the static check refuses before any read; no table is written.
+        rc, err = self.make_table()
+        self.assertEqual(rc, 8)
+        self.assertIn("outside the allowed roots", err)
+        self.assertFalse(self.table.exists())
+
+    def test_an_argv_path_outside_the_roots_is_refused_before_the_guard(self):
+        # A file a compiled library would open (ROOT) never meets the audit hook: the static check must catch it.
+        argv = json.loads(self.task.read_text())
+        self.task.write_text(json.dumps([*argv, "--truth", str(self.elsewhere)]))
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"outside the allowed roots (out-root, wrapper, producer, --input-root): {self.elsewhere}", err)
+
+    def test_a_plain_read_outside_the_roots_is_refused_by_the_guard(self):
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        out = self.out_root / "m1"
+        verify = data.verify_pins
+
+        def snooping(pins):
+            self.elsewhere.read_bytes()              # a plain read under P, outside every allowed root
+            return verify(pins)
+
+        with patch.object(data, "verify_pins", snooping):
+            rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
+        self.assertEqual(rc, 8)
+        self.assertIn("a plain read of", json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_root_that_is_or_contains_the_protected_tree_is_refused(self):
+        for root in (self.top, self.top.parent):
+            rc, err = self.make_table("--input-root", str(root))
+            self.assertEqual(rc, 8, root)
+            self.assertIn("may not be or contain the protected tree", err)
+
+    def test_a_cli_file_outside_the_roots_is_refused_before_it_is_read(self):
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        out = self.out_root / "m1"
+        self.elsewhere.write_text("{not json")          # parsing it would raise a different error
+        rc, err = self.guarded(data.main, self.member_cli(out, "--input-root", str(self.stage), "--read-pins",
+                                                          str(self.elsewhere)))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"outside the allowed roots (out-root, wrapper, producer, --input-root): {self.elsewhere}", err)
+        self.assertFalse(out.exists(), "the refusal comes before the attempt directory is made")
+
+    def test_a_symlink_out_of_a_root_is_refused(self):
+        link = self.stage / "linked.npz"
+        link.symlink_to(self.elsewhere)
+        argv = json.loads(self.task.read_text())
+        self.task.write_text(json.dumps([*argv, "--truth", str(link)]))
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn("outside the allowed roots", err)
+
+    def test_an_input_root_on_a_cov2d_path_is_refused_before_any_open(self):
+        fenced = self.top / "fenced"
+        fenced.mkdir()
+        fence = self.top / "fence.json"
+        fence.write_text(json.dumps({"cov2d_protected_paths": [str(fenced)]}))
+        with patch.object(data, "FENCE", fence), patch.object(data, "FENCE_SHA", data.common.sha256_file(fence)):
+            rc, err = self.make_table("--input-root", str(self.stage), "--input-root", str(fenced))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"intersects a cov2d protected path: {fenced}", err)
+        self.assertFalse(self.table.exists())
+
+    def test_a_tape_component_is_refused(self):
+        tape = self.top / "stage" / ".tape"
+        tape.mkdir()
+        rc, err = self.make_table("--input-root", str(self.stage), "--input-root", str(tape))
+        self.assertEqual(rc, 8)
+        self.assertIn(".tape", err)
+
+
+def repo_of(module):
+    """The real wrapper checkout (the producer of the modules this test imported), whatever data.REPO is patched to."""
+    return Path(module.__file__).resolve().parents[2]
 
 
 if __name__ == "__main__":
