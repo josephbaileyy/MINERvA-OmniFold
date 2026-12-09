@@ -168,6 +168,9 @@ LR's review returned 2 BLOCKERs, 1 MAJOR and 3 minors. The director ruled on the
     - each census pin must equal the manifest's;
     - on `139`, the receipts are checked as for files.
     - Any difference STOPs before the writer runs. Nothing under the directory is opened.
+  - **Driver note (LR, 2026-12-09):** the census matches each directory by its `os.path.abspath` string. A driver
+    passes the SAME literal path to `census --dir` and to the member's writer argv, never `resolve()` or `realpath`
+    on one side only. A different spelling of the same directory finds no census record, and the member STOPs.
   - The run record's `input_check` names the census by path and sha256. So do `dir_census` and `inputs`, which hold
     every pinned file, the directory files included.
 - **Classes (LR's minor 1).** `B_CLASSES` lists each writer's data classes, as the release manifest names them (the
