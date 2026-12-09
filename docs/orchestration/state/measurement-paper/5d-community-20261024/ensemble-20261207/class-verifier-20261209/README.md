@@ -179,8 +179,9 @@ open after the first sees other bytes. Mutant: V52.
   internally consistent, in the producer's layout, roster-bound, one run per member and, for (A), bound to the
   member's roster reference.
 - **Q1/M4, 0-d versus length-one arrays.** A product whose original held a 0-d array, replaced by a length-one
-  vector, keeps its C-LINK identity: `product_identity_sha256` hashes the shape list, but the 0-d guard sees only
-  the presented product. Changing `ensemble_common`'s identity would re-identify every product already recorded.
+  vector, keeps its C-LINK identity: `product_identity_sha256` takes each array through `np.ascontiguousarray`,
+  which makes a 0-d array shape `(1,)` before its shape is hashed (measured: the two identities are equal). The 0-d
+  guard sees only the presented product. Changing `ensemble_common`'s identity would re-identify every product already recorded.
   No ensemble writer writes a 0-d non-meta array, and the verifier refuses one in any presented product.
 - **Q3, (A) compatibility.** The (A) fixture publishes through the real `publish_verdict` with a record it
   constructs. The production record's fields are checked by name, and the first pilot's real outputs remain the
