@@ -325,7 +325,9 @@ rules yes (else consume only). cov2d's YES was received at 06:10Z (verbatim in t
 
 ### 8.1 Why consuming §8's dumps is sound
 
-ENSEMBLE §8 (PR #1898, `ensemble-latredump-20261209`) runs the same dumper, by the same call, on the same inputs:
+ENSEMBLE §8 (PR #1898, `ensemble-latredump-20261209`) runs the same dumper (same file and the same `lateral` call) on inputs of the same digests, at other paths (read
+b2-a1-r1 MINOR): its `--cv-npz` is on ENSEMBLE's scratch and its `--mcfile` a CFS replica, where binding 2 passed
+namespace copies:
 - the dumper `s5p_input_dumps.py lateral` at producer c1cba7bf, file sha `8ea98b26…`, binding 2's §3 pin;
 - the same ten CFS `active_<E>.root` files, each hashed in §8's job against its table pin;
 - `--mcfile` at `d40aea69…` and `--cv-npz` at `07fccc1a…`, the same digests as binding 2's §3 pins.
@@ -407,8 +409,8 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
 
 ### 8.4 Cost and pscratch (§5 as amended)
 
-- **NERSC saved:** the ten dumps (710 s mean each, job 58939604: about 2.0 task-h, about 0.43 node-h of the 2.18
-  cap), the ten CV and MC copies, and the stage (53,845,919,075 B per running endpoint). Not saved: the connects,
+- **NERSC saved:** the ten dumps (710 s mean over the nine measured in job 58939604, the tenth extrapolated: about 2.0 task-h, about 0.48 node-h of the 2.18
+  cap: §5's 0.430 for nine, scaled by 10/9), the ten CV and MC copies, and the stage (53,845,919,075 B per running endpoint). Not saved: the connects,
   the verify hash of each omnifile, the patch (~330 s) and C-EXACT. Binding 2 still opens every omnifile, so there
   are still two connects.
 - **KEEP_BYTES** per endpoint for the whole job is now 3,125,732,408 B: the lateral pair 1,576,830,768 + the v2
@@ -419,7 +421,8 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
 
       ROOM = 0.90 × quota − used − pad − N × KEEP_BYTES − DEPLOY_BYTES ≥ 0
 
-  else exit 7 before any write. PAR is the memory PAR of §5 alone, and `quota.txt` records "PAR n (no stage)".
+  else exit 7 before the remote job root is created or anything is submitted (the local OUT directory and its log
+  exist by then). PAR is the memory PAR of §5 alone, and `quota.txt` records "PAR n (no stage)".
   The harness finds the boundary from the filled constants and runs both sides.
 - **The RESERVE line** for each connect request declares the smaller pscratch figure: N × KEEP_BYTES + DEPLOY_BYTES,
   5.13 GB for the pilot and 30.13 GB for production at this checkout's deploy size (2,001,541,374 B), against the
