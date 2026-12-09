@@ -46,8 +46,9 @@ esac
 [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
 # no symlink on the way down from $CR (an lstat of each name, top-down, so nothing is followed): every pscratch read
 # below is of a regular file in real directories, never a link that could reach CFS from this login node
-pdir() { [ -d "$1" ] && [ ! -L "$1" ] || { echo "STOP $1 is not a directory (a symlink refuses)"; exit 2; }; }
-pfile() { [ -f "$1" ] && [ ! -L "$1" ] || { echo "STOP $1 is not a regular file (a symlink refuses)"; exit 2; }; }
+# -L first: a link is refused on its own lstat, so its target is never stat'd
+pdir() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -d "$1" ] || { echo "STOP $1 is not a directory"; exit 2; }; }
+pfile() { [ -L "$1" ] && { echo "STOP $1 is a symlink"; exit 2; }; [ -f "$1" ] || { echo "STOP $1 is not a regular file"; exit 2; }; }
 for d in "$CR" "$CR/$C"; do
   [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
   [ ! -e "$d" ] || pdir "$d"
@@ -92,11 +93,11 @@ cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 ba3a6bd00991f48715c42017ad3d7a705b7cf5b335079620268a7670f3965acb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
 b3310eaf1d65b6708ca8f39a118bbce658bf5d901b6261c691a8477c1dc07559  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
-2bec2116bf700cfa6839a841ee63add588b39da79a851cde7fb3d58d2ebd3f11  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
-55559d1cbab45c185cf14aa8f6ff53898d18e67fb468679c1d97a23b9373dffe  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
-4fc32185c4235cecdb0bf4ffcf969fb781c3e284750836bd77bdfa42e27f8fc5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
+c05b2bd19f51325c0ed6c5fc76fe5c4941628647f2be8a17bf4155cc573b488a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+22c5ce97cba77bb93d6ccaf7abc503312e6bf091565cdff76265f553a2f8fa76  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+c4a84b2d8b4f33908274bdf76d1ee6eb48b7ad75043ed1b4896b50f714432c16  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
 f7c4189f95f57d2cc952c4d66d8fabb2b567c99362083848d5a077d918e51e72  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
-d5769636d57dcb71e761f4d23a6d2f64c5f1a1c854c845022a087e97625d4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
+6f78f4664522c3687f97201369dab417e593203ff9aaa7a01950f85f6db7d0ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
 cc3585b494ec88ec8890c4fca22b1fb805cc352cc66b9f012cf451d4ee53cf89  nd-unfolding/ensemble/ensemble_common.py
 SUMS
 [ -s "$PW/bound.sha256" ] || stop "no bound blobs"

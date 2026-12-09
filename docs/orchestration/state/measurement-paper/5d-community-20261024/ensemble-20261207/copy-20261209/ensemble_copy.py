@@ -289,7 +289,8 @@ def copy(a, protected=None, hook=None):
     protected = protected_paths() if protected is None else protected
     uid = os.getuid()
     tag = "%s.%d" % (socket.gethostname(), os.getpid())
-    fence(a.list, protected, "--list")
+    fence(a.list, protected, "--list", resolve=False)          # lexically, then every directory lstat'd, then O_NOFOLLOW
+    lstat_dirs(os.path.dirname(a.list), (), "--list's directory")
     raw = read_regular(a.list, "--list")
     got = hashlib.sha256(raw).hexdigest()
     if got != a.expect_list_sha256:

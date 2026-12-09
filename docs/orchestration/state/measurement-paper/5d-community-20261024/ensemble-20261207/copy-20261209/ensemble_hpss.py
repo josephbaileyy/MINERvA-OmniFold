@@ -60,8 +60,11 @@ def read_pinned(path, digest, what):
 def members(a, protected):
     """The archive's members [(name, path, size, sha256)], from the pinned list and the copy's own sums."""
     dest = a.dest
+    ec.fence(dest, protected, "--dest", resolve=False)        # lexically first: no lookup before these refuse
+    ec.fence(a.list, protected, "--list", resolve=False)
+    ec.lstat_dirs(dest, (), "--dest")                          # every component a directory, none a link
+    ec.lstat_dirs(os.path.dirname(a.list), (), "--list's directory")
     ec.fence(dest, protected, "--dest")
-    ec.fence(a.list, protected, "--list")
     s = os.lstat(dest)
     if not stat.S_ISDIR(s.st_mode) or os.path.realpath(dest) != dest:
         raise Fail("--dest %s is not a directory that is its own realpath (a symlink refuses)" % dest)

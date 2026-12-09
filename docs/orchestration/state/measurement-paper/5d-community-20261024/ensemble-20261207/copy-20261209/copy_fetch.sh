@@ -16,13 +16,14 @@ C=$2; MODE=$3
 case "$MODE" in list|copy|hpss) ;; *) echo "STOP mode must be list, copy or hpss"; exit 2 ;; esac
 PW=$CR/$C/$MODE
 for d in "$CR" "$CR/$C" "$PW"; do            # top-down: no symlinked directory on the way to PW
-  [ -d "$d" ] && [ ! -L "$d" ] || { echo "STOP no $PW ($d is not a directory, or is a symlink)"; exit 2; }
+  [ -L "$d" ] && { echo "STOP no $PW ($d is a symlink)"; exit 2; }
+  [ -d "$d" ] || { echo "STOP no $PW ($d is not a directory)"; exit 2; }
 done
 echo "host=$(hostname) start=$(date -u +%FT%TZ) class=$C mode=$MODE"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
 id=
-[ -f "$PW/$MODE.jobid" ] && [ ! -L "$PW/$MODE.jobid" ] && id=$(cat "$PW/$MODE.jobid" 2>/dev/null)
+[ ! -L "$PW/$MODE.jobid" ] && [ -f "$PW/$MODE.jobid" ] && id=$(cat "$PW/$MODE.jobid" 2>/dev/null)
 if [[ $id =~ ^[0-9]+$ ]]; then
   echo "== sacct $id"
   sacct -j "$id" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
@@ -34,18 +35,32 @@ show() {
   [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1"; d=UNREAD; }
   echo "== FILE ${1#$PW/} sha256=$d bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo
 }
-for f in "$PW"/logs/* "$PW"/list.tsv "$PW"/list.out "$PW"/list.err "$PW"/copy.out "$PW"/copy.err \
-         "$PW"/COPY.SHA256SUMS "$PW"/COPY-RECORD.json "$PW"/hpss.out "$PW"/lane/hpss/*; do
-  [ -f "$f" ] && [ ! -L "$f" ] && show "$f"
+# plain() $1 (relative to PW): no component is a symlink (each lstat'd, -L first, nothing followed), and the last is a
+# regular file. A glob is expanded only in a directory that is not a link.
+plain() {
+  local p=$PW part parts
+  IFS=/ read -r -a parts <<< "$1"
+  for part in "${parts[@]}"; do p=$p/$part; [ -L "$p" ] && return 1; done
+  [ -f "$p" ]
+}
+files=()
+for d in logs lane lane/hpss; do [ -L "$PW/$d" ] && fail "$d is a symlink: not read"; done
+[ -L "$PW/logs" ] || files+=("$PW"/logs/*)
+files+=("$PW"/list.tsv "$PW"/list.out "$PW"/list.err "$PW"/copy.out "$PW"/copy.err "$PW"/COPY.SHA256SUMS \
+        "$PW"/COPY-RECORD.json "$PW"/hpss.out)
+[ -L "$PW/lane" ] || [ -L "$PW/lane/hpss" ] || files+=("$PW"/lane/hpss/*)
+for f in "${files[@]}"; do
+  plain "${f#$PW/}" && show "$f"
 done
 echo "== MANIFEST (every file under PW except the deploy)"
 # a .tape directory is reported and pruned, never descended into
-list=$(find "$PW" -path "$PW/deploy" -prune -o -name .tape -printf 'TAPE\t%P\n' -prune -o -type f -printf '%P\t%s\n') \
+list=$(find "$PW" -path "$PW/deploy" -prune -o -name .tape -printf '/TAPE\t%P\n' -prune -o -type f -printf '%P\t%s\n') \
   || fail "find rc $?"
 sorted=$(printf '%s\n' "$list" | sort) || { fail "sort rc $?"; sorted=; }
 while IFS=$'\t' read -r rel size; do
   [ -n "$rel" ] || continue
-  [ "$rel" = TAPE ] && { fail ".tape directory $size: not walked"; continue; }
+  [ "$rel" = /TAPE ] && { fail ".tape directory $size: not walked"; continue; }
+  plain "$rel" || { fail "$rel: a symlinked component, or not a regular file: not hashed"; continue; }
   d=$(sha256sum "$PW/$rel") || d=FAILED; d=${d%% *}
   [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel"; continue; }
   printf '%s\t%s\t%s\n' "$d" "$size" "$rel"

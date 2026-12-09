@@ -81,14 +81,14 @@ for p in a:
 GNU_FIND = '''import os, sys
 # exactly: ROOT -path PRUNE -prune -o -name .tape -printf 'TAPE\\t%P\\n' -prune -o -type f -printf '%P\\t%s\\n'
 a = sys.argv[1:]
-assert a[1:] == ["-path", a[2], "-prune", "-o", "-name", ".tape", "-printf", "TAPE\\\\t%P\\\\n", "-prune", "-o", "-type", "f",
+assert a[1:] == ["-path", a[2], "-prune", "-o", "-name", ".tape", "-printf", "/TAPE\\\\t%P\\\\n", "-prune", "-o", "-type", "f",
                 "-printf", "%P\\\\t%s\\\\n"], a      # the exact expression: a changed one is a failed find
 root, prune = a[0], a[2]
 for dp, dn, fn in os.walk(root):
     if dp == prune:
         dn[:] = []; continue
     for d in [d for d in dn if d == ".tape"]:
-        sys.stdout.write("TAPE\\t%s\\n" % os.path.relpath(os.path.join(dp, d), root))
+        sys.stdout.write("/TAPE\\t%s\\n" % os.path.relpath(os.path.join(dp, d), root))
     dn[:] = [d for d in dn if os.path.join(dp, d) != prune and d != ".tape"]
     for f in fn:
         p = os.path.join(dp, f)
@@ -466,7 +466,7 @@ class Job(World):
         self.assertIn("ENS-HPSS FAIL", out)
 
 
-class Login(World):
+class LoginWorld(World):
     def setUp(self):
         super().setUp()
         src = (HERE / "copy_login.sh").read_text()
@@ -504,6 +504,8 @@ esac''')
     def sbatch_lines(self):
         return [l for l in self.calls().splitlines() if l.startswith("sbatch")]
 
+
+class Login(LoginWorld):
     def test_the_list_phase_submits_one_xfer_job(self):
         r = self.go(M, CLASS, "list")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -522,7 +524,7 @@ esac''')
         lsha = "a" * 64
         r = self.go(M, CLASS, "copy", lsha, want="01:00:00")
         self.assertEqual(r.returncode, 2)
-        self.assertIn("/list is not a directory (a symlink refuses)", r.stdout)
+        self.assertIn("/list is not a directory", r.stdout)
         (self.cr / CLASS / "list").mkdir(parents=True)
         (self.cr / CLASS / "list/list.tsv").write_text("x\n")
         r = self.go(M, CLASS, "copy", lsha, want="01:00:00")
@@ -674,7 +676,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual(outs, ["laterals-copy-fetch", "laterals-hpss-submit", "laterals-list-submit"])
 
 
-class Fetch(World):
+class FetchWorld(World):
     def setUp(self):
         super().setUp()
         src = (HERE / "copy_fetch.sh").read_text()
@@ -687,6 +689,8 @@ class Fetch(World):
         return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=self.env(**env),
                               timeout=60)
 
+
+class Fetch(FetchWorld):
     def test_prints_the_phase_and_a_manifest_without_the_deploy(self):
         lsha, ssha = self.chain()
         pw = self.cr / CLASS / "copy"
@@ -731,7 +735,7 @@ class Read1Spec(unittest.TestCase):
             copy_spec.row({"schema": copy_spec.SCHEMA, "classes": {CLASS: Spec.ROW}}, CLASS)   # a good row: no call
 
 
-class Read1Login(Login):
+class Read1Login(LoginWorld):
     def rebuild(self):
         src = (HERE / "copy_login.sh").read_text()
         src = sub1(sub1(src, "P", self.ps), "PYL", sys.executable)
@@ -757,7 +761,7 @@ class Read1Login(Login):
         os.symlink(self.d / "elsewhere/list.tsv", self.cr / CLASS / "list/list.tsv")
         r = self.go(M, CLASS, "copy", lsha, want="01:00:00")
         self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertIn("list.tsv is not a regular file (a symlink refuses)", r.stdout)
+        self.assertIn("list.tsv is a symlink", r.stdout)
         shutil.rmtree(self.cr / CLASS)
         os.symlink(self.d / "elsewhere", self.cr / CLASS)
         r = self.go(M, CLASS, "list")
@@ -777,7 +781,7 @@ class Read1Login(Login):
         (cp / "copy.out").write_text("ENS-COPY DONE files=1 bytes=1 sums_sha256=%s atime_moved=0\n" % sha(sums))
         r = self.go(M, CLASS, "hpss", lsha, sha(sums), want="02:00:00")
         self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertIn("COPY.SHA256SUMS is not a regular file (a symlink refuses)", r.stdout)
+        self.assertIn("COPY.SHA256SUMS is a symlink", r.stdout)
 
     def test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login(self):
         """The residuals' invariant (director, 2026-12-09): no second enscopy_ job while one is queued or running."""
@@ -802,14 +806,14 @@ class Read1Job(World):
         os.symlink(self.d / "list-real.tsv", lst)
         rc, out, _ = self.job("copy", lsha)
         self.assertEqual(rc, 2, out)
-        self.assertIn("list.tsv is not a regular file (a symlink refuses)", out)
+        self.assertIn("list.tsv is a symlink", out)
         self.assertEqual(os.listdir(self.cfs), [])
         real = self.d / "class-real"
         (self.cr / CLASS).rename(real)
         os.symlink(real, self.cr / CLASS)
         rc, out, _ = self.job("hpss", lsha, "a" * 64, deploy=False)
         self.assertEqual(rc, 2, out)
-        self.assertIn("is not a directory (a symlink refuses)", out)
+        self.assertIn("laterals is a symlink", out)
 
     def test_f7_a_shortened_or_padded_bound_list_refuses(self):
         pw = self.deploy("list")
@@ -847,7 +851,7 @@ class Read1Job(World):
         p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True, env=e,
                            timeout=300)
         self.assertEqual(p.returncode, 2, p.stdout)
-        self.assertIn("COPY-RECORD.json is not a regular file (a symlink refuses)", p.stdout)
+        self.assertIn("COPY-RECORD.json is a symlink", p.stdout)
         self.assertFalse((cpw / "COPY-RECORD.json").exists())
 
     def test_f7_an_existing_record_file_in_pw_is_not_overwritten(self):
@@ -861,7 +865,7 @@ class Read1Job(World):
         self.assertEqual((cpw / "COPY.SHA256SUMS").read_text(), "planted\n")
 
 
-class Read1Fetch(Fetch):
+class Read1Fetch(FetchWorld):
     def test_f6_a_tape_directory_under_pw_is_reported_not_walked(self):
         pw = self.cr / CLASS / "list"
         (pw / "logs").mkdir(parents=True)
@@ -886,7 +890,85 @@ class Read1Fetch(Fetch):
         os.symlink(real, self.cr / CLASS)
         r = self.go("fetch", CLASS, "list")
         self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertIn("is not a directory, or is a symlink", r.stdout)
+        self.assertIn("laterals is a symlink)", r.stdout)
+
+
+class Read2Login(LoginWorld):
+    """N1: a link is refused on its own lstat (-L first): a DANGLING link says 'is a symlink', never 'not a file'."""
+
+    def test_n1_a_dangling_list_symlink_is_refused_as_a_symlink(self):
+        (self.cr / CLASS / "list").mkdir(parents=True)
+        os.symlink(self.d / "absent/list.tsv", self.cr / CLASS / "list/list.tsv")
+        r = self.go(M, CLASS, "copy", "a" * 64, want="01:00:00")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("list.tsv is a symlink", r.stdout)
+
+    def test_n1_a_dangling_list_directory_symlink_is_refused_as_a_symlink(self):
+        (self.cr / CLASS).mkdir(parents=True)
+        os.symlink(self.d / "absent", self.cr / CLASS / "list")
+        r = self.go(M, CLASS, "copy", "a" * 64, want="01:00:00")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("/list is a symlink", r.stdout)
+
+
+class Read2Job(World):
+    def test_n1_dangling_symlinks_are_refused_as_symlinks_in_the_job(self):
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        (pw / "list.tsv").unlink()
+        os.symlink(self.d / "absent/list.tsv", pw / "list.tsv")
+        rc, out, _ = self.job("copy", lsha)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("list.tsv is a symlink", out)
+        shutil.rmtree(self.cr / CLASS)
+        os.symlink(self.d / "absent", self.cr / CLASS)
+        rc, out, _ = self.job("copy", lsha, deploy=False)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("laterals is a symlink", out)
+
+
+class Read2Fetch(FetchWorld):
+    """N2: the fetch never reads through a link: not a linked logs/, not a record whose name was forged by a newline."""
+
+    def pw(self):
+        pw = self.cr / CLASS / "list"
+        (pw / "logs").mkdir(parents=True)
+        (self.d / "outside").mkdir()
+        (self.d / "outside/secret").write_text("SECRET-BYTES\n")
+        return pw
+
+    def test_n2_a_symlinked_logs_directory_is_not_globbed(self):
+        pw = self.pw()
+        (pw / "logs").rmdir()
+        os.symlink(self.d / "outside", pw / "logs")
+        r = self.go("fetch", CLASS, "list")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("FETCH-ERROR logs is a symlink: not read", r.stdout)
+        self.assertNotIn("SECRET-BYTES", r.stdout)
+
+    def test_n2_a_newline_forged_record_does_not_hash_a_link(self):
+        pw = self.pw()
+        (pw / "decoy\ntrap\tignored").write_text("d")
+        os.symlink(self.d / "outside/secret", pw / "trap")
+        r = self.go("fetch", CLASS, "list")
+        self.assertIn("FETCH-ERROR trap: a symlinked component, or not a regular file: not hashed", r.stdout)
+        self.assertNotIn(sha(b"SECRET-BYTES\n"), r.stdout)
+        self.assertNotIn("SECRET-BYTES", r.stdout)
+
+    def test_n2_a_regular_file_named_tape_is_not_a_tape_report(self):
+        pw = self.pw()
+        (pw / "TAPE").write_text("t")
+        r = self.go("fetch", CLASS, "list")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn(".tape directory", r.stdout)
+        self.assertIn("\t1\tTAPE", r.stdout)
+
+    def test_n1_a_dangling_class_directory_link_is_refused_as_a_symlink(self):
+        os.makedirs(self.cr, exist_ok=True)
+        os.symlink(self.d / "absent", self.cr / CLASS)
+        r = self.go("fetch", CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("laterals is a symlink)", r.stdout)
 
 
 if __name__ == "__main__":

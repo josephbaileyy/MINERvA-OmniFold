@@ -245,7 +245,8 @@ def main(argv=None, protected=None):
     a = parse(argv)
     try:
         protected = ec.protected_paths() if protected is None else protected
-        ec.fence(plain(a.out, "--out"), protected, "--out")
+        ec.fence(plain(a.out, "--out"), protected, "--out", resolve=False)
+        ec.lstat_dirs(os.path.dirname(a.out), (), "--out's directory")     # no link followed, no realpath()
         if os.path.lexists(a.out):
             raise Refused("%s exists" % a.out)
         text = build(a, protected)

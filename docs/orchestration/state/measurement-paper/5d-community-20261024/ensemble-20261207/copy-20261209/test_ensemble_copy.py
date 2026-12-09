@@ -542,5 +542,53 @@ class Read1Copy(Base):
         self.assertFalse((self.d / "cfs" / "ens-copy-test").exists())
 
 
+class Read2(Base):
+    """Read 2 (delta, codex-school): N3, no realpath() or open before the lexical fence and the lstat walk."""
+
+    def test_n3_an_existing_out_symlink_refuses_without_a_realpath(self):
+        rc, report = self.verify()
+        self.assertEqual(rc, 0)
+        out = self.d / "list.tsv"
+        os.symlink(self.protected[0], out)
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, mock.patch("sys.stdout", new_callable=_Buf), \
+                mock.patch("os.path.realpath", side_effect=AssertionError("realpath on --out")):
+            got = ecl.main(self.list_argv(report, out=out), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("exists", err.text)
+
+    def test_n3_an_out_in_a_symlinked_directory_refuses(self):
+        rc, report = self.verify()
+        real = self.d / "real-out"
+        real.mkdir()
+        os.symlink(real, self.d / "out-link")
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, mock.patch("sys.stdout", new_callable=_Buf):
+            got = ecl.main(self.list_argv(report, out=self.d / "out-link/list.tsv"), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("is not a directory, or is a symlink (--out's directory)", err.text)
+        self.assertEqual(os.listdir(real), [])
+
+    def test_n3_a_list_in_a_symlinked_directory_refuses(self):
+        out = self.make_list()
+        real = self.d / "real-list"
+        real.mkdir()
+        shutil.copyfile(out, real / "list.tsv")
+        os.symlink(real, self.d / "list-dir-link")
+        self.copy(self.d / "list-dir-link/list.tsv", expect_rc=9, needle="(--list's directory)",
+                  list_sha=sha(out.read_bytes()))
+
+    def test_n3_a_symlinked_list_refuses_without_a_realpath(self):
+        out = self.make_list()
+        link = self.d / "list-link.tsv"
+        os.symlink(out, link)
+        (self.d / "cfs").mkdir(exist_ok=True)
+        argv = ["--stage", str(self.f.d), "--list", str(link), "--expect-list-sha256", sha(out.read_bytes()),
+                "--dest-parent", str(self.d / "cfs"), "--dest-name", "x", "--cap-bytes", "1"]
+        with mock.patch("sys.stdout", new_callable=_Buf) as so, \
+                mock.patch("os.path.realpath", side_effect=AssertionError("realpath on --list")):
+            rc = ec.main(argv, protected=self.protected)
+        self.assertEqual(rc, 9, so.text)
+        self.assertIn("a symlink refuses", so.text)
+
+
 if __name__ == "__main__":
     unittest.main()

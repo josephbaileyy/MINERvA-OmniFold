@@ -415,7 +415,7 @@ class Read1Hpss(Harness):
         link = self.d / "dest-link"
         link.symlink_to(self.dest)
         rc, out = self.run_it(DEST=str(link))
-        self.assert_stopped(rc, out, "is not a directory that is its own realpath")
+        self.assert_stopped(rc, out, "dest-link is not a directory, or is a symlink (--dest)")
 
     def test_f4_a_record_naming_another_dest_refuses(self):
         rec = self.dest / "COPY-RECORD.json"
@@ -478,6 +478,28 @@ class Read1Verify(Harness):
             with self.assertRaisesRegex(eh.Fail, "the read-back is not the stream"):
                 eh.verify(a, io.BytesIO(raw))
         self.assertIn("EQUAL", so.text)
+
+
+class Read2Hpss(Harness):
+    def test_n3_a_list_in_a_symlinked_directory_refuses(self):
+        real = self.d / "real-list"
+        real.mkdir()
+        shutil.copyfile(self.list, real / "list.tsv")
+        os.symlink(real, self.d / "list-dir-link")
+        rc, out = self.run_it(LIST=str(self.d / "list-dir-link/list.tsv"))
+        self.assert_stopped(rc, out, "(--list's directory)")
+
+    def test_n3_a_protected_dest_refuses_without_a_realpath(self):
+        import ensemble_hpss as eh
+        q = ec.protected_paths()
+        o = self.d / "o"
+        o.mkdir()
+        v = self.values(DEST=q[0] + "/ens-copy-test")
+        a = eh.parse(["check", "--dest", v["DEST"], "--list", v["LIST"], "--expect-list-sha256", v["LIST_SHA"],
+                      "--expect-sums-sha256", v["SUMS_SHA"], "--out", str(o)])
+        with mock.patch("os.path.realpath", side_effect=AssertionError("realpath on --dest")):
+            with self.assertRaisesRegex(ec.Stop, "is UNDER protected"):
+                eh.members(a, q)
 
 
 if __name__ == "__main__":

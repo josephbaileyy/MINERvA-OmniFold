@@ -37,8 +37,8 @@ esac
 [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || stop "the list sha256 is not 64 hex"
 [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || stop "the sums sha256 is not 64 hex"
 set -o noclobber                  # every file this job writes under PW is new
-pdir() { [ -d "$1" ] && [ ! -L "$1" ] || stop "$1 is not a directory (a symlink refuses)"; }
-pfile() { [ -f "$1" ] && [ ! -L "$1" ] || stop "$1 is not a regular file (a symlink refuses)"; }
+pdir() { [ -L "$1" ] && stop "$1 is a symlink"; [ -d "$1" ] || stop "$1 is not a directory"; }     # -L first
+pfile() { [ -L "$1" ] && stop "$1 is a symlink"; [ -f "$1" ] || stop "$1 is not a regular file"; }
 for d in "$CR" "$CR/$C" "$PW"; do pdir "$d"; done
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
