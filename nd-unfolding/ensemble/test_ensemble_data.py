@@ -537,6 +537,9 @@ class ReferenceFreeTests(World, unittest.TestCase):
 
     def setUp(self):
         super().setUp()
+        self.free_world()
+
+    def free_world(self):
         val = self.root / "validation"
         self.assertEqual(self.synthetic_attempt(val, "float64"), 0)   # the class's passing 135 validation
         self.val_done = val / data.DONE
@@ -832,6 +835,588 @@ class ReferenceFreeTests(World, unittest.TestCase):
                     self.assertRaises(SystemExit) as raised:
                 data.parse_cli(argv)
             self.assertEqual(raised.exception.code, 2)
+
+
+class ProtectedRootTests(World, unittest.TestCase):
+    """The production layout under the ESS read guard (the pilot's jobs 62899491/2 stopped here, 2026-12-09).
+
+    On the cluster ess.PROTECTED is /pscratch and /global/cfs, and the wrapper checkout, the producer clone, the staged
+    inputs and the output root all sit under /pscratch. Here ess.PROTECTED is one temporary directory P, which holds
+    a wrapper checkout (data.REPO), a producer clone, a stage of inputs, an output root and one unrelated file. Off
+    Linux there is no O_NOATIME, so every read under P outside the allowed roots is refused, as a plain read is on
+    the cluster. The world is built first, unguarded, by ReferenceFreeTests.setUp, then copied into P."""
+
+    free_world, free_cli, run_free, argv_sha = (ReferenceFreeTests.free_world, ReferenceFreeTests.free_cli,
+                                                ReferenceFreeTests.run_free, ReferenceFreeTests.argv_sha)
+
+    def setUp(self):
+        super().setUp()
+        self.free_world()
+        top = tempfile.TemporaryDirectory()
+        self.addCleanup(top.cleanup)
+        self.top = Path(top.name).resolve()
+        repo, w = Path(data.REPO), self.world
+        self.deploy, self.producer = self.top / "deploy", self.top / "producer"
+        self.stage, self.out_root = self.top / "stage" / "inputs", self.top / "out"
+        self.elsewhere = self.top / "elsewhere" / "unrelated.npz"
+        for d in (self.deploy / "attempt", self.producer / "nd-unfolding", self.stage, self.out_root,
+                  self.elsewhere.parent):
+            d.mkdir(parents=True)
+        self.elsewhere.write_bytes(b"not an input")
+        # The wrapper checkout: the files a run reads from data.REPO under the guard.
+        h2 = data.evw.ess.REPO["h2"][0]
+        (self.deploy / h2).parent.mkdir(parents=True)
+        (self.deploy / h2).write_bytes((repo / h2).read_bytes())
+        # The producer clone: the files --make-table pins.
+        for name in ("s5e_trace.py", "s5p_stage1_inspect.py", "xsec_nd.py"):
+            (self.producer / "nd-unfolding" / name).write_bytes((repo / "nd-unfolding" / name).read_bytes())
+        for src in (w.signal, w.background):
+            (self.stage / src.name).write_bytes(src.read_bytes())
+        argv = json.loads(w.task.read_text())
+        argv[argv.index("--npz") + 1] = str(self.stage / w.signal.name)
+        argv[argv.index("--bkg") + 1] = str(self.stage / w.background.name)
+        self.task = self.deploy / "attempt" / "argv.json"
+        self.task.write_text(json.dumps(argv))
+        for name in ("reference.npz", "roster.tsv"):
+            (self.deploy / "attempt" / name).write_bytes((self.root / name).read_bytes())
+        val = self.deploy / "validation"
+        val.mkdir()
+        for f in self.val_done.parent.iterdir():
+            if f.is_file():
+                (val / f.name).write_bytes(f.read_bytes())
+        self.val_done = val / data.DONE
+        self.table = self.out_root / "table.npz"
+        self.guard = (patch.object(data.evw.ess, "PROTECTED", (str(self.top),)),
+                      patch.object(data, "REPO", self.deploy))
+
+    def guarded(self, fn, *args):
+        with self.guard[0], self.guard[1], contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            return fn(*args), err.getvalue()
+
+    def table_cli(self, *extra, out_root=None, producer=None):
+        return ["--writer", "s5p_numerics", "--argv-json", str(self.task), "--make-table", "--table", str(self.table),
+                "--out-root", str(out_root or self.out_root), "--producer-repo", str(producer or self.producer), *extra]
+
+    def make_table(self, *extra, **kw):
+        return self.guarded(data.main, self.table_cli(*extra, **kw))
+
+    def member_cli(self, out, *extra):
+        ref = self.deploy / "attempt" / "reference.npz"
+        roster = self.deploy / "attempt" / "roster.tsv"
+        return ["--writer", "s5p_numerics", "--argv-json", str(self.task), "--reference", str(ref),
+                "--expect-reference-sha256", data.common.sha256_file(ref), "--table", str(self.table),
+                "--out", str(out), "--out-root", str(self.out_root), "--producer-repo", str(repo_of(data)),
+                "--roster", str(roster), "--expect-roster-sha256", data.common.sha256_file(roster), *extra]
+
+    def run_guarded(self, cli, run=None):
+        return self.guarded(run or self.run_world, cli, "float64")[0]
+
+    def test_make_table_and_both_member_modes_pass_with_the_package_roots(self):
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 0, err)
+        out = self.out_root / "m1"
+        self.assertEqual(self.run_guarded(self.member_cli(out, "--input-root", str(self.stage))), 0)
+        self.assertEqual(json.loads((out / "run.json").read_text())["verdict"], "PASS")
+        self.assertEqual(self.make_table("--input-root", str(self.stage), "--definition", "139")[0], 8)  # exists
+        table139 = self.out_root / "table139.npz"
+        self.table = table139
+        self.assertEqual(self.make_table("--input-root", str(self.stage), "--definition", "139")[0], 0)
+        free = self.out_root / "free"
+        self.assertEqual(self.run_guarded(self.guarded_free_cli(free, table139), self.run_free), 0)
+        self.assertEqual(json.loads((free / "run.json").read_text())["verdict"], "PASS")
+
+    def guarded_free_cli(self, free, table139, val_done=None):
+        """A reference-free member in the guarded layout: its records in the wrapper checkout, its inputs staged."""
+        val_done = val_done or self.val_done
+        cli = self.free_cli(free, extra=("--input-root", str(self.stage)))
+        cli[cli.index("--argv-json") + 1] = str(self.task)
+        cli[cli.index("--out-root") + 1] = str(self.out_root)
+        cli[cli.index("--validation") + 1] = str(val_done)
+        cli[cli.index("--expect-validation-sha256") + 1] = data.common.sha256_file(val_done)
+        cli[cli.index("--table") + 1] = str(table139)
+        for opt in ("--input-manifest", "--roster"):     # copied into the wrapper checkout, with their pins
+            src = Path(cli[cli.index(opt) + 1])
+            dst = self.deploy / "attempt" / src.name
+            dst.write_bytes(src.read_bytes())
+            cli[cli.index(opt) + 1] = str(dst)
+        self.rows = [("139", "central (CV) result", "s5p_numerics", "data_b-_j-",
+                      data.common.sha256_file(self.task))]
+        roster = self.deploy / "attempt" / "free-roster.tsv"
+        lines = ["# ensemble-roster/1", "\t".join(data.common.ROSTER_COLUMNS), "\t".join(self.rows[0])]
+        roster.write_text("\n".join(lines) + "\n")
+        cli[cli.index("--roster") + 1] = str(roster)
+        cli[cli.index("--expect-roster-sha256") + 1] = data.common.sha256_file(roster)
+        return cli
+
+    def test_the_inputs_need_their_declared_root(self):
+        # Without --input-root the static check refuses before any read; no table is written.
+        rc, err = self.make_table()
+        self.assertEqual(rc, 8)
+        self.assertIn("outside the allowed roots", err)
+        self.assertFalse(self.table.exists())
+
+    def test_an_argv_path_outside_the_roots_is_refused_before_the_guard(self):
+        # A file a compiled library would open (ROOT) never meets the audit hook: the static check must catch it.
+        argv = json.loads(self.task.read_text())
+        self.task.write_text(json.dumps([*argv, "--truth", str(self.elsewhere)]))
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"outside the allowed roots (out-root, wrapper, producer, --input-root): {self.elsewhere}", err)
+
+    def test_a_plain_read_outside_the_roots_is_refused_by_the_guard(self):
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        out = self.out_root / "m1"
+        verify = data.verify_pins
+
+        def snooping(pins):
+            self.elsewhere.read_bytes()              # a plain read under P, outside every allowed root
+            return verify(pins)
+
+        with patch.object(data, "verify_pins", snooping):
+            rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
+        self.assertEqual(rc, 8)
+        self.assertIn("a plain read of", json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_root_that_is_or_contains_the_protected_tree_is_refused(self):
+        for root in (self.top, self.top.parent):
+            rc, err = self.make_table("--input-root", str(root))
+            self.assertEqual(rc, 8, root)
+            self.assertIn("may not be or contain the protected tree", err)
+
+    def test_a_cli_file_outside_the_roots_is_refused_before_it_is_read(self):
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        out = self.out_root / "m1"
+        self.elsewhere.write_text("{not json")          # parsing it would raise a different error
+        reads, read_bytes = [], Path.read_bytes
+
+        def snooping(path):
+            reads.append(Path(path))
+            return read_bytes(path)
+
+        with patch.object(Path, "read_bytes", snooping):
+            rc, err = self.guarded(data.main, self.member_cli(out, "--input-root", str(self.stage), "--read-pins",
+                                                              str(self.elsewhere)))
+        self.assertNotIn(self.elsewhere, reads, "the file outside the roots was read before the refusal")
+        self.assertEqual(rc, 8)
+        self.assertIn(f"outside the allowed roots (out-root, wrapper, producer, --input-root): {self.elsewhere}", err)
+        self.assertFalse(out.exists(), "the refusal comes before the attempt directory is made")
+
+    def test_a_symlink_out_of_a_root_is_refused(self):
+        link = self.stage / "linked.npz"
+        link.symlink_to(self.elsewhere)
+        argv = json.loads(self.task.read_text())
+        self.task.write_text(json.dumps([*argv, "--truth", str(link)]))
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn("outside the allowed roots", err)
+
+    def test_an_input_root_on_a_cov2d_path_is_refused_before_any_open(self):
+        fenced = self.top / "fenced"
+        fenced.mkdir()
+        fence = self.top / "fence.json"
+        fence.write_text(json.dumps({"cov2d_protected_paths": [str(fenced)]}))
+        with patch.object(data, "FENCE", fence), patch.object(data, "FENCE_SHA", data.common.sha256_file(fence)):
+            rc, err = self.make_table("--input-root", str(self.stage), "--input-root", str(fenced))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"intersects a cov2d protected path: {fenced}", err)
+        self.assertFalse(self.table.exists())
+
+    def test_a_tape_component_is_refused(self):
+        tape = self.top / "stage" / ".tape"
+        tape.mkdir()
+        rc, err = self.make_table("--input-root", str(self.stage), "--input-root", str(tape))
+        self.assertEqual(rc, 8)
+        self.assertIn(".tape", err)
+
+    # ---- read 1 of #1913 at 125bfe45 and cov2d's fence review: each reproduction is a test here, RED at 125bfe45
+    def fence(self, *paths):
+        """The cov2d fence replaced by ``paths`` (pinned, as the real one is)."""
+        fence = self.top / "fence.json"
+        fence.write_text(json.dumps({"cov2d_protected_paths": [str(p) for p in paths]}))
+        return patch.multiple(data, FENCE=fence, FENCE_SHA=data.common.sha256_file(fence))
+
+    def add_argv(self, *tokens):
+        argv = json.loads(self.task.read_text())
+        self.task.write_text(json.dumps([*argv, *tokens]))
+
+    def planted(self, *parts):
+        path = self.top.joinpath(*parts)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"a cov2d protected file")
+        return path
+
+    def test_an_out_root_spelled_through_a_symlink_alias_passes(self):
+        # B1a: the alias spelling of --out-root is a root, so --table and --out spelled through it pass
+        real, alias = self.out_root, self.top / "alias"
+        alias.symlink_to(real)
+        self.out_root, self.table = alias, alias / "table.npz"
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.run_guarded(self.member_cli(alias / "m1", "--input-root", str(self.stage))), 0)
+        self.assertEqual(json.loads((real / "m1" / "run.json").read_text())["verdict"], "PASS")
+
+    def test_relative_empty_or_dotdot_roots_are_refused_before_they_are_resolved(self):
+        # B2: a root is validated as written, before resolve() could make it absolute or erase a '..'
+        with contextlib.chdir(self.top):
+            for kw in ({"producer": "producer"}, {"out_root": "out"},
+                       {"out_root": str(self.top / "missing" / ".." / "out")},
+                       {"producer": str(self.top / "missing" / ".." / "producer")}):
+                rc, err = self.make_table("--input-root", str(self.stage), **kw)
+                self.assertEqual(rc, 8, kw)
+                self.assertIn("must be absolute, with no '..' or '.tape' component", err)
+                self.assertFalse(self.table.exists(), kw)
+            rc, err = self.make_table("--input-root", "stage/inputs")
+            self.assertEqual(rc, 8)
+            self.assertIn("must be absolute", err)
+            with self.assertRaises(SystemExit) as raised:        # Path('') is '.': argparse refuses the empty spelling
+                self.make_table("--input-root", "")
+            self.assertEqual(raised.exception.code, 2)
+
+    def test_a_tape_component_erased_by_dotdot_is_refused(self):
+        # B2: abspath() and resolve() both erase '.tape/..': the rule reads the spelling as written
+        (self.stage / ".tape").mkdir()                  # so the spelling opens, as it would on the cluster
+        argv = json.loads(self.task.read_text())
+        argv[argv.index("--npz") + 1] = str(self.stage / ".tape" / ".." / self.world.signal.name)
+        self.task.write_text(json.dumps(argv))
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(".tape", err)
+        self.assertFalse(self.table.exists())
+
+    def test_relative_or_listed_argv_paths_are_refused(self):
+        # B2 + cov2d item 2: a producer file option's value must be absolute even with no '/', a path-like value must
+        # be absolute, and one value names one path (no ':' or ',' list), so ROOT can open nothing the check missed
+        listed = f"--truth={self.stage / self.world.signal.name}:{self.elsewhere}"
+        for tokens, needle in ((["--flux-universe-file=x.root"], "must be absolute"),
+                               (["--flux-universe-file", "x.root"], "must be absolute"),
+                               (["--eavail-ratio", "inputs/x.json"], "must be absolute"),
+                               (["-I/usr/include"], "must be absolute"),
+                               ([listed], "names a list of paths")):
+            original = self.task.read_text()
+            self.add_argv(*tokens)
+            rc, err = self.make_table("--input-root", str(self.stage))
+            self.task.write_text(original)
+            self.assertEqual(rc, 8, tokens)
+            self.assertIn(needle, err, tokens)
+            self.assertFalse(self.table.exists(), tokens)
+
+    def test_an_option_value_outside_the_roots_is_refused(self):
+        # M5b, made semantic: an --option=value's value is scanned like a separate token
+        self.add_argv(f"--truth={self.elsewhere}")
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"outside the allowed roots (out-root, wrapper, producer, --input-root): {self.elsewhere}", err)
+
+    def test_a_flux_universe_file_outside_the_roots_is_refused(self):
+        # REPORT-11 pt 3: ROOT opens --flux-universe-file where the audit hook cannot see it; the static check pins it
+        flux = self.top / "elsewhere" / "flux.root"
+        flux.write_bytes(b"not a ROOT file")
+        self.add_argv(f"--flux-universe-file={flux}")
+        rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"outside the allowed roots (out-root, wrapper, producer, --input-root): {flux}", err)
+
+    def test_empty_relocation_values_and_read_pin_keys_are_refused(self):
+        # B2: an empty spelling is the working directory, which can lie inside a root
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        for n, (opt, doc) in enumerate((("--relocation", {"bank": {"/saved/cv.npz": ""}}),
+                                        ("--read-pins", {"": "a" * 64}))):
+            spec = self.deploy / "attempt" / f"spec{n}.json"
+            spec.write_text(json.dumps(doc))
+            out, calls = self.out_root / f"m{n}", self.world.writer_calls
+            with contextlib.chdir(self.deploy):
+                rc, err = self.guarded(self.run_world, self.member_cli(out, "--input-root", str(self.stage), opt,
+                                                                       str(spec)), "float64")
+            self.assertEqual(rc, 8, opt)
+            self.assertFalse(out.exists(), opt)
+            self.assertEqual(self.world.writer_calls, calls, opt)
+
+    def test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed(self):
+        # B3a/b: the fence loads first, and check_paths tests the spelling before it resolves anything
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        calls, resolve, lexists = [], Path.resolve, os.path.lexists
+
+        def resolving(path, *args, **kw):
+            calls.append(Path(path))
+            return resolve(path, *args, **kw)
+
+        def probing(path):
+            calls.append(Path(path))
+            return lexists(path)
+
+        alias = self.top / "fence-alias"
+        alias.symlink_to(self.out_root)
+        # The fence's own entries are resolved once each (a metadata lookup on the entry, cov2d's note 3), so the
+        # canonical spelling allows exactly that one call under the out-root; spelled through an alias, none.
+        for entry, allowed in ((self.out_root, [self.out_root]), (alias, [])):
+            for cli in (self.table_cli("--input-root", str(self.stage)),
+                        self.member_cli(self.out_root / "m1", "--input-root", str(self.stage))):
+                calls.clear()
+                with self.fence(entry), patch.object(Path, "resolve", resolving), \
+                        patch.object(data.os.path, "lexists", probing):
+                    rc, err = self.guarded(data.main, cli)
+                self.assertEqual(rc, 8, entry)
+                self.assertIn(f"intersects a cov2d protected path: {self.out_root}", err)
+                self.assertEqual([p for p in calls if p.is_relative_to(self.out_root)], allowed, entry)
+
+    def test_a_root_that_contains_a_cov2d_path_is_refused(self):
+        # cov2d MAJOR: a root above a fenced path would let the guard pass every plain read below it
+        fenced = self.planted("stage", "inputs", "sub", "fenced.npz")
+        with self.fence(fenced):
+            rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"contains the cov2d protected path {fenced}", err)
+        self.assertFalse(self.table.exists())
+
+    def test_an_argv_token_naming_a_cov2d_path_is_refused(self):
+        # cov2d item 2: a fenced path anywhere in a token, at a path boundary
+        fenced = self.planted("fenced", "x.npz")
+        self.add_argv(f"--truth=nominal:{fenced}")
+        with self.fence(fenced):
+            rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"names the cov2d protected path {fenced}", err)
+        self.assertFalse(self.table.exists())
+
+    def test_an_o_noatime_open_of_a_cov2d_path_is_refused_by_the_guard(self):
+        # cov2d item 1: ess lets an O_NOATIME open through anywhere; the 36 are refused for every open
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        fenced, out, verify = self.planted("fenced", "x.npz"), self.out_root / "m1", data.verify_pins
+
+        def snooping(pins):
+            os.close(os.open(fenced, os.O_RDONLY | os.O_NONBLOCK))     # the stand-in O_NOATIME open
+            return verify(pins)
+
+        with self.fence(fenced), patch.object(data.os, "O_NOATIME", os.O_NONBLOCK, create=True), \
+                patch.object(data, "verify_pins", snooping):
+            rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"an open of the cov2d protected path {fenced}", json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard(self):
+        # cov2d note 1: os.listdir / os.scandir are audited; a listing through a symlinked directory is refused too
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        fenced = self.planted("fenced", "dir", "x.npz").parent
+        link = self.stage / "linked-dir"
+        link.symlink_to(fenced)
+        for n, lister in enumerate((os.listdir, lambda p: list(os.scandir(p)))):
+            out, verify = self.out_root / f"m{n}", data.verify_pins
+
+            def snooping(pins):
+                lister(link)
+                return verify(pins)
+
+            with self.fence(fenced), patch.object(data, "verify_pins", snooping):
+                rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
+            self.assertEqual(rc, 8)
+            self.assertIn(f"a listing of the cov2d protected path {fenced}",
+                          json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_cov2d_path_spelled_through_a_symlink_is_still_contained(self):
+        # cov2d note 3: the fence spelled through a symlinked component; the root spelled by the real path
+        real = self.planted("stage", "inputs", "sub", "fenced.npz")
+        alias = self.top / "fence-alias"
+        alias.symlink_to(real.parent)
+        with self.fence(alias / real.name):
+            rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"contains the cov2d protected path {real}", err)
+        self.assertFalse(self.table.exists())
+
+    def test_a_member_reads_a_table_under_another_pass_root(self):
+        # NB4 (i): the repeat layout; dropping the table-directory root fails this test
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        self.out_root = self.top / "repeat"
+        self.out_root.mkdir()
+        out = self.out_root / "m1"
+        self.assertEqual(self.run_guarded(self.member_cli(out, "--input-root", str(self.stage))), 0)
+        self.assertEqual(json.loads((out / "run.json").read_text())["verdict"], "PASS")
+
+    def free_member(self, val_done=None, receipts=None, before_out=False):
+        """make-table 139, then one reference-free member; returns (rc, its out directory), or (rc, stderr) for a
+        refusal expected before the attempt directory is made (before_out)."""
+        self.table = self.out_root / "table139.npz"
+        self.assertEqual(self.make_table("--input-root", str(self.stage), "--definition", "139")[0], 0)
+        free = self.out_root / "free"
+        cli = self.guarded_free_cli(free, self.table, val_done)
+
+        def run(cli, dtype):
+            with patch.object(data, "RECEIPT_REPO", receipts or self.repo):
+                if before_out:              # refused before the writer: no writer patches, and stderr is kept
+                    return data.main([*cli, "--dtype", dtype])
+                return self.run_world(cli, dtype)
+
+        if before_out:
+            rc, err = self.guarded(run, cli, "float64")
+            self.assertFalse(free.exists(), "the refusal comes before the attempt directory is made")
+            return rc, err
+        return self.run_guarded(cli, run), free
+
+    def test_a_validation_under_another_pass_root_passes(self):
+        # REPORT-11 pt 2: the validation pass's output is a root of a reference-free member
+        val = self.top / "mainpass" / "validation"
+        val.mkdir(parents=True)
+        for f in self.val_done.parent.iterdir():
+            (val / f.name).write_bytes(f.read_bytes())
+        rc, free = self.free_member(val / data.DONE)
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads((free / "run.json").read_text())["verdict"], "PASS")
+
+    def test_a_validation_record_on_a_cov2d_path_is_refused_before_it_is_opened(self):
+        # B3c: the done chain's derived SHA256SUMS and run record are checked before they are opened
+        fenced = self.planted("fenced", "SHA256SUMS")
+        sums = self.val_done.parent / "SHA256SUMS"
+        fenced.write_bytes(sums.read_bytes())
+        sums.unlink()
+        sums.symlink_to(fenced)
+        with self.fence(fenced):
+            rc, free = self.free_member()
+        self.assertEqual(rc, 8)
+        self.assertIn(f"intersects a cov2d protected path: {sums}", json.loads((free / "STOP.json").read_text())["error"])
+
+    def git(self, *args):
+        import subprocess
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
+
+    def receipts_worktree(self):
+        """The receipts as a linked worktree inside the wrapper checkout (a root) of a repository outside the roots."""
+        main = self.top / "elsewhere" / "gitmain"
+        (main / "receipts").mkdir(parents=True)
+        (main / "receipts" / "binding.txt").write_bytes(self.receipt.read_bytes())
+        self.git("init", "-q", str(main))
+        self.git("-C", str(main), "add", "receipts")
+        self.git("-C", str(main), "commit", "-qm", "receipts")
+        wt = self.deploy / "receipts-wt"
+        self.git("-C", str(main), "worktree", "add", "-q", "--detach", str(wt))
+        return main, wt
+
+    def test_a_git_directory_outside_the_roots_is_refused(self):
+        # B1b: git reads its metadata in a child process the audit hook never sees
+        _, wt = self.receipts_worktree()
+        rc, err = self.free_member(receipts=wt, before_out=True)
+        self.assertEqual(rc, 8)
+        self.assertIn(f"the git directory of {wt} lies on a protected tree outside the allowed roots", err)
+
+    def test_a_git_common_directory_outside_the_roots_is_refused(self):
+        # B1b: the per-worktree git directory inside a root, its common directory outside
+        main, wt = self.receipts_worktree()
+        admin = self.deploy / "receipts-admin"
+        (main / ".git" / "worktrees" / wt.name).rename(admin)
+        (admin / "commondir").write_text(f"{main / '.git'}\n")
+        (wt / ".git").write_text(f"gitdir: {admin}\n")
+        rc, err = self.free_member(receipts=wt, before_out=True)
+        self.assertEqual(rc, 8)
+        self.assertIn(f"the git common directory of {wt} lies on a protected tree outside the allowed roots", err)
+
+
+    # ---- read 2 of #1913 (at 9418894e), item 1: git's own files and environment
+    def receipts_in_root(self, linked=False):
+        """The receipts repository inside the wrapper checkout (a root); with ``linked``, a linked worktree of it."""
+        main = self.deploy / "gitmain"
+        (main / "receipts").mkdir(parents=True)
+        (main / "receipts" / "binding.txt").write_bytes(self.receipt.read_bytes())
+        self.git("init", "-q", str(main))
+        self.git("-C", str(main), "add", "receipts")
+        self.git("-C", str(main), "commit", "-qm", "receipts")
+        if not linked:
+            return main
+        wt = self.deploy / "receipts-wt"
+        self.git("-C", str(main), "worktree", "add", "-q", "--detach", str(wt))
+        return wt
+
+    def test_receipts_in_a_worktree_linked_inside_a_root_pass(self):
+        # the production topology (pilot_login.sh:109): a linked worktree whose git and common directories lie in the
+        # wrapper checkout, a root
+        rc, free = self.free_member(receipts=self.receipts_in_root(linked=True))
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads((free / "run.json").read_text())["verdict"], "PASS")
+
+    def test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read(self):
+        # read 2, item 1: commondir symlinked to a fenced file holding the legitimate pointer
+        wt = self.receipts_in_root(linked=True)
+        commondir = self.deploy / "gitmain" / ".git" / "worktrees" / wt.name / "commondir"
+        fenced = self.planted("fenced", "commondir")
+        fenced.write_bytes(commondir.read_bytes())
+        commondir.unlink()
+        commondir.symlink_to(fenced)
+        reads, read_text = [], Path.read_text
+
+        def snooping(path, *args, **kw):
+            reads.append(Path(path))
+            return read_text(path, *args, **kw)
+
+        with self.fence(fenced), patch.object(Path, "read_text", snooping):
+            rc, err = self.free_member(receipts=wt, before_out=True)
+        self.assertEqual(rc, 8)
+        self.assertIn(f"intersects a cov2d protected path: {commondir}", err)
+        self.assertNotIn(commondir, reads, "the fenced commondir was read")
+
+    def test_git_runs_with_no_inherited_git_variable(self):
+        # read 2, item 1: GIT_INDEX_FILE / GIT_DIR would point git's reads elsewhere; the wrapper removes them
+        repo = self.receipts_in_root()
+        decoy = self.top / "elsewhere" / "decoy-index"
+        decoy.write_bytes(b"not an index")
+        before = dict(os.environ)
+        with patch.dict(os.environ, {"GIT_INDEX_FILE": str(decoy), "GIT_DIR": str(self.top / "elsewhere")}):
+            rc, free = self.free_member(receipts=repo)
+            self.assertEqual(os.environ["GIT_INDEX_FILE"], str(decoy), "the environment is restored afterwards")
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads((free / "run.json").read_text())["verdict"], "PASS")
+        self.assertEqual(dict(os.environ), before)
+
+    def test_a_git_config_include_or_alternates_is_refused(self):
+        # read 2, item 1: a config include, and a dangling alternates symlink (exists() calls it absent)
+        repo = self.receipts_in_root()
+        config = repo / ".git" / "config"
+        original = config.read_text()
+        alternates = repo / ".git" / "objects" / "info" / "alternates"
+        for setup, needle in ((lambda: config.write_text(original + f"[include]\n\tpath = {self.elsewhere}\n"),
+                               "includes another file"),
+                              (lambda: alternates.symlink_to(self.top / "missing"), "borrows from elsewhere")):
+            config.write_text(original)
+            setup()
+            rc, err = self.free_member(receipts=repo, before_out=True)
+            self.assertEqual(rc, 8, needle)
+            self.assertIn(needle, err)
+            self.table.unlink()
+
+
+    def test_a_legitimate_path_that_ends_in_a_cov2d_spelling_passes(self):
+        # read 2, item 3: the fence match has a boundary on both sides; a staged path whose tail spells a fenced
+        # path is not that path
+        fenced = self.planted("fenced", "x.npz")
+        legit = Path(str(self.stage) + str(fenced))
+        legit.parent.mkdir(parents=True)
+        legit.write_bytes(b"a staged file")
+        self.add_argv(f"--truth={legit}")
+        with self.fence(fenced):
+            rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 0, err)
+
+    def test_an_open_through_a_tape_path_is_refused_by_the_guard(self):
+        # read 2, item 3: a derived file symlinked into a .tape directory inside a root
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        tape = self.stage / ".tape"
+        tape.mkdir()
+        (tape / "cv.npz").write_bytes(b"recalled from tape")
+        link = self.stage / "cv.npz"
+        link.symlink_to(tape / "cv.npz")
+        out, verify = self.out_root / "m1", data.verify_pins
+
+        def snooping(pins):
+            link.read_bytes()
+            return verify(pins)
+
+        with patch.object(data, "verify_pins", snooping):
+            rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
+        self.assertEqual(rc, 8)
+        self.assertIn("an open of a .tape path", json.loads((out / "STOP.json").read_text())["error"])
+
+
+def repo_of(module):
+    """The real wrapper checkout (the producer of the modules this test imported), whatever data.REPO is patched to."""
+    return Path(module.__file__).resolve().parents[2]
 
 
 if __name__ == "__main__":

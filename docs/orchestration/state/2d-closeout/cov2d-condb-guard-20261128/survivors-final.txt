@@ -1,0 +1,10 @@
+same token not refused
+a 5-line block (r1 lock) accepted
+reserve regex loosened
+registry reserve grammar not checked
+registry duplicate id accepted
+registry malformed ignored
+resource line count not checked
+commit reachability not checked
+a tree accepted as the OUT
+repeated id in --register allowed

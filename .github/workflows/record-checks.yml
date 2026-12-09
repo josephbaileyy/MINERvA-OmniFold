@@ -55,6 +55,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # director 2026-12-09: ubuntu-latest ships without zsh, so test_mnv_guarded_run.py's two zsh tests (the guarded
+      # runner refuses zsh as an admitted shell; the shell=True executable test) skipped here. A no-op where zsh exists.
+      - name: Install zsh for the guarded-run shell tests
+        run: command -v zsh || (sudo apt-get update -qq && sudo apt-get install -y -qq zsh)
+
       # The registry self-tests build throwaway repositories with every GIT_* variable removed
       # (tools/registry/reglib.py clean_env), so an identity must come from git config, not the environment.
       - name: Configure a git identity for the self-tests' throwaway repositories

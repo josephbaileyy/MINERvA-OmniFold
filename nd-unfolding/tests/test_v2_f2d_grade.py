@@ -186,6 +186,18 @@ class Support(unittest.TestCase):
         with self.assertRaises(g.Refusal):
             g.support_reproduction(self.rows, ref)
 
+    def test_one_nan_does_not_hide_a_miss(self):
+        """The read's counterexample: one NaN box beside a 75% miss in the same vector."""
+        cmap, n = g.s1.coarse_map(g.s1.H2_EDGES)
+        reco, truth = g.support_sums(self.rows, g.Binning("H2", "fine", np.asarray(cmap, int), n))
+        for key, vec in (("expected_reco_signal", reco), ("truth_selected", truth)):
+            with self.subTest(key=key):
+                ref = {"expected_reco_signal": reco.tolist(), "truth_selected": truth.tolist()}
+                ref[key][0] = float("nan")
+                ref[key][1] = 0.25 * vec[1]
+                with self.assertRaisesRegex(g.Refusal, "non-finite"):
+                    g.support_reproduction(self.rows, ref)
+
 
 class Holm(unittest.TestCase):
     def test_against_independent_formula(self):
@@ -818,6 +830,84 @@ class Controls(unittest.TestCase):
         with self.assertRaises(g.Refusal):
             g.cf_check(u[:-1], f, 1e-12)
 
+    def test_cf_check_zero_parent_needs_every_daughter_zero(self):
+        """The read's counterexample: daughters +1 and -1 (equal contributions) under a zero parent sum to zero."""
+        u, f = self._fine_union()
+        u2f = g.union_to_fine()
+        split = next(k for k in range(f.size) if np.count_nonzero(u2f == k) >= 2)
+        d = np.flatnonzero(u2f == split)
+        u[d] = 0.0
+        vu = g.volume(g.UNION)
+        u[d[0]], u[d[1]] = 1.0 / vu[d[0]], -1.0 / vu[d[1]]
+        f[split] = 0.0
+        out = g.cf_check(u, f, 1.0)
+        self.assertFalse(out["zero_ok"])
+        self.assertFalse(out["pass"])
+
+    def _cancelling(self, fm):
+        """A fine array whose parent contributions within each 16-cell cancel at +-10 while each cell sums to about 1
+        (small enough that rounding stays inside the bound), and its union split (each daughter at its parent's
+        density)."""
+        vf = g.volume(g.FINE)
+        f = np.zeros(vf.size)
+        for c in range(16):
+            ks = np.flatnonzero(fm == c)
+            for i, k in enumerate(ks[: 2 * (len(ks) // 2)]):
+                f[k] = (10.0 if i % 2 == 0 else -10.0) / vf[k]
+            f[ks[0]] += 1.0 / vf[ks[0]]
+        return f, f[g.union_to_fine()].copy()
+
+    def test_c16_side_check(self):
+        fm = c16_stand_in()
+        u, f = self._fine_union()
+        out = g.c16_side_check(u, f, fm)
+        self.assertTrue(out["pass"])
+        f, u = self._cancelling(fm)
+        self.assertTrue(g.c16_side_check(u, f, fm)["pass"])
+        bad = u * (1 + 5e-13 * np.sign(u))               # each parent within 1e-12, magnitudes grown: conservation
+        self.assertTrue(g.cf_check(bad, f, 1e-12)["pass"])
+        out = g.c16_side_check(bad, f, fm)
+        self.assertFalse(out["pass"])                     # the cells cancel: the 16-cell bound sees it
+        self.assertGreater(out["max_abs"], 1e-12 * out["scale"])
+        mask_err = u.copy()
+        mask_err[int(np.flatnonzero(~g.omega_mask(g.UNION))[0])] += 1.0
+        self.assertTrue(g.c16_side_check(mask_err, f, fm)["pass"])   # outside Omega_u is not summed
+        nan = u.copy()
+        nan[int(np.flatnonzero(g.omega_mask(g.UNION))[0])] = np.nan
+        self.assertFalse(g.c16_side_check(nan, f, fm)["pass"])
+
+    def test_lateral_resum(self):
+        """Delta_b formed independently: the union endpoints summed to the fine grid, the MINOS rescale at each fine
+        bin's pT by s1_assemble.pt_index, then the fine 16-cell map."""
+        import s1_assemble as sa
+        fm = c16_stand_in()
+        rng = np.random.default_rng(7)
+        n_u = int(np.prod(g.shape_of(g.UNION)))
+        npt = len(g.FINE["pt"]) - 1
+        scale = 1.0 + 0.1 * rng.random((2, npt))
+        ends = {b: (rng.random(n_u), rng.random(n_u)) for b in ("flux", "MINOS")}
+        vu, vf = g.volume(g.UNION), g.volume(g.FINE)
+        pti = sa.pt_index()
+
+        def fine(x):
+            return np.bincount(g.union_to_fine(), weights=x * vu, minlength=vf.size) / vf
+        delta = {}
+        for b, (x0, x1) in ends.items():
+            f0, f1 = fine(x0), fine(x1)
+            if b == "MINOS":
+                f0, f1 = f0 * scale[0][pti], f1 * scale[1][pti]
+            delta[b] = g.project(f1 - f0, g.Binning("C16", "fine", fm, 16), vf)
+        out = g.lateral_resum_check(ends, delta, fm, "MINOS", scale)
+        self.assertLessEqual(max(out.values()), 1e-12)
+        for why, e, d, s in (("endpoint order", {**ends, "flux": ends["flux"][::-1]}, delta, scale),
+                             ("MINOS factors swapped", ends, delta, scale[::-1]),
+                             ("MINOS unscaled", ends, delta, np.ones_like(scale)),
+                             ("a band missing", {"flux": ends["flux"]}, delta, scale)):
+            with self.subTest(why), self.assertRaises(g.Refusal):
+                g.lateral_resum_check(e, d, fm, "MINOS", s)
+        self.assertEqual(g.lateral_resum_check({"flux": ends["flux"]}, {"flux": delta["flux"]}, fm, "MINOS", scale),
+                         {"flux": out["flux"]})                 # only the named band is rescaled
+
     def test_seed_control(self):
         u, f = self._fine_union(42)
         self.assertTrue(g.seed_control(f, f.copy(), u, u.copy()))
@@ -1159,6 +1249,61 @@ class SurrogateC16(unittest.TestCase):
         v[self.bands[2]] = v[self.bands[2]] * 1.001
         with self.assertRaises(g.Refusal):
             g.lateral_signs(v, delta)
+
+
+class DeltaRead(unittest.TestCase):
+    """The delta read's reproductions (reads/driver-code-delta-1)."""
+
+    def _overflow(self, fm):
+        """Three fine bins of one 16-cell cell, at one parent pT that the union grid splits, at +M, +M, -M (density
+        times volume, M = 0.9e308): every density and the parent check are finite, the fine cell sum overflows
+        (M + M first) and the union cell sum, its half-daughters interleaved, does not."""
+        vf, u2f = g.volume(g.FINE), g.union_to_fine()
+        pt = g.axis_indices(g.FINE)[0]
+        split = np.bincount(u2f, minlength=vf.size) >= 2
+        for c in range(16):
+            ks = np.flatnonzero((fm == c) & split & (vf >= 1))
+            for p in np.unique(pt[ks]):
+                row = ks[pt[ks] == p][:3]
+                if len(row) == 3:
+                    f = np.zeros(vf.size)
+                    f[row] = np.array([0.9e308, 0.9e308, -0.9e308]) / vf[row]
+                    return f, f[u2f].copy()
+        raise AssertionError("no cell with three split bins at one pT")
+
+    def test_c16_refuses_an_infinite_discrepancy(self):
+        """BLOCKER 4: finite densities that pass parent conservation and overflow only the fine C16 sum."""
+        fm = c16_stand_in()
+        f, u = self._overflow(fm)
+        self.assertTrue(np.all(np.isfinite(f)) and np.all(np.isfinite(u)))
+        self.assertTrue(g.cf_check(u, f, 1e-12)["pass"])
+        with np.errstate(over="ignore", invalid="ignore"):
+            out = g.c16_side_check(u, f, fm)
+        self.assertFalse(out["pass"])
+        self.assertFalse(np.isfinite(out["scale"]))
+
+    def test_c16_passes_all_zero(self):
+        fm = c16_stand_in()
+        z = np.zeros(int(np.prod(g.shape_of(g.UNION))))
+        self.assertTrue(g.c16_side_check(z, np.zeros(int(np.prod(g.shape_of(g.FINE)))), fm)["pass"])
+
+    def test_c_lat_refuses_a_surplus_endpoint(self):
+        """MAJOR: a third, all-NaN endpoint appended to a valid non-MINOS pair."""
+        fm = c16_stand_in()
+        rng = np.random.default_rng(9)
+        n_u = int(np.prod(g.shape_of(g.UNION)))
+        npt = len(g.FINE["pt"]) - 1
+        x0, x1 = rng.random(n_u), rng.random(n_u)
+        vu, vf = g.volume(g.UNION), g.volume(g.FINE)
+
+        def fine(x):
+            return np.bincount(g.union_to_fine(), weights=x * vu, minlength=vf.size) / vf
+        delta = {"flux": g.project(fine(x1) - fine(x0), g.Binning("C16", "fine", fm, 16), vf)}
+        scale = np.ones((2, npt))
+        self.assertLessEqual(g.lateral_resum_check({"flux": (x0, x1)}, delta, fm, "MINOS", scale)["flux"], 1e-12)
+        for ends in ((x0, x1, np.full(n_u, np.nan)), (x0,)):
+            with self.subTest(n=len(ends)), self.assertRaisesRegex(g.Refusal, "endpoints"):
+                g.lateral_resum_check({"flux": ends}, delta, fm, "MINOS", scale)
 
 
 if __name__ == "__main__":

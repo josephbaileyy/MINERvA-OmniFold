@@ -1,0 +1,39 @@
+You are an independent code reader (read 2, a DELTA read and the LAST round) of a fix in the MINERvA-OmniFold
+repository, checked out read-only at /Users/josephbailey/ensemble-guardfix-wt, branch fix/ensemble-guard-roots-20261209, HEAD 9418894ea38e0bb12fbbf011237939648fba0924. Do not modify anything; do not run anything
+that writes; do not connect to any remote machine; do not open any path under fd/ibu-coverage-f-*,
+fd/ibu-coverage-p-*, receipts-cov2d, t2a, regrade-, or COV2D-*.
+
+Context. PR #1913 fixes a production failure of the ENSEMBLE pilot's data wrapper nd-unfolding/ensemble/ensemble_data.py
+(its audit-hook read guard allowed only --out-root, then refused the wrapper's own plain read of its argv JSON on
+/pscratch). Read 1 reviewed `git diff bd11b594 125bfe45511cc757929ddf0deb3d5aa304a74345` and found NOT READY with 3 BLOCKING + 2 NON-BLOCKING; its report
+is docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/read-1/report.txt.
+In parallel, the cov2d lane (owner of a 36-path "fence" of files that must never be opened plainly) reviewed the fence
+logic and found one MAJOR and two smaller items. The lane's dispositions of BOTH reviews, item by item, are in
+read-1/DISPOSITIONS.txt in the same directory. The README in that directory states the design (steps 1-9), residuals
+and evidence.
+
+The change to review now is the DELTA `git diff 125bfe45511cc757929ddf0deb3d5aa304a74345 9418894ea38e0bb12fbbf011237939648fba0924` (plus any merge of origin/main it contains, which you may
+ignore outside nd-unfolding/ensemble/ and the guardfix-20261209 directory). Read: that delta; ensemble_data.py in full
+for the functions it touches (check_paths, strict_path, cli_paths, allowed_roots, within, fenced_in, argv_paths,
+json_paths, check_reads_within, on_protected_tree, check_git_dirs, _fence_audit, install_fence, prepare_reference_free's
+start, main, parse_cli/cli_path); ProtectedRootTests in test_ensemble_data.py; the README; DISPOSITIONS.txt;
+mutants_guard.py and mutants-guard.txt; red-at-125bfe45.txt. Also nd-unfolding/ess_e/ess_capture.py's _audit and
+install_guard, and nd-unfolding/ensemble/ensemble_common.py's check_receipts, check_tracked and done_chain.
+
+Answer, each with file:line:
+1. For EACH read-1 finding (B1a, B1b, B1c, B2, B3a-d, NB4, NB5) and EACH cov2d item (MAJOR, 1, 2, 3): is it closed as
+   DISPOSITIONS.txt claims? If not, what remains, with a concrete input that shows it.
+2. New defects introduced by the delta: a legitimate pilot invocation now refused (make-table; a reproduction member;
+   a repeat member reading the main pass's table; a reference-free member whose producer checkout is a linked git
+   worktree of the deploy clone, as pilot_login.sh makes it); or a check that passes when it should fail (empty,
+   relative, '..', '.tape', symlink, alias, a token form the argv scan misses, an error swallowed).
+3. Ordering: is every CLI-named path checked against the fence (as written, then resolved) before it is stat'ed or
+   opened, and every read checked against the roots before it is opened? Name any read before the guard that is not.
+4. Tests: does each new test fail if the behaviour it names is removed? Do the 13 tests listed FAIL in
+   red-at-125bfe45.txt correspond to the reproductions? Does any mutant in mutants_guard.py fail to express the defect
+   its name claims?
+5. README and DISPOSITIONS.txt: any statement the code does not support.
+This is the last round: anything open after it goes to the director as a declared residual, so separate what must be
+fixed before a production run from what can be declared.
+End with exactly one line: VERDICT: READY | READY WITH NON-BLOCKING | NOT READY, then a numbered list, each item
+marked BLOCKING or NON-BLOCKING.

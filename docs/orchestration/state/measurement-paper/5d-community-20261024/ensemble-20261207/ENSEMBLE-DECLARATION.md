@@ -1,9 +1,9 @@
-# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.5, 2026-12-09)
+# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.6, 2026-12-09)
 
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.5, an erratum to §8 on revision 4.4's wording revision.** Revision 2 answered second read 1
+**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.6, a wording revision with one erratum (§7 item 3).** Revision 2 answered second read 1
 (`read-1/report.txt`, NOT READY, eight blocking findings) under the director's rulings. Revision 3 answered second
 read 2 (`read-2/agy/report.txt`, agy gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
 (`read-3/codex/report.txt`, codex-school gpt-6.2-sol, NOT READY, seven blocking findings and one non-blocking), and
@@ -19,7 +19,9 @@ longer governs over this one; delta read 7 found it NO BLOCKER (§11). Revision 
 with no read, the director's rulings of 2026-12-08 on the LL5D pilot part's sequencing (§3.3, §6, §7 item 8) and on
 the per-run keys' presence (§5). Revision 4.5 corrects two facts in §8, with no read (the director's ruling,
 2026-12-09, from ens-build, which is building the lateral re-dump): the baseline flux file the dumps read, and the
-scratch the re-dump needs. §11 maps every finding of the seven reads to its answer.
+scratch the re-dump needs. Revision 4.6 records, in wording only and with no read, the director's rulings of
+2026-12-09: the final same-code pilot's roster (§6), what follows the first pilot's failure (§6), and the copy route
+(§7 item 3, an erratum). §11 maps every finding of the seven reads to its answer.
 
 **MEASURES:** nothing on NERSC. Its laptop receipts:
 - `receipts/f32/`: the float32 effect on the central result, with full input digests;
@@ -645,6 +647,43 @@ last two, and the endpoints' dumps exist only after §8's re-dump. So:
 - C-SURR's 1e-12 premise is declared verified only when all four ingredients exist;
 - the grading-relevant pilot outputs stay sealed until the bind (the director).
 
+**The final same-code pilot** (the director, 2026-12-09). The binding validation, and production's C-SAMECODE
+reference, is a final pilot run after the reference-free changes to `ensemble_data.py` and `ens_capture.py` merge. It
+reruns every class whose code changed, and the reference-free leg below. C-SAMECODE needs a passing validation of the
+same class AND role. `pvl_unfold` serves two classes, so the final pilot adds two members, and every `pvl_unfold`,
+`s5p_nullexp` and `s5n_pseudo` attempt names its class (`--class`; limitation-resolver's table
+`repilot-lr-20261209/tables/final-members.json`):
+
+| # | writer | member | reference | class |
+|---|---|---|---|---|
+| 5, 6, 7 | as above | as above | as above | `closure and coverage (F0, 8,545)` |
+| 7b | `pvl_unfold` | `L-5D-PV_e_closure_nuwro` again (`pv-ladder/tasks.tsv:31`) | HPSS f0b, `fff9030e…`, 188,455 B (`fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b:21`) | `model spread` |
+| 7g | `pvl_unfold` | the data-prior unfold `L-5D-PV_e_genie_mec` (`pv-ladder/tasks.tsv:27`, role data), with the ratio `prep/ratios/L-5D-PV/genie_mec.json` `8d0e0f42…` (`nd-unfolding/pv-ladder/prep-SHA256SUMS:21`) | HPSS `mnv-rsn-inputs-20261111/pvl_products.tar`, member `L-5D-PV_e_genie_mec.npz` `bdff9193…`, 95,841 B (`fd/referee-sensitivity-20261111/hpss/run-20261112/manifests/SHA256SUMS.pvl_products:15`, `stat.pvl_products.tsv:15`) | `model spread` |
+
+- `genie_mec.json` on pscratch has no receipt. The final pilot's login checks it with `stat` before the submit.
+- Both tables run in one job, and LANES = 4 spans both. Wave 1 is `m1-float32`, `m2`, `m3`, `m4`. Wave 2 is
+  `m1-float64`, `m5`, `m6`, `m7`. Wave 3 is `m7b`, `m7g`. Limitation-resolver re-derives the wall for three waves
+  against the 1.5 h limit from the measured wave times.
+- C-COMPLETE runs on the final pilot's roster, members 7b and 7g included.
+
+**What follows the first pilot's failure** (the director, 2026-12-09). Jobs `62899491` and `62899492` ran no member:
+the data wrapper's read guard refused a plain read of its own deploy under `/pscratch` (receipts:
+`pilot-run-20261208/rerun-20261209T100829Z/`, `fetch-20261209T101112Z/`).
+- `ensemble_data.py`'s allowed read roots come from the package: the output root, the wrapper checkout, the producer
+  clone and each declared input root. cov2d confirmed in writing that the input-stage namespace
+  `/pscratch/sd/j/josephrb/ensemble-stage-20261208` overlaps none of its protected paths. Any other `/pscratch` or CFS
+  read still needs `O_NOATIME`.
+- A static check runs before the guard: every path the attempt names must lie inside those roots, both as written
+  and with symlinks resolved. Python's audit hook never sees a file that ROOT's C++ code opens (the flux ROOT file),
+  so this check is what covers those reads.
+- Before the members' measured wave times feed the 12-11 decisions, ONE combined re-pilot job runs both tables
+  (members 1–7) at the fixed code, re-pinned.
+- Every submit package, this one included, first runs a smoke under the debug QOS. The smoke is the real sbatch
+  script with the real argv, running the table step and one member per wrapper kind, with a time limit of at most
+  30 min, in a fresh namespace, at the SAME merge commit as the submit. Its receipt must show rc 0 before the submit
+  gate passes (Joseph, through the director).
+- Every submit also gets a status check scheduled for its start plus 10 minutes.
+
 **The reference-free pilot leg** is a separate small package, after the wrapper's reference-free mode is bound (§0.1):
 - the U-A central `data_b-_j-` and one U-A set-A replica, by C-BIND on `139`, each with its own lane's background dump;
 - one member with no U-A reference, by C-REPEAT and the unchanged controls;
@@ -664,8 +703,11 @@ float64.
 1. **The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with rates re-derived from it.
 2. **Verification:** a second reader re-derives the 16 cells and the published-grid projection from the stored columns
    and the side files, by its own code.
-3. **The copy:** to CFS, through the tracked remote stage (`ibucov_f_remote.py:73,112`) on a dtn or compute node,
+3. **The copy:** to CFS, through a cov2d-reviewed copy tool on a dtn or compute node (the director's ruling,
+   2026-12-09, option (c); ens-build builds the tool),
    never a login × CFS read. Then to HPSS by streamed `tar | hsi put`, with a manifest and a retrieval check.
+   (Erratum, revision 4.6: revision 4.5's line 667 read "through the tracked remote stage
+   (`ibucov_f_remote.py:73,112`)"; that stage is not the copy route.)
 4. **The read-set fence:** each job's reads are tested against the 36 `cov2d_protected_paths` before its connect; END
    goes to cov2d.
 5. **The wrapper's reference-free mode** (§0.1), for every member with no saved reference: `139`, and the new `135`
