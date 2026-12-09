@@ -874,7 +874,7 @@ def union_controls(work, coords, weights, fine_index, product, edges, flat_index
             "product_identity_sha256": record["product_identity_sha256"],
             "input_npz_sha256": record["input_npz_sha256"], "table_sha256": record["table_sha256"],
             "fine_edges_sha256": common.edges_sha256(edges), "union_edges_sha256": common.edges_sha256(union_edges),
-            "code_sha256": wrapper_code_digests()}
+            "code_sha256": wrapper_code_digests(), "normalization": record["normalization"]}
     # No per-run field (job, host, timing) goes in the side file: C-REPEAT compares it bit for bit.
     path = work / f'{record["stem"]}.union.npz'
     arrays = {f"union_edges_{i}": edge for i, edge in enumerate(union_edges)}
@@ -1125,6 +1125,9 @@ def run_member(a, out, protected, record, roots):
                   seconds_unfold=metadata(remade).get("seconds_unfold"),
                   numpy_version=np.__version__, python_version=sys.version.split()[0],
                   lightgbm_version=getattr(sys.modules.get("lightgbm"), "__version__", None))
+    # The extraction's normalization inputs, from the writer's own load_inputs dict, bound to the pinned --npz digest
+    # (LR's spec, the director, 2026-12-09): in run.json and in the union side file's meta.
+    record["normalization"] = common.normalization_of(d, record["input_npz_sha256"])
     digests = {str(target.relative_to(out)): product_sha}
     try:
         with tempfile.TemporaryDirectory(dir=out, prefix=".validate-") as pending:
