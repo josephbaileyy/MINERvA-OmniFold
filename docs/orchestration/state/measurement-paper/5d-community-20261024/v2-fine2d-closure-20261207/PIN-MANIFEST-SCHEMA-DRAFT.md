@@ -3,8 +3,9 @@
 **By** tier3-design. The owner is V2-F2D's inputs revision (DECLARATION.md §3.4 at `:518`, `:550` and `:592`;
 ENSEMBLE-DECLARATION.md `:599`). **It authorizes nothing and is not bound.**
 - **Binding.** ens-build, limitation-resolver (LR) and ibu-chi have each answered rev 1 (`02378b1f…`) with "accept"
-  and amendments, and ens-build answered rev 2 (`538b4458…`). Rev 3 folds them in, below. It binds when the director binds it. LR's co-sign of ens-build's
-  `ensemble_capture/1` changes is still to come (LR, (5) of its answer).
+  and amendments, and ens-build answered rev 2 (`538b4458…`). Rev 3 folds them in, below. It binds when the
+  director binds it. LR's co-sign of ens-build's `ensemble_capture/1` changes is still to come (LR, (5) of its
+  answer).
 - **When it must be bound** (the director's ruling, 2026-12-09):
   - before the final same-code validation pilot (the binding run, after ens-build's reference-free revision
     merges);
@@ -75,8 +76,8 @@ ENSEMBLE-DECLARATION.md `:599`). **It authorizes nothing and is not bound.**
   - **Every member:** `writer`, `node` (not null), `product_sha256`, `product_identity_sha256`, `stem`, `controls`
     (each `{pass: bool, …}`), `code` or `code_sha256`, `mode`, and a PASS verdict.
     - For `ensemble-run/1`, `verdict` and `mode` are written by `finish_run(where, rec_name, record, ok)`, from
-      ens-build's reference-free revision, before `SHA256SUMS` and the done marker. `ok` is the wrapper's own printed verdict;
-      for `ll5d_b`, `ens_ll5d_b.py:207-209` (refused is None, rc is not None, `(rc & ~ATIME_RC) == 0`,
+      ens-build's reference-free revision, before `SHA256SUMS` and the done marker. `ok` is the wrapper's own
+      printed verdict; for `ll5d_b`, `ens_ll5d_b.py:207-209` (refused is None, rc is not None, `(rc & ~ATIME_RC) == 0`,
       `complete.pass`, `stat_meta.pass`, `module_origins_after.pass`). `atime_moved` alone is not a STOP (LR, (1)).
   - **Saved-reference members:** `reference_sha256`, `relocation`, `roster_sha256`, `task_argv_sha256`, and
     control 9's C-BIND / C-RERUN in `controls`.
@@ -197,7 +198,7 @@ One JSON object per writer and role, `v2f2d-comparator/1`:
   stands and `ensemble_common.product_identity_sha256` gains `meta_field` (default `meta`, so every existing identity
   is unchanged byte for byte). Every array but `meta_field` is hashed as now; then `meta_field`, parsed, with
   `strip_per_run` (ensemble_common's own PER_RUN set) and dumped with `sort_keys=True`, `separators=(",", ":")` and
-  the default `ensure_ascii`, under the literal tag `b"meta "` for every `meta_field`, `meta_json` included. The
+  the default `ensure_ascii`, under the literal tag `b"meta\0"` for every `meta_field`, `meta_json` included. The
   `npz` path is not per-run and stays in. `np.ascontiguousarray` gives a 0-d array shape (1,), so a 0-d array and a
   length-one vector hash alike; the grader copies that. `check_product_link`, `UnionCapture.side` and `rerun_check`
   take each writer's `meta_field` from this table. The grader's `v2_f2d_side.product_identity(arrays, meta_field)`
