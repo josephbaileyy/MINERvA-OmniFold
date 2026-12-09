@@ -68,10 +68,36 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 | `latredump_fetch.sh` | the login fetch. It is read-only: job ids, sacct, logs, the run records, `c-repeat.json`, per-endpoint records, and a manifest. No npz |
 | `connect_latredump.sh` | the laptop launcher: `pilot-20261208/connect_pilot.sh` with names-only changes (a test enforces the diff) |
 | `fill_pins.py` | fills, or `--check`s, the table pin, the producer and the bound blobs in the login script, and the two script digests in the launcher |
-| `test_latredump.py`, `mutants_latredump.py` | the tests (41), and the mutants each of which they must kill (81; `--only` runs a subset) |
+| `test_latredump.py`, `mutants_latredump.py` | the tests (53), and the mutants each of which they must kill (96: run 1's 81, seven of them re-anchored to the read-1 code, plus 15 for the read-1 fixes; `--only` runs a subset) |
 | `mutants-latredump.txt` | run 1, at `40d20ecf` (35 tests): baseline PASS, 62 of 81 killed, 19 survived. Each line names the tests that failed |
-| `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. A full 81-mutant run at the final head waits for the director's slot (the local-campaign rule) |
+| `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. The full 96-mutant run at the final head is GO from the director (one process, nice 19, load < 12) |
 | `binding-delta.txt` | the receipt-binding inventory delta, 192 → 203, and the dumper's revision pin, with their power tests |
+
+## After codex-school read 1 (`read-codex-school-1/`, at `c36758aa`: NOT READY)
+
+1. **BLOCKER, login preflight touches CFS.** A path under `/global/cfs`, the table's CFS directory or the `--mcfile`
+   is fenced by its spelling only in the preflight (no realpath, stat or open); `dump-one` fences it again with
+   realpath on the compute node. Test: `test_the_login_preflight_never_looks_up_a_cfs_path`; mutants R36, R37.
+2. **BLOCKER, bitwise C-BIND.** (iv) requires the wrapper's PASS with `captured_equals_remade` and
+   `captured_shape_equals_remade` true, relaxed pins EXACTLY the lateral pins that changed (each committed → measured),
+   AND the driver's own comparison of the one product's `xsec_flat` and `shape` with the committed reference (dtype,
+   shape, bytes). Test: a product one ULP off with the wrapper saying PASS fails (`FAKE_ULP`); mutants R11–R14, R32, R39.
+3. **MAJOR, shell gates fail open.** The squeue and sacct filters' own status is checked; both iris fields must be
+   numbers; a failed `scancel` is reported, never `cancelled`; the fetch never prints an empty digest (FETCH-ERROR,
+   rc 3). An unreadable cert gives −1 s and the connect refuses (exit 4, tested). Mutants L7, L8, L20–L22, F1, F2.
+   **Residual, not fixed:** the launcher's `certleft` still reads `ssh-keygen -L` through a pipe, so an ssh-keygen that
+   fails AFTER printing a parseable `Valid:` line passes. The launcher is line-for-line the pilot's (a test enforces
+   it). The line is printed only from a cert ssh-keygen parsed, and the gate it feeds is the cert's own expiry.
+4. **MAJOR, repeat after a failed main.** The repeat refuses before any GPU work unless the main record is a PASS
+   (pass_all, every step rc 0 and (iv) PASS). The main job reads back its exclusion from the repeat job (expanded
+   with `scontrol show hostnames`); if the update fails or the read-back lacks its node, it cancels the repeat
+   (`STOP-REPEAT`). Mutants R35, J7, J8.
+5. **MAJOR, paths opened without a fence at use.** `dump-one` fences every path it touches, with realpath; its argv
+   must be `lateral` with exactly the pinned source, `--cv-npz`, `--mcfile` and outputs (also checked at preflight, by
+   spelling). Main lstats each dump output (a regular file) and fences it before hashing. Mutants R33, R34, R37, R38.
+6. **MINOR, fetch digest.** As 3.
+- **Q4, G8.** It was killed only by an IndexError. `test_a_duplicated_roster_row_refuses` now kills it by a FAIL of
+  the refusal itself.
 
 ## Commands
 
@@ -100,7 +126,8 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 
 1. M is 40 hex, and the pins are filled. An existing PW is refused, as is a queued `enslat_` job (squeue) or an
    unended cov2d job (sacct `-S now-14days`).
-2. iris, CPU (`m3246`): the balance less this submit's `THIS_CPU` = 1.25 node-h must be at least `CPU_RESERVE` = 20.
+2. iris, CPU (`m3246`): both the charged and the allocated fields must be numbers (else STOP: awk would read `n/a`
+   as 0). The balance less this submit's `THIS_CPU` = 1.25 node-h must be at least `CPU_RESERVE` = 20.
    That is the brief's cap: about 53 node-h left, 20 reserved. GPU (`m3246_g`): `THIS_GPU` = 3.0 must be at most
    half the balance.
 3. `lfs quota`: the pscratch headroom must be at least `NEED_KIB` = 40 GiB (see Scratch).
@@ -112,7 +139,8 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
    staged `--cv-npz` by size and mtime_ns.
 6. sbatch of the private, verified job script. The dump job is held, and its id is written at once. Then main
    (`afterany:dump`), then repeat (`afterany:main`). Every TimeLimit is read back, and then the dump job is
-   released. A failure once any job id exists cancels every job submitted.
+   released. A failure once any job id exists cancels every job submitted; a failed `scancel` prints `CANCEL FAILED`
+   with its rc, never `cancelled`.
 
 ## Cost (EST, hours)
 

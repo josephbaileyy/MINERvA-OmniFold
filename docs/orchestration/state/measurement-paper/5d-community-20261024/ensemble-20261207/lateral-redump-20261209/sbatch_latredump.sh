@@ -6,8 +6,9 @@
 #   sbatch ... sbatch_latredump.sh <PW> <M> <dump|main|repeat> <table spec>
 # It checks the deploy (the wrapper clone at M and the producer worktree at its commit, porcelain 0, the bound
 # blobs), activates the analysis environment, then hands over to run_latredump.py. The main pass reads the repeat
-# job's id from <PW>/repeat.jobid and excludes its own node from that job (scontrol update ExcNodeList, read back);
-# run_latredump.py refuses a repeat on the main node all the same. Writes only under <PW>. Not under set -u (the
+# job's id from <PW>/repeat.jobid and excludes its own node from that job (scontrol update ExcNodeList, read back
+# and expanded): if either fails, the repeat job is CANCELLED (STOP-REPEAT) and the main pass goes on; run_latredump.py
+# refuses a repeat on the main node all the same. Writes only under <PW>. Not under set -u (the
 # environment's setup scripts are not -u clean).
 PW=$1; M=$2; PASS=$3; TSPEC=$4
 DD=$PW/deploy; W=$DD/wrapper
@@ -34,9 +35,16 @@ done
 if [ "$PASS" = main ]; then
   REPEAT=$(cat "$PW/repeat.jobid" 2>/dev/null)
   if [[ $REPEAT =~ ^[0-9]+$ ]]; then
-    scontrol update JobId="$REPEAT" ExcNodeList="$SLURMD_NODENAME" \
-      || echo "WARN could not exclude $SLURMD_NODENAME from $REPEAT (run_latredump.py refuses a repeat on it)"
-    echo "repeat $REPEAT $(scontrol show job "$REPEAT" | grep -oE 'ExcNodeList=[^ ]*')"
+    exc=
+    if scontrol update JobId="$REPEAT" ExcNodeList="$SLURMD_NODENAME"; then
+      exc=$(scontrol show job "$REPEAT" | grep -oE 'ExcNodeList=[^ ]*')
+      echo "repeat $REPEAT $exc"
+      exc=$(scontrol show hostnames "${exc#ExcNodeList=}" 2>/dev/null)
+    fi
+    if [ -z "$SLURMD_NODENAME" ] || ! printf '%s\n' "$exc" | grep -qxF "$SLURMD_NODENAME"; then
+      echo "STOP-REPEAT $SLURMD_NODENAME is not excluded from the repeat job $REPEAT: cancelling it (#1898 read 1)"
+      if scancel "$REPEAT"; then echo "cancelled $REPEAT"; else echo "CANCEL FAILED rc=$? for $REPEAT"; fi
+    fi
   else
     stop "no repeat job id in $PW/repeat.jobid"
   fi

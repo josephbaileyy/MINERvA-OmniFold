@@ -34,7 +34,13 @@ THIS_GPU=3.0                       # 2 GPU jobs x 1 node x 1.5 h
 CPU_RESERVE=20                     # node-h of m3246 that this submit must leave (the director's brief, 2026-12-09)
 NEED_KIB=41943040                  # 40 GiB: 10 dumps (~12 GB), 10 tables (~12 GB), 2 x 10 products, columns, side files
 JOBS=()
-stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+stop() {
+  echo "STOP $*"
+  if [ "${#JOBS[@]}" -gt 0 ]; then
+    if scancel "${JOBS[@]}"; then echo "cancelled ${JOBS[*]}"; else echo "CANCEL FAILED rc=$? for ${JOBS[*]}: check squeue by hand"; fi
+  fi
+  echo "end=$(date -u +%FT%TZ)"; exit 2
+}
 [ "$MODE" = submit ] || { echo "STOP mode must be submit"; exit 2; }
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
 [[ ${TSPEC##*:} =~ ^[0-9a-f]{64}$ ]] && [ "${TSPEC##*:}" != "$(printf '0%.0s' {1..64})" ] || { echo "STOP the table digest is not filled"; exit 2; }
@@ -43,15 +49,21 @@ stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
-[ "$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an ${J}_ job is queued or running"
+nq=$(printf '%s\n' "$sq" | awk -v j="${J}_" 'index($2, j) == 1 {n++} END {print n + 0}') || stop "awk on squeue"
+[ "$nq" = "0" ] || stop "an ${J}_ job is queued or running"
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
-cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/')
+cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/') \
+  || stop "awk on sacct"
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
 ir=$(iris 2>&1) || stop "iris failed"
 echo "== iris"; printf '%s\n' "$ir" | grep -E '^(Project|m3246 |m3246_g )'
 crow=$(printf '%s\n' "$ir" | grep -E '^m3246 ' | head -1); grow=$(printf '%s\n' "$ir" | grep -E '^m3246_g ' | head -1)
-cbal=$(echo "$crow" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$cbal" ] || stop "could not read the m3246 balance"
-gbal=$(echo "$grow" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$gbal" ] || stop "could not read the m3246_g balance"
+# both charged and allocated must be numbers: awk reads "n/a" as 0, and 20000 - 0 would pass (#1898 read 1)
+NUM='/^[0-9]+([.][0-9]+)?$/'
+cbal=$(echo "$crow" | awk "NF>=5 && \$4 ~ $NUM && \$5 ~ $NUM {printf \"%.1f\", \$5-\$4}") || stop "awk on iris"
+[[ $cbal =~ ^-?[0-9]+\.[0-9]$ ]] || stop "could not read the m3246 balance"
+gbal=$(echo "$grow" | awk "NF>=5 && \$4 ~ $NUM && \$5 ~ $NUM {printf \"%.1f\", \$5-\$4}") || stop "awk on iris"
+[[ $gbal =~ ^-?[0-9]+\.[0-9]$ ]] || stop "could not read the m3246_g balance"
 echo "cpu_balance_node_h=$cbal this_cpu=$THIS_CPU reserve=$CPU_RESERVE gpu_balance_node_h=$gbal this_gpu=$THIS_GPU"
 awk -v b="$cbal" -v t="$THIS_CPU" -v r="$CPU_RESERVE" 'BEGIN{exit !(b - t >= r)}' || stop "the CPU balance $cbal less $THIS_CPU is under the $CPU_RESERVE node-h reserve"
 awk -v b="$gbal" -v t="$THIS_GPU" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS_GPU GPU node-h is above half the balance $gbal"
@@ -69,8 +81,8 @@ st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-p
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
-1606e0222e41b6710a211bdd1ae9f00459847674981bd8b024c43b2bd1d412ab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
-11abc6835003445d07c49c032b712dfe5c1cc51f31e2eb3cf8edf85dca1b99b8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh
+9b190b299d7d1ab9e78acfcadfb6db163d74a9aabbce0db06ea2a4c2c3ce7e6b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
+73c03c778ac9653e866ce0f140181f30d4415e5e14e2264422b9ecd6fcca8bd9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh
 1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
 2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f  nd-unfolding/ensemble/ens_capture.py
 ef8da27061d648343826f5b3efba17a09c928158273d2694f9dd6131f02d365b  nd-unfolding/ensemble/ens_ll5d_b.py

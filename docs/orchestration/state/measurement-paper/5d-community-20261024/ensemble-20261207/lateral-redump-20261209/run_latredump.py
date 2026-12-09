@@ -15,11 +15,15 @@ lists exactly the ten endpoints; the producer clone hashes to the table's dumper
 the wrapper checkout hashes to its pin; every absolute path an endpoint names (its argv with the placeholders filled
 by inert names, its reads) is tested against the 36 cov2d protected paths of the pinned fence and for a `.tape`
 component BEFORE anything is opened; the staged --cv-npz has its receipt's size and mtime_ns (lstat). The preflight
-never touches CFS: the CFS sources are read only by the dump steps, on compute nodes (cov2d, 2026-12-09: the ten
-active files and the --mcfile copy are not protected; login x CFS is never used).
+never touches CFS, not even by a metadata lookup: a path under /global/cfs, the table's CFS directory or the --mcfile
+is fenced LEXICALLY only (no realpath, stat or open; codex read 1, BLOCKER 1). The CFS sources are resolved, fenced
+and read only by the dump steps, on compute nodes (cov2d, 2026-12-09: the ten active files and the --mcfile copy are
+not protected; login x CFS is never used).
 
-DUMP-ONE (§8 (i)-(iii), on a compute node): stat the CFS source; hash it, the --mcfile and the --cv-npz against their
-pins (a mismatch refuses before the dumper runs); run `s5p_input_dumps.py lateral` from the producer clone under its
+DUMP-ONE (§8 (i)-(iii), on a compute node): the fence again, with realpath, on every path it will touch (its argv,
+its inputs, its root); its argv must name exactly the table's source, --cv-npz, --mcfile and outputs (the argv it
+runs is checked against the pins it hashes; codex read 1, MAJOR 5); stat the CFS source; hash it, the --mcfile and the
+--cv-npz against their pins (a mismatch refuses before the dumper runs); run `s5p_input_dumps.py lateral` from the producer clone under its
 own import guard (mnv_guarded_run.py, as s5c_array.sh ran it); stat the source again (recorded, not a gate: cov2d);
 hash both outputs. (i) PASS when the dumper exits 0, which it does only after its own CV checks (measured and flux,
 s5p_input_dumps.py:164-166), and its printed digests equal the measured ones. (ii) the new signal sha256 against the
@@ -29,12 +33,16 @@ differ (its meta records the omnifile path and elapsed time) and is bound by (iv
 MAIN (§8 (iv), on a GPU node, at the production packing): the dump pass's record must be PASS; every dump output is
 re-hashed against it. Each endpoint's argv.json is its committed latunf template with {DUMPS}, {NPZ_SHA} and
 {BKG_SHA} filled from that record (written once, exclusively). One kinematics table per dump (declaration §3.1), then
-the ten re-unfolds under ensemble_data.py at the producer's code set. (iv) PASS when the wrapper's verdict is PASS,
-its C-BIND passed (xsec_flat and shape bit for bit against the committed reference), and the only input pins it
-relaxed are the lateral class's (input_npz_sha256, bkg_dump_sha256), each changed to exactly the measured digest.
+the ten re-unfolds under ensemble_data.py at the producer's code set. Each dump output is lstat'd (a regular file,
+not a symlink) and fenced with realpath before it is hashed. (iv) PASS when the wrapper's verdict is PASS, its C-BIND
+passed with captured_equals_remade and captured_shape_equals_remade both true, its relaxed input pins are EXACTLY the
+lateral pins whose measured digest differs from the committed one (input_npz_sha256, bkg_dump_sha256), each from that
+committed digest to the measured one, AND this driver's own comparison finds the one product's xsec_flat and shape
+equal to the committed reference's bit for bit, with dtype and shape (codex read 1, BLOCKER 2).
 
-REPEAT (C-REPEAT, declaration §6, on ANOTHER node): the main pass's tables and argv files are re-hashed against its
-record; the ten re-unfolds run again; each pair passes ensemble_common.check_rerun and every column and side file is
+REPEAT (C-REPEAT, declaration §6, on ANOTHER node): the main pass's record must be a PASS (pass_all, and every
+endpoint's step rc 0 and (iv) PASS) before any GPU work (codex read 1, MAJOR 4); its tables and argv files are
+re-hashed against its record; the ten re-unfolds run again; each pair passes ensemble_common.check_rerun and every column and side file is
 equal bit for bit.
 
 Steps run in waves of LANES as `srun --exact` steps. A failed endpoint is reported, never repaired or retried. Exit 0
@@ -48,6 +56,7 @@ import json
 import os
 import re
 import socket
+import stat
 import subprocess
 import sys
 import time
@@ -65,6 +74,8 @@ HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 PLACEHOLDER = re.compile(r"\{[A-Z_]+\}")
 TAPE_COMPONENT = re.compile(r"(^|/)\.tape(/|$)")
+CFS = "/global/cfs"
+DUMP_FLAGS = ("--omnifile", "--cv-npz", "--mcfile", "--out", "--out-bkg")
 DUMMIES = {"DUMPS": "/DUMPS", "NPZ_SHA": "0" * 64, "BKG_SHA": "0" * 64, "W": "/W"}
 
 
@@ -128,20 +139,34 @@ def fence_roots(wrapper, fence):
     return roots
 
 
-def fenced(path, roots):
-    for cand in {os.path.abspath(path), os.path.realpath(path)}:
+def fenced(path, roots, touch=True):
+    """Lexical (abspath) always; with ``touch``, the realpath too, which looks the path up on its filesystem."""
+    for cand in {os.path.abspath(path), *([os.path.realpath(path)] if touch else [])}:
         cand = cand.rstrip("/")
         if any(cand == r or cand.startswith(r + "/") for r in roots):
             return True
     return False
 
 
-def check_path(name, path, roots):
+def under(path, prefixes):
+    v = os.path.abspath(path).rstrip("/")
+    return any(v == p.rstrip("/") or v.startswith(p.rstrip("/") + "/") for p in prefixes)
+
+
+def check_path(name, path, roots, lexical=()):
+    """The fence and the .tape rule for one token (or the value of ``--flag=value``). A path under one of ``lexical``
+    is checked by its spelling only: nothing on its filesystem is looked up (login x CFS)."""
     for v in {path, path.split("=", 1)[-1]}:
-        if TAPE_COMPONENT.search(v) or (v.startswith("/") and TAPE_COMPONENT.search(os.path.realpath(v))):
+        touch = v.startswith("/") and not under(v, lexical)
+        if TAPE_COMPONENT.search(v) or (touch and TAPE_COMPONENT.search(os.path.realpath(v))):
             raise Refused(f"{name}: {v} names a .tape path (the blinding rule)")
-        if v.startswith("/") and fenced(v, roots):
+        if v.startswith("/") and fenced(v, roots, touch):
             raise Refused(f"{name}: {v} lies under a cov2d protected path")
+
+
+def cfs_prefixes(table):
+    """The paths the login preflight never looks up: CFS, the table's CFS copy directory and the --mcfile copy."""
+    return (CFS, table["cfs_dir"], table["mcfile"]["path"])
 
 
 def preflight(table, a):
@@ -164,10 +189,11 @@ def preflight(table, a):
             raise Refused(f"{name}: the reference in the wrapper checkout is not {e['reference']['sha256']}")
         for tok in [*fill(e["dump"]["argv"], DUMMIES), *fill(e["unfold"]["argv"], DUMMIES),
                     e["source"]["path"], table["mcfile"]["path"], table["cv_npz"]["path"]]:
-            check_path(name, tok, roots)
+            check_path(name, tok, roots, cfs_prefixes(table))
             checked += 1
         if not e["source"]["path"].startswith(table["cfs_dir"] + "/"):
             raise Refused(f"{name}: the source is not in the recorded CFS copy directory")
+        dump_argv(e, table, Path("/DUMPS"))          # the argv names exactly the pinned paths (checked by spelling)
     for path in (a.root, getattr(a, "dumps", None), getattr(a, "main_root", None)):
         if path is not None:
             check_path("root", str(Path(path).resolve()), roots)
@@ -176,6 +202,20 @@ def preflight(table, a):
     if (st.st_size, st.st_mtime_ns) != (cv["size"], cv["mtime_ns"]):
         raise Refused(f"{cv['path']} is not the receipted file (size or mtime_ns differs)")
     return roots, checked
+
+
+def dump_argv(e, table, dumps):
+    """The endpoint's dump argv, filled, after checking that it is ``lateral`` and exactly DUMP_FLAGS, once each, naming
+    the table's source, --cv-npz, --mcfile and the two outputs under ``dumps``."""
+    argv = fill(e["dump"]["argv"], {"DUMPS": dumps})
+    flags, values = argv[1::2], argv[2::2]
+    want = {"--omnifile": e["source"]["path"], "--cv-npz": table["cv_npz"]["path"], "--mcfile": table["mcfile"]["path"],
+            "--out": str(Path(dumps) / e["dump"]["outputs"][0]), "--out-bkg": str(Path(dumps) / e["dump"]["outputs"][1])}
+    if argv[:1] != ["lateral"] or len(argv) != 1 + 2 * len(DUMP_FLAGS) or sorted(flags) != sorted(DUMP_FLAGS) \
+            or dict(zip(flags, values)) != want:
+        raise Refused(f"{e['endpoint']}: the dump argv is not lateral with exactly the table's source, --cv-npz, "
+                      "--mcfile and outputs")
+    return argv
 
 
 def stat_row(path):
@@ -214,6 +254,11 @@ def dump_one(table, a):
     record = root / "records" / f"{a.endpoint}.json"
     src, mc, cv = e["source"], table["mcfile"], table["cv_npz"]
     try:
+        roots = fence_roots(Path(a.wrapper).resolve(), table["fence"])          # on the compute node: with realpath
+        argv = dump_argv(e, table, dumps)
+        for tok in [*argv, str(root), src["path"], mc["path"], cv["path"]]:
+            check_path(a.endpoint, tok, roots)
+        rec["fence_checked"] = True
         rec["source_before"] = stat_row(src["path"])
         started = time.monotonic()
         rec["input_sha256"] = {p["path"]: sha256_file(p["path"]) for p in (src, mc, cv)}
@@ -226,7 +271,6 @@ def dump_one(table, a):
             if os.path.lexists(out):
                 raise Refused(f"C-FRESH: {out} exists")
         prod = Path(a.producer).resolve()
-        argv = fill(e["dump"]["argv"], {"DUMPS": dumps})
         cmd = [a.python, "-B", str(prod / "nd-unfolding/mnv_guarded_run.py"), "--expect-root", str(prod),
                "--inventory", str(root / "inventory" / f"{a.endpoint}.jsonl"), "--label", f"latredump:{a.endpoint}",
                "--", str(prod / table["dumper"]["path"]), *argv]
@@ -326,7 +370,7 @@ def dump_pass(table, ref, a):
     return 0 if ok else 3
 
 
-def read_dumps(table, ref, dumps):
+def read_dumps(table, ref, dumps, roots):
     rec = json.loads((Path(dumps) / "dump-run.json").read_text())
     if rec.get("pass") != "dump" or rec.get("table") != ref or rec.get("pass_all") is not True:
         raise Refused("the dump pass's record is not a PASS over this table")
@@ -337,7 +381,12 @@ def read_dumps(table, ref, dumps):
         row = rec["endpoints"][e["endpoint"]]
         for name in e["dump"]["outputs"]:
             want = row["outputs_sha256"][name]
-            if not (isinstance(want, str) and HEX64.fullmatch(want)) or sha256_file(Path(dumps) / "dumps" / name) != want:
+            path = Path(dumps) / "dumps" / name
+            check_path(name, str(path), roots)                    # with realpath, before it is opened
+            st = os.lstat(path)
+            if not stat.S_ISREG(st.st_mode):
+                raise Refused(f"{path} is not a regular file (a symlink?)")
+            if not (isinstance(want, str) and HEX64.fullmatch(want)) or sha256_file(path) != want:
                 raise Refused(f"{name} is not the dump pass's {want}")
         digests[e["endpoint"]] = [row["outputs_sha256"][n] for n in e["dump"]["outputs"]]
     return rec, digests
@@ -364,25 +413,56 @@ def run_record(out):
     return {"verdict": None, "error": "no run record"}
 
 
-def test_iv(rec, npz, bkg):
+def same_bits(product, reference):
+    """The driver's own (iv): xsec_flat and shape of the ONE product equal the committed reference's, dtype, shape
+    and bytes. Never the wrapper's word for it (codex read 1, BLOCKER 2)."""
+    import numpy as np
+    out = {}
+    with np.load(product, allow_pickle=False) as p, np.load(reference, allow_pickle=False) as r:
+        for key in ("xsec_flat", "shape"):
+            a, b = p[key], r[key]
+            out[key] = bool(a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes())
+    return out
+
+
+def test_iv(rec, npz, bkg, e, out, wrapper):
     bind = (rec.get("controls") or {}).get("C-BIND") or {}
     changes = bind.get("lateral_pin_changes")
-    allowed = isinstance(changes, dict) and set(changes) <= {"input_npz_sha256", "bkg_dump_sha256"} and all(
-        changes[k]["remade"] == v for k, v in (("input_npz_sha256", npz), ("bkg_dump_sha256", bkg)) if k in changes)
+    old = {"input_npz_sha256": e["dump"]["old_npz_sha256"], "bkg_dump_sha256": e["dump"]["old_bkg_sha256"]}
+    new = {"input_npz_sha256": npz, "bkg_dump_sha256": bkg}
+    expected = {k: {"saved": old[k], "remade": new[k]} for k in old if new[k] != old[k]}
+    allowed = changes == expected                               # exactly the pins that differ, each old -> measured
+    ref_path = Path(wrapper).resolve() / e["reference"]["path"]
+    products = sorted(p for p in Path(out).glob(e["repeat"]["products"][0]) if p.is_file() and not p.is_symlink())
+    try:
+        if len(products) != 1:
+            raise Refused(f"{len(products)} products match {e['repeat']['products'][0]}, not one")
+        if sha256_file(ref_path) != e["reference"]["sha256"]:
+            raise Refused(f"the reference {ref_path} is not {e['reference']['sha256']}")
+        bits = same_bits(products[0], ref_path)
+    except (Refused, OSError, ValueError, KeyError) as exc:
+        bits = {"error": str(exc)}
+    flags = (bind.get("pass"), bind.get("captured_equals_remade"), bind.get("captured_shape_equals_remade"))
     return {"verdict": rec.get("verdict"), "c_bind_pass": bind.get("pass"), "lateral_pin_changes": changes,
-            "captured_equals_remade": bind.get("captured_equals_remade"), "error": rec.get("error")
-            or rec.get("validation_error"),
-            "pass": bool(rec.get("verdict") == "PASS" and bind.get("pass") is True and allowed)}
+            "expected_pin_changes": expected, "captured_equals_remade": bind.get("captured_equals_remade"),
+            "captured_shape_equals_remade": bind.get("captured_shape_equals_remade"),
+            "driver_bitwise": bits, "error": rec.get("error") or rec.get("validation_error"),
+            "pass": bool(rec.get("verdict") == "PASS" and flags == (True, True, True) and allowed
+                         and bits == {"xsec_flat": True, "shape": True})}
 
 
-def unfold_pass(table, ref, a):
-    dump_rec, digests = read_dumps(table, ref, a.dumps)
+def unfold_pass(table, ref, a, roots):
+    dump_rec, digests = read_dumps(table, ref, a.dumps, roots)
     record = base_record(a.which, table, ref)
     record["dump_pass"] = {"slurm_job": dump_rec["slurm_job"], "node": dump_rec.get("node")}
     if a.which == "repeat":
         main = json.loads((Path(a.main_root) / "main-run.json").read_text())
         if main.get("pass") != "main" or main.get("table") != ref:
             raise Refused("the main pass's record is not a main pass over this table")
+        if main.get("pass_all") is not True or not all(
+                (main["endpoints"][e].get("step") or {}).get("rc") == 0
+                and (main["endpoints"][e].get("test_iv") or {}).get("pass") is True for e in ENDPOINTS):
+            raise Refused("the main pass's record is not a PASS: the repeat spends no GPU time on it")
         if not main.get("node") or main["node"] == record["node"]:
             raise Refused(f"the repeat runs on {record['node']}, the main pass's node {main.get('node')}")
         for e in ENDPOINTS:
@@ -427,7 +507,8 @@ def unfold_pass(table, ref, a):
     for e in ENDPOINTS:
         rec = run_record(root / e)
         row = record["endpoints"][e]
-        row.update(step=steps[e], node=rec.get("node"), test_iv=test_iv(rec, *digests[e]))
+        spec = next(x for x in table["endpoints"] if x["endpoint"] == e)
+        row.update(step=steps[e], node=rec.get("node"), test_iv=test_iv(rec, *digests[e], spec, root / e, a.wrapper))
         ok &= steps[e]["rc"] == 0 and row["test_iv"]["pass"]
     if a.which == "repeat":
         result, rep_ok = c_repeat(table, main, record, Path(a.main_root), root, a.wrapper)
@@ -524,13 +605,13 @@ def main(argv=None):
         table, ref = load_table(a.table)
         if a.which == "dump-one":
             return dump_one(table, a)
-        _, checked = preflight(table, a)
+        roots, checked = preflight(table, a)
         print(f"preflight: {len(table['endpoints'])} endpoints, {checked} paths fenced", flush=True)
         if a.which == "preflight":
             return 0
         if a.which == "dump":
             return dump_pass(table, ref, a)
-        return unfold_pass(table, ref, a)
+        return unfold_pass(table, ref, a, roots)
     except (Refused, OSError, ValueError, KeyError) as exc:
         print(f"STOP: {exc}", file=sys.stderr)
         return 2

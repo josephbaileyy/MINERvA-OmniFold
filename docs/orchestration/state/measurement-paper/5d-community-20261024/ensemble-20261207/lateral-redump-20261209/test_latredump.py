@@ -144,6 +144,20 @@ class Generator(unittest.TestCase):
         finally:
             mlt.ROSTER_SHA = old_sha
 
+    def test_a_duplicated_roster_row_refuses(self):
+        """codex read 1, Q4: G8 was killed only by an IndexError on an empty match; two matching rows make the mutant
+        pass silently with hit[0], so this kill is a FAIL of the refusal itself."""
+        src = mlt.show(REPO, COMMIT, mlt.ROSTER)
+        lines = src.splitlines(keepends=True)
+        row = next(l for l in lines if "\tlaterals\t" in l or l.startswith("laterals\t"))
+        new = src.replace(row, row + row, 1)
+        old_sha = mlt.ROSTER_SHA
+        mlt.ROSTER_SHA = sha(new.encode())
+        try:
+            self.refuses("not exactly one `laterals` row", {mlt.ROSTER: lambda t: new})
+        finally:
+            mlt.ROSTER_SHA = old_sha
+
     def test_receipt_row_refuses(self):
         self.refuses("no single RECEIPT row", {mlt.RECEIPT: lambda t: t.replace(mlt.CV_SHA, "3" * 64)})
 
@@ -262,24 +276,30 @@ if os.environ.get("FAKE_WRAP_STOP") == ep:
     json.dump(rec, open(os.path.join(a.out, "STOP.json"), "x"))
     sys.exit(8)
 bkg = hashlib.sha256(open(o["--bkg"], "rb").read()).hexdigest()
-changes = {"input_npz_sha256": {"saved": "a" * 64, "remade": npz}, "bkg_dump_sha256": {"saved": "b" * 64, "remade": bkg}}
+with np.load(a.reference, allow_pickle=False) as z:                # the reference's arrays and its input pins
+    x, shape, saved = z["xsec_flat"].copy(), z["shape"].copy(), json.loads(str(z["meta"]))
+if os.environ.get("FAKE_ULP") == ep:                              # one ULP off, the wrapper reporting PASS anyway
+    x[0] = np.nextafter(x[0], np.inf)
+changes = {k: {"saved": saved[k], "remade": v} for k, v in (("input_npz_sha256", npz), ("bkg_dump_sha256", bkg))
+           if saved[k] != v}
+if os.environ.get("FAKE_WRAP_NOCHANGES") == ep:
+    changes = {}
 if os.environ.get("FAKE_WRAP_BADPIN") == ep:
     changes["bkg_dump_sha256"]["remade"] = "7" * 64
 if os.environ.get("FAKE_WRAP_EXTRA") == ep:
     changes["code_sha256"] = {"saved": "x", "remade": "y"}
 rec.update(verdict="FAIL" if os.environ.get("FAKE_WRAP_FAILV") == ep else "PASS",
-           controls={"C-BIND": {"pass": os.environ.get("FAKE_WRAP_BINDFAIL") != ep, "captured_equals_remade": True,
-                                               "lateral_pin_changes": changes}})
+           controls={"C-BIND": {"pass": os.environ.get("FAKE_WRAP_BINDFAIL") != ep,
+                                "captured_equals_remade": os.environ.get("FAKE_WRAP_CAPTURED") != ep,
+                                "captured_shape_equals_remade": True, "lateral_pin_changes": changes}})
 prod = os.path.join(a.out, "product")
 os.makedirs(os.path.join(prod, "ensemble-columns"))
 os.makedirs(os.path.join(prod, "ensemble-union"))
-seed = int(hashlib.sha256(open(a.table, "rb").read()).hexdigest()[:8], 16)
-x = np.random.default_rng(seed).random(16)
 meta = {"slurm_job": os.environ.get("SLURM_JOB_ID"), "seconds_unfold": 1.0, "tag": tag}
 if os.environ.get("FAKE_NONDET_PRODUCT") == ep and os.environ.get("SLURM_JOB_ID") == "202":
     meta["tag"] = tag + "~"                                   # not a per-run field: check_rerun must refuse it
 with open(os.path.join(prod, f"{tag}_b-_j-.npz"), "xb") as fh:
-    np.savez(fh, xsec_flat=x, shape=np.array([16]), meta=np.array(json.dumps(meta)))
+    np.savez(fh, xsec_flat=x, shape=shape, meta=np.array(json.dumps(meta)))
 nondet = os.environ.get("FAKE_NONDET") == ep and os.environ.get("SLURM_JOB_ID") == "202"
 with open(os.path.join(prod, "ensemble-columns", f"{tag}.w.npz"), "xb") as fh:
     fh.write(b"COL:" + x.tobytes() + (b"!" if nondet else b""))
@@ -306,7 +326,7 @@ class World:
         self.d = d
         self.W, self.P, cfs = d / "W", d / "PROD", d / "cfs"
         t = copy.deepcopy(TABLE)
-        for rel in (t["fence"]["path"], t["roster"]["path"], *(e["reference"]["path"] for e in t["endpoints"])):
+        for rel in (t["fence"]["path"], t["roster"]["path"]):
             (self.W / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.W / rel).write_bytes(committed(rel))
         ens = self.W / "nd-unfolding/ensemble"
@@ -336,6 +356,16 @@ class World:
                 argv[argv.index(flag) + 1] = value
         # (ii) both ways: the first endpoint's new signal equals its pin, the others' do not
         t["endpoints"][0]["dump"]["old_npz_sha256"] = sha(b"SIGNAL:BeamAngleX_0")
+        # stand-in references: the committed product's shape (xsec_flat, shape, meta), with the table's old pins
+        import numpy as np
+        for k, e in enumerate(t["endpoints"]):
+            ref = self.W / e["reference"]["path"]
+            ref.parent.mkdir(parents=True, exist_ok=True)
+            meta = {"input_npz_sha256": e["dump"]["old_npz_sha256"], "bkg_dump_sha256": e["dump"]["old_bkg_sha256"]}
+            with open(ref, "xb") as fh:
+                np.savez(fh, xsec_flat=np.random.default_rng(k).random(16), shape=np.array([16]),
+                         meta=np.array(json.dumps(meta)))
+            e["reference"]["sha256"] = sha(ref.read_bytes())
         self.table = t
         self.write_table()
 
@@ -505,7 +535,10 @@ class Driver(unittest.TestCase):
                        ({"FAKE_WRAP_BADPIN": "MuonResolution_0"}, "MuonResolution_0"),
                        ({"FAKE_WRAP_EXTRA": "Muon_Energy_MINERvA_1"}, "Muon_Energy_MINERvA_1"),
                        ({"FAKE_WRAP_BINDFAIL": "BeamAngleY_0"}, "BeamAngleY_0"),
-                       ({"FAKE_WRAP_FAILV": "Muon_Energy_MINOS_1"}, "Muon_Energy_MINOS_1")):
+                       ({"FAKE_WRAP_FAILV": "Muon_Energy_MINOS_1"}, "Muon_Energy_MINOS_1"),
+                       ({"FAKE_ULP": "BeamAngleX_1"}, "BeamAngleX_1"),                 # the wrapper says PASS
+                       ({"FAKE_WRAP_NOCHANGES": "MuonResolution_1"}, "MuonResolution_1"),
+                       ({"FAKE_WRAP_CAPTURED": "Muon_Energy_MINOS_0"}, "Muon_Energy_MINOS_0")):
             shutil.rmtree(self.d / "main", ignore_errors=True)
             r = self.w.main(**env)
             self.assertEqual(r.returncode, 3, env)
@@ -569,6 +602,104 @@ class Driver(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("is not a main pass", r.stderr)
 
+    def test_iv_records_the_drivers_own_comparison_and_the_exact_pin_changes(self):
+        self.assertEqual(self.w.dump().returncode, 0)
+        r = self.w.main(FAKE_ULP="BeamAngleY_1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        rec = json.loads((self.d / "main/main-run.json").read_text())
+        bad, good = rec["endpoints"]["BeamAngleY_1"]["test_iv"], rec["endpoints"]["BeamAngleX_0"]["test_iv"]
+        self.assertEqual((bad["verdict"], bad["c_bind_pass"], bad["driver_bitwise"]),
+                         ("PASS", True, {"xsec_flat": False, "shape": True}))
+        self.assertEqual(good["driver_bitwise"], {"xsec_flat": True, "shape": True})
+        # (ii) equal at BeamAngleX_0: its signal pin does not change, so only the background pin may
+        self.assertEqual(list(good["expected_pin_changes"]), ["bkg_dump_sha256"])
+        self.assertEqual(sorted(rec["endpoints"]["BeamAngleY_0"]["test_iv"]["expected_pin_changes"]),
+                         ["bkg_dump_sha256", "input_npz_sha256"])
+
+    def test_dump_outputs_are_regular_files_before_they_are_hashed(self):
+        self.assertEqual(self.w.dump().returncode, 0)
+        dump = self.d / "dump/dumps/lat_BeamAngleY_0_bkg.npz"
+        moved = self.d / "elsewhere.npz"
+        dump.rename(moved)
+        dump.symlink_to(moved)                        # same bytes, same digest: still refused
+        r = self.w.main()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("not a regular file", r.stderr)
+        self.assertFalse((self.d / "main").exists())
+
+    def test_dump_one_fences_with_realpath_on_the_compute_node(self):
+        prot = json.loads((self.w.W / self.w.table["fence"]["path"]).read_text())["cov2d_protected_paths"][0]
+        link = Path(self.w.table["cfs_dir"]) / "into-protected"
+        link.symlink_to(prot.rstrip("/"))              # a source spelled under the CFS directory, resolving into the fence
+        e = self.w.table["endpoints"][3]
+        old = e["source"]["path"]
+        e["source"]["path"] = str(link / Path(old).name)
+        e["dump"]["argv"][e["dump"]["argv"].index("--omnifile") + 1] = e["source"]["path"]
+        self.w.write_table()
+        r = self.w.run("--pass", "preflight")         # the login preflight does not resolve it (lexical only)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.w.dump()
+        self.assertEqual(r.returncode, 3)
+        row = json.loads((self.d / "dump/dump-run.json").read_text())["endpoints"][e["endpoint"]]
+        self.assertEqual(row["verdict"], "STOP")
+        self.assertIn("protected", row["error"])
+        self.assertNotIn("input_sha256", row)
+
+    def test_the_dump_argv_names_exactly_the_pinned_paths(self):
+        w, good = self.w, copy.deepcopy(self.w.table)
+        other = Path(w.table["cfs_dir"]) / "other.root"
+        other.write_bytes(b"ROOT:other")
+        for flag, value, needle in (("--omnifile", str(other), "exactly the table's source"),
+                                    ("--cv-npz", str(other), "exactly the table's source"),
+                                    ("--out", "{DUMPS}/x.npz", "exactly the table's source")):
+            w.table = copy.deepcopy(good)
+            argv = w.table["endpoints"][5]["dump"]["argv"]
+            argv[argv.index(flag) + 1] = value
+            w.write_table()
+            r = w.run("--pass", "preflight")
+            self.assertEqual(r.returncode, 2, flag)
+            self.assertIn(needle, r.stderr)
+        w.table = copy.deepcopy(good)
+        w.table["endpoints"][5]["dump"]["argv"] += ["--extra", "1"]
+        w.write_table()
+        self.assertEqual(w.run("--pass", "preflight").returncode, 2)
+
+    def test_the_repeat_refuses_a_failed_main_before_any_gpu_work(self):
+        self.assertEqual(self.w.dump().returncode, 0)
+        self.assertEqual(self.w.main(FAKE_WRAP_STOP="BeamAngleX_1").returncode, 3)
+        r = self.w.repeat()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("main pass's record is not a PASS", r.stderr)
+        self.assertFalse((self.d / "repeat").exists())
+
+    def test_the_login_preflight_never_looks_up_a_cfs_path(self):
+        """In process: realpath, stat, lstat and open raise on any path under the CFS directory or the --mcfile."""
+        from unittest import mock
+        w = self.w
+        table, _ = rl.load_table(w.spec)
+        banned = (w.table["cfs_dir"], w.table["mcfile"]["path"])
+        touched = []
+        real = {"realpath": os.path.realpath, "stat": os.stat, "lstat": os.lstat, "open": open}
+
+        def guard(name):
+            def f(path, *args, **kw):
+                v = os.path.abspath(os.fspath(path)) if isinstance(path, (str, bytes, os.PathLike)) else ""
+                if any(v == b or v.startswith(b + "/") for b in banned):
+                    touched.append((name, v))
+                    raise PermissionError(f"{name} on CFS: {v}")
+                return real[name](path, *args, **kw)
+            return f
+        a = rl.parse(["--pass", "preflight", "--wrapper", str(w.W), "--producer", str(w.P), "--table", w.spec])
+        with mock.patch("os.path.realpath", guard("realpath")), mock.patch("os.stat", guard("stat")), \
+                mock.patch("os.lstat", guard("lstat")), mock.patch("builtins.open", guard("open")):
+            _, checked = rl.preflight(table, a)
+        self.assertEqual(touched, [])
+        self.assertGreater(checked, 0)
+        rl_check = rl.check_path                       # and the lexical fence still refuses a protected spelling
+        prot = json.loads((w.W / w.table["fence"]["path"]).read_text())["cov2d_protected_paths"][0].rstrip("/")
+        with self.assertRaisesRegex(rl.Refused, "protected"):
+            rl_check("x", prot + "/f.root", [prot], (prot,))
+
     def test_waves_hold_at_most_four(self):
         d = self.d / "waves"
         d.mkdir()
@@ -616,7 +747,7 @@ echo "m3246_g             1296.2            90000.0    ${T_GUSED:-160000.0}     
 case "$*" in *_dump*) echo 100;; *_main*) [ -n "${{T_MAINFAIL:-}}" ] && exit 1; echo 101;; *) echo 102;; esac''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 if [ "$1" = show ]; then case "$3" in 100) tl=${{T_TLD:-01:15:00}};; *) tl=${{T_TLG:-01:30:00}};; esac; echo "JobId=$3 TimeLimit=$tl JobState=PENDING"; fi; exit 0''')
-        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}')
+        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SC_RC:-0}}')
         fake_bin(self.d, "hostname", "echo login01")
         fake_bin(self.d, "fakepy", f'''case "$*" in
   *run_latredump.py*) echo "preflight $*" >> {log}; exit ${{T_PREFLIGHT:-0}} ;;
@@ -672,6 +803,22 @@ exec {sys.executable} "$@"''')
         shutil.rmtree(self.pw)
         self.pw.mkdir()
         self.assertEqual(self.go().returncode, 2)
+
+    def test_a_balance_that_is_not_a_number_stops(self):
+        """#1898 read 1, MAJOR 3: awk reads "n/a" as 0, so 20000 - 0 passed the reserve; now both fields must be
+        numbers."""
+        for env, needle in (({"T_CUSED": "n/a"}, "could not read the m3246 balance"),
+                            ({"T_GUSED": "-"}, "could not read the m3246_g balance")):
+            r = self.go(**env)
+            self.assertEqual(r.returncode, 2, r.stdout)
+            self.assertIn(needle, r.stdout)
+            self.assertNotIn("sbatch", self.calls())
+
+    def test_a_failed_cancel_is_reported(self):
+        r = self.go(T_MAINFAIL="1", T_SC_RC="1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("CANCEL FAILED rc=1 for 100", r.stdout)
+        self.assertNotIn("cancelled 100", r.stdout)
 
     def test_unfilled_pins_refuse(self):
         src = self.script.read_text()
@@ -786,6 +933,15 @@ class Launcher(unittest.TestCase):
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'Battery Power'\"")
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T1", "fetch").returncode, 3)
 
+    def test_a_cert_that_cannot_be_read_refuses(self):
+        """#1898 read 1, MAJOR 3: ssh-keygen failing (no output) gives -1 s left, so the connect refuses (exit 4); the
+        launcher is line-for-line the pilot's, so the gate is tested rather than rewritten."""
+        fake_bin(self.d, "ssh-keygen", "exit 1")
+        r = self.go(self.sha, "ACK-COV2D-T1", "submit", "c" * 40)
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("has -1 s left", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
     def test_blinding_table_changed(self):
         t = self.repo_pkg / "tables/latredump.json"
         t.write_bytes(t.read_bytes() + b"\n")
@@ -873,6 +1029,60 @@ class Shell(unittest.TestCase):
                 self.assertIn(needle, r.stdout)
             finally:
                 shutil.rmtree(d)
+
+    def test_main_cancels_the_repeat_unless_its_node_is_excluded(self):
+        """#1898 read 1, MAJOR 4: the exclusion is read back and expanded; a failed update or a read-back without
+        this node cancels the repeat job (STOP-REPEAT), never a WARN."""
+        show = 'if [ "$2" = job ]; then echo "JobId=$3 ExcNodeList=${T_EXC-nid[001]}"; ' \
+               'elif [ "$2" = hostnames ]; then case "$3" in "nid[001]") echo nid001;; "") ;; *) echo "$3";; esac; fi'
+        for env, cancelled in (({}, False), ({"T_UPD_RC": "1"}, True), ({"T_EXC": "nid[002]"}, True),
+                               ({"T_EXC": ""}, True)):
+            d = Path(tempfile.mkdtemp(prefix="latredump-job-"))
+            try:
+                self.deploy(d)
+                (d / "pw/repeat.jobid").write_text("102\n")
+                fake_bin(d, "scontrol", f'echo "scontrol $*" >> {d}/calls; case "$1" in update) exit ${{T_UPD_RC:-0}};; '
+                                        f'show) {show};; esac')
+                fake_bin(d, "scancel", f'echo "scancel $*" >> {d}/calls')
+                e = dict(os.environ, PATH=f"{d}/bin:/usr/bin:/bin:/sbin", SLURMD_NODENAME="nid001", **env)
+                r = subprocess.run(["bash", str(HERE / "sbatch_latredump.sh"), str(d / "pw"), "c" * 40, "main",
+                                    "t:" + "e" * 64], capture_output=True, text=True, env=e, timeout=60)
+                calls = (d / "calls").read_text()
+                self.assertIn("scontrol update JobId=102 ExcNodeList=nid001", calls, env)
+                self.assertEqual("STOP-REPEAT" in r.stdout, cancelled, (env, r.stdout))
+                self.assertEqual("scancel 102" in calls, cancelled, (env, calls))
+            finally:
+                shutil.rmtree(d)
+
+    def test_fetch_never_prints_an_empty_digest(self):
+        """#1898 read 1, MAJOR 3: a failed sha256sum gives FETCH-ERROR and rc 3, never a manifest or FILE line with an
+        empty digest."""
+        d = Path(tempfile.mkdtemp(prefix="latredump-fetch-"))
+        try:
+            pw = d / "pw"
+            (pw / "logs").mkdir(parents=True)
+            (pw / "logs/a.out").write_text("a\n")
+            (pw / "logs/b.log").write_text("b\n")
+            src = (HERE / "latredump_fetch.sh").read_text()
+            assert src.count("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209\n") == 1
+            (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209\n",
+                                                    f"PW={pw}\n"))
+            fake_bin(d, "sha256sum", 'case "$1" in *a.out) exit 1;; esac; exec shasum -a 256 "$@"')
+            fake_bin(d, "stat", 'echo 2')
+            fake_bin(d, "find", f'printf "logs/a.out\\t2\\nlogs/b.log\\t2\\n"')
+            fake_bin(d, "hostname", "echo login01")
+            e = dict(os.environ, PATH=f"{d}/bin:/usr/bin:/bin:/sbin")
+            r = subprocess.run(["bash", str(d / "fetch.sh"), "fetch"], capture_output=True, text=True, env=e,
+                               timeout=60)
+            self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+            self.assertIn("FETCH-ERROR sha256sum logs/a.out", r.stdout)
+            self.assertIn("sha256=UNREAD", r.stdout)
+            man = [l for l in r.stdout.split("== MANIFEST", 1)[1].splitlines()[1:-1] if not l.startswith("FETCH-ERROR")]
+            self.assertEqual(len(man), 1, man)
+            self.assertRegex(man[0], r"^[0-9a-f]{64}\t2\tlogs/b\.log$")
+            self.assertNotRegex(r.stdout, r"(?m)^\t|sha256= ")
+        finally:
+            shutil.rmtree(d)
 
     def test_job_script_refusals(self):
         r = self.job('case "$3" in rev-parse) echo "' + "d" * 40 + '";; status) ;; esac', "c" * 40, "main", "t:" + "e" * 64)
