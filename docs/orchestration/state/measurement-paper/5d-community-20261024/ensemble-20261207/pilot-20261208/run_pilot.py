@@ -290,6 +290,9 @@ def run_waves(attempts, values, a, root, record):
             out = root / att["attempt"]
             cmd = fill(att["cmd"], {**values, "PROD": producer(a.producers, att["producer_commit"]), "OUT": out})
             if att.get("make_out"):
+                # The out directory is fresh (an exclusive mkdir under the new run root: an existing one is
+                # refused) and job-owned (0700): the wrapper is its only writer. ens_capture's side-file
+                # publication relies on that (codex-school read 3 of decision (A), 2026-12-09).
                 out.mkdir(mode=0o700)
             proc, argv, files = launch(cmd, logs / att["attempt"], a.srun, a.python, att["attempt"])
             row.update(argv=argv, start_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
