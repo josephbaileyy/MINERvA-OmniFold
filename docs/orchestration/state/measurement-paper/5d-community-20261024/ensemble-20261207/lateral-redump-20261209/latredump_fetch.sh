@@ -21,7 +21,7 @@ if [ -n "$ids" ]; then
   sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
 show() {
-  local d; d=$(sha256sum "$1" | cut -d' ' -f1)
+  local d; d=$(sha256sum "$1") || d=FAILED; d=${d%% *}    # sha256sum's own status: a pipe would mask it (delta read)
   [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1"; d=UNREAD; }
   echo "== FILE $1 sha256=$d bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo
 }
@@ -44,11 +44,12 @@ for pass in main repeat; do
 done
 echo "== MANIFEST (every file under PW except the deploy)"
 list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
+sorted=$(printf '%s\n' "$list" | sort) || { fail "sort rc $?"; sorted=; }
 while IFS=$'\t' read -r rel size; do
   [ -n "$rel" ] || continue
-  d=$(sha256sum "$PW/$rel" | cut -d' ' -f1)
+  d=$(sha256sum "$PW/$rel") || d=FAILED; d=${d%% *}
   [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel"; continue; }      # never an empty digest line (#1898 read 1)
   printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
-done <<< "$(printf '%s\n' "$list" | sort)"
+done <<< "$sorted"
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit $RC

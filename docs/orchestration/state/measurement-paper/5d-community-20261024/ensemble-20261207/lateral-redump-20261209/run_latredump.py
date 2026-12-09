@@ -153,11 +153,42 @@ def under(path, prefixes):
     return any(v == p.rstrip("/") or v.startswith(p.rstrip("/") + "/") for p in prefixes)
 
 
+def resolve_outside(name, path, lexical):
+    """realpath one component at a time, never looking up a path spelled under ``lexical`` (codex delta read, BLOCKER 1):
+    each component is checked by its spelling BEFORE it is lstat-ed, and a symbolic link is read (readlink, never
+    followed) and its target walked the same way. Refuses the first time resolution would reach a lexical path. A
+    component that does not exist ends the walk (nothing beyond it can be looked up)."""
+    todo, cur, hops = list(Path(os.path.abspath(path)).parts[1:]), "/", 0
+    while todo:
+        comp = todo.pop(0)
+        if comp in ("", "."):
+            continue
+        nxt = os.path.dirname(cur) if comp == ".." else os.path.join(cur, comp)
+        if under(nxt, lexical):
+            raise Refused(f"{name}: {path} resolves through {nxt}, which the login preflight never looks up (CFS)")
+        try:
+            st = os.lstat(nxt)
+        except FileNotFoundError:
+            return os.path.join(nxt, *todo)
+        if stat.S_ISLNK(st.st_mode):
+            hops += 1
+            if hops > 40:
+                raise Refused(f"{name}: {path}: too many symbolic links")
+            target = os.readlink(nxt)
+            todo = list(Path(target).parts[1:] if target.startswith("/") else Path(target).parts) + todo
+            cur = "/" if target.startswith("/") else cur
+        else:
+            cur = nxt
+    return cur
+
+
 def check_path(name, path, roots, lexical=()):
     """The fence and the .tape rule for one token (or the value of ``--flag=value``). A path under one of ``lexical``
     is checked by its spelling only: nothing on its filesystem is looked up (login x CFS)."""
     for v in {path, path.split("=", 1)[-1]}:
         touch = v.startswith("/") and not under(v, lexical)
+        if touch and lexical:
+            resolve_outside(name, v, lexical)     # before realpath: a link into a lexical (CFS) path is refused unread
         if TAPE_COMPONENT.search(v) or (touch and TAPE_COMPONENT.search(os.path.realpath(v))):
             raise Refused(f"{name}: {v} names a .tape path (the blinding rule)")
         if v.startswith("/") and fenced(v, roots, touch):
@@ -170,6 +201,8 @@ def cfs_prefixes(table):
 
 
 def preflight(table, a):
+    for name, p in (("--wrapper", a.wrapper), ("--producer", a.producer)):
+        resolve_outside(name, p, cfs_prefixes(table))       # before resolve(): neither checkout may lead into CFS
     wrapper, prod = Path(a.wrapper).resolve(), Path(a.producer).resolve()
     roots = fence_roots(wrapper, table["fence"])
     if sha256_file(prod / table["dumper"]["path"]) != table["dumper"]["sha256"]:
@@ -198,6 +231,7 @@ def preflight(table, a):
         if path is not None:
             check_path("root", str(Path(path).resolve()), roots)
     cv = table["cv_npz"]
+    resolve_outside("cv_npz", cv["path"], cfs_prefixes(table))    # checked above too; the lstat below follows links
     st = os.lstat(cv["path"])
     if (st.st_size, st.st_mtime_ns) != (cv["size"], cv["mtime_ns"]):
         raise Refused(f"{cv['path']} is not the receipted file (size or mtime_ns differs)")
@@ -282,7 +316,16 @@ def dump_one(table, a):
         rec["source_after"] = stat_row(src["path"])
         rec["source_atime_moved"] = rec["source_after"]["atime_ns"] != rec["source_before"]["atime_ns"]
         said = last_json(logs / f"{a.endpoint}.dumper.out") or {}
-        new = {n: (sha256_file(dumps / n) if (dumps / n).is_file() else None) for n in e["dump"]["outputs"]}
+
+        def output_sha(n):                      # only after rc 0; regular and fenced with realpath before it is opened
+            path = dumps / n
+            if rc != 0 or not os.path.lexists(path):
+                return None
+            check_path(a.endpoint, str(path), roots)
+            if not stat.S_ISREG(os.lstat(path).st_mode):
+                raise Refused(f"{path} is not a regular file (a symlink?)")
+            return sha256_file(path)
+        new = {n: output_sha(n) for n in e["dump"]["outputs"]}
         npz, bkg = (new[n] for n in e["dump"]["outputs"])
         rec["outputs_sha256"] = new
         rec["test_i"] = {"dumper_rc": rc, "printed": {"npz_sha256": said.get("npz_sha256"),
@@ -425,7 +468,7 @@ def same_bits(product, reference):
     return out
 
 
-def test_iv(rec, npz, bkg, e, out, wrapper):
+def test_iv(rec, npz, bkg, e, out, wrapper, roots):
     bind = (rec.get("controls") or {}).get("C-BIND") or {}
     changes = bind.get("lateral_pin_changes")
     old = {"input_npz_sha256": e["dump"]["old_npz_sha256"], "bkg_dump_sha256": e["dump"]["old_bkg_sha256"]}
@@ -437,6 +480,7 @@ def test_iv(rec, npz, bkg, e, out, wrapper):
     try:
         if len(products) != 1:
             raise Refused(f"{len(products)} products match {e['repeat']['products'][0]}, not one")
+        check_path(e["endpoint"], str(products[0]), roots)   # with realpath, before it is opened (delta read, B2)
         if sha256_file(ref_path) != e["reference"]["sha256"]:
             raise Refused(f"the reference {ref_path} is not {e['reference']['sha256']}")
         bits = same_bits(products[0], ref_path)
@@ -447,7 +491,7 @@ def test_iv(rec, npz, bkg, e, out, wrapper):
             "expected_pin_changes": expected, "captured_equals_remade": bind.get("captured_equals_remade"),
             "captured_shape_equals_remade": bind.get("captured_shape_equals_remade"),
             "driver_bitwise": bits, "error": rec.get("error") or rec.get("validation_error"),
-            "pass": bool(rec.get("verdict") == "PASS" and flags == (True, True, True) and allowed
+            "pass": bool(rec.get("verdict") == "PASS" and all(f is True for f in flags) and allowed
                          and bits == {"xsec_flat": True, "shape": True})}
 
 
@@ -508,10 +552,10 @@ def unfold_pass(table, ref, a, roots):
         rec = run_record(root / e)
         row = record["endpoints"][e]
         spec = next(x for x in table["endpoints"] if x["endpoint"] == e)
-        row.update(step=steps[e], node=rec.get("node"), test_iv=test_iv(rec, *digests[e], spec, root / e, a.wrapper))
+        row.update(step=steps[e], node=rec.get("node"), test_iv=test_iv(rec, *digests[e], spec, root / e, a.wrapper, roots))
         ok &= steps[e]["rc"] == 0 and row["test_iv"]["pass"]
     if a.which == "repeat":
-        result, rep_ok = c_repeat(table, main, record, Path(a.main_root), root, a.wrapper)
+        result, rep_ok = c_repeat(table, main, record, Path(a.main_root), root, a.wrapper, roots)
         write_x(root / "c-repeat.json", {"schema": "ensemble-latredump-c-repeat/1", "pass": rep_ok, "endpoints": result})
         ok &= rep_ok
         print(f"C-REPEAT {'PASS' if rep_ok else 'FAIL'}", flush=True)
@@ -521,7 +565,7 @@ def unfold_pass(table, ref, a, roots):
     return 0 if ok else 3
 
 
-def c_repeat(table, main, rec, main_root, root, wrapper):
+def c_repeat(table, main, rec, main_root, root, wrapper, roots):
     sys.path.insert(0, str(Path(wrapper).resolve() / "nd-unfolding/ensemble"))
     import ensemble_common as common
     result, ok = {}, True
@@ -547,6 +591,8 @@ def c_repeat(table, main, rec, main_root, root, wrapper):
                 if not p1 or p1 != p2:
                     raise Refused(f"{pattern}: product names differ or are absent ({p1} vs {p2})")
                 for rel in p1:
+                    for base in (first, again):                       # with realpath, before it is opened (B2)
+                        check_path(name, str(base / rel), roots)
                     _, a1 = common.read_npz_hashed(first / rel)
                     _, a2 = common.read_npz_hashed(again / rel)
                     res = common.check_rerun(a2, a1)
@@ -561,6 +607,8 @@ def c_repeat(table, main, rec, main_root, root, wrapper):
                 if not p1 or p1 != p2:
                     raise Refused(f"{pattern}: file names differ or are absent ({p1} vs {p2})")
                 for rel in p1:
+                    for base in (first, again):                       # with realpath, before it is opened (B2)
+                        check_path(name, str(base / rel), roots)
                     pair = [sha256_file(first / rel), sha256_file(again / rel)]
                     bitwise[rel] = pair
                     if pair[0] != pair[1]:

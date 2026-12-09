@@ -37,13 +37,15 @@ if [ "$PASS" = main ]; then
   if [[ $REPEAT =~ ^[0-9]+$ ]]; then
     exc=
     if scontrol update JobId="$REPEAT" ExcNodeList="$SLURMD_NODENAME"; then
-      exc=$(scontrol show job "$REPEAT" | grep -oE 'ExcNodeList=[^ ]*')
-      echo "repeat $REPEAT $exc"
-      exc=$(scontrol show hostnames "${exc#ExcNodeList=}" 2>/dev/null)
+      if js=$(scontrol show job "$REPEAT"); then          # a failed read-back's output is never trusted (delta read)
+        exc=$(printf '%s\n' "$js" | grep -oE 'ExcNodeList=[^ ]*')
+        echo "repeat $REPEAT $exc"
+        exc=$(scontrol show hostnames "${exc#ExcNodeList=}" 2>/dev/null) || exc=
+      fi
     fi
     if [ -z "$SLURMD_NODENAME" ] || ! printf '%s\n' "$exc" | grep -qxF "$SLURMD_NODENAME"; then
       echo "STOP-REPEAT $SLURMD_NODENAME is not excluded from the repeat job $REPEAT: cancelling it (#1898 read 1)"
-      if scancel "$REPEAT"; then echo "cancelled $REPEAT"; else echo "CANCEL FAILED rc=$? for $REPEAT"; fi
+      if scancel "$REPEAT"; then echo "cancelled $REPEAT"; else stop "CANCEL FAILED rc=$? for $REPEAT: it could run on this node"; fi
     fi
   else
     stop "no repeat job id in $PW/repeat.jobid"

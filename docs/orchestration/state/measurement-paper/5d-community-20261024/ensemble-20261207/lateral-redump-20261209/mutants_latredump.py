@@ -47,8 +47,8 @@ MUTANTS = [
     ("R11 (iv) accepts any relaxed pin", RUN, "allowed = changes == expected", "allowed = True"),
     ("R12 (iv) ignores the remade digest", RUN, '"remade": new[k]} for k in old',
      '"remade": ((changes or {}).get(k) or {}).get("remade")} for k in old'),
-    ("R13 (iv) ignores C-BIND", RUN, 'flags == (True, True, True) and allowed', "allowed"),
-    ("R14 (iv) ignores the verdict", RUN, 'rec.get("verdict") == "PASS" and flags', 'flags'),
+    ("R13 (iv) ignores C-BIND", RUN, 'all(f is True for f in flags) and allowed', "allowed"),       # re-anchored (delta read)
+    ("R14 (iv) ignores the verdict", RUN, 'rec.get("verdict") == "PASS" and all(', 'all('),      # re-anchored (delta read)
     ("R15 repeat does not re-hash the main inputs", RUN, 'if sha256_file(row["path"]) != row["sha256"]:', "if False:"),
     ("R16 product check_rerun ignored", RUN,
      'if not res.get("pass") or res.get("meta_equal_minus_per_run") is not True:', "if False:"),
@@ -91,6 +91,30 @@ MUTANTS = [
     ("R38 dump outputs are not fenced before hashing", RUN,
      "            check_path(name, str(path), roots)                    # with realpath, before it is opened", "            pass"),
     ("R39 C-BIND shape flag not required", RUN, 'bind.get("captured_shape_equals_remade"))', 'True)'),
+    # --- codex delta read (read-codex-school-2): its two BLOCKERs, the lesser fixes, and its missing mutant
+    ("R40 login resolution follows a link into CFS", RUN,
+     "            resolve_outside(name, v, lexical)     # before realpath: a link into a lexical (CFS) path is refused unread",
+     "            pass"),
+    ("R41 (iv) opens the product unfenced", RUN,
+     '        check_path(e["endpoint"], str(products[0]), roots)   # with realpath, before it is opened (delta read, B2)',
+     "        pass"),
+    ("R42 C-BIND flags compared with ==", RUN, "all(f is True for f in flags)", "flags == (True, True, True)"),
+    ("R43 dump outputs hashed before the rc", RUN, "            if rc != 0 or not os.path.lexists(path):",
+     "            if not os.path.lexists(path):"),
+    ("R44 same_bits is tolerant", RUN, "a.tobytes() == b.tobytes()", "bool(__import__('numpy').allclose(a, b))"),
+    ("R45 C-REPEAT opens files unfenced", RUN,
+     "                    for base in (first, again):                       # with realpath, before it is opened (B2)\n"
+     "                        check_path(name, str(base / rel), roots)\n"
+     "                    pair = [", "                    pair = ["),
+    ("J9 a failed read-back's output trusted", JOB, '      if js=$(scontrol show job "$REPEAT"); then',
+     '      if js=$(scontrol show job "$REPEAT"; true); then'),
+    ("J10 hostnames' failed output trusted", JOB, '2>/dev/null) || exc=', '2>/dev/null) || true'),
+    ("J11 main goes on after a failed cancel", JOB,
+     'else stop "CANCEL FAILED rc=$? for $REPEAT: it could run on this node"; fi', 'else echo "CANCEL FAILED rc=$? for $REPEAT"; fi'),
+    ("F3 fetch trusts a failed sha256sum's digest", FETCH, 'd=$(sha256sum "$PW/$rel") || d=FAILED; d=${d%% *}',
+     'd=$(sha256sum "$PW/$rel"); d=${d%% *}'),
+    ("F4 fetch ignores a failed sort", FETCH, '''sorted=$(printf '%s\\n' "$list" | sort) || { fail "sort rc $?"; sorted=; }''',
+     '''sorted=$(printf '%s\\n' "$list" | sort)'''),
     # --- the generator
     ("G1 no fence check", GEN, '            if path.startswith("/") and fenced(path, roots):', "            if False:"),
     ("G2 fence digest not checked", GEN, "if hashlib.sha256(raw).hexdigest() != FENCE_SHA:", "if False:"),

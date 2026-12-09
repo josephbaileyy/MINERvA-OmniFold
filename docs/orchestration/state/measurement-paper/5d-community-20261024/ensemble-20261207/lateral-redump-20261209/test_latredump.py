@@ -232,6 +232,13 @@ o = dict(zip(args[1::2], args[2::2]))
 ep = os.path.basename(o["--omnifile"]).split("_active_", 1)[1][:-5]
 if os.environ.get("FAKE_DUMP_FAIL") == ep:
     sys.exit(4)
+if os.environ.get("FAKE_DUMP_LINK") == ep:          # an output linked into a .tape directory, then a failure
+    tape = os.path.join(os.path.dirname(os.path.dirname(o["--out"])), ".tape")
+    os.makedirs(tape, exist_ok=True)
+    with open(os.path.join(tape, "x.npz"), "wb") as fh:
+        fh.write(b"TAPE")
+    os.symlink(os.path.join(tape, "x.npz"), o["--out"])
+    sys.exit(5)
 with open(o["--out"], "xb") as fh:
     fh.write(b"SIGNAL:" + ep.encode())
 npz = hashlib.sha256(open(o["--out"], "rb").read()).hexdigest()
@@ -293,6 +300,8 @@ rec.update(verdict="FAIL" if os.environ.get("FAKE_WRAP_FAILV") == ep else "PASS"
                                 "captured_equals_remade": os.environ.get("FAKE_WRAP_CAPTURED") != ep,
                                 "captured_shape_equals_remade": os.environ.get("FAKE_WRAP_SHAPE") != ep,
                                 "lateral_pin_changes": changes}})
+if os.environ.get("FAKE_WRAP_FLAG1") == ep:                       # JSON 1 for every flag: == True, but not True
+    rec["controls"]["C-BIND"].update({"pass": 1, "captured_equals_remade": 1, "captured_shape_equals_remade": 1})
 prod = os.path.join(a.out, "product")
 os.makedirs(os.path.join(prod, "ensemble-columns"))
 os.makedirs(os.path.join(prod, "ensemble-union"))
@@ -306,6 +315,16 @@ with open(os.path.join(prod, "ensemble-columns", f"{tag}.w.npz"), "xb") as fh:
     fh.write(b"COL:" + x.tobytes() + (b"!" if nondet else b""))
 with open(os.path.join(prod, "ensemble-union", f"{tag}.union.npz"), "xb") as fh:
     fh.write(b"UNI:" + x.tobytes())
+if os.environ.get("FAKE_COLUMNS_LINK") == ep and os.environ.get("SLURM_JOB_ID") == "202":   # the repeat's columns
+    tape = os.path.join(os.path.dirname(os.path.abspath(a.out)), ".tape", ep + "-columns")
+    os.makedirs(os.path.dirname(tape), exist_ok=True)
+    os.rename(os.path.join(prod, "ensemble-columns"), tape)
+    os.symlink(tape, os.path.join(prod, "ensemble-columns"))
+if os.environ.get("FAKE_PRODUCT_LINK") == ep:                     # the product directory: a link into a .tape path
+    tape = os.path.join(os.path.dirname(os.path.abspath(a.out)), ".tape", ep)
+    os.makedirs(os.path.dirname(tape), exist_ok=True)
+    os.rename(prod, tape)
+    os.symlink(tape, prod)
 json.dump(rec, open(os.path.join(a.out, "run.json"), "x"))
 sys.exit(3 if os.environ.get("FAKE_WRAP_RC") == ep else 0)
 '''
@@ -540,7 +559,9 @@ class Driver(unittest.TestCase):
                        ({"FAKE_ULP": "BeamAngleX_1"}, "BeamAngleX_1"),                 # the wrapper says PASS
                        ({"FAKE_WRAP_NOCHANGES": "MuonResolution_1"}, "MuonResolution_1"),
                        ({"FAKE_WRAP_CAPTURED": "Muon_Energy_MINOS_0"}, "Muon_Energy_MINOS_0"),
-                       ({"FAKE_WRAP_SHAPE": "Muon_Energy_MINERvA_1"}, "Muon_Energy_MINERvA_1")):     # C-BIND's shape flag
+                       ({"FAKE_WRAP_SHAPE": "Muon_Energy_MINERvA_1"}, "Muon_Energy_MINERvA_1"),
+                       ({"FAKE_WRAP_FLAG1": "BeamAngleY_1"}, "BeamAngleY_1"),            # flags must be True
+                       ({"FAKE_PRODUCT_LINK": "MuonResolution_1"}, "MuonResolution_1")):  # B2     # C-BIND's shape flag
             shutil.rmtree(self.d / "main", ignore_errors=True)
             r = self.w.main(**env)
             self.assertEqual(r.returncode, 3, env)
@@ -589,6 +610,7 @@ class Driver(unittest.TestCase):
         self.assertIn("bytes differ", rep["endpoints"]["Muon_Energy_MINOS_1"]["error"])
         self.assertTrue(rep["endpoints"]["BeamAngleX_0"]["pass"])
         for env, e, needle in (({"FAKE_NONDET_PRODUCT": "BeamAngleY_0"}, "BeamAngleY_0", "check_rerun fails"),
+                               ({"FAKE_COLUMNS_LINK": "BeamAngleY_1"}, "BeamAngleY_1", "names a .tape path"),   # B2
                                ({"FAKE_WRAP_NODE": "nid002"}, "BeamAngleX_0", "ANOTHER named node")):
             shutil.rmtree(self.d / "repeat")
             r = self.w.repeat(**env)
@@ -617,6 +639,27 @@ class Driver(unittest.TestCase):
         self.assertEqual(list(good["expected_pin_changes"]), ["bkg_dump_sha256"])
         self.assertEqual(sorted(rec["endpoints"]["BeamAngleY_0"]["test_iv"]["expected_pin_changes"]),
                          ["bkg_dump_sha256", "input_npz_sha256"])
+
+    def test_dump_one_never_hashes_the_outputs_of_a_failed_dumper(self):
+        """Codex delta read, D1 finding 5: a dumper that links an output into a .tape directory and exits nonzero. The
+        outputs are not hashed (the rc is read first), so nothing behind the link is opened."""
+        r = self.w.dump(FAKE_DUMP_LINK="BeamAngleY_0")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        row = json.loads((self.d / "dump/dump-run.json").read_text())["endpoints"]["BeamAngleY_0"]
+        self.assertEqual(row["dumper_rc"], 5)
+        self.assertEqual(row["outputs_sha256"], {n: None for n in row["outputs_sha256"]})
+        self.assertEqual(row["verdict"], "FAIL")
+
+    def test_iv_fences_the_product_before_it_is_opened(self):
+        """Codex delta read, BLOCKER 2: the wrapper's product directory is a link into a .tape directory holding a
+        product with the reference's bits. (iv) must refuse with the fence before same_bits opens it."""
+        self.assertEqual(self.w.dump().returncode, 0)
+        r = self.w.main(FAKE_PRODUCT_LINK="MuonResolution_1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        iv = json.loads((self.d / "main/main-run.json").read_text())["endpoints"]["MuonResolution_1"]["test_iv"]
+        self.assertFalse(iv["pass"])
+        self.assertEqual(list(iv["driver_bitwise"]), ["error"])           # same_bits never ran
+        self.assertIn("names a .tape path", iv["driver_bitwise"]["error"])
 
     def test_dump_outputs_are_regular_files_before_they_are_hashed(self):
         self.assertEqual(self.w.dump().returncode, 0)
@@ -717,6 +760,48 @@ class Driver(unittest.TestCase):
         prot = json.loads((w.W / w.table["fence"]["path"]).read_text())["cov2d_protected_paths"][0].rstrip("/")
         with self.assertRaisesRegex(rl.Refused, "protected"):
             rl_check("x", prot + "/f.root", [prot], (prot,))
+
+    def test_a_staged_path_linked_into_cfs_is_refused_unread_at_login(self):
+        """Codex delta read, BLOCKER 1: the staged CV path's parent is a link into the CFS directory, where a CV file
+        with the receipted size and mtime waits. The login preflight must refuse without looking anything up there."""
+        from unittest import mock
+        w = self.w
+        cfs = Path(w.table["cfs_dir"])
+        old = Path(w.table["cv_npz"]["path"])
+        st = os.lstat(old)
+        decoy = cfs / old.name
+        decoy.write_bytes(old.read_bytes())
+        os.utime(decoy, ns=(st.st_atime_ns, st.st_mtime_ns))
+        link = old.parent / "stage-link"
+        link.symlink_to(cfs)
+        spelled = str(link / old.name)
+        w.table["cv_npz"]["path"] = spelled
+        for e in w.table["endpoints"]:
+            argv = e["dump"]["argv"]
+            argv[argv.index("--cv-npz") + 1] = spelled
+        w.write_table()
+        table, _ = rl.load_table(w.spec)
+        banned = (str(cfs), w.table["mcfile"]["path"])
+        touched = []
+        real = {"realpath": os.path.realpath, "stat": os.stat, "lstat": os.lstat, "open": open}
+
+        def guard(name):
+            def f(path, *args, **kw):
+                v = os.path.abspath(os.fspath(path)) if isinstance(path, (str, bytes, os.PathLike)) else ""
+                if any(v == b or v.startswith(b + "/") for b in banned):
+                    touched.append((name, v))
+                    raise PermissionError(f"{name} on CFS: {v}")
+                return real[name](path, *args, **kw)
+            return f
+        a = rl.parse(["--pass", "preflight", "--wrapper", str(w.W), "--producer", str(w.P), "--table", w.spec])
+        with mock.patch("os.path.realpath", guard("realpath")), mock.patch("os.stat", guard("stat")), \
+                mock.patch("os.lstat", guard("lstat")), mock.patch("builtins.open", guard("open")), \
+                self.assertRaisesRegex(rl.Refused, "never looks up"):
+            rl.preflight(table, a)
+        self.assertEqual(touched, [])
+        r = w.run("--pass", "preflight")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("never looks up", r.stderr)
 
     def test_waves_hold_at_most_four(self):
         d = self.d / "waves"
@@ -1051,17 +1136,19 @@ class Shell(unittest.TestCase):
     def test_main_cancels_the_repeat_unless_its_node_is_excluded(self):
         """#1898 read 1, MAJOR 4: the exclusion is read back and expanded; a failed update or a read-back without
         this node cancels the repeat job (STOP-REPEAT), never a WARN."""
-        show = 'if [ "$2" = job ]; then echo "JobId=$3 ExcNodeList=${T_EXC-nid[001]}"; ' \
-               'elif [ "$2" = hostnames ]; then case "$3" in "nid[001]") echo nid001;; "") ;; *) echo "$3";; esac; fi'
+        show = 'if [ "$2" = job ]; then echo "JobId=$3 ExcNodeList=${T_EXC-nid[001]}"; exit ${T_SHOW_RC:-0}; ' \
+               'elif [ "$2" = hostnames ]; then case "$3" in "nid[001]") echo nid001;; "") ;; *) echo "$3";; esac; ' \
+               'exit ${T_HOST_RC:-0}; fi'
+        # codex delta read: a read-back that prints the right node but FAILS is not trusted
         for env, cancelled in (({}, False), ({"T_UPD_RC": "1"}, True), ({"T_EXC": "nid[002]"}, True),
-                               ({"T_EXC": ""}, True)):
+                               ({"T_EXC": ""}, True), ({"T_SHOW_RC": "1"}, True), ({"T_HOST_RC": "1"}, True)):
             d = Path(tempfile.mkdtemp(prefix="latredump-job-"))
             try:
                 self.deploy(d)
                 (d / "pw/repeat.jobid").write_text("102\n")
                 fake_bin(d, "scontrol", f'echo "scontrol $*" >> {d}/calls; case "$1" in update) exit ${{T_UPD_RC:-0}};; '
                                         f'show) {show};; esac')
-                fake_bin(d, "scancel", f'echo "scancel $*" >> {d}/calls')
+                fake_bin(d, "scancel", f'echo "scancel $*" >> {d}/calls; exit ${{T_CANCEL_RC:-0}}')
                 e = dict(os.environ, PATH=f"{d}/bin:/usr/bin:/bin:/sbin", SLURMD_NODENAME="nid001", **env)
                 r = subprocess.run(["bash", str(HERE / "sbatch_latredump.sh"), str(d / "pw"), "c" * 40, "main",
                                     "t:" + "e" * 64], capture_output=True, text=True, env=e, timeout=60)
@@ -1069,6 +1156,51 @@ class Shell(unittest.TestCase):
                 self.assertIn("scontrol update JobId=102 ExcNodeList=nid001", calls, env)
                 self.assertEqual("STOP-REPEAT" in r.stdout, cancelled, (env, r.stdout))
                 self.assertEqual("scancel 102" in calls, cancelled, (env, calls))
+            finally:
+                shutil.rmtree(d)
+
+    def test_a_failed_cancel_of_the_repeat_stops_the_main_job(self):
+        """Codex delta read: if the repeat cannot be excluded AND cannot be cancelled, main stops before any work."""
+        d = Path(tempfile.mkdtemp(prefix="latredump-job-"))
+        try:
+            self.deploy(d)
+            (d / "pw/repeat.jobid").write_text("102\n")
+            fake_bin(d, "scontrol", f'echo "scontrol $*" >> {d}/calls; case "$1" in update) exit 1;; esac')
+            fake_bin(d, "scancel", f'echo "scancel $*" >> {d}/calls; exit 1')
+            e = dict(os.environ, PATH=f"{d}/bin:/usr/bin:/bin:/sbin", SLURMD_NODENAME="nid001")
+            r = subprocess.run(["bash", str(HERE / "sbatch_latredump.sh"), str(d / "pw"), "c" * 40, "main",
+                                "t:" + "e" * 64], capture_output=True, text=True, env=e, timeout=60)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("STOP CANCEL FAILED rc=1 for 102", r.stdout)
+            self.assertNotIn("run_latredump rc=", r.stdout)
+        finally:
+            shutil.rmtree(d)
+
+    def test_fetch_trusts_no_failed_command(self):
+        """Codex delta read: a sha256sum that prints a digest and fails, and a failed sort, are FETCH-ERRORs."""
+        for name, body, needle in (("sha256sum", 'shasum -a 256 "$@"; case "$1" in *a.out) exit 1;; esac',
+                                    "FETCH-ERROR sha256sum logs/a.out"),
+                                   ("sort", "exit 1", "FETCH-ERROR sort rc 1")):
+            d = Path(tempfile.mkdtemp(prefix="latredump-fetch-"))
+            try:
+                pw = d / "pw"
+                (pw / "logs").mkdir(parents=True)
+                (pw / "logs/a.out").write_text("a\n")
+                (pw / "logs/b.log").write_text("b\n")
+                src = (HERE / "latredump_fetch.sh").read_text()
+                (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209\n",
+                                                        f"PW={pw}\n"))
+                fake_bin(d, name, body)
+                if name != "sha256sum":
+                    fake_bin(d, "sha256sum", 'exec shasum -a 256 "$@"')
+                fake_bin(d, "stat", 'echo 2')
+                fake_bin(d, "find", f'printf "logs/a.out\\t2\\nlogs/b.log\\t2\\n"')
+                fake_bin(d, "hostname", "echo login01")
+                e = dict(os.environ, PATH=f"{d}/bin:/usr/bin:/bin:/sbin")
+                r = subprocess.run(["bash", str(d / "fetch.sh"), "fetch"], capture_output=True, text=True, env=e,
+                                   timeout=60)
+                self.assertEqual(r.returncode, 3, (name, r.stdout + r.stderr))
+                self.assertIn(needle, r.stdout, name)
             finally:
                 shutil.rmtree(d)
 
