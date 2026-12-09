@@ -63,19 +63,25 @@ def is_sha(x):
     return isinstance(x, str) and len(x) == 64 and set(x) <= HEX
 
 
-def sha256_nofollow(path, code=STOP):
+def sha256_ident(path, code=STOP):
+    """The sha256 of one O_NOFOLLOW fd and that fd's fstat, so a caller can tie the digest to an identity"""
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     try:
-        if not stat_mod.S_ISREG(os.fstat(fd).st_mode):
+        st = os.fstat(fd)
+        if not stat_mod.S_ISREG(st.st_mode):
             raise Refused(code, f"{path}: not a regular file")
         h = hashlib.sha256()
         while True:
             b = os.read(fd, 1 << 22)
             if not b:
-                return h.hexdigest()
+                return h.hexdigest(), st
             h.update(b)
     finally:
         os.close(fd)
+
+
+def sha256_nofollow(path, code=STOP):
+    return sha256_ident(path, code)[0]
 
 
 def write_new(path, text):
@@ -650,6 +656,20 @@ def step_verify(cfg, s, log, produced=None):
     return {"bytes": n, "sha256": got}
 
 
+def drop_if_mine(dst, fo, mine):
+    """MAJOR 2 (read b2-a1-r1): remove dst only while our fd `fo` is still open on the inode the path names, so the
+    inode cannot be freed and reused under us. A same-namespace swap between this lstat and the unlink stays the
+    accepted M12 residual (no other writer in our namespace)"""
+    try:
+        st = os.lstat(dst)
+        if (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev):
+            os.unlink(dst)
+            return True
+    except OSError:
+        pass
+    return False
+
+
 def step_consume(cfg, s, log, produced):
     src, dst, want = s["src"], s["dst"], s["sha256"]
     t0 = time.time()
@@ -660,7 +680,7 @@ def step_consume(cfg, s, log, produced):
         os.close(fi)
         raise
     mine = os.fstat(fo)
-    h, n, ok = hashlib.sha256(), 0, False
+    h, n, fi_open = hashlib.sha256(), 0, True
     try:
         while True:
             b = os.read(fi, 1 << 24)
@@ -673,33 +693,30 @@ def step_consume(cfg, s, log, produced):
                 mv = mv[k:]
             n += len(b)
         os.fsync(fo)
-        ok = True
-    finally:
-        if not ok:
-            # M12 (reads b2-r1, b2-r2): a partial is removed only while our fd holds that very inode
-            gone = False
-            try:
-                st = os.lstat(dst)
-                if (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev):
-                    os.unlink(dst)
-                    gone = True
-            except OSError:
-                pass
-            log[-1]["partial"] = "removed" if gone else "left in place (not provably ours)"
+        fi_open = False
+        close_source(s, src, fi, st0, before, log)            # closes fi, whatever it finds
+        got = h.hexdigest()
+        back, bst = sha256_ident(dst)                          # MAJOR 2: the readback's fd must be our inode
+        same = (bst.st_ino, bst.st_dev) == (mine.st_ino, mine.st_dev)
+        log[-1].update({"bytes": n, "sha256": got, "readback_sha256": back, "readback_is_ours": same,
+                        "copy_seconds": round(time.time() - t0, 1)})
+        if not same or back != got or got != want:
+            raise Refused(STOP, f"{s['name']}: {src} copied as {got} (read back {back} from "
+                                f"{'our copy' if same else 'ANOTHER inode at the path'}), not section 8's recorded "
+                                f"{want}")
+        st = os.fstat(fo)                                      # MAJOR 2: the record is our fd's, not the path's
+        rec = {"consumed": dst, "role": s["role"], "sha256": got, "ino": st.st_ino, "dev": st.st_dev,
+               "size": st.st_size}
+    except BaseException as e:
+        if fi_open:
             os.close(fi)
+        gone = drop_if_mine(dst, fo, mine)
+        log[-1]["partial"] = "removed" if gone else "left in place (not provably ours)"
+        if isinstance(e, Refused):
+            raise Refused(e.code, f"{e}; the copy was {log[-1]['partial']}") from None
+        raise
+    finally:
         os.close(fo)
-    close_source(s, src, fi, st0, before, log)
-    got, back = h.hexdigest(), sha256_nofollow(dst)
-    log[-1].update({"bytes": n, "sha256": got, "readback_sha256": back, "copy_seconds": round(time.time() - t0, 1)})
-    if back != got or got != want:
-        st = os.lstat(dst)
-        ours = (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev)
-        if ours:
-            os.unlink(dst)
-        raise Refused(STOP, f"{s['name']}: {src} copied as {got} (read back {back}), not section 8's recorded {want};"
-                            f" the copy was {'removed' if ours else 'left in place (not provably ours)'}")
-    st = os.lstat(dst)
-    rec = {"consumed": dst, "role": s["role"], "sha256": got, "ino": st.st_ino, "dev": st.st_dev, "size": st.st_size}
     if s["role"] == "bkg":
         rec.update({"dump_bkg": dst, "dump_bkg_sha256": got})
     produced[s["name"]] = rec
@@ -717,28 +734,45 @@ def step_cnull(cfg, s, log):
 
 def step_bkgrec(cfg, s, log, produced=None):
     import numpy as np
-    dumped = [v["dump_bkg_sha256"] for v in (produced or {}).values() if v.get("dump_bkg") == s["bkg"]]
-    if len(dumped) != 1 or sha256_nofollow(s["bkg"]) != dumped[0]:
+    made = [v for v in (produced or {}).values() if v.get("dump_bkg") == s["bkg"]]
+    if len(made) != 1:
         raise Refused(STOP, f"{s['name']}: {s['bkg']} is not the bkg a clean consume step of this run copied")
-    try:
-        with np.load(s["bkg"], allow_pickle=False) as z:
-            if len(z.files) != len(set(z.files)):           # M16 (read b2-r2): duplicate members would collapse
-                raise Refused(STOP, f"{s['name']}: {s['bkg']} has duplicate members {sorted(z.files)}")
-            rec = {}
-            for k in sorted(z.files):
-                a = np.asarray(z[k])
-                rec[k] = {"dtype": str(a.dtype), "shape": list(a.shape),
-                          "sha256": hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()}
-    except ValueError as e:                                    # e.g. an object array that would need pickle
-        raise Refused(STOP, f"{s['name']}: {s['bkg']} cannot be read without pickle: {e}") from None
+    # MAJOR 2 (read b2-a1-r1): the digest and the arrays come from ONE O_NOFOLLOW fd, whose identity is the consume
+    # step's copy (ino, dev, size), unchanged from the open to the end of the read
+    fd = os.open(s["bkg"], os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size) != \
+                (made[0]["ino"], made[0]["dev"], made[0]["size"]):
+            raise Refused(STOP, f"{s['name']}: {s['bkg']} is not the inode the consume step wrote")
+        h = hashlib.sha256()
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+        file_sha = h.hexdigest()
+        if file_sha != made[0]["dump_bkg_sha256"]:
+            raise Refused(STOP, f"{s['name']}: {s['bkg']} is not the bkg a clean consume step of this run copied")
+        f.seek(0)
+        try:
+            with np.load(f, allow_pickle=False) as z:
+                if len(z.files) != len(set(z.files)):       # M16 (read b2-r2): duplicate members would collapse
+                    raise Refused(STOP, f"{s['name']}: {s['bkg']} has duplicate members {sorted(z.files)}")
+                rec, meta_a = {}, None
+                for k in sorted(z.files):
+                    a = np.asarray(z[k])
+                    rec[k] = {"dtype": str(a.dtype), "shape": list(a.shape),
+                              "sha256": hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()}
+                    if k == "meta":
+                        meta_a = a
+        except ValueError as e:                                # e.g. an object array that would need pickle
+            raise Refused(STOP, f"{s['name']}: {s['bkg']} cannot be read without pickle: {e}") from None
+        if ident(os.fstat(f.fileno())) != ident(st):
+            raise Refused(STOP, f"{s['name']}: {s['bkg']} changed while it was read")
     if sorted(rec) != ["bkg_nd", "bkg_reco", "bkg_w", "meta"]:
         raise Refused(STOP, f"{s['name']}: {s['bkg']} holds {sorted(rec)}, not exactly bkg_nd, bkg_reco, bkg_w, meta")
     # M16 (read b2-r1): the bkg belongs to the C-NULL'd npz: its meta names that npz's sha
-    with np.load(s["bkg"], allow_pickle=False) as z:
-        meta_a = np.asarray(z["meta"])
-        if meta_a.shape != ():                                  # N4 (read b2-r2): one text, not an array of them
-            raise Refused(STOP, f"{s['name']}: {s['bkg']}'s meta has shape {meta_a.shape}, not a single text")
-        meta_text = str(meta_a.item())
+    if meta_a.shape != ():                                      # N4 (read b2-r2): one text, not an array of them
+        raise Refused(STOP, f"{s['name']}: {s['bkg']}'s meta has shape {meta_a.shape}, not a single text")
+    meta_text = str(meta_a.item())
     try:
         meta = json.loads(meta_text)
     except (ValueError, TypeError):
@@ -748,7 +782,7 @@ def step_bkgrec(cfg, s, log, produced=None):
     if not isinstance(meta, dict) or meta.get("npz_sha256") != sha256_nofollow(s["npz"]):
         raise Refused(STOP, f"{s['name']}: {s['bkg']}'s meta npz_sha256 {meta.get('npz_sha256') if isinstance(meta, dict) else None!r}"
                             f" is not the sha of {s['npz']}")
-    body = {"bkg": s["bkg"], "file_sha256": sha256_nofollow(s["bkg"]), "arrays": rec,
+    body = {"bkg": s["bkg"], "file_sha256": file_sha, "arrays": rec,
             "reason": "R1: the bkg meta embeds paths, the code sha and wall seconds; its arrays carry no truth E_avail "
                       "and come from the same omnifile read the npz's C-NULL proves"}
     write_new(s["out_json"], json.dumps(body, indent=1, sort_keys=True) + "\n")

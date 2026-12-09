@@ -358,7 +358,12 @@ Per endpoint the job's steps are now verify, consume (npz), consume (bkg), cnull
    `PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209`, each by its literal path (the config's `s8_dump_dir`
    must be absolute and literal, and unrelated to the namespace and to every protected path). Each is opened as in
    item 2, copied into `NS/out/` with O_CREAT|O_EXCL|O_NOFOLLOW, hashed in the same pass, fsynced and read back. Both
-   hashes must equal the sha §8's record gives for that file, else STOP; a copy that is provably ours is removed.
+   hashes must equal the sha §8's record gives for that file, else STOP. The readback's own fd must be the inode
+   our O_EXCL fd created, and the step records that fd's identity, not the path's. On any failure after the create
+   (a STOP, or an exception in the end bracket or the readback), the copy is removed only while our fd is still open
+   on the inode the path names, so the inode cannot be reused under the check; otherwise it is left in place and
+   said so. A swap between that lstat and the unlink needs a second writer in our own namespace: the accepted M12
+   residual.
 4. **cnull-E: its test is unchanged** (sha256 of `NS/out/lat_E.npz` equals the latunf pin). **New: a bind-time
    C-NULL.** `make_config_b2.py` refuses to build any config unless §8's record for each endpoint is a tracked,
    regular file under the repo-relative directory given, with all of these:
@@ -372,6 +377,8 @@ Per endpoint the job's steps are now verify, consume (npz), consume (bkg), cnull
    puts that record into the connect's FILES_SHA.
 5. **bkg-E: its test is unchanged,** taken from the consumed `lat_E_bkg.npz`. The bkg must be the file a clean
    consume step of this run copied in the bkg role, and its meta's `npz_sha256` must equal the consumed signal npz's.
+   Its digest and its arrays come from ONE O_NOFOLLOW fd (read b2-a1-r1 MAJOR 2), whose ino, dev and size must be
+   the consume step's recorded copy, and whose identity must not change between the open and the end of the load.
 6. **patch-E** reads `--dump NS/out/lat_E.npz --omnifile <the CFS path>`. The CFS path is its one exempt ROOT input;
    an exempt input must be the src of a verify step in the same config, and the patch's recorded read of it must be
    of the identity the verify step hashed (ino, dev, size, mtime, ctime), else STOP. ROOT's TFile.Open moves the atime:

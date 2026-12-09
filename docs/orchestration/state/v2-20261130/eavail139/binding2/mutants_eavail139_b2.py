@@ -23,6 +23,8 @@ Equivalent mutants left out, with the reason:
   failed verify stops the run, so a later read of an exempt input always finds its verify record;
 - make_config_b2.s8_records' single read (read b2-a1-r1): hashing the validated bytes instead of re-reading the file
   differs only when the record is replaced between two reads, which no unit test can schedule; the code is one read;
+- the consume src's lexical "//" check (A1_CONSUME_SRC_DOUBLE_SLASH_OFF, retired with read b2-a1-r1 MAJOR 1): the
+  canonical(src) that follows refuses "//" itself, so the lexical check is defence in depth only;
 - C-EXACT's row count in the digest: the sorted matrix has a fixed width (7 float64 columns), so its byte length
   already encodes the row count.
 
@@ -103,7 +105,7 @@ MUTANTS = [
     ('job', 'M14_CATCHALL_OFF', '    except Exception as e:                                     # M14 (read b2-r2): nothing escapes without a STOP', '    except ZeroDivisionError as e:', 'test_m14_an_unexpected_exception_is_a_stop'),
     ('job', 'M14_NS_LISTING_OFF', '            aux += aux_write(os.path.join(cfg["out"], "NS-LISTING.json"),\n                             lambda: json.dumps(ns_listing(cfg["ns"]), indent=1) + "\\n")   # M14: the promised listing\n', '', 'test_m14_an_oserror_outside_a_tool_lists_the_namespace'),
     ('job', 'M16_DUPLICATES_OFF', '            if len(z.files) != len(set(z.files)):', '            if False:', 'test_m16_duplicate_bkg_members_refuse'),
-    ('job', 'N4_META_SHAPE_OFF', '        if meta_a.shape != ():', '        if False:', 'test_n4_a_multi_element_meta_is_a_stop_not_a_crash'),
+    ('job', 'N4_META_SHAPE_OFF', '    if meta_a.shape != ():', '    if False:', 'test_n4_a_multi_element_meta_is_a_stop_not_a_crash'),
     ('job', 'B3_SCRUB_OFF', '    env = {k: v for k, v in os.environ.items() if k not in SCRUB}', '    env = dict(os.environ)', 'test_b3_startup_hooks_never_reach_a_child'),
     ('job', 'B3_NOUSERSITE_OFF', '    env["PYTHONNOUSERSITE"] = "1"\n', '', 'test_b3_startup_hooks_never_reach_a_child'),
     ('job', 'B3_PYTHONPATH_OFF', '        if not (c and os.path.isabs(c) and under(os.path.realpath(c), prefix)):', '        if False:', 'test_b3_a_pythonpath_outside_the_env_refuses'),
@@ -133,7 +135,6 @@ MUTANTS = [
     ('job', 'A1_VERIFY_SRC_NAME_OFF', "            if os.path.basename(src) != want:\n                raise Refused(PREFLIGHT, f\"P2 {s['name']}: src must be the endpoint's", "            if False:\n                raise Refused(PREFLIGHT, f\"P2 {s['name']}: src must be the endpoint's", 'test_the_src_must_be_the_endpoints_file'),
     ('job', 'A1_VERIFY_OUTPUTS_ACCEPTED', '            if s.get("outputs"):\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: a verify step writes nothing")', '            if False:\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: a verify step writes nothing")', 'test_a_verify_step_with_outputs_refuses'),
     ('job', 'A1_CONSUME_SRC_UNBOUND', 'if not (isinstance(src, str) and os.path.dirname(src) == s8 and os.path.basename(src) == names[s["role"]]', 'if False and not (isinstance(src, str) and os.path.dirname(src) == s8 and os.path.basename(src) == names[s["role"]]', 'test_the_src_must_be_the_endpoints_file_in_the_s8_dir'),
-    ('job', 'A1_CONSUME_SRC_DOUBLE_SLASH_OFF', '                    and "//" not in src and ".." not in src.split("/")):', '                    and ".." not in src.split("/")):', 'test_the_src_must_be_the_endpoints_file_in_the_s8_dir'),
     ('job', 'A1_CONSUME_DST_UNBOUND', 'if dst != os.path.join(out, names[s["role"]]) or s.get("outputs") != [dst]:', 'if False:', 'test_the_src_must_be_the_endpoints_file_in_the_s8_dir'),
     ('job', 'A1_EXEMPT_NOT_VERIFIED_OFF', '            if p not in verified:', '            if False:', 'test_an_exempt_input_no_verify_step_names_refuses_at_preflight'),
     ('job', 'A1_CONFIG_SHA_HEX_OFF', '        if s.get("kind") in ("verify", "consume") and not is_sha(s.get("sha256")):', '        if False:', 'test_config_verify_and_consume_sha_must_be_hex'),
@@ -144,11 +145,11 @@ MUTANTS = [
     ('job', 'A1_VERIFY_SHA_OFF', '    if got != want:                                            # never deleted: it is not ours', '    if False:', 'test_verify_sha_mismatch_stops_and_keeps_the_source'),
     ('job', 'A1_VERIFY_DELETES_SOURCE', '        raise Refused(STOP, f"{s[\'name\']}: {src} hashes to', '        os.unlink(src); raise Refused(STOP, f"{s[\'name\']}: {src} hashes to', 'test_verify_sha_mismatch_stops_and_keeps_the_source'),
     ('job', 'A1_CONSUME_NO_EXCL', '        fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)', '        fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)', 'test_consume_never_truncates_an_existing_destination'),
-    ('job', 'A1_CONSUME_SHA_OFF', '    if back != got or got != want:', '    if back != got:', 'test_a_sha_other_than_section_8s_stops_and_removes_our_copy'),
-    ('job', 'A1_CONSUME_READBACK_OFF', '    if back != got or got != want:', '    if got != want:', 'test_a_bad_readback_stops_and_removes'),
-    ('job', 'A1_CONSUME_KEEPS_A_BAD_COPY', '        if ours:\n            os.unlink(dst)\n        raise Refused(STOP', '        if False:\n            os.unlink(dst)\n        raise Refused(STOP', 'test_a_sha_other_than_section_8s_stops_and_removes_our_copy'),
+    ('job', 'A1_CONSUME_SHA_OFF', '        if not same or back != got or got != want:', '        if not same or back != got:', 'test_a_sha_other_than_section_8s_stops_and_removes_our_copy'),
+    ('job', 'A1_CONSUME_READBACK_OFF', '        if not same or back != got or got != want:', '        if not same or got != want:', 'test_a_bad_readback_stops_and_removes'),
+    ('job', 'A1_CONSUME_KEEPS_A_BAD_COPY', '            os.unlink(dst)\n            return True', '            return True', 'test_a_sha_other_than_section_8s_stops_and_removes_our_copy'),
     ('job', 'A1_SOURCE_READ_BINDING_OFF', '        bind_source_reads(s, produced, rec)\n', '        pass\n', 'test_a_read_of_another_identity_at_the_verified_path_refuses'),
-    ('job', 'A1_BKG_FROM_THE_CONSUME_OFF', '    if len(dumped) != 1 or sha256_nofollow(s["bkg"]) != dumped[0]:', '    if False:', 'test_m16_a_bkg_no_consume_copied_refuses'),
+    ('job', 'A1_BKG_FROM_THE_CONSUME_OFF', '        if file_sha != made[0]["dump_bkg_sha256"]:', '        if False:', 'test_m16_a_bkg_no_consume_copied_refuses'),
     ('job', 'A1_BKG_ROLE_OFF', '    if s["role"] == "bkg":\n        rec.update({"dump_bkg": dst', '    if True:\n        rec.update({"dump_bkg": dst', 'test_m16_a_bkg_consumed_as_the_npz_role_refuses'),
     ('job', 'DECLARED_INPUTS_UNREAD_OFF', '        if miss:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', '        if False:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', 'test_a_receipt_must_record_reading_every_declared_input'),
     ('fill', 'R1_FILL_ANOTHER_ENDPOINTS_RECORD', '        if os.path.basename(rel) != f"{e}.json":', '        if False:', 'test_a_config_repointed_at_another_endpoints_record_refuses'),
@@ -209,6 +210,14 @@ MUTANTS = [
     ('job', 'R1_M1_ROW_CTIME_DROPPED', ' or row_ident(after) != ident(st0) or', ' or row_ident(after)[:4] != ident(st0)[:4] or', 'test_m1_a_path_row_with_another_ctime_stops'),
     ('job', 'R1_M1_CLOSE_NLINK_UNCHECKED', ' or st1.st_nlink != 1 or after.get("nlink") != 1 \\\n', ' \\\n', 'test_m1_a_path_row_or_fd_with_two_links_at_the_close_stops'),
     ('job', 'R1_M1_CLOSE_REALPATH_UNCHECKED', '            or not real:', '            or False:', 'test_m1_the_path_must_still_be_its_realpath_at_the_close'),
+    ('job', 'R1_M2_READBACK_INODE_UNCHECKED', '        if not same or back != got or got != want:', '        if back != got or got != want:', 'test_m2_a_readback_from_another_inode_stops_and_leaves_it'),
+    ('job', 'R1_M2_CLEANUP_AFTER_CLOSE', '        gone = drop_if_mine(dst, fo, mine)', '        os.close(fo)\n        fo = os.open(os.devnull, os.O_RDONLY)\n        gone = drop_if_mine(dst, fo, mine)', 'test_m2_cleanup_runs_while_our_fd_is_still_open'),
+    ('job', 'R1_M2_NO_CLEANUP_ON_EXCEPTION', '    except BaseException as e:\n        if fi_open:', '    except Refused as e:\n        if fi_open:', 'test_m2_a_failure_after_the_copy_removes_our_copy'),
+    ('job', 'R1_M2_RECORD_FROM_PATH', '        st = os.fstat(fo)                                      # MAJOR 2', '        st = os.lstat(dst)                                     # MAJOR 2', 'test_m2_the_record_is_our_fds_identity_not_the_paths'),
+    ('job', 'R1_M2_DROP_IDENTITY_OFF', '        if (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev):\n            os.unlink(dst)', '        if True:\n            os.unlink(dst)', 'test_m2_a_readback_from_another_inode_stops_and_leaves_it'),
+    ('job', 'R1_M2_BKG_IDENT_OFF', '(made[0]["ino"], made[0]["dev"], made[0]["size"])', '(st.st_ino, st.st_dev, st.st_size)', 'test_m2_a_bkg_swapped_for_the_same_bytes_refuses'),
+    ('job', 'R1_M2_BKG_LOADS_PATH', '            with np.load(f, allow_pickle=False) as z:', '            with np.load(s["bkg"], allow_pickle=False) as z:', 'test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load'),
+    ('job', 'R1_M2_BKG_END_IDENT_OFF', '        if ident(os.fstat(f.fileno())) != ident(st):', '        if False:', 'test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 

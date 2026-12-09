@@ -364,15 +364,16 @@ class TestConsume(unittest.TestCase):
 
     def test_a_bad_readback_stops_and_removes(self):
         r = Rig()
-        orig = job.sha256_nofollow
+        orig = job.sha256_ident
 
         def lying(p, code=job.STOP):
-            return "f" * 64 if str(p) == r.lat() else orig(p, code)
-        job.sha256_nofollow = lying
+            got = orig(p, code)
+            return ("f" * 64 if str(p) == r.lat() else got[0]), got[1]
+        job.sha256_ident = lying
         try:
             self.assertEqual(r.run([r.consume_step("npz")]), job.STOP)
         finally:
-            job.sha256_nofollow = orig
+            job.sha256_ident = orig
         self.assertIn("read back", r.stop())
         self.assertFalse(os.path.lexists(r.lat()))
 
@@ -502,8 +503,10 @@ class TestCnullBkg(unittest.TestCase):
         r = Rig()
         orig = job.step_bkgrec
 
-        def swapped(cfg_, s_, log, produced=None):
-            p = Path(s_["bkg"]); p.write_bytes(p.read_bytes() + b"x")
+        def swapped(cfg_, s_, log, produced=None):              # same inode, same size: only the sha shows it
+            p = Path(s_["bkg"]); b = bytearray(p.read_bytes()); b[-1] ^= 1
+            with open(p, "r+b") as f:
+                f.write(bytes(b))
             return orig(cfg_, s_, log, produced)
         job.step_bkgrec = swapped
         try:
@@ -1254,6 +1257,121 @@ class TestSourceBracket(unittest.TestCase):
             job.resolves_to_itself = orig
         self.assertEqual(len(n), 3)
         self.assertIn("changed during the read", str(e.exception))
+
+
+
+class TestConsumeAndBkgIdentity(unittest.TestCase):
+    """MAJOR 2 (read b2-a1-r1): consume removes only while its fd holds the inode, never leaves a failed copy, and
+    records its own fd's identity; bkgrec hashes and loads ONE fd whose identity is the consume step's copy"""
+
+    def swap_in_same_bytes(self, path):
+        tmp = path + ".swap"
+        Path(tmp).write_bytes(Path(path).read_bytes())
+        os.replace(tmp, path)
+
+    def test_m2_a_readback_from_another_inode_stops_and_leaves_it(self):
+        r = Rig()
+        orig = job.sha256_ident
+
+        def swapped(pth, code=job.STOP):
+            if str(pth) == r.lat():
+                self.swap_in_same_bytes(r.lat())
+            return orig(pth, code)
+        job.sha256_ident = swapped
+        try:
+            self.assertEqual(r.run([r.consume_step("npz")]), job.STOP)
+        finally:
+            job.sha256_ident = orig
+        self.assertIn("ANOTHER inode at the path", r.stop())
+        self.assertIn("left in place (not provably ours)", r.stop())
+        self.assertTrue(os.path.lexists(r.lat()))             # not ours: never unlinked
+
+    def test_m2_a_failure_after_the_copy_removes_our_copy(self):
+        """an exception in close_source or in the readback used to leave the destination behind"""
+        for where in ("close_source", "sha256_ident"):
+            r = Rig()
+            orig = getattr(job, where)
+
+            def boom(*a, **k):
+                if where == "close_source":
+                    os.close(a[2])
+                raise OSError("boom")
+            setattr(job, where, boom)
+            try:
+                with self.assertRaises(OSError):
+                    job.step_consume(r.cfg([]), r.consume_step("npz"), [{}], {})
+            finally:
+                setattr(job, where, orig)
+            self.assertFalse(os.path.lexists(r.lat()), where)
+
+    def test_m2_cleanup_runs_while_our_fd_is_still_open(self):
+        r = Rig()
+        orig, seen = job.drop_if_mine, []
+
+        def check(dst, fo, mine):
+            seen.append(os.fstat(fo).st_ino == mine.st_ino)    # EBADF here if fo were already closed
+            return orig(dst, fo, mine)
+        job.drop_if_mine = check
+        try:
+            self.assertEqual(r.run([r.consume_step("npz", want="0" * 64)]), job.STOP)
+        finally:
+            job.drop_if_mine = orig
+        self.assertEqual(seen, [True])
+        self.assertFalse(os.path.lexists(r.lat()))
+        self.assertIn("the copy was removed", r.stop())
+
+    def test_m2_the_record_is_our_fds_identity_not_the_paths(self):
+        r = Rig()
+        orig, ino = job.sha256_ident, []
+
+        def then_swap(pth, code=job.STOP):
+            got = orig(pth, code)
+            if str(pth) == r.lat():
+                ino.append(os.lstat(pth).st_ino)
+                self.swap_in_same_bytes(r.lat())
+            return got
+        produced = {}
+        job.sha256_ident = then_swap
+        try:
+            job.step_consume(r.cfg([]), r.consume_step("npz"), [{}], produced)
+        finally:
+            job.sha256_ident = orig
+        self.assertEqual(produced["consume-npz-E"]["ino"], ino[0])
+        self.assertNotEqual(os.lstat(r.lat()).st_ino, ino[0])
+
+    def test_m2_a_bkg_swapped_for_the_same_bytes_refuses(self):
+        r = Rig()
+        orig = job.step_bkgrec
+
+        def swapped(cfg_, s_, log, produced=None):
+            self.swap_in_same_bytes(s_["bkg"])
+            return orig(cfg_, s_, log, produced)
+        job.step_bkgrec = swapped
+        try:
+            self.assertEqual(r.run(input_steps(r) + [r.bkg_step()]), job.STOP)
+        finally:
+            job.step_bkgrec = orig
+        self.assertIn("is not the inode the consume step wrote", r.stop())
+
+    def test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load(self):
+        import numpy as np
+        r = Rig()
+        orig, args = np.load, []
+
+        def rec_load(f, *a, **k):
+            args.append(f)
+            z = orig(f, *a, **k)
+            if not isinstance(f, (str, os.PathLike)):
+                os.utime(r.bkg(), ns=(1, 1))
+            return z
+        np.load = rec_load
+        try:
+            rc = r.run(input_steps(r) + [r.bkg_step()])
+        finally:
+            np.load = orig
+        self.assertTrue(args and all(not isinstance(a, (str, os.PathLike)) for a in args), args)
+        self.assertEqual(rc, job.STOP)
+        self.assertIn("changed while it was read", r.stop())
 
 
 if __name__ == "__main__":
