@@ -1,0 +1,4 @@
+model: gpt-6.2-sol
+reasoning effort: high
+CODEX_HOME=~/.codex-school; codex exec --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high; rc=0
+packet: ~/second-reads/a3-rev42-delta-20261209 (copies of the cited records at A3 rev 4.2 head bad906223; not committed)

@@ -133,6 +133,29 @@ class NullExp(unittest.TestCase):
         res = wn.rerun_check_dir(remade, saved, man)
         self.assertTrue(res["pass"])
         self.assertEqual(res["n_checked"], 3)
+        self.assertEqual(res["member_set"], {"missing": [], "extra": []})
+
+    def test_rerun_check_needs_exactly_the_manifests_products(self):
+        """A3 §6: the remade directory holds exactly the manifest's products. One missing, one extra, or both,
+        fails, even though every product that IS in both passes."""
+        saved, remade = self.root / "saved", self.root / "remade"
+        self.assertEqual(wn.run(nargv(saved), nullexp_mods(), definition="135"), 0)
+        self.assertEqual(wn.run(nargv(remade), nullexp_mods(), definition="135"), 0)
+        rows = [f"{p.name}\t{ec.sha256_file(p)}\n" for p in sorted(saved.glob("*.npz"))]
+        names = [r.split("\t")[0] for r in rows]
+        man = self.root / "m.tsv"
+        man.write_text("".join(rows[:2]))                                     # the remade dir holds one more
+        res = wn.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["n_checked"], res["member_set"]),
+                         (False, 2, {"missing": [], "extra": [names[2]]}))
+        man.write_text("".join(rows))
+        (remade / names[0]).unlink()                                          # one missing
+        res = wn.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [names[0]], "extra": []}))
+        (remade / "cal_sJ_s999.npz").write_bytes(b"x")                        # and one extra
+        res = wn.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["member_set"]),
+                         (False, {"missing": [names[0]], "extra": ["cal_sJ_s999.npz"]}))
 
     def test_flags_parsed_with_equals(self):
         a = wn.parse_writer_argv(nargv(self.root / "o", "--mc-fraction=quarter"))
@@ -241,6 +264,17 @@ class Pvl(unittest.TestCase):
         man = self.root / "m.tsv"
         man.write_text(f"x.npz\t{ec.sha256_file(a_out)}\n")
         self.assertTrue(wp.rerun_check_dir(b_out.parent, a_out.parent, man)["pass"])
+        (b_out.parent / "y.npz").write_bytes(b"x")                           # an extra product: fails
+        res = wp.rerun_check_dir(b_out.parent, a_out.parent, man)
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [], "extra": ["y.npz"]}))
+        (b_out.parent / "y.npz").unlink()
+        (b_out.parent / "d.npz").mkdir()                                     # not a regular file: refused
+        with self.assertRaises(ec.Refused):
+            wp.rerun_check_dir(b_out.parent, a_out.parent, man)
+        (b_out.parent / "d.npz").rmdir()
+        man.write_text(f"x.npz\t{ec.sha256_file(a_out)}\nz.npz\t{'0' * 64}\n")   # a missing one: fails
+        res = wp.rerun_check_dir(b_out.parent, a_out.parent, man)
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": ["z.npz"], "extra": []}))
 
     def test_existing_out_refused(self):
         out = self.root / "p" / "x.npz"

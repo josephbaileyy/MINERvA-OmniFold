@@ -1,0 +1,38 @@
+You are a second-family reader doing ONE delta read of an amendment in a physics analysis repository. Read only the
+files in ./in (copies of committed files). You may run python3 and shasum on them. Do not modify anything.
+
+WHAT CHANGED. LL5D-AMENDMENT-A3-NEWPINS rev 4.1 (read before: ACCEPT WITH MINOR) became rev 4.2. The diff is
+in/A3-rev42.diff and the full text is in/LL5D-AMENDMENT-A3-NEWPINS-rev4.2.md. Rev 4.2 is meant to change no rule. It:
+- binds by sha256 the records that now exist (its section 4.1 table);
+- adds a relocation check tool (in/a3_relocation_check.py, tests in/test_a3_relocation_check.py, mutants in
+  in/mutants.out) and its PASS verdict on the real records (in/relocation-verdict.json, in/relocation-RUN.txt);
+- says in section 6 where C-RERUN's --relocation-verdict comes from;
+- gives section 9's precondition status.
+
+Packet name -> the record it copies, as section 4.1 names it:
+- old-pins.json -> fd/receipts-1b/stage2/pins.json
+- old-sf1-manifest.txt -> 2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt
+- staging-receipt-c.out -> staging-20261208/run-20261208T094415Z/c.out
+- staging-launcher-sha256.txt -> that run's launcher-sha256.txt
+- new-pins.json, new-sf1-manifest.txt, relocation.json, newpins-RUN.txt -> ll5d-package/newpins-20261208/{pins.json,
+  inputs-sha256.txt, relocation.json, RUN.txt}
+- ens_capture-540-600.py.txt and ens_ll5d_b-210-280.py.txt -> excerpts of the comparator (not whole files, so their
+  sha256s in 4.1 cannot be checked here; say so rather than guess)
+- ll5d-TDW-lines.txt -> grep of TDW_REF_SHA256 in nd-unfolding/ll5d.py
+
+CHECK, and report each with evidence (a command and its output, or a quoted line):
+1. Every sha256 in section 4.1 that names a file in ./in equals that file's sha256.
+2. a3_relocation_check.py implements EVERY check that section 6 spells out under "The relocation check" (the pins, the
+   manifest, the receipt, relocation.json, and authentication first), and section 4's rules 1-7 where section 6 relies
+   on them. Look for any check that is missing, weaker than stated, or able to pass open: an empty set, a missing key
+   read as equal, a None compared with None, or a problem silently dropped. Run it yourself on the ./in copies with the
+   sha256s from section 4.1 and the tdw sha256 from ll5d-TDW-lines.txt, and report its rc and verdict.
+3. The tests: does each harm test trip the check it names, and not only another one? Is the real-record test
+   mandatory, not skippable? Note that the test file locates the repository through A3_REPO_ROOT or parents[5], so the
+   RealRecords class will not find the files inside ./in. Judge it by reading it; do not count that as a failure.
+4. Section 6's new "Where the verdict comes from" rule, and section 9's status lines: are they consistent with the
+   rest of A3 and with the records? Do they claim anything the records do not show?
+5. Anything in the diff that changes a rule while claiming it does not.
+
+OUTPUT. A list of findings, each labelled BLOCKER, MAJOR or MINOR, with a file:line or command evidence. Then one
+final line: VERDICT: ACCEPT, ACCEPT WITH MINOR, or REVISE.
