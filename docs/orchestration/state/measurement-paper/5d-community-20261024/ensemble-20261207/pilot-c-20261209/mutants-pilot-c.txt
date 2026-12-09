@@ -1,0 +1,14 @@
+mirror /Users/josephbailey/ensemble-repilot-mirror-wt base 965106d5ac73650fa368ef9a6deaa7429870bb58
+BASELINE rc=0 OK
+MA a missing or reordered --input-root accepted (subset test): KILLED (rc=1; FAILED (failures=4); failed: test_a_bound_table_without_input_roots_stops_at_login, test_every_inner_pin_is_the_blob_at_head, test_root_set_order_and_form, test_the_pilots_committed_tables_are_refused)
+MB every named path counted inside the roots: KILLED (rc=1; FAILED (failures=2); failed: test_every_inner_pin_is_the_blob_at_head, test_paths_outside_the_roots)
+MC the committed --argv-json/--relocation/--read-pins files not read (inline fields only): KILLED (rc=1; FAILED (failures=2); failed: test_committed_argv_file_is_read, test_every_inner_pin_is_the_blob_at_head)
+MD an empty check passes (no ensemble_data entry): KILLED (rc=1; FAILED (failures=2); failed: test_every_inner_pin_is_the_blob_at_head, test_no_entry_and_a_root_on_another_wrapper)
+ME the login runs no --input-root check: KILLED (rc=1; FAILED (failures=3); failed: test_a_bound_table_without_input_roots_stops_at_login, test_smoke, test_submit)
+MF the launcher's pin check compares nothing: KILLED (rc=1; FAILED (failures=1); failed: test_inner_pins_against_m)
+MG the launcher's pin check does not require M to be a commit here: KILLED (rc=1; FAILED (failures=1); failed: test_inner_pins_against_m)
+MH step()'s cert gate as the pilot's (a non-number passes): KILLED (rc=1; FAILED (failures=1); failed: test_step_cert_gate_fails_closed)
+MI the squeue gate sees only this mode's prefix: KILLED (rc=1; FAILED (failures=1); failed: test_other_mode_and_queued_jobs)
+MJ the smoke runs on the regular QOS: KILLED (rc=1; FAILED (failures=1); failed: test_smoke)
+MK the smoke's roster carries no LR member: KILLED (rc=1; FAILED (failures=1); failed: test_smoke)
+SUMMARY 11/11 killed; mirror restored to 965106d5ac73650fa368ef9a6deaa7429870bb58 clean=True
