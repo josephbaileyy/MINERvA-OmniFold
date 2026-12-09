@@ -122,7 +122,7 @@ def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, produc
         refused = f"{type(exc).__name__}: {exc}"
     record.update(writer_rc=rc, refused=refused, side_files=c.written,
                   complete=cap.complete(out, a.names, {n: True for n in a.names}, definition, written=c.written,
-                                        mode=mode, before=before, normalization=norm))
+                                        mode=mode, before=before, normalization=norm, writer=WRITER))
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
         record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code())
     record["inputs_after"] = mode.recheck_inputs()  # C-INPUT again after the writer's own opens (delta read)

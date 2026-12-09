@@ -358,6 +358,7 @@ class UnionCapture:
         recorded = pmeta.get("input_npz_sha256")
         if "input_npz_sha256" not in norm:              # reproduction: the product's recorded digest binds it
             norm["input_npz_sha256"] = recorded
+        norm["extraction"] = extraction_of(self.writer, pmeta)
         if not ec.check_normalization(norm, recorded):
             raise ec.Refused(f"{product.name}: the product's input_npz_sha256 {recorded!r} does not bind the "
                              f"normalization read from the --npz ({norm.get('input_npz_sha256')!r})")
@@ -781,7 +782,7 @@ def npz_listing(where: Path) -> set[str]:
 
 def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], definition: str, *,
              written: list[dict] | None = None, mode: "RunMode | None" = None, before: set[str] | None = None,
-             normalization: dict | None = None) -> dict:
+             normalization: dict | None = None, writer: str | None = None) -> dict:
     """C-COMPLETE for one job: every expected product has its side file; the side file links to the product on disk
     (C-LINK: product_identity_sha256 recomputed from the product), carries the run's definition and no raw
     product_sha256, and holds union_xtrue exactly when the product holds xtrue_flat. Nothing is filled by
@@ -793,7 +794,9 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
     In the reference-free mode (``mode``) each side file must also carry the run's ``input_manifest_sha256``, and each
     product's meta the input digests the manifest pins (``RunMode.recorded_inputs``).
     Every side file carries the run's ``normalization`` (the values the wrapper read from --npz), bound to its product's
-    recorded input_npz_sha256; a side file without one FAILS its row, and so does every row when none is given."""
+    recorded input_npz_sha256; a side file without one FAILS its row, and so does every row when none is given.
+    Its ``extraction`` must be ``extraction_of(writer, <the product's meta on disk>)``, derived again here; ``writer``
+    is the wrapper's (a side naming another writer FAILS its row)."""
     rows, ok = [], True
     by_product: dict[str, list[dict]] = {}
     for rec in written or ():
@@ -837,11 +840,18 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
                 bool(extra) or "input_manifest_sha256" not in meta)
             row["inputs_recorded"] = mode.check_recorded(prod_meta) if mode is not None else True
             norm = meta.get("normalization")
+            try:
+                ex = extraction_of(writer if writer is not None else meta.get("writer"), prod_meta)
+            except ec.Refused:
+                ex = None
+            run_level = ("input_npz_sha256", "extraction")
             row["normalization_matches"] = bool(
-                isinstance(normalization, dict) and isinstance(norm, dict)
+                isinstance(normalization, dict) and isinstance(norm, dict) and ex is not None
+                and (writer is None or meta.get("writer") == writer)
                 and ec.check_normalization(norm, prod_meta.get("input_npz_sha256"))
-                and {k: v for k, v in norm.items() if k != "input_npz_sha256"}
-                == {k: v for k, v in normalization.items() if k != "input_npz_sha256"}
+                and {k: v for k, v in norm.items() if k not in run_level}
+                == {k: v for k, v in normalization.items() if k not in run_level}
+                and norm["extraction"] == ex
                 and normalization.get("input_npz_sha256", norm["input_npz_sha256"]) == norm["input_npz_sha256"])
             row["pass"] = bool(row["link_matches"] and row["definition_matches"] and row["no_raw_sha"]
                                and row["xtrue_matches"] and row["product_bytes_recorded"]
@@ -854,6 +864,42 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
     # a product the capture wrote that the invocation does not expect FAILS the run (read 1, M6)
     return {"pass": bool(ok and not stray), "n_expected": len(expected), "n_pass": sum(r["pass"] for r in rows),
             "rows": rows, "unexpected_products": stray}
+
+
+FLUX = "Flux"            # s1_assemble.FLUX (s1_assemble.py:55), not imported before the producer scan; a test pins it
+LL5D_ROLES = ("central", "seed", "block", "stat", "toy", "clipmean", "control")      # ll5d_b.ROLES (ll5d_b.py:59)
+
+
+def extraction_of(writer: str, pmeta: dict) -> dict:
+    """Which flux and denominator a product's extraction used, from the product's OWN meta (LR, the director,
+    2026-12-09). Every wrapper but ens_ll5d_b extracts with the --npz's CV flux and denom_nd (``NPZ_EXTRACTION``;
+    s5p_nullexp's own Flux draw reweights only the pseudo-data source, s5p_nullexp.py:11-14). ll5d_b composes
+    universes (fd_1b_mc.compose: the flux is the one Flux universe's phi, the denominator is composed over every
+    universe): a toy's are its recorded ``universes`` (ll5d_b.py:271); a block's or a control's, other than setA_b1,
+    its ``item`` (ll5d_b.py:228-246); central, seed, stat, clipmean and setA_b1 use the --npz's. The Flux universe is
+    the one tag whose prefix before its last "_" is ``FLUX``, the producer's own rule (ll5d_b.py:265); more than one is
+    refused. The role is read from the meta, never the argv; a missing or unknown role is refused."""
+    if writer != "ll5d_b":
+        return dict(ec.NPZ_EXTRACTION)
+    role, item = pmeta.get("role"), pmeta.get("item")
+    if role not in LL5D_ROLES:
+        raise ec.Refused(f"extraction: the product's role {role!r} is not one of ll5d_b's {LL5D_ROLES}")
+    if role == "toy":
+        universes = pmeta.get("universes")
+    elif role in ("block", "control") and item != "setA_b1":
+        universes = [item]
+    else:
+        universes = []
+    if not isinstance(universes, list) or not all(isinstance(t, str) and t for t in universes):
+        raise ec.Refused(f"extraction: the product's universes {universes!r} are not a list of tags")
+    flux = [t for t in universes if t.rpartition("_")[0] == FLUX]
+    if len(flux) > 1:
+        raise ec.Refused(f"extraction: the product names {len(flux)} Flux universes {flux}, not at most one")
+    digests = {k: pmeta.get(k) if universes else None for k in ("flux_table_sha256", "pins_sha256")}
+    ex = {"source": "product-meta", "universes": list(universes), "flux_universe": flux[0] if flux else None, **digests}
+    if not ec.check_extraction(ex):
+        raise ec.Refused(f"extraction: the product's flux table or pins digest is missing or malformed: {digests}")
+    return ex
 
 
 def normalization(npz, mode: "RunMode") -> dict:

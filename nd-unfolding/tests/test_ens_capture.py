@@ -976,10 +976,10 @@ class Normalization(unittest.TestCase):
                                   "ab" * 32)
         want = hashlib.sha256(np.array([1.0, 2.5, 3.25, 4.0], dtype="<f4").tobytes()).hexdigest()
         self.assertEqual(got, {"source": "--npz", "input_npz_sha256": "ab" * 32, "data_pot": 1.75e20,
-                               "n_nucleons": 2.5e30, "flux_sha256": want, "flux_dtype": "<f4", "flux_shape": [2, 2]})
+                               "n_nucleons": 2.5e30, "flux_cv_sha256": want, "flux_cv_dtype": "<f4", "flux_cv_shape": [2, 2], "extraction": ec.NPZ_EXTRACTION})
         self.assertNotEqual(want, hashlib.sha256(flux.astype("<f8").tobytes()).hexdigest())
         self.assertEqual(ec.normalization_of({"flux": np.asfortranarray(flux.astype("<f4")), "data_pot": 1.75e20,
-                                              "n_nucleons": 2.5e30})["flux_sha256"], want)
+                                              "n_nucleons": 2.5e30})["flux_cv_sha256"], want)
         npz = Path(self.tmp.name) / "in.npz"
         np.savez(npz, flux=flux, data_pot=np.float64(1.75e20), n_nucleons=np.float64(2.5e30), MCgen=np.zeros(3))
         self.assertEqual(ec.normalization_of_npz(npz, "ab" * 32), got)
@@ -1003,7 +1003,7 @@ class Normalization(unittest.TestCase):
 
     def test_a_capture_without_one_or_a_product_without_a_digest_refuses(self):
         s5c, s5n = stand_ins()
-        for bad in (None, {}, {**NORM, "extra": 1}, {k: v for k, v in NORM.items() if k != "flux_sha256"}):
+        for bad in (None, {}, {**NORM, "extra": 1}, {k: v for k, v in NORM.items() if k != "flux_cv_sha256"}):
             with self.subTest(bad=bad), self.assertRaisesRegex(ec.Refused, "needs the --npz's normalization"):
                 cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=bad, definition="135")
         for meta, needle in (({"input_npz_sha256": None}, "does not bind"), ({"input_npz_sha256": "07fccc1a"}, "does not bind")):
@@ -1016,6 +1016,64 @@ class Normalization(unittest.TestCase):
         c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", normalization=pinned, definition="135")
         with c.installed(), self.assertRaisesRegex(ec.Refused, "does not bind"):
             writer(s5c, s5n, self.out / "pin", "p.npz", self.inputs)          # the product records NPZ_SHA
+
+    def test_the_extraction_is_derived_from_the_product_meta(self):
+        """LR's settlement (the director, 2026-12-09): which flux and denominator a product's extraction used."""
+        d = {"flux_table_sha256": "f1" * 32, "pins_sha256": "e2" * 32}
+        ex = cap.extraction_of
+        self.assertEqual(ex("s5n_pseudo", {"role": "toy", "universes": ["Flux_7"]}), ec.NPZ_EXTRACTION)
+        for meta, universes, flux in (({"role": "toy", "universes": ["GEANT_Pion_1", "Flux_7"]}, ["GEANT_Pion_1", "Flux_7"], "Flux_7"),
+                                      ({"role": "block", "item": "MaRES_0"}, ["MaRES_0"], None),
+                                      ({"role": "block", "item": "Flux_12"}, ["Flux_12"], "Flux_12"),
+                                      ({"role": "control", "item": "GEANT_Pion_0"}, ["GEANT_Pion_0"], None),
+                                      ({"role": "control", "item": "setA_b1"}, [], None),
+                                      ({"role": "stat", "item": "7"}, [], None),
+                                      ({"role": "central", "item": "T"}, [], None),
+                                      ({"role": "clipmean", "item": "T"}, [], None),
+                                      # a tag that only starts with "Flux" is not a Flux universe (the producer's rule)
+                                      ({"role": "toy", "universes": ["FluxFoo_1", "Flux_3"]}, ["FluxFoo_1", "Flux_3"], "Flux_3")):
+            with self.subTest(meta=meta):
+                got = ex("ll5d_b", {**meta, **d})
+                self.assertEqual(got, {"source": "product-meta", "universes": universes, "flux_universe": flux,
+                                       **(d if universes else {"flux_table_sha256": None, "pins_sha256": None})})
+        for meta, needle in (({"role": "toy", "universes": ["Flux_1", "Flux_2"]}, "2 Flux universes"),
+                             ({"item": "T"}, "role None"), ({"role": "capture", "item": "T"}, "role 'capture'"),
+                             ({"role": "toy"}, "not a list of tags"),
+                             ({"role": "block", "item": "MaRES_0", "flux_table_sha256": None, "pins_sha256": "e2" * 32},
+                              "missing or malformed")):
+            with self.subTest(meta=meta), self.assertRaisesRegex(ec.Refused, needle):
+                ex("ll5d_b", {**d, **meta})
+
+    def test_flux_is_the_producers_flux_tag(self):
+        """ens_capture.FLUX is a copy (no producer import before the scan); it must be s1_assemble.FLUX."""
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        try:
+            import s1_assemble
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(cap.FLUX, s1_assemble.FLUX)
+
+    def test_a_side_whose_extraction_is_not_its_product_s_fails_complete(self):
+        """A side whose extraction names another universe than its product's meta fails its row."""
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "ll5d_b", normalization=NORM, definition="135")
+        meta = {"role": "toy", "item": "all_1", "universes": ["Flux_7", "GEANT_Pion_1"],
+                "flux_table_sha256": "f1" * 32, "pins_sha256": "e2" * 32}
+        with c.installed():
+            writer(s5c, s5n, self.out, "p.npz", self.inputs, meta_extra=meta)
+        args = (self.out, ["p.npz"], {"p.npz": True}, "135")
+        self.assertTrue(complete(*args, written=c.written, writer="ll5d_b")["pass"])
+        row = complete(*args, written=c.written, writer="s5n_pseudo")["rows"][0]          # another wrapper's side
+        self.assertFalse(row["normalization_matches"])
+        s = cap.side_path(self.out / "p.npz")
+        _, side = ec.read_npz_hashed(s)
+        smeta = json.loads(str(side["meta"]))
+        smeta["normalization"]["extraction"].update(universes=["Flux_8", "GEANT_Pion_1"], flux_universe="Flux_8")
+        s.unlink()
+        digest = ec.write_npz_x(s, {**side, "meta": np.array(json.dumps(smeta, sort_keys=True))})
+        row = complete(*args, written=[{**c.written[0], "side_sha256": digest}], writer="ll5d_b")["rows"][0]
+        self.assertEqual((row["normalization_matches"], row["side_bytes_recorded"], row["link_matches"]),
+                         (False, True, True))
 
     def test_a_side_without_it_fails_complete(self):
         s5c, s5n = stand_ins()

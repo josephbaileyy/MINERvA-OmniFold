@@ -592,8 +592,8 @@ class FreeB(unittest.TestCase):
         out = self.root / "free"
         self.assertEqual(self.run_free(out), 0)
         want = {"source": "--npz", "input_npz_sha256": self.npz_sha, "data_pot": 1.25e20, "n_nucleons": 3.5e30,
-                "flux_sha256": hashlib.sha256(np.array([1.0, 1.5, 2.0], "<f8").tobytes()).hexdigest(),
-                "flux_dtype": "<f8", "flux_shape": [3]}
+                "flux_cv_sha256": hashlib.sha256(np.array([1.0, 1.5, 2.0], "<f8").tobytes()).hexdigest(),
+                "flux_cv_dtype": "<f8", "flux_cv_shape": [3], "extraction": ec.NPZ_EXTRACTION}
         (done,) = out.glob("*.done")
         _, run = ec.done_chain(done, ec.sha256_file(done), cap.SCHEMA_DONE)
         self.assertEqual(run["normalization"], want)
@@ -606,7 +606,7 @@ class FreeB(unittest.TestCase):
         C-INPUT pinned, so the run STOPs before the writer."""
         before = ec.normalization_of_npz(self.npz)
         self.npz.write_bytes(npz_bytes(flux=(1.0, 1.5, 2.5)))
-        self.assertNotEqual(ec.normalization_of_npz(self.npz)["flux_sha256"], before["flux_sha256"])
+        self.assertNotEqual(ec.normalization_of_npz(self.npz)["flux_cv_sha256"], before["flux_cv_sha256"])
         calls = []
         mods = self.mods()
         real = mods["s5e_candidate"].main

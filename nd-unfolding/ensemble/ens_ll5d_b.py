@@ -218,7 +218,7 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
                   side_files=c.written,
                   stat_replicas_after=list(mods["ll5d_b"].STAT_REPLICAS)[-1:])
     record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition,
-                                      written=c.written, mode=mode, before=before, normalization=norm)
+                                      written=c.written, mode=mode, before=before, normalization=norm, writer=WRITER)
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
         record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code())
     record["inputs_after"] = mode.recheck_inputs()  # C-INPUT again after the writer's own opens (delta read)

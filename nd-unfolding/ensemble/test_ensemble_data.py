@@ -498,8 +498,8 @@ class DataTests(World, unittest.TestCase):
         self.assertEqual(self.synthetic_attempt(out, "float64"), 0)
         n_flux = len(self.world.inputs["edges"][0]) - 1
         want = {"source": "--npz", "input_npz_sha256": self.world.signal_sha, "data_pot": 1.0, "n_nucleons": 1.0,
-                "flux_sha256": hashlib.sha256(np.ones(n_flux, "<f8").tobytes()).hexdigest(), "flux_dtype": "<f8",
-                "flux_shape": [n_flux]}
+                "flux_cv_sha256": hashlib.sha256(np.ones(n_flux, "<f8").tobytes()).hexdigest(), "flux_cv_dtype": "<f8",
+                "flux_cv_shape": [n_flux], "extraction": data.common.NPZ_EXTRACTION}
         run = json.loads((out / "run.json").read_text())
         self.assertEqual(run["normalization"], want)
         with np.load(out / "product/ensemble-union/data_b-_j-.union.npz", allow_pickle=False) as z:

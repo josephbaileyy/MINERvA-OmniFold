@@ -308,14 +308,20 @@ def check_f(column, dtype: str, rehist, xsec_flat, cells) -> dict:
 
 # ------------------------------------------------------------------------------------------ normalization
 
-NORMALIZATION_FIELDS = frozenset({"source", "input_npz_sha256", "data_pot", "n_nucleons", "flux_sha256", "flux_dtype",
-                                  "flux_shape"})
+NORMALIZATION_FIELDS = frozenset({"source", "input_npz_sha256", "data_pot", "n_nucleons", "flux_cv_sha256",
+                                  "flux_cv_dtype", "flux_cv_shape", "extraction"})
+EXTRACTION_FIELDS = frozenset({"source", "universes", "flux_universe", "flux_table_sha256", "pins_sha256"})
+# The extraction used the --npz's CV flux and denominator (every wrapper but ens_ll5d_b; LR, 2026-12-09).
+NPZ_EXTRACTION = {"source": "--npz", "universes": [], "flux_universe": None, "flux_table_sha256": None,
+                  "pins_sha256": None}
 
 
 def normalization_of(d, input_npz_sha256: str | None = None) -> dict:
     """The extraction's normalization inputs as the --npz holds them (LR's spec, the director, 2026-12-09), for every
-    side file's and run record's meta: ``data_pot``, ``n_nucleons`` and the flux array's sha256 over its little-endian,
-    C-order bytes (with its dtype and shape). ``d`` is the open --npz or the writer's own ``load_inputs`` dict; only
+    side file's and run record's meta: ``data_pot``, ``n_nucleons`` and the --npz's (CV) flux array's sha256 over its
+    little-endian, C-order bytes (with its dtype and shape), named ``flux_cv_*`` so it is never read as the flux an
+    extraction used. ``extraction`` says which flux and denominator the extraction used: the --npz's here
+    (``NPZ_EXTRACTION``); a writer that composes universes replaces it per product (ens_capture.extraction_of). ``d`` is the open --npz or the writer's own ``load_inputs`` dict; only
     these three members are read. ``input_npz_sha256`` binds the values to the file they came from (the C-INPUT pin or
     the recorded digest); with None the caller fills it in. Missing or unreadable members are refused."""
     try:
@@ -328,8 +334,8 @@ def normalization_of(d, input_npz_sha256: str | None = None) -> dict:
     except (KeyError, TypeError, ValueError) as exc:
         raise Refused(f"normalization: the --npz's flux, data_pot or n_nucleons cannot be read "
                       f"({type(exc).__name__}: {exc})") from exc
-    out = {"source": "--npz", "data_pot": data_pot, "n_nucleons": n_nucleons, "flux_sha256": flux_sha,
-           "flux_dtype": little.str, "flux_shape": list(flux.shape)}
+    out = {"source": "--npz", "data_pot": data_pot, "n_nucleons": n_nucleons, "flux_cv_sha256": flux_sha,
+           "flux_cv_dtype": little.str, "flux_cv_shape": list(flux.shape), "extraction": dict(NPZ_EXTRACTION)}
     if input_npz_sha256 is not None:
         if not _is_sha256(input_npz_sha256):
             raise Refused(f"normalization: {input_npz_sha256!r} is not a sha256")
@@ -343,12 +349,26 @@ def normalization_of_npz(path, input_npz_sha256: str | None = None) -> dict:
         return normalization_of(d, input_npz_sha256)
 
 
+def check_extraction(ex) -> bool:
+    """An extraction sub-block is well formed: its exact fields; universes a list of tags; the table and pins digests
+    present exactly when it names universes; its flux universe one of them, or null."""
+    if not isinstance(ex, dict) or set(ex) != EXTRACTION_FIELDS or ex["source"] not in ("--npz", "product-meta"):
+        return False
+    u = ex["universes"]
+    if not isinstance(u, list) or not all(isinstance(t, str) and t for t in u):
+        return False
+    digests = [ex["flux_table_sha256"], ex["pins_sha256"]]
+    named = all(_is_sha256(d) for d in digests) if u else all(d is None for d in digests)
+    return named and (ex["flux_universe"] is None or ex["flux_universe"] in u)
+
+
 def check_normalization(norm, input_npz_sha256) -> bool:
     """A recorded normalization is complete and bound to the product's input digest."""
     return (isinstance(norm, dict) and set(norm) == NORMALIZATION_FIELDS and norm["source"] == "--npz"
             and _is_sha256(norm["input_npz_sha256"]) and norm["input_npz_sha256"] == input_npz_sha256
-            and _is_sha256(norm["flux_sha256"]) and isinstance(norm["flux_shape"], list)
-            and all(isinstance(norm[k], float) for k in ("data_pot", "n_nucleons")))
+            and _is_sha256(norm["flux_cv_sha256"]) and isinstance(norm["flux_cv_shape"], list)
+            and all(isinstance(norm[k], float) for k in ("data_pot", "n_nucleons"))
+            and check_extraction(norm["extraction"]))
 
 
 # ------------------------------------------------------------------------------------------ rerun reproduction

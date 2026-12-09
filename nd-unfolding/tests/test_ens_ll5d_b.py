@@ -63,6 +63,10 @@ JITTER_OFFSET = 100
 ATIME_RC = 8
 
 
+FLUX_TABLE_SHA, PINS_SHA = "f1" * 32, "e2" * 32
+TOY_UNIVERSES = ("Flux_7", "GEANT_Pion_1")
+
+
 def make_mods(atime=False, bad_jitter=False):
     s5c, s5n = tc.stand_ins()
     inputs = tc.make_inputs(n=8_000)
@@ -86,7 +90,10 @@ def make_mods(atime=False, bad_jitter=False):
             name = f"ll5d_{a.truth}_{a.role}_{it}.npz"
             if (out / name).exists():
                 continue                                   # ll5d_b.py:310-311
-            extra = {"truth": a.truth, "role": a.role, "item": it, "code_sha256": {"ll5d_b.py": "x"}}
+            extra = {"truth": a.truth, "role": a.role, "item": it, "code_sha256": {"ll5d_b.py": "x"},
+                     "flux_table_sha256": FLUX_TABLE_SHA, "pins_sha256": PINS_SHA}   # ll5d_b.py:317
+            if a.role == "toy":                            # the draw's universes (ll5d_b.py:271): one Flux universe
+                extra["universes"] = list(TOY_UNIVERSES)
             if a.role == "stat":
                 b = int(it)
                 if b not in mod.STAT_REPLICAS:             # ll5d_b.py:255, read at call time
@@ -128,6 +135,12 @@ class Wrapper(unittest.TestCase):
         self.assertTrue(rec["complete"]["pass"])
         self.assertEqual(len(rec["side_files"]), 2)
         self.assertEqual(seen, [tuple(range(1, 51))])     # no override for a non-stat role
+        # LR's settlement (2026-12-09): a toy's side records the flux its extraction used, from the product's meta
+        for entry in rec["side_files"]:
+            _, side = cap.ec.read_npz_hashed(out / cap.SIDE_DIR / entry["side"])
+            ex = json.loads(str(side["meta"]))["normalization"]["extraction"]
+            self.assertEqual(ex, {"source": "product-meta", "universes": list(TOY_UNIVERSES), "flux_universe": "Flux_7",
+                                  "flux_table_sha256": FLUX_TABLE_SHA, "pins_sha256": PINS_SHA})
 
     def test_stat_le_50_no_override(self):
         mods, seen = make_mods()
