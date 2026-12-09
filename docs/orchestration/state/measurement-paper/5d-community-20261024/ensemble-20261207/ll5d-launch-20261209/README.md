@@ -21,13 +21,14 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz) |
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
-| `test_ll5d_launch.py` | the driver's gates on its run path (45 tests) |
-| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (41 tests) |
+| `test_ll5d_launch.py` | the driver's gates on its run path (46 tests) |
+| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (45 tests) |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
 | `launcher-vs-repilot.diff` | the committed whole-file diff of `connect_repilot.sh` against `connect_ll5d.sh` (script pins normalized) |
 | `a3-comparator/` | A3's comparator (af09d830a) against HEAD's: AST closure, committed `expected/*.diff`, a differential matrix (5 tests), and `mutants_a3.py`, `mutants-a3.txt` |
 | `read-codex-school-1/` | the codex-school read of the drivers, committed unread, and `DISPOSITIONS.txt` |
+| `read-codex-school-2/` | the delta read (B1, B2, M4, M5; the last read), committed unread, and `DISPOSITIONS.txt` with the residuals |
 
 ## The class table is regenerated, not committed
 
@@ -94,8 +95,8 @@ real argv on real inputs, and record rc 0 in a receipt.
   the submit GO names its sha. The director ruled this on 2026-12-09, and the plan has no `debug_run` gate:
   `check_plan` refuses a plan whose gates are not exactly `ll5d_pilot_part`, `a3_binding`, `a2_binding`,
   `rerun_class_pass`.
-- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 57 of 57,
-  `mutants-scripts.txt` 61 of 61, `a3-comparator/mutants-a3.txt` 12 of 12.
+- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 66 of 66,
+  `mutants-scripts.txt` 77 of 77, `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the
 table step and one member per wrapper kind, with a time limit of at most 30 min, in a fresh namespace, at the SAME
