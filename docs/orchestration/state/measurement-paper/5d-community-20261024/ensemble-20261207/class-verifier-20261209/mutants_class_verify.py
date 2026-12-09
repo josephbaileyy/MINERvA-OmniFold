@@ -1,7 +1,7 @@
 """Mutants of the class verifier: each removes or weakens one check; test_ensemble_class_verify.py must fail on every
 one.
 
-    python3 -B mutants_class_verify.py [--out mutants-class-verify.txt]
+    python3 -B mutants_class_verify.py [--out mutants-class-verify.txt] [--jobs 1] [--only V19 V35 ...]
 
 It works on MIRRORS, never the live tree: a temp directory holding a copy of this package at its repo path, the
 worktree's .git file (the roster test reads the roster with `git show HEAD:`), and a symlink to the repo's
@@ -142,11 +142,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=HERE / "mutants-class-verify.txt")
     ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--only", nargs="+", help="run only these mutants (their first token, e.g. V19)")
     a = ap.parse_args(argv)
+    chosen = [m for m in MUTANTS if not a.only or m[0].split()[0] in a.only]
+    if a.only and len(chosen) != len(set(a.only)):
+        ap.error(f"--only names {sorted(set(a.only) - {m[0].split()[0] for m in chosen})}, which are not mutants")
     head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
     st = subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", "."], capture_output=True, text=True,
                         check=True)
-    lines, survived = [f"HEAD {head.stdout.strip()} package porcelain=[{st.stdout.strip()}]"], 0
+    only = f" only={' '.join(a.only)}" if a.only else ""
+    lines, survived = [f"HEAD {head.stdout.strip()} package porcelain=[{st.stdout.strip()}]{only}"], 0
     with tempfile.TemporaryDirectory(prefix="classver-mut-") as tmp:
         tmp = Path(tmp)
         ok, info = run(mirror(tmp / "base"))
@@ -156,11 +161,11 @@ def main(argv=None):
             a.out.write_text("\n".join(lines) + "\n")
             return 2
         with ThreadPoolExecutor(a.jobs) as pool:
-            for name, ok, info in pool.map(lambda im: one(tmp, *im), enumerate(MUTANTS)):
+            for name, ok, info in pool.map(lambda im: one(tmp, *im), enumerate(chosen)):
                 survived += ok is not False
                 lines.append(f"{name}: {'NOT APPLIED' if ok is None else 'SURVIVED' if ok else 'killed'}  {info}")
                 print(lines[-1], flush=True)
-    lines.append(f"mutants={len(MUTANTS)} survived_or_unapplied={survived}")
+    lines.append(f"mutants={len(chosen)} survived_or_unapplied={survived}")
     a.out.write_text("\n".join(lines) + "\n")
     print(lines[-1])
     return 1 if survived else 0

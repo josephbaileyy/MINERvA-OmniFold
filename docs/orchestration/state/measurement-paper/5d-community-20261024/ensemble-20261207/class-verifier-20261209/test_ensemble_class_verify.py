@@ -258,6 +258,7 @@ class Complete(Base):
         rep.write_text("{}")
         r, _ = self.f.run(report=rep, fresh=False)
         self.assertEqual(r.returncode, 2)
+        self.assertIn("REFUSED: Refused: ", r.stderr)              # refused before any read, not by open("x")
         self.assertIn("exists", r.stderr)
         self.assertEqual(rep.read_text(), "{}")
 
@@ -332,6 +333,18 @@ class MemberFailures(Base):
         rows[1]["side_sha256"] = "d" * 64
         self.f.write(rows=rows)
         self.failed("not the manifest's")
+
+    def test_an_a_marker_under_another_name_fails(self):
+        """B2 (run 3, V35): an (A) member's marker must be publish_verdict's ensemble_data.done; the same bytes under
+        another name are not its layout."""
+        src = self.out() / data.DONE
+        moved = self.out() / "other.done"
+        moved.write_bytes(src.read_bytes())
+        src.unlink()
+        rows = [dict(r) for r in self.f.rows]
+        rows[1].update(done="lat_E1_b-_j-/other.done", done_sha256=sha(moved.read_bytes()))
+        self.f.write(rows=rows)
+        self.failed(f"an (A) done marker is {data.DONE}, not other.done")
 
     def test_files_altered_after_their_record_fail(self):
         """A side file or product changed after the job (the director's binding requirement, 2026-12-09): its bytes
