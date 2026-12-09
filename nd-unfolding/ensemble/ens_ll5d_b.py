@@ -53,6 +53,9 @@ A2_IDS = tuple(range(1, 2001))
 LL5D_IDS = tuple(range(1, 51))
 XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")     # roles note §1; stat and control write none
 RC_STOP = 9
+READ_FILES = ("npz", "bkg", "pins", "flux-constraint", "flux-table", "manifest", "clip-prep")
+READ_DIRS = ("bank", "detector-dir", "prep")         # --prep is F1's prep DIRECTORY (fd_1b_toys.py:466; LR's review)
+READ_ARGS = READ_FILES + READ_DIRS
 
 
 def parse_writer_argv(argv: list[str]) -> argparse.Namespace:
@@ -62,6 +65,8 @@ def parse_writer_argv(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(add_help=False)
     for k in ("--truth", "--role", "--items", "--out"):
         p.add_argument(k, required=True)
+    for k in READ_ARGS:                                  # C-INPUT's reads (ll5d_b.py _world_args, --clip-prep)
+        p.add_argument(f"--{k}", type=Path)
     a, _ = p.parse_known_args(argv[1:])
     a.item_list = a.items.split(",")
     if len(set(a.item_list)) != len(a.item_list):
@@ -148,7 +153,7 @@ def stat_meta_checks(out: Path, a, ll5d_mod, jitter_offset: int) -> dict:
     return {"pass": bool(ok and one_code), "one_code_sha256": one_code, "rows": rows}
 
 
-def load_modules(producer_repo: Path) -> dict:
+def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
     """The real writer modules FROM THE PRODUCER CHECKOUT (rev 4 deploy rule), with the identity checks the capture
     relies on (as ess_capture's) and the module-origin check."""
     dirs = cap.producer_first(producer_repo, ("nd-unfolding",))
@@ -166,24 +171,40 @@ def load_modules(producer_repo: Path) -> dict:
         raise ec.Refused("ll5d_b / fd_1b_mc import another s5n_pseudo module object")
     mods = {"ll5d_b": ll5d_b, "ll5d": ll5d, "mc": fd_1b_mc, "s5c_unfold": s5c_unfold, "s5n_pseudo": s5n_pseudo,
             "s5p_numerics": s5p_numerics, "flat_index": s5e_trace.flat_index}
-    mods["_module_origins"] = cap.check_module_origins(dirs, mods)
+    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
     mods["_producer_dirs"] = dirs
     return mods
 
 
+def preflight(argv: list[str], mode: cap.RunMode, producer_repo: Path) -> dict | None:
+    """``mode.guard`` with run()'s own arguments, before any producer module is imported (read 1, B2b)."""
+    a = parse_writer_argv(argv)
+    names = [f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list]
+    return mode.guard(producer_repo, cap.code_digests({"ens_ll5d_b.py": Path(__file__).resolve()}), argv, names)
+
+
 def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs: list[Path] | None = None,
-        producer_repo: Path | None = None, *, definition: str) -> int:
+        producer_repo: Path | None = None, *, definition: str, mode: cap.RunMode | None = None) -> int:
     a = parse_writer_argv(argv)
     out = Path(a.out)
     cap.require_new_out(out)
     plan = a2_plan(a, argv, reference_argv)
-    guard = cap.guard_or_refuse(code_refs, producer_repo)
-    c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER,
-                         {"ens_ll5d_b.py": Path(__file__).resolve()}, definition=definition)
+    names = [f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list]
+    mode = mode or cap.RunMode({"definition": definition}, code_refs, writer=WRITER, role=a.role)
+    extra = {"ens_ll5d_b.py": Path(__file__).resolve()}
+    guard = mode.guard(producer_repo, cap.code_digests(extra), argv, names)
+    inputs = mode.check_inputs(files={getattr(a, k.replace("-", "_")): k for k in READ_FILES},
+                               dirs={getattr(a, k.replace("-", "_")): k for k in READ_DIRS})
+    mode.expect_recorded({"input_npz_sha256": a.npz, "bkg_dump_sha256": a.bkg})
+    norm = cap.normalization(a.npz, mode)      # the --npz's data_pot, n_nucleons, flux: read once
+    c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER, extra,
+                         definition=definition, side_meta_extra=mode.side_meta_extra(), normalization=norm)
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "a2": plan, "definition": definition,
               "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
-              "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard}
+              "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard,
+              **mode.record(), "input_check": inputs, "normalization": norm}
+    before = cap.npz_listing(out)          # complete() fails a new npz it does not expect
     rc, refused = None, None
     try:
         with a2_override(mods["ll5d_b"], plan), c.installed():
@@ -196,18 +217,24 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
     record.update(writer_rc=rc, atime_moved=bool(rc is not None and rc & atime_rc), refused=refused,
                   side_files=c.written,
                   stat_replicas_after=list(mods["ll5d_b"].STAT_REPLICAS)[-1:])
-    names = [f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list]
-    record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition)
+    record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition,
+                                      written=c.written, mode=mode, before=before, normalization=norm, writer=WRITER)
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
-        record["module_origins_after"] = cap.module_origins(mods["_producer_dirs"], {})
-    if a.role == "stat" and a.truth != "data":
-        record["stat_meta"] = stat_meta_checks(out, a, mods["ll5d"], mods["mc"].JITTER_OFFSET)
-    rec_path = out / cap.SIDE_DIR / f"RUN-{a.truth}-{a.role}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
-    rec_path.parent.mkdir(parents=True, exist_ok=True)
-    ec.write_json_atomic(rec_path, record)
+        record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code())
+    record["inputs_after"] = mode.recheck_inputs()  # C-INPUT again after the writer's own opens (delta read)
+    if a.role == "stat" and a.truth != "data":       # never reopens a product complete() failed (delta read)
+        if not record["complete"]["pass"]:
+            record["stat_meta"] = {"pass": False, "skipped": "complete() failed"}
+        else:
+            try:
+                record["stat_meta"] = stat_meta_checks(out, a, mods["ll5d"], mods["mc"].JITTER_OFFSET)
+            except Exception as exc:
+                record["stat_meta"] = {"pass": False, "error": f"{type(exc).__name__}: {exc}"}
+    rec_name = f"RUN-{a.truth}-{a.role}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
     ok = (refused is None and rc is not None and (rc & ~atime_rc) == 0 and record["complete"]["pass"]
           and record.get("stat_meta", {"pass": True})["pass"]
-          and record.get("module_origins_after", {"pass": True})["pass"])
+          and record.get("module_origins_after", {"pass": True})["pass"] and record["inputs_after"]["pass"])
+    ok = cap.finish_run(out, rec_name, record, ok, names)
     print(json.dumps({"ens_ll5d_b": "PASS" if ok else "STOP", "writer_rc": rc, "atime_moved": record["atime_moved"],
                       "complete": f"{record['complete']['n_pass']}/{record['complete']['n_expected']}",
                       "refused": refused}), flush=True)
@@ -229,14 +256,16 @@ def rerun_check_dir(remade: Path, saved: Path, manifest: Path, pins_pair: tuple[
         name, sha = line.split("\t")[:2]
         want[name] = sha
     rows, ok = [], True
-    for p in sorted(Path(remade).glob("ll5d_*.npz")):
-        if p.name not in want:
-            continue
+    names, member_set = cap.rerun_member_set(remade, want, "ll5d_*.npz")   # exactly the manifest's products (A3 §6)
+    for name in names:
+        p = Path(remade) / name
         res = cap.rerun_check(p, Path(saved) / p.name, want[p.name], per_run_symmetric=True,
                               pins_pair=pins_pair, relocation_verdict=relocation_verdict)
         rows.append({"product": p.name, **res})
         ok &= res["pass"]
-    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows), "n_checked": len(rows), "rows": rows}
+    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows and not member_set["missing"]
+                                                     and not member_set["extra"]),
+            "n_checked": len(rows), "member_set": member_set, "rows": rows}
 
 
 def main(argv=None) -> int:
@@ -251,13 +280,15 @@ def main(argv=None) -> int:
         except ValueError as exc:
             print(f"{exc}\nrun {cap.RUN_USAGE} [--stat-reference-argv F] -- unfold <ll5d_b argv>", file=sys.stderr)
             return 2
-        sra = opts.get("stat_reference_argv")
-        ref = json.loads(Path(sra).read_text()) if sra else None
         try:
-            return run(wargv, ref, load_modules(opts["producer_repo"]), refs, opts["producer_repo"],
-                       definition=opts["definition"])
-        except ec.Refused as exc:
-            print(json.dumps({"ens_ll5d_b": "STOP", "refused": str(exc)}), flush=True)
+            sra = opts.get("stat_reference_argv")
+            ref = json.loads(Path(sra).read_text()) if sra else None
+            mode = cap.RunMode(opts, refs, writer=WRITER, role=parse_writer_argv(wargv).role)
+            preflight(wargv, mode, opts["producer_repo"])
+            mods = load_modules(opts["producer_repo"], pinned=mode.pinned_code())
+            return run(wargv, ref, mods, refs, opts["producer_repo"], definition=opts["definition"], mode=mode)
+        except cap.STOP_ERRORS as exc:
+            print(json.dumps({"ens_ll5d_b": "STOP", "refused": cap.refusal(exc)}), flush=True)
             return RC_STOP
     p = argparse.ArgumentParser(prog="ens_ll5d_b")
     sub = p.add_subparsers(dest="cmd", required=True)

@@ -10,6 +10,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,25 @@ import ens_pvl_unfold as wp  # noqa: E402
 import ens_s5p_nullexp as wn  # noqa: E402
 import ensemble_common as ec  # noqa: E402
 import test_ens_capture as tc  # noqa: E402
+
+
+# The binding (code guard, C-SAMECODE) is tested in test_code_guard.py and test_ens_capture_refree.py. These capture
+# tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
+# (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
+_UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+# The wrappers read the --npz's normalization before the writer; these suites' --npz paths are argv strings, not
+# files. The read itself, and its binding, are tested in test_ens_capture and test_ens_capture_refree.
+_NO_NPZ = mock.patch.object(cap, "normalization", lambda npz, mode: tc.NORM)
+
+
+def setUpModule():
+    _UNBOUND.start()
+    _NO_NPZ.start()
+
+
+def tearDownModule():
+    _UNBOUND.stop()
+    _NO_NPZ.stop()
 
 
 # ---------------------------------------------------------------------------------------------- s5p_nullexp
@@ -54,7 +74,7 @@ def nullexp_mods(displace_true_xsec=False):
             x_true = s5n.true_xsec(inputs, np.ones(r.size, bool), r)                     # via build_pseudo
             xs, _ = s5c.unfold(inputs, "deterministic", 42, 1, 5)                        # via unfold_one
             st |= s5n.write_product(t, {"xsec_flat": np.asarray(xs).ravel(), "xtrue_flat": np.asarray(x_true).ravel()},
-                                    {"schema": "s5p-null-experiment/1", "alternative": None,
+                                    {"schema": "s5p-null-experiment/1", "alternative": None, "input_npz_sha256": tc.NPZ_SHA,
                                      "hypothesis": {"path": a.hypothesis, "sha256": "ab"}})
         return st
     return {"writer": types.SimpleNamespace(main=main), "s5n_pseudo": s5n, "s5c_unfold": s5c,
@@ -133,6 +153,29 @@ class NullExp(unittest.TestCase):
         res = wn.rerun_check_dir(remade, saved, man)
         self.assertTrue(res["pass"])
         self.assertEqual(res["n_checked"], 3)
+        self.assertEqual(res["member_set"], {"missing": [], "extra": []})
+
+    def test_rerun_check_needs_exactly_the_manifests_products(self):
+        """A3 §6: the remade directory holds exactly the manifest's products. One missing, one extra, or both,
+        fails, even though every product that IS in both passes."""
+        saved, remade = self.root / "saved", self.root / "remade"
+        self.assertEqual(wn.run(nargv(saved), nullexp_mods(), definition="135"), 0)
+        self.assertEqual(wn.run(nargv(remade), nullexp_mods(), definition="135"), 0)
+        rows = [f"{p.name}\t{ec.sha256_file(p)}\n" for p in sorted(saved.glob("*.npz"))]
+        names = [r.split("\t")[0] for r in rows]
+        man = self.root / "m.tsv"
+        man.write_text("".join(rows[:2]))                                     # the remade dir holds one more
+        res = wn.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["n_checked"], res["member_set"]),
+                         (False, 2, {"missing": [], "extra": [names[2]]}))
+        man.write_text("".join(rows))
+        (remade / names[0]).unlink()                                          # one missing
+        res = wn.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [names[0]], "extra": []}))
+        (remade / "cal_sJ_s999.npz").write_bytes(b"x")                        # and one extra
+        res = wn.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["member_set"]),
+                         (False, {"missing": [names[0]], "extra": ["cal_sJ_s999.npz"]}))
 
     def test_flags_parsed_with_equals(self):
         a = wn.parse_writer_argv(nargv(self.root / "o", "--mc-fraction=quarter"))
@@ -177,7 +220,7 @@ def pvl_mods(two_loops=False):
         arrays = {"xsec_flat": np.asarray(xs).ravel(), "shape": np.array(xs.shape)}
         if x_true is not None:
             arrays["xtrue_flat"] = np.asarray(x_true).ravel()
-        return s5n.write_product(Path(a.out), arrays, {"schema": "pvl-unfold/1", "ratio_file": a.ratio,
+        return s5n.write_product(Path(a.out), arrays, {"schema": "pvl-unfold/1", "ratio_file": a.ratio, "input_npz_sha256": tc.NPZ_SHA,
                                                        "ratio_sha256": "cd"})
     w.main = main
     return {"writer": w, "pvl_lib": L, "s5n_pseudo": s5n, "s5c_unfold": s5c, "flat_index": tc.flat_index}
@@ -241,6 +284,17 @@ class Pvl(unittest.TestCase):
         man = self.root / "m.tsv"
         man.write_text(f"x.npz\t{ec.sha256_file(a_out)}\n")
         self.assertTrue(wp.rerun_check_dir(b_out.parent, a_out.parent, man)["pass"])
+        (b_out.parent / "y.npz").write_bytes(b"x")                           # an extra product: fails
+        res = wp.rerun_check_dir(b_out.parent, a_out.parent, man)
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [], "extra": ["y.npz"]}))
+        (b_out.parent / "y.npz").unlink()
+        (b_out.parent / "d.npz").mkdir()                                     # not a regular file: refused
+        with self.assertRaises(ec.Refused):
+            wp.rerun_check_dir(b_out.parent, a_out.parent, man)
+        (b_out.parent / "d.npz").rmdir()
+        man.write_text(f"x.npz\t{ec.sha256_file(a_out)}\nz.npz\t{'0' * 64}\n")   # a missing one: fails
+        res = wp.rerun_check_dir(b_out.parent, a_out.parent, man)
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": ["z.npz"], "extra": []}))
 
     def test_existing_out_refused(self):
         out = self.root / "p" / "x.npz"

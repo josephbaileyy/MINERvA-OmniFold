@@ -1,0 +1,290 @@
+# ENSEMBLE §8 lateral re-dump package (ens-build, 2026-12-09)
+
+This package implements §8 of ENSEMBLE-DECLARATION.md (rev 4.4). **Nothing here has run.**
+
+Running it needs these, in order:
+1. this package merged at M;
+2. the director's GO naming `connect_latredump.sh`'s sha256, the mode and M;
+3. a separate, unpiped cert check;
+4. a fresh cov2d ack (window token), for the path list below.
+
+The ten lateral-endpoint dumps were deleted on 2026-09-27 (§8). This package re-makes them from the CFS copies of the
+ten merged ROOT files, re-unfolds each under the data wrapper, and repeats the re-unfolds on another node:
+
+| job | account, node | TL | what |
+|---|---|---|---|
+| `enslat_dump` | `m3246`, 1 CPU node `--exclusive` | 01:15 | ten `s5p_input_dumps.py lateral` dumps, in waves of ≤ 4 `srun --exact -n1 -c 64 --mem 110G`; tests (i)–(iii) |
+| `enslat_main` | `m3246_g`, 1 GPU node `--exclusive` | 01:30 | ten kinematics tables (`--make-table`), then the ten re-unfolds under `ensemble_data.py`, waves of ≤ 4 `-c 32 --mem 56G`; test (iv) |
+| `enslat_repeat` | `m3246_g`, 1 GPU node, **not the main job's node** | 01:30 | the ten re-unfolds again; C-REPEAT |
+
+Each job waits for the one before it (`afterany`), and each pass refuses at once unless its predecessor's record
+is a PASS over the same table.
+
+## The binding tests, as §8 states them
+
+- **(i)** The dumper exits 0. It does so only after its own CV checks (`same("measured …")` and `same("flux", …)`,
+  `s5p_input_dumps.py:164-166`). The digests it prints must equal the measured ones, and the background npz's meta
+  must name the new signal npz.
+- **(ii)** The new signal npz sha256 against the latunf pin (`s3-latunfold-tasks.tsv:2-11 --expect-npz-sha256`):
+  **measured and reported (`test_ii.equal`), never required.**
+- **(iii)** The background npz sha256 against its pin. It is expected to differ (its meta holds the omnifile path and
+  the seconds), so it is reported and bound by (iv).
+- **(iv)** The wrapper's verdict is PASS and its C-BIND passed: `xsec_flat` and `shape` bit for bit against the
+  committed `s1/readout/s1_assembly/lat_<E>_b-_j-.npz`. The only input pins it relaxed are the lateral class's
+  (`input_npz_sha256`, `bkg_dump_sha256`), and each is now exactly the measured digest.
+- **C-REPEAT** (declaration §6). The main job's tables and argv files are re-hashed. Each product pair passes
+  `ensemble_common.check_rerun`, and every column and side file is equal bit for bit. Two distinct jobs, on two
+  distinct nodes.
+
+A failed endpoint is reported, never repaired or retried. Exit 0 means all passed; 2 means a refusal before work;
+3 means a failed endpoint.
+
+## Decisions this package rests on
+
+- **F1, the `--mcfile`** (the director, 2026-12-09). The dumper's default (`s5p_input_dumps.py:202`, the same line
+  at the producer) is `INPUTS.tsv:733` (`runEventLoopMC_MEFHC.root`, 5,143 B, `d40aea69…`). Its pscratch original
+  is cov2d-protected, so the package reads the CFS copy that
+  `fd/receipts-ref-c2c1/step2/stage/stage.json` verifies at the same digest (cov2d, 2026-12-09).
+- **F2, the code** (the director, 2026-12-09). The producer is `c1cba7bfb214a82abde5580c72c9ef3c4704e73f`, the deploy
+  of `s3-cpu.q` that ran nine of the ten historical dumps (job 58939604, 2026-09-27). It reproduces every `.py`
+  digest the ten lateral references record, and it holds the wrapper's ess `CODE_SHA` pins (`s5p_stage1_inspect`,
+  `s5e_trace`, `xsec_nd`). The dumper's `lateral()` path is the same at `0d624616`, `c1cba7bf` and main.
+- **The CFS read** (cov2d, 2026-12-09). The ten active ROOT files are not protected, and a direct compute × CFS read
+  is not forbidden. So the dump steps read them in place: no 539 GB stage. Each step records a before/after
+  `os.stat` of its source (`source_atime_moved`), as cov2d recommends: a record, not a gate. login × CFS is never
+  used, and the preflight never touches CFS.
+- **`--cv-npz`**: the staged copy `…/ensemble-stage-20261208/inputs/of_inputs_5d.npz` (`07fccc1a…`). Its receipt
+  row (`staging-20261208/run-20261208T094415Z/c.out`) gives the size and mtime_ns the preflight checks by `lstat`.
+  The pscratch original is protected.
+
+## Files
+
+| file | what |
+|---|---|
+| `make_latredump_tables.py` | writes `tables/latredump.json` from files committed at `--commit` only (`git show`). It refuses unless: the dump and latunf task lines have exactly the recorded operands; the CFS, merged-input and inventory sha256s agree; the `--mcfile` default, INPUTS row and stage record agree; the receipt row, roster row, references and code set agree; and no path lies under the fence |
+| `run_latredump.py` | the job driver: preflight, dump, dump-one, main, repeat (its docstring states each) |
+| `sbatch_latredump.sh` | the job script. It checks the deploy (the wrapper is clean at M and its bound blobs match; exactly one clean producer worktree), the main job's exclusion of its node from the repeat job, the environment (Python 3.11; `import ROOT` on the dump pass), and then runs the driver |
+| `latredump_login.sh` | the login submit (the gates below) |
+| `latredump_fetch.sh` | the login fetch. It is read-only: job ids, sacct, logs, the run records, `c-repeat.json`, per-endpoint records, and a manifest. No npz |
+| `connect_latredump.sh` | the laptop launcher: `pilot-20261208/connect_pilot.sh` with names-only changes (a test enforces the diff) |
+| `fill_pins.py` | fills, or `--check`s, the table pin, the producer and the bound blobs in the login script, and the two script digests in the launcher |
+| `test_latredump.py`, `mutants_latredump.py` | the tests (67), and the mutants each of which they must kill (118: the 96-run's set, plus 22 for the delta read and cov2d's two reviews, with 13 re-anchored; `--only` runs a subset) |
+| `mutants-latredump.txt` | run 1, at `40d20ecf` (35 tests): baseline PASS, 62 of 81 killed, 19 survived. Each line names the tests that failed |
+| `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. The full 96-mutant run at the final head is GO from the director (one process, nice 19, load < 12) |
+| `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run below |
+| `mutants-latredump-96.txt` (`-96-head.txt`) | all 96 mutants at `7413dea8` (53 tests), after read 1's fixes: baseline PASS, 93 of 96 killed; R37, R38 and R39 SURVIVED |
+| `mutants-latredump-96-survivors.txt` (`-survivors-head.txt`) | R37–R39 re-run at `86045f32` (54 tests), after the tests were strengthened: baseline PASS, 3 of 3 killed, each by its intended test |
+| `mutants-latredump-final35.txt` (`-final35-head.txt`) | the 35 mutants new or re-anchored since the 96-run, at `fa1f8277` (67 tests; the director's GO, one job, nice 19): baseline PASS, 35 of 35 killed. R38, R41, R45, R51 and R53 (a read past `open_input`) are killed by `test_every_read_goes_through_open_input` alone, which is that test's purpose |
+| `binding-delta.txt` | the receipt-binding inventory delta, 192 → 203, and the dumper's revision pin, with their power tests |
+
+## After codex-school read 1 (`read-codex-school-1/`, at `c36758aa`: NOT READY)
+
+1. **BLOCKER, login preflight touches CFS.** A path under `/global/cfs`, the table's CFS directory or the `--mcfile`
+   is fenced by its spelling only in the preflight (no realpath, stat or open); `dump-one` fences it again with
+   realpath on the compute node. Test: `test_the_login_preflight_never_looks_up_a_cfs_path`; mutants R36, R37.
+2. **BLOCKER, bitwise C-BIND.** (iv) requires the wrapper's PASS with `captured_equals_remade` and
+   `captured_shape_equals_remade` true, relaxed pins EXACTLY the lateral pins that changed (each committed → measured),
+   AND the driver's own comparison of the one product's `xsec_flat` and `shape` with the committed reference (dtype,
+   shape, bytes). Test: a product one ULP off with the wrapper saying PASS fails (`FAKE_ULP`); mutants R11–R14, R32, R39.
+3. **MAJOR, shell gates fail open.** The squeue and sacct filters' own status is checked; both iris fields must be
+   numbers; a failed `scancel` is reported, never `cancelled`; the fetch never prints an empty digest (FETCH-ERROR,
+   rc 3). An unreadable cert gives −1 s and the connect refuses (exit 4, tested). Mutants L7, L8, L20–L22, F1, F2.
+   **Residual, not fixed:** the launcher's `certleft` still reads `ssh-keygen -L` through a pipe, so an ssh-keygen that
+   fails AFTER printing a parseable `Valid:` line passes. The launcher is line-for-line the pilot's (a test enforces
+   it). The line is printed only from a cert ssh-keygen parsed, and the gate it feeds is the cert's own expiry.
+4. **MAJOR, repeat after a failed main.** The repeat refuses before any GPU work unless the main record is a PASS
+   (pass_all, every step rc 0 and (iv) PASS). The main job reads back its exclusion from the repeat job (expanded
+   with `scontrol show hostnames`); if the update fails or the read-back lacks its node, it cancels the repeat
+   (`STOP-REPEAT`). Mutants R35, J7, J8.
+5. **MAJOR, paths opened without a fence at use.** `dump-one` fences every path it touches, with realpath; its argv
+   must be `lateral` with exactly the pinned source, `--cv-npz`, `--mcfile` and outputs (also checked at preflight, by
+   spelling). Main lstats each dump output (a regular file) and fences it before hashing. Mutants R33, R34, R37, R38.
+6. **MINOR, fetch digest.** As 3.
+- **The 96-run's survivors (R37–R39), fixed at `86045f32`.**
+  - R37: the realpath-fence test asserted only "protected" in the error, which a failed read of the path
+    `.../into-protected/...` also carried. It now asserts the fence's own refusal, and that the row has no
+    `fence_checked` or `source_before`.
+  - R38: no test made a dump output resolve into the fence. `test_dump_outputs_are_fenced_with_realpath_before_they_are_opened`
+    links the dumps directory into a protected path (dangling, so nothing is made under cov2d's real roots).
+    The main pass must refuse with the fence's message, rc 2.
+  - R39: the fake wrapper's shape flag was always true. `FAKE_WRAP_SHAPE` sets it false for one endpoint, and
+    test (iv) must fail exactly that endpoint.
+- **Q4, G8.** It was killed only by an IndexError. `test_a_duplicated_roster_row_refuses` now kills it by a FAIL of
+  the refusal itself.
+
+## After codex-school delta read 2 (`read-codex-school-2/`, at `c44694e7`: NOT READY) and cov2d's two fence reviews
+
+The delta read found two BLOCKERs and three lesser defects (fixed at `34f8cf2d`). cov2d's review of that fix found one
+BLOCKER and two MAJORs (fixed at `5bd6270b`), and its re-review found two more defects (fixed at `6df31554`). cov2d
+reproduced each of its findings. The design that came out of the three rounds:
+
+- **One path resolution: `walk`.** It is used IN PLACE of `realpath` and `resolve()`:
+  - It resolves one component at a time, checking each spelling against the CFS prefixes BEFORE that component is
+    lstat-ed.
+  - It reads a link (`readlink`, never followed) and walks its target the same way.
+  - Past a missing component it goes on by spelling alone, with no lookup, still refusing a CFS spelling. Python's
+    `realpath` steps over a missing component and looks up what follows; cov2d's fixture was
+    `missing/../../<CFS>/x`.
+  - Any `..` component in a path it is given is refused (`no_dotdot`): abspath collapses `..` by spelling, while the
+    kernel resolves the links before it.
+  - A relative path is joined to the working directory, never collapsed.
+  - CFS has two spellings, `/global/cfs` and NERSC's read-only DVS mount `/dvs_ro/cfs`. **Open:** whether any other
+    CFS alias is visible on a login node is not confirmed. A second mount point is caught only by its spelling.
+- **One way to open a file: `open_input`.** It works in this order:
+  1. the fence and the `.tape` rule on the path's spelling and on its walk;
+  2. no link in the final position;
+  3. every component present;
+  4. `lstat` regular;
+  5. `os.open(O_NOFOLLOW)` and `fstat` regular.
+
+  It covers every read, at login and on the compute nodes:
+  - the table, the fence, the dumper and code set, the roster and references, and the checkout files;
+  - the CV receipt (the walk's own `lstat`);
+  - the CFS sources on the compute node, the dumper log and the bkg meta;
+  - the dump records and the pass records;
+  - the record-named argv and table paths, which must also lie under the main pass's root;
+  - the made tables, the products, the reference, and C-REPEAT's npz and side files.
+
+  `test_every_read_goes_through_open_input` (AST) fails on any other read form in `run_latredump.py`, and on
+  `realpath` or `resolve()` in the login code.
+- **A directory is checked before it is listed.**
+  - `<E>` passes `checked_dir` (fenced, not a link, a directory) before `run.json` or a product is read.
+  - A pattern's directory part must be literal, and passes `checked_dir` before anything in it is listed. Only the
+    final component is globbed, inside the walked directory. Before this, a linked `product/ensemble-columns` was
+    listed behind a `.tape` link before the open refused it.
+- **cov2d's OK at `6df31554`, with two MINORs, hardened at the next commit.** A pattern may not start with `/` (it
+  would escape its pass root), and its leaf must be one plain component (no `**`). The table's three patterns are
+  neither. **Noted, not changed:** a relative argv token would be fenced against the driver's working directory, while
+  the dumper runs in the producer clone. No table token is relative today.
+- **Lesser fixes (delta read):**
+  - C-BIND flags must be `is True` (JSON `1` is refused).
+  - `dump-one` hashes outputs only after rc 0.
+  - The job script never trusts a failed read-back's output, and stops main when the repeat can be neither excluded
+    nor cancelled.
+  - The fetch takes `sha256sum`'s and `sort`'s own status.
+- **The lookup trap** used by the login tests patches `os.path.realpath`, `os.stat`, `os.lstat`, `builtins.open`,
+  `os.open` and `os.readlink`. The delta read noted that `Path.read_bytes` bypasses `builtins.open`; the driver no
+  longer calls it, and the AST test keeps it out.
+- **Residual, unchanged:** the launcher's `certleft` reads `ssh-keygen -L` through a pipe, as item 3 of read 1
+  states.
+
+Tests: 67, all OK. Mutants: 118 in total, adding to the 96-run's set:
+- R40–R45, J9–J11, F3 and F4 for the delta read. R44 is its "most important missing mutant", a tolerant `same_bits`.
+- R46–R53 for cov2d's review. R46 is cov2d's own: the walk ending at a missing component.
+- R54–R58 for the re-review and its two MINORs.
+- 13 re-anchored to the new code.
+
+With the `..` refusal in place, putting `abspath` back is equivalent; R54 removes the refusal itself.
+
+The 35-mutant run at `fa1f8277`: baseline PASS, 35 of 35 killed (`mutants-latredump-final35.txt`).
+
+## Commands
+
+    python3 -I make_latredump_tables.py --repo <checkout> --commit 6ed069ba66f9cc38341a490faf4c588f012bf850 \
+        --producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f --out tables      # refuses if the table exists
+    python3 -I make_latredump_tables.py --repo <checkout> --commit 6ed069ba… --producer c1cba7bf… --check tables
+    python3 -I fill_pins.py [--check]
+    python3 -B test_latredump.py
+    python3 -B mutants_latredump.py [--jobs 1] [--only R8 ...]   # on mirrors, never the live tree
+    connect_latredump.sh <its sha256> <cov2d token> submit <M> [--check-only]
+    connect_latredump.sh <its sha256> <cov2d token> fetch [--check-only]
+
+## Layout on NERSC
+
+`PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209`, reserved by an exclusive `mkdir`:
+- `deploy/wrapper`: a clone at M, porcelain empty, with the bound blobs (`bound.sha256`);
+- `deploy/producer-c1cba7bf…`: one detached worktree at the producer commit, clean;
+- `job/sbatch_latredump.sh`: the private, verified copy of the job script that Slurm runs;
+- `dump/`: `dumps/lat_<E>{,_bkg}.npz`, `records/<E>.json`, the dumper's import-guard inventory, logs, and `dump-run.json`;
+- `main/`: `inputs/<E>/argv.json` (the latunf template with the new digests, written once), `table/`, one `--out` per
+  endpoint, and `main-run.json`;
+- `repeat/`: one `--out` per endpoint, `repeat-run.json`, and `c-repeat.json`;
+- `dump.jobid`, `main.jobid`, `repeat.jobid`, `logs/` (`login.log` among them).
+
+## Gates (login, in order; each refuses with STOP)
+
+1. M is 40 hex, and the pins are filled. An existing PW is refused, as is a queued `enslat_` job (squeue) or an
+   unended cov2d job (sacct `-S now-14days`).
+2. iris, CPU (`m3246`): both the charged and the allocated fields must be numbers (else STOP: awk would read `n/a`
+   as 0). The balance less this submit's `THIS_CPU` = 1.25 node-h must be at least `CPU_RESERVE` = 20.
+   That is the brief's cap: about 53 node-h left, 20 reserved. GPU (`m3246_g`): `THIS_GPU` = 3.0 must be at most
+   half the balance.
+3. `lfs quota`: the pscratch headroom must be at least `NEED_KIB` = 40 GiB (see Scratch).
+4. The deploy: a fresh clone at M, clean, with the bound blobs; the table's digest and its producer; the producer
+   worktree, clean.
+5. The preflight (`run_latredump.py --pass preflight`). It checks: the table; the ten endpoints in order; the
+   dumper and code digests at the producer; the roster; the references; every path tested against the 36 fenced
+   paths and for a `.tape` component before it is touched; each source inside the CFS copy directory; and the
+   staged `--cv-npz` by size and mtime_ns.
+6. sbatch of the private, verified job script. The dump job is held, and its id is written at once. Then main
+   (`afterany:dump`), then repeat (`afterany:main`). Every TimeLimit is read back, and then the dump job is
+   released. A failure once any job id exists cancels every job submitted; a failed `scancel` prints `CANCEL FAILED`
+   with its rc, never `cancelled`.
+
+## Cost (EST, hours)
+
+- **CPU, `enslat_dump`:** reserved 1 node × 1.25 h = **1.25 node-h** (the gate's `THIS_CPU`). The measured basis is
+  the nine historical dumps in job 58939604: 0.430 node-h charged (`state/s5p/diag/meter-measure-batch1-report-20260930T1947Z.json`,
+  `s5p_latdump`), and 710 s mean per dump (EAV139 `MEMO-1…:71`). At four lanes the job runs three waves (4, 4, 2).
+  Each wave is a dump (~710 s) plus the source hash (54 GB from CFS, unmeasured), so the job takes ≈ 0.7 h, or
+  ≈ 0.7 node-h charged. §8's 0.5 node-h assumed perfect packing. The reads come from CFS, not pscratch, so they may
+  be slower; the 1.25-h limit leaves ≈ 1.8× headroom.
+  <!-- absence-ok: a costing statement about which inputs this estimate measured, not a claim that a result does not exist -->
+- **GPU, `enslat_main` and `enslat_repeat`:** reserved 2 × 1 node × 1.5 h = **3.0 GPU node-h** (`THIS_GPU`). The
+  measured basis is a configuration (e) unfold: 0.028559 GPU node-h (411 s median, packed 4 × 32), with a step wall
+  of 507–528 s (`state/gpu-timing-20261023/REPORT.md`). So ten re-unfolds take 3 waves × ~520 s ≈ 0.43 h per pass.
+  The main job adds the ten table steps, which are unmeasured here. Expected: ≈ 0.6 + 0.45 GPU node-h. §8's
+  0.29 GPU node-h is the packed unfold time alone.
+  <!-- absence-ok: a costing statement about which steps the timing basis covers, not a claim that a result does not exist -->
+- **Wall:** ≈ 1.8 h of machine time in sequence, plus queue waits.
+
+## Scratch (corrected from §8's ≈ 12 GB)
+
+§8's ≈ 12 GB covers the ten dump pairs only. This package also writes the ten kinematics tables (≈ the dumps' size,
+EST), two passes × ten re-unfold products with their columns and side files, and the deploy (one clone and one
+worktree). EST ≈ 30 GB. The login gate requires 40 GiB of headroom (`NEED_KIB`). The dump bytes are `unrecorded` in
+`INPUTS.tsv:778-797`, so the pass's records measure them.
+
+## The path list for cov2d's fence
+
+Reads, on compute only:
+- the ten sources under `/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/`
+  (`runEventLoopOmniFold_5D_MEFHC_active_<E>.root`, each opened by its full literal path, with no listing or glob);
+- `/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root`;
+- `/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz` (the login preflight also `lstat`s it).
+
+Writes: everything under `PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209/`. `setup_salloc_env.sh` also sets
+`TMPDIR=$SCRATCH/tmp` (`/pscratch/sd/j/josephrb/tmp`) for the job steps.
+
+Environment, read: `/global/homes/j/josephrb/.conda/envs/root_6_28/` (the login preflight's Python and the jobs'
+environment) and `/global/common/software/nersc/pe/conda/24.10.0/`.
+
+Never: login × CFS, HPSS, `.tape`, or any of the 36 protected paths. The generator and the preflight both refuse a
+fenced path.
+
+## Overlap to know about
+
+EAVAIL139 binding 2 (ibu-chi; it has not run) also re-dumps these ten endpoints at `c1cba7bf` from the same CFS
+files. Its C-NULL *requires* the new signal npz to equal the latunf pin, where §8 (ii) only measures it. The two are
+separate packages, each with its own GO.
+<!-- absence-ok: the run state of a peer's scheduled package, stated so the director can order the two GOs -->
+
+**Order and hold (the director, 2026-12-09).** §8 runs first. Binding 2 is asked to consume §8's dumps by sha instead
+of re-dumping. The 20 dump files `PW/dump/dumps/lat_<E>{,_bkg}.npz` STAY on scratch after this package's fetch, until
+eav139 binding 2's production fetch is committed and eav139 sends a recorded ack. No step of this package deletes them.
+Any later purge of `PW` must check for that ack first, by its commit. NERSC's own scratch purge is the one exposure:
+eav139's fetch must land within the scratch retention window.
+<!-- absence-ok: a statement about this package's own steps, not a claim that a result does not exist -->
+
+## Commit-gate rulings needed
+
+- `verify_hash_bindings.py`'s receipt-binding inventory: this package's delta (192 → 203: the roster and the ten
+  references that `tables/latredump.json` pins) was ACCEPTED by the director on 2026-12-09. Main had moved to 194 (LR's
+  re-pilot tables), so at the PR:head merge it was re-counted on main: 194 → 205 (`af10353b`), the same eleven ADDED,
+  nothing removed or repointed (`binding-delta.txt`).
+- `test_hash_bindings.py`: the dumper's revision pin joins `REVIEWED_REVISION_PINNED`, and `REVIEWED_NARROWING_COST`
+  goes 23 → 24.
+
+The inventory delta is ruled (above). The `test_hash_bindings.py` change is PENDING the director's ruling, as rulings
+(a) and the second ruling were for the pilot. The enumeration and
+the power tests are in `binding-delta.txt`.

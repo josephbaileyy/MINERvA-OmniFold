@@ -38,8 +38,8 @@ concurrency:
 jobs:
   record-checks:
     runs-on: ubuntu-latest
-    # 45 (was 30), director 2026-12-03: passing jobs took 29.5, 28.2, 23.9 and 29.7 min on 2026-12-02/03, and #1662 was cancelled at 30
-    timeout-minutes: 45
+    # 60 (was 45; 30 before 12-03), director 2026-12-09: #1894 was cancelled at 45 twice (45m15s); passing jobs on 12-09 took 29-38 min, and test_check_sec4_receipts alone took 24 min
+    timeout-minutes: 60
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUTF8: "1"
@@ -54,6 +54,11 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
+
+      # director 2026-12-09: ubuntu-latest ships without zsh, so test_mnv_guarded_run.py's two zsh tests (the guarded
+      # runner refuses zsh as an admitted shell; the shell=True executable test) skipped here. A no-op where zsh exists.
+      - name: Install zsh for the guarded-run shell tests
+        run: command -v zsh || (sudo apt-get update -qq && sudo apt-get install -y -qq zsh)
 
       # The registry self-tests build throwaway repositories with every GIT_* variable removed
       # (tools/registry/reglib.py clean_env), so an identity must come from git config, not the environment.

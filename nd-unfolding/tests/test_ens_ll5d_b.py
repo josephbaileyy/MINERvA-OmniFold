@@ -26,6 +26,25 @@ import ens_ll5d_b as w  # noqa: E402
 import ensemble_common as ec  # noqa: E402
 import test_ens_capture as tc  # noqa: E402
 
+
+# The binding (code guard, C-SAMECODE) is tested in test_code_guard.py and test_ens_capture_refree.py. These capture
+# tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
+# (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
+_UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+# The wrappers read the --npz's normalization before the writer; these suites' --npz paths are argv strings, not
+# files. The read itself, and its binding, are tested in test_ens_capture and test_ens_capture_refree.
+_NO_NPZ = mock.patch.object(cap, "normalization", lambda npz, mode: tc.NORM)
+
+
+def setUpModule():
+    _UNBOUND.start()
+    _NO_NPZ.start()
+
+
+def tearDownModule():
+    _UNBOUND.stop()
+    _NO_NPZ.stop()
+
 REPO = Path(os.environ.get("LR_REPO") or subprocess.run(
     ["git", "-C", str(_T), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
 
@@ -42,6 +61,10 @@ def ll5d_stat_seed(path):
 STAT_SEED = ll5d_stat_seed(REPO / "nd-unfolding" / "ll5d.py")
 JITTER_OFFSET = 100
 ATIME_RC = 8
+
+
+FLUX_TABLE_SHA, PINS_SHA = "f1" * 32, "e2" * 32
+TOY_UNIVERSES = ("Flux_7", "GEANT_Pion_1")
 
 
 def make_mods(atime=False, bad_jitter=False):
@@ -67,7 +90,10 @@ def make_mods(atime=False, bad_jitter=False):
             name = f"ll5d_{a.truth}_{a.role}_{it}.npz"
             if (out / name).exists():
                 continue                                   # ll5d_b.py:310-311
-            extra = {"truth": a.truth, "role": a.role, "item": it, "code_sha256": {"ll5d_b.py": "x"}}
+            extra = {"truth": a.truth, "role": a.role, "item": it, "code_sha256": {"ll5d_b.py": "x"},
+                     "flux_table_sha256": FLUX_TABLE_SHA, "pins_sha256": PINS_SHA}   # ll5d_b.py:317
+            if a.role == "toy":                            # the draw's universes (ll5d_b.py:271): one Flux universe
+                extra["universes"] = list(TOY_UNIVERSES)
             if a.role == "stat":
                 b = int(it)
                 if b not in mod.STAT_REPLICAS:             # ll5d_b.py:255, read at call time
@@ -109,6 +135,12 @@ class Wrapper(unittest.TestCase):
         self.assertTrue(rec["complete"]["pass"])
         self.assertEqual(len(rec["side_files"]), 2)
         self.assertEqual(seen, [tuple(range(1, 51))])     # no override for a non-stat role
+        # LR's settlement (2026-12-09): a toy's side records the flux its extraction used, from the product's meta
+        for entry in rec["side_files"]:
+            _, side = cap.ec.read_npz_hashed(out / cap.SIDE_DIR / entry["side"])
+            ex = json.loads(str(side["meta"]))["normalization"]["extraction"]
+            self.assertEqual(ex, {"source": "product-meta", "universes": list(TOY_UNIVERSES), "flux_universe": "Flux_7",
+                                  "flux_table_sha256": FLUX_TABLE_SHA, "pins_sha256": PINS_SHA})
 
     def test_stat_le_50_no_override(self):
         mods, seen = make_mods()
@@ -242,6 +274,31 @@ class RerunA3(unittest.TestCase):
         self.assertFalse(self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.NEW}, verdict="FAIL")["pass"])
         self.assertFalse(self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.OLD})["pass"])
         self.assertFalse(self.check({"pins_sha256": self.OLD, "slurm_job": "7"}, {"pins_sha256": self.NEW})["pass"])
+
+    def test_member_set_missing_extra_and_both(self):
+        """The rerun-check's member set, as the other three wrappers' (LR, #1900 read 1): every manifest product
+        remade, and nothing else; each row keeps the remade product's digest."""
+        pins = ({"pins_sha256": self.OLD}, {"pins_sha256": self.NEW})
+        ok = self.check(*pins)
+        self.assertEqual(ok["member_set"], {"missing": [], "extra": []})
+        d = self.root / ("case%d" % self.n)
+        self.assertEqual(ok["rows"][0]["remade_sha256"], ec.sha256_file(d / "remade" / "ll5d_x.npz"))
+        man = d / "man.tsv"
+        good = man.read_text()
+
+        def again():
+            return w.rerun_check_dir(d / "remade", d / "saved", man, (self.OLD, self.NEW), "PASS")
+        man.write_text(good + "ll5d_gone.npz\t%s\n" % ("e" * 64))                 # missing
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": ["ll5d_gone.npz"], "extra": []}))
+        man.write_text(good)
+        (d / "remade" / "ll5d_more.npz").write_bytes((d / "remade" / "ll5d_x.npz").read_bytes())   # extra
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [], "extra": ["ll5d_more.npz"]}))
+        man.write_text(good + "ll5d_gone.npz\t%s\n" % ("e" * 64))                 # both
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]),
+                         (False, {"missing": ["ll5d_gone.npz"], "extra": ["ll5d_more.npz"]}))
 
     def test_cli_requires_the_pair_and_verdict(self):
         base = ["rerun-check", "--remade", str(self.root), "--saved", str(self.root), "--manifest",

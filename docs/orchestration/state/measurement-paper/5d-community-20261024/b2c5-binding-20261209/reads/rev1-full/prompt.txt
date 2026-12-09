@@ -1,0 +1,32 @@
+You are a second-family reader doing ONE full read of a draft statistical declaration for a neutrino cross-section
+analysis. Read only the files in ./in (copies and excerpts of committed files). You may run python3 on them. Do not
+modify anything.
+
+THE DRAFT: in/B2C5-DECLARATION-rev1.md. It binds a committed module, chi2_null (in/chi2_null.py.txt and
+in/chi2_null-README.md), to grade every version-2 data-against-prediction chi-square at a declared binning against its
+own simulated null. It prints each binning's condition number and claims coverage only at declared binnings. Its
+authority is row "B2, C5" of in/DECISION-20261207c-L55-70.md.txt, and the rows in in/LIMITATIONS-rows-*.txt. The
+binnings, the covariance recipe and the additive error model come from the V2-F2D declaration (excerpts in/V2F2D-*),
+LL5D's null laws (in/ll5d_b-L425-456.py.txt, in/fd_1b_null-L1-130.py.txt), and the rho-scan's PSD rule
+(in/ref7-rho-scan-DECL-L70-115.md.txt).
+
+CHECK, with evidence (a quoted line with file:line, or a command and its output):
+1. Correctness of the statistics. Is the null in section 3 the right null for "the prediction is the truth"? Is
+   re-estimating only C_stat per draw, with Delta* drawn from the plug-in covariance, a valid parametric bootstrap?
+   Is anything double-counted or missing between C_stat, C_rest, gauss and the laws (the check_matched condition)?
+   Does the Hotelling self-check apply as stated?
+2. Consistency with the module. Does every argument, key, verdict string and refusal the draft names exist in
+   chi2_null.py with that meaning: root, spawn_offset, hartlap, self_check verdicts, conditioned, C_stat_rank,
+   p_emp, p_se, quantiles? Does the draft fix everything the README says the binding must state?
+3. Consistency with V2-F2D and LL5D. The binning list and count, N, the covariance blocks, the laws (flux weights,
+   uniform band universes, lateral two-point at ±v), the cuts 1e-12 and 1e-10, and SE_MARGIN 3.
+4. The numbers. n_null and the p_se claims, the cost arithmetic in section 7, the seed derivation in section 4 (run
+   it), and tau_K against roundoff(K).
+5. The gate (section 5). Can any path report a p, or a "disfavoured", that the module or the draft says must not be
+   reported? Is the Holm and margin rule well defined? Is the C5 coverage statement consistent with what V2-F2D
+   actually grades?
+6. Any claim in the draft that the excerpts contradict, or that has no support in them. Say so rather than guess if
+   an excerpt is missing.
+
+OUTPUT. A list of findings, each labelled BLOCKER, MAJOR or MINOR, with evidence. Then one final line: VERDICT:
+ACCEPT, ACCEPT WITH MINOR, or REVISE.

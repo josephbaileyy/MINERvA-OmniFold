@@ -1,0 +1,59 @@
+Read 1 of #1913 (fix/ensemble-guard-roots-20261209 @ 125bfe45511cc757929ddf0deb3d5aa304a74345, base bd11b594):
+codex-school, gpt-6.2-sol, effort high, read-only, 2026-12-09 11:07:00Z-11:13:01Z, rc 0 (command.txt). Report: report.txt
+(sha256 329de2f1... of the reader's report.md). VERDICT: NOT READY, 3 BLOCKING + 2 NON-BLOCKING.
+The ibu-chi lane checked every finding against ensemble_data.py @ 125bfe45 (11:15Z): every cited ordering is real.
+Plan accepted by the director (~11:2xZ). Conditions: each reproduction becomes a STOP test RED at 125bfe45; mutants
+M8-M12; README fixes; the Flux pathname re-open may stay a declared residual; cov2d reviews the fence logic in parallel
+with the delta read; the delta read is the last round.
+Every test named below FAILS at 125bfe45 and passes at the fix, unless it is marked "pin": 13 FAIL with the read-1 fix's
+65-test file (commit 1ee70c3a's red-at-125bfe45.txt); ../red-at-125bfe45.txt now holds the final 73-test file's run (19 FAIL).
+
+B1 BLOCKING (correctness)
+ a. False refusal of an --out-root alias. FIXED: allowed_roots takes the spellings as written, so an alias spelling is
+    a root. Test: test_an_out_root_spelled_through_a_symlink_alias_passes.
+ b. git ls-files runs outside the audit hook. FIXED as a static check: check_git_dirs (the git dir and the common dir
+    are read from .git/gitfile/commondir, each checked before it is read; each must be inside a root or off the
+    protected trees; git rev-parse must agree; no alternates). README residual: git's child processes are bound only by
+    this check. Tests: test_a_git_directory_outside_the_roots_is_refused,
+    test_a_git_common_directory_outside_the_roots_is_refused.
+ c. Flux ROOT re-opens by pathname after the guarded hash. DECLARED RESIDUAL (README), per the director's ruling.
+B2 BLOCKING (fail-closed)
+ Roots and CLI paths are resolved before validation; relative, empty, '..' and '.tape/..' spellings; relative file
+ options. FIXED:
+  - strict_path on the RAW spelling of every CLI path, root, argv path value, relocation value and read-pins key;
+  - argparse refuses an empty spelling (cli_path);
+  - a producer file option's value is checked even without a '/'.
+ Tests: test_relative_empty_or_dotdot_roots_are_refused_before_they_are_resolved,
+ test_a_tape_component_erased_by_dotdot_is_refused, test_relative_or_listed_argv_paths_are_refused,
+ test_empty_relocation_values_and_read_pin_keys_are_refused.
+B3 BLOCKING (fence and ordering)
+ a. The fence loaded after out_root.resolve() and lexists(); REPO, the out-root and the producer were never checked.
+    FIXED: the fence loads first, then check_paths on REPO (+ the receipt repo) and every CLI path, then absent/resolve.
+ b. check_paths resolved before its lexical test. FIXED: the spelling is tested first.
+    Test (a+b): test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed (records resolve and lexists).
+ c. Reference-free derived records opened unchecked. FIXED: SHA256SUMS and the run record pass check_paths + within
+    before the done chain opens them; the validation's directory is a root (REPORT-11 pt 2). Tests:
+    test_a_validation_record_on_a_cov2d_path_is_refused_before_it_is_opened,
+    test_a_validation_under_another_pass_root_passes.
+ d. README: "before any stat" became the exact ordering (README steps 1-9).
+NB4 tests and mutants. DONE:
+  - test_a_member_reads_a_table_under_another_pass_root (pin; kills M12);
+  - the CLI-file test snoops read_bytes (kills M8);
+  - test_an_option_value_outside_the_roots_is_refused (pin; kills M5b, now a semantic mutant);
+  - test_a_flux_universe_file_outside_the_roots_is_refused (pin; REPORT-11 pt 3);
+  - mutants M8-M21 added (../mutants-guard.txt).
+NB5 README. DONE: the pre-guard reads listed in order; the CLI JSONs may lie in any allowed root; the old guard already
+ allowed --out-root; the Flux branch is member 3 only (m2 2p2h:0, m4 MinosEfficiency:0).
+
+cov2d's fence review of 125bfe45 (2026-12-09, from the README and the diff): NOT OK, 1 MAJOR.
+ MAJOR: a root that CONTAINS a cov2d path was accepted. FIXED in allowed_roots, lexical and resolved. Test:
+  test_a_root_that_contains_a_cov2d_path_is_refused; mutant M13.
+ 1. ess lets an O_NOATIME open through anywhere. FIXED: install_fence, a second audit hook, refuses any open of a cov2d
+  path (O_NOATIME or not, read or write). Test: test_an_o_noatime_open_of_a_cov2d_path_is_refused_by_the_guard;
+  mutant M14.
+ 2. argv forms missed ("-I/...", ':'/','-lists, relative paths). FIXED:
+  - a token naming a cov2d path anywhere, at a path boundary, is refused (M15);
+  - a path-like value must be absolute (M20);
+  - a list is refused (M21).
+  Tests: test_an_argv_token_naming_a_cov2d_path_is_refused, test_relative_or_listed_argv_paths_are_refused.
+ 3. README: the flux file is named by the CLI argv, never derived inside the producer. DONE (Residual).

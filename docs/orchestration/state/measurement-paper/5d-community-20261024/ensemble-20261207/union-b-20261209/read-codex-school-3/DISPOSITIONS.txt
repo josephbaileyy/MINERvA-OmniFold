@@ -1,0 +1,33 @@
+Dispositions of codex-school read 3 (narrow delta: read 2's BLOCKER fix in fcaa7079; report.txt committed unread in
+a2ad52b2). Verdict there: NOT READY. The director approved FIX-ALL-IN-JOB with (c), with no read 4 (2026-12-09).
+
+1 BLOCKER  the rename exposes unchecked bytes under the final name; a writer can replace dest after the hash.  FIXED IN PART / RULED
+   The window needs a second writer or reader inside the job's own new out directory during the job. The driver
+   creates that directory fresh (an exclusive mkdir under a new run root) and 0700 (run_pilot.py, the comment where
+   it is made; test test_the_out_dir_is_fresh_and_job_owned). The wrappers also require it new or empty
+   (require_new_out). So the wrapper is its only writer. A refusal in this window still leaves a STOP marker, and
+   complete() fails every product that has one. A side file changed AFTER the job is the downstream residual:
+   complete() does not compare the side bytes against the run record's side_sha256. The director made that binding on
+   ens-build's class verifier (C-COMPLETE re-hashes every side file against its run record's side_sha256).
+
+2 BLOCKER  a raising hash (PermissionError) bypasses cleanup; a failing unlink masks the refusal.      FIXED
+   The re-hash after the rename is in its own try: on ANY exception, a raising hash included, the published file
+   is removed (_unlink_quietly) and the original error propagates. A removal that fails cannot mask it; the STOP
+   marker then fails the product in complete(). Tests: test_a_hash_of_the_published_file_that_raises_removes_it,
+   test_an_unlink_failure_does_not_mask_the_refusal (which also asserts that complete() fails the product).
+   Mutants U40 (the cleanup only on a refusal), U41 (the changed file kept), U44 (an unlink error not swallowed).
+
+3 MAJOR  dest created after dest.exists() is overwritten by os.replace.                               NO CHANGE (c)
+   No-clobber publication (os.link) is not used, because its behaviour on CFS/pscratch is unmeasured and it would risk
+   a false STOP on the launch path. The single-writer out directory of item 1 rules out a competing writer. This is
+   documented at the rename and in run_pilot.py.
+
+4 MAJOR  the partial write is outside the cleanup; an unlink failure can mask the rename error.       FIXED
+   write_npz_x is inside the cleanup. A partial that this call created and that failed after creation (disk full) is
+   removed. An existing partial ("xb" refuses it) is not this call's, and it is kept. The cleanup uses
+   _unlink_quietly, so the original error propagates. Tests: test_a_write_that_fails_after_creating_the_partial_leaves_none,
+   test_an_existing_partial_is_refused_and_kept. Mutants U42 (the write back outside the cleanup, read 3's code)
+   and U43 (another's partial removed).
+
+Q3 note: "deleting the mismatch dest.unlink()" is U41. U16, U34 and U39 are re-anchored on the new text, with their
+   meaning unchanged.

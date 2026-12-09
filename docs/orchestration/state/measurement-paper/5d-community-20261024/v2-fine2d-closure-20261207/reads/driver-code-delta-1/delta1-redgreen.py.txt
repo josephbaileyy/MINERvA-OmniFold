@@ -1,0 +1,80 @@
+"""Red/green for the delta read's reproductions: the new test files run against the six V2-F2D modules (and the gate)
+at a given revision, in a temp tree of symlinks to the worktree; the modules and the tests are real copies.
+Usage: delta1-redgreen.py <worktree> <rev | WORKTREE> <out-dir>"""
+import os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+WT, REV, OUT = Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3])
+ND = WT / "nd-unfolding"
+PY = "/Users/josephbailey/miniconda3/bin/python3"
+MODULES = ["v2_f2d_admit.py", "v2_f2d_stage.py", "v2_f2d_grade.py", "v2_f2d_driver.py", "v2_f2d_gate.py",
+           "v2_f2d_support.py", "v2_f2d_sequence.py", "v2_f2d_side.py"]
+TESTS = ["admit", "stage", "grade", "driver", "support", "sequence"]
+
+
+def source(name):
+    if REV == "WORKTREE":
+        return (ND / name).read_bytes()
+    return subprocess.run(["git", "-C", str(WT), "show", f"{REV}:nd-unfolding/{name}"], check=True,
+                          capture_output=True).stdout
+
+
+d = Path(tempfile.mkdtemp(prefix="delta1-", dir=os.environ.get("TMPDIR")))
+try:
+    for e in WT.iterdir():
+        if e.name not in ("nd-unfolding", ".git"):
+            (d / e.name).symlink_to(e)
+    nd = d / "nd-unfolding"
+    nd.mkdir()
+    for e in ND.iterdir():
+        if e.name in MODULES or e.name in ("tests", "__pycache__"):
+            continue
+        if e.suffix == ".py" and e.is_file():
+            shutil.copy(e, nd / e.name)          # a real copy: a symlink resolves to the worktree's sys.path
+        else:
+            (nd / e.name).symlink_to(e)
+    for m in MODULES:
+        (nd / m).write_bytes(source(m))
+    t = nd / "tests"
+    t.mkdir()
+    for e in (ND / "tests").iterdir():
+        if e.name == "__pycache__" or e.name in [f"test_v2_f2d_{x}.py" for x in TESTS]:
+            continue
+        (t / e.name).symlink_to(e)
+    for x in TESTS:
+        shutil.copy(ND / "tests" / f"test_v2_f2d_{x}.py", t / f"test_v2_f2d_{x}.py")
+    OUT.mkdir(parents=True, exist_ok=True)
+    for x in TESTS:
+        r = subprocess.run([PY, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rA",
+                            f"tests/test_v2_f2d_{x}.py::DeltaRead"], capture_output=True, text=True, cwd=str(nd))
+        (OUT / f"{x}.txt").write_text(r.stdout + r.stderr)
+        lines = [ln for ln in r.stdout.splitlines() if ln.startswith(("PASSED", "FAILED", "ERROR", "SKIPPED"))]
+        print(f"== {x} rc={r.returncode}")
+        for ln in lines:
+            print("  " + ln.split(" - ")[0])
+    invalid = []
+    for x in TESTS:
+        code = ("import sys; sys.argv=['t']; sys.path.insert(0, 'tests'); import test_v2_f2d_%s; "
+                "print('\\n'.join(sorted(m.__file__ for n, m in sys.modules.items() if n.startswith('v2_f2d_')))); "
+                "print('PATH', [q for q in sys.path if 'v2-f2d-driver-wt' in q], file=sys.stderr); "
+                "print('MODS', sorted(n for n, m in sys.modules.items() if 'v2-f2d-driver-wt' in str(getattr(m, '__file__', '') or '')), file=sys.stderr)" % x)
+        probe = subprocess.run([PY, "-B", "-c", code], capture_output=True, text=True, cwd=str(nd))
+        files = probe.stdout.split()
+        outside = [f for f in files if not f.startswith(str(nd) + "/")]
+        # A pre-existing import chain (ll5d -> 2d-unfolding/re2 ...) puts the worktree's nd-unfolding first on
+        # sys.path, so a v2_f2d module imported after it may load from the worktree. That is valid only when its
+        # bytes equal the tree's copy at the revision under test.
+        differ = [f for f in outside if Path(f).read_bytes() != (nd / Path(f).name).read_bytes()]
+        if probe.returncode != 0 or not files or differ:
+            invalid.append(x)
+            print(f"probe {x}: INVALID, its result above does not count: it loads {differ or outside}")
+            continue
+        note = f"; {[Path(f).name for f in outside]} from the worktree, bytes equal to the tree's" if outside else ""
+        print(f"probe {x}: {len(files)} v2_f2d modules from the temp tree{note}")
+    for m in MODULES:
+        import hashlib
+        print(f"  {m} sha256 {hashlib.sha256((nd / m).read_bytes()).hexdigest()}")
+    if invalid:
+        print(f"INVALID test files: {invalid}")
+finally:
+    shutil.rmtree(d)
+sys.exit(1 if invalid else 0)

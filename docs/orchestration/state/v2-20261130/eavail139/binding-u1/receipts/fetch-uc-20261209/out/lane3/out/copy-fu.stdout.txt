@@ -1,0 +1,1 @@
+{"atime_changed": [], "dst": "/pscratch/sd/j/josephrb/eav139-u1c/lane3/stage/flux_integral_universes_MEFHC.root", "mode": "copy", "sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb", "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root"}

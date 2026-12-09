@@ -1,0 +1,12 @@
+# sha256  packet-name  source (at commit 49b143677666b8f901ffb98e674e4763c6f112a0 unless the name says otherwise; excerpts name their line range)
+784a797cad8beefbb15f2bd02b3b6bf3c98d4bc00c5f0d04ae447f6baf41e442  DECLARATION-s1-181-303.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:181-303
+0bf7fed5616ffd23f2f85b0f1a0c5ba62464c91df675f20e3ae5db2a6e3eb2aa  DECLARATION-s5-566-612.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md:566-612
+e26dce06eaa6cf6f4dffcaa6b6508b86d5b6475d9d05965f1a51355c1d595af3  ens_capture-at-90bbe365-finish_run-1012-1041.py  nd-unfolding/ensemble/ens_capture.py:1012-1041 at 90bbe365
+f70736dc23e30930316e9a79eef4e288fd05e4e6f10704614a9604f8ca912d73  ensemble_class_verify.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
+136a81171f6d27b1151b11fa007aff631e44fbaaf42159cca3462d9a45fce3c3  ensemble_common.py  nd-unfolding/ensemble/ensemble_common.py
+17c32e6e3d1e6ec2cbb514bfb5658027c33a5bf8190f061b81fcbbdfed2f1f95  ensemble_data-publish_verdict-724-760.py  nd-unfolding/ensemble/ensemble_data.py:724-760
+cd516e1af8764e7e48b4ac66d1a114cbc426ee281423587fcaefae7cca7d629d  mutants_class_verify.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/mutants_class_verify.py
+546c1528aa9cca3346d9ada45f2660ba080e2127b7a459ac20e85e94159b3222  mutants-class-verify-run2.txt  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/mutants-class-verify-run2.txt
+466a1c3f453ac92f8e36e0be6b8abb9e809a06d5df30397894a45593671e8604  mutants-class-verify.txt  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/mutants-class-verify.txt
+e4aa9db587d2b28015be43a72bf417ee9192c16ecfe783ebcb7d570bcb0c0598  README.md  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/README.md
+117e2c613c75c42112a9ba51dbb4a05800c6d60dd4df5b6c5f0bdf12974629a4  test_ensemble_class_verify.py  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/test_ensemble_class_verify.py

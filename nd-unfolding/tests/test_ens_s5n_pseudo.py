@@ -11,6 +11,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +25,26 @@ import ensemble_common as ec  # noqa: E402
 import test_ens_capture as tc  # noqa: E402
 
 
-def make_mods():
+# The binding (code guard, C-SAMECODE) is tested in test_code_guard.py and test_ens_capture_refree.py. These capture
+# tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
+# (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
+_UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+# The wrappers read the --npz's normalization before the writer; these suites' --npz paths are argv strings, not
+# files. The read itself, and its binding, are tested in test_ens_capture and test_ens_capture_refree.
+_NO_NPZ = mock.patch.object(cap, "normalization", lambda npz, mode: tc.NORM)
+
+
+def setUpModule():
+    _UNBOUND.start()
+    _NO_NPZ.start()
+
+
+def tearDownModule():
+    _UNBOUND.stop()
+    _NO_NPZ.stop()
+
+
+def make_mods(**mods_state):
     s5c, s5n = tc.stand_ins()
     inputs = tc.make_inputs(n=8_000)
 
@@ -33,12 +53,17 @@ def make_mods():
         x_true = s5n.true_xsec(dict(inputs, w_truth=0.5 * inputs["w_truth"]), np.ones(r.size, bool), r)
         return x_true
 
-    def one(x_true, out, push_scale=1.0):
+    def one(x_true, out, extra=None):
         xs, _ = s5c.unfold(inputs, "deterministic", 42, 1, 5)
         arrays = {"xsec_flat": np.asarray(xs, float).ravel(), "shape": np.array(xs.shape)}
         if x_true is not None:
             arrays["xtrue_flat"] = np.asarray(x_true, float).ravel()
-        return s5n.write_product(out, arrays, {"schema": "s5n-unfold/1"})
+        return s5n.write_product(out, arrays, {"schema": "s5n-unfold/1", "input_npz_sha256": tc.NPZ_SHA, **(extra or {})})
+
+    def truth_meta(a, seed):                      # s5n_pseudo.main's truth_meta, pseudo_seed, split_key, experiment
+        return {"truth": a.truth, "amplitude": a.amplitude, "no_background": False, "prior_matches_truth": False,
+                "permute_seed": None, "pseudo_seed": seed, "split_key": int(a.pseudo_seed) + 1000,
+                "experiment": {"n": 1}}      # split_key from --pseudo-seed: a replica differs in pseudo_seed ONLY
 
     def main(argv):
         p = argparse.ArgumentParser()
@@ -64,7 +89,10 @@ def make_mods():
         if a.bootstrap_seeds:
             first, last = (int(v) for v in a.bootstrap_seeds.split(":"))
             out.mkdir(parents=True, exist_ok=True)
-            return max([one(x_true, out / f"boot_b{b}.npz") for b in range(first, last + 1)])
+            seeds = {b: int(a.pseudo_seed) for b in range(first, last + 1)}
+            seeds.update(mods_state.get("boot_seed_override", {}))    # a replica naming another experiment
+            return max([one(x_true, out / f"boot_b{b}.npz", dict(truth_meta(a, seeds[b]), bootstrap_seed=b))
+                        for b in range(first, last + 1)])
         return one(x_true, out)
     s5n.main = main
 
@@ -113,6 +141,43 @@ class Wrapper(unittest.TestCase):
         out = self.root / "boots"
         self.assertEqual(w.run(argv(out, "--pseudo-seed", "11", "--bootstrap-seeds", "1:3"), make_mods(), definition="135"), 0)
         self.assertEqual(len(self.sides(out)), 3)
+
+    def test_a_bootstrap_naming_another_experiment_is_refused(self):
+        """A replica whose meta names another experiment cannot reuse the one truth capture (finding 4)."""
+        out = self.root / "boots2"
+        self.assertNotEqual(w.run(argv(out, "--pseudo-seed", "11", "--bootstrap-seeds", "1:3"),
+                                  make_mods(boot_seed_override={2: 12}), definition="135"), 0)
+        self.assertEqual(self.sides(out), ["boot_b1.union.npz"])
+        stop = json.loads((out / cap.SIDE_DIR / "STOP-boot_b2.npz.json").read_text())
+        self.assertIn("reuses the last truth capture", stop["why"])
+
+    def test_bootstrap_truth_key_needs_its_fields(self):
+        with self.assertRaises(ec.Refused):
+            w.bootstrap_truth_key({"truth": "nominal"})
+        self.assertEqual(set(w.bootstrap_truth_key({k: 1 for k in w.BOOTSTRAP_TRUTH_FIELDS} | {"bootstrap_seed": 3})),
+                         set(w.BOOTSTRAP_TRUTH_FIELDS))
+
+    def test_rerun_check_needs_exactly_the_manifests_products(self):
+        """A3 §6: exactly the manifest's products. All three present passes; one missing, one extra, or both fails."""
+        saved, remade = self.root / "rs", self.root / "rr"
+        for d in (saved, remade):
+            self.assertEqual(w.run(argv(d, "--pseudo-seeds", "5:7"), make_mods(), definition="135"), 0)
+        rows = [f"{p.name}\t{ec.sha256_file(p)}\n" for p in sorted(saved.glob("*.npz"))]
+        names = [r.split("\t")[0] for r in rows]
+        man = self.root / "m.tsv"
+        man.write_text("".join(rows))
+        res = w.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["n_checked"], res["member_set"]), (True, 3, {"missing": [], "extra": []}))
+        man.write_text("".join(rows[1:]))
+        res = w.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["n_checked"], res["member_set"]),
+                         (False, 2, {"missing": [], "extra": [names[0]]}))
+        man.write_text("".join(rows))
+        (remade / names[1]).unlink()
+        (remade / "nominal_a0_s99.npz").write_bytes(b"x")
+        res = w.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["member_set"]),
+                         (False, {"missing": [names[1]], "extra": ["nominal_a0_s99.npz"]}))
 
     def test_single_pseudo_seed_file(self):
         out = self.root / "d" / "one.npz"

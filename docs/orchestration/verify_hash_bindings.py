@@ -581,8 +581,35 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   .../ensemble-20261207/pilot-20261208/lr/lr-members.json                   e0d1f7d3
 #: Power-tested before the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
 #: (.../pilot-20261208/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 192
-RECEIPT_BINDING_SHA256 = "7e601e9a26090c3e97b9b855f948851c8862f8eeaae82520c8e38cfaa5bd2f76"
+#: 192 -> 193, digest 7e601e9a -> 25cf6433 (2026-12-09, the m5-m7 re-pilot package of the director's decision (A);
+#: the director accepted this handling 2026-12-09). make_repilot.py's tables/repilot-table.json carries the pilot's
+#: table step and fence only, and pins where they came from (`from`: pilot-20261208/tables/pilot-members.json). Enumerated
+#: before the constant moved (receipt_inventory() rows with and without repilot-lr-20261209/ on the branch): one ADDED,
+#: nothing removed or repointed, OK:
+#:   ADDED   .../ensemble-20261207/pilot-20261208/tables/pilot-members.json             b44f4c93
+#: Power-tested before the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
+#: (.../repilot-lr-20261209/binding-delta.txt).
+#: 193 -> 194, digest 25cf6433 -> b225ea9c (2026-12-09, the final same-code pilot's member table, the director's
+#: roster ruling of 2026-12-09). make_final_tables.py's repilot-lr-20261209/tables/final-members.json pins where it
+#: came from (`from`: pilot-20261208/tables/lr-members.json). Enumerated before the constant moved (receipt_inventory()
+#: rows with and without final-members.json on the branch): one ADDED, nothing removed or repointed, OK:
+#:   ADDED   .../ensemble-20261207/pilot-20261208/tables/lr-members.json                82867f79
+#: Power-tested at the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
+#: (.../repilot-lr-20261209/binding-delta-final.txt).
+#: 194 -> 205, digest b225ea9c -> af10353b (2026-12-09, the ENSEMBLE §8 lateral re-dump package; its delta ACCEPTED by the
+#: director 2026-12-09 as 192 -> 203, re-counted on main's 194 when it merged second, as the director ruled). Its table
+#: (.../ensemble-20261207/lateral-redump-20261209/tables/latredump.json, make_latredump_tables.py's output) pins the
+#: frozen roster and the ten committed lateral references the re-unfolds must reproduce (C-BIND). The fence row it
+#: also pins is already inventoried (the pilot's). Enumerated with and without that table (receipt_inventory()):
+#: 11 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../release-finegrid-20261207/RELEASE-MANIFEST.tsv                              c4b08f33
+#:   ADDED   .../s1/readout/s1_assembly/lat_{BeamAngleX,BeamAngleY,MuonResolution,Muon_Energy_MINERvA,Muon_Energy_MINOS}_{0,1}_b-_j-.npz
+#:           2e9613f9 a0045ee1 5d6cc270 90e212a3 960c807c ad166a54 31f12699 6ce24a9d 6c7587e0 c255b855
+#: Its dumper pin is at the producer commit, so it carries `revision` and is routed to the revision-pinned set
+#: (test_hash_bindings.py REVIEWED_REVISION_PINNED). Power-tested before the bump: one flipped hex digit in each of the
+#: twelve tracked pins gives MISMATCH on that path, rc 1. Delta and controls: .../lateral-redump-20261209/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 205
+RECEIPT_BINDING_SHA256 = "af10353bac7d5bf9325ae4d05e9f99c581510c38588467ce9f9e13efaa0a6390"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

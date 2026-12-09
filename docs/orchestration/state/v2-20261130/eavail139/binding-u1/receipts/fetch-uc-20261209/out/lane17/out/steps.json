@@ -1,0 +1,55 @@
+[
+ {
+  "step": "verify-00",
+  "kind": "verify",
+  "start": "2026-12-08T20:40:16Z",
+  "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+  "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "expect": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+  "size": 4825716683,
+  "seconds": 4.2,
+  "end": "2026-12-08T20:40:20Z"
+ },
+ {
+  "step": "verify-01",
+  "kind": "verify",
+  "start": "2026-12-08T20:40:20Z",
+  "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+  "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "expect": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+  "size": 1548458731,
+  "seconds": 1.5,
+  "end": "2026-12-08T20:40:22Z"
+ },
+ {
+  "step": "rerun-bkg",
+  "kind": "rerun",
+  "start": "2026-12-08T20:40:22Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/bkg/bkg_dump.npz": "00460f5aae174276065e76cc322c4a4c7c0e5a7adafe0dd50c5173d331f7fb45"
+  },
+  "seconds": 49.0,
+  "end": "2026-12-08T20:41:11Z"
+ },
+ {
+  "step": "rerun-s1_seed45_1",
+  "kind": "rerun",
+  "start": "2026-12-08T20:41:11Z",
+  "rc": 0,
+  "outputs": {
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b11_j111.npz": "aaa0d30e9c0b6176e804f928451a0de3b3649663bd95bafc6e22a63e51940b9a",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b12_j112.npz": "f8de043345664cc10d188ce6009bf27fe9fc4f7e4ccf12b7886a479ffb04ea49",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b13_j113.npz": "d1fc19e55bbbe8a153c008479916ecb9f2eb9d32986e7a5b1efd0601313588f8",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b14_j114.npz": "0bce6d0b3a06f80b4792758eda4ad5480f010c6bef0511250760c3a31d87499b",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b15_j115.npz": "438a75b232e4eaa7321dd24681787d17b7691295070d21bf9f796e15d656eca7",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b16_j116.npz": "0e772546bcce61b66f04fe16a879689615431b42bb683c7268bd62e66854588d",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b17_j117.npz": "c4dff1499206005a801ed6d24ee0a038e528f0b293665bbf499f08bb0dc4817e",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b18_j118.npz": "da7f5a74aa846590941bb55fb7b00f9447a47dcecc70a10ce8b627ee6bcb5e18",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b19_j119.npz": "619d7fa79cf674d685b76f4467d6a9c325c3901d5b51bef6666132e681d39f25",
+   "/pscratch/sd/j/josephrb/eav139-u1c/lane17/out/s1_seed45_1/S1seed45_b20_j120.npz": "c41f927ba22196e979f63a46147355d73184c986c90bc42346318ad75f9e5fd9"
+  },
+  "seconds": 7349.3,
+  "end": "2026-12-08T22:43:40Z"
+ }
+]

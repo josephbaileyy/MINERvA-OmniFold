@@ -1,0 +1,86 @@
+Dispositions of codex-school read 1 (report.txt, committed unread in c6cd9c14). Verdict there: NOT READY.
+
+1 BLOCKER  C-UNION (b) checked the in-memory histogram, not the saved side file.          FIXED
+   side() now writes the partial, reads it back (digest must equal the bytes written), and runs C-UNION (a) and
+   (b) for the result and the truth on the saved union_xsec / union_xtrue and the saved union edges, then the
+   product re-read and C-LINK, and only then renames the partial (ensemble_data's own side file does the same).
+   Tests: test_a_sliver_move_in_the_saved_side_file_is_refused (a write that moves content between two slivers,
+   result and truth), test_saved_union_edges_are_the_ones_checked,
+   test_a_partial_whose_bytes_are_not_the_written_ones_is_refused. Mutants U06-U08, U17.
+
+2 MAJOR  sys.modules["ess_capture"] (and ensemble_data, evw5d) left registered.             FIXED
+   _import_union_published restores sys.modules as well as sys.path: every module the import adds from the
+   wrapper checkout is dropped, an entry it replaced is put back. Measured: no producer writer imports
+   ess_capture (git grep over nd-unfolding outside ess_e/, evw5d/, tests/, ensemble/: no import).
+   Test: test_a_cold_import_leaves_sys_modules_and_sys_path_as_they_were (fresh interpreter, a pre-set
+   ess_capture sentinel). Mutants U13-U15.
+
+3 MAJOR  the import refuses every command (rerun-check too) on a checkout without the
+         pinned ESS file.                                                                   NO CHANGE (by design)
+   Fail-closed on purpose: a wrapper checkout missing a bound file, or with other bytes, is a deploy that must
+   not run any command. The pilot and launch packages bind ensemble_data.py, evw5d.py and ess_capture.py in the
+   login script's bound heredoc and the job refuses an unclean deploy, so the only way to reach this is a deploy
+   that is refused anyway. Now said in _import_union_published's docstring.
+
+4 MAJOR  equal xtrue_flat can bind a stale truth capture.                                   FIXED (director: in (A))
+   First proposed for after ll5d_b; the director ruled it goes in (A), so that ens_capture changes once and
+   the m5-m7 re-pilot runs once. The truth-call patterns of the wrapped writers, read at their producer commits:
+     ll5d_b @ 4231b14d     one truth call per product with xtrue_flat (run_item: mean/toy/clipmean experiment
+                           per item; the stat role's build_full truth is discarded and its product has none);
+     s5n_pseudo @ abdc88c5 one per product for --pseudo-seed(s); ONE for all of --bootstrap-seeds' boot_b<b>.npz
+                           (main's bootstraps(): compute once, write many);
+     s5p_nullexp @ 4f5a613f one per product (build -> build_pseudo per seed);
+     pvl_unfold @ ee299e10 one product per run;
+     ensemble_data         no truth hook (its classes are data products; it is not a UnionCapture user).
+   Mechanism: a truth capture serves ONE product with xtrue_flat; a second with no truth call in between is
+   refused. A writer that writes many products from one truth declares truth_reuse_key (a function of the
+   product's meta); a reuse must carry the first product's key. ens_s5n_pseudo declares it for --bootstrap-seeds:
+   truth, amplitude, no_background, prior_matches_truth, permute_seed, pseudo_seed, split_key, experiment
+   (main's truth_meta, pseudo_seed/split_key and one()'s experiment), refusing a product whose meta lacks any.
+   The run record's controls carry truth_capture {use, reuse_key}.
+   Tests: test_a_second_product_with_the_truth_hook_skipped_stops (identical totals: STOP, no side file),
+   test_a_declared_reuse_key_admits_compute_once_write_many, test_a_new_truth_call_starts_a_new_capture,
+   test_ens_s5n_pseudo's test_bootstraps_reuse_one_truth (now with s5n_pseudo-shaped meta),
+   test_a_bootstrap_naming_another_experiment_is_refused, test_bootstrap_truth_key_needs_its_fields.
+   Mutants U23-U28.
+
+5 MINOR  tests: is_b all true; result and truth coordinates equal; warm import only.         FIXED
+   The stand-in writer's is_b is now mixed (every third row false), so the truth rows are not the result's rows
+   (test_union_values_independent's independent formula follows it); the cold-import test is added (2).
+
+6 MINOR  a mutant kill may be an import crash.                                              FIXED
+   mutants_union_b.py records, per kill, the killing test file, the first failing test ids and a class: assert
+   or load. A load kill of a U-mutant makes the run fail.
+
+Q6  code_digests omitted the files C-UNION (b) executes.                                     FIXED
+   code_digests adds ensemble_data.py, evw5d.py and ess_capture.py (UNION_B_FILES). Test:
+   test_the_checked_files_are_in_the_code_digests. Mutant U18.
+
+Q7  a late link failure left a final-named side file.                                        FIXED (with 1)
+   C-LINK now runs before the rename; any failure removes the partial. Tests:
+   test_a_late_link_failure_leaves_no_side_file; the happy path asserts the side directory holds only the side
+   file. Mutants U16, U20.
+
+Re-pin: ens_capture.py (and, for 4, ens_s5n_pseudo.py) changed, so the pilot's fill_pins.py was re-run: three
+lines against the run's version (two bound rows, SL_SHA); the pilot README's shas were replaced by computed values.
+
+The director's check (2026-12-09, after tier3-design's A3 §9 item 1 on ens_ll5d_b.rerun_check_dir): do the other
+three wrappers' rerun-check paths pass on any non-empty subset of the manifest?                     YES, FIXED
+   ens_pvl_unfold.py:115-127, ens_s5p_nullexp.py:122-134, ens_s5n_pseudo.py:178-190 (at 651d8e35) each skipped a
+   remade product the manifest does not name and passed on `ok and rows`. Their own sha is in the m5-m7 side
+   files, so the fix is in (A). ens_capture.rerun_member_set gives the names in both and {missing, extra};
+   each wrapper's rerun-check passes only when both are empty, and records member_set. Tests: s5p_nullexp's and
+   s5n_pseudo's test_rerun_check_needs_exactly_the_manifests_products (one missing, one extra, both), pvl's
+   test_rerun_check_moved_ratio (an extra, a missing). Mutants U29-U33. ens_ll5d_b.rerun_check_dir has the
+   same flaw; it is fixed in the ll5d_b launch PR (the director's ruling: its sha is in no m5-m7 side file).
+
+Mutant run at 3305e3b0 (mutants-union-b.txt, c8cd94f0): 128 mutants, 119 killed, 5 declared, 4 undeclared survivors:
+   M02 (C-IDX verdict ignored): the shifted index is now refused by C-UNION (b) as well; test_mutant_shifted_index
+       now requires the refusal to be C-IDX's own. Killed on a copy.
+   U19 ((a) verdict ignored): new test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b, the mirror of the
+       sliver move (one published bin, two fine bins: (b) holds, (a) fails). Killed on a copy.
+   U28 (pseudo_seed out of the bootstrap key): the stand-in's replica now differs in pseudo_seed ONLY (split_key
+       from --pseudo-seed). Killed on a copy.
+   M85 (ll5d_b per_run_symmetric=False): declared equivalent. The one-sided case still fails on
+       ensemble_common.check_rerun's per_run_presence_differs (ensemble_common.py:378-379), measured on a copy.
+   The run is repeated at the new head for the final record.

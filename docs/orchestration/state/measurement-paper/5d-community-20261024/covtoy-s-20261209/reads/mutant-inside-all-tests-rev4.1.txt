@@ -1,0 +1,4 @@
+baseline v2_f2d_covtoy_s.py ['covtoy_s'] rc=0  :: 27 passed in 1.47s
+KILLED rc=1 v2_f2d_covtoy_s.py inside: added shift scaled by (1 + 0.014 z) :: FAILED tests/test_v2_f2d_covtoy_s.py::CovarianceB1B3::test_check_matched_passes_on_the_construction | FAILED tests/test_v2_f2d_covtoy_s.py::CovarianceB1B3::test_the_added_shift_does_not_move_with_z | FAILED tests/test_v2_f2d_covtoy_s.py::CovarianceB1B3::test_the_construction_covariance_is_base_plus_S | FAILED tests/test_v2_f2d_covtoy_s.py::OneCellB2::test_the_construction_gives_0_75 :: 4 failed, 23 passed in 1.54s
+1/1 killed
+v2_f2d_covtoy_s.py sha256 9a7bbd14364677511995ea7a9bb9acb5f33ddc7e72d876a1e48fa14ba11a4cd8
