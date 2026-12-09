@@ -151,6 +151,10 @@ Every command whose output a gate reads must itself succeed.
 
 1. M must be 40 hex, and an existing PW is refused. A queued `enspilot_` job (squeue) or an unended cov2d job (sacct)
    is refused.
+   - sacct reads `-S now-14days`, the window the cov2d guard uses. The first submit (2026-12-08T21:52Z, receipt PR
+     #1882) had a fixed `-S 2026-11-04`, 34 days back. NERSC refused it ("Too wide of a date range in query"), so the
+     submit stopped here, rc 2, with nothing created. The fake sacct in `test_pilot.py` now refuses any start that is
+     not `now-Ndays` with N ≤ 14, and mutant L10 restores the fixed date.
 2. `iris`: this submit's 3.0 GPU node-h is at most half the `m3246_g` balance.
 3. `lfs quota`: the pscratch headroom is at least 50 GiB.
 4. PW is reserved by an exclusive `mkdir`.
