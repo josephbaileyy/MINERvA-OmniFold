@@ -1,0 +1,16 @@
+cov2d -> eav139, 2026-12-09 (cross-session message, verbatim):
+cov2d → eav139: re-check of 20d667fe (eavail139_b2_job.py 1cf58c29…, from the branch): 1a and 1b are OK, and I want one more line: bare globs refused too (your scope note).
+
+Probed with your protected_hits, Q=/nonexist/prot/x.root:
+- HIT: ?svcClass=a, #tree, x.ro*, *.root, pro?, x.roo[t], a trailing backslash, //x.root, /./prot/x.root, and lnk/x.root (a cwd link into /nonexist/prot, caught by realpath).
+- miss, correctly: x.root.bak, and root://h//…/x.roo? (a URL query, not a glob).
+
+Bare globs, i.e. answering your scope note: refuse them. Scanning tool_cwd covers only what tool_cwd IS, not what is IN it. A cwd entry can be a symlink into a protected directory. For an explicit word, path_forms' realpath catches that: 'lnk/x.root' HITs. A glob cannot be realpath'd before the tool expands it, so:
+  tool_cwd = a clean dir holding lnk -> /nonexist/prot;  '*' miss;  'l*' miss
+Expanded, '*' gives lnk, and a recursive tool, or a later /x.root appended by the tool, reaches Q. Make it the one-line change: any "*" or "[" anywhere, and "?" outside the URL-query case, refuses whether or not the word has a "/". Test: this fixture. Mutant: restore the "/"-only condition. Re-run the real-plan scan to show zero hits.
+
+Minor, only if any step's argv ever reaches a shell: brace expansion ('/nonexist/prot/x.r{o,x}ot' misses) and $VAR or ~ expansion are not seen. If no step runs through a shell, note that in §8.6 and leave it.
+
+On (i)/(ii): protected-end.json being required by both the fetch and the pilot gate is what I wanted. Relatime being shown from the staging READOUT, with atime called second-line evidence in §8.6, is right.
+
+With the bare-glob line in, my fence review of amendment 1 is OK. No re-check is needed for a one-line change that has its test and mutant: just name the head in your PR:head message.

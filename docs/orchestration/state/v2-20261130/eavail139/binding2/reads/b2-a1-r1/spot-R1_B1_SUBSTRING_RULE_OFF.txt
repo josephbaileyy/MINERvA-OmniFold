@@ -1,0 +1,2 @@
+FAIL: test_b1_a_protected_path_inside_a_word_refuses (test_eavail139_b2_job.TestReadA1R1.test_b1_a_protected_path_inside_a_word_refuses)
+FAILED (failures=1)

@@ -1,0 +1,9 @@
+Delta re-read packet (read b2-a1-r2, the ONE delta re-check after read b2-a1-r1), a scratch directory of COPIES
+(not committed here). Head fe03f854c6ec19f08c6bbf1e06e753ca5ae1f560 (code; f36046be adds only the receipts it
+summarises); prior read head da0e09a7a6817c151c1bc815ccb607631af23041.
+- inputs/delta.diff = git diff <prior> <head> -- binding2 ':(exclude)*/receipts/*';
+- inputs/copies/binding2_*: those files at <head>; ens_*: ENSEMBLE section 8's producer and table, as in read 1;
+- inputs/evidence/: read-1-report.txt (read 1's report, verbatim), dispositions.txt, cov2d-fence-review/recheck/final
+  (verbatim), cov2d-ruling.txt, cfs-mount-record.txt (one line of a committed READOUT, with its git show path),
+  test-summaries.txt and mutants-summary.txt (the receipt run at <head>), diffstat.txt, head.txt, prior-read-head.txt.
+inputs-sha256.txt lists every packet file's sha256.
