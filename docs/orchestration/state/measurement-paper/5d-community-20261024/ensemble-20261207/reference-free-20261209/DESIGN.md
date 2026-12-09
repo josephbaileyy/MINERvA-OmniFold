@@ -315,3 +315,87 @@ Run 1 (`mutants-refree-run1-invalid-A.txt`) is kept only as the record of why ru
   - `samecode_guard`, through its refusals;
   - `finish_run`'s marker against the class verifier.
 - A mutant run on a copy, `--jobs 1`, nice 19.
+
+## After codex-school read 2, the delta read (`read-codex-school-2/`, at `aab946e7`: NOT READY)
+
+The director's rule (2026-12-09): each BLOCKER is fixed with the reader's own reproduction as a test that must STOP,
+plus a killed mutant, and the fix binds on that with no third read. Fixes at `ef599627`.
+
+**BLOCKER 1, C-NOREF by spelling.** `--tag ./foo` on `s5p_nullexp` named `./foo_s1.npz`, which missed the release
+entry `foo_s1.npz`. Every product must now be a plain `<stem>.npz` file name (`check_product_names`), in both modes,
+before anything else in the guard. Test: `test_delta_b1_a_tag_spelled_with_a_directory_stops` (through
+`ens_s5p_nullexp.preflight`, in both modes). Mutants: D-B1-names-off, D-B1-check-not-called.
+
+**BLOCKER 2, B2a partial.** `validation_rerun` now requires:
+- the marker's product map (what SHA256SUMS lists) to equal the run record's `side_files`, names and digests;
+- `complete()` to have passed, every row;
+- no product recorded twice, in `side_files` or in `complete.rows`;
+- every digest a full sha256, so `None == None` is no match;
+- each product to be a product of the validation's class in the release manifest;
+- every rerun row to carry its comparator record (`a3`) with no `pins_pair`. A relocation is accepted on the
+  caller's word in `ens_ll5d_b rerun-check` (MAJOR), and no relocation receipt binds it yet. So a validation that
+  needed one cannot satisfy C-SAMECODE until such a receipt is bound.
+
+`samecode_guard` also requires the validation's code-guard references to be exactly the products its rerun-check
+compared. A validation's `--code-reference` files are therefore the saved products it reproduces.
+
+Test: `test_delta_b2_the_validations_parts_must_agree`. It covers the reader's case (marker and SHA256SUMS at digest
+A, run record and PASS rerun-check at B) and each part above. Mutants: D-B2-*.
+
+**BLOCKER 3, B2b partial.** `producer_first` now scans the producer tree BEFORE any import (`producer_tree_scan`):
+- the checkout is its own git top level;
+- no producer directory is a symlink or resolves outside it;
+- no subdirectory is a symlinked directory;
+- every importable file at any depth (`.py`, `.pyc` outside `__pycache__`, extension modules) is a regular file,
+  git-tracked at its blob.
+
+Two further guards: a producer-named module already loaded from another file refuses, and `sys.pycache_prefix` is a
+fresh private directory, so no bytecode is read from the checkout's `__pycache__`. After the writer, `origins_after`
+runs the scan again. It also requires every producer-named or producer-located module (packages included) to come
+from a producer directory, tracked and pinned, in THE producer checkout (never one found by walking up from the
+file). Tests: `test_delta_b3_*` in `test_code_guard.py`, covering an untracked lazy shadow, a changed module, a
+package's untracked submodule, a sourceless `.pyc`, a symlinked subdirectory, a symlinked or foreign producer dir and
+a file added during the writer. Mutants: D-B3-*.
+
+**BLOCKER 4, the unbound reproduction route (pre-existing).** This follows the director's ruling (2026-12-09).
+Reproduction mode with no `--code-reference` refuses. Reproduction on 139 refuses even with references, because no
+saved 139 product exists to bind it. Test: `test_delta_b4_a_reproduction_with_no_binding_stops_before_the_writer`.
+It drives a real wrapper on 139 and on 135 with no reference, and on 139 with one; the writer never runs. Mutants:
+D-B4-*.
+
+Not changed, for the director: a 135 reproduction of a product with no saved reference still runs, under the code
+guard of the references given. A2's `ll5d_b` stat replicas 51–2000 are planned this way.
+
+**MAJORs fixed** (those touching C-SAMECODE, C-NOREF or C-INPUT may not stay residual: the director, 2026-12-09):
+- `complete()` fails an npz the writer wrote itself, any new one beside its products that it does not expect. Each
+  wrapper lists the out directory before the writer (`npz_listing`).
+- A malformed product or side meta (not JSON, or not an object) fails its row and never raises.
+- `RunMode.recheck_inputs` re-hashes every input C-INPUT pinned after the writer. A swap between the preflight and
+  the writer's own open fails the run (`inputs_after` in each wrapper's verdict).
+- `ll5d_b`'s stat checks never reopen a product `complete()` failed.
+- `STOP_ERRORS` adds `ImportError`, `zipfile.BadZipFile` and `RecursionError`.
+
+Tests: `test_delta_majors_direct_extra_npz_bad_meta_and_inputs_after_the_writer` and
+`test_delta_an_input_swapped_while_the_writer_runs_fails_the_run`. Mutants: D-M6-*, D-M4-*.
+
+**(A), the director's ruling on Codex A TASK-6.** The side and C-UNION (b) are built from the stored column read
+back from disk, promoted to float64, never from the pre-cast weights. Test: `test_the_side_is_built_from_the_stored_column`.
+It uses float32 weights the cast rounds within C-F's tolerances, and a spy requires the side's weights to be the
+on-disk column bit for bit. Mutant: D-A-side-precast.
+
+**Test suites.** The capture-only suites (`test_ens_s5n_pseudo`, `test_ens_s5p_nullexp_pvl`, `test_ens_ll5d_b`) run
+reproduction mode with no reference. They now stub `guard_or_refuse` at module level. The binding itself is tested
+in `test_code_guard.py` and `test_ens_capture_refree.py`. `test_code_guard.py`'s `split_run_args` expectation had
+been failing since `e804cb12`, because that file was not in the earlier test list. It is fixed, and the list now
+includes it.
+
+**Residuals, accepted and recorded, not fixed (none touches C-SAMECODE, C-NOREF or C-INPUT):**
+- An argparse `SystemExit(2)` from a missing writer option during preflight ends the process with rc 2 and argparse's
+  usage line, not the one STOP line. No writer runs. `SystemExit` propagates by LR's M7 rule.
+- A publication failure after the run record is written can leave a PASS run record with no done marker. Every
+  consumer requires the marker (`done_chain`), so such an attempt is not done.
+- Modules outside the producer tree (the environment's packages) are outside C-SAMECODE's scope, as before.
+- (A)'s late extra at the attempt root, or a symlink to a directory in the writer's directory, escapes (A)'s final
+  inventory (C-REHASH, not C-INPUT). (A)'s writer directory is fresh, and C-FRESH refuses a second product.
+
+**Mutants of the delta fixes** (`mutants-delta/`, run at `ef599627`): run 1: 3 baselines pass, 25 of 27 killed (`mutants-delta-run1.txt`). The 2 survivors (D-B3-foreign-root-ok, D-B3-s5n-after-weak) got tests at `c2786226` (`test_delta_b3_a_module_from_a_nested_checkout_is_not_the_producers`, `test_delta_a_file_added_to_the_producer_while_the_writer_runs_fails_the_run`) and were killed there (`mutants-delta-survivors.txt`). All 27 killed.
