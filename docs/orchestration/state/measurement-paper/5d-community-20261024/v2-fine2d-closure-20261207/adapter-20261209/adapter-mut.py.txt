@@ -1,0 +1,116 @@
+"""Mutants for v2_f2d_adapter.py. Each mutant edits one module in a temp tree (real copies of nd-unfolding's
+top-level .py files, symlinks for the rest) and runs the listed test files there; a probe checks that every v2_f2d
+module the tests load comes from the tree (or, for a module the tests do not mutate, has bytes equal to the tree's).
+The baseline runs first. Usage: delta1-mut.py <worktree>"""
+import hashlib, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+WT = Path(sys.argv[1]).resolve()
+ND = WT / "nd-unfolding"
+PY = "/Users/josephbailey/miniconda3/bin/python3"
+AD = "v2_f2d_adapter.py"
+TESTS = {AD: ["adapter"]}
+MUTANTS = [
+    (AD, "class manifest: format line unchecked", "    rows = _table(text, (CLASS_MANIFEST_FMT, None), CLASS_MANIFEST_2,", "    rows = _table(text, None, CLASS_MANIFEST_2,"),
+    (AD, "receipts: dtype row count unchecked", "    if len(dtypes) != 1 or dtypes[0][\"class\"]", "    if len(dtypes) < 1 or dtypes[0][\"class\"]"),
+    (AD, "receipts: unknown kind allowed", "        if r[\"kind\"] not in RECEIPT_KINDS:", "        if False:"),
+    (AD, "receipts: duplicate path allowed", "        if r[\"path\"] in paths:", "        if False:"),
+    (AD, "receipts: sha not hex allowed", "        if not _hex64(r[\"sha256\"]):", "        if False:"),
+    (AD, "auth: manifest pin unchecked", "    if hashlib.sha256(raw).hexdigest() != expect_sha256:", "    if False:"),
+    (AD, "auth: listed file sha unchecked", "        if got != r[\"sha256\"]:", "        if False:"),
+    (AD, "auth: symlink below the stage allowed", "        if p.is_symlink():", "        if False:"),
+    (AD, "auth: non-regular file allowed", "    if not stat.S_ISREG(os.lstat(path).st_mode):", "    if False:"),
+    (AD, "class: done outside its attempt allowed", "        if str(PurePosixPath(r[\"done\"]).parent) != r[\"attempt\"]:", "        if False:"),
+    (AD, "class: member twice allowed", "        if r[\"member\"] in seen:", "        if False:"),
+    (AD, "class: repeated rejected id hidden as a set", "                rejected[r[\"member\"]] = set(rej) if len(set(rej)) == len(rej) else list(rej)", "                rejected[r[\"member\"]] = set(rej)"),
+    (AD, "class: a member in two manifests allowed", "            if r[\"member\"] in accepted:", "            if False:"),
+    (AD, "class: empty rejected id allowed", "        if any(not a for a in r[\"rejected_attempts\"]):", "        if False:"),
+    (AD, "mapping: evidence rule dropped", "        if evidence and (kind != \"block\" or r[\"member\"] != f\"{block}:class\"):", "        if False:"),
+    (AD, "mapping: unmarked class output allowed", "        if not evidence and kind == \"block\" and r[\"member\"].endswith(\":class\"):", "        if False:"),
+    (AD, "mapping: two owners allowed", "        if owners.setdefault(r[\"member\"], owner) != owner:", "        if False:"),
+    (AD, "mapping: two modes allowed", "        if modes.setdefault(r[\"member\"], r[\"mode\"]) != r[\"mode\"]:", "        if False:"),
+    (AD, "mapping: path twice allowed", "        if path in mapping:", "        if False:"),
+    (AD, "comparator: per_run unchecked", "    if tuple(obj[\"per_run\"]) != tuple(ec.PER_RUN) or not isinstance(obj[\"per_run\"], list):", "    if False:"),
+    (AD, "comparator: meta_field unchecked", "    if obj[\"meta_field\"] not in META_FIELDS:", "    if False:"),
+    (AD, "comparator: key set unchecked", "    if not isinstance(obj, dict) or tuple(sorted(obj)) != tuple(sorted(COMPARATOR_KEYS)):", "    if not isinstance(obj, dict) or not set(COMPARATOR_KEYS) <= set(obj):"),
+    (AD, "comparator: pins_pair unchecked", "    if pp is not None and not (", "    if False and not ("),
+    (AD, "comparator: (writer, role) twice allowed", "        if key in out:", "        if False:"),
+    (AD, "saved: negative extent allowed", "            if any(n < 0 for n in shape):", "            if False:"),
+    (AD, "saved: repeated meta key allowed", "        if any(not k for k in keys) or len(set(keys)) != len(keys):", "        if any(not k for k in keys):"),
+    (AD, "table: empty cell allowed", "        if len(cells) != len(columns) or any(c == \"\" for c in cells):", "        if len(cells) != len(columns):"),
+    (AD, "rel: dotdot allowed", "    if not path or p.is_absolute() or any(x in (\"\", \".\", \"..\") for x in path.split(\"/\")):", "    if not path or p.is_absolute():"),
+    (AD, "admission: unparsable manifest skipped", "                raise ad.Stop(f\"the authenticated class manifest {r['path']} does not parse: {exc}\")", "                continue"),
+]
+
+
+def tree(module, text):
+    d = Path(tempfile.mkdtemp(prefix="delta1mut-", dir=os.environ.get("TMPDIR")))
+    for e in WT.iterdir():
+        if e.name not in ("nd-unfolding", ".git"):
+            (d / e.name).symlink_to(e)
+    nd = d / "nd-unfolding"
+    nd.mkdir()
+    for e in ND.iterdir():
+        if e.name in ("tests", "__pycache__"):
+            continue
+        if e.suffix == ".py" and e.is_file():
+            shutil.copy(e, nd / e.name)
+        else:
+            (nd / e.name).symlink_to(e)
+    if module:
+        (nd / module).write_text(text)
+    t = nd / "tests"
+    t.mkdir()
+    for e in (ND / "tests").iterdir():
+        if e.name == "__pycache__":
+            continue
+        if e.name.startswith("test_v2_f2d_"):
+            shutil.copy(e, t / e.name)
+        else:
+            (t / e.name).symlink_to(e)
+    return d, nd
+
+
+def run(module, text, tests):
+    d, nd = tree(module, text)
+    try:
+        for x in tests:
+            code = ("import sys; sys.argv=['t']; sys.path.insert(0, 'tests'); import test_v2_f2d_%s; "
+                    "print('\\n'.join(sorted(m.__file__ for n, m in sys.modules.items() if n.startswith('v2_f2d_'))))"
+                    % x)
+            p = subprocess.run([PY, "-B", "-c", code], capture_output=True, text=True, cwd=str(nd))
+            files = p.stdout.split()
+            bad = [f for f in files if not f.startswith(str(nd) + "/")
+                   and (Path(f).name == module or Path(f).read_bytes() != (nd / Path(f).name).read_bytes())]
+            if p.returncode != 0 or not files or bad:
+                sys.exit(f"HARNESS INVALID ({module}, {x}): {bad or p.stderr[-400:]}")
+        r = subprocess.run([PY, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"]
+                           + [f"tests/test_v2_f2d_{x}.py" for x in tests], capture_output=True, text=True,
+                           cwd=str(nd), timeout=1200)
+        tail = [ln for ln in r.stdout.splitlines() if ln.strip()]
+        first = next((ln for ln in tail if ln.startswith("FAILED") or ln.startswith("ERROR")), tail[-1] if tail else "")
+        return r.returncode, first
+    finally:
+        shutil.rmtree(d)
+
+
+for m in sorted(set(TESTS)):
+    rc, tail = run(None, None, TESTS[m])
+    print(f"baseline {m} {TESTS[m]} rc={rc} {tail}", flush=True)
+    if rc != 0:
+        sys.exit("baseline fails: no mutant run")
+ONLY = sys.argv[2:]
+killed = 0
+if ONLY:
+    MUTANTS = [m for m in MUTANTS if any(o in m[1] for o in ONLY)]
+for module, name, old, new in MUTANTS:
+    src = (ND / module).read_text()
+    n = src.count(old)
+    if n != 1:
+        print(f"SKIP-NOT-UNIQUE ({n}) {module} {name}", flush=True)
+        continue
+    rc, tail = run(module, src.replace(old, new), TESTS[module])
+    ok = rc != 0
+    killed += ok
+    print(f"{'KILLED' if ok else 'SURVIVED'} rc={rc} {module} {name} :: {tail}", flush=True)
+print(f"{killed}/{len(MUTANTS)} killed")
+print(f"{AD} sha256 {hashlib.sha256((ND / AD).read_bytes()).hexdigest()}")
