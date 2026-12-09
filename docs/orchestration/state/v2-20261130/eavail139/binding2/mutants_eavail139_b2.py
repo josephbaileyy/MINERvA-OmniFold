@@ -61,7 +61,9 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            # MAJOR 4 (read b2-a1-r1): the generated plan, run end to end by the driver's suite
            "makejob": ("make_config_b2.py", "test_eavail139_b2_job.py"),
            # cov2d (2026-12-09): the connect template's code-list gate, run from the template text by a fast suite
-           "connect": ("eavail139_b2_connect.template.sh", "test_connect_code_b2.py")}
+           "connect": ("eavail139_b2_connect.template.sh", "test_connect_code_b2.py"),
+           # the director (2026-12-09): the test Rig itself, so dropping its temp-dir cleanup must be caught
+           "rig": ("test_eavail139_b2_job.py", "test_eavail139_b2_job.py")}
 SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -81,6 +83,7 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('rig', 'RIG_TEMP_DIR_NOT_REMOVED', 'self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)\n        self.root = Path(self._td.name).resolve()', 'self.root = Path(tempfile.mkdtemp()).resolve()', 'test_one_rig_lifecycle_leaves_the_temp_dir_empty'),
     ('fill', 'M18_REGEN_BYTES_OFF', '                open(os.path.join(bdir, n), "rb").read() != open(gen[n], "rb").read():', '                False:', 'test_a_changed_step_or_pin_refuses'),
     ('fill', 'M18_REGEN_SET_OFF', 'bad = [] if have == want else', 'bad = [] if True else', 'test_an_extra_or_missing_config_refuses'),
     ('job', 'R4_CONFIG_ENV_SCRUB_OFF', '    if back:\n        raise Refused(PREFLIGHT, f"P9 the config sets', '    if False:\n        raise Refused(PREFLIGHT, f"P9 the config sets', 'test_r4_a_config_that_restores_a_scrubbed_variable_refuses'),
