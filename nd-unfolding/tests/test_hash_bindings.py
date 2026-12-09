@@ -720,6 +720,12 @@ REVIEWED_REVISION_PINNED = frozenset({
         _RPD + 'trace-classifier-repair-20261108/production-config.draft.json',
         'nd-unfolding/tests/fixtures/fd_rpd_reco_trace/prologue4/manifest.json',
     )},
+    # Reviewed 2026-12-09 (ens-build, the ENSEMBLE §8 lateral re-dump package): its table pins the dumper the ten
+    # lateral dumps ran at, the producer commit c1cba7bf. `git show c1cba7bf:nd-unfolding/s5p_input_dumps.py | sha256sum`
+    # is 8ea98b26..., the pinned digest; c1cba7bf is an ancestor of this tree; the worktree file has moved on (7e925087).
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/"
+     "tables/latredump.json", "nd-unfolding/s5p_input_dumps.py", "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3"),
     (_TALK + "metrics.json", "docs/orchestration/receipts/RECEIPT-2d-agreement-windows-20260821.json",
      _REV_901F, "f84305193b8886f22d83a31269feaf4d73829a315e5a7be8096ac071e390dc82"),
     (_TALK + "metrics.json", "nd-unfolding/pet/fullevent_nominal/GATE_AB_PUSH_PROVENANCE.json",
@@ -760,7 +766,11 @@ REVIEWED_REVISION_PINNED = frozenset({
 #: 2d-unfolding/minerva_paper_anc/README 715fd56e, was already bound only through the reviewed revision-pinned pair
 #: (two_d_uncertainty.json at _REV_901F). It is now also bound unpinned, so excluding the pinned pairs no longer
 #: loses it, and it leaves the cost set. No other row joins or leaves it. Delta: tunev1-integral/binding-delta.txt.
-REVIEWED_NARROWING_COST = 23
+#: Re-measured 2026-12-09 with the ENSEMBLE §8 lateral re-dump table (.../ensemble-20261207/lateral-redump-20261209/
+#: tables/latredump.json; PENDING the director's ruling at its PR:head): 24. Enumerated with and without that table: one
+#: row joins the cost set, (nd-unfolding/s5p_input_dumps.py, 8ea98b26), the dumper at the producer commit c1cba7bf
+#: reviewed above, which nothing binds unpinned; none leaves. Delta: lateral-redump-20261209/binding-delta.txt.
+REVIEWED_NARROWING_COST = 24
 
 
 def _live_receipts(m, root):
