@@ -13,6 +13,7 @@ import resource
 import shutil
 import socket
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -206,11 +207,15 @@ def roster_member(path, digest, writer, name, reference_digest):
 
 
 def check_paths(paths, protected):
+    """Refuse a path that is or lies under a cov2d protected path: first as written, so a fenced spelling is refused
+    before resolve() stats anything (read 1 of #1913, B3b), then with every symlink resolved."""
     for path in filter(None, paths):
         path = Path(path)
         lexical = Path(os.path.abspath(path))
+        if any(lexical.is_relative_to(root) for root in protected):
+            raise Stop(f"read or write intersects a cov2d protected path: {path}")
         real = path.resolve()
-        if any(lexical.is_relative_to(root) or real.is_relative_to(root) for root in protected):
+        if any(real.is_relative_to(root) for root in protected):
             raise Stop(f"read or write intersects a cov2d protected path: {path}")
 
 
@@ -220,28 +225,57 @@ def check_paths(paths, protected):
 # under /pscratch, so the allowed roots are taken from the invocation, never written here: the output root, this
 # wrapper's own checkout, the producer checkout and each --input-root the package declares (the ruling of 2026-12-09,
 # after jobs 62899491/2 stopped on a plain read of the deploy's argv JSON). A read anywhere else under a protected
-# tree still needs O_NOATIME, and check_paths still refuses the cov2d paths before any open.
+# tree still needs O_NOATIME. The cov2d paths are refused for every open (install_fence), and no root may lie on or
+# above one (cov2d's fence review of #1913).
 
 TAPE_PART = ".tape"
+# the producer options whose values are files or directories the producer (or ROOT, unseen by the hook) opens
+FILE_OPTIONS = ("--npz", "--bkg", "--bank", "--weights-dir", "--flux-universe-file", "--eavail-ratio")
 
 
-def allowed_roots(out_root, producer_repo, input_roots):
-    """Each allowed root as (absolute, resolved) paths. Each must be an existing directory and none may be '/'."""
+def strict_path(value, what):
+    """A path as WRITTEN: non-empty, absolute, with no '..' or '.tape' component. Checked before abspath() or resolve()
+    could make it absolute or erase a component (read 1 of #1913, B2)."""
+    text = os.fspath(value) if isinstance(value, (str, os.PathLike)) else None
+    if not text:
+        raise Stop(f"{what}: an empty or non-string path {value!r}")
+    path = Path(text)
+    if not path.is_absolute() or ".." in path.parts or TAPE_PART in path.parts:
+        raise Stop(f"{what} must be absolute, with no '..' or '.tape' component: {text}")
+    return path
+
+
+def cli_paths(a):
+    """Every path the invocation names, each checked as written (strict_path)."""
+    named = {"--out-root": [a.out_root], "--producer-repo": [a.producer_repo], "--input-root": a.input_root,
+             "--out": [a.out], "--table": [a.table], "--argv-json": [a.argv_json], "--relocation": [a.relocation],
+             "--read-pins": [a.read_pins], "--reference": [a.reference], "--roster": [a.roster],
+             "--input-manifest": [a.input_manifest], "--validation": [a.validation]}
+    return [strict_path(path, opt) for opt, paths in named.items() for path in paths if path is not None]
+
+
+def allowed_roots(out_root, producer_repo, input_roots, protected):
+    """Each allowed root as (absolute, resolved) paths, from the spellings as written: an alias spelling of a root is
+    then a root too (read 1 of #1913, B1a). Each must be an existing directory below '/' that neither is, lies under,
+    nor contains a protected tree or a cov2d path."""
     roots = []
     for root in (out_root, REPO, producer_repo, *input_roots):
-        root = Path(root)
-        if not root.is_absolute():
-            raise Stop(f"an allowed read root must be absolute: {root}")
+        root = strict_path(root, "an allowed read root")
+        check_paths([root], protected)
         real = root.resolve(strict=True)
         if not real.is_dir() or real == Path(real.anchor):
             raise Stop(f"an allowed read root must be a directory below '/': {root}")
-        if TAPE_PART in Path(os.path.abspath(root)).parts or TAPE_PART in real.parts:
+        if TAPE_PART in real.parts:
             raise Stop(f"an allowed read root names {TAPE_PART}: {root}")
         for top in evw.ess.PROTECTED:
             top = Path(top).resolve()
             if top.is_relative_to(real):
                 raise Stop(f"an allowed read root may not be or contain the protected tree {top}: {root}")
-        roots.append((Path(os.path.abspath(root)), real))
+        lexical = Path(os.path.abspath(root))
+        for fenced in protected:
+            if fenced.is_relative_to(lexical) or fenced.is_relative_to(real):
+                raise Stop(f"an allowed read root contains the cov2d protected path {fenced}: {root}")
+        roots.append((lexical, real))
     return roots
 
 
@@ -255,16 +289,37 @@ def within(path, roots):
     return inside(lexical) and any(real.is_relative_to(r) for _, r in roots)
 
 
-def argv_paths(argv):
-    """Every absolute path an argv names, as a token or as an --option=value's value."""
-    for token in argv:
-        for value in (token, token.partition("=")[2] if token.startswith("--") else ""):
-            if value.startswith("/"):
-                yield value
+def fenced_in(token, protected):
+    """The first cov2d path a token names anywhere in it, at a path boundary (cov2d's fence review of #1913, item 2)."""
+    for fenced in protected:
+        if re.search(re.escape(str(fenced)) + r"(?![A-Za-z0-9_.+-])", token):
+            return fenced
+    return None
+
+
+def argv_paths(argv, protected):
+    """Every path the producer argv names, as a token or as an --option=value's value. A value with a '/' and every
+    value of a producer file option must be ONE path, written absolute (strict_path): ROOT opens what the argv names
+    where the audit hook cannot see it, so nothing may resolve against the producer's working directory."""
+    paths = []
+    for index, token in enumerate(argv):
+        fenced = fenced_in(token, protected)
+        if fenced is not None:
+            raise Stop(f"a producer argument names the cov2d protected path {fenced}: {token}")
+        name, eq, value = token.partition("=") if token.startswith("--") else ("", "", token)
+        if "/" in name:
+            raise Stop(f"a producer option name holds a '/': {token}")
+        file_value = (eq and name in FILE_OPTIONS) or (not name and index and argv[index - 1] in FILE_OPTIONS)
+        if "/" in value or file_value:
+            if "," in value or ":" in value:
+                raise Stop(f"a producer argument names a list of paths: {token}")
+            paths.append(strict_path(value, f"the producer argument {token}"))
+    return paths
 
 
 def json_paths(path, field):
-    """The paths a relocation (the rerun spellings, its inner values) or read-pins (its keys) JSON names."""
+    """The paths a relocation (the rerun spellings, its inner values) or read-pins (its keys) JSON names; each must be
+    a path as strict_path requires (an empty one is the working directory: read 1 of #1913, B2)."""
     if path is None:
         return []
     obj = evw.strict_json(path.read_bytes())
@@ -273,8 +328,10 @@ def json_paths(path, field):
     if field == "relocation":
         if not all(isinstance(m, dict) for m in obj.values()):
             raise Stop(f"{path}: each relocation field must map saved to rerun spellings")
-        return [v for m in obj.values() for v in m.values()]
-    return list(obj)
+        values = [v for m in obj.values() for v in m.values()]
+    else:
+        values = list(obj)
+    return [strict_path(value, f"{path}: a {field} entry") for value in values]
 
 
 def check_reads_within(a, roots, protected):
@@ -290,9 +347,8 @@ def check_reads_within(a, roots, protected):
     # The producer's --out is replaced by the attempt's own directory (rewrite_output), so it is not read.
     out_at = [i + 1 for i, arg in enumerate(argv) if arg == "--out"]
     argv = [arg for i, arg in enumerate(argv) if i not in out_at and not arg.startswith("--out=")]
-    paths = [*argv_paths(argv), *json_paths(a.relocation, "relocation"), *json_paths(a.read_pins, "read-pins")]
-    if not all(isinstance(path, str) for path in paths):
-        raise Stop("a relocation or read-pins entry is not a path string")
+    paths = [*argv_paths(argv, protected), *json_paths(a.relocation, "relocation"),
+             *json_paths(a.read_pins, "read-pins")]
     require_within(paths, roots, protected)
 
 
@@ -302,6 +358,75 @@ def require_within(paths, roots, protected):
         if not within(path, roots):
             raise Stop(f"a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): "
                        f"{path}")
+
+
+def on_protected_tree(path):
+    """True if the path, as written or resolved, lies under ess.PROTECTED (where the audit hook would refuse a read)."""
+    tops = [Path(top) for top in evw.ess.PROTECTED] + [Path(os.path.realpath(top)) for top in evw.ess.PROTECTED]
+    forms = (Path(os.path.abspath(path)), Path(os.path.realpath(path)))
+    return any(form.is_relative_to(top) for form in forms for top in tops)
+
+
+def check_git_dirs(repo, roots, protected):
+    """git reads its metadata in a child process the audit hook never sees (ensemble_common.check_receipts and
+    check_tracked), so the hook's rule is applied here, before the guard: the checkout's git directory and common
+    directory each lie inside an allowed root or off every protected tree, and on no cov2d path (read 1 of #1913,
+    B1b). Both are read from the checkout's own files, each checked before it is read; then git must report the same
+    two (no GIT_DIR or other redirection) and no object alternates."""
+    def vet(path, what):
+        check_paths([path], protected)
+        if on_protected_tree(path) and not within(path, roots):
+            raise Stop(f"the {what} of {repo} lies on a protected tree outside the allowed roots: {path}")
+        return Path(os.path.realpath(path))
+
+    repo = Path(repo)
+    dotgit = repo / ".git"
+    if dotgit.is_symlink() or not (dotgit.is_dir() or dotgit.is_file()):
+        raise Stop(f"{repo} is not a git checkout with a .git directory or gitfile")
+    if dotgit.is_dir():
+        gitdir = vet(dotgit, "git directory")
+    else:
+        link = re.fullmatch(rb"gitdir: ([^\n]+)\n?", dotgit.read_bytes())
+        if not link:
+            raise Stop(f"{dotgit} is not a gitfile")
+        gitdir = vet(repo / os.fsdecode(link.group(1)), "git directory")
+    commondir = gitdir / "commondir"
+    common = gitdir
+    if commondir.is_file():
+        common = vet(gitdir / commondir.read_text().rstrip("\n"), "git common directory")
+    if (common / "objects" / "info" / "alternates").exists():
+        raise Stop(f"{repo}: the git object store borrows from elsewhere (objects/info/alternates)")
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir", "--git-common-dir"],
+                       capture_output=True, text=True)
+    seen = r.stdout.splitlines()
+    if r.returncode != 0 or len(seen) != 2 or [Path(os.path.realpath(seen[0])),
+                                               Path(os.path.realpath(repo / seen[1]))] != [gitdir, common]:
+        raise Stop(f"{repo}: git reports git directories {seen} other than the checkout's own {[gitdir, common]}")
+
+
+# The cov2d paths, refused for EVERY open under the guard, O_NOATIME or not (cov2d's fence review of #1913, item 1:
+# ess_capture lets an O_NOATIME open through anywhere, and O_NOATIME is undecided on CFS).
+_FENCE = {"active": False, "fenced": (), "hooked": False}
+
+
+def _fence_audit(event, args):
+    if event != "open" or not _FENCE["active"]:
+        return
+    path = args[0]
+    if not isinstance(path, (str, bytes, os.PathLike)):
+        return
+    text = os.fsdecode(path)
+    for form in (os.path.abspath(text), os.path.realpath(text)):
+        if any(form == fenced or form.startswith(fenced.rstrip("/") + "/") for fenced in _FENCE["fenced"]):
+            raise PermissionError(f"ensemble_data: an open of the cov2d protected path {form} (refused for every "
+                                  f"open, O_NOATIME or not)")
+
+
+def install_fence(protected):
+    if not _FENCE["hooked"]:
+        sys.addaudithook(_fence_audit)
+        _FENCE["hooked"] = True
+    _FENCE.update(active=True, fenced=tuple(str(path) for path in protected))
 
 
 def read_pins(writer, args, ref_meta, supplemental, protected):
@@ -795,9 +920,19 @@ def no_saved_reference(name):
         raise Stop(f"C-NOREF: {name} has a saved 135 reference; it runs C-BIND")
 
 
-def prepare_reference_free(a, writer_out, protected, record):
+def prepare_reference_free(a, writer_out, protected, record, roots):
     """C-SAMECODE, the frozen roster and C-INPUT, all before the writer is imported."""
     check_paths((a.argv_json, a.table, a.roster, a.input_manifest, a.validation), protected)
+    # The done chain opens the SHA256SUMS and run record its marker names beside it: each is checked before it is
+    # opened (read 1 of #1913, B3c).
+    raw = a.validation.read_bytes()
+    if common.sha256_bytes(raw) != a.expect_validation_sha256:
+        raise Stop(f"{a.validation} is not the pinned done marker")
+    marker = evw.strict_json(raw)
+    sums = marker.get("sha256sums", "SHA256SUMS") if isinstance(marker, dict) else None
+    if not isinstance(sums, str) or not sums or Path(sums).name != sums:
+        raise Stop(f"{a.validation}: the marker's sha256sums {sums!r} is not a file name beside it")
+    require_within([a.validation.parent / sums, a.validation.parent / "run.json"], roots, protected)
     argv, args, argv_sha = producer_args(a.argv_json, a.writer)
     manifest_raw = pinned_bytes(a.input_manifest, a.expect_input_manifest_sha256)
     try:
@@ -890,13 +1025,13 @@ def check_module_origins(code):
             raise Stop(f"C-PINS: {path.stem} was loaded from {loaded.__file__}, expected {path}")
 
 
-def run_member(a, out, protected, record):
+def run_member(a, out, protected, record, roots):
     # Put the writer's own product in a private subtree so a stopped attempt
     # can discard any producer temporaries and leave exactly STOP.json.
     writer_out = out / "product"
     writer_out.mkdir(mode=0o700)
     if a.reference_free:
-        name, jitter, args, argv, pins, code, code_set = prepare_reference_free(a, writer_out, protected, record)
+        name, jitter, args, argv, pins, code, code_set = prepare_reference_free(a, writer_out, protected, record, roots)
     else:
         name, jitter, args, argv, saved, relocation, lateral, pins, code = prepare_attempt(
             a, writer_out, protected, record
@@ -994,32 +1129,39 @@ def publish_verdict(out, record, digests, verdict):
     return 0 if verdict == "PASS" else RC_FAIL
 
 
+def cli_path(value):
+    """argparse's path type: Path('') is '.', so the empty spelling is refused here (read 1 of #1913, B2)."""
+    if not value:
+        raise argparse.ArgumentTypeError("an empty path names the working directory")
+    return Path(value)
+
+
 def parse_cli(argv):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--writer", choices=WRITERS, required=True)
-    parser.add_argument("--argv-json", type=Path, required=True)
-    parser.add_argument("--reference", type=Path)
+    parser.add_argument("--argv-json", type=cli_path, required=True)
+    parser.add_argument("--reference", type=cli_path)
     parser.add_argument("--expect-reference-sha256")
-    parser.add_argument("--table", type=Path, required=True)
+    parser.add_argument("--table", type=cli_path, required=True)
     parser.add_argument("--make-table", action="store_true")
     parser.add_argument("--dtype", choices=tuple(common.F_RTOL), default="float32")
-    parser.add_argument("--out", type=Path)
-    parser.add_argument("--out-root", type=Path, required=True)
-    parser.add_argument("--relocation", type=Path, help="JSON path mappings keyed by producer meta field")
-    parser.add_argument("--read-pins", type=Path, help="JSON absolute-path SHA-256 pins for bank CV and flux files")
-    parser.add_argument("--roster", type=Path,
+    parser.add_argument("--out", type=cli_path)
+    parser.add_argument("--out-root", type=cli_path, required=True)
+    parser.add_argument("--relocation", type=cli_path, help="JSON path mappings keyed by producer meta field")
+    parser.add_argument("--read-pins", type=cli_path, help="JSON absolute-path SHA-256 pins for bank CV and flux files")
+    parser.add_argument("--roster", type=cli_path,
                         help="frozen roster: the release-format TSV (default) or, reference-free, ensemble-roster/1")
     parser.add_argument("--expect-roster-sha256")
-    parser.add_argument("--producer-repo", type=Path, default=REPO, help="read-only producer checkout")
-    parser.add_argument("--input-root", type=Path, action="append", default=[],
+    parser.add_argument("--producer-repo", type=cli_path, default=REPO, help="read-only producer checkout")
+    parser.add_argument("--input-root", type=cli_path, action="append", default=[],
                         help="a directory of staged inputs that may be read plainly (repeatable; the package's)")
     parser.add_argument("--definition", choices=common.DEFINITIONS,
                         help=f"truth definition (declaration §0.1); default {DEFAULT_DEFINITION} except reference-free")
     parser.add_argument("--reference-free", action="store_true",
                         help="a member with no saved reference: C-SAMECODE, C-INPUT and the frozen roster")
-    parser.add_argument("--input-manifest", type=Path, help="ensemble-inputs/1 JSON (reference-free)")
+    parser.add_argument("--input-manifest", type=cli_path, help="ensemble-inputs/1 JSON (reference-free)")
     parser.add_argument("--expect-input-manifest-sha256")
-    parser.add_argument("--validation", type=Path, help="the class's passing 135 validation done marker")
+    parser.add_argument("--validation", type=cli_path, help="the class's passing 135 validation done marker")
     parser.add_argument("--expect-validation-sha256")
     args = parser.parse_args(argv)
     use_reference = (args.reference, args.expect_reference_sha256)
@@ -1063,24 +1205,34 @@ def main(argv=None):
     guard = evw.ess._GUARD.copy()
     sys.dont_write_bytecode = True
     try:
-        root = a.out_root.resolve()
+        # The fence first (read 1 of #1913, B3a): every path the invocation names is checked as written, then against
+        # the cov2d paths as written and resolved, before anything is probed, resolved by main or opened.
+        protected = tuple(Path(path) for path in evw.strict_json(pinned_bytes(FENCE, FENCE_SHA))
+                          ["cov2d_protected_paths"])
+        named = cli_paths(a)
+        check_paths([REPO, *([RECEIPT_REPO] if a.reference_free else []), *named], protected)
         if a.out is not None:
             # Refuse first, so an existing attempt is never modified.
             absent(a.out)
-        protected = tuple(Path(path) for path in evw.strict_json(pinned_bytes(FENCE, FENCE_SHA))
-                          ["cov2d_protected_paths"])
-        check_paths([a.out, a.table] if a.make_table else [a.out], protected)
-        a.producer_repo = a.producer_repo.resolve()
+        root = a.out_root.resolve()
         # A member reads the kinematics table that --make-table wrote, possibly under another pass's root (the
-        # repeat pass reads the main pass's table), so its directory is a root for member runs.
-        table_dir = [] if a.make_table else [Path(os.path.abspath(a.table)).parent]
-        check_paths([a.argv_json, a.relocation, a.read_pins, *a.input_root, *table_dir], protected)
-        roots = allowed_roots(root, a.producer_repo, [*a.input_root, *table_dir])
+        # repeat pass reads the main pass's table), and a reference-free member reads its validation's records, which
+        # can lie under another pass's root (REPORT-11 pt 2): so their directories are roots.
+        derived = [] if a.make_table else [Path(os.path.abspath(a.table)).parent]
+        if a.reference_free:
+            derived.append(Path(os.path.abspath(a.validation)).parent)
+        # The spellings as written (not resolved), so an alias of a root is a root too (read 1 of #1913, B1a).
+        roots = allowed_roots(a.out_root, a.producer_repo, [*a.input_root, *derived], protected)
         check_reads_within(a, roots, protected)
+        if a.reference_free:
+            for repo in (RECEIPT_REPO, a.producer_repo):
+                check_git_dirs(repo, roots, protected)
+        a.producer_repo = a.producer_repo.resolve()
         if a.out is not None:
             out = create_out(a.out, root)
-        # Plain reads are permitted inside the allowed roots only (see allowed_roots).
+        # Plain reads are permitted inside the allowed roots only (see allowed_roots); the cov2d paths never.
         evw.ess.install_guard(evw.ess.PROTECTED, [str(real) for _, real in roots], getattr(os, "O_NOATIME", 0))
+        install_fence(protected)
         sys.path[:0] = [str(a.producer_repo / sub) for sub in ("nd-unfolding", "2d-unfolding")]
         if a.make_table:
             check_paths([a.argv_json], protected)
@@ -1092,7 +1244,7 @@ def main(argv=None):
             trace = importlib.import_module("s5e_trace")
             make_table(a.table, root, args, trace, a.definition)
             return 0
-        return run_member(a, out, protected, record)
+        return run_member(a, out, protected, record, roots)
     except (Stop, RuntimeError, ImportError, *READ_ERRORS) as exc:
         if out is not None:
             work = out / "product"
@@ -1107,6 +1259,7 @@ def main(argv=None):
         sys.dont_write_bytecode = bytecode
         evw.ess._GUARD.clear()
         evw.ess._GUARD.update(guard)
+        _FENCE.update(active=False, fenced=())
 
 
 if __name__ == "__main__":
