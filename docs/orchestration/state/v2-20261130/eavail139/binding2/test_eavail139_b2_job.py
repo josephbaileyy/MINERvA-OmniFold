@@ -155,7 +155,10 @@ def make_s8(d, sc):
 
 class Rig:
     def __init__(self, scenario=None):
-        self.root = Path(tempfile.mkdtemp()).resolve()
+        # the director (2026-12-09): a bare mkdtemp leaked one dir per Rig; the TemporaryDirectory is removed when the
+        # Rig is collected (and at interpreter exit at the latest)
+        self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)
+        self.root = Path(self._td.name).resolve()
         r = self.root
         self.ns = r / "ns"
         for d in ("out", "deploy"):
@@ -998,6 +1001,23 @@ class TestReadA1R1(unittest.TestCase):
         self.assertIn("related to a protected path", out)
         self.assertNotIn(str(r.prot), opened)
 
+    def test_b1_relative_operands_after_eq_or_colon_refuse(self):
+        """the pre-GO item 4 (2026-12-09): a relative protected path after '=' or ':' is seen by that parser alone (the
+        whole word resolves elsewhere and holds no absolute protected path); the step must refuse at pre-flight and the
+        protected file stay as it was"""
+        for form in ("--src={}", "x:{}"):
+            r = Rig()
+            cwd = str(r.ns / "deploy")
+            word = form.format(os.path.relpath(r.prot, cwd))
+            st = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": cwd, "argv": ["copy", word]}
+            before = os.stat(r.prot)
+            rc, out = self.said(lambda: r.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, (word, out))
+            self.assertIn("related to a protected path", out, word)
+            after = os.stat(r.prot)
+            self.assertEqual((r.prot.read_bytes(), after.st_mtime_ns, after.st_ino), (b"protected", before.st_mtime_ns,
+                                                                                    before.st_ino))
+
     def test_b1_protected_operands_in_any_spelling_refuse(self):
         def variants(r):
             cwd = str(r.ns / "deploy")
@@ -1661,6 +1681,23 @@ class TestReadA1R2(unittest.TestCase):
                 setattr(mod, name, f)
         self.assertEqual(rc, 0, r.stop())
         self.assertEqual(calls, [])
+
+class TestRigLeavesNoDirectory(unittest.TestCase):
+    def test_one_rig_lifecycle_leaves_the_temp_dir_empty(self):
+        """the director (2026-12-09): ~57,800 leaked rig dirs filled the laptop; a Rig built, run and dropped under a
+        private tempfile.tempdir must leave that dir empty"""
+        import gc
+        saved = tempfile.tempdir
+        with tempfile.TemporaryDirectory(prefix="eav139-noleak-") as private:
+            tempfile.tempdir = private
+            try:
+                r = Rig()
+                self.assertEqual(r.run(input_steps(r)), 0, r.stop())
+                del r
+                gc.collect()
+            finally:
+                tempfile.tempdir = saved
+            self.assertEqual(sorted(os.listdir(private)), [])
 
 
 if __name__ == "__main__":
