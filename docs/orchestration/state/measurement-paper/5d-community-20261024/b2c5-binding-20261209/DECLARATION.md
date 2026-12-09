@@ -1,4 +1,4 @@
-# DECLARATION B2C5: every version-2 χ² at a declared binning is graded against its own simulated null (DRAFT rev 2, 2026-12-09)
+# DECLARATION B2C5: every version-2 χ² at a declared binning is graded against its own simulated null (DRAFT rev 3, 2026-12-09)
 
 **By** the five-observable lane (tier3-design), on the director's assignment of 2026-12-09. For the director's
 binding. **It authorizes nothing.** It runs nothing, reads no product and changes no bound declaration.
@@ -8,7 +8,8 @@ binding. **It authorizes nothing.** It runs nothing, reads no product and change
 rows B2 and C5). The rule is to grade every χ² at a declared binning against its own simulated null, print each
 binning's condition number, and claim coverage only at declared binnings.
 
-**The module it binds.** limitation-resolver's `chi2_null`, merged as PR #1886 at `73225afa0`:
+**The module it binds.** limitation-resolver's `chi2_null`, merged by PR #1886 (merge commit `372008987`; the
+branch's last commit is `73225afa0`):
 - `limitations-one-measurement-20261207/b2c5-chi2-null-20261208/chi2_null.py`, sha256
   `93a9146979c06faf3618def1a8a44983ce427f3c246f71519b3bb448967b663b`;
 - its tests `test_chi2_null.py`, sha256 `facda7c4c4fc28d53a58b01895629018856ebdd3060d3efc517be583bdb7d7db`, with 71
@@ -31,8 +32,10 @@ binding: the README's "What the binding declaration must also state" and "how ea
   model of its covariance:
   - each band that is a finite set of shifts (universes, laterals, response species, run periods) is a centred
     discrete law;
-  - one Gaussian carries stat, normalization, C_model_abs and the prediction's own block;
-  - `fd_1b_null.check_matched` must hold at 1e-12 against the covariance the module actually grades.
+  - one Gaussian carries stat, normalization, C_model_abs and the prediction's own block. It is sampled from an
+    explicit factor whose covariance is the one checked;
+  - the covariance actually sampled must match the covariance the module grades in two ways: entry by entry
+    (`fd_1b_null.check_matched`, 1e-12), and in the χ²'s own whitened metric (1e-6).
   The stat block is re-estimated from N vectors in every draw. §3 states the assumptions under which this is a
   parametric bootstrap, and what it does not cover.
 - **Counts and cuts (§4).** These are fixed here, with no defaults:
@@ -53,11 +56,17 @@ binding: the README's "What the binding declaration must also state" and "how ea
 **In scope:** each pair (B, P), where B is a binning of V2-F2D §2.4's final list and P is a prediction for which a
 version-2 readout prints a χ² against the measurement at B.
 - The list of predictions is not fixed here. The readout that prints them declares it before any data χ² is formed,
-  and cites this declaration for the grading. For each P the list states two facts, each yes or no, with its source:
-  - (a) **shared events:** whether P's Monte Carlo shares events with the unfolding's simulation or with the data;
-  - (b) **overlapping tuning:** whether P was fitted, tuned or selected using data that overlap this measurement's
-    data.
-  §5 says what each "yes" changes.
+  and cites this declaration for the grading. For each P the list states two facts, each with its source:
+  - (a) **P's Monte Carlo error,** in exactly one of three classes:
+    - (a0) **none:** P is computed without Monte Carlo sampling (an analytic or deterministic calculation);
+    - (a1) **quantified and independent:** P's Monte Carlo statistical covariance at each binning is on record,
+      AND a cited record shows the independence affirmatively. Its events are disjoint from the unfolding's
+      simulation and from the data, its random streams are its own, and no random input of the measurement (a
+      universe, a replica stream, a seed) enters P. Disjoint events alone are not enough;
+    - (a2) **everything else:** an error not quantified, or independence not shown.
+  - (b) **overlapping tuning,** yes or no: whether P was fitted, tuned or selected using data that overlap this
+    measurement's data.
+  §2 and §5 say what each class and a "yes" change.
 - A hybrid generator test (row A16) is in scope for its χ² at each binning. Its false-rejection rate and power are
   row A16's own study, not this one's.
 - The binnings and their K are V2-F2D's (§2.4 there: C16, M224, M224-pub, P-pT, P-p∥, P-Eav, P-q3, P-W, and the
@@ -92,12 +101,27 @@ reported uncertainty, and V2-F2D's own statistics do not read this binding's mat
   - C_model_abs = diag(f) C_model diag(f);
   - C_resp, the four primary species' d_s d_sᵀ;
   - C_PL,5D = diag(f) P_rel diag(f).
+  - **Guards, before any division,** as V2-F2D §4.5 and control 6 have them, but over every bin of B, since a
+    χ² uses every bin:
+    - f = U x(central) > 0 and finite in every bin, because normalization, C_model_abs and C_PL,5D scale by it;
+    - C_model's U x_0 > 0 in every bin;
+    - C_PL,5D's U T_P > 0 for each period, and a positive weighted period mean m̄ in every bin.
+    A failure is a STOP for B, for every P. A negative denominator can give a finite outer product that passes the
+    PSD and matching tests, so these checks come first.
+  - **The sources of C_resp and C_PL,5D** follow V2-F2D §3.5 (its lines 699-711). At every fine-grid binning they
+    come from the saved release products: the 8 species unfolds, and the 3 period unfolds with their 3 truths. At
+    M224-pub they come from the kept reruns, if they were made (otherwise see "A missing block" below). C_PL,5D's
+    absolute block uses the measurement's own central value f. The exposure shares e_P are read at full precision
+    from `fd/readout/fd_ct_5b_periods.json:67-78` (V2-F2D §3.3), and k = V2 / (1 − V2) is computed from them. The
+    printed four-figure values are never used.
   These are the data-side blocks. V2-F2D's ε_b signs and its vanished-band rule belong to the held-out toys'
   surrogate (V2-F2D §4.4) and are not used here: a centred two-point law is the same for either sign.
-  - **The prediction's own block.** It is added only when P's Monte Carlo is independent of the measurement (§1
-    fact (a) is "no"). The hypothesis is then about P's parent spectrum, and the block is P's Monte Carlo
-    statistical covariance at B. When (a) is "yes", no block is added and §5's label is printed. When P has no
-    Monte Carlo error on record, its omission is printed with the χ².
+  - **The prediction's own block,** by §1's class (a):
+    - (a0): no block, and none is needed.
+    - (a1): the hypothesis is about P's parent spectrum, and P's Monte Carlo statistical covariance at B is added to
+      C_rest and to the Gaussian.
+    - (a2): no block is added, because none can be justified. §5's label is printed, and P is never called
+      disfavoured.
 - **A missing block.** The grading needs every block above at B. A binning where any of them is not available
   gets no p. An example is M224-pub when V2-F2D §3.5's optional C_resp or C_PL,5D reruns are not produced. The χ² at
   that binning is withheld (§5) and the missing block is named. A block is never left out of C_rest while it stays
@@ -107,7 +131,8 @@ reported uncertainty, and V2-F2D's own statistics do not read this binding's mat
   only change made to any block, and it is at roundoff. C_rest is the sum of the symmetrized blocks in the order
   listed above, so it is exactly symmetric, as the module requires (`chi2_null.py:243-254`, `np.array_equal`).
 - **PSD, block by block.** With λ the eigenvalues of a symmetrized block X, X is accepted as PSD to working
-  precision if λ_min ≥ −τ_K·λ_max, where τ_K = 10·K·ε and ε = 2.22e-16. That is the ρ-scan's rule
+  precision if λ_min ≥ −τ_K·λ_max, where τ_K = 10·K·ε, with ε float64's machine epsilon,
+  `np.finfo(np.float64).eps` = 2.220446049250313e-16, the same ε the module uses. That is the ρ-scan's rule
   (`2d-closeout/ref7-rho-scan-20261208/DECLARATION.md:79`, `:111-113`). A block outside it is a STOP for (B, P). It
   is never clipped and never replaced. An accepted block is passed as built, not re-assembled from its
   eigendecomposition.
@@ -118,8 +143,8 @@ reported uncertainty, and V2-F2D's own statistics do not read this binding's mat
     it, not τ_K.
   - **C_rest's blocks** are tested at τ_K. Their sum is then tested by the module. A sum of accepted blocks that the
     module still refuses is a STOP, reported with both numbers.
-  - **The Gaussian's covariance G** (§3) is tested as a whole at τ_K before sampling, after each of its blocks is
-    accepted.
+  - **The Gaussian's covariance G** (§3) is tested as a whole at τ_K, after each of its blocks is accepted. It is
+    then sampled only through §3's explicit factor, whose covariance is checked in the whitened metric.
   Every block here is built by this analysis in float64, as a sample covariance or a sum of outer products. None is
   read from a published text at three significant figures, so the ρ-scan's text-release case (`:95-98`) does not
   arise. A future block read from text needs an amendment.
@@ -136,7 +161,10 @@ its covariance at B.
    Wishart. The module simulates C_stat's estimation noise under this law only.
 3. Every other block is fixed: its own estimation noise is not simulated. The flux block in particular comes from 100
    universes.
-4. When P's own Monte Carlo block is added, P's Monte Carlo is independent of the measurement (§2).
+4. When P's own Monte Carlo block is added, P's Monte Carlo is independent of the measurement (§1 class (a1)).
+5. The observed residual Δ is independent of the replica estimate C_stat. The simulation builds this in: Δ* and C*
+   come from separate streams (root children 0 and 1). For the data, it is an assumption about the replicas. They
+   are made with their own Poisson streams, but from the same events as f.
 
 Stat enters once in the numerator's covariance and once, re-estimated, in the denominator. Nothing is counted twice.
 With mixed blocks the p is approximate even under 1–4. At K = 1, with fixed variance a and stat variance s,
@@ -144,8 +172,14 @@ T = (a + s) Z² / (a + s U), with U ~ χ²_{N−1} / (N − 1). So the null depe
 draw replaces by its estimate. The self-check validates only the independent, full-rank, stat-only case with N > K,
 by Hotelling's law (README, "What the self-check does not do"). It does not validate assumptions 1–4.
 
-**The draw** passed to `chi2_null` is `lambda rng, m: fd_1b_null.simulate(laws, gauss, m, rng)`. The laws are bound
-as follows, with U applied to every member before the law is formed:
+**The draw** passed to `chi2_null` is the driver's own function `draw(rng, m)`. It returns
+E = rng.standard_normal((m, r)) @ Rᵀ + Σ over laws of `law.values[rng.choice(law.probs.size, size=m, p=law.probs)]`,
+in the laws' listed order. R is the Gaussian's factor below. The law part is `fd_1b_null.simulate`'s own
+(`fd_1b_null.py:99-105`). The Gaussian part departs from it on purpose: `simulate` calls
+`multivariate_normal(..., method="eigh")`, which takes the square root of each eigenvalue's absolute value. So it
+would sample a covariance other than the one checked whenever G has a negative eigenvalue, and NumPy need not warn
+(the delta read's case, NumPy 2.4.4). The laws are bound as follows, with U applied to every member before the law
+is formed:
 
 | block | law | probabilities |
 |---|---|---|
@@ -160,10 +194,9 @@ as follows, with U applied to every member before the law is formed:
   construction of m̄ (README recipe). `centred` subtracts a weighted mean that is zero to roundoff.
 - `gauss` = C_stat,eff + normalization + C_model_abs, plus P's own block when §2 adds it. C_model_abs stays in the
   Gaussian, as in LL5D's null (V2-F2D §4.4, "the additive model").
-- `fd_1b_null.simulate` samples the Gaussian by `multivariate_normal(..., method="eigh")`, which takes the square
-  root of each eigenvalue's absolute value. So an eigenvalue of G accepted at −τ_K·λ_max adds at most 2τ_K·λ_max to
-  that mode's variance. The driver runs every draw with numpy's warnings raised as errors. The sampler's
-  "not symmetric positive-semidefinite" warning is then a STOP for (B, P).
+- **The Gaussian's factor.** With G = V Λ Vᵀ by `np.linalg.eigh` and Λ₊ = max(Λ, 0), R = V[:, Λ₊ > 0] · √Λ₊. The
+  covariance actually sampled is G₊ = R Rᵀ. G₊ differs from G by at most τ_K·λ_max(G) per mode, since G is accepted
+  at τ_K (§2). G₊, not G, is what is checked below.
 
 **One effective stat block for everything.** The module zeroes C_stat's eigenvalues at or below roundoff(K) times
 its largest (`stat_modes`, `chi2_null.py:106-114`), and then grades against C_rest + C_stat,eff (`:330-335`). The
@@ -171,11 +204,32 @@ driver computes the same C_stat,eff with the bound module's own `stat_modes`:
 - if nothing is cleaned, C_stat,eff = C_stat;
 - otherwise C_stat,eff is ldexp(sym(L Lᵀ), −2e_s), from `stat_modes`' L and e_s, with sym(A) = (A + Aᵀ)/2.
 
-This is the module's matrix up to its exact power-of-two scale. C_stat,eff is the stat block of `gauss`, and the
-matched target is C_eff = C_rest + C_stat,eff. The raw sum is not used.
+This is the module's matrix up to its exact power-of-two scale. C_stat,eff is the stat block of G, and the matched
+target is C_eff = C_rest + C_stat,eff. The raw sum is not used.
 
-**`check_matched(laws, gauss, C_eff)`** must pass at its 1e-12 tolerance before the call. The driver also requires
-max|C_eff| > 0 and a finite returned value, so an all-zero target, or a NaN, is a STOP rather than a pass.
+**The covariance actually sampled** is S = G₊ + Σ law.cov(). Before the call, it must match C_eff in two ways.
+Either failure is a STOP for (B, P):
+- **entry by entry:** `check_matched(laws, G₊, C_eff)` passes at its 1e-12 tolerance. The driver also requires
+  max|C_eff| > 0 and a finite returned value, so an all-zero target, or a NaN, is a STOP rather than a pass;
+- **in the χ²'s metric:** on the correlation scale, with D = diag(C_eff), Ĉ = D^(−1/2) C_eff D^(−1/2) and
+  Ŝ = D^(−1/2) S D^(−1/2). With Ĉ = W Λ_e Wᵀ, over the modes kept (λ_e > rank_rel·λ_max, as
+  `fd_1b_null.chi2_nonnull` keeps them), M = Λ_e^(−1/2) Wᵀ (Ŝ − Ĉ) W Λ_e^(−1/2) must have spectral norm at most
+  1e-6.
+  - Every scored direction's sampled variance is then within one part in 10⁶ of the graded one. M's spectrum is
+    the same on either scale. The correlation scale only keeps the roundoff small.
+  - If any diagonal entry of C_eff is not positive, this check is not formed. The pair then goes to the call, the
+    module reports it as not conditioned (it has no correlation matrix), and it is withheld (§5).
+  - The max-entry check alone cannot see a weak mode. Take the delta read's case at K = 224, rebuilt on one
+    low-variance bin so that it passes the module's cuts. G's eigenvalue there is −τ_K/2, and a two-point block
+    brings C_eff's to 1.01e-12. The sampled variance in that bin is then 49.2 % too high under `eigh`'s |λ|, and
+    24.6 % too high under G₊. The max-entry misses are 4.97e-13 and 2.49e-13, both inside 1e-12. The whitened norms
+    are 0.49 and 0.25, so the check refuses both (`reads/rev2-delta/whitened-roundoff.txt`).
+  - The roundoff in M grows with Ĉ's condition number. In a synthetic check at K = 224 (60 two-point laws plus a
+    Gaussian, eigenvalues log-spaced), it was 4.2e-9 at a correlation condition number of 9.4e7, 3.5e-7 at 9.4e9
+    and 2.2e-6 at 8.2e10 **(measured, laptop: `reads/rev2-delta/whitened-roundoff.txt`)**. The module's cut bounds
+    Ĉ's condition number by 10¹⁰ (corr_eig_ratio ≥ 1e-10), so on that evidence a conditioned pair stays below 1e-6.
+    A STOP on roundoff is printed with Ĉ's condition number. It is fail-closed.
+- Both values are printed for every (B, P) that reaches this check.
 
 **Inside the module,** each draw also re-estimates C_stat from N Gaussian vectors (ddof 1) of C_stat,eff's modes. T*
 is formed against that draw's C* = C_rest + C_stat*. This is REF-G1's R1 null (README, "The statistic and its
@@ -191,6 +245,13 @@ the observed matrix passes, and 38 % of simulated matrices fall below the correl
   cut: the null's reference includes matrices the gate would refuse";
 - it is not called disfavoured (§5).
 
+**Rank selection.** The reference also selects on rank. One simulated C* below numerical rank K refuses the whole
+call, so the pair is withheld (§5). That can happen when the observed matrix passes: in the delta read's case
+(C_rest = diag(1, 0), C_stat = diag(0, 1.01e-12)) about 38 % of simulated matrices fail rank. So a reported p is
+always one from a call in which every simulated matrix kept full rank. Because of that, and because the p is
+approximate with mixed blocks (assumptions 1–5), every printed level, Holm's included, is **nominal**. The readout
+says "nominal" beside each one.
+
 **Printed beside, with no gating of its own:** the same call with a Gaussian draw, N(0, C_eff), and the same root.
 It shows how far the discrete band laws move p from the Gaussian answer. It shares the additive call's gate (§5).
 
@@ -198,7 +259,7 @@ It shows how far the discrete band laws move p from the Gaussian answer. It shar
 - assumptions 1–4 above;
 - the estimator's response: the additive model is a model of the covariance. Equal covariances do not make the tail
   probabilities equal (V2-F2D §4.4);
-- the prediction's Monte Carlo error when it shares events with the measurement (§1 fact (a) "yes");
+- the prediction's Monte Carlo error in class (a2) (§1);
 - a prediction chosen with data that overlap this measurement (§1 fact (b) "yes").
 
 ## 4. Counts, cuts and seeds
@@ -229,13 +290,23 @@ the identical check on the same child. It is a replay, not a second check. The d
 ## 5. What is printed, and how each verdict gates a claim
 
 **The order for each (B, P).**
-1. Preflight: §2's symmetry, PSD and missing-block rules, and §3's `check_matched`.
+1. Preflight: §2's guards, symmetry, PSD and missing-block rules, and §3's two matching checks.
 2. The additive call, then its root check.
 3. The Gaussian-draw call, then its root check, and the equality of the two `self_check` records.
 4. The gate below, applied to both records together.
 5. Only then is anything written.
 
-A STOP or a `Chi2NullRefusal` at any step ends (B, P). Any record already returned is discarded unprinted.
+**Which exceptions end only the pair.** These end (B, P) as a pair-level STOP, with the exception's type and message
+printed:
+- `chi2_null.Chi2NullRefusal`;
+- `fd_1b_null.Refusal`;
+- `np.linalg.LinAlgError`;
+- a `RuntimeWarning` or `FloatingPointError` (the driver runs each step under `warnings.simplefilter("error")` and
+  `np.errstate(all="raise")`);
+- any exception raised inside the driver's `draw`, which the module re-raises unchanged (`chi2_null.py:291-300`).
+
+Any other exception is a fault in the driver. It ends the whole run, and nothing is written: the receipt is written
+once, atomically, at the end.
 
 **The gate:**
 
@@ -247,9 +318,17 @@ A STOP or a `Chi2NullRefusal` at any step ends (B, P). Any record already return
 | conditioned, self-check "skipped" | as "pass", labelled with the module's skip `reason` |
 | conditioned, self-check "fail" or "refused" | no χ², no p, no quantile for either call. The self-check record is printed (its `rows` on "fail", its `reason` on "refused"), and the lane reports it to the director before any wording |
 
-- **Withheld means withheld everywhere.** Where the gate withholds, the driver writes T_obs, p_emp, p_se and
-  quantiles as `{"withheld": <the gate row>}` in the receipt and the readout, and keeps the module's values nowhere.
-- **A field the module never returned,** after a refusal or a STOP, is written as `{"unavailable": <reason>}`.
+- **One status per pair:** GRADED, WITHHELD (with its gate row), or STOP (with its step and reason).
+- **Statistic fields** (T_obs, p_emp, p_se, quantiles) of BOTH calls are written as `{"withheld": <status and
+  reason>}` unless the pair is GRADED. That holds whether or not the call returned. For statistic fields, this rule
+  takes precedence over every other. The module's values are kept nowhere.
+- **Diagnostic fields** (rank, cond, corr_eig_ratio, conditioned, C_stat_rank, `hartlap`, the root record and
+  `self_check`) are written per call. They are written from a call's record if that call returned one, even when the
+  other call then failed. Otherwise they are `{"unavailable": <reason>}`, with the reason "not run: <the earlier
+  step that stopped>" when the call never ran.
+- **Preflight diagnostics** that did not run are `{"unavailable": "not run: <the earlier step>"}`. A ratio whose
+  denominator is zero (an all-zero block's max|X| or λ_max) is written as `"zero block"`, never as a number. A
+  zero block is allowed, and is PSD.
 - **Printed for every (B, P), whatever the gate says:**
   - K and N;
   - the preflight numbers: each block's max|X − Xᵀ| / max|X|, λ_min / λ_max and τ_K, C_stat's at roundoff(K), and
@@ -262,20 +341,22 @@ A STOP or a `Chi2NullRefusal` at any step ends (B, P). Any record already return
 
 **"Disfavoured."** For one P, its family is every binning of V2-F2D §2.4's final list with K > 0. The family is
 fixed before any data χ² (§1).
-- Each binning's value is p⁺ = p_emp + 3·p_se, the additive call's p with a margin of 3 Monte Carlo standard
-  errors. The factor 3 is the same as LL5D's `SE_MARGIN` (`fd_1b_null.py:49`); there it margins an estimated
+- Each binning's value is p⁺ = min(1, p_emp + 3·p_se), the additive call's p with a margin of 3 Monte Carlo
+  standard errors. The cap keeps p⁺ a probability (uncapped it can reach about 1.0002) and changes no decision. The factor 3 is the same as LL5D's `SE_MARGIN` (`fd_1b_null.py:49`); there it margins an estimated
   coverage content, here a p-value.
 - A binning whose p is withheld, or that carries the near-cut label of §3, stays in the family with p⁺ = 1. It is
   never rejected, and it keeps the family size m fixed.
-- Holm's step-down procedure runs on the p⁺ values at the α the readout declares. With p⁺ sorted ascending,
+- Holm's step-down procedure runs on the p⁺ values at the α the readout declares, with 0 < α < 1 required (so a
+  withheld p⁺ = 1 can never be rejected). With p⁺ sorted ascending,
   p⁺₍₁₎ ≤ … ≤ p⁺₍ₘ₎, binning (k) is rejected if p⁺₍ⱼ₎ < α / (m − j + 1) strictly for every j ≤ k. The procedure
-  stops at the first j that fails. Ties are taken in V2-F2D §2.4's table order.
+  stops at the first j that fails. Equality is not a rejection. Ties are taken in V2-F2D §2.4's table order. The
+  resulting level is nominal (§3, "Rank selection").
 - P is "disfavoured at B at level α" exactly when binning B is rejected. The margin is applied before Holm, never as
   a separate check after it.
 - There is no correction across predictions: each P's statement is its own.
 - A p printed outside this procedure is labelled "nominal, no multiplicity adjustment".
-- **§1 fact (a) "yes":** the χ² and p are printed with the label "P's Monte Carlo error, correlated with the
-  measurement's, is not in C". P is not called disfavoured at any binning.
+- **§1 class (a2):** the χ² and p are printed with the label "P's Monte Carlo error is not in C: not quantified, or
+  not shown independent of the measurement". P is not called disfavoured at any binning.
 - **§1 fact (b) "yes":** the p is printed with the label "P was chosen using overlapping data: the null's level does
   not hold". P is not called disfavoured at any binning.
 - Any wording is Joseph's.
@@ -312,13 +393,22 @@ readout package, with the module imported by its bound sha256. The driver:
 - a C_rest block at λ_min = −2τ_K·λ_max is a STOP, and one at −0.5τ_K·λ_max passes unchanged. The test is run at
   K = 224, where the module would refuse the same block if it were passed as C_stat;
 - a C_stat between roundoff(K) and τ_K is a STOP at the preflight;
-- a cleaned C_stat: `check_matched` is run against C_eff, and the second read's case (C_rest = diag(0.01, 1.02e-12),
-  C_stat = diag(1, 8e-15)) is matched on C_stat,eff, not on the raw sum;
+- a cleaned C_stat: the test inspects the actual arguments passed to `check_matched` (G₊'s stat part is C_stat,eff,
+  and the target is C_eff). The full read's case (C_rest = diag(0.01, 1.02e-12), C_stat = diag(1, 8e-15)) is
+  matched on C_stat,eff, not on the raw sum. The max-entry tolerance alone would pass either (7.92e-15), so the test
+  asserts the arguments, not the outcome;
+- the whitened check: the delta read's K = 224 case is a STOP. A G with a negative eigenvalue that no weak direction
+  sees passes, and the draw's sample covariance converges to G₊;
 - an all-zero target, or a NaN match, is a STOP;
 - a draw whose laws miss C_eff by more than 1e-12 is a STOP;
-- each law of §3's table reproduces its block, with the factor 2 of `two_point`;
+- each law of §3's table reproduces its block, with the factor 2 of `two_point` (without it, a quarter), and the
+  C_PL,5D law with full-precision shares;
+- each guard of §2 (f, U x_0, U T_P, m̄) is a STOP before any division;
 - a missing block withholds the binning;
-- the sampler's PSD warning is a STOP;
+- each listed exception type ends only its pair. Any other exception ends the run with nothing written;
+- partial execution: an additive call that returns, followed by a Gaussian call that raises, writes the additive
+  call's diagnostics, the Gaussian call's diagnostics as unavailable, and both calls' statistics as withheld;
+- a zero block writes "zero block", not a number;
 - an ill-conditioned binning prints no p for either call;
 - "fail" and "refused" self-checks print no p for either call and write `{"withheld": …}`. "fail" prints `rows`,
   "refused" prints `reason`;
@@ -326,10 +416,13 @@ readout package, with the module imported by its bound sha256. The driver:
 - a refusal in the Gaussian call after a successful additive call prints neither p;
 - unequal `self_check` records in the two calls are a STOP;
 - the near-cut label, and its exclusion from "disfavoured";
-- "disfavoured" exactly at the Holm boundary, with the margin;
-- Holm on p⁺ against an independent implementation, with withheld binnings at p⁺ = 1. The second read's pair (p
-  near 0.023 and 0.040 at α = 0.05, family of 2) must give the margined answer: neither rejected;
-- facts (a) and (b) "yes" print their labels and block "disfavoured".
+- Holm at its boundary: p⁺ exactly equal to α / (m − j + 1) is NOT rejected, and one floating-point step below
+  it is;
+- Holm on p⁺ against an independent implementation, with withheld binnings at p⁺ = 1, the cap at 1, and α outside
+  (0, 1) refused. The full read's pair (p near 0.023 and 0.040 at α = 0.05, family of 2) must give the margined
+  answer: neither rejected;
+- classes (a0), (a1) and (a2), and fact (b) "yes": the block added or not, the labels, and "disfavoured" blocked
+  where §5 says so.
 
 Every gate dropped or loosened must be killed by a mutant. The driver's sha256 goes to the director before it runs.
 
@@ -340,10 +433,12 @@ Every gate dropped or loosened must be killed by a mutant. The driver's sha256 g
   law nor an upper bound.
 - **The estimate assumes a draw's time is linear in K** at N = 2,000, at 14 ms × K / 205 **(arithmetic, from that
   rate)**.
-  - Each call makes n_null + self_check_n = 12,000 draws. The self-check's draws cost about as much as the null's.
-  - Over the 17 binnings, K sums to 1,247. So one call over all binnings takes about 17 min: 6.1 for M224 and M224-pub,
-    10.0 for the nine joint projections, 0.9 for the rest.
-  - With the Gaussian-draw call, it is about 34 min per prediction.
+  - Each call makes AT MOST n_null + self_check_n = 12,000 draws. A self-check can skip, an unconditioned call makes
+    no null draws, and a refusal ends a call early. The self-check's draws cost about as much as the null's.
+  - The K used are the pre-support counts of V2-F2D §2.4, an upper bound on each K_B, which the support receipt
+    fixes later. Over the 17 binnings they sum to 1,247 (448 for M224 and M224-pub, 733 for the nine joint
+    projections, 66 for the rest). So one complete pass takes at most about 17.0 min: 6.1, 10.0 and 0.9 **(arithmetic)**.
+  - With the Gaussian-draw call, it is at most about 34 min per prediction.
 - This is an estimate under the assumed scaling, not a bound. The driver measures each call's time and prints it. It
   needs no node-hours.
 - **Lane-hours:** 4 to 5 for the driver, its tests and mutants, plus one read.
@@ -359,11 +454,12 @@ Every gate dropped or loosened must be killed by a mutant. The driver's sha256 g
 
 | question | default |
 |---|---|
-| n_null | 10,000 (§4); 100,000 would give p_se ≈ 0.0003 at p = 0.01, at 10 × the machine time |
+| n_null | 10,000 (§4); 100,000 would give p_se ≈ 0.0003 at p = 0.01, at about 8.5 × the machine time under §7's model (102,000 / 12,000 draws per call) |
 | the margin for "disfavoured" | 3 p_se, applied before Holm (§5) |
 | the Gaussian-draw print | printed beside, with no gating of its own (§3) |
 | the near-cut band | [eig_ratio, 100·eig_ratio) (§3) |
-| facts (a) and (b) "yes" | printed with a label, never "disfavoured" (§5) |
+| class (a2), or fact (b) "yes" | printed with a label, never "disfavoured" (§5) |
+| the whitened tolerance | 1e-6 in spectral norm (§3) |
 
 ## 10. Revisions
 
@@ -379,3 +475,13 @@ Every gate dropped or loosened must be killed by a mutant. The driver's sha256 g
   - the laws bound by block, with the data-side lateral rule and no partial blocks (§2, §3);
   - C5 limited to V2-F2D's own verdicts, and the new use named (§1, §5);
   - the tests at the call boundary, and a cost with self-checks and a stated model (§6, §7).
+- Rev 3 (2026-12-09). After the one delta read (codex-school, gpt-6.2-sol, high: REVISE, two new BLOCKERs, two new
+  MAJORs; answers in `DISPOSITIONS-rev2-delta.md`):
+  - the Gaussian is sampled from an explicit clipped factor, and the sampled covariance is checked in the χ²'s
+    whitened metric as well as entry by entry (§3);
+  - a prediction's Monte Carlo error is in one of three classes, and independence needs an affirmative record (§1,
+    §2, §5);
+  - one status per pair, the precedence of withheld over unavailable, and the exceptions that end only a pair (§5);
+  - the guards before division, and C_resp's and C_PL,5D's sources, carried from V2-F2D (§2);
+  - assumption 5, rank selection, and "nominal" levels (§3); Holm's cap, valid α and equality (§5); ε, the commits
+    and the cost's bounds (§2, header, §7, §9).
