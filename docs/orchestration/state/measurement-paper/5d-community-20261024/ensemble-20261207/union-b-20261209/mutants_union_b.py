@@ -3,9 +3,10 @@ wrapper mutant of ``wrappers-20261208/mutants_wrappers.py`` (its list ``M`` and 
 against the changed ``ens_capture.py``.
 
 Layout. ``ens_capture`` now imports ``ensemble_data``, which finds its repository by walking up to
-``nd-unfolding/ensemble/ensemble_common.py`` and imports ``evw5d`` from ``nd-unfolding/evw5d``. The earlier runner's
-copy (``<tmp>/nd/{ensemble,tests}``) has neither, so its baseline cannot pass any more. Here the copy is
-``<tmp>/nd-unfolding/{ensemble,evw5d,tests}``. Each mutant is one exact substitution in a fresh copy; the seven wrapper
+``nd-unfolding/ensemble/ensemble_common.py`` and imports ``evw5d`` from ``nd-unfolding/evw5d``, which executes the
+sha-pinned ``nd-unfolding/ess_e/ess_capture.py`` at import. The earlier runner's copy (``<tmp>/nd/{ensemble,tests}``)
+has none of them, so its baseline cannot pass any more. Here the copy is
+``<tmp>/nd-unfolding/{ensemble,evw5d,ess_e,tests}``. Each mutant is one exact substitution in a fresh copy; the seven wrapper
 test files run in it (LR_REPO points test_ens_ll5d_lat's grader extraction at this checkout). The unmutated copy runs
 first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U10.
 
@@ -65,14 +66,14 @@ def run_all(root):
 def main():
     with tempfile.TemporaryDirectory(prefix="ensunionb-") as td:
         base = Path(td) / "base"
-        for d in ("ensemble", "evw5d"):
+        for d in ("ensemble", "evw5d", "ess_e"):
             shutil.copytree(SRC / d, base / "nd-unfolding" / d, ignore=shutil.ignore_patterns("__pycache__"))
         (base / "nd-unfolding/tests").mkdir()
         for t in TESTS:
             shutil.copy(SRC / t, base / "nd-unfolding" / t)
         head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         st = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "nd-unfolding/ensemble",
-                             "nd-unfolding/tests", "nd-unfolding/evw5d"], capture_output=True, text=True).stdout
+                             "nd-unfolding/tests", "nd-unfolding/evw5d", "nd-unfolding/ess_e"], capture_output=True, text=True).stdout
         print(f"HEAD {head} porcelain_under_copied_dirs=[{st.strip()}]", flush=True)
         ok = run_all(base)
         print("BASELINE", "PASS" if ok else "FAIL", flush=True)
