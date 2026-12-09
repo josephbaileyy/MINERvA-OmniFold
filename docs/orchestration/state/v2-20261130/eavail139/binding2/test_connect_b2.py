@@ -150,7 +150,9 @@ def make_tar(path, members):
 
 MIN_FREE = 10 * 10**9
 SHARED = {}
-SPARSE = [B + "/", "nd-unfolding/*.py", "2d-unfolding/unfold_2d_omnifold_unbinned.py", "s8rec/"]
+# make_config_b2.latunf_refs reads the tracked latunf task table (the fill's s8 record check)
+SPARSE = [B + "/", "nd-unfolding/*.py", "2d-unfolding/unfold_2d_omnifold_unbinned.py", "s8rec/",
+          "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv"]
 
 
 def amended_head(bare):
