@@ -370,6 +370,9 @@ exec {sys.executable} "$@"''')
             "no preflight line": ((M, "submit", "rerun", rec), {"T_PF": "{}"}),
             "a malformed plan value": ((M, "submit", "rerun", rec),
                                        {"T_PF": json.dumps({**self.PF, "array_max_concurrent": "8; rm -rf /"})}),
+            "zero tasks": ((M, "submit", "rerun", rec), {"T_PF": json.dumps({**self.PF, "n_tasks": 0})}),
+            "a fractional concurrency": ((M, "submit", "rerun", rec),
+                                         {"T_PF": json.dumps({**self.PF, "array_max_concurrent": 2.5})}),
             "iris": ((M, "debug", "rerun"), {"T_USED": "999.9"}),
             "the reservation above half": ((M, "submit", "rerun", rec), {"T_ALLOC": "280"}),
             "lfs": ((M, "debug", "rerun"), {"T_KB": "21474836000"}),
@@ -567,6 +570,12 @@ class Fetch(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.go(*args).returncode, 2)
 
+    def test_an_existing_pw_of_another_package_is_refused(self):
+        (self.d / "ps/ensemble-repilot-lr-20261209").mkdir(parents=True)
+        r = self.go("fetch", "ensemble-repilot-lr-20261209")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP not an ll5d PW name", r.stdout)
+
     def test_a_smoke_pw(self):
         pw = self.d / "ps/ensemble-debug-ll5d-rerun-20261209T120000Z"
         (pw / "debug/logs").mkdir(parents=True)
@@ -620,7 +629,7 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
         return {"hpss_tar": str(self.tars[tar]), "member": rel, "sha256": sha(self.files[rel]),
                 "bytes": len(self.files[rel])}
 
-    def table(self, **edit):
+    def doc(self, **edit):
         members = [
             {"name": "ll5d_g18_seed_T", "set": "rerun", "product": "ll5d_g18_seed_T.npz",
              "code_reference": f"{self.REF_DIR}/ll5d_g18_seed_T.npz", "reference_tape": self.ref("seed_T", "a.tar")},
@@ -635,7 +644,10 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
         doc = {"schema": "ensemble-ll5d-launch/1", "ref_dir": self.REF_DIR, "members": members}
         for f in edit.values():
             f(doc)
-        raw = json.dumps(doc).encode()
+        return doc
+
+    def table(self, **edit):
+        raw = json.dumps(self.doc(**edit)).encode()
         p = self.d / f"table-{sha(raw)[:8]}.json"
         p.write_bytes(raw)
         return f"{p}:{sha(raw)}"
@@ -672,10 +684,18 @@ set -- $2; [ "$1 $3" = "get :" ] || exit 9; cp "$4" "$2"''')
                                                                        "reference_tape": {**d["members"][3]["reference_tape"],
                                                                                           "sha256": "9" * 64}}),
         }
+        why = {"an unsafe member": "unsafe member path", "outside ref_dir": "is not under the table's ref_dir",
+               "bytes not an int": "bytes must be a positive integer",
+               "a code reference with no tape entry": "needed references are no table entry's tape member",
+               "a rerun member with no tape entry": "rerun members without a tape reference",
+               "two entries, other bytes": "two entries name different bytes"}
         for i, (what, edit) in enumerate(bad.items()):
             with self.subTest(what=what):
                 which = "new" if what.startswith("a code reference") else "rerun"     # member 4 is set new's
                 self.assertEqual(self.go(self.table(e=edit), which, tag=f"b{i}"), 2)
+                if what in why:                       # refused by THIS rule, before any fetch
+                    with self.assertRaisesRegex(ll5d_refs.Refused, why[what]):
+                        ll5d_refs.needed(self.doc(e=edit), which)
         spec = self.table()
         path, digest = spec.rsplit(":", 1)
         self.assertEqual(self.go(f"{path}:{'0' * 64}", "rerun", tag="c"), 2)

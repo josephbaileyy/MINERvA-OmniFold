@@ -22,7 +22,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
 | `test_ll5d_launch.py` | the driver's gates on its run path (34 tests) |
-| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (30 tests) |
+| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (31 tests) |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
 
