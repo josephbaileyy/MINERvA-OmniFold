@@ -32,10 +32,10 @@ MUTANTS = [
      ""),
     ("MF the launcher's pin check compares nothing", GEN,
      """    [ "${b%% *}" = "$want" ] || { echo "REFUSED: pins: $rel at M is""", """    true || { echo "REFUSED: pins: $rel at M is"""),
-    ("MG the launcher's pin check does not require M to be a commit here", GEN,
-     """  "$GIT" -C "$ROOT" cat-file -e "$M^{commit}" 2>/dev/null || {""", """  true || {"""),
+    ("MG the launcher's pin check does not require M to be an object here", GEN,
+     """  ty=$("$GIT" -C "$ROOT" cat-file -t "$M" 2>/dev/null) || {""", """  ty=commit || {"""),
     ("MH step()'s cert gate as the pilot's (a non-number passes)", GEN,
-     """         '  if ! [[ $lft =~ ^[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then', 1),""",
+     """         '  if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then', 1),""",
      """         '  if [ "$lft" -lt $(( wall + 300 )) ]; then', 1),"""),
     ("MI the squeue gate sees only this mode's prefix", GEN,
      """("awk -v j=\\"${J}_\\" 'index($2, j) == 1'", "awk -v j=enspilot 'index($2, j) == 1'", 1),""",
@@ -44,6 +44,24 @@ MUTANTS = [
      "FLUX_SCHEDULED=$FLUX_SMOKE; QOS=debug;", "FLUX_SCHEDULED=$FLUX_SMOKE; QOS=regular;"),
     ("MK the smoke's roster carries no LR member", GEN,
      'ROSTER_SMOKE = "m1-float32,m5,m6,m7"', 'ROSTER_SMOKE = "m1-float32"'),
+    # read 1's BLOCKING findings (the cap rule: a STOP test and a mutant each)
+    ("ML B1 another spelling of ensemble_data escapes the check", CIR,
+     "            elif runs_ensemble_data(cmd):\n", "            elif False:\n"),
+    ("MM B1 a relative producer file option accepted", CIR,
+     "            file_values(argv, label)\n", ""),
+    ("MN B2 submit without a passing smoke", GEN,
+     """if [ "$MODE" = submit ]; then\n  # read 1 B2""", """if false; then\n  # read 1 B2"""),
+    ("MO B2 the smoke record's M not compared", GEN,
+     """  [ "$first" = "smoke PASS M=$M" ] || {""", """  [ "${first%% M=*}" = "smoke PASS" ] || {"""),
+    ("MP B3 step()'s gate as read 1 found it (an overflowing number passes)", GEN,
+     """         '  if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then', 1),""",
+     """         '  if ! [[ $lft =~ ^[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then', 1),"""),
+    ("MQ B4 an annotated tag accepted as M", GEN,
+     """  [ "$ty" = commit ] || {""", """  [ -n "$ty" ] || {"""),
+    ("MR B4 the hasher's status ignored (the pipeline as read 1 found it)", GEN,
+     """    "$GIT" -C "$ROOT" cat-file blob "$M:$rel" >| "$SNAPDIR/blob" || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }
+    b=$(shasum -a 256 "$SNAPDIR/blob") || { echo "REFUSED: pins: cannot hash $rel at M"; exit 7; }""",
+     """    b=$("$GIT" -C "$ROOT" cat-file blob "$M:$rel" | shasum -a 256; exit "${PIPESTATUS[0]}") || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }"""),
 ]
 
 

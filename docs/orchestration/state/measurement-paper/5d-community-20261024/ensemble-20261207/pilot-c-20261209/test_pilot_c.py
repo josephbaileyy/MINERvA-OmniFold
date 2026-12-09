@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -154,6 +155,53 @@ class InputRoots(unittest.TestCase):
         p.write_text(json.dumps(lr))
         self.assertEqual(cir.main([str(HERE / "tables/smoke-members.json"), str(p)]), 1)
         self.assertEqual(cir.main([]), 1)
+
+
+    def test_another_spelling_of_ensemble_data_is_refused(self):
+        # read 1 B1: a non-canonical spelling of the entry escaped the check and still ran ensemble_data
+        def respell(spelling):
+            def f(cmd):
+                i = cmd.index("--input-root")
+                return [spelling] + cmd[1:i] + cmd[i + 8:]
+            return f
+        for spelling in ("{W}/nd-unfolding/ensemble/./ensemble_data.py", "{W}/nd-unfolding//ensemble/ensemble_data.py",
+                         "{W}/nd-unfolding/ensemble/../ensemble/ensemble_data.py"):
+            self.assertEqual(self.run_check(self.edit_cmd("m1-float32", respell(spelling))), 1, spelling)
+        mod = self.edit_cmd("m2-float32", lambda c: ["-m", "ensemble_data"] + c[1:])
+        self.assertEqual(self.run_check(mod), 1)
+
+    def test_a_relative_file_option_is_refused(self):
+        # read 1 B1: the node refuses a relative producer file operand; so does the login check
+        for argv in (["--npz", "relative.npz"], ["--npz=relative.npz"], ["--bank"], ["--weights-dir", "bank_detector"]):
+            doc = copy.deepcopy(self.doc)
+            doc["attempts"][3]["producer_argv"] = argv
+            self.assertEqual(self.run_check(doc), 1, argv)
+
+    def test_file_options_are_ensemble_datas(self):
+        src = (REPO / "nd-unfolding/ensemble/ensemble_data.py").read_text()
+        self.assertEqual(cir.FILE_OPTIONS, eval(re.search(r"^FILE_OPTIONS = (\(.*?\))$", src, re.M)[1]))
+
+    def test_the_committed_files_contents_are_checked(self):
+        # the --argv-json, --relocation and --read-pins FILES are read and checked, not only their inline copies
+        w = self.d / "w"
+        for name in ("m2-float32/argv.json", "m2-float32/relocation.json", "m3-float32/read-pins.json",
+                     "m1-float32/argv.json", "m1-float64/argv.json", "m3-float32/argv.json",
+                     "m3-float32/relocation.json", "m4-float32/argv.json", "m4-float32/relocation.json"):
+            src = PILOT / "tables/attempts" / name
+            dst = w / src.relative_to(REPO)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(src, dst)
+        att = w / (PILOT / "tables/attempts").relative_to(REPO)
+        with unittest.mock.patch.object(cir, "WRAPPER", w):
+            self.assertEqual(self.run_check(), 0)
+            for name, edit in (("m2-float32/argv.json", lambda d: d + ["--extra", f"{STAGE}/other/x"]),
+                               ("m2-float32/relocation.json", lambda d: {**d, "bank": {"/old": f"{STAGE}/elsewhere"}}),
+                               ("m3-float32/read-pins.json", lambda d: {f"{STAGE}/other.root": "0" * 64})):
+                p = att / name
+                keep = p.read_text()
+                p.write_text(json.dumps(edit(json.loads(keep))))
+                self.assertEqual(self.run_check(), 1, name)
+                p.write_text(keep)
 
 
 class Pins(unittest.TestCase):
@@ -312,6 +360,7 @@ exec {sys.executable} "$@"''')
 
 class Launcher(unittest.TestCase):
     M = "d" * 40
+    TAG = "a" * 40
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="pilot-c-conn-")).resolve()
@@ -339,8 +388,10 @@ class Launcher(unittest.TestCase):
         # git: M is the only commit; a blob at M is the file in this checkout, except T_CHANGED's
         fake_bin(self.d, "git", f'''[ "$1" = -C ] && shift 2
 case "$1 $2" in
-  "cat-file -e") [ "$3" = "{self.M}^{{commit}}" ] ;;
-  "cat-file blob") [ "${{3%%:*}}" = "{self.M}" ] || exit 128; f={REPO}/${{3#*:}}; [ -f "$f" ] || exit 128
+  "cat-file -t") case "$3" in {self.M}) echo commit ;; {self.TAG}) echo tag ;; *) exit 128 ;; esac ;;
+  "ls-files --error-unmatch") [ -f "{self.pkg}/$3" ] && [ -z "${{T_UNTRACKED:-}}" ] ;;
+  "status --porcelain") [ -n "${{T_DIRTY:-}}" ] && echo " M smoke-pass.txt"; exit 0 ;;
+  "cat-file blob") [ "${{3%%:*}}" = "{self.M}" ] || [ "${{3%%:*}}" = "{self.TAG}" ] || exit 128; f={REPO}/${{3#*:}}; [ -f "$f" ] || exit 128
                    if [ "${{3#*:}}" = "${{T_CHANGED:-}}" ]; then echo changed; else cat "$f"; fi ;;
   *) exit 2 ;;
 esac''')
@@ -358,6 +409,7 @@ esac''')
                               capture_output=True, text=True, env=e, timeout=120)
 
     def test_modes(self):
+        (self.pkg / "smoke-pass.txt").write_text(f"smoke PASS M={self.M}\nfetch OUT ...\n")
         for mode in ("submit", "smoke"):
             r = self.go(mode, self.M, "--check-only")
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -381,7 +433,7 @@ esac''')
     def test_inner_pins_against_m(self):
         r = self.go("submit", "e" * 40, "--check-only")
         self.assertEqual(r.returncode, 7, r.stdout)
-        self.assertIn("is not a commit", r.stdout)
+        self.assertIn("is not an object", r.stdout)
         for changed in ("nd-unfolding/ensemble/ens_capture.py", f"{REL}/check_input_roots.py",
                         f"{mpc.PREL}/sbatch_pilot.sh"):
             r = self.go("smoke", self.M, T_CHANGED=changed)
@@ -389,6 +441,38 @@ esac''')
             self.assertIn(f"REFUSED: pins: {changed} at M is", r.stdout)
         self.assertFalse((self.d / "ssh.log").exists())
         self.assertFalse((self.d / "out").exists())
+
+    def test_submit_needs_a_committed_passing_smoke_at_the_same_m(self):
+        # read 1 B2: no submit before a passing smoke, nor at another M
+        r = self.go("submit", self.M, "--check-only")
+        self.assertEqual(r.returncode, 8, r.stdout)
+        self.assertIn("no committed smoke-pass.txt", r.stdout)
+        sp = self.pkg / "smoke-pass.txt"
+        for text, env in ((f"smoke PASS M={'e' * 40}\n", {}), (f"smoke FAIL M={self.M}\n", {}),
+                          (f"smoke PASS M={self.M}\n", {"T_UNTRACKED": "1"}), (f"smoke PASS M={self.M}\n", {"T_DIRTY": "1"}),
+                          (f"x\nsmoke PASS M={self.M}\n", {})):
+            sp.write_text(text)
+            r = self.go("submit", self.M, **env)
+            self.assertEqual(r.returncode, 8, (text, env, r.stdout))
+        sp.write_text(f"smoke PASS M={self.M}\n")
+        self.assertFalse((self.d / "ssh.log").exists())
+        r = self.go("submit", self.M, "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("smoke: passed at this M", r.stdout)
+        self.assertEqual(self.go("smoke", self.M, "--check-only").returncode, 0)   # the smoke needs no record
+
+    def test_pin_check_takes_no_tag_and_checks_the_hasher(self):
+        # read 1 B4: an annotated tag is refused; a hasher that fails is refused even if it prints the right digest
+        r = self.go("smoke", self.TAG, "--check-only")
+        self.assertEqual(r.returncode, 7, r.stdout)
+        self.assertIn("is a tag, not a commit", r.stdout)
+        real = shutil.which("shasum")
+        fake_bin(self.d, "shasum", f'''out=$({real} "$@"); rc=$?; echo "$out"
+case "${{@: -1}}" in */blob) exit 1 ;; esac; exit $rc''')
+        r = self.go("smoke", self.M, "--check-only")
+        self.assertEqual(r.returncode, 7, r.stdout)
+        self.assertIn("REFUSED: pins: cannot hash", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
 
     def certleft_stub(self, values):
         # certleft prints the values in turn, one per call: the gate's call, then step()'s
@@ -402,7 +486,7 @@ esac''')
         return dict(CNT=str(self.d / "cnt"))
 
     def test_cert_gate_fails_closed(self):
-        for bad in ("", "abc", "-1", "1000"):
+        for bad in ("", "abc", "-1", "1000", "9223372036854775808", "1234567890"):
             env = self.certleft_stub([bad])
             r = self.go("submit", self.M, **env)
             self.assertEqual(r.returncode, 4, (bad, r.stdout))
@@ -410,7 +494,7 @@ esac''')
         self.assertFalse((self.d / "ssh.log").exists())
 
     def test_step_cert_gate_fails_closed(self):
-        for bad in ("", "abc", "12x", "100"):
+        for bad in ("", "abc", "12x", "100", "9223372036854775808", "1234567890"):
             shutil.rmtree(self.d / "out", ignore_errors=True)    # the OUT is named by the second
             env = self.certleft_stub(["99999", bad])
             r = self.go("smoke", self.M, **env)

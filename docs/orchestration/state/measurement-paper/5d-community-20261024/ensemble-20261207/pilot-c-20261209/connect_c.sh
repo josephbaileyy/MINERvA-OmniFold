@@ -5,8 +5,9 @@
 #   connect_c.sh <sha256 of this file named in the GO> <cov2d window token> fetch submit|smoke [--check-only]
 # submit|smoke sends login_c.sh as `bash -s <M> submit|smoke` (the deploy at M, the gates, the two sbatch jobs); fetch
 # sends fetch_c.sh as `bash -s fetch submit|smoke` (read-only: records, logs, sacct, a manifest; no npz). Before a
-# submit or smoke connects, every bound row of the login snapshot is checked against M's blob in this checkout
-# (exit 7). Both cert gates refuse a value that is not a whole number (exit 4). Each script goes on stdin as
+# submit or smoke connects, M must be a commit and every bound row of the login snapshot must be M's blob in this
+# checkout (exit 7); a submit needs the committed smoke-pass.txt naming the same M (exit 8). Both cert gates pass
+# only a whole number of at most 9 digits that is enough (exit 4). Each script goes on stdin as
 # the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config file
 # (-F /dev/null), as connect_ensemble_stage.sh (whose gates, snapshot and step this file carries unchanged). Runs only
 # on the director's GO for THIS file's sha and that mode (and, for submit, M), inside cov2d's held window.
@@ -40,7 +41,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_c.sh
 SF=$HERE/fetch_c.sh
-SL_SHA=3de9553cb8f23785c37898d9185c7b7e73a983815da8afb4badb70c54ccd68a8
+SL_SHA=b132d8e11864a0abee971948b61aa0177d7c5987963387e5f1712836c7c460e6
 SF_SHA=a5b3217f5fcb3f157b0cb79be7b8124252c3ae8f829c6b1ca6862f98e7014b1a
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -59,7 +60,7 @@ esac
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
 SNAPDIR=
-trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.sh"; rmdir -- "$SNAPDIR"; }' EXIT
+trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.sh" "$SNAPDIR/blob"; rmdir -- "$SNAPDIR"; }' EXIT
 trap 'exit 130' INT TERM HUP
 ME=$(/usr/bin/id -u) || { echo "REFUSED: id -u"; exit 3; }
 safe_dir() {   # safe_dir <absolute path>: prints the first component that fails; rc 1 then
@@ -101,7 +102,7 @@ certleft() {
   echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
 }
 left=$(certleft)
-[[ $left =~ ^[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
+[[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
 TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
 if [ "$MODE" != fetch ]; then
   ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
@@ -122,17 +123,29 @@ if [ "$MODE" != fetch ]; then
 fi
 if [ "$MODE" != fetch ]; then
   # REPORT-12: every bound row of the login snapshot must be M's blob, in this checkout, BEFORE any connect
-  "$GIT" -C "$ROOT" cat-file -e "$M^{commit}" 2>/dev/null || { echo "REFUSED: pins: $M is not a commit in $ROOT (fetch it first)"; exit 7; }
+  ty=$("$GIT" -C "$ROOT" cat-file -t "$M" 2>/dev/null) || { echo "REFUSED: pins: $M is not an object in $ROOT (fetch it first)"; exit 7; }
+  [ "$ty" = commit ] || { echo "REFUSED: pins: $M is a $ty, not a commit"; exit 7; }
   sums=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0} on' "$SNAP") || { echo "REFUSED: pins: awk failed"; exit 7; }
   np=0
   while read -r want rel; do
     [[ $want =~ ^[0-9a-f]{64}$ ]] && [ -n "$rel" ] || { echo "REFUSED: pins: a malformed bound row [$want $rel]"; exit 7; }
-    b=$("$GIT" -C "$ROOT" cat-file blob "$M:$rel" | shasum -a 256; exit "${PIPESTATUS[0]}") || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }
+    "$GIT" -C "$ROOT" cat-file blob "$M:$rel" >| "$SNAPDIR/blob" || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }
+    b=$(shasum -a 256 "$SNAPDIR/blob") || { echo "REFUSED: pins: cannot hash $rel at M"; exit 7; }
     [ "${b%% *}" = "$want" ] || { echo "REFUSED: pins: $rel at M is ${b%% *}, not the bound $want"; exit 7; }
     np=$((np + 1))
   done <<< "$sums"
   [ "$np" -gt 0 ] || { echo "REFUSED: pins: the login snapshot binds no file"; exit 7; }
   echo "pins: the $np bound files are their blobs at M"
+fi
+if [ "$MODE" = submit ]; then
+  # read 1 B2: the submit only after a passing smoke at the SAME M, recorded in a committed file of this checkout
+  SP=$HERE/smoke-pass.txt
+  "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }
+  dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }
+  [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
+  first=$(/usr/bin/head -n 1 "$SP") || { echo "REFUSED: cannot read smoke-pass.txt"; exit 8; }
+  [ "$first" = "smoke PASS M=$M" ] || { echo "REFUSED: smoke-pass.txt says [$first], not [smoke PASS M=$M]"; exit 8; }
+  echo "smoke: passed at this M (smoke-pass.txt)"
 fi
 echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
@@ -147,7 +160,7 @@ echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
 step() {   # step <x> <host> <remote command> <script> <local wall s>
   local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
   lft=$(certleft)
-  if ! [[ $lft =~ ^[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then
+  if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
   fi
   echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"

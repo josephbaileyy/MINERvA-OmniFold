@@ -14,14 +14,15 @@ are asserted:
   queued ``enspilot*`` job; the --input-root check at login, before the preflight; the bound heredoc at THIS checkout
   (REPORT-12: a fresh login at M); the start estimate after the release;
 * ``fetch_c.sh`` from ``pilot_fetch.sh``: ``fetch submit|smoke`` selects the PW;
-* ``connect_c.sh`` from ``connect_pilot.sh``: the modes; both cert gates fail closed on a value that is not a number
-  (the director, 2026-12-09); before any connect, every bound row of the login snapshot is hashed against
-  ``git cat-file blob M:<path>`` in this checkout (REPORT-12: no stale inner pin reaches the login); the blinding scan
-  covers this package's tables.
+* ``connect_c.sh`` from ``connect_pilot.sh``: the modes; both cert gates pass only a whole number of at most 9 digits
+  that compares as enough (the director, 2026-12-09; read 1 B3); before any connect, M must be a commit object and
+  every bound row of the login snapshot must hash to its pin from ``git cat-file blob M:<path>`` in this checkout,
+  each command's status checked (REPORT-12; read 1 B4); ``submit`` needs the committed ``smoke-pass.txt`` whose first
+  line is ``smoke PASS M=<the same M>`` (read 1 B2); the blinding scan covers this package's tables.
 
 ``--check`` writes nothing and exits 1 if any file would change.
 
-    python3 -I make_pilot_c.py [--check]
+    python3 -I -B make_pilot_c.py [--check]
 """
 import argparse
 import copy
@@ -32,6 +33,7 @@ import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 PILOT = HERE.parent / "pilot-20261208"
 REPO = HERE.parents[6]
@@ -192,17 +194,29 @@ def fetch_src():
 
 PIN_CHECK = r'''if [ "$MODE" != fetch ]; then
   # REPORT-12: every bound row of the login snapshot must be M's blob, in this checkout, BEFORE any connect
-  "$GIT" -C "$ROOT" cat-file -e "$M^{commit}" 2>/dev/null || { echo "REFUSED: pins: $M is not a commit in $ROOT (fetch it first)"; exit 7; }
+  ty=$("$GIT" -C "$ROOT" cat-file -t "$M" 2>/dev/null) || { echo "REFUSED: pins: $M is not an object in $ROOT (fetch it first)"; exit 7; }
+  [ "$ty" = commit ] || { echo "REFUSED: pins: $M is a $ty, not a commit"; exit 7; }
   sums=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0} on' "$SNAP") || { echo "REFUSED: pins: awk failed"; exit 7; }
   np=0
   while read -r want rel; do
     [[ $want =~ ^[0-9a-f]{64}$ ]] && [ -n "$rel" ] || { echo "REFUSED: pins: a malformed bound row [$want $rel]"; exit 7; }
-    b=$("$GIT" -C "$ROOT" cat-file blob "$M:$rel" | shasum -a 256; exit "${PIPESTATUS[0]}") || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }
+    "$GIT" -C "$ROOT" cat-file blob "$M:$rel" >| "$SNAPDIR/blob" || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }
+    b=$(shasum -a 256 "$SNAPDIR/blob") || { echo "REFUSED: pins: cannot hash $rel at M"; exit 7; }
     [ "${b%% *}" = "$want" ] || { echo "REFUSED: pins: $rel at M is ${b%% *}, not the bound $want"; exit 7; }
     np=$((np + 1))
   done <<< "$sums"
   [ "$np" -gt 0 ] || { echo "REFUSED: pins: the login snapshot binds no file"; exit 7; }
   echo "pins: the $np bound files are their blobs at M"
+fi
+if [ "$MODE" = submit ]; then
+  # read 1 B2: the submit only after a passing smoke at the SAME M, recorded in a committed file of this checkout
+  SP=$HERE/smoke-pass.txt
+  "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }
+  dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }
+  [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
+  first=$(/usr/bin/head -n 1 "$SP") || { echo "REFUSED: cannot read smoke-pass.txt"; exit 8; }
+  [ "$first" = "smoke PASS M=$M" ] || { echo "REFUSED: smoke-pass.txt says [$first], not [smoke PASS M=$M]"; exit 8; }
+  echo "smoke: passed at this M (smoke-pass.txt)"
 fi
 '''
 
@@ -220,8 +234,9 @@ def launcher_src(login_sha, fetch_sha):
          "#   connect_c.sh <sha256 of this file named in the GO> <cov2d window token> fetch submit|smoke [--check-only]\n"
          "# submit|smoke sends login_c.sh as `bash -s <M> submit|smoke` (the deploy at M, the gates, the two sbatch jobs); fetch\n"
          "# sends fetch_c.sh as `bash -s fetch submit|smoke` (read-only: records, logs, sacct, a manifest; no npz). Before a\n"
-         "# submit or smoke connects, every bound row of the login snapshot is checked against M's blob in this checkout\n"
-         "# (exit 7). Both cert gates refuse a value that is not a whole number (exit 4).", 1),
+         "# submit or smoke connects, M must be a commit and every bound row of the login snapshot must be M's blob in this\n"
+         "# checkout (exit 7); a submit needs the committed smoke-pass.txt naming the same M (exit 8). Both cert gates pass\n"
+         "# only a whole number of at most 9 digits that is enough (exit 4).", 1),
         ("\nOUTROOT=/Users/josephbailey/ibu-chi-data/ensemble-pilot\n", f"\nOUTROOT={OUTROOT}\nGIT=/usr/bin/git\n", 1),
         ("\nSL=$HERE/pilot_login.sh\nSF=$HERE/pilot_fetch.sh\n", "\nSL=$HERE/login_c.sh\nSF=$HERE/fetch_c.sh\n", 1),
         ('  submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> [--check-only]"; exit 2; }',
@@ -237,9 +252,11 @@ def launcher_src(login_sha, fetch_sha):
         ('*) echo "REFUSED: usage: <sha> <token> submit <M> | fetch [--check-only]"; exit 2 ;;',
          '*) echo "REFUSED: usage: <sha> <token> submit|smoke <M> | fetch submit|smoke [--check-only]"; exit 2 ;;', 1),
         ('[ "$left" -ge $(( WALL + 900 )) ] || {',
-         '[[ $left =~ ^[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || {', 1),
+         '[[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || {', 1),
         ('  if [ "$lft" -lt $(( wall + 300 )) ]; then',
-         '  if ! [[ $lft =~ ^[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then', 1),
+         '  if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then', 1),
+        ("trap '[ -n \"$SNAPDIR\" ] && { rm -f -- \"$SNAPDIR/s.sh\"; rmdir -- \"$SNAPDIR\"; }' EXIT",
+         "trap '[ -n \"$SNAPDIR\" ] && { rm -f -- \"$SNAPDIR/s.sh\" \"$SNAPDIR/blob\"; rmdir -- \"$SNAPDIR\"; }' EXIT", 1),
         ('if [ "$MODE" = submit ]; then\n  ROOT=$(cd "$REPOROOT" && pwd -P)',
          'if [ "$MODE" != fetch ]; then\n  ROOT=$(cd "$REPOROOT" && pwd -P)', 1),
         ('on && (index($2, "/pilot-20261208/tables/") || index($2, "/pilot-20261208/lr/"))',

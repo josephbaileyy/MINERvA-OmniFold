@@ -9,7 +9,11 @@ tests. It refuses (exit 1) unless:
 * every ensemble_data entry (the table step and each attempt whose command runs ``ensemble_data.py``) carries exactly
   the four stage roots ``ROOTS`` as --input-root, in that order, each as a separate ``--input-root VALUE`` pair;
 * every absolute path the entry's producer argv names (inline ``producer_argv``, and the committed ``--argv-json``
-  file), every relocation target, and every read-pins key lies inside one of those roots;
+  file), every relocation target, and every read-pins key lies inside one of those roots, and each value of a producer
+  file option (``FILE_OPTIONS``, as ``ensemble_data.FILE_OPTIONS``) is absolute (read 1 B1: the node refuses a relative
+  one);
+* a command that runs ensemble_data in any other spelling (``./``, ``//``, ``-m ensemble_data``) is refused, so no
+  ensemble_data entry escapes the check (read 1 B1);
 * at least one ensemble_data entry was checked (an empty check refuses).
 
 Commands of other wrappers (limitation-resolver's m5-m7) are not checked: they install no read guard
@@ -27,7 +31,7 @@ STAGE = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
 ROOTS = [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux"]
 WRAPPER = Path(__file__).resolve().parents[7]
 ENTRY = "{W}/nd-unfolding/ensemble/ensemble_data.py"
-FILE_OPTIONS = ("--argv-json", "--relocation", "--read-pins")
+FILE_OPTIONS = ("--npz", "--bkg", "--bank", "--weights-dir", "--flux-universe-file", "--eavail-ratio")
 
 
 class Refused(Exception):
@@ -46,6 +50,21 @@ def argv_paths(argv):
         value = tok.split("=", 1)[1] if tok.startswith("--") and "=" in tok else tok
         if value.startswith("/"):
             yield value
+
+
+def file_values(argv, label):
+    for i, tok in enumerate(argv):
+        for opt in FILE_OPTIONS:
+            if tok == opt:
+                if i + 1 >= len(argv) or not argv[i + 1].startswith("/"):
+                    raise Refused(f"{label}: {opt} needs an absolute path, not {argv[i + 1:i + 2]}")
+            elif tok.startswith(opt + "=") and not tok[len(opt) + 1:].startswith("/"):
+                raise Refused(f"{label}: {tok} is not an absolute path")
+
+
+def runs_ensemble_data(cmd):
+    return any(posixpath.basename(posixpath.normpath(t.split("=", 1)[-1])) in ("ensemble_data.py", "ensemble_data")
+               for t in cmd)
 
 
 def option_values(cmd, name):
@@ -87,6 +106,7 @@ def check_entry(cmd, label, attempt=None):
         if argv is not None:
             if not (isinstance(argv, list) and all(isinstance(t, str) for t in argv)):
                 raise Refused(f"{label}: a producer argv is not a list of strings")
+            file_values(argv, label)
             paths += argv_paths(argv)
     for reloc in relocations:
         for kind, mapping in (reloc or {}).items():
@@ -111,6 +131,8 @@ def check(files):
             if cmd and cmd[0] == ENTRY:
                 paths += check_entry(cmd, label, attempt)
                 entries += 1
+            elif runs_ensemble_data(cmd):
+                raise Refused(f"{label}: runs ensemble_data by another spelling than {ENTRY}: {cmd[:3]}")
             elif any(t == "--input-root" or t.startswith("--input-root=") for t in cmd):
                 raise Refused(f"{label}: --input-root on a command that is not ensemble_data's")
     if not entries:
