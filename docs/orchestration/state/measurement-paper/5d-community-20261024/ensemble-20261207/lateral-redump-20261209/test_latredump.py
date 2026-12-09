@@ -291,7 +291,8 @@ if os.environ.get("FAKE_WRAP_EXTRA") == ep:
 rec.update(verdict="FAIL" if os.environ.get("FAKE_WRAP_FAILV") == ep else "PASS",
            controls={"C-BIND": {"pass": os.environ.get("FAKE_WRAP_BINDFAIL") != ep,
                                 "captured_equals_remade": os.environ.get("FAKE_WRAP_CAPTURED") != ep,
-                                "captured_shape_equals_remade": True, "lateral_pin_changes": changes}})
+                                "captured_shape_equals_remade": os.environ.get("FAKE_WRAP_SHAPE") != ep,
+                                "lateral_pin_changes": changes}})
 prod = os.path.join(a.out, "product")
 os.makedirs(os.path.join(prod, "ensemble-columns"))
 os.makedirs(os.path.join(prod, "ensemble-union"))
@@ -538,7 +539,8 @@ class Driver(unittest.TestCase):
                        ({"FAKE_WRAP_FAILV": "Muon_Energy_MINOS_1"}, "Muon_Energy_MINOS_1"),
                        ({"FAKE_ULP": "BeamAngleX_1"}, "BeamAngleX_1"),                 # the wrapper says PASS
                        ({"FAKE_WRAP_NOCHANGES": "MuonResolution_1"}, "MuonResolution_1"),
-                       ({"FAKE_WRAP_CAPTURED": "Muon_Energy_MINOS_0"}, "Muon_Energy_MINOS_0")):
+                       ({"FAKE_WRAP_CAPTURED": "Muon_Energy_MINOS_0"}, "Muon_Energy_MINOS_0"),
+                       ({"FAKE_WRAP_SHAPE": "Muon_Energy_MINERvA_1"}, "Muon_Energy_MINERvA_1")):     # C-BIND's shape flag
             shutil.rmtree(self.d / "main", ignore_errors=True)
             r = self.w.main(**env)
             self.assertEqual(r.returncode, 3, env)
@@ -627,6 +629,20 @@ class Driver(unittest.TestCase):
         self.assertIn("not a regular file", r.stderr)
         self.assertFalse((self.d / "main").exists())
 
+    def test_dump_outputs_are_fenced_with_realpath_before_they_are_opened(self):
+        """The dumps directory, spelled under the pass root, resolves into a protected path: the fence refuses with
+        realpath before any output is lstat-ed or opened. The protected roots are cov2d's real ones, which do not
+        exist here, so the link dangles and nothing is created under them."""
+        self.assertEqual(self.w.dump().returncode, 0)
+        prot = json.loads((self.w.W / self.w.table["fence"]["path"]).read_text())["cov2d_protected_paths"][0]
+        dumps = self.d / "dump/dumps"
+        shutil.rmtree(dumps)
+        dumps.symlink_to(Path(prot.rstrip("/")) / "moved-dumps")
+        r = self.w.main()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("lies under a cov2d protected path", r.stderr)
+        self.assertFalse((self.d / "main").exists())
+
     def test_dump_one_fences_with_realpath_on_the_compute_node(self):
         prot = json.loads((self.w.W / self.w.table["fence"]["path"]).read_text())["cov2d_protected_paths"][0]
         link = Path(self.w.table["cfs_dir"]) / "into-protected"
@@ -642,7 +658,9 @@ class Driver(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
         row = json.loads((self.d / "dump/dump-run.json").read_text())["endpoints"][e["endpoint"]]
         self.assertEqual(row["verdict"], "STOP")
-        self.assertIn("protected", row["error"])
+        self.assertIn("lies under a cov2d protected path", row["error"])     # the fence's refusal, not a failed read
+        self.assertNotIn("fence_checked", row)
+        self.assertNotIn("source_before", row)
         self.assertNotIn("input_sha256", row)
 
     def test_the_dump_argv_names_exactly_the_pinned_paths(self):
