@@ -1,0 +1,120 @@
+#!/bin/bash
+# ENSEMBLE §7 item 3: the job script of the class copy, submitted by copy_login.sh as an xfer-QOS job:
+#   sbatch ... sbatch_ensemble_copy.sh <PW> <M> <class> list
+#   sbatch ... sbatch_ensemble_copy.sh <PW> <M> <class> copy <list sha256>
+#   sbatch ... sbatch_ensemble_copy.sh <PW> <M> <class> hpss <list sha256> <sums sha256>
+# PW is this phase's new directory, $CR/<class>/<mode>. It checks the deploy (the clone at M, porcelain empty, the bound
+# blobs) and reads the class's row of copy-specs.json (copy_spec.py), then runs one phase:
+#   list: ensemble_copy_list.py on the pscratch stage, against the class verifier's pinned report, to PW/list.tsv
+#         (numpy: see below);
+#   copy: ensemble_copy.py from the stage to $DEST_PARENT/<dest_name> on CFS, against $CR/<class>/list/list.tsv at the
+#         GO's sha; then COPY.SHA256SUMS and COPY-RECORD.json are copied back to PW (pscratch) at the digests the copy
+#         printed, so that the fetch and the next login never read CFS;
+#   hpss: ensemble_hpss.sh, filled here from the row, the GO's two shas and the bound code digests, into PW/job/.
+# CFS is read and written only here, inside the job (cov2d, 2026-12-09: never login x CFS). Writes on pscratch only
+# under PW. Not under set -u.
+# --- environment-bound constants (the test rewrites only this block)
+PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+DEST_PARENT=/global/cfs/cdirs/m3246/josephrb
+# --- end of the block
+PW=$1; M=$2; C=$3; MODE=$4; LSHA=$5; SSHA=$6
+CR=${PW%/*/*}
+HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209
+W=$PW/deploy/wrapper
+stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID class=$C mode=$MODE start=$(date -u +%FT%TZ)"
+[ -n "$SLURM_JOB_ID" ] || stop "not inside a Slurm job"
+case "$MODE" in
+  list) [ "$#" -eq 4 ] || stop "usage: <PW> <M> <class> list" ;;
+  copy) [ "$#" -eq 5 ] || stop "usage: <PW> <M> <class> copy <list sha256>" ;;
+  hpss) [ "$#" -eq 6 ] || stop "usage: <PW> <M> <class> hpss <list sha256> <sums sha256>" ;;
+  *) stop "mode must be list, copy or hpss" ;;
+esac
+[[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
+[[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || stop "the class is not a class name"
+[ "$PW" = "$CR/$C/$MODE" ] || stop "PW $PW is not <root>/$C/$MODE"
+[ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || stop "the list sha256 is not 64 hex"
+[ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || stop "the sums sha256 is not 64 hex"
+h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
+echo "wrapper head=$h porcelain=[$st]"
+[ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
+[ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+(cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
+[ -x "$PY" ] || stop "no $PY"
+spec=$("$PY" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C") || stop "the class row (copy_spec.py)"
+S_stage=; S_root=; S_manifest=; S_manifest_sha256=; S_report=; S_report_sha256=; S_repeats=; S_repeats_sha256=
+S_dest_name=; S_cap_bytes=; S_hpss_dir=; S_archive_name=
+while IFS= read -r line; do
+  [[ $line =~ ^S_[a-z0-9_]+=[A-Za-z0-9._/:+-]*$ ]] || stop "an unsafe spec line: $line"
+  eval "$line"
+done <<< "$spec"
+echo "$spec"
+pin() { awk -v f="$HERE/$1" '$2 == f {print $1}' "$PW/bound.sha256"; }
+out=$PW/$MODE
+case "$MODE" in
+  list)
+    # the list builder imports the class verifier, which needs numpy: this python runs WITHOUT -S (its own
+    # site-packages), still isolated (-I); the import is checked first and its version recorded
+    npv=$("$PY" -I -B -c 'import numpy; print(numpy.__version__)') || stop "$PY cannot import numpy"
+    echo "numpy $npv"
+    rep=()
+    [ -n "$S_repeats" ] && rep=(--repeats "$S_repeats" --expect-repeats-sha256 "$S_repeats_sha256")
+    "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --stage "$S_stage" --root "$S_root" \
+      --manifest "$S_manifest" --expect-manifest-sha256 "$S_manifest_sha256" --report "$S_report" \
+      --expect-report-sha256 "$S_report_sha256" ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv" > "$out.out" 2> "$out.err"
+    rc=$?
+    [ -f "$PW/list.tsv" ] && sha256sum "$PW/list.tsv" ;;
+  copy)
+    L=$CR/$C/list/list.tsv
+    s=$(sha256sum < "$L") || stop "cannot hash $L"
+    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
+    "$PY" -I -B -S "$W/$HERE/ensemble_copy.py" --stage "$S_stage" --list "$L" --expect-list-sha256 "$LSHA" \
+      --dest-parent "$DEST_PARENT" --dest-name "$S_dest_name" --cap-bytes "$S_cap_bytes" > "$out.out" 2> "$out.err"
+    rc=$?
+    last=$(tail -n 1 "$out.out")
+    echo "copy rc=$rc: $last"
+    if [ "$rc" -eq 0 ]; then
+      [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=([0-9a-f]{64})\  ]] || stop "copy rc 0 without a DONE line"
+      want=${BASH_REMATCH[1]}
+      D=$DEST_PARENT/$S_dest_name
+      cat -- "$D/COPY.SHA256SUMS" > "$PW/COPY.SHA256SUMS" && cat -- "$D/COPY-RECORD.json" > "$PW/COPY-RECORD.json" \
+        || stop "copying the record files back to PW"
+      s=$(sha256sum < "$PW/COPY.SHA256SUMS") || stop "cannot hash PW/COPY.SHA256SUMS"
+      [ "${s%% *}" = "$want" ] || stop "PW/COPY.SHA256SUMS is ${s%% *}, not the DONE line's $want"
+      sha256sum "$PW/COPY.SHA256SUMS" "$PW/COPY-RECORD.json"
+    fi ;;
+  hpss)
+    L=$CR/$C/list/list.tsv
+    s=$(sha256sum < "$L") || stop "cannot hash $L"
+    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
+    s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || stop "cannot hash the copy phase's COPY.SHA256SUMS"
+    [ "${s%% *}" = "$SSHA" ] || stop "the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"
+    hp=$(pin ensemble_hpss.py); cp_=$(pin ensemble_copy.py)
+    [[ $hp =~ ^[0-9a-f]{64}$ ]] && [[ $cp_ =~ ^[0-9a-f]{64}$ ]] || stop "the bound code digests"
+    F=$PW/job/ensemble_hpss.sh
+    n=0
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in
+        DEST=__DEST__) line="DEST=$DEST_PARENT/$S_dest_name"; n=$((n + 1)) ;;
+        LIST=__LIST__) line="LIST=$L"; n=$((n + 1)) ;;
+        LIST_SHA=__LIST_SHA__) line="LIST_SHA=$LSHA"; n=$((n + 1)) ;;
+        SUMS_SHA=__SUMS_SHA__) line="SUMS_SHA=$SSHA"; n=$((n + 1)) ;;
+        H=__HPSS_DIR__) line="H=$S_hpss_dir"; n=$((n + 1)) ;;
+        R=__ARCHIVE_NAME__) line="R=$S_archive_name"; n=$((n + 1)) ;;
+        LANE=__LANE__) line="LANE=$PW/lane"; n=$((n + 1)) ;;
+        PY=__PY__) line="PY=$PY"; n=$((n + 1)) ;;
+        CODE=__CODE_DIR__) line="CODE=$W/$HERE"; n=$((n + 1)) ;;
+        HPSS_PY_SHA=__HPSS_PY_SHA__) line="HPSS_PY_SHA=$hp"; n=$((n + 1)) ;;
+        COPY_PY_SHA=__COPY_PY_SHA__) line="COPY_PY_SHA=$cp_"; n=$((n + 1)) ;;
+      esac
+      printf '%s\n' "$line"
+    done < "$W/$HERE/ensemble_hpss.sh" > "$F" || stop "fill ensemble_hpss.sh"
+    [ "$n" -eq 11 ] || stop "filled $n of the 11 launcher values"
+    sha256sum "$F"
+    bash "$F" > "$out.out" 2>&1
+    rc=$?
+    tail -n 1 "$out.out" ;;
+esac
+echo "$MODE rc=$rc"
+echo "end=$(date -u +%FT%TZ)"
+exit $rc

@@ -1,0 +1,48 @@
+#!/bin/bash
+# ENSEMBLE §7 item 3: the class copy's fetch (saul), sent on stdin by connect_ensemble_copy.sh as
+# `bash -s fetch <class> <list|copy|hpss>`. Read-only, and on pscratch only (never CFS): it prints what one phase's job
+# left under PW=$CR/<class>/<mode>, for the laptop to commit UNREAD:
+#   - sacct of the job named in PW/<mode>.jobid;
+#   - every file under PW/logs, and PW's own outputs: list.tsv, list.out/.err (list), copy.out/.err and the pscratch
+#     copies of COPY.SHA256SUMS and COPY-RECORD.json (copy), hpss.out and the HPSS receipts under PW/lane/hpss (hpss),
+#     each with its sha256 and size;
+#   - a manifest of every file under PW except the deploy.
+# Not under set -u.
+CR=/pscratch/sd/j/josephrb/ensemble-copy-20261209
+export LC_ALL=C                   # the manifest is sorted bytewise, whatever the login locale
+[ "$1" = fetch ] && [ "$#" -eq 3 ] || { echo "STOP usage: fetch <class> <list|copy|hpss>"; exit 2; }
+C=$2; MODE=$3
+[[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
+case "$MODE" in list|copy|hpss) ;; *) echo "STOP mode must be list, copy or hpss"; exit 2 ;; esac
+PW=$CR/$C/$MODE
+[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
+echo "host=$(hostname) start=$(date -u +%FT%TZ) class=$C mode=$MODE"
+RC=0
+fail() { echo "FETCH-ERROR $*"; RC=3; }
+id=$(cat "$PW/$MODE.jobid" 2>/dev/null)
+if [[ $id =~ ^[0-9]+$ ]]; then
+  echo "== sacct $id"
+  sacct -j "$id" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
+else
+  echo "$MODE job: none recorded (partial submit)"
+fi
+show() {
+  local d; d=$(sha256sum "$1") || d=FAILED; d=${d%% *}
+  [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1"; d=UNREAD; }
+  echo "== FILE ${1#$PW/} sha256=$d bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo
+}
+for f in "$PW"/logs/* "$PW"/list.tsv "$PW"/list.out "$PW"/list.err "$PW"/copy.out "$PW"/copy.err \
+         "$PW"/COPY.SHA256SUMS "$PW"/COPY-RECORD.json "$PW"/hpss.out "$PW"/lane/hpss/*; do
+  [ -f "$f" ] && [ ! -L "$f" ] && show "$f"
+done
+echo "== MANIFEST (every file under PW except the deploy)"
+list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
+sorted=$(printf '%s\n' "$list" | sort) || { fail "sort rc $?"; sorted=; }
+while IFS=$'\t' read -r rel size; do
+  [ -n "$rel" ] || continue
+  d=$(sha256sum "$PW/$rel") || d=FAILED; d=${d%% *}
+  [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel"; continue; }
+  printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
+done <<< "$sorted"
+echo "end=$(date -u +%FT%TZ) rc=$RC"
+exit $RC

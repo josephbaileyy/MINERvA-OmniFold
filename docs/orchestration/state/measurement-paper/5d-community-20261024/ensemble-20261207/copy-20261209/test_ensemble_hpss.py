@@ -56,6 +56,27 @@ echo "| josephrb usage on HPSS charged to m3246 |  ${STUB_USED:-464.00GiB} |   $
 '''
 
 
+def make_stubs(bindir):
+    """hsi and hpssquota against $FAKE_HPSS, and a GNU-style `tar -tvf -` (any other tar call is the real tar)."""
+    bindir.mkdir(exist_ok=True)
+    realtar = shutil.which("tar")
+    tar = ("#!/bin/bash\n"
+           'if [ "$1" = -tvf ] && [ "$2" = - ]; then\n'
+           f'  exec {sys.executable} -c "import sys,tarfile,time,os\n'
+           'drop = os.environ.get(\'STUB_TVF_DROP\'); bump = os.environ.get(\'STUB_TVF_SIZE\')\n'
+           'with tarfile.open(fileobj=sys.stdin.buffer, mode=\'r|\') as tf:\n'
+           '    for k, m in enumerate(tf):\n'
+           '        if drop and k == 0: continue\n'
+           '        print(\'-rw-r----- %d/%d %10d %s %s\' % (m.uid, m.gid, m.size + (1 if bump and k == 0 else 0), '
+           'time.strftime(\'%Y-%m-%d %H:%M\', time.gmtime(m.mtime)), m.name))"\n'
+           'fi\n'
+           f'exec {realtar} "$@"\n')
+    for n, body in {"hsi": HSI, "hpssquota": QUOTA, "tar": tar}.items():
+        f = bindir / n
+        f.write_text(body)
+        f.chmod(f.stat().st_mode | stat.S_IXUSR)
+
+
 def sha(b):
     return hashlib.sha256(b).hexdigest()
 
@@ -68,23 +89,7 @@ class Harness(tec.Base):
         self.hpss = self.d / "hpss"
         self.hpss.mkdir()
         self.bin = self.d / "bin"
-        self.bin.mkdir()
-        realtar = shutil.which("tar")
-        tar = ("#!/bin/bash\n"
-               'if [ "$1" = -tvf ] && [ "$2" = - ]; then\n'
-               f'  exec {sys.executable} -c "import sys,tarfile,time,os\n'
-               'drop = os.environ.get(\'STUB_TVF_DROP\'); bump = os.environ.get(\'STUB_TVF_SIZE\')\n'
-               'with tarfile.open(fileobj=sys.stdin.buffer, mode=\'r|\') as tf:\n'
-               '    for k, m in enumerate(tf):\n'
-               '        if drop and k == 0: continue\n'
-               '        print(\'-rw-r----- %d/%d %10d %s %s\' % (m.uid, m.gid, m.size + (1 if bump and k == 0 else 0), '
-               'time.strftime(\'%Y-%m-%d %H:%M\', time.gmtime(m.mtime)), m.name))"\n'
-               'fi\n'
-               f'exec {realtar} "$@"\n')
-        for n, body in {"hsi": HSI, "hpssquota": QUOTA, "tar": tar}.items():
-            f = self.bin / n
-            f.write_text(body)
-            f.chmod(f.stat().st_mode | stat.S_IXUSR)
+        make_stubs(self.bin)
         self.lane = self.d / "lane"
 
     def values(self, **over):

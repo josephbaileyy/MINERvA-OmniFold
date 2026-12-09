@@ -1,0 +1,98 @@
+"""One class's row of copy-specs.json (`ensemble-copy-specs/1`), printed as shell assignments for copy_login.sh and
+sbatch_ensemble_copy.sh. Stdlib only:
+
+    python3 -I -B -S copy_spec.py copy-specs.json CLASS
+
+A row names the class's pscratch stage and the class verifier's pinned inputs (for ensemble_copy_list.py), the CFS
+copy's directory name and byte cap (for ensemble_copy.py), the HPSS directory and archive name (for ensemble_hpss.sh)
+and the three jobs' time limits. Every value must match a strict pattern, so a printed line is safe to `eval`:
+absolute paths of [A-Za-z0-9._/+-] with no empty, `.`, `..` or `.tape` component; sha256 as 64 hex; names of
+[A-Za-z0-9._+-]; times HH:MM:SS. A row that is missing, has an unknown or missing key, or holds a bad value refuses
+(exit 2). The repeats table and its sha256 are both given or both null.
+"""
+import json
+import re
+import sys
+
+SCHEMA = "ensemble-copy-specs/1"
+PATH = re.compile(r"^(/[A-Za-z0-9._+-]+)+$")
+NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$")
+CLASS = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
+HEX = re.compile(r"^[0-9a-f]{64}$")
+TL = re.compile(r"^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$")
+MODES = ("list", "copy", "hpss")
+KEYS = {"stage": PATH, "root": PATH, "manifest": PATH, "manifest_sha256": HEX, "report": PATH, "report_sha256": HEX,
+        "repeats": PATH, "repeats_sha256": HEX, "dest_name": NAME, "cap_bytes": None, "hpss_dir": PATH,
+        "archive_name": NAME, "tl": None}
+
+
+class Refuse(Exception):
+    pass
+
+
+def clean_path(v, k):
+    if not isinstance(v, str) or not PATH.match(v) or any(p in (".", "..", ".tape") for p in v.split("/")[1:]):
+        raise Refuse("%s %r is not a clean absolute path" % (k, v))
+    return v
+
+
+def row(doc, klass):
+    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or set(doc) != {"schema", "classes"} or \
+            not isinstance(doc["classes"], dict):
+        raise Refuse("the specs file is not %s" % SCHEMA)
+    if not CLASS.match(klass):
+        raise Refuse("class %r is not a class name" % klass)
+    r = doc["classes"].get(klass)
+    if not isinstance(r, dict):
+        raise Refuse("no row for class %s" % klass)
+    if set(r) != set(KEYS):
+        raise Refuse("class %s: keys %s, not %s" % (klass, sorted(r), sorted(KEYS)))
+    out = {}
+    for k, pat in KEYS.items():
+        v = r[k]
+        if k in ("repeats", "repeats_sha256") and v is None:
+            out[k] = ""
+        elif pat is PATH:
+            out[k] = clean_path(v, k)
+        elif pat is not None:
+            if not isinstance(v, str) or not pat.match(v):
+                raise Refuse("%s %r does not match %s" % (k, v, pat.pattern))
+            out[k] = v
+    if (out["repeats"] == "") != (out["repeats_sha256"] == ""):
+        raise Refuse("repeats and repeats_sha256 must both be given or both be null")
+    c = r["cap_bytes"]
+    if type(c) is not int or c <= 0:
+        raise Refuse("cap_bytes %r is not a positive integer" % (c,))
+    out["cap_bytes"] = str(c)
+    tl = r["tl"]
+    if not isinstance(tl, dict) or set(tl) != set(MODES):
+        raise Refuse("tl must give exactly %s" % (MODES,))
+    for m in MODES:
+        if not isinstance(tl[m], str) or not TL.match(tl[m]) or tl[m] == "00:00:00":
+            raise Refuse("tl.%s %r is not HH:MM:SS" % (m, tl[m]))
+        out["tl_" + m] = tl[m]
+    for k in ("root", "manifest", "report") + (("repeats",) if out["repeats"] else ()):
+        if not (out[k] + "/").startswith(out["stage"] + "/"):
+            raise Refuse("%s %s is not under the stage %s" % (k, out[k], out["stage"]))
+    return out
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 2:
+        sys.stderr.write("usage: copy_spec.py SPECS CLASS\n")
+        return 2
+    try:
+        with open(argv[0], "rb") as fh:
+            doc = json.loads(fh.read().decode("utf-8"))
+        out = row(doc, argv[1])
+    except (Refuse, OSError, ValueError) as exc:
+        sys.stderr.write("COPY-SPEC REFUSED: %s\n" % exc)
+        return 2
+    for k in sorted(out):
+        sys.stdout.write("S_%s=%s\n" % (k, out[k]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
