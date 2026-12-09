@@ -53,6 +53,9 @@ A2_IDS = tuple(range(1, 2001))
 LL5D_IDS = tuple(range(1, 51))
 XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")     # roles note §1; stat and control write none
 RC_STOP = 9
+READ_FILES = ("npz", "bkg", "pins", "flux-constraint", "flux-table", "prep", "manifest", "clip-prep")
+READ_DIRS = ("bank", "detector-dir")
+READ_ARGS = READ_FILES + READ_DIRS
 
 
 def parse_writer_argv(argv: list[str]) -> argparse.Namespace:
@@ -62,6 +65,8 @@ def parse_writer_argv(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(add_help=False)
     for k in ("--truth", "--role", "--items", "--out"):
         p.add_argument(k, required=True)
+    for k in READ_ARGS:                                  # C-INPUT's reads (ll5d_b.py _world_args, --clip-prep)
+        p.add_argument(f"--{k}", type=Path)
     a, _ = p.parse_known_args(argv[1:])
     a.item_list = a.items.split(",")
     if len(set(a.item_list)) != len(a.item_list):
@@ -172,18 +177,25 @@ def load_modules(producer_repo: Path) -> dict:
 
 
 def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs: list[Path] | None = None,
-        producer_repo: Path | None = None, *, definition: str) -> int:
+        producer_repo: Path | None = None, *, definition: str, mode: cap.RunMode | None = None) -> int:
     a = parse_writer_argv(argv)
     out = Path(a.out)
     cap.require_new_out(out)
     plan = a2_plan(a, argv, reference_argv)
-    guard = cap.guard_or_refuse(code_refs, producer_repo)
-    c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER,
-                         {"ens_ll5d_b.py": Path(__file__).resolve()}, definition=definition)
+    names = [f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list]
+    mode = mode or cap.RunMode({"definition": definition}, code_refs, writer=WRITER, role=a.role)
+    extra = {"ens_ll5d_b.py": Path(__file__).resolve()}
+    guard = mode.guard(producer_repo, cap.code_digests(extra), argv, names)
+    inputs = mode.check_inputs(files={getattr(a, k.replace("-", "_")): k for k in READ_FILES},
+                               dirs={getattr(a, k.replace("-", "_")): k for k in READ_DIRS})
+    mode.expect_recorded({"input_npz_sha256": a.npz, "bkg_dump_sha256": a.bkg})
+    c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER, extra,
+                         definition=definition, side_meta_extra=mode.side_meta_extra())
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "a2": plan, "definition": definition,
               "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
-              "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard}
+              "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard,
+              **mode.record(), "input_check": inputs}
     rc, refused = None, None
     try:
         with a2_override(mods["ll5d_b"], plan), c.installed():
@@ -196,18 +208,17 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
     record.update(writer_rc=rc, atime_moved=bool(rc is not None and rc & atime_rc), refused=refused,
                   side_files=c.written,
                   stat_replicas_after=list(mods["ll5d_b"].STAT_REPLICAS)[-1:])
-    names = [f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list]
-    record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition)
+    record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition,
+                                      written=c.written, mode=mode)
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
         record["module_origins_after"] = cap.module_origins(mods["_producer_dirs"], {})
     if a.role == "stat" and a.truth != "data":
         record["stat_meta"] = stat_meta_checks(out, a, mods["ll5d"], mods["mc"].JITTER_OFFSET)
-    rec_path = out / cap.SIDE_DIR / f"RUN-{a.truth}-{a.role}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
-    rec_path.parent.mkdir(parents=True, exist_ok=True)
-    ec.write_json_atomic(rec_path, record)
+    rec_name = f"RUN-{a.truth}-{a.role}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
     ok = (refused is None and rc is not None and (rc & ~atime_rc) == 0 and record["complete"]["pass"]
           and record.get("stat_meta", {"pass": True})["pass"]
           and record.get("module_origins_after", {"pass": True})["pass"])
+    ok = cap.finish_run(out, rec_name, record, ok, names)
     print(json.dumps({"ens_ll5d_b": "PASS" if ok else "STOP", "writer_rc": rc, "atime_moved": record["atime_moved"],
                       "complete": f"{record['complete']['n_pass']}/{record['complete']['n_expected']}",
                       "refused": refused}), flush=True)
@@ -255,7 +266,8 @@ def main(argv=None) -> int:
         ref = json.loads(Path(sra).read_text()) if sra else None
         try:
             return run(wargv, ref, load_modules(opts["producer_repo"]), refs, opts["producer_repo"],
-                       definition=opts["definition"])
+                       definition=opts["definition"],
+                       mode=cap.RunMode(opts, refs, writer=WRITER, role=parse_writer_argv(wargv).role))
         except ec.Refused as exc:
             print(json.dumps({"ens_ll5d_b": "STOP", "refused": str(exc)}), flush=True)
             return RC_STOP

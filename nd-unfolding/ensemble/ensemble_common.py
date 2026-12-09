@@ -489,7 +489,11 @@ def done_chain(done: Path, expect_sha256: str, schema: str, record: str | None =
     if not isinstance(marker, dict) or marker.get("schema") != schema or marker.get("verdict") != "PASS":
         raise Refused(f"{done} is not a {schema} marker with verdict PASS")
     products = marker.get("products")
-    sums = done.parent / "SHA256SUMS"
+    # (A) writes SHA256SUMS; a (B) invocation names its own (ens_capture.finish_run), in the marker's directory
+    sums_name = marker.get("sha256sums", "SHA256SUMS")
+    if not isinstance(sums_name, str) or Path(sums_name).name != sums_name or not sums_name:
+        raise Refused(f"{done}: the marker's sha256sums {sums_name!r} is not a file name beside it")
+    sums = done.parent / sums_name
     if not isinstance(products, dict) or sha256_file(sums) != marker.get("sha256sums_sha256") \
             or parse_sums(sums.read_bytes()) != products:
         raise Refused(f"{done}: SHA256SUMS is not the marker's, or does not list exactly its products")

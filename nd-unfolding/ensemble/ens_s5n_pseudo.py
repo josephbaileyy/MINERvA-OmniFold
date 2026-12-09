@@ -68,6 +68,8 @@ def parse_writer_argv(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--pseudo-seed", type=int, default=None)
     p.add_argument("--pseudo-seeds", default=None)
     p.add_argument("--bootstrap-seeds", default=None)
+    for name in ("npz", "bkg", "eavail-ratio"):          # C-INPUT's reads
+        p.add_argument(f"--{name}", type=Path)
     a, _ = p.parse_known_args(argv)
     for f in REFUSED_FLAGS:
         if any(x == f or x.startswith(f + "=") for x in argv):
@@ -139,19 +141,28 @@ def load_modules(producer_repo: Path) -> dict:
     return mods
 
 
+def role_of(a: argparse.Namespace) -> str:
+    return "bootstrap" if a.bootstrap_seeds is not None else "data" if a.data else "pseudo"
+
+
 def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, producer_repo: Path | None = None, *,
-        definition: str) -> int:
+        definition: str, mode: cap.RunMode | None = None) -> int:
     a = parse_writer_argv(split_candidate(argv))
     require_new(a)
-    guard = cap.guard_or_refuse(code_refs, producer_repo)
     where, names, xtrue = expected(a)
-    c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER,
-                         {"ens_s5n_pseudo.py": Path(__file__).resolve()}, definition=definition,
+    mode = mode or cap.RunMode({"definition": definition}, code_refs, writer=WRITER, role=role_of(a))
+    extra = {"ens_s5n_pseudo.py": Path(__file__).resolve()}
+    guard = mode.guard(producer_repo, cap.code_digests(extra), argv, names)
+    inputs = mode.check_inputs(files={a.npz: "npz", a.bkg: "bkg", a.eavail_ratio: "eavail-ratio"})
+    mode.expect_recorded({"input_npz_sha256": a.npz, "bkg_dump_sha256": a.bkg})
+    c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER, extra,
+                         definition=definition, side_meta_extra=mode.side_meta_extra(),
                          truth_reuse_key=bootstrap_truth_key if a.bootstrap_seeds is not None else None)
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "definition": definition,
               "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
-              "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard}
+              "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard,
+              **mode.record(), "input_check": inputs}
     rc, refused = None, None
     try:
         with c.installed():
@@ -161,14 +172,14 @@ def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, produc
     except Exception as exc:
         refused = f"{type(exc).__name__}: {exc}"
     record.update(writer_rc=rc, refused=refused, side_files=c.written,
-                  complete=cap.complete(where, names, {n: xtrue for n in names}, definition))
+                  complete=cap.complete(where, names, {n: xtrue for n in names}, definition, written=c.written,
+                                        mode=mode))
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
         record["module_origins_after"] = cap.module_origins(mods["_producer_dirs"], {})
-    rec_path = where / cap.SIDE_DIR / f"RUN-{WRITER}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
-    rec_path.parent.mkdir(parents=True, exist_ok=True)
-    ec.write_json_atomic(rec_path, record)
+    rec_name = f"RUN-{WRITER}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
     ok = (refused is None and rc == 0 and record["complete"]["pass"]
           and record.get("module_origins_after", {"pass": True})["pass"])
+    ok = cap.finish_run(where, rec_name, record, ok, names)
     print(json.dumps({"ens_s5n_pseudo": "PASS" if ok else "STOP", "writer_rc": rc,
                       "complete": f"{record['complete']['n_pass']}/{record['complete']['n_expected']}",
                       "refused": refused}), flush=True)
@@ -203,7 +214,8 @@ def main(argv=None) -> int:
             return 2
         try:
             return run(wargv, load_modules(opts["producer_repo"]), refs, opts["producer_repo"],
-                       definition=opts["definition"])
+                       definition=opts["definition"],
+                       mode=cap.RunMode(opts, refs, writer=WRITER, role=role_of(parse_writer_argv(split_candidate(wargv)))))
         except ec.Refused as exc:
             print(json.dumps({"ens_s5n_pseudo": "STOP", "refused": str(exc)}), flush=True)
             return RC_STOP

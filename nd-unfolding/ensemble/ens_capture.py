@@ -194,7 +194,8 @@ class UnionCapture:
     the modules are passed in so that a test can pass stand-ins."""
 
     def __init__(self, s5c_unfold, s5n_pseudo, flat_index, writer: str, extra_code: dict | None = None,
-                 unfold_target=None, onc=None, truth_target=None, *, definition: str, truth_reuse_key=None):
+                 unfold_target=None, onc=None, truth_target=None, *, definition: str, truth_reuse_key=None,
+                 side_meta_extra: dict | None = None):
         """unfold_target: (module, attribute) of the function that runs ONE OmniFold loop and histograms
         wpush * w_truth over its first argument's pass_truth rows (default ``s5c_unfold.unfold``; pv-ladder:
         ``pvl_unfold.unfold``). onc: the omnifold_nn_core module that function calls (default ``s5c_unfold.onc``).
@@ -215,6 +216,10 @@ class UnionCapture:
         self.n_unfolds_since_write = 0
         self.truth = None           # (MCgen, row mask, w_truth, r, factor, xtrue_flat) of the last truth call
         self.truth_reuse_key = truth_reuse_key
+        # the reference-free mode's input_manifest_sha256 (RunMode.side_meta_extra), in every side file's meta
+        self.side_meta_extra = dict(side_meta_extra or {})
+        if set(self.side_meta_extra) - {"input_manifest_sha256"}:
+            raise ec.Refused(f"undeclared side meta fields {sorted(self.side_meta_extra)}")
         self.truth_uses, self.truth_key = 0, None   # product writes since the last truth capture, and their key
         self._truth_bound = False
         self.written: list[dict] = []
@@ -331,7 +336,8 @@ class UnionCapture:
         identity = ec.product_identity_sha256(on_disk)
         meta = {"schema": SCHEMA_SIDE, "writer": self.writer, "product": product.name, "definition": self.definition,
                 "product_identity_sha256": identity, "union_edges_sha256": ec.edges_sha256(ue),
-                "fine_edges_sha256": ec.edges_sha256(edges), "code_sha256": code_digests(self.extra_code)}
+                "fine_edges_sha256": ec.edges_sha256(edges), "code_sha256": code_digests(self.extra_code),
+                **self.side_meta_extra}
         if "definition" in pmeta and pmeta["definition"] != self.definition:
             raise ec.Refused(f"{product.name}: the product's definition {pmeta['definition']!r} is not the run's "
                              f"{self.definition!r}")
@@ -383,7 +389,8 @@ class UnionCapture:
         except BaseException:
             _unlink_quietly(dest)
             raise
-        rec = {"product": product.name, "product_sha256": product_sha, "product_identity_sha256": identity,
+        rec = {"product": product.name, "stem": product.name[:-4] if product.name.endswith(".npz") else product.name,
+               "product_sha256": product_sha, "product_identity_sha256": identity,
                "side": dest.name, "side_sha256": side_sha, "controls": controls, "n_result_rows": int(coords.shape[0]),
                "n_truth_rows": int(tc.shape[0]) if "union_xtrue" in out_arrays else None}
         self.written.append(rec)
@@ -467,7 +474,8 @@ def code_guard(references: list[Path], deploy_root: Path) -> dict:
             if have != want:
                 bad[key] = {"want": want, "have": have, "file": hits[0]}
         row_ok = bool(files) and not bad
-        rows.append({"reference": Path(ref).name, "pass": row_ok, "n_files": len(files), "differ": bad})
+        rows.append({"reference": Path(ref).name, "pass": row_ok, "n_files": len(files), "differ": bad,
+                     "files": files})
         ok &= row_ok
     return {"pass": ok, "rows": rows}
 
@@ -485,7 +493,14 @@ def guard_or_refuse(references: list[Path] | None, deploy_root: Path | None) -> 
     return g
 
 
-RUN_USAGE = "--definition {135,139} --producer-repo DIR [--code-reference F]..."
+RUN_USAGE = ("--definition {135,139} --producer-repo DIR [--class C] [--code-reference F]... | --reference-free "
+             "--definition D --producer-repo DIR --input-manifest F --expect-input-manifest-sha256 H --validation DONE "
+             "--expect-validation-sha256 H --roster F --expect-roster-sha256 H [--saved-manifest F "
+             "--expect-saved-manifest-sha256 H]")
+# the reference-free options (design note, (B)); --saved-manifest is C-NOREF's, required on 135
+FREE_OPTS = ("--input-manifest", "--expect-input-manifest-sha256", "--validation", "--expect-validation-sha256",
+             "--roster", "--expect-roster-sha256")
+NOREF_OPTS = ("--saved-manifest", "--expect-saved-manifest-sha256")
 
 
 def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[Path], list[str], dict]:
@@ -496,7 +511,12 @@ def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[P
         raise ValueError("no --")
     k = rest.index("--")
     head, refs, opts = rest[:k], [], {}
-    single = ("--definition", "--producer-repo", *extra)
+    free = "--reference-free" in head
+    if free:
+        if head.count("--reference-free") != 1:
+            raise ValueError("--reference-free given twice")
+        head = [h for h in head if h != "--reference-free"]
+    single = ("--definition", "--producer-repo", "--class", *FREE_OPTS, *NOREF_OPTS, *extra)
     while head:
         if len(head) < 2 or head[0] not in ("--code-reference", *single):
             raise ValueError(f"unknown run option {head[0]}")
@@ -512,8 +532,23 @@ def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[P
             raise ValueError(f"{need} is required")
     if opts["--definition"] not in ec.DEFINITIONS:
         raise ValueError(f"--definition must be one of {ec.DEFINITIONS}")
+    given_free = [o for o in (*FREE_OPTS, *NOREF_OPTS) if o in opts]
+    if free:
+        if refs:
+            raise ValueError("--reference-free refuses --code-reference: its code set is the validation's")
+        if "--class" in opts:
+            raise ValueError("--reference-free takes its class from the frozen roster, never --class")
+        missing = [o for o in FREE_OPTS if o not in opts]
+        if opts["--definition"] == "135":
+            missing += [o for o in NOREF_OPTS if o not in opts]
+        if missing:
+            raise ValueError(f"--reference-free requires {' '.join(missing)}")
+        if any(o in opts for o in NOREF_OPTS) and not all(o in opts for o in NOREF_OPTS):
+            raise ValueError("--saved-manifest and --expect-saved-manifest-sha256 go together")
+    elif given_free:
+        raise ValueError(f"{' '.join(given_free)} belong to --reference-free")
     out = {"definition": opts.pop("--definition"), "producer_repo": Path(opts.pop("--producer-repo")),
-           **{k2.lstrip("-").replace("-", "_"): v for k2, v in opts.items()}}
+           "reference_free": free, **{k2.lstrip("-").replace("-", "_"): v for k2, v in opts.items()}}
     return refs, rest[k + 1:], out
 
 
@@ -575,21 +610,36 @@ def require_new_out(out: Path) -> None:
         raise ec.Refused(f"{out} exists and is not an empty directory: the writer would skip its products silently")
 
 
-def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], definition: str) -> dict:
+def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], definition: str, *,
+             written: list[dict] | None = None, mode: "RunMode | None" = None) -> dict:
     """C-COMPLETE for one job: every expected product has its side file; the side file links to the product on disk
     (C-LINK: product_identity_sha256 recomputed from the product), carries the run's definition and no raw
     product_sha256, and holds union_xtrue exactly when the product holds xtrue_flat. Nothing is filled by
-    substitution."""
+    substitution.
+
+    The run record's digests are the authority (the director, 2026-12-09): ONE ``written`` record (``c.written``) must
+    name each product, and the product's and side file's bytes on disk must hash to that record's ``product_sha256``
+    and ``side_sha256``. A file changed after its record FAILS its row; with no ``written`` list every row fails.
+    In the reference-free mode (``mode``) each side file must also carry the run's ``input_manifest_sha256``, and each
+    product's meta the input digests the manifest pins (``RunMode.recorded_inputs``)."""
     rows, ok = [], True
+    by_product: dict[str, list[dict]] = {}
+    for rec in written or ():
+        by_product.setdefault(rec.get("product"), []).append(rec)
+    extra = mode.side_meta_extra() if mode is not None else {}
     for name in expected:
         p = Path(out) / name
         s = side_path(p)
         row = {"product": name, "has_product": p.exists(), "has_side": s.exists(),
                "stop": stop_path(p).exists()}
-        if row["has_product"] and row["has_side"]:
-            _, side = ec.read_npz_hashed(s)
+        recs = by_product.get(name, [])
+        row["recorded"] = len(recs) == 1
+        if row["has_product"] and row["has_side"] and row["recorded"]:
+            side_sha, side = ec.read_npz_hashed(s)
             meta = json.loads(str(side["meta"]))
-            _, prod = ec.read_npz_hashed(p)
+            prod_sha, prod = ec.read_npz_hashed(p)
+            row["product_bytes_recorded"] = prod_sha == recs[0].get("product_sha256")
+            row["side_bytes_recorded"] = side_sha == recs[0].get("side_sha256") and recs[0].get("side") == s.name
             try:
                 ec.check_product_link(meta, prod)
                 row["link_matches"] = True
@@ -598,13 +648,205 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
             row["definition_matches"] = meta.get("definition") == definition and definition in ec.DEFINITIONS
             row["no_raw_sha"] = "product_sha256" not in meta
             row["xtrue_matches"] = ("union_xtrue" in side) == bool(xtrue_expected.get(name, False))
+            row["mode_meta_matches"] = all(meta.get(k) == v for k, v in extra.items()) and (
+                bool(extra) or "input_manifest_sha256" not in meta)
+            row["inputs_recorded"] = mode.check_recorded(json.loads(str(prod["meta"])) if "meta" in prod else {}) \
+                if mode is not None else True
             row["pass"] = bool(row["link_matches"] and row["definition_matches"] and row["no_raw_sha"]
-                               and row["xtrue_matches"] and not row["stop"])
+                               and row["xtrue_matches"] and row["product_bytes_recorded"]
+                               and row["side_bytes_recorded"] and row["mode_meta_matches"]
+                               and row["inputs_recorded"] and not row["stop"])
         else:
             row["pass"] = False
         ok &= row["pass"]
         rows.append(row)
     return {"pass": bool(ok), "n_expected": len(expected), "n_pass": sum(r["pass"] for r in rows), "rows": rows}
+
+
+# ---------------------------------------------------------------------- the reference-free mode (design note, (B))
+
+SCHEMA_DONE = "ensemble-capture/1"
+
+
+def argv_sha256(writer_argv: list[str]) -> str:
+    """The frozen roster's ``task_argv_sha256`` for a (B) member: the writer argv after ``--``, as compact JSON."""
+    return ec.sha256_bytes(json.dumps(list(writer_argv), separators=(",", ":"), ensure_ascii=False).encode())
+
+
+def _pinned(path, digest: str, what: str) -> bytes:
+    raw = Path(path).read_bytes()
+    if ec.sha256_bytes(raw) != digest:
+        raise ec.Refused(f"{what} {path} is not the pinned bytes")
+    return raw
+
+
+def samecode_guard(validation: Path, expect_sha256: str, deploy_root: Path, code_sha256: dict, *, writer: str,
+                   role: str, klass: str) -> dict:
+    """C-SAMECODE for a (B) member: the class's PASSING 135 validation (its done marker, SHA256SUMS and run record,
+    hashed in a chain) was run in the reproduction mode by THIS wrapper set (``code_sha256``: code_digests of this
+    run), for the same writer, role and class; its code guard passed with ONE producer file set; and that set is this
+    deploy's tracked files (``_tracked_by_basename``, as code_guard). Returns a record with ``pass``."""
+    _, run = ec.done_chain(Path(validation), expect_sha256, SCHEMA_DONE)
+    guard = run.get("code_guard") if isinstance(run.get("code_guard"), dict) else {}
+    checks = {"verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
+              "definition": run.get("definition") == "135", "writer": run.get("writer") == writer,
+              "role": run.get("role") == role, "class": run.get("class") == klass,
+              "wrapper code": run.get("code_sha256") == code_sha256, "code guard": guard.get("pass") is True}
+    failed = [k for k, v in checks.items() if not v]
+    if failed:
+        raise ec.Refused(f"C-SAMECODE: the validation's {', '.join(failed)} is not this run's")
+    sets = {json.dumps(r.get("files"), sort_keys=True) for r in guard.get("rows") or ()}
+    files = json.loads(next(iter(sets))) if len(sets) == 1 else None
+    if not isinstance(files, dict) or not files or not all(_HEX64.fullmatch(str(v)) for v in files.values()):
+        raise ec.Refused(f"C-SAMECODE: the validation's code guard names {len(sets)} producer file sets, not one")
+    names = _tracked_by_basename(Path(deploy_root))
+    bad = {}
+    for key, want in sorted(files.items()):
+        hits = names.get(key.rsplit(":", 1)[-1], [])
+        have = hashlib.sha256((Path(deploy_root) / hits[0]).read_bytes()).hexdigest() if len(hits) == 1 else None
+        if have != want:
+            bad[key] = {"want": want, "have": have, "n_tracked": len(hits)}
+    if bad:
+        raise ec.Refused(f"C-SAMECODE: the deploy is not the validation's code set: {json.dumps(bad)[:2000]}")
+    return {"pass": True, "validation": {"done": str(Path(validation).resolve()), "sha256": expect_sha256},
+            "files": files}
+
+
+class RunMode:
+    """The run's mode, from split_run_args' options: the reproduction mode (code_guard against the references, as
+    before) or the reference-free mode (C-SAMECODE against the class's passing 135 validation, the frozen roster,
+    C-NOREF on 135 and C-INPUT). ``role`` names the writer's role (one writer serves several classes; LR's A3)."""
+
+    def __init__(self, opts: dict, refs: list[Path] | None, *, writer: str, role: str):
+        self.opts, self.refs, self.writer, self.role = opts, list(refs or ()), writer, role
+        self.free = bool(opts.get("reference_free"))
+        self.definition = opts["definition"]
+        self.klass = opts.get("class")
+        self.entries, self.matched, self.recorded = [], {}, {}
+        self.manifest_sha256 = self.rows = self.samecode = None
+        if self.free:
+            raw = _pinned(opts["input_manifest"], opts["expect_input_manifest_sha256"], "the input manifest")
+            self.entries = ec.input_manifest(raw, self.definition)
+            self.manifest_sha256 = opts["expect_input_manifest_sha256"]
+
+    def guard(self, deploy_root: Path, code_sha256: dict, writer_argv: list[str], expected: list[str]) -> dict | None:
+        """Before any unfold. Reproduction: guard_or_refuse. Reference-free: every expected product is ONE row of the
+        frozen roster on this definition, writer and argv, all of one class; on 135 none has a saved reference
+        (C-NOREF); then C-SAMECODE."""
+        if not self.free:
+            return guard_or_refuse(self.refs, deploy_root)
+        raw = _pinned(self.opts["roster"], self.opts["expect_roster_sha256"], "the frozen roster")
+        sha = argv_sha256(writer_argv)
+        self.rows = [ec.roster_row(raw, self.definition, self.writer, n[:-4] if n.endswith(".npz") else n, sha)
+                     for n in expected]
+        classes = {r["class"] for r in self.rows}
+        if len(classes) != 1:
+            raise ec.Refused(f"one invocation's products are rostered in {len(classes)} classes")
+        self.klass = classes.pop()
+        if self.definition == "135":
+            saved = _pinned(self.opts["saved_manifest"], self.opts["expect_saved_manifest_sha256"],
+                            "the saved-reference manifest").decode()
+            names = {line.split("\t")[0] for line in saved.splitlines() if line.strip() and not line.startswith("#")}
+            clash = sorted(set(expected) & names)
+            if clash:
+                raise ec.Refused(f"C-NOREF: {clash[:5]} have saved 135 references; they run C-RERUN")
+        self.samecode = samecode_guard(Path(self.opts["validation"]), self.opts["expect_validation_sha256"],
+                                       deploy_root, code_sha256, writer=self.writer, role=self.role,
+                                       klass=self.klass)
+        return self.samecode
+
+    def check_inputs(self, files: dict | None = None, dirs: dict | None = None, ratios: dict | None = None) -> dict:
+        """C-INPUT (reference-free; LR's A4): each argv-named FILE (path -> role) and each regular file under each
+        argv-named DIRECTORY (path -> role; a symlink under it is refused) matches ONE manifest entry and hashes to
+        it. On 139 each matched entry's receipt is checked (ensemble_common.check_receipts). Reproduction: a no-op."""
+        if not self.free:
+            return {"pass": True, "mode": "reproduction"}
+        reads = {Path(p): r for p, r in (files or {}).items() if p is not None}
+        for ratio, role in (ratios or {}).items():      # an s5p-coarse-ratio/1 file and the rho npz it names
+            if ratio is not None:
+                reads[Path(ratio)] = role
+                rho = embedded_rho(Path(ratio))
+                if rho is not None:
+                    reads[rho] = f"{role} rho_npz"
+        for d, role in (dirs or {}).items():
+            if d is None:
+                continue
+            for q in sorted(Path(d).rglob("*")):
+                if q.is_symlink() or not (q.is_file() or q.is_dir()):
+                    raise ec.Refused(f"C-INPUT: {q} under {d} is not a regular file")
+                if q.is_file():
+                    reads[q] = f"{role}/{q.relative_to(d).as_posix()}"
+        if not reads:
+            raise ec.Refused("C-INPUT: the wrapper named no inputs")
+        used = []
+        for path, role in reads.items():
+            entry = ec.match_input(path, self.entries)
+            if ec.sha256_file(path) != entry["sha256"]:
+                raise ec.Refused(f"C-INPUT: {path} ({role}) is not its manifest pin {entry['name']}")
+            self.matched[str(Path(os.path.abspath(path)))] = entry["sha256"]
+            used.append(entry)
+        receipts = ec.check_receipts(used, _HERE.parents[1])
+        return {"pass": True, "n_inputs": len(reads), "receipts": receipts}
+
+    def expect_recorded(self, fields: dict) -> None:
+        """After the run, each product's meta must record these input digests (dotted meta key -> the input's path):
+        input_npz_sha256, bkg_dump_sha256, ratio_sha256, hypothesis.sha256 and the like (LR's A4 (c))."""
+        for key, path in fields.items():
+            if path is not None and self.free:
+                self.recorded[key] = self.matched[str(Path(os.path.abspath(path)))]
+
+    def check_recorded(self, product_meta: dict) -> bool:
+        return all(_get(product_meta, key) == (True, want) for key, want in self.recorded.items())
+
+    def side_meta_extra(self) -> dict:
+        return {"input_manifest_sha256": self.manifest_sha256} if self.free else {}
+
+    def record(self) -> dict:
+        return {"mode": "reference-free" if self.free else "reproduction", "definition": self.definition,
+                "role": self.role, "class": self.klass,
+                **({"input_manifest_sha256": self.manifest_sha256, "roster_rows": self.rows,
+                    "roster_sha256": self.opts["expect_roster_sha256"], "inputs": self.matched,
+                    "validation": self.samecode and self.samecode["validation"]} if self.free else {})}
+
+
+def embedded_rho(ratio: Path | None) -> Path | None:
+    """The rho npz an s5p-coarse-ratio/1 file names, which the writer opens at that literal path
+    (``s5p_truths.py:239``): a C-INPUT read of its own (LR's A4 (d))."""
+    if ratio is None:
+        return None
+    doc = json.loads(Path(ratio).read_bytes())
+    rho = doc.get("rho_npz") if isinstance(doc, dict) else None
+    return Path(rho["path"]) if isinstance(rho, dict) and isinstance(rho.get("path"), str) else None
+
+
+def finish_run(where: Path, rec_name: str, record: dict, ok: bool, expected: list[str]) -> bool:
+    """End a (B) invocation. Writes, in order: the run record ``where/ensemble-union/<rec_name>`` (the wrappers' own
+    path, kept for rerun-check and the pilot) with ``verdict``; ``where/<rec stem>.SHA256SUMS`` over this
+    invocation's products, their side files and the record; the done marker ``where/<rec stem>.done``
+    (``ensemble-capture/1``: publish_verdict's shape plus ``sha256sums`` and ``run_record``). Named after the record,
+    so invocations that share an out directory (pvl_unfold, a single-product s5n_pseudo) never collide; the attempt
+    is the done marker. Returns whether the verdict is PASS."""
+    where = Path(where)
+    rec_path = where / SIDE_DIR / rec_name
+    stem = rec_name[:-len(".json")] if rec_name.endswith(".json") else rec_name
+    sums, marker = where / f"{stem}.SHA256SUMS", where / f"{stem}.done"
+    if sums.exists() or marker.exists() or rec_path.exists():
+        raise ec.Refused(f"{stem}: its record, SHA256SUMS or done marker exists already")
+    record["verdict"] = "PASS" if ok and record.get("complete", {}).get("pass") else "FAIL"
+    products = {}
+    for rec in record.get("side_files") or ():
+        if rec.get("product") in expected:
+            products[rec["product"]] = rec["product_sha256"]
+            products[f"{SIDE_DIR}/{rec['side']}"] = rec["side_sha256"]
+    rec_path.parent.mkdir(parents=True, exist_ok=True)
+    ec.write_json_atomic(rec_path, record)
+    products[f"{SIDE_DIR}/{rec_name}"] = ec.sha256_file(rec_path)
+    with sums.open("x", encoding="ascii") as fh:
+        fh.write("".join(f"{d}  {n}\n" for n, d in sorted(products.items())))
+    ec.write_json_atomic(marker, {"schema": SCHEMA_DONE, "verdict": record["verdict"], "products": products,
+                                  "sha256sums": sums.name, "sha256sums_sha256": ec.sha256_file(sums),
+                                  "run_record": f"{SIDE_DIR}/{rec_name}"})
+    return record["verdict"] == "PASS"
 
 
 def _get(meta: dict, dotted: str):
