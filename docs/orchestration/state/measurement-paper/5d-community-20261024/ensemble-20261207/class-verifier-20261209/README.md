@@ -278,3 +278,6 @@ asserting its reason:
 `mutants_class_verify.py` adds V59–V92, one per new check, and extends V28's anchor to the manifest's own schema line.
 - **Run 5** at `2dfe59fc` (`mutants-class-verify-run5.txt`, one job, nice 19): baseline PASS (78 tests), and
   92 of 92 killed.
+- **One invocation per `--out`** (the director's ruling, 2026-12-09): `test_an_attempt_shared_by_two_invocations_is_refused`
+  (79 tests). Mutants V93–V95, at `94c7a9e4` (`mutants-class-verify-run6-one-invocation.txt`, `--only V93 V94 V95`):
+  baseline PASS (79 tests), 3 of 3 killed. V1–V92 are unchanged by this commit's checks, which only add refusals.
