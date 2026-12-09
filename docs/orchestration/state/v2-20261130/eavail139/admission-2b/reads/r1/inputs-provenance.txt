@@ -1,0 +1,10 @@
+The packet held copies only (~/second-reads/eav139-2b-gates-r1; not committed). Sources, at branch head e8668d32
+(head.txt): admission-2b/{eavail139_2b_gates.py,uc_readout.py,uc_receipt.py,test_eavail139_2b_gates.py,
+test_uc_receipt.py,mutants_2b_gates.py,ADMISSION-2B.md}; admission-2a/{eavail139_2a_gates.py,ADMISSION-2A.md};
+nd-unfolding/{s1_assemble.py,s1_controls.py}; binding-u1/{uc_schedule.py,config-uc-lane{0,15,16}.json};
+s1/tasks-{prod,seed}.tsv; binding-u1/receipts/fetch-ua-20261206/{npz.manifest.txt,out/lane6/out/steps.json,
+sacct-job.txt,sacct-steps.txt} (as ua-*); excerpts: EAVAIL139-BINDING-U1.md lines 228-322 (binding-u1-section9.md),
+S1-DECLARATION.md lines 173-186, EAVAIL139-V1-DECLARATION.md lines 53-80 and 314-323,
+eavail139_u1_connect_uc.sh lines 410-620; ~/eavail139-draft/u1c/connects/fetch-uc.sh (the launcher, not in the repo);
+change.diff = git diff origin/main..e8668d32; test_run.txt = the suite at b65c4c82 (test files unchanged at e8668d32);
+mutants-partial.txt = the first mutant run at 71127e0d, stopped after 13. inputs-sha256.txt hashes the packet as read.

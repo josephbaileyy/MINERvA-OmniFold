@@ -1,0 +1,43 @@
+## D1. Read-1 findings
+
+| Finding | Status | Delta assessment |
+|---|---|---|
+| 1. Login touches CFS | **PARTLY** | The explicit CFS operands are now checked lexically. An alias through the staged CV path still causes a CFS lookup on login. See D2. `run_latredump.py:156`, `run_latredump.py:190`, `run_latredump.py:201` |
+| 2. Bitwise C-BIND | **FIXED** | The original false-PASS cases now fail. The driver checks the exact pin changes and independently compares the arrays against the pinned reference. The new flag-type defect is in D4. `run_latredump.py:416`, `run_latredump.py:428`, `run_latredump.py:450` |
+| 3. Shell gates | **PARTLY** | The queue and accounting filters check `awk` status, the balance parser validates both numeric inputs, and cancellation failure is reported. The cert gate still accepts `ssh-keygen` output after a nonzero exit if the expiry parses and clears the threshold. The delta changes only the launcher’s pins. `latredump_login.sh:37`, `latredump_login.sh:50`, `latredump_login.sh:61`, `connect_latredump.sh:92`, `delta.diff:81` |
+| 4. Repeat after failure | **PARTLY** | A failed main record now stops repeat before its GPU steps. The exclusion readback can still pass on a failed command, and a failed cancellation leaves repeat eligible to start if main proceeds to PASS. `run_latredump.py:458`, `run_latredump.py:473`, `run_latredump.py:502`, `sbatch_latredump.sh:35`, `latredump_login.sh:126` |
+| 5. Fence at use | **PARTLY** | The dumper argv is tied to its pins and checked before input reads. Main now fences and `lstat`s dump files before hashing. `dump-one` still follows an output symlink created during the dumper step when it hashes the returned files. A fake dumper that creates such a link and exits nonzero still triggers the hash before the driver checks its return code. `run_latredump.py:207`, `run_latredump.py:257`, `run_latredump.py:279`, `run_latredump.py:285`, `run_latredump.py:373` |
+| 6. Fetch manifest | **PARTLY** | A missing digest now produces `FETCH-ERROR` and exit 3. A stub `sha256sum` that emits 64 hex digits and exits 1 still supplies an accepted row. A `sort` failure with no output can also leave an empty manifest and exit 0. `latredump_fetch.sh:23`, `latredump_fetch.sh:45` |
+| Q4. G8 | **FIXED** | Duplicating a matching roster row leaves `hit[0]` valid under the mutant. The new test fails because the required refusal is absent. The older zero-match test still errors under G8. `make_latredump_tables.py:319`, `make_latredump_tables.py:342`, `test_latredump.py:147`, `mutants-latredump-96.txt:49` |
+
+## D2. Login filesystem boundary
+
+The login script verifies the deploy and reads the table’s producer field before invoking `--pass preflight` with the wrapper, producer and table paths. The driver disallows pass roots in this mode. `load_table` reads, hashes and resolves the table path. `preflight` resolves the two checkout paths, then reads or checks the fence, dumper, producer code, guard, wrapper, roster and reference files. `latredump_login.sh:100`, `latredump_login.sh:109`, `run_latredump.py:103`, `run_latredump.py:132`, `run_latredump.py:172`, `run_latredump.py:594`, `run_latredump.py:602`
+
+For the argv and input tokens, `fill` substitutes strings, `cfs_prefixes` supplies the three exclusions, and `check_path` uses `abspath` and string comparisons for spellings under those exclusions. Its `realpath` branches are skipped for those spellings. The source-directory test and `dump_argv` are lexical too. The remaining filesystem call is `lstat` on the staged CV operand. The preflight returns before any pass runs. `run_latredump.py:121`, `run_latredump.py:142`, `run_latredump.py:156`, `run_latredump.py:167`, `run_latredump.py:190`, `run_latredump.py:207`, `run_latredump.py:608`
+
+**BLOCKER — The staged CV path can lead login into CFS.** In a fixture, keep the table and argv unchanged and make the staged CV file’s `inputs` parent a symlink to the fixture CFS directory. Put a CV file with the receipted size and mtime there. The pscratch spelling causes `check_path` to call `realpath`, which traverses into CFS. The later `lstat` also follows the intermediate symlink and can satisfy the receipt check. A regression test can trap filesystem lookups into the fixture CFS directory and assert zero calls. `README.md:56`, `run_latredump.py:159`, `run_latredump.py:190`, `run_latredump.py:201`
+
+## D3. What (iv) rejects
+
+- **One ULP off with wrapper PASS:** rejected. Both `xsec_flat` and `shape` must match in dtype, array shape and bytes. The comparison uses the committed reference path and rechecks its pinned SHA-256 immediately before loading it. The hash and NumPy load open the path separately. `make_latredump_tables.py:312`, `make_latredump_tables.py:341`, `run_latredump.py:416`, `run_latredump.py:435`, `run_latredump.py:450`
+- **Empty or extra pin map:** an empty map fails whenever either digest changed. It is valid when neither changed. Extra keys and incorrect `saved` or `remade` values fail exact map equality. `run_latredump.py:428`
+- **Either capture flag is `false`:** rejected even with wrapper PASS and matching product bits. `run_latredump.py:445`
+
+## D4. Defects introduced by the delta
+
+- **BLOCKER — The new bitwise check can open a product through a protected directory.** In the fake-wrapper fixture, put one regular NPZ matching the reference in a fixture `.tape` directory, and have the wrapper create `<endpoint>/product` as a symlink to that directory while emitting a valid PASS record. The `product/*.npz` glob follows the parent link. The leaf passes `is_file()` and `not is_symlink()`, then `np.load` reads the protected file and (iv) can return PASS. A regression test can assert that the driver refuses before `np.load` receives that product. `make_latredump_tables.py:343`, `run_latredump.py:421`, `run_latredump.py:436`, `run_latredump.py:450`
+- **The new exclusion gate trusts output from failed commands.** Stub `scontrol show job` to print `ExcNodeList=nid[001]` and exit 1, or stub `show hostnames` to print `nid001` and exit 1. With `SLURMD_NODENAME=nid001`, the gate skips cancellation. If the update and `scancel` both fail, it logs the failure and still reaches main. Repeat’s same-node guard runs before its GPU steps, after Slurm has allocated the job. `sbatch_latredump.sh:39`, `sbatch_latredump.sh:52`, `sbatch_latredump.sh:63`, `latredump_login.sh:126`, `run_latredump.py:466`
+- **Malformed C-BIND flags pass.** JSON `1` compares equal to `True` in the new tuple comparison. A wrapper PASS record with all three flags set to `1`, exact pin changes and matching arrays passes (iv). The previous gate used `is True` for C-BIND `pass`. `delta.diff:494`, `run_latredump.py:445`
+
+The launch-path `rm` and `cp` operands are quoted. `connect_latredump.sh:57`, `latredump_login.sh:112`
+
+## D5. Tests and mutants
+
+- **R37, R38 and R39 now die for their intended reasons.** R37 requires the compute fence’s own refusal before source access. R38 requires the fence diagnostic for a symlinked dump directory, so a generic missing-file STOP cannot kill it. R39 sets only the shape flag false for one endpoint and requires that endpoint to fail. The survivors record contains the three named assertion failures. `test_latredump.py:632`, `test_latredump.py:646`, `test_latredump.py:543`, `mutants_latredump.py:90`, `mutants-latredump-96-survivors.txt:3`
+- The ULP test checks the reason directly by asserting wrapper PASS, C-BIND PASS, `xsec_flat` unequal and `shape` equal. The lookup guard’s R36 error is its deliberate tripwire, but the guard covers the fixture CFS and MC spellings only and patches `builtins.open` while `Path.read_bytes` uses `io.open`. The cert and fetch tests inject failure with no output. The exclusion test never makes readback or `scancel` fail. `test_latredump.py:607`, `test_latredump.py:693`, `mutants-latredump-96.txt:38`, `test_latredump.py:954`, `test_latredump.py:1051`, `test_latredump.py:1088`
+- **Most important missing mutant:** replace `same_bits`’ byte equality with a tolerant numerical comparison. R32 removes the requirement to honor the comparison result. A tolerance mutant would exercise the comparator itself, and the existing one-ULP fixture should kill it. `run_latredump.py:424`, `mutants_latredump.py:84`, `test_latredump.py:281`, `test_latredump.py:607`
+
+I reviewed the saved records and used isolated read-only probes. The test and mutation suites create files, so I did not rerun them. `test_latredump.py:397`, `mutants_latredump.py:240`
+
+VERDICT NOT READY

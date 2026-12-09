@@ -26,6 +26,20 @@ import ens_ll5d_b as w  # noqa: E402
 import ensemble_common as ec  # noqa: E402
 import test_ens_capture as tc  # noqa: E402
 
+
+# The binding (code guard, C-SAMECODE) is tested in test_code_guard.py and test_ens_capture_refree.py. These capture
+# tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
+# (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
+_UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+
+
+def setUpModule():
+    _UNBOUND.start()
+
+
+def tearDownModule():
+    _UNBOUND.stop()
+
 REPO = Path(os.environ.get("LR_REPO") or subprocess.run(
     ["git", "-C", str(_T), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
 
@@ -242,6 +256,31 @@ class RerunA3(unittest.TestCase):
         self.assertFalse(self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.NEW}, verdict="FAIL")["pass"])
         self.assertFalse(self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.OLD})["pass"])
         self.assertFalse(self.check({"pins_sha256": self.OLD, "slurm_job": "7"}, {"pins_sha256": self.NEW})["pass"])
+
+    def test_member_set_missing_extra_and_both(self):
+        """The rerun-check's member set, as the other three wrappers' (LR, #1900 read 1): every manifest product
+        remade, and nothing else; each row keeps the remade product's digest."""
+        pins = ({"pins_sha256": self.OLD}, {"pins_sha256": self.NEW})
+        ok = self.check(*pins)
+        self.assertEqual(ok["member_set"], {"missing": [], "extra": []})
+        d = self.root / ("case%d" % self.n)
+        self.assertEqual(ok["rows"][0]["remade_sha256"], ec.sha256_file(d / "remade" / "ll5d_x.npz"))
+        man = d / "man.tsv"
+        good = man.read_text()
+
+        def again():
+            return w.rerun_check_dir(d / "remade", d / "saved", man, (self.OLD, self.NEW), "PASS")
+        man.write_text(good + "ll5d_gone.npz\t%s\n" % ("e" * 64))                 # missing
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": ["ll5d_gone.npz"], "extra": []}))
+        man.write_text(good)
+        (d / "remade" / "ll5d_more.npz").write_bytes((d / "remade" / "ll5d_x.npz").read_bytes())   # extra
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [], "extra": ["ll5d_more.npz"]}))
+        man.write_text(good + "ll5d_gone.npz\t%s\n" % ("e" * 64))                 # both
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]),
+                         (False, {"missing": ["ll5d_gone.npz"], "extra": ["ll5d_more.npz"]}))
 
     def test_cli_requires_the_pair_and_verdict(self):
         base = ["rerun-check", "--remade", str(self.root), "--saved", str(self.root), "--manifest",

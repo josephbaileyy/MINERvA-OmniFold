@@ -56,7 +56,11 @@ class Generated(unittest.TestCase):
                                  r"PW=\$P/ensemble-(pilot-20261208|repilot-lr-20261209)", r"ROSTER=.*",
                                  r"TABLES=.*", r"FLUX_SCHEDULED=[01]",
                                  rf"[0-9a-f]{{64}}  {re.escape(REL)}/tables/repilot-table\.json",
-                                 r"[0-9a-f]{64}  \S*/pilot-20261208/tables/pilot-members\.json"])
+                                 r"[0-9a-f]{64}  \S*/pilot-20261208/tables/pilot-members\.json",
+                                 r"# 2026-12-09\): only the job prefix, PW, roster, TABLES block, bound heredoc and start estimate differ\.",
+                                 r"# the start estimate, into the OUT .*",
+                                 re.escape("sqs=$(squeue -j \"$main,$rep\" --start -o '%i %T %r %S' 2>&1); sqrc=$?"),
+                                 re.escape("echo \"squeue-start rc=$sqrc: [$(printf '%s' \"$sqs\" | tr '\\n' ';')]\"")])
         added = [l for l in lines if l.startswith("+") and re.fullmatch(r"\+[0-9a-f]{64}  \S+", l)]
         self.assertEqual(added, [f"+{sha((HERE / 'tables/repilot-table.json').read_bytes())}  {REL}/tables/repilot-table.json"])
         self.assertIn("+ROSTER=m5,m6,m7   # the re-pilot of limitation-resolver's members 5-7 (decision (A), 2026-12-09)", lines)
@@ -130,7 +134,10 @@ case "$1" in
   status) ;;
   worktree) mkdir -p "$5" ;;
 esac''')
-        fake_bin(d, "squeue", f'echo "squeue $*" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit 0')
+        fake_bin(d, "squeue", f'''echo "squeue $*" >> {log}
+case "$*" in *--start*) echo "JOBID STATE REASON START_TIME"; echo "101 PENDING Priority 2026-12-09T12:00:00"
+                        echo "102 PENDING Dependency N/A"; exit ${{T_SQ_START_RC:-0}} ;; esac
+[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit 0''')
         fake_bin(d, "sacct", f'''echo "sacct $*" >> {log}
 s=""; while [ $# -gt 0 ]; do [ "$1" = -S ] && s=$2; shift; done
 case "$s" in now-[0-9]days|now-1[0-4]days) ;; *) echo "sacct: error: Too wide of a date range in query" >&2; exit 1 ;; esac''')
@@ -177,6 +184,19 @@ exec {sys.executable} "$@"''')
         self.assertLess(calls.index("refs"), calls.index("sbatch"))
         self.assertIn("scontrol release 101", calls)
         self.assertFalse((self.d / "ps/ensemble-pilot-20261208").exists())
+        # the start estimate (the director, 2026-12-09): after the release, both jobs, in the OUT
+        self.assertIn("squeue -j 101,102 --start -o %i %T %r %S", calls)
+        self.assertLess(calls.index("scontrol release 101"), calls.index("--start"))
+        self.assertIn("squeue-start rc=0: [JOBID STATE REASON START_TIME;101 PENDING Priority 2026-12-09T12:00:00;"
+                      "102 PENDING Dependency N/A]", r.stdout)
+        self.assertLess(r.stdout.index("squeue-start"), r.stdout.index("SUBMITTED"))
+
+    def test_a_failed_start_estimate_is_reported_not_a_stop(self):
+        r = self.go(T_SQ_START_RC="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("squeue-start rc=1: [", r.stdout)
+        self.assertIn("SUBMITTED main=101 repeat=102", r.stdout)
+        self.assertNotIn("scancel", self.calls())
 
     def test_refuses_a_queued_repilot_job_and_an_existing_pw(self):
         r = self.go(T_QUEUED="ensrepilot_main")

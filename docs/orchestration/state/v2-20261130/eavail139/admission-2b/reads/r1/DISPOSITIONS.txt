@@ -1,0 +1,59 @@
+Read r1 (codex-school, gpt-6.2-sol): highest severity MAJOR; 0 BLOCKER, 3 MAJOR, 3 MINOR. Each is disposed of below.
+
+M1 MAJOR  G3 accepts a wrong flux file (check_universe asks only for a truthy path) and invalid stored values (a
+          complex array with infinite imaginary parts, or a 2-D array of 65,856 entries, passes gate_finite)
+          FIXED: flux_file() requires flux_universe_file == the lane producer's --flux-universe-file (s5p_universe
+          at d5617470 records str(argument) for every band); stored() requires xsec_flat float64 (65856,) for every
+          G3 universe and every G5 product. U-A's 7 pilot universes, gated by the imported 2a products gate, get one
+          added line each (pilot_extra). Tests: test_g3_a_flux_universe_naming_another_flux_file_fails,
+          test_g3_and_g5_refuse_complex_or_two_dimensional_stores. Mutants UNIVERSE_NO_STORED,
+          UNIVERSE_NO_FLUX_FILE, FLUX_FILE_TRUTHY, STORED_DTYPE_ONLY, STORED_SHAPE_ONLY, PILOT_NO_EXTRA,
+          PILOT_NO_FLUX, SEED_NO_STORED.
+M2 MAJOR  the receipt check merges every rerun entry's outputs (producer identity lost); the manifest's header and
+          byte counts are not checked
+          FIXED: lane_receipt() requires steps.json's rerun entries to be exactly the config's two steps, in order,
+          each with rc 0 and exactly its declared outputs; strict_manifest() requires U-A's header line and returns
+          the byte counts; opened() checks each product's size after its sha. U-A's manifest goes through the same
+          strict parser. Tests:
+          test_merged_renamed_or_widened_steps_json_entries_are_refused,
+          test_a_manifest_without_u_as_header_or_with_a_false_byte_count_is_refused,
+          test_the_header_is_u_as_and_the_receipt_builders. Mutants STEPS_MERGED_OK, STEPS_OUTPUTS_ANY,
+          MANIFEST_NO_HEADER, MANIFEST_NO_SIZE.
+M3 MAJOR  committed() trusts git diff, which assume-unchanged can blind
+          FIXED: committed() returns the HEAD blob (git cat-file blob HEAD:path) and refuses unless the working copy
+          is a regular file with exactly those bytes; a path in the index but not in HEAD refuses. Every receipt read
+          (rc.txt, the manifest, steps.json, sacct) parses that blob. Test:
+          test_an_assume_unchanged_edit_is_refused_and_head_is_what_is_read (it first shows git diff --quiet passes).
+          Mutants COMMITTED_NO_BYTES, COMMITTED_NOT_IN_HEAD_OK (returning the working copy instead of the
+          blob is equivalent once the bytes are equal, and is not in the set).
+m1 MINOR  the receipt builder discards fetch evidence: the connect writes OUT/end_utc.txt; a directory symlink is
+          skipped; a big log or a rename collision refuses a fetch
+          FIXED, and worse than ranked: the connect writes start_utc.txt and end_utc.txt into OUT on EVERY fetch
+          (eavail139_u1_connect_uc.sh), so the first draft would have refused every healthy fetch. The launcher's
+          files now land as launcher-start_utc.txt, launcher-end_utc.txt, launcher-driver.txt and
+          launcher-driver.err.txt, and the connect's own are kept. Any symlink in OUT, to a file or a directory,
+          refuses. STATED, not changed: the 5 MiB cap (U-A's largest receipt file is 14 KB) and the collision
+          refusal stay, since both fail closed and leave nothing behind. Tests: test_a_fetch_out_becomes_its_receipt
+          (the connect's UTC files in OUT), test_a_symlink_atime_name_big_file_or_collision_is_refused_and_leaves_nothing
+          (dirlink, launcher-name collision). Mutants RCPT_LINKS_OK, RCPT_NO_COLLISION, RCPT_LAUNCHER_OVER_CONNECT.
+m2 MINOR  readout verdicts taken on rounded values; R6-R7 caps read unpinned U-A logs; R6-R7 are lane means; R8's
+          lower endpoint is approximate
+          FIXED: line() decides on the unrounded value and prints it rounded (26,281 s is now OUTSIDE both R2 and R3;
+          1,059.85 s is OUTSIDE R6 though it prints 1059.8); U-A's eight steps.json are checked against their sha256
+          (UA_STEPS_SHA256; lanes 6-7 equal the 2a gate's pins) before uc_schedule.caps reads them. STATED: R6-R7
+          renamed to the slowest lane's mean (steps.json times the step, not each universe); R8's 690 s marked an
+          approximation (ADMISSION-2B.md section 4). Tests: test_slow_large_or_failed_jobs_read_outside,
+          test_a_changed_u_a_step_log_is_refused. Mutants RO_ROUNDED_VERDICT, RO_NO_UA_PIN.
+m3 MINOR  NO_TASK_COUNT survives a seed-table shortening; ZERO_FINE_ONLY is equivalent; a missing or altered H2
+          definition exits by SystemExit outside the handlers
+          FIXED: test_a_short_seed_table_is_refused; main() catches SystemExit as REFUSED with the final STOP
+          (test_a_missing_h2_definition_is_refused_not_a_traceback, mutant H2_TRACEBACK). ZERO_FINE_ONLY removed as
+          an equivalent mutant and stated (ADMISSION-2B.md section 3). The full mutant run is at the fixed head
+          (receipts/local-20261209/). That run, at 2a397b84, also found SEED_NO_FINITE surviving (no test put a
+          non-finite value in a G5 product): test_g5_a_negative_or_nonfinite_seed_product_or_reference_fails added;
+          and two equivalent mutants (COMMITTED_READS_WORKTREE; UA_MANIFEST_UNCHECKED, whose check could never
+          differ from the strict parser's own refusals, so the check was removed).
+
+Verified by the reader and not changed: the 175-universe and 80-seed rosters; G5's fields; the section 9 correction;
+pins() restore; the 20 reference paths and k = (b-1)//5; the background comparison; the U-A receipt formats the
+gate assumes; the readout's node-h, MaxRSS units and R8 weighting.

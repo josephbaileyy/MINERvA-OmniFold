@@ -10,6 +10,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,20 @@ import ens_pvl_unfold as wp  # noqa: E402
 import ens_s5p_nullexp as wn  # noqa: E402
 import ensemble_common as ec  # noqa: E402
 import test_ens_capture as tc  # noqa: E402
+
+
+# The binding (code guard, C-SAMECODE) is tested in test_code_guard.py and test_ens_capture_refree.py. These capture
+# tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
+# (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
+_UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+
+
+def setUpModule():
+    _UNBOUND.start()
+
+
+def tearDownModule():
+    _UNBOUND.stop()
 
 
 # ---------------------------------------------------------------------------------------------- s5p_nullexp

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Stub test for cov2d_condb_guard.sh rev 10.1: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
+# Stub test for cov2d_condb_guard.sh rev 11: sacct, date, id, hostname, squeue, timeout, iris, showquota and cfsquota are
+# shims on PATH (REG_ARG, when set, is passed as the registry argument $2); squeue must never
 # run. Every case checks the exit code AND the verdict line (exit 0 <=> last line "GUARD CLEAR"; exit 3 <=>
 # "GUARD REFUSED" printed and no "GUARD CLEAR"). Usage: bash test_cov2d_condb_guard.sh   (exit 0 iff every check passes)
 # GUARD may name another file (the mutation driver points it at a mutant).
@@ -33,8 +34,32 @@ cat > "$T/bin/id" <<'S'
 echo stubuser
 S
 printf '#!/bin/bash\necho stubhost\n' > "$T/bin/hostname"
+# Rev 11 shims: timeout drops its first argument; iris/showquota/cfsquota print *_OUT (default: real 12-08 receipts'
+# formats) and exit *_RC; each logs its argv so the read-only calls can be checked.
+cat > "$T/bin/timeout" <<'S'
+#!/bin/bash
+shift; exec "$@"
+S
+cat > "$T/bin/iris" <<'S'
+#!/bin/bash
+printf 'iris %s\n' "$*" >> "$T_RES"
+printf '%b' "${IRIS_OUT-Project      Charged(user)    Allocated(user)     Charged    Allocated\n---------  ---------------  -----------------  ----------  -----------\nm3246               2640.6            10000.0     19946.9      20000.0\nm3246_g             1331.1            90000.0    161590.8     180000.0\n}"
+exit "${IRIS_RC:-0}"
+S
+cat > "$T/bin/showquota" <<'S'
+#!/bin/bash
+printf 'showquota %s\n' "$*" >> "$T_RES"
+printf '%b' "${SQ_OUT-+-------------+------------+-------------+----------------+------------+-------------+----------------+\n| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |\n+-------------+------------+-------------+----------------+------------+-------------+----------------+\n|        home |   20.30GiB |    40.00GiB |          50.8% |    272.88K |       1.00M |          27.3% |\n|    pscratch |   16.34TiB |    20.00TiB |          81.7% |      6.16M |      10.00M |          61.6% |\n+-------------+------------+-------------+----------------+------------+-------------+----------------+\n}"
+exit "${SQ_RC:-0}"
+S
+cat > "$T/bin/cfsquota" <<'S'
+#!/bin/bash
+printf 'cfsquota %s\n' "$*" >> "$T_RES"
+printf '%b' "${CQ_OUT-Project                Usage(GiB) Quota(GiB) Usage(%%)       Files  FileQuota Files(%%)\nm3246                 93183     102400         90       42155408    75000000          56\n}"
+exit "${CQ_RC:-0}"
+S
 chmod +x "$T/bin/"*
-export PATH="$T/bin:$PATH" T_LOG="$T/sacct.log" T_SQ="$T/squeue.log"
+export PATH="$T/bin:$PATH" T_LOG="$T/sacct.log" T_SQ="$T/squeue.log" T_RES="$T/res.log"
 fail=0
 verdict_ok() { # rc output -> 0 iff the printed verdict agrees with rc
   last=$(printf '%s\n' "$2" | tail -n 1)
@@ -47,8 +72,8 @@ verdict_ok() { # rc output -> 0 iff the printed verdict agrees with rc
 # case_ name expected_exit ; inputs come from env vars set on the call line
 # G may name a different guard file for one call (the pinned copy below); the default is F.
 case_() {
-  : > "$T_LOG"
-  out=$(bash "${G:-$F}" 2>&1); rc=$?
+  : > "$T_LOG"; : > "$T_RES"
+  if [ -n "${REG_ARG+x}" ]; then out=$(bash "${G:-$F}" "" "$REG_ARG" 2>&1); rc=$?; else out=$(bash "${G:-$F}" 2>&1); rc=$?; fi
   if [ "$rc" = "$2" ] && verdict_ok "$rc" "$out"; then echo "ok   $1 (exit $rc)"
   else echo "FAIL $1: exit $rc, want $2 (or verdict line disagrees)"; printf '%s\n' "$out"; fail=1; fi
 }
@@ -329,6 +354,81 @@ for pair in '0|' '3|1|ptmc_x|RUNNING\n'; do
   else echo "ok   arbitrary file kept (exit $rc)"; fi
   rm -f "$v"
 done
+# ---- Rev 11: the registry argument (REG, $2) and the balances.
+# The default shims give the 12-08 receipts' numbers: cpu min(10000-2640.6, 20000-19946.9) = 53.1; gpu
+# min(90000-1331.1, 180000-161590.8) = 18409.2; pscratch 20 TiB - 16.34 TiB = 3747.8 GiB; cfs 102400-93183 = 9217.
+SACCT_OUT=''                                                        case_ r11_resource_line 0
+has_ r11_resource_line 'resource cpu=53.1 gpu=18409.2 pscratch_gib=3747.8 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+if [ "$(cat "$T_RES")" = "$(printf 'iris \nshowquota \ncfsquota m3246')" ]; then echo "ok   r11 balance calls are iris, showquota, cfsquota m3246, once each"; else echo "FAIL r11 balance calls: $(tr '\n' ';' < "$T_RES")"; fail=1; fi
+# user remainder smaller than project remainder: min is taken
+IRIS_OUT='m3246 9990.0 10000.0 100.0 20000.0\nm3246_g 1.0 90000.0 1.0 180000.0\n' SACCT_OUT='' case_ r11_iris_user_min 0
+has_ r11_iris_user_min 'resource cpu=10.0 gpu=89999.0 pscratch_gib=3747.8 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+IRIS_RC=1 SACCT_OUT=''                                              case_ r11_iris_fails 3
+SQ_RC=1 SACCT_OUT=''                                                case_ r11_showquota_fails 3
+CQ_RC=1 SACCT_OUT=''                                                case_ r11_cfsquota_fails 3
+IRIS_OUT='m3246 2640.6 10000.0 19946.9 20000.0\n' SACCT_OUT=''      case_ r11_iris_no_gpu_row 3
+IRIS_OUT='m3246_g 1.0 90000.0 1.0 180000.0\n' SACCT_OUT=''          case_ r11_iris_no_cpu_row 3
+IRIS_OUT='m3246 2640.6 10000.0 19946.9 20000.0\nm3246 1.0 10000.0 1.0 20000.0\nm3246_g 1.0 90000.0 1.0 180000.0\n' SACCT_OUT='' case_ r11_iris_cpu_twice 3
+IRIS_OUT='m3246 x 10000.0 19946.9 20000.0\nm3246_g 1.0 90000.0 1.0 180000.0\n' SACCT_OUT='' case_ r11_iris_nonnumeric 3
+IRIS_OUT='' SACCT_OUT=''                                            case_ r11_iris_empty 3
+SQ_OUT='|        home |   20.30GiB |    40.00GiB |  50.8% |  6.16M |  10.00M |  61.6% |\n' SACCT_OUT=''   case_ r11_sq_no_pscratch 3
+SQ_OUT='|    pscratch |   16.34TB |    20.00TiB |  81.7% |  6.16M |  10.00M |  61.6% |\n' SACCT_OUT=''     case_ r11_sq_bad_unit 3
+SQ_OUT='|    pscratch |   16.34TiB |    20.00TiB |  81.7% |  6.16M |  10.00M |  61.6% |\n|    pscratch |   1.00TiB |    20.00TiB |  5.0% |  6.16M |  10.00M |  61.6% |\n' SACCT_OUT='' case_ r11_sq_pscratch_twice 3
+SQ_OUT='|    pscratch |   512.00GiB |    1.00TiB |  50.0% |  6.16M |  10.00M |  61.6% |\n' SACCT_OUT=''    case_ r11_sq_gib_tib 0
+has_ r11_sq_gib_tib 'resource cpu=53.1 gpu=18409.2 pscratch_gib=512.0 cfs_gib=9217.0 cfs_quota_gib=102400.0'
+CQ_OUT='m3246 x 102400 90 1 2 3\n' SACCT_OUT=''                              case_ r11_cq_nonnumeric 3
+CQ_OUT='m3247 1 102400 90 1 2 3\n' SACCT_OUT=''                              case_ r11_cq_other_project 3
+CQ_OUT='m3246 1 102400 90 1 2 3\nm3246 2 102400 90 1 2 3\n' SACCT_OUT=''             case_ r11_cq_twice 3
+# A refusal from sacct comes before the balances are read.
+SACCT_OUT='1|zzq|RUNNING\n'                                         case_ r11_sacct_refuses_first 3
+if [ -s "$T_RES" ]; then echo "FAIL r11 balances read after a sacct refusal"; fail=1; else echo "ok   r11 no balance read after a sacct refusal"; fi
+# Registry pairs: exempt by exact pair only; the grammar and uniqueness of EXEMPT_PAIRS apply; names are open.
+REG_ARG='62899491:enspilot_main 62899492:enspilot_repeat' SACCT_OUT='62899491|enspilot_main|RUNNING\n62899492|enspilot_repeat|PENDING\n' case_ r11_reg_two_live 0
+has_ r11_reg_two_live 'sacct exempt: 62899491|enspilot_main|RUNNING' 'sacct exempt: 62899492|enspilot_repeat|PENDING' 'sacct exempt rows: 2' 'sacct matching rows: 2'
+has_ r11_reg_two_live 'guard host=stubhost utc='"$(printf '%s\n' "$out" | sed -n 's/^guard host=stubhost utc=\([^ ]*\) .*/\1/p')"' families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62899491:enspilot_main 62899492:enspilot_repeat'
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|RUNNING\n62899492|enspilot_repeat|PENDING\n' case_ r11_reg_one_of_two 3
+has_ r11_reg_one_of_two 'sacct unended: 62899492|enspilot_repeat|PENDING' 'sacct exempt rows: 1'
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899492|enspilot_main|RUNNING\n'   case_ r11_reg_other_id 3
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_mainx|RUNNING\n'  case_ r11_reg_other_name 3
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491_1|enspilot_main|RUNNING\n' case_ r11_reg_array_task 3
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|ENSPILOT_MAIN|RUNNING\n'   case_ r11_reg_upper 3
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|RUNNING\n62899491|enspilot_main|PENDING\n' case_ r11_reg_twice 3
+has_ r11_reg_twice 'sacct more than one row for exempt pair 62899491:enspilot_main'
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|RUNNING\n7|zzq|PENDING\n' case_ r11_reg_plus_unknown 3
+REG_ARG='62899491:enspilot_main' SACCT_OUT='62899491|enspilot_main|COMPLETED\n' case_ r11_reg_ended 0
+REG_ARG='' SACCT_OUT='62899491|enspilot_main|RUNNING\n'             case_ r11_reg_empty_refuses 3
+REG_ARG='1:enspilot_main 2:enspilot_main' SACCT_OUT='1|enspilot_main|RUNNING\n2|enspilot_main|PENDING\n' case_ r11_reg_names_repeat 0
+has_ r11_reg_names_repeat 'sacct exempt rows: 2'
+REG_ARG='1:enspilot_main 1:enspilot_repeat' SACCT_OUT='1|enspilot_main|RUNNING\n' case_ r11_reg_ids_repeat 3
+has_ r11_reg_ids_repeat "GUARD REFUSED: registry pairs malformed or repeat a pin: '1:enspilot_main 1:enspilot_repeat'"
+REG_ARG='62899491:enspilot_main' SACCT_OUT=''                     case_ r11_reg_missing_row 3
+has_ r11_reg_missing_row 'sacct no row for registry pair 62899491:enspilot_main'
+REG_ARG='62899491:enspilot_main 5:other' SACCT_OUT='62899491|enspilot_main|RUNNING\n' case_ r11_reg_one_missing 3
+has_ r11_reg_one_missing 'sacct no row for registry pair 5:other'
+IRIS_OUT='m3246 2640.6 10000.0 19946.9\nm3246_g 1.0 90000.0 1.0 180000.0\n' SACCT_OUT='' case_ r11_iris_short_row 3
+IRIS_OUT='m3246 2640.6 10000.0 19946.9 20000.0 7\nm3246_g 1.0 90000.0 1.0 180000.0\n' SACCT_OUT='' case_ r11_iris_long_row 3
+SQ_OUT='|    pscratch |   16.34TiB |    20.00TiB |   81.7% |\n' SACCT_OUT='' case_ r11_sq_short_row 3
+SQ_OUT='|    pscratch |   16.34TiB |    20.00TiB |   6.16M |  6.16M |  10.00M |  61.6% |\n' SACCT_OUT='' case_ r11_sq_pct_not_pct 3
+CQ_OUT='m3246 93183 102400\n' SACCT_OUT=''                       case_ r11_cq_short_row 3
+CQ_OUT='m3246 93183 102400 90 42155408 75000000 56 9\n' SACCT_OUT='' case_ r11_cq_long_row 3
+for bad in '62899491:enspilot_main ' ' 62899491:enspilot_main' '62899491:enspilot_main  62899492:enspilot_repeat' \
+           '62899491:Enspilot' '62899491:' ':enspilot_main' 'x1:enspilot_main' '62899491:enspilot-main' '62899491:a;b' \
+           '62899491:enspilot_main 62899491:enspilot_repeat' \
+           "62899491:a'b" '62899491:a$(id)'; do
+  REG_ARG=$bad SACCT_OUT='62899491|enspilot_main|RUNNING\n' case_ "r11_reg_malformed[$bad]" 3
+  if printf '%s\n' "$out" | /usr/bin/grep -q '^GUARD REFUSED: registry pairs malformed' && [ ! -s "$T_LOG" ]; then echo "ok   r11 malformed registry refused before sacct [$bad]"; else echo "FAIL r11 malformed registry [$bad] not refused before sacct"; fail=1; fi
+done
+# A registry id or name that repeats a committed pin refuses (copy with a pin, so the shared-uniqueness logic runs).
+PR=$T/pinned_r11.sh; pin_copy "$PR" '99999:ibucovf_manifest'
+G=$PR REG_ARG='99999:enspilot_main' SACCT_OUT=''                    case_ r11_reg_repeats_pin_id 3
+has_ r11_reg_repeats_pin_id "GUARD REFUSED: registry pairs malformed or repeat a pin: '99999:enspilot_main'"   # final: the reason, not just exit 3 (a no-row refusal also gives 3)
+G=$PR REG_ARG='1:ibucovf_manifest' SACCT_OUT='99999|ibucovf_manifest|RUNNING\n1|ibucovf_manifest|RUNNING\n' case_ r11_reg_shares_pin_name 0
+has_ r11_reg_shares_pin_name 'sacct exempt rows: 2'
+G=$PR REG_ARG='62899491:enspilot_main' SACCT_OUT='99999|ibucovf_manifest|RUNNING\n62899491|enspilot_main|PENDING\n' case_ r11_pin_and_reg 0
+has_ r11_pin_and_reg 'sacct exempt rows: 2'
+# A committed pin still needs its name in EXEMPT_NAMES; a registry name does not.
+PX=$T/pinned_r11x.sh; pin_copy "$PX" '99999:enspilot_main'
+G=$PX SACCT_OUT=''                                                  case_ r11_pin_open_name_refuses 3
 if [ -s "$T_SQ" ]; then echo "FAIL squeue was called"; fail=1; else echo "ok   squeue never called"; fi
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "SOME FAILED"
 exit "$fail"

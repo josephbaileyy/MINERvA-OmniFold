@@ -1,0 +1,5 @@
+HEAD 916d90f2f80162a7aec62400579610230ecd6ca7 package porcelain=[] only=V19 V35
+BASELINE PASS  Ran 47 tests in 8.917s; OK (skipped=1)
+V19 the report may be overwritten: killed  FAIL: test_the_report_is_exclusive; Ran 47 tests in 8.661s; FAILED (failures=1, skipped=1)
+V35 the (A) marker name not checked: killed  FAIL: test_an_a_marker_under_another_name_fails; Ran 47 tests in 8.318s; FAILED (failures=1, skipped=1)
+mutants=2 survived_or_unapplied=0

@@ -147,22 +147,26 @@ class Capture(unittest.TestCase):
         _, prod = ec.read_npz_hashed(p)
         chk = ec.check_union(side["union_xsec"], [side[f"union_edges_{k}"] for k in range(5)], prod["xsec_flat"], EDGES)
         self.assertTrue(chk["pass"])
-        self.assertTrue(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
+        self.assertTrue(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135",
+                                     written=c.written)["pass"])
+        # with no run record, nothing is complete (the director, 2026-12-09: the record's digests are the authority)
+        self.assertFalse(cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")["pass"])
 
     def test_complete_refuses_replaced_product(self):
-        self.run_one()
+        c, *_ = self.run_one()
         p = self.out / "p_g18_toy_1.npz"
         _, prod = ec.read_npz_hashed(p)
         p.unlink()
         np.savez_compressed(p, **{k: v for k, v in prod.items() if k != "meta"}, meta=json.dumps({"other": 1}))
-        res = cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135")
+        res = cap.complete(self.out, ["p_g18_toy_1.npz"], {"p_g18_toy_1.npz": True}, "135", written=c.written)
         self.assertFalse(res["pass"])
         self.assertFalse(res["rows"][0]["link_matches"])
+        self.assertFalse(res["rows"][0]["product_bytes_recorded"])
 
     def test_complete_refuses_other_definition_and_raw_sha(self):
-        self.run_one()
+        c, *_ = self.run_one()
         name = "p_g18_toy_1.npz"
-        other = cap.complete(self.out, [name], {name: True}, "139")
+        other = cap.complete(self.out, [name], {name: True}, "139", written=c.written)
         self.assertFalse(other["rows"][0]["definition_matches"])
         self.assertTrue(other["rows"][0]["link_matches"])          # only the definition differs ...
         self.assertFalse(other["pass"])                            # ... and that alone fails C-COMPLETE
@@ -172,9 +176,10 @@ class Capture(unittest.TestCase):
         meta["product_sha256"] = ec.sha256_file(self.out / name)
         s.unlink()
         np.savez(s, **{k: v for k, v in side.items() if k != "meta"}, meta=np.array(json.dumps(meta, sort_keys=True)))
-        row = cap.complete(self.out, [name], {name: True}, "135")["rows"][0]
+        row = cap.complete(self.out, [name], {name: True}, "135", written=c.written)["rows"][0]
         self.assertTrue(row["link_matches"])
         self.assertFalse(row["no_raw_sha"])
+        self.assertFalse(row["side_bytes_recorded"])           # the side file changed after its record
         self.assertFalse(row["pass"])
 
     def test_identity_ignores_exactly_the_per_run_fields(self):

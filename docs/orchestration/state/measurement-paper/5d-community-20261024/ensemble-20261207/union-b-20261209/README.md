@@ -56,3 +56,25 @@ delta read of read 2's BLOCKER fix only, as the director decided; it returned NO
 
     python3 -B nd-unfolding/tests/test_ens_capture.py        # and the other six wrapper test files
     python3 -B docs/.../union-b-20261209/mutants_union_b.py > mutants-union-b.txt
+
+## What C-UNION (b) compares against, and how it is re-verified (added 2026-12-09, after the merge)
+
+The director asked this on behalf of an independent verifier (Codex A, TASK-6). The paths are at main `a9d91835`.
+
+- **(B), these wrappers:** the side file is built from, and C-UNION (b) checks it against, the capture's in-memory float64
+  weights `w = push * w_truth[m]` (`nd-unfolding/ensemble/ens_capture.py:292`). The side comes from them at `:299`, and
+  C-UNION (b) re-checks against the same `w` at `:358`, and at `:362` for the truth. (B) stores no per-row weight column,
+  so no stored lower-precision operand exists to disagree with it.
+- **The rule (declared):** a (B) side file is verified at write time against those weights. Independent re-verification
+  is C-REPEAT (the side file bit for bit from another node), plus C-UNION (a) against the stored `xsec_flat`. It is not
+  a re-projection from stored rows.
+- **(A), `ensemble_data`, for contrast:** there the stored column is cast to `--dtype` (float32 by default), while the
+  side and C-UNION (b) use the pre-cast weights (`ensemble_data.py:573`, `:578`, `:600`). A re-projection from the stored
+  float32 column would miss the 1e-12 bound. The director routed the fix to ens-build: build the side and run C-UNION (b)
+  from the stored column widened to float64.
+- **Normalization:** the absolute scale is not a side-file operand. Each fine cell of the side is scaled to the
+  product's `xsec_flat` (`phi = target / parents`), so the weights' scale cancels.
+  - The operands (flux, `data_pot`, `n_nucleons`, `denom_nd`) are fields of the input npz (`s5c_unfold.py:98-99`, used
+    at `:141-144`), whose sha256 every member pins.
+  - The director also approved recording `data_pot`, `n_nucleons` and the flux sha256 in every side file's meta, before
+    the final pilot (ens-build implements it).

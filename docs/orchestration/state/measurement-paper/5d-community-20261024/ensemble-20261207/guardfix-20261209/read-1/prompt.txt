@@ -1,0 +1,31 @@
+You are an independent code reader (read 1) of a fix in the MINERvA-OmniFold repository, checked out read-only at
+/Users/josephbailey/ensemble-guardfix-wt, branch fix/ensemble-guard-roots-20261209, HEAD 125bfe45511cc757929ddf0deb3d5aa304a74345. Do not modify anything; do not connect to any remote machine; do not open any
+path under fd/ibu-coverage-f-*, fd/ibu-coverage-p-*, receipts-cov2d, t2a, regrade-, or COV2D-*.
+
+The change is `git diff bd11b5940010bf7bc1c9d5e40b4b389e8db229df 125bfe45511cc757929ddf0deb3d5aa304a74345` (BASE = origin/main at branch time). It fixes a production failure: the ENSEMBLE
+pilot's data wrapper nd-unfolding/ensemble/ensemble_data.py installed an audit-hook read guard (evw.ess.install_guard,
+protected trees /pscratch and /global/cfs) that allowed only --out-root, then plain-read its own argv JSON from a
+/pscratch deploy and was refused (rc 8). The approved design (B): allowed read roots come from the invocation
+(--out-root, the wrapper checkout REPO, --producer-repo, each --input-root, and the --table directory for a member run);
+each root must be an existing absolute directory, not /, not .tape, and must not be or contain a protected tree; cov2d's
+fence check (check_paths) runs on every root and named path before any stat or open; a static pre-guard check requires
+every path the attempt names (CLI paths, absolute argv tokens and --opt=value values except the producer's --out, the
+relocation's values, the read-pins keys) to lie inside the roots both lexically and with symlinks resolved. Declared
+residual: ROOT's C++ opens are invisible to the audit hook, so only the static check covers them.
+
+Read: the diff; nd-unfolding/ensemble/ensemble_data.py in full where the diff touches it; the new tests
+(ProtectedRootTests in nd-unfolding/ensemble/test_ensemble_data.py); the README in the change. The mutant record and
+red-at-old-code evidence are in the README's Evidence section.
+
+Answer, each with file:line:
+1. Correctness: can any read the wrapper performs after install_guard reach a protected path outside the roots without
+   the static check or the guard refusing it? Can a legitimate pilot invocation (make-table; a member reading --table
+   from the main pass's out-root; reference-free mode) be refused wrongly?
+2. Fail-closed: any path where an error, empty list, relative path, symlink, '..', or a missing --input-root makes a
+   check pass that should fail?
+3. Ordering: is every CLI-named file checked (check_paths + within-roots) BEFORE it is opened or stat'ed?
+4. Tests: does each of the 9 new tests fail if the behaviour it names is removed? Name any behaviour in (1)-(3) that no
+   test pins.
+5. README: any statement the code does not support.
+End with exactly one line: VERDICT: READY | READY WITH NON-BLOCKING | NOT READY, then a numbered list, each item
+marked BLOCKING or NON-BLOCKING.

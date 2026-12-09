@@ -1,0 +1,2 @@
+{"vectorized_purity_max_abs_diff": 0.0, "float32_coordinates_purity_max_abs_diff": 0.13725014839262872, "float32_coordinates_events_with_changed_weight": 25357, "measured_coordinates_identical": true, "measured_weights_max_abs_diff": 0.0, "n_data": 4091707, "n_bkg": 621547, "sum_bkg_w": 119132.3688136796, "data_pot": 1.057394261158926e+21, "mc_pot": 4.978198462880827e+21}
+{"omnifile_sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a", "npz_sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f", "seconds": 34.1}

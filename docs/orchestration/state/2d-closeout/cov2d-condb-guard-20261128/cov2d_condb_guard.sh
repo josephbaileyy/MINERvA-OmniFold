@@ -80,9 +80,22 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # is unended. The pair is dropped (rev 10.1) once sacct shows 62880831 terminal: cov2d checks at eav139's run-end message.
 # Rev 10.1 empties EXEMPT_PAIRS: sacct shows 62880831|eav139_u1c|COMPLETED (eav139's defratio submit connect, sacct -X -n -P
 # -u josephrb -S now-14days, 2026-12-08T23:05Z). EXEMPT_NAMES is unchanged; the closed world is rev 9's again.
+# Rev 11 (the director, 2026-12-09: parallel windows). A second positional argument, REG, carries the pairs of cov2d's
+# fenced-job registry (~/.cov2d/fenced-jobs.tsv, written only by cov2d-window-release.sh --register from a CLEAR fence and
+# a committed OUT). REG obeys EXEMPT_PAIRS' grammar (digits:[a-z0-9_]+, single spaces); its names are not held to
+# EXEMPT_NAMES, because the registry is their provenance. No id may repeat across EXEMPT_PAIRS and REG together; names
+# may repeat in REG (two windows' jobs can share a name), never within EXEMPT_PAIRS. A row is exempt only by an exact
+# (id, name) pair from either list; every other unended row still refuses (closed world). Each REG pair must match
+# exactly one sacct row: a registered job with no row in the 14-day range refuses (r2, after the codex-school read).
+# Rev 11 also prints, read-only, the balances the window wrapper sums reservations against (iris: m3246 and m3246_g,
+# min of the user and project remainders; showquota: pscratch free; cfsquota m3246: free and quota), one line
+# 'resource cpu=<node-h> gpu=<node-h> pscratch_gib=<GiB> cfs_gib=<GiB> cfs_quota_gib=<GiB>'. Any of them failing or
+# unparsable refuses (the wrapper needs all five). Rows are held to their exact field counts (iris 5 columns, showquota's
+# 7-column pipe table, cfsquota's 7 columns, as captured in ~/cov2d-data/purge-audit/listing-20261206T181445Z/quota.txt).
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'
 EXEMPT_PAIRS=''
-SELF=$1
+SELF=${1-}
+REG=${2-}
 fin() {
   if [ -n "$SELF" ]; then
     case $SELF in
@@ -93,20 +106,26 @@ fin() {
   fi
   exit "$1"
 }
-echo "guard host=$(hostname) utc=$(date -u +%FT%TZ) families=$FAMILIES exempt=${EXEMPT_PAIRS:-none}"
-pins_ok() {  # EXEMPT_PAIRS: empty, or 'id:name' entries separated by single spaces; closed names; no repeated id or name
-  local re='^([0-9]+:[a-z0-9_]+( [0-9]+:[a-z0-9_]+)*)?$' e id nm ids=' ' nms=' '
-  [[ $EXEMPT_PAIRS =~ $re ]] || return 1
-  for e in $EXEMPT_PAIRS; do
+echo "guard host=$(hostname) utc=$(date -u +%FT%TZ) families=$FAMILIES exempt=${EXEMPT_PAIRS:-none} registry=${REG:-none}"
+pins_ok() {  # $1 a pair list: empty, or 'id:name' entries separated by single spaces; $2 = closed (names in EXEMPT_NAMES)
+  local re='^([0-9]+:[a-z0-9_]+( [0-9]+:[a-z0-9_]+)*)?$' e id nm
+  [[ $1 =~ $re ]] || return 1
+  for e in $1; do
     id=${e%%:*}; nm=${e#*:}
-    case " $EXEMPT_NAMES " in *" $nm "*) ;; *) return 1 ;; esac
+    if [ "$2" = closed ]; then
+      case " $EXEMPT_NAMES " in *" $nm "*) ;; *) return 1 ;; esac
+      case $nms in *" $nm "*) return 1 ;; esac
+      nms="$nms$nm "
+    fi
     case $ids in *" $id "*) return 1 ;; esac
-    case $nms in *" $nm "*) return 1 ;; esac
-    ids="$ids$id "; nms="$nms$nm "
+    ids="$ids$id "
   done
   return 0
 }
-pins_ok || { echo "GUARD REFUSED: exemption pins malformed: '$EXEMPT_PAIRS'"; fin 3; }
+ids=' '; nms=' '   # shared by both calls: no id repeats across EXEMPT_PAIRS and REG; registry names may repeat
+pins_ok "$EXEMPT_PAIRS" closed || { echo "GUARD REFUSED: exemption pins malformed: '$EXEMPT_PAIRS'"; fin 3; }
+pins_ok "$REG" open || { echo "GUARD REFUSED: registry pairs malformed or repeat a pin: '$REG'"; fin 3; }
+PAIRS="$EXEMPT_PAIRS${EXEMPT_PAIRS:+${REG:+ }}$REG"
 # sacct reads -S in the cluster's local time. 14 days covers the 48 h MaxWall with margin and is a range Perlmutter's
 # sacct accepts (60 days was refused, cov2d_fence.sh rev 2).
 start=$(date -d '14 days ago' +%FT%T) || { echo "GUARD REFUSED: start time failed"; fin 3; }
@@ -115,7 +134,8 @@ user=$(id -un) || { echo "GUARD REFUSED: id -un failed"; fin 3; }
 [ -n "$user" ] || { echo "GUARD REFUSED: empty user"; fin 3; }
 echo "sacct -X -n -P -u $user -S $start -E now -o JobID,JobName,State 2>&1"
 s=$(sacct -X -n -P -u "$user" -S "$start" -E now -o JobID,JobName,State 2>&1) || { echo "GUARD REFUSED: sacct failed"; printf '%s\n' "$s" | sed 's/^/sacct: /'; fin 3; }
-v=$(printf '%s\n' "$s" | awk -F'|' -v pairs="$EXEMPT_PAIRS" '
+NE=0; for e in $EXEMPT_PAIRS; do NE=$((NE + 1)); done
+v=$(printf '%s\n' "$s" | awk -F'|' -v pairs="$PAIRS" -v ne="$NE" '
   BEGIN { split("BOOT_FAIL CANCELLED COMPLETED DEADLINE FAILED NODE_FAIL OUT_OF_MEMORY PREEMPTED TIMEOUT", t, " ")
           for (i in t) term[t[i]] = 1
           np = split(pairs, P, " ")
@@ -129,9 +149,31 @@ v=$(printf '%s\n' "$s" | awk -F'|' -v pairs="$EXEMPT_PAIRS" '
     split($3, w, " "); if (!(w[1] in term)) { print "unended: " $0; bad = 1 } }
   END { print "matching rows: " n + 0; print "exempt rows: " x + 0
         for (k = 1; k <= np; k++) if (hit[k] > 1) { print "more than one row for exempt pair " xid[k] ":" xname[k]; bad = 1 }
+        for (k = ne + 1; k <= np; k++) if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k]; bad = 1 }
         exit bad }')
 rc=$?
 printf '%s\n' "$v" | sed 's/^/sacct /'
 [ "$rc" -eq 0 ] || { echo "GUARD REFUSED: a job is queued or running and is not an exempt pair, or a row is unclassifiable or malformed"; fin 3; }
+# Rev 11: the balances, read-only; every one must parse or the guard refuses.
+ir=$(timeout 60 iris 2>&1) || { echo "GUARD REFUSED: iris failed"; printf '%s\n' "$ir" | sed 's/^/iris: /'; fin 3; }
+sq=$(timeout 60 showquota 2>&1) || { echo "GUARD REFUSED: showquota failed"; printf '%s\n' "$sq" | sed 's/^/showquota: /'; fin 3; }
+cq=$(timeout 60 cfsquota m3246 2>&1) || { echo "GUARD REFUSED: cfsquota failed"; printf '%s\n' "$cq" | sed 's/^/cfsquota: /'; fin 3; }
+res=$( { printf '%s\n' "$ir" | sed 's/^/I /'; printf '%s\n' "$sq" | sed 's/^/S /'; printf '%s\n' "$cq" | sed 's/^/C /'; } | awk '
+  function gib(x,  n, u) { if (!match(x, /^[0-9]+(\.[0-9]+)?(KiB|MiB|GiB|TiB|PiB)$/)) return -1
+                           n = x + 0; u = substr(x, length(x) - 2)
+                           return n * (u == "KiB" ? 1/1048576 : u == "MiB" ? 1/1024 : u == "GiB" ? 1 : u == "TiB" ? 1024 : 1048576) }
+  function mn(a, b) { return a < b ? a : b }
+  function num(x) { return x ~ /^[0-9]+(\.[0-9]+)?$/ }
+  $1 == "I" && ($2 == "m3246" || $2 == "m3246_g") {
+    if (NF != 6 || !(num($3) && num($4) && num($5) && num($6))) { bad = 1; next }
+    if ($2 in B) { bad = 1; next }
+    B[$2] = mn($4 - $3, $6 - $5); next }
+  $1 == "S" { gsub(/\|/, " "); if ($2 == "pscratch") { if (ps != "" || NF != 8 || $5 !~ /^[0-9.]+%$/) { bad = 1; next }
+      u = gib($3); q = gib($4); if (u < 0 || q < 0) { bad = 1; next } ps = q - u } next }
+  $1 == "C" && $2 == "m3246" { if (cf != "" || NF != 8 || !num($3) || !num($4)) { bad = 1; next } cf = $4 - $3; cq = $4; next }
+  END { if (bad || !("m3246" in B) || !("m3246_g" in B) || ps == "" || cf == "") exit 1
+        printf "resource cpu=%.1f gpu=%.1f pscratch_gib=%.1f cfs_gib=%.1f cfs_quota_gib=%.1f\n", B["m3246"], B["m3246_g"], ps, cf, cq }') \
+  || { echo "GUARD REFUSED: a balance did not parse (iris m3246/m3246_g, showquota pscratch, cfsquota m3246)"; fin 3; }
+echo "$res"
 echo "GUARD CLEAR"
 fin 0
