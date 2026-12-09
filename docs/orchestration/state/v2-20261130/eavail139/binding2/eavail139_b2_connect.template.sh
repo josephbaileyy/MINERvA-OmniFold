@@ -401,13 +401,13 @@ for line in open(os.path.join(d, "SHA256SUMS")).read().splitlines():
 pf = json.load(open(os.path.join(d, "preflight.json")))
 if not isinstance(pf, dict) or pf.get("job") != jid:
     bad.append("preflight.json job %r is not %s" % (pf.get("job") if isinstance(pf, dict) else pf, jid))
-# cov2d re-check (i): the driver's end-of-job lstat of every protected path is a record; its absence, or any change,
-# refuses (exit 15 already covers a change the driver saw; this covers a record that says nothing)
+# cov2d re-check (i): the end-of-job lstat of every protected path by the driver is a record; its absence, or any
+# change, refuses (exit 15 already covers a change the driver saw; this covers a record that says nothing)
 pe = json.load(open(os.path.join(d, "protected-end.json")))
 if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []
         and [x.get("path") for x in pe.get("before") or []] == c["protected"]
         and [x.get("path") for x in pe.get("after") or []] == c["protected"]):
-    bad.append("protected-end.json is not a complete, unchanged record of the config's protected paths")
+    bad.append("protected-end.json is not a complete, unchanged record of the protected paths of the config")
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) != c["out"]:
         continue
