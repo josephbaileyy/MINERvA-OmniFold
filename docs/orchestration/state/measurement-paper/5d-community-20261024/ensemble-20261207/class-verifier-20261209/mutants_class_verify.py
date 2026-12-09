@@ -31,7 +31,7 @@ MUTANTS = [
     ("V4 roster and manifest pins not compared", V, "    if got != digest:\n        raise Refused(",
      "    if False:\n        raise Refused("),
     ("V5 done verdict ignored", V, ' or done.get("verdict") != "PASS":', ":"),
-    ("V6 done schema ignored", V, 'if done.get("schema") != DONE_SCHEMA or ', "if "),
+    ("V6 done schema ignored", V, 'if done.get("schema") != DONE_SCHEMA[kind] or ', "if "),
     ("V7 SHA256SUMS not compared with the done marker", V, "    if listed != products:", "    if False:"),
     ("V8 the done marker's list not checked", V, 'if products.get(rel) != row[f"{k}_sha256"]:', "if False:"),
     ("V9 run.json fields not checked", V, "if run.get(key) != value:", "if False:"),
@@ -65,6 +65,15 @@ MUTANTS = [
      '        if r["content"] != ROSTER_CONTENT or r["ensemble"] != klass:', '        if r["ensemble"] != klass:'),
     ("V28 the manifest's line endings not checked", V, 'if not text.endswith("\\n") or "\\r" in text or lines[0]',
      "if lines[0]"),
+    ("V29 a non-uniform code set accepted", V, '    if report["members"] and not report["code_uniform"]:',
+     "    if False:"),
+    ("V30 --expect-code-sha256 not compared", V, '    elif expect_code is not None and report["code_sha256"] != expect_code:',
+     "    elif False:"),
+    ("V31 the done marker's schema not per kind", V, 'if done.get("schema") != DONE_SCHEMA[kind] or ',
+     'if done.get("schema") not in DONE_SCHEMA.values() or '),
+    ("V32 a side file with no code set accepted", V,
+     '    if not isinstance(code, dict) or not code or not all(isinstance(v, str) and HEX64.fullmatch(v) for v in code.values()):',
+     "    if False:"),
 ]
 
 

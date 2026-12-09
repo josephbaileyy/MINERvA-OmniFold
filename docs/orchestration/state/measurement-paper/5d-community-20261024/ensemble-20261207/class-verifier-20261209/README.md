@@ -6,7 +6,7 @@ nothing here runs on NERSC, and it reads only the files a manifest names.
 
     python3 -I -B ensemble_class_verify.py --class <roster ensemble> --manifest M.tsv --expect-manifest-sha256 <sha> \
         --root <dir the manifest's paths are under> --report OUT.json
-    python3 -B test_ensemble_class_verify.py            # 27 tests
+    python3 -B test_ensemble_class_verify.py            # 29 tests
     python3 -B mutants_class_verify.py [--jobs 1]       # on mirrors, never the live tree
 
 Exit 0: complete. 3: incomplete (a member missing or failing; never filled by substitution). 2: refused (a pin, the
@@ -51,11 +51,18 @@ digest, which must equal the digest the member's run record (`ensemble_data.done
 `run.json`'s `product_sha256`) names. A file changed after its record FAILS. That holds whether or not the manifest
 was re-made from the changed bytes (`test_files_altered_after_their_record_fail`).
 
+**C-SAMECODE's evidence.** Every side file's meta records its wrapper's code digests (`code_sha256`). They must
+be one set across the class, and the report carries it (`code_sha256`, `code_uniform`). With `--expect-code-sha256
+CODE.json` (path -> sha256), the set must equal the given one exactly. The ll5d_b launch gate passes its deploy's
+digests (agreed with limitation-resolver, 2026-12-09).
+
+**(B) done markers** are `ensemble-capture/1`, in `ensemble_data.publish_verdict`'s shape. ens_capture.py will
+write them in the reference-free revision. Each schema is accepted only for its own kind.
+
 ## Decisions this leaves, with defaults
 
-- **The (B) done marker.** `ens_capture.py` writes side files only; no (B) wrapper writes a per-member done marker.
-  Default: a (B) class stays INCOMPLETE until its package declares a marker. This verifier accepts only
-  `ensemble-data/1` and does not guess another format.
+- **The (B) done marker.** Until the reference-free revision lands, no (B) member has one, so a (B) class stays
+  INCOMPLETE. The verifier does not guess another format.
 - **Who writes the manifest.** Default: each class's arrays package, from its fetched records. A manifest builder can
   join this package once one class's run layout exists.
 

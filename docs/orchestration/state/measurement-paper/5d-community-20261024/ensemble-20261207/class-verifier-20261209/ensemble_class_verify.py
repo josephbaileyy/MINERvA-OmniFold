@@ -2,7 +2,8 @@
 class manifest (§5), with C-LINK recomputed for every side file and column.
 
     python3 -I -B ensemble_class_verify.py --class laterals --manifest M.tsv --expect-manifest-sha256 SHA \\
-        --root DIR [--roster RELEASE-MANIFEST.tsv --expect-roster-sha256 SHA] --report OUT.json
+        --root DIR [--roster RELEASE-MANIFEST.tsv --expect-roster-sha256 SHA] [--expect-code-sha256 CODE.json] \\
+        --report OUT.json
 
 THE ROSTER is release-finegrid-20261207/RELEASE-MANIFEST.tsv (c4b08f33...), its `fine-grid unfold` rows by `ensemble`
 (declaration §1). The class's members are exactly those rows: (file_name, sha256).
@@ -16,7 +17,7 @@ C-COMPLETE PASSES when every roster member of the class has a manifest row, and 
 - the member and its reference sha256 are a roster row of this class (a member outside the roster is REFUSED);
 - every named file is a regular file inside --root (no symlink, no `..`, no absolute path), and its sha256 is the
   manifest's;
-- the done marker is `ensemble-data/1` with verdict PASS. Its SHA256SUMS (in the done marker's directory) hashes to
+- the done marker is its kind's (`ensemble-data/1` for (A), `ensemble-capture/1` for (B)) with verdict PASS. Its SHA256SUMS (in the done marker's directory) hashes to
   `sha256sums_sha256` and lists exactly its `products`. That list holds the product, the side file, the column (A) and
   run.json, each at the manifest's digest;
 - run.json has verdict PASS, a named node (C-REPEAT needs it), and the product's sha256, identity and stem;
@@ -24,14 +25,19 @@ C-COMPLETE PASSES when every roster member of the class has a manifest row, and 
   (A), the column is `ensemble-column/1`: it carries the same identity, its array `w` has the meta's dtype and n_rows,
   and its input and table digests are the side file's.
 
+C-SAMECODE's evidence: the side file's meta records the wrapper's code digests (`code_sha256`; ensemble_data.py
+`wrapper_code_digests()`, ens_capture.py `code_digests()`). They must be one set across the class; that set is in the
+report, and with --expect-code-sha256 (a JSON object, path -> sha256) it must equal the given set exactly.
+
 The class is INCOMPLETE if a member is missing or fails; it is never filled by substitution. Exit 0 complete; 3
 incomplete; 2 refused (bad inputs: a pin, the manifest's form, a member outside the roster). The report is written
 either way, exclusively (it refuses an existing --report).
 
 (A) or (B) is fixed per class from the declaration: §3.2 gives weight columns to the data classes only, and §4's
 (A) count of 2,310 captures is those seven classes (1 + 2,000 + 80 + 175 + 10 + 11 + 34 = 2,311, the central shared).
-A (B) class's done marker must also be `ensemble-data/1`. No (B) wrapper writes one today (`ens_capture.py` writes
-side files only), so a (B) class is incomplete until its package declares a done marker; this verifier does not guess.
+A (B) class's done marker is `ensemble-capture/1`, in the same shape as ensemble_data's (run.json, SHA256SUMS, the
+marker), written by ens_capture.py in the reference-free revision (agreed with limitation-resolver, 2026-12-09). Until
+that lands no (B) member has one, so a (B) class is incomplete; this verifier does not guess.
 """
 from __future__ import annotations
 
@@ -58,7 +64,7 @@ ROSTER_CONTENT = "fine-grid unfold"
 MANIFEST_SCHEMA = "ensemble-class-manifest/1"
 MANIFEST_COLUMNS = ("member", "reference_sha256", "done", "done_sha256", "product", "product_sha256", "side",
                     "side_sha256", "column", "column_sha256")
-DONE_SCHEMA = "ensemble-data/1"
+DONE_SCHEMA = {"A": "ensemble-data/1", "B": "ensemble-capture/1"}
 KIND = {"central (CV) result": "A", "C_stat set A": "A", "C_seed": "A", "universes": "A", "laterals": "A",
         "C_resp": "A", "C_PL,5D": "A",
         "closure and coverage (F0, 8,545)": "B", "model spread": "B", "LL5D null roles": "B", "LL5D toys": "B",
@@ -159,7 +165,7 @@ def check_member(root, row, kind):
     files = {k: inside(root, row[k]) for k in ("done", "product", "side") + (("column",) if kind == "A" else ())}
     raw = {k: load_hashed(files[k], row[f"{k}_sha256"], k) for k in files}
     done = json.loads(raw["done"])
-    if done.get("schema") != DONE_SCHEMA or done.get("verdict") != "PASS":
+    if done.get("schema") != DONE_SCHEMA[kind] or done.get("verdict") != "PASS":
         raise Incomplete(f"the done marker is {done.get('schema')!r} with verdict {done.get('verdict')!r}")
     ddir = files["done"].parent
     products = done.get("products")
@@ -199,7 +205,11 @@ def check_member(root, row, kind):
         common.check_product_link(side_meta, product)
     except common.Refused as exc:
         raise Incomplete(f"side file: {exc}") from None
-    result = {"product_identity_sha256": identity, "node": run["node"], "slurm_job": run.get("slurm_job")}
+    code = side_meta.get("code_sha256")
+    if not isinstance(code, dict) or not code or not all(isinstance(v, str) and HEX64.fullmatch(v) for v in code.values()):
+        raise Incomplete("the side file records no code_sha256 (C-SAMECODE)")
+    result = {"product_identity_sha256": identity, "node": run["node"], "slurm_job": run.get("slurm_job"),
+              "code_sha256": code}
     if kind == "A":
         col = npz(raw["column"])
         col_meta = meta_of(col, "the column")
@@ -244,6 +254,12 @@ def verify(a):
     if outside:
         raise Refused(f"{len(outside)} manifest member(s) are not roster members of {a.klass} at their reference "
                       f"sha256 (C-COMPLETE refuses them): {outside[:5]}")
+    expect_code = None
+    if a.expect_code_sha256 is not None:
+        expect_code = json.loads(Path(a.expect_code_sha256).read_text())
+        if not isinstance(expect_code, dict) or not expect_code or not all(
+                isinstance(v, str) and HEX64.fullmatch(v) for v in expect_code.values()):
+            raise Refused("--expect-code-sha256 is not a JSON object of path -> sha256")
     root = Path(a.root).resolve()
     report = {"schema": "ensemble-class-verify/1", "class": a.klass, "kind": kind,
               "roster": {"path": str(a.roster), "sha256": a.expect_roster_sha256, "members": len(members)},
@@ -254,7 +270,14 @@ def verify(a):
             report["members"][name] = check_member(root, rows[name], kind)
         except (Incomplete, OSError, ValueError, KeyError, UnicodeDecodeError) as exc:
             report["failed"][name] = str(exc)
-    report["C-COMPLETE"] = {"pass": not report["missing"] and not report["failed"],
+    codes = {json.dumps(m["code_sha256"], sort_keys=True) for m in report["members"].values()}
+    report["code_sha256"] = json.loads(codes.pop()) if len(codes) == 1 else None
+    report["code_uniform"] = len(codes) == 0 and report["code_sha256"] is not None
+    if report["members"] and not report["code_uniform"]:
+        report["code_error"] = "the members' side files record more than one code set (C-SAMECODE)"
+    elif expect_code is not None and report["code_sha256"] != expect_code:
+        report["code_error"] = "the class's code set is not --expect-code-sha256's (C-SAMECODE)"
+    report["C-COMPLETE"] = {"pass": not report["missing"] and not report["failed"] and "code_error" not in report,
                             "n_roster": len(members), "n_verified": len(report["members"]),
                             "n_missing": len(report["missing"]), "n_failed": len(report["failed"])}
     return report
@@ -268,6 +291,7 @@ def parse(argv):
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--roster", type=Path, default=ROSTER)
     ap.add_argument("--expect-roster-sha256", default=ROSTER_SHA)
+    ap.add_argument("--expect-code-sha256", type=Path, help="JSON object path -> sha256 the class's code set must equal")
     ap.add_argument("--report", type=Path, required=True)
     return ap.parse_args(argv)
 

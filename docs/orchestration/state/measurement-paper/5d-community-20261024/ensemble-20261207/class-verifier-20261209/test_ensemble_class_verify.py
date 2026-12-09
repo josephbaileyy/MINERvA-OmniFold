@@ -44,6 +44,7 @@ class Fixture:
 
     def __init__(self, d, klass="laterals", n=3, kind="A"):
         self.d, self.klass, self.kind = d, klass, kind
+        self.code = data.wrapper_code_digests()
         self.root = d / "root"
         self.root.mkdir()
         self.rows, self.roster_rows = [], []
@@ -61,7 +62,7 @@ class Fixture:
         p_sha = common.write_npz_x(prod_dir / name, product)
         identity = common.product_identity_sha256(product)
         side_meta = {"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
-                     "input_npz_sha256": "a" * 64, "table_sha256": "b" * 64}
+                     "input_npz_sha256": "a" * 64, "table_sha256": "b" * 64, "code_sha256": dict(self.code)}
         (prod_dir / "ensemble-union").mkdir()
         side = prod_dir / "ensemble-union" / f"{stem}.union.npz"
         s_sha = common.write_npz_x(side, {"union_xsec": np.ones(4), "union_edges_0": np.arange(3.0),
@@ -83,6 +84,10 @@ class Fixture:
         assert data.publish_verdict(out, record, digests, "PASS") == 0
         ref = sha(f"reference {name}".encode())
         done = out / data.DONE
+        if self.kind == "B":                    # the capture's marker: ensemble_data's shape, its own schema
+            marker = json.loads(done.read_text())
+            marker["schema"] = "ensemble-capture/1"
+            done.write_text(json.dumps(marker))
         self.rows.append({"member": name, "reference_sha256": ref, "done": f"{stem}/{data.DONE}",
                           "done_sha256": sha(done.read_bytes()), "product": f"{stem}/product/{name}",
                           "product_sha256": p_sha, "side": f"{stem}/product/ensemble-union/{stem}.union.npz",
@@ -103,7 +108,7 @@ class Fixture:
         self.roster = self.d / "roster.tsv"
         self.roster.write_text(buf.getvalue())
 
-    def run(self, klass=None, report=None, manifest_sha=None, roster_sha=None):
+    def run(self, klass=None, report=None, manifest_sha=None, roster_sha=None, expect_code=None):
         report = report or self.d / "report.json"
         if report.exists():
             report.unlink()
@@ -111,6 +116,10 @@ class Fixture:
                 "--expect-manifest-sha256", manifest_sha or sha(self.manifest.read_bytes()), "--root", str(self.root),
                 "--roster", str(self.roster), "--expect-roster-sha256", roster_sha or sha(self.roster.read_bytes()),
                 "--report", str(report)]
+        if expect_code is not None:
+            code = self.d / "expect-code.json"
+            code.write_text(json.dumps(expect_code))
+            argv += ["--expect-code-sha256", str(code)]
         r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ensemble_class_verify.py"), *argv],
                            capture_output=True, text=True, timeout=120)
         rep = json.loads(report.read_text()) if report.exists() else None
@@ -152,6 +161,19 @@ class Complete(Base):
         self.assertEqual(rep["kind"], "A")
         self.assertEqual(rep["members"]["lat_E0_b-_j-.npz"]["dtype"], "float32")
         self.assertIn("C-COMPLETE PASS: laterals 3/3", r.stdout)
+
+    def test_samecode_uniform_and_expected(self):
+        r, rep = self.f.run(expect_code=self.f.code)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(rep["code_sha256"], self.f.code)
+        self.assertTrue(rep["code_uniform"])
+        other = dict(self.f.code, **{"ensemble_data.py": "9" * 64})
+        r, rep = self.f.run(expect_code=other)
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("not --expect-code-sha256's", rep["code_error"])
+        r, rep = self.f.run(expect_code={"x": "nothex"})
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("not a JSON object of path -> sha256", r.stderr)
 
     def test_a_missing_member_is_incomplete_never_substituted(self):
         self.f.write(rows=self.f.rows[:2])
@@ -288,6 +310,16 @@ class MemberFailures(Base):
         self._remeta("product/ensemble-columns/lat_E1_b-_j-.w.npz", schema="ensemble-column/0")
         self.failed("not an ensemble-column/1 file")
 
+    def test_a_member_on_another_code_set(self):
+        self._remeta("product/ensemble-union/lat_E1_b-_j-.union.npz",
+                     code_sha256=dict(self.f.code, **{"ensemble_common.py": "8" * 64}))
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(rep["failed"], {})
+        self.assertIn("more than one code set", rep["code_error"])
+        self._remeta("product/ensemble-union/lat_E1_b-_j-.union.npz", code_sha256=None)
+        self.failed("records no code_sha256")
+
     def test_a_column_on_another_table_than_its_side_file(self):
         self._remeta("product/ensemble-columns/lat_E1_b-_j-.w.npz", table_sha256="9" * 64)
         self.failed("disagree on table_sha256")
@@ -368,6 +400,17 @@ class ClassB(Base):
         r, rep = self.f.run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(rep["kind"], "B")
+        done = self.f.root / "lat_E1_b-_j-" / data.DONE        # a (B) member with the data wrapper's marker
+        marker = json.loads(done.read_text())
+        marker["schema"] = "ensemble-data/1"
+        done.write_text(json.dumps(marker))
+        rows = [dict(r) for r in self.f.rows]
+        rows[1]["done_sha256"] = sha(done.read_bytes())
+        self.f.write(rows=rows)
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("'ensemble-data/1'", rep["failed"]["lat_E1_b-_j-.npz"])
+        self.f.write()
         rows = [dict(r) for r in self.f.rows]
         rows[0]["column"], rows[0]["column_sha256"] = "x", "a" * 64
         self.f.write(rows=rows)
