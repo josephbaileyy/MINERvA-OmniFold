@@ -19,7 +19,7 @@ charges no CPU or GPU node-h. The connect is attached, and the OUT is committed 
 | `copy` | `ensemble_copy.py` | the stage (pscratch) | a NEW CFS dir `$DEST_PARENT/<dest_name>`, plus pscratch copies of `COPY.SHA256SUMS` and `COPY-RECORD.json` | the list's sha256 (the GO) |
 | `hpss` | `ensemble_hpss.sh` + `ensemble_hpss.py` | the CFS copy | `<hpss_dir>/<archive_name>.tar` on HPSS | the list's and the sums' sha256 (the GO) |
 
-`$CR` is `/pscratch/sd/j/josephrb/ensemble-copy-20261209`. `$DEST_PARENT` is `/global/cfs/cdirs/m3246/josephrb`.
+`$CR` is `/pscratch/sd/j/josephrb/ensemble-copy-20261209`. `$DEST_PARENT` is `/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209`.
 
 - **CFS is touched only inside the jobs.** The login step reads only pscratch: the earlier phases' `list.tsv`,
   `COPY.SHA256SUMS` and `copy.out`, at the GO's shas. The fetch reads only pscratch. The copy job writes the two record
