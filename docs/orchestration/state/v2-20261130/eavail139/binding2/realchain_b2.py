@@ -313,7 +313,7 @@ def main(argv):
             "committed_configs_predating_amendment_1": stale},
         "inputs_sha256": {str(p.relative_to(R)): sha(p) for p in (lat_omni, cv_omni, gen / "omni_v2.root", mc,
                                                                     gen / "cv.npz", lat, bkg, gen / "native_v2.npz")},
-        "out_sha256": {f.name: sha(f) for f in sorted(out.iterdir()) if f.is_file()},
+        "out_sha256": {f"out/{f.name}": sha(f) for f in sorted(out.iterdir()) if f.is_file()},
         "code_sha256": {k[len(deploy) + 1:]: v for k, v in sorted(code.items())},
         "input_steps": steps,
         "deviations": [
