@@ -1,6 +1,6 @@
 """Run mutants.py on copies: a frozen snapshot of the worktree's HEAD (git archive of the tracked nd-unfolding and
 2d-unfolding *.py), one fresh copy per mutant, the dry-run test file run in it. Usage: run.py WORKTREE SCRATCH OUT."""
-import shutil, subprocess, sys
+import os, shutil, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mutants import MUTANTS, T
@@ -29,7 +29,9 @@ with open(OUT, "x") as out:
         for old, new in edits:
             s = s.replace(old, new)
         p.write_text(s)
-        r = subprocess.run([PY, "-B", Path(T).name], cwd=d / Path(T).parent, capture_output=True, text=True, timeout=900)
+        env = dict(os.environ, LR_REPO=str(d))      # the suites' REPO is the copy (run 1 failed its baseline without it)
+        r = subprocess.run([PY, "-B", Path(T).name], cwd=d / Path(T).parent, capture_output=True, text=True, timeout=900,
+                           env=env)
         lines = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL:", "ERROR:", "OK", "FAILED", "Ran"))]
         ok = r.returncode == 0
         v = ("BASELINE-PASS" if ok else "BASELINE-FAIL") if not edits else ("SURVIVED" if ok else "KILLED")
