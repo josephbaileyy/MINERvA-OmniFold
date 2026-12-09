@@ -145,7 +145,10 @@ def sha(p):
 class Rig:
     def __init__(self, scenario=None):
         self.reused = []                                   # paths a verify step may read (cfg reused_unprotected)
-        self.root = Path(tempfile.mkdtemp()).resolve()
+        # the director (2026-12-09): a bare mkdtemp leaked one dir per Rig; the TemporaryDirectory is removed when the
+        # Rig is collected (and at interpreter exit at the latest)
+        self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)
+        self.root = Path(self._td.name).resolve()
         r = self.root
         self.ns = r / "ns"
         for d in ("out", "stage", "deploy", "cfs", "prot"):
@@ -1186,6 +1189,23 @@ class TestRead2Fixes(unittest.TestCase):
     def test_m15_a_pilot_given_a_sha_refuses(self):
         r = Rig()
         self.assertEqual(r.run([r.stage_step()], env=dict(ENV, EAV139_EXPECT_ENV_SHA256=r.env_sha())), job.PREFLIGHT)
+
+class TestRigLeavesNoDirectory(unittest.TestCase):
+    def test_one_rig_lifecycle_leaves_the_temp_dir_empty(self):
+        """the director (2026-12-09): ~57,800 leaked rig dirs filled the laptop; a Rig built, run and dropped under a
+        private tempfile.tempdir must leave that dir empty"""
+        import gc
+        saved = tempfile.tempdir
+        with tempfile.TemporaryDirectory(prefix="eav139-noleak-") as private:
+            tempfile.tempdir = private
+            try:
+                r = Rig()
+                self.assertEqual(r.run([r.stage_step()]), 0)
+                del r
+                gc.collect()
+            finally:
+                tempfile.tempdir = saved
+            self.assertEqual(sorted(os.listdir(private)), [])
 
 
 if __name__ == "__main__":
