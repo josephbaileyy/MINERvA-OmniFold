@@ -26,9 +26,13 @@ Recorded by the director, who decided it. Operational and design scope was deleg
    - The period-truth identity recipe (lines 196–205) needs `ensemble_common.product_identity_sha256` to gain
      `meta_field`. That is ens-build's PR #1907, open at this record's writing. Nothing that hashes a period-truth
      product is graded until #1907 is on main.
-4. **What binding releases.** The grader driver (`v2_f2d_driver.BOUND_MANIFEST`, tier3-design, PR #1912) may name this
-   record and the schema's sha256 once #1912 merges. Setting that constant is a change to the driver file, so its
-   sha256 comes to the director first.
+4. **What binding releases.** Only the FORMAT. The grader driver's fence (`v2_f2d_driver.BOUND_MANIFEST`, tier3-design,
+   PR #1912) does NOT open on this record. It opens only on a FILLED pre-pilot pin manifest in this schema, committed
+   at its sha256, together with the manifest adapter that reads it (the driver delta read's item #10: score must not
+   run before the adapter binds the producer verdicts, the final C-SURR tolerance, the comparator rules, the selected
+   dtype, the class rosters and the repeat evidence). The filled manifest cites this record, and the adapter checks
+   the schema's sha256. Setting that constant is a change to the driver file, so its sha256 comes to the director
+   first.
    - This record authorizes no run, no NERSC contact and no grading. The final same-code pilot, members 8 and 9 and
      every production array still need their own package and GO, and each must carry a manifest in this format
      (the director's ORDER ruling, 2026-12-09, quoted in the file's lines 9–14).
