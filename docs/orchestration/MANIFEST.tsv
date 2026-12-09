@@ -36505,6 +36505,11 @@ docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-r
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-r3/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-r3/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-r3/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-readout-r1/DISPOSITIONS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-readout-r1/err-header.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-readout-r1/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-readout-r1/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/read-readout-r1/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/submit-20261208/OUT-SHA256SUMS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/submit-20261208/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/submit-20261208/atime-list.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
