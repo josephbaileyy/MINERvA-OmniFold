@@ -1,5 +1,5 @@
 #!/bin/bash
-# cov2d_condb_guard.sh rev 10 (2026-12-08; rev 9 2026-12-06; rev 8b 2026-12-06; rev 8a 2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
+# cov2d_condb_guard.sh rev 10.1 (2026-12-08; rev 10 2026-12-08; rev 9 2026-12-06; rev 8b 2026-12-06; rev 8a 2026-12-06; rev 7.1 2026-12-06; rev 7 2026-12-06; rev 6 2026-12-03; rev 5 2026-12-01; rev 4 2026-11-30; rev 3 2026-11-30; rev 2 2026-11-29; rev 1 2026-11-28): cov2d's condition-(b) guard, run on a Perlmutter login node immediately
 # before AND immediately after each cov2d atime-snapshot or fence connect. A snapshot counts only if both runs print
 # "GUARD CLEAR". Condition (b), carried from RDX (2026-11-12) through geanttw P0 (2026-11-26): cov2d's atime snapshots
 # refuse while another lane's job that reads cov2d's protected paths is queued or running, because a snapshot taken
@@ -78,8 +78,10 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # the patch tool's O_NOATIME copy, as U-A's; it writes only /pscratch/sd/j/josephrb/eav139-u1c) to EXEMPT_NAMES and pins
 # its job 62880831, the exact pair only, so that windows whose fenced sets are disjoint from U-C's may be issued while it
 # is unended. The pair is dropped (rev 10.1) once sacct shows 62880831 terminal: cov2d checks at eav139's run-end message.
+# Rev 10.1 empties EXEMPT_PAIRS: sacct shows 62880831|eav139_u1c|COMPLETED (eav139's defratio submit connect, sacct -X -n -P
+# -u josephrb -S now-14days, 2026-12-08T23:05Z). EXEMPT_NAMES is unchanged; the closed world is rev 9's again.
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'
-EXEMPT_PAIRS='62880831:eav139_u1c'
+EXEMPT_PAIRS=''
 SELF=$1
 fin() {
   if [ -n "$SELF" ]; then
