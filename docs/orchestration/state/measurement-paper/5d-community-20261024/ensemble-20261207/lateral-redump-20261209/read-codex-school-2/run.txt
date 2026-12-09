@@ -1,0 +1,10 @@
+start=2026-12-09T10:40:52Z
+rc=0
+end=2026-12-09T10:46:30Z
+workdir: /private/tmp/claude-501/s/598715867534/scratchpad/read-latredump-2/packet
+model: gpt-6.2-sol
+provider: openai
+reasoning effort: high
+account=codex-school (CODEX_HOME=~/.codex-school); codex-school2 was at 0% weekly (openusage 10:25Z)
+head=c44694e718cdacdb69af41699d4a3181c5546f67
+stderr transcript (not committed: it holds the reader's tool output) sha256=588178487732bf44d8a021709d2e35743ff019790ad437eb00feab95f9afbb6a
