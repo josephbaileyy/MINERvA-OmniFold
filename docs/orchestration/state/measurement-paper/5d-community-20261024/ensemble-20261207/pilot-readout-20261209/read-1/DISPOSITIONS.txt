@@ -1,0 +1,44 @@
+Delta read 1 of connect_rerun.sh + pilot_rerun.sh against connect_pilot.sh / pilot_login.sh at ac0f44df
+(the director's request, 2026-12-09). Reader: codex-school, gpt-6.2-sol, high, read-only, on a packet of copies.
+Run 2026-12-09T03:19:29Z-03:20:47Z, rc 0. The packet was taken at PR #1893 head 0bf5d72f: connect_rerun.sh 28e8e7de...,
+pilot_rerun.sh 59fa74d4.... Verdict: NOT READY, three blocking and four non-blocking findings. Each is answered below
+in the next commit. Nothing in the read was set aside.
+
+BLOCKING
+B1 Containment. The .tape test was literal, and -f follows symlinks, so a symlinked reference, a symlinked PW/rerun or
+   an ancestor could redirect a read or the write.
+   FIXED. PW is resolved once (readlink -f). It refuses if it resolves under /global/cfs or through a .tape component.
+   contained() requires every read path to resolve to PW's resolution plus the same suffix, with no .tape and no CFS:
+   the wrapper clone, each remade dir and product, and each reference dir and file. So does PW/rerun after the
+   exclusive mkdir. A failure STOPs before any check runs.
+   path_content_check (not in the packet) compares meta JSON fields only. It opens no file (ens_capture.py:491-525
+   at ac0f44df).
+   Tests: test_a_symlinked_reference_stops, test_a_symlinked_rerun_dir_stops. Mutant P12.
+B2 git status can refresh the deploy's .git/index, a write outside PW/rerun.
+   FIXED. Both git calls run with --no-optional-locks. The test's fake git refuses a call without it. Mutant P13.
+B3 The pins cover the sources, but not what runs. Valid cached bytecode can be read under -B, and nothing shows which
+   helper files loaded.
+   FIXED.
+   - Every python call runs with -X pycache_prefix=PW/rerun/.no-pycache, a path never created, so no cached bytecode
+     is read (and -B writes none).
+   - A loader runs the wrapper as __main__, as `python3 FILE` does. It then prints the file of ens_capture,
+     ensemble_common and numpy. readout_pilot.py's C-RERUN requires ens_capture and ensemble_common to come from the
+     deploy's wrapper clone.
+   - The interpreter and numpy version are printed first.
+   - Tests: test_cached_bytecode_is_not_read, which plants an unchecked-hash .pyc whose check_rerun always fails, and
+     test_rerun_helpers_loaded_elsewhere_fails. Mutants P11 and R26.
+   numpy and the conda environment stay unpinned. They are the environment the pilot's login preflight already used
+   (pilot_login.sh:27), and the check compares bytes (tobytes equality and JSON equality). Their versions are recorded,
+   not gated.
+
+NON-BLOCKING
+N1 Launcher gates carry over; dropping the submit-only blinding scan is correct. No change.
+N2 The comparison fails closed on the listed cases. No change.
+N3 Incomplete evidence.
+   - sacct may print only a header. The readout's measured queue wait is then null, never a gate, and never a guess.
+   - A failed stat. The readout refuses a FILE block whose printed bytes do not hash to the printed digest (exit 2).
+   - FIXED: no check tied the remade file to the fetched one. Each member now prints `rerun-input <att> remade=<sha>
+     saved=<sha>` before its check. The readout requires remade to be the fetch MANIFEST's digest of
+     main/<att>/<product>, and saved to be the table's reference digest. Tests: test_rerun_on_another_product_fails,
+     and the rerun-input line in test_all_pass. Mutant P14.
+N4 The three rows match the table. No change (test_rows_are_the_tables).

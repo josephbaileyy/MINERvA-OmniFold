@@ -1,0 +1,27 @@
+# B2C5 declaration: dispositions of the rev 1 full read
+
+**The read:** codex-school, gpt-6.2-sol, high, read-only, on the rev 1 packet (excerpts only, at `9cd0cecfc`).
+VERDICT: REVISE, with two BLOCKERs, six MAJORs and three MINORs. The report is committed beside this file as
+`reads/rev1-full/report.txt`.
+
+**The rule** (the director's review cap): a BLOCKER gets ONE delta read. Rev 2 fixes every finding, and the delta
+read covers rev 1 → rev 2 and this file.
+
+| # | finding | disposition | where in rev 2 |
+|---|---|---|---|
+| 1 | BLOCKER: the gate leaks p-values on "fail" or "refused", and the Gaussian-draw p is printed ungated | FIXED. One gate covers both calls. A five-step order puts the gate before any write. Withheld fields are written as `{"withheld": …}`, and the module's values are kept nowhere. A missing field is written as `{"unavailable": …}`. A refusal or STOP in either call prints neither p. The two calls' `self_check` records must be equal | §5 order, gate and bullets; §4; §6 tests |
+| 2 | BLOCKER: Holm and the margin can disagree depending on their order, and withheld binnings drop out of the divisor | FIXED. Holm runs on p⁺ = p_emp + 3·p_se, with a strict inequality. The family is fixed before any data χ²: every binning with K > 0, since K comes from simulation support sums (V2-F2D §2.3). A withheld or near-cut binning counts with p⁺ = 1. Ties go by table order. The read's pair is a test case: neither is rejected. The SE_MARGIN wording now says it margins a coverage content in LL5D and a p here | §5 "Disfavoured"; §1; §6 |
+| 3 | MAJOR: the parametric bootstrap's assumptions; the null depends on a/s; the prediction's MC error; selection on the same data | FIXED. Four assumptions are stated, with the K = 1 formula and what the self-check does not validate. Each prediction declares fact (a), shared events, and fact (b), overlapping tuning. With (a) "yes", no prediction block is added and the χ² is labelled. With (a) or (b) "yes", P is never called disfavoured | §1; §2 "the prediction's own block"; §3 "assumptions"; §5 |
+| 4 | MAJOR: the simulated reference is not conditioned on the correlation gate | FIXED. This is stated, with the read's example. A binning whose corr_eig_ratio is in [eig_ratio, 100·eig_ratio) is labelled and not called disfavoured. The band is a default for the director (§9) | §3 "The reference is not conditioned on the gate"; §5; §9 |
+| 5 | MAJOR: `check_matched` can pass against a different covariance from the one graded, and returns NaN for a zero target | FIXED. C_stat,eff is computed with the bound module's own `stat_modes`. It is the Gaussian's stat block and part of the matched target C_eff. max|C_eff| > 0 and a finite match value are required. The read's case is a test | §3 "One effective stat block"; §6 |
+| 6 | MAJOR: PSD and symmetry, stage by stage, and the K = 224 test | FIXED. Symmetry: max|X − Xᵀ| ≤ 1e-12·max|X|, then (X + Xᵀ)/2, summed in a fixed order. C_stat's preflight is the module's own roundoff(K) test. C_rest's blocks use τ_K, and the module tests their sum. The Gaussian's G is tested as a whole at τ_K. The `eigh` sampler's |λ| behaviour is stated, and its warning is a STOP. The K = 224 test names the stage it exercises. The read's ratios are recomputed: 0.988, 1.036 and 4.677 (the read gives 4.6761; this file's computation, with ε = 2.220446049250313e-16, gives 4.6771) | §2; §3; §6 |
+| 7 | MAJOR: bind the band laws to the data blocks, with their exceptions | FIXED. A table binds each block's law and probabilities: flux p = w/Σw, other bands uniform, `two_point(2·d)`. C_resp species are two-point and C_PL,5D is a three-point law with shares e_P, so the null's discrete bands now cover every finite-shift block. The data-side lateral is the release recipe's d_b, with MINOS factors before U. ε_b and the vanished-band rule are named as the toys' surrogate rules and not used. A missing block (V2-F2D §3.5's optional reruns at M224-pub) withholds the binning, so no block is ever in C_rest but not in the draw | §2; §3 table |
+| 8 | MAJOR: the C5 wording overstates V2-F2D | FIXED. This binding makes no coverage claim. It cites V2-F2D's verdicts within their own scope: fixed held-out C_T, its natures, readings and surrogates, no joint family for K > 18 in branch 50, and C_resp and C_PL,5D omitted. PASS means no under-coverage was detected. The new use of the release recipe for a printed χ² is named as this binding's | §1 "A use this binding adds"; §5 C5 |
+| 9 | MINOR: driver assertions need different evidence | FIXED. The cuts are captured at the call boundary by a stand-in. Fresh roots are named as a driver check. `rows` are used on "fail" and `reason` on "skipped" and "refused" | §4; §5; §6 |
+| 10 | MINOR: the timing model; self-check draws; "each checked once" | FIXED. The cost is stated as an estimate under an assumed linear-in-K scaling, not a bound. It counts 12,000 draws per call and both calls: about 17 min per call and 34 min per prediction. "Each checked once" is replaced by the replay and its equality check | §4; §7 |
+| 11 | MINOR: provenance not verifiable from the packet | ANSWERED. The delta packet carries the command outputs: the three sha256s, the merge commit of #1886, and the §8 search's file list | delta packet `in/provenance.txt` |
+
+## Receipts
+
+- `reads/rev1-full/report.txt`: the read's report, as returned. `reads/rev1-full/prompt.txt`: its prompt.
+  `reads/rev1-full/RUN.txt`: account, model, effort, rc and the packet's file sha256s.

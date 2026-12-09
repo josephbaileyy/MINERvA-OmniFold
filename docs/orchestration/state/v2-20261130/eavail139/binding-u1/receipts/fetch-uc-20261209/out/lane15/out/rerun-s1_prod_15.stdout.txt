@@ -1,0 +1,6 @@
+{"out": "S1_GEANT_Neutron_0.npz", "rc": 0, "seconds_unfold": 819.011, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 0.9985446542740107}
+{"out": "S1_GEANT_Pion_0.npz", "rc": 0, "seconds_unfold": 684.853, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 0.993289414696484}
+{"out": "S1_GEANT_Pion_1.npz", "rc": 0, "seconds_unfold": 678.203, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 1.0094593278724842}
+{"out": "S1_GEANT_Proton_0.npz", "rc": 0, "seconds_unfold": 670.931, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 1.0005770184767226}
+{"out": "S1_GEANT_Proton_1.npz", "rc": 0, "seconds_unfold": 679.6, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 0.999679690652369}
+{"out": "S1_MinosEfficiency_1.npz", "rc": 0, "seconds_unfold": 687.819, "wt_over_cv_median": 0.9999999999950768, "denom_over_cv_total": 1.0, "bkgw_over_cv_total": 1.0167780800169053}

@@ -1,0 +1,168 @@
+"""Mutants for the delta read's fixes. Each mutant edits one module in a temp tree (real copies of nd-unfolding's
+top-level .py files, symlinks for the rest) and runs the listed test files there; a probe checks that every v2_f2d
+module the tests load comes from the tree (or, for a module the tests do not mutate, has bytes equal to the tree's).
+The baseline runs first. Usage: delta1-mut.py <worktree>"""
+import hashlib, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+WT = Path(sys.argv[1]).resolve()
+ND = WT / "nd-unfolding"
+PY = "/Users/josephbailey/miniconda3/bin/python3"
+A, ST, G, D, T, Q = ("v2_f2d_admit.py", "v2_f2d_stage.py", "v2_f2d_grade.py", "v2_f2d_driver.py", "v2_f2d_gate.py",
+                     "v2_f2d_sequence.py")
+TESTS = {A: ["admit"], ST: ["stage"], G: ["grade", "sequence"], D: ["driver"], T: ["driver", "gate"], Q: ["sequence"]}
+MUTANTS = [
+    # B1
+    (A, "B1 resolution recorded before the checks", '''        if not self.block_members(block):
+            self.omitted.setdefault(block, {"member": "-", "check": "roster"''', '''        self.resolved.add(block)
+        if not self.block_members(block):
+            self.omitted.setdefault(block, {"member": "-", "check": "roster"'''),
+    # #3
+    (A, "#3 attempt directory not checked", "and in_attempt(f, loc.attempt)):", "):"),
+    (A, "#3 reruns prefix not checked", 'parts[0] == "reruns" and ', ""),
+    (A, "#3 empty/dot components allowed", 'if any(x in ("", ".", "..") for x in a):', "if False:"),
+    (A, "#3 the directory itself counts", "len(parts) > 2 + len(a)", "len(parts) >= 2 + len(a)"),
+    # B2
+    (ST, "B2 a malformed step-3 path is a STOP", '''        if rel in step3:
+            malformed[rel] = what''', '''        if False:
+            malformed[rel] = what'''),
+    (ST, "B2 a symlinked dir over a step-3 path is a STOP", 'elif under and what == "a symlink":', "elif False:"),
+    (ST, "B2 any odd entry is malformed, never a STOP", '''        else:
+            unknown.append(rel)
+    if unknown:
+        raise g.Refusal(f"control 1: {len(unknown)} staged entries''', '''        else:
+            malformed[rel] = what
+    if unknown:
+        raise g.Refusal(f"control 1: {len(unknown)} staged entries'''),
+    # B3
+    (ST, "B3 os.walk without onerror", "os.walk(stage, followlinks=False, onerror=_unreadable)",
+     "os.walk(stage, followlinks=False)"),
+    # B4
+    (G, "B4 C16 passes an infinite scale", "    ok = math.isfinite(scale) and worst <= rtol * scale",
+     "    ok = worst <= rtol * scale"),
+    # M
+    (G, "M C-LAT takes surplus endpoints", "        if len(union_endpoints[b]) != 2:", "        if len(union_endpoints[b]) < 2:"),
+    (G, "M C-LAT takes any endpoint count", "        if len(union_endpoints[b]) != 2:", "        if False:"),
+    # #9 grader
+    (G, "#9 reference forms every bin, then masks", '''    sigma = np.sqrt(np.clip(np.diag(C_T)[use], 0.0, None))
+    inside = np.zeros(int(use.sum()))
+    for E in _reference_draws(laws, gauss, seed, n_mc):
+        inside += np.sum(np.abs(np.asarray(E[:, use], float)) <= sigma, axis=0)''', '''    sigma = np.sqrt(np.clip(np.diag(C_T), 0.0, None))
+    inside = np.zeros(K)
+    for E in _reference_draws(laws, gauss, seed, n_mc):
+        inside += np.sum(np.abs(np.asarray(E, float)) <= sigma, axis=0)
+    inside = inside[use]'''),
+    (G, "#9 diagnostic ignores the mask", "        ok = use & np.isfinite(d) & (d > 0)", "        ok = np.isfinite(d) & (d > 0)"),
+    (G, "#9 q(T) from other draws", '''    for E in _reference_draws(laws, gauss, seed, n_mc):
+        jin +=''', '''    for E in _reference_draws(laws, gauss, seed + 1, n_mc):
+        jin +='''),
+    (G, "#9 reference mask shape unchecked", '''    if use.shape != (K,):
+        raise Refusal(f"the gradable mask has shape {use.shape}, not ({K},)")
+    sigma = np.sqrt''', '''    sigma = np.sqrt'''),
+    (G, "#9 diagnostic mask shape unchecked", '''    if use.shape != (K,):
+        raise Refusal(f"the gradable mask has shape {use.shape}, not ({K},)")
+    L = stat_factor''', '''    L = stat_factor'''),
+    # #9 sequence
+    (Q, "#9 joint gates before the reference", "    # step 3: the marginal reference, formed for the gradable bins only",
+     "    _gate_first = exists and g.joint_conditioned(C_T)\n    # step 3: the marginal reference, formed for the gradable bins only"),
+    (Q, "#9 reference not given the gradable mask", "n_mc=n_mc, gradable=gradable)\n        out[\"per_bin\"]",
+     "n_mc=n_mc)\n        out[\"per_bin\"]"),
+    (Q, "#9 diagnostic not given the gradable mask", ",\n                              gradable=gradable)", ")"),
+    # #1
+    (D, "#1 writer checks key presence only", "    missing = _incomplete(result, phase)",
+     "    missing = [k for k in REQUIRED[phase] if k not in result]"),
+    (D, "#1 reader skips the result", '''    bad = _incomplete(rec.get("result"), phase)
+    if bad:''', '''    bad = []
+    if bad:'''),
+    (D, "#1 null values count as present", "return [k for k in REQUIRED[phase] if result.get(k) is None]",
+     "return [k for k in REQUIRED[phase] if k not in result]"),
+    # #2
+    (D, "#2 git ids not checked", "            gate.require_cited(repo, cited)", "            pass"),
+    (D, "#2 cited blob not the committed one", '''        if cited["blob"] != g0["blob"]:''', '''        if False:'''),
+    (T, "#2 ancestry not checked", '''    if r.returncode != 0:
+        raise GateRefusal(f"the cited head {head} is not an ancestor''', '''    if False:
+        raise GateRefusal(f"the cited head {head} is not an ancestor'''),
+    (T, "#2 path at head not checked", "    if at != blob:", "    if False:"),
+    # #10
+    (D, "#10 no fence", '    manifest = _manifest_fence(Path(repo)) if phase == "score" else None', "    manifest = None"),
+    (D, "#10 the fence ignores the manifest's sha256",
+     '    return gate.require_committed(repo, Path(repo) / m["path"], m["sha256"])',
+     '    return gate.require_committed(repo, Path(repo) / m["path"], None)'),
+    (D, "#10 the score record does not cite the manifest", '''    if manifest is not None:
+        rec["manifest"] = manifest''', '''    if False:
+        rec["manifest"] = manifest'''),
+]
+
+
+def tree(module, text):
+    d = Path(tempfile.mkdtemp(prefix="delta1mut-", dir=os.environ.get("TMPDIR")))
+    for e in WT.iterdir():
+        if e.name not in ("nd-unfolding", ".git"):
+            (d / e.name).symlink_to(e)
+    nd = d / "nd-unfolding"
+    nd.mkdir()
+    for e in ND.iterdir():
+        if e.name in ("tests", "__pycache__"):
+            continue
+        if e.suffix == ".py" and e.is_file():
+            shutil.copy(e, nd / e.name)
+        else:
+            (nd / e.name).symlink_to(e)
+    if module:
+        (nd / module).write_text(text)
+    t = nd / "tests"
+    t.mkdir()
+    for e in (ND / "tests").iterdir():
+        if e.name == "__pycache__":
+            continue
+        if e.name.startswith("test_v2_f2d_"):
+            shutil.copy(e, t / e.name)
+        else:
+            (t / e.name).symlink_to(e)
+    return d, nd
+
+
+def run(module, text, tests):
+    d, nd = tree(module, text)
+    try:
+        for x in tests:
+            code = ("import sys; sys.argv=['t']; sys.path.insert(0, 'tests'); import test_v2_f2d_%s; "
+                    "print('\\n'.join(sorted(m.__file__ for n, m in sys.modules.items() if n.startswith('v2_f2d_'))))"
+                    % x)
+            p = subprocess.run([PY, "-B", "-c", code], capture_output=True, text=True, cwd=str(nd))
+            files = p.stdout.split()
+            bad = [f for f in files if not f.startswith(str(nd) + "/")
+                   and (Path(f).name == module or Path(f).read_bytes() != (nd / Path(f).name).read_bytes())]
+            if p.returncode != 0 or not files or bad:
+                sys.exit(f"HARNESS INVALID ({module}, {x}): {bad or p.stderr[-400:]}")
+        r = subprocess.run([PY, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"]
+                           + [f"tests/test_v2_f2d_{x}.py" for x in tests], capture_output=True, text=True,
+                           cwd=str(nd), timeout=1200)
+        tail = [ln for ln in r.stdout.splitlines() if ln.strip()]
+        first = next((ln for ln in tail if ln.startswith("FAILED") or ln.startswith("ERROR")), tail[-1] if tail else "")
+        return r.returncode, first
+    finally:
+        shutil.rmtree(d)
+
+
+for m in sorted(set(TESTS)):
+    rc, tail = run(None, None, TESTS[m])
+    print(f"baseline {m} {TESTS[m]} rc={rc} {tail}", flush=True)
+    if rc != 0:
+        sys.exit("baseline fails: no mutant run")
+ONLY = sys.argv[2:]
+killed = 0
+if ONLY:
+    MUTANTS = [m for m in MUTANTS if any(o in m[1] for o in ONLY)]
+for module, name, old, new in MUTANTS:
+    src = (ND / module).read_text()
+    n = src.count(old)
+    if n != 1:
+        print(f"SKIP-NOT-UNIQUE ({n}) {module} {name}", flush=True)
+        continue
+    rc, tail = run(module, src.replace(old, new), TESTS[module])
+    ok = rc != 0
+    killed += ok
+    print(f"{'KILLED' if ok else 'SURVIVED'} rc={rc} {module} {name} :: {tail}", flush=True)
+print(f"{killed}/{len(MUTANTS)} killed")
+for f in (A, ST, G, D, T, Q):
+    print(f"{f} sha256 {hashlib.sha256((ND / f).read_bytes()).hexdigest()}")
