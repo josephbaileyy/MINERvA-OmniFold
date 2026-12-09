@@ -1,0 +1,20 @@
+lock block written 2026-12-09T20:04:09Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-PILOTCSTATUS-20261209T200409Z-81746
+  lane=ibu-chi-pilotc-status
+  issued_utc=2026-12-09T20:04:09Z
+  launch_by_utc=2026-12-09T21:04:09Z
+  reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+  fence=ab1e45bb6894836669ec116d38202aa7030713bf4a1e4309e0d0f0c6d71af072
+busy marker: absent
+registry pairs: 62927881:enspilotcs_main 62927882:enspilotcs_repeat
+local start 2026-12-09T20:04:09Z
+guard host=login38 utc=2026-12-09T20:04:14Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62927881:enspilotcs_main 62927882:enspilotcs_repeat
+sacct -X -n -P -u josephrb -S 2026-11-25T12:04:14 -E now -o JobID,JobName,State 2>&1
+sacct exempt: 62927881|enspilotcs_main|RUNNING
+sacct matching rows: 98
+sacct exempt rows: 1
+sacct no row for registry pair 62927882:enspilotcs_repeat
+GUARD REFUSED: a job is queued or running and is not an exempt pair, or a row is unclassifiable or malformed
+ssh rc 3; local end 2026-12-09T20:04:14Z
+WINDOW GUARD NOT CLEAR (rc 3, guard utc '2026-12-09T20:04:14Z'); no ack
+lock block removed (PENDING-ACK-COV2D-PILOTCSTATUS-20261209T200409Z-81746)
