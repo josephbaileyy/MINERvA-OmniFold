@@ -69,14 +69,15 @@ FAKE_TOOL = textwrap.dedent('''
              "before": b, "after": dict(b, atime_ns=2 if moved else 1)}
         if sc.get("patch_after_ident"):
             r["after"] = dict(r["after"], ino=r["after"]["ino"] + 1)
-        reads = [{"path": dump, "atime_changed": False, "opener": "O_NOATIME fd",
-                  "before": ident(dump, 1), "after": ident(dump, 1)}, r]
+        dm = bool(sc.get("patch_dump_read_by_root_moved"))
+        reads = [{"path": dump, "atime_changed": dm, "opener": "ROOT" if dm else "O_NOATIME fd",
+                  "before": ident(dump, 1), "after": ident(dump, 2 if dm else 1)}, r]
         for x in sc.get("patch_extra_reads", []):
             reads.append({"path": x, "atime_changed": False, "opener": "O_NOATIME fd",
                           "before": ident(x, 1), "after": ident(x, 1)})
         if sc.get("patch_no_omni_read"):
             reads = reads[:1]
-        ch = [rp] if moved and not sc.get("patch_no_omni_read") else []
+        ch = ([dump] if dm else []) + ([rp] if moved and not sc.get("patch_no_omni_read") else [])
         rec = {"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": ch, "reads": reads}
         open(out + ".eavail139.json", "w").write(json.dumps(rec))
         print(json.dumps({"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": ch}))
@@ -119,6 +120,14 @@ FAKE_TOOL = textwrap.dedent('''
 
 def sha(p):
     return hashlib.sha256(open(p, "rb").read()).hexdigest()
+
+
+def said(fn):
+    """rc and everything the driver printed (a pre-flight refusal writes nothing into out)"""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        rc = fn()
+    return rc, buf.getvalue()
 
 
 def make_s8(d, sc):
@@ -426,7 +435,9 @@ class TestNoProtectedReads(unittest.TestCase):
 
     def test_a_step_declaring_protected_reads_refuses(self):
         r = Rig()
-        self.assertEqual(r.run([dict(r.verify_step(), protected_reads=[str(r.prot)])]), job.PREFLIGHT)
+        rc, out = said(lambda: r.run([dict(r.verify_step(), protected_reads=[str(r.prot)])]))
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("declares protected_reads", out)           # its own refusal, not only the path scan's
 
     def test_a_tool_naming_a_protected_path_refuses_before_any_run(self):
         r = Rig()
@@ -536,6 +547,10 @@ class TestPatchExemptAndCexact(unittest.TestCase):
     def test_non_exempt_root_read_stops(self):
         r, steps = self._patch(Rig({"patch_read_path": "/elsewhere/file.root"}))
         self.assertEqual(r.run(steps), job.STOP)
+        # a DECLARED input (the dump) read through the ROOT opener with its atime moved is not exempt either
+        r, steps = self._patch(Rig({"patch_dump_read_by_root_moved": True}))
+        self.assertEqual(r.run(steps), job.STOP)
+        self.assertIn("a read's atime_changed is True", r.stop())
 
     def test_wrong_opener_stops(self):
         r, steps = self._patch(Rig({"opener": "uproot"}))
@@ -677,7 +692,9 @@ class TestToolsAndPreflight(unittest.TestCase):
         cfg = r.cfg([r.verify_step()])
         cfg["protected"] = [str(r.ns)]
         r.pl.write_text(f"{r.ns}\n"); cfg["protected_list_sha256"] = sha(r.pl)
-        self.assertEqual(job.main([r.write_cfg(cfg)], env=ENV, host=HOST), job.PREFLIGHT)
+        rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=ENV, host=HOST))
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("the namespace", out)                        # its own refusal, not only the path scan's
 
     def test_unknown_kind_refused(self):
         r = Rig()
