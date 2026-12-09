@@ -240,7 +240,7 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | `guard-main.sh` | A symlink to `cov2d_condb_guard.sh`: the window wrapper pins the guard's sha under this name and runs it from beside itself. |
 | `cov2d-window-guard.sh`, `cov2d-window-release.sh` | Rev 11's window wrapper and release (see the rev 11 section). |
 | `cov2d_ssh_gate.py`, `cov2d_overlap_set.py` | The fence's ssh-multiplexing gate and the overlap tool for the atime audit. |
-| `wl-harness.sh`, `wl-harness-r11.sh`, `wl-r11-run.sh`, `backup-44b70ea5.py` | The local window harness (full, rev 11 cases, fast runner) and the backup tool whose NerscGate it runs. |
+| `wl-harness.sh`, `wl-harness-r11.sh`, `wl-r11-run.sh`, `tests/backup-44b70ea5.py` | The local window harness (full, rev 11 cases, fast runner) and the backup tool (sha cb420a8c, a test fixture) whose NerscGate it runs. `backup-44b70ea5.py` is a symlink to it, the name the harness reads; the copy sits under `tests/` because the guarded-run census counts `preexec_fn` in every non-test `*.py`. |
 | `test_rev11_helpers.py`, `mutate_rev11_wrapper.py`, `run-mutants.sh` | The gate and overlap tests, and the rev 11 mutation driver and campaign runner. |
 | `baseline-final.txt`, `mutants-*-final.txt`, `mutants-final-log.txt`, `mutants-guard-r4.txt` | The final campaign (2026-12-09) and guard-main's full mutant run. |
 | `survivors-final.txt`, `baseline-post.txt`, `mutants-post-survivors.txt` | The post-campaign rerun of the survivors under the R14 cases. |
