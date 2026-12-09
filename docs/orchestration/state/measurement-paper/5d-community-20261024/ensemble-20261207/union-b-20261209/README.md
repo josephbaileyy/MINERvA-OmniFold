@@ -20,6 +20,20 @@ Codex-school read 1 returned NOT READY. Its fixes are in the same PR (`read-code
   was the director's check after tier3-design's finding on `ens_ll5d_b`. `ens_ll5d_b.rerun_check_dir` gets the same
   fix in the ll5d_b launch PR: the director's ruling, since its sha is in no m5–m7 side file.
 
+Codex-school read 2 (a delta read) returned NOT READY; `read-codex-school-2/DISPOSITIONS.txt`. Read 3 was a narrow
+delta read of read 2's BLOCKER fix only, as the director decided; it returned NOT READY. Its fixes are in
+`read-codex-school-3/DISPOSITIONS.txt`. The director approved them, with no read 4:
+
+- **Publication.** The partial write, the readback controls and the rename run inside one cleanup. After the
+  rename, the published file is re-hashed against the checked bytes inside its own cleanup: any failure, a raising
+  hash included, removes it. A removal that fails cannot mask the error, and the STOP marker fails the product in
+  `complete()`. An existing partial is not this call's, and it is kept.
+- **Single writer.** The out directory is fresh and job-owned (an exclusive mkdir, mode 0700, in
+  `../pilot-20261208/run_pilot.py`; the wrappers also require it new or empty), so the wrapper is its only writer.
+  No-clobber publication is not relied on.
+- **Downstream (the director's binding on ens-build's class verifier):** C-COMPLETE re-hashes every side file
+  against its run record's `side_sha256`.
+
 ## What else the PR carries
 
 - `../pilot-20261208/`: the spent pilot package, re-pinned by its own `fill_pins.py` (the director's ruling (i)).
@@ -32,11 +46,11 @@ Codex-school read 1 returned NOT READY. Its fixes are in the same PR (`read-code
 ## Files here
 
 - `mutants_union_b.py`: re-runs every wrapper mutant of `../wrappers-20261208/mutants_wrappers.py`, M01–M95 (M04
-  applied at its new place), and adds U01–U33 for this change. Each kill is classed `assert` or `load`. It runs on a
+  applied at its new place), and adds U01–U44 for this change (U34–U39 for read 2, U40–U44 for read 3). Each kill is classed `assert` or `load`. It runs on a
   copy (`<tmp>/nd-unfolding/{ensemble,evw5d,ess_e,tests}`), baseline first.
 - `mutants-union-b.txt`: the run record. Each run is committed unread before it is read.
-- `read-codex-school-1/`: read 1 (prompt, command, run, packet digests, report), committed unread, and its
-  dispositions.
+- `read-codex-school-1/`, `read-codex-school-2/`, `read-codex-school-3/`: reads 1–3 (prompt, command, run, packet
+  digests, report), each committed unread, and their dispositions.
 
 ## Commands
 

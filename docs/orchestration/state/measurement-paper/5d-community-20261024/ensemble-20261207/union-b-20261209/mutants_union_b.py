@@ -8,7 +8,7 @@ sha-pinned ``nd-unfolding/ess_e/ess_capture.py`` at import. The earlier runner's
 has none of them, so its baseline cannot pass any more. Here the copy is
 ``<tmp>/nd-unfolding/{ensemble,evw5d,ess_e,tests}``. Each mutant is one exact substitution in a fresh copy; the seven wrapper
 test files run in it (LR_REPO points test_ens_ll5d_lat's grader extraction at this checkout). The unmutated copy runs
-first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U39.
+first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U44.
 
 M04's text (``if dest.exists():`` then ``tmp.unlink()``) is gone: the existence check now sits inside the readback
 ``try``, whose ``except`` removes the partial. M04 is applied to the same check in its new place (``M04_NOW``).
@@ -77,7 +77,7 @@ NEW = [
     (C, "        sys.path[:] = saved_path\n", "        pass\n"),                             # U13 sys.path not restored
     (C, "                del sys.modules[name]\n", "                pass\n"),                 # U14 added modules kept
     (C, "                    sys.modules[name] = saved_mods[name]\n", "                    pass\n"),  # U15 replaced kept
-    (C, "            tmp.unlink(missing_ok=True)\n            raise\n", "            raise\n"),  # U16 partial kept
+    (C, "            if ours:\n                _unlink_quietly(tmp)\n            raise\n", "            raise\n"),  # U16 partial kept
     (C, "            if side_sha != written:", "            if False:"),                 # U17 readback digest unchecked
     (C, "             **UNION_B_FILES}", "             }"),                               # U18 (b)'s files undigested
     (C, A_IF, "        if False:"),                                                   # U19 (a) verdict ignored
@@ -100,14 +100,24 @@ NEW = [
 ] + [(f, SET_PASS, "),") for f in ("ensemble/ens_s5n_pseudo.py", "ensemble/ens_s5p_nullexp.py",
                                      "ensemble/ens_pvl_unfold.py")]               # U31-U33 the set ignored per wrapper
 NEW += [   # codex-school read 2's findings
-    (C, "        if ec.sha256_file(dest) != side_sha:", "        if False:"),         # U34 published bytes unchecked
+    (C, "            if ec.sha256_file(dest) != side_sha:", "            if False:"),  # U34 published bytes unchecked
     (C, '            if json.loads(str(side_back["meta"])) != json.loads(str(out_arrays["meta"])):',
         "            if False:"),                                                   # U35 saved meta unchecked
     (C, "            if self.truth is not None and not self._truth_bound:", "            if False:"),  # U36 unbound kept
     (C, "    if Path(_mod.__file__).resolve() != _want.resolve():", "    if False:"),  # U37 a cached module used
     (C, "    if odd:", "    if False:"),                                             # U38 non-files counted
-    (C, "            os.replace(tmp, dest)\n        except BaseException:\n            tmp.unlink(missing_ok=True)\n            raise\n",
-        "        except BaseException:\n            tmp.unlink(missing_ok=True)\n            raise\n        os.replace(tmp, dest)\n"),  # U39 rename outside the cleanup (read 1's code)
+    (C, "            os.replace(tmp, dest)\n        except BaseException:\n            if ours:\n                _unlink_quietly(tmp)\n            raise\n",
+        "        except BaseException:\n            if ours:\n                _unlink_quietly(tmp)\n            raise\n        os.replace(tmp, dest)\n"),  # U39 rename outside the cleanup (read 1's code)
+]
+NEW += [   # codex-school read 3's findings (the director approved FIX-ALL-IN-JOB, 2026-12-09)
+    (C, "        except BaseException:\n            _unlink_quietly(dest)\n            raise\n",
+        "        except ec.Refused:\n            _unlink_quietly(dest)\n            raise\n"),   # U40 a raising hash keeps it
+    (C, "            _unlink_quietly(dest)\n", "            pass\n"),                  # U41 the changed file is kept
+    (C, '        try:\n            try:\n                written = ec.write_npz_x(tmp, out_arrays)   # "xb": refuses an existing partial\n'
+        '            except FileExistsError:\n                ours = False\n                raise\n',
+        "        written = ec.write_npz_x(tmp, out_arrays)\n        try:\n"),       # U42 the write outside the cleanup
+    (C, "            if ours:\n", "            if True:\n"),                       # U43 another's partial removed
+    (C, "    except OSError:\n        pass\n", "    except OSError:\n        raise\n"),   # U44 an unlink error masks
 ]
 
 

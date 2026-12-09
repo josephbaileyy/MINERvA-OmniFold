@@ -38,7 +38,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/repilot_login.sh
 SF=$HERE/repilot_fetch.sh
-SL_SHA=2a81e3e3247e0b7f9e2c403516ddef919c61dbdfce70c0c6e4e4ea0d9bb319ff
+SL_SHA=b5ca81e0f33c3c613cdc3a3d360a30216b9f01f6d6f02fc8461b7334b6781bde
 SF_SHA=e5b35f9bc5878cc28c90d86788f8f04e0de4bb318885cc16895777ac4b4a3cc1
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in

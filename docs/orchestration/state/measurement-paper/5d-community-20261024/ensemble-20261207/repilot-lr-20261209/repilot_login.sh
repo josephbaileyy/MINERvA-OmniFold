@@ -70,7 +70,7 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
-359e80a72331d9943711f19d1a6fe32f7debc6604d41f7dbad16b9602de46333  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
+108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
 8a2d212437cacf95960f217364e1b8b19eeda6ff6259e1f333deb8d577df42ab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/sbatch_pilot.sh
 eeb5b285956e1072edb12ffd3bdd7e5b7412b37f2243b83c1838edd108c2d321  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json
 eeb5b285956e1072edb12ffd3bdd7e5b7412b37f2243b83c1838edd108c2d321  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float64/argv.json
@@ -84,7 +84,7 @@ d9437b34dfdde627e8eac1fcb7c7286b1fcc98b7f744443b5bee1018d4f89002  docs/orchestra
 82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json
 b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json
 22c7fd2bc0ca9290979acf75c17b939c7b6936de17ac18d0c127bb780baece39  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/repilot-table.json
-2fd29eed0e8c51b0f151b189fd9a77ed726b4358c55b22d797fe5716c76a5e09  nd-unfolding/ensemble/ens_capture.py
+1db856f6ceb47393d7af4c0b06dc076ee7c28400057bc67fd99dc72e49cdef18  nd-unfolding/ensemble/ens_capture.py
 ef8da27061d648343826f5b3efba17a09c928158273d2694f9dd6131f02d365b  nd-unfolding/ensemble/ens_ll5d_b.py
 4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py
 37f41d3a71155abb23439ccd89085468534640ab1722fface66006bb58c4f746  nd-unfolding/ensemble/ens_pvl_unfold.py

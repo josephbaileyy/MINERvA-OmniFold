@@ -213,14 +213,19 @@ lane/ens-capture-union-b-20261209, with its read 1's fixes: the union controls o
 a truth capture serves one product unless the writer declares a reuse key, which `ens_s5n_pseudo.py` does for
 `--bootstrap-seeds`; each wrapper's rerun-check needs exactly the manifest's products) changes four wrapper files:
 
-- `ens_capture.py`: `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f` -> `2fd29eed0e8c51b0f151b189fd9a77ed726b4358c55b22d797fe5716c76a5e09`
+- `ens_capture.py`: `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f` -> `1db856f6ceb47393d7af4c0b06dc076ee7c28400057bc67fd99dc72e49cdef18`
+  (with the fixes of codex-school reads 2 and 3 of the same PR)
 - `ens_s5n_pseudo.py`: `e1fcb022246bc59722f422371a47926b8aabfbc92c2023acf7e61798e9b0b52f` -> `172a0e39f31ad1fc6e589e391b0d3f9a59bcfc1db0657017e4cf4b6e419340cf`
 - `ens_s5p_nullexp.py`: `d410275575d25324ad5aaa2088c895213975c79205cb309b1906ee87e7756634` -> `be9153675dcb045c5091317ee92d3094e648551bbbc10584b920f27c9ef31535`
 - `ens_pvl_unfold.py`: `00f3ebd4ad88e53fbb488c4b6bb36b986a64b66d7f164f2822fe516ddd42399a` -> `37f41d3a71155abb23439ccd89085468534640ab1722fface66006bb58c4f746`
 
-So this package's `fill_pins.py` was re-run (the director's ruling (i)). The only lines that changed are those four
+and this package's own driver gained a comment, with no code change, where it creates each wrapper's out directory: the directory is fresh and job-owned, and the wrapper is its only writer. The director asked for this after read 3 (test: `test_the_out_dir_is_fresh_and_job_owned`):
+
+- `run_pilot.py`: `359e80a72331d9943711f19d1a6fe32f7debc6604d41f7dbad16b9602de46333` -> `108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c`
+
+So this package's `fill_pins.py` was re-run (the director's ruling (i)). The only lines that changed are those five
 rows of `pilot_login.sh`'s bound heredoc and `connect_pilot.sh`'s `SL_SHA`. The launcher is now
-`d19971feca2235456cf5db47955570af29a3f35ec7244bd34e845bb95c1cab0d`. The run's
+`f034889336506fffd743172339863476d34a9790a8d4b53bccce0ab631e901ef`. The run's
 receipts keep the shas it ran with. A second submit of this package is refused anyway (its PW exists). Members 5-7
 (limitation-resolver's wrappers) are re-piloted on the new `ens_capture.py` by the sibling package
 `../repilot-lr-20261209/`.

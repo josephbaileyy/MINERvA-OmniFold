@@ -122,6 +122,15 @@ SIDE_SUFFIX = ".union.npz"
 SCHEMA_SIDE = ec.SCHEMA_UNION
 
 
+def _unlink_quietly(p: Path) -> None:
+    """Remove p if present; a failure to remove it must not mask the error being raised (the STOP marker that
+    _write_product writes then fails the product in complete())."""
+    try:
+        Path(p).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def side_path(product: Path) -> Path:
     product = Path(product)
     stem = product.name[:-4] if product.name.endswith(".npz") else product.name
@@ -332,8 +341,13 @@ class UnionCapture:
         dest = side_path(product)
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.name + f".partial-{os.getpid()}")
-        written = ec.write_npz_x(tmp, out_arrays)       # refuses an existing partial
+        ours = True                                     # an existing partial is not this call's: never removed
         try:
+            try:
+                written = ec.write_npz_x(tmp, out_arrays)   # "xb": refuses an existing partial
+            except FileExistsError:
+                ours = False
+                raise
             # C-READBACK: the union controls and C-LINK run on the side file as read back, before it is renamed
             side_sha, side_back = ec.read_npz_hashed(tmp)
             if side_sha != written:
@@ -354,14 +368,21 @@ class UnionCapture:
             controls["link"] = {"product_identity_sha256": identity, "pass": True}
             if dest.exists():
                 raise ec.Refused(f"{dest.name} exists already: the out directory was not new")
+            # The out directory is new and this job is its only writer (no-clobber is not relied on; the published
+            # bytes are re-hashed below, and complete() fails any product with a STOP marker).
             os.replace(tmp, dest)
         except BaseException:
-            tmp.unlink(missing_ok=True)
+            if ours:
+                _unlink_quietly(tmp)
             raise
-        # the published bytes are the checked bytes (a change between the readback and the rename is refused)
-        if ec.sha256_file(dest) != side_sha:
-            dest.unlink(missing_ok=True)
-            raise ec.Refused(f"{dest.name}: the published side file is not the bytes the controls checked")
+        try:
+            # the published bytes are the checked bytes (a change between the readback and the rename is refused);
+            # any failure here, a hash that raises included, removes the published file
+            if ec.sha256_file(dest) != side_sha:
+                raise ec.Refused(f"{dest.name}: the published side file is not the bytes the controls checked")
+        except BaseException:
+            _unlink_quietly(dest)
+            raise
         rec = {"product": product.name, "product_sha256": product_sha, "product_identity_sha256": identity,
                "side": dest.name, "side_sha256": side_sha, "controls": controls, "n_result_rows": int(coords.shape[0]),
                "n_truth_rows": int(tc.shape[0]) if "union_xtrue" in out_arrays else None}

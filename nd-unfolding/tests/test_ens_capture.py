@@ -590,6 +590,67 @@ class UnionB(unittest.TestCase):
             self.run_one()
         self.side_dir_is_only_stop()
 
+    def test_a_hash_of_the_published_file_that_raises_removes_it(self):
+        """Read 3, finding 2: the re-hash after the rename is inside its own cleanup; a hash that raises leaves no
+        published side file, and the error is the one raised."""
+        real = ec.sha256_file
+
+        def boom(p):
+            if Path(p).name.endswith(cap.SIDE_SUFFIX):
+                raise PermissionError("unreadable")
+            return real(p)
+        with mock.patch.object(ec, "sha256_file", boom), self.assertRaises(PermissionError):
+            self.run_one()
+        self.side_dir_is_only_stop()
+
+    def test_an_unlink_failure_does_not_mask_the_refusal(self):
+        """Read 3, finding 2: with the published bytes changed and their removal failing, the refusal is still
+        raised, and the STOP marker is written (complete() then fails the product)."""
+        real_replace, real_unlink = os.replace, Path.unlink
+
+        def tamper(src, dst):
+            if cap.SIDE_SUFFIX + ".partial-" in str(src):
+                with open(src, "ab") as fh:
+                    fh.write(b"x")
+            return real_replace(src, dst)
+
+        def no_unlink(self_, *a, **k):
+            if self_.name.endswith(cap.SIDE_SUFFIX):
+                raise PermissionError("cannot remove")
+            return real_unlink(self_, *a, **k)
+        with mock.patch.object(cap.os, "replace", tamper), mock.patch.object(Path, "unlink", no_unlink), \
+                self.assertRaises(ec.Refused) as cm:
+            self.run_one()
+        self.assertIn("not the bytes the controls checked", str(cm.exception))
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertTrue(cap.stop_path(p).exists())
+        self.assertFalse(cap.complete(self.out, [p.name], {p.name: True}, "135")["pass"])
+
+    def test_a_write_that_fails_after_creating_the_partial_leaves_none(self):
+        """Read 3, finding 4: the partial write is inside the cleanup (a disk-full error after the exclusive create
+        removes the partial)."""
+        real = np.savez
+
+        def full(fh, **arrays):
+            if "union_xsec" in arrays:
+                fh.write(b"PK")
+                raise OSError(28, "No space left on device")
+            return real(fh, **arrays)
+        with mock.patch.object(ec.np, "savez", full), self.assertRaises(OSError):
+            self.run_one()
+        self.side_dir_is_only_stop()
+
+    def test_an_existing_partial_is_refused_and_kept(self):
+        """An existing partial of the same name is not this call's: the write refuses and does not remove it."""
+        p = self.out / "p_g18_toy_1.npz"
+        tmp = cap.side_path(p).with_name(cap.side_path(p).name + f".partial-{os.getpid()}")
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(b"someone else's")
+        with self.assertRaises(FileExistsError):
+            self.run_one()
+        self.assertEqual(tmp.read_bytes(), b"someone else's")
+        self.assertFalse(cap.side_path(p).exists())
+
     def test_saved_meta_must_be_the_meta_written(self):
         """Read 2, finding 2: a write that changes the side file's meta (and returns its true digest) is refused."""
         real = ec.write_npz_x
