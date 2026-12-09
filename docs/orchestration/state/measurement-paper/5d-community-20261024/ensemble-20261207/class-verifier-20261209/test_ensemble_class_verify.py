@@ -383,6 +383,32 @@ class MemberFailures(Base):
             self.assertIn(f"is also member(s) ['{other}']'s", rep["failed"][name])
         self.assertEqual(sorted(rep["members"]), ["lat_E2_b-_j-.npz"])
 
+    def test_delta_b1_a_rerun_of_another_member_under_this_name_fails_both(self):
+        """BLOCKER 1, by identity (run 4: V50 survived): member 0's product re-run (another slurm_job, so other
+        bytes, the same product identity), with its side file and column re-written (other bytes, the same links),
+        under member 1's names and with member 1's record regenerated. No digest is shared; the identity is."""
+        rels = {"product": "product/lat_E{}_b-_j-.npz", "side": "product/ensemble-union/lat_E{}_b-_j-.union.npz",
+                "column": "product/ensemble-columns/lat_E{}_b-_j-.w.npz"}
+        rows = [dict(r) for r in self.f.rows]
+        digest = {}
+        for key, rel in rels.items():
+            arrays = dict(common.read_npz_hashed(self.out(0) / rel.format(0))[1])
+            meta = json.loads(str(arrays["meta"]))
+            meta["slurm_job" if key == "product" else "rewritten"] = "2000"
+            arrays["meta"] = data.meta_array(meta)
+            q = self.out(1) / rel.format(1)
+            q.unlink()
+            rows[1][f"{key}_sha256"] = digest[rel.format(1)] = common.write_npz_x(q, arrays)
+            self.assertNotEqual(digest[rel.format(1)], rows[0][f"{key}_sha256"])
+        self.f.rows = rows
+        run0 = json.loads((self.out(0) / "run.json").read_text())
+        self._rewrite_run(1, digest=digest, product_sha256=digest[rels["product"].format(1)],
+                          product_identity_sha256=run0["product_identity_sha256"])
+        rep = self.verify_here()
+        for name, other in (("lat_E0_b-_j-.npz", "lat_E1_b-_j-.npz"), ("lat_E1_b-_j-.npz", "lat_E0_b-_j-.npz")):
+            self.assertIn(f"its product_identity_sha256 is also member(s) ['{other}']'s", rep["failed"][name])
+        self.assertEqual(sorted(rep["members"]), ["lat_E2_b-_j-.npz"])
+
     def test_delta_b1_an_a_run_of_another_members_reference_fails(self):
         """BLOCKER 1, (A): the run record's C-BIND reference must be the member's roster reference."""
         ref0 = json.loads((self.out(0) / "run.json").read_text())["reference_sha256"]
