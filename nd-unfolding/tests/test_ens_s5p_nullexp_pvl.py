@@ -29,14 +29,19 @@ import test_ens_capture as tc  # noqa: E402
 # tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
 # (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
 _UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+# The wrappers read the --npz's normalization before the writer; these suites' --npz paths are argv strings, not
+# files. The read itself, and its binding, are tested in test_ens_capture and test_ens_capture_refree.
+_NO_NPZ = mock.patch.object(cap, "normalization", lambda npz, mode: tc.NORM)
 
 
 def setUpModule():
     _UNBOUND.start()
+    _NO_NPZ.start()
 
 
 def tearDownModule():
     _UNBOUND.stop()
+    _NO_NPZ.stop()
 
 
 # ---------------------------------------------------------------------------------------------- s5p_nullexp
@@ -69,7 +74,7 @@ def nullexp_mods(displace_true_xsec=False):
             x_true = s5n.true_xsec(inputs, np.ones(r.size, bool), r)                     # via build_pseudo
             xs, _ = s5c.unfold(inputs, "deterministic", 42, 1, 5)                        # via unfold_one
             st |= s5n.write_product(t, {"xsec_flat": np.asarray(xs).ravel(), "xtrue_flat": np.asarray(x_true).ravel()},
-                                    {"schema": "s5p-null-experiment/1", "alternative": None,
+                                    {"schema": "s5p-null-experiment/1", "alternative": None, "input_npz_sha256": tc.NPZ_SHA,
                                      "hypothesis": {"path": a.hypothesis, "sha256": "ab"}})
         return st
     return {"writer": types.SimpleNamespace(main=main), "s5n_pseudo": s5n, "s5c_unfold": s5c,
@@ -215,7 +220,7 @@ def pvl_mods(two_loops=False):
         arrays = {"xsec_flat": np.asarray(xs).ravel(), "shape": np.array(xs.shape)}
         if x_true is not None:
             arrays["xtrue_flat"] = np.asarray(x_true).ravel()
-        return s5n.write_product(Path(a.out), arrays, {"schema": "pvl-unfold/1", "ratio_file": a.ratio,
+        return s5n.write_product(Path(a.out), arrays, {"schema": "pvl-unfold/1", "ratio_file": a.ratio, "input_npz_sha256": tc.NPZ_SHA,
                                                        "ratio_sha256": "cd"})
     w.main = main
     return {"writer": w, "pvl_lib": L, "s5n_pseudo": s5n, "s5c_unfold": s5c, "flat_index": tc.flat_index}
