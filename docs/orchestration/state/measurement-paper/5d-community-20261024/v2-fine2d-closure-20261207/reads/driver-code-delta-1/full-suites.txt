@@ -1,0 +1,11 @@
+........................................................................ [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 93%]
+...............                                                          [100%]
+=============================== warnings summary ===============================
+tests/test_v2_f2d_grade.py::Coverage::test_matrix_report
+  /Users/josephbailey/v2-f2d-driver-wt/nd-unfolding/v2_f2d_grade.py:259: RuntimeWarning: invalid value encountered in sqrt
+    sd = np.sqrt(np.diag(C))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+231 passed, 1 warning in 37.63s

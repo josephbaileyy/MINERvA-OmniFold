@@ -1,0 +1,4 @@
+local gates passed: P job, 28 binding files at their shas, M 5d1499bda6bc182eb9a969a372c4bdda6076fcc3, ack ACK-COV2D-EAV139UCF-20261209T095321Z, GO EAV139UCF-ec5e0eab
+power: AC
+cert: 66109 s left
+eav139_u1c fetch OK: 2026-12-09T09:53:43Z to 2026-12-09T09:54:32Z
