@@ -936,6 +936,13 @@ class TestReadA1R1(unittest.TestCase):
             self.assertIn("related to a protected path", out, st)
             self.assertEqual(r.prot.read_bytes(), b"protected")
 
+    def test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd(self):
+        r = Rig()
+        st = {"name": "c", "kind": "cnull", "npz": os.path.relpath(r.prot, os.getcwd()), "expect_sha256": "0" * 64}
+        rc, out = self.said(lambda: r.run([r.verify_step(), st]))
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("related to a protected path", out)
+
     def test_b1_a_protected_env_value_refuses(self):
         r = Rig()
         cfg = dict(r.cfg([r.verify_step()]), env={"X": f"a:{r.prot}"})

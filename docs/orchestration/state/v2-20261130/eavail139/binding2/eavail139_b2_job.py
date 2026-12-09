@@ -114,12 +114,13 @@ def related(p, q):
 
 
 def path_forms(w, cwd=None):
-    """B1 (read b2-a1-r1): the lexical and resolved forms of a path word; a relative word resolves against cwd."""
+    """B1 (read b2-a1-r1): the lexical and resolved forms of a path word; a relative word resolves against cwd (a tool
+    step's tool_cwd), else against the driver's own working directory, where an open of it would land."""
     if not isinstance(w, str) or not w:
         return []
     if not os.path.isabs(w):
         if not (isinstance(cwd, str) and os.path.isabs(cwd)):
-            return []
+            cwd = os.getcwd()
         w = os.path.join(cwd, w)
     return sorted({os.path.normpath(w), os.path.realpath(w)})
 
