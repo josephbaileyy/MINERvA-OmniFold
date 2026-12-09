@@ -96,7 +96,8 @@ FAMILIES='rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoi
 # a dependency (no EligibleTime), so a registered afterany/afterok job had no row and every window refused. When REG is
 # non-empty, a second read-only query, sacct -X -n -P -j <REG ids> (no -S/-E: Slurm's -j default range), lists the
 # registry ids. Its rows are merged ONLY for JobIDs absent from the window listing (traced as "from -j: <row>") and
-# are classified exactly as window rows (exempt by an exact pair, else unended refuses, malformed refuses). A pair with
+# are classified exactly as window rows (exempt by an exact pair, else unended refuses, malformed refuses). A JobID in
+# both listings whose -j row differs (name or state moved between the queries) refuses; a retry settles it. A pair with
 # no row in EITHER query still refuses; the closed world and the "exactly one exempt row per pair" rule are unchanged.
 EXEMPT_NAMES='ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'
 EXEMPT_PAIRS=''
@@ -155,8 +156,8 @@ v=$( { printf '%s\n' "$s"; [ -z "$REG" ] || printf '%s\n' "$sj"; } | awk -F'|' -
           for (k = 1; k <= np; k++) { split(P[k], q, ":"); xid[k] = q[1]; xname[k] = q[2] } }
   /^$/ { next }
   NF != 3 || $1 !~ /^[0-9]+([_+].*)?$/ { print "malformed: " $0; bad = 1; next }
-  NR <= nw { seen[$1] = 1 }
-  NR > nw && ($1 in seen) { next }
+  NR <= nw { seen[$1] = 1; wrow[$1] = $0 }
+  NR > nw && ($1 in seen) { if ($0 != wrow[$1]) { print "differs between the two queries: " wrow[$1] " / " $0; bad = 1 }; next }
   NR > nw { j++; print "from -j: " $0 }
   { n++
     e = 0

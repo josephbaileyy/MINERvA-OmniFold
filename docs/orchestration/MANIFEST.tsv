@@ -1042,6 +1042,8 @@ docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/rev11-r4/S
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/rev11-r4/agy-prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/rev11-r4/agy-report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/rev11-r4/prompt.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/rev111/PROMPT.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/reads/rev111/codex-school-report.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/receipts/guard-status-20261209T094144Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/run-mutants.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/shas-at-campaign.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes

@@ -453,6 +453,16 @@ REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|COMPLETED\n' SACCT_J_OUT='629278
 has_ r111_j_terminal 'sacct exempt: 62927882|enspilotcs_repeat|COMPLETED'
 SACCT_OUT='' SACCT_J_OUT='62927882|enspilotcs_repeat|PENDING\n' case_ r111_no_registry_no_j 0
 if /usr/bin/grep -q -- ' -j ' "$T_LOG"; then echo "FAIL r111 -j called without a registry"; fail=1; else echo "ok   r111 no -j call without a registry"; fi
+# After the codex-school read (2026-12-09): a JobID in both listings whose rows differ refuses; a malformed or extra -j
+# row refuses even when the window already supplies every pair.
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|COMPLETED\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' case_ r111_state_differs 3
+has_ r111_state_differs 'sacct differs between the two queries: 62927882|enspilotcs_repeat|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n62927882|other|COMPLETED\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' case_ r111_name_differs 3
+has_ r111_name_differs 'sacct differs between the two queries: 62927882|other|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat\n' case_ r111_j_malformed_pairs_present 3
+has_ r111_j_malformed_pairs_present 'sacct malformed: 62927882|enspilotcs_repeat'
+REG_ARG='62927882:enspilotcs_repeat' SACCT_OUT='' SACCT_J_OUT='62927882|enspilotcs_repeat|PENDING\n62927882|other|PENDING\n' case_ r111_j_extra_name_pair_present 3
+has_ r111_j_extra_name_pair_present 'sacct unended: 62927882|other|PENDING'
 if [ -s "$T_SQ" ]; then echo "FAIL squeue was called"; fail=1; else echo "ok   squeue never called"; fi
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "SOME FAILED"
 exit "$fail"
