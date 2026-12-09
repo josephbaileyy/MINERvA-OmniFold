@@ -246,14 +246,17 @@ sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" "
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; cat > $ROOT/binding-files.sha256\"" \
       < "$OUT/binding-files.sha256" > "$OUT/put-files.txt" 2>&1 || refuse 6 "writing binding-files.sha256 failed"
   # read b2-a1-r2 (B1 PARTLY): the login sha256sum below reads every code path, so each must be a literal file under
-  # ROOT/deploy (our fresh clone) and unrelated to every protected path, checked here on the laptop first
+  # ROOT/deploy (our fresh clone) and unrelated to every protected path, checked here on the laptop first.
+  # cov2d (fence review of the read-2 delta, 2026-12-09): sha256sum follows a symlink at any component, and git tracks
+  # symlinks, so every path it reads in the clone (the binding files and the code list) must be a regular blob in M
+  # (mode 100644 or 100755) in the laptop checkout at M; a path below a symlinked directory is not in the tree at all
   CODE=$(cd "$R" && python3 -I -B -c '
-import json, sys
-root, pl = sys.argv[1], sys.argv[2]
+import json, subprocess, sys
+root, pl, repo, m, files = sys.argv[1:6]
 prot = [x.split("#", 1)[0].strip() for x in open(pl)]
 prot = [x for x in prot if x]
 code = {}
-for f in sys.argv[3:]:
+for f in sys.argv[6:]:
     c = json.load(open(f)); code.update(c["code"])
 dep = root + "/deploy/"
 rel = lambda p, q: p == q or p.startswith(q.rstrip("/") + "/") or q.startswith(p.rstrip("/") + "/")
@@ -261,8 +264,19 @@ bad = [p for p in code if not p.startswith(dep) or any(x in ("", ".", "..") for 
        or any(ch in p for ch in "*?[ \t\n;|&$`\x22\x27\x5c") or any(rel(p, q) for q in prot)]
 if bad or not code:
     sys.exit("code path(s) not literal files under ROOT/deploy, or related to a protected path: %r" % bad)
-print(" ".join(sorted(code)))' "$ROOT" "$B/protected-list.txt" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
-      || refuse 3 "the code list"
+reads = [l.split()[1] for l in files.splitlines() if len(l.split()) == 2] + [p[len(dep):] for p in code]
+notreg = []
+for p in reads:
+    got = subprocess.run(["git", "--literal-pathspecs", "-C", repo, "ls-tree", "--full-tree", "-r", "-z", m, "--", p],
+                         capture_output=True, check=True).stdout.split(b"\0")
+    got = [x for x in got if x]
+    meta, _, name = got[0].partition(b"\t") if len(got) == 1 else (b"", b"", b"")
+    if name != p.encode() or meta.split(b" ")[:2] not in ([b"100644", b"blob"], [b"100755", b"blob"]):
+        notreg.append(p)
+if notreg or not reads:
+    sys.exit("path(s) the login sha256sum reads are not regular files in M (a symlink at or above them?): %r" % notreg)
+print(" ".join(sorted(code)))' "$ROOT" "$B/protected-list.txt" "$R" "$M" "$FILES_SHA" \
+      $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the code list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -e; cd $ROOT/deploy; sha256sum $(printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { printf "%s ", $2 }') $CODE $ROOT/$NAME.sbatch\"" \
       < /dev/null > "$OUT/remote-sha.txt" 2>&1 || refuse 6 "the remote sha256 failed; see remote-sha.txt"
   (cd "$R" && python3 -I -B -c '

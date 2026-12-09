@@ -59,7 +59,9 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            "fill": ("fill_connect_b2.py", "test_fill_b2.py"),
            "make": ("make_config_b2.py", "test_fill_b2.py"),
            # MAJOR 4 (read b2-a1-r1): the generated plan, run end to end by the driver's suite
-           "makejob": ("make_config_b2.py", "test_eavail139_b2_job.py")}
+           "makejob": ("make_config_b2.py", "test_eavail139_b2_job.py"),
+           # cov2d (2026-12-09): the connect template's code-list gate, run from the template text by a fast suite
+           "connect": ("eavail139_b2_connect.template.sh", "test_connect_code_b2.py")}
 SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -247,6 +249,13 @@ MUTANTS = [
     ('fill', 'R2_FILL_PILOT_SUMS_UNCHECKED', '    if sums.get("protected-end.json") != hashlib.sha256(pe_raw).hexdigest():', '    if False:', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
     ('fill', 'R2_FILL_PILOT_ROWS_UNCOMPARED', '            and pe.get("after") == pe.get("before")):', '            and True):', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
     ('fill', 'R2_FILL_CONFIG_READ_TWICE', '    parsed = {n: json.loads(raw[n]) for n in configs}', '    parsed = {n: json.load(open(os.path.join(bdir, n))) for n in configs}', 'test_the_fill_reads_each_config_once'),
+    ('job', 'R2_PSCRATCH_ROOT_RESOLVED', 'if not under(ns, cfg["pscratch_root"]):', 'if not under(ns, os.path.realpath(cfg["pscratch_root"])):', 'test_r2_pscratch_root_is_never_resolved_opened_or_listed'),
+    ('job', 'R2_PSCRATCH_ROOT_SCANNED', 'if k not in ("protected", "steps", "pscratch_root")', 'if k not in ("protected", "steps")', 'test_r2_pscratch_root_is_never_resolved_opened_or_listed'),
+    ('connect', 'R2C_SUM_PATH_NOT_REGULAR_UNCHECKED', 'if notreg or not reads:\n', 'if False:\n', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
+    ('connect', 'R2C_BINDING_FILES_UNCHECKED', 'reads = [l.split()[1] for l in files.splitlines() if len(l.split()) == 2] + [p[len(dep):] for p in code]', 'reads = [p[len(dep):] for p in code]', 'test_the_binding_files_are_held_to_the_same_rule'),
+    ('connect', 'R2C_SYMLINK_MODE_ACCEPTED', '([b"100644", b"blob"], [b"100755", b"blob"])', '([b"100644", b"blob"], [b"100755", b"blob"], [b"120000", b"blob"])', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
+    ('connect', 'R2C_TREE_NAME_UNCOMPARED', 'if name != p.encode() or meta', 'if meta', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
+    ('connect', 'R2C_CODE_PROTECTED_UNCHECKED', ' or any(rel(p, q) for q in prot)]', ']', 'test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 
@@ -311,7 +320,10 @@ def main(argv=None):
             else:
                 mt = text.replace(old, new, 1)
                 try:
-                    compile(mt, src, "exec")
+                    if src.endswith(".py"):
+                        compile(mt, src, "exec")
+                    elif subprocess.run(["bash", "-n"], input=mt, text=True, capture_output=True).returncode:
+                        raise SyntaxError("bash -n refused it")
                 except SyntaxError as e:
                     v, why = "INVALID", f"does not compile: {e}"
                 else:

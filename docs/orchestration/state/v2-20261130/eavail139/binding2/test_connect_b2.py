@@ -496,33 +496,6 @@ class TestSubmit(RigCase):
         self.assertEqual(rc, 0, out)
         self.assertEqual(par, "3\n")
 
-    def test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected(self):
-        """read b2-a1-r2 (B1 PARTLY): the login sha256sum reads every code path, so the laptop refuses any that is not a
-        literal file under ROOT/deploy or is related to a protected path; the template's own snippet is run"""
-        lines = (HERE / "eavail139_b2_connect.template.sh").read_text().splitlines()
-        i = next(k for k, l in enumerate(lines) if l.startswith("  CODE=$(cd \"$R\" && python3 -I -B -c '")) + 1
-        j = next(k for k, l in enumerate(lines) if k > i and l.startswith('print(" ".join(sorted(code)))'))
-        code = "\n".join(lines[i:j] + ['print(" ".join(sorted(code)))'])
-        td = tempfile.TemporaryDirectory(); self.addCleanup(td.cleanup)
-        pl = Path(td.name) / "pl.txt"
-        pl.write_text("# list\n/r/deploy/prot/p.py\n/r/other/x.npz\n")
-
-        def run(keys):
-            c = Path(td.name) / "c.json"
-            c.write_text(json.dumps({"code": {k: "0" * 64 for k in keys}}))
-            p = subprocess.run([sys.executable, "-I", "-B", "-c", code, "/r", str(pl), str(c)], capture_output=True,
-                               text=True)
-            return p.returncode, p.stdout + p.stderr
-        rc, out = run(["/r/deploy/nd-unfolding/a.py", "/r/deploy/b/c.py"])
-        self.assertEqual((rc, out.strip()), (0, "/r/deploy/b/c.py /r/deploy/nd-unfolding/a.py"))
-        for bad in ("/elsewhere/a.py", "/r/deploy/../other/x.npz", "/r/deploy/./a.py", "/r/deploy//a.py",
-                    "/r/deploy/a b.py", "/r/deploy/a;b.py", "/r/deploy/*.py", "/r/deploy/prot/p.py", "/r/deploy/prot",
-                    "/r/deployx/a.py"):
-            rc, out = run(["/r/deploy/ok.py", bad])
-            self.assertNotEqual(rc, 0, bad)
-            self.assertIn("not literal files under ROOT/deploy", out, bad)
-        self.assertNotEqual(run([])[0], 0)
-
     def test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone(self):
         """MAJOR 4 (read b2-a1-r1): at 0.01 TiB the grid is coarser than KEEP_BYTES (3.1 GB) and DEPLOY_BYTES (2.0 GB),
         so a dropped term could leave every case unchanged. With used printed to 4 decimals (the recorded row, used

@@ -1000,6 +1000,10 @@ def main(argv=None, env=None, host=None):
             vis = atime_visibility(rows, t_start_ns)
             rec_end = {"utc": utc(), "complete": True, "changed": changed, "before": rows, "after": after,
                        "atime_visibility": vis,
+                       # cov2d (2026-12-09): the flags behind read_visible are this host's mount lines only; GPFS's
+                       # own atime setting (mmlsfs -S) also governs atime and is not read here
+                       "atime_flags_source": f"/proc/self/mountinfo on {socket.gethostname()} at the end of the job "
+                                             f"(Linux mount options only; not GPFS mmlsfs -S)",
                        "not_visible": sorted(p for p, v in vis.items() if v.get("read_visible") is not True)}
             try:
                 write_new(os.path.join(cfg["out"], "protected-end.json"), json.dumps(rec_end, indent=1) + "\n")

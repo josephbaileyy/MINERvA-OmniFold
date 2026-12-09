@@ -468,8 +468,12 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
   options for each protected path, and those, not this record, decide `read_visible`. Under relatime a read moves the atime
   only if it was not later than both mtime and ctime, or is at least 24 h old. So the end snapshot can miss a read
   of a recently read file. For each protected path, the record also holds its mount's type and options from
-  `/proc/self/mountinfo` and `read_visible` (noatime: false; strictatime: true; relatime: the rule above; no mount
-  row: null), and `not_visible` lists the paths where a read would not have shown. The pre-flight scan and the
+  `/proc/self/mountinfo` and `read_visible`. It is false for noatime, and for nodiratime on a directory. It is true
+  for strictatime, or when relatime is not shown. Under relatime it follows the rule above, and it is null when there
+  is no mount row. `not_visible` lists the paths where a read would not have shown, and `atime_flags_source` names the
+  flags' source: the job host's own mountinfo at the end of the job. On GPFS the filesystem's own atime setting
+  (`mmlsfs -S`) also governs atime, and the job does not read it, so `read_visible` is a claim about the mount line
+  only (cov2d, 2026-12-09). The pre-flight scan and the
   receipt checks are the controls for those paths. The atime is a second line of evidence, not the fence.
 - **The scan's word rules (cov2d's re-check, 1a and 1b).** A protected path inside a word is a hit unless the next
   character continues a file name (`A-Za-z0-9._+~-`), so `Q?query`, `Q#member` and `Q)` refuse while `Q.bak` is
@@ -498,7 +502,13 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
     A read of a named child never moves its directory's atime, so for directory rows the end snapshot is not
     evidence of such a read.
   - The connect refuses, on the laptop, any code path that is not a literal file under `ROOT/deploy` or that is
-    related to a protected path, because the login `sha256sum` reads every code path.
+    related to a protected path, because the login `sha256sum` reads every code path. `sha256sum` follows a symlink
+    at any component, and git tracks symlinks, so every path it reads (the binding files and the code list) must
+    also be a regular blob in M (mode 100644 or 100755) in the laptop checkout at M. A path below a symlinked
+    directory is not in M's tree, so it refuses too (cov2d's fence review of this delta, 2026-12-09).
+  - pscratch_root is the one config string the pre-flight scan leaves out, because it is compared lexically and
+    nothing else. A test records every resolve, stat, open and listing of it during a whole run, and requires that
+    there are none (cov2d, 2026-12-09).
   - The fill reads each config once, and the bytes it pins are the bytes it validated.
 - **Residual, accepted by cov2d (Q3, no control):** an ancestor directory of a CFS omnifile redirected between the
   patch tool's two path snapshots and restored before the second. Both snapshots then show the verified file while

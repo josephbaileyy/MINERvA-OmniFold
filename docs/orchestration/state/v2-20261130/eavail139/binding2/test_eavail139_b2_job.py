@@ -12,6 +12,7 @@ import io
 import contextlib
 import os
 import platform
+import socket
 import sys
 import tempfile
 import textwrap
@@ -1102,6 +1103,7 @@ class TestReadA1R1(unittest.TestCase):
         self.assertTrue(rec["complete"])
         self.assertEqual([x["path"] for x in rec["before"]], [x["path"] for x in rec["after"]])
         self.assertIn(str(r.prot), rec["atime_visibility"])
+        self.assertIn(f"/proc/self/mountinfo on {socket.gethostname()}", rec["atime_flags_source"])
         self.assertIn("protected-end.json", (r.ns / "out" / "SHA256SUMS").read_text())
 
     def test_b1_a_atime_visibility_follows_the_mount_mode(self):
@@ -1628,6 +1630,37 @@ class TestReadA1R2(unittest.TestCase):
                 {"path": "/s/a", "type": "file", "atime_ns": t0 - 10, "mtime_ns": 5, "ctime_ns": 5}]
         v = job.atime_visibility(rows, t0, mounts)
         self.assertEqual({p: x["read_visible"] for p, x in v.items()}, {"/d/dir": False, "/d/file": True, "/s/a": True})
+
+    def test_r2_pscratch_root_is_never_resolved_opened_or_listed(self):
+        """cov2d (fence review of the read-2 delta, 2026-12-09): pscratch_root is left out of the config scan ONLY
+        because it is compared lexically; a whole run records every resolve, stat, open and listing of that path
+        itself (an lstat is left out: realpath of any path under the root lstats each ancestor)"""
+        import builtins
+        import glob as glob_mod
+        r = Rig()
+        root = os.path.normpath(str(r.root))
+        calls, saved = [], []
+        targets = [(os.path, "realpath"), (os.path, "abspath"), (os, "stat"), (os, "open"), (builtins, "open"),
+                   (os, "listdir"), (os, "scandir"), (os, "walk"), (os, "fwalk"), (glob_mod, "glob"),
+                   (glob_mod, "iglob"), (os.path, "exists"), (os.path, "isdir"), (os, "access")]
+        for mod, name in targets:
+            f = getattr(mod, name)
+            saved.append((mod, name, f))
+
+            def rec(*a, _n=name, _f=f, **k):
+                if a and isinstance(a[0], (str, bytes, os.PathLike)) and \
+                        os.path.normpath(os.fsdecode(a[0])) == root:
+                    calls.append(_n)
+                return _f(*a, **k)
+            setattr(mod, name, rec)
+        try:
+            rc = r.run(input_steps(r))
+        finally:
+            while saved:
+                mod, name, f = saved.pop()
+                setattr(mod, name, f)
+        self.assertEqual(rc, 0, r.stop())
+        self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":
