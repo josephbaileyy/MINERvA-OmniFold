@@ -126,6 +126,24 @@ class Generator(unittest.TestCase):
         self.refuses("does not verify a CFS copy",
                      {mlt.STAGE_JSON: lambda t: t.replace('"atime_moved": false', '"atime_moved": true')})
 
+    def test_latunf_line_refuses(self):
+        self.refuses("fixed operands", {mlt.S3_UNF: lambda t: t.replace("\t--iters\t5\t", "\t--iters\t4\t", 1)})
+        self.refuses("does not unfold that endpoint's dump", {mlt.S3_UNF: lambda t: t.replace(
+            "/lateral/lat_BeamAngleX_0.npz\t", "/lateral/lat_BeamAngleX_1.npz\t", 1)})
+
+    def test_copy_log_refuses(self):
+        self.refuses("does not record the destination sha256 match",
+                     {f"{mlt.COPY}/copy.log": lambda t: t.replace("SHA256 MATCH: 10 active + 2 npz", "SHA256 MISMATCH")})
+
+    def test_roster_row_refuses(self):
+        new = mlt.show(REPO, COMMIT, mlt.ROSTER).replace("laterals\t", "lateral\t", 1)
+        old_sha = mlt.ROSTER_SHA
+        mlt.ROSTER_SHA = sha(new.encode())
+        try:
+            self.refuses("not exactly one `laterals` row", {mlt.ROSTER: lambda t: new})
+        finally:
+            mlt.ROSTER_SHA = old_sha
+
     def test_receipt_row_refuses(self):
         self.refuses("no single RECEIPT row", {mlt.RECEIPT: lambda t: t.replace(mlt.CV_SHA, "3" * 64)})
 
@@ -230,13 +248,15 @@ o = dict(zip(rest[0::2], rest[1::2]))
 npz = hashlib.sha256(open(o["--npz"], "rb").read()).hexdigest()
 assert npz == o["--expect-npz-sha256"], "signal pin"
 if a.make_table:
+    if os.environ.get("FAKE_TABLE_FAIL") == o["--tag"][4:]:
+        sys.exit(1)
     with open(a.table, "xb") as fh:
         fh.write(b"TABLE:" + npz.encode())
     sys.exit(0)
 tag = o["--tag"]
 ep = tag[4:]
 os.makedirs(a.out)
-rec = {"node": os.environ.get("SLURMD_NODENAME"), "controls": {}}
+rec = {"node": os.environ.get("FAKE_WRAP_NODE") or os.environ.get("SLURMD_NODENAME"), "controls": {}}
 if os.environ.get("FAKE_WRAP_STOP") == ep:
     rec.update(verdict="STOP", error="C-BIND: rerun does not reproduce the reference")
     json.dump(rec, open(os.path.join(a.out, "STOP.json"), "x"))
@@ -247,7 +267,8 @@ if os.environ.get("FAKE_WRAP_BADPIN") == ep:
     changes["bkg_dump_sha256"]["remade"] = "7" * 64
 if os.environ.get("FAKE_WRAP_EXTRA") == ep:
     changes["code_sha256"] = {"saved": "x", "remade": "y"}
-rec.update(verdict="PASS", controls={"C-BIND": {"pass": True, "captured_equals_remade": True,
+rec.update(verdict="FAIL" if os.environ.get("FAKE_WRAP_FAILV") == ep else "PASS",
+           controls={"C-BIND": {"pass": os.environ.get("FAKE_WRAP_BINDFAIL") != ep, "captured_equals_remade": True,
                                                "lateral_pin_changes": changes}})
 prod = os.path.join(a.out, "product")
 os.makedirs(os.path.join(prod, "ensemble-columns"))
@@ -255,6 +276,8 @@ os.makedirs(os.path.join(prod, "ensemble-union"))
 seed = int(hashlib.sha256(open(a.table, "rb").read()).hexdigest()[:8], 16)
 x = np.random.default_rng(seed).random(16)
 meta = {"slurm_job": os.environ.get("SLURM_JOB_ID"), "seconds_unfold": 1.0, "tag": tag}
+if os.environ.get("FAKE_NONDET_PRODUCT") == ep and os.environ.get("SLURM_JOB_ID") == "202":
+    meta["tag"] = tag + "~"                                   # not a per-run field: check_rerun must refuse it
 with open(os.path.join(prod, f"{tag}_b-_j-.npz"), "xb") as fh:
     np.savez(fh, xsec_flat=x, shape=np.array([16]), meta=np.array(json.dumps(meta)))
 nondet = os.environ.get("FAKE_NONDET") == ep and os.environ.get("SLURM_JOB_ID") == "202"
@@ -263,6 +286,16 @@ with open(os.path.join(prod, "ensemble-columns", f"{tag}.w.npz"), "xb") as fh:
 with open(os.path.join(prod, "ensemble-union", f"{tag}.union.npz"), "xb") as fh:
     fh.write(b"UNI:" + x.tobytes())
 json.dump(rec, open(os.path.join(a.out, "run.json"), "x"))
+sys.exit(3 if os.environ.get("FAKE_WRAP_RC") == ep else 0)
+'''
+
+#: an srun that runs the step and always exits 0: the driver must still read each step's own record
+FAKE_SRUN_RC0 = r'''import subprocess, sys
+a = sys.argv[1:]
+if a[:1] == ["--job-name"]:
+    a = a[2:]
+subprocess.run(a)
+sys.exit(0)
 '''
 
 
@@ -312,10 +345,10 @@ class World:
         self.tpath.write_bytes(raw)
         self.spec = f"{self.tpath}:{sha(raw)}"
 
-    def run(self, *args, node="nid001", job="101", **env):
+    def run(self, *args, node="nid001", job="101", srun_dump="[]", **env):
         e = dict(os.environ, SLURMD_NODENAME=node, SLURM_JOB_ID=job, **env)
         argv = [sys.executable, "-I", "-B", str(HERE / "run_latredump.py"), *args, "--wrapper", str(self.W),
-                "--producer", str(self.P), "--table", self.spec, "--srun-dump-json", "[]", "--srun-gpu-json", "[]"]
+                "--producer", str(self.P), "--table", self.spec, "--srun-dump-json", srun_dump, "--srun-gpu-json", "[]"]
         return subprocess.run(argv, capture_output=True, text=True, env=e, timeout=300)
 
     def dump(self, **env):
@@ -350,6 +383,7 @@ class Driver(unittest.TestCase):
         good = copy.deepcopy(w.table)
         cases = [
             (lambda t: t["endpoints"].pop(), "the ten of §8"),
+            (lambda t: t["endpoints"].__setitem__(slice(0, 2), t["endpoints"][1::-1]), "in order"),
             (lambda t: t["dumper"].update(sha256="0" * 64), "s5p_input_dumps.py is not"),
             (lambda t: t["code_sha256"].update({"nd-unfolding/s5p_numerics.py": "0" * 64}), "s5p_numerics.py"),
             (lambda t: t["endpoints"][2]["reference"].update(sha256="0" * 64), "reference"),
@@ -369,6 +403,18 @@ class Driver(unittest.TestCase):
             r = w.run("--pass", "preflight")
             self.assertEqual(r.returncode, 2, needle + r.stdout + r.stderr)
             self.assertIn(needle, r.stderr)
+        fence = w.W / good["fence"]["path"]
+        orig = fence.read_bytes()
+        cfg = json.loads(orig)
+        cfg["cov2d_protected_paths"].pop()
+        fence.write_bytes(json.dumps(cfg).encode())
+        w.table = copy.deepcopy(good)
+        w.table["fence"]["sha256"] = sha(fence.read_bytes())
+        w.write_table()
+        r = w.run("--pass", "preflight")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("not 36", r.stderr)
+        fence.write_bytes(orig)
         w.table = good
         w.write_table()
         r = w.run("--pass", "preflight")
@@ -436,6 +482,16 @@ class Driver(unittest.TestCase):
             self.assertFalse(rec["pass_all"])
             self.assertTrue(all(rec["endpoints"][x]["test_i"]["pass"] for x in rl.ENDPOINTS if x != e), env)
 
+    def test_dump_pass_reads_each_record_not_only_the_step_rc(self):
+        srun = self.d / "srun_rc0.py"
+        srun.write_text(FAKE_SRUN_RC0)
+        r = self.w.dump(srun_dump=json.dumps([sys.executable, str(srun)]), FAKE_DUMP_FAIL="BeamAngleY_1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        rec = json.loads((self.d / "dump/dump-run.json").read_text())
+        row = rec["endpoints"]["BeamAngleY_1"]
+        self.assertEqual((row["step"]["rc"], row["verdict"]), (0, "FAIL"))
+        self.assertFalse(rec["pass_all"])
+
     def test_main_refusals_and_test_iv(self):
         self.assertEqual(self.w.dump().returncode, 0)
         dump = self.d / "dump/dumps/lat_BeamAngleY_0_bkg.npz"
@@ -447,13 +503,27 @@ class Driver(unittest.TestCase):
         dump.write_bytes(orig)
         for env, e in (({"FAKE_WRAP_STOP": "BeamAngleX_1"}, "BeamAngleX_1"),
                        ({"FAKE_WRAP_BADPIN": "MuonResolution_0"}, "MuonResolution_0"),
-                       ({"FAKE_WRAP_EXTRA": "Muon_Energy_MINERvA_1"}, "Muon_Energy_MINERvA_1")):
+                       ({"FAKE_WRAP_EXTRA": "Muon_Energy_MINERvA_1"}, "Muon_Energy_MINERvA_1"),
+                       ({"FAKE_WRAP_BINDFAIL": "BeamAngleY_0"}, "BeamAngleY_0"),
+                       ({"FAKE_WRAP_FAILV": "Muon_Energy_MINOS_1"}, "Muon_Energy_MINOS_1")):
             shutil.rmtree(self.d / "main", ignore_errors=True)
             r = self.w.main(**env)
             self.assertEqual(r.returncode, 3, env)
             rec = json.loads((self.d / "main/main-run.json").read_text())
             self.assertFalse(rec["endpoints"][e]["test_iv"]["pass"], env)
             self.assertTrue(all(rec["endpoints"][x]["test_iv"]["pass"] for x in rl.ENDPOINTS if x != e), env)
+        shutil.rmtree(self.d / "main")
+        r = self.w.main(FAKE_TABLE_FAIL="BeamAngleY_1")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("a table step failed", r.stderr)
+        self.assertEqual(json.loads((self.d / "main/main-run.json").read_text())["error"], "a table step failed")
+        shutil.rmtree(self.d / "main")
+        r = self.w.main(FAKE_WRAP_RC="BeamAngleX_0")                # a PASS record from a step that exited 3
+        self.assertEqual(r.returncode, 3)
+        rec = json.loads((self.d / "main/main-run.json").read_text())
+        self.assertEqual(rec["endpoints"]["BeamAngleX_0"]["step"]["rc"], 3)
+        self.assertTrue(rec["endpoints"]["BeamAngleX_0"]["test_iv"]["pass"])
+        self.assertFalse(rec["pass_all"])
         r = self.w.main()
         self.assertEqual(r.returncode, 2)                           # an existing root is never reused
         self.assertIn("never reused", r.stderr)
@@ -483,6 +553,21 @@ class Driver(unittest.TestCase):
         self.assertFalse(rep["pass"])
         self.assertIn("bytes differ", rep["endpoints"]["Muon_Energy_MINOS_1"]["error"])
         self.assertTrue(rep["endpoints"]["BeamAngleX_0"]["pass"])
+        for env, e, needle in (({"FAKE_NONDET_PRODUCT": "BeamAngleY_0"}, "BeamAngleY_0", "check_rerun fails"),
+                               ({"FAKE_WRAP_NODE": "nid002"}, "BeamAngleX_0", "ANOTHER named node")):
+            shutil.rmtree(self.d / "repeat")
+            r = self.w.repeat(**env)
+            self.assertEqual(r.returncode, 3, env)
+            rep = json.loads((self.d / "repeat/c-repeat.json").read_text())
+            self.assertIn(needle, rep["endpoints"][e]["error"], env)
+        mr = self.d / "main/main-run.json"
+        text = mr.read_text()
+        self.assertEqual(text.count('"pass": "main"'), 1)
+        mr.write_text(text.replace('"pass": "main"', '"pass": "dump"'))
+        shutil.rmtree(self.d / "repeat")
+        r = self.w.repeat()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("is not a main pass", r.stderr)
 
     def test_waves_hold_at_most_four(self):
         d = self.d / "waves"
@@ -594,6 +679,21 @@ exec {sys.executable} "$@"''')
         r = self.go()
         self.assertEqual(r.returncode, 2)
         self.assertIn("table digest is not filled", r.stdout)
+
+    def test_job_copy_and_table_digest_refuse(self):
+        fake_bin(self.d, "cp", 'if [ -n "${T_CPBAD:-}" ]; then /bin/cp "$@" && printf x >> "${@: -1}"; else exec /bin/cp "$@"; fi')
+        r = self.go(T_CPBAD="1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("the job script copy is not the bound one", r.stdout)
+        self.assertNotIn("sbatch", self.calls())
+        shutil.rmtree(self.pw)
+        src = self.script.read_text()
+        digest = re.search(r'TSPEC="[^"]*:([0-9a-f]{64})"', src)[1]
+        self.script.write_text(src.replace(f":{digest}\"", f":{'e' * 64}\"", 1))
+        r = self.go()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("tables/latredump.json is not " + "e" * 64, r.stdout)
+        self.assertNotIn("sbatch", self.calls())
 
     def test_producer_mismatch_and_empty_bound_list_refuse(self):
         src = self.script.read_text()
@@ -751,6 +851,25 @@ class Shell(unittest.TestCase):
                 r = subprocess.run(["bash", str(HERE / "sbatch_latredump.sh"), str(d / "pw"), "c" * 40, "dump",
                                     "t:" + "e" * 64], capture_output=True, text=True, env=e, timeout=60)
                 self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(needle, r.stdout)
+            finally:
+                shutil.rmtree(d)
+
+    def test_job_script_deploy_and_environment_refusals(self):
+        cases = (("dump", lambda d: (d / "pw/bound.sha256").write_text(f"{'0' * 64}  f.txt\n"), "STOP bound blobs differ"),
+                 ("dump", lambda d: (d / "envbin/python3").write_text(
+                     '#!/bin/bash\n[ "$1" = -V ] && { echo "Python 3.12.1"; exit 0; }\nexit 1\n'),
+                  "STOP environment did not activate"),
+                 ("main", lambda d: None, "STOP no repeat job id"))
+        for which, edit, needle in cases:
+            d = Path(tempfile.mkdtemp(prefix="latredump-job-"))
+            try:
+                self.deploy(d)
+                edit(d)
+                e = dict(os.environ, PATH=f"{d}/bin:/usr/bin:/bin:/sbin", SLURMD_NODENAME="nid001")
+                r = subprocess.run(["bash", str(HERE / "sbatch_latredump.sh"), str(d / "pw"), "c" * 40, which,
+                                    "t:" + "e" * 64], capture_output=True, text=True, env=e, timeout=60)
+                self.assertEqual(r.returncode, 2, needle + r.stdout + r.stderr)
                 self.assertIn(needle, r.stdout)
             finally:
                 shutil.rmtree(d)

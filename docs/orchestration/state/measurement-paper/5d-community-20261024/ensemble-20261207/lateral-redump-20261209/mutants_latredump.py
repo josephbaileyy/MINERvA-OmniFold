@@ -1,7 +1,7 @@
 """Mutants of the §8 lateral re-dump package: each removes or weakens one guard; test_latredump.py must fail on every
 one.
 
-    python3 -B mutants_latredump.py [--out mutants-latredump.txt] [--jobs 3]
+    python3 -B mutants_latredump.py [--out mutants-latredump.txt] [--jobs 1] [--only R8 G4 ...]
 
 It works on MIRRORS, never the live tree: a temp directory holding a copy of this package at its repo path, the
 worktree's .git file, and symlinks to the repo's nd-unfolding and setup_salloc_env.sh (the tests read every other
@@ -203,12 +203,17 @@ def one(tmp, i, mutant):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=HERE / "mutants-latredump.txt")
-    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--only", nargs="+", help="run only the mutants with these ids (R8 G4 ...)")
     a = ap.parse_args(argv)
+    chosen = [m for m in MUTANTS if not a.only or m[0].split()[0] in a.only]
+    if a.only and len(chosen) != len(set(a.only)):
+        ap.error("an --only id names no mutant")
     head = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
     st = subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", "."], capture_output=True, text=True,
                         check=True)
-    lines, survived = [f"HEAD {head.stdout.strip()} package porcelain=[{st.stdout.strip()}]"], 0
+    lines, survived = [f"HEAD {head.stdout.strip()} package porcelain=[{st.stdout.strip()}]"
+                       + (f" only={' '.join(a.only)}" if a.only else "")], 0
     with tempfile.TemporaryDirectory(prefix="latredump-mut-") as tmp:
         tmp = Path(tmp)
         ok, info = run(mirror(tmp / "base"))
@@ -218,12 +223,12 @@ def main(argv=None):
             a.out.write_text("\n".join(lines) + "\n")
             return 2
         with ThreadPoolExecutor(a.jobs) as pool:
-            for name, ok, info in pool.map(lambda im: one(tmp, *im), enumerate(MUTANTS)):
+            for name, ok, info in pool.map(lambda im: one(tmp, *im), enumerate(chosen)):
                 survived += ok is not False
                 verdict = "NOT APPLIED" if ok is None else "SURVIVED" if ok else "killed"
                 lines.append(f"{name}: {verdict}  {info}")
                 print(lines[-1], flush=True)
-    lines.append(f"mutants={len(MUTANTS)} survived_or_unapplied={survived}")
+    lines.append(f"mutants={len(chosen)} survived_or_unapplied={survived}")
     a.out.write_text("\n".join(lines) + "\n")
     print(lines[-1])
     return 1 if survived else 0
