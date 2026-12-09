@@ -101,6 +101,23 @@ class Stream(unittest.TestCase):
             frac = sum(d["period"] == P for d in draws) / n
             self.assertLess(abs(frac - e), 5 * math.sqrt(e * (1 - e) / n))
 
+    def test_the_period_uses_the_normalized_shares(self):
+        e = {"PA": 0.5 + 5e-13, "PB": 0.3, "PC": 0.2}
+        n = cs._shares(e)
+        u = (n["PA"] + e["PA"]) / 2
+        self.assertTrue(n["PA"] < u < e["PA"], "the fixture must separate the raw and normalized boundaries")
+        self.assertEqual(cs.period_of(u, e), "PB")
+        self.assertEqual(cs.period_of(0.0, e), "PA")
+        self.assertEqual(cs.period_of(np.nextafter(1.0, 0.0), e), "PC")
+
+    def test_u_above_the_last_cumulative_share_is_pc(self):
+        e = {"PA": 0.341, "PB": 0.553, "PC": 0.106}      # normalized cumulative sum ends at 1 - 2^-53
+        n = cs._shares(e)
+        last = np.cumsum([n[P] for P in cs.PERIODS])[-1]
+        u = np.nextafter(1.0, 0.0)
+        self.assertTrue(last <= u < 1.0, "the fixture must leave u at or above the last cumulative share")
+        self.assertEqual(cs.period_of(u, e), "PC")
+
     def test_the_first_child_and_its_order(self):
         child = np.random.SeedSequence(entropy=[cs.stream_constant(), 1, 777]).spawn(1)[0]
         u = np.random.default_rng(child).random(5)
@@ -129,11 +146,22 @@ class Recipes(unittest.TestCase):
         with self.assertRaisesRegex(cs.Refusal, "m_bar"):
             cs.period_terms(UxP, {P: np.ones(2) for P in cs.PERIODS}, E_SHARES)
 
-    def test_a_non_zero_period_mean_is_refused(self):
-        UxP = {P: np.ones(2) for P in cs.PERIODS}
-        bad = {"PA": 0.5, "PB": 0.3, "PC": 0.2 + 1e-9}
-        with self.assertRaises(cs.Refusal):
-            cs.period_terms(UxP, {P: np.ones(2) for P in cs.PERIODS}, bad)
+    def test_shares_off_by_more_than_1e_12_absolute_are_refused(self):
+        for bad in ({"PA": 0.45, "PB": 0.35, "PC": 0.20 + 5e-10}, {"PA": 0.45, "PB": 0.35, "PC": 0.20 + 2e-12},
+                    {"PA": 0.45, "PB": 0.55, "PC": 0.0}, {"PA": 0.45, "PB": 0.35}):
+            with self.assertRaises(cs.Refusal):
+                cs.period_terms({P: np.ones(2) for P in cs.PERIODS}, {P: np.ones(2) for P in cs.PERIODS}, bad)
+
+    def test_one_normalized_probability_vector_everywhere(self):
+        e = {"PA": 0.45, "PB": 0.35, "PC": 0.20 + 8e-13}
+        n = cs._shares(e)
+        self.assertLessEqual(abs(sum(n.values()) - 1.0), 2e-16)
+        fx = fixture()
+        laws = cs.added_laws(fx["d"], fx["gamma"], fx["k"], fx["Ux_T"], fx["g"], e)
+        np.testing.assert_array_equal(laws[-1].probs, [n[P] for P in cs.PERIODS])
+        S = cs.added_cov(fx["d"], fx["gamma"], fx["k"], fx["Ux_T"], fx["g"], e)
+        S_n = cs.added_cov(fx["d"], fx["gamma"], fx["k"], fx["Ux_T"], fx["g"], n)
+        np.testing.assert_array_equal(S, S_n)
 
     def test_the_transfer_needs_positive_finite_inputs(self):
         for Ux_T, Uf in (([1.0, 0.0], [1.0, 1.0]), ([1.0, 1.0], [1.0, -2.0]), ([1.0, np.nan], [1.0, 1.0]),
@@ -158,10 +186,15 @@ class BaseCheck(unittest.TestCase):
 
     def test_with_no_added_shift_the_surrogate_is_v2_f2ds_bitwise(self):
         fx = self.fx
-        got = cs.surrogate_s(self.X_raw, self.s, self.z, fx["eps"], fx["delta"], fx["Uf"], fx["Ux_T"],
-                             np.zeros((4, 5)))
-        ref = vg.surrogate(self.X_raw, self.s, self.z, fx["eps"], fx["delta"], fx["Uf"], fx["Ux_T"], 0.014)
-        np.testing.assert_array_equal(got, ref)
+        X_raw, z = self.X_raw.copy(), self.z.copy()
+        X_raw[0, 2], z[0] = 0.0, -100.0            # 1 + 0.014 z < 0: the base holds a -0.0 in bin 2 if no lateral moves it
+        delta = {b: v.copy() for b, v in fx["delta"].items()}
+        for v in delta.values():
+            v[2] = 0.0
+        got = cs.surrogate_s(X_raw, self.s, z, fx["eps"], delta, fx["Uf"], fx["Ux_T"], np.zeros((4, 5)))
+        ref = vg.surrogate(X_raw, self.s, z, fx["eps"], delta, fx["Uf"], fx["Ux_T"], 0.014)
+        self.assertTrue(np.signbit(ref[0, 2]) and ref[0, 2] == 0.0, "the fixture must hold a -0.0")
+        self.assertEqual(got.tobytes(), ref.tobytes())
 
     def test_and_ll5ds_at_control_5c_tolerance(self):
         fx = self.fx
@@ -172,6 +205,13 @@ class BaseCheck(unittest.TestCase):
         deltas = {b: (0.0 * fx["delta"][b] if e is None else e * fx["delta"][b]) for b, e in fx["eps"].items()}
         ref = fs.surrogate(self.X_raw, draws, deltas, fx["Uf"], fx["Ux_T"])
         self.assertLessEqual(vg.surrogate_c16_check(got, ref), 1e-12)
+
+    def test_a_non_finite_surrogate_value_is_refused(self):
+        fx = self.fx
+        z = self.z.copy()
+        z[1] = np.nan
+        with self.assertRaisesRegex(cs.Refusal, "not finite"):
+            cs.surrogate_s(self.X_raw, self.s, z, fx["eps"], fx["delta"], fx["Uf"], fx["Ux_T"], np.ones((4, 5)))
 
     def test_a_non_finite_or_misshapen_shift_is_refused(self):
         fx = self.fx
@@ -187,11 +227,24 @@ class BaseCheck(unittest.TestCase):
             cs.surrogate_s(self.X_raw, self.s, self.z, fx["eps"], fx["delta"], Uf, fx["Ux_T"], np.zeros((4, 5)))
 
 
+class Scoring(unittest.TestCase):
+    def test_errors_are_estimate_minus_truth(self):
+        np.testing.assert_array_equal(cs.toy_errors([[2.0, 3.0]], [[1.5, 1.0]]), [[0.5, 2.0]])
+
+    def test_the_scoring_boundary_refuses(self):
+        for X, T in (([[np.nan, 1.0]], [[1.0, 1.0]]), ([[1.0, 1.0]], [[1.0, 0.0]]), ([[1.0, 1.0]], [[1.0, -2.0]]),
+                     ([[1.0, 1.0]], [[np.inf, 1.0]]), ([[1.0, 1.0]], [[1.0, 1.0, 1.0]])):
+            with self.assertRaises(cs.Refusal):
+                cs.toy_errors(X, T)
+
+
 class CovarianceB1B3(unittest.TestCase):
-    """The construction's error covariance, exhaustively enumerated, is Cov(E_0) + S to 1e-10 relative. The
-    fixture's normalization draws are z = +-50, so that a shift scaled by (1 + 0.014 z) would carry
-    E[(1 + 0.014 z)^2] = 1.49 times S; at z ~ N(0, 1) the excess is 1.96e-4 S, which no feasible Monte Carlo
-    tolerance resolves, so the enumeration with a large declared z is the test."""
+    """The construction's error covariance, exhaustively enumerated, exceeds the base's by exactly S (to 1e-10 of
+    max|S|). The fixture's normalization draws are z = +-50, so that a shift scaled by (1 + 0.014 z) would carry
+    E[(1 + 0.014 z)^2] = 1.49 times S, a miss of 0.49 max|S|. At z = +-1 the same miss is 1.96e-4 max|S|: still
+    resolved by exact enumeration, but a sampled check would need the covariance's relative error well below 1e-4,
+    of order 1e9 draws per element (the relative SE of a variance is about sqrt(2/n)). The large z keeps the
+    margin wide; it is a fixture value, not the toys' law."""
     TOL = 1e-10
     Z = (-50.0, 50.0)
 
@@ -245,12 +298,14 @@ class OneCellB2(unittest.TestCase):
         return d, x, gamma, pt, S, gauss
 
     def test_the_product_models_value_is_the_readers(self):
+        """e = (X + A)(1 + 0.014 z) - X = A + 0.014 z (X + A): conditional sd 0.014 |X + A| (read 2's correction)."""
         sig = math.sqrt((cs.NORM * self.X) ** 2 + 1 + 2e-4)
         Phi = lambda u: 0.5 * (1 + math.erf(u / math.sqrt(2)))  # noqa: E731
         cov = 0.0
         for t in itertools.product((1, -1), repeat=3):
-            A = abs(t[0] + 0.01 * t[1] + 0.01 * t[2])
-            hi, lo = (sig / A - 1) / cs.NORM, (-sig / A - 1) / cs.NORM
+            A = t[0] + 0.01 * t[1] + 0.01 * t[2]
+            c = cs.NORM * (self.X + A)
+            lo, hi = sorted(((-sig - A) / c, (sig - A) / c))
             cov += (Phi(hi) - Phi(lo)) / 8
         self.assertAlmostEqual(cov, 0.5040, delta=5e-4)
 

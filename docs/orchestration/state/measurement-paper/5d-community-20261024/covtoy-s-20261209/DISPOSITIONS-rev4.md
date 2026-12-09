@@ -1,12 +1,14 @@
-# COVTOY-S read 1: dispositions in rev 4
+# COVTOY-S reads 1 and 2: dispositions in rev 4 and rev 4.1
 
 - **Read 1:** codex-school, on rev 3 (sha256 `eaf0b3e0…`). Report sha256 `fb5babef…`. VERDICT REVISE: 3 BLOCKERs,
   7 MAJORs, 2 MINORs.
 - **Governing ruling:** the director's ruling on read 1 (declaration §10, record R4).
 - **Rev 3 is not committed.** Its bare absence claim in §9 fails the repository's absence-claims hook. That hook raises
   the same issue as MAJOR 7. The delta packet carries rev 3's bytes and the `diff -u` from rev 3 to rev 4.
-- **Code:** `nd-unfolding/v2_f2d_covtoy_s.py`. **Tests:** `nd-unfolding/tests/test_v2_f2d_covtoy_s.py`, 21 tests.
-- **Mutants:** 16, of which 15 are killed. The survivor is named equivalent below, and its output is in the packet.
+- **Code:** `nd-unfolding/v2_f2d_covtoy_s.py`. **Tests:** `nd-unfolding/tests/test_v2_f2d_covtoy_s.py`, 27 tests at
+  rev 4.1 (21 at rev 4).
+- **Mutants:** at rev 4.1, 25, all killed. At rev 4, 16 with 15 killed; the survivor named equivalent there was not
+  (read 2, below).
 
 | # | Finding | Disposition | Where |
 |---|---|---|---|
@@ -20,19 +22,29 @@
 | M5 | Admission and fail-closed checks for the new inputs | **FIXED.** Required inputs and their STOPs are listed, as are finiteness and positivity of U f, U x̂_T, U T_P, m̄, d_s, the shifts, T_i and X̂_i (in code: `transfer`, `period_terms`, `species_halfspans`, `surrogate_s`, each mutant-killed). `check_matched` runs on the full set, with the all-ungradable exception. M224-pub follows V2-F2D's omission rule. A failure after the roster freezes is a STOP. | §6 |
 | M6 | Each readout verdict must be scoped to its test | **FIXED.** The PASS wording is per truth, binning and branch, at α_S and the 300-toy resolution. Ineligible and omitted families and suppressed bins are listed. The comparison with V2-F2D names the `all` branch. The director's limit sentence on the normalization is added (record R4, item 3). | §7 |
 | M7 | The packet cannot authenticate binding claims | **FIXED.** §10 names records R1 to R8, and the delta packet carries each as an excerpt. R1, R2 and R4 are cross-session messages, quoted verbatim: no committed record holds them, and §10 says so. "C-COMPLETE and C-RERUN" was corrected: C-RERUN is A3 §6, and the class verifier is C-COMPLETE plus C-REPEAT (PR #1918, open). §9's absence claim is narrowed to what two lines of one file show. | §1, §9, §10 |
-| m1 | Distinguish the sourced recipes from the new transfer | **FIXED.** Carrying d_s by γ, and the period term at U x̂_T, are marked as this declaration's extensions. The release forms are absolute, at f. | §3 |
+| m1 | Distinguish the sourced recipes from the new transfer | **FIXED.** Carrying d_s by γ, and the period term at U x̂_T, are marked as this declaration's extensions. The release species block is absolute and independent of f; the release period block is applied at f, as diag(f) P_rel diag(f) (wording corrected in rev 4.1 after read 2). | §3 |
 | m2 | Citations and precision | **FIXED.** The citations are re-measured at main `5140b4ba2`, which moved since the packet's `7f34b244`: ENSEMBLE item 9 is `:722` and item 6 is `:716`; rev 3's §3.5 normalization citation left with OPEN (a)'s text; the law constructors are `fd_1b_null.py:65-80`. The precision point is MOOT: the bound and its 9.811 are withdrawn. | §0–§10 |
 
-## The equivalent mutant
+## Read 2 (the delta read), and rev 4.1
 
-- **"period mean unchecked"** (`if resid > MEAN_TOL:` → `if False:`) survives. Algebraically, Σ e_P g_P = (Σ e_P r_P)
-  / m̄ − Σ e_P = 1 − Σ e_P. `_shares` refuses |Σ e_P − 1| > 1e-12 before this line runs.
-- So the residual exceeds 1e-12 only by floating roundoff at the boundary. No input that passes `_shares` reaches the
-  refusal except there.
-- The check is kept as the release recipe's assertion (`fd_ct_periods.py:432-435`, there at 1e-9).
-  `Recipes.test_period_mean_is_zero_and_k_is_the_release_recipe` tests the identity.
+- **Read 2:** codex-school (gpt-6.2-sol, high), on rev 4 at `25960d874`. Report sha256 `a0481ea3…`. VERDICT
+  ACCEPT-WITH-AMENDMENTS.
+- **Status of read 1's findings:** B1, B2, B3, M1, M2, M3, M6, m1 and m2 are CLOSED; M4, M5 and M7 are PARTLY closed.
+- This was the last read (record R4, item 6). Rev 4.1 answers every residual below; no residual is left open.
+
+| # | Read 2's finding | Disposition in rev 4.1 | Where |
+|---|---|---|---|
+| R2-1 | **"period mean unchecked" was not equivalent.** `_shares` used `math.isclose` with its default relative tolerance of 1e-9, so it accepted shares off by 5e-10. The draw, the law and S also used three different probability vectors. | **FIXED.** The share check is absolute (|Σ e − 1| ≤ 1e-12, `rel_tol` unused), and the shares are normalized once; the draw (`period_of`), the law and S use that one vector. The now-unreachable runtime mean guard is removed; a test holds the identity, and the residual is recorded. New tests: the share tolerance at 5e-10 and 2e-12, one vector everywhere, the normalized boundary, and the PC clamp. New mutants: relative tolerance, no normalization, raw shares in the draw and in S, clamp removed. All killed. | code; §2, §3, §6 |
+| R2-2 | M4: the sequence's skips and inputs are implicit | **FIXED.** §5.1 now names V2-F2D's resolved optional roster before F_S, the K = 0 skip, `fixed_reference(joint=False, gradable)`, `joint_reference` only after both gates at the same seed and draw count, `p_used`/`q_used` in scoring, the joint diagnostic only where the gates passed, the freeze of values and divisors, and the skip of tails. | §5.1 |
+| R2-3 | M5: scored truths T_i > 0 missing; the finiteness claim overstated; the share tolerance looser than declared | **FIXED.** `toy_errors` refuses a non-finite X̂_i, and a T_i that is non-finite or ≤ 0. `surrogate_s` refuses a non-finite output (a NaN z, for example). §6 lists exactly which function refuses what. The share tolerance is R2-1. Mutants on each are killed. | code; §6 |
+| R2-4 | The covariance claim "is the band's" says too much | **FIXED.** §4 claims only that the added draws add exactly S to the construction, while the reference's covariance is C_T^all + S. The totals are not claimed equal, since Cov(E_0) = C_T^all is not V2-F2D's claim. | §4 |
+| R2-5 | M7: format vs filled manifest vs post-production receipts; R2's prerequisite; R7's provenance; "first repository copy" | **FIXED.** §1 separates the three. R2's prerequisite is cited as met (#1912 merged as `8645f6a43` before read 1). R7 is scoped to its author's report at the stated heads. "First repository copy" is removed: the director commits one DECISION carrying R1, R2 and R4 verbatim, and §10 will cite it. | §1, §10 |
+| R2-6 | MINOR: "no feasible Monte Carlo tolerance" lacked a basis; the product-model Φ used 0.014\|A\| | **FIXED.** §4 gives the basis: a variance's relative SE is about √(2/n), so resolving 1.96e-4 takes of order 1e9 draws, while exact enumeration resolves it at any z. This also answers the director's request on rev 4. The Φ test uses 0.014 \|U x̂_T + A\| and still gives 0.5040. | §4; tests |
+| R2-7 | MINOR: the "bitwise" base check could turn −0.0 into +0.0 | **FIXED.** With every shift zero, `surrogate_s` returns V2-F2D's array itself. `BaseCheck` compares bytes on a fixture holding −0.0 (z = −100 makes the factor negative). The "zero shift added anyway" mutant is killed. | code; §6 |
 
 ## What rev 4 adds that read 1 did not see
 
-- The construction code and its tests, which come before the mode's orchestration (record R4, item 4).
+- The construction code and its tests, which come before the mode's orchestration (record R4, item 4). At rev 4.1
+  the mutant that puts the shift back inside the factor still fails four tests: the covariance, the z-invariance,
+  `check_matched` on the construction, and the B2 construction test.
 - The base surrogate is now V2-F2D's function, called as it is, rather than restated.

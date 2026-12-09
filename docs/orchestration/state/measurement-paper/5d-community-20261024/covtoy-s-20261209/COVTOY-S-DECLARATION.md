@@ -1,4 +1,4 @@
-# DECLARATION COVTOY-S: coverage of the all-block band by surrogates on the base `all` toys (DRAFT rev 4, 2026-12-09)
+# DECLARATION COVTOY-S: coverage of the all-block band by surrogates on the base `all` toys (DRAFT rev 4.1, 2026-12-09)
 
 **By** tier3-design. This is ENSEMBLE §7 item 9 (`ENSEMBLE-DECLARATION.md:722`, "The coverage-toy family"), Joseph's
 O3. On the director's ruling of 2026-12-09, O3 means option (S), priced at 0 node-h and 4 to 6 lane-h (§10, record R1).
@@ -6,7 +6,9 @@ O3. On the director's ruling of 2026-12-09, O3 means option (S), priced at 0 nod
 otherwise. V2-F2D means `v2-fine2d-closure-20261207/DECLARATION.md` at that commit.
 
 Rev 4 answers read 1 (codex-school, report sha256 `fb5babef…`, REVISE: 3 BLOCKERs, 7 MAJORs, 2 MINORs) under the
-director's ruling on it (§10, record R4). The dispositions are in `DISPOSITIONS-rev4.md`, beside this file.
+director's ruling on it (§10, record R4). Rev 4.1 applies the amendments of read 2 (the delta read: codex-school,
+report sha256 `a0481ea3…`, ACCEPT-WITH-AMENDMENTS, every BLOCKER closed). The dispositions of both reads are in
+`DISPOSITIONS-rev4.md`, beside this file.
 
 ## 0. Summary
 
@@ -35,8 +37,12 @@ director's ruling on it (§10, record R4). The dispositions are in `DISPOSITIONS
     revision (PR #1918, open at this writing; record R7);
   - C-RERUN under A3 (`LL5D-AMENDMENT-A3-NEWPINS.md` §6, `:283`), whose comparator item A3 §9 lists as open
     (`:351-367`; record R5);
-  - the receipts' binding by V2-F2D's pin manifest. Its schema rev 3 is bound by DECISION-20261209c (PR #1909, merge
-    `7f34b244`; record R3). The filled manifest is still to come.
+  - the receipts' binding by V2-F2D's pin manifest, in three separate things:
+    - the manifest's FORMAT, schema rev 3, bound by DECISION-20261209c (PR #1909, merge `7f34b244`; record R3);
+    - the FILLED pre-pilot pin manifest, which opens the driver's score fence (`v2_f2d_driver.BOUND_MANIFEST`) and is
+      still to come (R3 itself says it releases only the format);
+    - the post-production receipts and class-verifier outputs, each pinned by sha256 as V2-F2D §6 authenticates
+      them (`:1265-1294`).
 - A toy whose class fails is not graded here. The class's failure rule applies, not a new one.
 - **The `minus2` toys are not used** (the director's ruling, record R2). Transport is part of the band here, so the
   reading that drops it is not the primary one for this question. They are not graded, not even as a descriptive
@@ -52,7 +58,10 @@ director's ruling on it (§10, record R4). The dispositions are in `DISPOSITIONS
 - **The stream.** `np.random.SeedSequence(entropy=[C, t, seed])`. Here C = int(sha256("COVTOY-ALLBLOCK-20261209")
   [:16], 16), t is the truth's index in ("g18", "ar23"), and seed is the toy's own seed from `ll5d.TOY_SEEDS`.
   - The draws come from its first child's `default_rng`, as five uniforms u: t_s = +1 if u_s < ½ (else −1), in
-    species order, then P = the first period whose cumulative share exceeds u_5.
+    species order, then P = the first period whose cumulative share exceeds u_5 (PC if roundoff leaves u_5 above the
+    last cumulative sum: `period_of`).
+  - **The shares** are checked (finite, positive, |Σ e_P − 1| ≤ 1e-12 absolute) and then normalized to sum to 1. The
+    draw, the reference's period law and S all use that one normalized vector.
   - The code computes C, and a test holds it equal to the definition. The code is `v2_f2d_covtoy_s.added_draw`, with
     its tests in `tests/test_v2_f2d_covtoy_s.py::Stream`.
 - **The side record.** Every draw is written to one record, sha256-pinned and committed before any toy error is formed
@@ -86,8 +95,9 @@ At each binning B with its matrix U, for toy i:
   covariance and not of the toys' generator. (S) builds its added shifts itself, so it builds them in the reference's
   form. The base toy keeps LL5D's product with the normalization, as in V2-F2D.
 - **At M224-pub**, every term is formed from union side files (V2-F2D §4.4's C-SURR (d) ingredients).
-- **Mean zero.** Σ e_P g_P = (Σ e_P r_P)/m̄ − Σ e_P = 0, and the signs are symmetric. So the added shift has mean zero.
-  The code refuses |Σ e_P g_P| > 1e-12 at every bin.
+- **Mean zero.** Σ e_P g_P = (Σ e_P r_P)/m̄ − Σ e_P = 0 on the normalized shares, and the signs are symmetric. So the
+  added shift has mean zero. A test holds |Σ e_P g_P| ≤ 1e-12, and the mode records the residual per binning. A
+  runtime refusal would be unreachable after the share check, so the code has none.
 
 ## 4. The band and the reference
 
@@ -95,9 +105,12 @@ At each binning B with its matrix U, for toy i:
   - C_T^all is V2-F2D's C_T in the `all` reading (V2-F2D §4.4);
   - C_resp(T) = Σ_s (d_s ∘ γ)(d_s ∘ γ)ᵀ;
   - C_PL,5D(T) = diag(U x̂_T) P_rel diag(U x̂_T), with P_rel = k Σ e_P g_P g_Pᵀ.
-- **The construction's covariance is the band's.** Write E_0 for V2-F2D's error of the same toy. Since the added shift
-  A is independent of the base toy and has mean zero (§2, §3), Cov(E_0 + A) = Cov(E_0) + S exactly. No cross term with
-  the normalization arises, because A is not scaled.
+- **The added draws add exactly S.** Write E_0 for V2-F2D's error of the same toy. Since the added shift A is
+  independent of the base toy and has mean zero (§2, §3), Cov(E_0 + A) = Cov(E_0) + S exactly. No cross term with the
+  normalization arises, because A is not scaled. The reference's covariance is C_T^all + S. The two totals are not
+  claimed equal: that would also need Cov(E_0) = C_T^all, which V2-F2D does not claim for its base toys (its additive
+  model is a model of the covariance, not of the generator, and C_model is undrawn: V2-F2D `:1032-1042`). What (S) adds
+  to each side is the same S.
 - **The reference** is V2-F2D's additive model (§4.3, §4.4) in the `all` reading, with its laws, its Gaussian and C_T
   held fixed. To these it adds:
   - one law per species, `fd_1b_null.Discrete.two_point(2 d_s ∘ γ)`, which gives ±d_s ∘ γ at ½;
@@ -113,15 +126,20 @@ At each binning B with its matrix U, for toy i:
 - **The STOP tests that close read 1's BLOCKERs** (record R4, item 4), in `tests/test_v2_f2d_covtoy_s.py`:
   - **B1/B3, `CovarianceB1B3`:**
     - the construction's error covariance is formed by exact enumeration of a fixture's base and added draws, with z = ±50;
-    - it must equal Cov(E_0) + S to 1e-10 of max|S|;
+    - Cov(E) − Cov(E_0) must equal S to 1e-10 of max|S|;
     - `check_matched` must pass on the construction's own laws and covariance.
-    - The fixture's large z is deliberate. A shift scaled by the factor would carry E[(1 + 0.014 z)²] = 1.49 times S
-      there. At z ~ N(0, 1) the excess would be 1.96e-4 S, which no feasible Monte Carlo tolerance resolves.
+    - **Why z = ±50, not z ~ N(0, 1)** (the director's request on rev 4). A shift scaled by the factor carries
+      E[(1 + 0.014 z)²] times S. At z = ±50 that is 1.49 S, a miss of 0.49 max|S|. At the toys' z ~ N(0, 1) it is
+      (1 + 1.96e-4) S, a miss of 1.96e-4 max|S|. Exact enumeration would still resolve that, but a sampled check
+      would need the covariance's relative error well below 1e-4. Since a variance's relative SE is about √(2/n),
+      that takes of order 1e9 draws per element. The large z is a fixture value that keeps the margin wide; it is not
+      the toys' law.
   - **B2, `OneCellB2`:** read 1's one-cell example (sign amplitudes 1, 0.01, 0.01, 0; zero period shift;
     U x̂_T = U f = 1e-4). Its coverage must be 0.7500:
     - in the reference simulator (`fixed_reference`, 400,000 draws, within 5 SE);
     - in the construction itself (16 sign patterns × a 20,001-point z quantile grid, within 1e-3).
-    - A third test holds the product model's value at 0.5040, by Φ, independently of the module.
+    - A third test holds the product model's value at 0.5040, by Φ, independently of the module. Its conditional
+      standard deviation is 0.014 |U x̂_T + A|, since e = A + 0.014 z (U x̂_T + A) (read 2's correction).
   - **The mutant** that puts the shift back inside the factor fails four tests: the covariance, the z-invariance,
     `check_matched`, and the B2 construction. The reference-simulator B2 test does not involve the surrogate.
 
@@ -158,23 +176,30 @@ At each binning B with its matrix U, for toy i:
 It is a new mode of V2-F2D's grader. `v2_f2d_covtoy_s.py` holds the construction: draws, d_s, period terms, transfer,
 shift, surrogate, laws and S. The mode's orchestration runs in V2-F2D §4.6's sequence, per binning, branch and truth:
 
-1. **The ledger:** (S)'s families and F_S, from K and N, written with the support receipt. K = 0 gives no families,
-   and the binning is listed.
+1. **The ledger:** (S)'s families and F_S, from K and N, written with the support receipt. It uses V2-F2D's already
+   resolved optional-roster decision, so M224-pub is in or out before F_S is frozen. F_S counts every count-eligible
+   family, including joint families that later turn INCONCLUSIVE. At K = 0 the binning has no families and is listed;
+   no grading matrix, reference or diagnostic is built for it.
 2. **Admission:** the added inputs pass §6's checks.
 3. **The draws:** the added-draw record is written and committed.
 4. **The band:** C_T^S is built and checked finite, otherwise STOP. The gradable bins are those with σ_T,m finite
    and > 0.
 5. **The reference and the diagnostic**, frozen before any toy error is formed:
-   - the extended laws pass `check_matched`;
-   - `fixed_reference` gives π_m for the gradable bins;
-   - the joint gates (V2-F2D's conditioning rule on C_T^S) must hold before `joint_reference` forms q;
-   - `noise_diagnostic` runs with the extended laws and the same `gradable`, and `freeze_digest` records its output.
+   - the extended laws pass `check_matched` against C_T^S;
+   - `fixed_reference(…, joint=False, gradable=…)` gives π_m and its `p_used` for the gradable bins;
+   - only if C_T^S passes both of V2-F2D's conditioning gates does `joint_reference` form q and `q_used`, at the same
+     seed and draw count as `fixed_reference`;
+   - `noise_diagnostic` runs with the extended laws and the same `gradable`, its joint part enabled only where the
+     gates passed;
+   - the reference values and the diagnostic's contents, with their divisors, are recorded and `freeze_digest`
+     pins them.
    - If no bin is gradable, the per-cell family is INCONCLUSIVE: no reference is drawn, `check_matched` is not called
      (V2-F2D's exception), and no per-bin diagnostic is formed.
-6. **Scoring:** e_i = X̂_i − T_i, with T_i the toy's own projected truth. `coverage_cells` runs at α_S, and
-   `coverage_joint` runs at α_S where its family exists.
+6. **Scoring:** e_i = `toy_errors`(X̂_i, T_i), with T_i the toy's own projected truth. `coverage_cells` runs with
+   `p_used` at α_S, and `coverage_joint` with `q_used` at α_S where its family exists and its gates passed.
    - An ungradable bin's count is suppressed in the readout but stays in Holm's divisor.
-7. **After scoring:** `noise_tails`, then the verdicts.
+7. **After scoring:** `noise_tails` where its diagnostic and divisor exist (skipped otherwise, and named), then the
+   verdicts.
 
 The mode gets its own tests and mutants, including a run of the whole sequence on a synthetic fixture. It runs on the
 laptop, after V2-F2D's step 5.
@@ -183,19 +208,25 @@ laptop, after V2-F2D's step 5.
 
 - **The added draws' record** is committed before any error is formed. A record that differs from a recomputation
   from the stream is a STOP.
-- **The base check.** With every added shift zero, the mode's X̂ equals V2-F2D's surrogate bitwise at every binning.
-  The mode calls that function, and `BaseCheck` tests it. It also equals `fd_1b_score.surrogate` within V2-F2D
-  control 5 (c)'s 1e-12.
+- **The base check.** With every added shift zero, the mode's X̂ is V2-F2D's surrogate's own array, bitwise and with
+  signed zeros kept (`surrogate_s` returns it unchanged). `BaseCheck` tests the bytes on a fixture that holds a −0.0.
+  It also equals `fd_1b_score.surrogate` within V2-F2D control 5 (c)'s 1e-12.
 - **Admission of the added inputs**, before any division or score:
   - The saved fine-grid species unfolds (8) and period unfolds and truths (3 + 3) are required for (S). They are read
     as V2-F2D's saved-only inputs, with their pins and schema checks (V2-F2D `:699-706`). The exposure shares are read
     from the pinned `fd_ct_5b_periods.json`. A failure is a STOP of (S), with no output.
-  - **Finiteness and positivity:** U f > 0, U x̂_T > 0, U T_P > 0 and m̄ > 0, finite, in every tested bin. Every d_s,
-    every shift, every T_i and every X̂_i must be finite. The code refuses each (`transfer`, `period_terms`,
-    `species_halfspans`, `surrogate_s`). A failing bin is a STOP.
-  - **The shares** must be finite, positive and sum to 1 within 1e-12.
+  - **Finiteness and positivity**, each refused in code:
+    - U f > 0 and U x̂_T > 0, finite (`transfer`, also called by `surrogate_s`);
+    - U x_P finite, U T_P > 0 and m̄ > 0 (`period_terms`);
+    - every d_s finite (`species_halfspans`);
+    - every shift finite and of the toys' shape, and every non-base X̂ finite (`surrogate_s`);
+    - at the scoring boundary, every X̂_i finite and every scored truth T_i finite and > 0 (`toy_errors`, V2-F2D
+      §4.6's inherited checks);
+    - C_T^S finite (§5.1 step 4).
+    A failure is a STOP.
+  - **The shares** must be finite and positive, with |Σ e_P − 1| ≤ 1e-12 absolute; they are then normalized (§2).
 - **The law check.** `check_matched` passes for the full extended law set at every binning with a gradable bin.
-  Σ e_P g_P = 0 to 1e-12.
+  The residual |Σ e_P g_P| is recorded per binning (§3).
 - **The failure rule** is V2-F2D's (§6, `:1265-1294`):
   - a required input failing admission is a STOP;
   - M224-pub's optional blocks follow V2-F2D's omission;
@@ -241,16 +272,19 @@ laptop, after V2-F2D's step 5.
 
 ## 10. Rulings and records
 
-The delta read's packet carries each record below as an excerpt.
+Read 2's packet carried each record below as an excerpt. **The director will commit one DECISION** binding this
+declaration at its sha and carrying R1, R2, R4 and his ruling on read 2 verbatim. §10 then cites that DECISION in place
+of the quoted messages.
 
 - **R1.** The director's ruling of 2026-12-09, item 3: "O3 means (S)". It gives the price Joseph chose on, (G) as
-  FIXABLE, and the readout's sentence. This is a cross-session message, quoted verbatim. No committed decision record
-  holds it; this declaration's commit is its first repository copy.
+  FIXABLE, and the readout's sentence. This is a cross-session message, quoted verbatim in read 2's packet, pending the
+  director's DECISION.
 - **R2.** The director's ruling on draft `c128906b`:
   - `minus2` is not graded;
   - the family level is its own 0.01;
-  - the declaration read comes first, on codex-school, after the driver PR binds.
-  This is a cross-session message, quoted verbatim.
+  - the declaration read comes first, on codex-school, after the driver PR binds. That PR (#1912) merged as
+    `8645f6a43` before read 1 started.
+  This is a cross-session message, quoted verbatim in read 2's packet, pending the director's DECISION.
 - **R3.** DECISION-20261209c: the pin-manifest schema rev 3 is bound (PR #1909, merge `7f34b244`). It binds the format
   only.
 - **R4.** The director's ruling on read 1:
@@ -260,13 +294,13 @@ The delta read's packet carries each record below as an excerpt.
   - each BLOCKER closes with a STOP test and a killed mutant;
   - MAJOR 3's level is the union bound over the new families;
   - one last delta read is allowed.
-  This is a cross-session message, quoted verbatim.
+  This is a cross-session message, quoted verbatim in read 2's packet, pending the director's DECISION.
 - **R5.** `LL5D-AMENDMENT-A3-NEWPINS.md` §6 (C-RERUN, `:283-331`) and §9 (Before binding, `:351-370`).
 - **R6.** `tests/test_ll5d.py`'s `Seeds` census: the pattern at `:51`, and the tracked-file test at `:1032`.
 - **R7.** The class verifier: ENSEMBLE §7 item 6 (`:716`), and ens-build's PR #1918 (C-COMPLETE plus C-REPEAT, exit
-  0 only if both pass, still open). The packet carries the PR's head and the verifier's sha256, as ens-build reported
-  them.
+  0 only if both pass, still open). Its behaviour is as its author reported it at the stated PR heads (`43cd429e`,
+  then `4138a304`), not verified here.
 - **R8.** `s5p_input_dumps.py:150-180` (§9).
 
-**Left to the director:** nothing new. If the delta read leaves anything open, it goes to the director as a residual
-(record R4, item 6).
+**Left to the director:** the DECISION above. Read 2's residuals are answered in rev 4.1 (`DISPOSITIONS-rev4.md`,
+read 2). Under record R4, item 6, there is no further read.
