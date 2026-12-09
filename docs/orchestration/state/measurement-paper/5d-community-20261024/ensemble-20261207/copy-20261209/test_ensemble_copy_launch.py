@@ -329,6 +329,14 @@ class Job(World):
                 self.assertIn("STOP " + needle, out)
                 shutil.rmtree(pw)
 
+    def test_pw_must_be_the_phases_own_directory(self):
+        pw = self.deploy("list")
+        e = self.env(SLURM_JOB_ID="1")
+        p = subprocess.run(["bash", str(self.job_script()), str(pw), M, CLASS, "copy", "a" * 64], capture_output=True,
+                           text=True, env=e, timeout=60)
+        self.assertEqual(p.returncode, 2, p.stdout)
+        self.assertIn("STOP PW %s is not <root>/%s/copy" % (pw, CLASS), p.stdout)
+
     def test_a_changed_bound_blob_or_unclean_wrapper_refuses(self):
         pw = self.deploy("list")
         with open(pw / "deploy/wrapper" / PKG / "ensemble_copy.py", "a") as fh:
@@ -491,6 +499,13 @@ esac''')
         self.assertEqual(r.returncode, 2)
         self.assertIn("exists", r.stdout)
 
+    def test_a_job_script_copy_that_is_not_the_bound_one_refuses(self):
+        fake_bin(self.d, "cp", '/bin/cp "$@" && case "${@: -1}" in */job/sbatch_ensemble_copy.sh) printf x >> "${@: -1}";; esac')
+        r = self.go(M, CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP the job script copy is not the bound one", r.stdout)
+        self.assertEqual(self.sbatch_lines(), [])
+
     def test_a_changed_bound_blob_or_missing_row_refuses_before_sbatch(self):
         (self.repo / PKG / "copy_spec.py").write_text("# changed\n")
         r = self.go(M, CLASS, "list")
@@ -542,7 +557,8 @@ class Launcher(unittest.TestCase):
                ((self.sha, "ACK-COV2D-T2", "submit", M, CLASS, "list"), 3), ((self.sha, t, "submit", "abc", CLASS, "list"), 2),
                ((self.sha, t, "submit", M, "Bad", "list"), 2), ((self.sha, t, "submit", M, CLASS, "list", a), 2),
                ((self.sha, t, "submit", M, CLASS, "copy"), 2), ((self.sha, t, "submit", M, CLASS, "copy", "x"), 2),
-               ((self.sha, t, "submit", M, CLASS, "hpss", a), 2), ((self.sha, t, "submit", M, CLASS, "nope"), 2),
+               ((self.sha, t, "submit", M, CLASS, "hpss", a), 2), ((self.sha, t, "submit", M, CLASS, "hpss", a, "x"), 2),
+               ((self.sha, t, "submit", M, CLASS, "hpss", "x", b), 2), ((self.sha, t, "submit", M, CLASS, "nope"), 2),
                ((self.sha, t, "fetch", CLASS), 2), ((self.sha, t, "fetch", CLASS, "nope"), 2),
                ((self.sha, t, "fetch", "Bad", "list"), 2), ((self.sha, t, "other"), 2)]
         for args, rc in bad:

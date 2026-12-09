@@ -267,6 +267,16 @@ class BeforeHpss(Harness):
         rc, out = self.run_it()
         self.assert_stopped(rc, out, "pass 1")
 
+    def test_a_symlinked_directory_component_refuses(self):
+        """lstat of the member follows a linked parent; its realpath does not equal its path."""
+        rel = next(r[1] for r in self.rows(self.list) if "/" in r[1])
+        sub = self.dest / rel.split("/")[0]
+        real = self.d / "moved-dir"
+        sub.rename(real)
+        sub.symlink_to(real)
+        rc, out = self.run_it()
+        self.assert_stopped(rc, out, "is not its own realpath")
+
     def test_a_dest_under_a_protected_path_refuses(self):
         """The fence runs on DEST with the real 36: a DEST spelled under one of them is refused before any open."""
         p = ec.protected_paths()[0]
