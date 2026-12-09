@@ -68,10 +68,12 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 | `latredump_fetch.sh` | the login fetch. It is read-only: job ids, sacct, logs, the run records, `c-repeat.json`, per-endpoint records, and a manifest. No npz |
 | `connect_latredump.sh` | the laptop launcher: `pilot-20261208/connect_pilot.sh` with names-only changes (a test enforces the diff) |
 | `fill_pins.py` | fills, or `--check`s, the table pin, the producer and the bound blobs in the login script, and the two script digests in the launcher |
-| `test_latredump.py`, `mutants_latredump.py` | the tests (53), and the mutants each of which they must kill (96: run 1's 81, seven of them re-anchored to the read-1 code, plus 15 for the read-1 fixes; `--only` runs a subset) |
+| `test_latredump.py`, `mutants_latredump.py` | the tests (54), and the mutants each of which they must kill (96: run 1's 81, seven of them re-anchored to the read-1 code, plus 15 for the read-1 fixes; `--only` runs a subset) |
 | `mutants-latredump.txt` | run 1, at `40d20ecf` (35 tests): baseline PASS, 62 of 81 killed, 19 survived. Each line names the tests that failed |
 | `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. The full 96-mutant run at the final head is GO from the director (one process, nice 19, load < 12) |
-| `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run at the final head |
+| `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run below |
+| `mutants-latredump-96.txt` (`-96-head.txt`) | all 96 mutants at `7413dea8` (53 tests), after read 1's fixes: baseline PASS, 93 of 96 killed; R37, R38 and R39 SURVIVED |
+| `mutants-latredump-96-survivors.txt` (`-survivors-head.txt`) | R37–R39 re-run at `86045f32` (54 tests), after the tests were strengthened: baseline PASS, 3 of 3 killed, each by its intended test |
 | `binding-delta.txt` | the receipt-binding inventory delta, 192 → 203, and the dumper's revision pin, with their power tests |
 
 ## After codex-school read 1 (`read-codex-school-1/`, at `c36758aa`: NOT READY)
@@ -97,6 +99,15 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
    must be `lateral` with exactly the pinned source, `--cv-npz`, `--mcfile` and outputs (also checked at preflight, by
    spelling). Main lstats each dump output (a regular file) and fences it before hashing. Mutants R33, R34, R37, R38.
 6. **MINOR, fetch digest.** As 3.
+- **The 96-run's survivors (R37–R39), fixed at `86045f32`.**
+  - R37: the realpath-fence test asserted only "protected" in the error, which a failed read of the path
+    `.../into-protected/...` also carried. It now asserts the fence's own refusal, and that the row has no
+    `fence_checked` or `source_before`.
+  - R38: no test made a dump output resolve into the fence. `test_dump_outputs_are_fenced_with_realpath_before_they_are_opened`
+    links the dumps directory into a protected path (dangling, so nothing is made under cov2d's real roots).
+    The main pass must refuse with the fence's message, rc 2.
+  - R39: the fake wrapper's shape flag was always true. `FAKE_WRAP_SHAPE` sets it false for one endpoint, and
+    test (iv) must fail exactly that endpoint.
 - **Q4, G8.** It was killed only by an IndexError. `test_a_duplicated_roster_row_refuses` now kills it by a FAIL of
   the refusal itself.
 
