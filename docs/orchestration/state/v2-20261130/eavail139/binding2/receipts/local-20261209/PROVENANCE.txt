@@ -1,0 +1,8 @@
+binding 2 AMENDMENT 1, local receipts (eav139, 2026-12-09).
+- run-head.txt, *_run.txt, mutants-run.txt, mutants-b2.json.txt: every binding-2 suite, binding-u1/test_connect_uc.py and
+  mutants_eavail139_b2.py, run by one script at head da0e09a7 (tree clean before and after), miniconda python 3.12.2,
+  nice 19, BLAS threads 1. test_sbatch_b2.py needs bash >= 4 and was not run: the region it executes (from `rc_all=0`)
+  hashes 4446ea114516d550ca0680ec1c3d7cea8f73f3c88a83b10a5ab1cea9882b5184 at both the branch base and this head.
+- s8-table-vs-latunf-pins.txt: ENSEMBLE section 8's tables/latredump.json at lane/ens-lateral-redump-20261209
+  853c5dd5fb41cb8ff6578d88d1799b250b3fdb8b, each endpoint's dump.old_npz_sha256 vs make_config_b2.records' latunf
+  reference: endpoint sets equal (10), mismatches none.
