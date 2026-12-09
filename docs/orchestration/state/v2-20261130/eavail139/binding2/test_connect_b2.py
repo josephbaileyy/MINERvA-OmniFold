@@ -167,6 +167,8 @@ def amended_head(bare):
     subprocess.run(["git", "-C", str(work), "sparse-checkout", "set", "--no-cone", *SPARSE], check=True)
     subprocess.run(["git", "-C", str(work), "checkout", "-q", "main"], check=True)
     b2_fixture.write_configs(str(WT), str(work), str(work / B))
+    # the fill requires section 8's records to be tracked files (read b2-a1-r1), so stage them before it runs
+    subprocess.run(["git", "-C", str(work), "add", "-A", "--sparse", b2_fixture.S8REL], check=True)
     (work / B / "eavail139_b2_connect_pilot.sh").write_text(fill.build("pilot", str(work / B), None))
     subprocess.run(["git", "-C", str(work), "add", "-A", "--sparse", B, b2_fixture.S8REL], check=True)
     subprocess.run(["git", "-C", str(work), "-c", "user.name=b2-harness", "-c", "user.email=b2@harness.invalid",
