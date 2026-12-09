@@ -3955,20 +3955,29 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # Re-pinned 2026-12-07 (sec_intro.tex only): Ben moved his marker to the end of Sec. 1 (Overleaf 9a7efa4, sec_intro
 # blob f5560f54, plus fix B, DECISION-20261207 item 1, and the line-17 placeholder fill, A2);
 # RECORD-20261207-ben-marker-moved. main_note.tex is unchanged.
+# Re-pinned 2026-12-09: Ben moved his marker again, to the top of Sec. 2 (Overleaf ba326d1, pushed by Joseph; sec_intro
+# blob d93b7767, sec2_datasets blob 94fead50), and removed his notes from Sec. 1. The frozen span is now ALL of
+# sec_intro.tex (which must hold no marker) plus sec2_datasets.tex from its start through the marker line;
+# RECORD-20261209-ben-marker-moved-to-sec2. main_note.tex is unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
+BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
-    "sec_intro.tex": "8a07267661cc1100c64d05211c5791f3a2cfacbdd148ce94a2f4274fd2de9309",
+    "sec_intro.tex": "d6efaf66bbeb35a4575f7df83b8b81217c61f728bf70dd63c527e37bce80ca75",
+    "sec2_datasets.tex": "f3bc2b9f466fc340fe08acbb5771f5584e64131c4b495d445a1d015550656d44",
     "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
 }
 
 
 def ben_frozen_spans(sources: dict[str, str]) -> dict[str, str | None]:
-    """Each frozen span's text (None if its delimiters are not each found exactly once)."""
+    """Each frozen span's text (None if its delimiters are not each found exactly once). The marker must occur
+    exactly once, in BEN_MARKER_FILE, and nowhere in sec_intro.tex."""
     out: dict[str, str | None] = {}
-    lines = sources["sec_intro.tex"].split("\n")
+    si = sources["sec_intro.tex"]
+    out["sec_intro.tex"] = si if si.count("Left off here") == 0 else None
+    lines = sources[BEN_MARKER_FILE].split("\n")
     at = [i for i, x in enumerate(lines) if x == BEN_MARKER]
     n = sum(x.count("Left off here") for x in lines)
-    out["sec_intro.tex"] = "\n".join(lines[:at[0] + 1]) + "\n" if len(at) == 1 and n == 1 else None
+    out[BEN_MARKER_FILE] = "\n".join(lines[:at[0] + 1]) + "\n" if len(at) == 1 and n == 1 else None
     lines = sources["main_note.tex"].split("\n")
     t0 = [i for i, x in enumerate(lines) if x.startswith("\\title{")]
     t1 = [i for i, x in enumerate(lines) if x == "\\end{abstract}"]
@@ -3981,8 +3990,8 @@ def ben_freeze_row(sources: dict[str, str]) -> tuple[str, bool, str]:
     spans = ben_frozen_spans(sources)
     bad = [f for f, pin in BEN_FREEZE_PINS.items()
            if spans[f] is None or hashlib.sha256(spans[f].encode()).hexdigest() != pin]
-    return ("BEN-FREEZE: the title, the abstract and Sec. 1 through Ben's marker equal the pinned bytes (DECISION-20261205)",
-            not bad, "both spans equal their pins" if not bad else f"changed or not delimited: {bad}")
+    return ("BEN-FREEZE: the title, the abstract, Sec. 1, and Sec. 2 through Ben's marker equal the pinned bytes (DECISION-20261205)",
+            not bad, "all spans equal their pins" if not bad else f"changed or not delimited: {bad}")
 
 
 # Sec. 6's 2D sentence (DECISION-20261207 item 4; director-note's ruling after the second-family read, 2026-12-07,
@@ -6381,22 +6390,27 @@ def _cite_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
 
 def _ben_freeze_self_test(base: dict[str, str]) -> tuple[int, bool]:
-    """An edit before Ben's marker (in Sec. 1.1, the title or the abstract), a second marker, or a removed marker must
-    fail BEN-FREEZE. An edit after the marker must pass every row. Returns (caught, ok)."""
+    """An edit before Ben's marker (anywhere in Sec. 1, the title, the abstract, or Sec. 2 above the marker), a second
+    marker, a marker in Sec. 1, or a removed marker must fail BEN-FREEZE. An edit after the marker must pass every row.
+    Returns (caught, ok). Since the 2026-12-09 re-pin the marker is in BEN_MARKER_FILE (Sec. 2)."""
     caught, ok = 0, True
     lab = ben_freeze_row(base)[0]
-    si, mn = "sec_intro.tex", "main_note.tex"
+    si, mn, s2 = "sec_intro.tex", "main_note.tex", BEN_MARKER_FILE
     for what, f, old, new, must_fail in (
-            ("before the marker: Sec. 1.1", si, "Oscillation probabilities depend on neutrino energy",
+            ("before the marker: Sec. 1", si, "Oscillation probabilities depend on neutrino energy",
              "Oscillation probabilities depend strongly on neutrino energy", True),
+            ("before the marker: a sentence appended to Sec. 1", si, None,
+             "\nThis sentence is planted at the end of Sec. 1.\n", True),
+            ("a marker put back into Sec. 1", si, None, "\n" + BEN_MARKER + "\n", True),
             ("before the marker: the title", mn, "\\title{An AI-Ready Multidimensional Measurement",
              "\\title{An AI-Ready Multi-Dimensional Measurement", True),
             ("before the marker: the abstract", mn, "\\begin{abstract}\n", "\\begin{abstract}\n%\n", True),
-            ("the marker removed", si, BEN_MARKER + "\n", "\n", True),
-            # Since 9a7efa4 only blank lines follow the marker, so the after-the-marker plants append at EOF (old None).
-            ("a second marker appended after the marker", si, None, "\n" + BEN_MARKER + "\n", True),
-            ("after the marker: an appended sentence", si, None, "\nThis sentence is planted after the marker.\n",
-             False)):
+            ("before the marker: Sec. 2's subsection heading", s2, "\\subsection{Particle-level simulations}",
+             "\\subsection{Particle-Level Simulations}", True),
+            ("the marker removed", s2, BEN_MARKER + "\n", "\n", True),
+            ("a second marker appended after the marker", s2, None, "\n" + BEN_MARKER + "\n", True),
+            ("after the marker: a sentence inserted right after it", s2, BEN_MARKER + "\n",
+             BEN_MARKER + "\n\nThis sentence is planted after the marker.\n", False)):
         if old is not None and base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   ben-freeze plant {what}"); continue
         trial = dict(base); trial[f] = base[f] + new if old is None else base[f].replace(old, new)
