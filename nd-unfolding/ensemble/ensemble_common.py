@@ -53,6 +53,16 @@ class Refused(Exception):
     """A control or a premise failed: the caller writes STOP.json and no side file or column."""
 
 
+class DryRunStop(BaseException):
+    """ENS_DRY_RUN's stop at the writer's first estimator step (LR's spec (a), the director, 2026-12-09). A
+    BaseException, so neither a writer's nor a wrapper's ``except Exception`` takes it, and not one of the STOP errors:
+    only ``ens_capture.call_writer`` catches it. ``step`` is the hook that fired."""
+
+    def __init__(self, step: str):
+        super().__init__(step)
+        self.step = step
+
+
 # ----------------------------------------------------------------------------------------------- digests and files
 
 
