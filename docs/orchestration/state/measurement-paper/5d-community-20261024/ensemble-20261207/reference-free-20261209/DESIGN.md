@@ -276,6 +276,18 @@ whole delta). Each finding, its fix and its test:
   reads are pinned before the run and re-hashed at C-PINS, not compared in product metadata (Q4).
 - (A)'s `run.json` is hashed at publication, after the verdict (Q4).
 
+**Mutants of the read-1 fixes** (`mutants-read1/`, run 2 at `e804cb12`): 3 BASELINE entries PASS, 34 of 36 killed,
+2 survive:
+- `B4-receipt-glob` (the receipt is no longer passed to git as a literal pathspec): the listed-path check
+  (`listed[:1] == [receipt]`) refuses the same glob, so the receipt test still passes. With both removed
+  (`B4-receipt-glob-both`) the mutant is killed. Two guards, each sufficient: kept as defence in depth.
+- `B4-ratio-parse-before-pin` (the ratio parsed before its pin check, from the same single read): EQUIVALENT. The
+  parse has no side effect, and a pin mismatch still refuses before any use.
+- Not run: a FIFO mutant, which would hang the runner rather than fail it. The FIFO test covers the lstat S_ISREG
+  check directly.
+Run 1 (`mutants-refree-run1-invalid-A.txt`) is kept only as the record of why run 2 was made: its copy lacked
+2d-unfolding, the docs inputs and a git repo, so its (A) kills were not valid.
+
 ## Asked of LR (co-sign)
 
 1. The (B) interface above: `RunMode`, `complete(written=)`, `finish_run` and the run-record fields.
