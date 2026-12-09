@@ -1029,6 +1029,7 @@ docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants-final-lo
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants-guard-final.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants-guard-r4.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants-post-survivors.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants-r111.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants-wrapper-final.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutants.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-condb-guard-20261128/mutate_cov2d_condb_guard.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
