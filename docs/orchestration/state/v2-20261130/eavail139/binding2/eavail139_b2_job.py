@@ -92,7 +92,7 @@ def lstat_row(p):
     kind = ("link" if stat_mod.S_ISLNK(st.st_mode) else "dir" if stat_mod.S_ISDIR(st.st_mode)
             else "file" if stat_mod.S_ISREG(st.st_mode) else "other")
     return {"path": p, "exists": True, "type": kind, "dev": st.st_dev, "ino": st.st_ino, "size": st.st_size,
-            "mtime_ns": st.st_mtime_ns, "atime_ns": st.st_atime_ns, "nlink": st.st_nlink}
+            "mtime_ns": st.st_mtime_ns, "atime_ns": st.st_atime_ns, "ctime_ns": st.st_ctime_ns, "nlink": st.st_nlink}
 
 
 def canonical(p, what):
@@ -147,24 +147,38 @@ def protected_hits(cfg, words, cwd=None):
         if not isinstance(w, str):
             continue
         parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))
-        if any(related(f, q) for x in parts for f in path_forms(x, cwd) for q in prot) or embeds(w, prot):
+        if any(related(f, q) for x in parts for f in path_forms(x, cwd) for q in prot) or embeds(w, prot) or \
+                globbed(w):
             hits.add(w)
     return sorted(hits)
 
 
-BOUNDARY = "/:,; \t\n\"'"
+NAME_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+~-")
 
 
 def embeds(w, prot):
-    """cov2d's fence review (2026-12-09): a protected path anywhere inside a word ('--in=Q,/x', '-IQ', 'root://h/Q'),
-    ending at the word's end or at one of BOUNDARY, is a hit whatever syntax wraps it"""
+    """cov2d's fence review (2026-12-09): a protected path anywhere inside a word ('--in=Q,/x', '-IQ', 'root://h/Q',
+    'Q?query', 'Q#member', 'Q)') is a hit unless the next character continues a file name (so 'Q.bak' is another file)"""
     for q in prot:
         j = w.find(q)
         while j >= 0:
             k = j + len(q)
-            if k == len(w) or w[k] in BOUNDARY:
+            if k == len(w) or w[k] not in NAME_CHARS:
                 return True
             j = w.find(q, j + 1)
+    return False
+
+
+def globbed(w):
+    """cov2d's re-check (2026-12-09): a path-like word holding a glob character could match a protected path without
+    containing it (TChain::Add, glob, a shell), so binding 2 refuses every such word; a '?' is allowed only as a URL
+    query, after '://' and after the path, which embeds() has already checked"""
+    if "/" not in w:
+        return False
+    if "*" in w or "[" in w:
+        return True
+    if "?" in w:
+        return not ("://" in w and w.index("?") > w.index("://") + 3 and not any(c in w.split("?", 1)[0] for c in "*["))
     return False
 
 
@@ -202,7 +216,8 @@ def preflight(cfg, env, host):
         raise Refused(PREFLIGHT, "P6 the protected-list file does not name exactly the configured paths")
     bad = protected_hits(cfg, list(cfg["code"]) + list(strings_in(cfg.get("env", {}))))
     if bad:                                                    # B1 (read b2-a1-r1): refused before any code is read
-        raise Refused(PREFLIGHT, f"P3 code or env {bad} related to a protected path; binding 2 reads none")
+        raise Refused(PREFLIGHT, f"P3 code or env {bad} related to a protected path (or a path glob); binding 2 "
+                                 f"reads none")
     for p, want in sorted(cfg["code"].items()):
         canonical(p, "code file")
         st = os.lstat(p)
@@ -246,7 +261,8 @@ def preflight(cfg, env, host):
         # B1 (read b2-a1-r1): every string anywhere in the step, relative words resolved against its tool_cwd
         bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))
         if bad:
-            raise Refused(PREFLIGHT, f"P2 {s['name']}: {bad} related to a protected path; binding 2 reads none")
+            raise Refused(PREFLIGHT, f"P2 {s['name']}: {bad} related to a protected path (or a path glob); binding 2 "
+                                     f"reads none")
         if s.get("kind") == "verify":
             # M7 (read b2-r1), in place: the source is a literal file directly in cfs_dir, the endpoint's own
             src = s.get("src")
@@ -276,6 +292,46 @@ def preflight(cfg, env, host):
         if s.get("exempt_root_inputs") and not s.get("receipt"):
             raise Refused(PREFLIGHT, f"P2 {s['name']}: an exempt ROOT input needs a receipt that records its read")
     return rows
+
+
+def mountinfo():
+    """(mount point, fstype, options) rows of /proc/self/mountinfo; [] where there is none (not Linux)"""
+    try:
+        text = open("/proc/self/mountinfo").read()
+    except OSError:
+        return []
+    rows = []
+    for line in text.splitlines():
+        a, _, b = line.partition(" - ")
+        f, g = a.split(), b.split()
+        if len(f) >= 6 and len(g) >= 1:
+            rows.append((f[4].replace("\\040", " "), g[0], f[5]))
+    return rows
+
+
+def atime_visibility(rows, t0_ns, mounts=None):
+    """cov2d's re-check (ii): per protected path, its mount and whether a read during the job would move its atime:
+    noatime never; strictatime always; relatime (the default; CFS is 'gpfs ... relatime') only if the atime at the
+    pre-flight was not after both mtime and ctime, or was at least 24 h before the job's start"""
+    mounts = mountinfo() if mounts is None else mounts
+    out = {}
+    for r in rows:
+        p = r["path"]
+        m = max((x for x in mounts if p == x[0] or p.startswith(x[0].rstrip("/") + "/")), key=lambda x: len(x[0]),
+                default=None)
+        v = {"mount": m[0] if m else None, "fstype": m[1] if m else None, "options": m[2] if m else None}
+        opts = set((m[2] if m else "").split(","))
+        if not m or "atime_ns" not in r:
+            v["read_visible"] = None
+        elif "noatime" in opts:
+            v["read_visible"] = False
+        elif "strictatime" in opts:
+            v["read_visible"] = True
+        else:
+            v["read_visible"] = bool(r["atime_ns"] <= max(r["mtime_ns"], r.get("ctime_ns", 0))
+                                     or t0_ns - r["atime_ns"] >= 24 * 3600 * 10**9)
+        out[p] = v
+    return out
 
 
 def ns_listing(ns):
@@ -782,6 +838,7 @@ def main(argv=None, env=None, host=None):
     log, produced, code = [], {}, OK
     out_ok = False                    # B1 (read b2-r1): write into out/ only after the pre-flight has validated it
     rows = None
+    t_start_ns = time.time_ns()
     try:
         rows = preflight(cfg, env, host)
         pyenv = check_pythonpath(cfg, cfg_env(cfg))
@@ -836,8 +893,23 @@ def main(argv=None, env=None, host=None):
     if rows is not None:
         # cov2d's fence review (2026-12-09): the only check that does not take a tool's word for what it read: every
         # protected path's lstat row (atime included) at the end, success or STOP, equals the pre-flight's
+        after = [lstat_row(r0["path"]) for r0 in rows]
         changed = [(a["path"], sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k)))
-                   for a, b in ((r0, lstat_row(r0["path"])) for r0 in rows) if a != b]
+                   for a, b in zip(rows, after) if a != b]
+        if out_ok:
+            # cov2d's re-check (i): the record's ABSENCE is a STOP for every reader (the fetch, the fill); (ii) whether
+            # a read during the job would have moved each atime at all, from its mount's atime mode
+            vis = atime_visibility(rows, t_start_ns)
+            rec_end = {"utc": utc(), "complete": True, "changed": changed, "before": rows, "after": after,
+                       "atime_visibility": vis,
+                       "not_visible": sorted(p for p, v in vis.items() if v.get("read_visible") is not True)}
+            try:
+                write_new(os.path.join(cfg["out"], "protected-end.json"), json.dumps(rec_end, indent=1) + "\n")
+            except OSError as e:
+                print(f"[STOP] protected-end.json could not be written: {e}", flush=True)
+                code = code or STOP
+            print(f"[b2] atime: {len(rec_end['not_visible'])} of {len(rows)} protected paths would not show a read "
+                  f"(their mount's atime mode)", flush=True)
         if changed:
             code = COV2D
             line = (f"[STOP] COV2D: protected path(s) changed during the job: {changed}; send STOP-COV2D.txt to cov2d "

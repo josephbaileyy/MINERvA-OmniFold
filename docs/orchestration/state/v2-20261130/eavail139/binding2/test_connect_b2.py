@@ -262,7 +262,7 @@ class Rig:
 
 def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_member=False, drop=None, extra=None,
                         sums_skip=(), sums_empty=False, pf_job="12345", bad_verdict=None, extra_sums=(),
-                        bogus_result=False, no_digest=False):
+                        bogus_result=False, no_digest=False, pend=None):
     """A fetch tar in the driver's shapes: SHA256SUMS over the out/ files plus the npz products (listed, not
     fetched), each receipt naming its product at the listed sha, the verdicts, and preflight.json's job id."""
     import hashlib
@@ -284,6 +284,9 @@ def good_fetch_scenario(rig, result_ok=True, stop=False, qos="regular_1", npz_me
         if st["kind"] == "bkgrec":
             fm["./" + os.path.relpath(st["out_json"], ROOT)] = b"{}"
     fm.setdefault(f"./{E}/out/pins-check.json", b"{}")
+    ps = [{"path": q} for q in c["protected"]]
+    fm[f"./{E}/out/protected-end.json"] = json.dumps(pend(c["protected"]) if pend else
+                                                     {"complete": True, "changed": [], "before": ps, "after": ps}).encode()
     pre = f"./{E}/out/"
     rows = [(hashlib.sha256(v).hexdigest(), k[len(pre):]) for k, v in sorted(fm.items())
             if k.startswith(pre) and "/" not in k[len(pre):] and k[len(pre):] not in sums_skip]
@@ -686,6 +689,24 @@ class TestFetch(RigCase):
             self.assertIn(why, out, kw)
             if "extra_sums" in kw:                         # refused as a NAME, before any read of it
                 self.assertIn("SHA256SUMS row ../../../job.out", (r.t / "OUT" / "sums-check-BeamAngleX_1.txt").read_text())
+
+    def test_a_fetch_without_a_clean_protected_end_record_refuses(self):
+        """cov2d's re-check (i): the driver's end snapshot is required, listed and verified in SHA256SUMS, complete,
+        unchanged and covering exactly the config's protected paths; its absence refuses"""
+        rows = lambda ps: [{"path": q} for q in ps]
+        cases = [({"drop": f"./{E}/out/protected-end.json"}, "lacks"),
+                 ({"sums_skip": ("protected-end.json",)}, "unverified protected-end.json"),
+                 ({"pend": lambda ps: {"complete": True, "changed": [[ps[0], ["atime_ns"]]], "before": rows(ps),
+                                       "after": rows(ps)}}, "protected-end.json is not"),
+                 ({"pend": lambda ps: {"changed": [], "before": rows(ps), "after": rows(ps)}}, "protected-end.json is not"),
+                 ({"pend": lambda ps: {"complete": True, "changed": [], "before": rows(ps[1:]), "after": rows(ps[1:])}},
+                  "protected-end.json is not"),
+                 ({"pend": lambda ps: {"complete": True, "before": rows(ps), "after": rows(ps)}}, "protected-end.json is not")]
+        for kw, why in cases:
+            r = self.rig(**kw)
+            rc, out = r.run("fetch", "12345", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 7, (kw, out))
+            self.assertIn(why, out + "".join(x.read_text() for x in (r.t / "OUT").glob("*-BeamAngleX_1.txt")), kw)
 
     def test_p_r1_partials_and_strays_refuse(self):
         for name in ("./BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz.eavail139-partial", "./unknown/out/extra.txt"):

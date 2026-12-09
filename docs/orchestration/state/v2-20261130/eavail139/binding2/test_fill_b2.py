@@ -54,7 +54,7 @@ class Rig:
         subprocess.run(["git", "-C", str(self.repo), "add", "--", S8REL], check=True)
 
     def pilot_fetch(self, name="pilot-fetch", jid=JID, elapsed=1500, maxrss="100G", step_jid=None, pf_job=None,
-                    start_job=None, env_sha=ENV_SHA, drop=None):
+                    start_job=None, env_sha=ENV_SHA, drop=None, pend=None):
         d = self.bdir / name
         (d / "out" / "BeamAngleX_1" / "out").mkdir(parents=True)
         cfg = json.loads((self.bdir / "config-pilot-BeamAngleX_1.json").read_text())
@@ -68,6 +68,10 @@ class Rig:
             "out/BeamAngleX_1/out/steps.json": json.dumps([{"step": "cnull-BeamAngleX_1", "kind": "cnull",
                                                             "sha256": want, "expect": want}]),
             "out/BeamAngleX_1/out/preflight.json": json.dumps({"job": pf_job or jid, "env_sha256": env_sha}),
+            "out/BeamAngleX_1/out/protected-end.json": json.dumps(
+                pend(cfg["protected"]) if pend else
+                {"complete": True, "changed": [], "before": [{"path": q} for q in cfg["protected"]],
+                 "after": [{"path": q} for q in cfg["protected"]]}),
             "out/driver-config-pilot-BeamAngleX_1.log":
                 f"[b2] start 2026-12-05T01:00:00Z host nid001 job {start_job or jid} python 3.11.14 pilot True\n",
         }
@@ -147,6 +151,21 @@ class TestProd(Case):
         for drop in ("out/driver-config-pilot-BeamAngleX_1.log", "out/BeamAngleX_1/out/preflight.json"):
             r = self.rig()
             self.refuses(r, "prod", r.pilot_fetch(drop=drop), "lacks")
+
+    def test_a_pilot_without_a_clean_protected_end_record_refuses(self):
+        """cov2d's re-check (i): the pilot's end snapshot must be present, complete, unchanged, and cover exactly the
+        config's protected paths; its absence is a refusal, never a pass"""
+        r = self.rig()
+        self.refuses(r, "prod", r.pilot_fetch(drop="out/BeamAngleX_1/out/protected-end.json"), "lacks")
+        rows = lambda ps: [{"path": q} for q in ps]
+        for pend in (lambda ps: {"complete": True, "changed": [[ps[0], ["atime_ns"]]], "before": rows(ps), "after": rows(ps)},
+                     lambda ps: {"changed": [], "before": rows(ps), "after": rows(ps)},
+                     lambda ps: {"complete": True, "changed": [], "before": rows(ps[1:]), "after": rows(ps[1:])},
+                     lambda ps: {"complete": True, "changed": [], "before": rows(ps), "after": rows(ps[:-1])},
+                     lambda ps: {"complete": True, "before": rows(ps), "after": rows(ps)},
+                     lambda ps: [1]):
+            r = self.rig()
+            self.refuses(r, "prod", r.pilot_fetch(pend=pend), "protected-end.json")
 
     def test_m15_a_pilot_without_an_env_sha_refuses(self):
         for bad in (None, "none", "x" * 64):

@@ -256,7 +256,8 @@ class TestVerify(unittest.TestCase):
         before = r.cfs.read_bytes()
         self.assertEqual(r.run([r.verify_step()]), 0, r.stop())
         self.assertEqual(r.cfs.read_bytes(), before)
-        self.assertEqual(sorted(os.listdir(r.ns / "out")), ["SHA256SUMS", "preflight.json", "steps.json"])
+        self.assertEqual(sorted(os.listdir(r.ns / "out")),
+                         ["SHA256SUMS", "preflight.json", "protected-end.json", "steps.json"])
         self.assertEqual(r.log()[0]["sha256"], sha(r.cfs))
         self.assertIn("source_atime_moved", r.log()[0])           # recorded, not gated
 
@@ -953,6 +954,74 @@ class TestReadA1R1(unittest.TestCase):
             self.assertEqual(rc, job.PREFLIGHT, w)
             self.assertIn("related to a protected path", out, w)
 
+    def test_b1_a_protected_path_then_any_non_name_character_refuses(self):
+        """cov2d's re-check 1a: the boundary is inverted; a protected path followed by anything that cannot continue a
+        file name (a URL query, a '#member', a ')') is a hit, and only a name character ('Q.bak') makes another file"""
+        for fmt in ("root://h//{}?svcClass=a", "{}#tree", "--in={})", "{}&", "({})"):
+            r = Rig()
+            w = fmt.format(r.prot)
+            st = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"), "argv": ["copy", w]}
+            rc, out = self.said(lambda: r.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, w)
+            self.assertIn("related to a protected path", out, w)
+        r = Rig()
+        cfg = r.cfg([r.verify_step()])
+        for w in (f"{r.prot}.bak", f"{r.prot}-old", f"{r.prot}~"):
+            self.assertEqual(job.protected_hits(cfg, [w], str(r.ns / "deploy")), [], w)
+
+    def test_b1_a_path_glob_refuses(self):
+        """cov2d's re-check 1b: a path-like word with a glob character can match a protected path without containing
+        it, so every such word refuses; a '?' after a URL's path is a query, not a glob"""
+        r = Rig()
+        q = str(r.prot)
+        d, b = os.path.split(q)
+        pd, dn = os.path.split(d)
+        for w in (q[:-2] + "*", os.path.join(d, "*" + os.path.splitext(b)[1]), os.path.join(pd, dn[:-1] + "?", b),
+                  q[:-1] + "[" + q[-1] + "]", "/elsewhere/*", "--in=/elsewhere/a?.root"):
+            rr = Rig()
+            st = {"name": "t", "kind": "tool", "tool": str(rr.tool), "tool_cwd": str(rr.ns / "deploy"),
+                  "argv": ["copy", w.replace(q, str(rr.prot)).replace(d, os.path.dirname(str(rr.prot)))]}
+            rc, out = self.said(lambda: rr.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, w)
+            self.assertIn("(or a path glob)", out, w)
+        cfg = r.cfg([r.verify_step()])
+        for w in ("root://h//elsewhere/a.root?svcClass=a", "a?b", "*.txt"):
+            self.assertEqual(job.protected_hits(cfg, [w], str(r.ns / "deploy")), [], w)
+        self.assertEqual(job.protected_hits(cfg, ["root://h//elsewhere/*.root?x=1"], str(r.ns / "deploy")),
+                         ["root://h//elsewhere/*.root?x=1"])
+
+    def test_b1_a_clean_run_writes_the_end_record_in_the_manifest(self):
+        """cov2d's re-check (i): the end snapshot is a record whose absence a reader refuses: written on every run whose
+        out/ is valid, listed in SHA256SUMS, with changed == [] and each path's atime mode"""
+        r = Rig()
+        rc, out = self.said(lambda: r.run([r.verify_step()]))
+        self.assertEqual(rc, job.OK, out)
+        self.assertTrue((r.ns / "out" / "protected-end.json").is_file(), out)
+        rec = json.loads((r.ns / "out" / "protected-end.json").read_text())
+        self.assertEqual(rec["changed"], [])
+        self.assertTrue(rec["complete"])
+        self.assertEqual([x["path"] for x in rec["before"]], [x["path"] for x in rec["after"]])
+        self.assertIn(str(r.prot), rec["atime_visibility"])
+        self.assertIn("protected-end.json", (r.ns / "out" / "SHA256SUMS").read_text())
+
+    def test_b1_a_atime_visibility_follows_the_mount_mode(self):
+        """cov2d's re-check (ii): noatime never shows a read; strictatime always; relatime only if the atime is not
+        after mtime and ctime, or is a day old; no mount row is unknown (None)"""
+        t0 = 100 * 24 * 3600 * 10**9
+        row = lambda p, a, m, c: {"path": p, "atime_ns": a, "mtime_ns": m, "ctime_ns": c}
+        mounts = [("/", "apfs", "rw"), ("/n", "gpfs", "rw,noatime"), ("/s", "nfs", "rw,strictatime"),
+                  ("/r", "gpfs", "rw,nosuid,relatime")]
+        rows = [row("/n/a", 4, 5, 5), row("/s/a", t0 - 10, 5, 5), row("/r/new", t0 - 10, 5, 5),
+                row("/r/stale", t0 - 20, t0 - 10, t0 - 10), row("/r/old", t0 - 24 * 3600 * 10**9, 5, 5),
+                row("/r/ctime", t0 - 10, 5, t0 - 5)]
+        v = job.atime_visibility(rows, t0, mounts)
+        self.assertEqual({p: x["read_visible"] for p, x in v.items()},
+                         {"/n/a": False, "/s/a": True, "/r/new": False, "/r/stale": True, "/r/old": True,
+                          "/r/ctime": True})
+        self.assertEqual(v["/r/new"]["mount"], "/r")
+        self.assertIsNone(job.atime_visibility([row("/x", 1, 1, 1)], t0, [])["/x"]["read_visible"])
+        self.assertEqual(job.atime_visibility([row("/rx/a", 1, 5, 5)], t0, mounts)["/rx/a"]["mount"], "/")
+
     def test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop(self):
         """cov2d's fence review: a read no receipt records (here: an atime moved behind the tools' backs) is seen by the
         driver's end-of-job lstat of every protected path, on a clean run and after a STOP alike"""
@@ -974,6 +1043,9 @@ class TestReadA1R1(unittest.TestCase):
             self.assertEqual(rc, job.COV2D, (fail, out))
             self.assertIn("protected path(s) changed during the job", out)
             self.assertIn(str(r.prot), (r.ns / "out" / "STOP-COV2D.txt").read_text())
+            self.assertTrue((r.ns / "out" / "protected-end.json").is_file(), out)
+            self.assertEqual([c[0] for c in json.loads((r.ns / "out" / "protected-end.json").read_text())["changed"]],
+                             [str(r.prot)])
 
     def test_b1_a_protected_env_value_refuses(self):
         r = Rig()

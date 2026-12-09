@@ -361,7 +361,7 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
     e=$(cd "$R" && python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["endpoint"])' "$B/$c") || refuse 3 "endpoint of $c"
     [ "$(grep -c "^RESULT ok .*  <${c%.json}>\$" "$OUT/job.out")" = 1 ] || refuse 7 "no single RESULT ok line for $c"
     [ -f "$OUT/out/driver-${c%.json}.log" ] || refuse 7 "the fetch lacks driver-${c%.json}.log"
-    for f in SHA256SUMS steps.json preflight.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json; do
+    for f in SHA256SUMS steps.json preflight.json protected-end.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json; do
       [ -f "$OUT/out/$e/out/$f" ] || refuse 7 "the fetch lacks $e/out/$f"
     done
     # G9 (read b2-r1, Grok): only the omitted payloads (*.npz, *.root) may be missing; every other listed file must
@@ -385,7 +385,7 @@ for line in open("SHA256SUMS").read().splitlines():
 # N2 (read b2-r2): "SUMS OK" needs every required receipt listed AND verified (so never on an empty manifest)
 bad += ["unverified " + n for n in sys.argv[1:] if n not in ok]
 print("\n".join(bad) or "SUMS OK (%d verified)" % len(ok))
-sys.exit(1 if bad else 0)' preflight.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json \
+sys.exit(1 if bad else 0)' preflight.json protected-end.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json \
         > "../../../sums-check-$e.txt" 2>&1) \
         || refuse 7 "SHA256SUMS of $e does not verify locally"
     # read b3-p-r1: the endpoint's evidence (ported from binding 3) agrees with itself and with this job
@@ -401,6 +401,13 @@ for line in open(os.path.join(d, "SHA256SUMS")).read().splitlines():
 pf = json.load(open(os.path.join(d, "preflight.json")))
 if not isinstance(pf, dict) or pf.get("job") != jid:
     bad.append("preflight.json job %r is not %s" % (pf.get("job") if isinstance(pf, dict) else pf, jid))
+# cov2d re-check (i): the driver's end-of-job lstat of every protected path is a record; its absence, or any change,
+# refuses (exit 15 already covers a change the driver saw; this covers a record that says nothing)
+pe = json.load(open(os.path.join(d, "protected-end.json")))
+if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []
+        and [x.get("path") for x in pe.get("before") or []] == c["protected"]
+        and [x.get("path") for x in pe.get("after") or []] == c["protected"]):
+    bad.append("protected-end.json is not a complete, unchanged record of the config's protected paths")
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) != c["out"]:
         continue

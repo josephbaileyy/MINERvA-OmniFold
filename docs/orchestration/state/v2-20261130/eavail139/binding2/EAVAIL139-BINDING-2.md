@@ -448,6 +448,22 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
 - **The independent check (cov2d):** the driver re-lstats every protected path at the end of the job, after success
   or a STOP, and any change against the pre-flight's rows (atime included) is a COV2D stop. It does not rely on a
   tool's receipt.
+- **The end snapshot is a record (cov2d's re-check, i).** Every run whose `out/` passed the pre-flight writes
+  `out/protected-end.json` (before and after rows, `changed`, `complete: true`) before SHA256SUMS, so the manifest
+  lists it. The connect fetch and the fill's pilot gate both require it: present, verified in SHA256SUMS,
+  `complete`, `changed == []`, and covering exactly the config's protected paths. A missing record is a refusal,
+  never a pass.
+- **How much an atime can show (cov2d's re-check, ii).** CFS is mounted `relatime` (GPFS): the ensemble staging
+  READOUT line 9 reads `/global/cfs rw,nosuid,nodev,relatime ... gpfs cfs`. Under relatime a read moves the atime
+  only if it was not later than both mtime and ctime, or is at least 24 h old. So the end snapshot can miss a read
+  of a recently read file. For each protected path, the record also holds its mount's type and options from
+  `/proc/self/mountinfo` and `read_visible` (noatime: false; strictatime: true; relatime: the rule above; no mount
+  row: null), and `not_visible` lists the paths where a read would not have shown. The pre-flight scan and the
+  receipt checks are the controls for those paths. The atime is a second line of evidence, not the fence.
+- **The scan's word rules (cov2d's re-check, 1a and 1b).** A protected path inside a word is a hit unless the next
+  character continues a file name (`A-Za-z0-9._+~-`), so `Q?query`, `Q#member` and `Q)` refuse while `Q.bak` is
+  another file. A word containing `/` with a glob character (`*`, `[`, or a `?` that is not a URL query after
+  `://`) refuses whatever it would match, because a glob can name a protected path without containing it.
 - **Residual, accepted by cov2d (Q3, no control):** an ancestor directory of a CFS omnifile redirected between the
   patch tool's two path snapshots and restored before the second. Both snapshots then show the verified file while
   ROOT reads another. A swap-and-restore of a directory restores its inode, so no path-snapshot check can see it. It

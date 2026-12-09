@@ -90,7 +90,8 @@ def pilot_par(bdir, pilot_out):
     if os.path.isabs(pilot_out) or ".." in pilot_out.split("/") or not os.path.isdir(d):
         sys.exit(f"REFUSED: --pilot-out {pilot_out!r} is not a directory inside the binding directory")
     need = ["STOP-LINES.txt", "sacct-job.txt", "sacct-steps.txt", "job.out", "out/BeamAngleX_1/out/steps.json",
-            "out/BeamAngleX_1/out/preflight.json", "out/driver-config-pilot-BeamAngleX_1.log"]
+            "out/BeamAngleX_1/out/preflight.json", "out/BeamAngleX_1/out/protected-end.json",
+            "out/driver-config-pilot-BeamAngleX_1.log"]
     for n in need:
         if not os.path.isfile(os.path.join(d, n)):
             sys.exit(f"REFUSED: the pilot fetch lacks {n}")
@@ -127,6 +128,11 @@ def pilot_par(bdir, pilot_out):
         sys.exit(f"REFUSED: the pilot's ElapsedRaw {rows[0][4]!r}")
     cfg = json.load(open(os.path.join(bdir, "config-pilot-BeamAngleX_1.json")))
     want = [x["expect_sha256"] for x in cfg["steps"] if x["kind"] == "cnull"]
+    pe = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/protected-end.json")))   # cov2d re-check (i)
+    if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []
+            and [x.get("path") for x in pe.get("before") or []] == cfg["protected"]
+            and [x.get("path") for x in pe.get("after") or []] == cfg["protected"]):
+        sys.exit("REFUSED: the pilot's protected-end.json is not a complete, unchanged record of its protected paths")
     log = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/steps.json")))
     got = [x for x in log if x.get("kind") == "cnull"]
     if not (len(want) == 1 and len(got) == 1 and got[0].get("sha256") == want[0] == got[0].get("expect")):
