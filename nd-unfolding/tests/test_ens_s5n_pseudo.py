@@ -29,14 +29,19 @@ import test_ens_capture as tc  # noqa: E402
 # tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
 # (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
 _UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+# The wrappers read the --npz's normalization before the writer; these suites' --npz paths are argv strings, not
+# files. The read itself, and its binding, are tested in test_ens_capture and test_ens_capture_refree.
+_NO_NPZ = mock.patch.object(cap, "normalization", lambda npz, mode: tc.NORM)
 
 
 def setUpModule():
     _UNBOUND.start()
+    _NO_NPZ.start()
 
 
 def tearDownModule():
     _UNBOUND.stop()
+    _NO_NPZ.stop()
 
 
 def make_mods(**mods_state):
@@ -53,7 +58,7 @@ def make_mods(**mods_state):
         arrays = {"xsec_flat": np.asarray(xs, float).ravel(), "shape": np.array(xs.shape)}
         if x_true is not None:
             arrays["xtrue_flat"] = np.asarray(x_true, float).ravel()
-        return s5n.write_product(out, arrays, {"schema": "s5n-unfold/1", **(extra or {})})
+        return s5n.write_product(out, arrays, {"schema": "s5n-unfold/1", "input_npz_sha256": tc.NPZ_SHA, **(extra or {})})
 
     def truth_meta(a, seed):                      # s5n_pseudo.main's truth_meta, pseudo_seed, split_key, experiment
         return {"truth": a.truth, "amplitude": a.amplitude, "no_background": False, "prior_matches_truth": False,

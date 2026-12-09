@@ -1,0 +1,11 @@
+#!/bin/bash
+# the ONE independent read of the estimator fix-study declaration rev 0 at commit 348a3f02 (packet sha in packet-SHA256SUMS.txt); director 2026-12-09: codex-school first if room
+S=/private/tmp/claude-501/s/789461435156/scratchpad/read-fixstudy-1
+cd $S/packet || exit 9
+echo "start=$(date -u +%FT%TZ)" > $S/run.txt
+CODEX_HOME=$HOME/.codex-school /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $S/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $S/report.txt "$(cat $S/prompt.txt)" </dev/null > $S/codex.out 2> $S/codex.err
+rc=$?
+echo "rc=$rc" >> $S/run.txt
+echo "end=$(date -u +%FT%TZ)" >> $S/run.txt
+/usr/bin/grep -E '^(workdir|model|provider|reasoning effort):' $S/codex.err $S/codex.out 2>/dev/null | sed 's/^[^:]*://' | sort -u >> $S/run.txt
+echo "account=codex-school (CODEX_HOME=~/.codex-school)" >> $S/run.txt

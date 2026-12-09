@@ -1,0 +1,18 @@
+You are an independent second reader of a REVISED DRAFT study declaration for a physics analysis (MINERvA, OmniFold unfolding with LightGBM). Read only the files in the current directory. Write nothing and run nothing that writes. Report defects; do not praise.
+
+The file under review is FIX-STUDY-DECLARATION.md, rev 1. An earlier read of rev 0 is read1-report.txt (verdict NOT READY). This is a DELTA read with a fixed scope. Judge each item ONLY against rev 1's own text and the evidence files. No summary of the fixes is provided, on purpose: do not assume a finding is fixed because rev 1 mentions it.
+
+SCOPE. For each item, give FIXED / PARTLY FIXED / NOT FIXED, with the rev 1 section and line evidence, and any NEW defect the fix introduces:
+- read1 findings 1, 4, 5, 12, 14, 21 and 26 (the seven BLOCKERs of read1-report.txt);
+- the straddler correction (rev 1 §3.1-§3.3). Edge placement now comes from simulation rows only, while admissibility, z, PILOT-FB's G2/G3 and the identity witness run on the FULL fit and scored populations, observed rows included. Is that sound? Does PILOT-FB's conditional proof (PILOT-FB-DECLARATION.md, G3 "Why (a)-(c) are sufficient") still hold? Is the per-fit z witness for bootstrap row drops (s5n_pseudo.signed_sample) correct and sufficient? Is rev 1's corrected statement about disjoint pseudo-data pools supported by the FD-STAB excerpt?
+- also check that rev 1's new numbers and citations in these sections are supported by the excerpts: §0's writer map (excerpts-rev1-code.txt), §1.4's G5 definition against contract-amendment-3-candidate-R-and-assessment.json criteria.A3, and §6.2's fit-weight claim against refine_stay_positive.
+
+Outside this scope, report a finding only if it is a BLOCKER.
+
+Evidence files:
+- PILOT-FB-DECLARATION.md (the bound, unrun pilot that rev 1 amends);
+- OUTCOME-20261108-rs1-rounding-mechanism.md;
+- contract-amendment-3-candidate-R-and-assessment.json;
+- excerpts-*.txt, line-numbered repository excerpts. excerpts-rev1-code.txt is at origin/main 34f11696; the others are at 00eda69e.
+
+Give each defect a level BLOCKER / MAJOR / MINOR, the section, and the file:line evidence. End with one line: VERDICT: READY / READY WITH FIXES / NOT READY, and counts BLOCKERS=n MAJORS=n MINORS=n.
