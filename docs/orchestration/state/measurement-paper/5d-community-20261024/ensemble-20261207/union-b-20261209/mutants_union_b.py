@@ -8,7 +8,7 @@ sha-pinned ``nd-unfolding/ess_e/ess_capture.py`` at import. The earlier runner's
 has none of them, so its baseline cannot pass any more. Here the copy is
 ``<tmp>/nd-unfolding/{ensemble,evw5d,ess_e,tests}``. Each mutant is one exact substitution in a fresh copy; the seven wrapper
 test files run in it (LR_REPO points test_ens_ll5d_lat's grader extraction at this checkout). The unmutated copy runs
-first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U22.
+first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U28.
 
 M04's text (``if dest.exists():`` then ``tmp.unlink()``) is gone: the existence check now sits inside the readback
 ``try``, whose ``except`` removes the partial. M04 is applied to the same check in its new place (``M04_NOW``).
@@ -39,6 +39,7 @@ _old = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_old)
 OLD, DECLARED, TESTS = list(_old.M), _old.DECLARED, _old.TESTS
 C = "ensemble/ens_capture.py"
+S5N = "ensemble/ens_s5n_pseudo.py"
 M04_NOW = (C, "            if dest.exists():\n                raise ec.Refused",
            "            if False:\n                raise ec.Refused")
 assert OLD[3][1] == "        if dest.exists():\n            tmp.unlink()", OLD[3]
@@ -77,6 +78,15 @@ NEW = [
     (C, '            raise ec.Refused(f"{name}: C-UNION (b) fails for the {role} {controls[f\'{role}_union_b\']}")',
         "            pass"),                                                                 # U21 (b) FAIL not raised
     (C, "        os.replace(tmp, dest)\n", "        os.replace(tmp, dest)\n        tmp.touch()\n"),  # U22 partial left
+    # finding 4 (the director's ruling: inside (A)): a truth capture serves one product unless a reuse key is declared
+    (C, "            if self.truth_uses and key is None:", "            if False:"),        # U23 skipped hook admitted
+    (C, "            if self.truth_uses and key != self.truth_key:", "            if False:"),  # U24 other key admitted
+    (C, "            self.truth_uses, self.truth_key = self.truth_uses + 1, key",
+        "            self.truth_uses, self.truth_key = 0, key"),                              # U25 uses never counted
+    (C, "        self.truth_uses, self.truth_key = 0, None\n", ""),                          # U26 no reset on a new truth
+    (S5N, "truth_reuse_key=bootstrap_truth_key if a.bootstrap_seeds is not None else None",
+          "truth_reuse_key=None"),                                                         # U27 bootstraps undeclared
+    (S5N, '"permute_seed", "pseudo_seed",', '"permute_seed",'),                            # U28 key misses the seed
 ]
 
 

@@ -21,6 +21,11 @@ Those are the defaults. A writer with its own unfold or truth function names the
 The side file is matched to the product by VALUE: the captured ``xs`` must equal the product's ``xsec_flat`` bit for
 bit, and for a product with ``xtrue_flat`` the captured ``x_true`` must equal it bit for bit. No match, or two
 different matches, is a refusal. This is what binds a side file to its product; the order of calls is not trusted.
+A truth capture serves ONE product with ``xtrue_flat``: a second such product with no truth call in between is
+refused, since equal fine totals cannot show that its truth rows are the captured ones (a skipped truth hook; codex-school
+read 1 of decision (A), finding 4). A writer that computes one truth and writes several products from it
+(``s5n_pseudo --bootstrap-seeds``) declares ``truth_reuse_key``: a function of the product's meta naming the truth it
+was made from. A capture is then reused only by products whose key equals the first one's.
 
 Per product, before the side file gets its final name:
 * C-IDX: the rows' fine index (``s5e_trace.flat_index``, histogramdd's convention) gives, cell by cell, exactly the
@@ -174,12 +179,14 @@ class UnionCapture:
     the modules are passed in so that a test can pass stand-ins."""
 
     def __init__(self, s5c_unfold, s5n_pseudo, flat_index, writer: str, extra_code: dict | None = None,
-                 unfold_target=None, onc=None, truth_target=None, *, definition: str):
+                 unfold_target=None, onc=None, truth_target=None, *, definition: str, truth_reuse_key=None):
         """unfold_target: (module, attribute) of the function that runs ONE OmniFold loop and histograms
         wpush * w_truth over its first argument's pass_truth rows (default ``s5c_unfold.unfold``; pv-ladder:
         ``pvl_unfold.unfold``). onc: the omnifold_nn_core module that function calls (default ``s5c_unfold.onc``).
         truth_target: (module, attribute, rows) where rows(args, kwargs, result) gives (MCgen, row mask, w_truth, r,
-        factor, x_true) (default ``s5n_pseudo.true_xsec`` with ``rows_true_xsec``)."""
+        factor, x_true) (default ``s5n_pseudo.true_xsec`` with ``rows_true_xsec``).
+        truth_reuse_key: None (each truth capture serves one product with xtrue_flat), or a function of a product's
+        meta whose value (compared as sorted JSON) must be equal for every product that reuses one capture."""
         self.s5c, self.s5n, self.flat_index = s5c_unfold, s5n_pseudo, flat_index
         self.unfold_target = unfold_target or (s5c_unfold, "unfold")
         self.onc = onc if onc is not None else s5c_unfold.onc
@@ -192,6 +199,8 @@ class UnionCapture:
         self.result = None          # (MCgen, pass_truth, w_truth, wpush, xs_flat, edges) of the last unfold
         self.n_unfolds_since_write = 0
         self.truth = None           # (MCgen, row mask, w_truth, r, factor, xtrue_flat) of the last truth call
+        self.truth_reuse_key = truth_reuse_key
+        self.truth_uses, self.truth_key = 0, None   # products bound to the last truth capture, and their key
         self.written: list[dict] = []
         self._orig = {}
 
@@ -225,6 +234,7 @@ class UnionCapture:
         res = self._orig["truth"](*args, **kwargs)
         gen, mask, wt, r, factor, x_true = self.truth_target[2](args, kwargs, res)
         self.truth = (gen, np.asarray(mask, bool), wt, r, float(factor), np.asarray(x_true, np.float64).ravel(order="C"))
+        self.truth_uses, self.truth_key = 0, None
         return res
 
     def _write_product(self, out, arrays, meta):
@@ -258,6 +268,7 @@ class UnionCapture:
         coords = np.column_stack([np.asarray(gen)[m, i] for i in range(np.asarray(gen).shape[1])])
         w = push * np.asarray(w_truth)[m]               # s5c_unfold.py:138's weights
         out_arrays, controls = {}, {}
+        pmeta = json.loads(str(on_disk["meta"])) if "meta" in on_disk else {}
         fi = np.asarray(self.flat_index(coords, edges), np.int64)
         controls["result_idx"] = check_idx(coords, fi, edges)
         if not controls["result_idx"]["pass"]:
@@ -269,6 +280,16 @@ class UnionCapture:
             xt = np.asarray(arrays["xtrue_flat"], np.float64)
             if self.truth is None or not _bitwise(self.truth[5], xt):
                 raise ec.Refused(f"{product.name}: no captured truth equals the product's xtrue_flat bit for bit")
+            key = (None if self.truth_reuse_key is None
+                   else json.dumps(self.truth_reuse_key(pmeta), sort_keys=True, default=str))
+            if self.truth_uses and key is None:
+                raise ec.Refused(f"{product.name}: no truth call since the last product with xtrue_flat; a truth "
+                                 f"capture serves one product unless the writer declares a truth_reuse_key")
+            if self.truth_uses and key != self.truth_key:
+                raise ec.Refused(f"{product.name}: reuses the last truth capture, but its truth key {key} is not "
+                                 f"the capture's {self.truth_key}")
+            self.truth_uses, self.truth_key = self.truth_uses + 1, key
+            controls["truth_capture"] = {"use": self.truth_uses, "reuse_key": key, "pass": True}
             tgen, sel, twt, r, factor, _ = self.truth
             tc = np.asarray(tgen)[sel]
             tw = factor * np.asarray(twt)[sel] * np.asarray(r)[sel]  # the truth's numerator weights (see rows_*)
@@ -287,7 +308,6 @@ class UnionCapture:
         meta = {"schema": SCHEMA_SIDE, "writer": self.writer, "product": product.name, "definition": self.definition,
                 "product_identity_sha256": identity, "union_edges_sha256": ec.edges_sha256(ue),
                 "fine_edges_sha256": ec.edges_sha256(edges), "code_sha256": code_digests(self.extra_code)}
-        pmeta = json.loads(str(on_disk["meta"])) if "meta" in on_disk else {}
         if "definition" in pmeta and pmeta["definition"] != self.definition:
             raise ec.Refused(f"{product.name}: the product's definition {pmeta['definition']!r} is not the run's "
                              f"{self.definition!r}")

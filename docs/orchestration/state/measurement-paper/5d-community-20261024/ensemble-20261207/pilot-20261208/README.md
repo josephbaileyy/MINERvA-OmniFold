@@ -209,9 +209,12 @@ Two jobs × 1 GPU node × 1.5 h reserved = 3.0 GPU node-h. Expected: about 0.4 h
 This pilot ran at M=`ac0f44df22db415faf3125430ff83e29bc424ff1` (`../pilot-run-20261208/submit-20261209T004757Z/remote-commands.txt`) with
 `nd-unfolding/ensemble/ens_capture.py` `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f`, launcher `connect_pilot.sh` `9362c029cde20b9b70d0538744506ac7d22042f797ac19d216204047207983b5` and login
 `pilot_login.sh` `683a83f7e5dcfd5d1adc59fabb1e532663e18c6afc2208b0a6ba7c275f596907`. The director's decision (A) of 2026-12-09 (C-UNION (b) in `ens_capture.side()`, PR
-lane/ens-capture-union-b-20261209) changes `ens_capture.py` to `3a0b337d30f89d28e74809bf5a952ddb8d13e17431f539a2f453f9d5d1031a96`, so this package's
-`fill_pins.py` was re-run (the director's ruling (i)). Only two lines changed: the `ens_capture.py` row of
-`pilot_login.sh`'s bound heredoc and `connect_pilot.sh`'s `SL_SHA`. The launcher is now `bed0e46cad0551c72213080081a9fe80067bdec519a951b975142ec22e52501f`. The run's
+lane/ens-capture-union-b-20261209; with it, finding 4 of its read: a truth capture serves one product unless the
+writer declares a reuse key, which `ens_s5n_pseudo.py` does for `--bootstrap-seeds`) changes `ens_capture.py` to
+`cb7ba1c3cfc53ebcaaa30b6c78105a35996f7620f0b7911944e432e1659f3183` and `ens_s5n_pseudo.py` from `e1fcb022246bc59722f422371a47926b8aabfbc92c2023acf7e61798e9b0b52f` to
+`d8ec1cfe81263a3a9f9c0a4d19be9d43667d7902e2d69e85732ca30cc89e3649`, so this package's `fill_pins.py` was re-run (the director's ruling (i)).
+Only three lines changed: the `ens_capture.py` and `ens_s5n_pseudo.py` rows of `pilot_login.sh`'s bound heredoc and
+`connect_pilot.sh`'s `SL_SHA`. The launcher is now `b178779d74dd0ba82fcc90ddc2ea0bd38f75ec477979c1a0df71725fbaf17588`. The run's
 receipts keep the shas it ran with. A second submit of this package is refused anyway (its PW exists). Members 5-7
 (limitation-resolver's wrappers) are re-piloted on the new `ens_capture.py` by the sibling package
 `../repilot-lr-20261209/`.

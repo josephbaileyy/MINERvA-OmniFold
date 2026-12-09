@@ -22,10 +22,27 @@ Dispositions of codex-school read 1 (report.txt, committed unread in c6cd9c14). 
    login script's bound heredoc and the job refuses an unclean deploy, so the only way to reach this is a deploy
    that is refused anyway. Now said in _import_union_published's docstring.
 
-4 MAJOR  equal xtrue_flat can bind a stale truth capture.                                   NOT IN THIS PR
-   Pre-existing (the reader says so). Consuming the truth capture per write would refuse writers that compute
-   the truth once and write several products, which needs each writer's call pattern checked first. Sent to the
-   director as a separate finding.
+4 MAJOR  equal xtrue_flat can bind a stale truth capture.                                   FIXED (director: in (A))
+   First proposed for after ll5d_b; the director ruled it goes in (A), so that ens_capture changes once and
+   the m5-m7 re-pilot runs once. The truth-call patterns of the wrapped writers, read at their producer commits:
+     ll5d_b @ 4231b14d     one truth call per product with xtrue_flat (run_item: mean/toy/clipmean experiment
+                           per item; the stat role's build_full truth is discarded and its product has none);
+     s5n_pseudo @ abdc88c5 one per product for --pseudo-seed(s); ONE for all of --bootstrap-seeds' boot_b<b>.npz
+                           (main's bootstraps(): compute once, write many);
+     s5p_nullexp @ 4f5a613f one per product (build -> build_pseudo per seed);
+     pvl_unfold @ ee299e10 one product per run;
+     ensemble_data         no truth hook (its classes are data products; it is not a UnionCapture user).
+   Mechanism: a truth capture serves ONE product with xtrue_flat; a second with no truth call in between is
+   refused. A writer that writes many products from one truth declares truth_reuse_key (a function of the
+   product's meta); a reuse must carry the first product's key. ens_s5n_pseudo declares it for --bootstrap-seeds:
+   truth, amplitude, no_background, prior_matches_truth, permute_seed, pseudo_seed, split_key, experiment
+   (main's truth_meta, pseudo_seed/split_key and one()'s experiment), refusing a product whose meta lacks any.
+   The run record's controls carry truth_capture {use, reuse_key}.
+   Tests: test_a_second_product_with_the_truth_hook_skipped_stops (identical totals: STOP, no side file),
+   test_a_declared_reuse_key_admits_compute_once_write_many, test_a_new_truth_call_starts_a_new_capture,
+   test_ens_s5n_pseudo's test_bootstraps_reuse_one_truth (now with s5n_pseudo-shaped meta),
+   test_a_bootstrap_naming_another_experiment_is_refused, test_bootstrap_truth_key_needs_its_fields.
+   Mutants U23-U28.
 
 5 MINOR  tests: is_b all true; result and truth coordinates equal; warm import only.         FIXED
    The stand-in writer's is_b is now mixed (every third row false), so the truth rows are not the result's rows
@@ -44,5 +61,5 @@ Q7  a late link failure left a final-named side file.                           
    test_a_late_link_failure_leaves_no_side_file; the happy path asserts the side directory holds only the side
    file. Mutants U16, U20.
 
-Re-pin: ens_capture.py changed again, so the pilot's fill_pins.py was re-run (two lines, as before) and the
-pilot README's two shas were replaced by computed values.
+Re-pin: ens_capture.py (and, for 4, ens_s5n_pseudo.py) changed, so the pilot's fill_pins.py was re-run: three
+lines against the run's version (two bound rows, SL_SHA); the pilot README's shas were replaced by computed values.

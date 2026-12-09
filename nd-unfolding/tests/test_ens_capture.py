@@ -576,6 +576,47 @@ class UnionB(unittest.TestCase):
                          {"path_same": True, "sentinel_back": True, "left": [], "callable": True,
                           "evw_ess_loaded": True})
 
+    def two_products(self, key=None, metas=({}, {})):
+        """One truth call, then two products with its xtrue_flat (the second's truth hook skipped: identical fine
+        truth totals by construction)."""
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135", truth_reuse_key=key)
+        r = np.random.default_rng(3).uniform(0.9, 1.1, self.inputs["MCgen"].shape[0])
+        rcs = []
+        with c.installed():
+            x_true = s5n.true_xsec(dict(self.inputs, w_truth=0.5 * self.inputs["w_truth"]),
+                                   np.arange(r.size) % 3 != 0, r)
+            for i, m in enumerate(metas):
+                xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
+                rcs.append(s5n.write_product(self.out / f"p{i}.npz", {"xsec_flat": np.asarray(xs, float).ravel(),
+                                             "xtrue_flat": np.asarray(x_true, float).ravel()}, {"schema": "s", **m}))
+        return c, rcs
+
+    def test_a_second_product_with_the_truth_hook_skipped_stops(self):
+        """Finding 4 (codex-school read 1): a truth capture serves one product; a second product with no truth call
+        in between, with identical fine truth totals, STOPs with no side file."""
+        with self.assertRaises(ec.Refused) as cm:
+            self.two_products()
+        self.assertIn("no truth call since the last product", str(cm.exception))
+        self.assertTrue(cap.side_path(self.out / "p0.npz").exists())
+        self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
+        self.assertTrue(cap.stop_path(self.out / "p1.npz").exists())
+
+    def test_a_declared_reuse_key_admits_compute_once_write_many(self):
+        key = lambda m: {"seed": m.get("seed")}  # noqa: E731
+        c, rcs = self.two_products(key, ({"seed": 1, "b": 1}, {"seed": 1, "b": 2}))
+        self.assertEqual(rcs, [0, 0])
+        self.assertEqual([w["controls"]["truth_capture"]["use"] for w in c.written], [1, 2])
+        self.out = Path(self.tmp.name) / "other"
+        with self.assertRaises(ec.Refused) as cm:
+            self.two_products(key, ({"seed": 1}, {"seed": 2}))
+        self.assertIn("reuses the last truth capture", str(cm.exception))
+        self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
+
+    def test_a_new_truth_call_starts_a_new_capture(self):
+        c, rc = self.run_one()                         # one truth call, one product
+        self.assertEqual(c.written[0]["controls"]["truth_capture"], {"use": 1, "reuse_key": None, "pass": True})
+
     def test_the_import_leaves_sys_path_as_it_was(self):
         """Importing ensemble_data for C-UNION (b) does not leave the wrapper checkout's directories first on
         sys.path (the producer-first deploy rule)."""

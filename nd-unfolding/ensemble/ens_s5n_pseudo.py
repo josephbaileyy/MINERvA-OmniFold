@@ -99,6 +99,20 @@ def expected(a: argparse.Namespace) -> tuple[Path, list[str], bool]:
     return out.parent, [out.name], xtrue
 
 
+# The fields of a bootstrap product's meta that name the one experiment, and so the one truth, its replicas come from
+# (s5n_pseudo.py @ abdc88c5: main's truth_meta and pseudo_seed/split_key, one()'s experiment): equal for every
+# boot_b<b>.npz of a run, which differ only in bootstrap_seed and the per-run fields.
+BOOTSTRAP_TRUTH_FIELDS = ("truth", "amplitude", "no_background", "prior_matches_truth", "permute_seed", "pseudo_seed",
+                          "split_key", "experiment")
+
+
+def bootstrap_truth_key(meta: dict) -> dict:
+    missing = [k for k in BOOTSTRAP_TRUTH_FIELDS if k not in meta]
+    if missing:
+        raise ec.Refused(f"a bootstrap product's meta lacks {missing}: its truth cannot be named")
+    return {k: meta[k] for k in BOOTSTRAP_TRUTH_FIELDS}
+
+
 def require_new(a: argparse.Namespace) -> None:
     out = Path(a.out)
     if a.bootstrap_seeds is not None or a.pseudo_seeds is not None:
@@ -132,7 +146,8 @@ def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, produc
     guard = cap.guard_or_refuse(code_refs, producer_repo)
     where, names, xtrue = expected(a)
     c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER,
-                         {"ens_s5n_pseudo.py": Path(__file__).resolve()}, definition=definition)
+                         {"ens_s5n_pseudo.py": Path(__file__).resolve()}, definition=definition,
+                         truth_reuse_key=bootstrap_truth_key if a.bootstrap_seeds is not None else None)
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "definition": definition,
               "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
