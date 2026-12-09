@@ -122,7 +122,14 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
         (pw / "deploy" / f"producer-{PRODUCER}").mkdir(parents=True)
         w.mkdir(parents=True)
         (pw / "logs").mkdir()
-        (w / "setup_salloc_env.sh").write_text('[ -n "${T_SETUP_DRY:-}" ] && export ENS_DRY_RUN=1\n:\n')
+        (w / "MINERvA101" / "opt").mkdir(parents=True)
+        # the setup's two end-of-run variables, as setup_salloc_env.sh sets them; T_SETUP_SHORT stops it early
+        (w / "setup_salloc_env.sh").write_text('[ -n "${T_SETUP_DRY:-}" ] && export ENS_DRY_RUN=1\n'
+                                               '[ -n "${T_SETUP_SHORT:-}" ] && return 0\n'
+                                               '[ -n "${T_SETUP_RC:-}" ] && return "$T_SETUP_RC"\n'
+                                               f'export CONDA_PREFIX={self.d}\n'
+                                               'export MINERVA_PREFIX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)'
+                                               '/MINERvA101/opt"\n')
         (pw / "bound.sha256").write_text(f"{sha((w / 'setup_salloc_env.sh').read_bytes())}  setup_salloc_env.sh\n")
         (pw / "repeat.jobid").write_text("777\n")
         if marker:
@@ -235,6 +242,27 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
         self.assertIn("not 3.11", r.stdout)
         self.assertNotIn("driver", self.calls())
 
+    def test_the_setup_script_must_run_to_its_end(self):
+        """#1916 delta read, MAJOR 5: with PY already first on PATH, a setup that never ran (its log cannot be opened)
+        or stopped early refuses; inherited values of the variables it sets do not count."""
+        w = self.prod_pw / "deploy" / "wrapper"
+        inherited = dict(MINERVA_PREFIX=f"{w}/MINERvA101/opt", CONDA_PREFIX=str(self.d))
+        for what, env in {"stopped early": dict(T_SETUP_SHORT="1"),
+                          "stopped early, the values inherited": dict(T_SETUP_SHORT="1", **inherited)}.items():
+            with self.subTest(what=what):
+                r = self.go(self.prod_pw, *self.prod_args("first"), **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("STOP environment did not activate (the setup script did not run to its end", r.stdout)
+        r = self.go(self.prod_pw, *self.prod_args("first"), T_SETUP_RC="3", **inherited)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP environment did not activate (the setup script returned 3)", r.stdout)
+        shutil.rmtree(self.prod_pw / "logs")
+        (self.prod_pw / "logs").write_text("not a directory\n")      # the setup log cannot be opened
+        r = self.go(self.prod_pw, *self.prod_args("first"), **inherited)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP environment did not activate (cannot write the setup log", r.stdout)
+        self.assertNotIn("driver", self.calls())
+
 
 # ----------------------------------------------------------------------------------------------------- the login
 
@@ -276,7 +304,7 @@ case "$1" in
   worktree) mkdir -p "$5" ;;
 esac''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
-case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensll5d_rerun_main PENDING"; exit 0 ;; esac
+case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensll5d_rerun_main ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-10T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
 [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
@@ -292,12 +320,15 @@ while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t)
 rec="JobId=$id JobName=$name Account=m3246_g QOS=gpu_$q JobState=PENDING TimeLimit=$tl"
 [ -n "$arr" ] && rec="$rec ArrayJobId=$id ArrayTaskId=$arr ArrayTaskThrottle=${{arr##*%}}"
 echo "$rec" > {self.d}/job.$id
-[ "${{T_SLOW:-}}" = "$id" ] && sleep 30
+[ "${{T_SLOW:-}}" = "$id" ] && sleep ${{T_SLOWSECS:-30}}
 [ "${{T_GARBLE:-}}" = "$id" ] && {{ echo "sbatch: error: Batch job submission failed: Socket timed out"; exit 0; }}
 echo $id''')
         # scontrol show: the record; tl.<id> or T_TL replaces its TimeLimit, edit.<id> is a sed script on it,
         # T_SPLIT=<id> shows it twice (an array whose elements are split)
+        # T_SLOWDIAG: a show after the release (the post-SUBMITTED diagnostics) sleeps, so a TERM can arrive then
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
+[ "$1" = release ] && touch {self.d}/released
+[ "$1" = show ] && [ -n "${{T_SLOWDIAG:-}}" ] && [ -f {self.d}/released ] && sleep 30
 if [ "$1" = show ]; then
   rec=$(cat {self.d}/job.$3) || exit 1
   t=${{T_TL:-$(cat {self.d}/tl.$3 2>/dev/null)}}; [ -n "$t" ] && rec=$(sed "s/TimeLimit=[^ ]*/TimeLimit=$t/" <<< "$rec")
@@ -306,7 +337,9 @@ if [ "$1" = show ]; then
 fi
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
-        fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*) exit 2 ;; esac\n"
+        # T_AWKFAIL: that awk program fails; for the quota and iris parsers it prints its plausible value first
+        fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
+                                "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*|'balance:'*printf*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
                                 'exec /usr/bin/awk "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_ll5d.sh ]] && echo "# x" >> "${@: -1}"\n'
@@ -444,10 +477,15 @@ exec {sys.executable} "$@"''')
                              {"SLURM_JOB_ID": "5"}),
             "a failed queue count": ("STOP could not count the queued jobs", (M, "debug", "rerun"), {"T_AWKFAIL": "queue"}),
             "a failed sacct read": ("STOP could not read sacct's rows", (M, "debug", "rerun"), {"T_AWKFAIL": "sacct"}),
+            # #1916 delta read, MAJOR 5: a parser that prints a plausible value and then fails
+            "a failed quota parser": ("STOP could not read the pscratch quota", (M, "debug", "rerun"), {"T_AWKFAIL": "quota"}),
+            "a failed iris parser": ("STOP could not read iris's rows", (M, "debug", "rerun"), {"T_AWKFAIL": "iris"}),
+            "a failed balance parser": ("STOP could not read the m3246_g balance", (M, "debug", "rerun"),
+                                        {"T_AWKFAIL": "balance"}),
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", "rerun", rec),
                                           {"T_CPTAMPER": "1"}),
         }
-        self.assertEqual(len(cases), 30)                         # every case names the STOP it must hit
+        self.assertEqual(len(cases), 33)                         # every case names the STOP it must hit
         for what, (why, args, env) in cases.items():
             with self.subTest(what=what):
                 self.clear()                                       # no earlier case's PW can collide by name
@@ -517,7 +555,10 @@ exec {sys.executable} "$@"''')
 
     def test_a_failed_scancel_prints_FAILED_not_cancelled(self):
         for what, env, why in (("a failed scancel", {"T_SCANCEL_RC": "1"}, "CANCEL FAILED ids=[101 102]"),
-                               ("a job still queued", {"T_RESID": "1"}, "still queued=[102 ensll5d_rerun_main PENDING]")):
+                               ("a job still queued", {"T_RESID": "1"}, "still queued=[102 ensll5d_rerun_main PENDING]"),
+                               # #1916 delta read, BLOCKER 2: a failed filter on the readback is not "nothing queued"
+                               ("the readback's filter failed", {"T_RESID": "1", "T_AWKFAIL": "cancel"},
+                                "still queued=[(awk failed)] queue after=[102 ensll5d_rerun_main PENDING]")):
             with self.subTest(what=what):
                 self.clear()
                 r = self.go(M, "submit", "rerun", self.receipt(), T_REPFAIL="1", **env)
@@ -526,6 +567,49 @@ exec {sys.executable} "$@"''')
                 self.assertNotIn("cancelled", r.stdout)
                 [pw] = self.pws("ensemble-ll5d-rerun-")
                 self.assertIn("CANCEL FAILED", (pw / "logs/cancel.txt").read_text())
+
+    def test_an_ending_job_is_reported_not_dropped(self):
+        """#1916 delta read, BLOCKER 2: a COMPLETING job counts as ending, and the readback shows it."""
+        r = self.go(M, "submit", "rerun", self.receipt(), T_REPFAIL="1", T_RESID="1", T_RESID_STATE="COMPLETING")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("cancelled ids=[101 102] names=[ensll5d_rerun_first ensll5d_rerun_main ensll5d_rerun_repeat] "
+                      "queue after=[102 ensll5d_rerun_main COMPLETING]", r.stdout)
+
+    def test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so(self):
+        """#1916 delta read, BLOCKER 1: SUBMITTED is out before DONE; a TERM during the diagnostics after it cancels
+        nothing, and the cleanup's log says the jobs stay queued."""
+        import signal
+        p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=self.env(T_SLOWDIAG="1"), start_new_session=True)
+        deadline = time.monotonic() + 60
+        while not re.search(r"scontrol release 101\n(.*\n)*scontrol show job 101\n", self.calls()):
+            self.assertLess(time.monotonic(), deadline, "the diagnostics never started")
+            time.sleep(0.05)
+        os.killpg(p.pid, signal.SIGTERM)
+        self.assertEqual(p.wait(timeout=60), 2)
+        p.stdout.close()
+        self.assertNotIn("scancel", self.calls())
+        [pw] = self.pws("ensemble-ll5d-rerun-")
+        self.assertIn("AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP signal TERM",
+                      (pw / "logs/cancel.txt").read_text())
+        self.assertIn("SUBMITTED first=101 main=102 repeat=103", (pw / "logs" / "login.log").read_text())
+
+    def test_a_dead_log_before_SUBMITTED_cancels_everything(self):
+        """#1916 read 1 and delta read, BLOCKER 1: the console's reader goes away while first is held (the tee then
+        dies on its next line): the next line the login writes raises SIGPIPE, and every job ends cancelled."""
+        p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=self.env(T_SLOW="101", T_SLOWSECS="2"), start_new_session=True)
+        deadline = time.monotonic() + 60
+        while "_first" not in self.calls():
+            self.assertLess(time.monotonic(), deadline, "the first sbatch never started")
+            time.sleep(0.05)
+        p.stdout.close()                                            # the reader is gone
+        self.assertEqual(p.wait(timeout=60), 2)
+        calls = self.calls()
+        self.assertNotIn("scontrol release", calls)
+        self.assertIn("scancel 101", calls)
+        [pw] = self.pws("ensemble-ll5d-rerun-")
+        self.assertRegex((pw / "logs/cancel.txt").read_text(), r"cancelled ids=\[101( 102)?\] names=\[ensll5d_rerun_first ")
 
     def test_a_job_accepted_with_its_id_lost_is_cancelled_by_name(self):
         r = self.go(M, "submit", "rerun", self.receipt(), T_GARBLE="102")
@@ -574,6 +658,12 @@ exec {sys.executable} "$@"''')
             "an array split in two": ({"T_SPLIT": "102"}, None, "STOP job 102 has 2 records"),
             "an array missing elements": ({}, ("102", "s/ArrayTaskId=[^ ]*/ArrayTaskId=0-40%8/"), "STOP array 102's ArrayTaskId"),
             "another throttle": ({}, ("103", "s/ArrayTaskThrottle=8/ArrayTaskThrottle=9/"), "STOP array 103's throttle"),
+            "another throttle, %N only": ({}, ("103", "s/ArrayTaskId=0-41%8 ArrayTaskThrottle=8/ArrayTaskId=0-41%9/"),
+                                          "STOP array 103's throttle is [9], not 8"),
+            "the two throttles disagree": ({}, ("103", "s/ArrayTaskId=0-41%8/ArrayTaskId=0-41%9/"),
+                                           "STOP array 103's throttle is [9 8], not 8"),
+            "no throttle shown": ({}, ("103", "s/ArrayTaskId=0-41%8 ArrayTaskThrottle=8/ArrayTaskId=0-41/"),
+                                  "STOP array 103 shows no throttle"),
             "first is an array": ({}, ("101", "s/$/ ArrayJobId=101 ArrayTaskId=0-1/"), "STOP job 101 is an array"),
             "another QOS": ({}, ("101", "s/QOS=gpu_regular/QOS=gpu_debug/"), "STOP job 101's QOS is not regular"),
             "another name": ({}, ("102", "s/JobName=[^ ]*/JobName=ensll5d_new_main/"), "STOP job 102 is not ensll5d_rerun_main"),
@@ -606,6 +696,12 @@ exec {sys.executable} "$@"''')
         (self.d / "edit.102").write_text("s/ArrayTaskId=0-41%8/ArrayTaskId=0-41/\n")   # the range printed without %N
         r = self.go(M, "submit", "rerun", self.receipt())
         self.assertEqual(r.returncode, 0, r.stdout)
+        # #1916 delta read, BLOCKER 4: the throttle printed only as ArrayTaskId's %N (no ArrayTaskThrottle field)
+        self.clear()
+        (self.d / "edit.102").write_text("s/ ArrayTaskThrottle=8//\n")
+        r = self.go(M, "submit", "rerun", self.receipt())
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("SUBMITTED first=101", r.stdout)
 
     def test_the_debug_time_limit_cannot_exceed_30_min(self):
         src = self.script.read_text()
@@ -724,8 +820,8 @@ exec /bin/date "$@"''')
     def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
         t = "ACK-COV2D-T1"
         for args, tail, script in (
-                (("debug", M, "new"), f"exec timeout -k 10 3000 nice -n 19 bash -s {M} debug new", "ll5d_login.sh"),
-                (("submit", M, "rerun", self.rec), f"exec timeout -k 10 3000 nice -n 19 bash -s {M} submit rerun {self.rec}",
+                (("debug", M, "new"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} debug new", "ll5d_login.sh"),
+                (("submit", M, "rerun", self.rec), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} submit rerun {self.rec}",
                  "ll5d_login.sh"),
                 (("fetch", "ensemble-debug-ll5d-new-20261209T120000Z"),
                  "exec timeout -k 10 900 nice -n 19 bash -s fetch ensemble-debug-ll5d-new-20261209T120000Z", "ll5d_fetch.sh")):

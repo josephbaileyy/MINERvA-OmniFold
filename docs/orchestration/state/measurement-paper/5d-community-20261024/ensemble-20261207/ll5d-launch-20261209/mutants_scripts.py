@@ -54,7 +54,7 @@ MUTANTS = {
                            'if False:', "Refs"),
  # #1916 read 1, BLOCKER 1 (Login): the cancel on every way out, by id and by name, and its report
  "L-no-term-trap": ("ll5d_login.sh", "trap 'stop \"signal TERM\"' TERM", "true", "Login"),
- "L-cancel-ids-only": ("ll5d_login.sh", '    scancel -u josephrb -n "$n" || rc=1', '    :', "Login"),
+ "L-cancel-ids-only": ("ll5d_login.sh", '    timeout 20 scancel -u josephrb -n "$n" || rc=1', '    :', "Login"),
  "L-cancel-failure-hidden": ("ll5d_login.sh", 'if [ "$rc" -eq 0 ]; then msg="cancelled', 'if true; then msg="cancelled', "Login"),
  "L-residual-unchecked": ("ll5d_login.sh", '    [ -z "$left" ] || rc=1', '    :', "Login"),
  "L-no-cancel-log": ("ll5d_login.sh", 'CLOG=$PW/logs/cancel.txt', 'CLOG=', "Login"),
@@ -66,7 +66,7 @@ MUTANTS = {
  "L-sacct-parse-unchecked": ("ll5d_login.sh", '  || stop "could not read sacct\'s rows"', '  || true', "Login"),
  "L-records-any": ("ll5d_login.sh", '[ "$n" = 1 ] || stop "job $1 has $n records', 'true || stop "job $1 has $n records', "Login"),
  "L-range-any": ("ll5d_login.sh", '[ "$t" = "$5" ] || stop "array $1', 'true || stop "array $1', "Login"),
- "L-throttle-any": ("ll5d_login.sh", '[[ $kv == *" ArrayTaskThrottle=$6 "* ]] || stop', 'true || stop', "Login"),
+ "L-throttle-any": ("ll5d_login.sh", '  for x in "${th[@]}"; do [ "$x" = "$6" ] || stop', '  for x in "${th[@]}"; do true || stop', "Login"),
  "L-qos-any": ("ll5d_login.sh", '[[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop', 'true || stop', "Login"),
  "L-name-readback-any": ("ll5d_login.sh", '[[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop', 'true || stop', "Login"),
  "L-array-debug-ok": ("ll5d_login.sh", '[[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop', 'true || stop', "Login"),
@@ -89,6 +89,29 @@ MUTANTS = {
                          '            os.replace(target, target.with_name(target.name + ".REFUSED"))', "Refs"),
  # Q6 (Pins): the launcher's whole-file diff
  "P-launcher-line-changed": ("connect_ll5d.sh", '[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }', '[ -e "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }', "Pins"),
+ # #1916 delta read (codex-school 2): BLOCKER 1 (Login) SUBMITTED, the after-SUBMITTED STOP, the SIGPIPE path
+ "L2-after-submitted-silent": ("ll5d_login.sh", '  if [ -n "$DONE" ]; then   # the console may be gone', '  if false; then   # the console may be gone', "Login"),
+ "L2-pipe-no-redirect": ("ll5d_login.sh", 'trap \'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the console is gone; the rest is here"',
+                         'trap \'trap "" PIPE', "Login"),
+ "L2-pipe-no-flush": ("ll5d_login.sh", '; echo "SIGPIPE: the console is gone; the rest is here"\n      stop', '\n      stop', "Login"),
+ # BLOCKER 2 (Login): the readback's filter, and the queue reported
+ "L2-cancel-awk-rc-ignored": ("ll5d_login.sh", ' <<< "$q") || { rc=1; left="(awk failed)"; }', ' <<< "$q")', "Login"),
+ "L2-cancel-queue-unreported": ("ll5d_login.sh", 'names=[${NAMES[*]}] queue after=[$q]"\n', 'names=[${NAMES[*]}]"\n', "Login"),
+ # BLOCKER 4 (Login): the throttle from %N or ArrayTaskThrottle
+ "L2-throttle-field-required": ("ll5d_login.sh", '  [[ $kv =~ \\ ArrayTaskThrottle=([^ ]+)\\  ]] && th+=("${BASH_REMATCH[1]}")',
+                                '  [[ $kv =~ \\ ArrayTaskThrottle=([^ ]+)\\  ]] || stop "no field"; th+=("${BASH_REMATCH[1]}")', "Login"),
+ "L2-throttle-pct-ignored": ("ll5d_login.sh", 'if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\\%*}; fi', 'if [[ $t == *%* ]]; then t=${t%\\%*}; fi', "Login"),
+ "L2-throttle-none-ok": ("ll5d_login.sh", '  [ "${#th[@]}" -gt 0 ] || stop "array $1 shows no throttle"', '  :', "Login"),
+ # MAJOR 5 (JobScript, Login): the setup ran to its end; the parsers' own rc
+ "J2-setup-end-unchecked": ("sbatch_ll5d.sh", '  || stop "environment did not activate (the setup script did not run to its end:', '  || : "', "JobScript"),
+ "J2-setup-unset-dropped": ("sbatch_ll5d.sh", 'unset MINERVA_PREFIX CONDA_PREFIX\n', '', "JobScript"),
+ "J2-setup-log-unchecked": ("sbatch_ll5d.sh", ': > "$SLOG" || stop "environment did not activate (cannot write the setup log $SLOG)"', ':', "JobScript"),
+ "J2-setup-rc-ignored": ("sbatch_ll5d.sh", '2>&1 || stop "environment did not activate (the setup script returned $?)"', '2>&1', "JobScript"),
+ "L2-quota-rc-ignored": ("ll5d_login.sh", ' <<< "$q") \\\n  || stop "could not read the pscratch quota"', ' <<< "$q")', "Login"),
+ "L2-iris-rc-ignored": ("ll5d_login.sh", '<<< "$ir") || stop "could not read iris\'s rows"', '<<< "$ir")', "Login"),
+ "L2-balance-rc-ignored": ("ll5d_login.sh", '<<< "$row") || stop "could not read the m3246_g balance"', '<<< "$row")', "Login"),
+ # BLOCKER 1 (Launcher): the kill grace covers the cleanup
+ "C2-kill-grace-short": ("connect_ll5d.sh", 'timeout -k 150 3000 nice -n 19 bash -s $M submit', 'timeout -k 10 3000 nice -n 19 bash -s $M submit', "Launcher"),
  # the pins (Pins)
  "P-setup-unbound": ("fill_ll5d_pins.py", '"nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]', '"nd-unfolding/evw5d/evw5d.py"]', "Pins"),
 }

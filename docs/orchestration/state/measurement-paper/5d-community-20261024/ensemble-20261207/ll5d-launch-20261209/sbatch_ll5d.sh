@@ -59,7 +59,16 @@ if [ "$PASS" = main ]; then
     || echo "WARN could not exclude $SLURMD_NODENAME from ${REPEAT}_${SLURM_ARRAY_TASK_ID} (the driver refuses a repeat on it)"
   echo "repeat ${REPEAT}_${SLURM_ARRAY_TASK_ID} $(scontrol show job "${REPEAT}_${SLURM_ARRAY_TASK_ID}" | grep -oE 'ExcNodeList=[^ ]*')"
 fi
-source "$W/setup_salloc_env.sh" > "$PW/logs/env-$PASS-${SLURM_JOB_ID:-x}.log" 2>&1
+# The setup script ran to its end, not merely "the right python is on PATH" (#1916 delta read, MAJOR 5): its log opens,
+# its source returns 0, and the two variables it sets, unset here first so none is inherited, hold its values.
+SLOG=$PW/logs/env-$PASS-${SLURM_JOB_ID:-x}.log
+unset MINERVA_PREFIX CONDA_PREFIX
+: > "$SLOG" || stop "environment did not activate (cannot write the setup log $SLOG)"
+source "$W/setup_salloc_env.sh" > "$SLOG" 2>&1 || stop "environment did not activate (the setup script returned $?)"
+mp=$(readlink -f "${MINERVA_PREFIX:-/nonexistent-}") ; wmp=$(readlink -f "$W/MINERvA101/opt")
+cp_=$(readlink -f "${CONDA_PREFIX:-/nonexistent-}"); wcp=$(readlink -f "${PY%/bin/python3}")
+[ -n "${MINERVA_PREFIX:-}" ] && [ "$mp" = "$wmp" ] && [ -n "${CONDA_PREFIX:-}" ] && [ "$cp_" = "$wcp" ] \
+  || stop "environment did not activate (the setup script did not run to its end: MINERVA_PREFIX=[${MINERVA_PREFIX:-}], CONDA_PREFIX=[${CONDA_PREFIX:-}])"
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after the environment's setup script"
 p3=$(command -v python3) && p3=$(readlink -f "$p3") && want=$(readlink -f "$PY") \
   || stop "environment did not activate (no python3, or $PY does not resolve)"

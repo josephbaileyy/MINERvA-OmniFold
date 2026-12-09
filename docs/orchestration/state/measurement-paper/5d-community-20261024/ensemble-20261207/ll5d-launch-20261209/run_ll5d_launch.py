@@ -296,7 +296,7 @@ def debug_receipt_bytes(spec, which: str | None = None, scratch: Path | None = N
     return raw, {"path": str(real), "sha256": digest}
 
 
-SACCT_FIELDS = ("JobID", "JobName", "Account", "QOS", "TimelimitRaw", "State", "ExitCode", "NodeList")
+SACCT_FIELDS = ("JobID", "JobName", "Account", "QOS", "TimelimitRaw", "State", "ExitCode", "NodeList", "SubmitLine")
 DEBUG_QOS = ("debug", "gpu_debug")       # -q debug, as Perlmutter's accounting names it (committed sacct rows)
 
 
@@ -306,7 +306,19 @@ def sacct_job(jid: str) -> list[list[str]]:
                        capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise Refused(f"sacct -j {jid} failed (rc {r.returncode}): {r.stderr.strip()[-300:]}")
-    return [line.split("|") for line in r.stdout.splitlines() if line.strip()]
+    return [line.split("|", len(SACCT_FIELDS) - 1) for line in r.stdout.splitlines() if line.strip()]
+
+
+def smoke_submit_line_ok(line: str, pw: Path, d: dict, which: str) -> bool:
+    """The login's debug sbatch (ll5d_login.sh): ``sbatch ... -q debug ... -J ensll5ddbg_<set> ... <PW>/job/sbatch_ll5d.sh
+    <PW> <M> <set> debug <PW>/tables/ll5d-launch.json:<table sha>``; options in any order, the script and its
+    arguments last."""
+    toks = line.split()
+    pairs = set(zip(toks, toks[1:]))
+    tail = [f"{pw}/job/sbatch_ll5d.sh", str(pw), str(d.get("deploy_commit")), which, "debug",
+            f"{pw}/tables/ll5d-launch.json:{(d.get('table') or {}).get('sha256')}"]
+    return (toks[:1] == ["sbatch"] and toks[-len(tail):] == tail and ("-q", "debug") in pairs
+            and ("-J", f"ensll5ddbg_{which}") in pairs)
 
 
 def debug_job_gate(receipt: Path, d: dict, which: str, wrapper: Path) -> dict:
@@ -314,7 +326,9 @@ def debug_job_gate(receipt: Path, d: dict, which: str, wrapper: Path) -> dict:
     ``debug.jobid`` (written by the login at sbatch), not an array element, and sacct shows exactly that allocation:
     named ``ensll5ddbg_<set>``, account m3246_g, QOS debug, time limit at most 30 min, COMPLETED with exit 0:0 (the
     job script exits with the driver's rc), on the receipt's node. The PW's private job-script copy is the deploy's
-    bytes. A receipt written by a driver run by hand has no such job."""
+    bytes, and the job's submit line (sacct ``SubmitLine``, as Perlmutter's accounting records it) ran THAT copy under
+    ``-q debug -J ensll5ddbg_<set>`` with this PW, the receipt's merge commit, the set, pass ``debug`` and this table
+    (#1916 delta read, BLOCKER 3). A receipt written by a driver run by hand has no such job."""
     pw = receipt.parent.parent
     jid = (pw / "debug.jobid").read_text().strip()
     if not re.fullmatch(r"\d+", jid) or str(d.get("slurm_job")) != jid or d.get("array_job") not in (None, ""):
@@ -331,7 +345,8 @@ def debug_job_gate(receipt: Path, d: dict, which: str, wrapper: Path) -> dict:
               "Account": row["Account"] == "m3246_g", "QOS": row["QOS"] in DEBUG_QOS,
               "TimelimitRaw": row["TimelimitRaw"].isdigit() and 0 < int(row["TimelimitRaw"]) <= 30,
               "State": row["State"] == "COMPLETED", "ExitCode": row["ExitCode"] == "0:0",
-              "NodeList": bool(d.get("node")) and row["NodeList"] == d.get("node")}
+              "NodeList": bool(d.get("node")) and row["NodeList"] == d.get("node"),
+              "SubmitLine": smoke_submit_line_ok(row["SubmitLine"], pw, d, which)}
     failed = [k for k, v in checks.items() if not v]
     if failed:
         raise Refused(f"debug job {jid}: sacct {row} fails {failed}")
@@ -853,16 +868,17 @@ def main(argv=None) -> int:
                               "array_max_concurrent": g["plan"]["array_max_concurrent"],
                               "scratch_need_kib": g["plan"]["scratch_need_kib"]}), flush=True)
             return 0
-        if a.which == "first":
-            record["preflight"] = preflight_gate(a, g)
+        record["preflight"] = preflight_gate(a, g)     # every pass after the preflight: none runs without it, and
+        if a.which == "first":                          # main and repeat take the SAME one (#1916 delta read, BLOCKER 3)
             record.update(first=first_pass(g, a, root))
             record["pass_all"] = record["first"]["pass_all"]
             write_json_x(root / "launch-run.json", record)
             print(f"first: {'PASS' if record['pass_all'] else 'FAIL'}", flush=True)
             return 0 if record["pass_all"] else 3
         first = json.loads((a.pw / "first" / "launch-run.json").read_text())
-        if not (first.get("pass_all") is True and first.get("table") == g["table_ref"] and first.get("plan") == g["plan_ref"]):
-            raise Refused("the first step's record is not a PASS on this table and plan")
+        if not (first.get("pass_all") is True and first.get("table") == g["table_ref"] and first.get("plan") == g["plan_ref"]
+                and first.get("preflight") == record["preflight"]):
+            raise Refused("the first step's record is not a PASS on this table, plan and preflight")
         mine = task_members(g["members"], n, a.task)
         if a.which == "main":
             record["members"] = [m["name"] for m in mine]
@@ -871,8 +887,9 @@ def main(argv=None) -> int:
             main_root = a.pw / "main" / f"task-{a.task}"
             main_rec = json.loads((main_root / "launch-run.json").read_text())
             if not (main_rec.get("pass") == "main" and main_rec.get("table") == g["table_ref"]
-                    and main_rec.get("plan") == g["plan_ref"] and main_rec.get("task") == a.task):
-                raise Refused("the main element's record is not this table, plan and task")
+                    and main_rec.get("plan") == g["plan_ref"] and main_rec.get("task") == a.task
+                    and main_rec.get("preflight") == record["preflight"]):
+                raise Refused("the main element's record is not this table, plan, task and preflight")
             witness_gate(main_rec, record, a.task)
             witness = [mine[0]]
             record["members"] = [witness[0]["name"]]

@@ -52,26 +52,41 @@ cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); not
   trap '' PIPE TERM INT HUP
   [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
   local rc=0 n left msg
-  if [ "${#JOBS[@]}" -gt 0 ]; then scancel "${JOBS[@]}" || rc=1; fi
+  local q=
+  # each command is bounded (20 s), so the whole cleanup ends inside the launcher's kill grace (connect_ll5d.sh -k)
+  if [ "${#JOBS[@]}" -gt 0 ]; then timeout 20 scancel "${JOBS[@]}" || rc=1; fi
   for n in "${NAMES[@]}"; do
     [[ $n =~ $NAME_RE ]] || { rc=1; continue; }          # never a name that could reach another lane's job
-    scancel -u josephrb -n "$n" || rc=1
+    timeout 20 scancel -u josephrb -n "$n" || rc=1
   done
   if [ "${#NAMES[@]}" -gt 0 ]; then
-    left=$(squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; left="(squeue failed)"; }
-    left=$(printf '%s\n' "$left" | awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF')
+    q=$(timeout 20 squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
+    # CANCELLED and COMPLETING are ending; anything else (or a failed filter) is still queued. The whole readback
+    # is reported either way (#1916 delta read, BLOCKER 2)
+    left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
     [ -z "$left" ] || rc=1
   fi
-  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}]"
-  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] still queued=[$(printf '%s' "$left" | tr '\n' ';')]"; fi
+  q=${q//$'\n'/;}; left=${left//$'\n'/;}
+  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] queue after=[$q]"
+  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] still queued=[$left] queue after=[$q]"; fi
   [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
   echo "$msg"
 }
-stop() { trap '' PIPE; cancel_all; echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+stop() {   # after SUBMITTED (DONE) the submit is complete: the jobs stay queued, and the STOP says so
+  trap '' PIPE; cancel_all
+  if [ -n "$DONE" ]; then   # the console may be gone (a dead tee): the cleanup's log keeps it
+    msg="AFTER SUBMITTED: ids=[${JOBS[*]}] stay queued (the submit completed); STOP $*"
+    [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"; echo "$msg"
+  fi
+  echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 trap 'stop "signal TERM"' TERM
 trap 'stop "signal INT"' INT
 trap 'stop "signal HUP"' HUP
-trap 'stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
+# On SIGPIPE the console is gone: output moves to the cleanup's log FIRST, and a plain echo (no $(...)) flushes the
+# failed write's buffer there. bash keeps that buffer, and any later $(...) would flush it into its own output, the
+# queue readback included (#1916 delta read, BLOCKER 1).
+trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the console is gone; the rest is here"
+      stop "SIGPIPE (the log tee or the connection is gone)"' PIPE
 trap '[ -n "$DONE" ] || cancel_all' EXIT
 case "$MODE" in
   debug)  [ "$#" -eq 3 ] || { echo "STOP usage: <M> debug <set>"; exit 2; } ;;
@@ -120,8 +135,8 @@ cat > "$PW/bound.sha256" <<'SUMS'
 d592e92f792134e8cca37a3bdee92509af8965b7ed9947d092195254e71d13ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
 c80e260d54968956d87744419f934423404cc196c645ca4be047ca9522836396  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
 0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
-c2cca5c6589193ede13f56c9cc6661af9d0f4d12526a7125ff54b82de4afab0d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
-cf41290810f6355e1b744f650e45df22c3343a6dc449daa5c8f58c0b2c723a61  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
+424abefbbb01fbe6149fd24d68010f16d98fd1576903d7b8a3ed565af33a4c60  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+863cfafe6fe4498047a4165bfe0de6df8932da01e9926191a701fb08f61c522a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
 23af60edc59561b7eba7e2ada12471ffbf71e638c8a57af35f11295a4507977d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
@@ -177,13 +192,15 @@ else
   TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB
 fi
 ir=$(iris 2>&1) || stop "iris failed"
-echo "== iris"; row=$(printf '%s\n' "$ir" | grep -E '^m3246_g ' | head -1); echo "$row"
-bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g balance"
+row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
+bal=$(awk 'NF>=5 {printf "%.1f", $5-$4}' <<< "$row") || stop "could not read the m3246_g balance"
+[ -n "$bal" ] || stop "could not read the m3246_g balance"
 echo "balance_node_h=$bal this=$THIS"
 awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the balance $bal"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
-head=$(echo "$q" | awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}')
+head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
+  || stop "could not read the pscratch quota"
 [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
 (cd "$PW" && "$PYL" -I -B "$W/$HERE/ll5d_refs.py" --table "$TABLE" --set "$SET" --dest "$PW/refs" --work "$PW/refs-tar") \
@@ -208,9 +225,13 @@ jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> 
     return 0
   fi
   [[ $kv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "array $1 shows no ArrayTaskId"
-  t=${BASH_REMATCH[1]}; t=${t%"%$6"}
-  [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [${BASH_REMATCH[1]}], not $5 at %$6"
-  [[ $kv == *" ArrayTaskThrottle=$6 "* ]] || stop "array $1's throttle is not $6"
+  t=${BASH_REMATCH[1]}; local th=()
+  if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
+  [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
+  [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
+  # a pending array shows its throttle as ArrayTaskId's %N, as ArrayTaskThrottle, or both (#1916 delta read, BLOCKER 4)
+  [ "${#th[@]}" -gt 0 ] || stop "array $1 shows no throttle"
+  for x in "${th[@]}"; do [ "$x" = "$6" ] || stop "array $1's throttle is [${th[*]}], not $6"; done
 }
 if [ "$MODE" = debug ]; then NAMES=("${J}dbg_$SET"); else NAMES=("${J}_${SET}_first" "${J}_${SET}_main" "${J}_${SET}_repeat"); fi
 for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || stop "job name $n is not this package's"; done
@@ -252,9 +273,11 @@ scontrol release "$first" || stop "release $first"
 # the start estimate, into the OUT (the director, 2026-12-09); the jobs exist now, so a failure is reported, not a STOP
 sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
-DONE=1                                   # released and estimated: from here nothing cancels (the read-backs are records)
+# SUBMITTED is printed BEFORE DONE: if it cannot reach the log (SIGPIPE), the jobs are cancelled; once it is out, the
+# submit is complete and nothing cancels (#1916 delta read, BLOCKER 1). The read-backs below are records.
+echo "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
+DONE=1
 for j in "$first" "$main" "$rep"; do
   scontrol show job "$j" | grep -oE "(JobId|ArrayJobId|ArrayTaskId|ArrayTaskThrottle|JobName|JobState|Reason|Dependency|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | sort -u | tr '\n' ' '; echo
 done
-echo "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
 echo "end=$(date -u +%FT%TZ)"
