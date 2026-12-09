@@ -1129,15 +1129,20 @@ class ProtectedRootTests(World, unittest.TestCase):
             calls.append(Path(path))
             return lexists(path)
 
-        for cli in (self.table_cli("--input-root", str(self.stage)),
-                    self.member_cli(self.out_root / "m1", "--input-root", str(self.stage))):
-            calls.clear()
-            with self.fence(self.out_root), patch.object(Path, "resolve", resolving), \
-                    patch.object(data.os.path, "lexists", probing):
-                rc, err = self.guarded(data.main, cli)
-            self.assertEqual(rc, 8)
-            self.assertIn(f"intersects a cov2d protected path: {self.out_root}", err)
-            self.assertEqual([p for p in calls if p.is_relative_to(self.out_root)], [])
+        alias = self.top / "fence-alias"
+        alias.symlink_to(self.out_root)
+        # The fence's own entries are resolved once each (a metadata lookup on the entry, cov2d's note 3), so the
+        # canonical spelling allows exactly that one call under the out-root; spelled through an alias, none.
+        for entry, allowed in ((self.out_root, [self.out_root]), (alias, [])):
+            for cli in (self.table_cli("--input-root", str(self.stage)),
+                        self.member_cli(self.out_root / "m1", "--input-root", str(self.stage))):
+                calls.clear()
+                with self.fence(entry), patch.object(Path, "resolve", resolving), \
+                        patch.object(data.os.path, "lexists", probing):
+                    rc, err = self.guarded(data.main, cli)
+                self.assertEqual(rc, 8, entry)
+                self.assertIn(f"intersects a cov2d protected path: {self.out_root}", err)
+                self.assertEqual([p for p in calls if p.is_relative_to(self.out_root)], allowed, entry)
 
     def test_a_root_that_contains_a_cov2d_path_is_refused(self):
         # cov2d MAJOR: a root above a fenced path would let the guard pass every plain read below it
@@ -1172,6 +1177,36 @@ class ProtectedRootTests(World, unittest.TestCase):
             rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
         self.assertEqual(rc, 8)
         self.assertIn(f"an open of the cov2d protected path {fenced}", json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard(self):
+        # cov2d note 1: os.listdir / os.scandir are audited; a listing through a symlinked directory is refused too
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        fenced = self.planted("fenced", "dir", "x.npz").parent
+        link = self.stage / "linked-dir"
+        link.symlink_to(fenced)
+        for n, lister in enumerate((os.listdir, lambda p: list(os.scandir(p)))):
+            out, verify = self.out_root / f"m{n}", data.verify_pins
+
+            def snooping(pins):
+                lister(link)
+                return verify(pins)
+
+            with self.fence(fenced), patch.object(data, "verify_pins", snooping):
+                rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
+            self.assertEqual(rc, 8)
+            self.assertIn(f"a listing of the cov2d protected path {fenced}",
+                          json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_cov2d_path_spelled_through_a_symlink_is_still_contained(self):
+        # cov2d note 3: the fence spelled through a symlinked component; the root spelled by the real path
+        real = self.planted("stage", "inputs", "sub", "fenced.npz")
+        alias = self.top / "fence-alias"
+        alias.symlink_to(real.parent)
+        with self.fence(alias / real.name):
+            rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 8)
+        self.assertIn(f"contains the cov2d protected path {real}", err)
+        self.assertFalse(self.table.exists())
 
     def test_a_member_reads_a_table_under_another_pass_root(self):
         # NB4 (i): the repeat layout; dropping the table-directory root fails this test
@@ -1257,6 +1292,110 @@ class ProtectedRootTests(World, unittest.TestCase):
         rc, err = self.free_member(receipts=wt, before_out=True)
         self.assertEqual(rc, 8)
         self.assertIn(f"the git common directory of {wt} lies on a protected tree outside the allowed roots", err)
+
+
+    # ---- read 2 of #1913 (at 9418894e), item 1: git's own files and environment
+    def receipts_in_root(self, linked=False):
+        """The receipts repository inside the wrapper checkout (a root); with ``linked``, a linked worktree of it."""
+        main = self.deploy / "gitmain"
+        (main / "receipts").mkdir(parents=True)
+        (main / "receipts" / "binding.txt").write_bytes(self.receipt.read_bytes())
+        self.git("init", "-q", str(main))
+        self.git("-C", str(main), "add", "receipts")
+        self.git("-C", str(main), "commit", "-qm", "receipts")
+        if not linked:
+            return main
+        wt = self.deploy / "receipts-wt"
+        self.git("-C", str(main), "worktree", "add", "-q", "--detach", str(wt))
+        return wt
+
+    def test_receipts_in_a_worktree_linked_inside_a_root_pass(self):
+        # the production topology (pilot_login.sh:109): a linked worktree whose git and common directories lie in the
+        # wrapper checkout, a root
+        rc, free = self.free_member(receipts=self.receipts_in_root(linked=True))
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads((free / "run.json").read_text())["verdict"], "PASS")
+
+    def test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read(self):
+        # read 2, item 1: commondir symlinked to a fenced file holding the legitimate pointer
+        wt = self.receipts_in_root(linked=True)
+        commondir = self.deploy / "gitmain" / ".git" / "worktrees" / wt.name / "commondir"
+        fenced = self.planted("fenced", "commondir")
+        fenced.write_bytes(commondir.read_bytes())
+        commondir.unlink()
+        commondir.symlink_to(fenced)
+        reads, read_text = [], Path.read_text
+
+        def snooping(path, *args, **kw):
+            reads.append(Path(path))
+            return read_text(path, *args, **kw)
+
+        with self.fence(fenced), patch.object(Path, "read_text", snooping):
+            rc, err = self.free_member(receipts=wt, before_out=True)
+        self.assertEqual(rc, 8)
+        self.assertIn(f"intersects a cov2d protected path: {commondir}", err)
+        self.assertNotIn(commondir, reads, "the fenced commondir was read")
+
+    def test_git_runs_with_no_inherited_git_variable(self):
+        # read 2, item 1: GIT_INDEX_FILE / GIT_DIR would point git's reads elsewhere; the wrapper removes them
+        repo = self.receipts_in_root()
+        decoy = self.top / "elsewhere" / "decoy-index"
+        decoy.write_bytes(b"not an index")
+        before = dict(os.environ)
+        with patch.dict(os.environ, {"GIT_INDEX_FILE": str(decoy), "GIT_DIR": str(self.top / "elsewhere")}):
+            rc, free = self.free_member(receipts=repo)
+            self.assertEqual(os.environ["GIT_INDEX_FILE"], str(decoy), "the environment is restored afterwards")
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads((free / "run.json").read_text())["verdict"], "PASS")
+        self.assertEqual(dict(os.environ), before)
+
+    def test_a_git_config_include_or_alternates_is_refused(self):
+        # read 2, item 1: a config include, and a dangling alternates symlink (exists() calls it absent)
+        repo = self.receipts_in_root()
+        config = repo / ".git" / "config"
+        original = config.read_text()
+        alternates = repo / ".git" / "objects" / "info" / "alternates"
+        for setup, needle in ((lambda: config.write_text(original + f"[include]\n\tpath = {self.elsewhere}\n"),
+                               "includes another file"),
+                              (lambda: alternates.symlink_to(self.top / "missing"), "borrows from elsewhere")):
+            config.write_text(original)
+            setup()
+            rc, err = self.free_member(receipts=repo, before_out=True)
+            self.assertEqual(rc, 8, needle)
+            self.assertIn(needle, err)
+            self.table.unlink()
+
+
+    def test_a_legitimate_path_that_ends_in_a_cov2d_spelling_passes(self):
+        # read 2, item 3: the fence match has a boundary on both sides; a staged path whose tail spells a fenced
+        # path is not that path
+        fenced = self.planted("fenced", "x.npz")
+        legit = Path(str(self.stage) + str(fenced))
+        legit.parent.mkdir(parents=True)
+        legit.write_bytes(b"a staged file")
+        self.add_argv(f"--truth={legit}")
+        with self.fence(fenced):
+            rc, err = self.make_table("--input-root", str(self.stage))
+        self.assertEqual(rc, 0, err)
+
+    def test_an_open_through_a_tape_path_is_refused_by_the_guard(self):
+        # read 2, item 3: a derived file symlinked into a .tape directory inside a root
+        self.assertEqual(self.make_table("--input-root", str(self.stage))[0], 0)
+        tape = self.stage / ".tape"
+        tape.mkdir()
+        (tape / "cv.npz").write_bytes(b"recalled from tape")
+        link = self.stage / "cv.npz"
+        link.symlink_to(tape / "cv.npz")
+        out, verify = self.out_root / "m1", data.verify_pins
+
+        def snooping(pins):
+            link.read_bytes()
+            return verify(pins)
+
+        with patch.object(data, "verify_pins", snooping):
+            rc = self.run_guarded(self.member_cli(out, "--input-root", str(self.stage)))
+        self.assertEqual(rc, 8)
+        self.assertIn("an open of a .tape path", json.loads((out / "STOP.json").read_text())["error"])
 
 
 def repo_of(module):

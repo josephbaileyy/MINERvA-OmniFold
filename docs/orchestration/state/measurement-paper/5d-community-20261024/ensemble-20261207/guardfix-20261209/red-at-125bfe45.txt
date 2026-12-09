@@ -1,32 +1,54 @@
-# test_ensemble_data.py (sha256 c9a9a8c5d22ddc949e5fa5d6ace216c10cea344dcc66e17ca1e33f4d49da14ad, this commit's) run against
-# 125bfe45's ensemble_data.py (git show 125bfe45:nd-unfolding/ensemble/ensemble_data.py, blob 87c3c6e8) on the mirror
-# ~/ensemble-guardfix-mirror-wt (detached at 125bfe45), 2026-12-09 ~16:0xZ, miniconda python 3.12.2, -B. 13 FAIL = the reproductions.
-# Temp-dir prefixes rewritten to $TMPDIR/. The fixed code passes all 65 (README, Evidence).
-........................F.FF..F..F.FF.F.F.FF.FF..................
+# test_ensemble_data.py (sha256 99568ef39eba40aba668ff22753ee4b3424ea166b47dfb25769dfe1f6f885d48, this commit's) run against 125bfe45's ensemble_data.py
+# (git show 125bfe45:nd-unfolding/ensemble/ensemble_data.py, blob 87c3c6e8) on the mirror ~/ensemble-guardfix-mirror-wt detached at 9418894e,
+# 2026-12-09 ~16:5xZ, miniconda python 3.12.2, -B. 19 FAIL. Temp-dir prefixes rewritten to $TMPDIR/. The fixed code passes all 73.
+........................FF.FFFF.F..F..F.FF.F.FF.FFF..FF..................
+======================================================================
+FAIL: test_a_cov2d_path_spelled_through_a_symlink_is_still_contained (test_ensemble_data.ProtectedRootTests.test_a_cov2d_path_spelled_through_a_symlink_is_still_contained)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1207, in test_a_cov2d_path_spelled_through_a_symlink_is_still_contained
+    self.assertEqual(rc, 8)
+AssertionError: 0 != 8
+
 ======================================================================
 FAIL: test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed (test_ensemble_data.ProtectedRootTests.test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1140, in test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed
-    self.assertEqual([p for p in calls if p.is_relative_to(self.out_root)], [])
-AssertionError: Lists differ: [PosixPath('/private/var/folders/gn/_qj5k2[137 chars]pz')] != []
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1145, in test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed
+    self.assertEqual([p for p in calls if p.is_relative_to(self.out_root)], allowed, entry)
+AssertionError: Lists differ: [Posi[76 chars]out'), PosixPath('/private/var/folders/gn/_qj5[52 chars]pz')] != [Posi[76 chars]out')]
 
-First list contains 2 additional elements.
-First extra element 0:
-PosixPath('$TMPDIR/tmp0tcppnhy/out')
+First list contains 1 additional elements.
+First extra element 1:
+PosixPath('$TMPDIR/tmpp3477vsh/out/table.npz')
 
-+ []
-- [PosixPath('$TMPDIR/tmp0tcppnhy/out'),
--  PosixPath('$TMPDIR/tmp0tcppnhy/out/table.npz')]
+- [PosixPath('$TMPDIR/tmpp3477vsh/out'),
+?                                                                                       ^
+
++ [PosixPath('$TMPDIR/tmpp3477vsh/out')]
+?                                                                                       ^
+
+-  PosixPath('$TMPDIR/tmpp3477vsh/out/table.npz')] : $TMPDIR/tmpp3477vsh/out
 
 ======================================================================
 FAIL: test_a_git_common_directory_outside_the_roots_is_refused (test_ensemble_data.ProtectedRootTests.test_a_git_common_directory_outside_the_roots_is_refused)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1257, in test_a_git_common_directory_outside_the_roots_is_refused
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1292, in test_a_git_common_directory_outside_the_roots_is_refused
     rc, err = self.free_member(receipts=wt, before_out=True)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1201, in free_member
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1236, in free_member
+    self.assertFalse(free.exists(), "the refusal comes before the attempt directory is made")
+AssertionError: True is not false : the refusal comes before the attempt directory is made
+
+======================================================================
+FAIL: test_a_git_config_include_or_alternates_is_refused (test_ensemble_data.ProtectedRootTests.test_a_git_config_include_or_alternates_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1363, in test_a_git_config_include_or_alternates_is_refused
+    rc, err = self.free_member(receipts=repo, before_out=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1236, in free_member
     self.assertFalse(free.exists(), "the refusal comes before the attempt directory is made")
 AssertionError: True is not false : the refusal comes before the attempt directory is made
 
@@ -34,18 +56,37 @@ AssertionError: True is not false : the refusal comes before the attempt directo
 FAIL: test_a_git_directory_outside_the_roots_is_refused (test_ensemble_data.ProtectedRootTests.test_a_git_directory_outside_the_roots_is_refused)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1246, in test_a_git_directory_outside_the_roots_is_refused
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1281, in test_a_git_directory_outside_the_roots_is_refused
     rc, err = self.free_member(receipts=wt, before_out=True)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1201, in free_member
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1236, in free_member
     self.assertFalse(free.exists(), "the refusal comes before the attempt directory is made")
 AssertionError: True is not false : the refusal comes before the attempt directory is made
+
+======================================================================
+FAIL: test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read (test_ensemble_data.ProtectedRootTests.test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1334, in test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read
+    rc, err = self.free_member(receipts=wt, before_out=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1236, in free_member
+    self.assertFalse(free.exists(), "the refusal comes before the attempt directory is made")
+AssertionError: True is not false : the refusal comes before the attempt directory is made
+
+======================================================================
+FAIL: test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard (test_ensemble_data.ProtectedRootTests.test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1196, in test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard
+    self.assertEqual(rc, 8)
+AssertionError: 0 != 8
 
 ======================================================================
 FAIL: test_a_root_that_contains_a_cov2d_path_is_refused (test_ensemble_data.ProtectedRootTests.test_a_root_that_contains_a_cov2d_path_is_refused)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1147, in test_a_root_that_contains_a_cov2d_path_is_refused
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1152, in test_a_root_that_contains_a_cov2d_path_is_refused
     self.assertEqual(rc, 8)
 AssertionError: 0 != 8
 
@@ -61,15 +102,15 @@ AssertionError: 0 != 8
 FAIL: test_a_validation_record_on_a_cov2d_path_is_refused_before_it_is_opened (test_ensemble_data.ProtectedRootTests.test_a_validation_record_on_a_cov2d_path_is_refused_before_it_is_opened)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1225, in test_a_validation_record_on_a_cov2d_path_is_refused_before_it_is_opened
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1260, in test_a_validation_record_on_a_cov2d_path_is_refused_before_it_is_opened
     self.assertIn(f"intersects a cov2d protected path: {sums}", json.loads((free / "STOP.json").read_text())["error"])
-AssertionError: 'intersects a cov2d protected path: $TMPDIR/tmphmmrjki6/deploy/validation/SHA256SUMS' not found in 'ess_capture: a plain read of $TMPDIR/tmphmmrjki6/fenced/SHA256SUMS (protected trees are read only through O_NOATIME)'
+AssertionError: 'intersects a cov2d protected path: $TMPDIR/tmp58r3fi3h/deploy/validation/SHA256SUMS' not found in 'ess_capture: a plain read of $TMPDIR/tmp58r3fi3h/fenced/SHA256SUMS (protected trees are read only through O_NOATIME)'
 
 ======================================================================
 FAIL: test_a_validation_under_another_pass_root_passes (test_ensemble_data.ProtectedRootTests.test_a_validation_under_another_pass_root_passes)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1212, in test_a_validation_under_another_pass_root_passes
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1247, in test_a_validation_under_another_pass_root_passes
     self.assertEqual(rc, 0)
 AssertionError: 8 != 0
 
@@ -77,7 +118,7 @@ AssertionError: 8 != 0
 FAIL: test_an_argv_token_naming_a_cov2d_path_is_refused (test_ensemble_data.ProtectedRootTests.test_an_argv_token_naming_a_cov2d_path_is_refused)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1157, in test_an_argv_token_naming_a_cov2d_path_is_refused
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1162, in test_an_argv_token_naming_a_cov2d_path_is_refused
     self.assertEqual(rc, 8)
 AssertionError: 0 != 8
 
@@ -85,7 +126,15 @@ AssertionError: 0 != 8
 FAIL: test_an_o_noatime_open_of_a_cov2d_path_is_refused_by_the_guard (test_ensemble_data.ProtectedRootTests.test_an_o_noatime_open_of_a_cov2d_path_is_refused_by_the_guard)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1173, in test_an_o_noatime_open_of_a_cov2d_path_is_refused_by_the_guard
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1178, in test_an_o_noatime_open_of_a_cov2d_path_is_refused_by_the_guard
+    self.assertEqual(rc, 8)
+AssertionError: 0 != 8
+
+======================================================================
+FAIL: test_an_open_through_a_tape_path_is_refused_by_the_guard (test_ensemble_data.ProtectedRootTests.test_an_open_through_a_tape_path_is_refused_by_the_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1397, in test_an_open_through_a_tape_path_is_refused_by_the_guard
     self.assertEqual(rc, 8)
 AssertionError: 0 != 8
 
@@ -95,7 +144,7 @@ FAIL: test_an_out_root_spelled_through_a_symlink_alias_passes (test_ensemble_dat
 Traceback (most recent call last):
   File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1039, in test_an_out_root_spelled_through_a_symlink_alias_passes
     self.assertEqual(rc, 0, err)
-AssertionError: 8 != 0 : ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): $TMPDIR/tmpijvjqq5g/alias/table.npz
+AssertionError: 8 != 0 : ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): $TMPDIR/tmpskscacen/alias/table.npz
 
 
 ======================================================================
@@ -105,6 +154,14 @@ Traceback (most recent call last):
   File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1116, in test_empty_relocation_values_and_read_pin_keys_are_refused
     self.assertFalse(out.exists(), opt)
 AssertionError: True is not false : --relocation
+
+======================================================================
+FAIL: test_git_runs_with_no_inherited_git_variable (test_ensemble_data.ProtectedRootTests.test_git_runs_with_no_inherited_git_variable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1348, in test_git_runs_with_no_inherited_git_variable
+    self.assertEqual(rc, 0)
+AssertionError: 8 != 0
 
 ======================================================================
 FAIL: test_relative_empty_or_dotdot_roots_are_refused_before_they_are_resolved (test_ensemble_data.ProtectedRootTests.test_relative_empty_or_dotdot_roots_are_refused_before_they_are_resolved)
@@ -123,6 +180,6 @@ Traceback (most recent call last):
 AssertionError: 'must be absolute' not found in 'usage: python3 -m unittest --npz NPZ --bkg BKG --expect-npz-sha256\n                           EXPECT_NPZ_SHA256 --expect-bkg-sha256\n                           EXPECT_BKG_SHA256 --tag TAG --out OUT\n                           [--config CONFIG] [--capacity CAPACITY]\n                           [--iters ITERS] [--estimator-seed ESTIMATOR_SEED]\n                           [--threads THREADS] --construction {data} --pairs\n                           PAIRS [--truth TRUTH] [--amplitude AMPLITUDE]\n                           [--eavail-ratio EAVAIL_RATIO]\npython3 -m unittest: error: unrecognized arguments: --flux-universe-file=x.root\nensemble_data: STOP: invalid producer argv\n' : ['--flux-universe-file=x.root']
 
 ----------------------------------------------------------------------
-Ran 65 tests in 26.802s
+Ran 73 tests in 33.370s
 
-FAILED (failures=13)
+FAILED (failures=19)

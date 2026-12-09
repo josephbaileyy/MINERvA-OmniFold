@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import importlib
 import io
@@ -291,8 +292,9 @@ def within(path, roots):
 
 def fenced_in(token, protected):
     """The first cov2d path a token names anywhere in it, at a path boundary (cov2d's fence review of #1913, item 2)."""
+    token = re.sub("/+", "/", token)
     for fenced in protected:
-        if re.search(re.escape(str(fenced)) + r"(?![A-Za-z0-9_.+-])", token):
+        if re.search(r"(?<![A-Za-z0-9_.+-])" + re.escape(str(fenced)) + r"(?![A-Za-z0-9_.+-])", token):
             return fenced
     return None
 
@@ -367,37 +369,78 @@ def on_protected_tree(path):
     return any(form.is_relative_to(top) for form in forms for top in tops)
 
 
+# git's own files that the wrapper's git calls (rev-parse, ls-files) read in its git and common directories
+GIT_METADATA = ("HEAD", "index", "config", "config.worktree", "commondir", "gitdir")
+# a HOME with nothing in it, so no git reads a user's config (older git ignores GIT_CONFIG_GLOBAL)
+GIT_HOME = "/nonexistent-ensemble-git-home"
+
+
+@contextlib.contextmanager
+def bounded_git():
+    """The environment of the wrapper's git calls: every inherited GIT_* variable removed (GIT_DIR, GIT_INDEX_FILE,
+    GIT_CONFIG_GLOBAL and the others each redirect what git reads), no system or global config, and an empty HOME
+    (read 2 of #1913, item 1). The environment is restored afterwards."""
+    keys = [key for key in os.environ if key.startswith("GIT_")] + ["HOME", "XDG_CONFIG_HOME"]
+    saved = {key: os.environ.get(key) for key in keys}
+    for key in keys:
+        os.environ.pop(key, None)
+    os.environ.update(HOME=GIT_HOME, XDG_CONFIG_HOME=GIT_HOME, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+    try:
+        yield
+    finally:
+        for key in ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", *keys):
+            os.environ.pop(key, None)
+        os.environ.update({key: value for key, value in saved.items() if value is not None})
+
+
 def check_git_dirs(repo, roots, protected):
     """git reads its metadata in a child process the audit hook never sees (ensemble_common.check_receipts and
     check_tracked), so the hook's rule is applied here, before the guard: the checkout's git directory and common
     directory each lie inside an allowed root or off every protected tree, and on no cov2d path (read 1 of #1913,
-    B1b). Both are read from the checkout's own files, each checked before it is read; then git must report the same
-    two (no GIT_DIR or other redirection) and no object alternates."""
+    B1b). Each git file is checked before it is probed or read: the .git entry, the gitfile, commondir (read 2,
+    item 1). No metadata file may be a symlink, no object alternates may exist, and no repository config may include
+    another file, set a worktree or name an fsmonitor. git then runs in bounded_git() and must report the same two
+    directories."""
     def vet(path, what):
         check_paths([path], protected)
         if on_protected_tree(path) and not within(path, roots):
             raise Stop(f"the {what} of {repo} lies on a protected tree outside the allowed roots: {path}")
         return Path(os.path.realpath(path))
 
+    def plain_file(path):
+        check_paths([path], protected)
+        if os.path.islink(path) or not path.is_file():
+            raise Stop(f"{repo}: the git file {path} is a symlink or not a regular file")
+        return path
+
     repo = Path(repo)
     dotgit = repo / ".git"
-    if dotgit.is_symlink() or not (dotgit.is_dir() or dotgit.is_file()):
+    check_paths([dotgit], protected)
+    if os.path.islink(dotgit) or not (dotgit.is_dir() or dotgit.is_file()):
         raise Stop(f"{repo} is not a git checkout with a .git directory or gitfile")
     if dotgit.is_dir():
         gitdir = vet(dotgit, "git directory")
     else:
-        link = re.fullmatch(rb"gitdir: ([^\n]+)\n?", dotgit.read_bytes())
+        link = re.fullmatch(rb"gitdir: ([^\n]+)\n?", plain_file(dotgit).read_bytes())
         if not link:
             raise Stop(f"{dotgit} is not a gitfile")
         gitdir = vet(repo / os.fsdecode(link.group(1)), "git directory")
-    commondir = gitdir / "commondir"
     common = gitdir
-    if commondir.is_file():
-        common = vet(gitdir / commondir.read_text().rstrip("\n"), "git common directory")
-    if (common / "objects" / "info" / "alternates").exists():
+    if os.path.lexists(gitdir / "commondir"):
+        common = vet(gitdir / plain_file(gitdir / "commondir").read_text().rstrip("\n"), "git common directory")
+    for directory in {gitdir, common}:
+        for name in GIT_METADATA:
+            if os.path.islink(directory / name):
+                raise Stop(f"{repo}: the git file {directory / name} is a symlink")
+    if os.path.lexists(common / "objects" / "info" / "alternates"):
         raise Stop(f"{repo}: the git object store borrows from elsewhere (objects/info/alternates)")
-    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir", "--git-common-dir"],
-                       capture_output=True, text=True)
+    for config in (common / "config", gitdir / "config.worktree"):
+        if os.path.lexists(config) and re.search(r"(?im)^\s*\[\s*include|fsmonitor|^\s*worktree\s*=",
+                                                 plain_file(config).read_text()):
+            raise Stop(f"{repo}: the git config {config} includes another file, sets a worktree or an fsmonitor")
+    with bounded_git():
+        r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir", "--git-common-dir"],
+                           capture_output=True, text=True)
     seen = r.stdout.splitlines()
     if r.returncode != 0 or len(seen) != 2 or [Path(os.path.realpath(seen[0])),
                                                Path(os.path.realpath(repo / seen[1]))] != [gitdir, common]:
@@ -409,17 +452,23 @@ def check_git_dirs(repo, roots, protected):
 _FENCE = {"active": False, "fenced": (), "hooked": False}
 
 
+# a listing moves a directory's atime (relatime), and CPython audits it as os.listdir / os.scandir (cov2d, note 1)
+FENCE_EVENTS = {"open": "an open", "os.listdir": "a listing", "os.scandir": "a listing"}
+
+
 def _fence_audit(event, args):
-    if event != "open" or not _FENCE["active"]:
+    if event not in FENCE_EVENTS or not _FENCE["active"]:
         return
     path = args[0]
     if not isinstance(path, (str, bytes, os.PathLike)):
         return
     text = os.fsdecode(path)
     for form in (os.path.abspath(text), os.path.realpath(text)):
+        if TAPE_PART in Path(form).parts:
+            raise PermissionError(f"ensemble_data: {FENCE_EVENTS[event]} of a {TAPE_PART} path {form}")
         if any(form == fenced or form.startswith(fenced.rstrip("/") + "/") for fenced in _FENCE["fenced"]):
-            raise PermissionError(f"ensemble_data: an open of the cov2d protected path {form} (refused for every "
-                                  f"open, O_NOATIME or not)")
+            raise PermissionError(f"ensemble_data: {FENCE_EVENTS[event]} of the cov2d protected path {form} "
+                                  f"(refused for every open or listing, O_NOATIME or not)")
 
 
 def install_fence(protected):
@@ -953,7 +1002,8 @@ def prepare_reference_free(a, writer_out, protected, record, roots):
     if {path.name: digest for path, digest in code.items()} != want:
         raise Stop("C-SAMECODE: this member's producer file set is not the one the validation executed")
     try:
-        common.check_tracked(code, a.producer_repo)
+        with bounded_git():
+            common.check_tracked(code, a.producer_repo)
     except common.Refused as exc:
         raise Stop(str(exc)) from None
     check_module_origins(code)
@@ -986,7 +1036,8 @@ def prepare_reference_free(a, writer_out, protected, record, roots):
     if (args.expect_npz_sha256, args.expect_bkg_sha256) != (pins[Path(args.npz)], pins[Path(args.bkg)]):
         raise Stop("C-INPUT: the producer argv's signal or background pin is not the input manifest's")
     try:
-        receipts = common.check_receipts(matched, RECEIPT_REPO)
+        with bounded_git():
+            receipts = common.check_receipts(matched, RECEIPT_REPO)
     except common.Refused as exc:
         raise Stop(str(exc)) from None
     verify_pins(pins)
@@ -1209,6 +1260,8 @@ def main(argv=None):
         # the cov2d paths as written and resolved, before anything is probed, resolved by main or opened.
         protected = tuple(Path(path) for path in evw.strict_json(pinned_bytes(FENCE, FENCE_SHA))
                           ["cov2d_protected_paths"])
+        # each also as resolved (a metadata lookup; nothing is opened), so no check depends on the fence's spelling
+        protected = tuple(dict.fromkeys([*protected, *(path.resolve() for path in protected)]))
         named = cli_paths(a)
         check_paths([REPO, *([RECEIPT_REPO] if a.reference_free else []), *named], protected)
         if a.out is not None:

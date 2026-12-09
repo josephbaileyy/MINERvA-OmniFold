@@ -5,8 +5,8 @@ The ibu-chi lane checked every finding against ensemble_data.py @ 125bfe45 (11:1
 Plan accepted by the director (~11:2xZ). Conditions: each reproduction becomes a STOP test RED at 125bfe45; mutants
 M8-M12; README fixes; the Flux pathname re-open may stay a declared residual; cov2d reviews the fence logic in parallel
 with the delta read; the delta read is the last round.
-Every test named below FAILS at 125bfe45 and passes at the fix (../red-at-125bfe45.txt; 13 FAIL there), unless it is
-marked "pin".
+Every test named below FAILS at 125bfe45 and passes at the fix, unless it is marked "pin": 13 FAIL with the read-1 fix's
+65-test file (commit 1ee70c3a's red-at-125bfe45.txt); ../red-at-125bfe45.txt now holds the final 73-test file's run (19 FAIL).
 
 B1 BLOCKING (correctness)
  a. False refusal of an --out-root alias. FIXED: allowed_roots takes the spellings as written, so an alias spelling is

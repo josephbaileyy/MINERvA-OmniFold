@@ -1,0 +1,83 @@
+# test_ensemble_data.py (sha256 99568ef39eba40aba668ff22753ee4b3424ea166b47dfb25769dfe1f6f885d48, this commit's) run against 9418894e's ensemble_data.py
+# (git show 9418894e:nd-unfolding/ensemble/ensemble_data.py, blob ff3c97bb) on the mirror ~/ensemble-guardfix-mirror-wt detached at 9418894e,
+# 2026-12-09 ~16:5xZ, miniconda python 3.12.2, -B. 8 FAIL. Temp-dir prefixes rewritten to $TMPDIR/. The fixed code passes all 73.
+........................FF..F.FFF.............F...F......................
+======================================================================
+FAIL: test_a_cov2d_path_spelled_through_a_symlink_is_still_contained (test_ensemble_data.ProtectedRootTests.test_a_cov2d_path_spelled_through_a_symlink_is_still_contained)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1207, in test_a_cov2d_path_spelled_through_a_symlink_is_still_contained
+    self.assertEqual(rc, 8)
+AssertionError: 0 != 8
+
+======================================================================
+FAIL: test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed (test_ensemble_data.ProtectedRootTests.test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1145, in test_a_fenced_root_is_refused_before_any_path_is_resolved_or_probed
+    self.assertEqual([p for p in calls if p.is_relative_to(self.out_root)], allowed, entry)
+AssertionError: Lists differ: [] != [PosixPath('/private/var/folders/gn/_qj5k2[40 chars]ut')]
+
+Second list contains 1 additional elements.
+First extra element 0:
+PosixPath('$TMPDIR/tmpjyyt4fp0/out')
+
+- []
++ [PosixPath('$TMPDIR/tmpjyyt4fp0/out')] : $TMPDIR/tmpjyyt4fp0/out
+
+======================================================================
+FAIL: test_a_git_config_include_or_alternates_is_refused (test_ensemble_data.ProtectedRootTests.test_a_git_config_include_or_alternates_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1365, in test_a_git_config_include_or_alternates_is_refused
+    self.assertIn(needle, err)
+AssertionError: 'includes another file' not found in "ensemble_data: STOP: $TMPDIR/tmpjpdrqbju/deploy/gitmain: git reports git directories [] other than the checkout's own [PosixPath('$TMPDIR/tmpjpdrqbju/deploy/gitmain/.git'), PosixPath('$TMPDIR/tmpjpdrqbju/deploy/gitmain/.git')]\n"
+
+======================================================================
+FAIL: test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read (test_ensemble_data.ProtectedRootTests.test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1334, in test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read
+    rc, err = self.free_member(receipts=wt, before_out=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1236, in free_member
+    self.assertFalse(free.exists(), "the refusal comes before the attempt directory is made")
+AssertionError: True is not false : the refusal comes before the attempt directory is made
+
+======================================================================
+FAIL: test_a_legitimate_path_that_ends_in_a_cov2d_spelling_passes (test_ensemble_data.ProtectedRootTests.test_a_legitimate_path_that_ends_in_a_cov2d_spelling_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1379, in test_a_legitimate_path_that_ends_in_a_cov2d_spelling_passes
+    self.assertEqual(rc, 0, err)
+AssertionError: 8 != 0 : ensemble_data: STOP: a producer argument names the cov2d protected path $TMPDIR/tmp__1z5vvn/fenced/x.npz: --truth=$TMPDIR/tmp__1z5vvn/fenced/x.npz
+
+
+======================================================================
+FAIL: test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard (test_ensemble_data.ProtectedRootTests.test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1196, in test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard
+    self.assertEqual(rc, 8)
+AssertionError: 0 != 8
+
+======================================================================
+FAIL: test_an_open_through_a_tape_path_is_refused_by_the_guard (test_ensemble_data.ProtectedRootTests.test_an_open_through_a_tape_path_is_refused_by_the_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1397, in test_an_open_through_a_tape_path_is_refused_by_the_guard
+    self.assertEqual(rc, 8)
+AssertionError: 0 != 8
+
+======================================================================
+FAIL: test_git_runs_with_no_inherited_git_variable (test_ensemble_data.ProtectedRootTests.test_git_runs_with_no_inherited_git_variable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/ensemble-guardfix-mirror-wt/nd-unfolding/ensemble/test_ensemble_data.py", line 1348, in test_git_runs_with_no_inherited_git_variable
+    self.assertEqual(rc, 0)
+AssertionError: 8 != 0
+
+----------------------------------------------------------------------
+Ran 73 tests in 39.312s
+
+FAILED (failures=8)
