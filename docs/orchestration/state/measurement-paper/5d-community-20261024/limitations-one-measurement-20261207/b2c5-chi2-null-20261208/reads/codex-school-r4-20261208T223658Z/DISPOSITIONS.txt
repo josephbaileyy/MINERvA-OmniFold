@@ -1,0 +1,48 @@
+Dispositions of the codex-school round-4 read (report.txt, VERDICT: REVISE), limitation-resolver, 2026-12-08.
+The read was of commit 43457ae1. Every item is FIXED. Tests: test-chi2-null.out.txt, 71 OK (class Round4 holds the
+reader's reproductions). Mutants: mutants-chi2-null.txt, 72 in total, 71 killed and 1 declared equivalent (C41,
+unchanged from round 3).
+
+Round-3 blockers the reader left PARTLY CLOSED
+- Mode definitions (the self-check could recount a discarded mode): see item 5 below.
+- Underflow (the common scaling could itself underflow LL5D's square): see item 3 below.
+
+New defects
+1 (reachable by a physics binning) The roundoff tolerance, 64 K eps, grew with K and at K = 200 (2.8e-12) exceeded
+  LL5D's own 1e-12 rank cut, so it could discard a real mode. FIXED: roundoff(K) = 32 sqrt(K) eps, from a measurement.
+  In rank-deficient sample covariances (K = 3 to 600, N from 2 up), every null-space eigenvalue was below 2.7 eps
+  lambda_max. The tolerance's margin over that is at least 30 (32.9 at K = 3, larger at larger K). At K = 200 it is
+  1.0e-13, ten times below LL5D's cut.
+  - The reader's fixture, with the small mode at 1e-12: kept, C_stat_rank 200, T_obs 0.8 as given.
+    Test: test_a_mode_ll5d_keeps_is_never_discarded.
+  - The tolerance still covers real roundoff (rank N - 1 recovered at K = 3, 50, 205).
+    Test: test_roundoff_tolerance_covers_measured_roundoff.
+  - Mutant: C68 (a tolerance growing like K).
+  - The round-3 fixture moved from +-1e-14 to +-1e-15 at K = 2, because 1e-14 is now at the boundary
+    (roundoff(2) = 1.0e-14).
+2 Errors raised inside the caller's draw were relabelled "an eigendecomposition failed". FIXED: the callback runs
+  inside a wrapper, and the public call re-raises the caller's own exception unchanged.
+  Test: test_caller_errors_propagate_unchanged (a LinAlgError and a ValueError). Mutant: C69.
+3 (numerical extremes) The common scaling could underflow or overflow LL5D's square. FIXED: chi2() multiplies each row
+  by its own exact power of two, bringing it into [1, 2), around LL5D's call, and multiplies the chi2 back by the
+  matching power of four. A statistic is then exact whenever float64 can represent it.
+  - Tests: test_no_underflow_after_rescaling (exactly 2^-1062, p = 0.2); test_no_overflow_after_rescaling (exactly
+    2^1023, on the observed and the null path); test_chi2_rows_rescaled_exactly (an O(1) row is bitwise LL5D's; rows
+    at 2^-600 and 2^400 scale exactly).
+  - Mutant: C70.
+4 (numerical extremes) The common scale could round a tiny C_stat to zero before the self-check saw it. FIXED: the
+  self-check gets C_stat at its own scale. Test: test_self_check_sees_c_stat_at_its_own_scale (C_stat = 2^-700 under
+  C_rest = 2^400 gives the same self-check as C_rest = 0). Mutant: C71.
+5 (rank cut below roundoff) The self-check recounted modes on a cleaned C_stat. FIXED: it receives C_stat's mode
+  count and skips when that is below K, so it never runs on a matrix whose roundoff eigenvalues were zeroed. The
+  caller's rank_rel skip still applies after it.
+  - Tests: test_self_check_skips_a_cleaned_c_stat (the reader's [[1, 5], [5, 25]] at rank_rel 1e-18);
+    test_skipped_when_c_stat_rank_deficient (now the mode count); test_skipped_at_the_callers_rank_cut (a 1e-13
+    eigenvalue: a mode, but below the 1e-12 cut).
+  - Mutant: C72.
+
+The realistic edge case of the CI-slot request (K = 205, N = 100, a 30-source systematic C_rest) gives the same
+result before and after these fixes: C_stat_rank 99, self-check skipped, conditioned, T_obs 198.63, p 0.806.
+
+Not changed (accepted as open, as in rounds 1 to 3): the harness counts any nonzero test exit as a kill; the
+p-uniformity test's continuous KS reference for a discrete p; MAX_ABS = 1e150 as the only magnitude limit.

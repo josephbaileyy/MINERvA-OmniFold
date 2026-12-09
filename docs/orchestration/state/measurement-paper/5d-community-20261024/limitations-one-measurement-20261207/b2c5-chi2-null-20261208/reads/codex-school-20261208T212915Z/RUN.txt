@@ -1,0 +1,3 @@
+reader: codex-school, model gpt-6.2-sol, reasoning effort high (codex.log header)
+started Tue Dec  8 21:29:15 UTC 2026; ended 2026-12-08T21:33:28Z; codex rc 0
+packet: copies of the package files at commit 93541448 plus the excerpts listed in PACKET-SHA256SUMS.txt (kept in scratch; excerpts of tracked files are not committed)

@@ -1,0 +1,16 @@
+You are an independent second reader. Review ONLY the files in this directory (copies and excerpts; do not look elsewhere).
+chi2_null.py is a reference implementation of a chi-square graded against its own simulated null (rows B2 and C5 of
+excerpt-LIMITATIONS-TABLE-rows-B2-C5.md), written to the interface in INTERFACE-tier3-20261208.txt. The excerpts show the
+functions it calls or copies (fd_1b_null.chi2_nonnull / CHUNK; v2_f2d_grade.stat_factor; ref_g1_read.null_t, the method it generalises).
+
+Answer, with file:line for every claim:
+1. CORRECTNESS of the statistics: is the null for T_obs the right one (same formula, C_stat re-estimated from N vectors, C_rest
+   held), is the p-value convention as stated, is the Hotelling self-check law right for the stat-only limit, is the Hartlap
+   gating right (only for a pure sample covariance), are the conditioning rules as stated?
+2. INTERFACE CONFORMANCE: every point of INTERFACE-tier3-20261208.txt, met or not (list each).
+3. FAIL-OPEN paths: any input that should be refused but is accepted, any way a result is produced when "not conditioned",
+   any default that sneaks in.
+4. TESTS: does each test actually test what README says? Any test that would pass on a wrong implementation? Gaps that the
+   26 mutants (mutants_chi2_null.py, all killed per mutants-chi2-null.txt) do not cover? Propose concrete mutants that would survive.
+5. Anything else that would mislead a caller binding this into a declaration.
+End with a verdict line: VERDICT: ACCEPT, ACCEPT-WITH-FIXES (list them), or REVISE (list blockers).
