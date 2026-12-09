@@ -126,7 +126,7 @@ python3 -B fill_pins.py --check
 
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 98 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 103 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
@@ -139,11 +139,16 @@ python3 -B fill_pins.py --check
     - **C16** (the copied size): pass 1 fixes the size, and the unchanged key after the read fixes it again.
 - **Run 2** at `2884f32a` (`mutants-ensemble-copy-run2.txt`, `--only` the eight): baseline PASS, **8 of 8 killed**. All 98 are
   now killed except the two declared equivalents.
+- **Run 3** at `e795d560` (`mutants-ensemble-copy-run3.txt`, `--only` D1–D5 and J3): baseline PASS, **6 of 6 killed**.
+  - D1–D5 are new with cov2d's B1 fix: DEST_PARENT back at the old parent, which is ABOVE protected paths; CR at the
+    pscratch root in the login step and in the fetch; the class row's paths not fenced; DEST_PARENT never created.
+  - J3's anchor moved with the B1 edit, so it was re-run.
+  - All 103 are killed except the two declared equivalents.
 
 ## Still to do
 
 - The PR (stacked on #1918, whose class verifier the list builder imports). Once #1918 merges: merge main in, change
   the base to main (no rebase), and regenerate the manifest before any CI grant.
-- ONE codex read of the whole package on codex-school2, after its 2026-12-10 07:42Z reset.
+- ONE second read of the whole package, on whichever reader is free first: Copilot CLI, codex-school or agy (director, 2026-12-09).
 - cov2d's fence review, then CI on a grant.
 - Per class: its row in `copy-specs.json` (a merge); then the three GOs.
