@@ -1,0 +1,21 @@
+You are a second reader doing a DELTA read, read-only. Work only from the files in this directory. Do not run anything that contacts a network or a cluster.
+
+Context: a GPU pilot ran two Slurm jobs on NERSC. Its laptop launcher connect_pilot.sh (at commit ac0f44df, here as connect_pilot.sh.at-ac0f44df) sends a pinned login script over one ssh connect. Two new files add a post-fetch step:
+- connect_rerun.sh: a launcher derived from connect_pilot.sh. diff-connect.txt is the unified diff between the two.
+- pilot_rerun.sh: the login script it sends as `bash -s rerun`.
+pilot_rerun.sh's purpose: for three attempts (m5, m6, m7), run each wrapper's own `rerun-check` subcommand (excerpts here) on the main pass's remade product (PW/main/<att>/<product>) against a saved reference that was earlier fetched from tape to PW/refs/<tar member path>, with a one-line manifest "<product>\t<sha256>" built from the table (lr-members-table.json, the reference_tape fields). Before that, it records `squeue --me --start` and an sacct line of the two pilot jobs with Submit and Eligible. Its declared rules:
+- it reads pscratch only, plus the conda python under /global/homes;
+- it never reads CFS (/global/cfs), HPSS or any path with a `.tape` component;
+- its only write is a new PW/rerun/ (an exclusive mkdir);
+- it prints each record in the same "== FILE <path> sha256=<d> bytes=<n>" + bytes + "\n" form as pilot_fetch.sh, and ends with "end=<UTC> rc=<RC>".
+pilot_login.sh.at-ac0f44df and pilot_fetch.sh.at-ac0f44df are context for the conventions (PW, PYL, deploy layout).
+
+Questions. Answer each with file:line evidence.
+1. Does the launcher diff weaken any gate of connect_pilot.sh: the GO self-hash, the token/window lock, AC power, the cert lifetime, the snapshot pin, ssh options, OUT handling, or the local and remote walls? Is dropping the blinding block correct for a script that is not `submit`?
+2. Can pilot_rerun.sh read outside its declared read set, or write outside PW/rerun/? Look at the --remade/--saved/--manifest/--out arguments, rerun_check_dir's glob, and the cd into PW/rerun.
+3. Can it report success (rc 0, or a record whose "pass" is true) when a member's remade product does NOT reproduce its reference? Consider: a missing product, a missing reference, an empty glob, a reference whose sha256 is not the pinned one, a stale PW/rerun, a failure of python or of a query, the remade-vs-saved argument order, and a manifest name that differs from the file.
+4. Are the five pinned sha256 lines and the M check enough to know which wrapper code ran? Is anything the rerun-check imports left unpinned?
+5. Are the three ROWS correct against lr-members-table.json: attempt, writer, product, reference sha256, and the reference directory as the dirname of the tar member path?
+6. Anything else that would make the GO unsafe.
+
+Output: first line READY or NOT READY. Then BLOCKING findings, then NON-BLOCKING, each with a concrete failure scenario and file:line. Be concise.
