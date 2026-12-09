@@ -903,6 +903,14 @@ class Read2Login(LoginWorld):
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("list.tsv is a symlink", r.stdout)
 
+    def test_n1_a_dangling_class_directory_symlink_is_refused_before_any_mkdir(self):
+        os.makedirs(self.cr, exist_ok=True)
+        os.symlink(self.d / "absent", self.cr / CLASS)
+        r = self.go(M, CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("laterals is a symlink", r.stdout)
+        self.assertFalse((self.d / "absent").exists())
+
     def test_n1_a_dangling_list_directory_symlink_is_refused_as_a_symlink(self):
         (self.cr / CLASS).mkdir(parents=True)
         os.symlink(self.d / "absent", self.cr / CLASS / "list")
@@ -944,6 +952,15 @@ class Read2Fetch(FetchWorld):
         r = self.go("fetch", CLASS, "list")
         self.assertEqual(r.returncode, 3, r.stdout)
         self.assertIn("FETCH-ERROR logs is a symlink: not read", r.stdout)
+        self.assertNotIn("SECRET-BYTES", r.stdout)
+
+    def test_n2_a_symlinked_lane_hpss_directory_is_not_globbed(self):
+        pw = self.pw()
+        (pw / "lane").mkdir()
+        os.symlink(self.d / "outside", pw / "lane/hpss")
+        r = self.go("fetch", CLASS, "list")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("FETCH-ERROR lane/hpss is a symlink: not read", r.stdout)
         self.assertNotIn("SECRET-BYTES", r.stdout)
 
     def test_n2_a_newline_forged_record_does_not_hash_a_link(self):

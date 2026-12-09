@@ -44,11 +44,10 @@ plain() {
   [ -f "$p" ]
 }
 files=()
-for d in logs lane lane/hpss; do [ -L "$PW/$d" ] && fail "$d is a symlink: not read"; done
-[ -L "$PW/logs" ] || files+=("$PW"/logs/*)
+if [ -L "$PW/logs" ]; then fail "logs is a symlink: not read"; else files+=("$PW"/logs/*); fi
 files+=("$PW"/list.tsv "$PW"/list.out "$PW"/list.err "$PW"/copy.out "$PW"/copy.err "$PW"/COPY.SHA256SUMS \
         "$PW"/COPY-RECORD.json "$PW"/hpss.out)
-[ -L "$PW/lane" ] || [ -L "$PW/lane/hpss" ] || files+=("$PW"/lane/hpss/*)
+if [ -L "$PW/lane" ] || [ -L "$PW/lane/hpss" ]; then fail "lane/hpss is a symlink: not read"; else files+=("$PW"/lane/hpss/*); fi
 for f in "${files[@]}"; do
   plain "${f#$PW/}" && show "$f"
 done

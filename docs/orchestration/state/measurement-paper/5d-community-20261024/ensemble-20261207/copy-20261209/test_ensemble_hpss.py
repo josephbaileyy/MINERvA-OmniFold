@@ -502,5 +502,20 @@ class Read2Hpss(Harness):
                 eh.members(a, q)
 
 
+class Read2Dest(Harness):
+    def test_n3_a_symlinked_dest_is_lstat_refused_before_any_realpath(self):
+        import ensemble_hpss as eh
+        link = self.d / "dest-link"
+        link.symlink_to(self.dest)
+        o = self.d / "o"
+        o.mkdir()
+        v = self.values(DEST=str(link))
+        a = eh.parse(["check", "--dest", v["DEST"], "--list", v["LIST"], "--expect-list-sha256", v["LIST_SHA"],
+                      "--expect-sums-sha256", v["SUMS_SHA"], "--out", str(o)])
+        with mock.patch("os.path.realpath", side_effect=AssertionError("realpath on --dest")):
+            with self.assertRaisesRegex(ec.Stop, "dest-link is not a directory, or is a symlink"):
+                eh.members(a, ec.protected_paths())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
