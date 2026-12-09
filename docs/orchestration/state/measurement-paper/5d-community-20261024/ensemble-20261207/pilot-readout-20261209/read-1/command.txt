@@ -1,0 +1,2 @@
+account=codex-school CODEX_HOME=/Users/josephbailey/.codex-school model=gpt-6.2-sol effort=high sandbox=read-only cwd=/Users/josephbailey/ibu-chi-ops/ensemble-pilot-20261208/read-rerun-delta/packet start=2026-12-09T03:19:29Z
+rc=0 end=2026-12-09T03:20:47Z

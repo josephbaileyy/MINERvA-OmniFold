@@ -1,0 +1,21 @@
+Receipt-binding inventory delta for the final same-code pilot's member table (verify_hash_bindings.py RECEIPT_BINDING_COUNT 193 -> 194).
+Measured 2026-12-09T08:43:27Z at branch head a9d91835901699a9cf6ef9d8bf7e5a96682ab5d3 plus this change (uncommitted).
+
+receipt_inventory() rows WITHOUT final-members.json (skip) vs WITH it:
+49a50
+> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json	82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c
+194c195
+< # 193 25cf6433daa369e3493cc81b1577d341c09aff86287c4d7bc0b2775f1f1f96f3
+---
+> # 194 b225ea9c2d0495f01623d54c6e8a8d076d7d4ddbbc67e0a0c425e3c7245f1cc6
+
+lr-members.json on disk: 82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c
+
+Power test, after the bump, on an APFS clone of the worktree (cp -c -R; verify_hash_bindings.py --root <clone>; the live
+tree was not edited; the clone was removed):
+  verify_hash_bindings.py on the package as generated (live tree): rc=0, ALL BINDINGS INTACT
+  one hex digit flipped (...430c -> ...4300) in the clone's tables/final-members.json from.sha256: rc=1, line:
+    MISMATCH docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json
+  live tables/final-members.json after: 1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97
+
+Enumeration script: the same as binding-delta.txt's (arg = final-members.json).
