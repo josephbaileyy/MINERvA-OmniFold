@@ -90,8 +90,9 @@ self-consistent member with exactly one property wrong, and it asserts the reaso
 
 ## Tests and mutants
 
-`test_ensemble_class_verify.py`: 47 tests (1 skipped until #1900 is on main; 31 at runs 1-2). `mutants_class_verify.py`
-defines 48 mutants (32 at runs 1-2), each removing or weakening one check; `--only V19 ...` runs a subset.
+`test_ensemble_class_verify.py`: 54 tests (1 skipped until #1900 is on main; 46 at run 3, 31 at runs 1-2).
+`mutants_class_verify.py` defines 58 mutants (48 at run 3, 32 at runs 1-2), each removing or weakening one check;
+`--only V19 ...` runs a subset.
 - **Run 1** at `80de797d` (`mutants-class-verify.txt`): 30 of 32 killed. V7 (SHA256SUMS not compared with the done
   marker) and V28 (the manifest's line endings not checked) survived.
 - **Two tests added** at `ffa87360`: `test_sha256sums_listing_another_set_than_the_done_marker` and
@@ -136,3 +137,61 @@ listing.
 - **Tests strengthened** at `916d90f2`: `test_the_report_is_exclusive` requires the verifier's own refusal
   before any read; `test_an_a_marker_under_another_name_fails`.
 - **Survivors re-run** at `916d90f2` (`mutants-class-verify-run3-survivors.txt`): V19 and V35 killed.
+
+## After codex-school read 2 (the delta read, `read-codex-school-2/`, at `37e5265e`: NOT READY)
+
+The cap rule (the director, 2026-12-09): each BLOCKER is fixed with the reader's own reproduction as a test that
+must STOP, plus a killed mutant, with no third read. Fixes at `65f600af`.
+
+**BLOCKER 1, one run counting for two members.** A copy of member A's run, regenerated under member B's names,
+could count for B. Two checks close it:
+- **One run, one member.** No two members of a manifest may count the same product, side file or column digest,
+  or the same product identity. Every member sharing one fails, because the verifier cannot tell which one is the
+  copy. The identity check catches a re-run of A's product, whose bytes differ only in per-run fields.
+- **(A) binding.** An (A) run record's `reference_sha256`, the saved reference its C-BIND compared, must be the
+  member's roster reference.
+
+Tests:
+- `test_delta_b1_a_copied_run_regenerated_for_another_member_fails_both` (the reader's case);
+- `test_delta_b1_a_rerun_of_another_member_under_this_name_fails_both` (identity only: no digest shared);
+- `test_delta_b1_an_a_run_of_another_members_reference_fails`;
+- the three earlier tests whose row names member 0's artifact now also expect member 0 to fail.
+
+Mutants: V49–V51, V57, V58.
+
+**BLOCKER 2, the run record read twice.** The listing loop hashed the record, and a second open supplied the JSON
+for the verdict; in a shared (B) invocation the digest cache could skip the hash. The record is now parsed from the
+bytes it was hashed in. Test: `test_delta_b2_the_run_record_is_parsed_from_the_bytes_it_was_hashed_in`, where every
+open after the first sees other bytes. Mutant: V52.
+
+**MAJORs fixed:**
+- **Q2:** `--root` is opened once as a directory descriptor and never resolved through a symlink. Every read walks
+  down from it with `O_NOFOLLOW`, and a `--root` that is a symlink is refused (V56; V44's anchor follows the code).
+- **Q3:** a (B) product and side file must be where `finish_run` lists them, beside the marker:
+  `test_delta_q3_a_b_product_listed_in_another_directory_fails` (V53).
+- **Q4:** a malformed ZIP fails its member (exit 3, no traceback), and a report write that fails after the
+  exclusive open removes the file: `test_delta_q4_a_malformed_zip_and_a_failed_report_write` (V54, V55).
+
+**Residuals, recorded and not fixed:**
+- **A forged bundle.** A bundle whose every file, digest and record is fabricated to agree is outside what the
+  verifier can detect. The run association rests on the manifest, whose digest the caller passes; the release
+  record pins that digest, and the verifier reports it. The verifier does prove that each member's evidence is
+  internally consistent, in the producer's layout, roster-bound, one run per member and, for (A), bound to the
+  member's roster reference.
+- **Q1/M4, 0-d versus length-one arrays.** A product whose original held a 0-d array, replaced by a length-one
+  vector, keeps its C-LINK identity: `product_identity_sha256` hashes the shape list, but the 0-d guard sees only
+  the presented product. Changing `ensemble_common`'s identity would re-identify every product already recorded.
+  No ensemble writer writes a 0-d non-meta array, and the verifier refuses one in any presented product.
+- **Q3, (A) compatibility.** The (A) fixture publishes through the real `publish_verdict` with a record it
+  constructs. The production record's fields are checked by name, and the first pilot's real outputs remain the
+  byte-level test.
+- **Q5.** Several earlier kills are diagnostic; the reader names V33, V40, V34, V8, V14, V15, V26, V38 and V39.
+  Each still fails a test, and the new STOP tests above assert the reasons. The zero-matching-entries case of
+  `side_files` is checked by the same `len(entries) != 1` line as the duplicate case.
+
+**Mutants:**
+- **Run 4** at `65f600af` (`mutants-class-verify-run4.txt`, one job, nice 19): 57 of 58 killed. V50 (the product
+  identity left out of the one-run check) survived, because every test that shared an identity also shared the
+  product digest.
+- **Test added** at `14f8fb24`: `test_delta_b1_a_rerun_of_another_member_under_this_name_fails_both`.
+- **Survivor re-run** at `14f8fb24` (`mutants-class-verify-run4-survivor.txt`): V50 killed. All 58 are killed.
