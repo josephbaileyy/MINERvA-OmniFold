@@ -6,8 +6,10 @@ from __future__ import annotations
 import json
 import os
 import socket
+import subprocess
 import sys
 import tempfile
+import textwrap
 import types
 import unittest
 from pathlib import Path
@@ -90,7 +92,7 @@ def writer(s5c, s5n, out: Path, name: str, inputs, truth=True, n_unfolds=1, tamp
            meta_extra=None):
     """A stand-in writer: true_xsec, unfold(s), write_product (the ll5d_b / s5n_pseudo order)."""
     r = np.random.default_rng(3).uniform(0.9, 1.1, inputs["MCgen"].shape[0])
-    is_b = np.ones(inputs["MCgen"].shape[0], bool)
+    is_b = np.arange(inputs["MCgen"].shape[0]) % 3 != 0     # mixed, so the truth rows are not the result's rows
     x_true = s5n.true_xsec(dict(inputs, w_truth=0.5 * inputs["w_truth"]), is_b, r) if truth else None
     for _ in range(n_unfolds):
         xs, _ = s5c.unfold(inputs, "deterministic", 42, 1, 5)
@@ -137,8 +139,9 @@ class Capture(unittest.TestCase):
                                      "union_edges_sha256", "fine_edges_sha256", "code_sha256"})  # nothing per-run
         self.assertEqual(c.written[0]["product_sha256"], ec.sha256_file(p))   # the raw sha: the run record only
         self.assertTrue(c.written[0]["controls"]["link"]["pass"])
-        for k in ("result_idx", "result_union_a", "truth_idx", "truth_union_a"):
+        for k in ("result_idx", "result_union_a", "result_union_b", "truth_idx", "truth_union_a", "truth_union_b"):
             self.assertTrue(c.written[0]["controls"][k]["pass"], k)          # verdicts: the run record
+            self.assertIn(k, c.written[0]["controls"])
         self.assertEqual(side["union_xsec"].shape, (17, 3, 2, 2, 2))
         # the published-grid projection of the result is finite and the union re-sums to the fine grid
         _, prod = ec.read_npz_hashed(p)
@@ -304,7 +307,8 @@ class Capture(unittest.TestCase):
         push = np.random.default_rng(7).uniform(0.8, 1.2, int(m.sum()))            # the stand-in loop's push
         res = expect(inp["MCgen"][m], push * inp["w_truth"][m])
         r = np.random.default_rng(3).uniform(0.9, 1.1, inp["MCgen"].shape[0])       # the stand-in writer's r
-        tru = expect(inp["MCgen"][m], 2.0 * 0.5 * inp["w_truth"][m] * r[m])
+        t = m & (np.arange(inp["MCgen"].shape[0]) % 3 != 0)                         # the stand-in writer's is_b
+        tru = expect(inp["MCgen"][t], 2.0 * 0.5 * inp["w_truth"][t] * r[t])
         for got, want in ((side["union_xsec"], res), (side["union_xtrue"], tru)):
             nz = want != 0
             self.assertTrue(np.all(got[~nz] == 0))
@@ -355,6 +359,8 @@ class Capture(unittest.TestCase):
             f[k] = (f[k] + 1) % int(np.prod([len(e) - 1 for e in edges]))
             return f
         self.assert_stopped(flat=bad)
+        why = json.loads(cap.stop_path(self.out / "p_g18_toy_1.npz").read_text())["why"]
+        self.assertIn("C-IDX fails", why)               # refused by C-IDX itself, not only by a later control
 
     def test_mutant_existing_side(self):
         s = cap.side_path(self.out / "p_g18_toy_1.npz")
@@ -373,6 +379,451 @@ class Capture(unittest.TestCase):
         (self.out / "x").write_text("")
         with self.assertRaises(ec.Refused):
             cap.require_new_out(self.out)
+
+
+def sliver_pair(ue):
+    """Two union pT bins inside ONE fine pT bin, on either side of a published pT edge (a sliver pair)."""
+    m = ec.union_to_fine_pt(ue, EDGES)
+    pub = set(np.round(ec.PUB_PT, 12))
+    for i in range(len(m) - 1):
+        if m[i] == m[i + 1] and round(float(ue[0][i + 1]), 12) in pub:
+            return i, i + 1
+    raise AssertionError("no sliver pair in the union grid")
+
+
+def move_within_sliver_pair(H, ue):
+    """Move half of one union cell's integrated content to its sliver partner: the sum over the pair (C-UNION (a))
+    is unchanged, the two published bins are not (C-UNION (b))."""
+    i, j = sliver_pair(ue)
+    vol = ec.volume(ue)
+    U = np.asarray(H, np.float64) * vol
+    k = tuple(int(x) for x in np.argwhere(U[i] > 0)[0])
+    d = 0.5 * U[(i, *k)]
+    H = np.array(H, np.float64, copy=True)
+    H[(i, *k)] -= d / vol[(i, *k)]
+    H[(j, *k)] += d / vol[(j, *k)]
+    return H
+
+
+def published_pair(ue):
+    """Two union pT bins inside ONE published pT bin, on either side of one of OUR fine pT edges (the mirror of a
+    sliver pair)."""
+    m = ec.union_to_fine_pt(ue, EDGES)
+    pub = set(np.round(ec.PUB_PT, 12))
+    for i in range(len(m) - 1):
+        if m[i] != m[i + 1] and round(float(ue[0][i + 1]), 12) not in pub:
+            return i, i + 1
+    raise AssertionError("no published pair in the union grid")
+
+
+def move_within_published_pair(H, ue):
+    """Move half of one union cell's integrated content across a fine pT edge inside one published bin: the
+    published bins (C-UNION (b)) are unchanged, the fine sums (C-UNION (a)) are not."""
+    i, j = published_pair(ue)
+    vol = ec.volume(ue)
+    U = np.asarray(H, np.float64) * vol
+    k = tuple(int(x) for x in np.argwhere((U[i] > 0) & (U[j] > 0))[0])
+    d = 0.5 * U[(i, *k)]
+    H = np.array(H, np.float64, copy=True)
+    H[(i, *k)] -= d / vol[(i, *k)]
+    H[(j, *k)] += d / vol[(j, *k)]
+    return H
+
+
+class UnionB(unittest.TestCase):
+    """C-UNION (b) in the production run path (ENSEMBLE §5, §6; the director's decision (A), 2026-12-09)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name) / "out"
+        self.inputs = make_inputs()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_one(self, truth=True):
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+        with c.installed():
+            rc = writer(s5c, s5n, self.out, "p_g18_toy_1.npz", self.inputs, truth=truth)
+        return c, rc
+
+    def test_both_controls_pass_and_are_recorded(self):
+        c, rc = self.run_one()
+        self.assertEqual(rc, 0)
+        ctl = c.written[0]["controls"]
+        for k in ("result_union_b", "truth_union_b"):
+            self.assertTrue(ctl[k]["pass"], k)
+            self.assertLessEqual(ctl[k]["max_rel"], ec.UNION_RTOL)
+            self.assertEqual(ctl[k]["rtol"], ec.UNION_RTOL)
+        p = self.out / "p_g18_toy_1.npz"                     # the side file and nothing else: no partial left
+        self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.side_path(p).name])
+
+    def test_the_call_is_made_for_the_result_and_the_truth(self):
+        """Fails if the C-UNION (b) call is removed from side(): one call per union histogram, on the captured rows."""
+        real, calls = cap.check_union_published, []
+
+        def spy(union, union_edges, coords, weights, fine_index, xsec_flat, fine_edges):
+            calls.append((np.shape(union), len(coords), len(weights), len(fine_index), np.asarray(xsec_flat).size))
+            return real(union, union_edges, coords, weights, fine_index, xsec_flat, fine_edges)
+        with mock.patch.object(cap, "check_union_published", spy):
+            c, rc = self.run_one(truth=True)
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(calls), 2)                                # the result, then the truth
+        n_result = c.written[0]["n_result_rows"]
+        n_truth = c.written[0]["n_truth_rows"]
+        self.assertEqual([x[1] for x in calls], [n_result, n_truth])
+        self.assertTrue(all(x[1] == x[2] == x[3] for x in calls))
+        self.out = Path(self.tmp.name) / "out2"
+        calls.clear()
+        with mock.patch.object(cap, "check_union_published", spy):
+            c, rc = self.run_one(truth=False)
+        self.assertEqual((rc, len(calls)), (0, 1))                     # no truth: the result only
+        self.assertNotIn("truth_union_b", c.written[0]["controls"])
+
+    def test_a_failing_verdict_stops_with_no_side_file(self):
+        for which in (0, 1):                                           # the result's call, then the truth's
+            with self.subTest(which=which):
+                self.out = Path(self.tmp.name) / f"out-fail-{which}"
+                real, n = cap.check_union_published, {"k": 0}
+
+                def failing(*args):
+                    res = real(*args)
+                    n["k"] += 1
+                    return dict(res, **{"pass": False}) if n["k"] == which + 1 else res
+                with mock.patch.object(cap, "check_union_published", failing), self.assertRaises(ec.Refused) as cm:
+                    self.run_one()
+                self.assertIn("C-UNION (b)", str(cm.exception))
+                p = self.out / "p_g18_toy_1.npz"
+                self.assertFalse(cap.side_path(p).exists())
+                self.assertIn("C-UNION (b)", json.loads(cap.stop_path(p).read_text())["why"])
+
+    def test_a_delta_moved_between_slivers_fails_b_not_a(self):
+        """The defect C-UNION (b) exists for: mass moved between two slivers of one fine pT bin. C-UNION (a) still
+        passes on the tampered histogram; C-UNION (b) refuses it, for the result and for the truth."""
+        for which in ("result", "truth"):
+            with self.subTest(which=which):
+                self.out = Path(self.tmp.name) / f"out-{which}"
+                real, n, seen = ec.union_histogram, {"k": 0}, {}
+
+                def tampered(coords, w, fi, xs, edges, flat, good_flat=None):
+                    H, ue = real(coords, w, fi, xs, edges, flat, good_flat=good_flat)
+                    n["k"] += 1
+                    if n["k"] == (1 if which == "result" else 2):
+                        H = move_within_sliver_pair(H, ue)
+                        seen["a"] = ec.check_union(H, ue, xs, edges)
+                    return H, ue
+                with mock.patch.object(ec, "union_histogram", tampered), self.assertRaises(ec.Refused) as cm:
+                    self.run_one()
+                self.assertTrue(seen["a"]["pass"])                     # C-UNION (a) cannot see it ...
+                self.assertIn(f"C-UNION (b) fails for the {which}", str(cm.exception))   # ... (b) refuses it
+                p = self.out / "p_g18_toy_1.npz"
+                self.assertFalse(cap.side_path(p).exists())
+                self.assertTrue(cap.stop_path(p).exists())
+
+    def test_a_sliver_move_in_the_saved_side_file_is_refused(self):
+        """C-UNION (a) and (b) run on the side file as read back, not on the in-memory histogram: a write that moves
+        content between two slivers of one fine pT bin is refused, and neither the side file nor its partial stays."""
+        for key, which in (("union_xsec", "result"), ("union_xtrue", "truth")):
+            with self.subTest(which=which):
+                self.out = Path(self.tmp.name) / f"saved-{which}"
+                real = ec.write_npz_x
+
+                def tampered(path, arrays):
+                    if key in arrays:
+                        ue = [arrays[f"union_edges_{k}"] for k in range(len(EDGES))]
+                        arrays = dict(arrays, **{key: move_within_sliver_pair(arrays[key], ue)})
+                    return real(path, arrays)
+                with mock.patch.object(ec, "write_npz_x", tampered), self.assertRaises(ec.Refused) as cm:
+                    self.run_one()
+                self.assertIn(f"C-UNION (b) fails for the {which}", str(cm.exception))
+                p = self.out / "p_g18_toy_1.npz"
+                self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b(self):
+        """The mirror of the sliver move: content moved between two union cells of ONE published bin but two fine
+        bins keeps C-UNION (b) and fails C-UNION (a), on the saved side file, for the result and the truth."""
+        for key, which in (("union_xsec", "result"), ("union_xtrue", "truth")):
+            with self.subTest(which=which):
+                self.out = Path(self.tmp.name) / f"pub-{which}"
+                real, seen = ec.write_npz_x, {}
+
+                def tampered(path, arrays):
+                    if key in arrays:
+                        ue = [arrays[f"union_edges_{k}"] for k in range(len(EDGES))]
+                        arrays = dict(arrays, **{key: move_within_published_pair(arrays[key], ue)})
+                        seen["ue"], seen["H"] = ue, arrays[key]
+                    return real(path, arrays)
+                with mock.patch.object(ec, "write_npz_x", tampered), self.assertRaises(ec.Refused) as cm:
+                    self.run_one()
+                self.assertIn(f"C-UNION (a) fails for the {which}", str(cm.exception))
+                p = self.out / "p_g18_toy_1.npz"
+                self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def side_dir_is_only_stop(self):
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def test_a_partial_changed_after_its_readback_is_not_published(self):
+        """Read 2, finding 1: bytes changed between the readback and the rename are refused, and the published file
+        is removed."""
+        real = os.replace
+
+        def tamper(src, dst):
+            if cap.SIDE_SUFFIX + ".partial-" in str(src):
+                with open(src, "ab") as fh:
+                    fh.write(b"x")
+            return real(src, dst)
+        with mock.patch.object(cap.os, "replace", tamper), self.assertRaises(ec.Refused) as cm:
+            self.run_one()
+        self.assertIn("not the bytes the controls checked", str(cm.exception))
+        self.side_dir_is_only_stop()
+
+    def test_a_failed_rename_leaves_no_partial(self):
+        real = os.replace
+
+        def fail(src, dst):
+            if cap.SIDE_SUFFIX + ".partial-" in str(src):
+                raise OSError("rename failed")
+            return real(src, dst)
+        with mock.patch.object(cap.os, "replace", fail), self.assertRaises(OSError):
+            self.run_one()
+        self.side_dir_is_only_stop()
+
+    def test_a_hash_of_the_published_file_that_raises_removes_it(self):
+        """Read 3, finding 2: the re-hash after the rename is inside its own cleanup; a hash that raises leaves no
+        published side file, and the error is the one raised."""
+        real = ec.sha256_file
+
+        def boom(p):
+            if Path(p).name.endswith(cap.SIDE_SUFFIX):
+                raise PermissionError("unreadable")
+            return real(p)
+        with mock.patch.object(ec, "sha256_file", boom), self.assertRaises(PermissionError):
+            self.run_one()
+        self.side_dir_is_only_stop()
+
+    def test_an_unlink_failure_does_not_mask_the_refusal(self):
+        """Read 3, finding 2: with the published bytes changed and their removal failing, the refusal is still
+        raised, and the STOP marker is written (complete() then fails the product)."""
+        real_replace, real_unlink = os.replace, Path.unlink
+
+        def tamper(src, dst):
+            if cap.SIDE_SUFFIX + ".partial-" in str(src):
+                with open(src, "ab") as fh:
+                    fh.write(b"x")
+            return real_replace(src, dst)
+
+        def no_unlink(self_, *a, **k):
+            if self_.name.endswith(cap.SIDE_SUFFIX):
+                raise PermissionError("cannot remove")
+            return real_unlink(self_, *a, **k)
+        with mock.patch.object(cap.os, "replace", tamper), mock.patch.object(Path, "unlink", no_unlink), \
+                self.assertRaises(ec.Refused) as cm:
+            self.run_one()
+        self.assertIn("not the bytes the controls checked", str(cm.exception))
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertTrue(cap.stop_path(p).exists())
+        self.assertFalse(cap.complete(self.out, [p.name], {p.name: True}, "135")["pass"])
+
+    def test_a_write_that_fails_after_creating_the_partial_leaves_none(self):
+        """Read 3, finding 4: the partial write is inside the cleanup (a disk-full error after the exclusive create
+        removes the partial)."""
+        real = np.savez
+
+        def full(fh, **arrays):
+            if "union_xsec" in arrays:
+                fh.write(b"PK")
+                raise OSError(28, "No space left on device")
+            return real(fh, **arrays)
+        with mock.patch.object(ec.np, "savez", full), self.assertRaises(OSError):
+            self.run_one()
+        self.side_dir_is_only_stop()
+
+    def test_an_existing_partial_is_refused_and_kept(self):
+        """An existing partial of the same name is not this call's: the write refuses and does not remove it."""
+        p = self.out / "p_g18_toy_1.npz"
+        tmp = cap.side_path(p).with_name(cap.side_path(p).name + f".partial-{os.getpid()}")
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(b"someone else's")
+        with self.assertRaises(FileExistsError):
+            self.run_one()
+        self.assertEqual(tmp.read_bytes(), b"someone else's")
+        self.assertFalse(cap.side_path(p).exists())
+
+    def test_saved_meta_must_be_the_meta_written(self):
+        """Read 2, finding 2: a write that changes the side file's meta (and returns its true digest) is refused."""
+        real = ec.write_npz_x
+
+        def tampered(path, arrays):
+            m = json.loads(str(arrays["meta"]))
+            m["definition"] = "139"
+            return real(path, dict(arrays, meta=np.array(json.dumps(m, sort_keys=True))))
+        with mock.patch.object(ec, "write_npz_x", tampered), self.assertRaises(ec.Refused) as cm:
+            self.run_one()
+        self.assertIn("meta read back is not the meta written", str(cm.exception))
+        self.side_dir_is_only_stop()
+
+    def test_saved_union_edges_are_the_ones_checked(self):
+        """The union controls take the union edges from the side file as read back: a write that shifts one saved
+        edge is refused (C-UNION (b)'s grid check), with no side file left."""
+        real = ec.write_npz_x
+
+        def tampered(path, arrays):
+            e = np.array(arrays["union_edges_1"], copy=True)
+            e[1] = 0.5 * (e[0] + e[1])
+            return real(path, dict(arrays, union_edges_1=e))
+        with mock.patch.object(ec, "write_npz_x", tampered), self.assertRaises(ec.Refused):
+            self.run_one()
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def test_a_partial_whose_bytes_are_not_the_written_ones_is_refused(self):
+        real = ec.write_npz_x
+        with mock.patch.object(ec, "write_npz_x", lambda path, arrays: real(path, arrays) and "0" * 64), \
+                self.assertRaises(ec.Refused) as cm:
+            self.run_one()
+        self.assertIn("not the bytes written", str(cm.exception))
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def test_a_late_link_failure_leaves_no_side_file(self):
+        """C-LINK runs before the rename: a link failure leaves the STOP file and nothing else in the side directory."""
+        with mock.patch.object(ec, "check_product_link", side_effect=ec.Refused("link")), \
+                self.assertRaises(ec.Refused):
+            self.run_one()
+        p = self.out / "p_g18_toy_1.npz"
+        self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def test_the_checked_files_are_in_the_code_digests(self):
+        d = cap.code_digests()
+        self.assertEqual(set(d), {"ens_capture.py", "ensemble_common.py", "ensemble_data.py", "evw5d.py",
+                                  "ess_capture.py"})
+        root = Path(cap.__file__).resolve().parents[1]
+        for k, f in (("ensemble_data.py", "ensemble/ensemble_data.py"), ("evw5d.py", "evw5d/evw5d.py"),
+                     ("ess_capture.py", "ess_e/ess_capture.py")):
+            self.assertEqual(d[k], ec.sha256_file(root / f), k)
+
+    def test_a_cold_import_leaves_sys_modules_and_sys_path_as_they_were(self):
+        """In a fresh interpreter: importing ens_capture leaves no wrapper-checkout module of ensemble_data's import
+        registered (ensemble_data, evw5d, ess_capture), puts back an ess_capture entry it replaced, restores sys.path,
+        and the checker still runs."""
+        code = textwrap.dedent(f"""
+            import json, sys, types
+            sys.path.insert(0, {str(Path(cap.__file__).resolve().parent)!r})
+            sentinel = types.ModuleType("ess_capture")
+            sys.modules["ess_capture"] = sentinel
+            before = list(sys.path)
+            import ens_capture as cap
+            out = {{"path_same": sys.path == before, "sentinel_back": sys.modules.get("ess_capture") is sentinel,
+                   "left": sorted(n for n in ("ensemble_data", "evw5d") if n in sys.modules),
+                   "callable": callable(cap.check_union_published),
+                   "evw_ess_loaded": hasattr(cap._ensemble_data.evw, "ESS_PATH")}}
+            print(json.dumps(out))
+        """)
+        r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout.strip().splitlines()[-1]),
+                         {"path_same": True, "sentinel_back": True, "left": [], "callable": True,
+                          "evw_ess_loaded": True})
+
+    def two_products(self, key=None, metas=({}, {})):
+        """One truth call, then two products with its xtrue_flat (the second's truth hook skipped: identical fine
+        truth totals by construction)."""
+        s5c, s5n = stand_ins()
+        c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135", truth_reuse_key=key)
+        r = np.random.default_rng(3).uniform(0.9, 1.1, self.inputs["MCgen"].shape[0])
+        rcs = []
+        with c.installed():
+            x_true = s5n.true_xsec(dict(self.inputs, w_truth=0.5 * self.inputs["w_truth"]),
+                                   np.arange(r.size) % 3 != 0, r)
+            for i, m in enumerate(metas):
+                xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
+                rcs.append(s5n.write_product(self.out / f"p{i}.npz", {"xsec_flat": np.asarray(xs, float).ravel(),
+                                             "xtrue_flat": np.asarray(x_true, float).ravel()}, {"schema": "s", **m}))
+        return c, rcs
+
+    def test_a_second_product_with_the_truth_hook_skipped_stops(self):
+        """Finding 4 (codex-school read 1): a truth capture serves one product; a second product with no truth call
+        in between, with identical fine truth totals, STOPs with no side file."""
+        with self.assertRaises(ec.Refused) as cm:
+            self.two_products()
+        self.assertIn("no truth call since the last product", str(cm.exception))
+        self.assertTrue(cap.side_path(self.out / "p0.npz").exists())
+        self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
+        self.assertTrue(cap.stop_path(self.out / "p1.npz").exists())
+
+    def test_a_declared_reuse_key_admits_compute_once_write_many(self):
+        key = lambda m: {"seed": m.get("seed")}  # noqa: E731
+        c, rcs = self.two_products(key, ({"seed": 1, "b": 1}, {"seed": 1, "b": 2}))
+        self.assertEqual(rcs, [0, 0])
+        self.assertEqual([w["controls"]["truth_capture"]["use"] for w in c.written], [1, 2])
+        self.out = Path(self.tmp.name) / "other"
+        with self.assertRaises(ec.Refused) as cm:
+            self.two_products(key, ({"seed": 1}, {"seed": 2}))
+        self.assertIn("reuses the last truth capture", str(cm.exception))
+        self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
+
+    def test_a_truth_left_unbound_by_a_product_cannot_be_claimed_later(self):
+        """Read 2, finding 4: a truth computed for a product written WITHOUT xtrue_flat (or with a nonzero writer
+        status) is consumed by that write; a later product claiming it with no truth call STOPs."""
+        for first_rc in (0, 3):
+            with self.subTest(first_rc=first_rc):
+                self.out = Path(self.tmp.name) / f"unbound-{first_rc}"
+                s5c, s5n = stand_ins()
+                c = cap.UnionCapture(s5c, s5n, flat_index, "stand-in", definition="135")
+                r = np.random.default_rng(3).uniform(0.9, 1.1, self.inputs["MCgen"].shape[0])
+                with c.installed(), self.assertRaises(ec.Refused) as cm:
+                    x_true = s5n.true_xsec(dict(self.inputs, w_truth=0.5 * self.inputs["w_truth"]),
+                                           np.arange(r.size) % 3 != 0, r)
+                    xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
+                    if first_rc == 0:                              # a product with no truth
+                        s5n.write_product(self.out / "p0.npz", {"xsec_flat": np.asarray(xs, float).ravel()}, {})
+                    else:                                          # a writer status != 0: no side file
+                        (self.out).mkdir(parents=True)
+                        (self.out / "p0.npz").write_bytes(b"x")
+                        self.assertEqual(s5n.write_product(self.out / "p0.npz", {"xsec_flat": xs.ravel()}, {}), 3)
+                    xs, _ = s5c.unfold(self.inputs, "deterministic", 42, 1, 5)
+                    s5n.write_product(self.out / "p1.npz", {"xsec_flat": np.asarray(xs, float).ravel(),
+                                                            "xtrue_flat": np.asarray(x_true, float).ravel()}, {})
+                self.assertIn("no truth call since the last product write", str(cm.exception))
+                self.assertFalse(cap.side_path(self.out / "p1.npz").exists())
+
+    def test_a_new_truth_call_starts_a_new_capture(self):
+        c, rc = self.run_one()                         # one truth call, one product
+        self.assertEqual(c.written[0]["controls"]["truth_capture"], {"use": 1, "reuse_key": None, "pass": True})
+
+    def test_a_cached_module_of_the_same_name_from_elsewhere_is_refused(self):
+        """Read 2, finding 3: an ensemble_data (or evw5d) already in sys.modules from another path is not used."""
+        for name in ("ensemble_data", "evw5d"):
+            with self.subTest(name=name):
+                here = Path(cap.__file__).resolve().parent
+                real = {"ensemble_data": here / "ensemble_data.py", "evw5d": here.parent / "evw5d" / "evw5d.py"}[name]
+                code = textwrap.dedent(f"""
+                    import importlib.util, sys
+                    sys.path[:0] = [{str(here)!r}, {str(here.parent / "evw5d")!r}]
+                    spec = importlib.util.spec_from_file_location({name!r}, {str(real)!r})
+                    mod = importlib.util.module_from_spec(spec); sys.modules[{name!r}] = mod
+                    spec.loader.exec_module(mod)
+                    mod.__file__ = "/elsewhere/{name}.py"          # the same module, cached from another path
+                    sys.path[:] = [q for q in sys.path if q != {str(here.parent / "evw5d")!r}]
+                    import ens_capture
+                """)
+                r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=120)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn(f"{name} was loaded from /elsewhere/{name}.py", r.stderr)
+
+    def test_the_import_leaves_sys_path_as_it_was(self):
+        """Importing ensemble_data for C-UNION (b) does not leave the wrapper checkout's directories first on
+        sys.path (the producer-first deploy rule)."""
+        import importlib
+        before = list(sys.path)
+        sys.modules.pop("ensemble_data", None)
+        importlib.reload(cap)
+        try:
+            self.assertEqual(sys.path, before)
+        finally:
+            sys.path[:] = before
 
 
 class Rerun(unittest.TestCase):
