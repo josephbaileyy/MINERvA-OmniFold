@@ -339,25 +339,31 @@ def strip_per_run(meta: dict) -> dict:
     return m
 
 
-def product_identity_sha256(arrays: dict) -> str:
+def product_identity_sha256(arrays: dict, meta_field: str = "meta") -> str:
     """A product's identity across reruns, for the side files' link to it (C-REPEAT): every non-meta array (name,
     dtype, shape, length and bytes, in name order) and the meta with exactly the PER_RUN fields removed, as canonical
     JSON. Two products equal in check_rerun's sense have the same identity; the raw file sha256, which changes with
-    slurm_job (s5p_numerics.py:203-217), stays in run.json."""
+    slurm_job (s5p_numerics.py:203-217), stays in run.json.
+
+    ``meta_field`` names the member holding the JSON meta: "meta" for every ensemble writer, "meta_json" for the
+    period-truth writer (V2-F2D §3.5: its identity parses meta_json and removes the per-run fields). Whatever the
+    member's name, the meta is hashed under the same tag, b"meta\\0", so a product's identity does not depend on what
+    its meta member is called (tier3-design, 2026-12-09). The default leaves every identity unchanged.
+    Note: np.ascontiguousarray makes a 0-d array shape (1,), so a 0-d array and a length-one vector hash equal."""
     h = hashlib.sha256()
-    for name in sorted(k for k in arrays if k != "meta"):
+    for name in sorted(k for k in arrays if k != meta_field):
         a = np.ascontiguousarray(arrays[name])
         raw = a.tobytes()
         h.update(json.dumps([name, a.dtype.str, list(a.shape), len(raw)]).encode() + b"\0" + raw)
-    if "meta" in arrays:
-        meta = strip_per_run(json.loads(str(arrays["meta"])))
+    if meta_field in arrays:
+        meta = strip_per_run(json.loads(str(arrays[meta_field])))
         h.update(b"meta\0" + json.dumps(meta, sort_keys=True, separators=(",", ":")).encode())
     return h.hexdigest()
 
 
-def check_product_link(side_meta: dict, product_arrays: dict) -> None:
+def check_product_link(side_meta: dict, product_arrays: dict, meta_field: str = "meta") -> None:
     """A side file belongs to this product: its product_identity_sha256 is the product's, recomputed."""
-    if side_meta.get("product_identity_sha256") != product_identity_sha256(product_arrays):
+    if side_meta.get("product_identity_sha256") != product_identity_sha256(product_arrays, meta_field):
         raise Refused("C-LINK: the side file's product_identity_sha256 is not this product's")
 
 

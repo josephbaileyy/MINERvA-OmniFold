@@ -195,6 +195,36 @@ class DataTests(unittest.TestCase):
         with self.assertRaisesRegex(data.Stop, "s5e_trace was loaded from"):
             data.check_module_origins({producer / "nd-unfolding" / "s5e_trace.py": digests["s5e_trace.py"]})
 
+    def test_product_identity_is_unchanged_by_meta_field(self):
+        """The default (meta_field="meta") gives every identity as before: this one was computed with main's function
+        at b3e7373b, before meta_field existed."""
+        a = {"xsec_flat": np.arange(6, dtype=np.float64), "shape": np.array([2, 3]),
+             "meta": np.array(json.dumps({"tag": "t", "slurm_job": "1000", "seconds_unfold": 1.5}))}
+        self.assertEqual(data.common.product_identity_sha256(a),
+                         "4c312bf33931d74ea35ad86d2e7fe3854595de949257a7ed98f09073ed22d087")
+
+    def test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag(self):
+        """V2-F2D §3.5 (tier3-design, 2026-12-09): the period-truth writer's meta is meta_json. With
+        meta_field="meta_json" it is parsed, its per-run fields removed, and hashed under b"meta\\0": its identity is
+        the identity of the same product with the member named "meta". Its npz path is not per-run, so it stays."""
+        ident = data.common.product_identity_sha256
+        meta = {"npz": "/stage/of_inputs_5d.npz", "slurm_job": "1", "seconds_unfold": 1.0, "seed": 7}
+        arrays = {"pred": np.arange(5.0), "truth": np.ones(3)}
+        as_json = {**arrays, "meta_json": data.meta_array(meta)}
+        self.assertEqual(ident(as_json, "meta_json"), ident({**arrays, "meta": data.meta_array(meta)}))
+        rerun = {**arrays, "meta_json": data.meta_array({**meta, "slurm_job": "2", "seconds_unfold": 9.0})}
+        self.assertEqual(ident(as_json, "meta_json"), ident(rerun, "meta_json"))
+        for case, other in (("npz", {**meta, "npz": "/other.npz"}), ("seed", {**meta, "seed": 8})):
+            with self.subTest(case=case):
+                self.assertNotEqual(ident(as_json, "meta_json"), ident({**arrays, "meta_json": data.meta_array(other)},
+                                                                       "meta_json"))
+        self.assertNotEqual(ident(as_json), ident(as_json, "meta_json"))     # by default meta_json is a raw array
+        self.assertNotEqual(ident(as_json), ident(rerun))                     # ... per-run fields included
+        side = {"product_identity_sha256": ident(as_json, "meta_json")}
+        data.common.check_product_link(side, rerun, "meta_json")
+        with self.assertRaisesRegex(data.common.Refused, "C-LINK"):
+            data.common.check_product_link(side, rerun)
+
     def test_product_identity_ignores_exactly_the_per_run_fields(self):
         # Second read 3, finding 1: two jobs reproduce a product bit for bit except slurm_job; the side files'
         # link must be equal, and any other change must move it.
