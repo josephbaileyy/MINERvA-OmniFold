@@ -27,6 +27,7 @@ import check_packing as cpk  # noqa: E402
 import gpu_free  # noqa: E402
 import make_pilot_c as mpc  # noqa: E402
 import run_pilot_c as rpc  # noqa: E402
+import wrapper_delta_check as wdc  # noqa: E402
 
 ROOTS = cir.ROOTS
 STAGE = cir.STAGE
@@ -742,6 +743,91 @@ class GpuFree(unittest.TestCase):
         self.assertTrue(rec.rstrip().endswith("GPU-FREE PASS (0 unallowed findings)"))
         self.assertNotIn("NOT ALLOWED", rec)
         self.assertNotIn("FATAL", rec)
+
+
+class WrapperDelta(unittest.TestCase):
+    """The director, 2026-12-09: the wrappers bound at the next M must not change any member's numeric output."""
+
+    @staticmethod
+    def world():
+        """A product p.npz and its union side file, as wrapper_delta_check's driver reports them."""
+        num = {"dtype": "float64", "shape": [3], "sha256": "a" * 64}
+        product = {"xsec_flat": dict(num), "meta": {"meta": {"schema": "s", "seed": 1}}}
+        side = {"h": dict(num, sha256="b" * 64),
+                "meta": {"meta": {"product_identity_sha256": "1" * 64, "code_sha256": {"x": "c"}, "writer": "w"}}}
+        return {"rcs": {"m5": 0}, "files": {"p.npz": product, "u/p.union.npz": side},
+                "records": {"run.json": ["a", "b"]}, "links": {"u/p.union.npz": {"product": "p.npz", "ok": True}}}
+
+    def verdict(self, new, old=None):
+        bad, lines = wdc.compare(old or self.world(), new)
+        return bad, "\n".join(lines)
+
+    def test_identical_passes(self):
+        bad, text = self.verdict(self.world())
+        self.assertEqual(bad, 0, text)
+        self.assertIn("WRAPPER-DELTA PASS", text)
+
+    def test_a_numeric_array_change_fails(self):
+        new = self.world()
+        new["files"]["u/p.union.npz"]["h"]["sha256"] = "d" * 64
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["files"]["p.npz"]["xsec_flat"]["dtype"] = "float32"
+        self.assertGreater(self.verdict(new)[0], 0)
+
+    def test_meta_may_only_gain_keys(self):
+        new = self.world()
+        new["files"]["p.npz"]["meta"]["meta"]["added"] = 2
+        self.assertEqual(self.verdict(new)[0], 0)
+        new = self.world()
+        del new["files"]["p.npz"]["meta"]["meta"]["seed"]
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["files"]["p.npz"]["meta"]["meta"]["seed"] = 2
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["files"]["u/p.union.npz"]["meta"]["meta"]["code_sha256"] = {"x": "changed"}
+        self.assertEqual(self.verdict(new)[0], 0)
+
+    def test_a_changed_link_needs_its_product_rederived_and_passing(self):
+        def moved(link_ok=True, product_meta_change=False, product=None):
+            new = self.world()
+            new["files"]["p.npz"]["meta"]["meta"]["input_npz_sha256"] = "e" * 64
+            if product_meta_change:
+                new["files"]["p.npz"]["meta"]["meta"]["seed"] = 9
+            new["files"]["u/p.union.npz"]["meta"]["meta"]["product_identity_sha256"] = "2" * 64
+            new["links"]["u/p.union.npz"] = {"product": product or "p.npz", "ok": link_ok}
+            return self.verdict(new)
+        bad, text = moved()
+        self.assertEqual(bad, 0, text)
+        self.assertIn("re-derived from p.npz", text)
+        self.assertGreater(moved(link_ok=False)[0], 0)
+        self.assertGreater(moved(product_meta_change=True)[0], 0)
+        self.assertGreater(moved(product="other.npz")[0], 0)
+
+    def test_files_records_and_exit_codes(self):
+        new = self.world()
+        new["rcs"]["m5"] = 3
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        del new["files"]["p.npz"]
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["records"]["run.json"] = ["a"]
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["records"]["run.json"] = ["a", "b", "normalization"]
+        self.assertEqual(self.verdict(new)[0], 0)
+
+    def test_the_committed_record(self):
+        text = (HERE / "wrapper-delta.txt").read_text()
+        first, last = text.splitlines()[0], text.strip().splitlines()[-1]
+        self.assertTrue(first.startswith("wrapper_delta_check: old 34f1169642d2256caec2bdeae45eac28e6b22088 new "),
+                        first)
+        self.assertEqual(last, "WRAPPER-DELTA PASS: numeric outputs unchanged, meta only added (0 failures)")
+        for member in ("'m1-float32': 0", "'m5': 0", "'m6': 0", "'m7-closure': 0", "'m7-data': 0"):
+            self.assertIn(member, text)
+        self.assertIn("numeric arrays: all bit-identical", text)
 
 
 class Shell(unittest.TestCase):

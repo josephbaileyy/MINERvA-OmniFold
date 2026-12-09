@@ -170,6 +170,15 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
   and the smoke's waves.
 - `mutants-gres-none.txt`: MU1–MZ2 (the fix's new logic) on a mirror. Each drops the flag, drops the guard, keeps the
   pilot's driver or job script, keeps m7 in wave 2, or disables one rule of `check_packing.py` or `gpu_free.py`.
+- `wrapper-delta.txt` (`wrapper_delta_check.py OLD NEW`, the director's check after #1905/#1907/#1917 moved 7 bound
+  wrapper blobs): every member's wrapper (m1-float32 via test_ensemble_data's World, m5, m6, m7 closure and data via
+  the stand-in writers of nd-unfolding/tests) runs at the first M (34f11696) and at this branch, into the same out
+  path. All 106 numeric arrays in 23 npz files are bit-identical. The meta only gains keys (`normalization`,
+  `input_npz_sha256`), and `code_sha256` changes. Each side file's `product_identity_sha256` that changed is
+  re-derived from its product in both trees. It changed because the NEW fixtures' stand-in products record
+  `input_npz_sha256` in their meta, as the real writers do (s5p_nullexp.py:349 @4f5a613f, s5n_pseudo.py:415
+  @abdc88c5, pvl_unfold.py:194 @ee299e10), and the capture now requires it. m1's fixture is unchanged, and so is
+  its identity. Class WrapperDelta tests the comparison and the record.
 - `mutants-pilot-c.txt`: MA–MT on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
   the HEAD-pin test fails. MH is the pilot's own `step()` gate, and ML–MR restore each defect read 1 found.
 - `red-at-291c100c.txt`: the fix's tests run against the read's head: the new STOP tests fail there.
@@ -182,8 +191,12 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
 
 - ens-build's #1905 (normalization), #1907 (identity meta field) and #1917 (ENS_DRY_RUN, unset by the job script, so
   a full run) merged after the first M. The bound wrapper files at the next M include all three (ens_capture,
-  ensemble_common, ensemble_data and the four ens_* wrappers), and the re-smoke runs that code. Any later change to
-  a bound file before the next M needs a merge of main and `make_pilot_c.py` (the HEAD-pin test fails until then).
+  ensemble_common, ensemble_data and the four ens_* wrappers), and the re-smoke runs that code (`wrapper-delta.txt`:
+  numeric outputs unchanged). Any later change to a bound file before the next M needs a merge of main and
+  `make_pilot_c.py`. `Pins.test_every_inner_pin_is_the_blob_at_head` fails until then, but hosted record-checks
+  does not run `test_pilot_c.py`, which is how three merges left main's login_c.sh stale. Wiring it into
+  record-checks is the director's call: it would redden every PR that changes a bound file until this package is
+  re-pinned.
 - The debug QOS's per-user job limits for a held main plus an `afterany` repeat are not read yet, and the repeat
   needs a second eligible node (read 1 NB1). The `sacctmgr` read rides the next window on a status-only GO.
 - Not here: the final same-code pilot's members (`../repilot-lr-20261209/tables/final-members.json`, m7b/m7g).
