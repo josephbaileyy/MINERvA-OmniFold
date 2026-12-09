@@ -1,4 +1,4 @@
-# DECLARATION B2C5: every version-2 χ² at a declared binning is graded against its own simulated null (DRAFT rev 3, 2026-12-09)
+# DECLARATION B2C5: every version-2 χ² at a declared binning is graded against its own simulated null (rev 4, bound on the director's ruling of 2026-12-09)
 
 **By** the five-observable lane (tier3-design), on the director's assignment of 2026-12-09. For the director's
 binding. **It authorizes nothing.** It runs nothing, reads no product and changes no bound declaration.
@@ -62,7 +62,10 @@ version-2 readout prints a χ² against the measurement at B.
     - (a1) **quantified and independent:** P's Monte Carlo statistical covariance at each binning is on record,
       AND a cited record shows the independence affirmatively. Its events are disjoint from the unfolding's
       simulation and from the data, its random streams are its own, and no random input of the measurement (a
-      universe, a replica stream, a seed) enters P. Disjoint events alone are not enough;
+      universe, a replica stream, a seed) enters P. Disjoint events alone are not enough. The list cites one record
+      for each of the three: the event comparison (P's event identifiers against the simulation's and the data's),
+      the provenance of P's random streams (its generator seeds or stream roots), and the list of P's upstream
+      stochastic inputs, none of which is the measurement's;
     - (a2) **everything else:** an error not quantified, or independence not shown.
   - (b) **overlapping tuning,** yes or no: whether P was fitted, tuned or selected using data that overlap this
     measurement's data.
@@ -211,12 +214,23 @@ target is C_eff = C_rest + C_stat,eff. The raw sum is not used.
 Either failure is a STOP for (B, P):
 - **entry by entry:** `check_matched(laws, G₊, C_eff)` passes at its 1e-12 tolerance. The driver also requires
   max|C_eff| > 0 and a finite returned value, so an all-zero target, or a NaN, is a STOP rather than a pass;
-- **in the χ²'s metric:** on the correlation scale, with D = diag(C_eff), Ĉ = D^(−1/2) C_eff D^(−1/2) and
-  Ŝ = D^(−1/2) S D^(−1/2). With Ĉ = W Λ_e Wᵀ, over the modes kept (λ_e > rank_rel·λ_max, as
-  `fd_1b_null.chi2_nonnull` keeps them), M = Λ_e^(−1/2) Wᵀ (Ŝ − Ĉ) W Λ_e^(−1/2) must have spectral norm at most
-  1e-6.
+- **in the χ²'s metric:** on the correlation scale, with D = diag(C_eff) and Ĉ = D^(−1/2) C_eff D^(−1/2) = W Λ_e Wᵀ,
+  over the modes kept (λ_e > rank_rel·λ_max, as `fd_1b_null.chi2_nonnull` keeps them), let
+  A = D^(−1/2) W Λ_e^(−1/2). Then M = Aᵀ Δ A must have spectral norm at most 1e-6, where Δ = S − C_eff.
   - Every scored direction's sampled variance is then within one part in 10⁶ of the graded one. M's spectrum is
     the same on either scale. The correlation scale only keeps the roundoff small.
+  - **Δ is never formed from a float sum S.** A law whose covariance is below half an ulp of the entries it is
+    added to vanishes from that sum while its shifts stay in the draw. Along a low-variance direction, many such
+    losses can exceed the tolerance. The narrow read's case at K = 16 has two-point shifts e₀+e₁ and 2⁻¹⁶(e₀−e₁)
+    and eight more of 7·2⁻³⁰(e₀−e₁). There, both rev 3 checks pass (4.24e-22 and 5.05e-17), but the sampled
+    variance along e₀−e₁ is 1.4603e-6 too high, by a 65-digit Decimal oracle (`reads/rev3-narrow/report.txt`).
+  - So Δ is accumulated term by term, starting from −C_eff: each column of R, and each support point of each law at
+    its probability, less the outer product of that law's residual mean. Each product is error-free (Dekker's
+    split), and the running sum is double-double (Knuth's two-sum). Only the finished Δ is rounded to float64 and
+    whitened. The implementation is `nd-unfolding/b2c5_whitened.py` (`check_whitened`), with its tests in
+    `nd-unfolding/tests/test_b2c5_whitened.py`. On the narrow read's case it returns 1.4603e-6, a STOP, in either
+    order of the laws (`reads/rev3-narrow/method-check.txt`).
+  - A non-finite entry in C_eff or in M is a STOP.
   - If any diagonal entry of C_eff is not positive, this check is not formed. The pair then goes to the call, the
     module reports it as not conditioned (it has no correlation matrix), and it is withheld (§5).
   - The max-entry check alone cannot see a weak mode. Take the delta read's case at K = 224, rebuilt on one
@@ -224,11 +238,12 @@ Either failure is a STOP for (B, P):
     brings C_eff's to 1.01e-12. The sampled variance in that bin is then 49.2 % too high under `eigh`'s |λ|, and
     24.6 % too high under G₊. The max-entry misses are 4.97e-13 and 2.49e-13, both inside 1e-12. The whitened norms
     are 0.49 and 0.25, so the check refuses both (`reads/rev2-delta/whitened-roundoff.txt`).
-  - The roundoff in M grows with Ĉ's condition number. In a synthetic check at K = 224 (60 two-point laws plus a
-    Gaussian, eigenvalues log-spaced), it was 4.2e-9 at a correlation condition number of 9.4e7, 3.5e-7 at 9.4e9
-    and 2.2e-6 at 8.2e10 **(measured, laptop: `reads/rev2-delta/whitened-roundoff.txt`)**. The module's cut bounds
-    Ĉ's condition number by 10¹⁰ (corr_eig_ratio ≥ 1e-10), so on that evidence a conditioned pair stays below 1e-6.
-    A STOP on roundoff is printed with Ĉ's condition number. It is fail-closed.
+  - With Δ exact, M's remaining size on a legitimate build is C_eff's own rounding, amplified by Ĉ's condition
+    number. In a synthetic check at K = 224 (60 two-point laws plus a Gaussian, eigenvalues log-spaced), it was
+    4.1e-9 at a correlation condition number of 9.4e7, 3.8e-8 at 9.3e8, 3.7e-7 at 8.9e9 and 2.3e-6 at 7.2e10
+    **(measured, laptop, numpy 1.26.4: `reads/rev3-narrow/method-check.txt`)**. The module's cut bounds Ĉ's
+    condition number by 10¹⁰ (corr_eig_ratio ≥ 1e-10), so on that evidence a conditioned pair stays below 1e-6. This
+    is evidence, not a bound. A STOP on roundoff is printed with Ĉ's condition number. It is fail-closed.
 - Both values are printed for every (B, P) that reaches this check.
 
 **Inside the module,** each draw also re-estimates C_stat from N Gaussian vectors (ddof 1) of C_stat,eff's modes. T*
@@ -398,7 +413,11 @@ readout package, with the module imported by its bound sha256. The driver:
   matched on C_stat,eff, not on the raw sum. The max-entry tolerance alone would pass either (7.92e-15), so the test
   asserts the arguments, not the outcome;
 - the whitened check: the delta read's K = 224 case is a STOP. A G with a negative eigenvalue that no weak direction
-  sees passes, and the draw's sample covariance converges to G₊;
+  sees passes, and the draw's sample covariance converges to G₊. The check itself is `b2c5_whitened.check_whitened`,
+  whose tests are already in place: the narrow read's K = 16 case, verbatim, is a STOP, and it matches the Decimal
+  oracle to 1e-3 relative, in either order of the laws. The delta read's case is a STOP under both G₊ and |λ|. A
+  legitimate build at a correlation condition number of 8.9e9 passes. The accumulation is exact where a float sum is
+  not. 11 mutants, among them a plain float sum and the whitening of a float S, are all killed;
 - an all-zero target, or a NaN match, is a STOP;
 - a draw whose laws miss C_eff by more than 1e-12 is a STOP;
 - each law of §3's table reproduces its block, with the factor 2 of `two_point` (without it, a quarter), and the
@@ -442,6 +461,9 @@ Every gate dropped or loosened must be killed by a mutant. The driver's sha256 g
 - This is an estimate under the assumed scaling, not a bound. The driver measures each call's time and prints it. It
   needs no node-hours.
 - **Lane-hours:** 4 to 5 for the driver, its tests and mutants, plus one read.
+- **The whitened check** takes 0.002 s at K = 16 (68 terms) and 0.33 s at K = 224 with 60 laws (404 terms), on one
+  laptop core, best of 3 **(measured: `reads/rev3-narrow/method-check.txt`)**. Its time grows with the number of
+  terms and with K². It is small beside the null's draws.
 
 ## 8. Searches
 
@@ -485,3 +507,9 @@ Every gate dropped or loosened must be killed by a mutant. The driver's sha256 g
   - the guards before division, and C_resp's and C_PL,5D's sources, carried from V2-F2D (§2);
   - assumption 5, rank selection, and "nominal" levels (§3); Holm's cap, valid α and equality (§5); ε, the commits
     and the cost's bounds (§2, header, §7, §9).
+- Rev 4 (2026-12-09). After the narrow read of N1 and N2 (codex-school, gpt-6.2-sol, high: BLOCKER REMAINS on N1;
+  N2 closed with a MINOR; answers in `DISPOSITIONS-rev3-narrow.md`). It binds on the director's ruling, with no
+  further read:
+  - the whitened check uses Δ = S − C_eff accumulated exactly, never a float sum S, and is implemented and tested
+    in `b2c5_whitened.py` (§3, §6, §7);
+  - class (a1) cites one record for each of its three independence facts (§1).
