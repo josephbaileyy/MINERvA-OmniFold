@@ -1,0 +1,43 @@
+You are an independent second reader of a small code change in a physics analysis repository (MINERvA OmniFold,
+the ENSEMBLE per-event weight campaign). Read ONLY the files in this directory. Do not run code that writes files.
+Be adversarial: look for ways the change is wrong, ineffective, or unsafe, not for style.
+
+THE CHANGE (change.diff is the full diff from main 6ed069ba to the PR head):
+1. nd-unfolding/ensemble/ens_capture.py: UnionCapture.side() now calls ensemble_data.check_union_published
+   (C-UNION (b)) after each C-UNION (a): for the result (H, ue, coords, w, fi, xs, edges) and, where the product holds
+   xtrue_flat, for the truth (Ht, ue, tc, tw, tfi, xt, edges). The verdict goes in the run record's controls
+   (result_union_b, truth_union_b). A FAIL raises Refused before the side file is written; the caller writes a STOP
+   file and no side file. ensemble_data is imported at ens_capture import time with sys.path restored afterwards
+   (_import_union_published), because ensemble_data prepends the wrapper checkout's directories to sys.path.
+2. nd-unfolding/tests/test_ens_capture.py: new class UnionB (5 tests) and two extra keys in the happy-path test.
+3. ensemble-20261207/union-b-20261209/mutants_union_b.py: mutants U01-U10 for the new lines plus a re-run of the 95
+   earlier wrapper mutants (mutants_wrappers-1-60.py shows the head of that list) in a corrected copy layout.
+4. pilot-20261208/{pilot_login.sh, connect_pilot.sh, README.md}: the spent pilot package re-pinned by its own
+   fill_pins.py (two lines) and a README paragraph recording what the run used.
+
+REQUIREMENTS it must meet (ENSEMBLE-DECLARATION-566-640.md): C-UNION (b) on EVERY side file, for union_xsec and for
+union_xtrue with the producer's named truth rows; per-row weight phi_f * w recomputed from the captured rows, not from
+the side file; tolerance 1e-12 relative; a delta moved between two slivers must fail it. The writers' modules must be
+imported from the PRODUCER clone, never the wrapper checkout (ens_capture.producer_first, module_origins).
+
+QUESTIONS (answer each):
+Q1. Are the arguments of both calls the right operands? In particular, for the truth: are (tc, tw, tfi) the rows
+    whose phi-weighted histogram ens_capture's Ht is built from, and is xt the right fine cross section? Could the
+    check pass trivially (e.g., because it re-derives phi from the same histogram it tests) or fail spuriously
+    (e.g., rows outside the grid, zero parents, the good_flat mask ensemble_data passes and ens_capture does not)?
+Q2. Is C-UNION (b) evaluated on the right object: H in memory before writing, versus the side file as read back?
+    Is there a gap between what is checked and what is written (C-READBACK)?
+Q3. Import safety: does importing ensemble_data (and through it evw5d and the sha-pinned ess_e/ess_capture.py) at
+    ens_capture import time leave any state (sys.path, sys.modules, sys.dont_write_bytecode, side effects) that could
+    make a writer module or a lazily imported module load from the wrapper checkout instead of the producer clone,
+    or break module_origins? Consider producers at older commits.
+Q4. Do the tests have power: would each fail if the call were removed, its verdict ignored, its operands swapped, or
+    the sys.path restore dropped? Is the moved-sliver test a real sliver move (C-UNION (a) unchanged, (b) changed)?
+Q5. Are the mutants U01-U10 adequate and correctly applied? Any important mutant missing?
+Q6. The pilot re-pin: is changing only those two lines correct and sufficient, and is the README paragraph accurate
+    against change.diff?
+Q7. Anything else that is wrong.
+
+OUTPUT: first line exactly "VERDICT: READY" or "VERDICT: NOT READY". Then numbered findings, each tagged BLOCKER,
+MAJOR or MINOR, each with file:line evidence from this directory and a concrete failure scenario. Then the answers
+to Q1-Q7. No praise, no summary of the change.

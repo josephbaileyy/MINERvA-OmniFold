@@ -119,12 +119,15 @@ def rerun_check_dir(remade: Path, saved: Path, manifest: Path) -> dict:
             name, sha = line.split("\t")[:2]
             want[name] = sha
     rows, ok = [], True
-    for p in sorted(Path(remade).glob("*.npz")):
-        if p.name in want:
-            res = cap.rerun_check(p, Path(saved) / p.name, want[p.name], PATH_FIELDS)
-            rows.append({"product": p.name, **res})
-            ok &= res["pass"]
-    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows), "n_checked": len(rows), "rows": rows}
+    names, member_set = cap.rerun_member_set(remade, want)      # exactly the manifest's products (A3 §6)
+    for name in names:
+        p = Path(remade) / name
+        res = cap.rerun_check(p, Path(saved) / p.name, want[p.name], PATH_FIELDS)
+        rows.append({"product": p.name, **res})
+        ok &= res["pass"]
+    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows and not member_set["missing"]
+                                                     and not member_set["extra"]),
+            "n_checked": len(rows), "member_set": member_set, "rows": rows}
 
 
 def main(argv=None) -> int:

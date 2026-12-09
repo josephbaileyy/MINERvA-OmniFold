@@ -1,0 +1,40 @@
+Dispositions of codex-school read 2 (delta, to 5d5aa51d; report.txt committed unread in fb046413). Verdict there: NOT READY.
+
+1 BLOCKER  bytes changed after the readback could be published; a failed rename left the partial.   FIXED
+   os.replace is now inside the cleanup block (a failed rename removes the partial), and after it the published
+   file is re-hashed: if it is not the bytes the controls checked (side_sha), it is removed and the run refuses.
+   Tests: test_a_partial_changed_after_its_readback_is_not_published, test_a_failed_rename_leaves_no_partial.
+   Mutants U34 (re-hash off), U39 (the rename back outside the cleanup, read 1's code).
+
+2 MAJOR  saved meta could differ from the meta written (definition, code_sha256).                    FIXED
+   The partial's meta as read back must equal the meta written, as ensemble_data's side file requires
+   (`metadata(readback) != meta`). Test: test_saved_meta_must_be_the_meta_written. Mutant U35.
+
+3 MAJOR  a cached ensemble_data / evw5d from another path would be used.                              FIXED (refuse)
+   After the import, ens_capture refuses (SystemExit, at import) unless ensemble_data is this checkout's
+   nd-unfolding/ensemble/ensemble_data.py, evw5d is its nd-unfolding/evw5d/evw5d.py, and evw5d's ESS_PATH is its
+   nd-unfolding/ess_e/ess_capture.py. Test: test_a_cached_module_of_the_same_name_from_elsewhere_is_refused
+   (both names; the real module under another __file__). Mutant U37.
+   Not changed: "can evict newly loaded dependencies from a checkout-local virtual environment". The cleanup
+   drops only modules whose file lies under this checkout's root; no virtual environment lives in the checkout
+   (the jobs use the root_6_28 conda env outside it), so no dependency is evicted.
+
+4 MAJOR  a truth capture left unbound (a product without xtrue_flat, a nonzero writer status) could be claimed
+         by the next product.                                                                       FIXED
+   Every product write consumes the capture: _write_product counts a write that did not bind it (no xtrue,
+   rc != 0, or a refusal) as a use, so a later product with xtrue_flat and no truth call in between refuses
+   ("no truth call since the last product write"); with a declared reuse key it refuses on the key. The four
+   writers' patterns (read 1's dispositions, and this read's Q3) make one truth call before each truth-bearing
+   product, so none is refused. Test: test_a_truth_left_unbound_by_a_product_cannot_be_claimed_later (rc 0
+   without xtrue; rc 3). Mutant U36.
+
+5 MINOR  the roster check counted directories named *.npz; nested products invisible.                FIXED / NO CHANGE
+   rerun_member_set refuses a *.npz entry that is not a regular file (a directory, a symlink). Test: in pvl's
+   test_rerun_check_moved_ratio. Mutant U38. Nested products: no wrapped writer writes products below its out
+   directory (side files are under ensemble-union/ by design), so a nested file is not a product: no change.
+
+Q3 note: different inputs with equal key fields could share a bootstrap key. NO CHANGE: one run reads one input
+   pair (the wrapper binds --expect-npz/bkg-sha256 for the run), so within one capture's life the inputs cannot
+   differ.
+Q5 notes: "a named unrelated test error counts as an assert kill": accepted as a limit of the classifier; each
+   kill records the killing test ids, so the record shows which test it was.
