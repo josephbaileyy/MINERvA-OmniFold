@@ -30,7 +30,7 @@ The replay package~\cite{ReleaseCandidate2026} in the Zenodo deposit~\cite{Zenod
 
 % Flux integral (Joseph 2026-11-29, via rewrite-helper): ours is 6.2433433768512e-4 m^-2/POT = 6.243e-8 cm^-2/POT, the 0-100 GeV nu-e-constrained integral (stageA/REPORT.md:158 sec. 3.5; M4-DEFINITIONS.md:184). Ref. [7] (arXiv:2106.16210v4) quotes "6.32 x 10^-8 +- 3.9% per cm^2 per proton on target" (stageB/diagnostics/c07prime/DETERMINATION.md:23). 1 - 6.2433/6.32 = 1.21%, printed 1.2%.
 
-\phantomsection\label{app:release-edges} Table~\ref{tab:reproducibility-bin-edges} gives the fine-grid edges. The muon grid uses the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq}, with three $p_T$ edges \SI{0.005}{GeV/c} from those of Ref.~\cite{MINERvA:2021owq} (Sec.~\ref{sec:results-xsec}). It reports \lrval{q-ncells} of its 224 cells using the bin mapping of Ref.~\cite{MINERvA:2021owq}. The last intervals in $E_{\mathrm{avail}}$, $q_3$, and $W$ collect the tails up to 100 in their respective units. Table~\ref{tab:five-dimensional-regions} specifies the sixteen reporting regions. The bold entries in Table~\ref{tab:reproducibility-bin-edges} give the coarser grid used to score the joint generator tests (the records companion~\cite{NoteRecords2026}, Joint generator tests).
+\phantomsection\label{app:release-edges} Table~\ref{tab:reproducibility-bin-edges} gives the fine-grid edges. The muon grid uses the $14\times16$ layout of Ref.~\cite{MINERvA:2021owq}, with three $p_T$ edges \SI{0.005}{GeV/c} from those of Ref.~\cite{MINERvA:2021owq} (Sec.~\ref{sec:results-xsec}). It reports \lrval{q-ncells} of its 224 cells using the bin mapping of Ref.~\cite{MINERvA:2021owq}. The last intervals in $E_{\mathrm{avail}}$, $q_3$, and $W$ collect the tails up to 100 in their respective units. Table~\ref{tab:five-dimensional-regions} specifies the sixteen reporting regions. The bold entries in Table~\ref{tab:reproducibility-bin-edges} give the coarser grid used to score the joint generator tests.
 
 \begin{table}[H]
   \centering
@@ -74,7 +74,7 @@ To replay the archived results, unpack the replay package from the deposit. From
 
 Section~\ref{sec:estimator-uses} gives the estimator settings and points to the joint-test variant. The low-capacity recovery test used development seeds. The refined-estimator tests at three withheld truth shapes used separate assessment seeds that later entered estimator development.
 
-The matrices $\CrepTwoD$, $V_Z$, and $\CrepFiveD$ refer, respectively, to the \lrval{q-ncells}-bin muon result, the \resFiveAxis{}, and the sixteen refined cell integrals. Deposit file and array names and the analysis repository's records keep the earlier symbols: $Q_R$ is $\CrepTwoD$, $C_{\mathrm{rep}}$ is $\CrepFiveD$, ``the baseline covariance'' is $\CrepFiveDzero$, $C_e$ is $V_{\mathrm{stat+syst}}$, $C_e^{\mathrm{infl}}$ is $V_{\mathrm{stat+syst}}^{\mathrm{infl}}$, $C_{\mathrm{total}}$ is $\Csub$, $C_{\mathrm{model}}$ is $V_{\mathrm{prior}}$, $C_{\mathrm{resp}}$ is $V_{\mathrm{resp}}$, $C_{\mathrm{PL,5D}}$ is the five-dimensional $\Crun$, $C_Z$ is $V_Z$, and $C_{EW}$ is $V_{EW}$. Their constructions are given in the records companion~\cite{NoteRecords2026}, Covariance construction and Multidimensional statistical methods.
+The matrices $\CrepTwoD$, $V_Z$, and $\CrepFiveD$ refer, respectively, to the \lrval{q-ncells}-bin muon result, the \resFiveAxis{}, and the sixteen refined cell integrals. Deposit file and array names and the analysis repository's records keep the earlier symbols: $Q_R$ is $\CrepTwoD$, $C_{\mathrm{rep}}$ is $\CrepFiveD$, ``the baseline covariance'' is $\CrepFiveDzero$, $C_e$ is $V_{\mathrm{stat+syst}}$, $C_e^{\mathrm{infl}}$ is $V_{\mathrm{stat+syst}}^{\mathrm{infl}}$, $C_{\mathrm{total}}$ is $\Csub$, $C_{\mathrm{model}}$ is $V_{\mathrm{prior}}$, $C_{\mathrm{resp}}$ is $V_{\mathrm{resp}}$, $C_{\mathrm{PL,5D}}$ is the five-dimensional $\Crun$, $C_Z$ is $V_Z$, and $C_{EW}$ is $V_{EW}$.
 
 For the exploratory $(E_{\mathrm{avail}},W)$ density projection, the deposit archives $V_{EW}=PV_ZP^{\mathsf T}$ and the matrix $P$, but not $V_Z$. The matrix $P$ sums over the three dropped axes with their bin widths. The spectrum of $V_{EW}$ extends to the double-precision noise floor, making inversion sensitive to regularization. The projection applies the fine-grid mask with no further acceptance factor at the destination binning. Whether such a factor is needed remains open. The deposit's README gives the array ordering and a worked projection check.
 
@@ -94,7 +94,7 @@ For the exploratory $(E_{\mathrm{avail}},W)$ density projection, the deposit arc
 \label{app:devhistory-joint}
 \label{app:devhistory-lost}
 
-A criterion is prespecified if it was recorded before the outcome it grades was read. Table~\ref{tab:choices-after-results} identifies the information available when each choice was made and the status of the associated test.
+A criterion is prespecified if it was recorded before the outcome it grades was read. A result is labeled descriptive when its criterion was not fixed before its results were read, or when its statistic cannot be calibrated. In either case it supports no statistical decision. Table~\ref{tab:choices-after-results} identifies the information available when each choice was made and the status of the associated test.
 
 \begingroup \small
 \setlength{\LTcapwidth}{\textwidth}
