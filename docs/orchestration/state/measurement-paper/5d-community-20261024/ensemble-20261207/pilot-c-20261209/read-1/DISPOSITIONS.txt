@@ -1,0 +1,44 @@
+pilot-c-20261209 read 1: the ONLY round (the director, 2026-12-09: a BLOCKER gets a STOP test and a mutant, no
+third read). Reader: codex-school, gpt-6.2-sol, effort high, read-only; 18:17:56Z-18:22:51Z, rc 0; HEAD 291c100c,
+base main 301d61e9. Verdict: NOT READY, 4 BLOCKING, 3 NON-BLOCKING. I checked each against the code: all real.
+The fix is 65e384ea (+ 8ed75f8a, the power rule). Tests named below FAIL at 291c100c and pass at the fix (../red-at-291c100c.txt);
+mutants ML-MR (../mutants-pilot-c.txt) restore each defect.
+
+B1 (BLOCKING) check_input_roots.py recognised ensemble_data only by the exact string; a relative producer file
+   operand passed it but stops at the node.
+   FIXED: runs_ensemble_data() refuses any command whose token's normalized basename is ensemble_data.py or
+   ensemble_data, unless the command is exactly the canonical entry (which must carry the roots); file_values()
+   requires an absolute value for each of ensemble_data's FILE_OPTIONS (pinned equal to ensemble_data.py:234 by a test).
+   Tests: test_another_spelling_of_ensemble_data_is_refused (./, //, ../ensemble/, -m ensemble_data),
+   test_a_relative_file_option_is_refused, test_file_options_are_ensemble_datas. Mutants ML, MM.
+B2 (BLOCKING) the launcher accepted submit before a passing smoke, and at another M.
+   FIXED in code: submit needs smoke-pass.txt in the package directory, tracked (git ls-files --error-unmatch) and
+   unchanged (git status --porcelain empty), whose FIRST line is exactly "smoke PASS M=<the submit's M>" (exit 8).
+   The file is written and committed after the smoke's fetch is read, on the director's ruling; it is not bound in the
+   login, so committing it changes no pin and no launcher sha. The smoke needs no record.
+   Test: test_submit_needs_a_committed_passing_smoke_at_the_same_m (no file, another M, FAIL, untracked, dirty, not
+   the first line; then a pass). Mutants MN (gate removed), MO (M not compared).
+B3 (BLOCKING) step()'s gate: a digits-only value that overflows bash's integer test (9223372036854775808) made `[`
+   error, so the `if` was skipped and ssh was reachable.
+   FIXED: both gates accept only 1-9 digits, and step() passes only when the POSITIVE test succeeds
+   (`if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge N ]; }; then STOP`), so any error stops.
+   Tests: both cert tests add 9223372036854775808 and 1234567890. Mutant MP (read 1's version), MH (the pilot's).
+B4 (BLOCKING) the pin pipeline kept only git's status (a failing hasher that printed the digest passed); M^{commit}
+   peeled an annotated tag.
+   FIXED: `git cat-file -t M` must print "commit"; each blob is written to the snapshot directory (>|, noclobber) and
+   hashed by a separate command whose status is checked; the EXIT trap removes the blob file.
+   Test: test_pin_check_takes_no_tag_and_checks_the_hasher. Mutants MQ, MR.
+
+NB1 scheduler admission and duration unverified (debug QOS must admit a held main + afterany repeat; no measured wall
+   time for this roster). DECLARED residual (README "Open"); the sacctmgr read rides the next window on a status-only
+   GO. A TIMEOUT on the smoke is reported, not retried.
+NB2 MC's kill showed only a missing file; content checking of the committed files was not separately shown.
+   FIXED: test_the_committed_files_contents_are_checked edits a copied argv.json, relocation.json and read-pins.json
+   (outside paths) under a patched WRAPPER: each is refused. Mutants re-run at the fix (not the historical receipt).
+NB3 README: the smoke's "under 0.6 node-h" was unsupported; `--check` with -I wrote bytecode.
+   FIXED: the README states no expectation beyond the 1.0 node-h reserved (only main builds the table; no measured
+   time for this roster); make_pilot_c.py sets sys.dont_write_bytecode and documents `python3 -I -B`.
+Passes recorded by the reader: (1) pre-guard coverage of every committed read for the table step and m1-m4 (smoke and
+submit), including the repeat's read of the main table; (2) all 29 inner pins equal the blobs; (3) "" and "abc"
+refused; the smoke's static wiring through load_tables, waves, held main + afterany repeat, repeat.jobid, FLUX,
+TimeLimit readback, PW and queue gates; the fetch kind.
