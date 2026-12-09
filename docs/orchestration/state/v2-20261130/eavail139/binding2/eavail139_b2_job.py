@@ -113,6 +113,44 @@ def related(p, q):
     return p == q or under(p, q) or under(q, p)
 
 
+def path_forms(w, cwd=None):
+    """B1 (read b2-a1-r1): the lexical and resolved forms of a path word; a relative word resolves against cwd."""
+    if not isinstance(w, str) or not w:
+        return []
+    if not os.path.isabs(w):
+        if not (isinstance(cwd, str) and os.path.isabs(cwd)):
+            return []
+        w = os.path.join(cwd, w)
+    return sorted({os.path.normpath(w), os.path.realpath(w)})
+
+
+def strings_in(x):
+    """every string in a config value, dict keys included"""
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, dict):
+        for k, v in x.items():
+            yield from strings_in(k)
+            yield from strings_in(v)
+    elif isinstance(x, (list, tuple)):
+        for v in x:
+            yield from strings_in(v)
+
+
+def protected_hits(cfg, words, cwd=None):
+    """B1: the words (whole, the part after a first '=', or each ':'-separated part) that equal, lie under or contain
+    a protected path, lexically or resolved"""
+    prot = sorted({f for q in cfg["protected"] for f in path_forms(q)})
+    hits = set()
+    for w in words:
+        if not isinstance(w, str):
+            continue
+        parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))
+        if any(related(f, q) for x in parts for f in path_forms(x, cwd) for q in prot):
+            hits.add(w)
+    return sorted(hits)
+
+
 def preflight(cfg, env, host):
     rows = []
     if platform.python_version() != cfg["python_version"]:
@@ -145,6 +183,9 @@ def preflight(cfg, env, host):
         listed = [x for x in listed if x]
     if listed != cfg["protected"]:
         raise Refused(PREFLIGHT, "P6 the protected-list file does not name exactly the configured paths")
+    bad = protected_hits(cfg, list(cfg["code"]) + list(strings_in(cfg.get("env", {}))))
+    if bad:                                                    # B1 (read b2-a1-r1): refused before any code is read
+        raise Refused(PREFLIGHT, f"P3 code or env {bad} related to a protected path; binding 2 reads none")
     for p, want in sorted(cfg["code"].items()):
         canonical(p, "code file")
         st = os.lstat(p)
@@ -168,7 +209,7 @@ def preflight(cfg, env, host):
         canonical(d, "namespace dir")
         if os.listdir(d):
             raise Refused(PREFLIGHT, f"P4 {d} is not empty")
-    for s in cfg["steps"]:
+    for i, s in enumerate(cfg["steps"]):
         if s.get("kind") not in KINDS:
             raise Refused(PREFLIGHT, f"P2 step {s.get('name')!r}: kind {s.get('kind')!r} is not one of {KINDS}")
         for p in s.get("inputs", []):
@@ -185,10 +226,8 @@ def preflight(cfg, env, host):
                 raise Refused(PREFLIGHT, f"P4 {s['name']} receipt {s['receipt']} is not under {out}")
         if s.get("protected_reads"):                           # AMENDMENT 1: zero protected reads
             raise Refused(PREFLIGHT, f"P2 {s['name']}: declares protected_reads; binding 2 has none")
-        paths = [x for x in (s.get("src"), s.get("dst"), s.get("npz"), s.get("bkg"), s.get("tool"))
-                 if isinstance(x, str)] + list(s.get("inputs", [])) + list(s.get("outputs", [])) + \
-            [x for x in s.get("argv", []) if isinstance(x, str) and x.startswith("/")]
-        bad = sorted({x for x in paths for q in cfg["protected"] if related(x, q)})
+        # B1 (read b2-a1-r1): every string anywhere in the step, relative words resolved against its tool_cwd
+        bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))
         if bad:
             raise Refused(PREFLIGHT, f"P2 {s['name']}: {bad} related to a protected path; binding 2 reads none")
         if s.get("kind") == "verify":
@@ -212,10 +251,13 @@ def preflight(cfg, env, host):
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: src {src!r} is not {s8}/{names[s['role']]}")
             if dst != os.path.join(out, names[s["role"]]) or s.get("outputs") != [dst]:
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: dst {dst!r} must be {out}/{names[s['role']]}, its one output")
-        verified = [v.get("src") for v in cfg["steps"] if v.get("kind") == "verify"]
+        verified = [v.get("src") for v in cfg["steps"][:i] if v.get("kind") == "verify"]   # B2: an EARLIER verify
         for p in s.get("exempt_root_inputs", []):
             if p not in verified:
-                raise Refused(PREFLIGHT, f"P2 {s['name']} exempt ROOT input {p} is not a verified CFS omnifile")
+                raise Refused(PREFLIGHT, f"P2 {s['name']} exempt ROOT input {p} is not a CFS omnifile verified by an "
+                                         f"earlier step")
+        if s.get("exempt_root_inputs") and not s.get("receipt"):
+            raise Refused(PREFLIGHT, f"P2 {s['name']}: an exempt ROOT input needs a receipt that records its read")
     return rows
 
 
@@ -240,6 +282,14 @@ def exempt_root_read(cfg, s, r):
     if not (isinstance(b, dict) and isinstance(a, dict)):
         return False
     return all(k in b and k in a and b[k] == a[k] for k in GUARDED)
+
+
+def declared_reads(s):
+    """the reads a tool step may record: its inputs, its pins file and the --protected-list it is given (the patch
+    tool's receipt records those two besides its inputs: binding 3's fetched b5_PA receipt)"""
+    a = [x for x in s.get("argv", []) if isinstance(x, str)]
+    pl = {a[j + 1] for j in range(len(a) - 1) if a[j] == "--protected-list"}
+    return set(s.get("inputs", [])) | ({s["pins_file"]} if isinstance(s.get("pins_file"), str) else set()) | pl
 
 
 def receipt_checks(cfg, s, body):
@@ -270,6 +320,11 @@ def receipt_checks(cfg, s, body):
         # M10 (read b2-r2): before/after must carry the identity fields, not be empty
         if not all(k in r["before"] and k in r["after"] for k in INPUT_GUARDED):
             raise Refused(STOP, f"the receipt {path}: the read of {r['path']} lacks {list(INPUT_GUARDED)} before/after")
+        # B1 (read b2-a1-r1): whatever its atime, a read is never of a protected path and is always declared
+        if protected_hits(cfg, [r["path"]]):
+            raise Refused(STOP, f"the receipt {path}: a read of {r['path']}, related to a protected path")
+        if r["path"] not in declared_reads(s):
+            raise Refused(STOP, f"the receipt {path}: a read of {r['path']}, not one of the step's declared reads")
         if r.get("atime_changed") is False:
             continue
         if isinstance(r, dict) and r.get("atime_changed") is True and exempt_root_read(cfg, s, r):
@@ -393,15 +448,27 @@ def step_tool(cfg, s, produced, log):
 
 
 def bind_source_reads(s, produced, rec):
-    """M7 (read b2-r2), in place: a read of a verified CFS omnifile must be of the identity the verify step hashed."""
+    """M7 (read b2-r2), in place; B2 (read b2-a1-r1): every read of a verified or exempt CFS omnifile, whatever its
+    atime, is of the identity an earlier verify step of this run hashed, both before and after; and every exempt
+    input is read."""
     verified = {v["source"]: v for v in produced.values() if v.get("source")}
+    exempt = s.get("exempt_root_inputs", [])
+    seen = set()
     for r in rec.get("reads", []):
-        v = verified.get(r.get("path"))
-        if v is None:
+        p = r.get("path")
+        if p not in verified and p not in exempt:
             continue
-        got = tuple(r["before"].get(k) for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns"))
-        if got != (v["ino"], v["dev"], v["size"], v["mtime_ns"], v["ctime_ns"]):
-            raise Refused(STOP, f"{s['name']}: its read of {r['path']} is not of the file the verify step hashed")
+        v = verified.get(p)
+        if v is None:
+            raise Refused(STOP, f"{s['name']}: it read {p}, which no earlier verify step of this run hashed")
+        want = (v["ino"], v["dev"], v["size"], v["mtime_ns"], v["ctime_ns"])
+        for side in ("before", "after"):
+            if tuple(r[side].get(k) for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns")) != want:
+                raise Refused(STOP, f"{s['name']}: its read of {p} ({side}) is not of the file the verify step hashed")
+        seen.add(p)
+    miss = [p for p in exempt if p not in seen]
+    if miss:
+        raise Refused(STOP, f"{s['name']}: the receipt records no read of its exempt input(s) {miss}")
 
 
 def check_verdict(s, body, rec):

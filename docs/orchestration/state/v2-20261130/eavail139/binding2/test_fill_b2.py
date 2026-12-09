@@ -221,6 +221,26 @@ class TestAmendment1(Case):
         c = json.loads(p.read_text()); c["records"].pop("s8"); p.write_text(json.dumps(c))
         self.refuses(r, "pilot", None, "no single section 8 record")
 
+    def test_the_generated_plan_names_no_protected_path_in_any_form(self):
+        """read b2-a1-r1 B1: the driver's pre-flight scan (every string of every step, relative words resolved against
+        tool_cwd; code keys; env values) finds nothing in the generated configs, against the real 36-path list"""
+        import eavail139_b2_job as job
+        r = self.rig()
+        names = sorted(x.name for x in r.bdir.glob("config-*.json"))
+        self.assertEqual(len(names), 10)
+        for n in names:
+            c = json.loads((r.bdir / n).read_text())
+            self.assertEqual(len(c["protected"]), 36, n)
+            self.assertEqual(job.protected_hits(c, list(c["code"]) + list(job.strings_in(c.get("env", {})))), [], n)
+            for s in c["steps"]:
+                self.assertEqual(job.protected_hits(c, list(job.strings_in(s)), s.get("tool_cwd")), [], (n, s["name"]))
+            i = {s["name"]: k for k, s in enumerate(c["steps"])}
+            for s in c["steps"]:
+                for x in s.get("exempt_root_inputs", []):
+                    v = [k for k, w in enumerate(c["steps"]) if w.get("kind") == "verify" and w.get("src") == x]
+                    self.assertTrue(v and v[0] < i[s["name"]], (n, s["name"]))
+                    self.assertTrue(s.get("receipt"), (n, s["name"]))
+
     def test_a_config_naming_two_s8_records_refuses(self):
         r = self.rig()
         p = r.bdir / "config-pilot-BeamAngleX_1.json"

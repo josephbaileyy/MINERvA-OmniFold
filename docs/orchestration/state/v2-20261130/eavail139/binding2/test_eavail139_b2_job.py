@@ -64,11 +64,22 @@ FAKE_TOOL = textwrap.dedent('''
             b = dict(b, ino=b["ino"] + 12345)
         if sc.get("patch_fake_mtime"):
             b = dict(b, mtime_ns=b["mtime_ns"] + 1)
-        r = {"path": rp, "atime_changed": True, "opener": sc.get("opener", "ROOT"),
-             "before": b, "after": dict(b, atime_ns=2)}
-        rec = {"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": [rp], "reads": [r]}
+        moved = not sc.get("patch_omni_atime_unchanged")
+        r = {"path": rp, "atime_changed": moved, "opener": sc.get("opener", "ROOT"),
+             "before": b, "after": dict(b, atime_ns=2 if moved else 1)}
+        if sc.get("patch_after_ident"):
+            r["after"] = dict(r["after"], ino=r["after"]["ino"] + 1)
+        reads = [{"path": dump, "atime_changed": False, "opener": "O_NOATIME fd",
+                  "before": ident(dump, 1), "after": ident(dump, 1)}, r]
+        for x in sc.get("patch_extra_reads", []):
+            reads.append({"path": x, "atime_changed": False, "opener": "O_NOATIME fd",
+                          "before": ident(x, 1), "after": ident(x, 1)})
+        if sc.get("patch_no_omni_read"):
+            reads = reads[:1]
+        ch = [rp] if moved and not sc.get("patch_no_omni_read") else []
+        rec = {"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": ch, "reads": reads}
         open(out + ".eavail139.json", "w").write(json.dumps(rec))
-        print(json.dumps({"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": [rp]}))
+        print(json.dumps({"mode": "npz", "out": out, "out_sha256": sha, "atime_changed": ch}))
     elif mode == "check":
         pins = json.load(open(arg("--pins")))
         print(json.dumps({"mode": "check", "pins": pins, "atime_changed": []}))
@@ -89,7 +100,7 @@ FAKE_TOOL = textwrap.dedent('''
         if sc.get("cexact_drop_lateral_read"):
             reads = reads[1:]
         if sc.get("cexact_extra_read"):
-            reads = reads + [dict(reads[0], path="/elsewhere/extra.root")]
+            reads = reads + [dict(reads[0])]                    # a second read of a declared input
         if sc.get("cexact_empty_identity"):
             reads = [dict(r, before={}, after={}) for r in reads]
         rec = {"mode": "cexact", "lateral": arg("--lateral") if "--lateral" in a else None,
@@ -194,8 +205,9 @@ class Rig:
 
     def patch_step(self):
         v2 = f"{self.ns}/out/lat_E_v2.npz"
-        return {"name": "patch-E", "kind": "tool", "tool": str(self.tool), "tool_cwd": str(self.root),
+        return {"name": "patch-E", "kind": "tool", "tool": str(self.tool), "tool_cwd": str(self.ns / "deploy"),
                 "argv": ["npz", "--dump", self.lat(), "--omnifile", self.omni(), "--out", v2],
+                "inputs": [self.lat(), self.omni()],             # as make_config_b2.endpoint_steps declares them
                 "outputs": [v2], "receipt": v2 + ".eavail139.json", "out_field": "out_sha256",
                 "exempt_root_inputs": [self.omni()]}
 
@@ -209,7 +221,7 @@ class Rig:
 
     def cexact_step(self, ok_rc=None):
         out = f"{self.ns}/out/cexact-E.json"
-        st = {"name": "cexact-E", "kind": "tool", "tool": str(self.tool), "tool_cwd": str(self.root),
+        st = {"name": "cexact-E", "kind": "tool", "tool": str(self.tool), "tool_cwd": str(self.ns / "deploy"),
               "argv": ["cexact", "--lateral", self.omni(), "--cv", str(self.cv), "--out", out],
               "inputs": [self.omni(), str(self.cv)], "receipt": out, "require_verdict": "EQUAL"}
         if ok_rc:
@@ -419,7 +431,7 @@ class TestNoProtectedReads(unittest.TestCase):
     def test_a_tool_naming_a_protected_path_refuses_before_any_run(self):
         r = Rig()
         dst = f"{r.ns}/out/copy.npz"
-        copy = {"name": "copy-cv", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+        copy = {"name": "copy-cv", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"),
                 "argv": ["copy", "--src", str(r.prot), "--dst", dst], "outputs": [dst],
                 "receipt": dst + ".eavail139.json", "out_field": "sha256"}
         self.assertEqual(r.run([copy]), job.PREFLIGHT)
@@ -545,7 +557,7 @@ class TestPatchExemptAndCexact(unittest.TestCase):
     def test_check_pins_come_from_patch_receipt(self):
         r, steps = self._patch(Rig())
         v2 = f"{r.ns}/out/lat_E_v2.npz"
-        steps.append({"name": "check", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+        steps.append({"name": "check", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"),
                       "argv": ["check", "--pins", f"{r.ns}/out/pins-check.json", v2],
                       "pins": {v2: {"from_step": "patch-E", "field": "out_sha256"}},
                       "pins_file": f"{r.ns}/out/pins-check.json",
@@ -556,7 +568,7 @@ class TestPatchExemptAndCexact(unittest.TestCase):
     def test_a_from_step_pin_without_consumes_stops(self):
         r, steps = self._patch(Rig())
         v2 = f"{r.ns}/out/lat_E_v2.npz"
-        steps.append({"name": "check", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+        steps.append({"name": "check", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"),
                       "argv": ["check", "--pins", f"{r.ns}/out/pins-check.json", v2],
                       "pins": {v2: {"from_step": "patch-E", "field": "out_sha256"}},
                       "pins_file": f"{r.ns}/out/pins-check.json"})          # no "consumes"
@@ -565,7 +577,7 @@ class TestPatchExemptAndCexact(unittest.TestCase):
 
     def test_a_receipt_must_record_reading_every_declared_input(self):
         r, steps = self._patch(Rig())
-        steps[2]["inputs"] = [r.omni(), str(r.cv)]                # the fake patch records only its omnifile read
+        steps[2]["inputs"] = steps[2]["inputs"] + [str(r.cv)]     # the fake patch records no read of the cv file
         self.assertEqual(r.run(steps), job.STOP)
         self.assertIn("records no read of its declared inputs", r.stop())
 
@@ -624,7 +636,7 @@ class TestPatchExemptAndCexact(unittest.TestCase):
 
     def test_m10_a_bare_read_row_is_refused(self):
         r = Rig({"verdict": "EQUAL"})
-        step = {"name": "cexact-E", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+        step = {"name": "cexact-E", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"),
                 "argv": ["cexact", "--cv", str(r.cv), "--out", f"{r.ns}/out/cexact-E.json"],
                 "receipt": f"{r.ns}/out/cexact-E.json", "require_verdict": "EQUAL"}
         orig = job.receipt_checks
@@ -649,7 +661,7 @@ class TestToolsAndPreflight(unittest.TestCase):
 
     def test_a_non_zero_tool_exit_stops_even_with_good_json(self):
         r = Rig()
-        step = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root), "argv": ["badrc"]}
+        step = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"), "argv": ["badrc"]}
         self.assertEqual(r.run([step]), job.STOP)
         self.assertIn("exited 4", r.stop())
 
@@ -693,7 +705,7 @@ class TestToolsAndPreflight(unittest.TestCase):
             return orig(path, text)
         job.write_new = fail_cov2d
         try:
-            rc = r.run([{"name": "t5", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root), "argv": ["rc5"]}])
+            rc = r.run([{"name": "t5", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"), "argv": ["rc5"]}])
         finally:
             job.write_new = orig
         self.assertEqual(rc, job.COV2D)
@@ -734,7 +746,7 @@ class TestToolsAndPreflight(unittest.TestCase):
         r = Rig()
         os.environ["PYTHONSTARTUP"] = "/elsewhere/hook.py"
         try:
-            rc = r.run([{"name": "envdump", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.root),
+            rc = r.run([{"name": "envdump", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"),
                          "argv": ["envdump"]}])
         finally:
             del os.environ["PYTHONSTARTUP"]
@@ -853,6 +865,99 @@ class TestEndpointChain(unittest.TestCase):
                          ["verify-E", "consume-npz-E", "consume-bkg-E", "cnull-E", "bkg-E", "patch-E", "cexact-E"])
         self.assertTrue(r.cfs.is_file())
 
+
+
+class TestReadA1R1(unittest.TestCase):
+    """read b2-a1-r1 (codex-school, 2026-12-09): the reader's reproductions of B1 and B2, each a refusal or a STOP"""
+
+    def said(self, fn):
+        """rc and everything the driver printed (a pre-flight refusal writes nothing into out)"""
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            rc = fn()
+        return rc, buf.getvalue()
+
+    def _chain(self, r, **patch):
+        """verify, both consumes, then the patch step (with overrides)"""
+        return input_steps(r) + [dict(r.patch_step(), **patch)]
+
+    def test_b1_a_protected_code_key_is_refused_before_it_is_read(self):
+        r = Rig()
+        opened = []
+        orig = job.sha256_nofollow
+
+        def spy(p, code=job.STOP):
+            opened.append(str(p))
+            return orig(p, code)
+        job.sha256_nofollow = spy
+        try:
+            cfg = r.cfg([r.verify_step()])
+            cfg["code"][str(r.prot)] = "0" * 64
+            rc, out = self.said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+        finally:
+            job.sha256_nofollow = orig
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("related to a protected path", out)
+        self.assertNotIn(str(r.prot), opened)
+
+    def test_b1_protected_operands_in_any_spelling_refuse(self):
+        def variants(r):
+            cwd = str(r.ns / "deploy")
+            base = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": cwd, "argv": ["check"]}
+            pf = f"{r.ns}/out/pins-t.json"
+            return [dict(base, argv=["copy", f"--src={r.prot}"]),                   # --flag=/path
+                    dict(base, argv=["copy", "--src", os.path.relpath(r.prot, cwd)]),   # relative to tool_cwd
+                    dict(base, tool_cwd=str(r.prot.parent)),                            # a cwd containing it
+                    dict(base, pins={str(r.prot): "0" * 64}, pins_file=pf),             # a pin-map key
+                    dict(base, pins={}, pins_file=str(r.prot)),                         # the pins file
+                    dict(base, env_extra=f"PYTHONPATH={r.prot.parent}")]                # any string in the step
+        for i in range(6):
+            r = Rig()
+            st = variants(r)[i]
+            rc, out = self.said(lambda: r.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, st)
+            self.assertIn("related to a protected path", out, st)
+            self.assertEqual(r.prot.read_bytes(), b"protected")
+
+    def test_b1_a_protected_env_value_refuses(self):
+        r = Rig()
+        cfg = dict(r.cfg([r.verify_step()]), env={"X": f"a:{r.prot}"})
+        rc, out = self.said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("related to a protected path", out)
+
+    def test_b1_an_undeclared_read_in_a_receipt_stops_whatever_its_atime(self):
+        """the patch's receipt records an extra read with atime unchanged: of a protected file, or of any other"""
+        for extra in ("protected", "other"):
+            r = Rig()
+            x = str(r.prot) if extra == "protected" else str(r.cv)
+            os.environ["B2_SCENARIO"] = json.dumps({"patch_extra_reads": [x]})
+            self.assertEqual(r.run(self._chain(r)), job.STOP, extra)
+            self.assertIn(f"a read of {x}", r.stop(), extra)
+
+    def test_b2_a_verify_after_the_patch_refuses(self):
+        r = Rig()
+        steps = [r.consume_step("npz"), r.consume_step("bkg"), r.patch_step(), r.verify_step()]
+        rc, out = self.said(lambda: r.run(steps))
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("verified by an earlier step", out)
+
+    def test_b2_an_unchanged_atime_read_whose_after_identity_differs_stops(self):
+        r = Rig({"patch_omni_atime_unchanged": True, "patch_after_ident": True})
+        self.assertEqual(r.run(self._chain(r)), job.STOP)
+        self.assertIn("(after) is not of the file the verify step hashed", r.stop())
+
+    def test_b2_an_exempt_input_the_receipt_never_reads_stops(self):
+        r = Rig({"patch_no_omni_read": True})
+        self.assertEqual(r.run(self._chain(r, inputs=[r.lat()])), job.STOP)
+        self.assertIn("records no read of its exempt input", r.stop())
+
+    def test_b2_an_exempt_input_without_a_receipt_refuses(self):
+        r = Rig()
+        st = {k: v for k, v in r.patch_step().items() if k not in ("receipt", "out_field")}
+        rc, out = self.said(lambda: r.run(input_steps(r) + [st]))
+        self.assertEqual(rc, job.PREFLIGHT)
+        self.assertIn("needs a receipt", out)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

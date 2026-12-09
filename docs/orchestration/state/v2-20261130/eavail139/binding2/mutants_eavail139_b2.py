@@ -16,6 +16,11 @@ Equivalent mutants left out, with the reason:
   existing output is always caught by the emptiness check first;
 - the consume src's ".." check: the src's dirname must equal s8_dump_dir (itself refused with a ".." component) and
   its basename is fixed, so a ".." component can never pass the dirname check;
+- the receipt's protected-read check (read b2-a1-r1 B1): every declared read (inputs, pins_file, the --protected-list
+  operand) is a string of the step, which pre-flight already refused if related to a protected path, so a protected
+  read is always also an undeclared one; the check stays as defence in depth;
+- bind_source_reads' "no earlier verify" STOP: pre-flight requires an earlier verify step for each exempt input, and a
+  failed verify stops the run, so a later read of an exempt input always finds its verify record;
 - C-EXACT's row count in the digest: the sorted matrix has a fixed width (7 float64 columns), so its byte length
   already encodes the row count.
 
@@ -122,7 +127,6 @@ MUTANTS = [
     ('job', 'A1_OUT_NONEMPTY_OFF', 'if os.listdir(d):', 'if False:', 'test_a_stray_file_in_out_refuses'),
     ('job', 'A1_PROTECTED_READS_ACCEPTED', '        if s.get("protected_reads"):                           # AMENDMENT 1: zero protected reads', '        if False:', 'test_a_step_declaring_protected_reads_refuses'),
     ('job', 'A1_PROTECTED_PATHS_OFF', '        if bad:\n            raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: {bad} related to a protected path', '        if False:\n            raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: {bad} related to a protected path', 'test_a_tool_naming_a_protected_path_refuses_before_any_run'),
-    ('job', 'A1_PROTECTED_ARGV_UNSCANNED', '            [x for x in s.get("argv", []) if isinstance(x, str) and x.startswith("/")]', '            []', 'test_a_tool_naming_a_protected_path_refuses_before_any_run'),
     ('job', 'A1_VERIFY_SRC_UNBOUND', 'if not (isinstance(src, str) and os.path.isabs(src) and "//" not in src', 'if False and not (isinstance(src, str) and os.path.isabs(src) and "//" not in src', 'test_the_src_must_be_a_literal_file_in_the_cfs_dir'),
     ('job', 'A1_VERIFY_SRC_NAME_OFF', "            if os.path.basename(src) != want:\n                raise Refused(PREFLIGHT, f\"P2 {s['name']}: src must be the endpoint's", "            if False:\n                raise Refused(PREFLIGHT, f\"P2 {s['name']}: src must be the endpoint's", 'test_the_src_must_be_the_endpoints_file'),
     ('job', 'A1_VERIFY_OUTPUTS_ACCEPTED', '            if s.get("outputs"):\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: a verify step writes nothing")', '            if False:\n                raise Refused(PREFLIGHT, f"P2 {s[\'name\']}: a verify step writes nothing")', 'test_a_verify_step_with_outputs_refuses'),
@@ -163,6 +167,18 @@ MUTANTS = [
     ('make', 'A1_MK_CNULL_OUTPUT_OFF', 't2.get("new") == t2.get("pin") == ref[e] == outs[names[0]]', 't2.get("new") == t2.get("pin") == ref[e]', 'test_the_bind_time_cnull'),
     ('make', 'A1_MK_OUT_FLAGS_OFF', '        if flags != {"--out": f"{S8_DUMPS}/{names[0]}", "--out-bkg": f"{S8_DUMPS}/{names[1]}"} or \\', '        if False or \\', 'test_the_dumper_wrote_into_s8_dumps'),
     ('make', 'A1_MK_OUT_COUNT_OFF', '                sum(x in ("--out", "--out-bkg") for x in cmd) != 2:', '                False:', 'test_the_dumper_wrote_into_s8_dumps'),
+    # read b2-a1-r1: B1 (every path-bearing string, before any read) and B2 (exempt reads bound to an earlier verify)
+    ('job', 'R1_B1_CODE_KEY_UNCHECKED', '    if bad:                                                    # B1 (read b2-a1-r1): refused before any code is read', '    if False:', 'test_b1_a_protected_code_key_is_refused_before_it_is_read'),
+    ('job', 'R1_B1_ENV_UNSCANNED', 'bad = protected_hits(cfg, list(cfg["code"]) + list(strings_in(cfg.get("env", {}))))', 'bad = protected_hits(cfg, list(cfg["code"]))', 'test_b1_a_protected_env_value_refuses'),
+    ('job', 'R1_B1_EQ_AND_COLON_FORMS_OFF', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))', 'parts = {w}', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_RELATIVE_UNRESOLVED', '        w = os.path.join(cwd, w)', '        return []', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_ARGV_ONLY', 'bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))', 'bad = protected_hits(cfg, [x for x in s.get("argv", []) if isinstance(x, str)], s.get("tool_cwd"))', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_DICT_KEYS_UNSCANNED', '        for k, v in x.items():\n            yield from strings_in(k)\n', '        for k, v in x.items():\n', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_UNDECLARED_READ_ACCEPTED', '        if r["path"] not in declared_reads(s):', '        if False:', 'test_b1_an_undeclared_read_in_a_receipt_stops_whatever_its_atime'),
+    ('job', 'R1_B2_ANY_VERIFY', 'verified = [v.get("src") for v in cfg["steps"][:i] if v.get("kind") == "verify"]', 'verified = [v.get("src") for v in cfg["steps"] if v.get("kind") == "verify"]', 'test_b2_a_verify_after_the_patch_refuses'),
+    ('job', 'R1_B2_NO_RECEIPT_ACCEPTED', '        if s.get("exempt_root_inputs") and not s.get("receipt"):', '        if False:', 'test_b2_an_exempt_input_without_a_receipt_refuses'),
+    ('job', 'R1_B2_BEFORE_ONLY', '        for side in ("before", "after"):', '        for side in ("before",):', 'test_b2_an_unchanged_atime_read_whose_after_identity_differs_stops'),
+    ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 
 
