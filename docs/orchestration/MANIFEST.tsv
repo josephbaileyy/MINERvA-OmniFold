@@ -36935,6 +36935,17 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/test_eavail139_b2_job_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/test_eavail139_cexact_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/test_fill_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/PROVENANCE.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/mutants-b2.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/mutants-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/run-head.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_closure_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_connect_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_connect_code_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_connect_uc_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_eavail139_b2_job_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_eavail139_cexact_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_fill_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/realchain-20261209/PROVENANCE.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/realchain-20261209/RESULT.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/realchain-20261209/cexact-control.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

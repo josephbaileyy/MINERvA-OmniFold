@@ -1,0 +1,10 @@
+binding 2, pre-GO item 4 (the director's ruling on residual 4, 2026-12-09), local receipts (eav139).
+- run-head.txt, *_run.txt, mutants-run.txt, mutants-b2.json.txt: every binding-2 suite, binding-u1/test_connect_uc.py and
+  mutants_eavail139_b2.py, run by one script at head 49a111b2 (tree clean before and after; a per-run TMPDIR under
+  /private/tmp, removed at exit), miniconda python 3.12.2, nice 19, BLAS threads 1. The branch is stacked on the Rig
+  leak fix (#1936, ff20546f), so the runner's `rig` target and RIG_TEMP_DIR_NOT_REMOVED are included.
+  Results: job 120, cexact 20, closure 5, fill 43, connect_code 5, connect 57, connect_uc 29 OK; mutants 178/178 killed.
+- The three mutants that read b2-a1-r2 found killed only through refusal text are now killed by acceptance:
+  R1_FILL_ANOTHER_ENDPOINTS_RECORD (fill.s8_files returns rows for a record named for no endpoint), R4G_FILL_RECORD_PIN_UNCHECKED
+  (for A1_FILL_S8_SHA_OFF, retired as equivalent with its clause removed), and R4G_B1_EQ_FORM_OFF / R4G_B1_COLON_FORM_OFF (for
+  R1_B1_EQ_AND_COLON_FORMS_OFF: the run passes pre-flight, rc 13). See mutants-run.txt.

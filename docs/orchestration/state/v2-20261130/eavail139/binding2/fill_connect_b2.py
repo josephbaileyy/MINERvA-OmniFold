@@ -214,8 +214,10 @@ def s8_files(bdir, configs, parsed=None):
         if not (isinstance(rec, dict) and len(rec) == 1):
             sys.exit(f"REFUSED: {n} names no single section 8 record")
         (rel, want), = rec.items()
-        if os.path.isabs(rel) or ".." in rel.split("/") or sha256(os.path.join(repo, rel)) != want:
-            sys.exit(f"REFUSED: {n}'s section 8 record {rel} is not at its pinned sha {want}")
+        # (the pre-GO item 4, 2026-12-09: a separate sha256 of rel here duplicated the record-pin check below, which
+        # hashes the bytes s8_records parsed from the same file, and crashed on a missing record instead of refusing)
+        if os.path.isabs(rel) or ".." in rel.split("/"):
+            sys.exit(f"REFUSED: {n}'s section 8 record {rel} is not a repo-relative path")
         # read b2-a1-r1 (MAJOR): the fill validates the record it embeds, as the builder did: the config's own
         # endpoint's record, passing the bind-time C-NULL, at the pinned sha, with the consume shas it gives
         c = parsed[n]
