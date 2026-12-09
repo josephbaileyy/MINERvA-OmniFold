@@ -19,6 +19,8 @@ code and the pilot) and the stage route. cov2d's stage ruling and its protected-
 
 ## 0. V1 AMENDMENT 1: the CFS stage route for A4
 
+> **Amended by §8 (AMENDMENT 1, 2026-12-09):** the ten omnifiles are read in place on compute, not copied.
+
 **§2 row 1, as bound (needs column):**
 
 > the CFS stage through `remote.py` (697e3099), **on compute only** (not DTN): the compute × CFS row of cov2d's table
@@ -51,6 +53,8 @@ These feed 2d (A7, the ten lateral unfolds) in the downstream binding.
 
 ## 2. Two jobs: the pilot, then production (R2)
 
+> **Amended by §8:** neither job copies a protected input or stages an omnifile; each endpoint consumes §8's dumps.
+
 - **J-PILOT**, one endpoint, `BeamAngleX_1` (the first line of `s3-latdump-tasks.tsv`, a c1cba7bf product):
   - the protected copies (§3) and the stage of that one omnifile (53.84 GB);
   - the dump, C-NULL, the bkg record, the patch, C-EXACT and check.
@@ -78,6 +82,9 @@ These feed 2d (A7, the ten lateral unfolds) in the downstream binding.
 
 ## 3. Inputs and pins
 
+> **Amended by §8:** the CV npz and MC flux rows and the c1cba7bf dump code are no longer read by binding 2; the
+> omnifiles are read in place; the dumps come from ENSEMBLE §8 at its recorded shas.
+
 | input | path | sha256 | how it is read |
 |---|---|---|---|
 | CV npz (`--cv-npz`) | `/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz` (1,548,438,020 B; PROTECTED) | `07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f` | `eavail139_patch.py copy` into the namespace: O_NOATIME, lstat before and after, sha-checked. compute × pscratch × read_noatime (f82440e2; bac9e099's pscratch row), python 3.11.14 |
@@ -99,6 +106,8 @@ These feed 2d (A7, the ten lateral unfolds) in the downstream binding.
 copies. The harness asserts that the dump argv names both, and that a run without them refuses before any open.
 
 ## 4. Steps per endpoint, and the controls
+
+> **Amended by §8:** steps 1-4 and 8 are replaced (§8.2); steps 5-7 and 9 read the consumed npzs and the CFS paths.
 
 1. **copy-cv, copy-mc** (once per ENDPOINT, in its own namespace: nine sets in production, one in the pilot;
    M17, read b2-r2): the patch tool's `copy` mode, each with its receipt. The sources are named
@@ -168,6 +177,8 @@ patch tool's ROOT opener with the GUARDED fields unchanged. **The dump step** (s
 - cov2d's bind-time closure scan covers what the c1cba7bf code could open beyond its argv.
 
 ## 5. Cost and wall (the declaration's row 1, to be priced in r2)
+
+> **Amended by §8.4:** no stage term; KEEP_BYTES 3,125,732,408 B; the quota gate is ROOM ≥ 0 and does not cap PAR.
 
 <!-- absence-ok: scoping statements that the tenth dump and the stage have no measured cost yet (V1 declaration §2's waiver; memo 1 §7 carries the search); the pilot measures them -->
 - M 0.430 node-h for nine historical dumps (job 58939604, 710 s mean per dump, D). The tenth and the stage are
@@ -303,3 +314,124 @@ the JSON bodies and the stderr lines the driver reads (`[ATIME]`, `[LEFT-IN-PLAC
   the same guard. Its findings concern U1's tests (`EAVAIL139-BINDING-U1.md` §8) and this section's citations (fixed
   here). It notes that C-EXACT's own stdout is still parsed strictly: a stray line there would STOP, failing closed.
   C-EXACT reads with uproot only and does not call the signal collector.
+
+## 8. BINDING 2 AMENDMENT 1 (2026-12-09, eav139): consume ENSEMBLE §8's lateral dumps, and read the omnifiles in place
+
+**It authorizes nothing.** It changes binding 2's input route and its stage. A submit still needs the configs refilled
+from §8's committed records (below), the director's review and GO naming the merge sha, and cov2d's fence and ack.
+
+**Decided by:** the director, 2026-12-09T06:06Z: consume §8's dumps, and the in-place CFS read in the same PR if cov2d
+rules yes (else consume only). cov2d's YES was received at 06:10Z (verbatim in the PR body; its basis and conditions are below).
+
+### 8.1 Why consuming §8's dumps is sound
+
+ENSEMBLE §8 (PR #1898, `ensemble-latredump-20261209`) runs the same dumper, by the same call, on the same inputs:
+- the dumper `s5p_input_dumps.py lateral` at producer c1cba7bf, file sha `8ea98b26…`, binding 2's §3 pin;
+- the same ten CFS `active_<E>.root` files, each hashed in §8's job against its table pin;
+- `--mcfile` at `d40aea69…` and `--cv-npz` at `07fccc1a…`, the same digests as binding 2's §3 pins.
+
+The c1cba7bf signal npz holds no path and no time (`s5p_input_dumps.py:169-176`), and its zip timestamp is fixed
+(read b2-r1 item 15; ensemble read-1 item 12). A byte-equal signal npz is therefore the historical file, whichever job
+wrote it, and C-NULL's test (that equality) keeps its meaning.
+
+### 8.2 What replaces §4 steps 1-4 and 8, and §0
+
+Per endpoint the job's steps are now verify, consume (npz), consume (bkg), cnull, bkg, patch, cexact, then check
+(`make_config_b2.endpoint_steps`). The driver's kinds are `tool`, `verify`, `consume`, `cnull`, `bkgrec`; the kinds
+`stage`, `dump` and `unstage` and a config `stage_dir` are refused at pre-flight.
+
+1. **copy-cv, copy-mc: REMOVED.** The CV npz and the MC flux file were inputs of the dump only. The patch and C-EXACT
+   do not read them. Binding 2 now has **zero protected reads**: a step that declares `protected_reads`, or names a
+   protected path (or a path under or above one) as src, dst, npz, bkg, tool, input, output or an absolute argv
+   word, refuses at pre-flight.
+2. **stage-E and unstage-E: REMOVED; verify-E reads the omnifile in place.** The CFS file is named by its full
+   literal path, directly in the CFS directory, with the endpoint's basename; no listing, glob or walk. It is opened
+   O_RDONLY|O_NOFOLLOW, must be a regular file with one link, and its lstat and its open must agree on ino, dev,
+   size and mtime. It is hashed in one pass against `SHA256SUMS.active.src`. Its identity (ino, dev, size, mtime,
+   ctime) must be the same at the end, by fd and by path, else STOP. Its atime before and after is recorded, not
+   gated. A sha mismatch is a STOP and the file is never deleted: it is not ours.
+3. **dump-E → consume-E (npz and bkg).** `PW/dump/dumps/lat_E.npz` and `lat_E_bkg.npz`, where
+   `PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209`, each by its literal path (the config's `s8_dump_dir`
+   must be absolute and literal, and unrelated to the namespace and to every protected path). Each is opened as in
+   item 2, copied into `NS/out/` with O_CREAT|O_EXCL|O_NOFOLLOW, hashed in the same pass, fsynced and read back. Both
+   hashes must equal the sha §8's record gives for that file, else STOP; a copy that is provably ours is removed.
+4. **cnull-E: its test is unchanged** (sha256 of `NS/out/lat_E.npz` equals the latunf pin). **New: a bind-time
+   C-NULL.** `make_config_b2.py` refuses to build any config unless §8's record for each endpoint is a tracked,
+   regular file under the repo-relative directory given, with all of these:
+   - `endpoint` == E, `verdict` == PASS, `test_i.pass` true;
+   - `outputs_sha256` is exactly `lat_E.npz` and `lat_E_bkg.npz` with sha256s;
+   - `test_ii.equal` true and `test_ii.new` == `test_ii.pin` == the latunf pin == the record's npz sha;
+   - the dumper's `--out` and `--out-bkg` (each once) are `PW/dump/dumps/lat_E.npz` and `lat_E_bkg.npz`.
+
+   A failure is a refusal at the laptop, before any connect. It then goes to the R2 recovery ruling, as a pilot
+   C-NULL failure does now. Each config records its record's path and sha (`records.s8`), and `fill_connect_b2.py`
+   puts that record into the connect's FILES_SHA.
+5. **bkg-E: its test is unchanged,** taken from the consumed `lat_E_bkg.npz`. The bkg must be the file a clean
+   consume step of this run copied in the bkg role, and its meta's `npz_sha256` must equal the consumed signal npz's.
+6. **patch-E** reads `--dump NS/out/lat_E.npz --omnifile <the CFS path>`. The CFS path is its one exempt ROOT input;
+   an exempt input must be the src of a verify step in the same config, and the patch's recorded read of it must be
+   of the identity the verify step hashed (ino, dev, size, mtime, ctime), else STOP. ROOT's TFile.Open moves the atime:
+   that is recorded, not a STOP (cov2d (a)).
+7. **cexact-E** reads `--lateral <the CFS path>` with O_NOATIME|O_NOFOLLOW and fails closed (cov2d (b)); the tool is
+   unchanged. If CFS refuses O_NOATIME in the pilot, the pilot STOPs; a recorded plain open would be a new, reviewed
+   change (cov2d: eav139's call, no ruling needed).
+
+**§0 (V1 AMENDMENT 1) is replaced** for these ten files: they are read in place on compute (literal paths,
+O_NOFOLLOW, sha-checked, identity-bracketed), not copied. login × CFS stays banned.
+
+### 8.3 cov2d's ruling (2026-12-09) and its conditions
+
+<!-- absence-ok: quoted basis of cov2d's 2026-12-09 ruling; the search is cov2d's own (its protected list and the atime-named files at origin/main 1e814d06d), recorded in the ruling text in the PR body -->
+Basis (cov2d, re-measured): the protected list (`atime-b3r12/protected.txt`) has 36 paths; its only CFS path is
+`two-d-followup-20261010/xr-input/runEventLoopOmniFold_MEFHC.root`; none of the ten
+`2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/*.root` is on it, and no atime-named file at
+origin/main 1e814d06d mentions that directory. The 12-01 rules (stage CFS via remote.py; ROOT or own opens × CFS unmeasured; login ×
+CFS banned) apply to protected paths only.
+- (a) YES for all three openers in place on compute, including ROOT's atime-moving TFile.Open; an atime move on these
+  files is a record, not an incident.
+- (b) keep C-EXACT as is: O_NOATIME|O_NOFOLLOW, fail closed.
+- (c) no cov2d limit on concurrent CFS readers.
+
+Conditions, and where each is met:
+1. compute only, literal paths, no listing, glob or walk: item 2 and the pre-flight path checks;
+2. the fence at merge M lists the ten CFS paths and the 20 PW dump paths in the read set, and the exempt-ROOT-read
+   rule names the CFS paths: the fence list is cov2d's; before submit the connect checks every pscratch input,
+   each consume src included, for existence and symlink components (the CFS paths are read only on compute, by
+   literal path); item 6;
+3. zero protected reads, and cov2d checks the 20 PW dump shas against §8's records at fence time: item 1; the
+   records are in FILES_SHA;
+4. one window at a time until rev 11; the U-C fetch sequencing is unchanged.
+
+`canonical()` holds on these CFS paths: `state/2d-closeout/stageA/operands/products.json` records realpath == path
+for `/global/cfs/cdirs/m3246/josephrb/…`.
+
+### 8.4 Cost and pscratch (§5 as amended)
+
+- **NERSC saved:** the ten dumps (710 s mean each, job 58939604: about 2.0 task-h, about 0.43 node-h of the 2.18
+  cap), the ten CV and MC copies, and the stage (53,845,919,075 B per running endpoint). Not saved: the connects,
+  the verify hash of each omnifile, the patch (~330 s) and C-EXACT. Binding 2 still opens every omnifile, so there
+  are still two connects.
+- **KEEP_BYTES** per endpoint for the whole job is now 3,125,732,408 B: the lateral pair 1,576,830,768 + the v2
+  bound 1,548,357,412 + receipts and logs 544,228 (§5's sources; the CV and MC copies are gone).
+  **DEPLOY_BYTES** covers one clone (the historical deploy is gone: nothing runs c1cba7bf code).
+- **The quota gate** no longer caps PAR. At submit, from showquota (TiB = 2^40 B; the printed quota lowered by
+  0.01 TiB and `used` padded by 0.01 TiB, as before):
+
+      ROOM = 0.90 × quota − used − pad − N × KEEP_BYTES − DEPLOY_BYTES ≥ 0
+
+  else exit 7 before any write. PAR is the memory PAR of §5 alone, and `quota.txt` records "PAR n (no stage)".
+  The harness finds the boundary from the filled constants and runs both sides.
+- **The RESERVE line** for each connect request declares the smaller pscratch figure: N × KEEP_BYTES + DEPLOY_BYTES,
+  5.13 GB for the pilot and 30.13 GB for production at this checkout's deploy size (2,001,541,374 B), against the
+  old 161.5 GB of three staged omnifiles at production's PAR 3 (up to 538.5 GB for all ten).
+
+### 8.5 Ordering, holds and the stale configs
+
+- The committed configs (`config-pilot-*.json`, `config-prod-*.json`), `protected-list.txt` and the filled
+  `eavail139_b2_connect_pilot.sh` predate this amendment and are left byte-unchanged. They fail closed under the
+  amended driver (unknown kinds; a stage_dir) and the amended fill (no `records.s8`). They are refilled in a later,
+  small PR once §8's fetched receipt is on main: `make_config_b2.py {pilot|prod} REPO S8_RECORDS OUTDIR` and
+  `fill_connect_b2.py check pilot DIR --s8 S8_RECORDS`.
+- ens-build keeps `PW/dump/dumps/` (20 files) unchanged and undeleted until binding 2's production fetch is committed
+  (the director told ens-build on 2026-12-09).
+- cov2d's fence for each binding 2 connect lists the 10 CFS paths and the 20 PW dump paths.

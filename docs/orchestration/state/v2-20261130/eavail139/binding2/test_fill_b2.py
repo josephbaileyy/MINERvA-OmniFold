@@ -10,6 +10,7 @@ this checkout's records with synthetic section 8 records (b2_fixture.py), writte
 import hashlib
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fill_connect_b2 as fill  # noqa: E402
+import make_config_b2 as mk  # noqa: E402
 
 B = fill.B
 ENV_SHA = "e" * 64
@@ -29,8 +31,10 @@ JID = "62600001"
 import b2_fixture  # noqa: E402
 
 S8REL = b2_fixture.S8REL
-WT = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                    check=True).stdout.strip()
+# the checkout the fixture reads its committed records from; mutants_eavail139_b2.py runs this file in a temporary
+# copy (no git) and names the checkout in B2_SRC_REPO, read-only
+WT = os.environ.get("B2_SRC_REPO") or subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"],
+                                                     capture_output=True, text=True, check=True).stdout.strip()
 
 
 class Rig:
@@ -216,6 +220,123 @@ class TestAmendment1(Case):
         p = r.bdir / "config-pilot-BeamAngleX_1.json"
         c = json.loads(p.read_text()); c["records"].pop("s8"); p.write_text(json.dumps(c))
         self.refuses(r, "pilot", None, "no single section 8 record")
+
+    def test_a_config_naming_two_s8_records_refuses(self):
+        r = self.rig()
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text()); c["records"]["s8"]["s8rec/BeamAngleY_0.json"] = "0" * 64; p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "no single section 8 record")
+
+
+class TestS8Records(unittest.TestCase):
+    """make_config_b2.s8_records, the BIND-TIME C-NULL: each endpoint's committed section 8 record must show the dump
+    passed, its signal npz equal to the latunf pin, and both outputs written into S8_DUMPS"""
+    EPS = ["BeamAngleX_1", "MuonResolution_0"]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ref = mk.records(WT)[1]
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory(prefix="b2-s8rec-")
+        self.repo = Path(self._td.name)
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        (self.repo / S8REL).mkdir()
+        for e in self.EPS:
+            self.write(e, self.good(e))
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def good(self, e):
+        return b2_fixture.s8_record(e, self.ref[e], hashlib.sha256(f"bkg-{e}".encode()).hexdigest())
+
+    def write(self, e, rec, add=True):
+        p = self.repo / S8REL / f"{e}.json"
+        p.write_text(json.dumps(rec) if not isinstance(rec, str) else rec)
+        if add:
+            subprocess.run(["git", "-C", str(self.repo), "add", "--", str(p)], check=True)
+
+    def bind(self, rel_dir=S8REL):
+        return mk.s8_records(str(self.repo), rel_dir, self.EPS, self.ref)
+
+    def refuses(self, why, rel_dir=S8REL):
+        with self.assertRaises(SystemExit) as cm:
+            self.bind(rel_dir)
+        self.assertIn(why, str(cm.exception.code))
+
+    def variant(self, why, change):
+        e = self.EPS[0]
+        rec = self.good(e)
+        change(rec)
+        self.write(e, rec)
+        self.refuses(why)
+        self.write(e, self.good(e))
+
+    def test_good_records_bind(self):
+        got = self.bind()
+        for e in self.EPS:
+            rel = f"{S8REL}/{e}.json"
+            self.assertEqual(got[e], (self.ref[e], hashlib.sha256(f"bkg-{e}".encode()).hexdigest(), rel,
+                                      hashlib.sha256((self.repo / rel).read_bytes()).hexdigest()))
+
+    def test_an_untracked_record_refuses(self):
+        self.write(self.EPS[1], self.good(self.EPS[1]), add=False)
+        subprocess.run(["git", "-C", str(self.repo), "rm", "-q", "--cached", "--", f"{S8REL}/{self.EPS[1]}.json"],
+                       check=True)
+        self.refuses("not a tracked regular file")
+
+    def test_a_symlinked_or_missing_record_refuses(self):
+        p = self.repo / S8REL / f"{self.EPS[1]}.json"
+        q = self.repo / "elsewhere.json"
+        q.write_bytes(p.read_bytes())
+        p.unlink(); p.symlink_to(q)
+        self.refuses("not a tracked regular file")
+        p.unlink()
+        self.refuses("not a tracked regular file")
+
+    def test_a_record_that_is_not_json_refuses(self):
+        self.write(self.EPS[0], "{not json")
+        self.refuses("is not JSON")
+
+    def test_a_non_relative_records_dir_refuses(self):
+        self.refuses("REPO-relative", rel_dir=str(self.repo / S8REL))
+        self.refuses("REPO-relative", rel_dir=f"x/../{S8REL}")
+
+    def test_outputs_must_be_exactly_the_two_names_with_sha256s(self):
+        e = self.EPS[0]
+        self.variant("outputs_sha256 is not exactly", lambda r: r["outputs_sha256"].update({"extra.npz": "0" * 64}))
+        self.variant("outputs_sha256 is not exactly", lambda r: r["outputs_sha256"].pop(f"lat_{e}_bkg.npz"))
+        self.variant("outputs_sha256 is not exactly", lambda r: r["outputs_sha256"].update({f"lat_{e}_bkg.npz": "X"}))
+        self.variant("outputs_sha256 is not exactly", lambda r: r.pop("outputs_sha256"))
+
+    def test_a_failed_or_foreign_record_refuses(self):
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r.update(verdict="FAIL"))
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r.update(endpoint=self.EPS[1]))
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r["test_i"].update({"pass": False}))
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r["test_i"].update({"pass": "true"}))
+
+    def test_the_bind_time_cnull(self):
+        other = "a" * 64
+        e = self.EPS[0]
+
+        def all_other(r):                                    # self-consistent, but not the latunf pin
+            r["test_ii"].update(new=other, pin=other)
+            r["outputs_sha256"][f"lat_{e}.npz"] = other
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["test_ii"].update(equal=False))
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["test_ii"].update(new=other))
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["test_ii"].update(pin=other))
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["outputs_sha256"].update({f"lat_{e}.npz": other}))
+        self.variant("BIND-TIME C-NULL fails", all_other)
+
+    def test_the_dumper_wrote_into_s8_dumps(self):
+        e = self.EPS[0]
+        out, bkg = f"{mk.S8_DUMPS}/lat_{e}.npz", f"{mk.S8_DUMPS}/lat_{e}_bkg.npz"
+        self.variant("are not", lambda r: r.update(cmd=["x", "--out", "/elsewhere/lat.npz", "--out-bkg", bkg]))
+        self.variant("are not", lambda r: r.update(cmd=["x", "--out", out]))
+        self.variant("are not", lambda r: r.update(cmd=["x", "--out", "/elsewhere/lat.npz", "--out", out,
+                                                        "--out-bkg", bkg]))
+        self.variant("are not", lambda r: r.pop("cmd"))
 
 
 class TestRegen(unittest.TestCase):

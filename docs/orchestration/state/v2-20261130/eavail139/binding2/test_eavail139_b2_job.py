@@ -266,6 +266,23 @@ class TestVerify(unittest.TestCase):
             job.open_source = orig
         self.assertIn("changed during the read", r.stop())
 
+    def test_a_source_rewritten_with_its_mtime_restored_stops(self):
+        """only the fd's identity sees this: ino, dev, size and mtime at the path are unchanged, ctime moved"""
+        r = Rig()
+        orig = job.open_source
+
+        def restamp(s_, src):
+            got = orig(s_, src)
+            st = os.lstat(src)
+            os.utime(src, ns=(st.st_atime_ns, st.st_mtime_ns))     # same times written back: ctime moves
+            return got
+        job.open_source = restamp
+        try:
+            self.assertEqual(r.run([r.verify_step()]), job.STOP)
+        finally:
+            job.open_source = orig
+        self.assertIn("changed during the read", r.stop())
+
     def test_a_source_changed_between_lstat_and_open_stops(self):
         r = Rig()
         orig = job.lstat_row
@@ -356,6 +373,7 @@ class TestConsume(unittest.TestCase):
         for st in (dict(r.consume_step("npz"), src=str(other)),
                    dict(r.consume_step("npz"), src=str(r.s8 / "lat_E_bkg.npz")),
                    dict(r.consume_step("npz"), src=str(r.s8 / ".." / "s8" / "lat_E.npz")),
+                   dict(r.consume_step("npz"), src=str(r.s8) + "//lat_E.npz"),
                    dict(r.consume_step("npz"), role="other"),
                    dict(r.consume_step("npz"), dst=f"{r.ns}/out/other.npz", outputs=[f"{r.ns}/out/other.npz"]),
                    dict(r.consume_step("npz"), outputs=[])):
@@ -475,6 +493,13 @@ class TestCnullBkg(unittest.TestCase):
         r = Rig()
         st = dict(r.consume_step("npz"), src=str(r.s8 / "lat_E_bkg.npz"))
         self.assertEqual(r.run([st, r.bkg_step()]), job.PREFLIGHT)
+        # past pre-flight: a file consumed in the npz role is never taken as the consumed bkg
+        r = Rig()
+        produced = {}
+        job.step_consume(r.cfg([]), r.consume_step("npz"), [{}], produced)
+        with self.assertRaises(job.Refused) as cm:
+            job.step_bkgrec(r.cfg([]), dict(r.bkg_step(), bkg=r.lat()), [{}], produced)
+        self.assertIn("not the bkg a clean consume step of this run copied", str(cm.exception))
 
     def test_m16_duplicate_bkg_members_refuse(self):
         r = Rig({"dup_member": True})
