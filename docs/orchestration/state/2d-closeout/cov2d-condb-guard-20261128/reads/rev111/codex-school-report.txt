@@ -1,0 +1,28 @@
+# codex-school, model gpt-6.2-sol (from the codex stderr header), reasoning effort high, run 2026-12-09
+# prompt sha256 1d7da0e24905ec5f8229f3561f2b0a1fe1a0c66a5bfa9b311ad1dfa9e56c33f4 (PROMPT.txt + the delta of commit 459f6657 + guard/wrapper/test excerpts, inlined)
+# readers named by the director (Copilot CLI, codex-school2) were unavailable: Copilot reported every premium model unavailable; codex-school2 weekly 100% used
+
+### A
+
+1. **Window precedence can hide an unended, nonexempt row.** With `REG='7:old'`, window output `7|old|COMPLETED`, and `-j` output `7|other|PENDING`, the guard clears. The JobID match discards the pending row before classification. The specified merge rule and invariant (2) conflict if invariant (2) applies to every row returned by either query.
+2. **Window precedence can also hide the only exact registry match.** With `REG='7:keep'`, window output `7|other|COMPLETED`, and `-j` output `7|keep|PENDING`, the guard prints `no row for registry pair 7:keep` and refuses. The exact pair has a row in the second query but produces zero exemption lines.
+3. **Duplicates within a query produce duplicate exemption lines.** With `REG='7:keep'`, an empty window, and two `7|keep|PENDING` rows from `-j`, the guard prints two exemption lines and then refuses. The refusal is fail-closed, but the emitted count violates the literal one-line requirement.
+4. **Malformed rows can clear.** With `REG='7:keep'`, an empty window, and `-j` output `7|keep|`, the empty state passes validation and the guard clears. The ID pattern also accepts malformed IDs such as `8_` and `8+`, so an added row like `8_|other|COMPLETED` can pass.
+5. **Empty `REG` changes the output.** With an empty registry and an empty window, the guard skips `-j` and preserves the verdict, but adds `sacct rows from the -j query only: 0` to the rev 11 output.
+
+### B
+
+NO FINDING. Both AWK invocations receive the same window prefix from `printf '%s\n' "$s"`. An empty `$s` supplies one blank record, trailing newlines in command output are stripped before either print, and skipped blank records still increment `NR`.
+
+### C
+
+1. **The overlap fixtures use identical rows.** A wrong implementation that deduplicates by full row would pass the shown cases and survive the shown overlap check. With window output `7|keep|RUNNING` and `-j` output `7|keep|COMPLETED` for `REG='7:keep'`, it would emit two exemptions and refuse.
+2. **The malformed fixture also leaves a registry pair missing.** A wrong implementation that skips malformed fallback rows could still refuse that fixture for the missing pair. If the window supplies `7|keep|RUNNING` and `-j` supplies the malformed row `7|keep`, that implementation would clear. The current guard refuses.
+3. **The wrong-name fixture also leaves a registry pair missing.** A wrong implementation that silently drops live fallback rows with a registered ID and a different name could pass that fixture. With an empty window and `-j` rows `7|keep|PENDING` and `7|other|PENDING` for `REG='7:keep'`, it would clear. The current guard refuses.
+
+### D
+
+1. **A state disagreement can release a live job’s reserve.** With `REG='7:keep'`, window output `7|keep|COMPLETED`, and `-j` output `7|keep|PENDING`, the wrapper records `TERMINAL` from the window row. If the pending row reflects the live job, an 18,000 GPU-hour reserve is dropped and a 500 GPU-hour request can clear against 18,409.2 available.
+2. **CRLF can keep a completed job’s reserve charged.** With `REG='7:keep'`, an empty window, and `-j` output `7|keep|COMPLETED\r\n`, the guard emits one exemption and clears. The wrapper counts the line but its terminal regex rejects the trailing `\r`, so it can refuse a window that would fit once the completed job’s reserve is released.
+
+VERDICT: CHANGES NEEDED

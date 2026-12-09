@@ -1,0 +1,26 @@
+HEAD b88608d1075009dc634ad1c07f0f5c13aef9177d
+BASELINE-FAIL BASELINE: 
+KILLED D1-stop-after-the-first-write: 
+KILLED D2-stop-with-ENS_DRY_RUN-unset: 
+KILLED D3-PW-name-without-the-marker: 
+KILLED D4-s5n_pseudo-PASS-path-runs-complete: 
+KILLED D4-s5p_nullexp-PASS-path-runs-complete: 
+KILLED D4-pvl_unfold-PASS-path-runs-complete: 
+KILLED D4-ll5d_b-PASS-path-runs-complete: 
+KILLED D5-no-refine-hook: 
+KILLED D6-no-measured_side-hook: 
+KILLED D7-fires-on-the-unfold-only: 
+KILLED D8-no-omnifold_loop-hook: 
+KILLED D9-DryRunStop-an-Exception: 
+KILLED D10-s5p-switch-after-imports: 
+KILLED D10-pvl-switch-after-imports: 
+KILLED D10-s5n-switch-after-imports: 
+KILLED D10-ll5d_b-switch-after-imports: 
+KILLED D11-true-accepted: 
+KILLED D12-normal-run-under-a-PW: 
+KILLED D13-linked-marker-accepted: 
+KILLED D14-s5n-line-role-not-the-record-s: 
+KILLED D15-hooks-not-restored: 
+KILLED D16-a-later-stop-accepted: 
+KILLED D17-FAIL-path-exits-0: 
+DONE

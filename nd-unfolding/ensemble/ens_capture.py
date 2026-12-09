@@ -69,7 +69,7 @@ import sys
 import tempfile
 import types
 import zipfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -200,7 +200,8 @@ class UnionCapture:
 
     def __init__(self, s5c_unfold, s5n_pseudo, flat_index, writer: str, extra_code: dict | None = None,
                  unfold_target=None, onc=None, truth_target=None, *, definition: str, truth_reuse_key=None,
-                 side_meta_extra: dict | None = None, normalization: dict | None = None):
+                 side_meta_extra: dict | None = None, normalization: dict | None = None, dry_run: bool = False,
+                 s5e_trace=None):
         """normalization: ``normalization(a.npz, mode)`` of the writer's --npz, read before the writer; every side file
         carries it, bound to the product's recorded input_npz_sha256 (required: a capture without one refuses).
         unfold_target: (module, attribute) of the function that runs ONE OmniFold loop and histograms
@@ -209,8 +210,16 @@ class UnionCapture:
         truth_target: (module, attribute, rows) where rows(args, kwargs, result) gives (MCgen, row mask, w_truth, r,
         factor, x_true) (default ``s5n_pseudo.true_xsec`` with ``rows_true_xsec``).
         truth_reuse_key: None (each truth capture serves one product with xtrue_flat), or a function of a product's
-        meta whose value (compared as sorted JSON) must be equal for every product that reuses one capture."""
+        meta whose value (compared as sorted JSON) must be equal for every product that reuses one capture.
+        dry_run: ENS_DRY_RUN's stop (``dry_run_switch``). Installed, it raises ``ec.DryRunStop`` BEFORE the writer's
+        first estimator step: ``s5e_trace.measured_side``, ``s5n_pseudo.refine``, the unfold target, or (the second
+        net) ``onc.omnifold_loop``, whichever is entered first (``DRY_STEPS``). Each is replaced as a module
+        attribute, which every caller on the four writers' paths resolves at call time. s5e_trace: that module,
+        required for a dry run."""
         self.s5c, self.s5n, self.flat_index = s5c_unfold, s5n_pseudo, flat_index
+        self.dry_run, self.s5e_trace, self.dry_step = bool(dry_run), s5e_trace, None
+        if self.dry_run and s5e_trace is None:
+            raise ec.Refused("a dry run needs s5e_trace, whose measured_side is one of its stops")
         self.unfold_target = unfold_target or (s5c_unfold, "unfold")
         self.onc = onc if onc is not None else s5c_unfold.onc
         self.truth_target = truth_target or (s5n_pseudo, "true_xsec", rows_true_xsec)
@@ -238,7 +247,17 @@ class UnionCapture:
 
     # -------------------------------------------------------------------------------------- the pass-throughs
 
+    def _dry_stop(self, step: str):
+        """The hook that replaces one estimator entry in a dry run: it never calls the real function."""
+        def stop(*args, **kwargs):
+            if self.dry_step is None:
+                self.dry_step = step
+            raise ec.DryRunStop(step)
+        return stop
+
     def _unfold(self, unf_in, *args, **kwargs):
+        if self.dry_run:
+            self._dry_stop("unfold")()
         orig_loop = self.onc.omnifold_loop
         box = {}
 
@@ -441,12 +460,18 @@ class UnionCapture:
         um, ua = self.unfold_target
         tm, ta, _ = self.truth_target
         self._orig = {"unfold": getattr(um, ua), "truth": getattr(tm, ta), "write_product": self.s5n.write_product}
+        dry = [(self.s5e_trace, "measured_side"), (self.s5n, "refine"), (self.onc, "omnifold_loop")] if self.dry_run else []
+        dry_orig = [getattr(m, n) for m, n in dry]
         setattr(um, ua, self._unfold)
         setattr(tm, ta, self._truth)
         self.s5n.write_product = self._write_product
+        for m, n in dry:
+            setattr(m, n, self._dry_stop(n))
         try:
             yield self
         finally:
+            for (m, n), f in zip(dry, dry_orig):
+                setattr(m, n, f)
             setattr(um, ua, self._orig["unfold"])
             setattr(tm, ta, self._orig["truth"])
             self.s5n.write_product = self._orig["write_product"]
@@ -1085,6 +1110,105 @@ STOP_ERRORS = (ec.Refused, OSError, ValueError, TypeError, AttributeError, KeyEr
 
 def refusal(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {exc}"
+
+
+# ----------------------------------------------------------- ENS_DRY_RUN (LR's spec (a), the director, 2026-12-09)
+
+DRY_RUN_ENV = "ENS_DRY_RUN"
+DEBUG_PW_NAME = re.compile(r"ensemble-debug-[A-Za-z0-9_.+-]+")
+DEBUG_PW_MARKER = "ENS-DEBUG-PW.json"
+DEBUG_PW_SCHEMA = "ensemble-debug-pw/1"
+DRY_STEPS = ("measured_side", "refine", "unfold", "omnifold_loop")    # LR's driver's DRY_STEPS, the same four
+
+
+def _debug_pw_marker(d: Path) -> bool:
+    try:
+        st = os.lstat(d / DEBUG_PW_MARKER)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    try:
+        doc = ec._strict_json((d / DEBUG_PW_MARKER).read_bytes())
+    except (OSError, ValueError, ec.Refused):
+        return False
+    return isinstance(doc, dict) and doc.get("schema") == DEBUG_PW_SCHEMA
+
+
+def debug_pw(out) -> Path | None:
+    """The debug PW that holds ``out``: the nearest directory, walking up from ``Path(out).resolve()``, whose name is
+    ``ensemble-debug-<token>`` AND that holds a regular file ENS-DEBUG-PW.json with the schema ensemble-debug-pw/1. A
+    directory with the name but no marker does not end the walk."""
+    r = Path(out).resolve()
+    for d in (r, *r.parents):
+        if DEBUG_PW_NAME.fullmatch(d.name) and _debug_pw_marker(d):
+            return d
+    return None
+
+
+def dry_run_switch(out) -> bool:
+    """ENS_DRY_RUN, read once per call, before any producer import: unset is a normal run, exactly "1" a dry run, any
+    other value refused. A dry run's OUT must lie under a debug PW; a normal run's must not."""
+    v = os.environ.get(DRY_RUN_ENV)
+    pw = debug_pw(out)
+    if v is None:
+        if pw is not None:
+            raise ec.Refused(f"{out} lies under the debug PW {pw}: a normal run may not write there")
+        return False
+    if v != "1":
+        raise ec.Refused(f"{DRY_RUN_ENV}={v!r}: only 1 (a dry run) or unset")
+    if pw is None:
+        raise ec.Refused(f"a dry run ({DRY_RUN_ENV}=1) needs its OUT {out} under a debug PW (a directory named "
+                         f"ensemble-debug-<token> holding {DEBUG_PW_MARKER} with schema {DEBUG_PW_SCHEMA})")
+    return True
+
+
+def call_writer(c: "UnionCapture", main, argv: list[str], contexts=()) -> tuple:
+    """The writer's ``main(argv)`` inside ``contexts`` and the capture: (rc, refused, dry_step). A SystemExit or any
+    Exception is recorded as ``refused``, as before; ``ec.DryRunStop`` is caught only here, and its step must be the
+    hook that fired first."""
+    rc = refused = step = None
+    try:
+        with ExitStack() as stack:
+            for cm in contexts:
+                stack.enter_context(cm)
+            stack.enter_context(c.installed())
+            rc = main(argv)
+    except ec.DryRunStop as exc:
+        step = exc.step
+        if not c.dry_run or step != c.dry_step:
+            refused, step = f"DryRunStop({exc.step!r}) is not this capture's first dry-run stop {c.dry_step!r}", None
+    except SystemExit as exc:      # a writer's argparse error or sys.exit: recorded, never escapes the record
+        refused = f"SystemExit({exc.code})"
+    except Exception as exc:          # the writer's own refusal, a capture refusal, or any crash
+        refused = f"{type(exc).__name__}: {exc}"
+    return rc, refused, step
+
+
+def producer_head(producer_repo) -> str | None:
+    if producer_repo is None:
+        return None
+    r = subprocess.run(["git", "-C", str(producer_repo), "rev-parse", "HEAD"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def dry_run_end(wrapper: str, writer: str, role: str, product: str, argv: list[str], producer_repo,
+                code_sha256: dict, rc, refused, step, rc_stop: int) -> int:
+    """A dry run's whole end: no complete(), run record, side file or SHA256SUMS. Exactly one stdout line starts
+    with DRY-RUN: the PASS line when a stop fired (rc 0), or the FAIL line when the writer returned without reaching
+    any stop (rc_stop). A writer's SystemExit or exception before a stop keeps its STOP line and rc_stop."""
+    if refused is None and step in DRY_STEPS:
+        print(f"DRY-RUN PASS reached-estimator writer={writer} role={role} product={product} step={step}", flush=True)
+        print(json.dumps({"dry_run": "PASS", "step": step, "argv_sha256": hashlib.sha256(json.dumps(argv).encode())
+                          .hexdigest(), "producer_head": producer_head(producer_repo), "code_sha256": code_sha256},
+                         sort_keys=True), flush=True)
+        return 0
+    if refused is None:
+        print(f"DRY-RUN FAIL no-estimator-hook writer={writer} role={role}", flush=True)
+        print(json.dumps({wrapper: "STOP", "dry_run": True, "writer_rc": rc}), flush=True)
+        return rc_stop
+    print(json.dumps({wrapper: "STOP", "dry_run": True, "writer_rc": rc, "refused": refused}), flush=True)
+    return rc_stop
 
 
 def check_class(klass: str, writer: str) -> None:

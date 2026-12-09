@@ -1,4 +1,4 @@
-# cov2d condition-(b) guard and parallel windows, rev 11 (cov2d, 2026-12-09)
+# cov2d condition-(b) guard and parallel windows, rev 11.1 (cov2d, 2026-12-09)
 
 Condition (b) applies to cov2d's own atime snapshots. Each one refuses while another lane's job that reads cov2d's
 protected paths is queued or running, because a snapshot taken then would misattribute that job's reads. The
@@ -234,11 +234,11 @@ Rev 2 was guard sha256 36ca0da9d5625424f8696a591caeaae566e0073b0201773fb1ebff5be
 | file | role |
 |---|---|
 | `cov2d_condb_guard.sh` | The guard. It reads sacct only and fails closed. `GUARD CLEAR` means exit 0; anything else is `GUARD REFUSED` with exit 3. |
-| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 262 checks. The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
+| `test_cov2d_condb_guard.sh` | A stub test. sacct, date, id, hostname and squeue are shims, and squeue must never be called. It runs 504 checks (rev 11.1). The exemption cases run against copies made from the file under test, with lists `99999:ibucovf_manifest`, `99999:ibucovf_manifest 88888:ptmc_reps` (and reversed), and empty, plus 19 malformed lists. So a mutant's logic is what runs. |
 | `mutate_cov2d_condb_guard.py` | The mutation driver. It makes 80 exact-string mutants of a temporary copy (44 for the families and parsing, 36 for the exemption list) and leaves the guard itself untouched. |
-| `test_cov2d_condb_guard.out.txt`, `mutants.txt` | Rev 10.1's receipts (`mutants.txt`; the test output is now rev 11's): one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 80 of 80 mutants are killed. |
+| `test_cov2d_condb_guard.out.txt`, `mutants.txt`, `mutants-r111.txt` | Rev 10.1's receipts (`mutants.txt`; the test output is now rev 11.1's; `mutants-r111.txt` is rev 11.1's 9 targeted mutants): one run each, with the file shas in the header. The test gives ALL PASS (exit 0), and 80 of 80 mutants are killed. |
 | `guard-main.sh` | A symlink to `cov2d_condb_guard.sh`: the window wrapper pins the guard's sha under this name and runs it from beside itself. |
-| `cov2d-window-guard.sh`, `cov2d-window-release.sh` | Rev 11's window wrapper and release (see the rev 11 section). |
+| `cov2d-window-guard.sh`, `cov2d-window-release.sh` | Rev 11's window wrapper and release (see the rev 11 section); rev 11.1 changed only the wrapper's `GUARD_SHA` pin. |
 | `cov2d_ssh_gate.py`, `cov2d_overlap_set.py` | The fence's ssh-multiplexing gate and the overlap tool for the atime audit. |
 | `wl-harness.sh`, `wl-harness-r11.sh`, `wl-r11-run.sh`, `tests/backup-44b70ea5.py` | The local window harness (full, rev 11 cases, fast runner) and the backup tool (sha cb420a8c, a test fixture) whose NerscGate it runs. `backup-44b70ea5.py` is a symlink to it, the name the harness reads; the copy sits under `tests/` because the guarded-run census counts `preexec_fn` in every non-test `*.py`. |
 | `test_rev11_helpers.py`, `mutate_rev11_wrapper.py`, `run-mutants.sh` | The gate and overlap tests, and the rev 11 mutation driver and campaign runner. |
@@ -568,3 +568,42 @@ through the same driver (`MUT_ONLY=survivors-final.txt`): 10 of 10 killed. The u
   - mutants: 31 of 31 killed, 2 declared.
   - The test's orphan check follows the hang stub's own pid. It used to be a system-wide `pgrep`, which other lanes'
     `sleep 30` tripped.
+
+## Rev 11.1
+
+**Rev 11.1 (2026-12-09): registry ids are also listed by `sacct -j`.** The director ruled it after the pilot-c smoke
+incident. The smoke window released at 2026-12-09T19:49:57Z with `62927881:enspilotcs_main 62927882:enspilotcs_repeat`
+registered. The repeat job waits on `afterany` and has no EligibleTime, so the guard's window listing (`sacct -S -E`) has
+no row for it. Rev 11 printed `no row for registry pair 62927882:enspilotcs_repeat` and refused every window, the
+zero-reserve status window included (19:50:12Z and 20:04:14Z, login nodes).
+
+- **The change (guard only, plus the wrapper's guard-sha pin):** when registry pairs are passed, the guard runs a second
+  read-only query, `sacct -X -n -P -j <the registry ids> -o JobID,JobName,State`, with no `-S/-E` (Slurm's `-j`
+  default range). Its rows are merged only for JobIDs that have no row in the window listing, traced as
+  `sacct from -j: <row>`, and classified exactly as window rows: an exact pair is exempt, any other unended row
+  refuses, a malformed row refuses. A failing `-j` query refuses. Without registry pairs no `-j` query runs.
+- **Unchanged:** the closed world, and the wrapper's rule of exactly one `sacct exempt:` row per passed pair. A pair
+  with no row in EITHER query still prints `no row for registry pair ...` and refuses; it is never read as non-terminal.
+- **Tests.** `test_cov2d_condb_guard.sh` adds the `r111_` cases, with the incident's ids and rows: the window listing
+  without the pending repeat and `-j` listing it PENDING CLEARs, with one exempt row per pair; a pair absent from
+  both queries refuses; `-j` rows with another name, an unregistered live job, a malformed row and a failing `-j` all
+  refuse; a JobID in both listings is counted once; no `-j` call without a registry. Run against rev 11's guard, the
+  incident case refuses (exit 3) as it did at 19:50Z. `wl-harness-r11.sh` adds R15, which runs the REAL guard under
+  scheduler shims inside the wrapper: the pending job listed only by `-j` acks and its 18000 gpu reserve is counted
+  (a further 500 does not fit), and an id absent from both queries refuses.
+- **Mutants.** Eight new mutants in `mutate_cov2d_condb_guard.py`, one per new behaviour, plus the existing
+  "a pair with no sacct row passes": see `mutants-r111.txt`.
+- **The delta read** (`reads/rev111/`): codex-school gpt-6.2-sol on commit 459f6657, verdict CHANGES NEEDED. The
+  readers the director named were unavailable (Copilot: no premium model; codex-school2: weekly limit). Dispositions:
+  - **Fixed (D1, A1, A2):** a JobID in both listings whose `-j` row differs from its window row was dropped unseen,
+    so a window `COMPLETED` beside a `-j` `PENDING` cleared and released the job's reserve. Such a row now refuses
+    (`sacct differs between the two queries: <window row> / <-j row>`); a retry settles a state change between the
+    two queries. `r111_state_differs` exits 0 on 459f6657's guard and 3 now.
+  - **Tests added (C1-C3):** `r111_state_differs`, `r111_name_differs`, `r111_j_malformed_pairs_present` and
+    `r111_j_extra_name_pair_present` refuse for the named reason while the window already supplies every pair. A new
+    mutant drops the disagreement refusal.
+  - **Pre-existing, unchanged (A3, A4, D2):** a duplicate row refuses (fail-closed); an exempt row's state is not
+    validated and the JobID pattern admits `8_`; a CRLF row keeps a reserve counted (fail-closed). Each behaves the
+    same for window rows in rev 11; sacct emits neither duplicates without `-D` nor CRLF.
+    <!-- absence-ok: describes the guard's code paths and sacct's output format, not a missing result -->
+  - **Cosmetic, unchanged (A5):** the trace line `rows from the -j query only: 0` also prints without a registry.
