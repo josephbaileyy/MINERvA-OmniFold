@@ -192,6 +192,90 @@ A file changed after the record that names it must FAIL:
   and the column against the manifest row, and the run record against the done marker. Its test
   `test_files_altered_after_their_record_fail` alters a side file after its record.
 
+## After codex-school read 1 (`read-codex-school-1/`, at `90bbe365`: NOT READY)
+
+One fix commit, drafted by ens-build for both owners (LR, 2026-12-09: one writer, one fix sha, LR co-signs the
+whole delta). Each finding, its fix and its test:
+
+- **B1 — C-NOREF took a caller's TSV.** `--saved-manifest` is gone. (B) reads the pinned 135 release manifest
+  (`release-finegrid-20261207/RELEASE-MANIFEST.tsv`, sha `c4b08f33…`, content `fine-grid unfold`), the file (A)
+  uses. Every expected product must be named `<stem>.npz`, so `foo` and `foo.npz` cannot share a row. Tests:
+  `test_c_noref_on_135`, `test_products_must_be_named_stem_npz`.
+- **B2a — a validation PASS never showed it reproduced a saved product.** (B) now also takes the validation's
+  rerun-check, `--validation-rerun F --expect-validation-rerun-sha256 H`, in LR's format `ensemble-rerun/1`.
+  `samecode_guard` requires:
+  - the pinned bytes, `pass` true and `member_set` with no missing or extra member;
+  - rows that are exactly the validation's products (its `side_files` and its `complete` rows), each passing;
+  - each row's `remade_sha256` equal to the validation record's `product_sha256`;
+  - each row's `saved_sha256` equal to the release manifest's digest for that product.
+
+  `rerun_check` now records `remade_sha256`. `ens_ll5d_b.rerun_check_dir` gains `member_set`, as the other
+  three have. Tests: `test_the_validations_rerun_check_binds_its_own_products` (11 refusals);
+  `test_member_set_missing_extra_and_both` in `test_ens_ll5d_b.py`.
+- **B2b — producer modules were imported before the guard, and an untracked shadow could pass.** Each wrapper's
+  `main` runs `RunMode`, then `preflight` (which calls `mode.guard` with `run()`'s own arguments), then
+  `load_modules(pinned=…)`, then `run`. `run()`'s own guard call returns the cached result; another invocation is
+  refused. `check_module_origins` requires each loaded producer module to be a tracked file at its tracked blob
+  (`git ls-files -s`). Where the guard pinned its basename, the file must also match that sha256. Tests:
+  `test_the_main_runs_the_guard_before_the_modules_and_pins_them`, `test_an_untracked_or_changed_producer_module_stops`
+  (an untracked same-name module in `pv-ladder`), `test_the_guard_runs_once_for_one_invocation`.
+- **B3 — the census path was lexical, and the walk swallowed errors.**
+  - A directory input whose spelling has a `.` or `..` component is refused, at the first step and per member.
+  - The census records each directory's realpath. A member whose directory now resolves elsewhere STOPs, which
+    catches a retargeted ancestor link.
+  - The lstat key adds `dev`.
+  - `os.walk` takes `onerror`, so a scan failure STOPs.
+  - One manifest entry cannot pin files under two census directories.
+
+  A realpath==abspath rule was tried and dropped: it refuses benign symlinked ancestors such as macOS `/var`, and
+  possibly CFS paths. Tests: `test_census_a_dotdot_spelling_or_a_retargeted_link_stops`,
+  `test_census_a_subtree_that_cannot_be_listed_stops`, `test_census_one_entry_under_two_directories_is_refused`.
+- **B4 — the receipt pathspec, and a ratio read twice.**
+  - `check_receipts` runs `git --literal-pathspecs ls-files -z --error-unmatch`, and requires the listed path to be
+    the receipt itself.
+  - A ratio is lstat-checked as a regular file (a FIFO is refused without blocking), then read ONCE. Those bytes are
+    pin-checked and then parsed for their rho.
+
+  Tests: `test_a_receipt_is_a_literal_path_never_a_glob`, `test_a_fifo_ratio_is_refused_before_it_is_read`,
+  `test_a_ratio_is_pinned_then_parsed_from_one_read`.
+- **M5 — (A)'s code set came from metadata.** The member's executed set, by basename, must equal the validation
+  record's `code`, the set it ran. So a Flux member needs a Flux validation. Every code file must be the producer
+  checkout's tracked blob (`ensemble_common.check_tracked`). `data_classes` must be a list containing the class,
+  never a matching substring. Tests: `test_a_member_runs_the_code_set_the_validation_executed`,
+  `test_check_tracked_refuses_an_untracked_or_changed_file`, plus a string-class case in the C-SAMECODE table.
+- **M6 — an extra product beside a PASS.**
+  - (B): `complete()` FAILs a run with a `written` record that the invocation does not expect
+    (`unexpected_products`). An unreadable product or side file FAILs its row and never raises.
+  - (A): the writer's directory must hold only its one product (else C-FRESH STOP). C-REHASH also FAILs on any file
+    beside the published set (`extra`).
+
+  Tests: `test_an_extra_written_product_or_an_unreadable_one_fails_complete`, `test_a_second_product_from_the_writer_stops`,
+  `test_a_file_appearing_beside_the_published_outputs_fails_c_rehash`. The (A) tamper test now covers the column
+  as well as the side file (Q5).
+- **M7 — errors escaped the STOP line.** In each wrapper's `main`, `ens_capture.STOP_ERRORS` (`Refused`, `OSError`,
+  `ValueError`, `TypeError`, `AttributeError`, `KeyError`; never `BaseException`) covers the whole run path,
+  including `ll5d_b`'s `--stat-reference-argv` read. Each prints one STOP line, `"refused": "<Type>: <msg>"`, and
+  returns `RC_STOP`. `RunMode.guard` and `check_inputs` turn the same errors into `Refused`. A validation code-guard
+  without row objects is refused. Test: `test_each_wrapper_main_stops_on_a_failed_read_before_any_producer_import`.
+- **Q1 and Q2 items.**
+  - The census options are refused on a job that reads no directory.
+  - In the reference-free mode, a writer argv must name its signal and background.
+  - `roster_argv` refuses argparse abbreviations of `--out` (`--o`, `--ou`) and any `--out` before an `s5n_pseudo`
+    candidate's `--`.
+
+  Tests: `test_census_options_without_a_directory_input_are_refused`,
+  `test_the_reference_free_mode_needs_the_signal_and_background_named`,
+  `test_roster_argv_refuses_an_abbreviated_or_a_candidate_out`.
+- **Q5.** `test_pvl_a_validation_of_the_writers_other_class_stops` uses two classes that are both valid for
+  `pvl_unfold`, so it reaches the validation-class comparison itself.
+
+**Residuals, accepted and recorded, not fixed:**
+- The director's lstat design does not catch a same-size, same-inode in-place rewrite with a restored `mtime_ns`,
+  or a change after a member's last lstat (Q3).
+- (A)'s post-write product comparison checks the two dump digests the design names. The ratio and universe-weight
+  reads are pinned before the run and re-hashed at C-PINS, not compared in product metadata (Q4).
+- (A)'s `run.json` is hashed at publication, after the verdict (Q4).
+
 ## Asked of LR (co-sign)
 
 1. The (B) interface above: `RunMode`, `complete(written=)`, `finish_run` and the run-record fields.

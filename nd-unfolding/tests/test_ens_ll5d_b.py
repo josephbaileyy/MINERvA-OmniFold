@@ -243,6 +243,31 @@ class RerunA3(unittest.TestCase):
         self.assertFalse(self.check({"pins_sha256": self.OLD}, {"pins_sha256": self.OLD})["pass"])
         self.assertFalse(self.check({"pins_sha256": self.OLD, "slurm_job": "7"}, {"pins_sha256": self.NEW})["pass"])
 
+    def test_member_set_missing_extra_and_both(self):
+        """The rerun-check's member set, as the other three wrappers' (LR, #1900 read 1): every manifest product
+        remade, and nothing else; each row keeps the remade product's digest."""
+        pins = ({"pins_sha256": self.OLD}, {"pins_sha256": self.NEW})
+        ok = self.check(*pins)
+        self.assertEqual(ok["member_set"], {"missing": [], "extra": []})
+        d = self.root / ("case%d" % self.n)
+        self.assertEqual(ok["rows"][0]["remade_sha256"], ec.sha256_file(d / "remade" / "ll5d_x.npz"))
+        man = d / "man.tsv"
+        good = man.read_text()
+
+        def again():
+            return w.rerun_check_dir(d / "remade", d / "saved", man, (self.OLD, self.NEW), "PASS")
+        man.write_text(good + "ll5d_gone.npz\t%s\n" % ("e" * 64))                 # missing
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": ["ll5d_gone.npz"], "extra": []}))
+        man.write_text(good)
+        (d / "remade" / "ll5d_more.npz").write_bytes((d / "remade" / "ll5d_x.npz").read_bytes())   # extra
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]), (False, {"missing": [], "extra": ["ll5d_more.npz"]}))
+        man.write_text(good + "ll5d_gone.npz\t%s\n" % ("e" * 64))                 # both
+        res = again()
+        self.assertEqual((res["pass"], res["member_set"]),
+                         (False, {"missing": ["ll5d_gone.npz"], "extra": ["ll5d_more.npz"]}))
+
     def test_cli_requires_the_pair_and_verdict(self):
         base = ["rerun-check", "--remade", str(self.root), "--saved", str(self.root), "--manifest",
                 str(self.root / "m"), "--out", str(self.root / "o.json")]

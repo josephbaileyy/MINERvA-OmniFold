@@ -5,8 +5,12 @@ marker, end to end through ens_s5n_pseudo with the stand-in writer of test_ens_s
 Run: python3 -B test_ens_capture_refree.py (its own process: test_ens_ll5d_lat leaves producer modules loaded)."""
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,6 +44,46 @@ def git_repo(root: Path, files: dict) -> Path:
         (root / rel).write_text(text)
         subprocess.run(["git", "-C", str(root), "add", rel], check=True)
     return root
+
+
+RELEASE_HEADER = "ensemble\tset\treplica_id\tcontent\tfile_name\tsha256\n"
+
+
+def release_with(test, saved: dict) -> Path:
+    """A stand-in 135 release manifest naming these saved products (name -> sha256), pinned in place of the real one
+    for the test (``cap.RELEASE``, ``cap.RELEASE_SHA``)."""
+    rel = test.root / f"release-{len(list(test.root.glob('release-*')))}.tsv"
+    rel.write_text(RELEASE_HEADER + "".join(f"x\tA\t0\tfine-grid unfold\t{n}\t{h}\n" for n, h in saved.items()))
+    for name, value in (("RELEASE", rel), ("RELEASE_SHA", ec.sha256_file(rel))):
+        patcher = mock.patch.object(cap, name, value)
+        patcher.start()
+        test.addCleanup(patcher.stop)
+    return rel
+
+
+def rerun_path(done: Path) -> Path:
+    return done.parent.parent / f"{done.parent.name}-rerun.json"
+
+
+def rerun_of(test, done: Path, edit=None, extra_saved=None) -> Path:
+    """The validation's PASSING rerun-check (LR's ensemble-rerun/1): one row per validation product, its remade digest
+    the validation record's and its saved digest the (stand-in) release manifest's. ``edit`` changes the document."""
+    _, run = ec.done_chain(done, ec.sha256_file(done), cap.SCHEMA_DONE)
+    shas = {r["product"]: r["product_sha256"] for r in run["side_files"]}
+    release_with(test, {**shas, **(extra_saved or {})})
+    doc = {"schema": "ensemble-rerun/1", "pass": True, "n_checked": len(shas),
+           "member_set": {"missing": [], "extra": []},
+           "rows": [{"product": n, "pass": True, "saved_sha256": h, "remade_sha256": h} for n, h in shas.items()]}
+    if edit:
+        edit(doc)
+    path = rerun_path(done)
+    path.write_text(json.dumps(doc))
+    return path
+
+
+def rerun_opts(done: Path) -> list[str]:
+    q = rerun_path(done)
+    return ["--validation-rerun", str(q), "--expect-validation-rerun-sha256", ec.sha256_file(q)]
 
 
 class FreeB(unittest.TestCase):
@@ -87,6 +131,7 @@ class FreeB(unittest.TestCase):
         self.assertEqual(w.run(self.argv(out, "--pseudo-seeds", "1:2"), self.mods(), [ref], self.deploy,
                                definition="135", mode=mode), 0)
         (done,) = out.glob("*.done")
+        rerun_of(self, done)
         return done
 
     def free_opts(self, definition="139", rows=None, manifest=None, extra=()):
@@ -100,6 +145,7 @@ class FreeB(unittest.TestCase):
             ["--reference-free", "--definition", definition, "--producer-repo", str(self.deploy),
              "--input-manifest", str(m), "--expect-input-manifest-sha256", ec.sha256_file(m),
              "--validation", str(self.val_done), "--expect-validation-sha256", ec.sha256_file(self.val_done),
+             *rerun_opts(self.val_done),
              "--roster", str(r), "--expect-roster-sha256", ec.sha256_file(r), *extra, "--", "x"])
         return opts
 
@@ -184,14 +230,17 @@ class FreeB(unittest.TestCase):
         self.refused("2 classes", rows=[self.rows(a, (5,))[0], self.rows(a, (6,), klass="model spread")[0]])
 
     def test_c_noref_on_135(self):
-        saved = self.root / "saved.tsv"
-        saved.write_text(f"nominal_a0_s6.npz\t{'a' * 64}\n")
+        """C-NOREF reads the pinned 135 release manifest, never a caller's list (read 1, B1)."""
         a = self.argv(self.root / "refused", "--pseudo-seeds", "5:6")
         entries = [{**e, "receipt": None} for e in self.entries]
-        self.refused("C-NOREF", rows=self.rows(a, (5, 6), definition="135"),
-                     manifest={"schema": "ensemble-inputs/1", "definition": "135", "inputs": entries},
-                     definition="135", extra=("--saved-manifest", str(saved),
-                                              "--expect-saved-manifest-sha256", ec.sha256_file(saved)))
+        kw = dict(rows=self.rows(a, (5, 6), definition="135"),
+                  manifest={"schema": "ensemble-inputs/1", "definition": "135", "inputs": entries}, definition="135")
+        with mock.patch.object(cap, "RELEASE_SHA", "c" * 64):                # the release manifest is pinned
+            self.refused("the 135 release manifest", **kw)
+        rerun_of(self, self.val_done, extra_saved={"nominal_a0_s6.npz": "a" * 64})
+        self.refused("C-NOREF", **kw)
+        with self.assertRaisesRegex(ValueError, "--saved-manifest"):       # the caller's list is gone
+            self.free_opts(extra=("--saved-manifest", "x", "--expect-saved-manifest-sha256", "h"), rows=[])
 
     def test_c_input_refusals(self):
         self.refused("matches 0", manifest={"schema": "ensemble-inputs/1", "definition": "139",
@@ -295,6 +344,220 @@ class FreeB(unittest.TestCase):
         record = json.loads((out / marker["run_record"]).read_text())
         self.assertFalse(any(r["inputs_recorded"] for r in record["complete"]["rows"]))
 
+    # ------------------------------------------------------------------------------- #1900 read 1 (codex-school)
+
+    def test_the_validations_rerun_check_binds_its_own_products(self):
+        """B2a: the validation's PASS is backed by its rerun-check against the saved 135 references, product by
+        product (LR's ensemble-rerun/1); any other document STOPs before the writer."""
+        _, run = ec.done_chain(self.val_done, ec.sha256_file(self.val_done), cap.SCHEMA_DONE)
+        first = run["side_files"][0]["product"]
+
+        def row(doc):
+            return next(r for r in doc["rows"] if r["product"] == first)
+        cases = [("not a PASS", lambda d: d.__setitem__("pass", False)),
+                 ("not a PASS", lambda d: d.__setitem__("schema", "ensemble-rerun/0")),
+                 ("missing or extra", lambda d: d["member_set"].__setitem__("missing", ["x.npz"])),
+                 ("missing or extra", lambda d: d["member_set"].__setitem__("extra", ["x.npz"])),
+                 ("no rows", lambda d: d.__setitem__("rows", [])),
+                 ("not exactly the validation's products", lambda d: d["rows"].pop()),
+                 ("not exactly the validation's products", lambda d: d["rows"].append(dict(d["rows"][0]))),
+                 ("not a PASS of the validation's product", lambda d: row(d).__setitem__("pass", False)),
+                 ("not a PASS of the validation's product", lambda d: row(d).__setitem__("remade_sha256", "c" * 64)),
+                 ("not a PASS of the validation's product", lambda d: row(d).__setitem__("saved_sha256", "c" * 64))]
+        for needle, edit in cases:
+            with self.subTest(needle=needle):
+                rerun_of(self, self.val_done, edit=edit)
+                self.refused(needle)
+        rerun_of(self, self.val_done)
+        release_with(self, {})                                   # the saved side is not in the release manifest
+        self.refused("not a PASS of the validation's product")
+        with self.assertRaisesRegex(ValueError, "--validation-rerun"):   # never without one
+            opts = self.free_opts(rows=[])
+            argv = ["--reference-free", "--definition", "139", "--producer-repo", str(self.deploy),
+                    *[x for k in ("input_manifest", "expect_input_manifest_sha256", "validation",
+                                  "expect_validation_sha256", "roster", "expect_roster_sha256")
+                      for x in ("--" + k.replace("_", "-"), str(opts[k]))], "--", "x"]
+            cap.split_run_args(argv)
+
+    def test_products_must_be_named_stem_npz(self):
+        mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
+        with self.assertRaisesRegex(ec.Refused, "not named <stem>.npz"):
+            mode.guard(self.deploy, {}, ["--out", "x"], ["one_11"])
+
+    def test_the_guard_runs_once_for_one_invocation(self):
+        mode = cap.RunMode({"definition": "135"}, [], writer=w.WRITER, role="pseudo")
+        self.assertIsNone(mode.guard(self.deploy, {}, ["--out", "x"], ["a.npz"]))
+        self.assertIsNone(mode.guard(self.deploy, {}, ["--out", "x"], ["a.npz"]))
+        with self.assertRaisesRegex(ec.Refused, "another invocation"):
+            mode.guard(self.deploy, {}, ["--out", "y"], ["a.npz"])
+
+    def test_roster_argv_refuses_an_abbreviated_or_a_candidate_out(self):
+        for bad, needle in ((["--ou", "/a", "--out", "/b"], "abbreviates --out"),
+                            (["--o=/a", "--out", "/b"], "abbreviates --out"),
+                            (["--candidate", "--out=/x", "--", "--out", "/b"], "before the writer argv's --")):
+            with self.assertRaisesRegex(ec.Refused, needle, msg=bad):
+                cap.roster_argv(bad)
+        self.assertEqual(cap.roster_argv(["--candidate", "R", "--", "--out", "/b"]),
+                         ["--candidate", "R", "--", "--out", cap.OUT_TOKEN])
+
+    def test_a_receipt_is_a_literal_path_never_a_glob(self):
+        """B4: an untracked file named receipts/a*.txt does not pass on the glob's match of a tracked receipt."""
+        repo = git_repo(self.root / "globrepo", {"receipts/abc.txt": "unrelated\n"})
+        (repo / "receipts" / "a*.txt").write_text(self.npz_sha)
+        entry = {"name": "in/of_inputs_5d.npz", "sha256": self.npz_sha, "receipt": "receipts/a*.txt"}
+        with self.assertRaisesRegex(ec.Refused, "not a tracked regular file"):
+            ec.check_receipts([entry], repo)
+        subprocess.run(["git", "-C", str(repo), "--literal-pathspecs", "add", "receipts/a*.txt"], check=True)
+        self.assertEqual(ec.check_receipts([entry], repo), {entry["name"]: "receipts/a*.txt"})
+
+    def test_a_fifo_ratio_is_refused_before_it_is_read(self):
+        mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
+        fifo = self.root / "in" / "ratio.json"
+        os.mkfifo(fifo)
+        with self.assertRaisesRegex(ec.Refused, "not a regular file"):
+            mode.check_inputs(files={self.npz: "npz"}, ratios={fifo: "ratio"})
+
+    def test_a_ratio_is_pinned_then_parsed_from_one_read(self):
+        """B4: the embedded rho comes from the bytes that were pinned; a ratio not at its pin STOPs before any rho
+        lookup, and a pinned ratio is read once."""
+        rho = self.root / "in" / "rho.npz"
+        rho.write_bytes(b"rho")
+        ratio = self.root / "in" / "h.json"
+        ratio.write_text(json.dumps({"schema": "s5p-coarse-ratio/1", "rho_npz": {"path": str(rho)}}))
+        (self.receipts / "receipts/b.txt").write_text("\n".join(
+            [self.npz_sha, self.bkg_sha, ec.sha256_file(rho), ec.sha256_file(ratio)]) + "\n")
+        subprocess.run(["git", "-C", str(self.receipts), "add", "receipts/b.txt"], check=True)
+
+        def mode_with(ratio_sha):
+            entries = [*self.entries, {"name": "in/h.json", "sha256": ratio_sha, "receipt": "receipts/b.txt"},
+                       {"name": "in/rho.npz", "sha256": ec.sha256_file(rho), "receipt": "receipts/b.txt"}]
+            return cap.RunMode(self.free_opts(rows=[], manifest={"schema": "ensemble-inputs/1", "definition": "139",
+                                                                 "inputs": entries}),
+                               [], writer=w.WRITER, role="pseudo")
+        with self.assertRaisesRegex(ec.Refused, r"h.json \(hypothesis\) is not its manifest pin"):
+            mode_with("c" * 64).check_inputs(files={self.npz: "npz"}, ratios={ratio: "hypothesis"})
+        reads = []
+        real = Path.read_bytes
+
+        def counting(path):
+            if Path(path) == ratio:
+                reads.append(path)
+            return real(path)
+        with mock.patch.object(Path, "read_bytes", counting):
+            res = mode_with(ec.sha256_file(ratio)).check_inputs(files={self.npz: "npz"}, ratios={ratio: "hypothesis"})
+        self.assertEqual(len(reads), 1)
+        self.assertEqual(res["n_files"], 3)                     # the signal, the ratio and the rho it names
+
+    def test_census_options_without_a_directory_input_are_refused(self):
+        opts = self.free_opts(rows=[], extra=("--dir-census", "c", "--expect-dir-census-sha256", "h"))
+        mode = cap.RunMode(opts, [], writer=w.WRITER, role="pseudo")
+        with self.assertRaisesRegex(ec.Refused, "reads no directory"):
+            mode.check_inputs(files={self.npz: "npz"})
+
+    def test_the_reference_free_mode_needs_the_signal_and_background_named(self):
+        mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
+        mode.check_inputs(files={self.npz: "npz"})
+        with self.assertRaisesRegex(ec.Refused, "names no input for bkg_dump_sha256"):
+            mode.expect_recorded({"input_npz_sha256": self.npz, "bkg_dump_sha256": None})
+
+    def test_an_extra_written_product_or_an_unreadable_one_fails_complete(self):
+        """M6: complete() fails a run that wrote a product it does not expect, and fails (never raises on) an
+        unreadable product."""
+        out = self.root / "free"
+        self.assertEqual(self.run_free(out), 0)
+        (done,) = out.glob("*.done")
+        _, run = ec.done_chain(done, ec.sha256_file(done), cap.SCHEMA_DONE)
+        names = [r["product"] for r in run["side_files"]]
+        args = (out, names, dict.fromkeys(names, True), "139")
+        mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
+        stray = {**run["side_files"][0], "product": "stray.npz"}
+        res = cap.complete(*args, written=[*run["side_files"], stray], mode=mode)
+        self.assertEqual((res["pass"], res["unexpected_products"], res["n_pass"]), (False, ["stray.npz"], 2))
+        (out / names[0]).write_bytes(b"not an npz")
+        res = cap.complete(*args, written=run["side_files"], mode=mode)
+        self.assertFalse(res["pass"])
+        self.assertIn("unreadable", res["rows"][0])
+        self.assertTrue(res["rows"][1]["pass"])
+
+    def cli(self, rows, *, manifest=None):
+        """The wrapper CLI's options of free_opts."""
+        opts = self.free_opts(rows=rows)
+        if manifest is not None:
+            opts["input_manifest"] = manifest
+        return ["run", "--reference-free", "--definition", "139", "--producer-repo", str(self.deploy),
+                *[x for k in ("input_manifest", "expect_input_manifest_sha256", "validation", "expect_validation_sha256",
+                              "validation_rerun", "expect_validation_rerun_sha256", "roster", "expect_roster_sha256")
+                  for x in ("--" + k.replace("_", "-"), str(opts[k]))]]
+
+    def test_each_wrapper_main_stops_on_a_failed_read_before_any_producer_import(self):
+        """M7 and B2b (1): a missing input manifest gives the one STOP line and RC_STOP from every wrapper's main, and
+        no producer module is imported; ll5d_b's --stat-reference-argv read is inside the same handler."""
+        base = self.cli([], manifest=self.root / "absent.json")
+        cases = ((w, "ens_s5n_pseudo", self.argv(self.root / "o1", "--pseudo-seeds", "5:6"), []),
+                 (wp, "ens_pvl_unfold", tn.pargv(self.root / "o2" / "L-5D-PV_e_nuwro.npz"), []),
+                 (wn, "ens_s5p_nullexp", tn.nargv(self.root / "o3"), []),
+                 (wl, "ens_ll5d_b", tl.argv(self.root / "o4"), []),
+                 (wl, "ens_ll5d_b", tl.argv(self.root / "o5"), ["--stat-reference-argv", str(self.root / "no.json")]))
+        for mod, key, wargv, extra in cases:
+            with self.subTest(key=key, extra=extra), \
+                    mock.patch.object(mod, "load_modules", side_effect=AssertionError("imported")) as lm:
+                so = io.StringIO()
+                with contextlib.redirect_stdout(so):
+                    rc = mod.main([*base, *extra, "--", *wargv])
+                self.assertEqual(rc, mod.RC_STOP)
+                line = json.loads(so.getvalue().strip().splitlines()[-1])
+                self.assertEqual(line[key], "STOP")
+                self.assertRegex(line["refused"], r"^(FileNotFoundError|Refused): .*(absent|no)\.json")
+                lm.assert_not_called()
+
+    def test_the_main_runs_the_guard_before_the_modules_and_pins_them(self):
+        """B2b (1): a guard refusal stops main before load_modules; a passing guard hands load_modules the code set
+        it pinned, and run() reuses that guard."""
+        a = self.argv(self.root / "m-refused", "--pseudo-seeds", "5:6")
+        with mock.patch.object(w, "load_modules", side_effect=AssertionError("imported")) as lm, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(w.main([*self.cli([]), "--", *a]), w.RC_STOP)       # no roster row
+        lm.assert_not_called()
+        a = self.argv(self.root / "m-pass", "--pseudo-seeds", "5:6")
+        seen = {}
+
+        def load(repo, pinned=None):
+            seen["pinned"] = pinned
+            return self.mods()
+        with mock.patch.object(w, "load_modules", load), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(w.main([*self.cli(self.rows(a, (5, 6))), "--", *a]), 0)
+        self.assertEqual(seen["pinned"], {"s5n_pseudo.py": ec.sha256_file(self.deploy / "nd-unfolding/s5n_pseudo.py")})
+
+    def test_an_untracked_or_changed_producer_module_stops(self):
+        """B2b (2): every loaded producer module is the deploy's tracked blob and the guard's pinned digest; an
+        untracked shadow earlier on the path STOPs."""
+        repo = git_repo(self.root / "prod", {"nd-unfolding/lrshadow_mod.py": "X = 1\n"})
+        nd = repo / "nd-unfolding"
+        pv = nd / "pv-ladder"
+        pv.mkdir()
+        self.addCleanup(sys.modules.pop, "lrshadow_mod", None)
+
+        def load(path):
+            spec = importlib.util.spec_from_file_location("lrshadow_mod", path)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            sys.modules["lrshadow_mod"] = m
+            return m
+        sha = ec.sha256_file(nd / "lrshadow_mod.py")
+        m = load(nd / "lrshadow_mod.py")
+        self.assertTrue(cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": sha})["tracked"]["pass"])
+        with self.assertRaisesRegex(ec.Refused, "not the guard's pinned"):
+            cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": "c" * 64})
+        (pv / "lrshadow_mod.py").write_text("X = 1\n")          # an untracked shadow, earlier on the path
+        m = load(pv / "lrshadow_mod.py")
+        with self.assertRaisesRegex(ec.Refused, "not a tracked file"):
+            cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": sha})
+        (pv / "lrshadow_mod.py").unlink()
+        (nd / "lrshadow_mod.py").write_text("X = 2\n")           # tracked, changed in the work tree
+        m = load(nd / "lrshadow_mod.py")
+        with self.assertRaisesRegex(ec.Refused, "not a tracked file"):
+            cap.check_module_origins([pv, nd], {"m": m})
+
 
 class World:
     """Real input files and directories, a receipts repository, an ensemble-inputs/1 manifest and the array's
@@ -337,6 +600,7 @@ class World:
             ["--reference-free", "--definition", "139", "--producer-repo", str(deploy),
              "--input-manifest", str(self.manifest), "--expect-input-manifest-sha256", ec.sha256_file(self.manifest),
              "--validation", str(validation), "--expect-validation-sha256", ec.sha256_file(validation),
+             *rerun_opts(validation),
              "--roster", str(roster), "--expect-roster-sha256", ec.sha256_file(roster), *census, "--", "x"])
         return opts
 
@@ -379,6 +643,7 @@ class Wrappers(unittest.TestCase):
         where = self.root / "validation"
         self.assertEqual(runner(where, {"definition": "135", "class": klass}, [ref]), 0)
         (done,) = where.glob("*.done")
+        rerun_of(self, done)
         return done
 
     def roster(self, rows):
@@ -488,7 +753,11 @@ class Wrappers(unittest.TestCase):
     def test_pvl_unfold_reference_free(self):
         world = World(self.root, {"--npz": "of_inputs_5d.npz", "--bkg": "bkg_dump.npz", "--ratio": "ratios/nuwro.json"},
                       {})
+        argv_of, runner = self.pvl_parts(world)
+        self.passes(world, wp.WRITER, "pvl_unfold.py", "model spread", argv_of, ["L-5D-PV_e_nuwro.npz"], runner,
+                    lambda out: out)
 
+    def pvl_parts(self, world):
         def argv_of(out):
             a = tn.pargv(out / "L-5D-PV_e_nuwro.npz")
             a[a.index("--ratio") + 1] = str(world.paths["--ratio"])
@@ -502,8 +771,7 @@ class Wrappers(unittest.TestCase):
                                  "ratio_sha256": ec.sha256_file(w_.paths["--ratio"])})
             mode = cap.RunMode(opts, refs, writer=wp.WRITER, role="data")
             return wp.run(a, mods, refs, deploy, definition=opts["definition"], mode=mode)
-        self.passes(world, wp.WRITER, "pvl_unfold.py", "model spread", argv_of, ["L-5D-PV_e_nuwro.npz"], runner,
-                    lambda out: out)
+        return argv_of, runner
 
     # ------------------------------------------------------------------------------------------ the census
 
@@ -598,6 +866,78 @@ class Wrappers(unittest.TestCase):
         r = subprocess.run([sys.executable, "-B", str(_T.parent / "ensemble" / "ens_capture.py"), *argv],
                            capture_output=True, text=True)
         self.assertEqual((r.returncode, json.loads(r.stdout)["ens_capture census"]), (2, "STOP"))
+
+    # ------------------------------------------------------------------------------- #1900 read 1 (codex-school)
+
+    def test_pvl_a_validation_of_the_writers_other_class_stops(self):
+        """Q5: both classes are pvl_unfold's; a 'closure and coverage' validation does not admit a 'model spread'
+        member (the class comparison itself, not check_class)."""
+        world = World(self.root, {"--npz": "of_inputs_5d.npz", "--bkg": "bkg_dump.npz", "--ratio": "ratios/nuwro.json"},
+                      {})
+        argv_of, runner = self.pvl_parts(world)
+        deploy = self.deploy("pvl_unfold.py")
+        out = self.root / "free" / "main"
+        with mock.patch.object(cap, "RECEIPT_REPO", world.receipts):
+            val = self.validation(deploy, "pvl_unfold.py",
+                                  lambda o, opts, refs: runner(argv_of(o), opts, refs, deploy, None),
+                                  "closure and coverage (F0, 8,545)")
+            a = argv_of(out)
+            rows = [("139", "model spread", wp.WRITER, "L-5D-PV_e_nuwro", cap.argv_sha256(a))]
+            with self.assertRaisesRegex(ec.Refused, "the validation's class is not"):
+                runner(a, world.opts(deploy, val, self.roster(rows)), None, deploy, world)
+        self.assertFalse(out.exists() and any(out.iterdir()), "the writer ran before the refusal")
+
+    def test_census_a_dotdot_spelling_or_a_retargeted_link_stops(self):
+        """B3: stage/hop/../bank names stage/bank lexically and other/bank by an open through the link; and a census
+        taken through an ancestor link STOPs once the link is retargeted."""
+        world = self.ll5d_world()
+        sha_m = ec.sha256_file(world.manifest)
+        census = cap.check_census(world.census, world.census_sha, "139", sha_m)
+        other = self.root / "other" / "child"
+        other.mkdir(parents=True)
+        (world.inp / "hop").symlink_to(other)
+        spelled = f"{world.inp}/hop/../bank"
+        with self.assertRaisesRegex(ec.Refused, r"\. or \.\. component"):
+            cap.census_dir(census, Path(spelled), "bank", world.entries)
+        with self.assertRaisesRegex(ec.Refused, r"\. or \.\. component"):
+            cap.dir_census("139", world.manifest, sha_m, {spelled: "bank"}, self.root / "c-dot.json")
+        (world.inp / "hop").unlink()
+        alias = self.root / "alias"
+        alias.symlink_to(world.inp)
+        sha = cap.dir_census("139", world.manifest, sha_m, {alias / "bank": "bank"}, self.root / "c-alias.json")
+        c2 = cap.check_census(self.root / "c-alias.json", sha, "139", sha_m)
+        self.assertEqual(len(cap.census_dir(c2, alias / "bank", "bank", world.entries)), 3)
+        copy = self.root / "copy"
+        shutil.copytree(world.inp, copy, copy_function=shutil.copy2)
+        alias.unlink()
+        alias.symlink_to(copy)
+        with self.assertRaisesRegex(ec.Refused, "now resolves"):
+            cap.census_dir(c2, alias / "bank", "bank", world.entries)
+
+    def test_census_one_entry_under_two_directories_is_refused(self):
+        """Q3: one manifest entry bank/x cannot pin both left/bank/x and right/bank/x."""
+        for side in ("left", "right"):
+            (self.root / side / "bank").mkdir(parents=True)
+            (self.root / side / "bank" / "x.npz").write_bytes(b"same")
+        m = self.root / "inputs.json"
+        m.write_text(json.dumps({"schema": "ensemble-inputs/1", "definition": "135", "inputs": [
+            {"name": "bank/x.npz", "sha256": ec.sha256_bytes(b"same"), "receipt": None}]}))
+        dirs = {self.root / "left" / "bank": "bank", self.root / "right" / "bank": "detector-dir"}
+        with self.assertRaisesRegex(ec.Refused, "pins a file under"):
+            cap.dir_census("135", m, ec.sha256_file(m), dirs, self.root / "c.json")
+        self.assertFalse((self.root / "c.json").exists())
+
+    def test_census_a_subtree_that_cannot_be_listed_stops(self):
+        """B3: a scan error is a STOP, never a silently shorter file set."""
+        world = self.ll5d_world()
+        sub = world.paths["--bank"] / "sub"
+        sub.chmod(0)
+        self.addCleanup(sub.chmod, 0o755)
+        with self.assertRaisesRegex(ec.Refused, "could not be listed"):
+            cap.dir_census("139", world.manifest, ec.sha256_file(world.manifest), world.dirs, self.root / "c-x.json")
+        census = cap.check_census(world.census, world.census_sha, "139", ec.sha256_file(world.manifest))
+        with self.assertRaisesRegex(ec.Refused, "could not be listed"):
+            cap.census_dir(census, world.paths["--bank"], "bank", world.entries)
 
 
 if __name__ == "__main__":

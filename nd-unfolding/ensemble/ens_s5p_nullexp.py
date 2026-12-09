@@ -64,7 +64,7 @@ def parse_writer_argv(argv: list[str]) -> argparse.Namespace:
     return a
 
 
-def load_modules(producer_repo: Path) -> dict:
+def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
     dirs = cap.producer_first(producer_repo, ("nd-unfolding",))
     import s5c_unfold
     import s5e_trace
@@ -78,9 +78,15 @@ def load_modules(producer_repo: Path) -> dict:
             raise ec.Refused(f"{name}'s s5c_unfold is another module object")
     mods = {"writer": s5p_nullexp, "s5n_pseudo": s5n_pseudo, "s5c_unfold": s5c_unfold, "s5p_numerics": s5p_numerics,
             "flat_index": s5e_trace.flat_index}
-    mods["_module_origins"] = cap.check_module_origins(dirs, mods)
+    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
     mods["_producer_dirs"] = dirs
     return mods
+
+
+def preflight(argv: list[str], mode: cap.RunMode, producer_repo: Path) -> dict | None:
+    """``mode.guard`` with run()'s own arguments, before any producer module is imported (read 1, B2b)."""
+    return mode.guard(producer_repo, cap.code_digests({"ens_s5p_nullexp.py": Path(__file__).resolve()}), argv,
+                      parse_writer_argv(argv).names)
 
 
 def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, producer_repo: Path | None = None, *,
@@ -162,10 +168,12 @@ def main(argv=None) -> int:
             print(f"{exc}\nrun {cap.RUN_USAGE} -- <s5p_nullexp argv>", file=sys.stderr)
             return 2
         try:
-            return run(wargv, load_modules(opts["producer_repo"]), refs, opts["producer_repo"],
-                       definition=opts["definition"], mode=run_mode(opts, refs, wargv))
-        except ec.Refused as exc:
-            print(json.dumps({"ens_s5p_nullexp": "STOP", "refused": str(exc)}), flush=True)
+            mode = run_mode(opts, refs, wargv)
+            preflight(wargv, mode, opts["producer_repo"])
+            mods = load_modules(opts["producer_repo"], pinned=mode.pinned_code())
+            return run(wargv, mods, refs, opts["producer_repo"], definition=opts["definition"], mode=mode)
+        except cap.STOP_ERRORS as exc:
+            print(json.dumps({"ens_s5p_nullexp": "STOP", "refused": cap.refusal(exc)}), flush=True)
             return RC_STOP
     p = argparse.ArgumentParser(prog="ens_s5p_nullexp")
     sub = p.add_subparsers(dest="cmd", required=True)

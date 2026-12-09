@@ -54,7 +54,7 @@ def parse_writer_argv(argv: list[str]) -> argparse.Namespace:
     return a
 
 
-def load_modules(producer_repo: Path) -> dict:
+def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
     dirs = cap.producer_first(producer_repo, ("nd-unfolding/pv-ladder", "nd-unfolding"))
     import omnifold_nn_core
     import pvl_lib
@@ -66,9 +66,16 @@ def load_modules(producer_repo: Path) -> dict:
         raise ec.Refused("pvl_unfold imports another omnifold_nn_core / pvl_lib / s5c_unfold module object")
     mods = {"writer": pvl_unfold, "pvl_lib": pvl_lib, "s5n_pseudo": s5n_pseudo, "s5c_unfold": s5c_unfold,
             "omnifold_nn_core": omnifold_nn_core, "flat_index": s5e_trace.flat_index}
-    mods["_module_origins"] = cap.check_module_origins(dirs, mods)
+    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
     mods["_producer_dirs"] = dirs
     return mods
+
+
+def preflight(argv: list[str], mode: cap.RunMode, producer_repo: Path) -> dict | None:
+    """``mode.guard`` with run()'s own arguments, before any producer module is imported (read 1, B2b)."""
+    out = Path(parse_writer_argv(argv).out)
+    return mode.guard(producer_repo, cap.code_digests({"ens_pvl_unfold.py": Path(__file__).resolve()}), argv,
+                      [out.name])
 
 
 def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, producer_repo: Path | None = None, *,
@@ -149,11 +156,12 @@ def main(argv=None) -> int:
             print(f"{exc}\nrun {cap.RUN_USAGE} -- <pvl_unfold argv>", file=sys.stderr)
             return 2
         try:
-            return run(wargv, load_modules(opts["producer_repo"]), refs, opts["producer_repo"],
-                       definition=opts["definition"],
-                       mode=cap.RunMode(opts, refs, writer=WRITER, role=role_of(parse_writer_argv(wargv))))
-        except ec.Refused as exc:
-            print(json.dumps({"ens_pvl_unfold": "STOP", "refused": str(exc)}), flush=True)
+            mode = cap.RunMode(opts, refs, writer=WRITER, role=role_of(parse_writer_argv(wargv)))
+            preflight(wargv, mode, opts["producer_repo"])
+            mods = load_modules(opts["producer_repo"], pinned=mode.pinned_code())
+            return run(wargv, mods, refs, opts["producer_repo"], definition=opts["definition"], mode=mode)
+        except cap.STOP_ERRORS as exc:
+            print(json.dumps({"ens_pvl_unfold": "STOP", "refused": cap.refusal(exc)}), flush=True)
             return RC_STOP
     p = argparse.ArgumentParser(prog="ens_pvl_unfold")
     sub = p.add_subparsers(dest="cmd", required=True)

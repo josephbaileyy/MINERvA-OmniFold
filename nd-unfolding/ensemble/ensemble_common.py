@@ -428,15 +428,38 @@ def check_receipts(entries: list[dict], repo: Path) -> dict:
     for e in entries:
         if e["receipt"] is None:
             continue
-        r = subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", "--", e["receipt"]],
-                           capture_output=True)
+        # --literal-pathspecs: a receipt named ``receipts/a*.txt`` is that file, never a glob (read 1, B4)
+        r = subprocess.run(["git", "-C", str(repo), "--literal-pathspecs", "ls-files", "-z", "--error-unmatch", "--",
+                            e["receipt"]], capture_output=True)
         path = Path(repo) / e["receipt"]
-        if r.returncode != 0 or path.is_symlink() or not path.is_file():
+        listed = r.stdout.decode(errors="replace").split("\0")
+        if r.returncode != 0 or listed[:1] != [e["receipt"]] or path.is_symlink() or not path.is_file():
             raise Refused(f"C-INPUT: the receipt {e['receipt']} of {e['name']} is not a tracked regular file")
         if e["sha256"].encode() not in path.read_bytes():
             raise Refused(f"C-INPUT: the receipt {e['receipt']} does not record {e['name']}'s sha256")
         out[e["name"]] = e["receipt"]
     return out
+
+
+def check_tracked(paths, repo: Path) -> None:
+    """Each path is a file tracked in ``repo`` whose bytes are its tracked blob (``git ls-files -s``, literal
+    pathspecs): a matching untracked copy is a refusal (read 1, M5)."""
+    import subprocess
+    repo = Path(repo).resolve()
+    rels = [Path(os.path.abspath(p)).relative_to(repo).as_posix() for p in paths]
+    r = subprocess.run(["git", "-C", str(repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--", *rels],
+                       capture_output=True)
+    if r.returncode != 0:
+        raise Refused(f"{repo}: git ls-files rc={r.returncode}")
+    blobs = {}
+    for line in r.stdout.decode().split("\0"):
+        if line:
+            head, rel = line.split("\t", 1)
+            blobs[rel] = head.split()[1]
+    for rel in rels:
+        raw = (repo / rel).read_bytes()
+        if blobs.get(rel) != hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest():
+            raise Refused(f"C-PINS: {rel} is not a tracked file of {repo} at its tracked blob")
 
 
 def roster_row(raw: bytes, definition: str, writer: str, stem: str, task_argv_sha256: str) -> dict:

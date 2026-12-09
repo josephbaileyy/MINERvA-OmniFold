@@ -153,7 +153,7 @@ def stat_meta_checks(out: Path, a, ll5d_mod, jitter_offset: int) -> dict:
     return {"pass": bool(ok and one_code), "one_code_sha256": one_code, "rows": rows}
 
 
-def load_modules(producer_repo: Path) -> dict:
+def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
     """The real writer modules FROM THE PRODUCER CHECKOUT (rev 4 deploy rule), with the identity checks the capture
     relies on (as ess_capture's) and the module-origin check."""
     dirs = cap.producer_first(producer_repo, ("nd-unfolding",))
@@ -171,9 +171,16 @@ def load_modules(producer_repo: Path) -> dict:
         raise ec.Refused("ll5d_b / fd_1b_mc import another s5n_pseudo module object")
     mods = {"ll5d_b": ll5d_b, "ll5d": ll5d, "mc": fd_1b_mc, "s5c_unfold": s5c_unfold, "s5n_pseudo": s5n_pseudo,
             "s5p_numerics": s5p_numerics, "flat_index": s5e_trace.flat_index}
-    mods["_module_origins"] = cap.check_module_origins(dirs, mods)
+    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
     mods["_producer_dirs"] = dirs
     return mods
+
+
+def preflight(argv: list[str], mode: cap.RunMode, producer_repo: Path) -> dict | None:
+    """``mode.guard`` with run()'s own arguments, before any producer module is imported (read 1, B2b)."""
+    a = parse_writer_argv(argv)
+    names = [f"ll5d_{a.truth}_{a.role}_{it}.npz" for it in a.item_list]
+    return mode.guard(producer_repo, cap.code_digests({"ens_ll5d_b.py": Path(__file__).resolve()}), argv, names)
 
 
 def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs: list[Path] | None = None,
@@ -240,14 +247,16 @@ def rerun_check_dir(remade: Path, saved: Path, manifest: Path, pins_pair: tuple[
         name, sha = line.split("\t")[:2]
         want[name] = sha
     rows, ok = [], True
-    for p in sorted(Path(remade).glob("ll5d_*.npz")):
-        if p.name not in want:
-            continue
+    names, member_set = cap.rerun_member_set(remade, want, "ll5d_*.npz")   # exactly the manifest's products (A3 §6)
+    for name in names:
+        p = Path(remade) / name
         res = cap.rerun_check(p, Path(saved) / p.name, want[p.name], per_run_symmetric=True,
                               pins_pair=pins_pair, relocation_verdict=relocation_verdict)
         rows.append({"product": p.name, **res})
         ok &= res["pass"]
-    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows), "n_checked": len(rows), "rows": rows}
+    return {"schema": "ensemble-rerun/1", "pass": bool(ok and rows and not member_set["missing"]
+                                                     and not member_set["extra"]),
+            "n_checked": len(rows), "member_set": member_set, "rows": rows}
 
 
 def main(argv=None) -> int:
@@ -262,14 +271,15 @@ def main(argv=None) -> int:
         except ValueError as exc:
             print(f"{exc}\nrun {cap.RUN_USAGE} [--stat-reference-argv F] -- unfold <ll5d_b argv>", file=sys.stderr)
             return 2
-        sra = opts.get("stat_reference_argv")
-        ref = json.loads(Path(sra).read_text()) if sra else None
         try:
-            return run(wargv, ref, load_modules(opts["producer_repo"]), refs, opts["producer_repo"],
-                       definition=opts["definition"],
-                       mode=cap.RunMode(opts, refs, writer=WRITER, role=parse_writer_argv(wargv).role))
-        except ec.Refused as exc:
-            print(json.dumps({"ens_ll5d_b": "STOP", "refused": str(exc)}), flush=True)
+            sra = opts.get("stat_reference_argv")
+            ref = json.loads(Path(sra).read_text()) if sra else None
+            mode = cap.RunMode(opts, refs, writer=WRITER, role=parse_writer_argv(wargv).role)
+            preflight(wargv, mode, opts["producer_repo"])
+            mods = load_modules(opts["producer_repo"], pinned=mode.pinned_code())
+            return run(wargv, ref, mods, refs, opts["producer_repo"], definition=opts["definition"], mode=mode)
+        except cap.STOP_ERRORS as exc:
+            print(json.dumps({"ens_ll5d_b": "STOP", "refused": cap.refusal(exc)}), flush=True)
             return RC_STOP
     p = argparse.ArgumentParser(prog="ens_ll5d_b")
     sub = p.add_subparsers(dest="cmd", required=True)

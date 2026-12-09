@@ -633,6 +633,7 @@ class ReferenceFreeTests(World, unittest.TestCase):
             ("a run before this revision", dict(wrapper_code_sha256=None), "wrapper sha256"),
             ("no producer code set", dict(reference_code_sha256={}), "no producer code set"),
             ("another class", dict(data_classes=["C_stat set A"]), "not of the class"),
+            ("a class string holding the class", dict(data_classes="the central (CV) result's"), "not of the class"),
         ]
         original = {name: (self.val_done.parent / name).read_bytes() for name in ("run.json", "SHA256SUMS", data.DONE)}
         for case, fields, needle in cases:
@@ -641,6 +642,82 @@ class ReferenceFreeTests(World, unittest.TestCase):
                 self.stopped_before_the_writer(self.free_cli(self.root / case.replace(" ", "-")), needle)
                 for name, raw in original.items():
                     (self.val_done.parent / name).write_bytes(raw)
+
+    def test_a_member_runs_the_code_set_the_validation_executed(self):
+        """#1900 read 1, M5: the validation's record ``code`` (what it ran), not its product's metadata; e.g. a Flux
+        reader the validation never loaded."""
+        run = json.loads((self.val_done.parent / "run.json").read_text())
+        flux = str(data.REPO / "nd-unfolding/flux_universe.py")
+        for case, code in (("one more file", {**run["code"], flux: data.FLUX_READER_SHA}),
+                           ("one file fewer", dict(list(run["code"].items())[1:])),
+                           ("no record", None)):
+            with self.subTest(case=case):
+                original = {n: (self.val_done.parent / n).read_bytes() for n in ("run.json", "SHA256SUMS", data.DONE)}
+                self.forge_validation(code=code)
+                self.stopped_before_the_writer(self.free_cli(self.root / case.replace(" ", "-")),
+                                               "not the one the validation executed")
+                for name, raw in original.items():
+                    (self.val_done.parent / name).write_bytes(raw)
+
+    def test_an_untracked_producer_copy_stops_before_the_writer(self):
+        """#1900 read 1, M5: byte-equal producer files that the producer checkout does not track are refused."""
+        import shutil
+        import subprocess
+        prod = self.root / "untracked-producer"
+        for sub in ("nd-unfolding", "2d-unfolding"):
+            (prod / sub).mkdir(parents=True)
+            for f in (data.REPO / sub).glob("*.py"):
+                shutil.copy2(f, prod / sub / f.name)
+        subprocess.run(["git", "init", "-q", str(prod)], check=True)
+        cli = self.free_cli(self.root / "untracked")
+        cli[cli.index("--producer-repo") + 1] = str(prod)
+        self.stopped_before_the_writer(cli, "is not a tracked file")
+
+    def test_check_tracked_refuses_an_untracked_or_changed_file(self):
+        import subprocess
+        repo = self.root / "tracked"
+        (repo / "nd-unfolding").mkdir(parents=True)
+        f = repo / "nd-unfolding" / "w.py"
+        f.write_text("A = 1\n")
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "add", "nd-unfolding/w.py"], check=True)
+        data.common.check_tracked([f], repo)
+        g = repo / "nd-unfolding" / "u.py"
+        g.write_text("A = 1\n")
+        with self.assertRaisesRegex(data.common.Refused, "u.py is not a tracked file"):
+            data.common.check_tracked([f, g], repo)
+        f.write_text("A = 2\n")
+        with self.assertRaisesRegex(data.common.Refused, "w.py is not a tracked file"):
+            data.common.check_tracked([f], repo)
+
+    def test_a_second_product_from_the_writer_stops(self):
+        """#1900 read 1, M6: one captured unfold and the expected product, plus another NPZ, is a STOP."""
+        real = data.common.write_npz_x
+
+        def write(path, arrays):
+            sha = real(path, arrays)
+            if Path(path).parent.name == "product":
+                real(Path(path).with_name("another.npz"), arrays)
+            return sha
+        out = self.root / "free"
+        with patch.object(data.common, "write_npz_x", write):
+            rc = self.run_free(self.free_cli(out))
+        self.assertEqual(rc, 8)
+        self.assertIn("beside its product", json.loads((out / "STOP.json").read_text())["error"])
+
+    def test_a_file_appearing_beside_the_published_outputs_fails_c_rehash(self):
+        """#1900 read 1, M6: C-REHASH covers the published set exactly; a late extra file FAILS."""
+        real = data.union_controls
+
+        def union_controls(work, *args, **kwargs):
+            (Path(work).parent / "product" / "late.npz").write_bytes(b"x")
+            return real(work, *args, **kwargs)
+        out = self.root / "free"
+        with patch.object(data, "union_controls", union_controls):
+            self.assertEqual(self.run_free(self.free_cli(out)), 3)
+        run = json.loads((out / "run.json").read_text())
+        self.assertEqual(run["controls"]["C-REHASH"]["extra"], ["product/late.npz"])
+        self.assertEqual(json.loads((out / data.DONE).read_text())["verdict"], "FAIL")
 
     def test_a_validation_that_failed_or_is_not_the_pinned_one(self):
         self.stopped_before_the_writer(self.free_cli(self.root / "pin", val_sha="c" * 64), "not the pinned done marker")
@@ -679,21 +756,23 @@ class ReferenceFreeTests(World, unittest.TestCase):
                 self.assertIn(needle, json.loads((out / "STOP.json").read_text())["error"])
 
     def test_a_side_file_changed_after_its_record_fails(self):
+        """C-REHASH covers both published files: the side file and (#1900 read 1, Q5) the column."""
         real = Path.rename
+        for suffix, rel in ((".union.npz", "product/ensemble-union/data_b-_j-.union.npz"),
+                            (".w.npz", "product/ensemble-columns/data_b-_j-.w.npz")):
+            def rename(path, target):
+                result = real(path, target)
+                if str(target).endswith(suffix):
+                    with open(target, "ab") as stream:
+                        stream.write(b"\0")
+                return result
 
-        def rename(path, target):
-            result = real(path, target)
-            if str(target).endswith(".union.npz"):
-                with open(target, "ab") as stream:
-                    stream.write(b"\0")
-            return result
-
-        out = self.root / "free"
-        with patch.object(data.Path, "rename", rename):
-            self.assertEqual(self.run_free(self.free_cli(out)), 3)
-        run = json.loads((out / "run.json").read_text())
-        self.assertEqual(run["verdict"], "FAIL")
-        self.assertEqual(run["controls"]["C-REHASH"]["changed"], ["product/ensemble-union/data_b-_j-.union.npz"])
+            out = self.root / ("free" + suffix)
+            with self.subTest(rel=rel), patch.object(data.Path, "rename", rename):
+                self.assertEqual(self.run_free(self.free_cli(out)), 3)
+                run = json.loads((out / "run.json").read_text())
+                self.assertEqual(run["verdict"], "FAIL")
+                self.assertEqual(run["controls"]["C-REHASH"]["changed"], [rel])
 
     def test_the_cli_keeps_the_modes_apart(self):
         free = self.free_cli(self.root / "free")

@@ -126,7 +126,7 @@ def require_new(a: argparse.Namespace) -> None:
         raise ec.Refused(f"{out.name} already has a side or STOP file")
 
 
-def load_modules(producer_repo: Path) -> dict:
+def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
     dirs = cap.producer_first(producer_repo, ("nd-unfolding",))
     import s5c_unfold
     import s5e_candidate
@@ -136,13 +136,19 @@ def load_modules(producer_repo: Path) -> dict:
         raise ec.Refused("s5n_pseudo / s5e_candidate import another s5c_unfold / s5n_pseudo module object")
     mods = {"s5e_candidate": s5e_candidate, "s5n_pseudo": s5n_pseudo, "s5c_unfold": s5c_unfold,
             "flat_index": s5e_trace.flat_index}
-    mods["_module_origins"] = cap.check_module_origins(dirs, mods)
+    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
     mods["_producer_dirs"] = dirs
     return mods
 
 
 def role_of(a: argparse.Namespace) -> str:
     return "bootstrap" if a.bootstrap_seeds is not None else "data" if a.data else "pseudo"
+
+
+def preflight(argv: list[str], mode: cap.RunMode, producer_repo: Path) -> dict | None:
+    """``mode.guard`` with run()'s own arguments, before any producer module is imported (read 1, B2b)."""
+    _, names, _ = expected(parse_writer_argv(split_candidate(argv)))
+    return mode.guard(producer_repo, cap.code_digests({"ens_s5n_pseudo.py": Path(__file__).resolve()}), argv, names)
 
 
 def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, producer_repo: Path | None = None, *,
@@ -213,11 +219,12 @@ def main(argv=None) -> int:
             print(f"{exc}\nrun {cap.RUN_USAGE} -- --candidate R -- <s5n_pseudo argv>", file=sys.stderr)
             return 2
         try:
-            return run(wargv, load_modules(opts["producer_repo"]), refs, opts["producer_repo"],
-                       definition=opts["definition"],
-                       mode=cap.RunMode(opts, refs, writer=WRITER, role=role_of(parse_writer_argv(split_candidate(wargv)))))
-        except ec.Refused as exc:
-            print(json.dumps({"ens_s5n_pseudo": "STOP", "refused": str(exc)}), flush=True)
+            mode = cap.RunMode(opts, refs, writer=WRITER, role=role_of(parse_writer_argv(split_candidate(wargv))))
+            preflight(wargv, mode, opts["producer_repo"])
+            mods = load_modules(opts["producer_repo"], pinned=mode.pinned_code())
+            return run(wargv, mods, refs, opts["producer_repo"], definition=opts["definition"], mode=mode)
+        except cap.STOP_ERRORS as exc:
+            print(json.dumps({"ens_s5n_pseudo": "STOP", "refused": cap.refusal(exc)}), flush=True)
             return RC_STOP
     p = argparse.ArgumentParser(prog="ens_s5n_pseudo")
     sub = p.add_subparsers(dest="cmd", required=True)

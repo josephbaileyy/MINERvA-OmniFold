@@ -718,6 +718,16 @@ def prepare_reference_free(a, writer_out, protected, record):
         code[a.producer_repo / "nd-unfolding/flux_universe.py"] = FLUX_READER_SHA
     check_paths(code, protected)
     verify_pins(code)
+    # the validation's EXECUTED producer set (its record's ``code``), not its product's metadata: a Flux member needs a
+    # Flux validation (read 1, M5); and every file is the producer checkout's tracked blob
+    executed = val.get("code")
+    want = {Path(k).name: v for k, v in executed.items()} if isinstance(executed, dict) else None
+    if {path.name: digest for path, digest in code.items()} != want:
+        raise Stop("C-SAMECODE: this member's producer file set is not the one the validation executed")
+    try:
+        common.check_tracked(code, a.producer_repo)
+    except common.Refused as exc:
+        raise Stop(str(exc)) from None
     check_module_origins(code)
 
     name, jitter = member_name(a.writer, args)
@@ -729,7 +739,8 @@ def prepare_reference_free(a, writer_out, protected, record):
         raise Stop(str(exc)) from None
     if row["class"] not in DATA_CLASSES[a.writer]:
         raise Stop(f"the roster's class {row['class']!r} is not a data class of {a.writer}")
-    if row["class"] not in (val.get("data_classes") or ()):
+    classes = val.get("data_classes")
+    if not isinstance(classes, list) or row["class"] not in classes:    # a list member, never a substring (M5)
         raise Stop(f"C-SAMECODE: the validation is not of the class {row['class']!r}")
     if a.definition == "135":
         no_saved_reference(name)
@@ -814,6 +825,9 @@ def run_member(a, out, protected, record):
     controls = record["controls"]
     controls["C-FRESH"] = fresh_product(target, out, started_ns)
     controls["C-FRESH"].update(omnifold_loops=1, unfolds=1)
+    stray = sorted(p.name for p in writer_out.iterdir() if p != target)
+    if stray:                                       # ONE product per member (read 1, M6)
+        raise Stop(f"C-FRESH: the writer left {stray[:5]} beside its product")
     product_sha, remade = evw.read_npz(target)
     if set(remade) != REQUIRED_PRODUCT:
         raise Stop("C-BIND: unexpected producer product members")
@@ -856,7 +870,10 @@ def run_member(a, out, protected, record):
                 # The published bytes are the checked bytes: a file changed after its record FAILS (the director,
                 # 2026-12-09). The product is re-hashed with them.
                 changed = [rel for rel, digest in digests.items() if common.sha256_file(out / rel) != digest]
-                controls["C-REHASH"] = {"changed": changed, "pass": not changed}
+                # and nothing else is published beside them (read 1, M6)
+                extra = sorted(q.relative_to(out).as_posix() for q in writer_out.rglob("*")
+                               if not q.is_dir() and q.relative_to(out).as_posix() not in digests)
+                controls["C-REHASH"] = {"changed": changed, "extra": extra, "pass": not changed and not extra}
     except (Stop, RuntimeError, *READ_ERRORS) as exc:
         record["validation_error"] = str(exc)
 
