@@ -10,6 +10,8 @@ mkdir "$T/bin"
 cat > "$T/bin/sacct" <<'S'
 #!/bin/bash
 printf '%s\n' "$*" >> "$T_LOG"
+# rev 11.1: a -j call answers SACCT_J_OUT / SACCT_J_RC when either is set (else the window output, as before)
+case " $* " in *" -j "*) if [ -n "${SACCT_J_OUT+x}${SACCT_J_RC+x}" ]; then printf '%b' "$SACCT_J_OUT"; exit "${SACCT_J_RC:-0}"; fi ;; esac
 [ -n "$SACCT_ERR" ] && printf '%b' "$SACCT_ERR" >&2
 printf '%b' "$SACCT_OUT"
 exit "${SACCT_RC:-0}"
@@ -429,6 +431,28 @@ has_ r11_pin_and_reg 'sacct exempt rows: 2'
 # A committed pin still needs its name in EXEMPT_NAMES; a registry name does not.
 PX=$T/pinned_r11x.sh; pin_copy "$PX" '99999:enspilot_main'
 G=$PX SACCT_OUT=''                                                  case_ r11_pin_open_name_refuses 3
+# Rev 11.1 (the pilot-c smoke incident, 2026-12-09): the window listing (-S/-E) omits a job PENDING on afterany; the
+# -j query over the registry ids lists it. Inputs are the incident's own ids and rows.
+cnt_() { n=$(printf '%s\n' "$out" | /usr/bin/grep -c -- "$2"); if [ "$n" = "$3" ]; then echo "ok   $1 ($2 x$n)"; else echo "FAIL $1: $2 x$n, want $3"; fail=1; fi; }
+R2='62927881:enspilotcs_main 62927882:enspilotcs_repeat'
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' case_ r111_dependency_pending_via_j 0
+has_ r111_dependency_pending_via_j 'sacct exempt: 62927882|enspilotcs_repeat|PENDING' 'sacct from -j: 62927882|enspilotcs_repeat|PENDING' 'sacct exempt rows: 2' 'sacct rows from the -j query only: 1'
+cnt_ r111_one_exempt_row_main '^sacct exempt: 62927881|' 1; cnt_ r111_one_exempt_row_repeat '^sacct exempt: 62927882|' 1
+if /usr/bin/grep -qxF -- '-X -n -P -j 62927881,62927882 -o JobID,JobName,State' "$T_LOG"; then echo "ok   r111 -j query names exactly the registry ids"; else echo "FAIL r111 -j query args"; cat "$T_LOG"; fail=1; fi
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n' case_ r111_absent_from_both 3
+has_ r111_absent_from_both 'sacct no row for registry pair 62927882:enspilotcs_repeat'
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='' case_ r111_absent_from_both_empty_j 3
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='62927882|enspilotcs_rep|PENDING\n' case_ r111_j_other_name 3
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='62927882|enspilotcs_repeat|PENDING\n7|zzq|PENDING\n' case_ r111_j_unregistered_live 3
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='62927882|enspilotcs_repeat\n' case_ r111_j_malformed 3
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n' SACCT_J_OUT='sacct: error\n' SACCT_J_RC=1 case_ r111_j_fails 3
+has_ r111_j_fails 'GUARD REFUSED: sacct -j failed'
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' SACCT_J_OUT='62927881|enspilotcs_main|RUNNING\n62927882|enspilotcs_repeat|PENDING\n' case_ r111_window_row_wins 0
+has_ r111_window_row_wins 'sacct exempt rows: 2' 'sacct rows from the -j query only: 0'
+REG_ARG=$R2 SACCT_OUT='62927881|enspilotcs_main|COMPLETED\n' SACCT_J_OUT='62927881|enspilotcs_main|COMPLETED\n62927882|enspilotcs_repeat|COMPLETED\n' case_ r111_j_terminal 0
+has_ r111_j_terminal 'sacct exempt: 62927882|enspilotcs_repeat|COMPLETED'
+SACCT_OUT='' SACCT_J_OUT='62927882|enspilotcs_repeat|PENDING\n' case_ r111_no_registry_no_j 0
+if /usr/bin/grep -q -- ' -j ' "$T_LOG"; then echo "FAIL r111 -j called without a registry"; fail=1; else echo "ok   r111 no -j call without a registry"; fi
 if [ -s "$T_SQ" ]; then echo "FAIL squeue was called"; fail=1; else echo "ok   squeue never called"; fi
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "SOME FAILED"
 exit "$fail"

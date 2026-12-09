@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation driver for cov2d_condb_guard.sh rev 11.
+"""Mutation driver for cov2d_condb_guard.sh rev 11.1 (rev 11 + the -j registry query).
 
 Each mutant is one exact-string replacement in a temporary copy of the guard (the old string must occur exactly once).
 The stub test runs against the copy (GUARD=<copy>); a mutant is KILLED iff the test exits non-zero AND its last line
@@ -152,6 +152,13 @@ MUTANTS += [
     ("registry: exempt count off by all (pins treated as registry)", 'NE=0; for e in $EXEMPT_PAIRS; do NE=$((NE + 1)); done', 'NE=0'),
     ("registry: ids may repeat", '    case $ids in *" $id "*) return 1 ;; esac\n', ''),
     ("registry: names may not repeat", '    ids="$ids$id "\n', '    case $nms in *" $nm "*) return 1 ;; esac\n    ids="$ids$id "; nms="$nms$nm "\n'),
+    ("r11.1: the -j query is skipped", '  sj=$(sacct -X -n -P -j "$jids" -o JobID,JobName,State 2>&1) ||', '  sj=; true ||'),
+    ("r11.1: -j rows are never merged", "v=$( { printf '%s\\n' \"$s\"; [ -z \"$REG\" ] || printf '%s\\n' \"$sj\"; } |", "v=$( { printf '%s\\n' \"$s\"; } |"),
+    ("r11.1: a -j failure is ignored", '|| { echo "GUARD REFUSED: sacct -j failed";', '|| true || { echo "GUARD REFUSED: sacct -j failed";'),
+    ("r11.1: a -j row already in the window listing is counted twice", '  NR > nw && ($1 in seen) { next }\n', ''),
+    ("r11.1: a pair absent from both queries passes (treated non-terminal)", '        for (k = ne + 1; k <= np; k++) if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k]; bad = 1 }\n', '        for (k = ne + 1; k <= np; k++) if (!hit[k]) { print "no row for registry pair " xid[k] ":" xname[k] }\n'),
+    ("r11.1: -j rows skip classification (all exempt)", '  NR > nw { j++; print "from -j: " $0 }\n', '  NR > nw { j++; print "from -j: " $0; print "exempt: " $0; x++; next }\n'),
+    ("r11.1: -j called without a registry", 'if [ -n "$REG" ]; then   # rev 11.1', 'if true; then   # rev 11.1'),
     ("resource line not printed", 'echo "$res"\necho "GUARD CLEAR"', 'echo "GUARD CLEAR"'),
     ("balances read before the sacct verdict", '# Rev 11: the balances, read-only; every one must parse or the guard refuses.\nir=$(timeout 60 iris 2>&1)',
      '# Rev 11: the balances, read-only; every one must parse or the guard refuses.\nir=$(timeout 60 iris 2>&1); timeout 60 iris >/dev/null; ir=$(timeout 60 iris 2>&1)'),

@@ -1,0 +1,14 @@
+# rev 11.1 targeted guard mutants: mutate_cov2d_condb_guard.py's main() with MUTANTS filtered to the names starting 'r11.1' plus 'registry: a pair with no sacct row passes'
+# run: 2026-12-09T20:03:18Z host=DN51qo41 bash=3.2.57(1)-release
+# sha256 d4541894f40b52fd1fa53e6ab24c502925a208b5e2e5154a3c46082d8b5d1ece  cov2d_condb_guard.sh
+# test sha256 d8551ab4edfaef8655891536a4b0fcfabd761efe43b535717148dcc14bf073af  test_cov2d_condb_guard.sh
+# driver sha256 c91fe294298b33662baf80e35cec4bd845830771cf4d7fbeb02ec85256d26d6b  mutate_cov2d_condb_guard.py
+KILLED registry: a pair with no sacct row passes
+KILLED r11.1: the -j query is skipped
+KILLED r11.1: -j rows are never merged
+KILLED r11.1: a -j failure is ignored
+KILLED r11.1: a -j row already in the window listing is counted twice
+KILLED r11.1: a pair absent from both queries passes (treated non-terminal)
+KILLED r11.1: -j rows skip classification (all exempt)
+KILLED r11.1: -j called without a registry
+total 8 killed 8
