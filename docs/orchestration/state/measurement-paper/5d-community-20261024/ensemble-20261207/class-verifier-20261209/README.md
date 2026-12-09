@@ -6,7 +6,7 @@ nothing here runs on NERSC, and it reads only the files a manifest names.
 
     python3 -I -B ensemble_class_verify.py --class <roster ensemble> --manifest M.tsv --expect-manifest-sha256 <sha> \
         --root <dir the manifest's paths are under> --report OUT.json
-    python3 -B test_ensemble_class_verify.py            # 29 tests
+    python3 -B test_ensemble_class_verify.py
     python3 -B mutants_class_verify.py [--jobs 1]       # on mirrors, never the live tree
 
 Exit 0: complete. 3: incomplete (a member missing or failing; never filled by substitution). 2: refused (a pin, the
@@ -15,7 +15,9 @@ manifest's form, an unknown class, or a member outside the roster). The report i
 ## The roster
 
 `release-finegrid-20261207/RELEASE-MANIFEST.tsv` (`c4b08f33…`, the declaration §1): its `fine-grid unfold` rows,
-by `ensemble`. A test pins the twelve classes and their counts at HEAD. The counts are central 1, set A 50, seeds 80,
+by `ensemble`. No option replaces it: `--roster` and `--expect-roster-sha256` are gone (read 1, B3). The roster's
+header, LF line ends and cell count are checked. A file name is listed once per class; one product may belong to two
+classes (`L-5D-PV_e_closure_nuwro`, `L-5D-PV_e_genie_mec`: closure and model spread). A test pins the twelve classes and their counts at HEAD. The counts are central 1, set A 50, seeds 80,
 universes 175, laterals 10, C_resp 11, C_PL,5D 34, F0 8,545, model spread 6, and LL5D 454 + 1,200 + 8.
 
 **(A) or (B)**, fixed per class. §3.2 gives weight columns to the data classes only, and §4's (A) count of 2,310
@@ -34,11 +36,24 @@ runs, and its sha256 goes into that package's records.
 
 ## Per member
 
-The layout is the one `ensemble_data.run_member` publishes:
-- the done marker `ensemble_data.done` (`ensemble-data/1`) has verdict PASS;
-- `SHA256SUMS` in its directory hashes to the marker's `sha256sums_sha256` and lists exactly the marker's `products`;
-- those products include the product, the side file, the (A) column and `run.json`, each at the manifest's digest;
-- `run.json` has verdict PASS, a named node, and the product's sha256, identity and stem;
+Each kind's layout is its wrapper's own:
+- (A) `ensemble_data.publish_verdict`: `ensemble_data.done` (`ensemble-data/1`), `SHA256SUMS`, `run.json`;
+- (B) `ens_capture.finish_run` (#1900): `<stem>.done` (`ensemble-capture/1`), whose `sha256sums` is
+  `<stem>.SHA256SUMS` and whose `run_record` is `ensemble-union/<stem>.json`. One (B) marker may hold several
+  members of one invocation.
+
+Then, per row:
+- the row's product file is named the member, so one run cannot stand for another member's row (read 1, B1);
+- the done marker has verdict PASS and no repeated JSON key;
+- the SUMS hash to the marker's `sha256sums_sha256` and list exactly the marker's `products`;
+- those products include the product, the side file, the (A) column and the run record, each at the manifest's
+  digest; EVERY listed file is opened and hashed;
+- the run record has verdict PASS and a named node. Its product record has the product's sha256, identity and stem:
+  for (A) the record itself; for (B) the ONE `side_files` entry of this product, which also names this side file at
+  its digest, with a passing `complete`;
+- the product holds no 0-d array but its meta (`product_identity_sha256` hashes `np.ascontiguousarray`, which turns
+  0-d into length one);
+- every file is read with `O_NOFOLLOW` at each component, after the path check;
 - the side file is `ensemble-union/1` with `union_xsec`, and its `product_identity_sha256` is the product's,
   recomputed (C-LINK);
 - for (A), the column is `ensemble-column/1` with `w` and meta only. It carries the same identity (C-LINK), `w` has
@@ -56,13 +71,13 @@ be one set across the class, and the report carries it (`code_sha256`, `code_uni
 CODE.json` (path -> sha256), the set must equal the given one exactly. The ll5d_b launch gate passes its deploy's
 digests (agreed with limitation-resolver, 2026-12-09).
 
-**(B) done markers** are `ensemble-capture/1`, in `ensemble_data.publish_verdict`'s shape. ens_capture.py will
-write them in the reference-free revision. Each schema is accepted only for its own kind.
+**(B) done markers** are `ensemble-capture/1`, written by `ens_capture.finish_run` in the reference-free revision
+(#1900). Each schema is accepted only for its own kind. The (B) fixture uses `finish_run` when it is on the path,
+else `finish_run_like`, a copy of it at #1900's read-1 fix. `test_the_b_fixture_is_finish_runs_layout` compares the
+two byte for byte. It skips, saying why, until the first head that holds both #1899 and #1900.
 
 ## Decisions this leaves, with defaults
 
-- **The (B) done marker.** Until the reference-free revision lands, no (B) member has one, so a (B) class stays
-  INCOMPLETE. The verifier does not guess another format.
 - **Who writes the manifest.** Default: each class's arrays package, from its fetched records. A manifest builder can
   join this package once one class's run layout exists.
 
@@ -83,3 +98,35 @@ one check.
   `test_a_manifest_without_its_final_newline`.
 - **Run 2** at `ffa87360` (`mutants-class-verify-run2.txt`, one job, nice 19): 32 of 32 killed. V7 and V28 are now
   killed by those two tests.
+
+**Read 1** (codex-school, at `49b14367`, `read-codex-school-1/`): NOT READY, 3 BLOCKERs, 4 MAJORs. Each finding and
+its fix:
+- **B1, one run satisfying two rows**: a row's product is named its member.
+  Test: `test_one_run_cannot_satisfy_two_rows`, the reader's own reproduction.
+- **B2, the (B) layout**: the verifier reads finish_run's names and the product's `side_files` entry. An (A) bundle
+  relabelled `ensemble-capture/1` FAILS.
+  Tests: `test_a_complete_class_passes` (B), `test_a_b_invocation_of_several_members_verifies_each`,
+  `test_an_a_shaped_bundle_relabelled_capture_fails`,
+  `test_a_b_record_naming_its_member_twice_or_another_side_fails`, `test_a_b_record_whose_complete_failed_fails`,
+  `test_a_b_record_without_the_members_entry_fails`.
+- **B3, `--roster` replacing the frozen roster**: the options are removed; the tests run `main` through a shim that
+  sets ROSTER.
+  Test: `test_the_cli_takes_no_roster`.
+- **M4, a 0-d array and C-LINK**: refused in the product. `product_identity_sha256` is unchanged, since changing it
+  would change every identity already written.
+  Test: `test_a_0d_product_array_fails`.
+- **M5, unchecked listed files and repeated keys**: every listed file is hashed; markers and records are parsed
+  with repeated keys refused.
+  Tests: `test_every_listed_file_is_opened`, `test_a_marker_repeating_a_key_fails`.
+- **M6, crashes without a verdict**: a non-object marker, a non-npz product, `TypeError` and `AttributeError` fail
+  the member. A report that cannot be written is a refusal (exit 2).
+  Tests: `test_malformed_inputs_fail_without_a_crash`, `test_a_report_that_cannot_be_written_is_a_refusal`.
+- **M7, check-then-read**: reads use `O_NOFOLLOW` per component.
+  Test: `test_reads_never_follow_a_symlink`.
+
+Containment under a member's own output directory is not asserted, since the run layout above the marker is the
+arrays package's. A row is bound to its run by the product name, the run record's stem and digests, and the marker's
+listing.
+
+`mutants_class_verify.py` gains V33–V48, one per new check; the anchors of V7, V8, V9, V15 and V26 follow the code.
+Run 3 is recorded in `mutants-class-verify-run3.txt`.

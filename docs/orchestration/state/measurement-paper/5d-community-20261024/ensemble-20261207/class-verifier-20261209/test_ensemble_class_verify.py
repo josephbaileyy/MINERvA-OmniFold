@@ -23,9 +23,45 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+import ens_capture as cap  # noqa: E402
 import ensemble_class_verify as v  # noqa: E402
 import ensemble_common as common  # noqa: E402
 import ensemble_data as data  # noqa: E402
+from unittest import mock  # noqa: E402
+
+# The verifier's CLI has no roster option (#1899 read 1, B3); the tests run its main with ROSTER and ROSTER_SHA set to
+# a fixture's roster, as a separate isolated process.
+SHIM = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import ensemble_class_verify as v; "
+        "v.ROSTER, v.ROSTER_SHA = Path(sys.argv[2]), sys.argv[3]; sys.exit(v.main(sys.argv[4:]))")
+
+
+def finish_run_like(where, rec_name, record, ok, expected):
+    """ens_capture.finish_run as #1900 writes it (its read-1 fix head): the record at ensemble-union/<rec_name>,
+    <stem>.SHA256SUMS, <stem>.done. Used until finish_run is on main; test_the_b_fixture_is_finish_runs_layout binds
+    the two byte for byte once it is."""
+    where = Path(where)
+    rec_path = where / cap.SIDE_DIR / rec_name
+    stem = rec_name[:-len(".json")] if rec_name.endswith(".json") else rec_name
+    sums, marker = where / f"{stem}.SHA256SUMS", where / f"{stem}.done"
+    record["verdict"] = "PASS" if ok and record.get("complete", {}).get("pass") else "FAIL"
+    products = {}
+    for rec in record.get("side_files") or ():
+        if rec.get("product") in expected:
+            products[rec["product"]] = rec["product_sha256"]
+            products[f"{cap.SIDE_DIR}/{rec['side']}"] = rec["side_sha256"]
+    rec_path.parent.mkdir(parents=True, exist_ok=True)
+    common.write_json_atomic(rec_path, record)
+    products[f"{cap.SIDE_DIR}/{rec_name}"] = common.sha256_file(rec_path)
+    with sums.open("x", encoding="ascii") as fh:
+        fh.write("".join(f"{d}  {n}\n" for n, d in sorted(products.items())))
+    common.write_json_atomic(marker, {"schema": "ensemble-capture/1", "verdict": record["verdict"],
+                                      "products": products, "sha256sums": sums.name,
+                                      "sha256sums_sha256": common.sha256_file(sums),
+                                      "run_record": f"{cap.SIDE_DIR}/{rec_name}"})
+    return record["verdict"] == "PASS"
+
+
+FINISH_RUN = getattr(cap, "finish_run", None) or finish_run_like
 
 HEADER = ("ensemble", "set", "replica_id", "content", "file_name", "sha256", "bytes", "location", "verification",
           "pin", "bytes_record")
@@ -53,6 +89,8 @@ class Fixture:
         self.write()
 
     def add_member(self, name, i, node="nid00100"):
+        if self.kind == "B":
+            return self.add_b_members([name], i, node=node)
         stem = name[:-4]
         out = self.root / stem
         prod_dir = out / "product"
@@ -84,10 +122,6 @@ class Fixture:
         assert data.publish_verdict(out, record, digests, "PASS") == 0
         ref = sha(f"reference {name}".encode())
         done = out / data.DONE
-        if self.kind == "B":                    # the capture's marker: ensemble_data's shape, its own schema
-            marker = json.loads(done.read_text())
-            marker["schema"] = "ensemble-capture/1"
-            done.write_text(json.dumps(marker))
         self.rows.append({"member": name, "reference_sha256": ref, "done": f"{stem}/{data.DONE}",
                           "done_sha256": sha(done.read_bytes()), "product": f"{stem}/product/{name}",
                           "product_sha256": p_sha, "side": f"{stem}/product/ensemble-union/{stem}.union.npz",
@@ -95,6 +129,43 @@ class Fixture:
         self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(i), "content": "fine-grid unfold",
                                  "file_name": name, "sha256": ref, "bytes": "1", "location": "x", "verification": "v",
                                  "pin": "p", "bytes_record": "r"})
+
+    def b_product(self, where, name, i):
+        stem = name[:-4]
+        product = {"xsec_flat": np.arange(6, dtype=np.float64) + i, "shape": np.array([2, 3]),
+                   "meta": data.meta_array({"tag": stem, "slurm_job": "1000"})}
+        p_sha = common.write_npz_x(where / name, product)
+        identity = common.product_identity_sha256(product)
+        side_meta = {"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
+                     "input_npz_sha256": "a" * 64, "code_sha256": dict(self.code)}
+        (where / cap.SIDE_DIR).mkdir(exist_ok=True)
+        s_sha = common.write_npz_x(where / cap.SIDE_DIR / f"{stem}.union.npz",
+                                   {"union_xsec": np.ones(4), "meta": data.meta_array(side_meta)})
+        return {"product": name, "stem": stem, "product_sha256": p_sha, "product_identity_sha256": identity,
+                "side": f"{stem}.union.npz", "side_sha256": s_sha, "controls": {}}
+
+    def add_b_members(self, names, i, node="nid00100", task=None):
+        """ONE (B) invocation writing ``names`` into one out directory, ended by finish_run: its record, SUMS and
+        marker hold every product of the invocation (ens_capture.finish_run)."""
+        task = task or names[0][:-4]
+        where = self.root / task
+        where.mkdir()
+        written = [self.b_product(where, n, i + k) for k, n in enumerate(names)]
+        record = {"schema": "ens-capture-run", "writer": "pvl_unfold", "node": node, "slurm_job": "1000",
+                  "side_files": written, "complete": {"pass": True}}
+        rec_name = f"RUN-pvl_unfold-{task}.json"
+        assert FINISH_RUN(where, rec_name, record, True, list(names))
+        done = where / f"RUN-pvl_unfold-{task}.done"
+        for k, (n, w) in enumerate(zip(names, written)):
+            ref = sha(f"reference {n}".encode())
+            self.rows.append({"member": n, "reference_sha256": ref, "done": f"{task}/{done.name}",
+                              "done_sha256": sha(done.read_bytes()), "product": f"{task}/{n}",
+                              "product_sha256": w["product_sha256"], "side": f"{task}/{cap.SIDE_DIR}/{w['side']}",
+                              "side_sha256": w["side_sha256"], "column": "-", "column_sha256": "-"})
+            self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(i + k),
+                                     "content": "fine-grid unfold", "file_name": n, "sha256": ref, "bytes": "1",
+                                     "location": "x", "verification": "v", "pin": "p", "bytes_record": "r"})
+        return done
 
     def write(self, rows=None, roster_rows=None, header=None):
         lines = [f"# {v.MANIFEST_SCHEMA}", "\t".join(header or v.MANIFEST_COLUMNS)]
@@ -108,19 +179,19 @@ class Fixture:
         self.roster = self.d / "roster.tsv"
         self.roster.write_text(buf.getvalue())
 
-    def run(self, klass=None, report=None, manifest_sha=None, roster_sha=None, expect_code=None):
+    def run(self, klass=None, report=None, manifest_sha=None, roster_sha=None, expect_code=None, fresh=True):
         report = report or self.d / "report.json"
-        if report.exists():
+        if fresh and report.exists():
             report.unlink()
         argv = ["--class", klass or self.klass, "--manifest", str(self.manifest),
                 "--expect-manifest-sha256", manifest_sha or sha(self.manifest.read_bytes()), "--root", str(self.root),
-                "--roster", str(self.roster), "--expect-roster-sha256", roster_sha or sha(self.roster.read_bytes()),
                 "--report", str(report)]
         if expect_code is not None:
             code = self.d / "expect-code.json"
             code.write_text(json.dumps(expect_code))
             argv += ["--expect-code-sha256", str(code)]
-        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ensemble_class_verify.py"), *argv],
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", SHIM, str(HERE), str(self.roster),
+                            roster_sha or sha(self.roster.read_bytes()), *argv],
                            capture_output=True, text=True, timeout=120)
         rep = json.loads(report.read_text()) if report.exists() else None
         return r, rep
@@ -185,10 +256,7 @@ class Complete(Base):
     def test_the_report_is_exclusive(self):
         rep = self.d / "taken.json"
         rep.write_text("{}")
-        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ensemble_class_verify.py"), "--class", "laterals",
-                            "--manifest", str(self.f.manifest), "--expect-manifest-sha256", sha(self.f.manifest.read_bytes()),
-                            "--root", str(self.f.root), "--roster", str(self.f.roster), "--expect-roster-sha256",
-                            sha(self.f.roster.read_bytes()), "--report", str(rep)], capture_output=True, text=True)
+        r, _ = self.f.run(report=rep, fresh=False)
         self.assertEqual(r.returncode, 2)
         self.assertIn("exists", r.stderr)
         self.assertEqual(rep.read_text(), "{}")
@@ -235,6 +303,24 @@ class Refusals(Base):
     def test_a_duplicate_roster_row(self):
         self.f.write(roster_rows=self.f.roster_rows + [self.f.roster_rows[0]])
         self.refused("twice")
+
+    def test_roster_form(self):
+        """Q3: the frozen roster's header, LF and cells, and one file_name across all its fine-grid rows."""
+        text = self.f.roster.read_text()
+        self.f.roster.write_text(text.replace("\n", "\r\n"))
+        self.refused("LF-terminated")
+        self.f.write()
+        self.f.roster.write_text(text.replace("bytes_record", "bytes_rec", 1))
+        self.refused("roster's header")
+        self.f.write()
+        rr = [dict(r) for r in self.f.roster_rows] + [dict(self.f.roster_rows[0], ensemble="C_resp")]
+        self.f.write(roster_rows=rr)                       # one product in two classes is the roster's own form
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        rr = [dict(r) for r in self.f.roster_rows]
+        rr[0]["file_name"] = "sub/lat_E0_b-_j-.npz"
+        self.f.write(roster_rows=rr)
+        self.refused("is not a product file name")
 
 
 class MemberFailures(Base):
@@ -372,12 +458,90 @@ class MemberFailures(Base):
         self.failed("not a plain relative path")
 
     def test_a_product_outside_the_done_marker_s_directory(self):
-        stray = self.f.root / "stray.npz"
-        shutil.copy(self.out() / "product/lat_E1_b-_j-.npz", stray)
+        (self.f.root / "stray").mkdir()
+        shutil.copy(self.out() / "product/lat_E1_b-_j-.npz", self.f.root / "stray" / "lat_E1_b-_j-.npz")
         rows = [dict(r) for r in self.f.rows]
-        rows[1]["product"] = "stray.npz"
+        rows[1]["product"] = "stray/lat_E1_b-_j-.npz"
         self.f.write(rows=rows)
         self.failed("not in the done marker's directory")
+
+    # ------------------------------------------------------------------------------- #1899 read 1 (codex-school)
+
+    def test_one_run_cannot_satisfy_two_rows(self):
+        """B1, the reader's reproduction: member 1's row keeps its name and reference but names member 0's four
+        artifacts at their digests, and member 1's output is gone."""
+        shutil.rmtree(self.out(1))
+        rows = [dict(r) for r in self.f.rows]
+        for k in ("done", "done_sha256", "product", "product_sha256", "side", "side_sha256", "column", "column_sha256"):
+            rows[1][k] = rows[0][k]
+        self.f.write(rows=rows)
+        self.failed("is not the member lat_E1_b-_j-.npz")
+
+    def test_the_cli_takes_no_roster(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "ensemble_class_verify.py"), "--class", "laterals",
+                            "--manifest", str(self.f.manifest), "--expect-manifest-sha256", "a" * 64,
+                            "--root", str(self.f.root), "--roster", str(self.f.roster), "--expect-roster-sha256",
+                            sha(self.f.roster.read_bytes()), "--report", str(self.d / "r.json")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("unrecognized arguments: --roster", r.stderr)
+
+    def test_a_0d_product_array_fails(self):
+        """M4: C-LINK's identity hashes np.ascontiguousarray, which makes a 0-d array (1,): a product holding a 0-d
+        array is refused, so a scalar cannot stand in for a length-one array."""
+        p = self.out() / "product/lat_E1_b-_j-.npz"
+        arrays = common.read_npz_hashed(p)[1]
+        arrays["n_sel"] = np.array(7)
+        buf = io.BytesIO()
+        np.savez(buf, **arrays)
+        self._replace(1, "product", p, buf.getvalue())
+        self.failed("are 0-d")
+
+    def test_every_listed_file_is_opened(self):
+        """M5: a file the marker and SUMS list, missing or at another digest, fails the member."""
+        self._rewrite_run(1, digest={"product/extra.bin": "e" * 64})
+        self.failed("is not a regular file")
+        (self.out() / "product/extra.bin").write_bytes(b"x")
+        self.failed("a listed file lat_E1_b-_j-/product/extra.bin")
+
+    def test_a_marker_repeating_a_key_fails(self):
+        """M5: {"verdict": "FAIL", ..., "verdict": "PASS"} is not a PASS."""
+        done = self.out() / data.DONE
+        text = done.read_text()
+        self.assertEqual(text.count('"verdict": "PASS"'), 1)
+        self._replace(1, "done", done, text.replace('"verdict": "PASS"', '"verdict": "FAIL", "verdict": "PASS"').encode())
+        self.failed("repeats a key")
+
+    def test_malformed_inputs_fail_without_a_crash(self):
+        """M6: a marker that is a JSON list, and a product that is a bare .npy, each fail their member."""
+        done = self.out() / data.DONE
+        orig = done.read_bytes()
+        self._replace(1, "done", done, b"[]")
+        self.failed("is not a JSON object")
+        self._replace(1, "done", done, orig)
+        p = self.out() / "product/lat_E1_b-_j-.npz"
+        buf = io.BytesIO()
+        np.save(buf, np.arange(3.0))
+        self._replace(1, "product", p, buf.getvalue())
+        self.failed("not an npz archive")
+
+    def test_a_report_that_cannot_be_written_is_a_refusal(self):
+        r, rep = self.f.run(report=self.d / "no" / "such" / "dir" / "r.json")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("REFUSED: FileNotFoundError", r.stderr)
+
+    def test_reads_never_follow_a_symlink(self):
+        """M7: the bytes are read with O_NOFOLLOW at every component, so a component swapped to a symlink after the
+        path check is refused, not followed outside --root."""
+        outside = self.d / "outside"
+        outside.mkdir()
+        (outside / "f.bin").write_bytes(b"secret")
+        (self.f.root / "swap").symlink_to(outside)
+        with mock.patch.object(v, "inside", lambda root, rel: None), self.assertRaises(OSError):
+            v.read_inside(self.f.root.resolve(), "swap/f.bin")
+        (self.f.root / "leaf.bin").symlink_to(outside / "f.bin")
+        with mock.patch.object(v, "inside", lambda root, rel: None), self.assertRaises(OSError):
+            v.read_inside(self.f.root.resolve(), "leaf.bin")
 
     def _replace(self, i, key, path, raw):
         """Member i with one file's bytes replaced, its done marker and manifest row re-made to agree: a SELF-CONSISTENT
@@ -416,7 +580,7 @@ class ClassB(Base):
         r, rep = self.f.run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(rep["kind"], "B")
-        done = self.f.root / "lat_E1_b-_j-" / data.DONE        # a (B) member with the data wrapper's marker
+        done = self.f.root / "lat_E1_b-_j-" / "RUN-pvl_unfold-lat_E1_b-_j-.done"   # the data wrapper's schema
         marker = json.loads(done.read_text())
         marker["schema"] = "ensemble-data/1"
         done.write_text(json.dumps(marker))
@@ -431,6 +595,94 @@ class ClassB(Base):
         rows[0]["column"], rows[0]["column_sha256"] = "x", "a" * 64
         self.f.write(rows=rows)
         self.refused("a (B) member has no column")
+
+    # ------------------------------------------------------------------------------- #1899 read 1 (codex-school)
+
+    def test_a_b_invocation_of_several_members_verifies_each(self):
+        """B2: one finish_run marker, SUMS and record for an invocation of two members; each row is verified against
+        its own side_files record."""
+        self.f.add_b_members(["batch_s1.npz", "batch_s2.npz"], 10, task="task-7")
+        self.f.write()
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(rep["C-COMPLETE"]["n_verified"], 5)
+
+    def test_an_a_shaped_bundle_relabelled_capture_fails(self):
+        """B2: the (A) layout under the (B) schema is not finish_run's output."""
+        (self.d / "a").mkdir()
+        a = Fixture(self.d / "a", "laterals", 2, "A")
+        out = self.f.root / "lat_E1_b-_j-"
+        shutil.rmtree(out)
+        shutil.copytree(a.root / "lat_E1_b-_j-", out)
+        marker = json.loads((out / data.DONE).read_text())
+        marker["schema"] = "ensemble-capture/1"
+        (out / data.DONE).write_text(json.dumps(marker))
+        rows = [dict(r) for r in self.f.rows]
+        rows[1].update({k: a.rows[1][k] for k in ("product", "product_sha256", "side", "side_sha256")})
+        rows[1].update(done=f"lat_E1_b-_j-/{data.DONE}", done_sha256=sha((out / data.DONE).read_bytes()))
+        self.f.write(rows=rows)
+        self.failed("not finish_run's")
+
+    def test_the_b_fixture_is_finish_runs_layout(self):
+        """The local copy of finish_run writes the bytes ens_capture.finish_run writes (binds once #1900 is on main)."""
+        if getattr(cap, "finish_run", None) is None:
+            self.skipTest("ens_capture.finish_run lands with #1900: this binds at the first head holding both")
+        outs = []
+        for k, fn in enumerate((cap.finish_run, finish_run_like)):
+            where = self.d / f"cmp{k}"
+            where.mkdir()
+            w = self.f.b_product(where, "cmp_s1.npz", 0)
+            fn(where, "RUN-x.json", {"node": "n", "side_files": [w], "complete": {"pass": True}}, True, ["cmp_s1.npz"])
+            outs.append({p.relative_to(where).as_posix(): p.read_bytes() for p in sorted(where.rglob("*")) if p.is_file()})
+        self.assertEqual(outs[0], outs[1])
+
+    def republish(self, edit):
+        """Member 1's (B) record edited by ``edit``, then its SUMS, marker and manifest row re-made to agree: a
+        self-consistent forgery, so only the record's content is wrong."""
+        out, stem = self.f.root / "lat_E1_b-_j-", "RUN-pvl_unfold-lat_E1_b-_j-"
+        rec = out / cap.SIDE_DIR / f"{stem}.json"
+        record = json.loads(rec.read_text())
+        edit(record)
+        common.write_json_atomic(rec, record)
+        marker = json.loads((out / f"{stem}.done").read_text())
+        marker["products"][f"{cap.SIDE_DIR}/{stem}.json"] = common.sha256_file(rec)
+        sums = out / f"{stem}.SHA256SUMS"
+        sums.write_text("".join(f"{d}  {n}\n" for n, d in sorted(marker["products"].items())))
+        marker["sha256sums_sha256"] = common.sha256_file(sums)
+        common.write_json_atomic(out / f"{stem}.done", marker)
+        rows = [dict(r) for r in self.f.rows]
+        rows[1]["done_sha256"] = sha((out / f"{stem}.done").read_bytes())
+        self.f.write(rows=rows)
+
+    def test_a_b_record_naming_its_member_twice_or_another_side_fails(self):
+        self.republish(lambda r: r["side_files"].append(dict(r["side_files"][0])))
+        self.failed("2 side_files records")
+        self.f.rows, self.f.roster_rows = [], []
+        shutil.rmtree(self.f.root)
+        self.f.root.mkdir()
+        for i in range(3):
+            self.f.add_member(f"lat_E{i}_b-_j-.npz", i)
+        self.f.write()
+        self.republish(lambda r: r["side_files"][0].update(side="other.union.npz"))
+        self.failed("the run record's side file")
+
+    def test_a_b_record_whose_complete_failed_fails(self):
+        self.republish(lambda r: r.update(complete={"pass": False}))
+        self.failed("complete() did not pass")
+
+    def test_a_b_record_without_the_members_entry_fails(self):
+        out = self.f.root / "lat_E1_b-_j-"
+        rec = out / cap.SIDE_DIR / "RUN-pvl_unfold-lat_E1_b-_j-.json"
+        record = json.loads(rec.read_text())
+        record["side_files"][0]["product_sha256"] = "f" * 64
+        for name in (rec, out / "RUN-pvl_unfold-lat_E1_b-_j-.SHA256SUMS", out / "RUN-pvl_unfold-lat_E1_b-_j-.done"):
+            name.unlink()
+        record.pop("verdict")
+        FINISH_RUN(out, rec.name, record, True, ["lat_E1_b-_j-.npz"])
+        rows = [dict(r) for r in self.f.rows]
+        rows[1]["done_sha256"] = sha((out / "RUN-pvl_unfold-lat_E1_b-_j-.done").read_bytes())
+        self.f.write(rows=rows)
+        self.failed("does not list the product")
 
 
 class FrozenRoster(unittest.TestCase):
