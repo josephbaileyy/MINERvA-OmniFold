@@ -309,7 +309,8 @@ def main(argv):
         "config_vs_production": {
             "how": "make_cfg from a fresh make_config_b2 (production constants, cov2d's 36 paths) on the same records; "
                    "local paths mapped back, every 64-hex string blanked; the multiset difference of leaf lines",
-            "differences": diffs, "undeclared_differences": declared,
+            "differences": sorted(re.sub(r"^(/protected\[\d+\]) = .*", r"\1 = <a protected path>", d) for d in diffs),
+            "undeclared_differences": declared,
             "committed_configs_predating_amendment_1": stale},
         "inputs_sha256": {str(p.relative_to(R)): sha(p) for p in (lat_omni, cv_omni, gen / "omni_v2.root", mc,
                                                                     gen / "cv.npz", lat, bkg, gen / "native_v2.npz")},
