@@ -272,19 +272,18 @@ laptop, after V2-F2D's step 5.
 
 ## 10. Rulings and records
 
-Read 2's packet carried each record below as an excerpt. **The director will commit one DECISION** binding this
-declaration at its sha and carrying R1, R2, R4 and his ruling on read 2 verbatim. §10 then cites that DECISION in place
-of the quoted messages.
+Read 2's packet carried each record below as an excerpt. **The director's rulings R1, R2 and R4, and his ruling on
+rev 4 (15:07Z), are recorded verbatim, with their transcript times, in `docs/orchestration/DECISION-20261209d-director-binds-covtoy-s-rev4.md`**, which binds
+this declaration at its sha.
 
 - **R1.** The director's ruling of 2026-12-09, item 3: "O3 means (S)". It gives the price Joseph chose on, (G) as
-  FIXABLE, and the readout's sentence. This is a cross-session message, quoted verbatim in read 2's packet, pending the
-  director's DECISION.
+  FIXABLE, and the readout's sentence. Recorded verbatim in DECISION-20261209d.
 - **R2.** The director's ruling on draft `c128906b`:
   - `minus2` is not graded;
   - the family level is its own 0.01;
   - the declaration read comes first, on codex-school, after the driver PR binds. That PR (#1912) merged as
     `8645f6a43` before read 1 started.
-  This is a cross-session message, quoted verbatim in read 2's packet, pending the director's DECISION.
+  Recorded verbatim in DECISION-20261209d.
 - **R3.** DECISION-20261209c: the pin-manifest schema rev 3 is bound (PR #1909, merge `7f34b244`). It binds the format
   only.
 - **R4.** The director's ruling on read 1:
@@ -294,7 +293,7 @@ of the quoted messages.
   - each BLOCKER closes with a STOP test and a killed mutant;
   - MAJOR 3's level is the union bound over the new families;
   - one last delta read is allowed.
-  This is a cross-session message, quoted verbatim in read 2's packet, pending the director's DECISION.
+  Recorded verbatim in DECISION-20261209d.
 - **R5.** `LL5D-AMENDMENT-A3-NEWPINS.md` §6 (C-RERUN, `:283-331`) and §9 (Before binding, `:351-370`).
 - **R6.** `tests/test_ll5d.py`'s `Seeds` census: the pattern at `:51`, and the tracked-file test at `:1032`.
 - **R7.** The class verifier: ENSEMBLE §7 item 6 (`:716`), and ens-build's PR #1918 (C-COMPLETE plus C-REPEAT, exit
@@ -302,5 +301,5 @@ of the quoted messages.
   then `4138a304`), not verified here.
 - **R8.** `s5p_input_dumps.py:150-180` (§9).
 
-**Left to the director:** the DECISION above. Read 2's residuals are answered in rev 4.1 (`DISPOSITIONS-rev4.md`,
+**Left to the director:** nothing. Read 2's residuals are answered in rev 4.1 (`DISPOSITIONS-rev4.md`,
 read 2). Under record R4, item 6, there is no further read.
