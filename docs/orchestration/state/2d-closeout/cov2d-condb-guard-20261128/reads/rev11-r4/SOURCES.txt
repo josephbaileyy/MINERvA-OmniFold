@@ -1,0 +1,4 @@
+Sources kept outside the repo (not committed: codex.log may echo tracked files):
+2ccd393f9455cfd35cb0b78c9eae314971492dcc015609274fe5f9704ced749e  ~/second-reads/guard-rev11-r4-20261209/codex.log
+035e49cca636c0c18072b5826f00feeb45986c9a22dfe5ef4200ccdef8d5845b  ~/second-reads/guard-rev11-r4-20261209/MANIFEST.sha256
+97c77e5ab17f782402b7e06747f9a15dfec9cbd77bca332d42f0bafb0ff851a5  ~/second-reads/guard-rev11-r4-20261209/agy/err.txt
