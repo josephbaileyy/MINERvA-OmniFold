@@ -633,7 +633,7 @@ class Driver(unittest.TestCase):
         self.assertIn("bytes differ", rep["endpoints"]["Muon_Energy_MINOS_1"]["error"])
         self.assertTrue(rep["endpoints"]["BeamAngleX_0"]["pass"])
         for env, e, needle in (({"FAKE_NONDET_PRODUCT": "BeamAngleY_0"}, "BeamAngleY_0", "check_rerun fails"),
-                               ({"FAKE_COLUMNS_LINK": "BeamAngleY_1"}, "BeamAngleY_1", "names a .tape path"),   # B2
+                               ({"FAKE_COLUMNS_LINK": "BeamAngleY_1"}, "BeamAngleY_1", "a symlink"),   # B2: the directory check, before listing
                                ({"FAKE_WRAP_NODE": "nid002"}, "BeamAngleX_0", "ANOTHER named node")):
             shutil.rmtree(self.d / "repeat")
             r = self.w.repeat(**env)
@@ -682,7 +682,7 @@ class Driver(unittest.TestCase):
         iv = json.loads((self.d / "main/main-run.json").read_text())["endpoints"]["MuonResolution_1"]["test_iv"]
         self.assertFalse(iv["pass"])
         self.assertEqual(list(iv["driver_bitwise"]), ["error"])           # same_bits never ran
-        self.assertIn("names a .tape path", iv["driver_bitwise"]["error"])
+        self.assertIn("a symlink", iv["driver_bitwise"]["error"])        # the directory check, before any listing
 
     def test_dump_outputs_are_regular_files_before_they_are_hashed(self):
         self.assertEqual(self.w.dump().returncode, 0)
@@ -854,7 +854,7 @@ class Driver(unittest.TestCase):
         with lookup_trap(lex) as touched, self.assertRaisesRegex(rl.Refused, "never looks up"):
             rl.preflight(table, a)
         self.assertEqual(touched, [])
-        self.assertEqual(rl.walk("t", str(stage / "missing" / ".." / "y"))[1], False)     # nothing past it exists
+        self.assertEqual(rl.walk("t", str(stage / "missing" / "y"))[1], False)     # nothing past it exists
 
     def test_login_reads_inside_the_checkouts_never_follow_a_link_into_cfs(self):
         """cov2d's MAJOR 2: a tracked (or staged) link inside either checkout, the --producer itself, and the --table,
@@ -988,6 +988,54 @@ class Driver(unittest.TestCase):
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("is not under its root", r.stderr)
         self.assertFalse((self.d / "repeat").exists())
+
+    def test_a_dotdot_component_is_refused_before_the_walk(self):
+        """cov2d's re-review of 5bd6270b, A, their fixture: stage/L -> ../PROT/sub and PROT/secret. The kernel opens
+        stage/L/../secret as PROT/secret; abspath spelled it stage/secret. Any '..' component is refused."""
+        prot = self.d / "PROT"
+        (prot / "sub").mkdir(parents=True)
+        (prot / "secret").write_text("secret")
+        stage = self.d / "stage2"
+        stage.mkdir()
+        (stage / "L").symlink_to("../PROT/sub")
+        tok = f"{stage}/L/../secret"
+        self.assertEqual(Path(tok).read_text(), "secret")           # what the kernel opens
+        for call in (lambda: rl.check_path("t", tok, [str(prot)]), lambda: rl.walk("t", tok),
+                     lambda: rl.check_path("t", f"--out={tok}", [str(prot)]), lambda: rl.checked("t", tok, [str(prot)]),
+                     lambda: rl.check_path("t", "/global/cfs/../../" + tok.lstrip("/"), [str(prot)], rl.CFS)):
+            with self.assertRaisesRegex(rl.Refused, "'..' component"):
+                call()
+
+    def test_a_pattern_s_directory_is_checked_before_it_is_listed(self):
+        """cov2d's re-review of 5bd6270b, B, their fixture: <E>/product/ensemble-columns is a link into a .tape
+        directory. Refused by the directory check, with no scandir or listdir of anything behind the link."""
+        from unittest import mock
+        e = self.d / "out" / "E"
+        (e / "product").mkdir(parents=True)
+        cols = self.d / "TAPE" / ".tape" / "cols"
+        cols.mkdir(parents=True)
+        (cols / "a.npz").write_bytes(b"x")
+        (e / "product" / "ensemble-columns").symlink_to("../../../TAPE/.tape/cols")
+        seen = []
+        real = {"scandir": os.scandir, "listdir": os.listdir}
+
+        def spy(name):
+            def f(path=".", *args, **kw):
+                seen.append(os.fspath(path))
+                return real[name](path, *args, **kw)
+            return f
+        d = rl.checked_dir("E", e, [])
+        with mock.patch("os.scandir", spy("scandir")), mock.patch("os.listdir", spy("listdir")), \
+                self.assertRaisesRegex(rl.Refused, "a symlink"):
+            rl.listed("E", d, "product/ensemble-columns/*.npz", [])
+        self.assertEqual([p for p in seen if "ensemble-columns" in p or ".tape" in p], [])
+        with self.assertRaisesRegex(rl.Refused, "must be literal"):
+            rl.listed("E", d, "prod*/x.npz", [])
+        (e / "product" / "p.npz").write_bytes(b"p")
+        (e / "product" / "sub").mkdir()
+        with mock.patch("os.scandir", spy("scandir")), mock.patch("os.listdir", spy("listdir")):
+            self.assertEqual(rl.listed("E", d, "product/*.npz", []), ["product/p.npz"])
+        self.assertTrue(any(p.rstrip("/").endswith("/product") for p in seen))    # the spy sees a real listing
 
     def test_waves_hold_at_most_four(self):
         d = self.d / "waves"

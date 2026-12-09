@@ -159,6 +159,19 @@ def under(path, prefixes):
     return any(v == p.rstrip("/") or v.startswith(p.rstrip("/") + "/") for p in prefixes)
 
 
+def no_dotdot(name, path):
+    """Refuse a ``..`` component (cov2d's re-review of 5bd6270b, A): abspath collapses it by spelling, but the kernel
+    resolves the links before it, so a spelled check would approve a path that is opened elsewhere. No token needs one."""
+    if ".." in Path(os.fspath(path)).parts:
+        raise Refused(f"{name}: {path} has a '..' component (refused: no path is checked by a spelling the kernel does not open)")
+
+
+def absolute(path):
+    """A relative path joined to the working directory, never collapsed (no abspath before the walk)."""
+    path = os.fspath(path)
+    return path if path.startswith("/") else os.path.join(os.getcwd(), path)
+
+
 def walk(name, path, lexical=(), follow_last=True):
     """The driver's one path resolution, used IN PLACE of realpath and resolve() (codex delta read, BLOCKER 1; cov2d's
     review of 34f8cf2d, BLOCKER): one component at a time, each spelling checked against ``lexical`` BEFORE it is
@@ -166,7 +179,8 @@ def walk(name, path, lexical=(), follow_last=True):
     that does not exist, the rest is walked by its spelling alone, with no lookup, and is still refused on a lexical
     spelling: realpath would step over the missing component and look up what follows it. With ``follow_last`` false,
     a link in the final position is refused. Returns (the walked path, whether every component exists)."""
-    todo, cur, hops, exists = list(Path(os.path.abspath(path)).parts[1:]), "/", 0, True
+    no_dotdot(name, path)
+    todo, cur, hops, exists = list(Path(absolute(path)).parts[1:]), "/", 0, True
     while todo:
         comp = todo.pop(0)
         if comp in ("", "."):
@@ -200,6 +214,7 @@ def fence_one(name, v, roots, lexical=(), follow_last=True):
     """The fence and the .tape rule for one path: on its spelling always, and on its walk when it is absolute and not
     spelled under ``lexical`` (a lexical path is checked by its spelling only: nothing on its filesystem is looked up,
     login x CFS). Returns (the walk, or None, whether it exists)."""
+    no_dotdot(name, v)
     real, exists = (walk(name, v, lexical, follow_last) if v.startswith("/") and not under(v, lexical)
                     else (None, False))
     if TAPE_COMPONENT.search(v) or (real and TAPE_COMPONENT.search(real)):
@@ -218,7 +233,7 @@ def check_path(name, path, roots, lexical=()):
 def checked(name, path, roots, lexical=()):
     """A file the driver is about to read: fenced on its spelling and its walk, no link in the final position, every
     component present, and the walked path a regular file. Returns (the walked path, its lstat)."""
-    path = os.path.abspath(os.fspath(path))
+    path = absolute(path)
     real, exists = fence_one(name, path, roots, lexical, follow_last=False)
     if real is None:
         raise Refused(f"{name}: {path} is spelled under CFS, which the login preflight never opens")
@@ -251,7 +266,7 @@ def read_input(name, path, roots, lexical=()):
 def checked_dir(name, path, roots, lexical=()):
     """A directory the driver lists: fenced on its spelling and its walk, itself not a link, and a directory. Returns
     the walked path, which is what the caller globs."""
-    path = os.path.abspath(os.fspath(path))
+    path = absolute(path)
     real, exists = fence_one(name, path, roots, lexical, follow_last=False)
     if real is None:
         raise Refused(f"{name}: {path} is spelled under CFS, which the login preflight never opens")
@@ -262,10 +277,17 @@ def checked_dir(name, path, roots, lexical=()):
     return Path(real)
 
 
-def listed(base, pattern):
-    """The non-directory names under ``base`` matching ``pattern``, links included: each is then opened only through
-    open_input, which refuses a link."""
-    return sorted(str(p.relative_to(base)) for p in base.glob(pattern) if not stat.S_ISDIR(os.lstat(p).st_mode))
+def listed(name, base, pattern, roots):
+    """The non-directory names under ``base`` matching ``pattern`` (cov2d's re-review of 5bd6270b, B): the pattern's
+    directory part is literal and passes checked_dir BEFORE anything in it is listed, so nothing is read from a
+    directory behind a link into a .tape or protected path; only the final component is globbed, inside the walked
+    directory. Links among the matches are kept: each is opened only through open_input, which refuses a link."""
+    dirpart, _, leaf = pattern.rpartition("/")
+    if not leaf or any(ch in dirpart for ch in "*?["):
+        raise Refused(f"{name}: {pattern}: the directory part must be literal")
+    d = checked_dir(name, base / dirpart, roots) if dirpart else base
+    return sorted(f"{dirpart}/{p.name}" if dirpart else p.name
+                  for p in d.glob(leaf) if not stat.S_ISDIR(os.lstat(p).st_mode))
 
 
 def made_sha(name, path, rc, roots):
@@ -321,7 +343,7 @@ def preflight(table, a):
         dump_argv(e, table, Path("/DUMPS"))          # the argv names exactly the pinned paths (checked by spelling)
     for path in (a.root, getattr(a, "dumps", None), getattr(a, "main_root", None)):
         if path is not None:
-            check_path("root", os.path.abspath(path), roots, lex)
+            check_path("root", absolute(path), roots, lex)
     cv = table["cv_npz"]
     _, st = checked("cv_npz", cv["path"], roots, lex)       # the walk's lstat: no link followed into CFS
     if (st.st_size, st.st_mtime_ns) != (cv["size"], cv["mtime_ns"]):
@@ -569,7 +591,7 @@ def test_iv(rec, npz, bkg, e, out, wrapper, roots):
     ref_path = Path(wrapper).resolve() / e["reference"]["path"]
     try:
         d = checked_dir(e["endpoint"], out, roots)
-        products = listed(d, e["repeat"]["products"][0])
+        products = listed(e["endpoint"], d, e["repeat"]["products"][0], roots)
         if len(products) != 1:
             raise Refused(f"{len(products)} products match {e['repeat']['products'][0]}, not one")
         if sha256_file("reference", ref_path, roots) != e["reference"]["sha256"]:
@@ -680,7 +702,7 @@ def c_repeat(table, main, rec, main_root, root, wrapper, roots):
             first, again = checked_dir(name, first, roots), checked_dir(name, again, roots)
             products = {}
             for pattern in spec["products"]:
-                p1, p2 = listed(first, pattern), listed(again, pattern)
+                p1, p2 = listed(name, first, pattern, roots), listed(name, again, pattern, roots)
                 if not p1 or p1 != p2:
                     raise Refused(f"{pattern}: product names differ or are absent ({p1} vs {p2})")
                 for rel in p1:                                        # through open_input (B2; MAJOR 3)
@@ -692,7 +714,7 @@ def c_repeat(table, main, rec, main_root, root, wrapper, roots):
             row["products"] = products
             bitwise = {}
             for pattern in spec["bitwise"]:
-                p1, p2 = listed(first, pattern), listed(again, pattern)
+                p1, p2 = listed(name, first, pattern, roots), listed(name, again, pattern, roots)
                 if not p1 or p1 != p2:
                     raise Refused(f"{pattern}: file names differ or are absent ({p1} vs {p2})")
                 for rel in p1:                                        # through open_input (B2; MAJOR 3)
