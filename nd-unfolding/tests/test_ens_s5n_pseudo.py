@@ -136,6 +136,28 @@ class Wrapper(unittest.TestCase):
         self.assertEqual(set(w.bootstrap_truth_key({k: 1 for k in w.BOOTSTRAP_TRUTH_FIELDS} | {"bootstrap_seed": 3})),
                          set(w.BOOTSTRAP_TRUTH_FIELDS))
 
+    def test_rerun_check_needs_exactly_the_manifests_products(self):
+        """A3 §6: exactly the manifest's products. All three present passes; one missing, one extra, or both fails."""
+        saved, remade = self.root / "rs", self.root / "rr"
+        for d in (saved, remade):
+            self.assertEqual(w.run(argv(d, "--pseudo-seeds", "5:7"), make_mods(), definition="135"), 0)
+        rows = [f"{p.name}\t{ec.sha256_file(p)}\n" for p in sorted(saved.glob("*.npz"))]
+        names = [r.split("\t")[0] for r in rows]
+        man = self.root / "m.tsv"
+        man.write_text("".join(rows))
+        res = w.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["n_checked"], res["member_set"]), (True, 3, {"missing": [], "extra": []}))
+        man.write_text("".join(rows[1:]))
+        res = w.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["n_checked"], res["member_set"]),
+                         (False, 2, {"missing": [], "extra": [names[0]]}))
+        man.write_text("".join(rows))
+        (remade / names[1]).unlink()
+        (remade / "nominal_a0_s99.npz").write_bytes(b"x")
+        res = w.rerun_check_dir(remade, saved, man)
+        self.assertEqual((res["pass"], res["member_set"]),
+                         (False, {"missing": [names[1]], "extra": ["nominal_a0_s99.npz"]}))
+
     def test_single_pseudo_seed_file(self):
         out = self.root / "d" / "one.npz"
         self.assertEqual(w.run(argv(out, "--pseudo-seed", "11"), make_mods(), definition="135"), 0)

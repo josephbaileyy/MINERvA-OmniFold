@@ -209,12 +209,18 @@ Two jobs × 1 GPU node × 1.5 h reserved = 3.0 GPU node-h. Expected: about 0.4 h
 This pilot ran at M=`ac0f44df22db415faf3125430ff83e29bc424ff1` (`../pilot-run-20261208/submit-20261209T004757Z/remote-commands.txt`) with
 `nd-unfolding/ensemble/ens_capture.py` `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f`, launcher `connect_pilot.sh` `9362c029cde20b9b70d0538744506ac7d22042f797ac19d216204047207983b5` and login
 `pilot_login.sh` `683a83f7e5dcfd5d1adc59fabb1e532663e18c6afc2208b0a6ba7c275f596907`. The director's decision (A) of 2026-12-09 (C-UNION (b) in `ens_capture.side()`, PR
-lane/ens-capture-union-b-20261209; with it, finding 4 of its read: a truth capture serves one product unless the
-writer declares a reuse key, which `ens_s5n_pseudo.py` does for `--bootstrap-seeds`) changes `ens_capture.py` to
-`cb7ba1c3cfc53ebcaaa30b6c78105a35996f7620f0b7911944e432e1659f3183` and `ens_s5n_pseudo.py` from `e1fcb022246bc59722f422371a47926b8aabfbc92c2023acf7e61798e9b0b52f` to
-`d8ec1cfe81263a3a9f9c0a4d19be9d43667d7902e2d69e85732ca30cc89e3649`, so this package's `fill_pins.py` was re-run (the director's ruling (i)).
-Only three lines changed: the `ens_capture.py` and `ens_s5n_pseudo.py` rows of `pilot_login.sh`'s bound heredoc and
-`connect_pilot.sh`'s `SL_SHA`. The launcher is now `b178779d74dd0ba82fcc90ddc2ea0bd38f75ec477979c1a0df71725fbaf17588`. The run's
+lane/ens-capture-union-b-20261209, with its read 1's fixes: the union controls on the side file as read back;
+a truth capture serves one product unless the writer declares a reuse key, which `ens_s5n_pseudo.py` does for
+`--bootstrap-seeds`; each wrapper's rerun-check needs exactly the manifest's products) changes four wrapper files:
+
+- `ens_capture.py`: `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f` -> `734398a1a141c066ce5de6d588c14718e30a9abb0ef8604ee207a736accaf07d`
+- `ens_s5n_pseudo.py`: `e1fcb022246bc59722f422371a47926b8aabfbc92c2023acf7e61798e9b0b52f` -> `172a0e39f31ad1fc6e589e391b0d3f9a59bcfc1db0657017e4cf4b6e419340cf`
+- `ens_s5p_nullexp.py`: `d410275575d25324ad5aaa2088c895213975c79205cb309b1906ee87e7756634` -> `be9153675dcb045c5091317ee92d3094e648551bbbc10584b920f27c9ef31535`
+- `ens_pvl_unfold.py`: `00f3ebd4ad88e53fbb488c4b6bb36b986a64b66d7f164f2822fe516ddd42399a` -> `37f41d3a71155abb23439ccd89085468534640ab1722fface66006bb58c4f746`
+
+So this package's `fill_pins.py` was re-run (the director's ruling (i)). The only lines that changed are those four
+rows of `pilot_login.sh`'s bound heredoc and `connect_pilot.sh`'s `SL_SHA`. The launcher is now
+`0f029d157d49cdfad5138488be0a96a9de508cd0648a1c9d22dee9f591507880`. The run's
 receipts keep the shas it ran with. A second submit of this package is refused anyway (its PW exists). Members 5-7
 (limitation-resolver's wrappers) are re-piloted on the new `ens_capture.py` by the sibling package
 `../repilot-lr-20261209/`.

@@ -63,3 +63,13 @@ Q7  a late link failure left a final-named side file.                           
 
 Re-pin: ens_capture.py (and, for 4, ens_s5n_pseudo.py) changed, so the pilot's fill_pins.py was re-run: three
 lines against the run's version (two bound rows, SL_SHA); the pilot README's shas were replaced by computed values.
+
+The director's check (2026-12-09, after tier3-design's A3 §9 item 1 on ens_ll5d_b.rerun_check_dir): do the other
+three wrappers' rerun-check paths pass on any non-empty subset of the manifest?                     YES, FIXED
+   ens_pvl_unfold.py:115-127, ens_s5p_nullexp.py:122-134, ens_s5n_pseudo.py:178-190 (at 651d8e35) each skipped a
+   remade product the manifest does not name and passed on `ok and rows`. Their own sha is in the m5-m7 side
+   files, so the fix is in (A). ens_capture.rerun_member_set gives the names in both and {missing, extra};
+   each wrapper's rerun-check passes only when both are empty, and records member_set. Tests: s5p_nullexp's and
+   s5n_pseudo's test_rerun_check_needs_exactly_the_manifests_products (one missing, one extra, both), pvl's
+   test_rerun_check_moved_ratio (an extra, a missing). Mutants U29-U33. ens_ll5d_b.rerun_check_dir has the
+   same flaw; it is fixed in the ll5d_b launch PR (the director's ruling: its sha is in no m5-m7 side file).

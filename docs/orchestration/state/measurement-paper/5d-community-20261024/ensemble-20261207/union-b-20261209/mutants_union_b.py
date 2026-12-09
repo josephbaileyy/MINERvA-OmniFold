@@ -8,7 +8,7 @@ sha-pinned ``nd-unfolding/ess_e/ess_capture.py`` at import. The earlier runner's
 has none of them, so its baseline cannot pass any more. Here the copy is
 ``<tmp>/nd-unfolding/{ensemble,evw5d,ess_e,tests}``. Each mutant is one exact substitution in a fresh copy; the seven wrapper
 test files run in it (LR_REPO points test_ens_ll5d_lat's grader extraction at this checkout). The unmutated copy runs
-first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U28.
+first (BASELINE) and must pass. The old mutants keep their numbers (M01-M95); the new ones are U01-U33.
 
 M04's text (``if dest.exists():`` then ``tmp.unlink()``) is gone: the existence check now sits inside the readback
 ``try``, whose ``except`` removes the partial. M04 is applied to the same check in its new place (``M04_NOW``).
@@ -40,6 +40,8 @@ _spec.loader.exec_module(_old)
 OLD, DECLARED, TESTS = list(_old.M), _old.DECLARED, _old.TESTS
 C = "ensemble/ens_capture.py"
 S5N = "ensemble/ens_s5n_pseudo.py"
+SET_PASS = """ and not member_set["missing"]
+                                                     and not member_set["extra"]),"""
 M04_NOW = (C, "            if dest.exists():\n                raise ec.Refused",
            "            if False:\n                raise ec.Refused")
 assert OLD[3][1] == "        if dest.exists():\n            tmp.unlink()", OLD[3]
@@ -87,7 +89,11 @@ NEW = [
     (S5N, "truth_reuse_key=bootstrap_truth_key if a.bootstrap_seeds is not None else None",
           "truth_reuse_key=None"),                                                         # U27 bootstraps undeclared
     (S5N, '"permute_seed", "pseudo_seed",', '"permute_seed",'),                            # U28 key misses the seed
-]
+    # the director's check: rerun-check passes only on exactly the manifest's products (A3 §6)
+    (C, '"extra": sorted(have - set(want))}', '"extra": []}'),                               # U29 extras ignored
+    (C, '{"missing": sorted(set(want) - have),', '{"missing": [],'),                       # U30 missing ignored
+] + [(f, SET_PASS, "),") for f in ("ensemble/ens_s5n_pseudo.py", "ensemble/ens_s5p_nullexp.py",
+                                     "ensemble/ens_pvl_unfold.py")]               # U31-U33 the set ignored per wrapper
 
 
 def run_all(root):

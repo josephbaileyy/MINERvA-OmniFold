@@ -629,6 +629,14 @@ def _hex64(x) -> bool:
     return isinstance(x, str) and len(x) == 64 and all(c in "0123456789abcdef" for c in x)
 
 
+def rerun_member_set(remade: Path, want: dict, pattern: str = "*.npz") -> tuple[list[str], dict]:
+    """The remade directory's products against the manifest's names (A3 rev 4.1 §6: each output directory holds
+    exactly the roster's products, none missing, none extra). Returns (the names in both, sorted;
+    {"missing": [...], "extra": [...]}); a rerun-check passes only when both lists are empty."""
+    have = {p.name for p in Path(remade).glob(pattern)}
+    return sorted(have & set(want)), {"missing": sorted(set(want) - have), "extra": sorted(have - set(want))}
+
+
 def rerun_check(remade: Path, saved: Path, saved_sha256: str, path_fields=(), *, per_run_symmetric: bool = False,
                 pins_pair: tuple[str, str] | None = None, relocation_verdict: str | None = None) -> dict:
     """C-RERUN for one product: the saved reference's bytes must hash to the manifest's sha256 first; then
