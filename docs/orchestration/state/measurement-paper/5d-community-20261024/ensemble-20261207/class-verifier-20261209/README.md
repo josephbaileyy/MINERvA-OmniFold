@@ -182,7 +182,8 @@ open after the first sees other bytes. Mutant: V52.
   vector, keeps its C-LINK identity: `product_identity_sha256` takes each array through `np.ascontiguousarray`,
   which makes a 0-d array shape `(1,)` before its shape is hashed (measured: the two identities are equal). The 0-d
   guard sees only the presented product. Changing `ensemble_common`'s identity would re-identify every product already recorded.
-  No ensemble writer writes a 0-d non-meta array, and the verifier refuses one in any presented product.
+  The verifier refuses a 0-d non-meta array in any presented product; whether a writer's saved original ever
+  held one is not checked here.
 - **Q3, (A) compatibility.** The (A) fixture publishes through the real `publish_verdict` with a record it
   constructs. The production record's fields are checked by name, and the first pilot's real outputs remain the
   byte-level test.
