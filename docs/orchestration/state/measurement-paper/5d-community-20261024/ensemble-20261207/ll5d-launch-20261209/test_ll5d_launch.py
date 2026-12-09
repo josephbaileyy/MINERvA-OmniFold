@@ -86,18 +86,29 @@ class PilotPartGate(unittest.TestCase):
         """A fully bound plan set with a null ll5d_pilot_part refuses, for rerun as well as new."""
         basis = put(self.w, "basis.txt", b"basis\n")
         sset = {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "run_tag": "t", "basis": basis}
+                "reservation_node_h": 100.0, "first_time_limit": "00:30:00", "scratch_need_kib": 1, "run_tag": "t",
+                "basis": basis}
         table = {"members": [{"name": "x", "set": "rerun"}, {"name": "y", "set": "new"}],
                  "sources": {"a3": {"sha256": OLD}, "a2": {"sha256": OLD}}, "pins_pair": {"new": NEW},
                  "manifest_new_sha256": NEW}
         for which in ("rerun", "new"):
-            plan = {"sets": {which: sset}, "gates": {"ll5d_pilot_part": None, "a3_binding": None}}
+            plan = {"sets": {which: sset}, "gates": dict.fromkeys(rl.PLAN_GATES)}
             with self.subTest(which=which), self.assertRaisesRegex(rl.Refused, "UNBOUND: gate ll5d_pilot_part"):
-                rl.check_plan(plan, which, table, {"sha256": OLD}, self.w)
+                rl.check_plan(plan, which, table, {"sha256": OLD}, self.w, None)
+
+    def test_a_plan_with_other_gates_refuses(self):
+        """A plan that still carries a debug_run gate (or lacks one of its gates) refuses before anything is read:
+        the debug receipt is --debug-receipt, never a plan field (the director, 2026-12-09)."""
+        sset = {"members_per_task": 1}
+        for gates in ({**dict.fromkeys(rl.PLAN_GATES), "debug_run": {"rerun": None, "new": None}},
+                      dict.fromkeys(rl.PLAN_GATES - {"a2_binding"}), {}):
+            with self.subTest(gates=sorted(gates)), self.assertRaisesRegex(rl.Refused, "the plan's gates are"):
+                rl.check_plan({"sets": {"rerun": sset}, "gates": gates}, "rerun", {}, {"sha256": OLD}, self.w, None)
 
     def test_the_committed_plan_is_unbound(self):
         plan = json.loads((HERE / "plan.json").read_text())
         self.assertEqual(plan["gates"]["ll5d_pilot_part"], {"main_record": None, "c_repeat": None, "attempts": None})
+        self.assertEqual(set(plan["gates"]), rl.PLAN_GATES)
 
 
 # -------------------------------------------------------------------------------------- the relocation verdict
@@ -327,7 +338,7 @@ class DebugPass(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.t = Path(self.tmp.name)
+        self.t = Path(self.tmp.name).resolve()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -378,11 +389,14 @@ class DebugPass(unittest.TestCase):
     def test_plan_on_debug_and_no_plan_elsewhere_are_usage_errors(self):
         base = ["--set", "rerun", "--pw", str(self.t), "--wrapper", str(self.t), "--producer", str(self.t),
                 "--refs", str(self.t), "--table", "t:" + "a" * 64]
-        with self.assertRaises(SystemExit):
-            rl.parse(["--pass", "debug", "--plan", "p:" + "a" * 64, *base])
-        with self.assertRaises(SystemExit):
-            rl.parse(["--pass", "preflight", *base])
+        plan, rec = ["--plan", "p:" + "a" * 64], ["--debug-receipt", "/r:" + "a" * 64]
+        for bad in (["--pass", "debug", *plan, *base], ["--pass", "debug", *rec, *base],
+                    ["--pass", "preflight", *base], ["--pass", "preflight", *plan, *base],
+                    ["--pass", "first", *rec, *base]):
+            with self.subTest(argv=bad[:4]), self.assertRaises(SystemExit):
+                rl.parse(bad)
         self.assertEqual(rl.parse(["--pass", "debug", *base]).plan, None)
+        self.assertEqual(rl.parse(["--pass", "preflight", *plan, *rec, *base]).debug_receipt, "/r:" + "a" * 64)
 
     # --- the members and their verdict
     def test_one_member_per_role_in_table_order(self):
@@ -457,8 +471,11 @@ class DebugPass(unittest.TestCase):
                "attempts": {"a": {"role": "stat", "rc": 0, "verdict": "PASS"},
                             "c": {"role": "toy", "rc": 0, "verdict": "PASS"}}}
         doc.update(over)
-        self.n = getattr(self, "n", 0) + 1                # one file per receipt: a shared file would leave every
-        return put(self.t, f"debug-run-{self.n}.json", json.dumps(doc).encode())   # earlier pin stale
+        self.n = getattr(self, "n", 0) + 1                # one debug PW per receipt: a shared file would leave every
+        d = self.pw(f"ensemble-debug-r{self.n}")          # earlier spec stale
+        raw = json.dumps(doc).encode()
+        put(d, "debug/debug-run.json", raw)
+        return f"{d}/debug/debug-run.json:{sha(raw)}"
 
     def assert_refused_for(self, ref, check):
         """Refused for THIS check (the message lists the failed checks), not for a stale pin or another reason."""
@@ -476,7 +493,7 @@ class DebugPass(unittest.TestCase):
         self.assertTrue(self.gate(self.receipt())["pass"])
 
     def test_the_gate_refuses_every_other_receipt(self):
-        with self.assertRaisesRegex(rl.Refused, "UNBOUND"):
+        with self.assertRaisesRegex(rl.Refused, "UNBOUND: --debug-receipt"):
             self.gate(None)
         bad = {"table": self.receipt(table={"sha256": "u" * 64}),
                "producer": self.receipt(producer_commit="q" * 40),
@@ -502,15 +519,61 @@ class DebugPass(unittest.TestCase):
                 mock.patch.object(rl, "class_gate", lambda *a: {"pass": True}), \
                 mock.patch.object(rl, "debug_gate", lambda ref, *a: seen.append(ref) or {"pass": True}):
             sets = {k: {"members_per_task": 1, "time_limit": "01:00:00", "array_max_concurrent": 1,
-                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "run_tag": "x",
+                        "reservation_node_h": 9, "first_time_limit": "00:10:00", "scratch_need_kib": 1, "run_tag": "x",
                         "basis": {"path": "b", "sha256": "a" * 64}} for k in ("rerun", "new")}
-            plan = {"sets": sets, "gates": {"debug_run": {"rerun": "R", "new": "N"}}}
+            plan = {"sets": sets, "gates": dict.fromkeys(rl.PLAN_GATES)}
             table = {"sources": {"a3": {"sha256": "x"}, "a2": {"sha256": "y"}}, "pins_pair": {"new": "n"},
                      "manifest_new_sha256": "m"}
             for which, want in (("rerun", "R"), ("new", "N")):
-                out = rl.check_plan(plan, which, table, {"sha256": "t"}, self.t)
+                out = rl.check_plan(plan, which, table, {"sha256": "t"}, self.t, want)
                 self.assertEqual(out["gates"]["debug_run"], {"pass": True})
         self.assertEqual(seen, ["R", "N"])
+
+    def test_gates_passes_the_argument_to_check_plan(self):
+        """gates() hands check_plan the --debug-receipt argument (not a plan field) on a production pass."""
+        seen = []
+        a = SimpleNamespace(table="T", plan="P", which="main", set="rerun", wrapper=self.t, producer=self.t,
+                            refs=self.t, python=sys.executable, debug_receipt="SPEC")
+        with mock.patch.object(rl, "load_named", lambda spec, schema: ({"members": []}, {"sha256": "t"})), \
+                mock.patch.object(rl, "check_sources", lambda *x: None), \
+                mock.patch.object(rl, "check_producer", lambda *x: None), \
+                mock.patch.object(rl, "check_reads", lambda *x: 0), \
+                mock.patch.object(rl, "relocation", lambda *x: "PASS"), \
+                mock.patch.object(rl, "check_plan", lambda *x: seen.append(x[-1]) or {}):
+            rl.gates(a, self.t / "r.json")
+        self.assertEqual(seen, ["SPEC"])
+
+    def test_the_receipt_must_be_debug_run_json_of_a_debug_pw(self):
+        """The director's addition (2026-12-09): a receipt whose path, after symlinks, is not
+        <debug PW>/debug/debug-run.json refuses, whatever its content."""
+        good = self.receipt()
+        path, digest = good.rsplit(":", 1)
+        raw = Path(path).read_bytes()
+        homes = {"no marker": self.pw("ensemble-debug-nomark", marker=False),
+                 "a production name": self.pw("ensemble-ll5d-prod"),
+                 "a wrong marker": self.pw("ensemble-debug-badmark", schema="other/1")}
+        for what, d in homes.items():
+            put(d, "debug/debug-run.json", raw)
+            with self.subTest(what=what), self.assertRaisesRegex(rl.Refused, "is not debug/debug-run.json of a debug PW"):
+                self.gate(f"{d}/debug/debug-run.json:{digest}")
+        ok_pw = Path(path).parent.parent
+        for what, rel in (("another file name", "debug/receipt.json"), ("not under debug/", "debug-run.json"),
+                          ("a deeper debug/", "x/debug/debug-run.json")):
+            put(ok_pw, rel, raw)
+            with self.subTest(what=what), self.assertRaisesRegex(rl.Refused, "is not debug/debug-run.json of a debug PW"):
+                self.gate(f"{ok_pw}/{rel}:{digest}")
+        link = self.t / "elsewhere" / "debug" / "debug-run.json"   # a link INTO a debug PW passes (resolved)...
+        link.parent.mkdir(parents=True)
+        link.symlink_to(path)
+        self.assertTrue(self.gate(f"{link}:{digest}")["pass"])
+        out = self.pw("ensemble-debug-linkout")                     # ...a link OUT of one refuses
+        (out / "debug").mkdir()
+        (out / "debug" / "debug-run.json").symlink_to(homes["no marker"] / "debug" / "debug-run.json")
+        with self.assertRaisesRegex(rl.Refused, "is not debug/debug-run.json of a debug PW"):
+            self.gate(f"{out}/debug/debug-run.json:{digest}")
+        for bad in (f"debug/debug-run.json:{digest}", path, f"{path}:{digest[:-1]}"):
+            with self.subTest(spec=bad[-20:]), self.assertRaisesRegex(rl.Refused, "expected ABSOLUTE-PATH:SHA256"):
+                self.gate(bad)
 
     def test_deploy_head_needs_a_clean_git_checkout(self):
         import subprocess
@@ -531,11 +594,12 @@ class DebugPass(unittest.TestCase):
             rl.deploy_head(g)
 
     def test_a_changed_receipt_file_is_refused(self):
-        ref = self.receipt()
-        f = self.t / ref["path"]
+        """The director's addition: the file on pscratch re-hashed; any mismatch with the GO's sha refuses."""
+        spec = self.receipt()
+        f = Path(spec.rsplit(":", 1)[0])
         f.write_text(f.read_text() + " ")
-        with self.assertRaises(rl.Refused):
-            self.gate(ref)
+        with self.assertRaisesRegex(rl.Refused, "re-hashes to"):
+            self.gate(spec)
 
 
 if __name__ == "__main__":

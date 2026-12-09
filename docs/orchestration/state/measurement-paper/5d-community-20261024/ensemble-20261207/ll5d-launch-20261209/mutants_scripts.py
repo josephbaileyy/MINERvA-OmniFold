@@ -1,0 +1,84 @@
+"""Mutants of the ll5d_b package's shell side and reference fetcher, run on a COPY: argv[1] = the copy's
+ll5d-launch-20261209 dir inside a detached checkout of the commit (the login test regenerates the class table from
+that checkout's git history; never the live tree). Baseline: test_ll5d_scripts.py passes on the copy. Each mutant is
+an exact one-occurrence substitution in one file, and it counts as killed only if the test CLASS meant for it fails
+(not the pins check, which every changed byte of a pinned script trips)."""
+import subprocess
+import sys
+from pathlib import Path
+
+D = Path(sys.argv[1])
+MUTANTS = {
+ # the job script (JobScript)
+ "J-switch-not-refused": ("sbatch_ll5d.sh", '[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job\'s environment',
+                          'true || stop "ENS_DRY_RUN is set in the job\'s environment', "JobScript"),
+ "J-switch-after-setup-not-refused": ("sbatch_ll5d.sh", '[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after',
+                                      'true || stop "ENS_DRY_RUN is set after', "JobScript"),
+ "J-debug-in-any-pw": ("sbatch_ll5d.sh", '|| stop "the debug pass runs only in an ensemble-debug-*', '|| true "', "JobScript"),
+ "J-production-in-debug-pw": ("sbatch_ll5d.sh", '; } && stop "$PW is a debug PW', '; } && true "', "JobScript"),
+ "J-debug-gets-plan": ("sbatch_ll5d.sh", '[ "$PASS" = debug ] || A+=(--plan', 'A+=(--plan', "JobScript"),
+ "J-exclude-whole-array": ("sbatch_ll5d.sh", 'scontrol update JobId="${REPEAT}_${SLURM_ARRAY_TASK_ID}"',
+                           'scontrol update JobId="${REPEAT}"', "JobScript"),
+ "J-bound-unchecked": ("sbatch_ll5d.sh", '|| stop "bound blobs differ"', '|| true', "JobScript"),
+ "J-debug-argc-loose": ("sbatch_ll5d.sh", 'debug) [ "$#" -eq 5 ] ||', 'debug) [ "$#" -ge 5 ] ||', "JobScript"),
+ # the login (Login)
+ "L-switch-not-refused": ("ll5d_login.sh", '[ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN', 'true || { echo "STOP ENS_DRY_RUN', "Login"),
+ "L-debug-tl-unbounded": ("ll5d_login.sh", "a[1]*3600 + a[2]*60 + a[3] <= 1800", "a[1]*3600 + a[2]*60 + a[3] <= 99999", "Login"),
+ "L-debug-under-regular": ("ll5d_login.sh", '-q debug -t "$TL"', '-q regular -t "$TL"', "Login"),
+ "L-table-sums-unchecked": ("ll5d_login.sh", '|| stop "the regenerated tables are not tables/SHA256SUMS"', '|| true', "Login"),
+ "L-receipt-any-pw": ("ll5d_login.sh", "[[ $RECEIPT =~ ^$P/ensemble-debug-ll5d-$SET-",
+                      "[[ $RECEIPT =~ ^$P/ensemble-(debug-)?ll5d-[a-z]+-", "Login"),
+ "L-no-start-estimate": ("ll5d_login.sh", 'sqs=$(squeue -j "$dbg" --start', 'sqs=$(echo "$dbg"', "Login"),
+ "L-preflight-ignored": ("ll5d_login.sh", '|| { echo "$pf"; stop "the preflight"; }', '|| true', "Login"),
+ "L-repeat-afterany": ("ll5d_login.sh", '--dependency="aftercorr:$main"', '--dependency="afterany:$main"', "Login"),
+ "L-main-not-cancelled": ("ll5d_login.sh", 'JOBS+=("$main")', ':', "Login"),
+ "L-no-debug-marker": ("ll5d_login.sh", '> "$PW/ENS-DEBUG-PW.json"', '> "$PW/ENS-DEBUG-PW.txt"', "Login"),
+ "L-receipt-not-to-preflight": ("ll5d_login.sh", '--plan "$PLAN" --debug-receipt "$RECEIPT") ||', '--plan "$PLAN") ||', "Login"),
+ "L-plan-values-unchecked": ("ll5d_login.sh", "assert all(isinstance(d[k], int)", "assert True or all(isinstance(d[k], int)", "Login"),
+ "L-cov2d-unchecked": ("ll5d_login.sh", '[ -z "$cv" ] || stop "a cov2d job is unended', 'true || stop "a cov2d job is unended', "Login"),
+ # the launcher (Launcher)
+ "C-receipt-any-set": ("connect_ll5d.sh", '^$PS/ensemble-debug-ll5d-$SET-', '^$PS/ensemble-debug-ll5d-[a-z]+-', "Launcher"),
+ "C-fetch-any-name": ("connect_ll5d.sh", '[[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]]',
+                      '[[ "$PWN" =~ ^.+$ ]]', "Launcher"),
+ "C-blinding-no-rows": ("connect_ll5d.sh", 'on && index($2, "/ensemble-20261207/ll5d-launch-20261209/")',
+                        'on && index($2, "/nothing/")', "Launcher"),
+ # the fetch (Fetch)
+ "F-deploy-listed": ("ll5d_fetch.sh", '-path "$PW/deploy" -prune -o ', '', "Fetch"),
+ "F-any-name": ("ll5d_fetch.sh", "[[ $2 =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]]", "[[ $2 =~ ^.+$ ]]", "Fetch"),
+ # the reference fetcher (Refs)
+ "R-digest-unchecked": ("ll5d_refs.py", 'if h.hexdigest() != ref["sha256"] or', 'if False and', "Refs"),
+ "R-size-unchecked": ("ll5d_refs.py", 'info.size != ref["bytes"]', 'False', "Refs"),
+ "R-ref-dir-unchecked": ("ll5d_refs.py", 'if not name.startswith(table["ref_dir"].rstrip("/") + "/"):', 'if False:', "Refs"),
+ "R-no-code-refs": ("ll5d_refs.py", 'paths = {m["code_reference"] for m in members}', 'paths = set()', "Refs"),
+ "R-dup-bytes-unchecked": ("ll5d_refs.py", 'if prev and (prev["sha256"], prev["bytes"], prev["hpss_tar"]) != (ref["sha256"], ref["bytes"], ref["hpss_tar"]):',
+                           'if False:', "Refs"),
+ # the pins (Pins)
+ "P-setup-unbound": ("fill_ll5d_pins.py", '"nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]', '"nd-unfolding/evw5d/evw5d.py"]', "Pins"),
+}
+
+
+def run(cls=None):
+    return subprocess.run([sys.executable, "-B", "test_ll5d_scripts.py", *([cls] if cls else [])], cwd=D,
+                          capture_output=True, text=True, timeout=1800)
+
+
+base = run()
+if base.returncode:
+    sys.exit("BASELINE FAILS on the copy: no mutant is meaningful\n" + base.stdout[-2000:] + base.stderr[-2000:])
+out = ["BASELINE PASS"]
+for name, (fname, old, new, cls) in MUTANTS.items():
+    f = D / fname
+    orig = f.read_text()
+    n = orig.count(old)
+    if n != 1:
+        out.append(f"INVALID {name}: pattern occurs {n} times in {fname}")
+        continue
+    try:
+        f.write_text(orig.replace(old, new))
+        r = run(cls)
+    finally:
+        f.write_text(orig)
+    fails = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL:", "ERROR:"))]
+    out.append(f"{'KILLED' if r.returncode else 'SURVIVED'} {name} [{fname}, {cls}]: " + (fails[0] if fails else "tests passed"))
+print("\n".join(out))
+print(f"killed {sum(l.startswith('KILLED') for l in out)} of {len(MUTANTS)}")

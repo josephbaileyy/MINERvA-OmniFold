@@ -2,8 +2,8 @@
 
 The `ll5d_b` class of ENSEMBLE (B) is 1,662 reruns of LL5D products (C-RERUN against their tape references) plus
 A2's 3,900 new stat ids (51–2000). This directory holds the class table's generator, the job driver, its member
-step, the bound plan and the tests. **It authorizes no run.** Each set runs under its own login package and GO, and
-that login is not written yet (see "Still owed").
+step, the bound plan, the job script, the login, the fetch, the laptop launcher and the tests. **It authorizes no
+run.** Each set runs under its own GOs (the smoke, then the submit; see "The launch sequence").
 
 ## Files
 
@@ -15,8 +15,16 @@ that login is not written yet (see "Still owed").
 | `run_ll5d_launch.py` | the job driver: passes `preflight`, `first`, `main`, `repeat`, `debug`; every gate in code |
 | `ll5d_step.py` | one member step: `cv.npz` re-hashed, then exec of `ens_ll5d_b.py run` |
 | `plan.json` | the bound plan: every null is an UNBOUND parameter or gate, and the driver refuses while one is null |
-| `test_ll5d_launch.py` | the driver's gates on its run path (31 tests) |
+| `sbatch_ll5d.sh` | the job script, ONE for every pass (`debug`, `first`, `main`, `repeat`); refuses `ENS_DRY_RUN` in its environment |
+| `ll5d_login.sh` | the login step: `<M> debug <set>` (the smoke) or `<M> submit <set> <receipt>` (the arrays) |
+| `ll5d_refs.py` | the set's tape references (`hsi get` + Python tarfile), each by size and sha256 |
+| `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz) |
+| `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
+| `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
+| `test_ll5d_launch.py` | the driver's gates on its run path (34 tests) |
+| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (30 tests) |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
+| `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
 
 ## The class table is regenerated, not committed
 
@@ -71,45 +79,81 @@ real argv on real inputs, and record rc 0 in a receipt.
   1. Production never sees it. Every other pass refuses `ENS_DRY_RUN` in its environment (any value) and refuses a
      debug PW.
   2. The stop's code is in the wrappers, which are in C-SAMECODE (ens-build's PR).
-  3. `check_plan` requires the plan's `debug_run.<set>`: a committed, pinned receipt that is a PASS of THIS set on
-     THIS table, producer commit, code digests and deploy merge commit, covering every role.
+  3. The submit GO names a committed receipt (the director's wording, 2026-12-09). Every production pass takes it
+     as `--debug-receipt <debug PW>/debug/debug-run.json:<sha256>`. It must be a PASS of THIS set on THIS table,
+     producer commit, code digests and deploy merge commit, covering every role. The driver refuses a path that is
+     not, after symlinks, `debug/debug-run.json` of a debug PW, and a file that does not re-hash to the sha.
 - **The deploy merge commit:** every record carries `deploy_commit`, the wrapper checkout's HEAD, and `deploy_head`
   refuses a checkout with a tracked change. The gate requires the receipt's commit to equal the submit's. This is
   the declaration's "at the SAME merge commit as the submit" (revision 4.6, §6).
-- Mutants (`mutants-debug.txt`): 19 of 19 killed after a passing baseline, each by the test meant for it.
+- **Why the receipt is an argument, not a plan field.** The plan is fixed at the merge commit M, and the smoke
+  must run at that same M (§6). So its receipt cannot be committed into M. It is committed afterward, on main, and
+  the submit GO names its sha. The director ruled this on 2026-12-09, and the plan has no `debug_run` gate:
+  `check_plan` refuses a plan whose gates are not exactly `ll5d_pilot_part`, `a3_binding`, `a2_binding`,
+  `rerun_class_pass`.
+- Mutants (`mutants-debug.txt`): all killed after a passing baseline, each by the test meant for it.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the
 table step and one member per wrapper kind, with a time limit of at most 30 min, in a fresh namespace, at the SAME
 merge commit as the submit". For this package:
-- **The real sbatch script:** the production job script takes the pass as an argument. The smoke submits the SAME
-  script bytes under the debug QOS with `--pass debug`, so no second script exists to drift. This is still owed,
-  with the login.
+- **The real sbatch script:** `sbatch_ll5d.sh` takes the pass as an argument. The smoke submits the SAME script
+  bytes (the bound blob) under the debug QOS, with pass `debug`. No second script exists to drift.
 - **The real argv:** each smoke member's argv is built by `step_cmd`, the function `main` uses, and its sha256 is in
   the receipt.
 - **The table step:** ll5d_b has no kinematics table step. Its analogs are the class table's regeneration at the
   login, checked against `tables/SHA256SUMS`, and the gates every pass runs: sources, pins pair, producer clone,
   fence, receipted reads and A3's relocation verdict. The smoke runs both. The `first` pass (A3 §5) is read-only
-  and runs before the array in production. Whether the smoke must also run it is the director's call; the default
-  is no.
+  and runs before the array in production. The smoke does not run it (the director, 2026-12-09).
 - **One member per wrapper kind:** stricter here: one member per ROLE of the set.
-- **Fresh namespace:** a new `ensemble-debug-*` PW. The pass refuses an existing `debug/` directory.
+- **The time limit:** `DEBUG_TL=00:30:00`. The login refuses a value above 30 min before it submits.
+- **Fresh namespace:** each login makes a new PW named by its UTC second, `ensemble-debug-ll5d-<set>-<UTC>`. It
+  reserves the PW by exclusive mkdir and writes `ENS-DEBUG-PW.json`. The pass refuses an existing `debug/` directory.
+- **The SAME merge commit:** both logins take M. The driver checks the receipt's `deploy_commit` against the
+  submit's clean HEAD.
+
+## The launch sequence (per set)
+
+1. The package merges at M. The plan's fields and gates are filled and committed BEFORE M.
+2. **Smoke GO** (the launcher's sha, mode `debug`, M, set): `connect_ll5d.sh <sha> <token> debug <M> <set>`.
+   - The login: no `ensll5d` job queued, and no cov2d job unended.
+   - A fresh debug PW, then a clone at M with the bound blobs checked.
+   - The producer worktree, then the class table regenerated and checked against `tables/SHA256SUMS`.
+   - iris (0.5 node-h at most half the balance) and lfs (20 GiB).
+   - The set's references.
+   - ONE job under `-q debug -t 00:30:00`, then `squeue --start`.
+3. Commit the OUT unread. Then `fetch <PW name>` and commit that OUT unread too.
+4. The receipt `debug/debug-run.json` is in the fetch's OUT, with its sha256. It lands on main.
+5. **Submit GO** (mode `submit`, the SAME M, set, and `<debug PW>/debug/debug-run.json:<sha256>`).
+   - The login repeats step 2's checks, in a fresh production PW.
+   - Then the PREFLIGHT (every gate, the plan and the receipt). It prints the plan's tasks, limits, concurrency,
+     reservation and scratch need.
+   - iris on the plan's reservation, lfs on the plan's `scratch_need_kib`, then the references.
+   - The `first` job is submitted HELD. The `main` array follows it (afterok) and the `repeat` array follows the
+     main array element by element (aftercorr). Both arrays use `--kill-on-invalid-dep=yes`.
+   - Every id is written at once, every TimeLimit is read back, then the first job is released and `squeue --start`
+     runs.
+6. A status check at the start plus 10 minutes (§6).
+
+Not exercised before production: the smoke runs ONE job, so the array path is tested only with fakes. That covers
+the array spec, the `aftercorr` dependency, and the per-element `ExcNodeList` update on `<repeat>_<K>`. If an update
+fails, the driver refuses a witness on the main element's node (a STOP, never a false PASS).
 
 ## Commands
 
     python3 -B test_ll5d_launch.py
+    python3 -B test_ll5d_scripts.py                      # the login test regenerates the table (about 10 s)
+    python3 -B fill_ll5d_pins.py --check                 # after any change to a bound file, the login or the fetch
     python3 -B mutants_debug.py <a COPY of this directory, beside a copy of ../pilot-20261208> > mutants-debug.txt
+    python3 -B mutants_scripts.py <this directory in a DETACHED checkout of the commit> > mutants-scripts.txt
 
 ## Still owed
 
-- **The login, sbatch and launcher.** They need:
-  - the regeneration above;
-  - the job-script refusal of `ENS_DRY_RUN`, with its test;
-  - `squeue --start` into the OUT (SQUEUE_START, as in `../repilot-lr-20261209/make_repilot.py`).
-- **The plan's fields:** set after the pilot (ENSEMBLE §4).
+- **The plan's fields:** set after the pilot (ENSEMBLE §4), `scratch_need_kib` included (the pscratch the arrays
+  write, from the pilot's measured sizes).
 - **The plan's gates:**
   - `ll5d_pilot_part`, which needs the LL5D pilot part (members 8–9) to PASS;
-  - `a3_binding` and `a2_binding`;
-  - `debug_run`.
+  - `a3_binding` and `a2_binding`.
+- **The receipt:** the smoke's, at M (`--debug-receipt`, named in the submit GO).
 - **`rerun_class_pass`** (set `new`). Its verifier is owed by this lane and not written yet, so the gate stays
   UNBOUND and refuses. It will read the rerun set's committed launch records.
   <!-- absence-ok: owed work of this package (an unwritten verifier of this lane's own gate), not a claim about a result -->

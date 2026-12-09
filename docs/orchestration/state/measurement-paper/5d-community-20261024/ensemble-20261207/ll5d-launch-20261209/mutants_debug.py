@@ -1,4 +1,5 @@
-"""Mutants of the ll5d_b driver's debug pass, its submit gate and the rerun-manifest pin, run on a COPY (argv[1] = the
+"""Mutants of the ll5d_b driver's debug pass, its submit gate (the --debug-receipt argument), the plan's gate set and
+the rerun-manifest pin, run on a COPY (argv[1] = the
 copy's ll5d-launch dir, beside a copy of pilot-20261208; never the live tree). Baseline: the tests pass on the copy. Each mutant is an exact
 one-occurrence substitution in run_ll5d_launch.py; the test file must FAIL for it to count as killed."""
 import shutil, subprocess, sys
@@ -27,6 +28,13 @@ MUTANTS = {
  "R-step-any": ('            for s in DRY_STEPS}', '            for s in (*DRY_STEPS, "fit")}'),
  "M-rerun-manifest-unchecked": ('    committed(wrapper, {"path": table["rerun_manifest"], "sha256": table["rerun_manifest_sha256"]}, "the rerun manifest")',
                                 '    pass'),
+ "A-receipt-any-dir": ('real.parent.name == "debug" and is_debug_pw(real.parent.parent)', 'real.parent.name == "debug"'),
+ "A-receipt-symlink-unresolved": ('    real = Path(path).resolve(strict=True)', '    real = Path(path)'),
+ "A-receipt-not-rehashed": ('    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f"--debug-receipt', '    if False:\n        raise Refused(f"--debug-receipt'),
+ "A-receipt-relative-ok": (' or not Path(path).is_absolute():', ':'),
+ "A-plan-gates-any": ('    if set(plan.get("gates") or {}) != PLAN_GATES:', '    if False:'),
+ "A-receipt-not-passed": ('check_plan(plan, a.set, table, table_ref, wrapper, a.debug_receipt)', 'check_plan(plan, a.set, table, table_ref, wrapper, None)'),
+ "A-receipt-optional": ('    if (a.debug_receipt is None) != (a.which == "debug"):', '    if False:'),
  "R-role-unchecked": ('"reached_estimator": len(lines) == 1 and lines[0] in want,',
                       '"reached_estimator": len(lines) == 1 and re.sub(r"role=\\S+ ", "", lines[0]) in {re.sub(r"role=\\S+ ", "", w) for w in want},'),
 }

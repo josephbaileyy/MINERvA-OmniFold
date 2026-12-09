@@ -1,0 +1,199 @@
+#!/bin/bash
+# The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
+#   bash -s <M> debug  <rerun|new>                    the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
+#   bash -s <M> submit <rerun|new> <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
+# M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
+# same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
+# 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
+#   1. the arguments; ENS_DRY_RUN is not in this shell's environment (sbatch would export it to the job);
+#   2. no ensll5d job is queued (either set, either mode); no cov2d job is unended (squeue, sacct);
+#   3. the PW, new and named by the UTC second: ensemble-debug-ll5d-<set>-<UTC> (debug; it gets ENS-DEBUG-PW.json)
+#      or ensemble-ll5d-<set>-<UTC> (submit), reserved by an exclusive mkdir;
+#   4. the deploy: a fresh clone at M, clean, the bound blobs; one detached worktree at the class's producer commit,
+#      clean at it;
+#   5. the class table, REGENERATED from the clone (make_launch_tables.py at the two pinned commits) and checked
+#      against the committed tables/SHA256SUMS: no other bytes are ever used (the table is not committed: README);
+#   6. submit only: the PREFLIGHT (run_ll5d_launch.py --pass preflight: the plan bound, every gate, the smoke's
+#      receipt); it prints the plan's tasks, limits, concurrency, reservation and scratch need, which steps 7-8 use;
+#   7. iris: this submit's reservation (debug: 1 node x TL) is at most half the m3246_g balance;
+#      lfs quota: the pscratch headroom holds the need (debug: DEBUG_NEED_KIB; submit: the plan's scratch_need_kib);
+#   8. the set's tape references (ll5d_refs.py: hsi get + Python tarfile, never htar), each by size and sha256;
+#   9. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
+#      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
+#      the main array element by element (aftercorr), every id written at once, every TimeLimit read back, then the
+#      first job released. Any failure after a job id exists cancels every job submitted. Then squeue --start into
+#      the OUT (a failure is reported, not a STOP: the jobs exist).
+# Writes only under PW. Reads, besides the deploy: the staged inputs (6: lstat, through the driver's gates) and the
+# reference tars on HPSS (8). Not under set -u.
+M=$1; MODE=$2; SET=$3; RECEIPT=${4:-}
+J=ensll5d
+P=/pscratch/sd/j/josephrb
+URL=https://github.com/josephbaileyy/MINERvA-OmniFold
+HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
+PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+COMMIT=bd11b5940010bf7bc1c9d5e40b4b389e8db229df      # the main whose files the class table is generated from (#1900's merge; README)
+PRODUCER=a08982dab5109e8f8037c9dd3319235bf46a6f1c    # the class's deploy (README, "Deploy")
+DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # rev 4.6 §6: the smoke's time limit is at most 30 min
+DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the regenerated table, the set's references
+JOBS=()
+stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo "cancelled ${JOBS[*]}"; }; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+case "$MODE" in
+  debug)  [ "$#" -eq 3 ] || { echo "STOP usage: <M> debug <set>"; exit 2; } ;;
+  submit) [ "$#" -eq 4 ] || { echo "STOP usage: <M> submit <set> <receipt PATH:SHA>"; exit 2; }
+          [[ $RECEIPT =~ ^$P/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run\.json:[0-9a-f]{64}$ ]] \
+            || { echo "STOP the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; } ;;
+  *) echo "STOP mode must be debug or submit"; exit 2 ;;
+esac
+[[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
+case "$SET" in rerun|new) ;; *) echo "STOP set must be rerun or new"; exit 2 ;; esac
+[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }
+[ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
+awk -v t="$DEBUG_TL" 'BEGIN{split(t, a, ":"); exit !(a[1]*3600 + a[2]*60 + a[3] <= 1800)}' \
+  || { echo "STOP the debug time limit $DEBUG_TL is above 30 min"; exit 2; }
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+if [ "$MODE" = debug ]; then PW=$P/ensemble-debug-ll5d-$SET-$TS; else PW=$P/ensemble-ll5d-$SET-$TS; fi
+DD=$PW/deploy; W=$DD/wrapper
+[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
+echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET PW=$PW"
+sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
+[ "$(printf '%s\n' "$sq" | awk -v j="$J" 'index($2, j) == 1' | wc -l | tr -d ' ')" = "0" ] || stop "an $J job is queued or running"
+sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
+cv=$(printf '%s\n' "$sa" | awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/')
+[ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+mkdir "$PW" || stop "could not reserve $PW (exists?)"
+mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
+exec > >(tee -a "$PW/logs/login.log") 2>&1
+echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET pid=$$"
+if [ "$MODE" = debug ]; then
+  printf '{"schema": "ensemble-debug-pw/1", "package": "ll5d_b", "set": "%s", "M": "%s", "created_utc": "%s"}\n' \
+    "$SET" "$M" "$(date -u +%FT%TZ)" > "$PW/ENS-DEBUG-PW.json" || stop "the debug PW marker"
+fi
+git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
+st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
+echo "wrapper porcelain=[$st] head=$h"
+[ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
+# --- BOUND (written by fill_ll5d_pins.py from the files at this commit; its --check fails on any drift)
+cat > "$PW/bound.sha256" <<'SUMS'
+e11211bb993bd5cac354f2724084bb888adbbee15ebfa3e708ada5e0c1b70611  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
+c7046eae0680b22606d6dc891518f6c5b65d3ab6eb3ccad1098f6681f60e818c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
+c80e260d54968956d87744419f934423404cc196c645ca4be047ca9522836396  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
+0add6cfbe2b736a2cca830672e1eaef4c9716876c068d65818fb2cbd1588c900  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
+11f211846ccd0b010b6e22f81f607140d03a2f250a9a917fae03fc01427607d6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+9a21410d02ebe4c1fefbfebb67e4acf67b2ae47f0d44545a1dfe6229eb56048a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
+23af60edc59561b7eba7e2ada12471ffbf71e638c8a57af35f11295a4507977d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
+04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
+c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
+108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
+26167070a07ef151d2474d837c39d1418092c2b096c57982b5c2c0a06bbe16bd  nd-unfolding/ensemble/ens_capture.py
+99e98a74c11c01b12798ae6fa31dbb8f259c62608303c1152000185d1045da35  nd-unfolding/ensemble/ens_ll5d_b.py
+4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py
+006560550e1356b390724b6f58361e24a624d7f6ded5d3cc64aeebb10664b5e9  nd-unfolding/ensemble/ens_pvl_unfold.py
+5751f8f8a050a141dea3aa62e6dd2c929cd3f20045822a29c4194985ac440a20  nd-unfolding/ensemble/ens_s5n_pseudo.py
+9510372c193eb44cbd8ea5640e8dc9dcdc71fcce42a805dc3fde8b9514685fc8  nd-unfolding/ensemble/ens_s5p_nullexp.py
+cc3585b494ec88ec8890c4fca22b1fb805cc352cc66b9f012cf451d4ee53cf89  nd-unfolding/ensemble/ensemble_common.py
+75b3d3294b018816813c0ef8f83438b6fda100a74a68750d9ea5d3275179cef0  nd-unfolding/ensemble/ensemble_data.py
+5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
+4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
+f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py
+ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
+SUMS
+# --- end BOUND
+(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+PROD=$DD/producer-$PRODUCER
+git -C "$W" worktree add --quiet --detach "$PROD" "$PRODUCER" || stop "worktree $PRODUCER"
+st=$(git -C "$PROD" status --porcelain) || stop "git status $PRODUCER"; h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $PRODUCER"
+echo "producer $PRODUCER porcelain=[$st] head=$h"
+[ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop "producer $PRODUCER is not clean at its commit"
+"$PYL" -I -B "$W/$HERE/make_launch_tables.py" --repo "$W" --commit "$COMMIT" --producer "$PRODUCER" --out "$PW/tables" \
+  || stop "the class table's regeneration"
+(cd "$PW/tables" && sha256sum -c "$W/$HERE/tables/SHA256SUMS") || stop "the regenerated tables are not tables/SHA256SUMS"
+cmp -s "$PW/tables/rerun-manifest.tsv" "$W/$HERE/tables/rerun-manifest.tsv" || stop "the regenerated manifest is not the committed one"
+tsha=$(awk '$2 == "ll5d-launch.json" {print $1}' "$W/$HERE/tables/SHA256SUMS")
+[[ $tsha =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS names no ll5d-launch.json"
+TABLE=$PW/tables/ll5d-launch.json:$tsha
+echo "table $TABLE"
+if [ "$MODE" = submit ]; then
+  psha=$(sha256sum "$W/$HERE/plan.json" | cut -d' ' -f1) || stop "hash the plan"
+  PLAN=$W/$HERE/plan.json:$psha
+  echo "plan $PLAN"
+  pf=$(cd "$PW" && "$PYL" -I -B "$W/$HERE/run_ll5d_launch.py" --pass preflight --set "$SET" --pw "$PW" --wrapper "$W" \
+       --producer "$PROD" --refs "$PW/refs" --table "$TABLE" --plan "$PLAN" --debug-receipt "$RECEIPT") || { echo "$pf"; stop "the preflight"; }
+  echo "$pf"
+  vals=$(printf '%s\n' "$pf" | "$PYL" -I -B -c 'import json, re, sys
+d = [json.loads(l) for l in sys.stdin if l.startswith("{\"preflight\"")]
+assert len(d) == 1 and d[0]["preflight"] == "PASS", d
+d = d[0]
+tl = re.compile(r"\d{1,2}:[0-5]\d:[0-5]\d")
+assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib"))
+assert tl.fullmatch(d["time_limit"]) and tl.fullmatch(d["first_time_limit"])
+assert isinstance(d["reserved_node_h"], (int, float)) and d["reserved_node_h"] > 0
+print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["array_max_concurrent"], d["reserved_node_h"], d["scratch_need_kib"])') \
+    || stop "could not read the preflight's plan values"
+  read -r NT TL FTL CONC THIS NEED_KIB <<< "$vals"
+  echo "plan: tasks=$NT tl=$TL first_tl=$FTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB"
+else
+  TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB
+fi
+ir=$(iris 2>&1) || stop "iris failed"
+echo "== iris"; row=$(printf '%s\n' "$ir" | grep -E '^m3246_g ' | head -1); echo "$row"
+bal=$(echo "$row" | awk 'NF>=5 {printf "%.1f", $5-$4}'); [ -n "$bal" ] || stop "could not read the m3246_g balance"
+echo "balance_node_h=$bal this=$THIS"
+awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the balance $bal"
+q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+echo "== lfs quota"; echo "$q"
+head=$(echo "$q" | awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}')
+[[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+[ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+(cd "$PW" && "$PYL" -I -B "$W/$HERE/ll5d_refs.py" --table "$TABLE" --set "$SET" --dest "$PW/refs" --work "$PW/refs-tar") \
+  || stop "the tape references"
+JOB=$PW/job/sbatch_ll5d.sh
+cp "$W/$HERE/sbatch_ll5d.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+want=$(awk -v f="$HERE/sbatch_ll5d.sh" '$2 == f {print $1}' "$PW/bound.sha256")
+[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
+SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
+tlcheck() {   # tlcheck <job id> <time limit>: every record of the job (an array's too) has the limit
+  local sj tl
+  sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  tl=$(printf '%s\n' "$sj" | grep -oE "TimeLimit=[^ ]*" | sort -u); echo "$1 $(echo $tl)"
+  [ "$tl" = "TimeLimit=$2" ] || stop "job $1's time limit is [${tl}], not $2"
+}
+if [ "$MODE" = debug ]; then
+  dbg=$(sbatch --parsable "${SB[@]}" -q debug -t "$TL" -J "${J}dbg_$SET" -o "$PW/logs/%x_%j.out" \
+        "$JOB" "$PW" "$M" "$SET" debug "$TABLE") || stop "sbatch debug"
+  dbg=${dbg%%;*}; [[ $dbg =~ ^[0-9]+$ ]] || stop "sbatch debug printed [$dbg]"
+  JOBS+=("$dbg"); echo "$dbg" > "$PW/debug.jobid" || stop "debug.jobid"
+  tlcheck "$dbg" "$TL"
+  scontrol show job "$dbg" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
+  sqs=$(squeue -j "$dbg" --start -o '%i %T %r %S' 2>&1); sqrc=$?
+  echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
+  echo "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
+  echo "end=$(date -u +%FT%TZ)"
+  exit 0
+fi
+ARR=0-$((NT - 1))%$CONC
+first=$(sbatch --parsable --hold "${SB[@]}" -q regular -t "$FTL" -J "${J}_${SET}_first" -o "$PW/logs/%x_%j.out" \
+        "$JOB" "$PW" "$M" "$SET" first "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch first"
+first=${first%%;*}; [[ $first =~ ^[0-9]+$ ]] || stop "sbatch first printed [$first]"
+JOBS+=("$first"); echo "$first" > "$PW/first.jobid" || stop "first.jobid"
+echo "first $first (held)"
+main=$(sbatch --parsable "${SB[@]}" -q regular -t "$TL" --array="$ARR" --dependency="afterok:$first" --kill-on-invalid-dep=yes \
+       -J "${J}_${SET}_main" -o "$PW/logs/%x_%A_%a.out" "$JOB" "$PW" "$M" "$SET" main "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch main"
+main=${main%%;*}; [[ $main =~ ^[0-9]+$ ]] || stop "sbatch main printed [$main]"
+JOBS+=("$main"); echo "$main" > "$PW/main.jobid" || stop "main.jobid"
+echo "main $main array $ARR (afterok $first)"
+rep=$(sbatch --parsable "${SB[@]}" -q regular -t "$TL" --array="$ARR" --dependency="aftercorr:$main" --kill-on-invalid-dep=yes \
+      -J "${J}_${SET}_repeat" -o "$PW/logs/%x_%A_%a.out" "$JOB" "$PW" "$M" "$SET" repeat "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch repeat"
+rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
+JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
+echo "repeat $rep array $ARR (aftercorr $main)"
+tlcheck "$first" "$FTL"; tlcheck "$main" "$TL"; tlcheck "$rep" "$TL"
+scontrol release "$first" || stop "release $first"
+for j in "$first" "$main" "$rep"; do
+  scontrol show job "$j" | grep -oE "(JobId|ArrayJobId|ArrayTaskId|ArrayTaskThrottle|JobName|JobState|Reason|Dependency|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | sort -u | tr '\n' ' '; echo
+done
+# the start estimate, into the OUT (the director, 2026-12-09); the jobs exist now, so a failure is reported, not a STOP
+sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?
+echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
+echo "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
+echo "end=$(date -u +%FT%TZ)"

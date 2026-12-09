@@ -1,0 +1,78 @@
+#!/bin/bash
+# The ll5d_b launch package's job script (one GPU node, m3246_g). ONE script for every pass, so the debug-QOS smoke
+# runs the same bytes as production (declaration rev 4.6 §6: "the real sbatch script with the real argv"):
+#   sbatch ... sbatch_ll5d.sh <PW> <M> <rerun|new> debug  <table PATH:SHA>                         (debug QOS, smoke)
+#   sbatch ... sbatch_ll5d.sh <PW> <M> <rerun|new> <first|main|repeat> <table PATH:SHA> <plan PATH:SHA> <receipt PATH:SHA>
+# ll5d_login.sh submits it; main and repeat run as Slurm arrays (the element is SLURM_ARRAY_TASK_ID).
+# In order, each refusing with STOP (exit 2) before the driver runs:
+#   1. ENS_DRY_RUN is NOT in the job's environment, on ANY pass (the director's condition 1). Only the driver's debug
+#      pass sets it, in its own process, after its own guard. sbatch exports the submitter's environment, so a value
+#      left in a login shell would otherwise reach production. Checked again after the environment's setup script;
+#   2. the arguments: M is 40 hex, the set, the pass, and exactly the arguments of that pass;
+#   3. the PW: a debug pass runs only in an ensemble-debug-* PW holding ENS-DEBUG-PW.json; every other pass refuses one;
+#   4. the deploy: the wrapper clone clean at M, the bound blobs (PW/bound.sha256), exactly one producer worktree,
+#      clean at its commit;
+#   5. the main pass excludes its node from the SAME element of the repeat array (scontrol update, read back); the
+#      driver refuses a repeat on the main element's node all the same, so a failed update cannot pass C-REPEAT.
+# Then run_ll5d_launch.py --pass <pass> under the analysis environment; it re-checks every gate. Writes only under PW.
+# Not under set -u (the environment's setup scripts are not -u clean).
+PW=$1; M=$2; SET=$3; PASS=$4
+DD=$PW/deploy; W=$DD/wrapper
+PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
+stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
+echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID array=$SLURM_ARRAY_JOB_ID task=$SLURM_ARRAY_TASK_ID pass=$PASS set=$SET start=$(date -u +%FT%TZ)"
+[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job's environment (only the driver's debug pass sets it)"
+[[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
+case "$SET" in rerun|new) ;; *) stop "set must be rerun or new" ;; esac
+case "$PASS" in
+  debug) [ "$#" -eq 5 ] || stop "the debug pass takes exactly <PW> <M> <set> debug <table>" ;;
+  first|main|repeat) [ "$#" -eq 7 ] || stop "the $PASS pass takes exactly <PW> <M> <set> $PASS <table> <plan> <receipt>" ;;
+  *) stop "pass must be debug, first, main or repeat" ;;
+esac
+TABLE=$5; PLAN=${6:-}; RECEIPT=${7:-}
+name=${PW##*/}
+if [ "$PASS" = debug ]; then
+  [[ $name == ensemble-debug-* ]] && [ -f "$PW/ENS-DEBUG-PW.json" ] && [ ! -L "$PW/ENS-DEBUG-PW.json" ] \
+    || stop "the debug pass runs only in an ensemble-debug-* PW holding ENS-DEBUG-PW.json"
+else
+  { [[ $name == ensemble-debug-* ]] || [ -e "$PW/ENS-DEBUG-PW.json" ]; } && stop "$PW is a debug PW: production never runs there"
+fi
+h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
+echo "wrapper head=$h porcelain=[$st]"
+[ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
+(cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
+PRODS=("$DD"/producer-*)
+[ "${#PRODS[@]}" -eq 1 ] && [ -d "${PRODS[0]}" ] || stop "not exactly one producer worktree under $DD"
+PROD=${PRODS[0]}; c=${PROD##*/producer-}
+[[ $c =~ ^[0-9a-f]{40}$ ]] || stop "the producer worktree is not named by a commit"
+h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $c"; st=$(git -C "$PROD" status --porcelain) || stop "git status $c"
+echo "producer $c head=$h porcelain=[$st]"
+[ "$h" = "$c" ] && [ -z "$st" ] || stop "producer $c is not clean at its commit"
+if [ "$PASS" = main ]; then
+  REPEAT=$(cat "$PW/repeat.jobid" 2>/dev/null)
+  [[ $REPEAT =~ ^[0-9]+$ ]] || stop "no repeat array id in $PW/repeat.jobid"
+  [[ $SLURM_ARRAY_TASK_ID =~ ^[0-9]+$ ]] || stop "the main pass runs as an array element"
+  scontrol update JobId="${REPEAT}_${SLURM_ARRAY_TASK_ID}" ExcNodeList="$SLURMD_NODENAME" \
+    || echo "WARN could not exclude $SLURMD_NODENAME from ${REPEAT}_${SLURM_ARRAY_TASK_ID} (the driver refuses a repeat on it)"
+  echo "repeat ${REPEAT}_${SLURM_ARRAY_TASK_ID} $(scontrol show job "${REPEAT}_${SLURM_ARRAY_TASK_ID}" | grep -oE 'ExcNodeList=[^ ]*')"
+fi
+source "$W/setup_salloc_env.sh" > "$PW/logs/env-$PASS-${SLURM_JOB_ID:-x}.log" 2>&1
+[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after the environment's setup script"
+case "$(python3 -V 2>&1)" in *3.11*) ;; *) stop "environment did not activate ($(python3 -V 2>&1))" ;; esac
+# No thread variables are set, as in the pilot's job script (C-BIND is bitwise).
+export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+A=(--pass "$PASS" --set "$SET" --pw "$PW" --wrapper "$W" --producer "$PROD" --refs "$PW/refs" --table "$TABLE")
+[ "$PASS" = debug ] || A+=(--plan "$PLAN" --debug-receipt "$RECEIPT")
+python3 -I -B "$W/$PKG/run_ll5d_launch.py" "${A[@]}"
+rc=$?
+echo "run_ll5d_launch rc=$rc"
+case "$PASS" in
+  main|repeat) R=$PW/$PASS/task-$SLURM_ARRAY_TASK_ID ;;
+  *) R=$PW/$PASS ;;
+esac
+if [ -d "$R" ]; then
+  find "$R" -type f ! -name '*.npz' -print0 | sort -z | xargs -0 -r sha256sum
+  find "$R" -type f -name '*.npz' -print0 | sort -z | xargs -0 -r sha256sum
+fi
+echo "end=$(date -u +%FT%TZ)"
+exit $rc

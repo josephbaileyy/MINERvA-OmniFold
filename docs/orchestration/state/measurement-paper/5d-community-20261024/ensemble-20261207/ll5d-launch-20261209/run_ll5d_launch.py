@@ -8,6 +8,7 @@ arrays of members under the bound plan, with every gate checked in code.
     ... --pass main   [--task K]        (array element K; K defaults to SLURM_ARRAY_TASK_ID)
     ... --pass repeat [--task K]        (C-REPEAT witness of main element K, on ANOTHER node)
     ... --pass debug  (no --plan)       (the real-entrypoint dry run, in a DEBUG PW only; see THE DEBUG PASS)
+Every pass but debug also takes ``--debug-receipt PATH:SHA``: the debug pass's receipt at the same merge commit.
 
 THE SETS. ``rerun`` = the 1,662 reruns (C-RERUN against the tape references); ``new`` = A2's 3,900 new stat ids.
 
@@ -73,9 +74,12 @@ role=<its role> product=<its product> step=<S>`` with S one of ``DRY_STEPS``, an
 (``debug/debug-run.json``, ``ensemble-ll5d-debug/1``) records the table, producer commit and code digests, and each
 member's argv, its sha256, rc and line.
 PRODUCTION NEVER SEES IT: every other pass refuses ``ENS_DRY_RUN`` in its environment (any value) and refuses a
-debug PW; ``check_plan`` requires the plan's ``debug_run.<set>`` receipt, committed and pinned, to be a PASS of this
-set on THIS table, producer commit, code digests and deploy merge commit (the wrapper checkout's clean HEAD; the
-declaration's "SAME merge commit as the submit"), covering every role of the set.
+debug PW. ``check_plan`` requires ``--debug-receipt PATH:SHA``: the file at PATH must be ``debug/debug-run.json`` of
+a debug PW (after symlinks), re-hash to SHA, and be a PASS of this set on THIS table, producer commit, code digests
+and deploy merge commit (the wrapper checkout's clean HEAD; the declaration's "SAME merge commit as the submit"),
+covering every role of the set. The receipt is an argument, not a plan field: the plan is fixed at the merge commit
+M, and the smoke runs at M, so its receipt cannot be in M. The submit GO names the sha only after the smoke's OUT is
+committed on main (the director, 2026-12-09).
 
 Writes only under PW: ``preflight.json``, ``first/``, ``main/task-<K>/``, ``repeat/task-<K>/``, ``debug/``, each
 refusing an existing directory. Exit 0 only if everything passed.
@@ -116,7 +120,7 @@ DEBUG_MARKER = "ENS-DEBUG-PW.json"
 DEBUG_RECEIPT = "ensemble-ll5d-debug/1"
 DRY_STEPS = ("measured_side", "refine", "unfold", "omnifold_loop")   # ens-build's hook points, the first one reached
 SET_FIELDS = ("members_per_task", "time_limit", "array_max_concurrent", "reservation_node_h", "first_time_limit",
-              "run_tag", "basis")
+              "scratch_need_kib", "run_tag", "basis")
 CODE_FILES = ("nd-unfolding/ensemble/ens_ll5d_b.py", "nd-unfolding/ensemble/ens_capture.py",
               "nd-unfolding/ensemble/ensemble_common.py", "nd-unfolding/ensemble/ensemble_data.py",
               f"{PKG}/run_ll5d_launch.py", f"{PKG}/ll5d_step.py", f"{PKG}/make_launch_tables.py",
@@ -182,7 +186,13 @@ def tl_hours(s) -> float:
 
 # ---------------------------------------------------------------------------------------------------- the plan
 
-def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Path) -> dict:
+PLAN_GATES = {"ll5d_pilot_part", "a3_binding", "a2_binding", "rerun_class_pass"}
+
+
+def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Path, debug_receipt) -> dict:
+    if set(plan.get("gates") or {}) != PLAN_GATES:
+        raise Refused(f"the plan's gates are {sorted(plan.get('gates') or {})}, not {sorted(PLAN_GATES)} (the debug "
+                      "receipt is --debug-receipt, never a plan field)")
     s = plan["sets"][which]
     missing = [k for k in SET_FIELDS if s.get(k) is None]
     if missing:
@@ -190,6 +200,7 @@ def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Pa
     if not (isinstance(s["members_per_task"], int) and s["members_per_task"] >= 1
             and isinstance(s["array_max_concurrent"], int) and s["array_max_concurrent"] >= 1
             and isinstance(s["reservation_node_h"], (int, float)) and s["reservation_node_h"] > 0
+            and isinstance(s["scratch_need_kib"], int) and s["scratch_need_kib"] > 0
             and re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))):
         raise Refused(f"plan set {which!r}: a field has the wrong type or form")
     committed(wrapper, s["basis"], f"plan set {which!r} basis")
@@ -204,7 +215,7 @@ def check_plan(plan: dict, which: str, table: dict, table_ref: dict, wrapper: Pa
            "a3_binding": binding_gate(g.get("a3_binding"), wrapper, "a3_binding",
                                       [table["sources"]["a3"]["sha256"], table["pins_pair"]["new"],
                                        table["manifest_new_sha256"]])}
-    out["debug_run"] = debug_gate((g.get("debug_run") or {}).get(which), wrapper, which, table, table_ref)
+    out["debug_run"] = debug_gate(debug_receipt, wrapper, which, table, table_ref)
     if which == "new":
         out["a2_binding"] = binding_gate(g.get("a2_binding"), wrapper, "a2_binding", [table["sources"]["a2"]["sha256"]])
         out["rerun_class_pass"] = class_gate(g.get("rerun_class_pass"), wrapper, table, table_ref)
@@ -251,13 +262,30 @@ def class_gate(ref, wrapper: Path, table: dict, table_ref: dict) -> dict:
     return {"pass": True}
 
 
-def debug_gate(ref, wrapper: Path, which: str, table: dict, table_ref: dict) -> dict:
-    """The submit gate on the debug pass (the director's conditions, 2026-12-09; declaration rev 4.6 §6): a committed,
-    pinned receipt that is a PASS of THIS set on THIS table, producer commit, code digests and deploy merge commit,
-    with every role of the set run and passing."""
-    if ref is None:
-        raise Refused(f"UNBOUND: gate debug_run.{which} (the real-entrypoint dry run must have PASSED)")
-    d = json.loads(committed(wrapper, ref, f"debug_run.{which}"))
+def debug_receipt_bytes(spec) -> tuple[bytes, dict]:
+    """``PATH:SHA`` of the debug pass's receipt: PATH, after symlinks, is ``<debug PW>/debug/debug-run.json`` (a
+    regular file in a directory ``is_debug_pw`` accepts), and its bytes re-hash to SHA (the director, 2026-12-09)."""
+    if spec is None:
+        raise Refused("UNBOUND: --debug-receipt (the real-entrypoint dry run must have PASSED; the submit GO names it)")
+    path, sep, digest = str(spec).rpartition(":")
+    if not sep or not HEX64.fullmatch(digest) or not Path(path).is_absolute():
+        raise Refused(f"--debug-receipt {spec}: expected ABSOLUTE-PATH:SHA256")
+    real = Path(path).resolve(strict=True)
+    if not (real.name == "debug-run.json" and real.parent.name == "debug" and is_debug_pw(real.parent.parent)
+            and real.is_file()):
+        raise Refused(f"--debug-receipt {path} ({real}) is not debug/debug-run.json of a debug PW")
+    raw = real.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise Refused(f"--debug-receipt {real} re-hashes to {hashlib.sha256(raw).hexdigest()}, not {digest}")
+    return raw, {"path": str(real), "sha256": digest}
+
+
+def debug_gate(spec, wrapper: Path, which: str, table: dict, table_ref: dict) -> dict:
+    """The submit gate on the debug pass (the director's conditions, 2026-12-09; declaration rev 4.6 §6): the receipt
+    named by ``--debug-receipt`` is a PASS of THIS set on THIS table, producer commit, code digests and deploy merge
+    commit, with every role of the set run and passing."""
+    raw, ref = debug_receipt_bytes(spec)
+    d = json.loads(raw)
     roles = {mlt.parse_product(m["product"])[1] for m in set_members(table, which)}
     rows = d.get("attempts") if isinstance(d.get("attempts"), dict) else {}
     checks = {"schema": d.get("schema") == DEBUG_RECEIPT, "set": d.get("set") == which,
@@ -271,7 +299,7 @@ def debug_gate(ref, wrapper: Path, which: str, table: dict, table_ref: dict) -> 
     failed = [k for k, v in checks.items() if not v]
     if failed:
         raise Refused(f"debug_run.{which}: the receipt is not a PASS on this set, table, producer and code ({failed})")
-    return {"pass": True, "path": ref["path"]}
+    return {"pass": True, **ref}
 
 
 def is_debug_pw(pw: Path) -> bool:
@@ -508,7 +536,7 @@ def gates(a, out_reloc: Path) -> dict:
     plan_out, plan_ref = None, None
     if a.which != "debug":                           # the plan binds the debug receipt, so the debug pass has none
         plan, plan_ref = load_named(a.plan, "ensemble-ll5d-plan/1")
-        plan_out = check_plan(plan, a.set, table, table_ref, wrapper)
+        plan_out = check_plan(plan, a.set, table, table_ref, wrapper, a.debug_receipt)
     check_producer(table, a.producer)
     members = set_members(table, a.set)
     n_reads = check_reads(table, wrapper, members, a.producer, a.refs)
@@ -664,6 +692,8 @@ def parse(argv):
     ap.add_argument("--refs", type=Path, required=True)
     ap.add_argument("--table", required=True, help="PATH:SHA256")
     ap.add_argument("--plan", default=None, help="PATH:SHA256 (every pass but debug)")
+    ap.add_argument("--debug-receipt", default=None, help="ABSOLUTE-PATH:SHA256 of the debug pass's receipt "
+                    "(every pass but debug)")
     ap.add_argument("--task", type=int, default=None)
     ap.add_argument("--srun-json", default=json.dumps(rp.SRUN))
     ap.add_argument("--python", default=sys.executable)
@@ -680,6 +710,8 @@ def parse(argv):
         ap.error("--task is given only on the main and repeat passes")
     if (a.plan is None) != (a.which == "debug"):
         ap.error("--plan is given on every pass but debug, and never on debug")
+    if (a.debug_receipt is None) != (a.which == "debug"):
+        ap.error("--debug-receipt is given on every pass but debug, and never on debug")
     a.producer, a.refs, a.pw = a.producer.resolve(), a.refs.resolve(), a.pw.resolve()
     return a
 
@@ -716,7 +748,8 @@ def main(argv=None) -> int:
             print(json.dumps({"preflight": "PASS", "n_tasks": g["plan"]["n_tasks"],
                               "reserved_node_h": g["plan"]["reserved_node_h"],
                               "time_limit": g["plan"]["time_limit"], "first_time_limit": g["plan"]["first_time_limit"],
-                              "array_max_concurrent": g["plan"]["array_max_concurrent"]}), flush=True)
+                              "array_max_concurrent": g["plan"]["array_max_concurrent"],
+                              "scratch_need_kib": g["plan"]["scratch_need_kib"]}), flush=True)
             return 0
         if a.which == "first":
             record.update(first=first_pass(g, a, root))
