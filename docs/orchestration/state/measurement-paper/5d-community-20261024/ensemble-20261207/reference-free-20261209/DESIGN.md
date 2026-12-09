@@ -375,6 +375,8 @@ guard of the references given. A2's `ll5d_b` stat replicas 51–2000 are planned
 - `ll5d_b`'s stat checks never reopen a product `complete()` failed.
 - `STOP_ERRORS` adds `ImportError`, `zipfile.BadZipFile` and `RecursionError`.
 
+Cost (LR, 2026-12-09): `recheck_inputs` reads and sha256-hashes every input C-INPUT matched one more time after the writer, the 5D input npz included, and re-runs each census walk. So each run pays one extra full read of its inputs. That has not been measured at production sizes; the final pilot's run records will give the wall time. <!-- absence-ok: a statement about when this lane's own cost gets measured, not a claim that a result is absent -->
+
 Tests: `test_delta_majors_direct_extra_npz_bad_meta_and_inputs_after_the_writer` and
 `test_delta_an_input_swapped_while_the_writer_runs_fails_the_run`. Mutants: D-M6-*, D-M4-*.
 
