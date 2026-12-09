@@ -54,7 +54,7 @@ class Rig:
         subprocess.run(["git", "-C", str(self.repo), "add", "--", S8REL], check=True)
 
     def pilot_fetch(self, name="pilot-fetch", jid=JID, elapsed=1500, maxrss="100G", step_jid=None, pf_job=None,
-                    start_job=None, env_sha=ENV_SHA, drop=None, pend=None):
+                    start_job=None, env_sha=ENV_SHA, drop=None, pend=None, sums=None):
         d = self.bdir / name
         (d / "out" / "BeamAngleX_1" / "out").mkdir(parents=True)
         cfg = json.loads((self.bdir / "config-pilot-BeamAngleX_1.json").read_text())
@@ -70,11 +70,14 @@ class Rig:
             "out/BeamAngleX_1/out/preflight.json": json.dumps({"job": pf_job or jid, "env_sha256": env_sha}),
             "out/BeamAngleX_1/out/protected-end.json": json.dumps(
                 pend(cfg["protected"]) if pend else
-                {"complete": True, "changed": [], "before": [{"path": q} for q in cfg["protected"]],
-                 "after": [{"path": q} for q in cfg["protected"]]}),
+                {"complete": True, "changed": [], "before": [{"path": q, "atime_ns": 1} for q in cfg["protected"]],
+                 "after": [{"path": q, "atime_ns": 1} for q in cfg["protected"]]}),
             "out/driver-config-pilot-BeamAngleX_1.log":
                 f"[b2] start 2026-12-05T01:00:00Z host nid001 job {start_job or jid} python 3.11.14 pilot True\n",
         }
+        pe = files["out/BeamAngleX_1/out/protected-end.json"]
+        files["out/BeamAngleX_1/out/SHA256SUMS"] = (sums if sums is not None else
+                                                    f"{hashlib.sha256(pe.encode()).hexdigest()}  protected-end.json\n")
         for rel, text in files.items():
             if rel != drop:
                 (d / rel).write_text(text)
@@ -157,8 +160,15 @@ class TestProd(Case):
         config's protected paths; its absence is a refusal, never a pass"""
         r = self.rig()
         self.refuses(r, "prod", r.pilot_fetch(drop="out/BeamAngleX_1/out/protected-end.json"), "lacks")
+        r = self.rig()
+        self.refuses(r, "prod", r.pilot_fetch(drop="out/BeamAngleX_1/out/SHA256SUMS"), "lacks")
+        for sums in ("", "0" * 64 + "  protected-end.json\n"):          # read b2-a1-r2: unlisted, or another sha
+            r = self.rig()
+            self.refuses(r, "prod", r.pilot_fetch(sums=sums), "not listed at its sha")
         rows = lambda ps: [{"path": q} for q in ps]
-        for pend in (lambda ps: {"complete": True, "changed": [[ps[0], ["atime_ns"]]], "before": rows(ps), "after": rows(ps)},
+        for pend in (lambda ps: {"complete": True, "changed": [],               # read b2-a1-r2: contradictory rows
+                                 "before": [dict(x, atime_ns=1) for x in rows(ps)],
+                                 "after": [dict(x, atime_ns=2) for x in rows(ps)]},lambda ps: {"complete": True, "changed": [[ps[0], ["atime_ns"]]], "before": rows(ps), "after": rows(ps)},
                      lambda ps: {"changed": [], "before": rows(ps), "after": rows(ps)},
                      lambda ps: {"complete": True, "changed": [], "before": rows(ps[1:]), "after": rows(ps[1:])},
                      lambda ps: {"complete": True, "changed": [], "before": rows(ps), "after": rows(ps[:-1])},
@@ -233,6 +243,25 @@ class TestAmendment1(Case):
         rel = f"{S8REL}/BeamAngleX_1.json"
         want = hashlib.sha256((r.repo / rel).read_bytes()).hexdigest()
         self.assertIn(f"\n{want} {rel}", r.build("pilot"))
+
+    def test_the_fill_reads_each_config_once(self):
+        """read b2-a1-r2: the bytes pinned in FILES_SHA are the bytes validated: no second open of a config in which
+        it could be replaced"""
+        import builtins
+        r = self.rig()
+        opened, real = [], builtins.open
+
+        def counting(f, *a, **k):
+            opened.append(os.path.basename(str(f)))
+            return real(f, *a, **k)
+        fill.open = counting                                   # module globals shadow the builtin
+        try:
+            text = r.build("pilot")
+        finally:
+            del fill.open
+        self.assertEqual(opened.count("config-pilot-BeamAngleX_1.json"), 1, opened)
+        raw = (r.bdir / "config-pilot-BeamAngleX_1.json").read_bytes()
+        self.assertIn(hashlib.sha256(raw).hexdigest(), text)
 
     def test_an_s8_record_not_at_its_pinned_sha_refuses(self):
         r = self.rig()

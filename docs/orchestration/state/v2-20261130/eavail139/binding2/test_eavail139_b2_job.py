@@ -733,7 +733,9 @@ class TestToolsAndPreflight(unittest.TestCase):
         r.pl.write_text(f"{r.ns}\n"); cfg["protected_list_sha256"] = sha(r.pl)
         rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=ENV, host=HOST))
         self.assertEqual(rc, job.PREFLIGHT)
-        self.assertIn("the namespace", out)                        # its own refusal, not only the path scan's
+        # read b2-a1-r2: the whole-config scan now refuses the namespace before P4's own check (P4 stays as defence)
+        self.assertIn("related to a protected path", out)
+        self.assertIn(str(r.ns), out)
 
     def test_unknown_kind_refused(self):
         r = Rig()
@@ -1394,7 +1396,9 @@ class TestConsumeAndBkgIdentity(unittest.TestCase):
         self.assertFalse(os.path.lexists(r.lat()))
         self.assertIn("the copy was removed", r.stop())
 
-    def test_m2_the_record_is_our_fds_identity_not_the_paths(self):
+    def test_m2_a_final_name_swapped_after_the_readback_stops(self):
+        """read b2-a1-r2: the readback matched our inode, then the name was swapped for the same bytes: consume must
+        not return clean with a final name that is not the copy it verified (and must not unlink the stranger)"""
         r = Rig()
         orig, ino = job.sha256_ident, []
 
@@ -1404,14 +1408,17 @@ class TestConsumeAndBkgIdentity(unittest.TestCase):
                 ino.append(os.lstat(pth).st_ino)
                 self.swap_in_same_bytes(r.lat())
             return got
-        produced = {}
+        produced, log = {}, [{}]
         job.sha256_ident = then_swap
         try:
-            job.step_consume(r.cfg([]), r.consume_step("npz"), [{}], produced)
+            with self.assertRaises(job.Refused) as e:
+                job.step_consume(r.cfg([]), r.consume_step("npz"), log, produced)
         finally:
             job.sha256_ident = orig
-        self.assertEqual(produced["consume-npz-E"]["ino"], ino[0])
-        self.assertNotEqual(os.lstat(r.lat()).st_ino, ino[0])
+        self.assertIn("no longer names the copy", str(e.exception))
+        self.assertEqual(produced, {})
+        self.assertNotEqual(os.lstat(r.lat()).st_ino, ino[0])     # the stranger is left in place
+        self.assertEqual(log[-1]["partial"], "left in place (not provably ours)")
 
     def test_m2_a_bkg_swapped_for_the_same_bytes_refuses(self):
         r = Rig()
@@ -1446,6 +1453,177 @@ class TestConsumeAndBkgIdentity(unittest.TestCase):
         self.assertTrue(args and all(not isinstance(a, (str, os.PathLike)) for a in args), args)
         self.assertEqual(rc, job.STOP)
         self.assertIn("changed while it was read", r.stop())
+
+
+
+class TestReadA1R2(unittest.TestCase):
+    """read b2-a1-r2 (codex-school, the one delta re-check, 2026-12-09): its new BLOCKER and MAJORs, as STOPs"""
+
+    said = staticmethod(said)
+
+    def test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says(self):
+        """the BLOCKER: a cnull step's npz is opened by the driver in ITS cwd; a tool_cwd on that step must not make
+        the scan resolve the word somewhere harmless"""
+        r = Rig()
+        drv, deep = r.root / "drv", r.root / "a" / "b" / "c"
+        drv.mkdir(); deep.mkdir(parents=True)
+        w = "../prot/" + r.prot.name                            # from drv: the protected file; from deep: nothing
+        st = {"name": "c", "kind": "cnull", "npz": w, "expect_sha256": "0" * 64, "tool_cwd": str(deep)}
+        here = os.getcwd()
+        os.chdir(drv)
+        try:
+            self.assertEqual(job.protected_hits(r.cfg([]), [w], str(deep)), [])  # the tool_cwd form alone misses
+            rc, out = self.said(lambda: r.run([r.verify_step(), st]))
+        finally:
+            os.chdir(here)
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("related to a protected path", out)
+
+    def test_r2_a_driver_operand_must_be_literal(self):
+        r = Rig()
+        for k, st in (("npz", {"name": "c", "kind": "cnull", "npz": "rel/lat_E.npz", "expect_sha256": "0" * 64}),
+                      ("bkg", dict(r.bkg_step(), bkg="rel/lat_E_bkg.npz"))):
+            rc, out = self.said(lambda: r.run([r.verify_step(), st]))
+            self.assertEqual(rc, job.PREFLIGHT, out)
+            self.assertIn(f"{st['name']} {k}", out)
+            self.assertIn("not an absolute path", out)
+
+    def test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit(self):
+        r = Rig()
+        d, b = os.path.split(str(r.prot))
+        for w in (f"root://h/{d}/./{b}?svcClass=a", f"root://h/{d}//{b}#t", f"xroot://h:1094//{d}/./{b}",
+                  f"{d}/./{b}?svcClass=a", f"--in={d}/./{b}#tree"):
+            self.assertEqual(job.protected_hits(r.cfg([]), [w]), [w], w)
+        self.assertEqual(job.protected_hits(r.cfg([]), [f"root://h/{d}/./{b}.bak?svcClass=a"]), [])
+
+    def test_r2_every_non_step_config_string_is_scanned_before_any_read(self):
+        """the protected-list file (or python, env_prefix, ...) naming a protected path refuses before it is hashed"""
+        r = Rig()
+        hashed, orig = [], job.sha256_nofollow
+        job.sha256_nofollow = lambda pth, code=job.STOP: (hashed.append(str(pth)), orig(pth, code))[1]
+        try:
+            for k in ("protected_list_file", "env_prefix", "deploy"):
+                cfg = dict(r.cfg([r.verify_step()]), **{k: str(r.prot)})
+                rc, out = self.said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+                self.assertEqual(rc, job.PREFLIGHT, (k, out))
+                self.assertIn("P3 config", out, k)
+        finally:
+            job.sha256_nofollow = orig
+        self.assertNotIn(str(r.prot), hashed)
+
+    def test_r2_p5_comes_before_any_config_word_is_resolved(self):
+        r = Rig()
+        cp = r.write_cfg(r.cfg([r.verify_step()]))             # built before the spy: Rig.cfg resolves python itself
+        seen, orig = [], job.os.path.realpath
+        job.os.path.realpath = lambda pth, *a, **k: (seen.append(pth), orig(pth, *a, **k))[1]
+        try:
+            rc, out = self.said(lambda: job.main([cp], env={}, host=HOST))
+        finally:
+            job.os.path.realpath = orig
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("P5 not inside a Slurm job", out)
+        self.assertEqual(seen, [])
+
+    def test_r2_duplicate_step_names_refuse(self):
+        r = Rig()
+        steps = input_steps(r) + [dict(r.cexact_step(), name="verify-E")]
+        rc, out = self.said(lambda: r.run(steps))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("are not distinct", out)
+
+    def test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record(self):
+        r = Rig()
+        orig_row, orig_step, done = job.lstat_row, job.run_step, []
+
+        def row(pth):
+            if done and str(pth) == str(r.prot):
+                raise OSError(5, "Input/output error")
+            return orig_row(pth)
+
+        def step(*a, **k):
+            got = orig_step(*a, **k)
+            done.append(1)
+            return got
+        job.lstat_row, job.run_step = row, step
+        try:
+            rc, out = self.said(lambda: r.run([r.verify_step()]))
+        except OSError as e:
+            self.fail(f"the closing lstat error escaped the driver: {e!r}")
+        finally:
+            job.lstat_row, job.run_step = orig_row, orig_step
+        self.assertEqual(rc, job.COV2D, out)
+        rec = json.loads((r.ns / "out" / "protected-end.json").read_text())
+        self.assertEqual([c[0] for c in rec["changed"]], [str(r.prot)])
+        self.assertIn("lstat_error", rec["after"][0])
+        self.assertTrue((r.ns / "out" / "steps.json").is_file())
+
+    def test_r2_an_atime_only_change_at_the_end_is_a_cov2d_stop(self):
+        """isolates the atime comparison (os.utime would move ctime too)"""
+        r = Rig()
+        orig_row, orig_step, done = job.lstat_row, job.run_step, []
+
+        def row(pth):
+            got = orig_row(pth)
+            return dict(got, atime_ns=got["atime_ns"] + 1) if done and str(pth) == str(r.prot) else got
+
+        def step(*a, **k):
+            got = orig_step(*a, **k)
+            done.append(1)
+            return got
+        job.lstat_row, job.run_step = row, step
+        try:
+            rc, out = self.said(lambda: r.run([r.verify_step()]))
+        finally:
+            job.lstat_row, job.run_step = orig_row, orig_step
+        self.assertEqual(rc, job.COV2D, out)
+        self.assertEqual(json.loads((r.ns / "out" / "protected-end.json").read_text())["changed"],
+                         [[str(r.prot), ["atime_ns"]]])
+
+    def test_r2_a_file_written_while_it_is_hashed_stops(self):
+        r = Rig()
+        orig, n = job.os.fstat, []
+
+        class Later:
+            def __init__(self, st):
+                self._st = st
+
+            def __getattr__(self, k):
+                return getattr(self._st, k) + (1 if k == "st_mtime_ns" else 0)
+
+        def fstat(fd):
+            n.append(fd)
+            return orig(fd) if len(n) == 1 else Later(orig(fd))
+        job.os.fstat = fstat
+        try:
+            with self.assertRaises(job.Refused) as e:
+                job.sha256_ident(str(r.cfs))
+        finally:
+            job.os.fstat = orig
+        self.assertIn("changed while it was hashed", str(e.exception))
+
+    def test_r2_open_source_refuses_a_leaf_symlink_by_o_nofollow_alone(self):
+        """isolates O_NOFOLLOW: the realpath checks are bypassed, so only the open's flag refuses the link"""
+        r = Rig()
+        lnk = r.root / "cfs" / "lnk.root"
+        os.symlink(r.cfs, lnk)
+        orig = job.resolves_to_itself
+        job.resolves_to_itself = lambda pth: True
+        try:
+            with self.assertRaises(Exception) as e:
+                fi, _, _ = job.open_source({"name": "v"}, str(lnk))
+                os.close(fi)
+        finally:
+            job.resolves_to_itself = orig
+        self.assertIsInstance(e.exception, OSError)            # the open's ELOOP, not a later identity STOP
+
+    def test_r2_atime_modes_nodiratime_and_strict_by_default(self):
+        t0 = 100 * 24 * 3600 * 10**9
+        mounts = [("/d", "gpfs", "rw,nodiratime,relatime"), ("/s", "ext4", "rw")]
+        rows = [{"path": "/d/dir", "type": "dir", "atime_ns": 4, "mtime_ns": 5, "ctime_ns": 5},
+                {"path": "/d/file", "type": "file", "atime_ns": 4, "mtime_ns": 5, "ctime_ns": 5},
+                {"path": "/s/a", "type": "file", "atime_ns": t0 - 10, "mtime_ns": 5, "ctime_ns": 5}]
+        v = job.atime_visibility(rows, t0, mounts)
+        self.assertEqual({p: x["read_visible"] for p, x in v.items()}, {"/d/dir": False, "/d/file": True, "/s/a": True})
 
 
 if __name__ == "__main__":

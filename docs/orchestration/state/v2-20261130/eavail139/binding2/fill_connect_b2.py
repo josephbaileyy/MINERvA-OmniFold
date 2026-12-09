@@ -91,6 +91,7 @@ def pilot_par(bdir, pilot_out):
         sys.exit(f"REFUSED: --pilot-out {pilot_out!r} is not a directory inside the binding directory")
     need = ["STOP-LINES.txt", "sacct-job.txt", "sacct-steps.txt", "job.out", "out/BeamAngleX_1/out/steps.json",
             "out/BeamAngleX_1/out/preflight.json", "out/BeamAngleX_1/out/protected-end.json",
+            "out/BeamAngleX_1/out/SHA256SUMS",
             "out/driver-config-pilot-BeamAngleX_1.log"]
     for n in need:
         if not os.path.isfile(os.path.join(d, n)):
@@ -128,10 +129,18 @@ def pilot_par(bdir, pilot_out):
         sys.exit(f"REFUSED: the pilot's ElapsedRaw {rows[0][4]!r}")
     cfg = json.load(open(os.path.join(bdir, "config-pilot-BeamAngleX_1.json")))
     want = [x["expect_sha256"] for x in cfg["steps"] if x["kind"] == "cnull"]
-    pe = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/protected-end.json")))   # cov2d re-check (i)
+    # cov2d re-check (i); read b2-a1-r2: listed and verified in the endpoint's SHA256SUMS, and the rows themselves equal
+    pe_raw = open(os.path.join(d, "out/BeamAngleX_1/out/protected-end.json"), "rb").read()
+    sums = {}
+    for line in open(os.path.join(d, "out/BeamAngleX_1/out/SHA256SUMS")).read().splitlines():
+        want_sha, _, name = line.partition("  ")
+        sums[name] = want_sha
+    if sums.get("protected-end.json") != hashlib.sha256(pe_raw).hexdigest():
+        sys.exit("REFUSED: the pilot's protected-end.json is not listed at its sha in its SHA256SUMS")
+    pe = json.loads(pe_raw)
     if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []
             and [x.get("path") for x in pe.get("before") or []] == cfg["protected"]
-            and [x.get("path") for x in pe.get("after") or []] == cfg["protected"]):
+            and pe.get("after") == pe.get("before")):
         sys.exit("REFUSED: the pilot's protected-end.json is not a complete, unchanged record of its protected paths")
     log = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/steps.json")))
     got = [x for x in log if x.get("kind") == "cnull"]
@@ -152,7 +161,7 @@ def pilot_par(bdir, pilot_out):
     return {"par": par, "env_sha": env_sha, "limit_s": limit_s, "evidence": [f"{pilot_out}/{n}" for n in need]}
 
 
-def check_configs(bdir, phase, configs):
+def check_configs(bdir, phase, configs, parsed=None):
     """M18 (read b2-r2): exactly the roster's endpoints, each config as the generator writes it."""
     sys.path.insert(0, bdir)
     import make_config_b2 as mk
@@ -162,7 +171,8 @@ def check_configs(bdir, phase, configs):
         sys.exit(f"REFUSED: the {phase} configs are {sorted(configs)}, not the roster's {want_names}")
     pl_sha = sha256(os.path.join(bdir, "protected-list.txt"))
     for e in eps:
-        c = json.load(open(os.path.join(bdir, f"config-{phase}-{e}.json")))
+        n = f"config-{phase}-{e}.json"
+        c = parsed[n] if parsed is not None else json.load(open(os.path.join(bdir, n)))
         ns = f"{P_ROOT}{phase}/{e}"
         got = (c.get("schema"), c.get("pilot"), c.get("endpoint"), c.get("ns"), c.get("out"), "stage_dir" in c,
                c.get("s8_dump_dir"), c.get("env_prefix"), c.get("python"), c.get("protected_list_sha256"))
@@ -193,13 +203,14 @@ def regen_compare(bdir, gen_dirs):
     return bad
 
 
-def s8_files(bdir, configs):
+def s8_files(bdir, configs, parsed=None):
     """AMENDMENT 1: the section 8 records the configs name, repo-relative, each at the sha its config pins."""
     repo = subprocess.run(["git", "-C", bdir, "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                           check=True).stdout.strip()
     rows = {}
+    parsed = parsed if parsed is not None else {n: json.load(open(os.path.join(bdir, n))) for n in configs}
     for n in configs:
-        rec = json.load(open(os.path.join(bdir, n))).get("records", {}).get("s8")
+        rec = parsed[n].get("records", {}).get("s8")
         if not (isinstance(rec, dict) and len(rec) == 1):
             sys.exit(f"REFUSED: {n} names no single section 8 record")
         (rel, want), = rec.items()
@@ -207,7 +218,7 @@ def s8_files(bdir, configs):
             sys.exit(f"REFUSED: {n}'s section 8 record {rel} is not at its pinned sha {want}")
         # read b2-a1-r1 (MAJOR): the fill validates the record it embeds, as the builder did: the config's own
         # endpoint's record, passing the bind-time C-NULL, at the pinned sha, with the consume shas it gives
-        c = json.load(open(os.path.join(bdir, n)))
+        c = parsed[n]
         e = c.get("endpoint")
         if os.path.basename(rel) != f"{e}.json":
             sys.exit(f"REFUSED: {n}'s section 8 record {rel} is not endpoint {e}'s")
@@ -279,7 +290,10 @@ def build(phase, bdir, pilot_out):
     want = 1 if phase == "pilot" else 9
     if len(configs) != want:
         sys.exit(f"REFUSED: {len(configs)} {phase} configs, not {want}")
-    check_configs(bdir, phase, configs)
+    # read b2-a1-r2: each config is read ONCE; the bytes pinned in FILES_SHA are the bytes validated below
+    raw = {n: open(os.path.join(bdir, n), "rb").read() for n in configs}
+    parsed = {n: json.loads(raw[n]) for n in configs}
+    check_configs(bdir, phase, configs, parsed)
     evidence, env_sha, limit_s = [], "none", None
     if phase == "pilot":
         if pilot_out is not None:
@@ -290,7 +304,8 @@ def build(phase, bdir, pilot_out):
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
         pp = pilot_par(bdir, pilot_out)
         par, evidence, env_sha, limit_s = pp["par"], pp["evidence"], pp["env_sha"], pp["limit_s"]
-    files = [(f"{B}/{n}", sha256(os.path.join(bdir, n))) for n in FIXED + configs + evidence] + s8_files(bdir, configs)
+    files = [(f"{B}/{n}", hashlib.sha256(raw[n]).hexdigest() if n in raw else sha256(os.path.join(bdir, n)))
+             for n in FIXED + configs + evidence] + s8_files(bdir, configs, parsed)
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
     amap = anchors(phase, configs, files, par, env_sha, limit_s)
     hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}

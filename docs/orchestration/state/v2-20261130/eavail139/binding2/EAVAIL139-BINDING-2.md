@@ -480,6 +480,26 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
 - **No step goes through a shell.** The driver runs each tool as `subprocess.run(argv, ...)`, with a list and
   without a shell, so brace, `$VAR` and `~` expansion never apply to a step's words. A tool that started a shell on
   its own words would need its own review.
+- **After the one delta re-read (read b2-a1-r2, 2026-12-09).**
+  - P5 (inside Slurm, on a compute host) is the driver's first check, so no config word is resolved before it.
+    Then every config string outside the steps goes through the same scan before anything is resolved, hashed or
+    read: python, env_prefix, the protected-list file, code keys and env values. The one exception is
+    `pscratch_root`, which is only compared lexically.
+  - A step's relative words are resolved against its tool_cwd AND the driver's own cwd, because the driver opens
+    cnull, bkgrec, verify and consume operands itself. Those operands must also be literal absolute paths. The path
+    of a `scheme://authority/path` word, and any word with its `?query` or `#fragment` cut, are scanned too.
+  - Step names must be distinct, since a reused name would overwrite an earlier step's record (a verify's identity).
+  - At the end of the job, an lstat error on a protected path counts as a change (a COV2D stop) and is recorded.
+    Both readers compare the before and after rows themselves, not only their paths. The fill's pilot gate also
+    requires the record at its sha in the endpoint's SHA256SUMS.
+  - Each hash (`sha256_ident`) refuses a file whose identity changed while it was read. Consume refuses to return
+    if its final name no longer names the copy it wrote and read back.
+  - atime mode: noatime, and nodiratime for a directory, show no read; a mount with no `relatime` option is strict.
+    A read of a named child never moves its directory's atime, so for directory rows the end snapshot is not
+    evidence of such a read.
+  - The connect refuses, on the laptop, any code path that is not a literal file under `ROOT/deploy` or that is
+    related to a protected path, because the login `sha256sum` reads every code path.
+  - The fill reads each config once, and the bytes it pins are the bytes it validated.
 - **Residual, accepted by cov2d (Q3, no control):** an ancestor directory of a CFS omnifile redirected between the
   patch tool's two path snapshots and restored before the second. Both snapshots then show the verified file while
   ROOT reads another. A swap-and-restore of a directory restores its inode, so no path-snapshot check can see it. It

@@ -245,12 +245,24 @@ sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" "
       < "$OUT/$NAME.sbatch" > "$OUT/put-sbatch.txt" 2>&1 || refuse 6 "writing the job script failed; see put-sbatch.txt"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; cat > $ROOT/binding-files.sha256\"" \
       < "$OUT/binding-files.sha256" > "$OUT/put-files.txt" 2>&1 || refuse 6 "writing binding-files.sha256 failed"
+  # read b2-a1-r2 (B1 PARTLY): the login sha256sum below reads every code path, so each must be a literal file under
+  # ROOT/deploy (our fresh clone) and unrelated to every protected path, checked here on the laptop first
   CODE=$(cd "$R" && python3 -I -B -c '
 import json, sys
+root, pl = sys.argv[1], sys.argv[2]
+prot = [x.split("#", 1)[0].strip() for x in open(pl)]
+prot = [x for x in prot if x]
 code = {}
-for f in sys.argv[1:]:
+for f in sys.argv[3:]:
     c = json.load(open(f)); code.update(c["code"])
-print(" ".join(sorted(code)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the code list"
+dep = root + "/deploy/"
+rel = lambda p, q: p == q or p.startswith(q.rstrip("/") + "/") or q.startswith(p.rstrip("/") + "/")
+bad = [p for p in code if not p.startswith(dep) or any(x in ("", ".", "..") for x in p[len(dep):].split("/"))
+       or any(ch in p for ch in "*?[ \t\n;|&$`\x22\x27\x5c") or any(rel(p, q) for q in prot)]
+if bad or not code:
+    sys.exit("code path(s) not literal files under ROOT/deploy, or related to a protected path: %r" % bad)
+print(" ".join(sorted(code)))' "$ROOT" "$B/protected-list.txt" $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+      || refuse 3 "the code list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -e; cd $ROOT/deploy; sha256sum $(printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { printf "%s ", $2 }') $CODE $ROOT/$NAME.sbatch\"" \
       < /dev/null > "$OUT/remote-sha.txt" 2>&1 || refuse 6 "the remote sha256 failed; see remote-sha.txt"
   (cd "$R" && python3 -I -B -c '
@@ -406,7 +418,7 @@ if not isinstance(pf, dict) or pf.get("job") != jid:
 pe = json.load(open(os.path.join(d, "protected-end.json")))
 if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []
         and [x.get("path") for x in pe.get("before") or []] == c["protected"]
-        and [x.get("path") for x in pe.get("after") or []] == c["protected"]):
+        and pe.get("after") == pe.get("before")):          # read b2-a1-r2: the rows themselves, not only the paths
     bad.append("protected-end.json is not a complete, unchanged record of the protected paths of the config")
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) != c["out"]:

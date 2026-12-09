@@ -19,10 +19,17 @@ Equivalent mutants left out, with the reason:
 - the receipt's protected-read check (read b2-a1-r1 B1): every declared read (inputs, pins_file, the --protected-list
   operand) is a string of the step, which pre-flight already refused if related to a protected path, so a protected
   read is always also an undeclared one; the check stays as defence in depth;
-- bind_source_reads' "no earlier verify" STOP: pre-flight requires an earlier verify step for each exempt input, and a
-  failed verify stops the run, so a later read of an exempt input always finds its verify record;
+- bind_source_reads' "no earlier verify" STOP: pre-flight requires an earlier verify step for each exempt input and
+  (read b2-a1-r2) distinct step names, and a failed verify stops the run, so a later read of an exempt input always
+  finds its verify record (a deletion would also be caught by the later missing-exempt-read check);
 - make_config_b2.s8_records' single read (read b2-a1-r1): hashing the validated bytes instead of re-reading the file
   differs only when the record is replaced between two reads, which no unit test can schedule; the code is one read;
+- P4's own namespace-related-to-protected check (P4_NS_RELATED_OFF, retired with read b2-a1-r2): the whole-config
+  scan before it refuses a namespace related to a protected path first; P4 stays as defence in depth;
+- consume's record from fstat(fo) rather than lstat(dst) (R1_M2_RECORD_FROM_PATH, retired with read b2-a1-r2): the
+  final-name check just before it requires the path's ino, dev, size, mtime and ctime to equal the fd's;
+- path_forms' collapse of repeated slashes: for a path that exists, realpath already normalizes a leading '//'; the
+  collapse covers spellings that do not resolve, which the rig's protected files always do;
 - the consume src's lexical "//" check (A1_CONSUME_SRC_DOUBLE_SLASH_OFF, retired with read b2-a1-r1 MAJOR 1): the
   canonical(src) that follows refuses "//" itself, so the lexical check is defence in depth only;
 - C-EXACT's row count in the digest: the sorted matrix has a fixed width (7 float64 columns), so its byte length
@@ -76,7 +83,6 @@ MUTANTS = [
     ('job', 'R4_RECEIPT_MODE_OFF', 'if rec.get("mode") != "cexact":                            # read b2-r4', 'if rec.get("mode") not in ("cexact", "check"):  # read b2-r4', 'test_r4_a_receipt_of_another_mode_refuses'),
     ('job', 'R4_HOOK_PY_ONLY', 'if n.split(".")[0] in ("sitecustomize", "usercustomize")', 'if n in ("sitecustomize.py", "usercustomize.py")', 'test_r4_a_sitecustomize_package_on_pythonpath_refuses'),
     ('job', 'P5_SLURM_OFF', 'if not env.get("SLURM_JOB_ID"):', 'if False:', 'test_not_in_slurm_refused'),
-    ('job', 'P4_NS_RELATED_OFF', 'if related(ns, p):                                     # cov2d condition 2: unrelated to the 36', 'if False:', 'test_namespace_related_to_protected_refused'),
     ('job', 'P2_UNKNOWN_KIND_OFF', 'if s.get("kind") not in KINDS:', 'if False:', 'test_unknown_kind_refused'),
     ('job', 'CNULL_OFF', 'if got != s["expect_sha256"]:', 'if False:', 'test_cnull_pass_and_pilot_stop'),
     ('job', 'CNULL_PILOT_TEXT_OFF', 'extra = " PILOT C-NULL FAILED: STOP and report before any further staging (R2)" if cfg.get("pilot") else ""', 'extra = ""', 'test_cnull_pass_and_pilot_stop'),
@@ -159,7 +165,7 @@ MUTANTS = [
     ('fill', 'R1_FILL_RECORD_UNVALIDATED', '        got = mk.s8_records(repo, os.path.dirname(rel), [e], mk.latunf_refs(repo))[e]', '        got = [{x.get("role"): x.get("sha256") for x in c["steps"] if x.get("kind") == "consume"}.get(k) for k in ("npz", "bkg")] + [rel, want]', 'test_an_embedded_record_failing_the_bind_time_cnull_refuses'),
     ('fill', 'A1_FILL_S8_SINGLE_OFF', '        if not (isinstance(rec, dict) and len(rec) == 1):', '        if not (isinstance(rec, dict) and len(rec) >= 1):', 'test_a_config_naming_two_s8_records_refuses'),
     ('fill', 'A1_FILL_S8_SHA_OFF', ' or sha256(os.path.join(repo, rel)) != want:', ':', 'test_an_s8_record_not_at_its_pinned_sha_refuses'),
-    ('fill', 'A1_FILL_S8_NOT_PINNED', ' + s8_files(bdir, configs)', ' + ([] if s8_files(bdir, configs) else [])', 'test_the_s8_record_is_in_files_sha'),
+    ('fill', 'A1_FILL_S8_NOT_PINNED', ' + s8_files(bdir, configs, parsed)', ' + ([] if s8_files(bdir, configs, parsed) else [])', 'test_the_s8_record_is_in_files_sha'),
     ('fill', 'A1_FILL_KEEP_WITHOUT_V2', 'KEEP_BYTES = str(1576830768 + 1548357412 + ', 'KEEP_BYTES = str(1576830768 + ', 'test_keep_bytes_and_no_stage_anchor'),
     ('fill', 'A1_FILL_CHECK_WITHOUT_S8', '    if argv[0] == "check" and not s8:', '    if False:', 'test_check_without_s8_refuses'),
     ('make', 'A1_MK_REL_DIR_OFF', '    if os.path.isabs(rel_dir) or ".." in rel_dir.split("/"):', '    if False:', 'test_a_non_relative_records_dir_refuses'),
@@ -183,7 +189,7 @@ MUTANTS = [
     ('job', 'R1_COV2D_END_SNAPSHOT_OFF', '        if changed:\n            code = COV2D', '        if False:\n            code = COV2D', 'test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop'),
     ('job', 'R1_B1_RELATIVE_WITHOUT_CWD_SKIPPED', '            cwd = os.getcwd()', '            return []', 'test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd'),
     ('job', 'R1_B1_RELATIVE_UNRESOLVED', '        w = os.path.join(cwd, w)', '        return []', 'test_b1_protected_operands_in_any_spelling_refuse'),
-    ('job', 'R1_B1_ARGV_ONLY', 'bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))', 'bad = protected_hits(cfg, [x for x in s.get("argv", []) if isinstance(x, str)], s.get("tool_cwd"))', 'test_b1_protected_operands_in_any_spelling_refuse'),
+    ('job', 'R1_B1_ARGV_ONLY', 'bad = sorted(set(protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))) |\n                     set(protected_hits(cfg, list(strings_in(s)))))', 'bad = protected_hits(cfg, [x for x in s.get("argv", []) if isinstance(x, str)], s.get("tool_cwd"))', 'test_b1_protected_operands_in_any_spelling_refuse'),
     ('job', 'R1_B1_DICT_KEYS_UNSCANNED', '        for k, v in x.items():\n            yield from strings_in(k)\n', '        for k, v in x.items():\n', 'test_b1_protected_operands_in_any_spelling_refuse'),
     ('job', 'R1_B1_UNDECLARED_READ_ACCEPTED', '        if r["path"] not in declared_reads(s):', '        if False:', 'test_b1_an_undeclared_read_in_a_receipt_stops_whatever_its_atime'),
     ('job', 'R1_B2_ANY_VERIFY', 'verified = [v.get("src") for v in cfg["steps"][:i] if v.get("kind") == "verify"]', 'verified = [v.get("src") for v in cfg["steps"] if v.get("kind") == "verify"]', 'test_b2_a_verify_after_the_patch_refuses'),
@@ -199,12 +205,11 @@ MUTANTS = [
     ('job', 'R1_END_RECORD_OFF', '        if out_ok:\n            # cov2d\'s re-check (i)', '        if False:\n            # cov2d\'s re-check (i)', 'test_b1_a_clean_run_writes_the_end_record_in_the_manifest'),
     ('job', 'R1_END_RECORD_CHANGED_EMPTIED', '"complete": True, "changed": changed,', '"complete": True, "changed": [],', 'test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop'),
     ('job', 'R1_ATIME_RELATIME_AS_STRICT', '            v["read_visible"] = bool(r["atime_ns"] <=', '            v["read_visible"] = True or bool(r["atime_ns"] <=', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
-    ('job', 'R1_ATIME_NOATIME_IGNORED', '        elif "noatime" in opts:', '        elif False:', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
+    ('job', 'R1_ATIME_NOATIME_IGNORED', '        elif "noatime" in opts or (r.get("type") == "dir" and "nodiratime" in opts):', '        elif False:', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
     ('job', 'R1_ATIME_CTIME_IGNORED', 'max(r["mtime_ns"], r.get("ctime_ns", 0))', 'r["mtime_ns"]', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
     ('job', 'R1_ATIME_MOUNT_PREFIX_LOOSE', 'p == x[0] or p.startswith(x[0].rstrip("/") + "/")', 'p.startswith(x[0])', 'test_b1_a_atime_visibility_follows_the_mount_mode'),
     ('fill', 'R1_FILL_PILOT_END_RECORD_UNCHECKED', '    if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []', '    if False and not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
     ('fill', 'R1_FILL_PILOT_END_RECORD_CHANGED_IGNORED', 'pe.get("complete") is True and pe.get("changed") == []\n            and', 'pe.get("complete") is True\n            and', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
-    ('fill', 'R1_FILL_PILOT_END_RECORD_AFTER_UNCHECKED', '            and [x.get("path") for x in pe.get("after") or []] == cfg["protected"]):', '            and True):', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
     ('job', 'R1_M1_VERIFY_SRC_NOT_CANONICAL', '            canonical(src, f"{s[\'name\']} src")       # MAJOR 1 (read b2-a1-r1): no symlinked or \'.\' ancestor\n            want =', '            want =', 'test_m1_a_src_under_a_symlinked_ancestor_refuses_at_preflight'),
     ('job', 'R1_M1_CONSUME_SRC_NOT_CANONICAL', '{names[s[\'role\']]}")\n            canonical(src, f"{s[\'name\']} src")', '{names[s[\'role\']]}")\n            pass', 'test_m1_a_src_under_a_symlinked_ancestor_refuses_at_preflight'),
     ('job', 'R1_M1_OPEN_REALPATH_OFF', '    if not resolves_to_itself(src):\n        raise Refused(STOP, f"{s[\'name\']}: {src} is not its realpath at the open', '    if False:\n        raise Refused(STOP, f"{s[\'name\']}: {src} is not its realpath at the open', 'test_m1_an_ancestor_that_became_a_symlink_after_the_preflight_stops_at_the_open'),
@@ -215,7 +220,6 @@ MUTANTS = [
     ('job', 'R1_M2_READBACK_INODE_UNCHECKED', '        if not same or back != got or got != want:', '        if back != got or got != want:', 'test_m2_a_readback_from_another_inode_stops_and_leaves_it'),
     ('job', 'R1_M2_CLEANUP_AFTER_CLOSE', '        gone = drop_if_mine(dst, fo, mine)', '        os.close(fo)\n        fo = os.open(os.devnull, os.O_RDONLY)\n        gone = drop_if_mine(dst, fo, mine)', 'test_m2_cleanup_runs_while_our_fd_is_still_open'),
     ('job', 'R1_M2_NO_CLEANUP_ON_EXCEPTION', '    except BaseException as e:\n        if fi_open:', '    except Refused as e:\n        if fi_open:', 'test_m2_a_failure_after_the_copy_removes_our_copy'),
-    ('job', 'R1_M2_RECORD_FROM_PATH', '        st = os.fstat(fo)                                      # MAJOR 2', '        st = os.lstat(dst)                                     # MAJOR 2', 'test_m2_the_record_is_our_fds_identity_not_the_paths'),
     ('job', 'R1_M2_DROP_IDENTITY_OFF', '        if (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev):\n            os.unlink(dst)', '        if True:\n            os.unlink(dst)', 'test_m2_a_readback_from_another_inode_stops_and_leaves_it'),
     ('job', 'R1_M2_BKG_IDENT_OFF', '(made[0]["ino"], made[0]["dev"], made[0]["size"])', '(st.st_ino, st.st_dev, st.st_size)', 'test_m2_a_bkg_swapped_for_the_same_bytes_refuses'),
     ('job', 'R1_M2_BKG_LOADS_PATH', '            with np.load(f, allow_pickle=False) as z:', '            with np.load(s["bkg"], allow_pickle=False) as z:', 'test_m2_bkgrec_loads_the_hashed_fd_and_sees_a_change_during_the_load'),
@@ -224,6 +228,23 @@ MUTANTS = [
     ('makejob', 'R1_M4_PLAN_PATCH_OMNI_UNDECLARED', '         "inputs": [lat, omni], "outputs": [v2], "receipt"', '         "inputs": [lat], "outputs": [v2], "receipt"', 'test_the_generated_plan_runs_clean_through_its_check_step'),
     ('makejob', 'R1_M4_PLAN_CHECK_PINS_ANOTHER_STEP', '"pins": {v2: {"from_step": f"patch-{e}", "field": "out_sha256"}}', '"pins": {v2: {"from_step": f"cexact-{e}", "field": "out_sha256"}}', 'test_the_generated_plan_runs_clean_through_its_check_step'),
     ('job', 'R1_M4_VERIFY_LISTS_ITS_DIR', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    fi, before, st0 = open_source(s, src)\n    h, n =', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    os.listdir(os.path.dirname(src))\n    fi, before, st0 = open_source(s, src)\n    h, n =', 'test_verify_and_consume_never_list_or_walk_when_run'),
+    ('job', 'R2_SCAN_TOOL_CWD_ONLY', '        bad = sorted(set(protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))) |\n                     set(protected_hits(cfg, list(strings_in(s)))))', '        bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))', 'test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says'),
+    ('job', 'R2_OPERANDS_NOT_CANONICAL', '            canonical(s.get(k), f"{s[\'name\']} {k}")          # read b2-a1-r2 (BLOCKER)', '            pass  # read b2-a1-r2 (BLOCKER)', 'test_r2_a_driver_operand_must_be_literal'),
+    ('job', 'R2_URL_PATHS_OFF', '        parts |= set(url_paths(w))', '        parts |= set()', 'test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit'),
+    ('job', 'R2_QUERY_STRIP_OFF', '        parts |= {x.split("?", 1)[0].split("#", 1)[0] for x in parts}', '        parts |= set()', 'test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit'),
+    ('job', 'R2_GLOBAL_SCAN_OFF', '    if bad:\n        raise Refused(PREFLIGHT, f"P3 config {bad}', '    if False:\n        raise Refused(PREFLIGHT, f"P3 config {bad}', 'test_r2_every_non_step_config_string_is_scanned_before_any_read'),
+    ('job', 'R2_P5_AFTER_A_RESOLVE', '    if not env.get("SLURM_JOB_ID"):                           # P5 first', '    if os.path.realpath(cfg["python"]) and not env.get("SLURM_JOB_ID"):  # P5 first', 'test_r2_p5_comes_before_any_config_word_is_resolved'),
+    ('job', 'R2_DUP_NAMES_ACCEPTED', '    if len(set(names)) != len(names) or not all(', '    if not all(', 'test_r2_duplicate_step_names_refuse'),
+    ('job', 'R2_END_LSTAT_ERROR_RAISES', '            except OSError as e:\n                after.append({"path": r0["path"], "lstat_error": repr(e)})', '            except OSError as e:\n                raise', 'test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record'),
+    ('job', 'R2_END_ATIME_IGNORED', 'for a, b in zip(rows, after) if a != b]', 'for a, b in zip(rows, after) if dict(a, atime_ns=0) != dict(b, atime_ns=0)]', 'test_r2_an_atime_only_change_at_the_end_is_a_cov2d_stop'),
+    ('job', 'R2_HASH_END_IDENT_OFF', '        if ident(os.fstat(fd)) != ident(st):                   # read b2-a1-r2', '        if False:                   # read b2-a1-r2', 'test_r2_a_file_written_while_it_is_hashed_stops'),
+    ('job', 'R2_CONSUME_FINAL_NAME_OFF', '        if row_ident(lstat_row(dst)) != ident(st):', '        if False:', 'test_m2_a_final_name_swapped_after_the_readback_stops'),
+    ('job', 'R2_OPEN_NOFOLLOW_OFF', '    fi = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)', '    fi = os.open(src, os.O_RDONLY)', 'test_r2_open_source_refuses_a_leaf_symlink_by_o_nofollow_alone'),
+    ('job', 'R2_ATIME_NODIRATIME_IGNORED', ' or (r.get("type") == "dir" and "nodiratime" in opts)', '', 'test_r2_atime_modes_nodiratime_and_strict_by_default'),
+    ('job', 'R2_ATIME_DEFAULT_RELATIME', '        elif "relatime" not in opts:', '        elif "strictatime" in opts:', 'test_r2_atime_modes_nodiratime_and_strict_by_default'),
+    ('fill', 'R2_FILL_PILOT_SUMS_UNCHECKED', '    if sums.get("protected-end.json") != hashlib.sha256(pe_raw).hexdigest():', '    if False:', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
+    ('fill', 'R2_FILL_PILOT_ROWS_UNCOMPARED', '            and pe.get("after") == pe.get("before")):', '            and True):', 'test_a_pilot_without_a_clean_protected_end_record_refuses'),
+    ('fill', 'R2_FILL_CONFIG_READ_TWICE', '    parsed = {n: json.loads(raw[n]) for n in configs}', '    parsed = {n: json.load(open(os.path.join(bdir, n))) for n in configs}', 'test_the_fill_reads_each_config_once'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 

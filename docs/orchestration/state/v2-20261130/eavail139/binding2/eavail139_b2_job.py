@@ -34,6 +34,7 @@ Config schema eavail139-b2/1. Exit codes: 0 every step clean; 10 pre-flight refu
 """
 import hashlib
 import json
+import re
 import os
 import platform
 import socket
@@ -74,8 +75,11 @@ def sha256_ident(path, code=STOP):
         while True:
             b = os.read(fd, 1 << 22)
             if not b:
-                return h.hexdigest(), st
+                break
             h.update(b)
+        if ident(os.fstat(fd)) != ident(st):                   # read b2-a1-r2: no write during the hash
+            raise Refused(code, f"{path}: changed while it was hashed")
+        return h.hexdigest(), st
     finally:
         os.close(fd)
 
@@ -128,7 +132,16 @@ def path_forms(w, cwd=None):
         if not (isinstance(cwd, str) and os.path.isabs(cwd)):
             cwd = os.getcwd()
         w = os.path.join(cwd, w)
-    return sorted({os.path.normpath(w), os.path.realpath(w)})
+    n = re.sub(r"/+", "/", os.path.normpath(w))               # posix normpath keeps a leading '//'
+    return sorted({os.path.normpath(w), n, os.path.realpath(w), os.path.realpath(n)})
+
+
+def url_paths(w):
+    """the path of every scheme://authority/path inside a word, its query and fragment cut off"""
+    out = []
+    for m in re.finditer(r"[A-Za-z][A-Za-z0-9+.-]*://[^/]*(/[^?#]*)", w):
+        out.append(m.group(1))
+    return out
 
 
 def strings_in(x):
@@ -153,6 +166,8 @@ def protected_hits(cfg, words, cwd=None):
         if not isinstance(w, str):
             continue
         parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))
+        parts |= set(url_paths(w))                             # read b2-a1-r2: root://h//a/./b?q is the path /a/b
+        parts |= {x.split("?", 1)[0].split("#", 1)[0] for x in parts}
         if any(related(f, q) for x in parts for f in path_forms(x, cwd) for q in prot) or embeds(w, prot) or \
                 globbed(w):
             hits.add(w)
@@ -190,14 +205,22 @@ def globbed(w):
 
 def preflight(cfg, env, host):
     rows = []
+    if not env.get("SLURM_JOB_ID"):                           # P5 first: no config word is resolved off compute
+        raise Refused(PREFLIGHT, "P5 not inside a Slurm job (SLURM_JOB_ID unset)")
+    if not host.startswith(cfg["compute_host_prefix"]):
+        raise Refused(PREFLIGHT, f"P5 host {host!r} is not a compute node ({cfg['compute_host_prefix']}*)")
+    # read b2-a1-r2 (B1 PARTLY): every config string outside the steps (python, env_prefix, the protected-list file,
+    # code keys, env values, ...) is scanned before ANY of them is resolved, hashed or read
+    # (pscratch_root is an ancestor of protected pscratch paths by design: it is only ever compared lexically, never
+    # resolved, opened or listed, so it is the one key left out)
+    bad = protected_hits(cfg, list(strings_in({k: v for k, v in cfg.items()
+                                               if k not in ("protected", "steps", "pscratch_root")})))
+    if bad:
+        raise Refused(PREFLIGHT, f"P3 config {bad} related to a protected path (or a path glob); binding 2 reads none")
     if platform.python_version() != cfg["python_version"]:
         raise Refused(PREFLIGHT, f"P8 python {platform.python_version()} is not {cfg['python_version']}")
     if os.path.realpath(sys.executable) != os.path.realpath(cfg["python"]):
         raise Refused(PREFLIGHT, f"P8 the driver runs under {sys.executable}, not {cfg['python']}")
-    if not env.get("SLURM_JOB_ID"):
-        raise Refused(PREFLIGHT, "P5 not inside a Slurm job (SLURM_JOB_ID unset)")
-    if not host.startswith(cfg["compute_host_prefix"]):
-        raise Refused(PREFLIGHT, f"P5 host {host!r} is not a compute node ({cfg['compute_host_prefix']}*)")
     ns, out = cfg["ns"], cfg["out"]
     for p in cfg["protected"]:
         try:
@@ -247,6 +270,10 @@ def preflight(cfg, env, host):
         canonical(d, "namespace dir")
         if os.listdir(d):
             raise Refused(PREFLIGHT, f"P4 {d} is not empty")
+    names = [s.get("name") for s in cfg["steps"]]
+    if len(set(names)) != len(names) or not all(isinstance(n, str) and n for n in names):
+        # read b2-a1-r2: a reused name would overwrite an earlier step's record (a verify's identity) in `produced`
+        raise Refused(PREFLIGHT, f"P2 step names {names} are not distinct non-empty strings")
     for i, s in enumerate(cfg["steps"]):
         if s.get("kind") not in KINDS:
             raise Refused(PREFLIGHT, f"P2 step {s.get('name')!r}: kind {s.get('kind')!r} is not one of {KINDS}")
@@ -265,10 +292,15 @@ def preflight(cfg, env, host):
         if s.get("protected_reads"):                           # AMENDMENT 1: zero protected reads
             raise Refused(PREFLIGHT, f"P2 {s['name']}: declares protected_reads; binding 2 has none")
         # B1 (read b2-a1-r1): every string anywhere in the step, relative words resolved against its tool_cwd
-        bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))
+        # read b2-a1-r2 (BLOCKER): a relative word is resolved against the tool's cwd AND the driver's own, since
+        # the driver opens some step fields itself (cnull, bkgrec, verify, consume)
+        bad = sorted(set(protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))) |
+                     set(protected_hits(cfg, list(strings_in(s)))))
         if bad:
             raise Refused(PREFLIGHT, f"P2 {s['name']}: {bad} related to a protected path (or a path glob); binding 2 "
                                      f"reads none")
+        for k in {"cnull": ("npz",), "bkgrec": ("bkg", "npz", "out_json")}.get(s["kind"], ()):
+            canonical(s.get(k), f"{s['name']} {k}")          # read b2-a1-r2 (BLOCKER): driver operands are literal
         if s.get("kind") == "verify":
             # M7 (read b2-r1), in place: the source is a literal file directly in cfs_dir, the endpoint's own
             src = s.get("src")
@@ -331,9 +363,9 @@ def atime_visibility(rows, t0_ns, mounts=None):
         opts = set((m[2] if m else "").split(","))
         if not m or "atime_ns" not in r:
             v["read_visible"] = None
-        elif "noatime" in opts:
+        elif "noatime" in opts or (r.get("type") == "dir" and "nodiratime" in opts):
             v["read_visible"] = False
-        elif "strictatime" in opts:
+        elif "relatime" not in opts:                           # Linux prints relatime; neither shown = strict
             v["read_visible"] = True
         else:
             v["read_visible"] = bool(r["atime_ns"] <= max(r["mtime_ns"], r.get("ctime_ns", 0))
@@ -679,7 +711,13 @@ def step_consume(cfg, s, log, produced):
     except BaseException:
         os.close(fi)
         raise
-    mine = os.fstat(fo)
+    try:
+        mine = os.fstat(fo)
+    except BaseException:
+        os.close(fi)
+        os.close(fo)
+        log[-1]["partial"] = "left in place (its fstat failed, so not provably ours)"
+        raise
     h, n, fi_open = hashlib.sha256(), 0, True
     try:
         while True:
@@ -705,6 +743,8 @@ def step_consume(cfg, s, log, produced):
                                 f"{'our copy' if same else 'ANOTHER inode at the path'}), not section 8's recorded "
                                 f"{want}")
         st = os.fstat(fo)                                      # MAJOR 2: the record is our fd's, not the path's
+        if row_ident(lstat_row(dst)) != ident(st):             # read b2-a1-r2: and the final name is still it
+            raise Refused(STOP, f"{s['name']}: {dst} no longer names the copy this step wrote and read back")
         rec = {"consumed": dst, "role": s["role"], "sha256": got, "ino": st.st_ino, "dev": st.st_dev,
                "size": st.st_size}
     except BaseException as e:
@@ -948,7 +988,12 @@ def main(argv=None, env=None, host=None):
     if rows is not None:
         # cov2d's fence review (2026-12-09): the only check that does not take a tool's word for what it read: every
         # protected path's lstat row (atime included) at the end, success or STOP, equals the pre-flight's
-        after = [lstat_row(r0["path"]) for r0 in rows]
+        after = []
+        for r0 in rows:                                       # read b2-a1-r2: an lstat error never hides a change
+            try:
+                after.append(lstat_row(r0["path"]))
+            except OSError as e:
+                after.append({"path": r0["path"], "lstat_error": repr(e)})
         changed = [(a["path"], sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k)))
                    for a, b in zip(rows, after) if a != b]
         if out_ok:
