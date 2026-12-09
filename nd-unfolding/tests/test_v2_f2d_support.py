@@ -2,6 +2,7 @@
 stream roots, and that a STOP writes nothing."""
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import re
@@ -45,6 +46,40 @@ def synthetic_rows(n: int = 60_000, seed: int = 61) -> dict:
             "pass_reco": rng.random(n) < 0.8, "pass_truth": rng.random(n) < 0.9}
 
 
+def h2_by_hand(rows: dict) -> dict:
+    """The 32-box H2 sums, row by row in plain Python: each row inside the fine grid's range (the last edge closed)
+    goes to box (pT >= 0.7, pz >= 4.5, Eavail >= 0.8, q3 >= 2.0, W >= 1.8) in C order, if its pass flag is set.
+    Independent of grid_index, coarse_map and s1.sums."""
+    cuts = [g.s1.H2_EDGES[a][1] for a in g.AXES]
+    out = {}
+    for key, cw, wk, pk in (("expected_reco_signal", "MCreco", "w_reco", "pass_reco"),
+                            ("truth_selected", "MCgen", "w_truth", "pass_truth")):
+        s = [0.0] * 32
+        for x, w, ok in zip(np.asarray(rows[cw], float).tolist(), np.asarray(rows[wk], float).tolist(),
+                            np.asarray(rows[pk], bool).tolist()):
+            if not ok:
+                continue
+            inside = all(g.FINE[a][0] <= v <= g.FINE[a][-1] for a, v in zip(g.AXES, x))
+            if not inside:
+                continue
+            box = 0
+            for v, c in zip(x, cuts):
+                box = 2 * box + (1 if v >= c else 0)
+            s[box] += w
+        out[key] = s
+    return out
+
+
+def fine_bin_by_hand(x: list[float]) -> tuple[int, ...] | None:
+    idx = []
+    for a, v in zip(g.AXES, x):
+        e = list(g.FINE[a])
+        if not e[0] <= v <= e[-1]:
+            return None
+        idx.append(len(e) - 2 if v == e[-1] else bisect.bisect_right(e, v) - 1)
+    return tuple(idx)
+
+
 class Support(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -53,19 +88,20 @@ class Support(unittest.TestCase):
         self.npz = self.d / "of_inputs_5d.npz"
         np.savez(self.npz, **self.rows, extra=np.zeros(3))
         self.sha, self.size = vs.sha256_file(self.npz)
-        cmap, n = g.s1.coarse_map(g.s1.H2_EDGES)
-        reco, truth = g.support_sums(self.rows, g.Binning("H2", "fine", np.asarray(cmap, int), n))
-        self.ref = {"inputs": {"npz_sha256": self.sha},
-                    "mc": {"H2": {"expected_reco_signal": reco.tolist(), "truth_selected": truth.tolist()}}}
+        self.ref = {"inputs": {"npz_sha256": self.sha}, "mc": {"H2": h2_by_hand(self.rows)}}
         self.stage1 = self.d / "stage1_inspect.json"
         self.stage1.write_text(json.dumps(self.ref))
 
     def tearDown(self):
         self.tmp.cleanup()
 
+    def pins(self):
+        return dict(stage1_json=self.stage1, npz_sha256=self.sha, npz_bytes=self.size,
+                    stage1_sha256=vs.sha256_file(self.stage1)[0])
+
     def run_ok(self, **kw):
         out = self.d / "receipt.json"
-        args = dict(stage1_json=self.stage1, npz_sha256=self.sha, npz_bytes=self.size)
+        args = self.pins()
         args.update(kw)
         return vs.run(self.npz, out, **args), out
 
@@ -86,8 +122,98 @@ class Support(unittest.TestCase):
         self.assertGreater(self.only_reco, 0)      # the fixture separates the two sums in both directions
         self.assertGreater(self.only_truth, 0)
         self.assertTrue(0 < sum(r["K"].values()) < sum(b.n_bins for b in bs.values()))
-        self.assertEqual(r["controls"]["reproduction"]["worst_relative"], 0.0)
+        self.assertLessEqual(r["controls"]["reproduction"]["worst_relative"], 1e-12)
+        self.assertTrue(r["controls"]["maps"]["pass"])
+        self.assertEqual(r["inputs"]["stage1_inspect_sha256"], vs.sha256_file(self.stage1)[0])
         self.assertEqual(r["inputs"]["npz_sha256"], self.sha)
+
+    def test_the_stage1_json_is_pinned(self):
+        """Same content, other bytes: the pin refuses it before it is parsed."""
+        self.stage1.write_text(json.dumps(self.ref, indent=2))
+        self.assert_stop_writes_nothing(stage1_sha256=hashlib.sha256(json.dumps(self.ref).encode()).hexdigest())
+
+    def test_the_maps_are_checked_before_the_reproduction(self):
+        calls = []
+        real_map, real_rep = sa.fine_map, g.support_reproduction
+
+        def bad_map(path):
+            m = np.array(real_map(path))
+            m[np.flatnonzero(m >= 0)[0]] = (m[np.flatnonzero(m >= 0)[0]] + 1) % 16
+            return m
+
+        def spy(*a, **k):
+            calls.append("reproduction")
+            return real_rep(*a, **k)
+        with mock.patch.object(vs.sa, "fine_map", bad_map), mock.patch.object(vs.g, "support_reproduction", spy):
+            self.assert_stop_writes_nothing()
+        self.assertEqual(calls, [])
+
+    def test_a_nan_box_is_a_stop(self):
+        self.ref["mc"]["H2"]["truth_selected"][2] = float("nan")
+        self.ref["mc"]["H2"]["truth_selected"][9] *= 0.25
+        self.stage1.write_text(json.dumps(self.ref, allow_nan=True))
+        self.assert_stop_writes_nothing()
+
+    def test_exactly_1000_is_kept_on_both_sums(self):
+        """Rows in two fine bins whose weights sum to exactly 1000 (kept) and to 1000 less one ulp-scale step
+        (excluded), on the reco and the truth sum in turn; the expected bins are found by hand."""
+        e = {a: g.FINE[a] for a in g.AXES}
+        c1 = [0.5 * (e[a][1] + e[a][2]) for a in g.AXES]               # inside Omega (pT bin 1, below 0.7 ...)
+        c1[g.AXES.index("pt")] = 0.5 * (e["pt"][-2] + e["pt"][-1])     # pT above 0.7: inside Omega whatever q3, W
+        c2 = list(c1)
+        c2[g.AXES.index("pz")] = 0.5 * (e["pz"][3] + e["pz"][4])
+        bs = g.binnings(sa.fine_map(g.H2_DEFINITION))
+        for short in ("reco", "truth"):
+            with self.subTest(short=short):
+                n = 16
+                X = np.array([c1] * n + [c2] * n, np.float32)
+                w_full = np.full(2 * n, 62.5)                            # 16 x 62.5 = 1000 exactly
+                w_short = w_full.copy()
+                w_short[n:] = 62.5 - 2.0 ** -40
+                rows = {"MCreco": X, "MCgen": X.copy(), "pass_reco": np.ones(2 * n, bool),
+                        "pass_truth": np.ones(2 * n, bool),
+                        "w_reco": w_short if short == "reco" else w_full,
+                        "w_truth": w_short if short == "truth" else w_full}
+                sup = vs.binning_support(rows, bs)
+                f1 = fine_bin_by_hand([float(v) for v in X[0]])
+                f2 = fine_bin_by_hand([float(v) for v in X[n]])
+                m224 = bs["M224"].index
+                b1 = int(m224[np.ravel_multi_index(f1, g.shape_of(g.FINE))])
+                b2 = int(m224[np.ravel_multi_index(f2, g.shape_of(g.FINE))])
+                self.assertNotEqual(b1, b2)
+                self.assertEqual(sup["M224"]["tested"], [b1])
+                self.assertIn(b2, [x["bin"] for x in sup["M224"]["excluded"]])
+                self.assertEqual(sup["M224"][short][b1], 1000.0)
+                self.assertLess(sup["M224"][short][b2], 1000.0)
+
+    def test_omega_and_shifted_edges_by_hand(self):
+        """Rows exactly on Omega's cuts and on edges: the M224 sums equal a by-hand bin assignment, and a row just
+        inside the excluded corner (pT < 0.7, q3 >= 2, W < 1.8) is in no M224 bin."""
+        e = g.FINE
+        base = {a: 0.5 * (e[a][0] + e[a][1]) for a in g.AXES}
+        pts = []
+        for pt in (0.7, np.nextafter(0.7, 0.0), e["pt"][-1], 0.33, 0.47):
+            for q3 in (2.0, 1.5):
+                for W in (1.8, 1.0):
+                    pts.append({**base, "pt": pt, "q3": q3, "W": W})
+        X = np.array([[p[a] for a in g.AXES] for p in pts], float)
+        n = len(pts)
+        w = np.arange(1, n + 1, dtype=float)
+        rows = {"MCreco": X, "MCgen": X, "w_reco": w, "w_truth": w, "pass_reco": np.ones(n, bool),
+                "pass_truth": np.ones(n, bool)}
+        bs = g.binnings(sa.fine_map(g.H2_DEFINITION))
+        reco, _ = g.support_sums(rows, bs["M224"])
+        want = np.zeros(bs["M224"].n_bins)
+        npz = len(e["pz"]) - 1
+        for p, wi in zip(pts, w):
+            corner = p["pt"] < 0.7 and p["q3"] >= 2.0 and p["W"] < 1.8
+            f = fine_bin_by_hand([float(p[a]) for a in g.AXES])
+            if f is None or corner:
+                continue
+            want[f[0] * npz + f[1]] += wi
+        self.assertTrue(np.array_equal(reco, want))
+        self.assertGreater(np.count_nonzero(want), 3)
+        self.assertLess(float(want.sum()), float(w.sum()))            # the corner rows are left out
 
     def test_ledger_matches_family_list_and_bounds(self):
         r, _ = self.run_ok()
@@ -101,14 +227,49 @@ class Support(unittest.TestCase):
         self.assertEqual(b["union_bound"], min(1.0, prim50 * alpha))
         allN = len(fams)
         self.assertEqual(r["ledger"]["counts_and_bounds"]["both readings, with branch N"]["families"], allN)
+        self.assertEqual(r["ledger"]["families"], [{"binning": f.binning, "kind": f.kind, "set": f.set,
+                                                    "branch": f.branch, "primary": f.primary} for f in fams])
+        for label, prim, with_n in (("primary, branch 50", True, False), ("primary, with branch N", True, True),
+                                    ("both readings, branch 50", False, False),
+                                    ("both readings, with branch N", False, True)):
+            n = sum(1 for f in fams if (f.primary or not prim) and (with_n or f.branch != "N"))
+            self.assertEqual(r["ledger"]["counts_and_bounds"][label], {"families": n,
+                                                                       "union_bound": min(1.0, n * alpha)}, label)
+
+    def test_ledger_counts_by_hand(self):
+        """Per binning with K > 0: 11 calibration sets and 4 tune readings of closure cells, 4 x 2 branches of
+        coverage cells, and the joints where n - K >= 30 (closure) or N - K - 2 >= 30 (coverage)."""
+        K = {b: 0 for b in g.BINNINGS}
+        K.update({"C16": 16, "M224": 200, "P-pT": 12})
+        fams = vs.ledger(K)["families"]
+        per = {b: [f for f in fams if f["binning"] == b] for b in K}
+        self.assertEqual([len(per[b]) for b in K if K[b] == 0], [0] * (len(g.BINNINGS) - 3))
+
+        def expect(k):
+            cal_n = [40, 20, 20, 20, 20, 20, 16, 16, 16, 16, 16]
+            cells = 11 + 4 + 8
+            joints = (sum(n - k >= 30 for n in cal_n) + 4 * (300 - k >= 30)
+                      + 4 * ((50 - k - 2 >= 30) + (2000 - k - 2 >= 30)))
+            return cells + joints
+        for b in ("C16", "M224", "P-pT"):
+            self.assertEqual(len(per[b]), expect(K[b]), b)
+        # primary at K = 16: 11 calibration cells, no calibration joint (40 - 16 < 30), and for the 2 tunes' minus2
+        # reading 1 closure cells + 1 closure joint + 2 coverage cells + 2 coverage joints (50 - 18 >= 30) each
+        self.assertEqual(sum(f["primary"] for f in per["C16"]), 11 + 0 + 2 * (1 + 1 + 2 + 2))
 
     def test_stream_roots_pinned_without_entropy(self):
         r, out = self.run_ok()
         self.assertEqual(len(r["stream_roots"]), len(ll5d.NULL_SEED) * len(g.BINNINGS) * 2)
-        e = r["stream_roots"][5]
-        root = g.stream_root(ll5d.NULL_SEED[e["key"]], e["binning_index"], e["branch_index"])
-        self.assertEqual(e["state_sha256"],
-                         hashlib.sha256(root.generate_state(8, np.uint32).tobytes()).hexdigest())
+        want = []
+        for key in sorted(ll5d.NULL_SEED):
+            for i in range(len(g.BINNINGS)):
+                for j in (0, 1):
+                    root = np.random.SeedSequence(entropy=[int(ll5d.NULL_SEED[key]), i, j])
+                    want.append({"key": key, "binning_index": i, "branch_index": j,
+                                 "entropy": "[ll5d.NULL_SEED[key], binning_index, branch_index]",
+                                 "state_sha256": hashlib.sha256(
+                                     root.generate_state(8, np.uint32).tobytes()).hexdigest()})
+        self.assertEqual(r["stream_roots"], want)
         text = out.read_text()
         for v in ll5d.NULL_SEED.values():
             self.assertNotIn(str(v), text)
@@ -120,14 +281,15 @@ class Support(unittest.TestCase):
         census = [n.value.value for n in tree.body if isinstance(n, ast.Assign)
                   and any(getattr(t, "id", None) == "SEED_PATTERN" for t in n.targets)]
         self.assertEqual(census, [vs.SEED_PATTERN])
-        self.assertEqual(vs.seed_tokens('{"rows": 4751234, "x": 4751234.5, "y": 14751234}'), ["4751234"])
+        tok = str(4_700_000 + 51_234)                 # built here: the census reads this file
+        self.assertEqual(vs.seed_tokens(f'{{"rows": {tok}, "x": {tok}.5, "y": 1{tok}}}'), [tok])
 
     def test_a_seed_range_integer_refuses_the_receipt(self):
         real = vs.ledger
 
         def planted(K):
             out = real(K)
-            out["planted"] = 4_761_234
+            out["planted"] = 4_700_000 + 61_234
             return out
         with mock.patch.object(vs, "ledger", planted):
             self.assert_stop_writes_nothing()
@@ -136,12 +298,12 @@ class Support(unittest.TestCase):
         out = self.d / "receipt.json"
         out.write_text("x")
         with self.assertRaises(g.Refusal):
-            vs.run(self.npz, out, stage1_json=self.stage1, npz_sha256=self.sha, npz_bytes=self.size)
+            vs.run(self.npz, out, **self.pins())
         self.assertEqual(out.read_text(), "x")
 
     def assert_stop_writes_nothing(self, **kw):
         out = self.d / "receipt.json"
-        args = dict(stage1_json=self.stage1, npz_sha256=self.sha, npz_bytes=self.size)
+        args = self.pins()
         args.update(kw)
         with self.assertRaises(g.Refusal):
             vs.run(self.npz, out, **args)
@@ -202,6 +364,7 @@ class Pins(unittest.TestCase):
         self.assertIn(f"Its sha256 is `{vs.NPZ_SHA256}`, and it has {vs.NPZ_BYTES:,} B.", text)
 
     def test_reference_is_the_committed_stage1_json(self):
+        self.assertEqual(vs.sha256_file(vs.STAGE1_JSON)[0], vs.STAGE1_SHA256)
         ref = json.loads(vs.STAGE1_JSON.read_text())
         self.assertEqual(ref["inputs"]["npz_sha256"], vs.NPZ_SHA256)
         self.assertEqual(len(ref["mc"]["H2"]["expected_reco_signal"]), 32)

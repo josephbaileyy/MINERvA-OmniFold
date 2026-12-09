@@ -208,6 +208,8 @@ def support_reproduction(rows: dict, reference: dict, rtol: float = 1e-12) -> fl
         ref = np.asarray(reference[key], float)
         if ref.shape != got.shape:
             raise Refusal(f"support reproduction: {key} has {ref.size} boxes, not {got.size}")
+        if not (np.all(np.isfinite(ref)) and np.all(np.isfinite(got))):
+            raise Refusal(f"support reproduction: a non-finite {key} box")       # one NaN would hide every miss
         worst = max(worst, float(np.max(np.abs(got - ref) / np.maximum(np.abs(ref), np.finfo(float).tiny))))
     if worst > rtol:
         raise Refusal(f"support reproduction misses by {worst:.3e} relative (tolerance {rtol:g})")
@@ -595,7 +597,8 @@ def compare_rerun(saved: dict, rerun: dict, saved_meta: dict, rerun_meta: dict, 
 
 def cf_check(union_x: np.ndarray, fine_x: np.ndarray, rtol: float) -> dict:
     """Control 10: union daughters times their volumes, summed onto this analysis's pT edges, against the fine value
-    times its volume. Exact zeros under a zero fine bin; elsewhere a relative bound rtol."""
+    times its volume. Under a zero fine bin every daughter is exactly zero (not only their sum); elsewhere a relative
+    bound rtol."""
     u = np.asarray(union_x, float).ravel(order="C")
     f = np.asarray(fine_x, float).ravel(order="C")
     if u.size != int(np.prod(shape_of(UNION))) or f.size != int(np.prod(shape_of(FINE))):
@@ -603,11 +606,54 @@ def cf_check(union_x: np.ndarray, fine_x: np.ndarray, rtol: float) -> dict:
     summed = np.bincount(union_to_fine(), weights=u * volume(UNION), minlength=f.size)
     parent = f * volume(FINE)
     zero = parent == 0
-    zero_ok = bool(np.all(summed[zero] == 0))
+    zero_ok = bool(np.all(u[zero[union_to_fine()]] == 0))
     with np.errstate(divide="ignore", invalid="ignore"):
         rel = np.where(zero, 0.0, np.abs(summed - parent) / np.abs(parent))
     worst = float(rel.max()) if rel.size else 0.0
     return {"pass": zero_ok and np.all(np.isfinite(rel)) and worst <= rtol, "zero_ok": zero_ok, "max_rel": worst}
+
+
+def c16_side_check(union_x: np.ndarray, fine_x: np.ndarray, c16_fine_map: np.ndarray, rtol: float = 1e-12) -> dict:
+    """Control 10's 16-cell check: the side array summed inside Omega_u on the full 16-cell map (U-union-16) equals
+    the product summed inside Omega on U16, cell by cell, to rtol of the largest absolute cell. It has its own bound:
+    parent conservation does not imply it when signed contributions cancel inside a cell."""
+    fm = np.asarray(c16_fine_map, int)
+    ours = project(np.asarray(union_x, float).ravel(order="C"), c16_union(fm), volume(UNION))
+    ref = project(np.asarray(fine_x, float).ravel(order="C"), Binning("C16", "fine", fm, 16), volume(FINE))
+    scale = float(np.max(np.abs(ref)))
+    worst = float(np.max(np.abs(ours - ref)))
+    return {"pass": bool(worst <= rtol * scale), "max_abs": worst, "scale": scale}   # a NaN anywhere fails it
+
+
+def lateral_resum_check(union_endpoints: dict, delta: dict, c16_fine_map: np.ndarray, minos: str,
+                        scale: np.ndarray, rtol: float = 1e-12) -> dict:
+    """Control 10's lateral re-sum (ENSEMBLE section 5's C-LAT): for each band b, Delta_b^U = endpoint 1 minus
+    endpoint 0 of the endpoints' ``union_xsec``, the ``minos`` pair each rescaled by ``scale[i]``
+    (s1_assemble.x01_scale's (2, n_pT) factors) at its union bin's parent fine pT bin, re-sums on U-union-16 to
+    control 5's Delta_b, to rtol
+    of Delta_b's largest absolute entry. ``union_endpoints`` maps each band to its (endpoint 0, endpoint 1) arrays;
+    its bands must be ``delta``'s. Returns the largest miss relative to that scale per band; a miss is a Refusal."""
+    if set(union_endpoints) != set(delta):
+        raise Refusal(f"C-LAT: endpoint bands {sorted(union_endpoints)} are not Delta's {sorted(delta)}")
+    b16, vol = c16_union(np.asarray(c16_fine_map, int)), volume(UNION)
+    pt_parent = axis_indices(FINE)[0][union_to_fine()]
+    scale = np.asarray(scale, float)
+    out = {}
+    for b in sorted(delta):
+        xs = []
+        for i, x in enumerate(union_endpoints[b]):
+            x = np.asarray(x, float).ravel(order="C")
+            xs.append(x * scale[i][pt_parent] if b == minos else x)
+        got = project(xs[1] - xs[0], b16, vol)
+        want = np.asarray(delta[b], float)
+        if got.shape != want.shape or not (np.all(np.isfinite(got)) and np.all(np.isfinite(want))):
+            raise Refusal(f"C-LAT {b}: a non-finite or misshapen Delta")
+        miss = float(np.max(np.abs(got - want)))
+        top = float(np.max(np.abs(want)))
+        if not miss <= rtol * top:
+            raise Refusal(f"C-LAT {b}: the union endpoints miss Delta_b by {miss:.3e} (bound {rtol:g} x {top:.3e})")
+        out[b] = miss / top if top > 0 else 0.0
+    return out
 
 
 def seed_control(central_fine, seed_fine, central_union, seed_union) -> bool:

@@ -2,17 +2,20 @@
 """V2-F2D's support step (DECLARATION.md rev 16, sections 2.3 and 4.6 step 1; section 6's order, step 2; section 7.2's
 "separate support script"): the tested bins of every binning, from the 5D simulation file alone.
 
-It reads ``of_inputs_5d.npz`` (pinned by sha256 and size) and the committed ``stage1_inspect.json``, and nothing else:
-no pseudo-experiment file, no product, no data. In order:
+It reads ``of_inputs_5d.npz`` (pinned by sha256 and size) and the committed ``stage1_inspect.json`` (pinned by
+sha256, and parsed from the bytes that were hashed), and nothing else: no pseudo-experiment file, no product, no data.
+In order:
 
-1. the npz's sha256 and byte count against their pins;
-2. the indexer control: ``v2_f2d_grade.grid_index`` with the fine edges equals ``s5p_stage1_inspect.fine_index`` row by
+1. the npz's and stage1_inspect.json's sha256s against their pins (and the npz's byte count);
+2. control 2's maps, before anything is reproduced: the 16-cell fine map's digest against ``s1_assemble``'s pin, and
+   every binning a partition of its grid's Omega (``v2_f2d_grade.maps_check``);
+3. the indexer control: ``v2_f2d_grade.grid_index`` with the fine edges equals ``s5p_stage1_inspect.fine_index`` row by
    row, on every row of ``MCreco`` and ``MCgen``;
-3. control 3, the reproduction: the unmasked 32-box H2 map reproduces ``stage1_inspect.json``'s ``mc.H2``
-   ``expected_reco_signal`` and ``truth_selected`` to a relative 1e-12;
-4. per binning, the two sums per bin and the support rule (both at least 1000), the tested bins and K_B;
-5. the family ledger from K_B, n and N alone (``v2_f2d_grade.family_list``), with its counts and union bounds;
-6. the stream roots of section 4.3, recorded by key and indices with a digest of each root's state (the
+4. control 3, the reproduction: the unmasked 32-box H2 map reproduces ``stage1_inspect.json``'s ``mc.H2``
+   ``expected_reco_signal`` and ``truth_selected`` to a relative 1e-12, every box finite;
+5. per binning, the two sums per bin and the support rule (both at least 1000), the tested bins and K_B;
+6. the family ledger from K_B, n and N alone (``v2_f2d_grade.family_list``), with its counts and union bounds;
+7. the stream roots of section 4.3, recorded by key and indices with a digest of each root's state (the
    ``ll5d.NULL_SEED`` values are not written out: they are LL5D toy-range tokens, which the seeds census refuses in
    docs).
 
@@ -48,6 +51,7 @@ SCHEMA = "v2-f2d-support/1"
 NPZ_SHA256 = sa.INPUT_NPZ_SHA256                      # V2-F2D section 2.3; s1_assemble.py:47
 NPZ_BYTES = 1_548_438_020                             # V2-F2D section 2.3
 STAGE1_JSON = _ND.parent / "docs" / "orchestration" / "state" / "s5p" / "stage1" / "stage1_inspect.json"
+STAGE1_SHA256 = "def4c67cfb59f5ae917f86d2745416b172be6aca3764eba11f3d116db4621d9d"   # the committed file's
 ROW_KEYS = ("MCreco", "MCgen", "w_reco", "w_truth", "pass_reco", "pass_truth")
 N_BY_BRANCH = {"50": 50, "N": 2000}                   # section 4.3's two branches
 CHUNK = 1 << 24
@@ -151,30 +155,36 @@ def seed_tokens(text: str) -> list[str]:
 
 
 def run(npz: Path, out: Path, stage1_json: Path = STAGE1_JSON, npz_sha256: str = NPZ_SHA256,
-        npz_bytes: int = NPZ_BYTES) -> dict:
+        npz_bytes: int = NPZ_BYTES, stage1_sha256: str = STAGE1_SHA256) -> dict:
     if out.exists():
         raise g.Refusal(f"refusing to overwrite {out}")
     t0 = time.time()
     sha, size = sha256_file(npz)
     if sha != npz_sha256 or size != npz_bytes:
         raise g.Refusal(f"the npz is {sha} with {size} B, not the pinned {npz_sha256} with {npz_bytes} B")
-    ref = json.loads(stage1_json.read_text())
+    ref_raw = stage1_json.read_bytes()
+    ref_sha = hashlib.sha256(ref_raw).hexdigest()
+    if ref_sha != stage1_sha256:
+        raise g.Refusal(f"stage1_inspect.json is {ref_sha}, not the pinned {stage1_sha256}")
+    ref = json.loads(ref_raw)
     if ref.get("inputs", {}).get("npz_sha256") != npz_sha256:
         raise g.Refusal("stage1_inspect.json was not made from the pinned npz")
+    fm = sa.fine_map(g.H2_DEFINITION)
+    bs = g.binnings(fm)
+    maps = g.maps_check(fm, bs, sa.FINE_MAP_SHA256)
     rows = load_rows(npz)
     idx = indexer_control(rows)
     worst = g.support_reproduction(rows, ref["mc"]["H2"])
-    bs = g.binnings(sa.fine_map(g.H2_DEFINITION))
-    g.maps_check(sa.fine_map(g.H2_DEFINITION), bs)
     sup = binning_support(rows, bs)
     K = {name: sup[name]["K"] for name in g.BINNINGS}
     receipt = {"schema": SCHEMA,
                "inputs": {"npz": str(npz), "npz_sha256": sha, "npz_bytes": size,
                           "stage1_inspect_json": str(stage1_json.relative_to(_ND.parent))
                           if stage1_json.is_relative_to(_ND.parent) else str(stage1_json),
-                          "stage1_inspect_sha256": sha256_file(stage1_json)[0]},
+                          "stage1_inspect_sha256": ref_sha},
                "code_sha256": code_digests(),
-               "controls": {"indexer": idx, "reproduction": {"worst_relative": worst, "tolerance": 1e-12}},
+               "controls": {"maps": maps, "indexer": idx,
+                            "reproduction": {"worst_relative": worst, "tolerance": 1e-12}},
                "support_min": g.SUPPORT_MIN, "K": K, "binnings": sup, "ledger": ledger(K),
                "stream_roots": stream_roots(), "seconds": round(time.time() - t0, 1)}
     text = json.dumps(receipt, indent=1, sort_keys=False) + "\n"

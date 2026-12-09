@@ -21,6 +21,20 @@ sys.path.insert(0, str(_ND / "ensemble"))
 import ensemble_common as ec  # noqa: E402
 
 FINE_SHAPE = tuple(len(g.FINE[a]) - 1 for a in g.AXES)
+CODE = {"ensemble_data.py": "a" * 64, "ensemble_common.py": "b" * 64}
+
+
+def c16_stand_in() -> np.ndarray:
+    """A 16-cell map with Omega's domain (the real map comes from s1_assemble.fine_map with its digests)."""
+    idx = g.axis_indices(g.FINE)
+    return np.where(g.omega_mask(g.FINE), (idx[0] % 4) * 4 + (idx[1] % 4), -1)
+
+
+FM = c16_stand_in()
+
+
+def read(path, digest, prod, mode="saved-reference", **kw):
+    return sd.read_side(path, digest, prod, FM, mode, **kw)
 
 
 def product(seed=0, xtrue=True, meta=None):
@@ -40,12 +54,13 @@ def daughters(fine_flat):
     return np.asarray(fine_flat)[g.union_to_fine()].reshape(sd.UNION_SHAPE).astype(np.float64)
 
 
-def side(prod, **over):
+def side(prod, meta_field="meta", **over):
     edges = [np.asarray(g.UNION[a], np.float64) for a in g.AXES]
     meta = {"schema": ec.SCHEMA_UNION, "definition": "135",
-            "product_identity_sha256": ec.product_identity_sha256(prod),
+            "product_identity_sha256": (ec.product_identity_sha256(prod) if meta_field == "meta"
+                                        else sd.product_identity(prod, meta_field)),
             "fine_edges_sha256": ec.edges_sha256([g.FINE[a] for a in g.AXES]),
-            "union_edges_sha256": ec.edges_sha256(edges), "input_npz_sha256": "0" * 64, "code_sha256": {}}
+            "union_edges_sha256": ec.edges_sha256(edges), "input_npz_sha256": "0" * 64, "code_sha256": CODE}
     meta.update(over.pop("meta", {}))
     arrays = {f"union_edges_{i}": e for i, e in enumerate(edges)}
     arrays["union_xsec"] = daughters(prod["xsec_flat"])
@@ -79,13 +94,13 @@ class Side(unittest.TestCase):
     def refuses(self, arrays, prod=None, sha=None):
         path, digest = self.write(arrays)
         with self.assertRaises(sd.SideRefusal):
-            sd.read_side(path, sha or digest, prod or self.prod)
+            read(path, sha or digest, prod or self.prod)
 
     def test_a_good_side_file_passes(self):
         for xtrue in (True, False):
             prod = product(xtrue=xtrue)
             path, digest = self.write(side(prod))
-            out = sd.read_side(path, digest, prod)
+            out = read(path, digest, prod)
             self.assertEqual(out["sha256"], digest)
             self.assertEqual(set(out["conservation"]), {"union_xsec", "union_xtrue"} if xtrue else {"union_xsec"})
             self.assertTrue(all(c["pass"] and c["zero_ok"] for c in out["conservation"].values()))
@@ -119,7 +134,7 @@ class Side(unittest.TestCase):
         good = side(self.prod)
         path, digest = self.write({**good, "meta": np.array(str(good["meta"]), dtype=object)})
         with self.assertRaises(sd.SideRefusal):                 # a pickled meta that would otherwise pass
-            sd.read_side(path, digest, self.prod)
+            read(path, digest, self.prod)
 
     def test_wrong_edge_member(self):
         e = np.asarray(g.UNION[g.AXES[0]], np.float64).copy()
@@ -151,7 +166,7 @@ class Side(unittest.TestCase):
         u32 = daughters(p32["xsec_flat"]).astype(np.float32)
         self.assertTrue(np.array_equal(u32.astype(np.float64), daughters(p32["xsec_flat"])))
         path, digest = self.write(side(p32))
-        sd.read_side(path, digest, p32)
+        read(path, digest, p32)
         self.refuses(side(p32, union_xsec=u32), prod=p32)
         self.refuses(side(self.prod, union_xsec=u.reshape(-1)))
         self.refuses(side(self.prod, union_xsec=np.asfortranarray(u)))
@@ -177,7 +192,104 @@ class Side(unittest.TestCase):
         s[i, 4, 3, 3, 3] += 0.25 / vol[0]
         s[i + 1, 4, 3, 3, 3] -= 0.25 / vol[1]
         path, digest = self.write(side(self.prod, union_xsec=s))
-        self.assertTrue(sd.read_side(path, digest, self.prod)["conservation"]["union_xsec"]["pass"])
+        self.assertTrue(read(path, digest, self.prod)["conservation"]["union_xsec"]["pass"])
+
+    def test_a_zero_parent_split_into_plus_and_minus_is_refused(self):
+        """The read's counterexample: daughters +1 and -1 (equal integrals) under a zero parent sum to zero."""
+        prod = product()
+        i = int(np.searchsorted(g.FINE[g.AXES[0]], 0.07))              # the fine bin split at 0.075
+        x = prod["xsec_flat"].reshape(FINE_SHAPE).copy()
+        x[i, 4, 3, 3, 3] = 0.0
+        prod["xsec_flat"] = x.ravel()
+        s = daughters(prod["xsec_flat"])
+        j = int(np.searchsorted(g.UNION[g.AXES[0]], 0.07))
+        e = sd.UNION_EDGES[0]
+        s[j, 4, 3, 3, 3], s[j + 1, 4, 3, 3, 3] = 1.0 / (e[j + 1] - e[j]), -1.0 / (e[j + 2] - e[j + 1])
+        self.assertEqual(s[j, 4, 3, 3, 3] * (e[j + 1] - e[j]) + s[j + 1, 4, 3, 3, 3] * (e[j + 2] - e[j + 1]), 0.0)
+        self.refuses(side(prod, union_xsec=s), prod=prod)
+
+    def test_the_16_cell_check_is_applied(self):
+        """Signed products whose parents cancel inside each cell: daughters moved by 5e-13 of each parent, with the
+        sign of the parent, pass conservation and fail the 16-cell bound."""
+        vf = g.volume(g.FINE)
+        f = np.zeros(vf.size)
+        for c in range(16):                                   # contributions +-10 alternating, each cell about 1
+            ks = np.flatnonzero(FM == c)
+            f[ks[: 2 * (len(ks) // 2)]] = np.where(np.arange(2 * (len(ks) // 2)) % 2 == 0, 10.0, -10.0)
+            f[ks[0]] += 1.0
+        prod = product()
+        prod["xsec_flat"] = f / vf
+        prod["xtrue_flat"] = 2.0 * f / vf
+        path, digest = self.write(side(prod))
+        out = read(path, digest, prod)
+        self.assertTrue(out["c16"]["union_xsec"]["pass"] and out["c16"]["union_xtrue"]["pass"])
+        u = daughters(prod["xsec_flat"])
+        moved = u * (1 + 5e-13 * np.sign(u))
+        self.assertTrue(g.cf_check(moved, prod["xsec_flat"], sd.RTOL)["pass"])
+        self.refuses(side(prod, union_xsec=moved), prod=prod)
+
+    def test_mode_and_pins(self):
+        man = {"input_manifest_sha256": "c" * 64}
+        path, digest = self.write(side(self.prod, meta=man))
+        read(path, digest, self.prod, "reference-free")
+        with self.assertRaises(sd.SideRefusal):
+            read(path, digest, self.prod)                          # saved-reference: the manifest digest is out
+        path, digest = self.write(side(self.prod))
+        read(path, digest, self.prod)
+        for mode in ("reference-free", "reproduction", None):
+            with self.subTest(mode=mode), self.assertRaises(sd.SideRefusal):
+                read(path, digest, self.prod, mode)
+        for over in ({"code_sha256": {}}, {"code_sha256": None}, {"code_sha256": {"w.py": "A" * 64}},
+                     {"code_sha256": ["a" * 64]}, {"input_npz_sha256": "0" * 63}, {"table_sha256": 7},
+                     {"input_manifest_sha256": "c" * 63}):
+            with self.subTest(over=over):
+                path, digest = self.write(side(self.prod, meta=over))
+                for mode in ("saved-reference", "reference-free"):
+                    with self.assertRaises(sd.SideRefusal):
+                        read(path, digest, self.prod, mode)
+        path, digest = self.write(side(self.prod))
+        read(path, digest, self.prod, expect={"input_npz_sha256": "0" * 64, "code_sha256": CODE})
+        for expect in ({"input_npz_sha256": "1" * 64}, {"table_sha256": "0" * 64},
+                       {"code_sha256": {**CODE, "extra.py": "d" * 64}}):
+            with self.subTest(expect=expect), self.assertRaises(sd.SideRefusal):
+                read(path, digest, self.prod, expect=expect)
+
+
+class PeriodTruth(unittest.TestCase):
+    """The period-truth writer's metadata is ``meta_json``, parsed (section 3.5): its per-run fields are removed and
+    its ``npz`` path stays in the identity."""
+
+    def prod(self, **meta):
+        p = product(xtrue=False)
+        del p["meta"]
+        p["meta_json"] = np.array(json.dumps({"npz": "/a/in.npz", "npz_sha256": "e" * 64, **meta}, sort_keys=True))
+        return p
+
+    def test_identity(self):
+        a, b, c = self.prod(slurm_job=1), self.prod(slurm_job=2), self.prod(npz_sha256="f" * 64)
+        self.assertEqual(sd.product_identity(a, "meta_json"), sd.product_identity(b, "meta_json"))
+        self.assertNotEqual(sd.product_identity(a, "meta_json"), sd.product_identity(c, "meta_json"))
+        moved = self.prod(slurm_job=1)
+        moved["meta_json"] = np.array(str(moved["meta_json"]).replace("/a/in.npz", "/b/in.npz"))
+        self.assertNotEqual(sd.product_identity(a, "meta_json"), sd.product_identity(moved, "meta_json"))
+        reordered = self.prod(slurm_job=1)
+        reordered["meta_json"] = np.array(json.dumps(json.loads(str(a["meta_json"])), sort_keys=False, indent=2))
+        self.assertEqual(sd.product_identity(a, "meta_json"), sd.product_identity(reordered, "meta_json"))
+        with self.assertRaises(sd.SideRefusal):
+            sd.product_identity(a, "metadata")
+
+    def test_read_side(self):
+        with tempfile.TemporaryDirectory() as d:
+            prod = self.prod(slurm_job=4)
+            buf = io.BytesIO()
+            np.savez(buf, **side(prod, meta_field="meta_json"))
+            path = Path(d) / "t.union.npz"
+            path.write_bytes(buf.getvalue())
+            digest = hashlib.sha256(buf.getvalue()).hexdigest()
+            out = read(path, digest, prod, meta_field="meta_json")
+            self.assertEqual(set(out["conservation"]), {"union_xsec"})
+            with self.assertRaises(sd.SideRefusal):
+                read(path, digest, prod)                           # read as meta: the identity differs
 
 
 if __name__ == "__main__":
