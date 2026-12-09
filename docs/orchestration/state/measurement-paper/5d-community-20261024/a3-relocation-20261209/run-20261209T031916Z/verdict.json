@@ -19,6 +19,7 @@
   "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"
  ],
  "problems": [],
+ "protected_sha256": "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847",
  "schema": "a3-relocation-check/1",
  "tdw_sha256": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b",
  "verdict": "PASS"

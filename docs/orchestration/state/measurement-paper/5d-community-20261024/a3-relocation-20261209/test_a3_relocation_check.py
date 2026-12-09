@@ -17,6 +17,7 @@ sys.path.insert(0, str(HERE))
 import a3_relocation_check as rc  # noqa: E402
 
 TDW = "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b"
+PROT = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
 OB, OD = "/old/nd-unfolding/bank", "/old/s5p/bank_detector"
 STAGE = "/scratch/stage-x"
 NB, ND = STAGE + "/bank", STAGE + "/bank_detector"
@@ -26,7 +27,7 @@ def h(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
 
 
-def fixture(swap: bool = False):
+def fixture(swap: bool = False, od: str = OD):
     """669 + 32 pinned bank files (6 of them tdw), 32 detector files, 32 listed-but-unpinned bank files. ``swap``:
     the manifest omits one pinned bank file and lists one more unpinned file instead (701 lines, 33 unpinned)."""
     names = [f"u{i}_wt.npy" for i in range(rc.N_PINNED_BANK - 6)] + list(rc.TDW_NAMES)
@@ -35,33 +36,35 @@ def fixture(swap: bool = False):
     sha = {n: (TDW if n in rc.TDW_NAMES else h(n)) for n in names + unp + det}
     size = {n: 1000 + i for i, n in enumerate(names + unp + det)}
     of = {f"{OB}/{n}": {"mtime_ns": 1, "sha256": sha[n], "size": size[n]} for n in names}
-    of.update({f"{OD}/{n}": {"mtime_ns": 1, "sha256": sha[n], "size": size[n]} for n in det})
+    of.update({f"{od}/{n}": {"mtime_ns": 1, "sha256": sha[n], "size": size[n]} for n in det})
     listed = (names[1:] if swap else names) + unp
     lines = [f"{h('other')}  /old/of_inputs.npz"] + [f"{sha[n]}  {OB}/{n}" for n in listed]
     om = "\n".join(lines) + "\n"
     nm = om.replace("  " + OB + "/", "  " + NB + "/")
-    op = {"bank": OB, "detector_dir": OD, "files": of, "manifest_sha256": h(om), "receipt_sha256": "r" * 64,
+    op = {"bank": OB, "detector_dir": od, "files": of, "manifest_sha256": h(om), "receipt_sha256": h("receipt"),
           "schema": rc.PINS_SCHEMA}
-    rk = lambda p: (NB + p[len(OB):]) if p.startswith(OB + "/") else (ND + p[len(OD):])
+    rk = lambda p: (NB + p[len(OB):]) if p.startswith(OB + "/") else (ND + p[len(od):])
     nf = {rk(p): {"mtime_ns": 7, "sha256": v["sha256"], "size": v["size"]} for p, v in of.items()}
     np_ = {**op, "bank": NB, "detector_dir": ND, "files": nf, "manifest_sha256": h(nm)}
     rows = ['{"step": "start"}']
     rows += [f"RECEIPT\t{rk(p)}\t{v['size']}\t7\t{v['sha256']}" for p, v in of.items()]
     rows += [f"RECEIPT\t{NB}/{n}\t{size[n]}\t7\t{sha[n]}" for n in unp]
-    rows += [f"RECEIPT\t{STAGE}/inputs/cv.npz\t5\t7\t{h('cv')}"]
+    inputs = [f"{STAGE}/inputs/in{i}.npz" for i in range(rc.N_INPUTS_PART)]
+    rows += [f"RECEIPT\t{q}\t5\t7\t{h(q)}" for q in inputs]
     receipt = "\n".join(rows) + "\n"
-    return {"op": op, "np": np_, "om": om, "nm": nm, "receipt": receipt, "rk": rk, "unp": unp}
+    return {"op": op, "np": np_, "om": om, "nm": nm, "receipt": receipt, "rk": rk, "unp": unp, "inputs": inputs,
+            "od": od}
 
 
 def build(f, rel_edit=None):
     op_raw = json.dumps(f["op"]).encode()
     np_raw = json.dumps(f["np"]).encode()
-    rel = {"bank": [OB, NB], "detector_dir": [OD, ND], "stage_root": STAGE,
+    rel = {"bank": [OB, NB], "detector_dir": [f["od"], ND], "stage_root": STAGE,
            "files": {p: f["rk"](p) for p in f["op"]["files"]},
            "staged_unpinned": {f"{OB}/{n}": f"{NB}/{n}" for n in f["unp"]},
            "old_pins_sha256": hashlib.sha256(op_raw).hexdigest(), "new_pins_sha256": hashlib.sha256(np_raw).hexdigest(),
            "old_manifest_sha256": h(f["om"]), "new_manifest_sha256": h(f["nm"]),
-           "receipt_file_sha256": h(f["receipt"])}
+           "receipt_file_sha256": h(f["receipt"]), "receipt_inputs_part": list(f["inputs"]), "protected_sha256": PROT}
     if rel_edit:
         rel_edit(rel)
     raw = {"old_pins": op_raw, "old_manifest": f["om"].encode(), "new_pins": np_raw, "new_manifest": f["nm"].encode(),
@@ -70,11 +73,11 @@ def build(f, rel_edit=None):
     return raw, want
 
 
-def run(f, rel_edit=None, want_edit=None, tdw=TDW):
+def run(f, rel_edit=None, want_edit=None, tdw=TDW, prot=PROT):
     raw, want = build(f, rel_edit)
     if want_edit:
         want_edit(want)
-    return rc.check(raw, want, tdw)
+    return rc.check(raw, want, tdw, prot)
 
 
 class Synthetic(unittest.TestCase):
@@ -139,8 +142,7 @@ class Synthetic(unittest.TestCase):
         self.assertFails(run(f), "tdw line")
         self.assertFails(run(fixture(), tdw="0" * 64), "tdw line")
         f = fixture(); f["nm"] = f["nm"] + f["nm"].splitlines()[1] + "\n"
-        out = run(f)
-        self.assertEqual(out["verdict"], "FAIL")
+        self.assertFails(run(f), "a manifest is malformed")
 
     def test_receipt_harms(self):
         f = fixture(); f["receipt"] = f["receipt"].replace("\t7\t" + h("x0_wr.npy"), "\t7\t" + "c" * 64)
@@ -181,9 +183,10 @@ class Synthetic(unittest.TestCase):
         f = fixture(); f["op"]["bank"] = "/old/elsewhere"
         self.assertFails(run(f), "old pins' roots")
         self.assertFails(run(fixture(), rel_edit=lambda r: r.__setitem__("stage_root", "/scratch/other")),
-                         "strictly under the stage root")
-        self.assertFails(run(fixture(), rel_edit=lambda r: r.__setitem__("stage_root", "/")),
-                         "disjoint from the old roots")
+                         "staged roots are not disjoint and inside the stage root")
+        out = run(fixture(od=STAGE + "/olddet"))
+        self.assertFails(out, "disjoint from the old roots")
+        self.assertEqual(len(out["problems"]), 1, out["problems"])
         f = fixture(); f["op"]["manifest_sha256"] = "m" * 64
         self.assertFails(run(f), "old pins' manifest_sha256")
         f = fixture(); q = next(iter(f["np"]["files"])); f["np"]["files"][q]["owner"] = 1
@@ -197,8 +200,75 @@ class Synthetic(unittest.TestCase):
         raw, want = build(f)
         raw["new_pins"] = raw["new_pins"][:-1] + b', "schema": "x"}'
         want["new_pins"] = hashlib.sha256(raw["new_pins"]).hexdigest()
-        out = rc.check(raw, want, TDW)
+        out = rc.check(raw, want, TDW, PROT)
         self.assertFails(out, "duplicate key")
+
+    def test_read_r1_cases(self):
+        """The rev 4.2 delta read's reproductions, each refused with its own diagnostic."""
+        def rec(f, side, val):
+            q = next(iter(f[side]["files"])); f[side]["files"][q] = val
+        f = fixture(); rec(f, "np", None)
+        self.assertFails(run(f), "pin record is not a map")
+        f = fixture(); rec(f, "op", [1, 2])
+        self.assertFails(run(f), "pin record is not a map")
+        f = fixture(); f["op"].pop("receipt_sha256"); f["np"].pop("receipt_sha256")
+        self.assertFails(run(f), "receipt_sha256 changed or is not a sha256")
+        f = fixture(); f["op"]["receipt_sha256"] = None; f["np"]["receipt_sha256"] = None
+        self.assertFails(run(f), "receipt_sha256 changed or is not a sha256")
+        f = fixture(); f["op"]["note"] = "a"; f["np"]["note"] = "b"
+        self.assertFails(run(f), "exactly the fd-1b-pins/1 keys")
+        f = fixture(); q = next(iter(f["np"]["files"])); f["np"]["files"][q]["mtime_ns"] = "7"
+        self.assertFails(run(f), "pin record values malformed")
+        self.assertFails(run(fixture(), rel_edit=lambda r: r.__setitem__("stage_root", "scratch/stage-x")),
+                         "canonical absolute path")
+        self.assertFails(run(fixture(), rel_edit=lambda r: r.__setitem__("stage_root", "/old/nd-unfolding/bank/..")),
+                         "canonical absolute path")
+        f = fixture(); f["receipt"] += f"RECEIPT\t/elsewhere/x.npz\t1\t7\t{'b' * 64}\n"
+        self.assertFails(run(f), "not strictly under the stage root")
+        f = fixture(); f["receipt"] += f"RECEIPT\t{STAGE}\t1\t7\t{'b' * 64}\n"
+        self.assertFails(run(f), "not strictly under the stage root")
+        f = fixture(); f["receipt"] += f"RECEIPT\t\t1\t7\t{'b' * 64}\n"
+        self.assertFails(run(f), "malformed")
+        f = fixture(); f["receipt"] += f"RECEIPT\t{STAGE}/inputs/z.npz\t1\t7\t{'G' * 64}\n"
+        self.assertFails(run(f), "malformed")
+        f = fixture(); f["receipt"] = "\n".join(l for l in f["receipt"].splitlines() if "/inputs/" not in l) + "\n"
+        self.assertFails(run(f), "inputs part")
+        self.assertFails(run(fixture(), rel_edit=lambda r: r["receipt_inputs_part"].pop()), "inputs part")
+        self.assertFails(run(fixture(), rel_edit=lambda r: r["receipt_inputs_part"].append(r["receipt_inputs_part"][0])),
+                         "inputs part")
+        f = fixture(); lines = f["nm"].splitlines(True); lines[1], lines[2] = lines[2], lines[1]; f["nm"] = "".join(lines)
+        out = run(f)
+        self.assertFails(out, "only the bank prefix replaced")
+        f = fixture(); f["nm"] += f"{'a' * 64}  /extra/line.npz\n"
+        self.assertFails(run(f), "only the bank prefix replaced")
+        f = fixture()
+        sent = f"{'a' * 64}  /unrelated  {OB}/sentinel.npy\n"
+        f["om"] += sent; f["nm"] += sent.replace("  " + OB + "/", "  " + NB + "/")
+        self.assertFails(run(f), "only the bank prefix replaced")
+        f = fixture(); f["om"] += f"{'a' * 64}  rel/path.npz\n"; f["nm"] += f"{'a' * 64}  rel/path.npz\n"
+        self.assertFails(run(f), "a manifest is malformed")
+        self.assertFails(run(fixture(), tdw=None), "not 64 lowercase hex")
+        self.assertFails(run(fixture(), prot=None), "not 64 lowercase hex")
+        f = fixture(); f["nm"] = "".join(l for l in f["nm"].splitlines(True) if "_tdw.npy" not in l)
+        f["om"] = "".join(l for l in f["om"].splitlines(True) if "_tdw.npy" not in l)
+        out = run(f)
+        self.assertFails(out, "tdw line missing or wrong")
+        self.assertFails(run(fixture(), prot="1" * 64), "another protected-path inventory")
+
+    def test_verify_verdict(self):
+        old, new = "a" * 64, "b" * 64
+        good = {"schema": rc.SCHEMA, "verdict": "PASS", "problems": [], "pins_pair": [old, new]}
+        raw = json.dumps(good).encode()
+        self.assertEqual(rc.verify_verdict(raw, hashlib.sha256(raw).hexdigest(), old, new), [])
+        self.assertIn("is not the bound", rc.verify_verdict(raw, "0" * 64, old, new)[0])
+        for k, v, words in (("verdict", "FAIL", "not PASS"), ("problems", ["x"], "not empty"),
+                            ("pins_pair", [old, "c" * 64], "not the bound pair"), ("schema", "x", "not a")):
+            bad = json.dumps({**good, k: v}).encode()
+            probs = rc.verify_verdict(bad, hashlib.sha256(bad).hexdigest(), old, new)
+            self.assertTrue(any(words in p for p in probs), (k, probs))
+        bad = json.dumps({k: v for k, v in good.items() if k != "problems"}).encode()
+        self.assertTrue(rc.verify_verdict(bad, hashlib.sha256(bad).hexdigest(), old, new))
+        self.assertTrue(rc.verify_verdict(raw, hashlib.sha256(raw).hexdigest(), old, None))
 
 
 class RealRecords(unittest.TestCase):
@@ -219,7 +289,7 @@ class RealRecords(unittest.TestCase):
 
     def argv(self, override=None):
         b = {**self.BOUND, **(override or {})}
-        out = [sys.executable, "-I", str(HERE / "a3_relocation_check.py"), "--tdw-sha256", TDW]
+        out = [sys.executable, "-I", str(HERE / "a3_relocation_check.py"), "--tdw-sha256", TDW, "--protected-sha256", PROT]
         for k in rc.INPUTS:
             out += [f"--{k.replace('_', '-')}", str(self.PATHS[k]), f"--{k.replace('_', '-')}-sha256", b[k]]
         return out
@@ -249,9 +319,14 @@ class RealRecords(unittest.TestCase):
         lines = [l for l in raw["receipt"].decode().splitlines()
                  if not (l.startswith("RECEIPT\t" + rel["bank"][1] + "/") and l.split("\t")[1] not in keep)]
         raw["receipt"] = ("\n".join(lines) + "\n").encode()
+        rel["receipt_file_sha256"] = hashlib.sha256(raw["receipt"]).hexdigest()
+        raw["relocation"] = json.dumps(rel).encode()
         want = {k: hashlib.sha256(v).hexdigest() for k, v in raw.items()}
-        out = rc.check(raw, want, TDW)
+        out = rc.check(raw, want, TDW, PROT)
         self.assertEqual(out["verdict"], "FAIL")
+        self.assertEqual(sum("no receipt row" in p for p in out["problems"]), rc.N_UNPINNED_BANK, out["problems"])
+        self.assertTrue(any("directory part" in p for p in out["problems"]), out["problems"])
+        self.assertFalse(any("another receipt" in p for p in out["problems"]), out["problems"])
 
 
 if __name__ == "__main__":
