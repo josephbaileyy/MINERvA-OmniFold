@@ -1114,6 +1114,28 @@ docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e
 docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/guard-run2remove-20261207T173532Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/release-run2remove.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-fences-20261207/ibucovf-run2-remove-e0f25b7e/wrapper-run2remove-20261207T173532Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261207	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/fence-out-smoke-34f11696.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/fence_pilot_c.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/fence_pilot_c_plants.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/guard-pilotcfetch-20261209T205402Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/guard-pilotcsmoke-20261209T194401Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/guard-status-20261209T195009Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/guard-status-20261209T200409Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/guard-status-20261209T201317Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/guard-status-20261209T205107Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/plants-smoke-34f11696.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/release-pilotcfetch.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/release-pilotcsmoke.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/release-status-20261209T205107Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/status-20261209T205107Z.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/status-launch-20261209T205107Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/wrapper-pilotcfetch-20261209T205402Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/wrapper-pilotcsmoke-20261209T194401Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/wrapper-status-20261209T195009Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/wrapper-status-20261209T200409Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/wrapper-status-20261209T201317Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/cov2d-fences-20261207/pilot-c-34f11696/wrapper-status-20261209T205107Z.log.txt	tracked	MACHINE	state-artifact	2d-closeout	20261209	generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/carryover-18fc0dfb.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/cov2d-noatime-probe-20261201/carryover-697e3099.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -36971,6 +36993,17 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/test_eavail139_b2_job_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/test_eavail139_cexact_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261209/test_fill_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/PROVENANCE.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/mutants-b2.json.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/mutants-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/run-head.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_closure_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_connect_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_connect_code_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_connect_uc_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_eavail139_b2_job_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_eavail139_cexact_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-prego4-20261209/test_fill_b2_run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/rigleak-20261209/RESULT.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_closure_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_connect_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
