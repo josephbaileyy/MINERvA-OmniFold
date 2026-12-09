@@ -1,7 +1,7 @@
-HEAD 3305e3b0f57fa4183b8da0d1907876ce00434751 porcelain_under_copied_dirs=[]
+HEAD fcaa70793a983e985f821e89a777cade816c682f porcelain_under_copied_dirs=[]
 BASELINE PASS
 M01 killed[assert] by tests/test_ens_capture.py test_mutant_xs_one_ulp,test_mutant_xtrue_one_ulp  ensemble/ens_capture.py: return a.shape == b.shape and a.tobytes() == b.tobytes()
-M02 SURVIVED (UNDECLARED)  ensemble/ens_capture.py: ok = bool(ours.size == n and np.array_equal(ours.astype(np.float64), h
+M02 killed[assert] by tests/test_ens_capture.py test_mutant_shifted_index  ensemble/ens_capture.py: ok = bool(ours.size == n and np.array_equal(ours.astype(np.float64), h
 M03 killed[assert] by tests/test_ens_capture.py test_mutant_two_unfolds  ensemble/ens_capture.py: if self.n_unfolds_since_write != 1:
 M04 killed[assert] by tests/test_ens_capture.py test_mutant_existing_side  ensemble/ens_capture.py: if dest.exists():
                 raise ec.Refused
@@ -89,7 +89,7 @@ M81 killed[assert] by tests/test_ens_capture.py test_a3_pins_pair  ensemble/ens_
 M82 killed[assert] by tests/test_ens_capture.py test_a3_pins_pair  ensemble/ens_capture.py: got["saved"] == old and got["remade"] == new and relocation_verdict ==
 M83 killed[assert] by tests/test_ens_capture.py test_a3_pins_pair  ensemble/ens_capture.py: got["saved"] == old and got["remade"] == new and relocation_verdict ==
 M84 killed[assert] by tests/test_ens_capture.py test_a3_pins_pair  ensemble/ens_capture.py: if not (_hex64(old) and _hex64(new) and old != new):
-M85 SURVIVED (UNDECLARED)  ensemble/ens_ll5d_b.py: per_run_symmetric=True,
+M85 SURVIVED (declared: per_run_symmetric=False: ensemble_common.check_rerun already refuses a PER_RUN key present on one side only (per_run_presence_differs), so the A3 flag adds a record, not a verdict)  ensemble/ens_ll5d_b.py: per_run_symmetric=True,
 M86 killed[assert] by tests/test_ens_capture.py test_a3_pins_pair  ensemble/ens_capture.py: and all(v["pass"] for v in a3.values()))
 M87 killed[assert] by tests/test_ens_capture.py test_a3_pins_pair  ensemble/ens_capture.py: s_meta.pop("pins_sha256", None)
         r_meta.pop("pins_sha256", None
@@ -106,30 +106,30 @@ U02 killed[assert] by tests/test_ens_capture.py test_a_delta_moved_between_slive
 U03 killed[assert] by tests/test_ens_capture.py test_a_delta_moved_between_slivers_fails_b_not_a,test_a_failing_verdict_stops_with_no_side_file,test_a_sliver_move_in_the_saved_side_file_is_refused  ensemble/ens_capture.py: if not controls[f"{role}_union_b"]["pass"]:
 U04 killed[assert] by tests/test_ens_capture.py test_a_delta_moved_between_slivers_fails_b_not_a,test_a_failing_verdict_stops_with_no_side_file,test_a_sliver_move_in_the_saved_side_file_is_refused  ensemble/ens_capture.py: if not controls[f"{role}_union_b"]["pass"]:
 U05 killed[assert] by tests/test_ens_capture.py test_happy_path,test_both_controls_pass_and_are_recorded,test_a_delta_moved_between_slivers_fails_b_not_a  ensemble/ens_capture.py: self._union_controls(product.name, "truth", side_back["union_xtrue"], 
-U06 killed[assert] by tests/test_ens_capture.py test_a_sliver_move_in_the_saved_side_file_is_refused  ensemble/ens_capture.py: "result", side_back["union_xsec"]
-U07 killed[assert] by tests/test_ens_capture.py test_a_sliver_move_in_the_saved_side_file_is_refused  ensemble/ens_capture.py: "truth", side_back["union_xtrue"]
+U06 killed[assert] by tests/test_ens_capture.py test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b,test_a_sliver_move_in_the_saved_side_file_is_refused  ensemble/ens_capture.py: "result", side_back["union_xsec"]
+U07 killed[assert] by tests/test_ens_capture.py test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b,test_a_sliver_move_in_the_saved_side_file_is_refused  ensemble/ens_capture.py: "truth", side_back["union_xtrue"]
 U08 killed[assert] by tests/test_ens_capture.py test_saved_union_edges_are_the_ones_checked  ensemble/ens_capture.py: saved_ue = [side_back[f"union_edges_{k}"] for k in range(len(ue))]
 U09 killed[assert] by tests/test_ens_capture.py test_complete_refuses_other_definition_and_raw_sha,test_complete_refuses_replaced_product,test_happy_path  ensemble/ens_capture.py: saved_ue, coords, w, fi, xs, edges,
 U10 killed[assert] by tests/test_ens_capture.py test_complete_refuses_other_definition_and_raw_sha,test_complete_refuses_replaced_product,test_happy_path  ensemble/ens_capture.py: saved_ue, tc_, tw_, tfi_, xt_,
 U11 killed[assert] by tests/test_ens_capture.py test_complete_refuses_other_definition_and_raw_sha,test_complete_refuses_replaced_product,test_happy_path  ensemble/ens_capture.py: saved_ue, tc_, tw_, tfi_, xt_,
-U12 killed[assert] by tests/test_ens_capture.py test_a_delta_moved_between_slivers_fails_b_not_a,test_a_sliver_move_in_the_saved_side_file_is_refused,test_the_call_is_made_for_the_result_and_the_truth  ensemble/ens_capture.py: "truth", side_back["union_xtrue"], saved_ue, tc_, tw_, tfi_, xt_,
+U12 killed[assert] by tests/test_ens_capture.py test_a_delta_moved_between_slivers_fails_b_not_a,test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b,test_a_sliver_move_in_the_saved_side_file_is_refused  ensemble/ens_capture.py: "truth", side_back["union_xtrue"], saved_ue, tc_, tw_, tfi_, xt_,
 U13 killed[assert] by tests/test_ens_capture.py test_a_cold_import_leaves_sys_modules_and_sys_path_as_they_were,test_the_import_leaves_sys_path_as_it_was  ensemble/ens_capture.py: sys.path[:] = saved_path
 U14 killed[assert] by tests/test_ens_capture.py test_a_cold_import_leaves_sys_modules_and_sys_path_as_they_were  ensemble/ens_capture.py: del sys.modules[name]
 U15 killed[assert] by tests/test_ens_capture.py test_a_cold_import_leaves_sys_modules_and_sys_path_as_they_were  ensemble/ens_capture.py: sys.modules[name] = saved_mods[name]
-U16 killed[assert] by tests/test_ens_capture.py test_mutant_existing_side,test_a_late_link_failure_leaves_no_side_file,test_a_partial_whose_bytes_are_not_the_written_ones_is_refused  ensemble/ens_capture.py: tmp.unlink(missing_ok=True)
+U16 killed[assert] by tests/test_ens_capture.py test_mutant_existing_side,test_a_failed_rename_leaves_no_partial,test_a_late_link_failure_leaves_no_side_file  ensemble/ens_capture.py: tmp.unlink(missing_ok=True)
             raise
 U17 killed[assert] by tests/test_ens_capture.py test_a_partial_whose_bytes_are_not_the_written_ones_is_refused  ensemble/ens_capture.py: if side_sha != written:
 U18 killed[assert] by tests/test_ens_capture.py test_the_checked_files_are_in_the_code_digests  ensemble/ens_capture.py: **UNION_B_FILES}
-U19 SURVIVED (UNDECLARED)  ensemble/ens_capture.py: if not controls[f"{role}_union_a"]["pass"]:
+U19 killed[assert] by tests/test_ens_capture.py test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b,test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b  ensemble/ens_capture.py: if not controls[f"{role}_union_a"]["pass"]:
 U20 killed[assert] by tests/test_ens_capture.py test_link_refused_when_the_product_changes_during_the_write,test_a_late_link_failure_leaves_no_side_file  ensemble/ens_capture.py: ec.check_product_link(json.loads(str(side_back["meta"])), prod_back)
 U21 killed[assert] by tests/test_ens_capture.py test_a_delta_moved_between_slivers_fails_b_not_a,test_a_delta_moved_between_slivers_fails_b_not_a,test_a_failing_verdict_stops_with_no_side_file  ensemble/ens_capture.py: raise ec.Refused(f"{name}: C-UNION (b) fails for the {role} {controls[
-U22 killed[assert] by tests/test_ens_capture.py test_both_controls_pass_and_are_recorded  ensemble/ens_capture.py: os.replace(tmp, dest)
-U23 killed[assert] by tests/test_ens_capture.py test_a_second_product_with_the_truth_hook_skipped_stops  ensemble/ens_capture.py: if self.truth_uses and key is None:
+U22 killed[assert] by tests/test_ens_capture.py test_a_partial_changed_after_its_readback_is_not_published,test_both_controls_pass_and_are_recorded  ensemble/ens_capture.py: os.replace(tmp, dest)
+U23 killed[assert] by tests/test_ens_capture.py test_a_second_product_with_the_truth_hook_skipped_stops,test_a_truth_left_unbound_by_a_product_cannot_be_claimed_later,test_a_truth_left_unbound_by_a_product_cannot_be_claimed_later  ensemble/ens_capture.py: if self.truth_uses and key is None:
 U24 killed[assert] by tests/test_ens_capture.py test_a_declared_reuse_key_admits_compute_once_write_many  ensemble/ens_capture.py: if self.truth_uses and key != self.truth_key:
 U25 killed[assert] by tests/test_ens_capture.py test_a_declared_reuse_key_admits_compute_once_write_many,test_a_new_truth_call_starts_a_new_capture,test_a_second_product_with_the_truth_hook_skipped_stops  ensemble/ens_capture.py: self.truth_uses, self.truth_key = self.truth_uses + 1, key
 U26 killed[assert] by tests/test_ens_ll5d_b.py test_atime_rc_with_good_products,test_toys_pass  ensemble/ens_capture.py: self.truth_uses, self.truth_key = 0, None
 U27 killed[assert] by tests/test_ens_s5n_pseudo.py test_a_bootstrap_naming_another_experiment_is_refused,test_bootstraps_reuse_one_truth  ensemble/ens_s5n_pseudo.py: truth_reuse_key=bootstrap_truth_key if a.bootstrap_seeds is not None e
-U28 SURVIVED (UNDECLARED)  ensemble/ens_s5n_pseudo.py: "permute_seed", "pseudo_seed",
+U28 killed[assert] by tests/test_ens_s5n_pseudo.py test_a_bootstrap_naming_another_experiment_is_refused  ensemble/ens_s5n_pseudo.py: "permute_seed", "pseudo_seed",
 U29 killed[assert] by tests/test_ens_s5n_pseudo.py test_rerun_check_needs_exactly_the_manifests_products  ensemble/ens_capture.py: "extra": sorted(have - set(want))}
 U30 killed[assert] by tests/test_ens_s5n_pseudo.py test_rerun_check_needs_exactly_the_manifests_products  ensemble/ens_capture.py: {"missing": sorted(set(want) - have),
 U31 killed[assert] by tests/test_ens_s5n_pseudo.py test_rerun_check_needs_exactly_the_manifests_products  ensemble/ens_s5n_pseudo.py: and not member_set["missing"]
@@ -138,6 +138,14 @@ U32 killed[assert] by tests/test_ens_s5p_nullexp_pvl.py test_rerun_check_needs_e
                                         
 U33 killed[assert] by tests/test_ens_s5p_nullexp_pvl.py test_rerun_check_moved_ratio  ensemble/ens_pvl_unfold.py: and not member_set["missing"]
                                         
+U34 killed[assert] by tests/test_ens_capture.py test_a_partial_changed_after_its_readback_is_not_published  ensemble/ens_capture.py: if ec.sha256_file(dest) != side_sha:
+U35 killed[assert] by tests/test_ens_capture.py test_saved_meta_must_be_the_meta_written  ensemble/ens_capture.py: if json.loads(str(side_back["meta"])) != json.loads(str(out_arrays["me
+U36 killed[assert] by tests/test_ens_capture.py test_a_truth_left_unbound_by_a_product_cannot_be_claimed_later,test_a_truth_left_unbound_by_a_product_cannot_be_claimed_later  ensemble/ens_capture.py: if self.truth is not None and not self._truth_bound:
+U37 killed[assert] by tests/test_ens_capture.py test_a_cached_module_of_the_same_name_from_elsewhere_is_refused,test_a_cached_module_of_the_same_name_from_elsewhere_is_refused  ensemble/ens_capture.py: if Path(_mod.__file__).resolve() != _want.resolve():
+U38 killed[assert] by tests/test_ens_s5p_nullexp_pvl.py test_rerun_check_moved_ratio  ensemble/ens_capture.py: if odd:
+U39 killed[assert] by tests/test_ens_capture.py test_a_failed_rename_leaves_no_partial  ensemble/ens_capture.py: os.replace(tmp, dest)
+        except BaseException:
+            tmp.un
 load_kills=[] u_load_kills=[]
-mutants=128 killed=119 declared_survivors=5 undeclared_or_not_applied=4
-rc=1
+mutants=134 killed=128 declared_survivors=6 undeclared_or_not_applied=0
+rc=0
