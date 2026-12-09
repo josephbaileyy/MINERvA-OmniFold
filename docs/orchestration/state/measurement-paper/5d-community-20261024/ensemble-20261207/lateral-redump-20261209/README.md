@@ -71,6 +71,7 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 | `test_latredump.py`, `mutants_latredump.py` | the tests (53), and the mutants each of which they must kill (96: run 1's 81, seven of them re-anchored to the read-1 code, plus 15 for the read-1 fixes; `--only` runs a subset) |
 | `mutants-latredump.txt` | run 1, at `40d20ecf` (35 tests): baseline PASS, 62 of 81 killed, 19 survived. Each line names the tests that failed |
 | `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. The full 96-mutant run at the final head is GO from the director (one process, nice 19, load < 12) |
+| `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run at the final head |
 | `binding-delta.txt` | the receipt-binding inventory delta, 192 → 203, and the dumper's revision pin, with their power tests |
 
 ## After codex-school read 1 (`read-codex-school-1/`, at `c36758aa`: NOT READY)
