@@ -23,4 +23,10 @@ The window records (guard rev 11, installed copy):
 - Zero-reserve status windows `ACK-COV2D-PILOTCSTATUS-20261209T195009Z` and `-20261209T200409Z`: both GUARD REFUSED,
   `no row for registry pair 62927882:enspilotcs_repeat`. The repeat job waits on afterany, so rev 11's `sacct -S -E`
   listing has no row for it. Their guard sacct rows are the status records: `62927881|enspilotcs_main|RUNNING` at
-  19:50:12Z and at 20:04:14Z. Fix: guard rev 11.1 (`sacct -j` over the registry ids).
+  19:50:12Z and at 20:04:14Z; a third (`-20261209T201317Z`) refused the same way, main RUNNING at 20:13:21Z. Fix: guard
+  rev 11.1 (`sacct -j` over the registry ids).
+- End check `ACK-COV2D-PILOTCSTATUS-20261209T205107Z`: GUARD CLEAR (`62927881|TIMEOUT`, `62927882|FAILED`, both then
+  TERMINAL in the ledger), HELD, `status-launch-20261209T205107Z.log.txt` / `status-20261209T205107Z.txt`
+  (cov2d_status.sh: main TIMEOUT after 00:30:23 of 00:30:00; repeat FAILED 2:0 after 28 s; nothing queued), released.
+- Fetch window `ACK-COV2D-PILOTCFETCH-20261209T205402Z` (the director's FETCH GO, reserve 0): GUARD CLEAR, HELD,
+  ibu-chi's one read-only `fetch smoke` connect, `release-pilotcfetch.txt`. This FENCE_OUT covers `fetch_c.sh`.
