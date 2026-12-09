@@ -1,9 +1,9 @@
-# V2-F2D inputs revision, part 1: the pre-pilot pin manifest's schema (DRAFT rev 2, 2026-12-09)
+# V2-F2D inputs revision, part 1: the pre-pilot pin manifest's schema (DRAFT rev 3, 2026-12-09)
 
 **By** tier3-design. The owner is V2-F2D's inputs revision (DECLARATION.md §3.4 at `:518`, `:550` and `:592`;
 ENSEMBLE-DECLARATION.md `:599`). **It authorizes nothing and is not bound.**
 - **Binding.** ens-build, limitation-resolver (LR) and ibu-chi have each answered rev 1 (`02378b1f…`) with "accept"
-  and amendments. Rev 2 folds them in, below. It binds when the director binds it. LR's co-sign of ens-build's
+  and amendments, and ens-build answered rev 2 (`538b4458…`). Rev 3 folds them in, below. It binds when the director binds it. LR's co-sign of ens-build's
   `ensemble_capture/1` changes is still to come (LR, (5) of its answer).
 - **When it must be bound** (the director's ruling, 2026-12-09):
   - before the final same-code validation pilot (the binding run, after ens-build's reference-free revision
@@ -125,7 +125,7 @@ The grader reads `ensemble-class-verify/1` as it is: `roster.sha256` against the
   `C-REPEAT {pass}`. It is computed from a pinned `--repeats R.tsv`, `ensemble-class-repeats/1`, with columns
   `member attempt done done_sha256 product_sha256 side_sha256 column_sha256`, and `check_rerun` run for each
   witness. It needs a witness on another node for every node that produced an accepted reference-free output, and
-  one per writer. There is no separate `class-repeat` row in (3).
+  one per writer. The `class-repeats` row of (3) pins the `--repeats` file.
 
 ## (3) The post-production receipt manifest
 
@@ -193,11 +193,15 @@ One JSON object per writer and role, `v2f2d-comparator/1`:
     file by command (`make_launch_tables.pins_old_from_a3`), never typed. The pair is removed from both metas only
     with relocation verdict PASS (`ens_capture.py:711-718`).
 - **The period-truth writer** (`s5p_mc_truth_pred`) uses `meta_field` = `meta_json`, with
-  `beside_sha` {"npz": "npz_sha256"} (V2-F2D §3.5). **OPEN (ens-build):** its `product_identity_sha256` parses
-  `meta_json`, removes the per-run fields and keeps `npz` (§3.5; `v2_f2d_side.product_identity(arrays,
-  "meta_json")`). `ensemble_common.product_identity_sha256` (main, and `lane/ens-capture-union-b-20261209`) hashes
-  `meta_json` as a raw array, so every period-truth side file would fail C-LINK in the grader. The two must compute
-  the same identity. The question is which side changes. The grader's choice follows the declaration's text.
+  `beside_sha` {"npz": "npz_sha256"} (V2-F2D §3.5). **Its identity** (ens-build, (a)): the declaration's text
+  stands and `ensemble_common.product_identity_sha256` gains `meta_field` (default `meta`, so every existing identity
+  is unchanged byte for byte). Every array but `meta_field` is hashed as now; then `meta_field`, parsed, with
+  `strip_per_run` (ensemble_common's own PER_RUN set) and dumped with `sort_keys=True`, `separators=(",", ":")` and
+  the default `ensure_ascii`, under the literal tag `b"meta "` for every `meta_field`, `meta_json` included. The
+  `npz` path is not per-run and stays in. `np.ascontiguousarray` gives a 0-d array shape (1,), so a 0-d array and a
+  length-one vector hash alike; the grader copies that. `check_product_link`, `UnionCapture.side` and `rerun_check`
+  take each writer's `meta_field` from this table. The grader's `v2_f2d_side.product_identity(arrays, meta_field)`
+  is the same recipe; ens-build's PR tests the two equal on one `meta_json` product.
 
 ## (7) The saved-only schemas
 
@@ -235,7 +239,10 @@ One row per saved-only input (V2-F2D §3.5):
   (5): co-sign of ens-build's interface (DESIGN.md at `4595a744`) in progress.
 - **ibu-chi:** ACCEPT (7)'s note, with two amendments to (1): the b51-b2000 replicas' writer and roster, and the
   endpoints' §8 (iv) C-BIND. Two notes: N = 2,000 is confirmed after the pilot; all of this is at DEF = 135.
-- **Open after rev 2:** LR's co-sign line; ens-build's answer on the period-truth identity, (5).
+- **ens-build on rev 2:** ACCEPT, with one amendment (the `class-repeats` sentence in (2), fixed in rev 3) and the
+  period-truth identity answered, (5). manifest/2 and (2)'s additions come as a follow-up PR on the class verifier
+  after the director binds; #1899 ships `ensemble-class-manifest/1`.
+- **Open after rev 3:** LR's co-sign line.
 
 ## What this lane changes once it binds
 
