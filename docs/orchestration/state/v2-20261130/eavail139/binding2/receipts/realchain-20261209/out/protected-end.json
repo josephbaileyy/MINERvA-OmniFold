@@ -1,0 +1,76 @@
+{
+ "utc": "2026-12-09T22:30:34Z",
+ "complete": true,
+ "changed": [],
+ "before": [
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/held.npz",
+   "exists": true,
+   "type": "file",
+   "dev": 16777239,
+   "ino": 35,
+   "size": 25,
+   "mtime_ns": 1796855433249583122,
+   "atime_ns": 1796855433249478747,
+   "ctime_ns": 1796855433249583122,
+   "nlink": 1
+  },
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/area",
+   "exists": true,
+   "type": "dir",
+   "dev": 16777239,
+   "ino": 36,
+   "size": 64,
+   "mtime_ns": 1796855433249653831,
+   "atime_ns": 1796855433249653831,
+   "ctime_ns": 1796855433249670748,
+   "nlink": 2
+  }
+ ],
+ "after": [
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/held.npz",
+   "exists": true,
+   "type": "file",
+   "dev": 16777239,
+   "ino": 35,
+   "size": 25,
+   "mtime_ns": 1796855433249583122,
+   "atime_ns": 1796855433249478747,
+   "ctime_ns": 1796855433249583122,
+   "nlink": 1
+  },
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/area",
+   "exists": true,
+   "type": "dir",
+   "dev": 16777239,
+   "ino": 36,
+   "size": 64,
+   "mtime_ns": 1796855433249653831,
+   "atime_ns": 1796855433249653831,
+   "ctime_ns": 1796855433249670748,
+   "nlink": 2
+  }
+ ],
+ "atime_visibility": {
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/held.npz": {
+   "mount": null,
+   "fstype": null,
+   "options": null,
+   "read_visible": null
+  },
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/area": {
+   "mount": null,
+   "fstype": null,
+   "options": null,
+   "read_visible": null
+  }
+ },
+ "atime_flags_source": "/proc/self/mountinfo on DN51qo41.SUNet at the end of the job (Linux mount options only; not GPFS mmlsfs -S)",
+ "not_visible": [
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/area",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/held.npz"
+ ]
+}
