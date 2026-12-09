@@ -589,8 +589,15 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   .../ensemble-20261207/pilot-20261208/tables/pilot-members.json             b44f4c93
 #: Power-tested before the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
 #: (.../repilot-lr-20261209/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 193
-RECEIPT_BINDING_SHA256 = "25cf6433daa369e3493cc81b1577d341c09aff86287c4d7bc0b2775f1f1f96f3"
+#: 193 -> 194, digest 25cf6433 -> b225ea9c (2026-12-09, the final same-code pilot's member table, the director's
+#: roster ruling of 2026-12-09). make_final_tables.py's repilot-lr-20261209/tables/final-members.json pins where it
+#: came from (`from`: pilot-20261208/tables/lr-members.json). Enumerated before the constant moved (receipt_inventory()
+#: rows with and without final-members.json on the branch): one ADDED, nothing removed or repointed, OK:
+#:   ADDED   .../ensemble-20261207/pilot-20261208/tables/lr-members.json                82867f79
+#: Power-tested at the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
+#: (.../repilot-lr-20261209/binding-delta-final.txt).
+RECEIPT_BINDING_COUNT = 194
+RECEIPT_BINDING_SHA256 = "b225ea9c2d0495f01623d54c6e8a8d076d7d4ddbbc67e0a0c425e3c7245f1cc6"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

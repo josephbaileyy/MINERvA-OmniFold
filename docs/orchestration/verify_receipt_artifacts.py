@@ -210,6 +210,12 @@ G2R_PREPARE_PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "
 #: (the director's second ruling of 2026-12-08, with the binding 191 -> 192).
 ENSEMBLE_PILOT_LR_TOKENS = ("cal_GENIE_2_12_10_CV_s1220000.npz", "nominal_a0_s800000.npz",
                             "L-5D-PV_e_closure_nuwro.npz", "L-5D-PV_e_nuwro.npz", ".union.npz")
+#: 2026-12-09, the director's ruling on the final same-code pilot's member table, APPROVED:
+#: make_final_tables.py's repilot-lr-20261209/tables/final-members.json copies the pilot's attempts 5-7 (and m7b, m7g
+#: from m7), so it carries two of the same bare tokens the hook classifies as missing: the side-file glob's tail
+#: ".union.npz" (C-REPEAT's bitwise pattern, not rewritten) and member 7's note's sibling "L-5D-PV_e_nuwro.npz". Both
+#: are cluster products under a pilot $PW, not deliverables. Pinned at the table's bytes only.
+ENSEMBLE_FINAL_LR_TOKENS = ("L-5D-PV_e_nuwro.npz", ".union.npz")
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -218,6 +224,10 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/"
      "lr-members.json", "82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c", tok)
     for tok in ENSEMBLE_PILOT_LR_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/"
+     "final-members.json", "1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97", tok)
+    for tok in ENSEMBLE_FINAL_LR_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",
      "b90070e12e544cc160ef8b9e44c21052f331b1e074f926e44a59543977684344", "cov2d_Q_205.npz"),
