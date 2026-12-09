@@ -336,6 +336,22 @@ class MemberFailures(Base):
         sums.write_text(sums.read_text() + f"{'e' * 64}  extra\n")
         self.failed("SHA256SUMS")
 
+    def test_sha256sums_listing_another_set_than_the_done_marker(self):
+        # SHA256SUMS, the done marker's digest of it and the manifest's digest of the marker all agree; only the
+        # SUMS listing has one more file than the marker's products.
+        out = self.out()
+        sums = out / "SHA256SUMS"
+        sums.write_text(sums.read_text() + f"{'e' * 64}  zz-extra\n")
+        done = json.loads((out / data.DONE).read_text())
+        done["sha256sums_sha256"] = sha(sums.read_bytes())
+        self._replace(1, "done", out / data.DONE, json.dumps(done).encode())
+        self.failed("does not list exactly")
+
+    def test_a_manifest_without_its_final_newline(self):
+        # Unterminated, the last row would be dropped by the line split: refused, never read as one member fewer.
+        self.f.manifest.write_text(self.f.manifest.read_text()[:-1])
+        self.refused("LF-terminated")
+
     def test_run_json_with_no_node(self):
         self._rewrite_run(1, node=None)
         self.failed("names no node")
