@@ -1,0 +1,19 @@
+lock block written 2026-12-09T19:44:02Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-ENSPILOTCSMOKE-20261209T194401Z-2247
+  lane=ibu-chi-pilotc-smoke
+  issued_utc=2026-12-09T19:44:02Z
+  launch_by_utc=2026-12-09T20:44:01Z
+  reserve=cpu=0 gpu=1 pscratch=50 cfs=0
+  fence=ab1e45bb6894836669ec116d38202aa7030713bf4a1e4309e0d0f0c6d71af072
+busy marker: absent
+registry pairs: none
+local start 2026-12-09T19:44:02Z
+guard host=login10 utc=2026-12-09T19:44:05Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-11-25T11:44:05 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 97
+sacct exempt rows: 0
+resource cpu=52.9 gpu=18081.4 pscratch_gib=2621.4 cfs_gib=9107.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-09T19:44:06Z
+sum cpu=0.00 gpu=1.00 pscratch=50.00 cfs=0.00 (held 0, registry 0) vs balance cpu=52.9 gpu=18081.4 pscratch=2621.4 cfs=9107.0
+WINDOW HELD: token ACK-COV2D-ENSPILOTCSMOKE-20261209T194401Z lane ibu-chi-pilotc-smoke launch_by 2026-12-09T20:44:01Z reserve 'cpu=0 gpu=1 pscratch=50 cfs=0' fence ab1e45bb6894836669ec116d38202aa7030713bf4a1e4309e0d0f0c6d71af072; release at END: cov2d-window-release.sh ACK-COV2D-ENSPILOTCSMOKE-20261209T194401Z
