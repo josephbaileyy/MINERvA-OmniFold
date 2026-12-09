@@ -225,6 +225,23 @@ class MemberFailures(Base):
         self.f.write(rows=rows)
         self.failed("not the manifest's")
 
+    def test_files_altered_after_their_record_fail(self):
+        """A side file or product changed after the job (the director's binding requirement, 2026-12-09): its bytes
+        are re-hashed against the digest its run record names, and the class FAILS, whether or not the manifest was
+        re-made from the altered bytes."""
+        for key, rel in (("side", "product/ensemble-union/lat_E1_b-_j-.union.npz"),
+                         ("product", "product/lat_E1_b-_j-.npz")):
+            p = self.out() / rel
+            orig = p.read_bytes()
+            p.write_bytes(orig + b"\0")                            # the record and the manifest are unchanged
+            self.failed("not the manifest's")
+            rows = [dict(r) for r in self.f.rows]
+            rows[1][f"{key}_sha256"] = sha(p.read_bytes())        # a manifest re-made from the altered bytes
+            self.f.write(rows=rows)
+            self.failed("does not list the " + key)
+            p.write_bytes(orig)
+            self.f.write()
+
     def test_a_side_file_of_another_product(self):
         p = self.out() / "product/ensemble-union/lat_E1_b-_j-.union.npz"
         q = self.out(0) / "product/ensemble-union/lat_E0_b-_j-.union.npz"

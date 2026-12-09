@@ -6,7 +6,7 @@ nothing here runs on NERSC, and it reads only the files a manifest names.
 
     python3 -I -B ensemble_class_verify.py --class <roster ensemble> --manifest M.tsv --expect-manifest-sha256 <sha> \
         --root <dir the manifest's paths are under> --report OUT.json
-    python3 -B test_ensemble_class_verify.py            # 26 tests
+    python3 -B test_ensemble_class_verify.py            # 27 tests
     python3 -B mutants_class_verify.py [--jobs 1]       # on mirrors, never the live tree
 
 Exit 0: complete. 3: incomplete (a member missing or failing; never filled by substitution). 2: refused (a pin, the
@@ -43,6 +43,13 @@ The layout is the one `ensemble_data.run_member` publishes:
   recomputed (C-LINK);
 - for (A), the column is `ensemble-column/1` with `w` and meta only. It carries the same identity (C-LINK), `w` has
   the meta's dtype and `n_rows`, and its `definition`, `input_npz_sha256` and `table_sha256` are the side file's.
+
+**Re-hashing against the run record** (the director's binding requirement, 2026-12-09). The wrappers' own
+completeness checks never compare a side file's bytes with its recorded digest; only the writer records it
+(`ens_capture.py:366`). So C-COMPLETE re-hashes every product, side file and column. Each must equal the manifest's
+digest, which must equal the digest the member's run record (`ensemble_data.done`'s products, `SHA256SUMS`, and
+`run.json`'s `product_sha256`) names. A file changed after its record FAILS. That holds whether or not the manifest
+was re-made from the changed bytes (`test_files_altered_after_their_record_fail`).
 
 ## Decisions this leaves, with defaults
 
