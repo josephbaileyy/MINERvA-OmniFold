@@ -1,9 +1,9 @@
-# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.4, 2026-12-08)
+# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.5, 2026-12-09)
 
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.4, a wording revision.** Revision 2 answered second read 1
+**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.5, an erratum to §8 on revision 4.4's wording revision.** Revision 2 answered second read 1
 (`read-1/report.txt`, NOT READY, eight blocking findings) under the director's rulings. Revision 3 answered second
 read 2 (`read-2/agy/report.txt`, agy gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
 (`read-3/codex/report.txt`, codex-school gpt-6.2-sol, NOT READY, seven blocking findings and one non-blocking), and
@@ -17,8 +17,9 @@ NO BLOCKER and was the last read under the director's review cap; its dispositio
 B1, B2, C1, D1) bound with #1842. Revision 4.3 folds them and read 6's five notes into the text, so that file no
 longer governs over this one; delta read 7 found it NO BLOCKER (§11). Revision 4.4 records, in wording only and
 with no read, the director's rulings of 2026-12-08 on the LL5D pilot part's sequencing (§3.3, §6, §7 item 8) and on
-the per-run keys' presence (§5). §11
-maps every finding of the seven reads to its answer.
+the per-run keys' presence (§5). Revision 4.5 corrects two facts in §8, with no read (the director's ruling,
+2026-12-09, from ens-build, which is building the lateral re-dump): the baseline flux file the dumps read, and the
+scratch the re-dump needs. §11 maps every finding of the seven reads to its answer.
 
 **MEASURES:** nothing on NERSC. Its laptop receipts:
 - `receipts/f32/`: the float32 effect on the central result, with full input digests;
@@ -693,7 +694,12 @@ float64.
 - `s5p_input_dumps.py lateral` with the task lines of `state/s5p/s3-latdump-tasks.tsv` (nine endpoints) and
   `state/s5p/s2-dump-tasks.tsv:3` (BeamAngleX_0), each with its omnifile re-pointed to the CFS copy;
 - `--cv-npz`, which is `of_inputs_5d.npz` (`07fccc1a`);
-- `--mcfile`, the baseline flux ROOT file, re-pointed to its recovered copy (§2).
+- `--mcfile`: the original dumps passed none (`state/s5p/s3-latdump-tasks.tsv`, `state/s5p/s2-dump-tasks.tsv:3`),
+  so they read its default, `s5p_input_dumps.py:202`, `$P/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root`.
+  That file is `state/ensemble-inputs-inventory-20261207/INPUTS.tsv:733`: sha256 `d40aea69…`, with an off-scratch
+  copy on CFS. The re-dump uses that file (the director's ruling, 2026-12-09). It is NOT §2.1 row 329's
+  `flux_integral_universes_MEFHC.root`. (Erratum, revision 4.5: revision 4.4 said "the baseline flux ROOT file,
+  re-pointed to its recovered copy (§2)".)
 
 **The binding test.**
 - **(i)** The dump's own CV checks, which compare the measured data and the flux (`s5p_input_dumps.py:164-166`).
@@ -707,7 +713,9 @@ float64.
   bitwise. This is the lateral class's C-BIND, so the class's capture run can be this same run.
 
 **Cost (EST).** 10 dumps × 12 min (`campaign-state.json:247`) = 2.0 task-h, ≈ 0.5 node-h at four lanes. The 10
-re-unfolds are ≈ 0.29 GPU node-h at the data proxy. Scratch needs ≈ 12 GB.
+re-unfolds are ≈ 0.29 GPU node-h at the data proxy. The dumps' outputs need ≈ 12 GB of scratch. Staging the 10 CFS
+`active_*.root` inputs to scratch needs up to 539 GB more: `copy.log:2` records the CFS copy as 539 GB, and that copy
+also holds 2 npz (`:6`, "10 active + 2 npz"). (Erratum, revision 4.5: revision 4.4 gave ≈ 12 GB only.)
 
 ## 9. Record conflict, corrected by erratum
 
