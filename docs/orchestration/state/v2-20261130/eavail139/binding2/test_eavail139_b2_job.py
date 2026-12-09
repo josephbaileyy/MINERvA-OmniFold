@@ -947,6 +947,7 @@ class TestEndpointChain(unittest.TestCase):
         self.assertEqual([x["step"] for x in log],
                          ["verify-E", "consume-npz-E", "consume-bkg-E", "cnull-E", "bkg-E", "patch-E", "cexact-E",
                           "check"])
+        self.assertTrue((root / "E" / "out" / "protected-end.json").is_file())
         self.assertTrue(json.loads((root / "E" / "out" / "protected-end.json").read_text())["complete"])
 
     def test_the_full_chain_runs_clean(self):

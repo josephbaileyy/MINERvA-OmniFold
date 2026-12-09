@@ -462,8 +462,10 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
   lists it. The connect fetch and the fill's pilot gate both require it: present, verified in SHA256SUMS,
   `complete`, `changed == []`, and covering exactly the config's protected paths. A missing record is a refusal,
   never a pass.
-- **How much an atime can show (cov2d's re-check, ii).** CFS is mounted `relatime` (GPFS): the ensemble staging
-  READOUT line 9 reads `/global/cfs rw,nosuid,nodev,relatime ... gpfs cfs`. Under relatime a read moves the atime
+- **How much an atime can show (cov2d's re-check, ii).** CFS was mounted `relatime` (GPFS) on dtn01 on 2026-12-08:
+  the ensemble staging READOUT line 9 reads `/global/cfs rw,nosuid,nodev,relatime ... gpfs cfs`. That record is a
+  data-transfer node's, not a compute node's; the job's own `protected-end.json` records the compute node's mount
+  options for each protected path, and those, not this record, decide `read_visible`. Under relatime a read moves the atime
   only if it was not later than both mtime and ctime, or is at least 24 h old. So the end snapshot can miss a read
   of a recently read file. For each protected path, the record also holds its mount's type and options from
   `/proc/self/mountinfo` and `read_visible` (noatime: false; strictatime: true; relatime: the rule above; no mount
