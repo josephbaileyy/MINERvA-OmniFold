@@ -1,0 +1,173 @@
+# The wrappers' reference-free mode (ENSEMBLE-DECLARATION.md §0.1, §7 item 5): design note (DRAFT, 2026-12-09)
+
+**By** ens-build. The director ruled on 2026-12-09 that this is ONE wrapper revision:
+- `ensemble_data.py --reference-free`, covering C-SAMECODE, C-INPUT, `definition` and `input_manifest_sha256`;
+- the matching `ens_capture.py` change for (B);
+- helpers in `ensemble_common.py`.
+
+The branch starts at #1896's head `9501a300`. limitation-resolver (LR) reviews and co-signs before PR:head. Then
+come one read and CI. After it merges, ONE final same-code validation pilot covers every changed class. That pilot
+must run at THIS revision's code: C-SAMECODE compares with it, below.
+
+**It authorizes nothing.** No run uses it before its own tests, a read, CI and the director's GO.
+
+## What changes, and what does not
+
+- **Unchanged:** the reproduction mode (C-BIND against a saved reference), its CLI and its controls. The one
+  exception is that its run record gains `mode`, `definition` and `wrapper_code_sha256`, so a reference-free run
+  can name it as its validation.
+  - `--definition` defaults to `135` there.
+  - `139` is allowed only with an explicit `--roster`, for C-ANCHOR. The default roster is the 135 release manifest.
+- **New:** the reference-free mode, for every member with no saved reference. That is every `139` member, and on
+  `135` the stat replicas b51–b2000, the held-out-tune replicas and the coverage toys.
+
+## The inputs a reference-free member takes, all pinned by sha256
+
+| option | what | check |
+|---|---|---|
+| `--reference-free` | the mode | refuses `--reference`, `--expect-reference-sha256` and `--relocation` |
+| `--definition {135,139}` | the truth definition | REQUIRED; written into every meta |
+| `--input-manifest F --expect-input-manifest-sha256 H` | `ensemble-inputs/1` | C-INPUT, below; its sha256 is `input_manifest_sha256` |
+| `--validation DONE --expect-validation-sha256 H` | the done marker of the class's PASSING `135` validation | C-SAMECODE, below |
+| `--roster F --expect-roster-sha256 H` | `ensemble-roster/1`, frozen before the array | REQUIRED, with no default |
+
+### `ensemble-inputs/1` (C-INPUT)
+
+    {"schema": "ensemble-inputs/1", "definition": "139",
+     "inputs": [{"name": "<path suffix>", "sha256": "<64 hex>", "receipt": "<repo path or null>"}, ...]}
+
+- **The manifest's `definition` is the run's.** Names are unique.
+- **Every file the member reads must match exactly ONE entry.** A file matches an entry when its path ends with the
+  entry's `name`, compared component by component, and its sha256 equals the entry's. "Every file" means the signal
+  and background dumps, the E_avail ratio, the bank CV, the universe weights and the flux file: the `reads` the
+  reproduction mode pins from its reference.
+  - A file that matches no entry is a STOP.
+  - So is a file that matches two entries, or one whose digest differs.
+- **On `139`, every matched entry needs a `receipt`.** The receipt must be a file tracked in the wrapper checkout
+  (`git ls-files --error-unmatch`) whose bytes contain the entry's sha256. A missing or unsupported receipt holds
+  the class (declaration, C-INPUT). On `135`, `receipt` may be null: the pins are §2's.
+- **After the writer runs,** the product's own `input_npz_sha256` and `bkg_dump_sha256` must equal the two pins.
+
+### `ensemble-roster/1` (the frozen roster of new members)
+
+A TSV whose first line is `# ensemble-roster/1`, with the columns `definition class writer stem task_argv_sha256`.
+- **The member is the ONE row that matches** this run's definition, writer, product stem and the sha256 of its
+  `--argv-json` bytes. So the seed and every argument are frozen before the array, and C-REPEAT reruns the same
+  argv.
+- **The class must be one of the writer's data classes.**
+- **On `135`, the stem must NOT be in the 135 release manifest** (C-NOREF). A member with a saved reference runs
+  C-BIND, never this mode.
+
+### C-SAMECODE
+
+The validation is one PASSING `135` reproduction-mode member of the same class and writer. Before the writer is
+imported, the wrapper:
+1. hashes the validation's done marker against `--expect-validation-sha256`;
+2. requires `ensemble-data/1` with verdict PASS;
+3. requires `SHA256SUMS` to hash to the marker's digest and to list exactly its products;
+4. hashes `run.json` against its listed digest.
+
+The validation's `run.json` must then have:
+- `verdict` PASS, `mode` `reproduction` and a passing `controls["C-BIND"]`;
+- `definition` `135`, the same `writer`, and the member's class in its `data_classes`;
+- `wrapper_code_sha256` equal to this wrapper's `wrapper_code_digests()`, which holds `ensemble_data.py` and
+  `ensemble_common.py`.
+
+**Any other sha is refused.** The producer code set is the validation's `code` record, by basename. Each of those
+files is pinned in `--producer-repo` exactly as the reproduction mode pins a reference's set, and C-PINS checks the
+module origins. After the writer runs, every `.py` entry of the product's own `code_sha256` must equal that set.
+
+A validation written before this revision has no `wrapper_code_sha256`, so it is refused. That is intended: the
+final same-code validation pilot runs at this revision.
+
+### What replaces C-BIND
+
+- **C-CAPTURE:** the captured unfold's `xs` equals the product's `xsec_flat` bit for bit, with the same shape. This
+  is the capture half of `check_binding`; C-BIND compared it in the same record.
+- C-SAMECODE (b) and C-INPUT (b), on the product's meta, as above.
+- Every other control is unchanged: C-FRESH, C-F, C-FILE, C-SELF, C-FLOW, C-KEY, C-ROW, C-UNION (a) and (b), C-IDX,
+  C-LINK, C-READBACK and C-PINS. C-REPEAT is a separate job, compared by the class verifier.
+
+### Metas
+
+- Every column and side file carries `definition`.
+- In this mode they also carry `input_manifest_sha256` (declaration §0.1). The reproduction mode writes none.
+- The kinematics table does not carry it: one table exists per input digest, and C-ROW binds it by
+  `input_npz_sha256`, `table_sha256` and `definition`.
+- `run.json` adds `mode`, `definition`, `input_manifest_sha256`, `validation` {`done`, `sha256`},
+  `wrapper_code_sha256` and the roster row.
+
+## (B): `ens_capture.py`
+
+LR owns the four (B) wrappers. This revision changes `ens_capture.py` only. The wrappers' call sites are LR's,
+or tier3-design's for `ll5d_b`. They are listed under "Asked of LR".
+
+- **`split_run_args`** accepts `--reference-free` with `--input-manifest`, `--expect-input-manifest-sha256`,
+  `--validation`, `--expect-validation-sha256`.
+  - In that mode it refuses `--code-reference`.
+  - Reproduction runs parse exactly as now.
+- **`RunMode`**, built from those options, does three things:
+  - `guard()`: in reproduction, `guard_or_refuse` as now; reference-free, `samecode_guard`;
+  - `check_inputs({path: role})`: C-INPUT as in (A), with the same `ensemble-inputs/1` matcher from
+    `ensemble_common`;
+  - `side_meta_extra()`: `{"input_manifest_sha256": …}` in reference-free mode, else `{}`.
+- **`code_guard` records each row's `files`** (key → sha256), so a validation's run record names the producer set
+  that `samecode_guard` compares.
+- **`samecode_guard(validation, deploy_root, code_sha256)`:**
+  1. the validation's `ensemble-capture/1` done marker, `SHA256SUMS` and run record are hashed in a chain, as in
+     (A);
+  2. the validation's run record must have `verdict` PASS, `mode` `reproduction`, definition `135`, the same writer,
+     and `code_sha256` equal to this run's `code_digests(extra)`;
+  3. its `code_guard` must have passed, with ONE producer set across its rows;
+  4. that set must equal this deploy's tracked files, through the same `_tracked_by_basename` lookup that
+     `code_guard` uses.
+- **`complete(…, written=…)` re-hashes against the run record** (the director's binding requirement). For every
+  expected product, ONE `written` record must name it.
+  - The product's bytes on disk must hash to that record's `product_sha256`.
+  - The side file's bytes must hash to its `side_sha256`.
+  - A side file or product altered after its record FAILS the row.
+  - When `written` is not given, every row fails. It fails closed.
+- **`finish_run(where, rec_name, record, ok)`** writes, in order:
+  1. the run record with `verdict` and `mode`;
+  2. `SHA256SUMS` over the products, their side files and the run record;
+  3. the done marker `ensemble_capture.done`: `{"schema": "ensemble-capture/1", "verdict", "products",
+     "sha256sums_sha256", "run_record": <relpath>}`.
+  The wrappers then stop writing their record themselves.
+
+## The re-hash requirement, everywhere (the director, 2026-12-09)
+
+A file changed after the record that names it must FAIL:
+- **(A)**, before the verdict: the column and side file are re-hashed after their rename into the published
+  directories, and the product before. A mismatch is a FAIL.
+- **(B)**: `complete()`, as above.
+- **The class verifier** (`class-verifier-20261209`, 5bfb46e3) re-hashes the done marker, the product, the side file
+  and the column against the manifest row, and the run record against the done marker. Its test
+  `test_files_altered_after_their_record_fail` alters a side file after its record.
+
+## Asked of LR (co-sign)
+
+1. The (B) interface above: `RunMode`, `complete(written=)`, `finish_run` and the run-record fields.
+2. The wrappers' call sites, in LR's three wrappers (and `ll5d_b` via tier3-design):
+   - pass `written=c.written` to `complete`;
+   - call `mode.check_inputs` with the writer's input paths;
+   - pass `mode.side_meta_extra()` to `UnionCapture`;
+   - end with `finish_run`.
+   That is about six lines per wrapper. Each wrapper's sha is in the m5–m7 side files' `code_digests`, so the
+   final validation pilot covers it.
+3. The inputs each (B) writer reads, for `check_inputs`.
+
+## Tests (planned)
+
+- **(A):**
+  - a reference-free member PASSES on fixtures;
+  - every refusal STOPs before the writer runs: a wrong definition, a bad manifest, a read with no entry, two
+    entries for one read, a `139` entry with no receipt, a validation at another wrapper sha, another writer or
+    class, a FAIL validation, a stem in the 135 release manifest, an argv not in the roster, a repeated roster row;
+  - the metas carry `input_manifest_sha256` exactly in this mode;
+  - a product whose `code_sha256` or input digests differ FAILS;
+  - a side file altered after its record FAILS.
+- **(B):**
+  - `complete` re-hash (a side file altered after its record; a product altered after its record);
+  - `samecode_guard`, through its refusals;
+  - `finish_run`'s marker against the class verifier.
+- A mutant run on a copy, `--jobs 1`, nice 19.
