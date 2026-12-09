@@ -27,7 +27,6 @@ HERE = Path(__file__).resolve().parent
 B = "docs/orchestration/state/v2-20261130/eavail139/binding2"
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
-HIST = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
 ROOT = "/pscratch/sd/j/josephrb/eav139-b2-pilot"
 NAME = "eav139_b2pil"
 CFG = "config-pilot-BeamAngleX_1"
@@ -42,7 +41,7 @@ STUB = textwrap.dedent(r'''
         f.write(cmd + "\n")
     def out(s, rc=0):
         sys.stdout.write(s); sys.stdout.flush(); sys.exit(rc)
-    clone, root, hist = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"], os.environ["STUB_HIST"]
+    clone, root = os.environ["STUB_CLONE"], os.environ["STUB_ROOT"]
     if "squeue -h -u josephrb" in cmd:
         n = sum(1 for l in open(os.environ["STUB_LOG"]) if "squeue -h -u josephrb" in l)   # this call included
         out(sc.get("squeue2", sc.get("squeue", "")) if n >= 2 else sc.get("squeue", ""))
@@ -67,10 +66,7 @@ STUB = textwrap.dedent(r'''
         inner = cmd.split("sha256sum", 1)[1].rstrip('"').split()
         lines = []
         for p in inner:
-            if p.startswith(root + "/deploy-hist/"):
-                rel = p[len(root + "/deploy-hist/"):]
-                data = subprocess.run(["git", "-C", clone, "show", f"{hist}:{rel}"], capture_output=True, check=True).stdout
-            elif p.startswith(root + "/deploy/"):
+            if p.startswith(root + "/deploy/"):
                 data = open(os.path.join(clone, p[len(root + "/deploy/"):]), "rb").read()
             elif p == f"{root}/{os.environ['STUB_NAME']}.sbatch":
                 data = open(os.environ["STUB_SBATCH_COPY"], "rb").read()
@@ -154,7 +150,29 @@ def make_tar(path, members):
 
 MIN_FREE = 10 * 10**9
 SHARED = {}
-SPARSE = [B + "/", "nd-unfolding/*.py", "2d-unfolding/unfold_2d_omnifold_unbinned.py"]
+SPARSE = [B + "/", "nd-unfolding/*.py", "2d-unfolding/unfold_2d_omnifold_unbinned.py", "s8rec/"]
+
+
+def amended_head(bare):
+    """binding 2 AMENDMENT 1: the committed configs and filled pilot connect predate it (they are refilled once
+    section 8's records are on main), so the harness commits, on the bare repo's main, the configs make_cfg writes
+    with synthetic section 8 records (b2_fixture.py) and the pilot connect filled from the amended template."""
+    sys.path.insert(0, str(HERE))
+    import b2_fixture
+    import fill_connect_b2 as fill
+    work = Path(SHARED["td"].name) / "work"
+    subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", "-b", "main", str(bare), str(work)], check=True)
+    subprocess.run(["git", "-C", str(work), "sparse-checkout", "set", "--no-cone", *SPARSE], check=True)
+    subprocess.run(["git", "-C", str(work), "checkout", "-q", "main"], check=True)
+    b2_fixture.write_configs(str(WT), str(work), str(work / B))
+    (work / B / "eavail139_b2_connect_pilot.sh").write_text(fill.build("pilot", str(work / B), None))
+    subprocess.run(["git", "-C", str(work), "add", "-A", "--sparse", B, b2_fixture.S8REL], check=True)
+    subprocess.run(["git", "-C", str(work), "-c", "user.name=b2-harness", "-c", "user.email=b2@harness.invalid",
+                    "commit", "-q", "--no-verify", "-m", "harness: AMENDMENT 1 configs (synthetic section 8)"],
+                   check=True)
+    subprocess.run(["git", "-C", str(work), "push", "-q", "origin", "HEAD:main"], check=True)
+    return subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], capture_output=True, text=True,
+                          check=True).stdout.strip()
 
 
 def setUpModule():
@@ -167,7 +185,7 @@ def setUpModule():
                           check=True).stdout.strip()
     subprocess.run(["git", "clone", "-q", "--bare", str(WT), str(bare)], check=True)
     subprocess.run(["git", "-C", str(bare), "branch", "-f", "main", head], check=True)
-    SHARED["bare"], SHARED["head"] = bare, head
+    SHARED["bare"], SHARED["head"] = bare, amended_head(bare)
 
 
 def tearDownModule():
@@ -215,7 +233,7 @@ class Rig:
         env = dict(os.environ)
         env.update({"PATH": f"{self.t / 'bin'}:{os.environ['PATH']}", "HOME": str(self.home),
                     "STUB_SCENARIO": str(self.scen), "STUB_LOG": str(self.log), "STUB_CLONE": str(self.clone),
-                    "STUB_ROOT": ROOT, "STUB_HIST": HIST, "STUB_NAME": NAME,
+                    "STUB_ROOT": ROOT, "STUB_NAME": NAME,
                     "STUB_SBATCH_COPY": str(self.t / "sbatch-copy"),
                     "EAV139_LOG": str(self.sublog), "EAV139_COV2D_ACK": "TEST-NO-ACK",
                     "EAV139_DIRECTOR_GO": "TEST-NO-GO",
@@ -403,62 +421,53 @@ class TestSubmit(RigCase):
         self.assertIn(f"#SBATCH -J {NAME}", sb)
         self.assertIn("export EAV139_EXPECT_ENV_SHA256=none", sb)                    # M15: the pilot records
 
-    def test_quota_headroom_under_one_endpoint_refuses_before_any_write(self):
+    def test_quota_with_no_room_refuses_before_any_write(self):
         r = self.make({"showquota": quota("17.99")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
-        self.assertIn("under one endpoint", out)
+        self.assertIn("does not fit under 90%", out)
         self.assertFalse(any("git clone" in c or "sbatch" in c for c in r.calls()))
 
-    def test_quota_records_the_capped_par(self):
+    def test_quota_records_the_par_uncapped(self):
         r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
-        self.assertIn("PAR 1 -> 1", (r.t / "OUT" / "quota.txt").read_text())
+        self.assertIn("PAR 1 (no stage)", (r.t / "OUT" / "quota.txt").read_text())
+        self.assertEqual((r.t / "OUT" / "par.txt").read_text(), "1\n")
 
-    def test_quota_units_are_bytes_at_the_4_to_3_boundary(self):
-        """showquota's TiB is 2**40 bytes; STAGE_BYTES 53,845,919,075 and KEEP_BYTES 4,674,175,571 are measured decimal
-        bytes; used is padded by 0.01 TiB (B5) and the printed quota lowered by 0.01 TiB (read b3-p-r2); every endpoint
-        keeps KEEP_BYTES (G2). Pilot (N=1) at 20.00 TiB printed quota: 17.77 TiB used gives 4 and 17.78 gives 3. A unit slip (GiB,
-        decimal TiB), a dropped pad or a dropped KEEP term moves this boundary, so a case then fails."""
-        import math
+    def test_quota_units_are_bytes_at_the_room_boundary(self):
+        """AMENDMENT 1 (no stage): ROOM = 0.90 x quota - used - pad - N x KEEP_BYTES - DEPLOY_BYTES >= 0. showquota's
+        TiB is 2**40 bytes; used is padded by 0.01 TiB (B5) and the printed quota lowered by 0.01 TiB (read b3-p-r2).
+        The boundary is found from the FILLED constants (read b3-p-r1) and both sides are run; a unit slip, a dropped
+        pad or a dropped KEEP or DEPLOY term moves it, so a case then fails."""
         r0 = self.make()
         k = {l.split("=", 1)[0]: l.split("=", 1)[1] for l in (r0.clone / B / "eavail139_b2_connect_pilot.sh").read_text()
-             .splitlines() if l.split("=", 1)[0] in ("STAGE_BYTES", "KEEP_BYTES", "DEPLOY_BYTES")}
-        stage, keep, deploy = (int(k[x]) for x in ("STAGE_BYTES", "KEEP_BYTES", "DEPLOY_BYTES"))
-        for used in ("17.77", "17.78", "17.79"):                 # computed from the FILLED constants (read b3-p-r1)
-            want = math.floor((0.90 * (20.00 - 0.01) * 2**40 - (float(used) + 0.01) * 2**40 - keep - deploy) / stage)
-            r = self.make({"showquota": quota(used)})
-            rc, out = r.run("submit", str(r.t / "OUT"), r.m)
-            self.assertEqual(rc, 0 if want >= 1 else 7, out)
-            self.assertIn(f"headroom to 90%: {max(want, 0)} concurrent stage(s) of {stage} bytes",
-                          (r.t / "OUT" / "quota.txt").read_text())
+             .splitlines() if l.split("=", 1)[0] in ("KEEP_BYTES", "DEPLOY_BYTES", "STAGE_BYTES")}
+        self.assertNotIn("STAGE_BYTES", k)
+        keep, deploy = int(k["KEEP_BYTES"]), int(k["DEPLOY_BYTES"])
 
-    def test_r4_a_quota_cap_that_adds_a_wave_refuses(self):
-        """read b2-r4: production's wall is priced for ceil(9 / PAR) waves, so a quota cap that adds one refuses.
-        The template's own quota code is run on a 20.00 TiB snapshot with N = 9 and PAR 3 (3 waves)."""
+        def room(used):
+            return 0.90 * (20.00 - 0.01) * 2**40 - (used + 0.01) * 2**40 - keep - deploy
+        last = max(u / 100 for u in range(1700, 1800) if room(u / 100) >= 0)     # the largest used that fits
+        for used, ok in ((last, True), (round(last + 0.01, 2), False)):
+            r = self.make({"showquota": quota(f"{used:.2f}")})
+            rc, out = r.run("submit", str(r.t / "OUT"), r.m)
+            self.assertEqual(rc, 0 if ok else 7, (used, out))
+            self.assertIn(f"keep {keep} bytes each, deploy {deploy}", (r.t / "OUT" / "quota.txt").read_text())
+
+    def test_the_quota_code_takes_no_stage_operand(self):
+        """the template's own quota code, run on a recorded snapshot: N = 9 and PAR 3 give par.txt 3 (no cap)"""
         lines = (HERE / "eavail139_b2_connect.template.sh").read_text().splitlines()
         i = next(k for k, l in enumerate(lines) if l.startswith("U = {")) - 1
-        j = next(k for k, l in enumerate(lines) if k > i and l.startswith("open(sys.argv[4]"))
+        j = next(k for k, l in enumerate(lines) if k > i and l.startswith("open(sys.argv[3]"))
         code = "\n".join(lines[i:j] + [lines[j].split("'", 1)[0]])     # the shell quote ends the code
-        stage, keep, deploy = 53845919075, 4674175571, 10**9
         td = tempfile.TemporaryDirectory(); self.addCleanup(td.cleanup)
         sq, par = Path(td.name) / "sq.txt", Path(td.name) / "par.txt"
-
-        def run(used):
-            sq.write_text(quota(used))
-            return subprocess.run([sys.executable, "-I", "-B", "-c", code, str(sq), str(stage), "3", str(par), str(keep),
-                                   "9", str(deploy)], capture_output=True, text=True)
-        import math
-        for used in ("17.70", "17.84", "17.86"):
-            ok = math.floor((0.90 * (20.00 - 0.01) * 2**40 - (float(used) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
-            p = run(used)
-            if ok >= 3:
-                self.assertEqual(p.returncode, 0, p.stdout + p.stderr); self.assertEqual(par.read_text(), "3\n")
-            elif ok >= 1:
-                self.assertNotEqual(p.returncode, 0, used); self.assertIn("waves, but the wall was priced for 3", p.stderr)
-        self.assertTrue(any(math.floor((0.90 * (20.00 - 0.01) * 2**40 - (float(u) + 0.01) * 2**40 - 9 * keep - deploy) / stage)
-                            in (1, 2) for u in ("17.70", "17.84", "17.86")), "no case exercises the added wave")
+        sq.write_text(quota("17.00"))
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(sq), "3", str(par), str(3125732408), "9",
+                            str(10**9)], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(par.read_text(), "3\n")
 
     def test_cpu_balance_gate_with_both_recorded_iris_reads(self):
         """the director, 2026-12-05: held = 7200 s x 1 node = 2.00 node-h; 11-24 leaves 630.4 and 12-05 86.4"""
@@ -723,7 +732,7 @@ class TestFetch(RigCase):
         cmd = [c for c in r.calls() if "tar --null" in c][0]
         cmd = cmd[cmd.index("/usr/bin/env -i"):]
         root = r.t / "remote-root"
-        (root / E / "out").mkdir(parents=True); (root / E / "stage").mkdir()
+        (root / E / "out").mkdir(parents=True)
         build(root)
         cmd = cmd.replace(ROOT, str(root)).replace("/usr/bin/env -i ", "/usr/bin/env -i COPYFILE_DISABLE=1 ", 1)
         p = subprocess.run(["bash", "-c", cmd], capture_output=True)       # (macOS tar adds ._ members without it)

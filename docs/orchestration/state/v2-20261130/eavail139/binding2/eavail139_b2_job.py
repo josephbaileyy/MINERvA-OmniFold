@@ -6,26 +6,25 @@ Usage: eavail139_b2_job.py CONFIG          (CONFIG is the deploy's config; the j
 It runs the config's steps in order (EAVAIL139-BINDING-2.md section 4), after binding 1's in-job PRE-FLIGHT (P1-P8,
 carried over), and stops fail-closed after any step that is not clean. Step kinds:
 
-  tool    one invocation of a JSON-contract tool (eavail139_patch.py copy/npz/check, eavail139_cexact.py). Binding
-          1's STOP rules carry over: non-zero exit, any [ATIME] line, stdout one JSON object whose atime_changed is a
-          list equal to the receipt's, the receipt checks, the printed digest equal to the receipt's. A moved atime is
-          a STOP unless the read is EXEMPT: the step lists it in exempt_root_inputs (only the staged omnifile copies,
-          for the npz patch), through the configured root_opener, every GUARDED field unchanged. A copy step has no
-          exempt reads: any moved atime there is a STOP and a condition-(b) incident (cov2d, 2026-12-04, note 1).
-  stage   the plain sha-checked copy of one CFS omnifile (V1 AMENDMENT 1): the source opened by its literal path
-          (O_RDONLY|O_NOFOLLOW; no listing, glob or walk anywhere), the destination created O_WRONLY|O_CREAT|O_EXCL|
-          O_NOFOLLOW under NS/stage, hashed in the same pass; a sha256 other than the configured one unlinks our copy
-          and STOPs.
-  dump    the historical s5p_input_dumps.py lateral (tree c1cba7bf). Before the exec: every path in its argv is under
-          NS, and --cv-npz and --mcfile are both given (the protected defaults are never reached). The driver records
-          an lstat of each input before and after; a changed mtime, size, ino or dev is a STOP. Its stdout must be one
-          JSON object whose npz_sha256 equals the sha256 of the written npz.
+  tool    one invocation of a JSON-contract tool (eavail139_patch.py npz/check, eavail139_cexact.py). Binding 1's
+          STOP rules carry over: non-zero exit, any [ATIME] line, stdout one JSON object whose atime_changed is a list
+          equal to the receipt's, the receipt checks, the printed digest equal to the receipt's. A moved atime is a
+          STOP unless the read is EXEMPT: the step lists it in exempt_root_inputs (only a verified CFS omnifile, for
+          the npz patch), through the configured root_opener, every GUARDED field unchanged.
+  verify  binding 2 AMENDMENT 1 (in place; cov2d, 2026-12-09): the sha check of one CFS omnifile WHERE IT IS, with
+          no copy. The source is opened by its literal path (O_RDONLY|O_NOFOLLOW; no listing, glob or walk anywhere)
+          and hashed; its sha256 must be the configured one (SHA256SUMS.active.src). Its identity (ino, dev, size,
+          mtime, ctime) must not change during the read, and every later read of that path (the patch, C-EXACT) must
+          be of that same identity. Its atime is recorded, not gated (the file is unprotected).
+  consume binding 2 AMENDMENT 1: one ENSEMBLE section 8 dump (lat_E.npz or lat_E_bkg.npz), opened by its literal path
+          in the configured section 8 dump directory, copied O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW into NS/out and
+          hashed in the same pass; the copy is read back, and the sha256 must be the one section 8's committed record
+          measured. The source's identity must not change during the copy.
   cnull   C-NULL (R1): sha256 of the named npz equals the configured reference (s3-latunfold-tasks.tsv). A miss is a
-          STOP; on the pilot it is the R2 STOP (report before any further staging).
+          STOP; on the pilot it is the R2 STOP (report before any further work).
   bkgrec  R1's bkg record: the per-array sha256 of the named bkg npz (allow_pickle=False), written as JSON.
-  unstage the pscratch rule (the director, 2026-12-04): delete one staged omnifile once its last reader (C-EXACT) is
-          clean. Only the copy this run's stage step created is removed: its path, ino, dev and size must equal what
-          the stage step recorded, else STOP. A missing copy is a STOP.
+
+No step reads a protected path (AMENDMENT 1): the pre-flight refuses any step whose paths are related to one.
 
 Every STOP line is printed as "[STOP] ..." on stdout and written to NS/out/STOP.txt. A clean run prints one
 "RESULT ok" line and writes SHA256SUMS of NS/out.
@@ -46,7 +45,7 @@ import time
 OK, USAGE, PREFLIGHT, STOP, OSERR, COV2D = 0, 2, 10, 11, 13, 15
 GUARDED = ("mtime_ns", "ctime_ns", "size", "ino", "dev")
 INPUT_GUARDED = ("mtime_ns", "size", "ino", "dev")
-KINDS = ("tool", "stage", "dump", "cnull", "bkgrec", "unstage")
+KINDS = ("tool", "verify", "consume", "cnull", "bkgrec")
 HEX = set("0123456789abcdef")
 
 
@@ -156,7 +155,14 @@ def preflight(cfg, env, host):
     canonical(ns, "namespace")
     if not under(ns, cfg["pscratch_root"]):
         raise Refused(PREFLIGHT, f"P4 the namespace {ns} is not under {cfg['pscratch_root']}")
-    for d in (out, cfg["stage_dir"]):
+    if "stage_dir" in cfg:                                     # AMENDMENT 1: nothing is staged
+        raise Refused(PREFLIGHT, "P4 the config names a stage_dir; binding 2 AMENDMENT 1 stages nothing")
+    s8 = cfg.get("s8_dump_dir")
+    if not (isinstance(s8, str) and os.path.isabs(s8) and "//" not in s8 and ".." not in s8.split("/")):
+        raise Refused(PREFLIGHT, f"P2 s8_dump_dir {s8!r} is not an absolute literal path")
+    if related(s8, ns) or any(related(s8, p) for p in cfg["protected"]):
+        raise Refused(PREFLIGHT, f"P4 s8_dump_dir {s8} is related to the namespace or to a protected path")
+    for d in (out,):
         if not under(d, ns):
             raise Refused(PREFLIGHT, f"P4 {d} is not under the namespace {ns}")
         canonical(d, "namespace dir")
@@ -169,30 +175,47 @@ def preflight(cfg, env, host):
             canonical(p, f"{s['name']} input")
         for p in s.get("outputs", []):
             canonical(p, f"{s['name']} output")
-            if not (under(p, out) or under(p, cfg["stage_dir"])):
-                raise Refused(PREFLIGHT, f"P4 {s['name']} output {p} is not under {out} or {cfg['stage_dir']}")
+            if not under(p, out):
+                raise Refused(PREFLIGHT, f"P4 {s['name']} output {p} is not under {out}")
             if os.path.lexists(p):
                 raise Refused(PREFLIGHT, f"P4 {s['name']} output {p} already exists")
         if s.get("receipt"):
             canonical(s["receipt"], f"{s['name']} receipt")
-            if not (under(s["receipt"], out) or under(s["receipt"], cfg["stage_dir"])):
-                raise Refused(PREFLIGHT, f"P4 {s['name']} receipt {s['receipt']} is not under {out} or "
-                                         f"{cfg['stage_dir']}")
-        if s.get("kind") == "stage":
-            # M7 (read b2-r1): the stage opens src and dst, so both are validated here, not only inputs/outputs
-            src, dst = s.get("src"), s.get("dst")
-            if dst not in s.get("outputs", []):
-                raise Refused(PREFLIGHT, f"P2 {s['name']}: dst {dst!r} is not one of its declared outputs")
+            if not under(s["receipt"], out):
+                raise Refused(PREFLIGHT, f"P4 {s['name']} receipt {s['receipt']} is not under {out}")
+        if s.get("protected_reads"):                           # AMENDMENT 1: zero protected reads
+            raise Refused(PREFLIGHT, f"P2 {s['name']}: declares protected_reads; binding 2 has none")
+        paths = [x for x in (s.get("src"), s.get("dst"), s.get("npz"), s.get("bkg"), s.get("tool"))
+                 if isinstance(x, str)] + list(s.get("inputs", [])) + list(s.get("outputs", [])) + \
+            [x for x in s.get("argv", []) if isinstance(x, str) and x.startswith("/")]
+        bad = sorted({x for x in paths for q in cfg["protected"] if related(x, q)})
+        if bad:
+            raise Refused(PREFLIGHT, f"P2 {s['name']}: {bad} related to a protected path; binding 2 reads none")
+        if s.get("kind") == "verify":
+            # M7 (read b2-r1), in place: the source is a literal file directly in cfs_dir, the endpoint's own
+            src = s.get("src")
             if not (isinstance(src, str) and os.path.isabs(src) and "//" not in src
                     and ".." not in src.split("/") and os.path.dirname(src) == cfg["cfs_dir"]):
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: src {src!r} is not a literal file directly in {cfg['cfs_dir']}")
             want = f"runEventLoopOmniFold_5D_MEFHC_active_{cfg.get('endpoint')}.root"
-            if os.path.basename(src) != want or os.path.basename(dst) != want or os.path.dirname(dst) != cfg["stage_dir"]:
-                raise Refused(PREFLIGHT, f"P2 {s['name']}: src and dst must both be the endpoint's {want} (dst in "
-                                         f"{cfg['stage_dir']})")
+            if os.path.basename(src) != want:
+                raise Refused(PREFLIGHT, f"P2 {s['name']}: src must be the endpoint's {want}")
+            if s.get("outputs"):
+                raise Refused(PREFLIGHT, f"P2 {s['name']}: a verify step writes nothing")
+        if s.get("kind") == "consume":
+            src, dst, e = s.get("src"), s.get("dst"), cfg.get("endpoint")
+            names = {"npz": f"lat_{e}.npz", "bkg": f"lat_{e}_bkg.npz"}
+            if s.get("role") not in names:
+                raise Refused(PREFLIGHT, f"P2 {s['name']}: role {s.get('role')!r} is not npz or bkg")
+            if not (isinstance(src, str) and os.path.dirname(src) == s8 and os.path.basename(src) == names[s["role"]]
+                    and "//" not in src and ".." not in src.split("/")):
+                raise Refused(PREFLIGHT, f"P2 {s['name']}: src {src!r} is not {s8}/{names[s['role']]}")
+            if dst != os.path.join(out, names[s["role"]]) or s.get("outputs") != [dst]:
+                raise Refused(PREFLIGHT, f"P2 {s['name']}: dst {dst!r} must be {out}/{names[s['role']]}, its one output")
+        verified = [v.get("src") for v in cfg["steps"] if v.get("kind") == "verify"]
         for p in s.get("exempt_root_inputs", []):
-            if not under(p, cfg["stage_dir"]):
-                raise Refused(PREFLIGHT, f"P2 {s['name']} exempt ROOT input {p} is not a staged copy")
+            if p not in verified:
+                raise Refused(PREFLIGHT, f"P2 {s['name']} exempt ROOT input {p} is not a verified CFS omnifile")
     return rows
 
 
@@ -253,10 +276,9 @@ def receipt_checks(cfg, s, body):
             moved.append({"path": r["path"], "opener": r["opener"], "atime_ns_before": r["before"].get("atime_ns"),
                           "atime_ns_after": r["after"].get("atime_ns")})
             continue
-        incident = " (a condition-(b) INCIDENT: report to cov2d at once)" if s.get("protected_reads") else ""
         raise Refused(STOP, f"the receipt {path}: a read's atime_changed is "
                             f"{r.get('atime_changed') if isinstance(r, dict) else None!r} "
-                            f"({r.get('path') if isinstance(r, dict) else r!r}){incident}")
+                            f"({r.get('path') if isinstance(r, dict) else r!r})")
     if rec.get("atime_changed") != [m["path"] for m in moved]:
         raise Refused(STOP, f"the receipt {path}: atime_changed is {rec.get('atime_changed')!r}, not its exempt ROOT "
                             f"reads {[m['path'] for m in moved]!r}")
@@ -359,7 +381,7 @@ def step_tool(cfg, s, produced, log):
         if moved:
             log[-1]["root_atime_moved"] = moved
     if s.get("receipt"):
-        bind_staged_reads(s, produced, rec)
+        bind_source_reads(s, produced, rec)
         # read b3-p-r1 (ported): a receipt is evidence of a step only if it records reading every declared input
         got = {r.get("path") for r in rec.get("reads", [])}
         miss = [p for p in s.get("inputs", []) if p not in got]
@@ -370,14 +392,16 @@ def step_tool(cfg, s, produced, log):
     return body
 
 
-def bind_staged_reads(s, produced, rec):
-    """M7 (read b2-r2): a read of a staged copy must be of the inode the stage step created."""
-    staged = {v["staged"]: v for v in produced.values() if v.get("staged")}
+def bind_source_reads(s, produced, rec):
+    """M7 (read b2-r2), in place: a read of a verified CFS omnifile must be of the identity the verify step hashed."""
+    verified = {v["source"]: v for v in produced.values() if v.get("source")}
     for r in rec.get("reads", []):
-        v = staged.get(r.get("path"))
-        if v is not None and (r["before"].get("ino"), r["before"].get("dev"), r["before"].get("size")) != \
-                (v["ino"], v["dev"], v["size"]):
-            raise Refused(STOP, f"{s['name']}: its read of {r['path']} is not of the file the stage step wrote")
+        v = verified.get(r.get("path"))
+        if v is None:
+            continue
+        got = tuple(r["before"].get(k) for k in ("ino", "dev", "size", "mtime_ns", "ctime_ns"))
+        if got != (v["ino"], v["dev"], v["size"], v["mtime_ns"], v["ctime_ns"]):
+            raise Refused(STOP, f"{s['name']}: its read of {r['path']} is not of the file the verify step hashed")
 
 
 def check_verdict(s, body, rec):
@@ -404,159 +428,121 @@ def check_verdict(s, body, rec):
         raise Refused(STOP, f"{s['name']}: the receipt reads {paths}, not exactly its inputs {sorted(s.get('inputs', []))}")
 
 
-def step_stage(cfg, s, log, produced=None):
-    src, dst, want = s["src"], s["dst"], s["sha256"]
-    t0 = time.time()
+IDENT = ("st_ino", "st_dev", "st_size", "st_mtime_ns", "st_ctime_ns")
+
+
+def ident(st):
+    return tuple(getattr(st, k) for k in IDENT)
+
+
+def open_source(s, src):
+    """A literal source: O_RDONLY|O_NOFOLLOW, a regular file with one link. Returns (fd, lstat row before, the fstat
+    at open); the lstat and the open must agree on ino, dev, size and mtime."""
+    before = lstat_row(src)
     fi = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)
-    try:
-        if not stat_mod.S_ISREG(os.fstat(fi).st_mode):
-            raise Refused(STOP, f"{s['name']}: {src} is not a regular file")
-        fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
-        ident = os.fstat(fo)
-        h, n = hashlib.sha256(), 0
-        copy_ok = False
-        try:
-            while True:
-                b = os.read(fi, 1 << 24)
-                if not b:
-                    break
-                h.update(b)
-                mv = memoryview(b)
-                while mv:
-                    k = os.write(fo, mv)
-                    mv = mv[k:]
-                n += len(b)
-            os.fsync(fo)
-            # B2 (read b2-r1): the patch tool reads an unmarked omnifile's mtime to know it predates the 139.57 switch
-            # (eavail_pion_mass.loop_mass_from_tfile), so the copy carries the source's mtime, as cp -p does
-            src_st = os.fstat(fi)
-            os.utime(fo, ns=(time.time_ns(), src_st.st_mtime_ns))
-            ident = os.fstat(fo)
-            copy_ok = True
-        finally:
-            if not copy_ok:
-                # M12 (reads b2-r1, b2-r2): an I/O error leaves a partial; it is removed only if the path is still the
-                # inode we created, checked and unlinked WHILE our fd holds that inode (no reuse window)
-                gone = False
-                try:
-                    st = os.lstat(dst)
-                    if (st.st_ino, st.st_dev) == (os.fstat(fo).st_ino, os.fstat(fo).st_dev):
-                        os.unlink(dst)
-                        gone = True
-                except OSError:
-                    pass
-                log[-1]["partial"] = "removed" if gone else "left in place (not provably ours)"
-            os.close(fo)
-    finally:
+    st = os.fstat(fi)
+    if not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1:
         os.close(fi)
+        raise Refused(STOP, f"{s['name']}: {src} is not a regular file with one link")
+    if (before.get("ino"), before.get("dev"), before.get("size"), before.get("mtime_ns")) != \
+            (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns):
+        os.close(fi)
+        raise Refused(STOP, f"{s['name']}: {src} changed between its lstat and its open")
+    return fi, before, st
+
+
+def close_source(s, src, fi, st0, before, log):
+    """The source's identity must be unchanged at the end of the read, by fd and by path; atime is recorded only."""
+    st1 = os.fstat(fi)
+    os.close(fi)
+    after = lstat_row(src)
+    log[-1].update({"source": src, "source_lstat": {"before": before, "after": after},
+                    "source_atime_moved": after.get("atime_ns") != before.get("atime_ns")})
+    if ident(st1) != ident(st0) or (after.get("ino"), after.get("dev"), after.get("size"), after.get("mtime_ns")) != \
+            (st0.st_ino, st0.st_dev, st0.st_size, st0.st_mtime_ns):
+        raise Refused(STOP, f"{s['name']}: {src} changed during the read")
+
+
+def step_verify(cfg, s, log, produced=None):
+    src, want = s["src"], s["sha256"]
+    t0 = time.time()
+    fi, before, st0 = open_source(s, src)
+    h, n = hashlib.sha256(), 0
+    try:
+        while True:
+            b = os.read(fi, 1 << 24)
+            if not b:
+                break
+            h.update(b)
+            n += len(b)
+    except BaseException:
+        os.close(fi)
+        raise
+    close_source(s, src, fi, st0, before, log)
     got = h.hexdigest()
-    # G6 (read b2-r1, Grok): the copy is read back from disk; its own hash must equal the source stream's
-    back = sha256_nofollow(dst)
-    log[-1].update({"bytes": n, "sha256": got, "readback_sha256": back, "copy_seconds": round(time.time() - t0, 1),
-                    "mtime_ns_carried": src_st.st_mtime_ns})
-    if back != got:
-        st = os.lstat(dst)
-        ours = (st.st_ino, st.st_dev) == (ident.st_ino, ident.st_dev)
-        if ours:
-            os.unlink(dst)
-        raise Refused(STOP, f"{s['name']}: the copy read back as {back}, not the streamed {got}; the copy was "
-                            f"{'removed' if ours else 'left in place (not provably ours)'}")
-    if got != want:
-        st = os.lstat(dst)
-        ours = (st.st_ino, st.st_dev, st.st_size) == (ident.st_ino, ident.st_dev, ident.st_size)
-        if ours:
-            os.unlink(dst)                                     # our own copy only
-        raise Refused(STOP, f"{s['name']}: {src} copied as {got}, not the recorded {want}; the copy was "
-                            f"{'removed' if ours else 'left in place (not provably ours)'}")
+    log[-1].update({"bytes": n, "sha256": got, "hash_seconds": round(time.time() - t0, 1)})
+    if got != want:                                            # never deleted: it is not ours
+        raise Refused(STOP, f"{s['name']}: {src} hashes to {got}, not the recorded {want}")
     if produced is not None:
-        produced[s["name"]] = {"staged": dst, "ino": ident.st_ino, "dev": ident.st_dev, "size": n,
-                               "mtime_ns": ident.st_mtime_ns, "ctime_ns": ident.st_ctime_ns}
+        produced[s["name"]] = {"source": src, "ino": st0.st_ino, "dev": st0.st_dev, "size": st0.st_size,
+                               "mtime_ns": st0.st_mtime_ns, "ctime_ns": st0.st_ctime_ns}
     return {"bytes": n, "sha256": got}
 
 
-def step_unstage(cfg, s, produced, log):
-    rec = produced.get(s["of_step"])
-    if rec is None or rec.get("staged") != s["path"]:
-        raise Refused(STOP, f"{s['name']}: {s['path']} is not the copy a clean {s['of_step']} created in this run")
-    # M12 (read b2-r2): its last reader, C-EXACT, must be clean and EQUAL on this very copy
-    if not any(v.get("record", {}).get("mode") == "cexact" and v["record"].get("lateral") == s["path"]
-               and v["record"].get("verdict") == "EQUAL" for v in produced.values()):
-        raise Refused(STOP, f"{s['name']}: no clean, EQUAL C-EXACT of {s['path']} in this run")
+def step_consume(cfg, s, log, produced):
+    src, dst, want = s["src"], s["dst"], s["sha256"]
+    t0 = time.time()
+    fi, before, st0 = open_source(s, src)
     try:
-        st = os.lstat(s["path"])
-    except FileNotFoundError:
-        raise Refused(STOP, f"{s['name']}: the staged copy {s['path']} is missing") from None
-    want = (rec["ino"], rec["dev"], rec["size"], rec["mtime_ns"], rec["ctime_ns"])
-    if not stat_mod.S_ISREG(st.st_mode) or (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != want:
-        raise Refused(STOP, f"{s['name']}: {s['path']} is not the file {s['of_step']} wrote (ino/dev/size/mtime/ctime differ)")
-    os.unlink(s["path"])
-    log[-1].update({"removed": s["path"], "bytes": rec["size"]})
-    return {"removed": s["path"]}
-
-
-def step_dump(cfg, s, log, produced):
-    argv = s["argv"]
-    if argv[:1] != ["lateral"]:
-        raise Refused(STOP, f"{s['name']}: argv must start with 'lateral'")
-    flags = {}
-    i = 1
-    while i < len(argv):
-        if not argv[i].startswith("--") or i + 1 >= len(argv):
-            raise Refused(STOP, f"{s['name']}: argv is not --flag value pairs: {argv!r}")
-        flags[argv[i]] = argv[i + 1]
-        i += 2
-    need = ("--omnifile", "--cv-npz", "--mcfile", "--out", "--out-bkg")
-    miss = [f for f in need if f not in flags]
-    if miss:
-        raise Refused(STOP, f"{s['name']}: argv lacks {miss}; the protected defaults must never be reached")
-    extra = [f for f in flags if f not in need]
-    if extra:
-        raise Refused(STOP, f"{s['name']}: argv has unexpected flags {extra}")
-    for f in need:
-        if not under(flags[f], cfg["ns"]):
-            raise Refused(STOP, f"{s['name']}: {f} {flags[f]} is not under the namespace {cfg['ns']}")
-    inputs = [flags["--omnifile"], flags["--cv-npz"], flags["--mcfile"]]
-    # B6 (read b2-r1): each input must be a regular, non-link file this run produced in a clean step, by identity
-    produced_files, copy_sha = {}, {}
-    for rec in produced.values():
-        if rec.get("staged"):
-            produced_files[rec["staged"]] = (rec["ino"], rec["dev"], rec["size"], rec["mtime_ns"], rec["ctime_ns"])
-        if rec.get("copy_dst"):
-            produced_files[rec["copy_dst"]] = (rec["copy_ino"], rec["copy_dev"], rec["copy_size"],
-                                               rec["copy_mtime_ns"], rec["copy_ctime_ns"])
-            copy_sha[rec["copy_dst"]] = rec.get("copy_sha256")
-    for p in inputs:
-        if os.path.realpath(p) != p or p not in produced_files:
-            raise Refused(STOP, f"{s['name']}: input {p} is not a file a clean earlier step of this run produced")
-        st = os.lstat(p)
-        # B6 (read b2-r2): ino, dev, size, mtime AND ctime (an in-place rewrite moves ctime, which no user can reset)
-        if not stat_mod.S_ISREG(st.st_mode) or \
-                (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns, st.st_ctime_ns) != produced_files[p]:
-            raise Refused(STOP, f"{s['name']}: input {p} is not the file its producing step wrote")
-        if p in copy_sha and sha256_nofollow(p) != copy_sha[p]:    # the small copies are re-hashed just before
-            raise Refused(STOP, f"{s['name']}: input {p} is not at its copy receipt's sha256")
-    before = {p: lstat_row(p) for p in inputs}
-    rc, sout, err = run_proc(cfg, s, [cfg["python"], "-B", s["tool"]] + argv, s["tool_cwd"])
-    after = {p: lstat_row(p) for p in inputs}
-    log[-1].update({"rc": rc, "input_lstat": {p: {"before": before[p], "after": after[p]} for p in inputs}})
-    for p in inputs:
-        if not before[p].get("exists") or any(before[p].get(k) != after[p].get(k) for k in INPUT_GUARDED):
-            raise Refused(STOP, f"{s['name']}: input {p} changed during the dump ({before[p]} -> {after[p]})")
-    if rc != 0:
-        raise Refused(STOP, f"{s['name']}: the dump exited {rc}: " + " | ".join(err.splitlines()[-3:]))
+        fo = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    except BaseException:
+        os.close(fi)
+        raise
+    mine = os.fstat(fo)
+    h, n, ok = hashlib.sha256(), 0, False
     try:
-        body = json.loads(sout.strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        raise Refused(STOP, f"{s['name']}: the dump's last stdout line is not one JSON object") from None
-    got = sha256_nofollow(flags["--out"])
-    if not isinstance(body, dict) or body.get("npz_sha256") != got:
-        raise Refused(STOP, f"{s['name']}: printed npz_sha256 {body.get('npz_sha256') if isinstance(body, dict) else None!r}"
-                            f" is not the written file's {got}")
-    bgot = sha256_nofollow(flags["--out-bkg"])
-    if body.get("bkg_sha256") != bgot:                         # M16 (read b2-r2): the dump's own printed bkg sha
-        raise Refused(STOP, f"{s['name']}: printed bkg_sha256 {body.get('bkg_sha256')!r} is not the written bkg's {bgot}")
-    produced[s["name"]] = {"dump_bkg": flags["--out-bkg"], "dump_bkg_sha256": bgot}
-    return body
+        while True:
+            b = os.read(fi, 1 << 24)
+            if not b:
+                break
+            h.update(b)
+            mv = memoryview(b)
+            while mv:
+                k = os.write(fo, mv)
+                mv = mv[k:]
+            n += len(b)
+        os.fsync(fo)
+        ok = True
+    finally:
+        if not ok:
+            # M12 (reads b2-r1, b2-r2): a partial is removed only while our fd holds that very inode
+            gone = False
+            try:
+                st = os.lstat(dst)
+                if (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev):
+                    os.unlink(dst)
+                    gone = True
+            except OSError:
+                pass
+            log[-1]["partial"] = "removed" if gone else "left in place (not provably ours)"
+            os.close(fi)
+        os.close(fo)
+    close_source(s, src, fi, st0, before, log)
+    got, back = h.hexdigest(), sha256_nofollow(dst)
+    log[-1].update({"bytes": n, "sha256": got, "readback_sha256": back, "copy_seconds": round(time.time() - t0, 1)})
+    if back != got or got != want:
+        st = os.lstat(dst)
+        ours = (st.st_ino, st.st_dev) == (mine.st_ino, mine.st_dev)
+        if ours:
+            os.unlink(dst)
+        raise Refused(STOP, f"{s['name']}: {src} copied as {got} (read back {back}), not section 8's recorded {want};"
+                            f" the copy was {'removed' if ours else 'left in place (not provably ours)'}")
+    st = os.lstat(dst)
+    rec = {"consumed": dst, "role": s["role"], "sha256": got, "ino": st.st_ino, "dev": st.st_dev, "size": st.st_size}
+    if s["role"] == "bkg":
+        rec.update({"dump_bkg": dst, "dump_bkg_sha256": got})
+    produced[s["name"]] = rec
+    return {"bytes": n, "sha256": got}
 
 
 def step_cnull(cfg, s, log):
@@ -572,7 +558,7 @@ def step_bkgrec(cfg, s, log, produced=None):
     import numpy as np
     dumped = [v["dump_bkg_sha256"] for v in (produced or {}).values() if v.get("dump_bkg") == s["bkg"]]
     if len(dumped) != 1 or sha256_nofollow(s["bkg"]) != dumped[0]:
-        raise Refused(STOP, f"{s['name']}: {s['bkg']} is not the bkg a clean dump step of this run printed")
+        raise Refused(STOP, f"{s['name']}: {s['bkg']} is not the bkg a clean consume step of this run copied")
     try:
         with np.load(s["bkg"], allow_pickle=False) as z:
             if len(z.files) != len(set(z.files)):           # M16 (read b2-r2): duplicate members would collapse
@@ -614,12 +600,10 @@ def run_step(cfg, s, produced, log):
     k = s["kind"]
     if k == "tool":
         body = step_tool(cfg, s, produced, log)
-    elif k == "stage":
-        body = step_stage(cfg, s, log, produced)
-    elif k == "unstage":
-        body = step_unstage(cfg, s, produced, log)
-    elif k == "dump":
-        body = step_dump(cfg, s, log, produced)
+    elif k == "verify":
+        body = step_verify(cfg, s, log, produced)
+    elif k == "consume":
+        body = step_consume(cfg, s, log, produced)
     elif k == "cnull":
         body = step_cnull(cfg, s, log)
     else:
@@ -690,8 +674,8 @@ def load_config(path):
     if not isinstance(cfg.get("pilot"), bool):
         raise ValueError("pilot is not a bool")
     for s in cfg.get("steps", []):
-        if s.get("kind") == "stage" and not is_sha(s.get("sha256")):
-            raise ValueError(f"stage step {s.get('name')}: sha256 is not 64 hex")
+        if s.get("kind") in ("verify", "consume") and not is_sha(s.get("sha256")):
+            raise ValueError(f"{s.get('kind')} step {s.get('name')}: sha256 is not 64 hex")
         if s.get("kind") == "cnull" and not is_sha(s.get("expect_sha256")):
             raise ValueError(f"cnull step {s.get('name')}: expect_sha256 is not 64 hex")
     return cfg
