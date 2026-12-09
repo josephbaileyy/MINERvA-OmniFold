@@ -438,3 +438,18 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
 - ens-build keeps `PW/dump/dumps/` (20 files) unchanged and undeleted until binding 2's production fetch is committed
   (the director told ens-build on 2026-12-09).
 - cov2d's fence for each binding 2 connect lists the 10 CFS paths and the 20 PW dump paths.
+
+### 8.6 Read b2-a1-r1 and cov2d's fence review (2026-12-09)
+
+- **The pre-flight path scan runs on compute only.** `preflight()` checks SLURM_JOB_ID and the compute-host prefix
+  (P5) before it lstats a protected path or resolves any config word, so the realpath of a CFS-spelled word is
+  never a login × CFS lookup. On the laptop, the builder, the fill and the tests resolve only local paths (a CFS or
+  pscratch spelling there resolves to nothing).
+- **The independent check (cov2d):** the driver re-lstats every protected path at the end of the job, after success
+  or a STOP, and any change against the pre-flight's rows (atime included) is a COV2D stop. It does not rely on a
+  tool's receipt.
+- **Residual, accepted by cov2d (Q3, no control):** an ancestor directory of a CFS omnifile redirected between the
+  patch tool's two path snapshots and restored before the second. Both snapshots then show the verified file while
+  ROOT reads another. A swap-and-restore of a directory restores its inode, so no path-snapshot check can see it. It
+  needs a writer in josephrb's m3246 CFS tree during the job; the window guard rules out every other job of ours,
+  which leaves a hand edit.
