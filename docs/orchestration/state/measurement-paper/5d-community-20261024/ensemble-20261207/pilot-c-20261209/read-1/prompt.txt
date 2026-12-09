@@ -1,0 +1,46 @@
+You are an independent code reader of a launch package in the MINERvA-OmniFold repository, checked out read-only at
+/Users/josephbailey/ensemble-repilot-wt, branch lane/ensemble-repilot-combined-20261209, HEAD 291c100c800431ed0216239ca20ddaa6f0637e41. Do not modify anything; do not run anything that writes outside a temporary
+directory; do not connect to any remote machine (no ssh, no NERSC); do not open any path under fd/ibu-coverage-f-*,
+fd/ibu-coverage-p-*, receipts-cov2d, t2a, regrade-, or COV2D-*. This is the ONLY read round: anything you leave open
+goes to the director as a residual, so rank by consequence.
+
+Context. The ENSEMBLE pilot (package docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/
+pilot-20261208/) failed on NERSC at its table step: nd-unfolding/ensemble/ensemble_data.py's read guard refused its own
+argv JSON. PR #1913 (merged, in 301d61e92c844f3b9df4ee42842a7209aed4a45d) fixed the guard: ensemble_data.py now refuses, BEFORE installing the guard, any
+read its invocation names outside its allowed roots (--out-root, the wrapper checkout, --producer-repo, the --table
+directory, each --input-root). The new package pilot-c-20261209/ (same parent directory) re-pilots members 1-7, after a
+debug-QOS smoke at the same commit M. It must satisfy the director's binding list:
+ (1) --input-root in the table step and every ensemble_data member, with a LOGIN-time check refusing a committed entry
+     without it (check_input_roots.py);
+ (2) a fresh login pinned at M (no stale inner pins), with a test that every inner pin equals the blob at HEAD, and a
+     pre-connect check in connect_c.sh against `git cat-file blob M:<path>`;
+ (3) the cert-time gate failing closed on an empty or non-numeric value (the pilot's step() ran ssh on one);
+ (4) the smoke: the real sbatch_pilot.sh entrypoint, debug QOS, TL <= 30 min, a fresh namespace, the same M, the table
+     step plus one member per wrapper kind.
+
+Read: `git diff 301d61e92c844f3b9df4ee42842a7209aed4a45d 291c100c800431ed0216239ca20ddaa6f0637e41` (the whole package is new); pilot-c-20261209/README.md, make_pilot_c.py,
+check_input_roots.py, test_pilot_c.py, mutants_pilot_c.py, mutants-pilot-c.txt, and the generated login_c.sh,
+fetch_c.sh, connect_c.sh, tables/*.json. Compare the generated scripts with their sources in pilot-20261208/
+(pilot_login.sh, pilot_fetch.sh, connect_pilot.sh), and read pilot-20261208/run_pilot.py (load_tables, fill, the main
+and repeat passes), sbatch_pilot.sh, fill_pins.py, tables/lr-members.json and tables/attempts/*/. In
+nd-unfolding/ensemble/ensemble_data.py read main, allowed_roots, check_reads_within, argv_paths, json_paths, cli_paths,
+strict_path, and the --input-root option. You may run `python3 -B test_pilot_c.py` and
+`python3 -I make_pilot_c.py --check` in the package directory (they write only to temporary directories).
+
+Answer, each with file:line:
+1. Will the smoke and the submit, as committed, get past ensemble_data.py's pre-guard checks on NERSC for the table
+   step and m1-m4 (the stage paths are under /pscratch/sd/j/josephrb/ensemble-stage-20261208/; the PW, deploy and
+   producer worktrees are under /pscratch/sd/j/josephrb/<PW>/deploy)? Name any read the four input roots plus the
+   other allowed roots do not cover (the argv JSON files, the reference npz, relocation targets, read pins, the flux
+   ROOT file, the bank and bank_detector directories, the repeat pass reading the main pass's table).
+2. Does any part of the binding list (1)-(4) fail as implemented? A concrete input that shows it.
+3. Will the smoke run as intended through the unchanged run_pilot.py and sbatch_pilot.sh: roster equality in
+   load_tables, waves and lanes, the held main + afterany repeat on the debug QOS, the main pass's repeat.jobid
+   requirement, FLUX_SCHEDULED, TimeLimit readback, and the PW and job-name gates? Is a 30-minute limit plausible for
+   the table step plus waves 1 and 2?
+4. Do the launcher's new gates fail closed everywhere: the pin check (malformed rows, a missing M, a git failure, an
+   empty snapshot), both cert gates, the fetch kind? Any path that reaches ssh it should not?
+5. Do the tests and mutants test what they claim? Name any claim in README.md that the code or the evidence does not
+   support.
+Classify each finding BLOCKING (the smoke or submit would fail, or a guard fails open) or NON-BLOCKING. End with one
+line: READY or NOT READY.

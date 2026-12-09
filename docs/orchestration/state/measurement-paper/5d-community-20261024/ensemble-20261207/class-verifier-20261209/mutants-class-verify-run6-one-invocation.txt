@@ -1,0 +1,6 @@
+HEAD 94c7a9e45636ea694ed34815f1ee939eef92771f package porcelain=[] only=V93 V94 V95
+BASELINE PASS  Ran 79 tests in 16.790s; OK
+V93 two invocations in one attempt accepted: killed  FAIL: test_an_attempt_shared_by_two_invocations_is_refused; Ran 79 tests in 16.377s; FAILED (failures=1)
+V94 an accepted attempt's markers not counted: killed  FAIL: test_an_attempt_shared_by_two_invocations_is_refused; Ran 79 tests in 16.293s; FAILED (failures=1)
+V95 a rejected attempt's markers not counted: killed  FAIL: test_an_attempt_shared_by_two_invocations_is_refused; Ran 79 tests in 16.446s; FAILED (failures=1)
+mutants=3 survived_or_unapplied=0
