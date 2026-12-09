@@ -134,6 +134,51 @@ or tier3-design's for `ll5d_b`. They are listed under "Asked of LR".
      "sha256sums_sha256", "run_record": <relpath>}`.
   The wrappers then stop writing their record themselves.
 
+### (B) after LR's review of `dbe51621` (2026-12-09)
+
+LR's review returned 2 BLOCKERs, 1 MAJOR and 3 minors. The director ruled on the MAJOR. Changes in `ens_capture.py`,
+`ens_ll5d_b.py` and `tests/test_ens_capture_refree.py`:
+
+- **The roster binds the argv with `--out` as a token (LR's blocker 1).** C-REPEAT runs a member's argv a second
+  time at a NEW `--out`, because every wrapper refuses an existing one. So `task_argv_sha256` hashes
+  `roster_argv(writer argv)`: the ONE `--out` value (`--out V` or `--out=V`) becomes `<OUT>`.
+  - No `--out`, or two, is a refusal.
+  - The product name is bound by the row's `stem`. The real `--out` stays in the run record's `writer_argv`.
+  - Any other changed token (a seed, an input path) still misses the row.
+- **`--prep` is a directory input of `ll5d_b` (LR's blocker 2).** It is F1's prep directory (`fd_1b_toys.py:466`).
+  - A failed read in `check_inputs` (an `OSError`) is now `Refused`, so the wrapper prints its STOP line instead of
+    a traceback.
+  - A file input that is not a regular file is refused before it is opened.
+- **C-INPUT on a directory: the array's first-step census (the director's ruling on LR's MAJOR).** The old check
+  re-hashed every file under every directory input in every member. For `ll5d_b`'s bank and bank_detector that is
+  701 files and 71.6 GB per member, about 279 TB over the 3,900 new A2 members. Now:
+  - **First step, once per array:** `ens_capture.py census --definition D --input-manifest F
+    --expect-input-manifest-sha256 H --dir ROLE=PATH... --out F` (`dir_census`).
+    - Every file under each directory is hashed in full against its ONE manifest entry.
+    - The directory's file set must equal the manifest's entries for it. Those are the entries whose `name` begins
+      with the directory's last k components (k ≥ 1) and continues below it.
+    - Each file's lstat is taken before and after its hash and must not change.
+    - It writes `ensemble-dir-census/1` exclusively: the definition, the `input_manifest_sha256`, the node and job,
+      and per directory its path, role and per file `name`, `sha256`, `size`, `mtime_ns` and `ino`.
+  - **Per member (`--dir-census F --expect-dir-census-sha256 H`, required when the writer reads a directory):**
+    - the census must be the pinned bytes, PASS, of this definition and this input manifest, with ONE record of this
+      path and role;
+    - the directory's file set must equal the census's and the manifest's (no extra, no missing file);
+    - each file's lstat (`size`, `mtime_ns`, `ino`) must equal the census's;
+    - each census pin must equal the manifest's;
+    - on `139`, the receipts are checked as for files.
+    - Any difference STOPs before the writer runs. Nothing under the directory is opened.
+  - The run record's `input_check` names the census by path and sha256. So do `dir_census` and `inputs`, which hold
+    every pinned file, the directory files included.
+- **Classes (LR's minor 1).** `B_CLASSES` lists each writer's data classes, as the release manifest names them (the
+  class verifier's `KIND`):
+  - `s5n_pseudo` and `s5p_nullexp`: `closure and coverage (F0, 8,545)`;
+  - `pvl_unfold`: that class and `model spread`;
+  - `ll5d_b`: `LL5D null roles`, `LL5D toys` and `LL5D extras`.
+  - The roster's class (reference-free) and `--class` (reproduction) must be one of them.
+- **`expect_recorded`** refuses a field whose path `check_inputs` did not pin (LR's minor 3). It is `Refused`, not
+  `KeyError`.
+
 ## The re-hash requirement, everywhere (the director, 2026-12-09)
 
 A file changed after the record that names it must FAIL:

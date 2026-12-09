@@ -63,6 +63,7 @@ import json
 import os
 import re
 import socket
+import stat
 import subprocess
 import sys
 import types
@@ -498,11 +499,18 @@ def guard_or_refuse(references: list[Path] | None, deploy_root: Path | None) -> 
 RUN_USAGE = ("--definition {135,139} --producer-repo DIR [--class C] [--code-reference F]... | --reference-free "
              "--definition D --producer-repo DIR --input-manifest F --expect-input-manifest-sha256 H --validation DONE "
              "--expect-validation-sha256 H --roster F --expect-roster-sha256 H [--saved-manifest F "
-             "--expect-saved-manifest-sha256 H]")
+             "--expect-saved-manifest-sha256 H] [--dir-census F --expect-dir-census-sha256 H]")
 # the reference-free options (design note, (B)); --saved-manifest is C-NOREF's, required on 135
 FREE_OPTS = ("--input-manifest", "--expect-input-manifest-sha256", "--validation", "--expect-validation-sha256",
              "--roster", "--expect-roster-sha256")
 NOREF_OPTS = ("--saved-manifest", "--expect-saved-manifest-sha256")
+# the array's first-step directory census (the director, 2026-12-09); required when the writer reads a directory
+CENSUS_OPTS = ("--dir-census", "--expect-dir-census-sha256")
+# the data classes of each (B) writer: the release manifest's ensemble names (declaration §1; the class verifier's KIND)
+B_CLASSES = {"s5n_pseudo": ("closure and coverage (F0, 8,545)",),
+             "s5p_nullexp": ("closure and coverage (F0, 8,545)",),
+             "pvl_unfold": ("closure and coverage (F0, 8,545)", "model spread"),
+             "ll5d_b": ("LL5D null roles", "LL5D toys", "LL5D extras")}
 
 
 def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[Path], list[str], dict]:
@@ -518,7 +526,7 @@ def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[P
         if head.count("--reference-free") != 1:
             raise ValueError("--reference-free given twice")
         head = [h for h in head if h != "--reference-free"]
-    single = ("--definition", "--producer-repo", "--class", *FREE_OPTS, *NOREF_OPTS, *extra)
+    single = ("--definition", "--producer-repo", "--class", *FREE_OPTS, *NOREF_OPTS, *CENSUS_OPTS, *extra)
     while head:
         if len(head) < 2 or head[0] not in ("--code-reference", *single):
             raise ValueError(f"unknown run option {head[0]}")
@@ -534,7 +542,7 @@ def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[P
             raise ValueError(f"{need} is required")
     if opts["--definition"] not in ec.DEFINITIONS:
         raise ValueError(f"--definition must be one of {ec.DEFINITIONS}")
-    given_free = [o for o in (*FREE_OPTS, *NOREF_OPTS) if o in opts]
+    given_free = [o for o in (*FREE_OPTS, *NOREF_OPTS, *CENSUS_OPTS) if o in opts]
     if free:
         if refs:
             raise ValueError("--reference-free refuses --code-reference: its code set is the validation's")
@@ -547,6 +555,8 @@ def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[P
             raise ValueError(f"--reference-free requires {' '.join(missing)}")
         if any(o in opts for o in NOREF_OPTS) and not all(o in opts for o in NOREF_OPTS):
             raise ValueError("--saved-manifest and --expect-saved-manifest-sha256 go together")
+        if any(o in opts for o in CENSUS_OPTS) and not all(o in opts for o in CENSUS_OPTS):
+            raise ValueError("--dir-census and --expect-dir-census-sha256 go together")
     elif given_free:
         raise ValueError(f"{' '.join(given_free)} belong to --reference-free")
     out = {"definition": opts.pop("--definition"), "producer_repo": Path(opts.pop("--producer-repo")),
@@ -670,9 +680,37 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
 SCHEMA_DONE = "ensemble-capture/1"
 
 
+OUT_TOKEN = "<OUT>"
+
+
+def roster_argv(writer_argv: list[str]) -> list[str]:
+    """The writer argv as the frozen roster binds it: the ONE ``--out`` value (``--out V`` or ``--out=V``) replaced by
+    ``OUT_TOKEN``. A member's main and repeat passes differ only there (C-REPEAT: each needs a new out path), so one
+    roster row covers both; the product name is bound by the row's ``stem``, and the real ``--out`` stays in the run
+    record's ``writer_argv`` (LR's review, blocker 1). No ``--out``, or two, is a refusal."""
+    argv, out, hits, k = list(writer_argv), [], 0, 0
+    while k < len(argv):
+        x = argv[k]
+        if x == "--out":
+            out += [x, OUT_TOKEN]
+            hits += 1 if k + 1 < len(argv) else 2       # a trailing --out with no value is refused
+            k += 2
+        elif x.startswith("--out="):
+            out.append(f"--out={OUT_TOKEN}")
+            hits += 1
+            k += 1
+        else:
+            out.append(x)
+            k += 1
+    if hits != 1:
+        raise ec.Refused(f"the writer argv names --out {hits} times, not once: its roster argv is ambiguous")
+    return out
+
+
 def argv_sha256(writer_argv: list[str]) -> str:
-    """The frozen roster's ``task_argv_sha256`` for a (B) member: the writer argv after ``--``, as compact JSON."""
-    return ec.sha256_bytes(json.dumps(list(writer_argv), separators=(",", ":"), ensure_ascii=False).encode())
+    """The frozen roster's ``task_argv_sha256`` for a (B) member: ``roster_argv`` of the writer argv after ``--``, as
+    compact JSON."""
+    return ec.sha256_bytes(json.dumps(roster_argv(writer_argv), separators=(",", ":"), ensure_ascii=False).encode())
 
 
 def _pinned(path, digest: str, what: str) -> bytes:
@@ -714,6 +752,131 @@ def samecode_guard(validation: Path, expect_sha256: str, deploy_root: Path, code
             "files": files}
 
 
+def check_class(klass: str, writer: str) -> None:
+    """The class (the roster's, or a reproduction run's --class) is one of the writer's data classes (B_CLASSES)."""
+    if klass not in B_CLASSES.get(writer, ()):
+        raise ec.Refused(f"the class {klass!r} is not a data class of {writer}: {B_CLASSES.get(writer, ())}")
+
+
+# ------------------------------------------------------------------------------------- C-INPUT on a directory
+SCHEMA_CENSUS = "ensemble-dir-census/1"
+
+
+def _walk(d: Path) -> dict[str, os.stat_result]:
+    """Every regular file under ``d`` by its relative POSIX path, with its lstat; a symlink, or anything that is not a
+    regular file or a directory, is a refusal. Nothing is opened."""
+    d = Path(d)
+    if os.path.islink(d) or not os.path.isdir(d):
+        raise ec.Refused(f"C-INPUT: {d} is not a directory")
+    out = {}
+    for root, dirnames, filenames in os.walk(d, followlinks=False):
+        for name in [*dirnames, *filenames]:
+            q = Path(root) / name
+            st = os.lstat(q)
+            if stat.S_ISLNK(st.st_mode) or not (stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode)):
+                raise ec.Refused(f"C-INPUT: {q} under {d} is not a regular file")
+            if stat.S_ISREG(st.st_mode):
+                out[q.relative_to(d).as_posix()] = st
+    return out
+
+
+def dir_entries(d: Path, entries: list[dict]) -> dict[str, dict]:
+    """The manifest entries that pin files under directory ``d``, by relative path: an entry whose name begins with
+    ``d``'s last k components (k >= 1) and continues below it. An entry placed twice, or two entries on one file,
+    is a refusal."""
+    parts = Path(os.path.abspath(d)).parts
+    out = {}
+    for e in entries:
+        name = Path(e["name"]).parts
+        rels = {Path(*name[k:]).as_posix() for k in range(1, len(name)) if name[:k] == parts[-k:]}
+        if len(rels) > 1:
+            raise ec.Refused(f"C-INPUT: the manifest entry {e['name']} places two files under {d}")
+        for rel in rels:
+            if rel in out:
+                raise ec.Refused(f"C-INPUT: two manifest entries pin {d}/{rel}")
+            out[rel] = e
+    return out
+
+
+def _lstat_key(st: os.stat_result) -> dict:
+    return {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "ino": st.st_ino}
+
+
+def _set_diff(have, want) -> str:
+    return f"extra {sorted(set(have) - set(want))[:5]}, missing {sorted(set(want) - set(have))[:5]}"
+
+
+def dir_census(definition: str, manifest: Path, manifest_sha256: str, dirs: dict, out: Path) -> str:
+    """The array's FIRST step for its directory inputs (the director, 2026-12-09): every file under each directory
+    (path -> role) is hashed in full against its ONE manifest entry; the file set equals the manifest's; each file's
+    lstat is taken before and after its hash and must not change. Writes ``out`` (``ensemble-dir-census/1``),
+    exclusively, and returns its sha256. Every member then cites it (``--dir-census``) and checks only the file set
+    and the lstat (``census_dir``)."""
+    out = Path(out)
+    if out.exists() or out.is_symlink():
+        raise ec.Refused(f"{out} exists: a census is written once")
+    entries = ec.input_manifest(_pinned(manifest, manifest_sha256, "the input manifest"), definition)
+    rec = {"schema": SCHEMA_CENSUS, "definition": definition, "input_manifest_sha256": manifest_sha256,
+           "node": socket.gethostname(), "slurm_job": os.environ.get("SLURM_JOB_ID"), "dirs": []}
+    for d, role in sorted((Path(os.path.abspath(k)), v) for k, v in dirs.items()):
+        want, have = dir_entries(d, entries), _walk(d)
+        if set(have) != set(want):
+            raise ec.Refused(f"C-INPUT: {d} ({role}) is not its manifest's file set: {_set_diff(have, want)}")
+        files = {}
+        for rel in sorted(have):
+            q = d / rel
+            if ec.match_input(q, entries) is not want[rel]:
+                raise ec.Refused(f"C-INPUT: {q} matches another manifest entry than {want[rel]['name']}")
+            got = ec.sha256_file(q)
+            after = os.lstat(q)
+            if _lstat_key(after) != _lstat_key(have[rel]) or got != want[rel]["sha256"]:
+                raise ec.Refused(f"C-INPUT: {q} ({role}) is not its manifest pin {want[rel]['name']}, or changed "
+                                 "while it was hashed")
+            files[rel] = {"name": want[rel]["name"], "sha256": got, **_lstat_key(after)}
+        rec["dirs"].append({"path": str(d), "role": role, "files": files})
+    rec["verdict"] = "PASS"
+    raw = (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("xb") as fh:
+        fh.write(raw)
+    return ec.sha256_bytes(raw)
+
+
+def check_census(path: Path, expect_sha256: str, definition: str, manifest_sha256: str) -> dict:
+    """A member's view of the census: the pinned bytes, a PASS ``ensemble-dir-census/1`` of this definition and this
+    input manifest."""
+    rec = ec._strict_json(_pinned(path, expect_sha256, "the directory census"))
+    if not isinstance(rec, dict) or rec.get("schema") != SCHEMA_CENSUS or rec.get("verdict") != "PASS" \
+            or rec.get("definition") != definition or rec.get("input_manifest_sha256") != manifest_sha256 \
+            or not isinstance(rec.get("dirs"), list):
+        raise ec.Refused(f"C-INPUT: {path} is not a PASS {SCHEMA_CENSUS} of definition {definition} and this input "
+                         "manifest")
+    return rec
+
+
+def census_dir(census: dict, d: Path, role: str, entries: list[dict]) -> dict[Path, dict]:
+    """Per member, for one directory input: the census's record of this path and role; the directory's file set
+    equals the census's and the manifest's; each file's lstat (size, mtime_ns, inode) and pin equal the census's.
+    Nothing is opened. Returns {absolute path: manifest entry}."""
+    d = Path(os.path.abspath(d))
+    recs = [r for r in census["dirs"] if isinstance(r, dict) and r.get("path") == str(d) and r.get("role") == role]
+    if len(recs) != 1 or not isinstance(recs[0].get("files"), dict):
+        raise ec.Refused(f"C-INPUT: the directory census has {len(recs)} records of {d} ({role}), not one")
+    files, want, have = recs[0]["files"], dir_entries(d, entries), _walk(d)
+    if not set(have) == set(files) == set(want):
+        raise ec.Refused(f"C-INPUT: {d} ({role}) is not its census's file set: {_set_diff(have, files)}; manifest: "
+                         f"{_set_diff(files, want)}")
+    out = {}
+    for rel in sorted(have):
+        f = files[rel]
+        if not isinstance(f, dict) or {k: f.get(k) for k in ("size", "mtime_ns", "ino")} != _lstat_key(have[rel]):
+            raise ec.Refused(f"C-INPUT: {d / rel} ({role}) changed after the census (size, mtime_ns or inode)")
+        if (f.get("name"), f.get("sha256")) != (want[rel]["name"], want[rel]["sha256"]):
+            raise ec.Refused(f"C-INPUT: the census's pin of {d / rel} is not the manifest's")
+        out[d / rel] = want[rel]
+    return out
+
+
 class RunMode:
     """The run's mode, from split_run_args' options: the reproduction mode (code_guard against the references, as
     before) or the reference-free mode (C-SAMECODE against the class's passing 135 validation, the frozen roster,
@@ -724,8 +887,10 @@ class RunMode:
         self.free = bool(opts.get("reference_free"))
         self.definition = opts["definition"]
         self.klass = opts.get("class")
+        if self.klass is not None:
+            check_class(self.klass, writer)
         self.entries, self.matched, self.recorded = [], {}, {}
-        self.manifest_sha256 = self.rows = self.samecode = None
+        self.manifest_sha256 = self.rows = self.samecode = self.census = None
         if self.free:
             raw = _pinned(opts["input_manifest"], opts["expect_input_manifest_sha256"], "the input manifest")
             self.entries = ec.input_manifest(raw, self.definition)
@@ -745,6 +910,7 @@ class RunMode:
         if len(classes) != 1:
             raise ec.Refused(f"one invocation's products are rostered in {len(classes)} classes")
         self.klass = classes.pop()
+        check_class(self.klass, self.writer)
         if self.definition == "135":
             saved = _pinned(self.opts["saved_manifest"], self.opts["expect_saved_manifest_sha256"],
                             "the saved-reference manifest").decode()
@@ -758,11 +924,20 @@ class RunMode:
         return self.samecode
 
     def check_inputs(self, files: dict | None = None, dirs: dict | None = None, ratios: dict | None = None) -> dict:
-        """C-INPUT (reference-free; LR's A4): each argv-named FILE (path -> role) and each regular file under each
-        argv-named DIRECTORY (path -> role; a symlink under it is refused) matches ONE manifest entry and hashes to
-        it. On 139 each matched entry's receipt is checked (ensemble_common.check_receipts). Reproduction: a no-op."""
+        """C-INPUT (reference-free; LR's A4): each argv-named FILE (path -> role) matches ONE manifest entry and hashes
+        to it. Each argv-named DIRECTORY (path -> role) is checked against the array's first-step census
+        (``dir_census``; the director, 2026-12-09): its file set equals the census's and the manifest's, and each
+        file's lstat (size, mtime_ns, inode) equals the census's; the full re-hash is the census's, once per array.
+        On 139 each matched entry's receipt is checked (ensemble_common.check_receipts). A failed read is a refusal,
+        never a crash. Reproduction: a no-op."""
         if not self.free:
             return {"pass": True, "mode": "reproduction"}
+        try:
+            return self._check_inputs(files, dirs, ratios)
+        except OSError as exc:
+            raise ec.Refused(f"C-INPUT: an input could not be read: {type(exc).__name__}: {exc}") from None
+
+    def _check_inputs(self, files, dirs, ratios) -> dict:
         reads = {Path(p): r for p, r in (files or {}).items() if p is not None}
         for ratio, role in (ratios or {}).items():      # an s5p-coarse-ratio/1 file and the rho npz it names
             if ratio is not None:
@@ -770,32 +945,44 @@ class RunMode:
                 rho = embedded_rho(Path(ratio))
                 if rho is not None:
                     reads[rho] = f"{role} rho_npz"
-        for d, role in (dirs or {}).items():
-            if d is None:
-                continue
-            for q in sorted(Path(d).rglob("*")):
-                if q.is_symlink() or not (q.is_file() or q.is_dir()):
-                    raise ec.Refused(f"C-INPUT: {q} under {d} is not a regular file")
-                if q.is_file():
-                    reads[q] = f"{role}/{q.relative_to(d).as_posix()}"
-        if not reads:
+        dirs = {Path(d): r for d, r in (dirs or {}).items() if d is not None}
+        if not reads and not dirs:
             raise ec.Refused("C-INPUT: the wrapper named no inputs")
         used = []
         for path, role in reads.items():
+            if not path.is_file() or path.is_symlink():
+                raise ec.Refused(f"C-INPUT: {path} ({role}) is not a regular file")
             entry = ec.match_input(path, self.entries)
             if ec.sha256_file(path) != entry["sha256"]:
                 raise ec.Refused(f"C-INPUT: {path} ({role}) is not its manifest pin {entry['name']}")
             self.matched[str(Path(os.path.abspath(path)))] = entry["sha256"]
             used.append(entry)
+        census = None
+        if dirs:
+            if not self.opts.get("dir_census"):
+                raise ec.Refused("C-INPUT: the writer reads a directory; --dir-census (the array's first step) is "
+                                 "required")
+            census = check_census(Path(self.opts["dir_census"]), self.opts["expect_dir_census_sha256"],
+                                  self.definition, self.manifest_sha256)
+            for d, role in dirs.items():
+                for q, entry in census_dir(census, d, role, self.entries).items():
+                    self.matched[str(q)] = entry["sha256"]
+                    used.append(entry)
+            self.census = {"path": str(Path(self.opts["dir_census"]).resolve()),
+                           "sha256": self.opts["expect_dir_census_sha256"]}
         receipts = ec.check_receipts(used, RECEIPT_REPO)
-        return {"pass": True, "n_inputs": len(reads), "receipts": receipts}
+        return {"pass": True, "n_files": len(reads), "n_dir_files": len(used) - len(reads),
+                "dir_census": self.census, "receipts": receipts}
 
     def expect_recorded(self, fields: dict) -> None:
         """After the run, each product's meta must record these input digests (dotted meta key -> the input's path):
         input_npz_sha256, bkg_dump_sha256, ratio_sha256, hypothesis.sha256 and the like (LR's A4 (c))."""
         for key, path in fields.items():
             if path is not None and self.free:
-                self.recorded[key] = self.matched[str(Path(os.path.abspath(path)))]
+                got = self.matched.get(str(Path(os.path.abspath(path))))
+                if got is None:
+                    raise ec.Refused(f"C-INPUT: {key} names {path}, which check_inputs did not pin")
+                self.recorded[key] = got
 
     def check_recorded(self, product_meta: dict) -> bool:
         return all(_get(product_meta, key) == (True, want) for key, want in self.recorded.items())
@@ -807,6 +994,7 @@ class RunMode:
         return {"mode": "reference-free" if self.free else "reproduction", "definition": self.definition,
                 "role": self.role, "class": self.klass,
                 **({"input_manifest_sha256": self.manifest_sha256, "roster_rows": self.rows,
+                    "dir_census": self.census,
                     "roster_sha256": self.opts["expect_roster_sha256"], "inputs": self.matched,
                     "validation": self.samecode and self.samecode["validation"]} if self.free else {})}
 
@@ -968,3 +1156,35 @@ def rerun_check(remade: Path, saved: Path, saved_sha256: str, path_fields=(), *,
     out["pass"] = bool(out["pass"] and all(v["pass"] for v in paths.values()) and all(v["pass"] for v in a3.values()))
     out["saved_sha256"] = s_sha
     return out
+
+
+def census_main(argv: list[str]) -> int:
+    """``census --definition D --input-manifest F --expect-input-manifest-sha256 H --dir ROLE=PATH... --out F``: the
+    array's first step for its directory inputs (``dir_census``). Prints one JSON line; rc 0 PASS, 2 refused."""
+    import argparse
+    ap = argparse.ArgumentParser(prog="ens_capture.py census")
+    ap.add_argument("--definition", choices=ec.DEFINITIONS, required=True)
+    ap.add_argument("--input-manifest", type=Path, required=True)
+    ap.add_argument("--expect-input-manifest-sha256", required=True)
+    ap.add_argument("--dir", action="append", required=True, help="ROLE=PATH, once per directory input")
+    ap.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args(argv)
+    dirs = {}
+    for item in a.dir:
+        role, sep, path = item.partition("=")
+        if not sep or not role or not path or path in dirs:
+            ap.error(f"--dir {item!r} is not ROLE=PATH, or repeats a path")
+        dirs[path] = role
+    try:
+        sha = dir_census(a.definition, a.input_manifest, a.expect_input_manifest_sha256, dirs, a.out)
+    except (ec.Refused, OSError) as exc:
+        print(json.dumps({"ens_capture census": "STOP", "refused": f"{type(exc).__name__}: {exc}"}))
+        return 2
+    print(json.dumps({"ens_capture census": "PASS", "out": str(a.out), "sha256": sha}))
+    return 0
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] != ["census"]:
+        sys.exit("usage: ens_capture.py census ...")
+    sys.exit(census_main(sys.argv[2:]))

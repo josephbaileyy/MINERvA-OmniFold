@@ -53,8 +53,8 @@ A2_IDS = tuple(range(1, 2001))
 LL5D_IDS = tuple(range(1, 51))
 XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")     # roles note §1; stat and control write none
 RC_STOP = 9
-READ_FILES = ("npz", "bkg", "pins", "flux-constraint", "flux-table", "prep", "manifest", "clip-prep")
-READ_DIRS = ("bank", "detector-dir")
+READ_FILES = ("npz", "bkg", "pins", "flux-constraint", "flux-table", "manifest", "clip-prep")
+READ_DIRS = ("bank", "detector-dir", "prep")         # --prep is F1's prep DIRECTORY (fd_1b_toys.py:466; LR's review)
 READ_ARGS = READ_FILES + READ_DIRS
 
 
