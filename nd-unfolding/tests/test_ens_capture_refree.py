@@ -49,16 +49,47 @@ def git_repo(root: Path, files: dict) -> Path:
 RELEASE_HEADER = "ensemble\tset\treplica_id\tcontent\tfile_name\tsha256\n"
 
 
-def release_with(test, saved: dict) -> Path:
-    """A stand-in 135 release manifest naming these saved products (name -> sha256), pinned in place of the real one
-    for the test (``cap.RELEASE``, ``cap.RELEASE_SHA``)."""
+def release_with(test, saved: dict, klass: str = "x") -> Path:
+    """A stand-in 135 release manifest naming these saved products (name -> sha256), of class ``klass``, pinned in
+    place of the real one for the test (``cap.RELEASE``, ``cap.RELEASE_SHA``)."""
     rel = test.root / f"release-{len(list(test.root.glob('release-*')))}.tsv"
-    rel.write_text(RELEASE_HEADER + "".join(f"x\tA\t0\tfine-grid unfold\t{n}\t{h}\n" for n, h in saved.items()))
+    rel.write_text(RELEASE_HEADER + "".join(f"{klass}\tA\t0\tfine-grid unfold\t{n}\t{h}\n" for n, h in saved.items()))
     for name, value in (("RELEASE", rel), ("RELEASE_SHA", ec.sha256_file(rel))):
         patcher = mock.patch.object(cap, name, value)
         patcher.start()
         test.addCleanup(patcher.stop)
     return rel
+
+
+def code_refs(where: Path, names, code: dict) -> list[Path]:
+    """The validation's --code-reference files: the saved products it reproduces, one per product and named as it,
+    whose code_sha256 names the deploy's writer (C-SAMECODE ties the code guard to the products C-RERUN compared;
+    delta read, BLOCKER 2)."""
+    where.mkdir(parents=True, exist_ok=True)
+    out = []
+    for n in names:
+        np.savez(where / n, meta=np.array(json.dumps({"code_sha256": code})))
+        out.append(where / n)
+    return out
+
+
+def republish(done: Path, edit_run=None, edit_marker=None) -> None:
+    """Doctor a published validation and re-pin it in place: the run record edited (``edit_run``), its digest, the
+    SHA256SUMS and the marker re-made so done_chain still passes; then ``edit_marker`` on the marker's dict. The
+    delta read's B2a reproductions (a validation whose pinned parts disagree with each other)."""
+    marker = json.loads(done.read_text())
+    rel = marker["run_record"]
+    run = json.loads((done.parent / rel).read_text())
+    if edit_run:
+        edit_run(run)
+    (done.parent / rel).write_text(json.dumps(run))
+    marker["products"][rel] = ec.sha256_file(done.parent / rel)
+    if edit_marker:
+        edit_marker(marker)
+    sums = done.parent / marker["sha256sums"]
+    sums.write_text("".join(f"{d}  {n}\n" for n, d in sorted(marker["products"].items())))
+    marker["sha256sums_sha256"] = ec.sha256_file(sums)
+    done.write_text(json.dumps(marker))
 
 
 def rerun_path(done: Path) -> Path:
@@ -70,10 +101,11 @@ def rerun_of(test, done: Path, edit=None, extra_saved=None) -> Path:
     the validation record's and its saved digest the (stand-in) release manifest's. ``edit`` changes the document."""
     _, run = ec.done_chain(done, ec.sha256_file(done), cap.SCHEMA_DONE)
     shas = {r["product"]: r["product_sha256"] for r in run["side_files"]}
-    release_with(test, {**shas, **(extra_saved or {})})
+    release_with(test, {**shas, **(extra_saved or {})}, klass=run.get("class") or "x")
     doc = {"schema": "ensemble-rerun/1", "pass": True, "n_checked": len(shas),
            "member_set": {"missing": [], "extra": []},
-           "rows": [{"product": n, "pass": True, "saved_sha256": h, "remade_sha256": h} for n, h in shas.items()]}
+           "rows": [{"product": n, "pass": True, "saved_sha256": h, "remade_sha256": h, "a3": {}}
+                    for n, h in shas.items()]}
     if edit:
         edit(doc)
     path = rerun_path(done)
@@ -123,12 +155,11 @@ class FreeB(unittest.TestCase):
     def validation(self) -> Path:
         """The class's passing 135 validation: a reproduction run under --class, its code guard against a reference
         whose code_sha256 names the deploy's writer."""
-        ref = self.root / "reference.npz"
-        np.savez(ref, meta=np.array(json.dumps({"code_sha256": {
-            "s5n_pseudo.py": ec.sha256_file(self.deploy / "nd-unfolding/s5n_pseudo.py")}})))
+        refs = code_refs(self.root / "saved", ["nominal_a0_s1.npz", "nominal_a0_s2.npz"],
+                         {"s5n_pseudo.py": ec.sha256_file(self.deploy / "nd-unfolding/s5n_pseudo.py")})
         out = self.root / "validation"
-        mode = cap.RunMode({"definition": "135", "class": KLASS}, [ref], writer=w.WRITER, role="pseudo")
-        self.assertEqual(w.run(self.argv(out, "--pseudo-seeds", "1:2"), self.mods(), [ref], self.deploy,
+        mode = cap.RunMode({"definition": "135", "class": KLASS}, refs, writer=w.WRITER, role="pseudo")
+        self.assertEqual(w.run(self.argv(out, "--pseudo-seeds", "1:2"), self.mods(), refs, self.deploy,
                                definition="135", mode=mode), 0)
         (done,) = out.glob("*.done")
         rerun_of(self, done)
@@ -194,11 +225,13 @@ class FreeB(unittest.TestCase):
 
     def test_two_invocations_in_one_directory_keep_their_own_markers(self):
         d = self.root / "shared"
+        code = {"s5n_pseudo.py": ec.sha256_file(self.deploy / "nd-unfolding/s5n_pseudo.py")}
         for pid, seed in ((101, "11"), (102, "12")):           # two jobs: their records differ by pid
-            mode = cap.RunMode({"definition": "135"}, [], writer=w.WRITER, role="pseudo")
+            refs = code_refs(self.root / f"saved-{seed}", [f"one_{seed}.npz"], code)
+            mode = cap.RunMode({"definition": "135"}, refs, writer=w.WRITER, role="pseudo")
             with mock.patch.object(w.os, "getpid", return_value=pid):
-                self.assertEqual(w.run(self.argv(d / f"one_{seed}.npz", "--pseudo-seed", seed), self.mods(),
-                                       definition="135", mode=mode), 0)
+                self.assertEqual(w.run(self.argv(d / f"one_{seed}.npz", "--pseudo-seed", seed), self.mods(), refs,
+                                       self.deploy, definition="135", mode=mode), 0)
         markers = sorted(d.glob("*.done"))
         self.assertEqual(len(markers), 2)
         for done in markers:
@@ -379,15 +412,80 @@ class FreeB(unittest.TestCase):
                       for x in ("--" + k.replace("_", "-"), str(opts[k]))], "--", "x"]
             cap.split_run_args(argv)
 
+    def test_delta_b2_the_validations_parts_must_agree(self):
+        """Delta read, BLOCKER 2, the reader's own reproductions: each STOPs before the writer.
+        (1) the marker and SHA256SUMS list product digest A while the run record and a PASS rerun-check agree on B;
+        (2) complete() failed a product; (3) a product recorded twice; (4) the release class is another;
+        (5) the code guard read from other references than the products C-RERUN compared; (6) a rerun row that
+        accepted a pins relocation on the caller's word."""
+        def first(run):
+            return run["side_files"][0]
+        cases = [
+            ("marker lists other products or digests",
+             lambda: republish(self.val_done, lambda r: first(r).__setitem__("product_sha256", "b" * 64))),
+            ("complete() did not pass", lambda: republish(
+                self.val_done, lambda r: (r["complete"]["rows"][0].__setitem__("pass", False)))),
+            ("names a product twice", lambda: republish(
+                self.val_done, lambda r: r["side_files"].append(dict(first(r))))),
+            ("read from other references", lambda: republish(
+                self.val_done, lambda r: r["code_guard"]["rows"][0].__setitem__("reference", "other.npz"))),
+        ]
+        pristine = {q: q.read_bytes() for q in self.val_done.parent.rglob("*") if q.is_file()}
+        for needle, doctor in cases:
+            with self.subTest(needle=needle):
+                for q, raw in pristine.items():
+                    q.write_bytes(raw)
+                doctor()
+                rerun_of(self, self.val_done)
+                self.refused(needle)
+        for q, raw in pristine.items():
+            q.write_bytes(raw)
+        rerun_of(self, self.val_done)
+        _, run = ec.done_chain(self.val_done, ec.sha256_file(self.val_done), cap.SCHEMA_DONE)
+        release_with(self, {r["product"]: r["product_sha256"] for r in run["side_files"]}, klass="model spread")
+        self.refused("is not a 'closure and coverage (F0, 8,545)' product of the release manifest")
+        rerun_of(self, self.val_done, edit=lambda d: d["rows"][0].__setitem__(
+            "a3", {"pins_pair": {"saved": "a" * 64, "remade": "b" * 64, "relocation_verdict": "PASS", "pass": True}}))
+        self.refused("accepted a pins relocation")
+        rerun_of(self, self.val_done, edit=lambda d: d["rows"][0].pop("a3"))
+        self.refused("has no comparator record")
+        # (7) None == None: a run record and a rerun row without digests are no PASS (unit: the marker check aside)
+        rerun_of(self, self.val_done)
+        q = rerun_path(self.val_done)
+        bare = json.loads(json.dumps(run))
+        bare["side_files"][0]["product_sha256"] = None
+        doc = json.loads(q.read_text())
+        doc["rows"] = [dict(r, remade_sha256=None) if r["product"] == bare["side_files"][0]["product"] else r
+                       for r in doc["rows"]]
+        q.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ec.Refused, "not a PASS of the validation's product"):
+            cap.validation_rerun(q, ec.sha256_file(q), bare)
+
+    def test_delta_b1_a_tag_spelled_with_a_directory_stops(self):
+        """Delta read, BLOCKER 1, the reader's reproduction: s5p_nullexp with --tag ./foo names ./foo_s1.npz, which
+        misses the release entry foo_s1.npz by spelling; the preflight STOPs before any module or writer."""
+        a = tn.nargv(self.root / "nx")
+        a[a.index("--tag") + 1] = "./cal_sJ"
+        for opts in ({"definition": "135"}, self.free_opts(rows=[])):
+            mode = cap.RunMode(opts, [self.root / "r.npz"], writer=wn.WRITER, role="null")
+            with self.assertRaisesRegex(ec.Refused, "not plain <stem>.npz file names"):
+                wn.preflight(a, mode, self.deploy)
+        self.assertFalse((self.root / "nx").exists())
+
     def test_products_must_be_named_stem_npz(self):
         mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
-        with self.assertRaisesRegex(ec.Refused, "not named <stem>.npz"):
-            mode.guard(self.deploy, {}, ["--out", "x"], ["one_11"])
+        for bad in (["one_11"], ["./foo_s1.npz"], ["d/foo_s1.npz"], ["..npz"], [".foo_s1.npz"], []):
+            with self.assertRaisesRegex(ec.Refused, "not plain <stem>.npz file names"):
+                mode.guard(self.deploy, {}, ["--out", "x"], bad)
+            mode._guard_key = None
 
     def test_the_guard_runs_once_for_one_invocation(self):
-        mode = cap.RunMode({"definition": "135"}, [], writer=w.WRITER, role="pseudo")
-        self.assertIsNone(mode.guard(self.deploy, {}, ["--out", "x"], ["a.npz"]))
-        self.assertIsNone(mode.guard(self.deploy, {}, ["--out", "x"], ["a.npz"]))
+        refs = code_refs(self.root / "saved-once", ["a.npz"],
+                         {"s5n_pseudo.py": ec.sha256_file(self.deploy / "nd-unfolding/s5n_pseudo.py")})
+        mode = cap.RunMode({"definition": "135"}, refs, writer=w.WRITER, role="pseudo")
+        first = mode.guard(self.deploy, {}, ["--out", "x"], ["a.npz"])
+        self.assertTrue(first["pass"])
+        self.assertIs(mode.guard(self.deploy, {}, ["--out", "x"], ["a.npz"]), first)
         with self.assertRaisesRegex(ec.Refused, "another invocation"):
             mode.guard(self.deploy, {}, ["--out", "y"], ["a.npz"])
 
@@ -478,6 +576,61 @@ class FreeB(unittest.TestCase):
         self.assertFalse(res["pass"])
         self.assertIn("unreadable", res["rows"][0])
         self.assertTrue(res["rows"][1]["pass"])
+
+    def test_delta_majors_direct_extra_npz_bad_meta_and_inputs_after_the_writer(self):
+        """Delta read, MAJOR 6 and 4: an npz the writer wrote itself (no capture record) beside its products fails
+        complete() unless it was there before the writer; a product whose meta is not JSON fails its row and never
+        raises; an input changed after C-INPUT (between the preflight and the writer's own open) fails
+        recheck_inputs."""
+        out = self.root / "free"
+        self.assertEqual(self.run_free(out), 0)
+        (done,) = out.glob("*.done")
+        _, run = ec.done_chain(done, ec.sha256_file(done), cap.SCHEMA_DONE)
+        names = [r["product"] for r in run["side_files"]]
+        args = (out, names, dict.fromkeys(names, True), "139")
+        mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
+        before = cap.npz_listing(out)
+        np.savez(out / "direct.npz", x=np.zeros(1))
+        res = cap.complete(*args, written=run["side_files"], mode=mode, before=before)
+        self.assertEqual((res["pass"], res["unexpected_products"]), (False, ["direct.npz"]))
+        res = cap.complete(*args, written=run["side_files"], mode=mode, before=before | {"direct.npz"})
+        self.assertTrue(res["pass"], res)
+        (out / "direct.npz").unlink()
+        meta_bad = out / names[0]
+        with np.load(meta_bad, allow_pickle=False) as z:
+            arrays = {k: z[k] for k in z.files}
+        for bad in ("{not json", "[1]"):                       # not JSON; JSON but not an object
+            arrays["meta"] = np.array(bad)
+            np.savez(meta_bad, **arrays)
+            res = cap.complete(*args, written=run["side_files"], mode=mode, before=before)
+            self.assertFalse(res["pass"])
+            self.assertIn("unreadable", res["rows"][0])
+        mode = cap.RunMode(self.free_opts(rows=[]), [], writer=w.WRITER, role="pseudo")
+        mode.check_inputs(files={self.npz: "npz", self.bkg: "bkg"})
+        self.assertTrue(mode.recheck_inputs()["pass"])
+        self.npz.write_bytes(b"swapped")
+        after = mode.recheck_inputs()
+        self.assertFalse(after["pass"])
+        self.assertEqual(list(after["changed"]), [str(Path(os.path.abspath(self.npz)))])
+
+    def test_delta_an_input_swapped_while_the_writer_runs_fails_the_run(self):
+        """MAJOR 4 through the wrapper: the writer's own open sees another file than C-INPUT pinned; the run FAILS
+        (inputs_after) and its marker says FAIL."""
+        out = self.root / "free"
+        a = self.argv(out, "--pseudo-seeds", "5:6")
+        opts = self.free_opts(rows=self.rows(a, range(5, 7)))
+        mode = cap.RunMode(opts, [], writer=w.WRITER, role="pseudo")
+        mods = self.mods()
+        real = mods["s5e_candidate"].main
+
+        def swap(argv):
+            self.bkg.write_bytes(b"another background")
+            return real(argv)
+        mods["s5e_candidate"].main = swap
+        self.assertEqual(w.run(a, mods, None, self.deploy, definition="139", mode=mode), w.RC_STOP)
+        rec = json.loads(next((out / cap.SIDE_DIR).glob("RUN-*.json")).read_text())
+        self.assertFalse(rec["inputs_after"]["pass"])
+        self.assertEqual(rec["verdict"], "FAIL")
 
     def cli(self, rows, *, manifest=None):
         """The wrapper CLI's options of free_opts."""
@@ -635,13 +788,12 @@ class Wrappers(unittest.TestCase):
     def deploy(self, producer):
         return git_repo(self.root / "deploy", {f"nd-unfolding/{producer}": "writer v1\n"})
 
-    def validation(self, deploy, producer, runner, klass):
-        """The class's passing 135 reproduction run of this wrapper, role and class."""
-        ref = self.root / "reference.npz"
-        np.savez(ref, meta=np.array(json.dumps({"code_sha256": {
-            producer: ec.sha256_file(deploy / "nd-unfolding" / producer)}})))
+    def validation(self, deploy, producer, runner, klass, names):
+        """The class's passing 135 reproduction run of this wrapper, role and class, its code references the saved
+        products it reproduces."""
+        refs = code_refs(self.root / "saved", names, {producer: ec.sha256_file(deploy / "nd-unfolding" / producer)})
         where = self.root / "validation"
-        self.assertEqual(runner(where, {"definition": "135", "class": klass}, [ref]), 0)
+        self.assertEqual(runner(where, {"definition": "135", "class": klass}, refs), 0)
         (done,) = where.glob("*.done")
         rerun_of(self, done)
         return done
@@ -656,7 +808,7 @@ class Wrappers(unittest.TestCase):
         deploy = self.deploy(producer)
         with mock.patch.object(cap, "RECEIPT_REPO", world.receipts):
             val = self.validation(deploy, producer, lambda out, o, refs: runner(argv_of(out), o, refs, deploy, None),
-                                  klass)
+                                  klass, names)
             out = self.root / "free" / "main"
             a = argv_of(out)
             rows = [("139", klass, writer, n[:-4], cap.argv_sha256(a)) for n in names]
@@ -782,7 +934,7 @@ class Wrappers(unittest.TestCase):
         runner, argv_of = self.ll5d_runner(), self.ll5d_argv(world)
         with mock.patch.object(cap, "RECEIPT_REPO", world.receipts):
             val = self.validation(deploy, "ll5d_b.py", lambda out, o, refs: runner(argv_of(out), o, refs, deploy, None),
-                                  "LL5D toys")
+                                  "LL5D toys", ["ll5d_g18_toy_all_3620000.npz", "ll5d_g18_toy_minus2_3620000.npz"])
             out = self.root / "free" / "main"
             a = argv_of(out)
             rows = [("139", "LL5D toys", wl.WRITER, n[:-4], cap.argv_sha256(a))
@@ -880,7 +1032,7 @@ class Wrappers(unittest.TestCase):
         with mock.patch.object(cap, "RECEIPT_REPO", world.receipts):
             val = self.validation(deploy, "pvl_unfold.py",
                                   lambda o, opts, refs: runner(argv_of(o), opts, refs, deploy, None),
-                                  "closure and coverage (F0, 8,545)")
+                                  "closure and coverage (F0, 8,545)", ["L-5D-PV_e_nuwro.npz"])
             a = argv_of(out)
             rows = [("139", "model spread", wp.WRITER, "L-5D-PV_e_nuwro", cap.argv_sha256(a))]
             with self.assertRaisesRegex(ec.Refused, "the validation's class is not"):

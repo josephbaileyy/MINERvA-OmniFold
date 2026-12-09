@@ -594,7 +594,10 @@ def column_controls(work, inputs, pushes, table, base_mask, edges, jitter, trace
     controls["C-KEY"] = {"row_set_equal": row_set_ok, "ordered_weights_equal": ordered_weights,
                          "fine_weight_max_rel": weight_rel, "rtol": common.F_RTOL[dtype],
                          "pass": bool(row_set_ok and ordered_weights and weight_rel <= common.F_RTOL[dtype])}
-    return column_path, column_sha, coords, weights, maps["good"].ravel(order="C")
+    # The side and C-UNION (b) are built from the STORED column (read back from disk, at --dtype), never the pre-cast
+    # float64 weights: a re-projection from the published column then reproduces the side bit for bit (Codex A
+    # TASK-6; LR, the director's ruling 2026-12-09). For float64 the two are equal (C-KEY ordered_weights_equal).
+    return column_path, column_sha, coords, np.asarray(saved, np.float64), maps["good"].ravel(order="C")
 
 
 def union_controls(work, coords, weights, fine_index, product, edges, flat_index, good, record):

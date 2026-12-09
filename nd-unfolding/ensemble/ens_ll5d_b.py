@@ -203,6 +203,7 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
               "module_origins": mods.get("_module_origins"),
               "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard,
               **mode.record(), "input_check": inputs}
+    before = cap.npz_listing(out)          # complete() fails a new npz it does not expect
     rc, refused = None, None
     try:
         with a2_override(mods["ll5d_b"], plan), c.installed():
@@ -216,15 +217,22 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
                   side_files=c.written,
                   stat_replicas_after=list(mods["ll5d_b"].STAT_REPLICAS)[-1:])
     record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition,
-                                      written=c.written, mode=mode)
+                                      written=c.written, mode=mode, before=before)
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
-        record["module_origins_after"] = cap.module_origins(mods["_producer_dirs"], {})
-    if a.role == "stat" and a.truth != "data":
-        record["stat_meta"] = stat_meta_checks(out, a, mods["ll5d"], mods["mc"].JITTER_OFFSET)
+        record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code())
+    record["inputs_after"] = mode.recheck_inputs()  # C-INPUT again after the writer's own opens (delta read)
+    if a.role == "stat" and a.truth != "data":       # never reopens a product complete() failed (delta read)
+        if not record["complete"]["pass"]:
+            record["stat_meta"] = {"pass": False, "skipped": "complete() failed"}
+        else:
+            try:
+                record["stat_meta"] = stat_meta_checks(out, a, mods["ll5d"], mods["mc"].JITTER_OFFSET)
+            except Exception as exc:
+                record["stat_meta"] = {"pass": False, "error": f"{type(exc).__name__}: {exc}"}
     rec_name = f"RUN-{a.truth}-{a.role}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
     ok = (refused is None and rc is not None and (rc & ~atime_rc) == 0 and record["complete"]["pass"]
           and record.get("stat_meta", {"pass": True})["pass"]
-          and record.get("module_origins_after", {"pass": True})["pass"])
+          and record.get("module_origins_after", {"pass": True})["pass"] and record["inputs_after"]["pass"])
     ok = cap.finish_run(out, rec_name, record, ok, names)
     print(json.dumps({"ens_ll5d_b": "PASS" if ok else "STOP", "writer_rc": rc, "atime_moved": record["atime_moved"],
                       "complete": f"{record['complete']['n_pass']}/{record['complete']['n_expected']}",

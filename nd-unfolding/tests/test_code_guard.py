@@ -95,9 +95,13 @@ class Guard(unittest.TestCase):
     def test_no_file_entries_fails(self):
         self.assertFalse(cap.code_guard([self.ref("r.npz", {"candidate": "R"})], self.dep)["pass"])
 
-    def test_no_references_fails_and_none_skips(self):
+    def test_no_references_fails_and_none_refuses(self):
+        """Delta read, BLOCKER 4 (the director's ruling, 2026-12-09): a reproduction with no --code-reference never
+        reaches the writer unbound."""
         self.assertFalse(cap.code_guard([], self.dep)["pass"])
-        self.assertIsNone(cap.guard_or_refuse(None, self.dep))
+        for refs in (None, []):
+            with self.assertRaisesRegex(ec.Refused, "no --code-reference"):
+                cap.guard_or_refuse(refs, self.dep)
 
     def test_wrapper_refuses_before_the_writer_runs(self):
         calls = []
@@ -113,10 +117,29 @@ class Guard(unittest.TestCase):
         rec = json.loads(next((self.root / "cal2" / cap.SIDE_DIR).glob("RUN-*.json")).read_text())
         self.assertTrue(rec["code_guard"]["pass"])
 
+    def test_delta_b4_a_reproduction_with_no_binding_stops_before_the_writer(self):
+        """Delta read, BLOCKER 4, the reader's reproduction: a (B) run on 139 (or 135) with no --reference-free and no
+        --code-reference reached the writer with no roster, C-SAMECODE, C-NOREF or C-INPUT. The director's ruling
+        (2026-12-09): it refuses; and a reproduction on 139 refuses even with a reference (no saved 139 product)."""
+        for definition, refs, needle in (("139", None, "reproduction mode on 139"),
+                                         ("135", None, "no --code-reference"),
+                                         ("135", [], "no --code-reference"),
+                                         ("139", [self.ref("ok.npz", self.good())], "reproduction mode on 139")):
+            calls = []
+            mods = tn.nullexp_mods()
+            real = mods["writer"].main
+            mods["writer"].main = lambda argv, real=real: calls.append(1) or real(argv)
+            out = self.root / f"unbound-{definition}-{refs is None}"
+            with self.subTest(definition=definition, refs=refs), self.assertRaisesRegex(ec.Refused, needle):
+                wn.run(tn.nargv(out), mods, refs, self.dep, definition=definition)
+            self.assertEqual(calls, [])
+            self.assertFalse(out.exists() and any(out.iterdir()))
+
     def test_split_run_args(self):
         req = ["--definition", "139", "--producer-repo", "/p"]
         self.assertEqual(cap.split_run_args(req + ["--code-reference", "a", "--code-reference", "b", "--", "x"]),
-                         ([Path("a"), Path("b")], ["x"], {"definition": "139", "producer_repo": Path("/p")}))
+                         ([Path("a"), Path("b")], ["x"], {"definition": "139", "producer_repo": Path("/p"),
+                                                          "reference_free": False}))
         self.assertEqual(cap.split_run_args(req + ["--stat-reference-argv", "s", "--", "x"],
                                             extra=("--stat-reference-argv",))[2]["stat_reference_argv"], "s")
         for bad in (["x"], req + ["--bogus", "--", "x"], req + ["--code-reference", "--"],
@@ -144,6 +167,9 @@ class ProducerRepo(unittest.TestCase):
                 d.mkdir(parents=True, exist_ok=True)
                 (d / f"{name}.py").write_text(body)
         (self.root / "prod" / "2d-unfolding").mkdir()
+        git(self.root, "init", "-q", str(self.root / "prod"))          # the producer is a checkout (BLOCKER 3 scan)
+        git(self.root / "prod", "add", "-A")
+        git(self.root / "prod", "commit", "-q", "-m", "producer")
 
     def tearDown(self):
         sys.path[:] = self.saved_path
@@ -162,10 +188,9 @@ class ProducerRepo(unittest.TestCase):
     def test_a_module_loaded_elsewhere_refused(self):
         sys.path.insert(0, str(self.root / "elsewhere" / "nd-unfolding"))
         import lrprod_alpha  # noqa: F401  (loaded before the producer is put first: the stale-module case)
-        dirs = cap.producer_first(self.root / "prod", ("nd-unfolding",))
-        import lrprod_beta
-        with self.assertRaises(ec.Refused):
-            cap.check_module_origins(dirs, {"beta": lrprod_beta})
+        with self.assertRaisesRegex(ec.Refused, "loaded before the scan"):    # refused before any producer import
+            cap.producer_first(self.root / "prod", ("nd-unfolding",))
+        dirs = [(self.root / "prod" / d).resolve() for d in ("nd-unfolding", "2d-unfolding")]
         self.assertFalse(cap.module_origins(dirs)["pass"])
 
     def test_wrapper_checkout_removed_from_the_path(self):
@@ -173,6 +198,58 @@ class ProducerRepo(unittest.TestCase):
         sys.path.insert(0, own)
         cap.producer_first(self.root / "prod", ("nd-unfolding",))
         self.assertNotIn(own, sys.path)
+
+    def commit(self):
+        git(self.root / "prod", "add", "-A")
+        git(self.root / "prod", "commit", "-q", "-m", "more")
+
+    def test_delta_b3_every_importable_file_is_tracked_before_any_import(self):
+        """Delta read, BLOCKER 3, the reader's reproductions: an untracked shadow (here a lazily imported name in the
+        earlier directory), a changed tracked module, a package's untracked submodule, a sourceless .pyc and a
+        symlinked subdirectory each refuse at producer_first, before any producer import."""
+        nd = self.root / "prod" / "nd-unfolding"
+        (nd / "pkg").mkdir()
+        (nd / "pkg" / "__init__.py").write_text("")
+        self.commit()
+        cases = [
+            ("untracked", lambda: (nd / "lrprod_lazy.py").write_text("RAN = True\n")),
+            ("not its tracked blob", lambda: (nd / "lrprod_alpha.py").write_text("X = 'shadow'\n")),
+            ("untracked", lambda: (nd / "pkg" / "mod.py").write_text("")),
+            ("untracked", lambda: (nd / "lrprod_gamma.pyc").write_bytes(b"\0" * 16)),
+            ("a symlinked directory", lambda: (nd / "linked").symlink_to(self.root / "elsewhere" / "nd-unfolding")),
+        ]
+        for needle, change in cases:
+            with self.subTest(needle=needle):
+                git(self.root / "prod", "checkout", "-q", "--", ".")
+                git(self.root / "prod", "clean", "-q", "-fdx")
+                change()
+                with self.assertRaisesRegex(ec.Refused, "producer tree"):
+                    cap.producer_first(self.root / "prod", ("nd-unfolding",))
+                self.assertNotIn("lrprod_lazy", sys.modules)
+        git(self.root / "prod", "clean", "-q", "-fdx")
+        git(self.root / "prod", "checkout", "-q", "--", ".")
+        self.assertTrue(cap.producer_tree_scan(self.root / "prod", [nd])["pass"])
+
+    def test_delta_b3_a_symlinked_or_foreign_producer_dir_refused(self):
+        other = self.root / "prod2"
+        other.mkdir()
+        (other / "nd-unfolding").symlink_to(self.root / "prod" / "nd-unfolding")
+        git(self.root, "init", "-q", str(other))
+        with self.assertRaisesRegex(ec.Refused, "symlink or resolves outside"):
+            cap.producer_tree_scan(other, [other / "nd-unfolding"])
+        with self.assertRaisesRegex(ec.Refused, "not its own git top level"):
+            cap.producer_tree_scan(self.root / "prod" / "nd-unfolding", [self.root / "prod" / "nd-unfolding"])
+
+    def test_delta_b3_a_file_added_during_the_writer_fails_the_run(self):
+        """The writer's own lazy imports: the scan and the module check run again after it (origins_after)."""
+        dirs = cap.producer_first(self.root / "prod", ("nd-unfolding",))
+        import lrprod_beta  # noqa: F401
+        self.assertTrue(cap.origins_after(dirs)["pass"])
+        (self.root / "prod" / "2d-unfolding" / "lrprod_late.py").write_text("RAN = True\n")
+        after = cap.origins_after(dirs)
+        self.assertFalse(after["pass"])
+        self.assertIn("untracked", after["error"])
+        self.assertIsNotNone(sys.pycache_prefix)          # no bytecode is read from the checkout's __pycache__
 
     def test_missing_producer_dir_refused(self):
         with self.assertRaises(ec.Refused):

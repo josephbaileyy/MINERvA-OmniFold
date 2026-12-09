@@ -66,7 +66,9 @@ import socket
 import stat
 import subprocess
 import sys
+import tempfile
 import types
+import zipfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -483,11 +485,13 @@ def code_guard(references: list[Path], deploy_root: Path) -> dict:
     return {"pass": ok, "rows": rows}
 
 
-def guard_or_refuse(references: list[Path] | None, deploy_root: Path | None) -> dict | None:
-    """code_guard over ``references`` (none given: None) against the PRODUCER checkout (``--producer-repo``), never
-    the wrapper's own; a failure refuses the task before the writer runs."""
+def guard_or_refuse(references: list[Path] | None, deploy_root: Path | None) -> dict:
+    """code_guard over ``references`` against the PRODUCER checkout (``--producer-repo``), never the wrapper's own; a
+    failure refuses the task before the writer runs. No reference is a refusal: a reproduction with no
+    --code-reference would reach the writer unbound (delta read, BLOCKER 4; the director's ruling, 2026-12-09)."""
     if not references:
-        return None
+        raise ec.Refused("reproduction mode with no --code-reference: nothing binds this run (use --reference-free "
+                         "with the class's validation, or name the saved references)")
     if deploy_root is None:
         raise ec.Refused("code guard: no producer checkout given (--producer-repo)")
     g = code_guard(list(references), Path(deploy_root))
@@ -565,6 +569,76 @@ def split_run_args(rest: list[str], extra: tuple[str, ...] = ()) -> tuple[list[P
     return refs, rest[k + 1:], out
 
 
+IMPORTABLE = (".py", ".pyc", ".so", ".pyd")         # what an import can load from a producer directory
+
+
+def _tracked_blobs(root: Path) -> dict[str, str]:
+    r = subprocess.run(["git", "-C", str(root), "--literal-pathspecs", "ls-files", "-s", "-z"], capture_output=True)
+    if r.returncode != 0:
+        raise ec.Refused(f"{root}: git ls-files rc={r.returncode}")
+    blobs = {}
+    for line in r.stdout.decode().split("\0"):
+        if line:
+            head, rel = line.split("\t", 1)
+            blobs[rel] = head.split()[1]
+    return blobs
+
+
+def producer_tree_scan(root: Path, dirs: list[Path]) -> dict:
+    """Before any producer import, and again after the writer (delta read, BLOCKER 3): the producer checkout is its own
+    git top level; no producer directory is, or holds, a symlinked directory; every importable file under them (any
+    depth: packages, lazily imported modules, extension modules, sourceless .pyc) is a regular file git-tracked at
+    its tracked blob. ``__pycache__`` is skipped: imports never read it (``sys.pycache_prefix`` is a fresh private
+    directory, set by ``producer_first``). Raises Refused."""
+    root = Path(root)
+    top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if top.returncode != 0 or Path(top.stdout.strip()).resolve() != root.resolve():
+        raise ec.Refused(f"the producer checkout {root} is not its own git top level")
+    blobs = _tracked_blobs(root)
+    bad, n = {}, 0
+    for d in dirs:
+        d = Path(d)
+        if d.is_symlink() or d.resolve() != root.resolve() / d.relative_to(root):
+            raise ec.Refused(f"producer directory {d} is a symlink or resolves outside {root}")
+        for cur, subdirs, files in os.walk(d, followlinks=False):
+            if "__pycache__" in subdirs:
+                subdirs.remove("__pycache__")
+            for sd in subdirs:
+                if os.path.islink(os.path.join(cur, sd)):
+                    bad[os.path.join(cur, sd)] = "a symlinked directory"
+            for f in files:
+                if not f.endswith(IMPORTABLE) and not (".cpython-" in f and f.endswith(".so")):
+                    continue
+                full = Path(cur) / f
+                rel = full.relative_to(root).as_posix()
+                n += 1
+                if not stat.S_ISREG(os.lstat(full).st_mode):
+                    bad[rel] = "not a regular file"
+                elif blobs.get(rel) != _git_blob(full.read_bytes()):
+                    bad[rel] = "untracked, or not its tracked blob"
+    if bad:
+        raise ec.Refused(f"producer tree: {json.dumps(dict(sorted(bad.items())))[:2000]}")
+    return {"pass": True, "n_importable": n}
+
+
+def _cached_shadows(dirs: list[Path]) -> dict:
+    """A module named like a producer module (top-level stem or package) that is loaded already, from another
+    file: it ran before the scan (delta read, BLOCKER 3)."""
+    bad = {}
+    for d in dirs:
+        d = Path(d).resolve()
+        for f in list(d.glob("*.py")) + [q for q in d.iterdir() if (q / "__init__.py").is_file()]:
+            name = f.stem if f.suffix == ".py" else f.name
+            m = sys.modules.get(name)
+            if m is None:
+                continue
+            got = getattr(m, "__file__", None)
+            want = f if f.suffix == ".py" else f / "__init__.py"
+            if not got or Path(got).resolve() != want.resolve():
+                bad[name] = str(got)
+    return bad
+
+
 def producer_first(producer_repo: Path, subdirs: tuple[str, ...]) -> list[Path]:
     """Put the producer checkout's directories first on sys.path (rev 4 deploy rule: the writers come from the
     CODE_PIN clone, the wrapper from its own pinned checkout). The wrapper checkout's own nd-unfolding is removed
@@ -577,6 +651,12 @@ def producer_first(producer_repo: Path, subdirs: tuple[str, ...]) -> list[Path]:
         raise ec.Refused(f"producer checkout {root} lacks {missing}")
     if (root / "2d-unfolding").is_dir() and root / "2d-unfolding" not in dirs:
         dirs.append(root / "2d-unfolding")
+    producer_tree_scan(root, dirs)                       # before any import (delta read, BLOCKER 3)
+    shadows = _cached_shadows(dirs)
+    if shadows:
+        raise ec.Refused(f"producer modules loaded before the scan, from other files: {shadows}")
+    if not getattr(sys, "_ens_private_pycache", None):     # no bytecode from the checkout's __pycache__ is read
+        sys.pycache_prefix = sys._ens_private_pycache = tempfile.mkdtemp(prefix="ens-pycache-")
     own = _HERE.parent.resolve()
     if own not in dirs:
         sys.path[:] = [q for q in sys.path if not q or Path(q).resolve() != own]
@@ -591,9 +671,16 @@ def module_origins(dirs: list[Path], mods: dict | None = None) -> dict:
     """Every loaded module named like a top-level .py file of a producer directory, and every module (or a function's
     module) in ``mods``, was loaded from a producer directory. Returns a record with ``pass``."""
     allowed = {Path(d).resolve() for d in dirs}
-    names = {f.stem for d in allowed for f in d.glob("*.py")}
+    names = {f.stem for d in allowed for f in d.glob("*.py")} | {q.name for d in allowed for q in d.iterdir()
+                                                                  if (q / "__init__.py").is_file()}
+
+    def under(f):
+        r = Path(f).resolve()
+        return any(r == a or a in r.parents for a in allowed)
+
     seen, bad = {}, {}
-    objs = [(n, m) for n, m in list(sys.modules.items()) if n in names and m is not None]
+    objs = [(n, m) for n, m in list(sys.modules.items()) if m is not None
+            and (n.split(".")[0] in names or (getattr(m, "__file__", None) and under(m.__file__)))]
     for key, m in (mods or {}).items():
         if not isinstance(m, types.ModuleType):
             m = sys.modules.get(getattr(m, "__module__", ""), None)
@@ -601,9 +688,8 @@ def module_origins(dirs: list[Path], mods: dict | None = None) -> dict:
             objs.append((getattr(m, "__name__", key), m))
     for name, m in objs:
         f = getattr(m, "__file__", None)
-        where = Path(f).resolve().parent if f else None
         seen[name] = str(f)
-        if where not in allowed:
+        if not f or not under(f):
             bad[name] = str(f)
     origins = {n: f for n, f in seen.items() if n not in bad and f not in (None, "None")}
     return {"pass": not bad, "n_modules": len(seen), "not_from_producer": bad, "origins": origins}
@@ -614,9 +700,11 @@ def _git_blob(raw: bytes) -> str:
 
 
 def tracked_origins(dirs: list[Path], rec: dict, pinned: dict | None = None) -> dict:
-    """Each loaded producer module's file is git-tracked in its checkout, with its bytes the tracked blob, and, where
+    """Each loaded producer module's file is git-tracked in THE PRODUCER checkout (the top level of ``dirs``; never a
+    checkout found by walking up from the file: delta read, BLOCKER 3), with its bytes the tracked blob, and, where
     ``pinned`` names its basename, that sha256 (read 1, B2b: an untracked shadow on sys.path STOPs)."""
     bad, blobs = {}, {}
+    roots = {Path(d).resolve().parent for d in dirs}
     for name, f in rec["origins"].items():
         path = Path(f).resolve()
         top = subprocess.run(["git", "-C", str(path.parent), "rev-parse", "--show-toplevel"], capture_output=True,
@@ -625,16 +713,11 @@ def tracked_origins(dirs: list[Path], rec: dict, pinned: dict | None = None) -> 
             bad[name] = "not in a git checkout"
             continue
         root = Path(top.stdout.strip()).resolve()
+        if root not in roots:
+            bad[name] = f"in the checkout {root}, not the producer's"
+            continue
         if root not in blobs:
-            r = subprocess.run(["git", "-C", str(root), "--literal-pathspecs", "ls-files", "-s", "-z"],
-                               capture_output=True)
-            if r.returncode != 0:
-                raise ec.Refused(f"{root}: git ls-files rc={r.returncode}")
-            blobs[root] = {}
-            for line in r.stdout.decode().split("\0"):
-                if line:
-                    head, rel = line.split("\t", 1)
-                    blobs[root][rel] = head.split()[1]
+            blobs[root] = _tracked_blobs(root)
         raw = path.read_bytes()
         rel = path.relative_to(root).as_posix()
         if blobs[root].get(rel) != _git_blob(raw):
@@ -642,6 +725,19 @@ def tracked_origins(dirs: list[Path], rec: dict, pinned: dict | None = None) -> 
         elif pinned and path.name in pinned and hashlib.sha256(raw).hexdigest() != pinned[path.name]:
             bad[name] = f"{rel} is not the guard's pinned {pinned[path.name]}"
     return {"pass": not bad, "not_tracked_or_pinned": bad}
+
+
+def origins_after(dirs: list[Path], pinned: dict | None = None) -> dict:
+    """After the writer (lazy imports ran inside it): the tree scan again, every producer-named or producer-located
+    module from a producer directory, tracked and pinned. Never raises: a record with ``pass``."""
+    try:
+        producer_tree_scan(Path(dirs[0]).resolve().parent, dirs)
+        rec = module_origins(dirs, {})
+        rec["tracked"] = tracked_origins(dirs, rec, pinned)
+        rec["pass"] = bool(rec["pass"] and rec["tracked"]["pass"])
+        return rec
+    except Exception as exc:                            # a failed check FAILS the run, never crashes it
+        return {"pass": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
 def check_module_origins(dirs: list[Path], mods: dict | None = None, pinned: dict | None = None) -> dict:
@@ -662,8 +758,15 @@ def require_new_out(out: Path) -> None:
         raise ec.Refused(f"{out} exists and is not an empty directory: the writer would skip its products silently")
 
 
+def npz_listing(where: Path) -> set[str]:
+    """The .npz names directly in ``where`` and in its side directory, before the writer runs: ``complete`` fails any
+    new one the invocation does not expect (delta read, MAJOR 6: a writer's own extra npz)."""
+    where = Path(where)
+    return {q.name for q in where.glob("*.npz")} | {f"{SIDE_DIR}/{q.name}" for q in (where / SIDE_DIR).glob("*.npz")}
+
+
 def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], definition: str, *,
-             written: list[dict] | None = None, mode: "RunMode | None" = None) -> dict:
+             written: list[dict] | None = None, mode: "RunMode | None" = None, before: set[str] | None = None) -> dict:
     """C-COMPLETE for one job: every expected product has its side file; the side file links to the product on disk
     (C-LINK: product_identity_sha256 recomputed from the product), carries the run's definition and no raw
     product_sha256, and holds union_xtrue exactly when the product holds xtrue_flat. Nothing is filled by
@@ -680,6 +783,9 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
         by_product.setdefault(rec.get("product"), []).append(rec)
     extra = mode.side_meta_extra() if mode is not None else {}
     stray = sorted(str(k) for k in by_product if k not in expected)
+    before = set(before or ())                          # none given: every npz it does not expect is stray
+    sides = {f"{SIDE_DIR}/{side_path(Path(out) / n).name}" for n in expected}
+    stray += sorted(n for n in npz_listing(out) - set(before) if n not in expected and n not in sides)
     for name in expected:
         p = Path(out) / name
         s = side_path(p)
@@ -692,6 +798,9 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
                 side_sha, side = ec.read_npz_hashed(s)
                 meta = json.loads(str(side["meta"]))
                 prod_sha, prod = ec.read_npz_hashed(p)
+                prod_meta = json.loads(str(prod["meta"])) if "meta" in prod else {}
+                if not isinstance(meta, dict) or not isinstance(prod_meta, dict):
+                    raise ValueError("a meta is not a JSON object")
             except Exception as exc:                    # an unreadable file FAILS its row (read 1, M6)
                 row.update({"unreadable": f"{type(exc).__name__}: {exc}", "pass": False})
                 ok = False
@@ -702,15 +811,14 @@ def complete(out: Path, expected: list[str], xtrue_expected: dict[str, bool], de
             try:
                 ec.check_product_link(meta, prod)
                 row["link_matches"] = True
-            except ec.Refused:
+            except Exception:                           # C-LINK on a malformed meta FAILS, never raises (MAJOR 6)
                 row["link_matches"] = False
             row["definition_matches"] = meta.get("definition") == definition and definition in ec.DEFINITIONS
             row["no_raw_sha"] = "product_sha256" not in meta
             row["xtrue_matches"] = ("union_xtrue" in side) == bool(xtrue_expected.get(name, False))
             row["mode_meta_matches"] = all(meta.get(k) == v for k, v in extra.items()) and (
                 bool(extra) or "input_manifest_sha256" not in meta)
-            row["inputs_recorded"] = mode.check_recorded(json.loads(str(prod["meta"])) if "meta" in prod else {}) \
-                if mode is not None else True
+            row["inputs_recorded"] = mode.check_recorded(prod_meta) if mode is not None else True
             row["pass"] = bool(row["link_matches"] and row["definition_matches"] and row["no_raw_sha"]
                                and row["xtrue_matches"] and row["product_bytes_recorded"]
                                and row["side_bytes_recorded"] and row["mode_meta_matches"]
@@ -776,7 +884,8 @@ def _pinned(path, digest: str, what: str) -> bytes:
     return raw
 
 
-def validation_rerun(path: Path, expect_sha256: str, run: dict) -> dict:
+def validation_rerun(path: Path, expect_sha256: str, run: dict, marker: dict | None = None,
+                     klass: str | None = None) -> dict:
     """The validation's C-RERUN evidence (read 1, B2a; LR's format, 2026-12-09): its rerun-check, pinned, schema
     ``ensemble-rerun/1``, pass, no missing or extra member; its rows are exactly the validation's products, each
     passing, each remade_sha256 equal to the validation record's product_sha256 and each saved_sha256 equal to the
@@ -787,22 +896,44 @@ def validation_rerun(path: Path, expect_sha256: str, run: dict) -> dict:
     ms = doc.get("member_set")
     if not isinstance(ms, dict) or ms.get("missing") != [] or ms.get("extra") != []:
         raise ec.Refused("C-SAMECODE: the validation's rerun-check has missing or extra members")
-    written = {r.get("product"): r.get("product_sha256") for r in run.get("side_files") or () if isinstance(r, dict)}
-    done = {r.get("product") for r in (run.get("complete") or {}).get("rows") or () if isinstance(r, dict)}
+    side = [r for r in run.get("side_files") or () if isinstance(r, dict)]
+    written = {r.get("product"): r.get("product_sha256") for r in side}
+    comp = run.get("complete") if isinstance(run.get("complete"), dict) else {}
+    crow = [r for r in comp.get("rows") or () if isinstance(r, dict)]
+    done = {r.get("product") for r in crow}
     rows = doc.get("rows")
     if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
         raise ec.Refused("C-SAMECODE: the validation's rerun-check has no rows")
+    # each list once per product (delta read, BLOCKER 2: duplicates collapsed in a dict)
+    if len(written) != len(side) or len(done) != len(crow):
+        raise ec.Refused("C-SAMECODE: the validation's run record names a product twice")
+    if comp.get("pass") is not True or not all(r.get("pass") is True for r in crow):
+        raise ec.Refused("C-SAMECODE: the validation's complete() did not pass every product")
     names = [r.get("product") for r in rows]
     if len(set(names)) != len(names) or set(names) != set(written) or set(names) != done:
         raise ec.Refused("C-SAMECODE: the validation's rerun-check rows are not exactly the validation's products")
+    # the marker's own product map (what SHA256SUMS lists) names the same products at the same digests
+    if marker is not None:
+        listed = {k: v for k, v in (marker.get("products") or {}).items()
+                  if isinstance(k, str) and not k.startswith(f"{SIDE_DIR}/")}
+        if listed != written:
+            raise ec.Refused("C-SAMECODE: the validation's marker lists other products or digests than its run record")
     saved = release_products()
+    classes = release_products(classes=True)
     for r in rows:
         name = r["product"]
-        if r.get("pass") is not True or r.get("remade_sha256") != written[name] \
-                or r.get("saved_sha256") != saved.get(name) or saved.get(name) is None:
+        digests = (r.get("remade_sha256"), written[name], r.get("saved_sha256"), saved.get(name))
+        if r.get("pass") is not True or not all(_hex64(d) for d in digests) or digests[0] != digests[1] \
+                or digests[2] != digests[3]:
             raise ec.Refused(f"C-SAMECODE: the validation's rerun-check row {name} is not a PASS of the validation's "
                              "product against its saved 135 reference")
-    return {"path": str(Path(path).resolve()), "sha256": expect_sha256, "n_rows": len(rows)}
+        a3 = r.get("a3")
+        if not isinstance(a3, dict) or "pins_pair" in a3:    # rerun_check always writes a3
+            raise ec.Refused(f"C-SAMECODE: the rerun-check row {name} has no comparator record, or accepted a pins "
+                             "relocation on the caller's word: no relocation receipt binds it (delta read, MAJOR)")
+        if klass is not None and klass not in classes.get(name, ()):
+            raise ec.Refused(f"C-SAMECODE: {name} is not a {klass!r} product of the release manifest")
+    return {"path": str(Path(path).resolve()), "sha256": expect_sha256, "n_rows": len(rows), "products": sorted(names)}
 
 
 def samecode_guard(validation: Path, expect_sha256: str, deploy_root: Path, code_sha256: dict, *, writer: str,
@@ -811,7 +942,7 @@ def samecode_guard(validation: Path, expect_sha256: str, deploy_root: Path, code
     hashed in a chain) was run in the reproduction mode by THIS wrapper set (``code_sha256``: code_digests of this
     run), for the same writer, role and class; its code guard passed with ONE producer file set; and that set is this
     deploy's tracked files (``_tracked_by_basename``, as code_guard). Returns a record with ``pass``."""
-    _, run = ec.done_chain(Path(validation), expect_sha256, SCHEMA_DONE)
+    marker, run = ec.done_chain(Path(validation), expect_sha256, SCHEMA_DONE)
     guard = run.get("code_guard") if isinstance(run.get("code_guard"), dict) else {}
     if not isinstance(guard.get("rows"), list) or not all(isinstance(r, dict) for r in guard["rows"]):
         raise ec.Refused("C-SAMECODE: the validation's code guard has no rows")
@@ -837,28 +968,37 @@ def samecode_guard(validation: Path, expect_sha256: str, deploy_root: Path, code
         raise ec.Refused(f"C-SAMECODE: the deploy is not the validation's code set: {json.dumps(bad)[:2000]}")
     if rerun is None:
         raise ec.Refused("C-SAMECODE: no rerun-check of the validation (--validation-rerun)")
+    checked = validation_rerun(rerun[0], rerun[1], run, marker, klass)
+    # the code guard was read from the very references C-RERUN compared (delta read, BLOCKER 2)
+    refs = [r.get("reference") for r in guard["rows"]]
+    if len(set(refs)) != len(refs) or set(refs) != set(checked["products"]):
+        raise ec.Refused("C-SAMECODE: the validation's code guard was read from other references than the products "
+                         "its rerun-check compared")
     return {"pass": True, "validation": {"done": str(Path(validation).resolve()), "sha256": expect_sha256},
-            "rerun": validation_rerun(rerun[0], rerun[1], run), "files": files}
+            "rerun": checked, "files": files}
 
 
-def release_products() -> dict[str, str]:
-    """The pinned 135 release manifest's saved products: file name -> sha256 (content ``fine-grid unfold``)."""
+def release_products(classes: bool = False) -> dict:
+    """The pinned 135 release manifest's saved products: file name -> sha256 (content ``fine-grid unfold``); with
+    ``classes``, file name -> the set of its classes (the ``ensemble`` column; a product may be in two)."""
     import csv
     import io
     rows = csv.DictReader(io.StringIO(_pinned(RELEASE, RELEASE_SHA, "the 135 release manifest").decode()),
                           delimiter="\t")
-    out = {}
+    out, cls = {}, {}
     for row in rows:
         if row.get("content") == RELEASE_CONTENT:
             if out.get(row["file_name"], row["sha256"]) != row["sha256"]:
                 raise ec.Refused(f"the release manifest names {row['file_name']} at two digests")
             out[row["file_name"]] = row["sha256"]
-    return out
+            cls.setdefault(row["file_name"], set()).add(row["ensemble"])
+    return cls if classes else out
 
 
 # the errors a wrapper's ``run`` path turns into its one STOP line and RC_STOP (read 1, M7; LR 2026-12-09): never
 # BaseException, so KeyboardInterrupt and SystemExit propagate
-STOP_ERRORS = (ec.Refused, OSError, ValueError, TypeError, AttributeError, KeyError)
+STOP_ERRORS = (ec.Refused, OSError, ValueError, TypeError, AttributeError, KeyError, ImportError, zipfile.BadZipFile,
+               RecursionError)
 
 
 def refusal(exc: BaseException) -> str:
@@ -1016,6 +1156,18 @@ def census_dir(census: dict, d: Path, role: str, entries: list[dict]) -> dict[Pa
     return out
 
 
+PRODUCT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.-]*\.npz")
+
+
+def check_product_names(expected: list[str]) -> None:
+    """Each product is named ``<stem>.npz`` by its plain file name (no directory, no ``./``, no ``..``): the roster,
+    C-NOREF and the release manifest compare names by spelling (delta read, BLOCKER 1: ``--tag ./foo``)."""
+    odd = [n for n in expected if not (isinstance(n, str) and PRODUCT_NAME.fullmatch(n) and ".." not in n)]
+    if odd or not expected:
+        raise ec.Refused(f"products {odd[:3]} are not plain <stem>.npz file names: the roster, C-NOREF and the release "
+                         "manifest would not bind them")
+
+
 class RunMode:
     """The run's mode, from split_run_args' options: the reproduction mode (code_guard against the references, as
     before) or the reference-free mode (C-SAMECODE against the class's passing 135 validation, the frozen roster,
@@ -1029,6 +1181,7 @@ class RunMode:
         if self.klass is not None:
             check_class(self.klass, writer)
         self.entries, self.matched, self.recorded = [], {}, {}
+        self._census, self._census_dirs, self._census_files = None, {}, set()
         self.manifest_sha256 = self.rows = self.samecode = self.census = None
         self._guard_key = self._guarded = None
         if self.free:
@@ -1050,17 +1203,18 @@ class RunMode:
             return self._guarded
         try:
             self._guarded = self._guard(deploy_root, code_sha256, writer_argv, expected)
-        except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, zipfile.BadZipFile, RecursionError) as exc:
             raise ec.Refused(f"guard: {type(exc).__name__}: {exc}") from None
         self._guard_key = key
         return self._guarded
 
     def _guard(self, deploy_root, code_sha256, writer_argv, expected):
+        check_product_names(expected)
         if not self.free:
+            if self.definition != "135":
+                raise ec.Refused(f"reproduction mode on {self.definition}: no saved reference binds it (use "
+                                 "--reference-free; the director's ruling, 2026-12-09)")
             return guard_or_refuse(self.refs, deploy_root)
-        odd = [n for n in expected if not n.endswith(".npz")]
-        if odd:
-            raise ec.Refused(f"products {odd[:3]} are not named <stem>.npz: the roster's stem would not bind them")
         raw = _pinned(self.opts["roster"], self.opts["expect_roster_sha256"], "the frozen roster")
         sha = argv_sha256(writer_argv)
         self.rows = [ec.roster_row(raw, self.definition, self.writer, n[:-4] if n.endswith(".npz") else n, sha)
@@ -1150,15 +1304,40 @@ class RunMode:
                                  "required")
             census = check_census(Path(self.opts["dir_census"]), self.opts["expect_dir_census_sha256"],
                                   self.definition, self.manifest_sha256)
+            self._census = census
             for d, role in dirs.items():
+                self._census_dirs[d] = role
                 for q, entry in census_dir(census, d, role, self.entries).items():
                     self.matched[str(q)] = entry["sha256"]
+                    self._census_files.add(Path(str(q)))
                     used.append(entry)
             self.census = {"path": str(Path(self.opts["dir_census"]).resolve()),
                            "sha256": self.opts["expect_dir_census_sha256"]}
         receipts = ec.check_receipts(used, RECEIPT_REPO)
         return {"pass": True, "n_files": n_files, "n_dir_files": len(used) - n_files,
                 "dir_census": self.census, "receipts": receipts}
+
+    def recheck_inputs(self) -> dict:
+        """After the writer: every input C-INPUT pinned hashes to its pin again (delta read, MAJOR 4: a ratio replaced
+        between the preflight and the writer's own open). Directory files are lstat-checked against the census by
+        ``census_dir``. Never raises: a record with ``pass``. Reproduction: a no-op."""
+        if not self.free:
+            return {"pass": True, "mode": "reproduction"}
+        changed = {}
+        for path, want in sorted(self.matched.items()):
+            try:
+                if Path(path) in self._census_files:
+                    continue
+                if ec.sha256_file(path) != want:
+                    changed[path] = "not its pin"
+            except Exception as exc:
+                changed[path] = f"{type(exc).__name__}: {exc}"
+        for d, role in self._census_dirs.items():
+            try:
+                census_dir(self._census, d, role, self.entries)
+            except Exception as exc:
+                changed[str(d)] = f"{type(exc).__name__}: {exc}"
+        return {"pass": not changed, "n_rehashed": len(self.matched) - len(self._census_files), "changed": changed}
 
     def expect_recorded(self, fields: dict) -> None:
         """After the run, each product's meta must record these input digests (dotted meta key -> the input's path):

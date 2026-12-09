@@ -26,6 +26,20 @@ import ens_ll5d_b as w  # noqa: E402
 import ensemble_common as ec  # noqa: E402
 import test_ens_capture as tc  # noqa: E402
 
+
+# The binding (code guard, C-SAMECODE) is tested in test_code_guard.py and test_ens_capture_refree.py. These capture
+# tests run the reproduction mode with no --code-reference, which the guard refuses since the delta read's BLOCKER 4
+# (the director's ruling, 2026-12-09): it is stubbed here only, for this module's capture tests.
+_UNBOUND = mock.patch.object(cap, "guard_or_refuse", lambda refs, root: None)
+
+
+def setUpModule():
+    _UNBOUND.start()
+
+
+def tearDownModule():
+    _UNBOUND.stop()
+
 REPO = Path(os.environ.get("LR_REPO") or subprocess.run(
     ["git", "-C", str(_T), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip())
 

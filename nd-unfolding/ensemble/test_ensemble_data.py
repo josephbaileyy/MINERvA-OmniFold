@@ -36,13 +36,13 @@ class World:
                 "--reference", str(self.root / "reference.npz"), "--expect-reference-sha256", "a" * 64,
                 "--table", str(self.root / "table.npz"), "--out", str(out), "--out-root", str(self.root)]
 
-    def synthetic_attempt(self, out, dtype, changed_ref=False, lossy=False):
+    def synthetic_attempt(self, out, dtype, changed_ref=False, lossy=False, pushes=None):
         edges = [np.asarray(s1.FINE[axis], float) for axis in s1.AXES]
         coords = np.array([[.072, 2.3, .05, .1, .5], [1., 2.3, .05, .1, .5],
                            [.080, 2.3, .05, .1, .5]], dtype=np.float32)
         mask = np.array([True, False, True])
         prior = np.array([1.25, 0., 2.5])
-        pushes = np.array([1.123456789, 2.547831012] if lossy else [1.5, 2.5])
+        pushes = np.array(pushes if pushes is not None else [1.123456789, 2.547831012] if lossy else [1.5, 2.5])
         shape = tuple(len(edge) - 1 for edge in edges)
         inputs = {"MCgen": coords, "pass_truth": mask, "pass_reco": mask, "w_truth": prior,
                   "edges": edges, "denom_nd": np.ones(shape), "flux": np.ones(shape[0]),
@@ -487,6 +487,33 @@ class DataTests(World, unittest.TestCase):
         self.assertTrue(run["controls"]["C-FLOW"]["pass"])
         self.assertEqual([path.name for path in (out / "product").iterdir()], ["data_b-_j-.npz"])
 
+
+
+    def test_the_side_is_built_from_the_stored_column(self):
+        """C-UNION (b) from the stored column (Codex A TASK-6; the director's ruling, 2026-12-09): with --dtype float32
+        and weights the cast rounds, the side and C-UNION (b) get the column as read back from disk, promoted to
+        float64, bit for bit, never the pre-cast float64 weights."""
+        seen = []
+        real = data.union_controls
+
+        def spy(work, coords, weights, *rest):
+            seen.append(np.array(weights, copy=True))
+            return real(work, coords, weights, *rest)
+        out = self.root / "out"
+        with patch.object(data, "union_controls", spy):
+            # weights 1.375 + 1e-12 and 5.75 + 1e-12: the cast rounds them (to 1.375, 5.75) within C-F's tolerances
+            pushes = [(1.375 + 1e-12) / 1.25, (5.75 + 1e-12) / 2.5]
+            rc = self.synthetic_attempt(out, "float32", pushes=pushes)
+        self.assertEqual(rc, 0)
+        (col,) = (out / "product" / "ensemble-columns").glob("*.w.npz")
+        with np.load(col, allow_pickle=False) as z:
+            stored = z["w"]
+        self.assertEqual(stored.dtype, np.dtype("float32"))
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0].dtype, np.dtype("float64"))
+        self.assertEqual(seen[0].tobytes(), np.asarray(stored, np.float64).tobytes())
+        pre = np.array(pushes) * np.array([1.25, 2.5])              # the pre-cast weights differ from the column
+        self.assertNotEqual(pre.tobytes(), np.asarray(stored, np.float64).tobytes())
 
 
 class ReferenceFreeTests(World, unittest.TestCase):
