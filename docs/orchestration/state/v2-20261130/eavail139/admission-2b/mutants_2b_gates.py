@@ -27,6 +27,7 @@ BU = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
 COPY = ["nd-unfolding/s1_assemble.py", "nd-unfolding/s1_controls.py", "nd-unfolding/s5p_stage1_inspect.py",
         "nd-unfolding/pv-ladder/readouts/h2_definition.json", A2, f"{BU}/uc_schedule.py",
         *(f"{BU}/receipts/fetch-ua-20261206/out/lane{k}/out/steps.json" for k in range(8)),
+        *(f"{BU}/config-ua-lane{k}.json" for k in (0, 1, 2, 3, 4, 6, 7)),   # the background-command records test
         *(f"{REL}/{f}" for f in (GATE, READOUT, RECEIPT)), *(f"{REL}/{t}.py" for t in sorted(set(TESTS.values())))]
 
 G, R, U = GATE, READOUT, RECEIPT
