@@ -1,0 +1,67 @@
+# whitened-metric check for B2C5 rev 3 section 3 (laptop, numpy 1.26.4)
+## script
+import numpy as np
+eps = np.finfo(np.float64).eps
+K = 224
+
+def whitened(S, C, rank_rel=1e-12):
+    d = np.sqrt(np.diag(C)); Ch = C / d[:, None] / d[None, :]; Sh = S / d[:, None] / d[None, :]
+    le, W = np.linalg.eigh(Ch); keep = le > rank_rel * le.max()
+    A = W[:, keep] / np.sqrt(le[keep])
+    return float(np.linalg.norm(A.T @ (Sh - Ch) @ A, 2))
+
+# part 1: a case that passes the module's cuts, as the delta read's did. Bin 0 has variance far below the others,
+# so C_eff's correlation matrix is well conditioned while its weak eigenvalue is tiny in absolute terms. G (the
+# Gaussian subtotal) has lambda_max 1 and is accepted at tau_K with eigenvalue -tau_K/2 on bin 0; a two-point block
+# brings C_eff's bin-0 variance to 1.01e-12.
+tau = 10 * K * eps
+lamG = np.ones(K); lamG[0] = -tau / 2
+G = np.diag(lamG)
+a = 1.01e-12 + tau / 2
+u = np.zeros(K); u[0] = 1.0
+law_cov = a * np.outer(u, u)
+C_eff = G + law_cov
+lg, V = np.linalg.eigh(G)
+S_abs = (V * np.abs(lg)) @ V.T + law_cov
+Gp = (V[:, lg > 0] * lg[lg > 0]) @ V[:, lg > 0].T
+S_clip = Gp + law_cov
+dd = np.sqrt(np.diag(C_eff)); lc = np.linalg.eigvalsh(C_eff / dd[:, None] / dd[None, :])
+print("tau_K = %.4e; corr_eig_ratio of C_eff %.3g (cut 1e-10: conditioned = %s)" % (tau, lc.min() / lc.max(), lc.min() / lc.max() >= 1e-10))
+print("bin 0: C_eff %.4e, |lambda| sample %.4e (%+.1f %%), clipped %.4e (%+.1f %%)" % (
+    C_eff[0, 0], S_abs[0, 0], 100 * (S_abs[0, 0] / C_eff[0, 0] - 1), S_clip[0, 0], 100 * (S_clip[0, 0] / C_eff[0, 0] - 1)))
+print("max-entry rel miss (check_matched's metric): |lambda| %.2e, clipped %.2e" % (
+    np.abs(S_abs - C_eff).max() / np.abs(C_eff).max(), np.abs(S_clip - C_eff).max() / np.abs(C_eff).max()))
+wa, wc = whitened(S_abs, C_eff), whitened(S_clip, C_eff)
+print("whitened norm: |lambda| %.3e, clipped %.3e (tolerance 1e-6: both STOP = %s)" % (wa, wc, wa > 1e-6 and wc > 1e-6))
+
+# part 1b: the same geometry rotated off the bin axes (weak direction a mix of bins) fails the correlation cut, so
+# the module would withhold it as not conditioned before any p is formed.
+rng = np.random.default_rng(7)
+Q, _ = np.linalg.qr(rng.standard_normal((K, K)))
+Cr = Q @ C_eff @ Q.T; dd = np.sqrt(np.diag(Cr)); lr = np.linalg.eigvalsh(Cr / dd[:, None] / dd[None, :])
+print("rotated: corr_eig_ratio %.3g (conditioned = %s)" % (lr.min() / lr.max(), lr.min() / lr.max() >= 1e-10))
+
+# part 2: roundoff of the whitened norm on legitimately built matrices (G PSD, 60 two-point laws), by condition number
+rng = np.random.default_rng(1)
+for cond in (1e4, 1e6, 1e8, 1e9, 1e10, 1e11):
+    Q, _ = np.linalg.qr(rng.standard_normal((K, K)))
+    lam = np.logspace(0, -np.log10(cond), K)
+    G = (Q * lam) @ Q.T; G = (G + G.T) / 2
+    laws = [np.stack([d, -d]) for d in (rng.standard_normal(K) * 1e-6 * np.sqrt(lam) for _ in range(60))]
+    C = sum([G] + [np.outer(v[0], v[0]) for v in laws][::-1])
+    lg, V = np.linalg.eigh(G); R = V[:, lg > 0] * np.sqrt(lg[lg > 0])
+    S = R @ R.T + sum((v * 0.5).T @ v for v in laws)
+    d = np.sqrt(np.diag(C)); le = np.linalg.eigvalsh(C / d[:, None] / d[None, :])
+    print("cond(corr) %.2e: whitened roundoff %.2e" % (le.max() / le.min(), whitened(S, C)))
+## output
+tau_K = 4.9738e-13; corr_eig_ratio of C_eff 1 (cut 1e-10: conditioned = True)
+bin 0: C_eff 1.0100e-12, |lambda| sample 1.5074e-12 (+49.2 %), clipped 1.2587e-12 (+24.6 %)
+max-entry rel miss (check_matched's metric): |lambda| 4.97e-13, clipped 2.49e-13
+whitened norm: |lambda| 4.925e-01, clipped 2.462e-01 (tolerance 1e-6: both STOP = True)
+rotated: corr_eig_ratio 9.9e-13 (conditioned = False)
+cond(corr) 9.82e+03: whitened roundoff 1.22e-12
+cond(corr) 9.36e+05: whitened roundoff 6.05e-11
+cond(corr) 9.44e+07: whitened roundoff 4.19e-09
+cond(corr) 9.09e+08: whitened roundoff 4.49e-08
+cond(corr) 9.39e+09: whitened roundoff 3.47e-07
+cond(corr) 8.21e+10: whitened roundoff 2.23e-06
