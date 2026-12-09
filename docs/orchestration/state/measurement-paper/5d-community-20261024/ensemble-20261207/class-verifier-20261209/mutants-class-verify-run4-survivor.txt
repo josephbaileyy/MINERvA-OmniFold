@@ -1,0 +1,4 @@
+HEAD 14f8fb24da213d140e666306e5d43153ecacbc04 package porcelain=[] only=V50
+BASELINE PASS  Ran 54 tests in 8.772s; OK (skipped=1)
+V50 the product identity not in the one-run check: killed  ERROR: test_delta_b1_a_rerun_of_another_member_under_this_name_fails_both; Ran 54 tests in 8.629s; FAILED (errors=1, skipped=1)
+mutants=1 survived_or_unapplied=0
