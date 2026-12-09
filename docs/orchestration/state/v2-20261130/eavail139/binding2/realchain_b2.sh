@@ -4,10 +4,13 @@
 #   VENV         a venv with PyROOT + uproot + numpy (its bin/python runs the driver and every tool)
 #   REPO         a clean checkout at M;  RECEIPT_DIR must not exist
 # It installs ONE .pth in VENV (os.O_NOATIME = 0, macOS has none) for the run only, and removes it on exit.
+# REALCHAIN_RUNNER (optional) runs another copy of realchain_b2.py: the mutant checks use it; the receipt run does not.
 set -euo pipefail
 [ $# -eq 3 ] || { echo "usage: $0 VENV REPO RECEIPT_DIR" >&2; exit 2; }
 VENV=$1 REPO=$2 RCPT=$3
 PY="$VENV/bin/python3"
+RUNNER=${REALCHAIN_RUNNER:-$REPO/docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.py}
+echo "runner $RUNNER sha256 $(shasum -a 256 "$RUNNER" | cut -d' ' -f1)"
 [ -x "$PY" ] || { echo "REFUSED: $PY is not executable" >&2; exit 2; }
 [ ! -e "$RCPT" ] || { echo "REFUSED: $RCPT exists" >&2; exit 2; }
 W="$HOME/eav139-realchain-run"
@@ -36,7 +39,7 @@ printf '%s\n' 'import os; os.O_NOATIME = getattr(os, "O_NOATIME", 0)' > "$PTH"
 echo "pth $PTH sha256 $(shasum -a 256 "$PTH" | cut -d' ' -f1)"
 set +e
 env TMPDIR="$W/t" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 \
-  nice -n 19 "$PY" -B "$REPO/docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.py" \
+  nice -n 19 "$PY" -B "$RUNNER" \
   "$REPO" "$W/mnt/root" "$RCPT" </dev/null
 rc=$?
 set -e

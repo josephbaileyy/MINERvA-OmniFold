@@ -9,8 +9,10 @@ Usage: realchain_b2.py REPO ROOT RECEIPT_DIR
 What is real here:
 - the config comes from make_config_b2.make_cfg / endpoint_steps (the generator itself, imported from REPO) for the
   pilot endpoint. Only the module's path constants are repointed into ROOT, and only the stand-in inputs' shas are
-  supplied. compare.json maps the local paths back and checks that the config equals the committed
-  config-pilot-BeamAngleX_1.json up to the 64-hex sha fields and the deviations listed in RESULT.json;
+  supplied. RESULT.json's config_vs_production builds the PRODUCTION config from the same records with a fresh
+  instance of the generator (constants untouched), maps the local paths back, blanks every 64-hex string, and
+  requires that the two differ only in the protected list and python_version (both declared below). It also lists
+  the committed config-*.json that predate AMENDMENT 1 (they still name deploy_hist): those are refilled at GO;
 - the driver (eavail139_b2_job.py), the patch tool (nd-unfolding/eavail139_patch.py) and C-EXACT
   (binding2/eavail139_cexact.py) run from a deploy copy of M's import closure, pinned by sha as in production. The
   driver is the job's entry point, main(), and every tool runs as [cfg python, -B, tool] + argv;
@@ -34,7 +36,8 @@ What is a stand-in (each one is also listed in RESULT.json "deviations"):
 Checks (all must hold for verdict PASS): the driver exits 0; C-EXACT's receipt says EQUAL; the patched v2 npz
 equals a native 139.57 MeV dump of the v2 stub loop (the patch suite's own rule: every array exact, except the
 truth E_avail column, within 1 float32 ulp, and denom_nd, within rtol 1e-12); and a control C-EXACT run on the v2
-loop against the same CV says DIFFER (exit 3).
+loop against the same CV says DIFFER (exit 3); and the config differs from the production one only in the declared
+fields (above).
 
 MEASURES: that the generated chain runs end to end with the real tools on real-shaped inputs. CANNOT AUTHORIZE:
 any NERSC contact (that needs the director's GO naming a sha).
@@ -253,8 +256,17 @@ def main(argv):
     back = [(str(cv_omni), m_const("CVOMNI", repo)), (str(s8d), m_const("S8_DUMPS", repo)),
             (str(cfs), m_const("CFSDIR", repo)), (str(envp), m_const("ENV_PREFIX", repo)), (py, m_const("PYTHON", repo)),
             (m.P, m_const("P", repo))]
-    committed = json.loads(Path(repo, BINDING, f"config-pilot-{E}.json").read_text())
-    diffs = sorted(set(flat(blank(cfg, back))) ^ set(flat(blank(committed, []))))
+    # the production config from the same records: a fresh instance of the generator, its constants untouched
+    spec = importlib.util.spec_from_file_location("make_config_b2_prod", os.path.join(repo, BINDING, "make_config_b2.py"))
+    mp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mp)
+    proot = f"{mp.P}/eav139-b2-pilot"
+    pcode = {f"{proot}/deploy/{k[len(deploy) + 1:]}": v for k, v in code.items()}
+    prod = mp.make_cfg("pilot", E, proot, mp.protected(repo), sha(pl), pcode, mp.root_opener(repo), active, ref,
+                       sha(cv_omni), s8)
+    diffs = sorted(set(flat(blank(cfg, back))) ^ set(flat(blank(prod, []))))
+    declared = [d for d in diffs if not re.match(r"^/(protected\[\d+\]|python_version) = ", d)]
+    stale = sorted(f.name for f in Path(repo, BINDING).glob("config-*.json") if "deploy_hist" in json.loads(f.read_text()))
     # ---- the driver: the job's entry point, from the deploy copy, in-process (P8: it runs under cfg python)
     spec = importlib.util.spec_from_file_location("eavail139_b2_job_deploy", f"{deploy}/{BINDING}/eavail139_b2_job.py")
     job = importlib.util.module_from_spec(spec)
@@ -273,7 +285,8 @@ def main(argv):
                    cv_omni, "--cv-sha256", sha(cv_omni), "--out", gen / "cexact-control.json"],
                   cwd=f"{deploy}/{BINDING}")
     checks = {"driver_rc_0": rc == 0, "cexact_EQUAL": cx.get("verdict") == "EQUAL",
-              "patched_v2_equals_native_v2": first_diff is None, "control_cexact_DIFFER_rc3": control["rc"] == 3}
+              "patched_v2_equals_native_v2": first_diff is None, "control_cexact_DIFFER_rc3": control["rc"] == 3,
+              "config_equals_production_but_declared_fields": not declared}
     os.makedirs(rdir)
     (Path(rdir) / "driver-stdout.txt").write_text(buf.getvalue())
     (Path(rdir) / "config-pilot-local.json").write_text(cfgf.read_text())
@@ -293,9 +306,11 @@ def main(argv):
         "interpreter": {"python": py, "version": platform.python_version(), "numpy": numpy.__version__,
                         "uproot": uproot.__version__, "ROOT": ROOT.gROOT.GetVersion(), "O_NOATIME": os.O_NOATIME},
         "mount": {"point": mnt, "options": opts},
-        "config_vs_committed": {"committed": f"{BINDING}/config-pilot-{E}.json", "committed_sha256":
-                                sha(Path(repo, BINDING, f"config-pilot-{E}.json")),
-                                "differences_after_path_map_and_sha_blank": diffs},
+        "config_vs_production": {
+            "how": "make_cfg from a fresh make_config_b2 (production constants, cov2d's 36 paths) on the same records; "
+                   "local paths mapped back, every 64-hex string blanked; the multiset difference of leaf lines",
+            "differences": diffs, "undeclared_differences": declared,
+            "committed_configs_predating_amendment_1": stale},
         "inputs_sha256": {str(p.relative_to(R)): sha(p) for p in (lat_omni, cv_omni, gen / "omni_v2.root", mc,
                                                                     gen / "cv.npz", lat, bkg, gen / "native_v2.npz")},
         "out_sha256": {f.name: sha(f) for f in sorted(out.iterdir()) if f.is_file()},
