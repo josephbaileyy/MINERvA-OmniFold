@@ -42,7 +42,8 @@ def make_mods(**mods_state):
 
     def truth_meta(a, seed):                      # s5n_pseudo.main's truth_meta, pseudo_seed, split_key, experiment
         return {"truth": a.truth, "amplitude": a.amplitude, "no_background": False, "prior_matches_truth": False,
-                "permute_seed": None, "pseudo_seed": seed, "split_key": seed + 1000, "experiment": {"n": 1}}
+                "permute_seed": None, "pseudo_seed": seed, "split_key": int(a.pseudo_seed) + 1000,
+                "experiment": {"n": 1}}      # split_key from --pseudo-seed: a replica differs in pseudo_seed ONLY
 
     def main(argv):
         p = argparse.ArgumentParser()

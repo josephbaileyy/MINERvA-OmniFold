@@ -73,3 +73,14 @@ three wrappers' rerun-check paths pass on any non-empty subset of the manifest? 
    s5n_pseudo's test_rerun_check_needs_exactly_the_manifests_products (one missing, one extra, both), pvl's
    test_rerun_check_moved_ratio (an extra, a missing). Mutants U29-U33. ens_ll5d_b.rerun_check_dir has the
    same flaw; it is fixed in the ll5d_b launch PR (the director's ruling: its sha is in no m5-m7 side file).
+
+Mutant run at 3305e3b0 (mutants-union-b.txt, c8cd94f0): 128 mutants, 119 killed, 5 declared, 4 undeclared survivors:
+   M02 (C-IDX verdict ignored): the shifted index is now refused by C-UNION (b) as well; test_mutant_shifted_index
+       now requires the refusal to be C-IDX's own. Killed on a copy.
+   U19 ((a) verdict ignored): new test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b, the mirror of the
+       sliver move (one published bin, two fine bins: (b) holds, (a) fails). Killed on a copy.
+   U28 (pseudo_seed out of the bootstrap key): the stand-in's replica now differs in pseudo_seed ONLY (split_key
+       from --pseudo-seed). Killed on a copy.
+   M85 (ll5d_b per_run_symmetric=False): declared equivalent. The one-sided case still fails on
+       ensemble_common.check_rerun's per_run_presence_differs (ensemble_common.py:378-379), measured on a copy.
+   The run is repeated at the new head for the final record.

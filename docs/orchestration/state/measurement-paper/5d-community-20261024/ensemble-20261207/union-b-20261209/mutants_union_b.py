@@ -37,7 +37,12 @@ PY = sys.executable
 _spec = importlib.util.spec_from_file_location("mutants_wrappers", HERE.parent / "wrappers-20261208/mutants_wrappers.py")
 _old = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_old)
-OLD, DECLARED, TESTS = list(_old.M), _old.DECLARED, _old.TESTS
+OLD, TESTS = list(_old.M), _old.TESTS
+DECLARED = dict(_old.DECLARED)
+# Measured 2026-12-09 on a copy: with per_run_symmetric=False the one-sided slurm_job case still fails, on
+# check_rerun's own per_run_presence_differs (ensemble_common.py:378-379, a6dca3e9), which every caller gets.
+DECLARED[85] = ("per_run_symmetric=False: ensemble_common.check_rerun already refuses a PER_RUN key present on one "
+                "side only (per_run_presence_differs), so the A3 flag adds a record, not a verdict")
 C = "ensemble/ens_capture.py"
 S5N = "ensemble/ens_s5n_pseudo.py"
 SET_PASS = """ and not member_set["missing"]

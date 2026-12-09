@@ -581,8 +581,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   .../ensemble-20261207/pilot-20261208/lr/lr-members.json                   e0d1f7d3
 #: Power-tested before the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
 #: (.../pilot-20261208/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 192
-RECEIPT_BINDING_SHA256 = "7e601e9a26090c3e97b9b855f948851c8862f8eeaae82520c8e38cfaa5bd2f76"
+#: 192 -> 193, digest 7e601e9a -> 25cf6433 (2026-12-09, the m5-m7 re-pilot package of the director's decision (A);
+#: the director accepted this handling 2026-12-09). make_repilot.py's tables/repilot-table.json carries the pilot's
+#: table step and fence only, and pins where they came from (`from`: pilot-20261208/tables/pilot-members.json). Enumerated
+#: before the constant moved (receipt_inventory() rows with and without repilot-lr-20261209/ on the branch): one ADDED,
+#: nothing removed or repointed, OK:
+#:   ADDED   .../ensemble-20261207/pilot-20261208/tables/pilot-members.json             b44f4c93
+#: Power-tested before the bump: one flipped hex digit in that pin gives MISMATCH on that path, rc 1
+#: (.../repilot-lr-20261209/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 193
+RECEIPT_BINDING_SHA256 = "25cf6433daa369e3493cc81b1577d341c09aff86287c4d7bc0b2775f1f1f96f3"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

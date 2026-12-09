@@ -359,6 +359,8 @@ class Capture(unittest.TestCase):
             f[k] = (f[k] + 1) % int(np.prod([len(e) - 1 for e in edges]))
             return f
         self.assert_stopped(flat=bad)
+        why = json.loads(cap.stop_path(self.out / "p_g18_toy_1.npz").read_text())["why"]
+        self.assertIn("C-IDX fails", why)               # refused by C-IDX itself, not only by a later control
 
     def test_mutant_existing_side(self):
         s = cap.side_path(self.out / "p_g18_toy_1.npz")
@@ -396,6 +398,31 @@ def move_within_sliver_pair(H, ue):
     vol = ec.volume(ue)
     U = np.asarray(H, np.float64) * vol
     k = tuple(int(x) for x in np.argwhere(U[i] > 0)[0])
+    d = 0.5 * U[(i, *k)]
+    H = np.array(H, np.float64, copy=True)
+    H[(i, *k)] -= d / vol[(i, *k)]
+    H[(j, *k)] += d / vol[(j, *k)]
+    return H
+
+
+def published_pair(ue):
+    """Two union pT bins inside ONE published pT bin, on either side of one of OUR fine pT edges (the mirror of a
+    sliver pair)."""
+    m = ec.union_to_fine_pt(ue, EDGES)
+    pub = set(np.round(ec.PUB_PT, 12))
+    for i in range(len(m) - 1):
+        if m[i] != m[i + 1] and round(float(ue[0][i + 1]), 12) not in pub:
+            return i, i + 1
+    raise AssertionError("no published pair in the union grid")
+
+
+def move_within_published_pair(H, ue):
+    """Move half of one union cell's integrated content across a fine pT edge inside one published bin: the
+    published bins (C-UNION (b)) are unchanged, the fine sums (C-UNION (a)) are not."""
+    i, j = published_pair(ue)
+    vol = ec.volume(ue)
+    U = np.asarray(H, np.float64) * vol
+    k = tuple(int(x) for x in np.argwhere((U[i] > 0) & (U[j] > 0))[0])
     d = 0.5 * U[(i, *k)]
     H = np.array(H, np.float64, copy=True)
     H[(i, *k)] -= d / vol[(i, *k)]
@@ -510,6 +537,26 @@ class UnionB(unittest.TestCase):
                 with mock.patch.object(ec, "write_npz_x", tampered), self.assertRaises(ec.Refused) as cm:
                     self.run_one()
                 self.assertIn(f"C-UNION (b) fails for the {which}", str(cm.exception))
+                p = self.out / "p_g18_toy_1.npz"
+                self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
+
+    def test_a_move_across_a_fine_edge_in_the_saved_file_fails_a_not_b(self):
+        """The mirror of the sliver move: content moved between two union cells of ONE published bin but two fine
+        bins keeps C-UNION (b) and fails C-UNION (a), on the saved side file, for the result and the truth."""
+        for key, which in (("union_xsec", "result"), ("union_xtrue", "truth")):
+            with self.subTest(which=which):
+                self.out = Path(self.tmp.name) / f"pub-{which}"
+                real, seen = ec.write_npz_x, {}
+
+                def tampered(path, arrays):
+                    if key in arrays:
+                        ue = [arrays[f"union_edges_{k}"] for k in range(len(EDGES))]
+                        arrays = dict(arrays, **{key: move_within_published_pair(arrays[key], ue)})
+                        seen["ue"], seen["H"] = ue, arrays[key]
+                    return real(path, arrays)
+                with mock.patch.object(ec, "write_npz_x", tampered), self.assertRaises(ec.Refused) as cm:
+                    self.run_one()
+                self.assertIn(f"C-UNION (a) fails for the {which}", str(cm.exception))
                 p = self.out / "p_g18_toy_1.npz"
                 self.assertEqual(sorted(x.name for x in cap.side_path(p).parent.iterdir()), [cap.stop_path(p).name])
 

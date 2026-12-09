@@ -1,0 +1,31 @@
+{
+ "attempts": [],
+ "fence": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json",
+  "sha256": "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
+ },
+ "from": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json",
+  "sha256": "b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce"
+ },
+ "note": "The pilot's kinematics-table step and fence only: run_pilot.load_tables needs exactly one table entry and one fence. The m5-m7 re-pilot (decision (A), 2026-12-09) runs no member from this file.",
+ "schema": "ensemble-pilot-tables/1",
+ "table": {
+  "cmd": [
+   "{W}/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_numerics",
+   "--argv-json",
+   "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+   "--table",
+   "{TABLE}",
+   "--make-table",
+   "--out-root",
+   "{ROOT}",
+   "--producer-repo",
+   "{PROD}"
+  ],
+  "path": "table/of_inputs_5d.table.npz",
+  "producer_commit": "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+ }
+}
