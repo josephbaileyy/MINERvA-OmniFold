@@ -42,6 +42,7 @@ import ensemble_common as ec  # noqa: E402
 RECEIPTS = ("# v2f2d-receipts/1", ("kind", "class", "path", "sha256"))
 MAPPING = ("# v2f2d-mapping/1", ("path", "member", "attempt", "owner", "evidence", "mode"))
 SAVED_SCHEMA = ("# v2f2d-saved-schema/1", ("file_name", "writer", "writer_version", "arrays", "meta_keys"))
+CLASS_MANIFEST_FMT = "# ensemble-class-manifest/2"   # the first line, as ensemble_class_verify writes and requires
 CLASS_MANIFEST_2 = ("member", "reference_sha256", "done", "done_sha256", "product", "product_sha256", "side",
                     "side_sha256", "column", "column_sha256", "attempt", "rejected_attempts", "rerun_sha256")
 RECEIPT_KINDS = ("class-manifest", "class-report", "class-repeats")
@@ -153,10 +154,10 @@ def authenticate_receipts(stage: Path, receipts: Path, expect_sha256: str) -> di
 
 # ----------------------------------------------------------------------------------- (1) the class manifest, /2
 def read_class_manifest(text: str) -> list[dict]:
-    """``ensemble-class-manifest/2`` rows. ``rejected_attempts`` becomes a list (a repeated id is kept, so that
+    """``ensemble-class-manifest/2`` rows, after its format line. ``rejected_attempts`` becomes a list (a repeated id is kept, so that
     classify sees conflicting evidence); ``-`` is the empty list. The accepted attempt must be the directory of
     ``done``."""
-    rows = _table(text, None, CLASS_MANIFEST_2, "ensemble-class-manifest/2")
+    rows = _table(text, (CLASS_MANIFEST_FMT, None), CLASS_MANIFEST_2, "ensemble-class-manifest/2")
     seen = set()
     for r in rows:
         if r["member"] in seen:

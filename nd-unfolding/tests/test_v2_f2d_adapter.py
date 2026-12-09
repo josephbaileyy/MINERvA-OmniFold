@@ -66,9 +66,14 @@ class Tables(unittest.TestCase):
                 ("a blank line", receipts([]) + "\n")):
             with self.subTest(why), self.assertRaises(va.AdapterRefusal):
                 va.read_receipts(text)
+        for why, text in (("no dtype row", tsv(va.RECEIPTS[0], va.RECEIPTS[1], [])),
+                          ("two dtype rows", receipts([("dtype", "-", "-", "float64")]))):
+            with self.subTest(f"{why}: refused for the dtype count"), \
+                    self.assertRaisesRegex(va.AdapterRefusal, "not exactly one dtype row"):
+                va.read_receipts(text)
 
     def test_class_manifest(self):
-        text = tsv(None, va.CLASS_MANIFEST_2, [manifest_row("m1.npz", "A1", "R0,R1", "b" * 64),
+        text = tsv(va.CLASS_MANIFEST_FMT, va.CLASS_MANIFEST_2, [manifest_row("m1.npz", "A1", "R0,R1", "b" * 64),
                                                 manifest_row("m2.npz", "B1")])
         rows = va.read_class_manifest(text)
         self.assertEqual(rows[0]["rejected_attempts"], ["R0", "R1"])
@@ -76,7 +81,7 @@ class Tables(unittest.TestCase):
         acc, rej = va.class_attempts([rows])
         self.assertEqual(acc, {"m1.npz": "A1", "m2.npz": "B1"})
         self.assertEqual(rej, {"m1.npz": {"R0", "R1"}})
-        dup = va.read_class_manifest(tsv(None, va.CLASS_MANIFEST_2, [manifest_row("m1.npz", "A1", "R0,R0")]))
+        dup = va.read_class_manifest(tsv(va.CLASS_MANIFEST_FMT, va.CLASS_MANIFEST_2, [manifest_row("m1.npz", "A1", "R0,R0")]))
         self.assertEqual(va.class_attempts([dup])[1], {"m1.npz": ["R0", "R0"]})   # conflicting: classify's rule
         bad_done = list(manifest_row("m1.npz", "A1"))
         bad_done[2] = "A2/done"
@@ -86,9 +91,9 @@ class Tables(unittest.TestCase):
                            ("a bad rerun sha", [manifest_row("m1.npz", "A1", "-", "xyz")]),
                            ("a dotdot attempt", [manifest_row("m1.npz", "../A1")])):
             with self.subTest(why), self.assertRaises(va.AdapterRefusal):
-                va.read_class_manifest(tsv(None, va.CLASS_MANIFEST_2, rows_))
+                va.read_class_manifest(tsv(va.CLASS_MANIFEST_FMT, va.CLASS_MANIFEST_2, rows_))
         with self.assertRaises(ad.Stop):
-            va.class_attempts([rows, va.read_class_manifest(tsv(None, va.CLASS_MANIFEST_2,
+            va.class_attempts([rows, va.read_class_manifest(tsv(va.CLASS_MANIFEST_FMT, va.CLASS_MANIFEST_2,
                                                                 [manifest_row("m1.npz", "C1")]))])
 
     def test_mapping(self):
@@ -171,7 +176,7 @@ class Admission(unittest.TestCase):
             p.write_bytes(f.encode())
         rows = [manifest_row(m, f"A{i}", "R0" if i == 0 else "-") for i, m in enumerate(RESP)]
         self.cm = self.stage / "reruns" / "resp" / "manifest.tsv"
-        self.cm.write_text(tsv(None, va.CLASS_MANIFEST_2, rows))
+        self.cm.write_text(tsv(va.CLASS_MANIFEST_FMT, va.CLASS_MANIFEST_2, rows))
         self.write_receipts()
         self.map_text = tsv(va.MAPPING[0], va.MAPPING[1], mapping_rows()
                             + [("reruns/resp/manifest.tsv", "C_resp:class", "-", "C_resp", "yes", "-")])
@@ -241,6 +246,125 @@ class Admission(unittest.TestCase):
     def test_an_unmapped_fetched_file_stops(self):
         with self.assertRaises(ad.Stop):
             self.run_it(fetched=self.files + ["reruns/resp/stray.npz"])
+
+
+# ------------------------------------------------------------------ fixtures from the producer's real verifier
+_CV_DIR = (_ND.parent / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
+           / "class-verifier-20261209")
+
+
+def _verifier_tests():
+    """ens-build's own test module (#1918): its Fixture lays each member out as ensemble_data.run_member publishes
+    it, writes the ensemble-class-manifest/2 the arrays package writes, and runs the real verifier."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("cv_tests_for_adapter", _CV_DIR / "test_ensemble_class_verify.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class ProducerOutputs(unittest.TestCase):
+    """The adapter on manifests, reports and repeats from ensemble_class_verify.py itself (schema rev 3's rule:
+    tests on the producers' own outputs before binding)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cv = _verifier_tests()
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="adapter-cv-"))
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.d)
+
+    def fixture(self, sub, **kw):
+        (self.d / sub).mkdir()
+        return self.cv.Fixture(self.d / sub, **kw)
+
+    def verified(self, f, **kw):
+        r, rep = f.run(**kw)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"] and rep["C-REPEAT"]["pass"])
+        return rep
+
+    def test_the_formats_are_the_verifiers(self):
+        v = self.cv.v
+        self.assertEqual(va.CLASS_MANIFEST_2, tuple(v.MANIFEST_COLUMNS))
+        self.assertEqual(va.CLASS_MANIFEST_FMT, f"# {v.MANIFEST_SCHEMA}")
+
+    def test_a_manifest_without_its_format_line_is_refused(self):
+        f = self.fixture("nofmt", klass="laterals", n=2, kind="A")
+        text = f.manifest.read_text()
+        self.assertTrue(text.startswith(va.CLASS_MANIFEST_FMT + "\n"))
+        with self.assertRaisesRegex(va.AdapterRefusal, "first line"):
+            va.read_class_manifest(text.split("\n", 1)[1])
+        with self.assertRaisesRegex(va.AdapterRefusal, "first line"):
+            va.read_class_manifest(text.replace("manifest/2", "manifest/1", 1))
+
+    def test_a_verified_a_class_gives_the_verifiers_attempts(self):
+        f = self.fixture("a", klass="laterals", n=3, kind="A")
+        rep = self.verified(f)
+        rows = va.read_class_manifest(f.manifest.read_text())
+        accepted, rejected = va.class_attempts([rows])
+        self.assertEqual(set(accepted), set(rep["members"]))
+        for m, got in rep["members"].items():
+            self.assertEqual(accepted[m], got["attempt"])
+            self.assertEqual(next(r["rerun_sha256"] for r in rows if r["member"] == m), got["rerun_sha256"])
+        self.assertEqual(rejected, {})
+
+    def test_rejected_attempts_the_verifier_accepts_reach_classify(self):
+        f = self.fixture("r", klass="laterals", n=3, kind="A")
+        for rel, stop, verdict in (("retry/lat_E1_a1", True, None), ("retry/lat_E1_a2", False, "FAIL")):
+            where = f.root / rel
+            where.mkdir(parents=True)
+            if stop:
+                (where / "STOP.json").write_text(json.dumps({"error": "C-BIND failed"}))
+            if verdict:
+                (where / self.cv.data.DONE).write_text(json.dumps({"schema": self.cv.data.SCHEMA, "verdict": verdict,
+                                                                   "products": {}}))
+        rows = [dict(r) for r in f.rows]
+        rows[1]["rejected_attempts"] = "retry/lat_E1_a1,retry/lat_E1_a2"
+        f.write(rows=rows)
+        rep = self.verified(f)
+        accepted, rejected = va.class_attempts([va.read_class_manifest(f.manifest.read_text())])
+        self.assertEqual(rejected, {"lat_E1_b-_j-.npz": set(rep["members"]["lat_E1_b-_j-.npz"]["rejected_attempts"])})
+
+    def test_a_reproduction_b_class_carries_its_rerun_digest(self):
+        f = self.fixture("b", klass="model spread", n=3, kind="B", mode="reproduction")
+        rep = self.verified(f)
+        rows = va.read_class_manifest(f.manifest.read_text())
+        self.assertTrue(all(len(r["rerun_sha256"]) == 64 for r in rows))
+        for r in rows:
+            self.assertEqual(r["rerun_sha256"], rep["members"][r["member"]]["rerun_sha256"])
+            self.assertEqual(r["attempt"], rep["members"][r["member"]]["attempt"])
+
+    def test_the_verifiers_three_outputs_authenticate_as_receipts(self):
+        f = self.fixture("rf", klass="model spread", n=3, kind="B", mode="reference-free")
+        w = f.add_b_members(["lat_E1_b-_j-.npz"], 1, node="nid00200", task="repeat-1-nid00200", job="2000",
+                            register=False)[0]
+        rep = self.verified(f, repeats=f.write_repeats([w]))
+        self.assertEqual(len(rep["repeats"]), 1)
+        stage = self.d / "stage"
+        (stage / "reruns" / "spread").mkdir(parents=True)
+        files = {"class-manifest": f.manifest, "class-report": f.d / "report.json", "class-repeats": f.repeats}
+        rows = []
+        for kind, src in files.items():
+            rel = f"reruns/spread/{src.name}"
+            (stage / rel).write_bytes(src.read_bytes())
+            rows.append((kind, "model spread", rel, hashlib.sha256(src.read_bytes()).hexdigest()))
+        rec = self.d / "receipts.tsv"
+        rec.write_text(receipts(rows))
+        pin = hashlib.sha256(rec.read_bytes()).hexdigest()
+        got = va.authenticate_receipts(stage, rec, pin)
+        self.assertEqual(sorted(r["kind"] for r in got["rows"]), sorted(files))
+        man = next(r for r in got["rows"] if r["kind"] == "class-manifest")
+        parsed = va.read_class_manifest((stage / man["path"]).read_text())
+        self.assertTrue(all(r["rerun_sha256"] == "-" for r in parsed))
+        rp = stage / "reruns/spread/report.json"
+        rp.write_bytes(rp.read_bytes().replace(b"model spread", b"model_spread", 1))
+        with self.assertRaises(ad.Stop):
+            va.authenticate_receipts(stage, rec, pin)
 
 
 if __name__ == "__main__":
