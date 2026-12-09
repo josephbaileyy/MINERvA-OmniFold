@@ -1,0 +1,844 @@
+{
+ "cfs_dir": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged",
+ "code_sha256": {
+  "2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "nd-unfolding/s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+  "nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "commit": "6ed069ba66f9cc38341a490faf4c588f012bf850",
+ "cv_npz": {
+  "evidence": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out",
+  "mtime_ns": 1796723304000000000,
+  "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+  "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "size": 1548438020
+ },
+ "dumper": {
+  "path": "nd-unfolding/s5p_input_dumps.py",
+  "revision": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3"
+ },
+ "endpoints": [
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_BeamAngleX_0.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_BeamAngleX_0_bkg.npz"
+    ],
+    "old_bkg_sha256": "345bc0802aebfb953e7905ed6d0ce1ebc6f4bdec7d6d5d0c0529f62b79b2db7a",
+    "old_npz_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+    "outputs": [
+     "lat_BeamAngleX_0.npz",
+     "lat_BeamAngleX_0_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s2-dump-tasks.tsv:3"
+   },
+   "endpoint": "BeamAngleX_0",
+   "reference": {
+    "name": "lat_BeamAngleX_0_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleX_0_b-_j-.npz",
+    "roster_row": "BeamAngleX_0",
+    "sha256": "2e9613f9c464ddf957cc41d960dccfb6c6d28be5c45a4e3ad91535cd3fd79309",
+    "slurm_job": "58946796"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+    "sha256": "38b9fc307eabd864cd0fd663679b51fb2e6d064672410af6b3cf8b0a7e161ed5"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_BeamAngleX_0.npz",
+     "--bkg",
+     "{DUMPS}/lat_BeamAngleX_0_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_BeamAngleX_0",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_BeamAngleX_0",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:2"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_BeamAngleX_1.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_BeamAngleX_1_bkg.npz"
+    ],
+    "old_bkg_sha256": "e4e508bf7cbb8aad62f8f5d40b0e4b419a3aef0031dd27db8c5b98948121bfec",
+    "old_npz_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+    "outputs": [
+     "lat_BeamAngleX_1.npz",
+     "lat_BeamAngleX_1_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:2"
+   },
+   "endpoint": "BeamAngleX_1",
+   "reference": {
+    "name": "lat_BeamAngleX_1_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleX_1_b-_j-.npz",
+    "roster_row": "BeamAngleX_1",
+    "sha256": "a0045ee1ae10af3abb520f2a47ac38316c0d9ac87218fc2254974b30fbdf3cef",
+    "slurm_job": "58947553"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "sha256": "0e0491a624c2d64c6fa3fde271940f0cfa9acb2d08b72cdf1e21e1c15903c3f2"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_BeamAngleX_1.npz",
+     "--bkg",
+     "{DUMPS}/lat_BeamAngleX_1_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_BeamAngleX_1",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_BeamAngleX_1",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:3"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_BeamAngleY_0.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_BeamAngleY_0_bkg.npz"
+    ],
+    "old_bkg_sha256": "57cee69a7f85b8be7b378caf7578e04a51ad92a399deb6e49aa8af8dccef8e99",
+    "old_npz_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+    "outputs": [
+     "lat_BeamAngleY_0.npz",
+     "lat_BeamAngleY_0_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:3"
+   },
+   "endpoint": "BeamAngleY_0",
+   "reference": {
+    "name": "lat_BeamAngleY_0_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleY_0_b-_j-.npz",
+    "roster_row": "BeamAngleY_0",
+    "sha256": "5d6cc2707dfb982f8290c5df965d48dc26d35d6081f83a7c864beb7baf619c7a",
+    "slurm_job": "58948099"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+    "sha256": "058746fdb29aa2cc0e3db82e7be42648cd7ce43b8603e96e444111546949ecf6"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_BeamAngleY_0.npz",
+     "--bkg",
+     "{DUMPS}/lat_BeamAngleY_0_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_BeamAngleY_0",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_BeamAngleY_0",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:4"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_BeamAngleY_1.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_BeamAngleY_1_bkg.npz"
+    ],
+    "old_bkg_sha256": "cf3e5ac036fba9e2ed221a7a51086b24f87c29aaa5ac4c1e9fb6820392f6a017",
+    "old_npz_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+    "outputs": [
+     "lat_BeamAngleY_1.npz",
+     "lat_BeamAngleY_1_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:4"
+   },
+   "endpoint": "BeamAngleY_1",
+   "reference": {
+    "name": "lat_BeamAngleY_1_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleY_1_b-_j-.npz",
+    "roster_row": "BeamAngleY_1",
+    "sha256": "90e212a3b69d8e661a61c8bc1903725f314c17c132a17548a008b74ab2925398",
+    "slurm_job": "58948724"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+    "sha256": "3bca6a458336c7b4b2250ccbcdc8ca0ac26d416ac4604114f5dfffe0fece2b0e"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_BeamAngleY_1.npz",
+     "--bkg",
+     "{DUMPS}/lat_BeamAngleY_1_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_BeamAngleY_1",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_BeamAngleY_1",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:5"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_MuonResolution_0.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_MuonResolution_0_bkg.npz"
+    ],
+    "old_bkg_sha256": "26c7d205ba71b15714041c7b502d4086f0919927553017e49d2717b7c93b5138",
+    "old_npz_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+    "outputs": [
+     "lat_MuonResolution_0.npz",
+     "lat_MuonResolution_0_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:5"
+   },
+   "endpoint": "MuonResolution_0",
+   "reference": {
+    "name": "lat_MuonResolution_0_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_MuonResolution_0_b-_j-.npz",
+    "roster_row": "MuonResolution_0",
+    "sha256": "960c807c4c8910ebc2a71410e6634486cc3ecfbffb20dec6bf1f1ea51bc4418f",
+    "slurm_job": "58949411"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+    "sha256": "839ab9c51bdc69b13e340d5fdc8fd21968bfcc7a62deeb3db529d5f2fc4a6d5d"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_MuonResolution_0.npz",
+     "--bkg",
+     "{DUMPS}/lat_MuonResolution_0_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_MuonResolution_0",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_MuonResolution_0",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:6"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_MuonResolution_1.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_MuonResolution_1_bkg.npz"
+    ],
+    "old_bkg_sha256": "e7529b1df66b87c1d4d32568f2cf5cbe20223183e65bf156f3b3724d4153a584",
+    "old_npz_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+    "outputs": [
+     "lat_MuonResolution_1.npz",
+     "lat_MuonResolution_1_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:6"
+   },
+   "endpoint": "MuonResolution_1",
+   "reference": {
+    "name": "lat_MuonResolution_1_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_MuonResolution_1_b-_j-.npz",
+    "roster_row": "MuonResolution_1",
+    "sha256": "ad166a54c1d1d97aa2b8216368852faa96be19d5957e52269e18a6543df97c1f",
+    "slurm_job": "58949796"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+    "sha256": "3330800629d536a94d37d91941089620ca90af228c64f43b4ed633a97550644f"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_MuonResolution_1.npz",
+     "--bkg",
+     "{DUMPS}/lat_MuonResolution_1_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_MuonResolution_1",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_MuonResolution_1",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:7"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_0.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_0_bkg.npz"
+    ],
+    "old_bkg_sha256": "a528fe2c11e6e826354f5a59b23ba37cc0a9e31f89041b9e123c9cc0aee08e56",
+    "old_npz_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+    "outputs": [
+     "lat_Muon_Energy_MINERvA_0.npz",
+     "lat_Muon_Energy_MINERvA_0_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:7"
+   },
+   "endpoint": "Muon_Energy_MINERvA_0",
+   "reference": {
+    "name": "lat_Muon_Energy_MINERvA_0_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINERvA_0_b-_j-.npz",
+    "roster_row": "Muon_Energy_MINERvA_0",
+    "sha256": "31f12699b808dc9c5d6576bd4c38cb3fbb4d044a4ab95cc5d5a6c5a96844a0af",
+    "slurm_job": "58951068"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+    "sha256": "533037d27e0b5e38d778c935b7a44f5e30e0a1afb81870c8b063303859986bfe"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_0.npz",
+     "--bkg",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_0_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_Muon_Energy_MINERvA_0",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_Muon_Energy_MINERvA_0",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:8"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_1.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_1_bkg.npz"
+    ],
+    "old_bkg_sha256": "f88462418e1c6cc4fe063b7bd32b7afc0c41f55bed360124e47ab5c881a06a48",
+    "old_npz_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+    "outputs": [
+     "lat_Muon_Energy_MINERvA_1.npz",
+     "lat_Muon_Energy_MINERvA_1_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:8"
+   },
+   "endpoint": "Muon_Energy_MINERvA_1",
+   "reference": {
+    "name": "lat_Muon_Energy_MINERvA_1_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINERvA_1_b-_j-.npz",
+    "roster_row": "Muon_Energy_MINERvA_1",
+    "sha256": "6ce24a9d1e71a1c15d16ced1c6cc3b4bb862d46d880bec4b7107a32d72a4d4a8",
+    "slurm_job": "58951356"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+    "sha256": "90a1d7b78d6deed51499e11ae735f09438dbf3d85c4a463c18fae441b6668ab2"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_1.npz",
+     "--bkg",
+     "{DUMPS}/lat_Muon_Energy_MINERvA_1_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_Muon_Energy_MINERvA_1",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_Muon_Energy_MINERvA_1",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:9"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_Muon_Energy_MINOS_0.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_Muon_Energy_MINOS_0_bkg.npz"
+    ],
+    "old_bkg_sha256": "a2c7ac5ec4bfff29b175f72e100f123be01f4b56028427b961414638b9a99e13",
+    "old_npz_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+    "outputs": [
+     "lat_Muon_Energy_MINOS_0.npz",
+     "lat_Muon_Energy_MINOS_0_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:9"
+   },
+   "endpoint": "Muon_Energy_MINOS_0",
+   "reference": {
+    "name": "lat_Muon_Energy_MINOS_0_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINOS_0_b-_j-.npz",
+    "roster_row": "Muon_Energy_MINOS_0",
+    "sha256": "6c7587e0ce1f74a3fa25afbd67940e81f24ad670c854f84f479c31ee78c203b9",
+    "slurm_job": "58951607"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "sha256": "f105f68193cc80d125fe272588d3223e9df57cd2e9f720e0853dbd712f52a87a"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_Muon_Energy_MINOS_0.npz",
+     "--bkg",
+     "{DUMPS}/lat_Muon_Energy_MINOS_0_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_Muon_Energy_MINOS_0",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_Muon_Energy_MINOS_0",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:10"
+   }
+  },
+  {
+   "dump": {
+    "argv": [
+     "lateral",
+     "--omnifile",
+     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+     "--cv-npz",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "--mcfile",
+     "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+     "--out",
+     "{DUMPS}/lat_Muon_Energy_MINOS_1.npz",
+     "--out-bkg",
+     "{DUMPS}/lat_Muon_Energy_MINOS_1_bkg.npz"
+    ],
+    "old_bkg_sha256": "8f97859f2cda0e2bab79deb64674f2b5b7460e927cc5cea53bd28bd01b0837d0",
+    "old_npz_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+    "outputs": [
+     "lat_Muon_Energy_MINOS_1.npz",
+     "lat_Muon_Energy_MINOS_1_bkg.npz"
+    ],
+    "task_line": "docs/orchestration/state/s5p/s3-latdump-tasks.tsv:10"
+   },
+   "endpoint": "Muon_Energy_MINOS_1",
+   "reference": {
+    "name": "lat_Muon_Energy_MINOS_1_b-_j-.npz",
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINOS_1_b-_j-.npz",
+    "roster_row": "Muon_Energy_MINOS_1",
+    "sha256": "c255b855376bc0bbe2a1edc829db6224f3ce0e71eecb2b5143cea8260ec1c51b",
+    "slurm_job": "58946332"
+   },
+   "repeat": {
+    "bitwise": [
+     "product/ensemble-columns/*.npz",
+     "product/ensemble-union/*.npz"
+    ],
+    "products": [
+     "product/*.npz"
+    ],
+    "record": "run.json"
+   },
+   "source": {
+    "evidence": [
+     "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.dst",
+     "docs/orchestration/state/merged-input-hashes/p4-merged-20260718/standard.sha256",
+     "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv (/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root)"
+    ],
+    "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/active_universe_5d/standard/merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+    "sha256": "f2e67fd6c986f0a7d45eb894c1640c7d8fb48af83dbce37122d6946ae4aedfa0"
+   },
+   "unfold": {
+    "argv": [
+     "--npz",
+     "{DUMPS}/lat_Muon_Energy_MINOS_1.npz",
+     "--bkg",
+     "{DUMPS}/lat_Muon_Energy_MINOS_1_bkg.npz",
+     "--expect-npz-sha256",
+     "{NPZ_SHA}",
+     "--expect-bkg-sha256",
+     "{BKG_SHA}",
+     "--config",
+     "R",
+     "--iters",
+     "5",
+     "--construction",
+     "data",
+     "--pairs=-:-",
+     "--tag",
+     "lat_Muon_Energy_MINOS_1",
+     "--threads",
+     "32",
+     "--out",
+     "$OUT/product"
+    ],
+    "tag": "lat_Muon_Energy_MINOS_1",
+    "task_line": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv:11"
+   }
+  }
+ ],
+ "fence": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json",
+  "sha256": "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
+ },
+ "mcfile": {
+  "bytes": 5143,
+  "evidence": [
+   "nd-unfolding/s5p_input_dumps.py:202 at 6ed069ba66f9cc38341a490faf4c588f012bf850 (the same default at c1cba7bfb214a82abde5580c72c9ef3c4704e73f)",
+   "docs/orchestration/state/ensemble-inputs-inventory-20261207/INPUTS.tsv:733",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ref-c2c1/step2/stage/stage.json"
+  ],
+  "original": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "path": "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "sha256": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316"
+ },
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "roster": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+  "sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+ },
+ "schema": "ensemble-latredump-tables/1",
+ "wrapper": "nd-unfolding/ensemble/ensemble_data.py"
+}

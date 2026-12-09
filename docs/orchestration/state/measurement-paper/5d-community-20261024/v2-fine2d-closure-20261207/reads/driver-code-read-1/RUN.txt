@@ -1,0 +1,32 @@
+V2-F2D grading driver: second-family code read 1 of the seven new modules and their tests
+account: codex-school (CODEX_HOME=~/.codex-school); OpenAI Codex v0.172.0
+model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only; session id: 01a25968-c682-77d3-9e11-a82fcaa59c01
+code under read: lane/v2-f2d-driver-20261209 at 2f56f4078d08dd7f527bed35f1c91afb7278c51a (not pushed)
+started 2026-12-09T06:06:07Z (prompt.txt mtime); report written 2026-12-09T06:09:07Z; rc=0; tokens used 100,070
+verdict: REVISE (10 BLOCKERs); answered in DISPOSITIONS.md; fixes 4dd85450a and ab3cdf2fe
+
+packet in/ sha256 (in-SHA256SUMS.txt, as built; all OK on re-check):
+012e86b5a5ba2277479933b505a5a73441de609d514fc877a4f7ee9b8b015169  in/DECL-2.3-L193-245.md.txt
+b18b00a56eb6df4bcbf41f6083016476212e7bb7dd00d57a46ce2f3e0572e0d1  in/DECL-3.4-3.5-L411-740.md.txt
+2ec163771eaba22f19b5859a980d50437b84975ee48acf91152c2773f833c89b  in/DECL-4.6-L1100-1160.md.txt
+67acf51f426bf5373924ab3d774eb9965e2497267acc876c3d1c3e308af10bd9  in/DECL-6-7-L1265-1648.md.txt
+4fe49c23bca6647e1c45ec93207ee82fdd1808c7f12bd41695edf97f9630da6b  in/ensemble_common-L330-365.py.txt
+3daaa80fdf4f539ef630f77e511f74fd4df3e6e5f757829e451d7fe60938a068  in/provenance.txt
+9b56ddca0f7b1effe18727662e8769e8320d4c3ffb171f2801483574beb8f36d  in/test_v2_f2d_admit.py.txt
+1f52535f1ea8b37550b3f7b8428e4ee4f48b03acebf5b05699c0d67a62237077  in/test_v2_f2d_driver.py.txt
+1105be5c2f05441d58cdeaf9040bc81672a7aad60a24c8f29c464f818ec9c711  in/test_v2_f2d_gate.py.txt
+15956e1948905f3b9fc6b35cf9be0af681ccbfdbf3346cb2ded6f7b1409b473c  in/test_v2_f2d_sequence.py.txt
+66a03357f72582bf77b0885fadd1b9ff8ee3544939ea4098237d8ae70c4b1289  in/test_v2_f2d_side.py.txt
+c64c9bcec0fbf37e43f8e3ddf7cf73dd231348eabb149deedaeb91b2636fcff8  in/test_v2_f2d_stage.py.txt
+0a85088b25d93a5e9e0d0231e80f2465fa034c881f7800f2e02538672d556506  in/test_v2_f2d_support.py.txt
+688a33161dfcfc605cf353a0c0613b1c9f1fe55186f10b4d433dc69c957cdb03  in/v2_f2d_admit.py.txt
+8ef4d880e54d99914ecfdd57425eb869ba032aeb6c5abfc9d2d9d93fae3764ba  in/v2_f2d_driver.py.txt
+78b54f8b938912b7c8c64d76ffb7bf6acb62c5608771924559107b260d5695d4  in/v2_f2d_gate.py.txt
+81c1fe6c3116854dcedbdaba55ea2a76402137dbeee5105dedd88ffcb6128fd9  in/v2_f2d_grade.py.txt
+714d5198cc646d87f8d968e6c54092dfe65afe1c28cac513bd91cf4a269978c4  in/v2_f2d_sequence.py.txt
+4b3017ccbf1b340f81149f38e24bb224aee8f600996b2dc3caed871ff0458b6a  in/v2_f2d_side.py.txt
+e70ceff046bfd4ce7cb93226434bd96a483021ebc4ea74a1b657809fcbe425c8  in/v2_f2d_stage.py.txt
+af1f1e02f0fe38e48cef1effa57b1189de5769e3cbc6b370382c9161242e293f  in/v2_f2d_support.py.txt
+
+report.txt sha256: 4a5be6747134aa44c790d88572139fb98cde64e2df516e06051a8539d5a0d501
+prompt.txt sha256: d5ab5b1bfaf7b9c64de6c6b03257508252fb51bbad97e8daa43e80f3eece2585

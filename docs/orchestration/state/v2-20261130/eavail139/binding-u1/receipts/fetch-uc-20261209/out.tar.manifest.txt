@@ -1,0 +1,2 @@
+out.tar (not committed: the fetched small-files tar, extracted into out/ by the connect)
+800608a6f16be6b1cc6f3ce4a2f8580d56485f462e95b6b57d2203a6820a4104  out.tar

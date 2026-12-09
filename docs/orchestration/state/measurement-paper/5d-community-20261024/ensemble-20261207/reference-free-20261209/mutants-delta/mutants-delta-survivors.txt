@@ -1,0 +1,5 @@
+BASELINE-PASS BASELINE-refree: OK
+BASELINE-PASS BASELINE-code_guard: OK
+KILLED D-B3-foreign-root-ok: FAIL: test_delta_b3_a_module_from_a_nested_checkout_is_not_the_producers (__main__.ProducerRepo.test_delta_b3_a_module_from_a_nested_checkout_is_not_the_producers) FAILED (failures=1)
+KILLED D-B3-s5n-after-weak: FAIL: test_delta_a_file_added_to_the_producer_while_the_writer_runs_fails_the_run (__main__.FreeB.test_delta_a_file_added_to_the_producer_while_the_writer_runs_fails_the_run) FAILED (failures=1)
+DONE

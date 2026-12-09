@@ -1,0 +1,182 @@
+SURVIVED cov2d-window-guard.sh: same token not refused
+KILLED cov2d-window-guard.sh: malformed lock accepted
+SURVIVED cov2d-window-guard.sh: a 5-line block (r1 lock) accepted
+KILLED cov2d-window-guard.sh: another block's reserve grammar not checked
+KILLED cov2d-window-guard.sh: release_mine removes the whole lock
+KILLED cov2d-window-guard.sh: failure keeps the block
+KILLED cov2d-window-guard.sh: DROPPED not in the ledger
+KILLED cov2d-window-guard.sh: OPEN not in the ledger
+KILLED cov2d-window-guard.sh: a failed OPEN append is not fatal
+KILLED cov2d-window-guard.sh: HELD not in the ledger
+KILLED cov2d-window-guard.sh: a failed HELD append is not fatal
+KILLED cov2d-window-guard.sh: my block replaces the others at open
+KILLED cov2d-window-guard.sh: the other blocks lost at HELD
+KILLED cov2d-window-guard.sh: no PENDING: the token is usable before HELD
+KILLED cov2d-window-guard.sh: PENDING block does not name the pid
+KILLED cov2d-window-guard.sh: mutex not waited on at open
+KILLED cov2d-window-guard.sh: mutex owner file not written
+SURVIVED cov2d-window-guard.sh: reserve regex loosened
+KILLED cov2d-window-guard.sh: fence symlink allowed
+KILLED cov2d-window-guard.sh: fence with two RESULT lines allowed
+KILLED cov2d-window-guard.sh: fence CLEAR line not exact
+KILLED cov2d-window-guard.sh: fence sha not in the block
+KILLED cov2d-window-guard.sh: registry pairs not passed (stub path)
+KILLED cov2d-window-guard.sh: registry 14-day cut ignored
+KILLED cov2d-window-guard.sh: ledger-TERMINAL pairs still passed
+SURVIVED cov2d-window-guard.sh: registry reserve grammar not checked
+SURVIVED cov2d-window-guard.sh: registry duplicate id accepted
+SURVIVED cov2d-window-guard.sh: registry malformed ignored
+KILLED cov2d-window-guard.sh: a passed pair without its sacct row accepted
+KILLED cov2d-window-guard.sh: held blocks not summed
+KILLED cov2d-window-guard.sh: registry jobs not summed
+KILLED cov2d-window-guard.sh: registry reserve per job, not per token
+KILLED cov2d-window-guard.sh: ledger-TERMINAL jobs still counted at the sum
+KILLED cov2d-window-guard.sh: the sum reads only the pairs passed to the guard
+KILLED cov2d-window-guard.sh: a used token may be reused
+KILLED cov2d-window-guard.sh: token check: a ledger read error taken as 'absent'
+KILLED cov2d-window-guard.sh: sum: a registry read error ignored
+KILLED cov2d-window-guard.sh: sum: a ledger read error ignored
+KILLED cov2d-window-guard.sh: OUTFILE . / .. components accepted
+KILLED cov2d-window-guard.sh: FENCE_OUT . / .. components accepted
+KILLED cov2d-window-guard.sh: OUTFILE not re-checked before it is read
+KILLED cov2d-window-guard.sh: OUTFILE check ignores the inode
+KILLED cov2d-window-guard.sh: the last OUTFILE line reopened by name
+KILLED cov2d-window-guard.sh: signals not ignored from the HELD write
+KILLED cov2d-window-guard.sh: OUTFILE may sit in the state dir
+KILLED cov2d-window-guard.sh: OUTFILE path grammar not checked
+KILLED cov2d-window-guard.sh: a dangling-symlink OUTFILE accepted
+KILLED cov2d-window-guard.sh: WROTE set only after the PENDING write
+KILLED cov2d-window-guard.sh: COMPLETING counted as terminal
+KILLED cov2d-window-guard.sh: TERMINAL never ledgered
+KILLED cov2d-window-guard.sh: cpu floor 0
+KILLED cov2d-window-guard.sh: pscratch floor 0
+KILLED cov2d-window-guard.sh: cfs floor 0
+KILLED cov2d-window-guard.sh: gpu shortfall ignored
+KILLED cov2d-window-guard.sh: cpu compared without the sum
+KILLED cov2d-window-guard.sh: sum strict (fits at the floor refused)
+KILLED cov2d-window-guard.sh: tolerance loose enough to round
+KILLED cov2d-window-guard.sh: a shortfall does not refuse
+SURVIVED cov2d-window-guard.sh: resource line count not checked
+KILLED cov2d-window-guard.sh: mine counted twice
+KILLED cov2d-window-guard.sh: real ssh shares the control master
+KILLED cov2d-window-release.sh: fence symlink allowed
+KILLED cov2d-window-release.sh: fence sha not the block's
+SURVIVED cov2d-window-release.sh: commit reachability not checked
+SURVIVED cov2d-window-release.sh: a tree accepted as the OUT
+KILLED cov2d-window-release.sh: id or name matched as a substring
+KILLED cov2d-window-release.sh: left word boundary ignored (JobId=11 names 1)
+KILLED cov2d-window-release.sh: fence path grammar not checked
+KILLED cov2d-window-release.sh: id and name may sit on different lines
+SURVIVED cov2d-window-release.sh: repeated id in --register allowed
+KILLED cov2d-window-release.sh: registry rows lose the reserve
+KILLED cov2d-window-release.sh: REGISTER not in the ledger
+KILLED cov2d-window-release.sh: release drops every block
+KILLED cov2d-window-release.sh: release without a block allowed
+KILLED cov2d-window-release.sh: malformed lock released
+KILLED cov2d-window-release.sh: test vars honored without COV2D_TEST=1
+KILLED cov2d_ssh_gate.py: -S ignored
+KILLED cov2d_ssh_gate.py: -J allowed
+KILLED cov2d_ssh_gate.py: quoted tool names not seen
+KILLED cov2d_ssh_gate.py: any binding on the line hides the real ssh
+KILLED cov2d_ssh_gate.py: remote-command words parsed as options
+KILLED cov2d_ssh_gate.py: unsplittable words safe
+KILLED cov2d_ssh_gate.py: segments not split
+KILLED cov2d_ssh_gate.py: only the first invocation in a line checked
+KILLED cov2d_ssh_gate.py: scp not checked
+KILLED cov2d_ssh_gate.py: rsync -e not inspected
+KILLED cov2d_ssh_gate.py: quoted bindings not seen
+KILLED cov2d_ssh_gate.py: quotes not blanked (prose flagged)
+KILLED cov2d_ssh_gate.py: findings do not stop
+KILLED cov2d_overlap_set.py: end before T0 still counted
+KILLED cov2d_overlap_set.py: open items dropped
+KILLED cov2d_overlap_set.py: touching ends not counted
+KILLED cov2d_overlap_set.py: jobs not reported
+KILLED cov2d_overlap_set.py: DROPPED does not end a window
+KILLED cov2d_overlap_set.py: a job starts at its REGISTER, not its token's OPEN
+KILLED cov2d_overlap_set.py: REGISTER outside an open window accepted
+KILLED cov2d_overlap_set.py: an id under two tokens accepted
+KILLED cov2d_overlap_set.py: time order not checked
+KILLED cov2d_overlap_set.py: double open allowed
+KILLED cov2d-window-guard.sh: TERMINAL de-duplication removed
+KILLED cov2d-window-guard.sh: my PENDING block gone before HELD not refused
+KILLED cov2d-window-release.sh: already-registered id allowed
+KILLED cov2d-window-release.sh: reg_has: a registry read error taken as 'absent'
+KILLED cov2d-window-release.sh: COMMIT:PATH grammar removed (a tab in a blob path)
+KILLED cov2d-window-release.sh: the lock rewritten before the registry append (r3 order)
+KILLED cov2d_ssh_gate.py: -F /dev/null not accepted
+KILLED cov2d_ssh_gate.py: only the first -F counts
+KILLED cov2d_ssh_gate.py: any ControlPath accepted
+KILLED cov2d_ssh_gate.py: only the first ControlPath counts
+KILLED cov2d_ssh_gate.py: a none after the host makes it safe
+KILLED cov2d_ssh_gate.py: ProxyJump/ProxyCommand allowed
+KILLED cov2d_ssh_gate.py: only /usr/bin/ paths seen
+KILLED cov2d_ssh_gate.py: a backslashed tool not seen
+KILLED cov2d_ssh_gate.py: $HOME/... tool paths not seen
+KILLED cov2d_ssh_gate.py: a safe array used as a scalar passes
+KILLED cov2d_ssh_gate.py: rsync -e takes a safe array
+KILLED cov2d_ssh_gate.py: variables not tracked
+KILLED cov2d_ssh_gate.py: options after the host ignored
+KILLED cov2d_ssh_gate.py: a quoted tool path with a space not seen
+KILLED cov2d_ssh_gate.py: a binding in quoted text counted
+KILLED cov2d_ssh_gate.py: bindings to bindings not followed
+KILLED cov2d_ssh_gate.py: ( not a segment cut
+KILLED cov2d_ssh_gate.py: words after a bound variable's use ignored
+KILLED cov2d_ssh_gate.py: rsync -e: words after a bound variable ignored
+KILLED cov2d_ssh_gate.py: a binding before ; not seen
+KILLED cov2d_ssh_gate.py: q_state: $( inside double quotes is prose
+KILLED cov2d_ssh_gate.py: an -o value off the KEY grammar ignored
+KILLED cov2d-window-guard.sh: sum: a non-regular ledger/registry not refused (the r4 BLOCKER)
+KILLED cov2d-window-guard.sh: token check: a non-regular ledger/registry not refused
+KILLED cov2d-window-guard.sh: regular(): a directory counts as regular
+KILLED cov2d-window-guard.sh: TERMINAL row grammar not checked
+KILLED cov2d-window-guard.sh: OUTFILE read back by name after the inode check
+KILLED cov2d-window-guard.sh: OUTFILE not rebased on the physical directory
+KILLED cov2d-window-guard.sh: on_exit does not remove the temp OUTFILE name
+KILLED cov2d_ssh_gate.py: seg_end: no nesting depth (a cut at the first ( ))
+KILLED cov2d_ssh_gate.py: seg_end: backslash escapes not skipped
+KILLED cov2d_ssh_gate.py: segments: backslash escapes not skipped
+KILLED cov2d_ssh_gate.py: rsync: the first -e wins
+KILLED cov2d_ssh_gate.py: rsync: a value option before e in a cluster not checked
+KILLED cov2d_ssh_gate.py: rsync: --rsh= not read
+KILLED cov2d_ssh_gate.py: rsync: -e value read by a text search again
+KILLED cov2d_ssh_gate.py: scp -S program not checked
+KILLED cov2d_ssh_gate.py: rsync -e path back to TOOLP (no space in a path)
+KILLED cov2d-window-release.sh: release: registry under the mutex not checked as a regular file
+KILLED cov2d-window-guard.sh: TERMINAL check: a ledger read error taken as 'not yet' (agy R13t)
+KILLED cov2d-window-guard.sh: regular(): a symlink to a file counts as regular
+KILLED cov2d-window-guard.sh: regular(): a dangling symlink counts as absent
+KILLED cov2d-window-guard.sh: sum: registry row grammar (REGV) not applied
+KILLED cov2d-window-release.sh: release: a symlinked registry accepted
+KILLED cov2d_ssh_gate.py: nohup/env/time before a quoted tool not seen
+KILLED cov2d_ssh_gate.py: NAME= ssh read as a binding (whitespace without an opener)
+KILLED cov2d_ssh_gate.py: NAME= ssh read as a comparison
+KILLED cov2d_ssh_gate.py: a here-string read as << (options after it missed)
+KILLED cov2d_ssh_gate.py: >| cut as a pipe in seg_end
+KILLED cov2d_ssh_gate.py: -- does not end ssh's options (r4)
+KILLED cov2d_ssh_gate.py: -o keyword without digits (r4)
+KILLED cov2d_ssh_gate.py: blank(): quotes inside a $( ) not tracked
+KILLED cov2d_ssh_gate.py: the binding value read from the tool, not after the opener
+KILLED cov2d_ssh_gate.py: a quoted binding path with a space not seen
+KILLED cov2d_ssh_gate.py: ${NAME2} matched as ${NAME} (r4 prefix match)
+KILLED cov2d_ssh_gate.py: rsync --rsh "$RSH" checked as an ssh use
+KILLED cov2d_ssh_gate.py: -F /dev/null after the host makes it safe
+KILLED cov2d_ssh_gate.py: bindings to bindings: one pass only
+KILLED cov2d_ssh_gate.py: an array used as a scalar in a binding keeps its options
+KILLED cov2d_ssh_gate.py: a quoted ${A[*]} taken as the full words
+KILLED cov2d_ssh_gate.py: ${A[0]} of a string not the whole string
+KILLED cov2d_ssh_gate.py: q_state: a subshell inside $( ) not nested
+KILLED cov2d-window-guard.sh: status-only: zero reserve not exempt from the floors (R13v)
+KILLED cov2d-window-guard.sh: status-only: only cpu checked for zero (R13v cfs=0.5)
+DECLARED the real ssh line drops the registry pairs: the harness runs the stub path; the real ssh line is held by the fence on this file (its argv is read in the review) and by the first real ack's guard output (registry=... in the header)
+DECLARED mutex_drop's owner check removed: changes behavior only if the mutex is deleted and re-created while its owner holds it (a stale-mutex clear at the wrong time). A PATH shim on mv or awk could stage that (agy read of r4); this harness does not, so it is read in the review, not run
+DECLARED on_exit's 'jobs -p' fallback removed: changes behavior only for a signal between '&' and 'pid=$!' (one shell step); not reproducible without a scheduler-level race; read in the review
+DECLARED release: fence CLEAR / single RESULT checks removed: equivalent: the fence must hash to the block's fence= sha, and r4's wrapper takes that sha from the same private copy it checked for one 'RESULT: CLEAR' line, so any file with that sha passes those checks (the sha mutant is run)
+DECLARED release: the exit-5 branches (lock rewrite fails after the registry append; RELEASE append fails): need a fault between two commands under the mutex; a PATH shim on chmod/rm/mv could inject it (agy read of r4), this harness does not: read in the review, not run
+DECLARED release: signals not ignored during the writes: need a signal between two writes under the mutex; a PATH shim could send it (agy read of r4), this harness does not: read in the review, not run
+DECLARED wrapper: fence checked and hashed by name instead of one copy: differs only if the fence file changes between the check and the hash; a PATH shim on shasum could do it (agy read of r4), this harness does not: read in the review
+DECLARED wrapper: out_same's ! -L removed: equivalent: macOS stat -f %i reports a symlink's own inode (checked 2026-12-09), so a symlink at OUTFILE never matches the temp file's inode
+DECLARED wrapper: guard output written by name instead of fd 7 (local start, the stub/ssh line): fail-closed equivalent: unswapped, the name is fd 7's inode; swapped and left, out_same refuses; swapped and put back, the read through fd 8 lacks the guard's output, so no GUARD CLEAR
+DECLARED wrapper: the regular-file check before ENDED_LEDGER removed: equivalent in outcome: the token check (exit 2) and the sum (exit 3, R13m) refuse a non-regular ledger or registry on either side of it
+DECLARED wrapper: the watchdog's sleep not ended with the watchdog: changes only an orphan 'sleep 120' left for up to 120 s (no lock, ledger or exit status effect); checked by hand with pgrep after a harness run
+DECLARED gate: re.S removed from the -o grammar: only refuses more (a multi-line -o value would no longer parse): the fail-closed direction; no launcher uses one (188-file sweep unchanged)
+total 169 run, killed 159; declared 12

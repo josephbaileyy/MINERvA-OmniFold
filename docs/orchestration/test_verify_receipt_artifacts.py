@@ -382,6 +382,12 @@ PILOT_PINS = frozenset(
     for rel, digest in (("lr/lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a"),
                         ("tables/lr-members.json", "82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c"))
     for tok in PILOT_TOKENS)
+# 2026-12-09, the director's ruling on the final same-code pilot's member table (make_final_tables.py): it copies the
+# pilot's attempts, so two of the same cluster-product tokens recur, pinned at the table's bytes.
+FINAL_PINS = frozenset(
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/"
+     "final-members.json", "1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97", tok)
+    for tok in ("L-5D-PV_e_nuwro.npz", ".union.npz"))
 
 
 def _read(path):
@@ -402,20 +408,24 @@ def _findings_without(pins):
 class PinnedExemptionInventory(unittest.TestCase):
     """EXEMPT_BARE holds exactly the director's rulings: 2026-11-13's two (#1139's one envtest pin and the
     prepare receipt's 12), 2026-11-26's EVW2D product, 2026-11-28's CENTER2D input, 2026-12-08's EVW2D
-    mutation-campaign-10 fixture name (proposed with the PATHLIKE fix), and 2026-12-08's ENSEMBLE pilot rulings
-    (5 tokens x 2 files). Any other triple, or a missing one, fails here."""
+    mutation-campaign-10 fixture name (proposed with the PATHLIKE fix), 2026-12-08's ENSEMBLE pilot rulings
+    (5 tokens x 2 files) and 2026-12-09's final-pilot table (2 tokens). Any other triple, or a missing one, fails here."""
 
-    def test_exactly_twenty_six_pins(self):
-        self.assertEqual(26, len(V.EXEMPT_BARE))
+    def test_exactly_twenty_eight_pins(self):
+        self.assertEqual(28, len(V.EXEMPT_BARE))
 
     def test_the_pins_are_exactly_the_rulings(self):
-        self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS,
+        self.assertEqual({ENVTEST_PIN, EVW2D_PIN, CENTER2D_PIN, MC10_PIN} | PREPARE_PINS | PILOT_PINS | FINAL_PINS,
                          set(V.EXEMPT_BARE))
 
-    def test_the_real_corpus_counts_twenty_six_exemptions_and_no_finding(self):
+    def test_the_final_table_pins_are_needed_and_sufficient(self):
+        missing = sorted(f["artifact"].rsplit("/", 1)[-1] for f in _findings_without(FINAL_PINS))
+        self.assertEqual([".union.npz", "L-5D-PV_e_nuwro.npz"], missing)
+
+    def test_the_real_corpus_counts_twenty_eight_exemptions_and_no_finding(self):
         r = V.scan_full(root=REPO)
         self.assertEqual([], r["findings"])
-        self.assertEqual(26, r["bare_states"].get("EXEMPT"))
+        self.assertEqual(28, r["bare_states"].get("EXEMPT"))
         self.assertEqual(0, r["bare_states"].get("MISSING", 0))
 
     def test_the_self_test_reports_the_exemptions_narrow(self):

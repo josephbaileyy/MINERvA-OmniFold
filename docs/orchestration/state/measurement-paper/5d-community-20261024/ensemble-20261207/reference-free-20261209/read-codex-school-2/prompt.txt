@@ -1,0 +1,14 @@
+You are a second reader. Read only the files in the current directory. Write nothing and run nothing that writes. Report defects; do not praise.
+
+Context. A physics analysis re-runs many unfoldings ("members") through wrappers that capture per-event outputs. This change adds a REFERENCE-FREE mode for members with no saved reference product: (A) ensemble_data.py --reference-free; (B) ens_capture.py's RunMode, samecode_guard, check_inputs, census, complete, finish_run, and its call sites in the four wrappers ens_ll5d_b.py, ens_pvl_unfold.py, ens_s5n_pseudo.py, ens_s5p_nullexp.py. Helpers in ensemble_common.py. Governing text: DECLARATION-*.md and DESIGN.md.
+
+A first read (read1-report.txt) returned NOT READY. This is the ONE delta read of the fixes. fix-delta.diff is the change since that read; the full current files are included. DESIGN.md's section "After codex-school read 1" lists each finding, its fix, its test and the accepted residuals. Three items were added at a co-reviewer's request: B2a (samecode_guard must bind the validation's rerun-check JSON: --validation-rerun / --expect-validation-rerun-sha256), B2b (each wrapper main runs the guard before importing producer modules, and every loaded module must be git-tracked at its tracked blob and match the guard's pinned sha256), M7 (each wrapper main turns Refused/OSError/ValueError/TypeError/AttributeError/KeyError anywhere on its run path into a STOP line and RC_STOP). mutants-run2.txt is the mutant run of these fixes (mutants.py lists them); DESIGN.md disposes of its 2 survivors.
+
+Questions (cite file:line for every claim):
+Q1. For each finding in read1-report.txt: is it fixed in the current files? Name any that is not, or only partly.
+Q2. Does any fix open a NEW path where a member runs its writer, or ends PASS, without the checks the declaration requires (roster row, C-SAMECODE with the validation's rerun check, C-NOREF on 135, pinned inputs, C-REHASH, the done marker)? Include exception paths: anything raised outside the STOP_ERRORS catch, or a catch that turns a refusal into success.
+Q3. B2a/B2b/M7: does the code do what is stated above? In particular: can a rerun-check JSON that is pinned and PASS still bind a product other than the validation's own; can a module loaded by a wrapper escape check_module_origins (imported before it, imported lazily later, or loaded from a path outside the git tree).
+Q4. Do the tests fail on the defects they name? Are the 2 mutant survivors really equivalent or doubly guarded as DESIGN.md says?
+Q5. Anything else that would make a member's result wrong or unbound.
+
+End with exactly one line: VERDICT READY, or VERDICT NOT READY. Rank findings BLOCKER / MAJOR / MINOR.

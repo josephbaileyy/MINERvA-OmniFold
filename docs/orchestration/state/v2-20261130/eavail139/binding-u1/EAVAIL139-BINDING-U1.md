@@ -306,8 +306,11 @@ supervisor (unchanged) launches each lane as a slot frees, and a failed lane sto
 gate package is built, tested, mutated, read and reviewed before any fetched product is read:
 - **G3** on all 168 universes: `admission-2a/eavail139_2a_gates.py`'s products logic (s1_assemble's checks under the
   139.57 pins, with universe identity `band:idx` as in 2a), over lanes 0-15 together with the pilot's 7;
-- **G5 / C-ZERO-SEED:** all 80 unfolds present and checked like the 2a gate's O5 (`s5p-numerics/1`, construction
-  data, bootstrap and jitter None). Each seed vector must be bitwise equal to the seed-42 vector for the same b.
+- **G5 / C-ZERO-SEED:** all 80 unfolds present and checked as S1's G5 (`S1-DECLARATION.md` section 4:
+  `s5p-numerics/1`, construction data, B0 at the seed, refinement at seed + 3, `bootstrap_seed` b, `jitter_seed`
+  100 + b, float64 coords) under the 139.57 pins, as the 2a gate checked O5. (Corrected 2026-12-09: this line said
+  "bootstrap and jitter None", which is O5's check, not a seed row's; `admission-2b/ADMISSION-2B.md` section 1.)
+  Each seed vector must be bitwise equal to the seed-42 vector for the same b.
   The seed-42 references are U-A's Set A, already fetched and in its manifest
   (`receipts/fetch-ua-20261206/npz.manifest.txt`). They are 20 rows: lane k's `rep{k}` for k = 0-3, five b each,
   `./out/lane{k}/out/rep{k}/data_b{b}_j{100+b}.npz` with b = 5k+1 … 5k+5 (lane0/rep0 holds b 1-5, …, lane3/rep3

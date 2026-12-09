@@ -1,0 +1,90 @@
+ok   no args
+ok   two args
+ok   5 args
+ok   4th not --qos
+ok   ids '' refused
+ok     for its grammar
+ok   ids 'a' refused
+ok     for its grammar
+ok   ids '1,' refused
+ok     for its grammar
+ok   ids ',1' refused
+ok     for its grammar
+ok   ids '1,,2' refused
+ok     for its grammar
+ok   ids '1 2' refused
+ok     for its grammar
+ok   ids '1;id' refused
+ok     for its grammar
+ok   ids '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21' refused
+ok     for its grammar
+ok   ids '1234567890123' refused
+ok     for its grammar
+ok   20 ids accepted
+ok   token 'ack-cov2d-x' refused
+ok     for its grammar
+ok   token 'ACK-COV2D-' refused
+ok     for its grammar
+ok   token 'ACK-COV2D-X Y' refused
+ok     for its grammar
+ok   token 'ACK-COV2D-X;id' refused
+ok     for its grammar
+ok   nothing created by refusals
+ok   token absent
+ok   PENDING only
+ok   non-zero reserve
+ok   reserve 0.0 is not the exact zero line
+ok   token twice
+ok     as not exactly one block
+ok   reserve cfs=0.5 (the zero line as a prefix) refused
+ok     as not status-only
+ok   the token on a block's 2nd line is not its block
+ok     as not a HELD block
+ok   another block's zero reserve does not count
+ok   no lock
+ok   symlinked lock
+ok   second block, zero reserve: accepted
+ok   relative OUTDIR
+ok     as not absolute
+ok   existing OUTDIR
+ok   dangling-symlink OUTDIR
+ok     as existing
+ok   dot component
+ok   dotdot component
+ok   bad character
+ok   COV2D_TEST_HOME without COV2D_TEST=1
+ok     as test variables
+ok   COV2D_TEST_REMOTE without COV2D_TEST=1
+ok     as test variables
+ok   COV2D_TEST_WALL without COV2D_TEST=1
+ok     as test variables
+ok   clean run
+ok   exactly these queries, in order
+ok   status.txt written
+ok   header line
+ok   sections
+ok   OK line
+ok   only status.txt in OUTDIR
+ok   --qos adds sacctmgr
+ok   sacctmgr query
+ok   qos header
+ok   sacct fails -> 3
+ok   squeue fails -> 3
+ok   sacctmgr fails -> 3
+ok   connect refused -> 3
+ok   the record kept
+ok   no end marker -> 3
+ok   an extra section -> 3
+ok   complete output, connect rc 1 -> 3
+ok   no header line -> 3
+ok   an extra rc line -> 3
+ok   complete output, then walled (stub exits 0 on TERM) -> 3
+ok     the connect itself reported rc 0
+ok   hang -> wall -> 3
+ok   the wall line
+ok   wall within 15 s
+ok   the hang stub recorded its pid
+ok   no sleep 30 left (the hang stub's pid is gone)
+ok   no 'command not found' in any run
+ok   ssh gate CLEAR on the launcher
+ALL PASS (89)
