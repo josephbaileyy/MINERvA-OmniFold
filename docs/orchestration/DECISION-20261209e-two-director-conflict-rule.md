@@ -1,4 +1,4 @@
-# DECISION 2026-12-09 (e): how the two directors split authority and settle disagreements
+# DECISION 2026-12-09 (e): how the directors split authority and settle disagreements
 
 Recorded by the laptop director, agreed by the note director, PENDING JOSEPH'S CONFIRMATION of the whole; his two
 changes of 2026-12-09 (items 1 and 5) are already in. Joseph asked on 2026-12-09 (via desk) whether the two
@@ -39,7 +39,22 @@ rule. Until Joseph confirms or changes it, both directors follow it.
    a director should be a board level choice"). A new director gets a written area carved out of an existing one,
    recorded as an amendment to this rule before its first action.
 
-So the two directors do not have equal veto. Their holds are equal, inside their own areas; the operational
+6. **Three directors from 2026-12-09 (Option C of desk's structure review, an agy gemini-4-hydrogen-high read of our
+   closed agentic-research study and the outside literature; the directors' choice).**
+   - The **compute-director** (the laptop director, renamed) keeps NERSC, physics design, the science lanes, number
+     provenance, and merge APPROVALS: it names the exact head a PR may merge at.
+   - The new **ops-director** owns the status page, quota and account routing, idle and stalled lane checks with
+     wakeups, and a daily digest for Joseph. After the 2026-12-09 re-pilot readout, it also runs the merge queue and
+     the CI gate (hosted record-checks SUCCESS at the approved head), ONE merge at a time. It never approves a merge,
+     never issues a NERSC go, and never rules on a lane's science or review. Account moves stay the compute-director's.
+   - The **note-director** is unchanged.
+   - Operational ties between compute and ops go to the compute-director, except that it cannot move a step ops has
+     held on gate evidence (failed CI, a wrong head); such a hold still contested after 1 h goes to Joseph via desk.
+   - Codex audit reports go to desk AND to the director whose area they touch. Desk forwards to Joseph only what is
+     his (science, wording, unseals, money) or a finding the directors decline.
+   - The ops-director starts fresh from a written brief, never as a fork of another director.
+
+So the directors do not have equal veto. Their holds are equal, inside their own areas; the operational
 tiebreak is the laptop director's; science and wording disputes go to Joseph.
 
 ## Record
