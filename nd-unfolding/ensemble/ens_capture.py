@@ -22,24 +22,28 @@ The side file is matched to the product by VALUE: the captured ``xs`` must equal
 bit, and for a product with ``xtrue_flat`` the captured ``x_true`` must equal it bit for bit. No match, or two
 different matches, is a refusal. This is what binds a side file to its product; the order of calls is not trusted.
 
-Per product, before the side file is written:
+Per product, before the side file gets its final name:
 * C-IDX: the rows' fine index (``s5e_trace.flat_index``, histogramdd's convention) gives, cell by cell, exactly the
   unweighted counts of ``np.histogramdd`` on the same rows and edges (integers: equality, not a tolerance).
-* C-UNION (a), for the result and, where present, the truth (``ensemble_common.check_union``).
+* C-UNION (a), for the result and, where present, the truth (``ensemble_common.check_union``), on the side file AS
+  READ BACK from its partial file (C-READBACK), never on the in-memory histogram.
 * C-UNION (b), for the result and, where present, the truth, after each C-UNION (a) (ENSEMBLE §5: on EVERY side file;
   §6: on every member; the director's decision (A), 2026-12-09): ``ensemble_data.check_union_published``, a second
   code path that sums the captured rows directly into MINERvA's 14 pT bins x p∥ x the three hadronic axes, with each
   row's weight phi_f * w recomputed from the captured rows and fine cross section, never from the union histogram,
   and compares it per hadronic cell with the union histogram's projection onto the same bins (``UNION_RTOL``). A
-  delta moved between two slivers of one fine pT bin keeps C-UNION (a) and fails here. Its result goes in the run
-  record's controls (``result_union_b``, ``truth_union_b``).
-A failure writes ``STOP-<product>.json`` in the side directory, no side file, and raises ``ensemble_common.Refused``,
+  delta moved between two slivers of one fine pT bin keeps C-UNION (a) and fails here. Like (a) it runs on the
+  saved histogram and saved union edges as read back, as ``ensemble_data``'s own side file does. Its result goes in
+  the run record's controls (``result_union_b``, ``truth_union_b``).
+* C-LINK, on the side file and the product both as read back.
+Only then is the partial renamed to the side file. A failure writes ``STOP-<product>.json`` in the side directory,
+removes the partial, leaves no side file, and raises ``ensemble_common.Refused``,
 which ends the writer's job: the class is then incomplete (C-COMPLETE), reported unrepaired.
 
 The side file links to its product by ``product_identity_sha256`` (``ensemble_common.product_identity_sha256``: the
 product's non-meta arrays and its meta minus exactly PER_RUN), never by the raw file sha256, which changes with
 ``slurm_job`` (``s5p_numerics.py:203-217``; declaration rev 4, C-REPEAT and C-LINK). The raw sha256 goes in the run
-record only. C-LINK is checked at write, on the side file and the product both as read back from disk. Every side file
+record only. Every side file
 carries ``definition`` (``135`` or ``139``, declaration §0.1), which the wrapper is given and never infers.
 
 The side files go in a SUBDIRECTORY of the writer's out directory (``SIDE_DIR``), so that no glob of the writer's own
@@ -69,20 +73,38 @@ import ensemble_common as ec  # noqa: E402
 
 
 def _import_union_published():
-    """``ensemble_data.check_union_published`` (C-UNION (b)), imported with ``sys.path`` restored afterwards.
-    ``ensemble_data`` puts the wrapper checkout's ``nd-unfolding``, ``evw5d`` and ``2d-unfolding`` first on
-    ``sys.path`` when it is imported (``ensemble_data.py:33-36``); left there, they would come before the producer
-    clone's directories for the writer's own (lazy) imports, against the producer-first deploy rule
-    (``producer_first``). The modules it loads (ensemble_common, evw5d) stay loaded."""
-    saved = list(sys.path)
+    """``ensemble_data`` (for ``check_union_published``, C-UNION (b)), imported with ``sys.path`` and
+    ``sys.modules`` restored afterwards. ``ensemble_data`` puts the wrapper checkout's ``nd-unfolding``, ``evw5d`` and
+    ``2d-unfolding`` first on ``sys.path`` when it is imported (``ensemble_data.py:33-36``), and ``evw5d`` registers
+    the wrapper's ESS module as ``sys.modules["ess_capture"]`` (``evw5d.py:88``). Left there, either would serve the
+    wrapper checkout's modules to the writer's own (lazy) imports, against the producer-first deploy rule
+    (``producer_first``). So every module the import adds from the wrapper checkout is dropped from ``sys.modules``
+    again, and an entry it replaced is put back; the objects stay referenced by the returned module (the checker's
+    globals), and the standard library and numpy modules it loads stay loaded. A wrapper checkout without the pinned
+    ESS file, or with other bytes, refuses here, at import, for every command (``evw5d._load_ess``)."""
+    root = _HERE.parents[1]
+    saved_path, saved_mods = list(sys.path), dict(sys.modules)
     try:
         import ensemble_data
     finally:
-        sys.path[:] = saved
-    return ensemble_data.check_union_published
+        sys.path[:] = saved_path
+        for name, mod in list(sys.modules.items()):
+            if name in saved_mods:
+                if mod is not saved_mods[name]:
+                    sys.modules[name] = saved_mods[name]
+                continue
+            f = getattr(mod, "__file__", None)
+            if f and Path(f).resolve().is_relative_to(root):
+                del sys.modules[name]
+    return ensemble_data
 
 
-check_union_published = _import_union_published()
+_ensemble_data = _import_union_published()
+check_union_published = _ensemble_data.check_union_published
+# the files C-UNION (b) executes, recorded with the wrapper's own in code_digests
+UNION_B_FILES = {"ensemble_data.py": Path(_ensemble_data.__file__).resolve(),
+                 "evw5d.py": Path(_ensemble_data.evw.__file__).resolve(),
+                 "ess_capture.py": Path(_ensemble_data.evw.ESS_PATH).resolve()}
 
 SIDE_DIR = "ensemble-union"
 SIDE_SUFFIX = ".union.npz"
@@ -109,8 +131,10 @@ def stop_path(product: Path) -> Path:
 
 
 def code_digests(extra: dict | None = None) -> dict:
-    """sha256 of the wrapper's own files and of ensemble_common: recorded in every side file's meta."""
-    files = {"ens_capture.py": Path(__file__).resolve(), "ensemble_common.py": Path(ec.__file__).resolve()}
+    """sha256 of the wrapper's own files, of ensemble_common and of the files C-UNION (b) executes
+    (``UNION_B_FILES``): recorded in every side file's meta."""
+    files = {"ens_capture.py": Path(__file__).resolve(), "ensemble_common.py": Path(ec.__file__).resolve(),
+             **UNION_B_FILES}
     files.update(extra or {})
     return {k: hashlib.sha256(Path(p).read_bytes()).hexdigest() for k, p in files.items()}
 
@@ -239,13 +263,8 @@ class UnionCapture:
         if not controls["result_idx"]["pass"]:
             raise ec.Refused(f"{product.name}: C-IDX fails for the result rows {controls['result_idx']}")
         H, ue = ec.union_histogram(coords, w, fi, xs, edges, self.flat_index)
-        controls["result_union_a"] = ec.check_union(H, ue, xs, edges)
-        if not controls["result_union_a"]["pass"]:
-            raise ec.Refused(f"{product.name}: C-UNION (a) fails for the result {controls['result_union_a']}")
-        controls["result_union_b"] = check_union_published(H, ue, coords, w, fi, xs, edges)
-        if not controls["result_union_b"]["pass"]:
-            raise ec.Refused(f"{product.name}: C-UNION (b) fails for the result {controls['result_union_b']}")
         out_arrays["union_xsec"] = H
+        truth_rows = None
         if "xtrue_flat" in arrays:
             xt = np.asarray(arrays["xtrue_flat"], np.float64)
             if self.truth is None or not _bitwise(self.truth[5], xt):
@@ -258,13 +277,8 @@ class UnionCapture:
             if not controls["truth_idx"]["pass"]:
                 raise ec.Refused(f"{product.name}: C-IDX fails for the truth rows {controls['truth_idx']}")
             Ht, _ = ec.union_histogram(tc, tw, tfi, xt, edges, self.flat_index)
-            controls["truth_union_a"] = ec.check_union(Ht, ue, xt, edges)
-            if not controls["truth_union_a"]["pass"]:
-                raise ec.Refused(f"{product.name}: C-UNION (a) fails for the truth {controls['truth_union_a']}")
-            controls["truth_union_b"] = check_union_published(Ht, ue, tc, tw, tfi, xt, edges)
-            if not controls["truth_union_b"]["pass"]:
-                raise ec.Refused(f"{product.name}: C-UNION (b) fails for the truth {controls['truth_union_b']}")
             out_arrays["union_xtrue"] = Ht
+            truth_rows = (tc, tw, tfi, xt)
         for k, e in enumerate(ue):
             out_arrays[f"union_edges_{k}"] = np.asarray(e, np.float64)
         # Only fields that a same-seed repeat in another job reproduces (ibu-chi 12-07, C-REPEAT): no slurm_job, no
@@ -283,23 +297,45 @@ class UnionCapture:
         dest = side_path(product)
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.name + f".partial-{os.getpid()}")
-        ec.write_npz_x(tmp, out_arrays)                 # refuses an existing partial
-        if dest.exists():
-            tmp.unlink()
-            raise ec.Refused(f"{dest.name} exists already: the out directory was not new")
+        written = ec.write_npz_x(tmp, out_arrays)       # refuses an existing partial
+        try:
+            # C-READBACK: the union controls and C-LINK run on the side file as read back, before it is renamed
+            side_sha, side_back = ec.read_npz_hashed(tmp)
+            if side_sha != written:
+                raise ec.Refused(f"{dest.name}: the partial read back is not the bytes written")
+            saved_ue = [side_back[f"union_edges_{k}"] for k in range(len(ue))]
+            self._union_controls(product.name, "result", side_back["union_xsec"], saved_ue, coords, w, fi, xs, edges,
+                                 controls)
+            if truth_rows is not None:
+                tc_, tw_, tfi_, xt_ = truth_rows
+                self._union_controls(product.name, "truth", side_back["union_xtrue"], saved_ue, tc_, tw_, tfi_, xt_,
+                                     edges, controls)
+            prod_sha_again, prod_back = ec.read_npz_hashed(product)
+            if prod_sha_again != product_sha:
+                raise ec.Refused(f"{product.name}: the product changed on disk while its side file was written")
+            ec.check_product_link(json.loads(str(side_back["meta"])), prod_back)
+            controls["link"] = {"product_identity_sha256": identity, "pass": True}
+            if dest.exists():
+                raise ec.Refused(f"{dest.name} exists already: the out directory was not new")
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
         os.replace(tmp, dest)
-        # C-READBACK and C-LINK: the side file as written links to the product as it is on disk now
-        side_sha, side_back = ec.read_npz_hashed(dest)
-        prod_sha_again, prod_back = ec.read_npz_hashed(product)
-        if prod_sha_again != product_sha:
-            raise ec.Refused(f"{product.name}: the product changed on disk while its side file was written")
-        ec.check_product_link(json.loads(str(side_back["meta"])), prod_back)
-        controls["link"] = {"product_identity_sha256": identity, "pass": True}
         rec = {"product": product.name, "product_sha256": product_sha, "product_identity_sha256": identity,
                "side": dest.name, "side_sha256": side_sha, "controls": controls, "n_result_rows": int(coords.shape[0]),
                "n_truth_rows": int(tc.shape[0]) if "union_xtrue" in out_arrays else None}
         self.written.append(rec)
         return rec
+
+    @staticmethod
+    def _union_controls(name, role, union, union_edges, coords, w, fi, x, edges, controls) -> None:
+        """C-UNION (a) then (b) for one role, on the saved histogram and edges; a failure refuses."""
+        controls[f"{role}_union_a"] = ec.check_union(union, union_edges, x, edges)
+        if not controls[f"{role}_union_a"]["pass"]:
+            raise ec.Refused(f"{name}: C-UNION (a) fails for the {role} {controls[f'{role}_union_a']}")
+        controls[f"{role}_union_b"] = check_union_published(union, union_edges, coords, w, fi, x, edges)
+        if not controls[f"{role}_union_b"]["pass"]:
+            raise ec.Refused(f"{name}: C-UNION (b) fails for the {role} {controls[f'{role}_union_b']}")
 
     def _stop(self, product: Path, why: str) -> None:
         p = stop_path(product)
