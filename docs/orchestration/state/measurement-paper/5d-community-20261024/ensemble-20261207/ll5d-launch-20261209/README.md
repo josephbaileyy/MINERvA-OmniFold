@@ -155,6 +155,9 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
 
 ## Still owed
 
+- **Before the submit GO (the director, 2026-12-09, residual R8):** re-check the preflight's `SubmitLine` form and
+  the array throttle's form against the smoke's OWN sacct row (`sacct -X -n -P -j <debug job> -o` the driver's
+  `SACCT_FIELDS`) and the submit's `scontrol show job` readback, and paste that sacct row into the GO request.
 - **The plan's fields:** set after the pilot (ENSEMBLE §4), `scratch_need_kib` included (the pscratch the arrays
   write, from the pilot's measured sizes).
 - **The plan's gates:**

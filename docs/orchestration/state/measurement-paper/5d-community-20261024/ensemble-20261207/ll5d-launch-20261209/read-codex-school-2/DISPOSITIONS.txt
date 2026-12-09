@@ -90,3 +90,8 @@ Residuals for the director (none is a known way to submit or pass a gate wrongly
   R8 SubmitLine/throttle formats come from committed records of other jobs; first live check is the smoke; fails closed
   R9 untested: the SUBMITTED-before-DONE order at the failing write, the 20 s bounds, INT/HUP/EXIT
   R10 the cert's sed failure is not isolated by a test (MINOR)
+
+The director's ruling on the residuals (2026-12-09, after this read): ACCEPTED R1, R2, R3, R6, R7, R9, R10.
+R8 accepted on its condition: before the submit GO, SubmitLine and the throttle format are re-checked against the
+smoke's own sacct row, and that row goes into the GO request (README, "Still owed"). R5 accepted for #1916; the
+director relays it to ibu-chi (the combined re-pilot's connect must not carry the certleft pipeline).
