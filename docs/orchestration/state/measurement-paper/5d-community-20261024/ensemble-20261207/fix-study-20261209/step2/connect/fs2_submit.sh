@@ -1,12 +1,15 @@
 #!/bin/bash
 # Fix study step (ii), the divergence test (fix-study-20261209/FIX-STUDY-DECLARATION.md §2, §8 row (ii)): the staging and
-# the submission, on a login node, from a /dev/shm copy of itself whose path is $1 (deleted at exit). In order:
+# the submission, on a login node, from a /dev/shm copy of itself whose path is $1 (deleted at exit). $2 is M, the merge
+# commit on main that the director names (the deploy is M, not a branch pin; the director's condition (a), 2026-12-09).
+# In order:
 #   no fs2_div job queued or running; the NEW root absent;
 #   the COV2D fence: STOP if any cov2d-* job is queued or running (fail closed; this job reads no COV2D input);
 #   iris against the half-balance rule;
 #   a stat of both inputs and of RS1's pinned A0 base, whose sha256 is read O_NOATIME (system python3 -I) and must be
 #     the pin in RS1's runs-SHA256SUMS;
-#   a fresh clone into the NEW root at PIN, clean, with its blobs and the declaration's sha256;
+#   a fresh clone into the NEW root at M, clean, M an ancestor of origin/main, with its blobs and the declaration's
+#     sha256 at their pins;
 #   the queue from the probe's own tasks, at the digest computed on the laptop from the same arguments;
 #   the environment pre-check: python, lightgbm, scipy and numpy must be RS1's recorded versions (G0 (a) reads RS1's
 #     base bitwise, so a changed environment is a STOP here, at 0 node-h, not a NOT REPRODUCED after the job);
@@ -14,7 +17,7 @@
 #   one sbatch: sbatch_fs2.sh, --time=TLIMIT; scontrol's TimeLimit must read TLIMIT, or the job is cancelled at once.
 # Writes only under the NEW root (refused if it exists). RS1's root is read (O_NOATIME), never written. No set -u.
 SELF=$1
-PIN=b316464d4650b95b32b849b87489749bdab85b80
+PIN=$2
 NEW=/pscratch/sd/j/josephrb/fs2-20261209
 PRICE=0.34
 TLIMIT=00:20:00
@@ -29,6 +32,8 @@ DECL_SHA=1ac714959105b9faca4d8d9f270648f3187bd1e5603ee3e9cd7cf175d754880f
 ENV_WANT="python 3.11.14 lightgbm 4.6.0 scipy 1.16.3 numpy 1.26.4"
 bail() { rm -f -- "$SELF"; exit 9; }
 [ -n "$SELF" ] && [ -f "$SELF" ] || exit 9
+case "$PIN" in *[!0-9a-f]*|"") rm -f -- "$SELF"; exit 9 ;; esac
+[ "${#PIN}" -eq 40 ] || { rm -f -- "$SELF"; exit 9; }
 [ ! -e "$NEW" ] || bail
 [ -z "$(squeue --me -h -n "$JOB" -o %i)" ] || bail
 mkdir "$NEW" && mkdir "$NEW/logs" || bail
@@ -77,13 +82,15 @@ git -C "$NEW/deploy" -c advice.detachedHead=false checkout -q "$PIN" || { echo "
 [ "$(git -C "$NEW/deploy" rev-parse HEAD)" = "$PIN" ] || { echo "STOP: HEAD is not $PIN"; finish 9; }
 n=$(git -C "$NEW/deploy" status --porcelain --ignored | wc -l); echo "deploy at $PIN; porcelain --ignored lines: $n"
 [ "$n" -eq 0 ] || { echo "STOP: the deploy is not clean"; finish 9; }
+git -C "$NEW/deploy" merge-base --is-ancestor "$PIN" origin/main || { echo "STOP: $PIN is not on origin/main"; finish 9; }
+echo "M $PIN is on origin/main ($(git -C "$NEW/deploy" rev-parse origin/main))"
 bad=0; nb=0
 while read -r b p; do
   nb=$((nb + 1))
   [ "$(git -C "$NEW/deploy" hash-object "$p")" = "$b" ] || { echo "MISMATCH $p"; bad=$((bad + 1)); }
 done <<BLOBS
 52a29ae543d67976f8e63d2339b700ab5a5d25b5 nd-unfolding/fs_divergence_probe.py
-66c22ff182d103f2e532a101276627975104df3d nd-unfolding/fs_divergence_analyze.py
+70e28c102a4831e284883b4c4b159b0d4bdcfb7f nd-unfolding/fs_divergence_analyze.py
 d5baf234cbba929568aa44211b5e88119159af20 nd-unfolding/sbatch_fs2.sh
 8465d84f08e99ad12f2c4fb3afca2ea7efbe485b nd-unfolding/rounding_mechanism_probe.py
 fa4781edab2447793156fc92ec71aacbba2470cd nd-unfolding/s5p_numerics.py
