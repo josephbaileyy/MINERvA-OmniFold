@@ -21,6 +21,8 @@ Equivalent mutants left out, with the reason:
   read is always also an undeclared one; the check stays as defence in depth;
 - bind_source_reads' "no earlier verify" STOP: pre-flight requires an earlier verify step for each exempt input, and a
   failed verify stops the run, so a later read of an exempt input always finds its verify record;
+- make_config_b2.s8_records' single read (read b2-a1-r1): hashing the validated bytes instead of re-reading the file
+  differs only when the record is replaced between two reads, which no unit test can schedule; the code is one read;
 - C-EXACT's row count in the digest: the sorted matrix has a fixed width (7 float64 columns), so its byte length
   already encodes the row count.
 
@@ -149,6 +151,9 @@ MUTANTS = [
     ('job', 'A1_BKG_FROM_THE_CONSUME_OFF', '    if len(dumped) != 1 or sha256_nofollow(s["bkg"]) != dumped[0]:', '    if False:', 'test_m16_a_bkg_no_consume_copied_refuses'),
     ('job', 'A1_BKG_ROLE_OFF', '    if s["role"] == "bkg":\n        rec.update({"dump_bkg": dst', '    if True:\n        rec.update({"dump_bkg": dst', 'test_m16_a_bkg_consumed_as_the_npz_role_refuses'),
     ('job', 'DECLARED_INPUTS_UNREAD_OFF', '        if miss:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', '        if False:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', 'test_a_receipt_must_record_reading_every_declared_input'),
+    ('fill', 'R1_FILL_ANOTHER_ENDPOINTS_RECORD', '        if os.path.basename(rel) != f"{e}.json":', '        if False:', 'test_a_config_repointed_at_another_endpoints_record_refuses'),
+    ('fill', 'R1_FILL_CONSUME_SHAS_UNCHECKED', '        if got[3] != want or cons != {"npz": got[0], "bkg": got[1]}:', '        if got[3] != want:', 'test_a_config_whose_consume_sha_is_not_its_records_refuses'),
+    ('fill', 'R1_FILL_RECORD_UNVALIDATED', '        got = mk.s8_records(repo, os.path.dirname(rel), [e], mk.latunf_refs(repo))[e]', '        got = [{x.get("role"): x.get("sha256") for x in c["steps"] if x.get("kind") == "consume"}.get(k) for k in ("npz", "bkg")] + [rel, want]', 'test_an_embedded_record_failing_the_bind_time_cnull_refuses'),
     ('fill', 'A1_FILL_S8_SINGLE_OFF', '        if not (isinstance(rec, dict) and len(rec) == 1):', '        if not (isinstance(rec, dict) and len(rec) >= 1):', 'test_a_config_naming_two_s8_records_refuses'),
     ('fill', 'A1_FILL_S8_SHA_OFF', ' or sha256(os.path.join(repo, rel)) != want:', ':', 'test_an_s8_record_not_at_its_pinned_sha_refuses'),
     ('fill', 'A1_FILL_S8_NOT_PINNED', ' + s8_files(bdir, configs)', ' + ([] if s8_files(bdir, configs) else [])', 'test_the_s8_record_is_in_files_sha'),

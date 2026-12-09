@@ -199,6 +199,17 @@ def s8_files(bdir, configs):
         (rel, want), = rec.items()
         if os.path.isabs(rel) or ".." in rel.split("/") or sha256(os.path.join(repo, rel)) != want:
             sys.exit(f"REFUSED: {n}'s section 8 record {rel} is not at its pinned sha {want}")
+        # read b2-a1-r1 (MAJOR): the fill validates the record it embeds, as the builder did: the config's own
+        # endpoint's record, passing the bind-time C-NULL, at the pinned sha, with the consume shas it gives
+        c = json.load(open(os.path.join(bdir, n)))
+        e = c.get("endpoint")
+        if os.path.basename(rel) != f"{e}.json":
+            sys.exit(f"REFUSED: {n}'s section 8 record {rel} is not endpoint {e}'s")
+        import make_config_b2 as mk
+        got = mk.s8_records(repo, os.path.dirname(rel), [e], mk.latunf_refs(repo))[e]
+        cons = {x.get("role"): x.get("sha256") for x in c["steps"] if x.get("kind") == "consume"}
+        if got[3] != want or cons != {"npz": got[0], "bkg": got[1]}:
+            sys.exit(f"REFUSED: {n}: its consume shas {cons} or record pin {want} are not section 8's record {rel}")
         rows[rel] = want
     return sorted(rows.items())
 

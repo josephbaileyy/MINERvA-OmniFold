@@ -112,6 +112,20 @@ def related(p, q):
     return p == q or p.startswith(q.rstrip("/") + "/") or q.startswith(p.rstrip("/") + "/")
 
 
+def latunf_refs(repo):
+    """the C-NULL references: each endpoint's --expect-npz-sha256 in s3-latunfold-tasks.tsv"""
+    ref = {}
+    for line in open(os.path.join(repo, LATUNF)):
+        if line.startswith("#"):
+            continue
+        f = line.rstrip("\n").split("\t")
+        name = f[0].removeprefix("latunf_")
+        if name in ref:
+            sys.exit(f"REFUSED: endpoint {name} appears twice in s3-latunfold-tasks.tsv")
+        ref[name] = f[f.index("--expect-npz-sha256") + 1]
+    return ref
+
+
 def records(repo):
     active = {}
     for line in open(os.path.join(repo, ACTIVE)):
@@ -122,15 +136,7 @@ def records(repo):
         if m.group(1) in active:
             sys.exit(f"REFUSED: endpoint {m.group(1)} appears twice in SHA256SUMS.active.src")
         active[m.group(1)] = (name, sha)
-    ref = {}
-    for line in open(os.path.join(repo, LATUNF)):
-        if line.startswith("#"):
-            continue
-        f = line.rstrip("\n").split("\t")
-        name = f[0].removeprefix("latunf_")
-        if name in ref:
-            sys.exit(f"REFUSED: endpoint {name} appears twice in s3-latunfold-tasks.tsv")
-        ref[name] = f[f.index("--expect-npz-sha256") + 1]
+    ref = latunf_refs(repo)
     if sorted(active) != sorted(ENDPOINTS) or sorted(ref) != sorted(ENDPOINTS):
         sys.exit(f"REFUSED: endpoint sets differ: active {sorted(active)} ref {sorted(ref)}")
     o1 = re.search(r'OMNI_SHA = "([0-9a-f]{64})"', open(os.path.join(repo, STEP0)).read()).group(1)
@@ -156,8 +162,10 @@ def s8_records(repo, rel_dir, eps, ref):
         if not (os.path.isfile(os.path.join(repo, rel)) and not os.path.islink(os.path.join(repo, rel))
                 and tracked(repo, rel)):
             sys.exit(f"REFUSED: section 8's record {rel} is not a tracked regular file in {repo}")
+        with open(os.path.join(repo, rel), "rb") as f:          # read b2-a1-r1: ONE read, validated and pinned
+            raw = f.read()
         try:
-            r = json.load(open(os.path.join(repo, rel)))
+            r = json.loads(raw)
         except ValueError:
             sys.exit(f"REFUSED: {rel} is not JSON")
         names = [f"lat_{e}.npz", f"lat_{e}_bkg.npz"]
@@ -177,7 +185,7 @@ def s8_records(repo, rel_dir, eps, ref):
         if flags != {"--out": f"{S8_DUMPS}/{names[0]}", "--out-bkg": f"{S8_DUMPS}/{names[1]}"} or \
                 sum(x in ("--out", "--out-bkg") for x in cmd) != 2:
             sys.exit(f"REFUSED: {rel}: the dumper's --out/--out-bkg {flags} are not {S8_DUMPS}/{names}")
-        got[e] = (outs[names[0]], outs[names[1]], rel, sha256(os.path.join(repo, rel)))
+        got[e] = (outs[names[0]], outs[names[1]], rel, hashlib.sha256(raw).hexdigest())
     return got
 
 

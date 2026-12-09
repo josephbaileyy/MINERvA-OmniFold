@@ -47,6 +47,11 @@ class Rig:
         for f in fill.FIXED + ["eavail139_b2_connect.template.sh", "make_config_b2.py"]:
             shutil.copy2(HERE / f, self.bdir / f)
         b2_fixture.write_configs(WT, str(self.repo), str(self.bdir))      # AMENDMENT 1's configs (module docstring)
+        # the fill validates each embedded section 8 record (read b2-a1-r1): it needs the latunf pins and tracked records
+        lu = self.repo / mk.LATUNF
+        lu.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(WT) / mk.LATUNF, lu)
+        subprocess.run(["git", "-C", str(self.repo), "add", "--", S8REL], check=True)
 
     def pilot_fetch(self, name="pilot-fetch", jid=JID, elapsed=1500, maxrss="100G", step_jid=None, pf_job=None,
                     start_job=None, env_sha=ENV_SHA, drop=None):
@@ -240,6 +245,34 @@ class TestAmendment1(Case):
                     v = [k for k, w in enumerate(c["steps"]) if w.get("kind") == "verify" and w.get("src") == x]
                     self.assertTrue(v and v[0] < i[s["name"]], (n, s["name"]))
                     self.assertTrue(s.get("receipt"), (n, s["name"]))
+
+    def test_a_config_repointed_at_another_endpoints_record_refuses(self):
+        """read b2-a1-r1 MAJOR: the fill validated only a record's name and digest"""
+        r = self.rig()
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text())
+        rel = f"{S8REL}/BeamAngleY_0.json"
+        c["records"]["s8"] = {rel: hashlib.sha256((r.repo / rel).read_bytes()).hexdigest()}
+        p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "is not endpoint BeamAngleX_1's")
+
+    def test_a_config_whose_consume_sha_is_not_its_records_refuses(self):
+        r = self.rig()
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text())
+        [x for x in c["steps"] if x.get("kind") == "consume" and x["role"] == "bkg"][0]["sha256"] = "0" * 64
+        p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "are not section 8's record")
+
+    def test_an_embedded_record_failing_the_bind_time_cnull_refuses(self):
+        r = self.rig()
+        q = r.repo / S8REL / "BeamAngleX_1.json"
+        rec = json.loads(q.read_text()); rec["test_ii"]["equal"] = False
+        q.write_text(json.dumps(rec)); subprocess.run(["git", "-C", str(r.repo), "add", "--", str(q)], check=True)
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text()); c["records"]["s8"] = {f"{S8REL}/BeamAngleX_1.json": hashlib.sha256(q.read_bytes()).hexdigest()}
+        p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "BIND-TIME C-NULL fails")
 
     def test_a_config_naming_two_s8_records_refuses(self):
         r = self.rig()
