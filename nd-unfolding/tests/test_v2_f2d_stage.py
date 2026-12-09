@@ -1,0 +1,176 @@
+"""Tests for v2_f2d_stage.py: the layout and control 1 (a), on a synthetic INPUTS table and stage."""
+from __future__ import annotations
+
+import hashlib
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+_ND = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_ND))
+import v2_f2d_stage as st  # noqa: E402,I001
+import v2_f2d_grade as g  # noqa: E402
+
+ROLES = {"BAND": 2, "HELDOUT-TOY": 2}
+
+
+class Stage(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.repo, self.stage = root / "repo", root / "stage"
+        (self.repo / "docs" / "s1").mkdir(parents=True)
+        (self.stage / "saved").mkdir(parents=True)
+        self.rows = []
+        for i, (role, where) in enumerate([("BAND", "repo"), ("BAND", "hpss"), ("HELDOUT-TOY", "hpss"),
+                                           ("HELDOUT-TOY", "hpss"), ("NOT-USED", "hpss")]):
+            name = f"f{i}.npz"
+            data = f"bytes of {name}".encode()
+            if where == "repo":
+                (self.repo / "docs" / "s1" / name).write_bytes(data)
+                loc = f"repo:docs/s1/{name}"
+            else:
+                if role != "NOT-USED":
+                    (self.stage / "saved" / name).write_bytes(data)
+                loc = f"hpss:/home/x/t.tar#{name}"
+            self.rows.append({"role": role, "file_name": name, "sha256": hashlib.sha256(data).hexdigest(),
+                              "bytes": str(len(data)), "location": loc})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self):
+        return st.control_1a(self.rows, self.repo, self.stage, ROLES)
+
+    def test_pass(self):
+        out, paths = self.check()
+        self.assertTrue(out["pass"])
+        self.assertEqual((out["files"], out["repo"], out["staged"]), (4, 1, 3))
+        self.assertEqual(paths["f0.npz"], self.repo / "docs" / "s1" / "f0.npz")
+        self.assertEqual(paths["f2.npz"], self.stage / "saved" / "f2.npz")
+        self.assertNotIn("f4.npz", paths)
+
+    def test_reads_tsv_through_read_inputs(self):
+        head = "role\tfile_name\tsha256\tbytes\tlocation"
+        text = "\n".join([head] + ["\t".join(r[k] for k in head.split("\t")) for r in self.rows]) + "\n"
+        self.assertEqual(g.read_inputs(text), self.rows)
+
+    def refuses(self):
+        with self.assertRaises(g.Refusal):
+            self.check()
+
+    def test_changed_byte(self):
+        (self.stage / "saved" / "f2.npz").write_bytes(b"bytes of f2.npy")
+        self.refuses()
+
+    def test_changed_repo_byte(self):
+        (self.repo / "docs" / "s1" / "f0.npz").write_bytes(b"other")
+        self.refuses()
+
+    def test_missing_staged(self):
+        (self.stage / "saved" / "f3.npz").unlink()
+        self.refuses()
+
+    def test_missing_repo_file(self):
+        (self.repo / "docs" / "s1" / "f0.npz").unlink()
+        self.refuses()
+
+    def test_unlisted_staged_file(self):
+        (self.stage / "saved" / "extra.npz").write_bytes(b"x")
+        self.refuses()
+
+    def test_not_used_file_staged_is_unlisted(self):
+        (self.stage / "saved" / "f4.npz").write_bytes(b"bytes of f4.npz")
+        self.refuses()
+
+    def test_repo_file_also_staged(self):
+        (self.stage / "saved" / "f0.npz").write_bytes(b"bytes of f0.npz")
+        self.refuses()
+
+    def test_symlink_and_subdirectory(self):
+        os.symlink(self.stage / "saved" / "f2.npz", self.stage / "saved" / "link.npz")
+        self.refuses()
+        (self.stage / "saved" / "link.npz").unlink()
+        (self.stage / "saved" / "sub").mkdir()
+        self.refuses()
+
+    def test_staged_file_replaced_by_symlink(self):
+        p = self.stage / "saved" / "f2.npz"
+        data = p.read_bytes()
+        real = Path(self.tmp.name) / "elsewhere.npz"
+        real.write_bytes(data)
+        p.unlink()
+        os.symlink(real, p)                    # same bytes, but not a staged regular file
+        self.refuses()
+
+    def test_repo_location_rules(self):
+        """Each location below names a file that exists with the right bytes, so only the path rule refuses it."""
+        data = (self.repo / "docs" / "s1" / "f0.npz").read_bytes()
+        outside = Path(self.tmp.name) / "f0.npz"
+        outside.write_bytes(data)
+        (self.repo / "docs" / "s1" / "other.npz").write_bytes(data)
+        for loc in (f"repo:{outside}", "repo:docs/../../f0.npz", "repo:docs/s1/other.npz"):
+            self.rows[0]["location"] = loc
+            self.refuses()
+
+    def test_repo_symlink(self):
+        p = self.repo / "docs" / "s1" / "f0.npz"
+        data = p.read_bytes()
+        real = Path(self.tmp.name) / "f0-real.npz"
+        real.write_bytes(data)
+        p.unlink()
+        os.symlink(real, p)
+        self.refuses()
+
+    def test_role_counts(self):
+        self.rows[2]["role"] = "BAND"
+        self.refuses()
+
+    def test_saved_may_not_be_a_symlink(self):
+        real = Path(self.tmp.name) / "real-saved"
+        (self.stage / "saved").rename(real)
+        os.symlink(real, self.stage / "saved")
+        self.refuses()
+
+    def test_not_used_rows_are_ignored(self):
+        """A NOT-USED row's file, even in the repo, is not an input: it is neither required nor counted as unlisted."""
+        data = b"not used"
+        (self.repo / "docs" / "s1" / "nu.npz").write_bytes(data)
+        self.rows.append({"role": "NOT-USED", "file_name": "nu.npz", "sha256": hashlib.sha256(data).hexdigest(),
+                          "bytes": str(len(data)), "location": "repo:docs/s1/nu.npz"})
+        out, paths = self.check()
+        self.assertTrue(out["pass"])
+        self.assertNotIn("nu.npz", paths)
+
+    def test_saved_must_be_a_directory(self):
+        for e in (self.stage / "saved").iterdir():
+            e.unlink()
+        (self.stage / "saved").rmdir()
+        self.refuses()
+
+
+INPUTS = (_ND.parent / "docs" / "orchestration" / "state" / "measurement-paper" / "5d-community-20261024"
+          / "v2-fine2d-closure-20261207" / "INPUTS.tsv")
+
+
+class RealInputs(unittest.TestCase):
+    """The layout on the committed INPUTS.tsv: every repo-located used row resolves to a tracked file with its sha256
+    and bytes; the rest (to be staged) are the 1,917 tape rows, with unique names."""
+
+    def test_repo_rows_resolve_and_tape_rows_count(self):
+        rows = st.used_rows(g.read_inputs(INPUTS.read_text()))
+        repo_rows = [r for r in rows if r["location"].startswith(st.REPO_PREFIX)]
+        tape = [r for r in rows if not r["location"].startswith(st.REPO_PREFIX)]
+        self.assertEqual((len(rows), len(repo_rows), len(tape)), (2130, 213, 1917))
+        self.assertTrue(all(r["location"].startswith("hpss:") for r in tape))
+        self.assertEqual(len({r["file_name"] for r in rows}), len(rows))
+        for r in repo_rows:
+            p = st.repo_path(r, _ND.parent)
+            self.assertTrue(p.is_file() and not p.is_symlink(), r["file_name"])
+            self.assertEqual(st.sha256_file(p), (r["sha256"], int(r["bytes"])), r["file_name"])
+
+
+if __name__ == "__main__":
+    unittest.main()
