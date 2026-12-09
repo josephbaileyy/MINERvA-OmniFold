@@ -28,6 +28,8 @@ Equivalent mutants left out, with the reason:
   scan before it refuses a namespace related to a protected path first; P4 stays as defence in depth;
 - consume's record from fstat(fo) rather than lstat(dst) (R1_M2_RECORD_FROM_PATH, retired with read b2-a1-r2): the
   final-name check just before it requires the path's ino, dev, size, mtime and ctime to equal the fd's;
+- the code-and-env scan after P6 (R1_B1_CODE_KEY_UNCHECKED, R1_B1_ENV_UNSCANNED, retired with read b2-a1-r2): the
+  whole-config scan right after P5 covers every code key and env value, so that later check was removed;
 - pilot_par's after-paths line (R1_FILL_PILOT_END_RECORD_AFTER_UNCHECKED, retired with read b2-a1-r2): read b2-a1-r2
   replaced that line with the whole-row after == before comparison, and R2_FILL_PILOT_ROWS_UNCOMPARED drops it;
 - path_forms' collapse of repeated slashes: for a path that exists, realpath already normalizes a leading '//'; the
@@ -184,8 +186,6 @@ MUTANTS = [
     ('make', 'A1_MK_OUT_FLAGS_OFF', '        if flags != {"--out": f"{S8_DUMPS}/{names[0]}", "--out-bkg": f"{S8_DUMPS}/{names[1]}"} or \\', '        if False or \\', 'test_the_dumper_wrote_into_s8_dumps'),
     ('make', 'A1_MK_OUT_COUNT_OFF', '                sum(x in ("--out", "--out-bkg") for x in cmd) != 2:', '                False:', 'test_the_dumper_wrote_into_s8_dumps'),
     # read b2-a1-r1: B1 (every path-bearing string, before any read) and B2 (exempt reads bound to an earlier verify)
-    ('job', 'R1_B1_CODE_KEY_UNCHECKED', '    if bad:                                                    # B1 (read b2-a1-r1): refused before any code is read', '    if False:', 'test_b1_a_protected_code_key_is_refused_before_it_is_read'),
-    ('job', 'R1_B1_ENV_UNSCANNED', 'bad = protected_hits(cfg, list(cfg["code"]) + list(strings_in(cfg.get("env", {}))))', 'bad = protected_hits(cfg, list(cfg["code"]))', 'test_b1_a_protected_env_value_refuses'),
     ('job', 'R1_B1_EQ_AND_COLON_FORMS_OFF', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))', 'parts = {w}', 'test_b1_protected_operands_in_any_spelling_refuse'),
     ('job', 'R1_B1_SUBSTRING_RULE_OFF', ' for q in prot) or embeds(w, prot) or \\\n', ' for q in prot) or \\\n', 'test_b1_a_protected_path_inside_a_word_refuses'),
     ('job', 'R1_COV2D_END_SNAPSHOT_OFF', '        if changed:\n            code = COV2D', '        if False:\n            code = COV2D', 'test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop'),

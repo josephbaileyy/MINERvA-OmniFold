@@ -1417,6 +1417,7 @@ class TestConsumeAndBkgIdentity(unittest.TestCase):
             job.sha256_ident = orig
         self.assertIn("no longer names the copy", str(e.exception))
         self.assertEqual(produced, {})
+        self.assertTrue(os.path.lexists(r.lat()), "the stranger at the final name was unlinked")
         self.assertNotEqual(os.lstat(r.lat()).st_ino, ino[0])     # the stranger is left in place
         self.assertEqual(log[-1]["partial"], "left in place (not provably ours)")
 
@@ -1552,7 +1553,9 @@ class TestReadA1R2(unittest.TestCase):
         finally:
             job.lstat_row, job.run_step = orig_row, orig_step
         self.assertEqual(rc, job.COV2D, out)
-        rec = json.loads((r.ns / "out" / "protected-end.json").read_text())
+        pe = r.ns / "out" / "protected-end.json"
+        self.assertTrue(pe.is_file(), f"no end record: {out}")
+        rec = json.loads(pe.read_text())
         self.assertEqual([c[0] for c in rec["changed"]], [str(r.prot)])
         self.assertIn("lstat_error", rec["after"][0])
         self.assertTrue((r.ns / "out" / "steps.json").is_file())
@@ -1576,8 +1579,9 @@ class TestReadA1R2(unittest.TestCase):
         finally:
             job.lstat_row, job.run_step = orig_row, orig_step
         self.assertEqual(rc, job.COV2D, out)
-        self.assertEqual(json.loads((r.ns / "out" / "protected-end.json").read_text())["changed"],
-                         [[str(r.prot), ["atime_ns"]]])
+        pe = r.ns / "out" / "protected-end.json"
+        self.assertTrue(pe.is_file(), f"no end record: {out}")
+        self.assertEqual(json.loads(pe.read_text())["changed"], [[str(r.prot), ["atime_ns"]]])
 
     def test_r2_a_file_written_while_it_is_hashed_stops(self):
         r = Rig()

@@ -243,10 +243,6 @@ def preflight(cfg, env, host):
         listed = [x for x in listed if x]
     if listed != cfg["protected"]:
         raise Refused(PREFLIGHT, "P6 the protected-list file does not name exactly the configured paths")
-    bad = protected_hits(cfg, list(cfg["code"]) + list(strings_in(cfg.get("env", {}))))
-    if bad:                                                    # B1 (read b2-a1-r1): refused before any code is read
-        raise Refused(PREFLIGHT, f"P3 code or env {bad} related to a protected path (or a path glob); binding 2 "
-                                 f"reads none")
     for p, want in sorted(cfg["code"].items()):
         canonical(p, "code file")
         st = os.lstat(p)
