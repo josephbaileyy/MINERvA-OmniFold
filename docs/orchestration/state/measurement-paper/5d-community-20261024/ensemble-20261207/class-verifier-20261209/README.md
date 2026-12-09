@@ -72,3 +72,14 @@ The tests build each member's out dir with the data wrapper's own `publish_verdi
 done marker) and `ensemble_common`'s writers (`write_npz_x`, `make_column`, `column_meta`,
 `product_identity_sha256`). So the fixture format is the writer's, not a copy of it. Each failure test re-publishes a
 self-consistent member with exactly one property wrong, and it asserts the reason as well as the exit code.
+
+## Tests and mutants
+
+`test_ensemble_class_verify.py`: 31 tests. `mutants_class_verify.py` defines 32 mutants, each removing or weakening
+one check.
+- **Run 1** at `80de797d` (`mutants-class-verify.txt`): 30 of 32 killed. V7 (SHA256SUMS not compared with the done
+  marker) and V28 (the manifest's line endings not checked) survived.
+- **Two tests added** at `ffa87360`: `test_sha256sums_listing_another_set_than_the_done_marker` and
+  `test_a_manifest_without_its_final_newline`.
+- **Run 2** at `ffa87360` (`mutants-class-verify-run2.txt`, one job, nice 19): 32 of 32 killed. V7 and V28 are now
+  killed by those two tests.
