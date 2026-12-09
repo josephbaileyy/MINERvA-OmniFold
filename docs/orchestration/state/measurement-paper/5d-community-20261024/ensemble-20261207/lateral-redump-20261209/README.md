@@ -162,6 +162,13 @@ files. Its C-NULL *requires* the new signal npz to equal the latunf pin, where �
 separate packages, each with its own GO.
 <!-- absence-ok: the run state of a peer's scheduled package, stated so the director can order the two GOs -->
 
+**Order and hold (the director, 2026-12-09).** §8 runs first. Binding 2 is asked to consume §8's dumps by sha instead
+of re-dumping. The 20 dump files `PW/dump/dumps/lat_<E>{,_bkg}.npz` STAY on scratch after this package's fetch, until
+eav139 binding 2's production fetch is committed and eav139 sends a recorded ack. No step of this package deletes them.
+Any later purge of `PW` must check for that ack first, by its commit. NERSC's own scratch purge is the one exposure:
+eav139's fetch must land within the scratch retention window.
+<!-- absence-ok: a statement about this package's own steps, not a claim that a result does not exist -->
+
 ## Commit-gate rulings needed
 
 - `verify_hash_bindings.py`'s receipt-binding inventory goes 192 → 203: the roster and the ten references that
