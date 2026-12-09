@@ -412,8 +412,6 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     try:
         ua_man, a1 = strict_manifest(g2a.record("manifest").read_text()), g2a.a1_sha()
-        if ua_man[0] != g2a.fetch_manifest():
-            raise Refused("U-A's manifest parses differently under the strict reader")
         man, lanes = plan(a.receipt, a1)
         ok = backgrounds(a.fetch, man, a.ua_fetch, ua_man, a1, lanes)
         ok &= g2a.products_gate(a.ua_fetch, ua_man[0], a1)

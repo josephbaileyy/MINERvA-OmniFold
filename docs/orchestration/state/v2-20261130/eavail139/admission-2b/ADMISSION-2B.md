@@ -123,14 +123,14 @@ refuses on it.
 
 ## 6. Review evidence
 
-- `test_eavail139_2b_gates.py`: 51 tests. `TestRecords` (6) reads committed records: the pins, the 24 lane plans
+- `test_eavail139_2b_gates.py`: 52 tests. `TestRecords` (6) reads committed records: the pins, the 24 lane plans
   against the task tables and EXPECT, U-A's manifest rows for the references and backgrounds, and that every U-A and
   U-C background step is one tool pin on one omnifile and A1. `TestCommitted` (3) exercises the committed-receipt
-  rule in a temporary git repository, including an assume-unchanged edit. `TestSynthetic` (37) builds a synthetic
+  rule in a temporary git repository, including an assume-unchanged edit. `TestSynthetic` (38) builds a synthetic
   U-C fetch, receipt and U-A fetch from the real committed configs and checks that each rule refuses what it should.
   `TestReadout` (5) does the same for the readout. `test_uc_receipt.py`: 8 tests on synthetic OUT directories,
   including that its manifest parses under the gate's strict reader. Receipt: `receipts/local-<date>/test_run.txt`.
-- `mutants_2b_gates.py`: 86 mutants (62 of the gate, 10 of the readout, 14 of the receipt builder) in a temporary
+- `mutants_2b_gates.py`: 84 mutants (60 of the gate, 10 of the readout, 14 of the receipt builder) in a temporary
   copy, baseline first, each against its own tests. A kill is a named test failing; a loader error is BROKEN, not
   killed. Receipt: `receipts/local-<date>/mutants.txt`.
 - One second-family read (codex-school, gpt-6.2-sol): `reads/r1/`, REVISE with 0 BLOCKERs, 3 MAJOR and 3 MINOR, all

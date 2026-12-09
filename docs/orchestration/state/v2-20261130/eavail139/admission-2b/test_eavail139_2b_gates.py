@@ -516,6 +516,18 @@ class TestSynthetic(unittest.TestCase):
                              ({"schema": "s5p-universe/1"}, "schema s5p-universe/1")):
             self.stops(lambda w, s, o=over: s == "arrays" and w.meta_over.update({rel: o}), f"FAIL {name}: {name}: {needle}")
 
+    def test_g5_a_negative_or_nonfinite_seed_product_or_reference_fails(self):
+        rel = LANES[23]["products"][9]                # seed 54, b 20
+        y = ((np.arange(N) % 97) + 1) / 7.0
+        y[3] = -1.0
+        out = self.stops(lambda w, s: s == "arrays" and w.x_over.update({rel: y}), f"FAIL {Path(rel).name}: negative entries")
+        self.assertIn("FAIL zero_seed_s54_b20", out)
+        z = y.copy()
+        z[3] = np.nan
+        ref = g.ua_ref(2)[1]
+        self.stops(lambda w, s: s == "arrays" and w.x_over.update({ref: z}),
+                   "FAIL seed42_ref_data_b2_j102.npz: non-finite entries")
+
     def test_g5_a_seed_product_naming_another_lanes_background_fails(self):
         rel = LANES[22]["products"][0]
         def m(w, s):

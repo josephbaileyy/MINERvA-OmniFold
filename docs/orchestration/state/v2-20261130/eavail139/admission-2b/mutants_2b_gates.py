@@ -5,7 +5,9 @@ The copy holds both scripts, their tests, the 2a gate they import, the nd-unfold
 U-C schedule tool and every record they read, at their repository paths; the live tree is never edited. The
 unmutated copy must pass first (the baseline). Each mutant is one anchored replacement in one file that must occur
 exactly once. A kill is a named test failing; a loader error is BROKEN and counts against the run, as does an
-anchor that is not unique. Usage: mutants_2b_gates.py [NAME ...] (default all; an unknown name exits 2). Prints one
+anchor that is not unique. Left out as equivalent (read r1 and the 2a397b84 run): a fine-only C-ZERO-SEED
+verdict (byte-equal float64 arrays project to equal cells); committed() returning the working copy instead of the
+HEAD blob (it returns only after the two are byte-equal). Usage: mutants_2b_gates.py [NAME ...] (default all; an unknown name exits 2). Prints one
 line per mutant and exits 1 if any survives or none ran.
 """
 from __future__ import annotations
@@ -111,7 +113,6 @@ MUTANTS = {
     "RCPT_NAME_LOOSE": (U, "receipts/fetch-uc-\\d{8}\")", "receipts/fetch-u.-\\d{8}\")"),
     # read r1 fixes, and the entries whose anchors moved with them
     "COMMITTED_NO_BYTES": (G, "    if p.read_bytes() != blob.stdout:\n", "    if False:\n"),
-    "COMMITTED_READS_WORKTREE": (G, "    return blob.stdout.decode()\n", "    return p.read_text()\n"),
     "COMMITTED_NOT_IN_HEAD_OK": (G, '    if blob.returncode:\n        raise Refused(f"{rel} is not in HEAD")\n', ""),
     "NO_STEPS_SHA": (G, "        if recorded.get(ab) != man[0][rel]:\n", "        if False:\n"),
     "STEPS_RC_ANY": (G, '        if s.get("rc") != 0:\n', '        if False:\n'),
@@ -119,7 +120,6 @@ MUTANTS = {
     "STEPS_OUTPUTS_ANY": (G, '        if sorted(s.get("outputs") or {}) != sorted(lp["outputs"][s["step"]]):\n', "        if False:\n"),
     "MANIFEST_NO_HEADER": (G, "    if not lines or lines[0] != HEADER:\n", "    if not lines:\n"),
     "MANIFEST_NO_SIZE": (G, "    if p.stat().st_size != man[1][rel]:\n", "    if False:\n"),
-    "UA_MANIFEST_UNCHECKED": (G, '        if ua_man[0] != g2a.fetch_manifest():\n', "        if False:\n"),
     "BKG_NO_UC": (G, '    paths.update({("uc", lp["k"]): opened(uc_fetch, lp["bkg"], man) for lp in lanes})\n', ""),
     "UNIVERSE_LANE0_BKG": (G, '                with pins(a1, man[0][lp["bkg"]]):\n', '                with pins(a1, man[0][lanes[0]["bkg"]]):\n'),
     "UNIVERSE_NO_IDENTITY": (G, '            why = (g2a.identity_and_references(p, band, idx, lp["bank"], lp["det"]) or stored(p)\n',

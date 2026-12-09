@@ -14,17 +14,18 @@ M2 MAJOR  the receipt check merges every rerun entry's outputs (producer identit
           FIXED: lane_receipt() requires steps.json's rerun entries to be exactly the config's two steps, in order,
           each with rc 0 and exactly its declared outputs; strict_manifest() requires U-A's header line and returns
           the byte counts; opened() checks each product's size after its sha. U-A's manifest goes through the same
-          parser and must equal the 2a gate's reading. Tests:
+          strict parser. Tests:
           test_merged_renamed_or_widened_steps_json_entries_are_refused,
           test_a_manifest_without_u_as_header_or_with_a_false_byte_count_is_refused,
           test_the_header_is_u_as_and_the_receipt_builders. Mutants STEPS_MERGED_OK, STEPS_OUTPUTS_ANY,
-          MANIFEST_NO_HEADER, MANIFEST_NO_SIZE, UA_MANIFEST_UNCHECKED.
+          MANIFEST_NO_HEADER, MANIFEST_NO_SIZE.
 M3 MAJOR  committed() trusts git diff, which assume-unchanged can blind
           FIXED: committed() returns the HEAD blob (git cat-file blob HEAD:path) and refuses unless the working copy
           is a regular file with exactly those bytes; a path in the index but not in HEAD refuses. Every receipt read
           (rc.txt, the manifest, steps.json, sacct) parses that blob. Test:
           test_an_assume_unchanged_edit_is_refused_and_head_is_what_is_read (it first shows git diff --quiet passes).
-          Mutants COMMITTED_NO_BYTES, COMMITTED_READS_WORKTREE, COMMITTED_NOT_IN_HEAD_OK.
+          Mutants COMMITTED_NO_BYTES, COMMITTED_NOT_IN_HEAD_OK (returning the working copy instead of the
+          blob is equivalent once the bytes are equal, and is not in the set).
 m1 MINOR  the receipt builder discards fetch evidence: the connect writes OUT/end_utc.txt; a directory symlink is
           skipped; a big log or a rename collision refuses a fetch
           FIXED, and worse than ranked: the connect writes start_utc.txt and end_utc.txt into OUT on EVERY fetch
@@ -48,7 +49,10 @@ m3 MINOR  NO_TASK_COUNT survives a seed-table shortening; ZERO_FINE_ONLY is equi
           FIXED: test_a_short_seed_table_is_refused; main() catches SystemExit as REFUSED with the final STOP
           (test_a_missing_h2_definition_is_refused_not_a_traceback, mutant H2_TRACEBACK). ZERO_FINE_ONLY removed as
           an equivalent mutant and stated (ADMISSION-2B.md section 3). The full mutant run is at the fixed head
-          (receipts/local-20261209/).
+          (receipts/local-20261209/). That run, at 2a397b84, also found SEED_NO_FINITE surviving (no test put a
+          non-finite value in a G5 product): test_g5_a_negative_or_nonfinite_seed_product_or_reference_fails added;
+          and two equivalent mutants (COMMITTED_READS_WORKTREE; UA_MANIFEST_UNCHECKED, whose check could never
+          differ from the strict parser's own refusals, so the check was removed).
 
 Verified by the reader and not changed: the 175-universe and 80-seed rosters; G5's fields; the section 9 correction;
 pins() restore; the 20 reference paths and k = (b-1)//5; the background comparison; the U-A receipt formats the
