@@ -101,8 +101,19 @@ if [ "${#OWN[@]}" -eq 1 ]; then
   ACKF=${EAV139_COV2D_ACK_FILE-}
   [ -n "$ACKF" ] && [ -f "$ACKF" ] && [ ! -L "$ACKF" ] \
       || refuse 3 "EAV139_COV2D_ACK_FILE (cov2d's ack text, a regular file) is required to exempt the P pair"
-  grep -qwF -- "$ACK" "$ACKF" || refuse 3 "the ack file does not name the ack id $ACK"
-  grep -qwF -- "${OWN[0]}" "$ACKF" || refuse 3 "the ack file does not carry the pair ${OWN[0]}"
+  # the ack id and the pair as WHOLE fields (the director, 2026-12-08): grep -qwF took "A1" inside "A1-old" and a pair
+  # inside "PAIR.x", failing open (found by eav139's defratio read r1, MAJOR 4)
+  msg=$(python3 -I -B -c '
+import re, sys
+# fields are split at whitespace and at the punctuation an ack text puts around a token (, ; = ( ) quotes < >), so
+# "token=ID," and "exempt=PAIR" give ID and PAIR; any other character stays in its field, so "ID-old", "old/ID/new",
+# "PAIR.x" and "1PAIR" differ. A field matches exactly, or with ONE final "." or ":" dropped ("ID:", "PAIR."), never
+# more ("ID..." does not match). (U-C token read r1: "/" as a delimiter and rstrip both failed open.)
+fields = [f for f in re.split(r"[\s,;=()\x22\x27<>]+", open(sys.argv[1]).read()) if f]
+tok = set(fields) | {f[:-1] for f in fields if f[-1] in ".:"}
+miss = [t for t in sys.argv[2:] if t not in tok]
+sys.exit("the ack file does not carry, as whole fields: %s" % " ".join(miss) if miss else 0)' "$ACKF" "$ACK" "${OWN[0]}" 2>&1) \
+      || refuse 3 "${msg:-the ack field check failed}"
   ACKF_SHA=$(shasum -a 256 "$ACKF") || refuse 3 "the ack file's sha256"
   ACKF_SHA=${ACKF_SHA%% *}
   echo "P pair ${OWN[0]}: the log's single eav139_b3p row, and in the ack file ($ACKF_SHA)"
@@ -222,10 +233,26 @@ sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "
   ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '
-import sys
-logged = {l.split()[0] for l in open(sys.argv[2]).read().splitlines() if l.strip()}
-bad = [r for r in (l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip())
-       if len(r) >= 2 and r[1].startswith("eav139_") and r[0].split(".")[0] not in logged]
+import re, sys
+# the log pairs (id, name) exactly, and the id is compared as sacct prints it, suffix kept (the director, 2026-12-08):
+# the id-only match let a logged id under another eav139_ name, or "ID.anything", pass (eav139 defratio read r1,
+# MAJOR 4). Every row has three fields; a row whose name starts "eav139_" (padding stripped) must be well-formed;
+# other lanes\x27 rows may carry any id, name or State ("CANCELLED by 1001", defratio read r3 MAJOR 1;
+# "other_eav139_notes", U-C token read r1). Log lines are "id limit name", split at any whitespace.
+ID, NM = re.compile(r"[0-9]+(_[0-9]+)?"), re.compile(r"[A-Za-z0-9_.-]+")
+logged = set()
+for l in open(sys.argv[2]).read().splitlines():
+    if l.strip():
+        f = l.split()
+        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):
+            sys.exit("a submission-log line is not \x27id limit name\x27: %r" % l)
+        logged.add((f[0], f[2]))
+rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+own = lambda r: r[1].strip().startswith("eav139_")      # our names; "other_eav139_notes" is another lane\x27s
+odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]
+if odd:
+    sys.exit("sacct rows not JobID|JobName|State: %s" % odd[:3])
+bad = [r for r in rows if own(r) and (r[0], r[1]) not in logged]
 sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" "$LOG" > "$OUT/fence.txt" 2>&1 \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"

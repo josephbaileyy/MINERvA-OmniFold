@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Mutants of INCIDENT 2's fix (the path lists on stdin with proven delivery; TRANSPORT reported apart), each run
-against the test module that must kill it.
+"""Mutants of INCIDENT 2's fix (the path lists on stdin with proven delivery; TRANSPORT reported apart) and of the
+token fix (the director, 2026-12-08: the ack id and the P pair as whole fields; the sacct fence pairing (id, name), the
+id as sacct prints it), each run against the test module that must kill it.
 
 A connect-script mutant changes the template and the filled U-C connect alike (the same anchor, exactly once in
 each), since the harness runs the filled connect and a test holds the two equal. Each mutant is committed on a
@@ -37,7 +38,37 @@ CHECKED_LINE = ("  " + TWO_LINES + "[ \"$(tail -n 1 \"$OUT/canonical.txt\")\" = 
                 "\"$OUT/canonical-list.txt\")\" ] \\\n")
 SEND = '  ssh_live "$HOST" "${RB[*]} $(printf %q "$3")" < "$2" > "$4" 2> "$5"; rc=$?'
 
+SPLIT = r'''fields = [f for f in re.split(r"[\s,;=()\x22\x27<>]+", open(sys.argv[1]).read()) if f]'''
+TOK = 'tok = set(fields) | {f[:-1] for f in fields if f[-1] in ".:"}'
+OWN = 'own = lambda r: r[1].strip().startswith("eav139_")'
+ODD = 'odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]'
+LOGCHK = "        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):"
+
 MUTANTS = {
+    # the token fix
+    "ACK_SUBSTRING": (CONNECT, "miss = [t for t in sys.argv[2:] if t not in tok]", "miss = [t for t in sys.argv[2:] if t not in open(sys.argv[1]).read()]", T_UC),
+    "ACK_WHITESPACE_ONLY": (CONNECT, SPLIT, 'fields = open(sys.argv[1]).read().split()', T_UC),
+    "ACK_NO_PERIOD_STRIP": (CONNECT, TOK, 'tok = set(fields)', T_UC),
+    # U-C token read r1: "/" as a delimiter, rstrip of any number, and a kept colon
+    "ACK_SLASH_DELIM": (CONNECT, SPLIT, SPLIT.replace("<>]+", "<>/]+"), T_UC),
+    "ACK_RSTRIP_ALL": (CONNECT, TOK, 'tok = set(fields) | {f.rstrip(".:") for f in fields}', T_UC),
+    "ACK_COLON_KEPT": (CONNECT, TOK, TOK.replace('in ".:"', 'in "."'), T_UC),
+    "ACK_QUOTES_KEPT": (CONNECT, SPLIT, SPLIT.replace(r"()\x22\x27<>", "()"), T_UC),
+    "FENCE_ID_ONLY": (CONNECT, '(r[0], r[1]) not in logged', 'r[0] not in {i for i, _ in logged}', T_UC),
+    "FENCE_NAME_ONLY": (CONNECT, '(r[0], r[1]) not in logged', 'r[1] not in {n for _, n in logged}', T_UC),
+    "LOG_ID_LOOSE": (CONNECT, LOGCHK, LOGCHK.replace("not ID.fullmatch(f[0]) or ", ""), T_UC),
+    "LOG_NAME_LOOSE": (CONNECT, LOGCHK, LOGCHK.replace(" or not NM.fullmatch(f[2])", ""), T_UC),
+    "LOG_COUNT_LOOSE": (CONNECT, LOGCHK, LOGCHK.replace("len(f) != 3", "len(f) < 3"), T_UC),
+    "FETCH_SKIPS_ACK": (CONNECT, 'if [ "${#OWN[@]}" -eq 1 ]; then\n  p_pair_logged\n  ACKF=',
+                        'if [ "${#OWN[@]}" -eq 1 ] && [ "$MODE" = submit ]; then\n  p_pair_logged\n  ACKF=', T_UC),
+    "FENCE_ID_ALLOWS_SUFFIX": (CONNECT, 'ID, NM = re.compile(r"[0-9]+(_[0-9]+)?")', 'ID, NM = re.compile(r"[0-9]+(_[0-9]+)?(\\.[A-Za-z0-9]+)?")', T_UC),
+    "FENCE_ALL_ROWS_STRICT": (CONNECT, ODD, "odd = [r for r in rows if len(r) != 3 or not ID.fullmatch(r[0]) or not NM.fullmatch(r[1]) or not NM.fullmatch(r[2])]", T_UC),
+    "FENCE_EAV_ROWS_LOOSE": (CONNECT, ODD, "odd = [r for r in rows if len(r) != 3]", T_UC),
+    "FENCE_FIELD_COUNT_OFF": (CONNECT, ODD, ODD.replace("len(r) != 3 or ", ""), T_UC),
+    "FENCE_LOG_LOOSE": (CONNECT, LOGCHK, "        if len(f) != 3:", T_UC),
+    "FENCE_OWN_SUBSTRING": (CONNECT, OWN, 'own = lambda r: "eav139" in r[1]', T_UC),
+    "FENCE_OWN_UNSTRIPPED": (CONNECT, OWN, 'own = lambda r: r[1].startswith("eav139_")', T_UC),
+    "FENCE_LOG_SINGLE_SPACE": (CONNECT, "        f = l.split()\n", '        f = l.split(" ")\n', T_UC),
     # condition 1: RECEIVED must be the bytes sent, so a truncated or altered stdin refuses
     "RECEIVED_UNCHECKED": (CONNECT, '  [ "$(head -n 1 "$4")" = "RECEIVED $n ${h%% *}" ] \\\n', "  true \\\n", T_UC),
     "RECEIVED_COUNT_ONLY": (CONNECT, '"RECEIVED $n ${h%% *}" ]', '"RECEIVED $n $(head -n 1 "$4" | cut -d" " -f3)" ]',
