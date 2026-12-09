@@ -327,5 +327,49 @@ class Differential(unittest.TestCase):
                                    "the pins pair equal", "a symlinked product"})
 
 
+
+DELTA_FILES = ("nd-unfolding/tests/test_ens_ll5d_b.py", "nd-unfolding/ensemble/ens_ll5d_b.py",
+               "nd-unfolding/ensemble/ens_capture.py", "nd-unfolding/ensemble/ensemble_common.py")
+
+
+def delta_rows(text: str) -> tuple[str, dict]:
+    """DELTA.md's M and its table: {file: (sha256 at A3, sha256 at M)}. Fails on a missing M, a malformed or
+    repeated row, or a file set other than DELTA_FILES."""
+    import re
+    ms = re.findall(r"^M = `([0-9a-f]{40})`", text, re.M)
+    assert len(ms) == 1, f"DELTA.md names M {len(ms)} times"
+    rows = re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \| `([0-9a-f]{64})` \|$", text, re.M)
+    out = {f: (a, m) for f, a, m in rows}
+    assert len(out) == len(rows) and tuple(sorted(out)) == tuple(sorted(DELTA_FILES)), rows
+    return ms[0], out
+
+
+def git_bytes(rev: str, rel: str) -> bytes:
+    r = subprocess.run(["git", "-C", str(REPO), "show", f"{rev}:{rel}"], capture_output=True)
+    if r.returncode:
+        raise AssertionError(f"git show {rev}:{rel} failed (rc {r.returncode}); this test never skips")
+    return r.stdout
+
+
+class Delta(unittest.TestCase):
+    """DELTA.md's table re-measured: each file's sha256 at A3 (from af09d830a's objects), at M (from M's objects), and
+    in this checkout, which must equal M's (the deploy runs M's bytes)."""
+
+    def test_the_table_is_the_bytes(self):
+        import hashlib
+        m, rows = delta_rows((HERE / "DELTA.md").read_text())
+        for f, (at_a3, at_m) in rows.items():
+            self.assertEqual(hashlib.sha256(git_bytes(A3, f)).hexdigest(), at_a3, f)
+            self.assertEqual(hashlib.sha256(git_bytes(m, f)).hexdigest(), at_m, f)
+            self.assertEqual(hashlib.sha256((REPO / f).read_bytes()).hexdigest(), at_m, f"{f}: the checkout is not M's")
+
+    def test_the_parser_refuses_a_short_or_repeated_table(self):
+        text = (HERE / "DELTA.md").read_text()
+        row = next(ln for ln in text.splitlines() if ln.startswith("| `nd-unfolding/ensemble/ens_capture.py`"))
+        for bad in (text.replace(row + "\n", ""), text.replace(row, row + "\n" + row), text.replace("M = `", "M: `")):
+            with self.assertRaises(AssertionError):
+                delta_rows(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

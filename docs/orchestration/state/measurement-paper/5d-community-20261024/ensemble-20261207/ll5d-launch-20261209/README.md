@@ -26,7 +26,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
 | `launcher-vs-repilot.diff` | the committed whole-file diff of `connect_repilot.sh` against `connect_ll5d.sh` (script pins normalized) |
-| `a3-comparator/` | A3's comparator (af09d830a) against HEAD's: AST closure, committed `expected/*.diff`, a differential matrix (5 tests), and `mutants_a3.py`, `mutants-a3.txt` |
+| `a3-comparator/` | A3's comparator (af09d830a) against HEAD's: AST closure, committed `expected/*.diff`, a differential matrix, `DELTA.md` (the four files' sha256 at A3 and at M `8cb1cc15`, re-measured by `test_a3_comparator.Delta`; 7 tests), and `mutants_a3.py`, `mutants-a3.txt` |
 | `read-codex-school-1/` | the codex-school read of the drivers, committed unread, and `DISPOSITIONS.txt` |
 | `read-codex-school-2/` | the delta read (B1, B2, M4, M5; the last read), committed unread, and `DISPOSITIONS.txt` with the residuals |
 
@@ -168,4 +168,4 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
   UNBOUND and refuses. It will read the rerun set's committed launch records.
   <!-- absence-ok: owed work of this package (an unwritten verifier of this lane's own gate), not a claim about a result -->
 
-- **ens-build's ENS_DRY_RUN wrapper change**, which must merge before any debug pass runs.
+- ~~ens-build's ENS_DRY_RUN wrapper change~~: merged (#1917, `6b35a257`), and in this branch.
