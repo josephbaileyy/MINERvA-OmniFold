@@ -232,11 +232,11 @@ class Differential(unittest.TestCase):
         return path
 
     def case(self, n, saved=None, remade=None, verdict="PASS", tamper=None, extra_member=False, man_sha=None,
-             missing=False, extra=False, pins=None, symlink=False):
+             missing=False, extra=False, pins=None, symlink=False, tamper_saved=None):
         d = self.root / f"c{n}"
         saved = {"pins_sha256": self.OLD} if saved is None else saved
         remade = {"pins_sha256": self.NEW} if remade is None else remade
-        s = self.product(d / "saved" / "ll5d_x.npz", saved)
+        s = self.product(d / "saved" / "ll5d_x.npz", saved, tamper=tamper_saved)
         self.product(d / "remade" / "ll5d_x.npz", remade, tamper=tamper, extra_member=extra_member)
         rows = [f"ll5d_x.npz\t{man_sha or self.head.ec.sha256_file(s)}"]
         if missing:
@@ -284,6 +284,8 @@ class Differential(unittest.TestCase):
                                     "remade": {"pins_sha256": self.NEW, "note": "b"}}, True),
             "a bit flip": ({"tamper": flip}, True),
             "another dtype": ({"tamper": lambda x: x.astype(np.float32)}, True),
+            "another dtype, equal values": ({"tamper_saved": lambda x: x.astype(np.float32).astype(x.dtype),
+                                             "tamper": lambda x: x.astype(np.float32)}, True),
             "an extra member": ({"extra_member": True}, True),
             "the saved digest is not the manifest's": ({"man_sha": "f" * 64}, True),
             "the pins pair not two sha256s": ({"pins": ("x", self.NEW)}, True),
