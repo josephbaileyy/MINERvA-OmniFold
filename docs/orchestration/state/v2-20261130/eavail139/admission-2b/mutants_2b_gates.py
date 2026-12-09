@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutants of eavail139_2b_gates.py and uc_readout.py, each run against test_eavail139_2b_gates.py in a temporary copy.
+"""Mutants of eavail139_2b_gates.py, uc_readout.py and uc_receipt.py, each run against its tests in a temporary copy.
 
 The copy holds both scripts, their tests, the 2a gate they import, the nd-unfolding modules and H2 definition, the
 U-C schedule tool and every record they read, at their repository paths; the live tree is never edited. The
@@ -20,15 +20,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[5]
 REL = HERE.relative_to(REPO)
-GATE, READOUT, TEST = "eavail139_2b_gates.py", "uc_readout.py", "test_eavail139_2b_gates"
+GATE, READOUT, RECEIPT = "eavail139_2b_gates.py", "uc_readout.py", "uc_receipt.py"
+TESTS = {GATE: "test_eavail139_2b_gates", READOUT: "test_eavail139_2b_gates", RECEIPT: "test_uc_receipt"}
 A2 = "docs/orchestration/state/v2-20261130/eavail139/admission-2a/eavail139_2a_gates.py"
 BU = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
 COPY = ["nd-unfolding/s1_assemble.py", "nd-unfolding/s1_controls.py", "nd-unfolding/s5p_stage1_inspect.py",
         "nd-unfolding/pv-ladder/readouts/h2_definition.json", A2, f"{BU}/uc_schedule.py",
         *(f"{BU}/receipts/fetch-ua-20261206/out/lane{k}/out/steps.json" for k in range(8)),
-        f"{REL}/{GATE}", f"{REL}/{READOUT}", f"{REL}/{TEST}.py"]
+        *(f"{REL}/{f}" for f in (GATE, READOUT, RECEIPT)), *(f"{REL}/{t}.py" for t in sorted(set(TESTS.values())))]
 
-G, R = GATE, READOUT
+G, R, U = GATE, READOUT, RECEIPT
 MUTANTS = {
     # the committed-receipt rule
     "COMMITTED_NO_TRACK": (G, '                      capture_output=True).returncode:\n        raise Refused(f"{rel} is not tracked")',
@@ -110,6 +111,20 @@ MUTANTS = {
     "RO_NAME_ANY": (R, ' or rows[0][1] != NAME:', ":"),
     "RO_UNCOMMITTED_OK": (R, '    rows = sacct_rows(g.committed(f"{receipt}/sacct-job.txt"))\n',
                           '    rows = sacct_rows(g.REPO / receipt / "sacct-job.txt")\n'),
+    # the receipt builder
+    "RCPT_RC_SEARCH": (U, '    m = re.fullmatch(r"rc=(\\d+)", rc)\n', '    m = re.search(r"rc=(\\d+)", rc)\n'),
+    "RCPT_RC_ZERO": (U, '    (dest / "rc.txt").write_text(m.group(1) + "\\n")\n', '    (dest / "rc.txt").write_text("0\\n")\n'),
+    "RCPT_SYMLINK_OK": (U, "        if p.is_symlink() or not p.is_file():\n", "        if not p.is_file() and not p.is_symlink():\n"),
+    "RCPT_NO_ATIME": (U, '        if "atime" in str(rel).lower():\n', "        if False:\n"),
+    "RCPT_NO_SIZE_CAP": (U, "        if p.stat().st_size > MAX_BYTES:\n", "        if False:\n"),
+    "RCPT_NO_COLLISION": (U, "        if name in written or name in (", "        if False and name in ("),
+    "RCPT_NO_RENAME": (U, 'RENAME = (".err", ".log", ".out")', "RENAME = ()"),
+    "RCPT_COPY_NPZ": (U, "            products.append((rel, p))\n            continue\n", "            products.append((rel, p))\n"),
+    "RCPT_NO_PRODUCT_OK": (U, "    if not products:\n", "    if False:\n"),
+    "RCPT_SIZE_WRONG": (U, '{sha256(p)}  {p.stat().st_size}  ./{rel}', '{sha256(p)}  0  ./{rel}'),
+    "RCPT_EXISTS_OK": (U, "        if dest.exists() or dest.is_symlink():\n", "        if False:\n"),
+    "RCPT_NO_CLEANUP": (U, "            shutil.rmtree(tmp, ignore_errors=True)   # gone already after the rename\n", "            pass\n"),
+    "RCPT_NAME_LOOSE": (U, "receipts/fetch-uc-\\d{8}\")", "receipts/fetch-u.-\\d{8}\")"),
 }
 
 
@@ -119,9 +134,9 @@ def records() -> list[str]:
     return sorted({rel for rel, _ in g.RECORDS.values()} | {rel for rel, _ in g.g2a.RECORDS.values()})
 
 
-def run_tests(root: Path) -> tuple[int, str]:
+def run_tests(root: Path, tests: list[str]) -> tuple[int, str]:
     env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
-    p = subprocess.run([sys.executable, "-B", "-m", "unittest", "-f", TEST], cwd=root / REL,
+    p = subprocess.run([sys.executable, "-B", "-m", "unittest", "-f", *tests], cwd=root / REL,
                        capture_output=True, text=True, timeout=1200, env=env)
     first = next((l for l in p.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))), "")
     return p.returncode, first
@@ -138,8 +153,8 @@ def main(argv: list[str]) -> int:
         for rel in COPY + records():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(REPO / rel, root / rel)
-        clean = {f: (root / REL / f).read_text() for f in (GATE, READOUT)}
-        rc, first = run_tests(root)
+        clean = {f: (root / REL / f).read_text() for f in TESTS}
+        rc, first = run_tests(root, sorted(set(TESTS.values())))
         print(f"BASELINE rc={rc} {first}", flush=True)
         if rc != 0:
             return 1
@@ -153,7 +168,7 @@ def main(argv: list[str]) -> int:
                 continue
             (root / REL / f).write_text(clean[f].replace(old, new))
             try:
-                rc, first = run_tests(root)
+                rc, first = run_tests(root, [TESTS[f]])
             finally:
                 (root / REL / f).write_text(clean[f])
             state = ("KILLED" if first and "_FailedTest" not in first else "BROKEN") if rc != 0 else "SURVIVED"

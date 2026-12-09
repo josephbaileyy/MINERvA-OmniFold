@@ -41,7 +41,10 @@ BANK = "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_v2"
 DET = "/pscratch/sd/j/josephrb/eav139-b1-run2/out/bank_detector_v2"
 RECEIPT = f"{g.BU}/receipts/fetch-uc-20261210"
 FINAL = "2b-admission (G3 175 universes, G5 100 seed products, C-ZERO-SEED 80 pairs)"
-LANES = g.plan_lanes(A1)          # from the committed configs; the synthetic world is built on them
+try:                              # from the committed configs; the synthetic world is built on them
+    LANES = g.plan_lanes(A1)
+except g.Refused:                 # a changed record: TestRecords names it, and the worlds fail by name too
+    LANES = []
 FM = sa.fine_map(REPO / g.DEFINITION)
 UNREPORTED = int(np.flatnonzero(FM < 0)[0])     # a fine cell outside every reporting cell
 REPORTED = int(np.flatnonzero(FM >= 0)[0])
@@ -236,6 +239,20 @@ class TestRecords(unittest.TestCase):
         self.assertEqual(refs[19], "./out/lane3/out/rep3/data_b20_j120.npz")
         for rel in refs + [f"./out/lane{k}/out/bkg/bkg_dump.npz" for k in g.UA_BKG_LANES]:
             self.assertRegex(man.get(rel, ""), r"^[0-9a-f]{64}$", rel)
+
+    def test_ua_and_uc_backgrounds_are_one_command_on_one_input(self):
+        """The background metas can equal U-A lane 4's apart from seconds only if every lane ran the same tool pin
+        on the same omnifile and A1 (s5c_dump_bkg.py at fc8d1ee8 records their paths and shas, its code sha, the
+        check and seconds; no output path)."""
+        def bkg(rel):
+            st = [s for s in json.loads((REPO / rel).read_text())["steps"] if s["name"] == "rerun-bkg"]
+            self.assertEqual(len(st), 1, rel)
+            av = st[0]["argv"]
+            return av[av.index("--omnifile") + 1], av[av.index("--npz") + 1], st[0]["tool"].rpartition("/deploy-")[2]
+        ua = {bkg(f"{g.BU}/config-ua-lane{k}.json") for k in g.UA_BKG_LANES}
+        uc = {bkg(g.RECORDS[f"config{k}"][0]) for k in g.LANES}
+        self.assertEqual(len(ua | uc), 1, ua | uc)
+        self.assertEqual(next(iter(uc))[2], "fc8d1ee8/nd-unfolding/s5c_dump_bkg.py")
 
     def test_receipt_pattern(self):
         self.assertTrue(g.RECEIPT_RE.fullmatch(RECEIPT))

@@ -95,20 +95,41 @@ here before the fetch. Sources are EAVAIL139-BINDING-U1.md section 9 unless name
 The last line is a JSON object of every reading, with per-lane timings. The estimate-versus-actual line for the job
 (R2-R4) goes into the PR:head message and the lane's resume log.
 
-## 5. Review evidence
+## 5. The receipt: `uc_receipt.py`
 
-- `test_eavail139_2b_gates.py`: 41 tests. `TestRecords` (5) reads committed records: the pins, the 24 lane plans
-  against the task tables and EXPECT, and U-A's manifest rows for the references and backgrounds. `TestCommitted` (2)
+U-A's receipt was assembled at commit time by the lane that fetched it (827d2f1d): the connect does not write
+`npz.manifest.txt` or `rc.txt`. U-C's is made by a tested tool instead, from the fetch launcher's OUT
+(`~/eavail139-draft/u1c/connects/fetch-20261209`, the stem `fetch-uc.sh` fixes) before anything in it is read:
+every regular file is copied byte for byte at its OUT path, except the products (`*.npz`) and `out.tar`; a name
+ending `.err`, `.log` or `.out` gets `.txt` appended (gitignored suffixes; the driver already writes
+`.stdout.txt`/`.stderr.txt`); `npz.manifest.txt` lists every product as `sha256  bytes  ./path` under U-A's header;
+`rc.txt`, `start_utc.txt`, `end_utc.txt`, `driver.txt` and `driver.err.txt` come from the launcher's files. Hashing a
+product is not reading it. It REFUSES, leaving nothing, if the receipt exists, OUT holds a symlink, a non-product file
+over 5 MB, an atime-named file (cov2d's ruling first) or two names that would land on one, or the launcher's rc file
+is not exactly `rc=N`. A nonzero fetch rc is written as is; the gate then refuses on it.
+
+## 6. Review evidence
+
+- `test_eavail139_2b_gates.py`: 42 tests. `TestRecords` (6) reads committed records: the pins, the 24 lane plans
+  against the task tables and EXPECT, U-A's manifest rows for the references and backgrounds, and that every U-A and
+  U-C background step is one tool pin on one omnifile and A1. `TestCommitted` (2)
   exercises the committed-receipt rule in a temporary git repository. `TestSynthetic` (30) builds a synthetic U-C
   fetch, receipt and U-A fetch from the real committed configs and checks that each rule refuses what it should.
-  `TestReadout` (4) does the same for the readout. Receipt: `receipts/local-<date>/test_run.txt`.
-- `mutants_2b_gates.py`: 56 mutants (48 of the gate, 8 of the readout) in a temporary copy, baseline first. A kill is
-  a named test failing; a loader error is BROKEN, not killed. Receipt: `receipts/local-<date>/mutants.txt`.
+  `TestReadout` (4) does the same for the readout. `test_uc_receipt.py`: 8 tests on synthetic OUT directories,
+  including that its manifest parses under the gate's strict reader. Receipt: `receipts/local-<date>/test_run.txt`.
+- `mutants_2b_gates.py`: 69 mutants (48 of the gate, 8 of the readout, 13 of the receipt builder) in a temporary
+  copy, baseline first, each against its own tests. A kill is a named test failing; a loader error is BROKEN, not
+  killed. Receipt: `receipts/local-<date>/mutants.txt`.
 - One second-family read (codex-school, gpt-6.2-sol): `reads/r1/`.
 
-## 6. Run, once the U-C receipt is committed
+## 7. Run, once the fetch lands
 
 ```
+A=docs/orchestration/state/v2-20261130/eavail139/admission-2b
+RCPT=docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-<YYYYMMDD>
+python3 -B $A/uc_receipt.py --out ~/eavail139-draft/u1c/connects/fetch-20261209 \
+  --launcher-dir ~/eavail139-draft/u1c/connects --stem fetch-20261209 --receipt $RCPT
+git add $RCPT; git ls-files --error-unmatch each file; commit "[receipt] … committed unread"
 python3 -B docs/orchestration/state/v2-20261130/eavail139/admission-2b/eavail139_2b_gates.py \
   --receipt docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-<YYYYMMDD> \
   --fetch <copy of the U-C fetch dir holding ./out> --ua-fetch <copy of the 34 U-A files at their ./out paths>
@@ -116,5 +137,6 @@ python3 -B docs/orchestration/state/v2-20261130/eavail139/admission-2b/uc_readou
   --receipt docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-<YYYYMMDD>
 ```
 
-Run at the committed head, with a clean tree, after the receipt commit. Write stdout, stderr, rc, the head sha, the
+`--fetch` may be the launcher's OUT itself (the lane's own fetch); `--ua-fetch` is a copy, as in 2a. Run at the
+committed head, with a clean tree, after the receipt commit. Write stdout, stderr, rc, the head sha, the
 UTC start and end and the inputs' sha256 to `receipts/run-<date>/`.
