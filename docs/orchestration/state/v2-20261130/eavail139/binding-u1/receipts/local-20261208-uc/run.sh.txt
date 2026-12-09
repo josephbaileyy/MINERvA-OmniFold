@@ -1,0 +1,20 @@
+#!/bin/bash
+O=/private/tmp/claude-501/s/351080242123/scratchpad/uc-suites3
+B=$HOME/wt-eav139-uc/docs/orchestration/state/v2-20261130/eavail139/binding-u1
+PY=/Users/josephbailey/miniconda3/bin/python3
+cd "$B" || exit 1
+H=$(git rev-parse HEAD)
+hdr() { echo "head $H"; echo "utc $(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "python $($PY -c 'import platform;print(platform.python_version())')"; echo "status-porcelain-lines $(git status --porcelain | wc -l | tr -d ' ')"; }
+for t in test_make_config_u1c test_make_config_u1 test_connect_u1 test_eavail139_u1_job test_eavail139_bkg_rebind; do
+  { hdr; } > "$O/$t.txt"
+  $PY -B -m unittest -v $t >> "$O/$t.txt" 2>&1
+  echo "rc=$?" >> "$O/$t.txt"
+done
+{ hdr; } > "$O/uc_schedule.txt"
+$PY -I -B uc_schedule.py "$B" >> "$O/uc_schedule.txt" 2>&1
+echo "rc=$?" >> "$O/uc_schedule.txt"
+{ hdr; } > "$O/mutants_u1c.txt"
+$PY -B mutants_u1c.py >> "$O/mutants_u1c.txt" 2>&1
+echo "rc=$?" >> "$O/mutants_u1c.txt"
+{ hdr; } > "$O/after.txt"
+echo DONE >> "$O/after.txt"

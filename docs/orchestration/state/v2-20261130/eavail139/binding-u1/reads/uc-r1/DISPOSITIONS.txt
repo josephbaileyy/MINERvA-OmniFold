@@ -1,0 +1,41 @@
+Read uc-r1 (codex-school, gpt-6.2-sol): VERDICT REVISE, 0 BLOCKER, 3 MAJOR, 2 MINOR. Each is disposed of below.
+
+M1 MAJOR  the filler accepts an incomplete or substituted lane set (lane23 removed, or replaced by lane24)
+          FIXED: fill_connect_u1.build() requires the configs on disk to be exactly lanes 0..LANES-1 (PHASES now
+          states LANES: 8 for ua, 24 for uc; LANES <= PAR x WAVES), and each config k to name family lane{k} and
+          ns ROOT/lane{k}. CONFIGS is written in lane order. Tests: test_fill_refuses_an_extra_lane,
+          test_fill_refuses_an_omitted_lane, test_fill_refuses_a_substituted_lane,
+          test_fill_wave_bound_refuses_more_lanes_than_par_x_waves, test_fill_uc_matches_in_numeric_lane_order.
+          Mutants FILL_SET_UNCHECKED, FILL_FAMILY_UNCHECKED, FILL_LEXICAL_ORDER. U-A's fill check unchanged
+          (f1802032). The refilled U-C connect differs from the one read only in CONFIGS order.
+M2 MAJOR  the 12 h limit's basis (launch order, per-unfold vs per-row times, 8 concurrent universe producers' memory)
+          FIXED: uc_schedule.py costs each lane at U-A's measured maxima (universe 1,059.8 s; unfold 914.1 s =
+          the longest Set A row / 5; B5 51.6 s; other steps 12.9 s) and replays the supervisor's greedy launch in
+          CONFIGS order at PAR 8: makespan 32,650 s, x1.15 = 37,548 s <= 43,200; exit 1 otherwise. (In the
+          lexical order read, the same costs give 35,167 s; the reader's 35,136 s omitted the other steps.)
+          Tests: test_schedule_fits_the_limit_with_headroom, test_schedule_refuses_a_limit_without_headroom.
+          Mutants SCHEDULE_ALWAYS_OK, SCHEDULE_NO_HEADROOM, SCHEDULE_UNIVERSE_AT_UNFOLD_COST.
+          Memory, from the historical sacct (5d-community-20261024/s1/receipts-S1/sacct.txt), not in the packet:
+          P1 60233152 and P2 60233153 each ran 8 universe lines at once on one node (mem=487802M), MaxRSS at most
+          19,318,860K a line; the seed block 60233154 ran 8 seed lines, at most 23,515,276K. Eight lanes are at
+          most ~188 GB. Those jobs took 1:49-2:01 each (about 690 s per universe), below U-A's cap. Section 9.
+M3 MAJOR  the post-fetch gates need an executable handoff and pinned seed-42 references
+          FIXED (handoff named; the package itself is later work, as 2a's was): section 9 now names G3 as the
+          2a gate's products logic over 168 + 7 universes under the 139.57 pins (not s1_assemble's old digests),
+          G5 as the O5-style meta check on all 80, and C-ZERO-SEED as a pairwise bitwise comparison against the 20
+          seed-42 rows of U-A's Set A, named exactly (lane k rep{k}, k = 0-3, data_b{5k+1..5k+5}_j{100+b}.npz, in
+          receipts/fetch-ua-20261206/npz.manifest.txt). The gate package is tested, mutated, read and reviewed
+          before any fetched 2b product is read.
+m1 MINOR  lanes 9-15 stage an unused Fu
+          DOCUMENTED, not changed: kept for argv fidelity (the historical rows carry --flux-universe-file); the
+          loader opens it only for Flux. A failed Fu copy stops such a lane, a fail-closed outcome the lane accepts. Fu is
+          verified by its copy receipt and B5 by its in-lane producer record (section 9).
+m2 MINOR  bank pins accept any 64-hex; the b05157ec mutant receipt absent; a758229c/f77b508e unauthenticated;
+          "three GOs"
+          FIXED: test_every_input_is_verified_at_a_recorded_pin_in_its_lane compares each bank_v2 and
+          bank_detector_v2 pin with a sha it parses itself from the sf1 manifest, binding 1's A2 stdout cv_sha256
+          and A3's detector-dump.json files_sha256: 688 = 162 x 4 + 6 x 4 + 16 comparisons, pinned.
+          The b05157ec run was 13/13 killed, rc 0; it is superseded by the 19-mutant run at the new head
+          (receipts/local-20261208-uc/). The f77b508e attribution is re-derived by the determinism test at every
+          head; the a758229c message is not authenticated by any record, and section 9 says so. "Three GOs" now
+          reads: six connects, each under its own GO.

@@ -1,0 +1,31 @@
+Read p-rev2-r1 (P rev 2), 2026-12-07T23:59Z-2026-12-08T00:01Z. Second family: codex-school, gpt-6.2-sol, high, read-only.
+agy (gemini-4-hydrogen-high) returned 429 (Gemini session quota) and Grok its free limit before any report; no other
+second-family account had quota (openusage, 23:17Z). Verdict: NOT READY. Dispositions by the eav139 lane:
+
+1. BLOCKER "the diff leaves MP-1 and 5B on the rev-1 configs; omits the config-p-re1.json deletion": NOT A CODE DEFECT;
+   the packet's diff was restricted to config-p-cv.json (inputs-provenance.txt). At 122f2200 all three configs carry
+   the rev-2 code shas and `fill_connect_b3.py check` passes (FILL-CHECK OK); config-p-re1.json is removed by 6b26a5f9
+   (`git show --stat 6b26a5f9`). Re-checked at the final head (fill check in the PR body).
+2. MAJOR stdout-contract gaps: FIXED in part, the rest STATED. Fixed (1cf70b0d): both guards flush the entry
+   sys.stdout and sys.__stdout__ into stderr before fd 1 is restored (tests: a buffered sys.__stdout__ write lands on
+   stderr; mutants P_REV2_DUNDER_FLUSH_OFF, REV2_DUNDER_FLUSH_OFF). Stated limits in section 9: import-time output,
+   unsynced C++ streams, atexit/destructor output. Each fails CLOSED (the strict parse STOPs; no product admitted).
+   Real evidence for the patch tool: rev 1's two real stdout files hold exactly the [INFO] line and the JSON. The
+   section-9 overclaim ("no buffered ROOT line can reach...") is replaced.
+3. MAJOR a failed equivalence read loses its atime evidence and hides the reason: FIXED (1cf70b0d). The refusal JSON
+   carries the moved reads (from the patch tool's READS); an [ATIME] line on stderr routes it to the driver's incident
+   STOP; a [REFUSED] line ends stderr, so the driver's STOP line quotes the reason. Section 9's stderr sentence is
+   corrected. Test test_a_refusal_after_a_read_keeps_its_atime_evidence; mutants REV2_REFUSAL_ATIME_DROPPED,
+   REV2_REFUSED_LINE_OFF. (This gap existed in rev 1 too; rev 1's cv unit refused before any ROOT read.)
+4. MINOR digest tests not independent: FIXED. A struct-built known answer for the '<i8' encoding (mutant
+   REV2_IDX_BIG_ENDIAN), and the default digest refusing 2801 rows at other indices (count passes; only the digest
+   refuses).
+5. MINOR kills depend on inherited buffering; no post-exit checks after an exception; the INFO branch unproven:
+   FIXED / ANSWERED. The guard children drop PYTHONUNBUFFERED; a new case raises an unexpected exception and checks
+   that stdout and fd 1 are restored. The INFO branch: test_p_rev2_npz_current_stdout_is_one_json_object asserts the
+   "[INFO] signal: kept=" line on stderr and PASSES, and it FAILED on a08982da (receipts/local-20261207/
+   tests-fail-before.txt), so the stub reaches that branch.
+6. MINOR section 9 undercounts the test changes: FIXED. An AST diff gives 30 -> 44 tests, 14 new and 5 rewritten.
+   The mutation receipts are committed under receipts/local-20261207/.
+No second round: read cap one round for this revision (the director's brief: "get one agy read"); the fixes go to
+the director's review with this file.

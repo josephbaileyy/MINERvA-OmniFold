@@ -1,0 +1,23 @@
+#!/bin/bash
+# launch eav139_asc: one submit at M, on the director's GO (arg 1), before cov2d's launch_by
+set -u
+GO=${1:?GO id}
+D=$HOME/eavail139-draft/defratio-asc
+WT=$HOME/wt-eav139-asc-run
+M=143484e3f7b6d819874ca00da199fb8acfe54dcf
+C=$WT/docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc_connect.sh
+[ "$(git -C "$WT" rev-parse HEAD)" = "$M" ] || { echo "REFUSED: run worktree HEAD is not M"; exit 3; }
+now=$(date -u +%s); by=$(date -u -j -f %Y-%m-%dT%H:%M:%SZ 2026-12-08T23:30:08Z +%s) || exit 3
+[ "$now" -lt "$by" ] || { echo "REFUSED: past cov2d's launch_by 23:30:08Z: ask cov2d to re-guard"; exit 3; }
+[ ! -e "$D/OUT-asc-1" ] || { echo "REFUSED: OUT exists"; exit 3; }
+date -u +%FT%TZ > "$D/submit-start-utc.txt"
+EAV139_LOG=$HOME/eavail139-draft/binding1/connects/EAV139_LOG.txt \
+EAV139_COV2D_ACK=ACK-COV2D-EAV139-ASC-20261208T223008Z \
+EAV139_COV2D_ACK_FILE=$D/cov2d-ack-ACK-COV2D-EAV139-ASC-20261208T223008Z.txt \
+EAV139_EXEMPT_JOBS=62880831:eav139_u1c \
+EAV139_DIRECTOR_GO="$GO" \
+bash "$C" submit "$D/OUT-asc-1" "$M" < /dev/null > "$D/submit-stdout.txt" 2> "$D/submit-stderr.txt"
+rc=$?
+echo "rc=$rc" > "$D/submit-rc.txt"
+date -u +%FT%TZ > "$D/submit-end-utc.txt"
+exit $rc

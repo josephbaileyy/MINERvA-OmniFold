@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding U1: fill the U connect template for one phase, line-anchored, every sha and size by command.
 
-Usage: fill_connect_u1.py fill  ua BINDING_DIR   writes BINDING_DIR/eavail139_u1_connect_ua.sh
-       fill_connect_u1.py check ua BINDING_DIR   refills in memory and compares byte for byte
+Usage: fill_connect_u1.py fill  PHASE BINDING_DIR   writes BINDING_DIR/eavail139_u1_connect_PHASE.sh
+       fill_connect_u1.py check PHASE BINDING_DIR   refills in memory and compares byte for byte
+PHASE: ua (U-A), uc (U-C, section 9).
 
 Only these template lines are filled, each matched EXACTLY once: ROOT=, NAME=, LIMIT=, LIMIT_S=, PAR=, NEED_BYTES=,
 CONFIGS=, FILES_SHA=. Every other line must be byte-identical (the positive diff).
@@ -28,8 +29,16 @@ import sys
 
 B = "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
 B3 = "docs/orchestration/state/v2-20261130/eavail139/binding3"
+# U-A ran (job 62732369) and its connect stays as committed (the director, 2026-12-08: other connects unchanged). Its
+# phase fills the template as it stood before INCIDENT 2's stdin fix: the template at TEMPLATE_REV, the last commit
+# that touched it before that fix (git log -1 -- the template, at origin/main a0e3c631).
 PHASES = {"ua": {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1a", "NAME": "eav139_u1a", "LIMIT": "02:30:00",
-                 "LIMIT_S": "9000", "PAR": "8"}}
+                 "LIMIT_S": "9000", "PAR": "8", "LANES": "8", "TEMPLATE_REV": "536f62e75552eb34e16985d7f4e065f6ea904bd1"}}
+# U-C (2b; section 9): ONE job, 24 lanes (one historical S1 line each), at most PAR at a time, so WAVES = 3 (the
+# sbatch supervisor launches each lane as a slot frees). The limit's basis is uc_schedule.py: U-A's measured maxima
+# in the supervisor's launch order give a 32,650 s makespan, 37,548 s with 15% headroom, under 43,200 s.
+PHASES["uc"] = {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1c", "NAME": "eav139_u1c", "LIMIT": "12:00:00",
+                "LIMIT_S": "43200", "PAR": "8", "WAVES": "3", "LANES": "24"}
 PRODUCT_BYTES = 2 * 95564
 BKG_BYTES = 2 * 16017201          # a paired B5 (read u1-r1): run2's manifest size of bkg_dump.npz, doubled (D)
 FU_BYTES = 6396
@@ -81,17 +90,26 @@ def build(phase, bdir):
         sys.exit(f"REFUSED: {bdir} is not the binding directory {B}")
     repo = bdir[: -len(B)].rstrip("/")
     v = PHASES[phase]
-    configs = sorted(n for n in os.listdir(bdir) if re.fullmatch(rf"config-{phase}-lane\d\.json", n))
-    if not configs:
-        sys.exit(f"REFUSED: no {phase} configs")
+    # read uc-r1: EXACTLY lanes 0..LANES-1, in lane order (the supervisor's launch order), each bound to its own family
+    # and namespace; a missing, extra or substituted lane refuses (for U-A, 0-7: the order and the fill are unchanged)
+    n_lanes = int(v["LANES"])
+    if n_lanes > int(v["PAR"]) * int(v.get("WAVES", "1")):
+        sys.exit(f"REFUSED: {n_lanes} lanes but PAR {v['PAR']} x WAVES {v.get('WAVES', '1')}")
+    found = sorted(n for n in os.listdir(bdir) if re.fullmatch(rf"config-{phase}-lane\d+\.json", n))
+    configs = [f"config-{phase}-lane{k}.json" for k in range(n_lanes)]
+    if sorted(found) != sorted(configs):
+        sys.exit(f"REFUSED: the {phase} configs are {found}, not exactly lanes 0-{n_lanes - 1}")
     cfgs = [json.load(open(os.path.join(bdir, n))) for n in configs]
-    if any(c["ns"].rsplit("/", 1)[0] != v["ROOT"] for c in cfgs):
-        sys.exit(f"REFUSED: a {phase} config's namespace is not under {v['ROOT']}")
-    if len(configs) > int(v["PAR"]):
-        sys.exit(f"REFUSED: {len(configs)} lanes but PAR {v['PAR']}")
+    for k, c in enumerate(cfgs):
+        if c.get("family") != f"lane{k}" or c.get("ns") != f"{v['ROOT']}/lane{k}":
+            sys.exit(f"REFUSED: {configs[k]} names family {c.get('family')!r} and ns {c.get('ns')!r}, not lane{k}")
     files = [(r, sha256(os.path.join(repo, r))) for r in FIXED + [f"{B}/{n}" for n in configs]]
     need = need_bytes(repo, cfgs)
-    tmpl = open(os.path.join(bdir, "eavail139_u1_connect.template.sh")).read().split("\n")
+    if "TEMPLATE_REV" in v:
+        tmpl = subprocess.run(["git", "-C", repo, "show", f"{v['TEMPLATE_REV']}:{B}/eavail139_u1_connect.template.sh"],
+                              capture_output=True, text=True, check=True).stdout.split("\n")
+    else:
+        tmpl = open(os.path.join(bdir, "eavail139_u1_connect.template.sh")).read().split("\n")
     amap = {"ROOT=__ROOT__": f"ROOT={v['ROOT']}", "NAME=__NAME__": f"NAME={v['NAME']}",
             "LIMIT=__LIMIT__": f"LIMIT={v['LIMIT']}", "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",
             "PAR=__PAR__": f"PAR={v['PAR']}", "NEED_BYTES=__NEED_BYTES__": f"NEED_BYTES={need}",

@@ -1,0 +1,37 @@
+Dispositions of the codex-school read (report.txt, VERDICT: REVISE), limitation-resolver, 2026-12-08.
+Every item below is FIXED, with its test and mutant. The read itself was of commit 93541448.
+
+Section 3 (fail-open paths)
+3.1 Invalid covariance graded (C_stat = diag(1, -0.5) clipped). FIXED: _covariance() refuses a covariance whose smallest
+    eigenvalue is below -rank_rel times its largest |eigenvalue|, for C_stat and C_rest; it never clips.
+    Test: test_not_a_covariance. Mutant: C35.
+3.2 Complex, string or integer draws. FIXED: draw output must be float64 of shape (m, K), all finite.
+    Test: test_draw_output_checked. Mutant: C18.
+3.3 Non-finite computed statistics graded. FIXED: T_obs and every T* must be finite; the block sum must not overflow.
+    Test: test_non_finite_statistics. Mutants: C39, C40, C43.
+3.4 Replica counts incompatible with the estimator. FIXED: N >= 2, and rank(C_stat) at rank_rel <= N - 1.
+    Test: test_replica_count. Mutants: C36, C37.
+3.5 The self-check could raise before the result. FIXED: its skip rule uses the caller's rank_rel, and an LL5D refusal
+    inside it is recorded as verdict "refused"; it never raises.
+    Tests: test_refused_inside_is_recorded_not_raised, test_roundoff_mode_is_skipped_not_raised. Mutants: C25, C42.
+3.6 The fixed block borrowed across the callback. FIXED: every input is copied on entry.
+    Test: test_inputs_are_snapshotted. Mutant: C41.
+
+Section 2 (interface): omitted arguments now raise Chi2NullRefusal by name (test_omitted_arguments_refused; C44);
+ragged input is refused (test_ragged_input_refused).
+
+Section 4 (tests): every proposed surviving mutant is added and killed. They are C27 (spawn(4)[:3]), C28 (matrix stream
+restarted per chunk), C29 (strict ratio cut), C30 (z fixed at 4), C31 (skip only at N == K), C32 (C* frozen for block
+sums only), C33 (schema), C34 (p_convention). The mixed-block oracle the reader asked for is test_mixed_block_oracle.
+The ill-conditioned fixture was indefinite; it is now positive definite and near singular.
+
+Section 5 (binding)
+- RNG replay: FIXED. A root that has already spawned children is refused (test_used_root_refused; C38), and the
+  record holds entropy, spawn_key, pool_size and children (C45).
+- What gates a claim: README "What the self-check does not do" states that a fail, skipped or refused verdict can
+  accompany a p-value, and that the binding declaration must state how each verdict gates a claim.
+- Cost model: README states that the module draws fresh Gaussian vectors and does not re-weight replicas as the B2
+  row priced it, and it gives the measured cost.
+
+Not changed: the harness counts any nonzero test exit as a kill (it does not tell an assertion from a crash); the
+reader noted this and proposed no change.

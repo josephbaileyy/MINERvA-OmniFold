@@ -1,0 +1,83 @@
+The revision fixes the original complex-draw case, the observed-statistic overflow case, and callback mutation of the fixed block. I reproduced an indefinite covariance that still gets a p-value, a valid sample covariance that is newly refused, and an unconditioned binning whose self-check raises before the diagnostics return.
+
+I reviewed only the supplied directory. The saved logs record 44 passing tests and 45 killed mutants. I verified that all 45 substitutions match the revised source exactly once and ran targeted in-memory probes using the supplied LL5D excerpt. SciPy was unavailable for a full local rerun. `test-chi2-null.out.txt:51`, `mutants-chi2-null.txt:47`
+
+## Round-1 section 3 · Fail-open paths and refusals
+
+| Item | Status | Evidence |
+|---|---|---|
+| 3.1 Invalid covariance graded | **PARTLY CLOSED** | Both blocks are validated, and the original example is refused at the test cut. A loose `rank_rel` still admits materially negative eigenvalues. `stat_factor` clips those modes for simulation while the observed sum retains them. `chi2_null.py:61`, `chi2_null.py:177`, `chi2_null.py:222`, `test_chi2_null.py:421` |
+| 3.2 Complex or nonnumeric callback values | **CLOSED** | Complex, string, and nonfinite outputs now receive `Chi2NullRefusal`. The remaining ragged-shape path and the newly restricted callback dtype are covered below. `chi2_null.py:250`, `test_chi2_null.py:402` |
+| 3.3 Nonfinite derived values | **PARTLY CLOSED** | The observed block sum, `T_obs`, and completed main-null statistics have finite checks. Simulated matrices can reach LAPACK with nonfinite entries, the self-check counts nonfinite statistics in its fractions, and correlation normalization can return NaN for a valid matrix. `chi2_null.py:76`, `chi2_null.py:123`, `chi2_null.py:222`, `chi2_null.py:241`, `chi2_null.py:253`, `test_chi2_null.py:440` |
+| 3.4 Replica count and sample rank | **PARTLY CLOSED** | `N=1` and the original rank-two, `N=2` fixture are refused. The caller's conditioning cut can hide a real mode used by the simulator or count roundoff as a genuine mode. `chi2_null.py:61`, `chi2_null.py:104`, `chi2_null.py:202`, `test_chi2_null.py:430` |
+| 3.5 Self-check preempts the result | **PARTLY CLOSED** | The original tiny-mode case skips at the tested cut, and an LL5D rank refusal becomes a recorded verdict. An eigensolver failure still escapes before the unconditioned return. `chi2_null.py:110`, `chi2_null.py:236`, `test_chi2_null.py:219` |
+| 3.6 Callback changes borrowed fixed block | **CLOSED** | The three input arrays are copied. The regression test mutates the caller's `C_rest` and checks the complete result. `chi2_null.py:162`, `chi2_null.py:196`, `test_chi2_null.py:460` |
+
+## Round-1 section 2 · Interface conformance
+
+| Interface line | Status | Evidence |
+|---|---|---|
+| 2 · Standalone module and later binding | **CLOSED** | The module imports LL5D through the intended repository layout. The README places binding in a later declaration. `chi2_null.py:46`, `README.md:10` |
+| 3–4 · Call and projected input arrays | **CLOSED** | The same positional and keyword arguments work. The input checks enforce one projected float64 array per covariance block. `chi2_null.py:162`, `chi2_null.py:191`, `README.md:69` |
+| 5 · Required callback, shape, and chunks | **PARTLY CLOSED** | Omission receives the custom refusal, and chunking is correct. The new float64-only callback restriction and uncaught ragged conversion violate the callback contract. `chi2_null.py:212`, `chi2_null.py:248`, `INTERFACE-tier3-20261208.txt:5` |
+| 6 · Caller root and exactly three children | **PARTLY CLOSED** | An accepted root spawns exactly three children in order. The revision refuses a caller root with an existing child offset, although the interface permits a caller `SeedSequence` without a freshness restriction. `chi2_null.py:215`, `chi2_null.py:231`, `test_chi2_null.py:264`, `INTERFACE-tier3-20261208.txt:6` |
+| 7 · Required controls | **CLOSED** | The omission sentinel supplies no statistical defaults. The existing positive-real restriction on cuts and `z` is documented. `chi2_null.py:139`, `chi2_null.py:155`, `chi2_null.py:191`, `test_chi2_null.py:411` |
+| 8–10 · Return schema | **CLOSED** | Successful grades have the specified fields and quantile keys. The scalar and block-sum Hartlap cases and the self-check rows are present. Replay and test coverage have separate gaps below. `chi2_null.py:128`, `chi2_null.py:225`, `chi2_null.py:232`, `chi2_null.py:258` |
+| 11 · Unconditioned result | **PARTLY CLOSED** | The result has the four empty grade fields and a reason when reached. The self-check can still raise before that return. `chi2_null.py:236` |
+| 11–12 · Custom refusals | **PARTLY CLOSED** | Missing draw and counts and ragged input arrays receive `Chi2NullRefusal`. Ragged callback output still raises NumPy `ValueError`. `chi2_null.py:142`, `chi2_null.py:162`, `chi2_null.py:250`, `test_chi2_null.py:411`, `test_chi2_null.py:457` |
+| 13–14 · Re-estimated null and cited factor | **PARTLY CLOSED** | The specified construction is correct for valid blocks and is checked by the mixed-block oracle. The validator can admit inputs whose factor represents a different covariance. `chi2_null.py:61`, `chi2_null.py:177`, `chi2_null.py:253`, `test_chi2_null.py:269` |
+| 15–16 · Independent stat-only check and skips | **PARTLY CLOSED** | The law, independent draws, and `N <= K` branch are correct. The original roundoff fixture now skips. Nonfinite sampled arithmetic can still produce a verdict or raise. `chi2_null.py:100`, `chi2_null.py:110`, `test_chi2_null.py:211`, `test_chi2_null.py:227` |
+| 17 · LL5D statistic and `ndf == K` | **CLOSED** | The common wrapper checks `ndf` for the observed, null, and self-check statistics. `chi2_null.py:92`, `chi2_null.py:125`, `chi2_null.py:241`, `chi2_null.py:254` |
+
+## Round-1 section 4 · Tests and mutation coverage
+
+| Item | Status | Evidence |
+|---|---|---|
+| Laws | **PARTLY CLOSED** | The mixed-block oracle checks an exact interior tail count, and the convention string is asserted. Required quantile keys remain unasserted. The pure p-value test still uses implementation helpers and a continuous KS reference for discrete ranks. `test_chi2_null.py:41`, `test_chi2_null.py:62`, `test_chi2_null.py:255`, `test_chi2_null.py:298` |
+| Hartlap | **PARTLY CLOSED** | The factor, block-sum gate, boundary, and inverse-trace check remain covered. The new oracle is mixed-block, leaving the unscaled pure observed statistic without a direct assertion. `test_chi2_null.py:88`, `test_chi2_null.py:269` |
+| Conditioning | **PARTLY CLOSED** | The near-singular fixture is positive definite, the ratio equality case is tested, and the observed LL5D rank refusal is exercised through the public call. A simulated LL5D rank refusal still lacks a dedicated public-call test. `test_chi2_null.py:126`, `test_chi2_null.py:155`, `test_chi2_null.py:162`, `test_chi2_null.py:180` |
+| Self-check | **PARTLY CLOSED** | Both `N <= K` cases now use admissible sample ranks. The test asserts `n`, `z`, tolerances, and the presence and use of observed fractions. It still compares against the production law helper and lacks an independent observed-fraction calculation. `test_chi2_null.py:186`, `test_chi2_null.py:211`, `test_chi2_null.py:233` |
+| Streams and LL5D use | **PARTLY CLOSED** | The oracle checks child 1 across chunk boundaries, and the spawn-count test checks consumption. The child-0 values are checked in a single chunk, the multi-chunk test checks sizes, and the LL5D comparison checks only the observed value. `test_chi2_null.py:264`, `test_chi2_null.py:269`, `test_chi2_null.py:312`, `test_chi2_null.py:321`, `test_chi2_null.py:335`, `test_chi2_null.py:349` |
+| Refusals | **PARTLY CLOSED** | The new tests cover omission, ragged input arrays, complex outputs, observed and null statistic overflow, `N=1`, and representative invalid covariances. Ragged callback output and nonfinite simulated matrices remain uncovered. `test_chi2_null.py:402`, `test_chi2_null.py:411`, `test_chi2_null.py:421`, `test_chi2_null.py:430`, `test_chi2_null.py:440`, `test_chi2_null.py:457` |
+| Mixed-block mutation weakness | **CLOSED** | The independent oracle uses comparable, noncommuting blocks and crosses a forced chunk boundary. The output records kills for the matrix-stream restart and mixed-only covariance freeze. `test_chi2_null.py:269`, `mutants-chi2-null.txt:29`, `mutants-chi2-null.txt:33` |
+| Harness counts crashes as kills | **OPEN** | Any nonzero test exit still counts as a kill. This is the acknowledged round-1 evidence limitation. `mutants_chi2_null.py:76`, `mutants_chi2_null.py:100`, `DISPOSITIONS-round1.txt:36` |
+
+All seven proposed surviving mutations have a corresponding check.
+
+| Proposed mutation | Status | Evidence |
+|---|---|---|
+| Spawn four children and use three | **CLOSED** | `test_chi2_null.py:264`, `mutants-chi2-null.txt:28` |
+| Restart the matrix RNG each chunk | **CLOSED** | `test_chi2_null.py:269`, `mutants-chi2-null.txt:29` |
+| Make the correlation cut strict | **CLOSED** | `test_chi2_null.py:155`, `mutants-chi2-null.txt:30` |
+| Fix `z` at 4 or omit `observed_fraction` | **CLOSED** | The tolerance assertion uses two supplied `z` values, and direct indexing detects an omitted field. `test_chi2_null.py:233`, `mutants-chi2-null.txt:31` |
+| Skip on `N == K` only | **CLOSED** | `test_chi2_null.py:211`, `mutants-chi2-null.txt:32` |
+| Freeze the covariance only for mixed blocks | **CLOSED** | `test_chi2_null.py:269`, `mutants-chi2-null.txt:33` |
+| Rename the schema or omit the convention | **CLOSED** | `test_chi2_null.py:255`, `mutants-chi2-null.txt:34`, `mutants-chi2-null.txt:35` |
+
+The combined test recommendation is **PARTLY CLOSED**. The oracle, exact spawn count, interior tail count, malformed-input and overflow cases, and both skip boundaries are covered. Explicit quantile membership and the simulated rank-refusal case remain open. For a concrete simulated refusal fixture, use `C_stat=diag(2, 0)`, `C_rest=diag(0, 1e12)`, `N=2`, and seed `1` with the cuts below. The observed LL5D call passes and the simulated call refuses rank one. `test_chi2_null.py:162`, `test_chi2_null.py:264`, `test_chi2_null.py:302`, `chi2_null.py:254`
+
+## Round-1 section 5 · Declaration binding
+
+| Item | Status | Evidence |
+|---|---|---|
+| RNG replay | **PARTLY CLOSED** | Recording `pool_size` fixes replay for a fresh root with a nondefault pool. The result still borrows mutable entropy, and the fresh-root restriction changes the interface. `chi2_null.py:218`, `chi2_null.py:234`, `test_chi2_null.py:255`, `README.md:95` |
+| Coverage gates | **CLOSED** | The README describes the diagnostic's scope and explicitly assigns the treatment of each verdict and the coverage claim to the later binding declaration. `README.md:55` |
+| Cost model | **CLOSED** | The README distinguishes Gaussian generation and per-draw eigendecomposition from the reweighting priced in B2, and reports the measured timing. `README.md:60`, `README.md:114` |
+
+## New defects introduced by the fixes
+
+For the probes below, `I` is the identity of the indicated dimension. Unless specified, use float64 arrays, `delta=ones(K)`, an all-ones float64 callback, `N=4`, `n_null=4`, `SeedSequence(1)`, `rank_rel=1e-12`, `eig_ratio=1e-10`, `self_check_n=5`, and `self_check_z=4`.
+
+- **The new guards use a conditioning cut to decide covariance validity.** With `C_stat=diag(1, -0.5)`, `C_rest=10*I`, and `rank_rel=0.6`, the call returns `p_emp=0.2`. The observed covariance retains `-0.5`; the null factor clips it. With `C_stat=diag(1, 0.1)`, `C_rest=I`, `N=2`, and `rank_rel=0.2`, the rank guard sees one mode, the simulator uses two, and the call returns `p_emp=0.6`. The guard also refuses a valid rank-one sample in the other direction. Use `v=[1,3,2]`, `C_stat=2*outer(v,v)` from replicas `v` and `-v`, `C_rest=I`, `N=2`, and `rank_rel=5e-18`. The local eigensolver reports a small positive roundoff mode, and the call refuses rank two. `chi2_null.py:61`, `chi2_null.py:177`, `chi2_null.py:205`
+- **The callback dtype restriction rejects contract-valid draws.** With `C_stat=C_rest=I` and `draw=lambda rng,m: np.ones((m,2), dtype=np.float32)`, the function refuses finite real rows of the required shape. The interface specifies float64 for the three projected inputs and gives only the shape for callback output. `INTERFACE-tier3-20261208.txt:4`, `chi2_null.py:250`
+- **The new freshness restriction rejects a contract-valid root.** With `C_stat=C_rest=I`, create `root=SeedSequence(7)`, call `root.spawn(1)`, then supply that root. The call refuses before spawning the next three children. `INTERFACE-tier3-20261208.txt:6`, `chi2_null.py:218`
+- **The new oracle misses a required output omission.** On the oracle's own input (`K=4`, `N=12`, seed `54`, chunk size `7`), return only `"0.95"` in `quantiles`. I ran the oracle with that change in memory and it passed. The loop checks whatever keys the result supplies. `INTERFACE-tier3-20261208.txt:9`, `test_chi2_null.py:269`, `test_chi2_null.py:302`
+
+## Outstanding correctness reproductions
+
+- **Ragged callback output.** With `C_stat=C_rest=I`, return `[[1.,1.],[1.],[1.,1.],[1.,1.]]`. NumPy raises `ValueError` at conversion, escaping the required custom shape refusal. `chi2_null.py:250`, `INTERFACE-tier3-20261208.txt:11`
+- **Nonfinite computed values.** With `K=1`, `C_stat=[[3e307]]`, `C_rest=[[5e307]]`, `N=2`, seed `26`, `self_check_z=5`, and zero observed and callback vectors, one self-check statistic is `inf`. The returned self-check verdict is `"pass"`. With `C_stat=8e307*[[1,.5,0],[.5,1,0],[0,0,1]]`, zero `C_rest`, and `eig_ratio=0.9`, the observed correlation ratio is `1/3`, but the self-check raises `LinAlgError` before the required unconditioned return. The main loop can also reach the same raw exception with `C_stat=diag(3e307,3e307,3e307,0)`, `C_rest=1e307*I`, seed `0`, and zero observed and callback vectors. `chi2_null.py:123`, `chi2_null.py:236`, `chi2_null.py:254`
+- **Conditioning can reject a valid scalar matrix.** With `C_stat=[[0.]]`, `C_rest=[[1e-320]]`, `N=2`, and zero observed and callback vectors, both mathematical ratios are `1`. The code returns `corr_eig_ratio=NaN` and `conditioned=False` because the normalization overflows before multiplication by `C`. `chi2_null.py:80`
+- **Recorded entropy can diverge from the actual stream.** With `C_stat=C_rest=I`, use `entropy=[7]`, `root=SeedSequence(entropy)`, and a callback that sets `entropy[0]=8` and returns `rng.standard_normal((m,2))`. The result records `[8]`. Rebuilding the root from that record changes the `0.95` quantile from about `2.348` to `3.083`. `chi2_null.py:231`, `chi2_null.py:234`, `chi2_null.py:250`
+
+VERDICT: REVISE (blockers: covariance validity and sample rank depend on the conditioning cut, nonfinite arithmetic can corrupt or preempt diagnostics, callback validation and used-root handling break the interface, mutable entropy breaks replay, and the new oracle misses required quantile keys).

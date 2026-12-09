@@ -1,0 +1,74 @@
+BASELINE PASS
+C1   killed  C1 p counts T* > T_obs, not >=
+C2   killed  C2 p without the +1 convention
+C3   killed  C3 null holds C fixed (no re-estimate)
+C4   killed  C4 null drops C_rest
+C5   killed  C5 Hartlap printed for a block sum
+C6   killed  C6 graded when not conditioned
+C7   killed  C7 correlation ratio not compared
+C8   killed  C8 rank not compared
+C9   killed  C9 non-callable generator accepted
+C10  killed  C10 any root accepted
+C11  killed  C11 children 0 and 1 swapped
+C12  killed  C12 self-check on child 0
+C13  killed  C13 no chunking
+C14  killed  C14 rank cut accepted
+C15  killed  C15 sample covariance ddof 0
+C16  killed  C16 wrong Hotelling scale
+C17  killed  C17 self-check not skipped at N <= K
+C18  killed  C18 draw output unchecked
+C19  killed  C19 symmetry unchecked
+C20  killed  C20 a bool count accepted
+C21  killed  C21 self-check tolerance unbounded
+C22  killed  C22 p_se over 1 + n_null
+C23  killed  C23 non-finite input accepted
+C24  killed  C24 self-check given C_rest + C_stat
+C25  killed  C25 C_stat rank-deficient self-check not skipped
+C26  killed  C26 Hartlap undefined case not guarded
+C27  killed  C27 spawn(4)[:3] (child count)
+C28  killed  C28 matrix stream restarted each chunk
+C29  killed  C29 ratio cut strict (>)
+C30  killed  C30 self-check tolerance z fixed at 4
+C31  killed  C31 self-check skipped only at N == K
+C32  killed  C32 C* frozen only for a block sum
+C33  killed  C33 schema renamed
+C34  killed  C34 p convention not recorded
+C35  killed  C35 negative eigenvalues accepted
+C36  killed  C36 N = 1 accepted
+C37  killed  C37 sample-rank bound unchecked
+C38  killed  C38 spawn offset read before the spawn
+C39  killed  C39 non-finite T_obs graded
+C40  killed  C40 non-finite T* graded
+C41  SURVIVED (declared: equivalent since round 3: every use of the caller's arrays (validity, modes, np.ldexp rescaling, the pure test) happens before the first draw callback, and np.ldexp returns new arrays, so a callback that changes the caller's arrays cannot reach the grade even without the copy on entry. The copy stays as defence in depth; test_inputs_are_snapshotted still asserts the behaviour.)  C41 inputs not snapshotted
+C42  killed  C42 self-check refusal propagates
+C43  killed  C43 input magnitude unchecked
+C44  killed  C44 omitted argument defaulted to None-check only
+C45  killed  C45 root record without pool_size
+C46  killed  C46 PSD tolerance as loose as a 0.6 cut
+C47  killed  C47 C_stat modes at a loose cut
+C48  killed  C48 C_stat modes at a tight cut
+C49  killed  C49 integer draws refused
+C50  killed  C50 float32 draws refused
+C51  killed  C51 bool draws accepted
+C52  killed  C52 ragged draw output escapes
+C53  killed  C53 draw magnitude unchecked
+C54  killed  C54 entropy recorded by reference
+C55  killed  C55 self-check non-finite T counted
+C56  killed  C56 self-check eigensolver failure propagates
+C57  killed  C57 eigensolver failure escapes the main path
+C58  killed  C58 self-check not rescaled
+C59  killed  C59 correlation normalised by 1/sqrt(d)
+C60  killed  C60 pure T_obs Hartlap-scaled
+C61  killed  C61 quantile 0.68 omitted
+C62  killed  C62 no common rescaling
+C63  killed  C63 observed C keeps C_stat's roundoff eigenvalues
+C64  killed  C64 inexact draw conversion accepted
+C65  killed  C65 consecutive-children check removed
+C66  killed  C66 C_stat_rank not recorded
+C67  killed  C67 self-check preliminary steps outside its catch
+C68  killed  C68 roundoff tolerance grows like K
+C69  killed  C69 caller errors relabelled
+C70  killed  C70 no per-row chi2 rescaling
+C71  killed  C71 self-check at the common scale
+C72  killed  C72 self-check ignores the mode count
+TOTAL 72: killed 71, declared survivors 1, undeclared 0, not applied 0

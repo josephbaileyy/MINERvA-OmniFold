@@ -1,0 +1,24 @@
+BASELINE PASS
+D1   killed  D1 whole-tar sha256 not compared
+D2   killed  D2 tar member count/kind not checked
+D3   killed  D3 count only (a directory member accepted)
+D4   killed  D4 destination not held to $S/inputs-flux
+D5   killed  D5 destination name not held to the member's
+D6   killed  D6 staged root may be created
+D7   SURVIVED (declared: place() has already verified the partial's sha256 and linked that inode; measure() re-reads the same inode with size and mtime held, so no local fixture can change its bytes in between without also failing measure() (the compare is defence in depth))  D7 receipt digest not compared
+D8   killed  D8 exact listing not checked
+D9   killed  D9 receipt by rehash, not measure()
+D10  killed  D10 first namespace check dropped
+D11  killed  D11 RECEIPT row in the local spelling
+D12  killed  D12 placed into inputs/
+D13  killed  D13 hsi executable not checked
+D14  killed  D14 member count pinned wrong
+L1   killed  L1 cert floor lowered
+L2   killed  L2 remote timeout changed
+L3   killed  L3 snapshot not hash-checked
+L4   killed  L4 the checkout is sent, not the snapshot
+L5   killed  L5 snapshot not removed at exit
+L6   killed  L6 OUT name of the merged launcher
+L7   killed  L7 any cov2d token accepted
+L8   killed  L8 step wall raised
+TOTAL 22: killed 21, declared survivors 1, undeclared 0, not applied 0

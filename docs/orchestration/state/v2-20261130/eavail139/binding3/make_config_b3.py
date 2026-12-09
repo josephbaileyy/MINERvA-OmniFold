@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EAVAIL139 binding 3: write the P job's four family configs (CV unit, MP-1, 5B, RE-1) and protected-list.txt from
+"""EAVAIL139 binding 3: write the P job's three family configs (CV unit, MP-1, 5B; P rev 2 dropped RE-1) and protected-list.txt from
 committed records, every sha by command, never typed.
 
 Usage: make_config_b3.py REPO OUTDIR      (REPO: a clean checkout at the binding's commit M; OUTDIR must not exist)
@@ -14,7 +14,7 @@ Records read here:
 Each family's chain: verify its reused inputs (condition (b)) -> copy F0 (route (A)) -> the equivalence unit (patch the
 member, re-dump it at 139.57 through D4, compare: binding 3 section 1b) -> patch the remaining members -> check. The
 unit runs FIRST; a family driver STOPs at its first failure, and the four drivers run concurrently (PAR = 4), so a
-failing family stops only itself.
+failing family stops only itself. (P rev 2: three drivers, PAR = 3.)
 """
 import json
 import os
@@ -26,7 +26,7 @@ import re
 import subprocess
 
 P = "/pscratch/sd/j/josephrb"
-ROOT = f"{P}/eav139-b3-p"
+ROOT = f"{P}/eav139-b3-p2"                       # P rev 2: a new root; rev 1's eav139-b3-p is left as it is
 INV = "docs/orchestration/state/v2-20261130/eavail139/inventory/run-20261201/inventory.jsonl"
 B1MAN = "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt"
 BINDING = "docs/orchestration/state/v2-20261130/eavail139/binding3"
@@ -35,9 +35,6 @@ A1 = f"{P}/eav139-b1-run2/out/of_inputs_5d_v2.npz"
 CVOMNI = f"{ND}/runEventLoopOmniFold_5D_MEFHC.root"
 MP1 = f"{P}/measurement-paper/phase1/mp1/s1"
 B5 = f"{P}/fd-ct-5b-20261030"
-RE1 = f"{P}/methods-paper/re1-20261022/out"
-OMNI3D = f"{P}/MINERvA-OmniFold/3d-unfolding/runEventLoopOmniFold_MEFHC_3D.root"
-OMNI4D = f"{P}/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_4D_MEFHC.root"
 MP1_VARIANTS = ["em_p1", "zero", "proton_m1", "proton_p1", "meson_m1", "meson_p1", "em_m1", "other_m1", "other_p1",
                 "xtalk_m1", "xtalk_p1"]                       # em_p1 first: it is the unit member
 # ALL too, against its OWN merge (the director, 2026-12-04): the 5B ALL merge and MP-1's zero merge are different
@@ -254,7 +251,7 @@ def main(argv):
     rest = [(f"mp1_{v}", f"{MP1}/lateral/lat_{v}.npz", f"{MP1}/merged/runEventLoopOmniFold_5D_MEFHC_{v}.root", "current")
             for v in MP1_VARIANTS[1:]]
     fams["mp1"] = (reused, unit, rest)
-    # 3. 5B periods: unit PA, then PB and PC
+    # 3. 5B periods: unit PA, then PB, PC and ALL
     reused = []
     for x in B5_PERIODS:
         for p_ in (f"{B5}/dumps/lat_{x}.npz", f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root"):
@@ -264,12 +261,8 @@ def main(argv):
     rest = [(f"b5_{x}", f"{B5}/dumps/lat_{x}.npz", f"{B5}/merged/runEventLoopOmniFold_5D_{x}_zero.root", "current")
             for x in B5_PERIODS[1:]]
     fams["b5"] = (reused, unit, rest)
-    # 4. RE-1: unit 3D (axes eavail), then 4D (axes eavail,q3)
-    reused = [(f"{RE1}/3d/of_inputs_3d.npz", pin(inv, f"{RE1}/3d/of_inputs_3d.npz")), (OMNI3D, pin(inv, OMNI3D)),
-              (f"{RE1}/4d/of_inputs_4d.npz", pin(inv, f"{RE1}/4d/of_inputs_4d.npz")), (OMNI4D, pin(inv, OMNI4D))]
-    unit = [("re1_3d", f"{RE1}/3d/of_inputs_3d.npz", OMNI3D, "eavail", "current", False)]
-    rest = [("re1_4d", f"{RE1}/4d/of_inputs_4d.npz", OMNI4D, "current")]
-    fams["re1"] = (reused, unit, rest)
+    # RE-1 is DROPPED in P rev 2 (OI-210): its 3D/4D omnifiles predate MC_npip, so the patch tool cannot re-express
+    # them (job 62727334's re1 STOP, exit 1). An RE-1 replacement route is a separate package.
 
     code = {f"{deploy}/{r}": sha256(os.path.join(repo, r)) for r in closure(repo, ROOTS_M)}
     os.makedirs(outdir)

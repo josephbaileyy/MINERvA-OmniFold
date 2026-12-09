@@ -28,10 +28,10 @@ B = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
 HIST = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
-ROOT = "/pscratch/sd/j/josephrb/eav139-b3-p"
+ROOT = "/pscratch/sd/j/josephrb/eav139-b3-p2"
 NAME = "eav139_b3p"
-CFGS = ["config-p-cv", "config-p-mp1", "config-p-b5", "config-p-re1"]
-FAMS = ["cv", "mp1", "b5", "re1"]
+CFGS = ["config-p-cv", "config-p-mp1", "config-p-b5"]
+FAMS = ["cv", "mp1", "b5"]
 
 STUB = textwrap.dedent(r'''
     #!/usr/bin/env python3
@@ -374,7 +374,7 @@ class TestLocalGates(RigCase):
             for bad, want in (("/pscratch/sd/j/josephrb/x/../y.npz", 1), ("/pscratch/sd/j/josephrb//y.npz", 1),
                               ("/pscratch/sd/j/josephrb/./y.npz", 1), ("/pscratch/sd/j/josephrb/y.npz", 0)):
                 c = Path(td) / "c.json"
-                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b3-p/mp1", "steps": [{"inputs": [bad]}]}))
+                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b3-p2/mp1", "steps": [{"inputs": [bad]}]}))
                 p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(c)], capture_output=True, text=True)
                 self.assertEqual(p.returncode, want, (bad, p.stdout + p.stderr))
 
@@ -416,7 +416,7 @@ class TestSubmit(RigCase):
         sb = (r.t / "sbatch-copy").read_text()
         self.assertNotRegex(sb, r"__[A-Z_]+__")
         self.assertIn(f"#SBATCH -J {NAME}", sb)
-        self.assertIn("for cfg in config-p-cv.json config-p-mp1.json config-p-b5.json config-p-re1.json; do", sb)
+        self.assertIn("for cfg in config-p-cv.json config-p-mp1.json config-p-b5.json; do", sb)
 
     def test_r3_every_python_in_the_job_script_is_isolated(self):
         """read b3-p-r3: a sitecustomize on an inherited PYTHONPATH must not run before the driver's preflight"""
@@ -471,14 +471,15 @@ class TestSubmit(RigCase):
             self.assertFalse(any("sbatch --parsable" in c for c in r.calls()), sc)
 
     def test_quota_boundary_is_pinned_in_bytes(self):
-        """read b3-p-r2: pinned by LITERALS, not the filled constant. used + 29,632,563,575 B (NEED_BYTES with b5_ALL
-        and the deploy clone) + 0.001 TiB (one printed unit) <= 0.90 x (20.00 - 0.01) TiB (the quota one printed unit
-        lower): 17.963 TiB passes, 17.964 refuses. A NEED_BYTES of 24 GiB, or one without the 2,001,541,374 B clone,
-        passes 17.964 and fails this test."""
-        r = self.make({"showquota": quota("17.963")})
+        """read b3-p-r2: pinned by LITERALS, not the filled constant. used + 26,027,552,745 B (P rev 2's NEED_BYTES:
+        three families, re1 dropped; b5_ALL and the deploy clone included) + 0.001 TiB (one printed unit) <= 0.90 x
+        (20.00 - 0.01) TiB (the quota one printed unit lower): 17.966 TiB passes, 17.967 refuses. (Rev 1, with re1:
+        29,632,563,575 B, 17.963 / 17.964.) A NEED_BYTES of 21 GiB, or one without the 2,001,541,374 B clone, passes
+        17.967 and fails this test."""
+        r = self.make({"showquota": quota("17.966")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
-        r = self.make({"showquota": quota("17.964")})
+        r = self.make({"showquota": quota("17.967")})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 7, out)
         self.assertIn("no override", out)
@@ -800,7 +801,7 @@ class TestFetch(RigCase):
             (root / f"driver-{CFGS[2]}.log").symlink_to(root / "nowhere.log")
 
         def link_out(root):
-            (root / FAMS[3] / "out").rmdir(); (root / "o").mkdir(); (root / FAMS[3] / "out").symlink_to(root / "o")
+            (root / FAMS[2] / "out").rmdir(); (root / "o").mkdir(); (root / FAMS[2] / "out").symlink_to(root / "o")
         for build in (link_log, dangling_log, link_out):
             rc, _ = self._collect(build)
             self.assertEqual(rc, 9, build.__name__)

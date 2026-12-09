@@ -10,8 +10,8 @@
 #SBATCH --no-requeue
 #SBATCH -o __ROOT__/job-%j.out
 #SBATCH -e __ROOT__/job-%j.err
-# EAVAIL139 binding 3, the P job (EAVAIL139-BINDING-3.md). One driver per FAMILY config (cv, mp1, b5, re1), run
-# concurrently (at most __PAR__ at a time; PAR = 4, so a failing family stops only itself), each in __ROOT__/<family>. The conda setup is binding 1's (no set -e/-u before activate).
+# EAVAIL139 binding 3, the P job (EAVAIL139-BINDING-3.md). One driver per FAMILY config (cv, mp1, b5; P rev 2 dropped re1), run
+# concurrently (at most __PAR__ at a time; PAR = 3 in P rev 2, one per family, so a failing family stops only itself), each in __ROOT__/<family>. The conda setup is binding 1's (no set -e/-u before activate).
 set -o pipefail
 set -C
 eval "$(/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda shell.bash hook)"

@@ -1,0 +1,38 @@
+head d1ffc8674f5e365b371c1c58bbec8ee4c17d4ea3
+utc 2026-12-08T10:39:14Z
+python 3.12.2 numpy 1.26.4
+test_a1_is_binding_1s_measured_a1 (test_eavail139_2a_gates.TestRecords.test_a1_is_binding_1s_measured_a1) ... ok
+test_every_record_matches_its_pin (test_eavail139_2a_gates.TestRecords.test_every_record_matches_its_pin) ... ok
+test_fetch_manifest_lists_every_product_the_gate_opens (test_eavail139_2a_gates.TestRecords.test_fetch_manifest_lists_every_product_the_gate_opens) ... ok
+test_pilot_is_the_135_pilot_and_the_u_a_lane_steps (test_eavail139_2a_gates.TestRecords.test_pilot_is_the_135_pilot_and_the_u_a_lane_steps) ... ok
+test_weight_maps_cover_each_pilot_universes_files (test_eavail139_2a_gates.TestRecords.test_weight_maps_cover_each_pilot_universes_files) ... ok
+test_a1_missing_from_binding_1s_manifest_is_refused (test_eavail139_2a_gates.TestSynthetic.test_a1_missing_from_binding_1s_manifest_is_refused) ... ok
+test_a_changed_record_is_refused (test_eavail139_2a_gates.TestSynthetic.test_a_changed_record_is_refused) ... ok
+test_a_clean_world_passes_every_check_and_prints_no_value (test_eavail139_2a_gates.TestSynthetic.test_a_clean_world_passes_every_check_and_prints_no_value) ... ok
+test_a_config_sha_the_lane_did_not_measure_is_refused (test_eavail139_2a_gates.TestSynthetic.test_a_config_sha_the_lane_did_not_measure_is_refused) ... ok
+test_a_cv_control_that_is_not_the_flagged_cv_fails (test_eavail139_2a_gates.TestSynthetic.test_a_cv_control_that_is_not_the_flagged_cv_fails) ... ok
+test_a_flux_universe_without_its_own_flux_and_missing_alignment_fail (test_eavail139_2a_gates.TestSynthetic.test_a_flux_universe_without_its_own_flux_and_missing_alignment_fail) ... ok
+test_a_malformed_record_is_refused_not_a_traceback (test_eavail139_2a_gates.TestSynthetic.test_a_malformed_record_is_refused_not_a_traceback) ... ok
+test_a_missing_or_symlinked_product_is_refused (test_eavail139_2a_gates.TestSynthetic.test_a_missing_or_symlinked_product_is_refused) ... ok
+test_a_negative_or_nonfinite_universe_fails (test_eavail139_2a_gates.TestSynthetic.test_a_negative_or_nonfinite_universe_fails) ... ok
+test_a_product_not_matching_the_manifest_is_refused_before_it_is_opened (test_eavail139_2a_gates.TestSynthetic.test_a_product_not_matching_the_manifest_is_refused_before_it_is_opened) ... ok
+test_a_universe_weight_digest_not_in_the_config_fails (test_eavail139_2a_gates.TestSynthetic.test_a_universe_weight_digest_not_in_the_config_fails) ... ok
+test_a_universe_whose_meta_is_another_universe_fails (test_eavail139_2a_gates.TestSynthetic.test_a_universe_whose_meta_is_another_universe_fails) ... ok
+test_a_universe_with_the_wrong_lanes_background_fails (test_eavail139_2a_gates.TestSynthetic.test_a_universe_with_the_wrong_lanes_background_fails) ... ok
+test_background_array_value_or_dtype_difference_fails (test_eavail139_2a_gates.TestSynthetic.test_background_array_value_or_dtype_difference_fails) ... ok
+test_background_bkg_nd_and_signed_zero_differences_fail (test_eavail139_2a_gates.TestSynthetic.test_background_bkg_nd_and_signed_zero_differences_fail) ... ok
+test_background_meta_other_than_seconds_or_not_from_a1_fails (test_eavail139_2a_gates.TestSynthetic.test_background_meta_other_than_seconds_or_not_from_a1_fails) ... ok
+test_central_with_a_bootstrap_seed_fails (test_eavail139_2a_gates.TestSynthetic.test_central_with_a_bootstrap_seed_fails) ... ok
+test_central_with_a_wrong_construction_or_background_fails (test_eavail139_2a_gates.TestSynthetic.test_central_with_a_wrong_construction_or_background_fails) ... ok
+test_cv_differing_by_one_ulp_fails_g4 (test_eavail139_2a_gates.TestSynthetic.test_cv_differing_by_one_ulp_fails_g4) ... ok
+test_cv_naming_another_lanes_background_fails_its_meta (test_eavail139_2a_gates.TestSynthetic.test_cv_naming_another_lanes_background_fails_its_meta) ... ok
+test_cv_with_the_135_inputs_fails_its_meta (test_eavail139_2a_gates.TestSynthetic.test_cv_with_the_135_inputs_fails_its_meta) ... ok
+test_g4_refuses_a_float32_store_or_a_signed_zero (test_eavail139_2a_gates.TestSynthetic.test_g4_refuses_a_float32_store_or_a_signed_zero) ... ok
+test_null_digests_with_no_reference_fail (test_eavail139_2a_gates.TestSynthetic.test_null_digests_with_no_reference_fail) ... ok
+test_pins_are_restored_after_the_run_and_after_a_refusal (test_eavail139_2a_gates.TestSynthetic.test_pins_are_restored_after_the_run_and_after_a_refusal) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 9.764s
+
+OK
+rc=0

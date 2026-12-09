@@ -1,0 +1,27 @@
+Read downstream-r1 (binding 2 re-pin, U-B P_ROOT, U-A tests re-anchored), 2026-12-08T08:47Z-08:49Z. Second family:
+codex-school, gpt-6.2-sol, high, read-only. Verdict: REVISE, 0 BLOCKERs. All five findings are FIXED (tests and
+amendment text only; no config, driver, tool or connect byte changed); no second round.
+
+Confirmed sound by the reader: binding 2's ten configs change exactly the patch-tool sha; the driver's reliance (exit
+codes, JSON bodies incl. atime_changed, [ATIME]/[LEFT-IN-PLACE]/[COV2D]) and the copy path are unchanged; `check` runs
+under the guard; U-B's P_ROOT resolves to eav139-b3-p2 and producer/consumer agree on all 15 paths; the 15 fixture
+receipts and both SHA256SUMS are self-consistent.
+
+1. MAJOR test_make_config_u1 lost the byte-level check of HEAD's U-A builder: FIXED. HEAD's U-A build is compared with
+   U-A's M build: every non-code field equal, protected-list.txt byte-identical, and only deploy/ code shas of files
+   whose bytes moved between M and HEAD (git diff, independent) may differ, each equal to the clone file's sha
+   (measured: eavail139_patch.py only). Mutant UA_PLSHA_WRONG (HEAD builder writes a wrong protected_list_sha256),
+   on a throwaway clone: KILLED by that comparison (receipts/local-20261208/mutants-builder-clone.txt).
+2. MAJOR test_connect_u1 could pass a deploy at the wrong revision (stub served deploy/ at U-A's M while the connect
+   got HEAD): FIXED. The rig runs U-A's connect as it ran: main, checkout and M all at U-A's M, with no fiction. A new case
+   corrupts a regular deploy/ file (the patch tool) and refuses before sbatch. Only TestExemptP runs at HEAD (its path
+   was added after the run; M's connect lacks it); for that class alone the stub serves deploy/ at U-A's M, labeled
+   a stated fiction in the file and in section 8.
+3. MINOR U-B verify check pooled across lanes: FIXED. Per lane, every P path a step reads must be verified in that
+   lane (and at least one such read exists). Section 8's wording is now exact.
+4. MINOR malformed M lines accepted: FIXED in both tests. Exactly one line matching "M <40 hex>" (re.fullmatch).
+5. MINOR the amendments overstated receipts and the old builder's effect: FIXED. Binding 2 section 7 cites f2f6b1d1
+   (no binding-2 byte changed after it); U1 section 8 says the final receipts name their head; the old builder would
+   REFUSE at config generation (rec.get("out") != prod), not read wrong paths.
+Also noted by the reader (stated in binding 2 section 7): C-EXACT's stdout is still strictly parsed; it reads with
+uproot only and never reaches the signal collector, and a stray line would STOP (fails closed).

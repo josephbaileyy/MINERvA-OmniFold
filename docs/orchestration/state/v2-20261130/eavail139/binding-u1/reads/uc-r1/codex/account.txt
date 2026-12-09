@@ -1,0 +1,1 @@
+codex-school (CODEX_HOME=~/.codex-school), gpt-6.2-sol, reasoning high, --sandbox read-only

@@ -1,0 +1,12 @@
+Reading additional input from stdin...
+OpenAI Codex v0.172.0
+--------
+workdir: /Users/josephbailey/second-reads/eav139-uctoken-r1
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a2573e-f626-74f2-90e1-a60707db223c
+--------

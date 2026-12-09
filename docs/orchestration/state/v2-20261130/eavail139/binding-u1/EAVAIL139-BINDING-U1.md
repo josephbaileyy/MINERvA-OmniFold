@@ -180,3 +180,218 @@ stop rule).
 Round 4 (the last delta, if the director asks for one; else bind); cov2d's re-check of U-A's changed driver and connect bytes
 (its read set is unchanged since its 51f89b9c clear); U-B's phase in fill_connect_u1.py (NEED_BYTES, limit) and its
 fence once P's fetch is committed.
+
+## 8. P rev 2 (2026-12-08, eav139 lane): U-B reads eav139-b3-p2; U-A's tests anchored at U-A's M
+
+**It authorizes nothing.** U-B is still built only from P's committed fetch (§4), and it now reads P rev 2's.
+
+**U-B's P root.** `make_config_u1.py` hard-coded rev 1's root `eav139-b3-p`. P rev 2 (PR #1848, `EAVAIL139-BINDING-3.md`
+§9) writes its 15 products under a new root, `eav139-b3-p2`. Given a rev-2 fetch, the old builder would have REFUSED
+at config generation (`rec.get("out") != prod`), before any job ran. `P_ROOT` is now `mb3.ROOT`, binding 3's own
+constant (the builder already imports `make_config_b3 as mb3`), so the two cannot drift. The SYNTHETIC P-fetch
+fixture's 15 receipts name the new root, with their SHA256SUMS rows recomputed. The verify check in
+`test_make_config_u1.py` asserted only on paths under rev 1's root, so it would have passed on zero rows. It now
+requires:
+- every verify step under an `eav139-b3-p` prefix to be under `eav139-b3-p2`;
+- all 15 P products verified, plus the receipts of exactly the five products whose check steps read them (5B
+  PA/PB/PC/ALL and MP-1 zero; measured, as in rev 1);
+- per lane, every P path a step reads to be verified in that same lane (read downstream-r1).
+A new test requires `P_ROOT` to be `mb3.ROOT`, and that ROOT to be the typed `eav139-b3-p2`.
+
+**U-A's tests.** U-A ran (job 62732369) from a checkout at its bound M `1e30cb91`. Its committed configs pin that M's
+code, including the patch tool at `52a5eda1`, and stay as they are: they are the record of what ran. P rev 2 moved the
+tool's sha to `5b15ddd0`. Two U-A suites compared those configs with HEAD's code: `test_make_config_u1.py` (1 of 6
+failed at #1848's head `fcd33a9e`) and `test_connect_u1.py` (5 of 23, "remote digests differ"). Neither is in the record
+checks, which is why #1848's checks were green. U-A's M is read from `receipts/submit-ua-20261206/code.txt`, which must
+hold exactly one line matching `M <40 hex>`. Then:
+- **builder:** the builder at that M must reproduce the committed U-A configs byte for byte. HEAD's two U-A builds must
+  equal each other, and HEAD's build is compared with M's: every field but `code` is equal, the protected list is
+  byte-identical, and only the code shas of `deploy/` files whose bytes moved between M and HEAD (git, computed
+  independently) may differ. Measured: P rev 2's tool only.
+- **connect:** the harness runs U-A's connect as it ran. The rig's main, its checkout and the M passed are all U-A's M,
+  with no deploy fiction. A new case corrupts a regular `deploy/` file (the patch tool) and refuses before sbatch.
+  Only `TestExemptP` runs at HEAD: its exempt-P path was added to U-A's connect after the run, and M's connect does not
+  have it. HEAD's U-A connect is no longer bindable against U-A's recorded configs, so for that class alone the stub
+  serves `deploy/` at U-A's M. This is a stated fiction: it exercises the exempt gate, not the deploy check.
+
+**Checks** (`receipts/local-20261208/`; miniconda 3.12.2; each receipt names the head it ran at):
+- before: `test_make_config_u1` fails at `fcd33a9e` (1 of 6), and with the new tests over the old builder at
+  `566b35e9` (4 of 7); `test_connect_u1` fails at `fcd33a9e` (5 of 23).
+- after (the final receipts' head): builder 7, connect 24, U1 job 30, background re-bind 12, all OK.
+- Mutants, each on a throwaway clone with a local commit (the builder's tests build from the committed head): the
+  U-A builder writing a wrong `protected_list_sha256` is KILLED by the HEAD-vs-M comparison, and `P_ROOT` reverted to
+  rev 1's root is KILLED (3 tests). The U1 runner's own mutants cover the driver and the re-bind tool, neither
+  changed, and were not re-run.
+- Read `reads/downstream-r1/` (codex-school): REVISE, 0 BLOCKERs. Its two MAJORs and three MINORs are fixed above
+  (`DISPOSITIONS.txt`).
+
+## 9. U-C (2b; 2026-12-08, eav139 lane): S1 production and seed block, one job
+
+**Authority.** The director, 2026-12-08: 2b option A ADOPTED. 2b binds as its own U job on U1's pattern, with binding 1
+run2's inputs only. Its barrier is 2a admitted, which holds on G3 and G4 (`admission-2a/`, PR #1861) while G2 is
+deferred. The director accepted the stated risk: if G2 later fails, the job (about 7 node-h, below) is redone.
+**This section authorizes nothing.** The connect needs its own cov2d fence and window and the director's GO naming
+its sha.
+
+**What runs.** One lane per historical S1 task line, with the historical rows and only input paths, pins and the
+output directory changed (`make_config_u1.retarget`, as U-A):
+
+| lanes | historical job (`s1/LEDGER.tsv:3-5`) | rows | producer @ pin |
+|---|---|---|---|
+| 0-15 | P1 60233152 and P2 60233153 | `s1/tasks-prod.tsv` `s1_prod_0-15`: 168 universes (162 bank, 6 detector) | `s5p_universe.py` @ d5617470 |
+| 16-23 | the seed block 60233154 | `s1/tasks-seed.tsv` lines 0-7: seeds 45/48/51/54 × b 1-20 (80 unfolds) | `s5p_numerics.py` @ d5617470 |
+
+With the pilot's 7 (2a), the 168 universes are S1's 175 (`s1_assemble.EXPECT`; `tasks-prod.tsv:1`): 100 Flux, 67 model
+(32 bands × 2 and 2p2h × 3; Rvp1pi not run) and 8 detector (4 bands × 2). Each lane first re-makes its own B5 against A1 (`s5c_dump_bkg.py` @
+fc8d1ee8; read u1-r1 BLOCKER 2), as U-A did.
+
+**The pin is the S1 deploy's, not U-A's.** All three historical jobs ran from `/pscratch/.../s1-20261024/deploy/d5617470`
+(`receipts-S1/logs/s1{prodA,prodB,seed}_*.out:1`, `deploy=… pin=d5617470a7d0…`), whose HEAD is in `deploy.log:2`.
+`s5p_numerics.py` differs between that pin and U-A's `abdc88c5` (sha256 of the file at each pin, `git show`: `7ad8ca0f…` vs `9d7c1232…`), so the
+seed rows run at d5617470. The builder refuses unless `deploy.log:2` is that HEAD, each job log's first line names that
+deploy at that HEAD, and both task tables are byte-identical to the deploy's copies (their sha256 rows in deploy.log).
+
+**Pins** are U-A's (§3; `make_config_u1.pins`): A1, `bank_v2` (A2 receipt plus the original bank's manifest),
+`bank_detector_v2` (A3's `detector-dump.json`), the CV omnifile (inventory) and Fᵤ (stageB, copied in-job by the patch
+tool's `copy`). Every input file a step reads is a verify step in its own lane, except two:
+- Fᵤ, which is checked by its copy receipt;
+- B5, which the lane makes itself and which is checked by its producer record.
+
+A test compares each `bank_v2` and `bank_detector_v2` pin with the sha it parses from the records itself:
+- the sf1 manifest `inputs-sha256.txt`, since `bank_v2` holds byte copies;
+- binding 1's A2 stdout `cv_sha256` for `cv.npz`;
+- A3's `detector-dump.json` `files_sha256`.
+
+That is 688 pins: 162 × 4 + 6 × 4 + 16 (read uc-r1 MINOR 2). Lanes 9-15, whose universes are model and detector
+only, stage Fᵤ anyway, so that the historical argv is reproduced byte for byte. The loader opens Fᵤ only for a Flux
+universe (read uc-r1 MINOR 1).
+
+**One job, 24 lanes, 8 at a time.** The connect's fence refuses a submit while any job of ours is pending or running
+(only P, `eav139_b3p`, may be exempt; §8 and the template's EXEMPT rule). Three jobs would therefore run one after
+another: six connects (a submit and a fetch per job), each under its own GO. One job runs the same 24 lanes on one exclusive node at PAR 8: the sbatch
+supervisor (unchanged) launches each lane as a slot frees, and a failed lane stops later launches (M13).
+- **Limit 12:00:00 (43,200 s), from a schedule (read uc-r1 MAJOR 2).** `uc_schedule.py` takes U-A's measured
+  maxima (`receipts/fetch-ua-20261206/out/lane{0..7}/out/steps.json`, M): an S1 universe 1,059.8 s, an unfold 914.1 s
+  (a Set A row's step / 5), B5 51.6 s, and 12.9 s of other steps per lane. It costs each lane at those caps and replays
+  the supervisor's launch order: CONFIGS order, PAR 8, each lane starting as a slot frees. The makespan is 32,650 s,
+  and 37,548 s with 15% headroom, under 43,200. The script exits 1 when the headroom does not fit, and a test checks
+  both outcomes. The filler now writes CONFIGS in lane order 0-23. The committed U-C connect before this revision had
+  lexical order (lane0, lane1, lane10, …), whose makespan is 35,167 s.
+- **Cross-check against the historical jobs (M, `5d-community-20261024/s1/receipts-S1/sacct.txt`).** P1 60233152,
+  P2 60233153 and the seed block 60233154 each ran 8 lines on one node, and each took 1:49-2:01 (7,232 s at most). That
+  is about 690 s per universe, below U-A's 1,060 s cap.
+- **Memory (M, same sacct).** Each historical line ran as its own step of 32 CPUs and 56G. Its MaxRSS was at most
+  19,318,860K for a production line and 23,515,276K for a seed line, on a node of 487,802M. U-C runs at most 8 lanes
+  at once, which is at most about 188 GB even if all 8 are seed lanes. U-A's batch step, with the same supervisor
+  and 8 lanes, peaked at 163,070,064K (`receipts/fetch-ua-20261206/sacct-steps.txt:2`).
+- **Expected about 6-7.3 h and 6-7.3 node-h (D).** The historical rows took about 2 h per wave, and three waves are
+  about 6 h. U-A's slower per-universe means (826 s per bank universe) give about 7.3 h. At the limit the job uses
+  12 node-h, under the declaration's 2b cap of 15 (`v1-declaration/EAVAIL139-V1-DECLARATION.md:67`). The historical 2b
+  was M 5.841.
+- **NEED_BYTES** 3,487,632,315 (the filler's rule, unchanged).
+- `fill_connect_u1.py` gains phase `uc` (ROOT `eav139-u1c`, NAME `eav139_u1c`, PAR 8, WAVES 3, LANES 24), and
+  U-A's phase states LANES 8. The filler refuses unless the configs on disk are exactly lanes 0 to LANES-1, with
+  LANES at most PAR × WAVES. Each lane's config must name family `lane{k}` and namespace `ROOT/lane{k}`, so an
+  omitted, extra or substituted lane refuses (read uc-r1 MAJOR 1). It writes CONFIGS in lane order. The config
+  pattern is `lane\d+`. U-A's eight still match, and U-A's fill check is unchanged (sha `f1802032`). The connect template, sbatch template, U driver and binding 3's
+  driver are unchanged.
+
+**Files.** `make_config_u1c.py` (it imports `make_config_u1` and reuses its pins, retarget and B5 step); 24
+`config-uc-lane{0..23}.json`; `eavail139_u1_connect_uc.sh`, filled on the anchor lines only; `test_make_config_u1c.py`;
+`mutants_u1c.py`. Commit `a758229c`'s message says the configs are the builder's output "at 1a0d". That is not a sha
+(typed in error). No record authenticates what that message meant. What holds is that the committed configs equal
+`make_config_u1c.py`'s output, which the determinism test re-derives at every head (`f77b508e` and later).
+
+**After the fetch, not here** (read uc-r1 MAJOR 3). The 2b admission gates run locally on the fetch, as in 2a. The
+gate package is built, tested, mutated, read and reviewed before any fetched product is read:
+- **G3** on all 168 universes: `admission-2a/eavail139_2a_gates.py`'s products logic (s1_assemble's checks under the
+  139.57 pins, with universe identity `band:idx` as in 2a), over lanes 0-15 together with the pilot's 7;
+- **G5 / C-ZERO-SEED:** all 80 unfolds present and checked like the 2a gate's O5 (`s5p-numerics/1`, construction
+  data, bootstrap and jitter None). Each seed vector must be bitwise equal to the seed-42 vector for the same b.
+  The seed-42 references are U-A's Set A, already fetched and in its manifest
+  (`receipts/fetch-ua-20261206/npz.manifest.txt`). They are 20 rows: lane k's `rep{k}` for k = 0-3, five b each,
+  `./out/lane{k}/out/rep{k}/data_b{b}_j{100+b}.npz` with b = 5k+1 … 5k+5 (lane0/rep0 holds b 1-5, …, lane3/rep3
+  holds b 16-20). The other Set A rows (b 21-50) and O5 are not seed-42 references for 2b.
+
+**Receipts.** Tests and mutants (19, among them the read's three new filler mutants and three for the schedule) ran
+at the committed head under `receipts/local-20261208-uc/`. The 13 mutants at `b05157ec` ran before the read's fixes
+and are superseded by that run.
+
+## 10. INCIDENT 2 (2026-12-08, eav139 lane): U-C's path lists on stdin, with delivery proven
+
+**What happened.** Both U-C submit attempts refused at the canonical check, each with rc 7:
+- 13:39:36Z, GO `DIRECTOR-GO-20261208-EAV139UC-a0e3c631`;
+- 13:41:20Z, GO `…-R2`.
+
+Each time `canonical.txt` held only `Read from remote host saul.nersc.gov: Connection reset by peer`. No job was
+submitted, nothing was written on NERSC (that check runs before `sbatch --test-only`, the root's mkdir and `sbatch`),
+and no node-h were spent. The check then sent all of U-C's input paths in ONE ssh argv: 677 paths, 46,282 bytes.
+U-A's 33 paths (2,367 bytes) had gone through on 12-06. The purge-age listing, the next step, sent 675 paths (46,155
+bytes) the same way. The cause is a hypothesis (a command-length limit on the NERSC side), not proven, so the fix is
+built so that the next connect proves delivery rather than assuming it (the director's ruling on INCIDENT 2).
+
+**The fix** (the template, and the U-C connect refilled from it; the director's conditions 1-4):
+1. Each list is built by the connect's Python one path per line. A path containing whitespace, a newline or any
+   non-printable character (a NUL included) refuses before anything is sent. The list is written to `OUT/canonical-list.txt` or `OUT/atime-list.txt` and goes
+   to the remote on stdin. `remote_list()` sends the remote script as one `printf %q` word after `RB`.
+2. The remote script (`LIST_HEAD`) runs `set -f` and reads stdin once, byte for byte, with `IFS= read -r -d ""`.
+   Trailing newlines are kept, and a NUL ends the read, so the hash then differs. It prints
+   `RECEIVED <newline count> <sha256 of the bytes read>` before checking anything. The connect refuses unless that
+   line is the newline count and sha256 of the file it sent, so a dropped or added byte refuses. (Read ucfix-r1
+   BLOCKER: the first draft's `$(cat)` dropped trailing newlines and NULs and hashed rebuilt lines.)
+3. The canonical loop (`CANON_SH`) walks its own copy from a pipe (`done < <(printf …)`), with every inner command
+   on `</dev/null`. A here-string is not used: bash before 5.1 writes it to a temporary file in /tmp, outside the
+   job root. The loop prints `CHECKED <count>` at the end. The connect refuses unless the output is exactly
+   those two lines and the count is the list's, so a loop command that ate a path refuses. `MISSING` and `SYMLINK-COMPONENT` are unchanged.
+   The symlink walk splits on `/` by parameter expansion, not `echo | tr`: a `</dev/null` on that `tr` would have
+   emptied the walk silently.
+4. The purge-age loop (`ATIME_SH`) stats each path, with `stat` on `</dev/null`. The connect drops `RECEIVED` and
+   keeps the existing parser, which still requires exactly the reused set.
+5. ssh rc 255 refuses as `TRANSPORT: ssh rc 255 during the <step> (no remote verdict)`, with exit 6 (a connect).
+   It is no longer reported as "an input is missing or not canonical". The remote scripts exit only 0 or 1, so any
+   other rc (126 from the launcher, 143 from a killed ssh) refuses as `no remote verdict: rc N`, also exit 6.
+
+**Other connects are unchanged** (condition 5). `fill_connect_u1.py`'s `ua` phase fills the template at `TEMPLATE_REV`
+536f62e7, the last commit that touched it before this fix. U-A's connect therefore stays `f1802032`. Each other
+eavail139 connect's list, computed by its own list code on its own configs (`listsize_connects.py`; its output is
+in the receipts):
+
+| connect | canonical list | purge-age list |
+|---|---|---|
+| `binding-u1/eavail139_u1_connect_ua.sh` (U-A, spent) | 33 paths, 2,367 B | 31 paths, 2,240 B |
+| `binding1/eavail139_b1_connect.sh` | 8 paths, 586 B | none |
+| `binding2/eavail139_b2_connect_pilot.sh` | 4 paths, 277 B | none |
+| `binding3/eavail139_b3p_connect.sh` | 34 paths, 2,903 B | 32 paths, 2,785 B |
+| U-C before this fix (`a0e3c631`) | 677 paths, 46,282 B | 675 paths, 46,155 B |
+
+None is over 10 KB, so none needs the fix now. A future U phase (U-B, §4) fills this template and gets the fix with it.
+
+**Tests** (`test_connect_uc.py`, run on its own: it re-targets the shared harness):
+- The remote scripts run as the filled connect holds them, through the connect's own quoting, on a temporary tree:
+  - all present gives RECEIVED, then CHECKED;
+  - a symlink component and a missing path each refuse;
+  - raw byte streams (the last byte dropped, an extra LF, two, a NUL) change RECEIVED, for both scripts;
+  - a symlink literally named `[s]` is not globbed to the directory `s` in the remote's cwd;
+  - a loop command that reads stdin makes CHECKED fall short;
+  - the atime listing names every path. A canary `stat` drains its stdin, so a `stat` without `</dev/null` loses
+    paths.
+  - The connect's own list code refuses whitespace.
+- The whole submit runs against the stub ssh, which reads the list on stdin and computes RECEIVED itself:
+  - the happy path, with no bank path in any argv, and every ssh command at or under 5,691 bytes. That is the
+    longest this template has sent to NERSC: U-A's remote sha256sum check, measured in its rig at U-A's M with the
+    same paths, which ran on 12-06. U-C's longest is that same check, at 5,584 bytes;
+  - for both lists, five transit changes each refusing: the last line dropped, the last byte dropped, an extra
+    LF, a NUL, and one path altered with the count unchanged;
+  - a skipped path, and an extra line between RECEIVED and CHECKED, each refusing;
+  - rc 255 as TRANSPORT and rc 2/126/143 as no verdict, for both lists;
+  - MISSING and SYMLINK-COMPONENT keeping their refusal.
+
+- U-A's connect is byte-identical to its version at a0e3c631, its phase still fills it, and the b1, b2 pilot and
+  b3p connects have no diff.
+
+**Mutants** (`mutants_connect_uc.py`, 20). One is left out because it is equivalent: dropping `</dev/null` from a
+builtin `test` in the canonical loop. No builtin reads stdin, and the CHECKED count catches any command that does
+(`LOOP_STDIN_EATER`). The loop's external command, `stat`, is covered by `DROP_DEVNULL_STAT`.
+
+**New U-C connect sha** and receipts: `receipts/local-20261208-ucfix/`. The a0e3c631 fence and windows do not carry
+over: the connect needs cov2d's fence at the new M, a window, check-only and the director's GO.

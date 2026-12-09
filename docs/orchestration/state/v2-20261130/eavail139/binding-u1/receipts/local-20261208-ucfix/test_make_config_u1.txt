@@ -1,0 +1,20 @@
+head 9038670c6956898dc876d5f26a2d5bd34648fd02
+utc 2026-12-08T14:15:46Z
+python 3.12.2
+status-porcelain-lines 0
+test_p_rev2_ub_reads_binding_3s_own_root (test_make_config_u1.TestBuild.test_p_rev2_ub_reads_binding_3s_own_root)
+P rev 2 (#1848): U-B reads P's products where binding 3 writes them, eav139-b3-p2, by binding 3's constant ... ok
+test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks (test_make_config_u1.TestBuild.test_read_u1_r2_every_built_rerun_passes_the_drivers_own_binding_checks)
+read u1-r2: a built step the driver would refuse at run time (U-B check_PA did) fails here first ... ok
+test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files (test_make_config_u1.TestBuild.test_read_u1_r3_s1_steps_declare_exactly_the_pinned_loaders_files)
+read u1-r3: each S1 (s5p_universe @d5617470) step declares exactly the files that loader opens: --bank/cv.npz ... ok
+test_ua_is_deterministic_and_equals_the_committed_configs (test_make_config_u1.TestBuild.test_ua_is_deterministic_and_equals_the_committed_configs) ... ok
+test_ub_is_deterministic_from_the_committed_fetch (test_make_config_u1.TestBuild.test_ub_is_deterministic_from_the_committed_fetch) ... ok
+test_ub_refuses_a_receipt_that_disagrees_with_sha256sums (test_make_config_u1.TestBuild.test_ub_refuses_a_receipt_that_disagrees_with_sha256sums) ... ok
+test_ub_refuses_an_uncommitted_fetch (test_make_config_u1.TestBuild.test_ub_refuses_an_uncommitted_fetch) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 172.641s
+
+OK
+rc=0

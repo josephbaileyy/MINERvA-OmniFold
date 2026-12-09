@@ -1,0 +1,78 @@
+test_chi2_refuses_a_rank_cut (__main__.Conditioning.test_chi2_refuses_a_rank_cut) ... ok
+test_correlation_ratio_alone_refuses (__main__.Conditioning.test_correlation_ratio_alone_refuses) ... ok
+test_ill_conditioned_binning_is_not_graded (__main__.Conditioning.test_ill_conditioned_binning_is_not_graded) ... ok
+test_ll5d_rank_cut_refuses_through_the_public_call (__main__.Conditioning.test_ll5d_rank_cut_refuses_through_the_public_call) ... ok
+test_printed_for_a_good_binning (__main__.Conditioning.test_printed_for_a_good_binning) ... ok
+test_rank_alone_refuses (__main__.Conditioning.test_rank_alone_refuses) ... ok
+test_rank_deficient_is_not_graded (__main__.Conditioning.test_rank_deficient_is_not_graded) ... ok
+test_ratio_equal_to_the_cut_is_conditioned (__main__.Conditioning.test_ratio_equal_to_the_cut_is_conditioned) ... ok
+test_simulated_ll5d_rank_cut_refuses_through_the_public_call (__main__.Conditioning.test_simulated_ll5d_rank_cut_refuses_through_the_public_call) ... ok
+test_subnormal_scalar_is_conditioned (__main__.Conditioning.test_subnormal_scalar_is_conditioned) ... ok
+test_block_sum_not_applicable (__main__.Hartlap.test_block_sum_not_applicable) ... ok
+test_hartlap_law_by_mc (__main__.Hartlap.test_hartlap_law_by_mc) ... ok
+test_pure_sample_covariance (__main__.Hartlap.test_pure_sample_covariance) ... ok
+test_undefined_at_small_n (__main__.Hartlap.test_undefined_at_small_n) ... ok
+test_fixed_block_dominates_gives_chi2 (__main__.Laws.test_fixed_block_dominates_gives_chi2) ... ok
+test_no_silent_underflow (__main__.Laws.test_no_silent_underflow) ... ok
+test_p_convention_and_se (__main__.Laws.test_p_convention_and_se) ... ok
+test_p_uniform_under_the_null (__main__.Laws.test_p_uniform_under_the_null) ... ok
+test_pure_null_is_hotelling (__main__.Laws.test_pure_null_is_hotelling) ... ok
+test_pure_t_obs_is_unscaled (__main__.Laws.test_pure_t_obs_is_unscaled) ... ok
+test_scale_invariant (__main__.Laws.test_scale_invariant) ... ok
+test_counts_required (__main__.Refusals.test_counts_required) ... ok
+test_draw_output_checked (__main__.Refusals.test_draw_output_checked) ... ok
+test_eigensolver_failure_is_a_refusal (__main__.Refusals.test_eigensolver_failure_is_a_refusal) ... ok
+test_inexact_draw_conversion_refused (__main__.Refusals.test_inexact_draw_conversion_refused) ... ok
+test_inputs_are_snapshotted (__main__.Refusals.test_inputs_are_snapshotted) ... ok
+test_magnitude_limit (__main__.Refusals.test_magnitude_limit) ... ok
+test_missing_generator (__main__.Refusals.test_missing_generator) ... ok
+test_non_finite_and_shapes (__main__.Refusals.test_non_finite_and_shapes) ... ok
+test_non_finite_statistics (__main__.Refusals.test_non_finite_statistics) ... /Users/josephbailey/lr-wt-b2c5/docs/orchestration/state/measurement-paper/5d-community-20261024/limitations-one-measurement-20261207/b2c5-chi2-null-20261208/chi2_null.py:151: RuntimeWarning: overflow encountered in ldexp
+  return np.ldexp(t, -2 * f)
+ok
+test_not_a_covariance (__main__.Refusals.test_not_a_covariance) ... ok
+test_omitted_arguments_refused (__main__.Refusals.test_omitted_arguments_refused) ... ok
+test_one_definition_of_a_mode (__main__.Refusals.test_one_definition_of_a_mode) ... ok
+test_ragged_input_refused (__main__.Refusals.test_ragged_input_refused) ... ok
+test_real_draws_of_any_dtype_are_cast (__main__.Refusals.test_real_draws_of_any_dtype_are_cast) ... ok
+test_replica_count (__main__.Refusals.test_replica_count) ... ok
+test_root_must_be_a_seed_sequence (__main__.Refusals.test_root_must_be_a_seed_sequence) ... ok
+test_a_mode_ll5d_keeps_is_never_discarded (__main__.Round4.test_a_mode_ll5d_keeps_is_never_discarded) ... ok
+test_caller_errors_propagate_unchanged (__main__.Round4.test_caller_errors_propagate_unchanged) ... ok
+test_chi2_rows_rescaled_exactly (__main__.Round4.test_chi2_rows_rescaled_exactly) ... ok
+test_no_overflow_after_rescaling (__main__.Round4.test_no_overflow_after_rescaling) ... ok
+test_no_underflow_after_rescaling (__main__.Round4.test_no_underflow_after_rescaling) ... ok
+test_roundoff_tolerance_covers_measured_roundoff (__main__.Round4.test_roundoff_tolerance_covers_measured_roundoff) ... ok
+test_self_check_sees_c_stat_at_its_own_scale (__main__.Round4.test_self_check_sees_c_stat_at_its_own_scale) ... ok
+test_self_check_skips_a_cleaned_c_stat (__main__.Round4.test_self_check_skips_a_cleaned_c_stat) ... ok
+test_eigensolver_failure_is_recorded_not_raised (__main__.SelfCheck.test_eigensolver_failure_is_recorded_not_raised) ... ok
+test_fails_on_a_wrong_law (__main__.SelfCheck.test_fails_on_a_wrong_law) ... ok
+test_fractions_independently (__main__.SelfCheck.test_fractions_independently) ... ok
+test_ignores_c_rest (__main__.SelfCheck.test_ignores_c_rest) ... ok
+test_non_finite_statistic_is_refused_not_passed (__main__.SelfCheck.test_non_finite_statistic_is_refused_not_passed) ... ok
+test_passes_and_records (__main__.SelfCheck.test_passes_and_records) ... ok
+test_refused_inside_is_recorded_not_raised (__main__.SelfCheck.test_refused_inside_is_recorded_not_raised) ... ok
+test_roundoff_mode_is_skipped_not_raised (__main__.SelfCheck.test_roundoff_mode_is_skipped_not_raised) ... ok
+test_scale_invariant_down_to_subnormal (__main__.SelfCheck.test_scale_invariant_down_to_subnormal) ... ok
+test_skipped_at_the_callers_rank_cut (__main__.SelfCheck.test_skipped_at_the_callers_rank_cut) ... ok
+test_skipped_when_c_stat_rank_deficient (__main__.SelfCheck.test_skipped_when_c_stat_rank_deficient) ... ok
+test_skipped_when_n_le_k (__main__.SelfCheck.test_skipped_when_n_le_k) ... ok
+test_z_and_fractions_recorded (__main__.SelfCheck.test_z_and_fractions_recorded) ... ok
+test_child_0_across_chunks (__main__.Streams.test_child_0_across_chunks) ... ok
+test_children_order (__main__.Streams.test_children_order) ... ok
+test_draw_in_chunks (__main__.Streams.test_draw_in_chunks) ... ok
+test_mixed_block_oracle (__main__.Streams.test_mixed_block_oracle) ... ok
+test_non_consecutive_children_refused (__main__.Streams.test_non_consecutive_children_refused) ... ok
+test_offset_read_from_the_children_spawned (__main__.Streams.test_offset_read_from_the_children_spawned) ... ok
+test_recorded_entropy_is_a_copy (__main__.Streams.test_recorded_entropy_is_a_copy) ... ok
+test_reproducible_from_the_root (__main__.Streams.test_reproducible_from_the_root) ... ok
+test_self_check_cannot_move_the_main_draws (__main__.Streams.test_self_check_cannot_move_the_main_draws) ... ok
+test_self_check_is_child_2 (__main__.Streams.test_self_check_is_child_2) ... ok
+test_spawns_exactly_three (__main__.Streams.test_spawns_exactly_three) ... ok
+test_used_root_accepted_and_recorded (__main__.Streams.test_used_root_accepted_and_recorded) ... ok
+test_uses_ll5d_chi2 (__main__.Streams.test_uses_ll5d_chi2) ... ok
+
+----------------------------------------------------------------------
+Ran 71 tests in 5.882s
+
+OK

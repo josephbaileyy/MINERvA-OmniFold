@@ -45,7 +45,9 @@ GROUPS = {
                "records_r04_higherdim sec_fps records_r05_sixteen records_r06_limitations sec_q1_limitations "
                "records_r07_statistics records_r08_negweight records_r09_supplementary records_r10_reproducibility "
                "app_release_records app_codebase_records app_provenance app_history app_verification records_estimators "
-               "records_results_index records_noteapp_statmethods records_noteapp_supplementary main_records".split(),
+               "records_results_index records_noteapp_statmethods records_noteapp_supplementary records_r11_trim "
+               "records_r12_sec4 records_r13_sec5 main_records".split(),  # records_r11_trim: the trim round's earlier wording (2026-12-08);
+    # records_r12_sec4: the Sec. 4 rewrite's earlier wording (2026-12-08)
 }
 DISPOSITIONS = ("REBUILD", "LABEL-135", "WITHHOLD", "UNAFFECTED")
 ITEM_COLS = ["item_id", "kind", "macros", "literal_sites", "files", "s5_ref", "clause", "disposition", "receipt",

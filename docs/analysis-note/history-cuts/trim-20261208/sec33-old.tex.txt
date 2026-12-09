@@ -1,0 +1,93 @@
+\subsection{Uncertainty quantification}
+
+% sec3_twod:41-108 (heading renamed from 'Uncertainty and covariance', demoted)
+\subsubsection{Muon cross section}
+\label{sec:muon-cross-section-covariance}
+\label{sec:systematics}
+\label{sec:uq-combine}
+
+The OmniFold covariance gives a smaller median bin uncertainty than the covariance $V_{\mathrm{pub}}$ of Ref.~\cite{MINERvA:2021owq}, $\uqMedian\%$ compared with $\uqPaper\%$, but a larger fractional uncertainty on the integral, $\uqIntegral\%$ compared with $\uqPaperIntegral\%$. The reported $205\times205$ covariance $\CrepTwoD$ describes the differential cross section obtained with the same estimator as the central value. It is the sum of the systematic, statistical, training-seed, and run-period contributions,
+\begin{equation}
+  \CrepTwoD=V_{\mathrm{syst}}+V_{\mathrm{stat}}+V_{\mathrm{seed}}+\Crun .
+  \label{eq:muon-covariance-block-sum}
+\end{equation}
+The sum assumes zero cross-covariances between terms and a linear response to simultaneous perturbations. The common data and unfolding can couple these effects, including seed variation with bootstrap or systematic perturbations, for which the sum has no separate term. The records companion~\cite{NoteRecords2026}, Covariance construction, describes how each term is built, including the flux normalization, band centering, bootstrap offset, and covariance sum. At two held-out tunes, joint regions fall short of the coverage criterion under a covariance rebuilt at each tune with the prior-shape term and without the run-period term (Sec.~\ref{sec:coverage-tunes}).
+
+\phantomsection\label{sec:results-uq}
+\begin{table}[H]
+  \caption{Uncertainty budget for the 205 reported muon bins. For each covariance, the percentage is the median of the binwise fractional standard deviations. The square-root trace gives the diagonal uncertainties in quadrature, in units of $10^{-39}\,\mathrm{cm}^2$ per nucleon per $(\mathrm{GeV}/c)^2$. The entry for Ref.~\cite{MINERvA:2021owq} uses its central values and covariance.}
+  \label{tab:muon-uncertainty-budget}
+  \label{tab:uq}
+  \centering
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Source & Median (\%) & $\sqrt{\operatorname{tr}V}$ \\
+    \midrule
+    Systematics and normalization & \num[round-mode=places,round-precision=2]{5.926}
+      & \fpeval{2.686e-39 * 1e39} \\
+    Statistical bootstrap & 0.676 & \fpeval{1.886e-40 * 1e39} \\
+    Training-seed variation & 0.048 & \fpeval{1.351e-41 * 1e39} \\
+    Run-period differences & \num[round-mode=places,round-precision=2]{2.087}
+      & \fpeval{8.314e-40 * 1e39} \\
+    Combined ($\CrepTwoD$) & \uqMedian & \fpeval{2.818e-39 * 1e39} \\
+    Ref.~\cite{MINERvA:2021owq} total & \uqPaper & \fpeval{2.676e-39 * 1e39} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\phantomsection\label{sec:uq-universes} The systematic term in Table~\ref{tab:muon-uncertainty-budget} includes 43 bands of simulated flux, detector, and interaction-model variations and a fully correlated $1.4\%$ term for the target-nucleon normalization. The flux is the largest individual band, with a median fractional standard deviation of $\fluxBand\%$, compared with $4.01\%$ in Ref.~\cite{MINERvA:2021owq}. The next largest are the MINOS muon energy scale ($2.36\%$), the MINOS muon-match efficiency ($1.50\%$), and the MINERvA muon energy scale ($1.44\%$). The flux prediction affects both the distribution of simulated events and the conversion from unfolded yields to cross sections. The MINOS energy-scale variations already incorporate correlated flux effects through their normalization.
+
+\phantomsection\label{sec:uq-boot} The statistical term propagates finite data and simulation statistics through the full unfolding using 300 Poisson bootstrap replicas at the central training seed. Its square-root trace is 0.407 times that of the statistical covariance of Ref.~\cite{MINERvA:2021owq}, and the median ratio of the binwise statistical standard deviations is 0.425. On the same bootstrap draws, our ten-iteration IBU reproduces the size, eigenvalue spectrum, and correlation pattern of that statistical covariance, with a square-root trace 1.02 times its value. The OmniFold statistical covariance is smaller at every eigenvalue rank except the smallest, concentrates its variance in fewer modes (Fig.~\ref{fig:c2-stat-spectra}), and correlates neighboring bins positively. This only compares the statistical widths, so OmniFold is not necessarily more precise. On the held-out-tune pseudo-experiments, which draw the event-weight variations and data statistics with the simulation fixed, binned IBU at five or ten iterations has a median per-bin spread up to about \lrval{ibumse-sd-pct}\% larger than OmniFold's and a median mean squared error up to about \lrval{ibumse-mse-pct}\% larger, while its median absolute bias is somewhat smaller (the records companion~\cite{NoteRecords2026}, Supplementary results). The held-out-tune closures show a mean offset that the covariance does not describe (Sec.~\ref{sec:coverage-tunes}).
+
+% C2 statistical covariances (Joseph 2026-11-27: "can we try both the sentence and figure?"; the expectation clause and his guard sentence, "is not" and the ref per the director). Records: fd/c2-efficiency-20261127/run-corr/c2_corr.json (a084016f) and run/c2_eff.json (ba42af02); figure by c2_corr_figure.py (a8dfd306), figures/c2_corr_spectra.pdf (#1441). "except the smallest": figure_spectra C_OF is below C_IBU_K10 at all 205 ranks and below StatOnly at 204 (rank 205: 4.41e-90 vs 3.06e-90). check_sec4_receipts.py binds each clause.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.49\textwidth]{figures/c2_corr_spectra.pdf}
+  \caption{The OmniFold statistical covariance has smaller eigenvalues than the statistical covariance of Ref.~\cite{MINERvA:2021owq} and the ten-iteration IBU covariance at every rank except the smallest. The curves show the eigenvalues of the three $205\times205$ statistical covariances in decreasing order. The IBU and OmniFold covariances come from the same 300 bootstrap draws, which resample the data, the signal simulation, and the background simulation together. We could not determine which sources the statistical covariance of Ref.~\cite{MINERvA:2021owq} includes, so they may differ from those resampled here.}
+  \label{fig:c2-stat-spectra}
+\end{figure}
+
+\phantomsection\label{sec:uq-ml} The training-seed term measures the variation attributable to randomized training on matched resamples. It is estimated from five seed settings. Because it has the smallest median contribution, $0.048\%$, its limited precision has a negligible effect on the total.
+
+The data-to-simulation ratio changes between run periods across $p_\parallel=8~\mathrm{GeV}/c$, and this run-period step is already visible before unfolding (Fig.~\ref{fig:runperiod-steps}). We group the run periods into early (1A--1F), middle (1G--1M), and late (1N--1P) groups and divide each group's reconstructed data-to-simulation ratio by that of the early group. The step compares the double ratio formed from yields integrated over 8--15~GeV/$c$ with that over 1.5--8~GeV/$c$, so it measures the change between these two windows. It is $+\fvval{rp-pb-reco}\%$ for the middle group and $+\fvval{rp-pc-reco}\%$ for the late group. The late group's double ratio is also 5--6\% above unity in both windows. The cause of the inconsistency is unidentified, and these data cannot establish which period, if any, is right.
+
+The rank-two run-period term represents the spread of the three groups. This spread includes a $(\fvval{rp-pb-unf}\pm\fvval{rp-pb-unf-se})\%$ step at $p_\parallel=8\,\mathrm{GeV}/c$ in the double ratio of unfolded to simulated cross sections for the middle and earliest groups. The term raises the uncertainty on the integral by $9.9\%$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/runperiod_steps.pdf}
+  \caption{The run-period step across $p_\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after unfolding, and is largest in the middle run periods (1G--1M). Left: the reconstructed data-to-simulation ratio of the middle group divided by that of the early group (1A--1F), with data statistical uncertainties. The dashed levels show $q$, the same double ratio formed from yields integrated within each shaded window. Right: $s$ for each playlist before unfolding (data and simulation statistical uncertainties) and after the five-observable unfolding (bootstrap and simulation-truth uncertainties). Both points for a playlist use the same selected events, so their uncertainties are correlated and the bars alone cannot show whether they differ.}
+  \label{fig:runperiod-steps}
+\end{figure}
+
+For the projections we use $P \CrepTwoD P^{\mathsf T}$, where $P$ integrates over the removed momentum component. The integral has variance $a^{\mathsf T}\CrepTwoD a$ for the vector $a$ of bin areas. A fully correlated normalization term retains its fractional size in both projections and the integral, so smaller bin uncertainties can coexist with a larger integral uncertainty.
+
+The records companion~\cite{NoteRecords2026}, Numerical conventions, inversion, and rank, discusses how small eigenvalues affect the inversion of $\CrepTwoD$.
+
+\phantomsection\label{sec:uq-2d-scope} We report the sensitivity to the starting shape separately as $V_{\mathrm{prior}}$, the sum of outer products of shifts obtained by reweighting the prior to three alternative generator shapes and repeating the unfolding. Its fractional standard deviation varies across the grid, with a median of $\cmodelMedian\%$, an 84th percentile of $7.10\%$, and a maximum of $21.10\%$. The median for $\CrepTwoD+V_{\mathrm{prior}}$ is $\qrCmodelMedian\%$. Steps in the reweighting ratios affect the size of this term, with about $\fpeval{round(59.4,0)}\%$ of its trace coming from 52 bins adjacent to such steps. Its effect on the integral is $\cmodelIntegral\%$. The reweightings vary only the shape of the prior and leave its normalization dependence untested.
+% Search: C_model normalization; cmodel normalization; prior normalization dependence; normalization of the prior; shape-only reweighting; C_model rate (no record tests the prior's normalization; C_model is the generator-shape term, DECISION-20261024-joseph-2d-model-dependence-component.md:7,21,43) @ caae27166e85
+
+$\CrepTwoD$ is conditional on the chosen learner, regularization, and parametrized detector response. It omits variation across learner families and regularization choices, response discrepancies outside that parametrization, and possible bias from pooling inconsistent run periods. See Sec.~\ref{sec:coverage-tunes} for coverage.
+
+% sec5_multidim:84-104 (heading renamed from 'Uncertainty budget', demoted)
+\subsubsection{Five-observable cross section}
+\label{sec:fived16-budget}
+
+\phantomsection
+\label{sec:fived16-cov}
+The covariance $\CrepFiveD$ follows the 2D construction (Sec.~\ref{sec:muon-cross-section-covariance}), with four changes. It includes the prior-shape term $V_{\mathrm{prior}}$, which the 2D result reports separately. It adds a term $V_{\mathrm{resp}}$ that varies the reconstructed energy separately for proton, meson, electromagnetic, and other deposits. Its seed term is zero, because training uses all training rows with no random subsampling, so the five training seeds give identical results. Finally, its combined statistical and systematic term is scaled up to match the spread seen in pseudo-experiments:
+\begin{equation}
+  \CrepFiveD = V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}+V_{\mathrm{resp}}+\Crun .
+  \label{eq:sixteen-cell-covariance}
+\end{equation}
+The scale factors are \fvval{vf-phi-1}, \fvval{vf-phi-2}, and \fvval{vf-phi-3} for eigenvalue ranks 1--4, 5--8, and 9--16. Each one is the ratio, averaged over the two held-out tunes of Sec.~\ref{sec:sixteen-cell-closure-tunes}, of the pseudo-experiment variance to the reference variance in that band. The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments draw, before any surrogate is applied. Joint clipping and differences in statistical resampling can contribute to those ratios.\par The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed observables and for the normalization. The scaling also rescales the covariance contributions from those sources and from the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.
+
+The reported covariance in Eq.~\eqref{eq:sixteen-cell-covariance} gives a median per-cell uncertainty of $\fvval{sigmed-reported}\%$. Flux and prior-shape variations give the largest median contributions. Shifts to reconstructed observables and the spread across run periods also contribute appreciably. Prior-shape sensitivity gives fractional standard deviations above $\fpeval{floor(min(\fvval{sig-C_model-R02},\fvval{sig-C_model-R03},\fvval{sig-C_model-R11}))}\%$ in three high-available-energy cells at low $p_\parallel$ (R02, R03, and R11). Before adding the run-period term, adding the energy-response covariance to $V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}$ increases the per-cell standard deviation by up to about \fvval{sigratio-infl-maxpct}\%. The records companion~\cite{NoteRecords2026}, Sixteen-cell uncertainties and the muon-quadrant comparison, gives the cell-by-cell decomposition and the correlation matrix.
+
+\phantomsection
+\label{sec:fived16-pl}
+In separate five-observable unfoldings, the middle-to-early double ratio of unfolded to simulated cross sections has a step of $(\fvval{rpd-s0}\pm\fvval{rpd-s0-sigma})\%$, where the uncertainty is the bootstrap scatter. Figure~\ref{fig:runperiod-steps} (right) shows this step for each playlist, before and after the five-observable unfolding. It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. Each early playlist is compared with the exposure-weighted mean of the other early playlists, so each early value is a measured deviation, free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three period groups by more than their playlist-to-playlist scatter would give.
+
+The run-period covariance represents the spread of the three groups across the sixteen integrals (the records companion~\cite{NoteRecords2026}, Covariance construction). It was built after the differences were seen (Appendix~\ref{app:choices-after-results}), so it has not been tested independently.
+% Search: run-period covariance validation; run-period block scale; C_PL coverage; C_run coverage test; RPD; RPD-RECO; REGRADE (DECISION-20261102-joseph-quadrant-sentence-sec4-and-validations.md:30: the block's size cannot be validated with three groups; RPD and RPD-RECO diagnose its cause; REGRADE grades toys against C_rep, which includes the block, and does not validate its scale) @ caae27166e85
+

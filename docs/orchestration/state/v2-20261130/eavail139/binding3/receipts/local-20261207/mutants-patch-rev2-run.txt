@@ -1,0 +1,11 @@
+# eavail139_mutation.py, WORK ~/wt-eav139-mut detached at b79ee9817c86d7f7c0abf3c9244f7775c80d63f4, EAVAIL_PY ptmc-pyroot-venv (ROOT 6.36.000); named: the 6 P_REV2_* + P_REPORT_ATIME_OFF
+{"self_test": "pass", "cases": 12, "failed": []}
+P_REPORT_ATIME_OFF: killed (107.8 s) nd-unfolding.tests.test_eavail139_patch.TestReadGuard::test_a_refusal_reports_atime_changes_on_stderr AssertionError
+P_REV2_NO_FD_REDIRECT: killed (159.5 s) nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard::test_a_clean_run_prints_only_the_json AssertionError
+P_REV2_NO_PY_REDIRECT: killed (123.5 s) nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard::test_a_replaced_sys_stdout_still_gets_only_the_json AssertionError
+P_REV2_NO_FFLUSH: killed (112.3 s) nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard::test_a_clean_run_prints_only_the_json AssertionError
+P_REV2_NO_RESTORE: killed (43.0 s) nd-unfolding.tests.test_eavail139_patch.TestPatch::test_a_symlink_planted_at_each_staged_bank_name_never_writes_through IndexError
+P_REV2_DUNDER_FLUSH_OFF: killed (133.1 s) nd-unfolding.tests.test_eavail139_patch.TestStdoutGuard::test_a_replaced_sys_stdout_still_gets_only_the_json AssertionError
+P_REV2_LINE_DROPPED: killed (66.7 s) nd-unfolding.tests.test_eavail139_patch.TestPatch::test_p_rev2_npz_current_stdout_is_one_json_object AssertionError
+7/7 killed; work clean after: True
+rc 0

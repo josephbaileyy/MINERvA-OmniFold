@@ -1,0 +1,27 @@
+You are an independent second reader (read-only) of a small fix to a cluster submit/fetch connect script. Do not edit
+any file, run nothing that writes outside memory, and make no network or cluster connection.
+
+- fix.diff: the whole change, against main. It edits the connect template and the U-C connect filled from it (the two
+  must stay equal outside the filled lines), adds tests to test_connect_uc.py, and adds mutants to mutants_connect_uc.py.
+- files/: the filled U-C connect after the fix, the test and mutant files, an excerpt of the connect's exemption block,
+  and real-log.txt (the real submission log the fence reads; lines are "jobid limit_s name").
+
+The defect, as the project director recorded it: the connect matched cov2d's acknowledgement file with `grep -qwF`, so
+the ack id "A1" was found inside "A1-old" (and a pair inside "PAIR.x"), which fails OPEN. Its sacct fence matched our
+own eav139_ jobs against the log by job id only, with any ".suffix" stripped. The director's instruction: use exact
+field equality for the ack, match the job name too in the fence, and keep the suffix. Real ack texts look like
+"cov2d -> ibu-chi: token=TEST-NO-ACK, ONE U-A submit ... guard exempt=62727334:eav139_b3p" or "window token
+ACK-COV2D-EAV139-UC-20261208T133744Z, launch_by 14:37:44Z", so a token can carry attached punctuation.
+
+Please answer, briefly:
+
+1. Does the new ack check refuse every collision (prefix, suffix, embedded) and accept every real ack format above?
+   Give a concrete text that it wrongly accepts or wrongly refuses, if any.
+2. Does the new fence refuse an unlogged eav139_ job in every form (another name under a logged id, a suffixed id, a
+   padded name) while accepting other lanes' legitimate sacct rows (array ids such as 124_[1-3], a State such as
+   "CANCELLED by 1001", empty fields) and the real log's lines?
+3. Can the fix refuse on healthy inputs in a way that would cost a submission or a fetch?
+4. Are the template and the filled U-C connect changed identically? Is U-A's connect untouched?
+5. Is each behaviour tested, with a mutant that a test kills? Name any untested branch.
+
+Rank findings BLOCKER / MAJOR / MINOR / NIT with file:line. Then list what you verified holds.

@@ -1,0 +1,4 @@
+local gates passed: M 143484e3f7b6d819874ca00da199fb8acfe54dcf, 2 job files at M, ack ACK-COV2D-EAV139-ASCFETCH-20261209T000253Z, GO CHECK-ONLY-NO-GO
+power: AC
+cert: 30092 s left
+check-only: every local gate passed; no connect made

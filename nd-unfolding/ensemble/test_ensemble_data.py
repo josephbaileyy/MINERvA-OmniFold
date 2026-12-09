@@ -217,6 +217,29 @@ class DataTests(unittest.TestCase):
         with self.assertRaisesRegex(data.common.Refused, "C-LINK"):
             data.common.check_product_link({"product_identity_sha256": ident(a)}, moved)
 
+    def test_rerun_refuses_a_per_run_key_present_on_one_side_only(self):
+        # tier3-design, 2026-12-08 (A3 §6; V2-F2D control 9 (a)): a per-run VALUE may differ, its KEY may not appear
+        # or vanish. Stripping each side independently let a rerun that adds slurm_job pass.
+        def product(**meta):
+            return {"xsec_flat": np.arange(4.0), "shape": np.array([2, 2]), "meta": data.meta_array(meta)}
+        base = {"argv": ["x"], "seconds_unfold": 1.0, "refinement": {"seconds": 2.0, "k": 3}}
+        check = data.common.check_rerun
+        self.assertTrue(check(product(**base), product(**base))["pass"])
+        changed = {**base, "seconds_unfold": 9.0, "refinement": {"seconds": 7.0, "k": 3}}
+        self.assertTrue(check(product(**changed), product(**base))["pass"])
+        both = {**base, "slurm_job": "1"}
+        self.assertTrue(check(product(**{**both, "slurm_job": "2"}), product(**both))["pass"])
+        for case, remade, saved, key in (
+                ("added", both, base, "slurm_job"),
+                ("dropped", base, both, "slurm_job"),
+                ("nested dropped", {**base, "refinement": {"k": 3}}, base, "refinement.seconds"),
+                ("nested added", base, {**base, "refinement": {"k": 3}}, "refinement.seconds")):
+            with self.subTest(case=case):
+                result = check(product(**remade), product(**saved))
+                self.assertFalse(result["pass"])
+                self.assertFalse(result["meta_equal_minus_per_run"])
+                self.assertEqual(result["per_run_presence_differs"], [key])
+
     def test_union_published_catches_sliver_move_with_hadronic_cancellation(self):
         fine = [np.array(data.common.OUR_PT), np.array([0., 5.]), np.array([0., 1., 2.]),
                 np.array([0., 1.]), np.array([0., 1.])]
@@ -366,6 +389,36 @@ class DataTests(unittest.TestCase):
         receipt = json.loads((out / "STOP.json").read_text())
         self.assertEqual(receipt["verdict"], "STOP")
         self.assertFalse(receipt["controls"]["C-BIND"]["pass"])
+
+    # tier3-design, 2026-12-08: C-REPEAT ("on ANOTHER node") and V2-F2D §3.4 need each attempt's node in its record,
+    # passing or stopped. Off Slurm the field is present and null, so the class verifier can refuse it.
+    NODE_ENV = {"SLURMD_NODENAME": "nid001234", "SLURM_JOB_ID": "77", "SLURM_STEP_ID": "0"}
+
+    def assert_node(self, record):
+        import socket
+        self.assertEqual((record["node"], record["hostname"], record["slurm_job"]),
+                         ("nid001234", socket.gethostname(), "77"))
+
+    def test_run_record_names_the_node_of_a_passing_attempt(self):
+        out = self.root / "out"
+        with patch.dict(os.environ, self.NODE_ENV):
+            self.assertEqual(self.synthetic_attempt(out, "float64"), 0)
+        self.assert_node(json.loads((out / "run.json").read_text()))
+
+    def test_stop_receipt_names_the_node_of_a_stopped_attempt(self):
+        out = self.root / "out"
+        with patch.dict(os.environ, self.NODE_ENV):
+            self.assertEqual(self.synthetic_attempt(out, "float32", changed_ref=True), 8)
+        self.assert_node(json.loads((out / "STOP.json").read_text()))
+
+    def test_off_slurm_the_node_field_is_present_and_null(self):
+        out = self.root / "out"
+        with patch.dict(os.environ):
+            os.environ.pop("SLURMD_NODENAME", None)
+            self.assertEqual(self.synthetic_attempt(out, "float64"), 0)
+        run = json.loads((out / "run.json").read_text())
+        self.assertIn("node", run)
+        self.assertIsNone(run["node"])
 
     def test_passing_run_writes_verified_artifacts(self):
         out = self.root / "out"

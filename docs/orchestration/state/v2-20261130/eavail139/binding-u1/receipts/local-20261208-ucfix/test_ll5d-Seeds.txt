@@ -1,0 +1,16 @@
+head 9038670c6956898dc876d5f26a2d5bd34648fd02
+utc 2026-12-08T14:18:45Z
+python 3.12.2
+status-porcelain-lines 0
+test_no_other_tracked_file_uses_the_seed_range (test_ll5d.Seeds.test_no_other_tracked_file_uses_the_seed_range)
+Section 3.6's collision check, repeated at this sha: integer tokens in section 3.6's seed range, in tracked ... ok
+test_the_declared_seeds (test_ll5d.Seeds.test_the_declared_seeds) ... ok
+test_the_gate_sample_extends_the_toys_and_cannot_overlap (test_ll5d.Seeds.test_the_gate_sample_extends_the_toys_and_cannot_overlap) ... ok
+test_the_seed_check_still_catches_a_real_collision (test_ll5d.Seeds.test_the_seed_check_still_catches_a_real_collision)
+The exclusion is by exact path: a hit in any other file is a collision, in each of the three spellings, and ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 16.538s
+
+OK
+rc=0

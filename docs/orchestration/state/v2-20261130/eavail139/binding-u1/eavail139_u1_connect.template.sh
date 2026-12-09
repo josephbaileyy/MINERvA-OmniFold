@@ -101,8 +101,19 @@ if [ "${#OWN[@]}" -eq 1 ]; then
   ACKF=${EAV139_COV2D_ACK_FILE-}
   [ -n "$ACKF" ] && [ -f "$ACKF" ] && [ ! -L "$ACKF" ] \
       || refuse 3 "EAV139_COV2D_ACK_FILE (cov2d's ack text, a regular file) is required to exempt the P pair"
-  grep -qwF -- "$ACK" "$ACKF" || refuse 3 "the ack file does not name the ack id $ACK"
-  grep -qwF -- "${OWN[0]}" "$ACKF" || refuse 3 "the ack file does not carry the pair ${OWN[0]}"
+  # the ack id and the pair as WHOLE fields (the director, 2026-12-08): grep -qwF took "A1" inside "A1-old" and a pair
+  # inside "PAIR.x", failing open (found by eav139's defratio read r1, MAJOR 4)
+  msg=$(python3 -I -B -c '
+import re, sys
+# fields are split at whitespace and at the punctuation an ack text puts around a token (, ; = ( ) quotes < >), so
+# "token=ID," and "exempt=PAIR" give ID and PAIR; any other character stays in its field, so "ID-old", "old/ID/new",
+# "PAIR.x" and "1PAIR" differ. A field matches exactly, or with ONE final "." or ":" dropped ("ID:", "PAIR."), never
+# more ("ID..." does not match). (U-C token read r1: "/" as a delimiter and rstrip both failed open.)
+fields = [f for f in re.split(r"[\s,;=()\x22\x27<>]+", open(sys.argv[1]).read()) if f]
+tok = set(fields) | {f[:-1] for f in fields if f[-1] in ".:"}
+miss = [t for t in sys.argv[2:] if t not in tok]
+sys.exit("the ack file does not carry, as whole fields: %s" % " ".join(miss) if miss else 0)' "$ACKF" "$ACK" "${OWN[0]}" 2>&1) \
+      || refuse 3 "${msg:-the ack field check failed}"
   ACKF_SHA=$(shasum -a 256 "$ACKF") || refuse 3 "the ack file's sha256"
   ACKF_SHA=${ACKF_SHA%% *}
   echo "P pair ${OWN[0]}: the log's single eav139_b3p row, and in the ack file ($ACKF_SHA)"
@@ -168,6 +179,30 @@ done
 exec 7>&1                     # the script's own stdout: a call site's redirection must not swallow this refusal
 ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
              "${SSH[@]}" "$@"; }
+# INCIDENT 2 (2026-12-08; the director's ruling): a path list goes on stdin, one path per line, never in argv. U-C's
+# 677 paths (46,282 bytes in one ssh argv) were reset twice at the canonical check. The remote script reads stdin
+# once, byte for byte (read -d "": trailing newlines kept; a NUL ends the read, so its hash then differs), and prints
+# RECEIVED <newline count> <sha256 of the bytes read> before it checks anything. It then walks its own copy of the
+# list from a pipe (process substitution: no temporary file on NERSC, where a bash < 5.1 here-string would write
+# one in /tmp), with every inner command on </dev/null, so no command in the loop can take a path meant for the loop. The connect refuses unless RECEIVED is the list it sent: a truncated stdin refuses, never passes.
+# ssh's rc 255 is TRANSPORT (no remote verdict), reported apart from the remote's MISSING / SYMLINK-COMPONENT.
+LIST_HEAD='set -f; IFS= read -r -d "" L; n=$(printf "%s" "$L" | wc -l); h=$(printf "%s" "$L" | sha256sum); echo RECEIVED $n ${h%% *}'
+CANON_SH="$LIST_HEAD"'; k=0; while IFS= read -r p; do q=; for c in ${p//\// }; do q=$q/$c; test -L "$q" </dev/null && { echo SYMLINK-COMPONENT $q; exit 1; }; done; test -e "$p" </dev/null || { echo MISSING $p; exit 1; }; k=$((k + 1)); done < <(printf "%s" "$L"); echo CHECKED $k'
+ATIME_SH="$LIST_HEAD"'; date +%s </dev/null; while IFS= read -r p; do stat -c "%X %s %n" "$p" </dev/null || exit 1; done < <(printf "%s" "$L")'
+# remote_list WHAT LIST SCRIPT STDOUT STDERR: SCRIPT runs remotely with LIST on stdin. Returns the remote's rc after
+# refusing on TRANSPORT (rc 255), on any rc the remote scripts never give (they exit 0 or 1 only), or on a RECEIVED
+# line that is not LIST's newline count and sha256.
+remote_list() {
+  local n h rc
+  n=$(wc -l < "$2") && n=$((n + 0)) || refuse 3 "the $1 list: count"
+  h=$(shasum -a 256 < "$2") || refuse 3 "the $1 list: sha256"
+  ssh_live "$HOST" "${RB[*]} $(printf %q "$3")" < "$2" > "$4" 2> "$5"; rc=$?
+  [ "$rc" -ne 255 ] || refuse 6 "TRANSPORT: ssh rc 255 during the $1 (no remote verdict); see $(basename "$5")"
+  [ "$rc" -le 1 ] || refuse 6 "no remote verdict: rc $rc during the $1; see $(basename "$5")"
+  [ "$(head -n 1 "$4")" = "RECEIVED $n ${h%% *}" ] \
+      || refuse 7 "the $1: the remote did not receive the list sent ($n paths, ${h%% *}); see $(basename "$4")"
+  return "$rc"
+}
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; echo "ack-file-sha256 $ACKF_SHA"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
@@ -198,10 +233,26 @@ sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "
   ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State\"" \
       < /dev/null > "$OUT/sacct.txt" 2> "$OUT/sacct.err" || refuse 6 "sacct failed; see sacct.err"
   python3 -I -B -c '
-import sys
-logged = {l.split()[0] for l in open(sys.argv[2]).read().splitlines() if l.strip()}
-bad = [r for r in (l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip())
-       if len(r) >= 2 and r[1].startswith("eav139_") and r[0].split(".")[0] not in logged]
+import re, sys
+# the log pairs (id, name) exactly, and the id is compared as sacct prints it, suffix kept (the director, 2026-12-08):
+# the id-only match let a logged id under another eav139_ name, or "ID.anything", pass (eav139 defratio read r1,
+# MAJOR 4). Every row has three fields; a row whose name starts "eav139_" (padding stripped) must be well-formed;
+# other lanes\x27 rows may carry any id, name or State ("CANCELLED by 1001", defratio read r3 MAJOR 1;
+# "other_eav139_notes", U-C token read r1). Log lines are "id limit name", split at any whitespace.
+ID, NM = re.compile(r"[0-9]+(_[0-9]+)?"), re.compile(r"[A-Za-z0-9_.-]+")
+logged = set()
+for l in open(sys.argv[2]).read().splitlines():
+    if l.strip():
+        f = l.split()
+        if len(f) != 3 or not ID.fullmatch(f[0]) or not f[1].isdigit() or not NM.fullmatch(f[2]):
+            sys.exit("a submission-log line is not \x27id limit name\x27: %r" % l)
+        logged.add((f[0], f[2]))
+rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+own = lambda r: r[1].strip().startswith("eav139_")      # our names; "other_eav139_notes" is another lane\x27s
+odd = [r for r in rows if len(r) != 3 or (own(r) and (not ID.fullmatch(r[0]) or not NM.fullmatch(r[1])))]
+if odd:
+    sys.exit("sacct rows not JobID|JobName|State: %s" % odd[:3])
+bad = [r for r in rows if own(r) and (r[0], r[1]) not in logged]
 sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" "$LOG" > "$OUT/fence.txt" 2>&1 \
       || refuse 5 "the fence: $(tail -1 "$OUT/fence.txt")"
   echo "fence clear at $(date -u +%T)Z"
@@ -238,20 +289,27 @@ for f in sys.argv[1:]:
     c = json.load(open(f))
     ps |= {p for s in c["steps"] for p in s.get("inputs", []) if p.startswith("/pscratch/") and not p.startswith(c["ns"] + "/")}
     ps |= set(c.get("reused_unprotected", []))          # read b3-p-r1: the verify paths too (a symlink there refuses)
-bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))]
-sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
+bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))
+       or any(ch.isspace() or not ch.isprintable() for ch in p)]   # INCIDENT 2: whitespace, a newline or a NUL refuses
+sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print("\n".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
-  ssh_live "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
-      < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
+  printf '%s\n' "$PATHS" > "$OUT/canonical-list.txt" || refuse 3 "canonical-list.txt"
+  remote_list "canonical check" "$OUT/canonical-list.txt" "$CANON_SH" "$OUT/canonical.txt" "$OUT/canonical.err" \
+      || refuse 7 "an input is missing or not canonical; see canonical.txt"
+  [ "$(grep -c '' "$OUT/canonical.txt")" -eq 2 ] && [ "$(tail -n 1 "$OUT/canonical.txt")" = "CHECKED $(grep -c '' "$OUT/canonical-list.txt")" ] \
+      || refuse 7 "the canonical check did not check every path sent; see canonical.txt"
   # the purge-age listing (binding 3 condition (b)): stat-only atimes of every REUSED input (stat does not move atime)
   REUSED=$(cd "$R" && python3 -I -B -c '
 import json, sys
 ps = set()
 for f in sys.argv[1:]:
     ps |= set(json.load(open(f))["reused_unprotected"])
-print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the reused list"
-  ssh_live "$HOST" "${RB[*]} \"date +%s; stat -c '%X %s %n' $REUSED\"" < /dev/null > "$OUT/atime.txt" 2> "$OUT/atime.err" \
+sys.exit("whitespace or a non-printable character in a reused path") if any(ch.isspace() or not ch.isprintable() for p in ps for ch in p) else print("\n".join(sorted(ps)))' \
+      $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the reused list"
+  printf '%s\n' "$REUSED" > "$OUT/atime-list.txt" || refuse 3 "atime-list.txt"
+  remote_list "atime listing" "$OUT/atime-list.txt" "$ATIME_SH" "$OUT/atime-received.txt" "$OUT/atime.err" \
       || refuse 6 "the atime listing failed; see atime.err"
+  tail -n +2 "$OUT/atime-received.txt" > "$OUT/atime.txt" || refuse 3 "atime.txt"
   python3 -I -B -c '
 import sys
 lines = open(sys.argv[1]).read().splitlines()

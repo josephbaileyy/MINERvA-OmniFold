@@ -1,0 +1,36 @@
+You are an independent second reader (read-only) of a small analysis package, on its second round. Everything you need
+is in this directory. Do not edit any file, run nothing that writes outside memory, and make no network or cluster
+connection.
+
+- files/: the package at commit 7f7123fb (README.md is the declaration; asc_defratio.py the computation;
+  eav139_asc.sbatch the job; eav139_asc_connect.sh the submit/fetch connect; two test modules; mutants_asc.py; and
+  DISPOSITIONS.md, the author's response to your first round).
+- r1-report.md: your first-round report, on the package at 2d078c6a.
+- fix.diff: the diff from 2d078c6a to 7f7123fb for the code and tests.
+- excerpts/: the same source excerpts as round 1 (the paper's Eq. (1) and cuts, CVUniverse::GetEAvailableTrue, the
+  pion-mass helper, step 0, the MP-2 S1 receipt and dump notes, the comparison's grid).
+
+The task the package serves: on the same simulated events, compute the predicted cross section in two cells
+(E_avail in [0, 0.4) GeV, q3 in [0.4, 0.6) and [0.6, 1.2) GeV/c, pz < 20 GeV/c) under two definitions of true E_avail
+(ours as printed, and Ascencio et al.'s Eq. (1)), and report their ratio beside a measured 9.2 % and 6.0 % offset. No
+unfolding. The job runs once on 32.8M rows; a wrong number, or a refusal that wastes the single job, are the costs.
+
+Please answer:
+
+1. For each finding in r1-report.md, is the fix in fix.diff correct and complete? Say CLOSED, PARTIAL (what is left)
+   or NOT FIXED, with file:line.
+2. Did the fixes introduce any new defect? Look especially at: the PDG-digit classification (any code that occurs in
+   GENIE final states and is now misclassified); the float32 casting of cell coordinates vs float64 row admission
+   (is this split the right mirror of how a histogram of MCgen rows would bin them?); the single-descriptor hash and
+   load with the identity check (could it refuse on a healthy Lustre file, e.g. ctime or st_dev behaviour?); the K6
+   early refusal; K7's 1e-6 GeV tolerance; the census key 16*pdg + class (decoding for negative codes); the gate
+   quotient and its error; the connect's token matching, the (id, name) sacct fence, the purge parser, and the
+   unverified-then-rename fetch.
+3. Is any refusal now reachable on the real inputs that should not be (a control that would fail on healthy data and
+   waste the job)?
+4. Are the tests and mutants adequate for the fixes? Name any fix with no test that would fail without it. The
+   author declares one mutant equivalent (q3 < hi vs <= hi after the float32 cast); check that argument.
+5. Is the README's declaration (sections 1-4) consistent with the code? Flag any claim the code does not do.
+
+Rank findings BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failing case where you can give one.
+Then a short list of what you verified holds. Be specific; do not restate the package.

@@ -1,0 +1,17 @@
+tier3-design's interface for B2/C5 (sent to limitation-resolver 2026-12-08, condensed faithfully):
+- Standalone module; no import of v2_f2d_grade. Binds in a LATER declaration (5D rerun closure/coverage, or A16), not V2-F2D.
+- chi2_null(delta, C_rest, C_stat, N, *, draw, n_null, root, rank_rel, eig_ratio, self_check_n, self_check_z) -> dict
+  delta (K,), C_rest (K,K), C_stat (K,K) float64, already projected. C_rest = ONE array, the sum of fixed blocks.
+  draw: callable (rng, m) -> (m, K), REQUIRED (refuse if missing). Call in chunks of fd_1b_null.CHUNK.
+  root: np.random.SeedSequence from the caller; spawn exactly 3 children: 0 = delta* vectors, 1 = C_stat* matrices, 2 = self-check.
+  rank_rel, eig_ratio, n_null, self_check_n, self_check_z: no defaults.
+- Return schema "chi2-null/1": T_obs, K, N, n_null, rank, cond, corr_eig_ratio, conditioned, p_emp = (1 + #{T* >= T_obs}) / (1 + n_null)
+  (convention stated), p_se, quantiles {"0.68","0.95","0.99"}, hartlap (float ONLY when C_rest is exactly zero, else
+  "not applicable (block sum)"; derived from C_rest, no flag), self_check {n, z, observed and law fractions, verdict}, root {entropy, spawn_key}.
+  If not conditioned: no p, no quantiles, no regularized substitute. Raise Chi2NullRefusal(RuntimeError) for missing draw/counts,
+  non-finite input, shape mismatch.
+- Null for T: delta* from draw; per draw C* = C_rest + cov(N vectors from N(0, C_stat), ddof 1); T* = delta*^T C*^-1 delta*.
+  C_stat vectors via v2_f2d_grade.stat_factor's construction (copy with citation).
+- Self-check per binning, stat-only (delta ~ N(0, C_stat) indep. of C_stat*; C_rest ignored), vs Hotelling (N-1)K/(N-K) F(K, N-K);
+  skip with reason when N - K <= 0.
+- Use fd_1b_null.chi2_nonnull for T; when conditioned its ndf must equal K, else refuse (as v2_f2d_grade.py:317-321).

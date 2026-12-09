@@ -1,7 +1,6 @@
 # bash test_cov2d_condb_guard.sh
-# run: 2026-12-06T13:38:21Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
-# sha256 b9e72cd3a7c3d88fc7b721633d75014b1fa790537e1aeeb340f1c6197e42d02b  cov2d_condb_guard.sh
-# sha256 37e0354c10e628019964fd883b4e687c0f706aa5bbbdcbb48323944155efb8ff  test_cov2d_condb_guard.sh
+# run: 2026-12-08T23:34:28Z host=DN51qo41 bash=3.2.57(1)-release awk=awk version 20200816
+# sha256 a7a39e69fdc38e8fa8a75724e90ace0b5ad5659e7f681328659484e8f13e6621  cov2d_condb_guard.sh
 ok   running_rdx_s1_1A (exit 3)
 ok   pending_rdx_s1_1A (exit 3)
 ok   completed_rdx_s1_1A (exit 0)
@@ -202,6 +201,33 @@ ok   spent_pair_refuses (exit 3)
 ok   spent_pair_refuses prints 'sacct exempt rows: 0'
 ok   EXEMPT_PAIRS is one line, empty
 ok   EXEMPT_NAMES is the closed set
+ok   uc_spent_pending (exit 3)
+ok   uc_spent_pending prints 'sacct unended: 62880831|eav139_u1c|PENDING'
+ok   uc_spent_pending prints 'sacct exempt rows: 0'
+ok   uc_spent_running (exit 3)
+ok   uc_spent_completed (exit 0)
+ok   uc_spent_completed prints 'sacct exempt rows: 0'
+ok   copy with '62880831:eav139_u1c' made
+ok   uc_pair_pending (exit 0)
+ok   uc_pair_pending prints 'sacct exempt: 62880831|eav139_u1c|PENDING'
+ok   uc_pair_pending prints 'sacct matching rows: 1'
+ok   uc_pair_pending prints 'sacct exempt rows: 1'
+ok   uc_pair_running (exit 0)
+ok   uc_pair_ended (exit 0)
+ok   uc_name_other_id (exit 3)
+ok   uc_name_other_id prints 'sacct unended: 62880832|eav139_u1c|PENDING'
+ok   uc_name_other_id prints 'sacct exempt rows: 0'
+ok   uc_name_lower_id (exit 3)
+ok   uc_name_longer_id (exit 3)
+ok   uc_array_task_id (exit 3)
+ok   uc_id_other_name (exit 3)
+ok   uc_name_longer (exit 3)
+ok   uc_name_upper (exit 3)
+ok   uc_pair_twice (exit 3)
+ok   uc_pair_twice prints 'sacct more than one row for exempt pair 62880831:eav139_u1c'
+ok   uc_pair_plus_unknown (exit 3)
+ok   uc_pair_plus_same_name (exit 3)
+ok   uc_pair_plus_ended (exit 0)
 ok   copy with '99999:ibucovf_manifest' made
 ok   exempt_running (exit 0)
 ok   exempt_running prints 'sacct exempt: 99999|ibucovf_manifest|RUNNING'
@@ -339,8 +365,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-22T05:38:44 is 1209600s back (>= 172800)
-ok   start 2026-11-22T05:38:44 is at most 14 days back
+ok   start 2026-11-24T15:34:44 is 1209600s back (>= 172800)
+ok   start 2026-11-24T15:34:44 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n

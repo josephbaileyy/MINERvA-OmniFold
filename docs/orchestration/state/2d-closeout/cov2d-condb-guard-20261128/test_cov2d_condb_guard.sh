@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stub test for cov2d_condb_guard.sh rev 9: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
+# Stub test for cov2d_condb_guard.sh rev 10.1: sacct, date, id, hostname and squeue are shims on PATH; squeue must never
 # run. Every case checks the exit code AND the verdict line (exit 0 <=> last line "GUARD CLEAR"; exit 3 <=>
 # "GUARD REFUSED" printed and no "GUARD CLEAR"). Usage: bash test_cov2d_condb_guard.sh   (exit 0 iff every check passes)
 # GUARD may name another file (the mutation driver points it at a mutant).
@@ -172,15 +172,41 @@ SACCT_OUT='62555107|ibucovf_gpurepro|RUNNING\n'                 case_ spent_gpur
 SACCT_OUT='62317100|ptmc_reps|RUNNING\n'                        case_ spent_ptmc_pair_refuses   3
 SACCT_OUT='62306686|ibucovf_manifest|RUNNING\n'                 case_ spent_pair_refuses        3
 has_ spent_pair_refuses 'sacct exempt rows: 0'
-# The pins themselves: one EXEMPT_PAIRS line, empty; one EXEMPT_NAMES line, exactly the closed set
-# 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4'.
+# The pins themselves: one EXEMPT_PAIRS line, empty (rev 10.1); one EXEMPT_NAMES line, exactly the closed set
+# 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c'.
 xl=$(/usr/bin/grep -c '^EXEMPT_PAIRS=' "$F"); xv=$(sed -n "s/^EXEMPT_PAIRS='\(.*\)'$/\1/p" "$F")
 if [ "$xl" = 1 ] && [ "$(/usr/bin/grep -cx "EXEMPT_PAIRS=''" "$F")" = 1 ] && [ -z "$xv" ]; then echo "ok   EXEMPT_PAIRS is one line, empty"; else echo "FAIL EXEMPT_PAIRS lines $xl value '$xv'"; fail=1; fi
 nl=$(/usr/bin/grep -c '^EXEMPT_NAMES=' "$F"); nv=$(sed -n "s/^EXEMPT_NAMES='\(.*\)'$/\1/p" "$F")
-if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
+if [ "$nl" = 1 ] && [ "$nv" = 'ibucovf_manifest ptmc_reps ibucovf_gpurepro ibucovf_gpu_smoke eav139_b3p eav139_u1a ibucovf_gpu_bulk_1 ibucovf_gpu_bulk_2 ibucovf_gpu_bulk_3 ibucovf_gpu_bulk_4 eav139_u1c' ]; then echo "ok   EXEMPT_NAMES is the closed set"; else echo "FAIL EXEMPT_NAMES lines $nl value '$nv'"; fail=1; fi
 # Copies with other lists, made from the file under test so a mutant's logic is what runs.
 pin_copy() { sed "s#^EXEMPT_PAIRS='.*'\$#EXEMPT_PAIRS='$2'#" "$F" > "$1"
   if [ "$(/usr/bin/grep -cxF "EXEMPT_PAIRS='$2'" "$1")" = 1 ]; then echo "ok   copy with '$2' made"; else echo "FAIL copy with '$2' not made"; fail=1; fi; }
+# Rev 10.1: the spent U-C pair is no longer committed. Unended, 62880831|eav139_u1c refuses like any other row;
+# terminal, it clears.
+SACCT_OUT='62880831|eav139_u1c|PENDING\n'                       case_ uc_spent_pending         3
+has_ uc_spent_pending 'sacct unended: 62880831|eav139_u1c|PENDING' 'sacct exempt rows: 0'
+SACCT_OUT='62880831|eav139_u1c|RUNNING\n'                       case_ uc_spent_running         3
+SACCT_OUT='62880831|eav139_u1c|COMPLETED\n'                     case_ uc_spent_completed       0
+has_ uc_spent_completed 'sacct exempt rows: 0'
+# Rev 10's exact-pair cases, kept on a copy that pins the pair, so the pair logic stays covered.
+PU=$T/pinned_uc.sh; pin_copy "$PU" '62880831:eav139_u1c'
+G=$PU SACCT_OUT='62880831|eav139_u1c|PENDING\n'                       case_ uc_pair_pending          0
+has_ uc_pair_pending 'sacct exempt: 62880831|eav139_u1c|PENDING' 'sacct matching rows: 1' 'sacct exempt rows: 1'
+G=$PU SACCT_OUT='62880831|eav139_u1c|RUNNING\n'                       case_ uc_pair_running          0
+G=$PU SACCT_OUT='62880831|eav139_u1c|COMPLETED\n'                     case_ uc_pair_ended            0
+G=$PU SACCT_OUT='62880832|eav139_u1c|PENDING\n'                       case_ uc_name_other_id         3
+has_ uc_name_other_id 'sacct unended: 62880832|eav139_u1c|PENDING' 'sacct exempt rows: 0'
+G=$PU SACCT_OUT='62880830|eav139_u1c|RUNNING\n'                       case_ uc_name_lower_id         3
+G=$PU SACCT_OUT='628808310|eav139_u1c|RUNNING\n'                      case_ uc_name_longer_id        3
+G=$PU SACCT_OUT='62880831_1|eav139_u1c|RUNNING\n'                     case_ uc_array_task_id         3
+G=$PU SACCT_OUT='62880831|eav139_u1a|RUNNING\n'                       case_ uc_id_other_name         3
+G=$PU SACCT_OUT='62880831|eav139_u1c_x|RUNNING\n'                     case_ uc_name_longer           3
+G=$PU SACCT_OUT='62880831|EAV139_U1C|RUNNING\n'                       case_ uc_name_upper            3
+G=$PU SACCT_OUT='62880831|eav139_u1c|RUNNING\n62880831|eav139_u1c|PENDING\n' case_ uc_pair_twice 3
+has_ uc_pair_twice 'sacct more than one row for exempt pair 62880831:eav139_u1c'
+G=$PU SACCT_OUT='62880831|eav139_u1c|PENDING\n2|lr_ens_d|RUNNING\n'   case_ uc_pair_plus_unknown     3
+G=$PU SACCT_OUT='62880831|eav139_u1c|PENDING\n62880832|eav139_u1c|PENDING\n' case_ uc_pair_plus_same_name 3
+G=$PU SACCT_OUT='62880831|eav139_u1c|RUNNING\n2|ptmc_a|COMPLETED\n'   case_ uc_pair_plus_ended       0
 # One pair (EXEMPT_PAIRS='99999:ibucovf_manifest').
 P=$T/pinned.sh; pin_copy "$P" '99999:ibucovf_manifest'
 G=$P SACCT_OUT='99999|ibucovf_manifest|RUNNING\n'                   case_ exempt_running           0

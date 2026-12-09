@@ -1,0 +1,2 @@
+4a4e1eb535c8878173f2677c98958287a980a1739a3b9c5d0aafd5d117885405  /pscratch/sd/j/josephrb/eav139-asc-20261208/asc_defratio.py
+4774110f3c71027487ac57ae3a8262546f1d3e817f0e9c9b2e9c4c72410106a8  /pscratch/sd/j/josephrb/eav139-asc-20261208/eav139_asc.sbatch

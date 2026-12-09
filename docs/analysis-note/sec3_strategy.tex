@@ -57,7 +57,7 @@ The 3D and 4D results are reported as central values only. The \resSixteen{} giv
 The 3D and 4D unfoldings support normalization and projection checks. They are shown as central values in figures. The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results are not included. With no covariance, they give no significance for generator comparisons, and their joint recovery is not established (Sec.~\ref{sec:higher-dimensional-closure}).
 % Search: s_proj (limitation-resolver's search, carried from sec4_higherdim.tex Sec. 4.5 at ae84584de); estimator-seed magnitude criterion; L2 (computed only for 361090f9/7e4636a3, DECISION-20260920-joseph-adopts-z-cv-under-the-6.4-exception.md:36-38; OUTCOME-20260922-L2-sproj-measured-and-the-pair-is-not-code-comparable.md:3-5) @ 0d919b1a
 
-The sixteen-cell cross section supports comparison with generator predictions. Its sixteen integrals are released with $\CrepFiveD$ and per-event weights (Appendix~\ref{app:release-weights-16}). The covariance gives no calibrated significance for generator comparisons. The comparison is subject to prior and algorithm dependence, the run-period step, and the joint shortfall at held-out tunes (Sec.~\ref{sec:sixteen-cell-closure-tunes}). Rounding-level input changes move the reported cells by at most 0.054 of their reported standard deviations (Sec.~\ref{sec:higher-dimensional-calibration}).
+The sixteen-cell cross section supports comparison with generator predictions. Its sixteen integrals are released with $\CrepFiveD$ and per-event weights (Appendix~\ref{app:release-weights-16}). The covariance gives no calibrated significance for generator comparisons. The comparison is subject to prior and algorithm dependence, the run-period step, and the joint shortfall at held-out tunes (Sec.~\ref{sec:sixteen-cell-closure-tunes}).
 
 The \resJoint{} give released decisions on ten hybrid hypotheses, under their simulation calibration. They do not physically exclude a generator. The decisions carry six conditions, including an unmeasured false-rejection rate for null data and the absence of a dedicated calorimetric recoil-energy-scale variation (the records companion~\cite{NoteRecords2026}, Conditions on the decisions), and the NuWro total-rate decision depends on the target correction. The records companion~\cite{NoteRecords2026}, Summary of higher-dimensional validation, gives the higher-dimensional validation tests in detail.
 % Search: (carried with the claim from sec5_xsec.tex:191, gap 3) rejection rate null; null rejection rate; processed like the data (docs/analysis-note, docs/orchestration incl. state/2d-closeout; M2-AUDIT.md:187 "None of rejection rates under null pseudo-data processed like the data"; appA sec:joint5d-conditions item 4 "No rejection rate has been measured") @ 2cf2fc2aa
@@ -65,114 +65,17 @@ The \resJoint{} give released decisions on ten hybrid hypotheses, under their si
 % PASS2: Numbers: the supplied source prints the quantitative values as literals, including the numerical arguments of \SI. The published POT here (1.061 x 10^21) is the same literal value that sec_experiment.tex writes as 10.61 x 10^20. The seven q_3 bins are confirmed in the original note's Appendix D.1.2, whose TeX is not in inputs2. References: all retained references have targets in this file or new-labels.md. The former selection-features, observable-definitions, and 3D-configuration tables (tab:selection-features, tab:observables-impl, tab:3d-configs) and the separate driver subsection (sec:method-driver) have no retained equivalent floats or heading here. The corner plot is assigned to Appendix C.2. The migration plot (fig:migration) is absent from the rewritten section and has no destination in the supplied label map. Figure asset: control_plots.pdf is listed in figures.txt, but not staged in inputs2.
 
 \subsection{Background subtraction}
-
-% sec2_method:105-108
-For the principal results, we give each data event unit weight and append the simulated background with the negative of its exposure-scaled weights. Let $D(x)$ and $B(x)$ be the selected data and background densities in reconstructed coordinates $x$, and let $S(x)$ be the current weighted density of selected simulated signal. The signed measured class targets the first-step ratio $[D(x)-B(x)]/S(x)$ where the net density is positive.
-
-Before the first OmniFold classifier is trained, we convert the signed sample to nonnegative weights. A separate classifier, trained with absolute event weights, estimates the probability $g(x)$ that an event in the signed sample has positive weight. The refinement of Ref.~\cite{Nachman:2025staypositive} replaces the original weight $w$ by $|w|(2g(x)-1)$, and we clip this factor at zero. The absolute-weight sample has density $D+B$, and in the population limit $g=D/(D+B)$, so the clipped weights give the positive part of $D-B$. Where the background exceeds the data, the target is therefore zero. In the two-dimensional unfolding of the data, the sign classifier's score is at least 0.53 for every event, so no weight is clipped. Some checks and diagnostics instead subtract the background with binned purity, weighting data by the estimated signal fraction in each reconstructed bin. We label these purity-subtracted.
-
-% appB_negweight:2-120 (App. B folded in, demoted)
 \label{app:negative-weight-background}
 \label{app:negweight}
+% Trim round 2026-12-08 (Joseph, in the director-note session; cut map history-cuts/trim-20261208/): text below written with Joseph. Removed text moved verbatim to the records companion (records_r11_trim.tex); ledger history-cuts/trim-20261208/records-move.tsv.
 
-\subsubsection{Estimator}
-\label{sec:negweight-estimator}
+The selected data contain background, and an unbinned unfolding has to remove it without bringing bins back in. The usual method, binned purity subtraction, downweights every data event in a reconstructed bin by the bin's estimated signal fraction. Because it treats every event in a bin equally, it gets the bin's total right but not the shape inside the bin. If a bin's background sits mostly near one edge, purity weighting removes the same fraction of events everywhere in the bin instead.
 
-Negative-weight subtraction supplies the reconstructed signal target for the first OmniFold step without imposing a subtraction grid. The measured class then has signed density
-\begin{equation}
-  \rho_1^{\mathrm{neg}}(x)=D(x)-B(x)
-  \label{eq:negweight-continuous}
-\end{equation}
-and the simulated class has the current selected-signal density $S(x)$. For $S(x)>0$ and $D(x)>B(x)$, the population classifier odds with unnormalized class weights are $[D(x)-B(x)]/S(x)$. For an occupied reconstructed bin $b$, let $D_b$ and $B_b$ be the integrals of $D(x)$ and $B(x)$. The binned purity method assigns the same weight to each data event in an occupied bin,
-\begin{equation}
-  w_{\mathrm{pur}}(b)=\frac{\max(0,D_b-B_b)}{D_b} .
-  \label{eq:purity-weight}
-\end{equation}
+Negative-weight subtraction, an unbinned method, avoids this by subtracting background event by event, where it actually sits. Simulated background events are added to the data with negative weights, while each data event keeps unit weight. Because the first OmniFold classifier needs nonnegative weights, a separate classifier first converts the signed weights into nonnegative ones~\cite{Nachman:2025staypositive}. Where background would exceed data, the weight becomes zero. Some checks and diagnostics instead subtract the background with binned purity, and we label these purity-subtracted.
 
-The classifier uses the continuous event coordinates. Its measured-class density in an occupied bin is
-\begin{equation}
-  \rho_1^{\mathrm{pur}}(x)=D(x)\,w_{\mathrm{pur}}(b)
-  =D(x)\,\max\!\left(0,1-\frac{B_b}{D_b}\right)
-  \label{eq:negweight-purity}
-\end{equation}
-In bins with $D_b\geq B_b$, the signed target differs from the purity-weighted target by $D(x)B_b/D_b-B(x)$, with zero net change in the bin.
+In simulation, where the truth is known, purity subtraction leaves a bias at the edges of the measured region that negative-weight subtraction removes. We unfolded 20 simulated pseudo-experiments both ways. In the 14 of the 205 bins where the two results differ from each other by more than one statistical standard deviation, the purity result is off from the truth by up to 5.9 statistical standard deviations and the negative-weight result by at most 0.44. These bins are the whole lowest-$p_\parallel$ row and five cells along the high-$p_T$, low-$p_\parallel$ edge.
 
-The refinement gives the first-step classifier a nonnegative target. The sign classifier is trained on the absolute-weight sample, with density $D+B$. Its population score is $g=D/(D+B)$ wherever $D+B>0$. The refinement factor $2g-1$ of Ref.~\cite{Nachman:2025staypositive} would give the signed target $D-B$. Clipped at zero, the factor $\max(0,2g-1)$ gives the target $[D-B]_+$, where $[z]_+\equiv\max(0,z)$. For a finite learner, the clipping acts on the fitted score. \par With histogram-based boosting in scikit-learn, the direct signed fit and the clipped refinement gave a median cross-section bin ratio of $\nwMedianBin$. With exact-split trees, the direct fit produced large excursions in the lowest $p_\parallel$ bin that the refinement removed.
-
-\subsubsection{Binned limit}
-\label{sec:negweight-binned}
-
-At the population optimum, the signed and purity-weighted targets give identical updates where the classifier is constant within bins and the net bin yields are nonnegative. How closely finite regularized classifiers follow this identity depends on the estimator. \par For an occupied reconstructed bin $b$ on common support, with simulated signal yield $S_b>0$, the signed binary cross-entropy contribution is
-% Check stage (codex2 read, finding 1): the scope of app_negweight.tex:51 @ e89694209, "agree bin by bin at the population
-% optimum" and "Finite, regularized classifiers approximate this identity".
-\begin{equation}
-  \mathcal L_b(p_b)=-(D_b-B_b)\log p_b-S_b\log(1-p_b).
-  \label{eq:background-binned-loss}
-\end{equation}
-For $D_b>B_b$, minimizing this loss gives \begingroup \refstepcounter{equation}
-\label{eq:background-binned-ratio}
-\label{eq:negweight-rb}
-\begin{equation*}
-  r_b=\frac{p_b}{1-p_b}=\frac{D_b-B_b}{S_b}.
-  \tag{\theequation}
-\end{equation*}
-\endgroup Purity weighting supplies the same class-1 mass by Eq.~\eqref{eq:purity-weight}. At $D_b=B_b$, the limiting optimum has $p_b=0$ and $r_b=0$. The correspondence between binned OmniFold and iterative Bayesian unfolding makes Eq.~\eqref{eq:background-binned-ratio} the usual subtract-then-unfold update~\cite{Andreassen:2019cjw,Andreassen:2021zzk,DAgostini:1994fjx}.
-
-For $D_b<B_b$, the signed loss tends to $-\infty$ as $p_b\to0^+$, so setting the yield to zero is an added prescription. If the sign classifier is itself restricted to the bins, the refinement gives the same mass $[D_b-B_b]_+$ as purity weighting. An unbinned refinement clips before integration, so its population bin mass can exceed $[D_b-B_b]_+$ if the net density has both signs within the bin.
-
-\subsubsection{Comparison with purity subtraction}
-\label{sec:negweight-2d}
-\label{sec:negweight-uq}
-\label{sec:negweight-footing}
-
-We compare purity and negative-weight subtraction in Table~\ref{tab:negweight} using the scikit-learn histogram-based learner (the 2D central value uses LightGBM) and a common training seed. The integrated cross sections are similar. The largest shift occurs in a low-$p_T$ edge bin with a large background contribution (Fig.~\ref{fig:negweight-ratio}).
-% n82 (check stage; Joseph's decision, 2026-11-21, via the director): the backend fact as a clause, not a new sentence.
-
-\begin{table}[H]
-  \centering
-  \caption{Purity versus negative-weight background subtraction in 2D}
-  \label{tab:negweight}
-  \begin{tabular}{lcc}
-    \hline\hline
-    & binned purity & negative-weight \\
-    \hline
-    total $\sigma$ (cm$^2$/nucleon) & $\num{\nwSigPur}$ & $\num{\nwSigNeg}$ \\
-    total ratio (neg/pur)           & \multicolumn{2}{c}{$\nwRatioTot$ (\SI{\nwPctTot}{\percent})} \\
-    median per-bin ratio            & \multicolumn{2}{c}{$\nwMedianBin$} \\
-    per-bin RMS deviation           & \multicolumn{2}{c}{\SI{\nwRmsBin}{\percent}} \\
-    largest single-bin deviation    & \multicolumn{2}{c}{\SI{\nwWorstBin}{\percent} (low $p_T$, high background)} \\
-    \hline\hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.7\textwidth]{negweight_ratio_2d}
-  \caption{The ratio of the negative-weight to the binned-purity cross section has a median of $\nwMedianBin$. It departs from 1 by more than 3\% in only four cells. All four lie in the lowest $p_\parallel$ bin, $1.5\le p_\parallel<2.0$~GeV/$c$, at $p_T<0.4$~GeV/$c$, and all are negative. The largest, \SI{\nwWorstBin}{\percent}, is in the outlined bin, which has a large background. Both unfoldings use the scikit-learn histogram-based learner with a common training seed, as in Table~\ref{tab:negweight}. The map is therefore not the shift in the data central value from purity to refined subtraction, which is given below. Grey cells have a purity cross section below $10^{-3}$ of its maximum. No cell in the row $2.5\le p_T<4.5$~GeV/$c$ passes this floor, so the row is not shown. The $p_\parallel$ axis is logarithmic and the color scale saturates.}
-  \label{fig:negweight-ratio}
-% Fig. 12 caption (Joseph's option (i), rewrite-helper's DRAFT-captions-fig2-fig12.md with the director's short grey form, 2026-11-29). Pins: note-fig12-logpz-20261129/README.md and runs/mask-vs-reported.txt (#1508): outlier pT 0-0.07, p_par 1.5-2.0 GeV/c, ratio 0.873951, reported; the four cells beyond 3% (Joseph 2026-11-29, rewrite-helper's replacement for "only the outlined bin ... more than a few percent", which was false): note-fig12-logpz-20261129/tools/topdev_fig12.py (b94020ce) on the plotted mesh, runs/topdev.txt (79970218), gives -12.60, -9.11, -5.77, -3.07% (all p_par 1.5-2.0, pT 0-0.07, 0.07-0.15, 0.15-0.25, 0.33-0.40), 5th -2.59%, max +1.57%; 46 grey cells = 19 unreported + 27 reported, all purity/max < 1e-3 (plot_negweight_ratio.py floor 1e-3 x max); the whole pT 2.5-4.5 row below the floor; log p_par; TwoSlopeNorm 0.98-1.02. Median over the 178 drawn cells (runs/CHECKS.txt). Learner: make_figures.sh runs --est hist (sklearn HistGradientBoostingClassifier, unfold_2d_omnifold_unbinned.py:393) with seed 1, as appB:55. "Not the shift ... below": appB:87 is E_R (LightGBM) against E_U, RE2-PARTC-REPORT.md sec. 6 (app_negweight.tex:133).
-\end{figure}
-
-In the 20 paired background-inclusive pseudo-experiments of Sec.~\ref{sec:muon-cross-section-validation}, the mean difference between the two treatments exceeds $1\sigma_{\mathrm{stat}}$ in 14 of the 205 bins and is largest, $5.45\sigma_{\mathrm{stat}}$, in the bin $0.70\le p_T<0.85\,\mathrm{GeV}/c$, $1.5\le p_\parallel<2.0\,\mathrm{GeV}/c$. Here $\sigma_{\mathrm{stat}}$ is from the purity-based statistical covariance and sets the per-bin threshold of the flag rule set in advance. The 20 paired pseudo-experiments measure the difference between the two treatments' biases at nominal truth. This closure is not a coverage test.
-% Check stage (Grok 2, codex2 2): the paired test compares the two treatments' means (app_negweight.tex:128 @ e89694209:
-% "exceeds 1 sigma_stat in 14 of the 205 cells, at most 5.45 sigma_stat ... a closure with 20 pseudo-experiments, not a
-% coverage test"); it does not show which lies closer to truth, so the "smaller residual" sentence is removed.
-
-On data, switching from purity to the refined estimator shifts the integral by $-0.139\%$. The median absolute bin shift is $0.44\%$ and the maximum is $10.1\%$. The shifts exceed $\sigma_{\mathrm{stat}}$ in 43 of 205 bins and are below half the purity-based total standard deviation in every bin. Section~\ref{sec:estimator-uses} gives the subtraction treatment for each reported result.
-
-Each unfolding refits the background correction with its own varied inputs, including a new sign fit for refined subtraction. Systematic variations and bootstrap weights enter before that background correction. The records companion~\cite{NoteRecords2026}, Covariance construction, defines the varied weights, lateral reselection, and independent Poisson multiplicities.
-
-In a matched, full-statistics LightGBM check in two dimensions, the ratios of $\sqrt{\operatorname{tr} V}$ for negative-weight to purity subtraction are $\nwSystRatio$ for the 187-universe systematic ensemble (Sec.~\ref{sec:uq-universes}) and $\nwStatRatio$ for the statistical ensemble with matched training seeds. The trace ratios quantify agreement only in the aggregate diagonal variance.
-
-A common shift from changing the subtraction cancels in a mean-centered covariance. If the change shifts the cross-section vector of member $u$ by $\delta_u$, the centered vector shifts by $\delta_u-\bar\delta$, where $\bar\delta$ is the mean shift within the systematic band or the bootstrap ensemble.
-
-The five-dimensional check is a spot check of two individual variations. It ran the two-dimensional unfolding driver on the five-dimensional input file for one run period, with one unfolding iteration and the scikit-learn histogram-based learner. For the two-particle--two-hole variation, both treatments give an integrated cross section of $3.014\times10^{-38}\,\mathrm{cm}^2$ per nucleon at the reported precision. For the quasielastic axial-mass variation, the integral shifts by $-0.03\%$. The respective median bin ratios are 1.0005 and 0.9990. The five-dimensional background-inclusive closure tests probe bias separately (Sec.~\ref{sec:higher-dimensional-closure}).
-
-\subsubsection{Five-observable background tests}
-
-We compare a deterministic OmniFold fit with binned purity subtraction, a low-capacity refinement, and the sixteen-cell estimator at nominal truth. The deterministic fit uses fixed training settings and assigns data weights from reconstructed-bin purities. The low-capacity refinement leaves residuals that still exceed the closure threshold in some joint and projected cells (Fig.~\ref{fig:bkg-residual-note}). The sixteen-cell estimator passes the same criterion in 40 fresh pseudo-experiments, with a largest deviation of 2.7 standard errors and a pooled statistical pull width of 1.02. The nominal closure criterion was set in advance for the paired development check of both refinements and for the fresh assessment of the sixteen-cell estimator. The overall assessment failed on numerical stability on data (the records companion~\cite{NoteRecords2026}, Validation-test inventory).
-
-With the deterministic purity control, the highest-$W$ column of the $E_{\mathrm{avail}}$--$W$ plane is $3.5\%$ to $4.1\%$ low, except for the highest-energy corner, which is $1.7\%$ high. The low-capacity negative-weight refinement reduces the absolute residuals to $0.11\%$--$0.24\%$ in that column and to at most $0.39\%$ elsewhere in the plane. With 60 pseudo-experiments, residuals well below $1\%$ are significant, and many cells in the plane also exceed the criterion's threshold. The largest failures are joint cells, at up to $1.0\%$ high and up to 14 standard errors (Fig.~\ref{fig:bkg-residual-note}). The records companion~\cite{NoteRecords2026}, Validation-test inventory, records the criteria and the separate sixteen-cell check.
+In five dimensions, the purity bias disappears when the background is removed, so the background causes it. With background, the purity result is $3.5\%$ to $4.1\%$ low in most of the highest-$W$ column of the $E_{\mathrm{avail}}$--$W$ plane, where background is about $13\%$ of the signal. Negative-weight subtraction brings those cells to within $0.11\%$--$0.24\%$ (Fig.~\ref{fig:bkg-residual-note}), though some joint cells still come out up to $1.0\%$ high.
 
 \begin{figure}[H]
   \centering
@@ -181,31 +84,17 @@ With the deterministic purity control, the highest-$W$ column of the $E_{\mathrm
   \label{fig:bkg-residual-note}
 \end{figure}
 
-The purity bias disappears in signal-only tests. In the widest mass bin, $W\geq3~\mathrm{GeV}$, the background yield is about $13\%$ of signal. Purity subtraction corrects the reconstructed bin integral, while the unbinned learner can respond to background variation within the bin. On data, switching the subtraction method shifts the tested integrals by a median of $0.36\%$ and at most $1.4\%$.
+On the real data, where the truth is unknown, switching methods changes the results only slightly. The 2D integral moves by $-0.139\%$ and every bin by less than half of its total uncertainty. In five dimensions the tested integrals move by a median of $0.36\%$ and at most $1.4\%$. The size of the 2D uncertainties barely changes, with square-root-trace ratios of $\nwSystRatio$ for the systematic covariance and $\nwStatRatio$ for the statistical one.
 
-\subsubsection{Background treatment in other unbinned analyses}
-\label{sec:negweight-practice}
-
-Unbinned measurements have handled backgrounds through event selection, event weights, and systematic variations. H1 suppressed backgrounds to a negligible level with its selection, and LHCb applied track-by-track corrections before the unbinned detector unfolding~\cite{H1:2021wkz,LHCb:2022rky}. In its 24-observable $Z+$jets measurement, ATLAS left its residual background, below $0.25\%$, in place and assigned it as an uncertainty. It identified negatively weighted simulated events as the natural in-method subtraction~\cite{ATLAS:2024jets}. Subsequent guidance recommends this subtraction for nontrivial irreducible backgrounds~\cite{Canelli:2025guide}. In the full charged-particle phase-space measurement, ATLAS used negatively weighted background simulation to train a neural network whose outputs reweight data before unfolding~\cite{ATLAS:2026fullps}. Recent work treats backgrounds, fakes, acceptance, and inefficiency in OmniFold-HI~\cite{Falcao:2025backgrounds} and in generative unfolding~\cite{Butter:2025genfold}; these constructions address related problems, and their subtraction prescriptions can differ.
-% Check stage (Grok 5): app_negweight.tex:158,162 @ e89694209; "24-observable" is the reference's own title
-% (technote.bib, ATLAS:2024jets: "twenty-four Z+jets kinematic observables").
-
-% PASS2: No macros in the source for the 20 pseudo-experiments, 5.45-sigma shift, bin edges (0.70, 0.85, 1.5, 2.0), data shifts (-0.139%, 0.44%, 10.1%), 43 of 205 bins, 187 universes, five-dimensional checks (3.014 x 10^-38, -0.03%, 1.0005, 0.9990), or 0.25% ATLAS background. These are source literals. "Half" paraphrases the source's literal 0.497. The ATLAS count 24 is spelled out in the original introduction and bibliography, with no macro. The two totals print the macro mantissas in the prose's common 10^-38 units. All local labels and reference targets are accounted for. The former propagation and production subsections share the merged comparison number. The restored table uses the source's short caption as its visible caption.
+\phantomsection\label{sec:negweight-practice}Earlier unbinned measurements mostly kept background out of the unfolding, by suppressing it in the selection, correcting for it beforehand, or assigning it as an uncertainty~\cite{H1:2021wkz,LHCb:2022rky,ATLAS:2024jets}. A recent practical guide recommends negatively weighted simulation for subtracting background within the method~\cite{Canelli:2025guide}, and ATLAS has used negatively weighted background simulation to reweight the data before unfolding in its full charged-particle phase-space measurement~\cite{ATLAS:2026fullps}. OmniFold-HI and generative unfolding treat related problems with their own prescriptions~\cite{Falcao:2025backgrounds,Butter:2025genfold}.
 
 \subsection{Uncertainty quantification}
-
-% sec3_twod:41-108 (heading renamed from 'Uncertainty and covariance', demoted)
-\subsubsection{Muon cross section}
 \label{sec:muon-cross-section-covariance}
 \label{sec:systematics}
 \label{sec:uq-combine}
+% Trim round 2026-12-08 (Joseph, in the director-note session): text below written with Joseph. Removed text moved verbatim to the records companion (records_r11_trim.tex); ledger history-cuts/trim-20261208/records-move.tsv. Section labels kept as anchors.
 
-The OmniFold covariance gives a smaller median bin uncertainty than the covariance $V_{\mathrm{pub}}$ of Ref.~\cite{MINERvA:2021owq}, $\uqMedian\%$ compared with $\uqPaper\%$, but a larger fractional uncertainty on the integral, $\uqIntegral\%$ compared with $\uqPaperIntegral\%$. The reported $205\times205$ covariance $\CrepTwoD$ describes the differential cross section obtained with the same estimator as the central value. It is the sum of the systematic, statistical, training-seed, and run-period contributions,
-\begin{equation}
-  \CrepTwoD=V_{\mathrm{syst}}+V_{\mathrm{stat}}+V_{\mathrm{seed}}+\Crun .
-  \label{eq:muon-covariance-block-sum}
-\end{equation}
-The sum assumes zero cross-covariances between terms and a linear response to simultaneous perturbations. The common data and unfolding can couple these effects, including seed variation with bootstrap or systematic perturbations, for which the sum has no separate term. The records companion~\cite{NoteRecords2026}, Covariance construction, describes how each term is built, including the flux normalization, band centering, bootstrap offset, and covariance sum. At two held-out tunes, joint regions fall short of the coverage criterion under a covariance rebuilt at each tune with the prior-shape term and without the run-period term (Sec.~\ref{sec:coverage-tunes}).
+\phantomsection\label{sec:uq-universes}The uncertainty of the 2D result is a sum of four covariances: the systematic variations, the statistics, the training seeds, and the differences between run periods (Table~\ref{tab:muon-uncertainty-budget}). The systematic variations, with the normalization, dominate at $5.93\%$ in the median bin, led by the flux at $\fluxBand\%$. The run-period term comes next at $2.09\%$, the statistics give $0.676\%$, and the training seeds are negligible at $0.048\%$.\phantomsection\label{sec:uq-ml}
 
 \phantomsection\label{sec:results-uq}
 \begin{table}[H]
@@ -229,23 +118,11 @@ The sum assumes zero cross-covariances between terms and a linear response to si
   \end{tabular}
 \end{table}
 
-\phantomsection\label{sec:uq-universes} The systematic term in Table~\ref{tab:muon-uncertainty-budget} includes 43 bands of simulated flux, detector, and interaction-model variations and a fully correlated $1.4\%$ term for the target-nucleon normalization. The flux is the largest individual band, with a median fractional standard deviation of $\fluxBand\%$, compared with $4.01\%$ in Ref.~\cite{MINERvA:2021owq}. The next largest are the MINOS muon energy scale ($2.36\%$), the MINOS muon-match efficiency ($1.50\%$), and the MINERvA muon energy scale ($1.44\%$). The flux prediction affects both the distribution of simulated events and the conversion from unfolded yields to cross sections. The MINOS energy-scale variations already incorporate correlated flux effects through their normalization.
+\phantomsection\label{sec:uq-boot}Compared with the published covariance $V_{\mathrm{pub}}$ of Ref.~\cite{MINERvA:2021owq}, ours gives a smaller uncertainty in the median bin ($\uqMedian\%$ against $\uqPaper\%$) but a larger one on the integral ($\uqIntegral\%$ against $\uqPaperIntegral\%$). Bin by bin, the median ratio of our statistical uncertainty to theirs is 0.425. This points to the unfolding method, since ten-iteration IBU on the same resampled inputs reproduces their statistical covariance. Additionally, in pseudo-experiments at two alternative tunes, IBU has a median per-bin spread up to about \lrval{ibumse-sd-pct}\% larger and a median mean squared error up to about \lrval{ibumse-mse-pct}\% larger than OmniFold's, but a smaller median absolute bias ($0.45\%$--$0.60\%$ against $0.67\%$--$0.85\%$).
 
-\phantomsection\label{sec:uq-boot} The statistical term propagates finite data and simulation statistics through the full unfolding using 300 Poisson bootstrap replicas at the central training seed. Its square-root trace is 0.407 times that of the statistical covariance of Ref.~\cite{MINERvA:2021owq}, and the median ratio of the binwise statistical standard deviations is 0.425. On the same bootstrap draws, our ten-iteration IBU reproduces the size, eigenvalue spectrum, and correlation pattern of that statistical covariance, with a square-root trace 1.02 times its value. The OmniFold statistical covariance is smaller at every eigenvalue rank except the smallest, concentrates its variance in fewer modes (Fig.~\ref{fig:c2-stat-spectra}), and correlates neighboring bins positively. This only compares the statistical widths, so OmniFold is not necessarily more precise. On the held-out-tune pseudo-experiments, which draw the event-weight variations and data statistics with the simulation fixed, binned IBU at five or ten iterations has a median per-bin spread up to about \lrval{ibumse-sd-pct}\% larger than OmniFold's and a median mean squared error up to about \lrval{ibumse-mse-pct}\% larger, while its median absolute bias is somewhat smaller (the records companion~\cite{NoteRecords2026}, Supplementary results). The held-out-tune closures show a mean offset that the covariance does not describe (Sec.~\ref{sec:coverage-tunes}).
+\phantomsection\label{sec:uq-2d-scope}Beyond these four terms, the result depends on the starting shape of the simulation, which we report separately as $V_{\mathrm{prior}}$. We estimate it by reweighting the prior to three other generators and unfolding again. Adding it raises the median bin uncertainty from $\uqMedian\%$ to $\qrCmodelMedian\%$ but its effect on the integral is only $\cmodelIntegral\%$.
 
-% C2 statistical covariances (Joseph 2026-11-27: "can we try both the sentence and figure?"; the expectation clause and his guard sentence, "is not" and the ref per the director). Records: fd/c2-efficiency-20261127/run-corr/c2_corr.json (a084016f) and run/c2_eff.json (ba42af02); figure by c2_corr_figure.py (a8dfd306), figures/c2_corr_spectra.pdf (#1441). "except the smallest": figure_spectra C_OF is below C_IBU_K10 at all 205 ranks and below StatOnly at 204 (rank 205: 4.41e-90 vs 3.06e-90). check_sec4_receipts.py binds each clause.
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.49\textwidth]{figures/c2_corr_spectra.pdf}
-  \caption{The OmniFold statistical covariance has smaller eigenvalues than the statistical covariance of Ref.~\cite{MINERvA:2021owq} and the ten-iteration IBU covariance at every rank except the smallest. The curves show the eigenvalues of the three $205\times205$ statistical covariances in decreasing order. The IBU and OmniFold covariances come from the same 300 bootstrap draws, which resample the data, the signal simulation, and the background simulation together. We could not determine which sources the statistical covariance of Ref.~\cite{MINERvA:2021owq} includes, so they may differ from those resampled here.}
-  \label{fig:c2-stat-spectra}
-\end{figure}
-
-\phantomsection\label{sec:uq-ml} The training-seed term measures the variation attributable to randomized training on matched resamples. It is estimated from five seed settings. Because it has the smallest median contribution, $0.048\%$, its limited precision has a negligible effect on the total.
-
-The data-to-simulation ratio changes between run periods across $p_\parallel=8~\mathrm{GeV}/c$, and this run-period step is already visible before unfolding (Fig.~\ref{fig:runperiod-steps}). We group the run periods into early (1A--1F), middle (1G--1M), and late (1N--1P) groups and divide each group's reconstructed data-to-simulation ratio by that of the early group. The step compares the double ratio formed from yields integrated over 8--15~GeV/$c$ with that over 1.5--8~GeV/$c$, so it measures the change between these two windows. It is $+\fvval{rp-pb-reco}\%$ for the middle group and $+\fvval{rp-pc-reco}\%$ for the late group. The late group's double ratio is also 5--6\% above unity in both windows. The cause of the inconsistency is unidentified, and these data cannot establish which period, if any, is right.
-
-The rank-two run-period term represents the spread of the three groups. This spread includes a $(\fvval{rp-pb-unf}\pm\fvval{rp-pb-unf-se})\%$ step at $p_\parallel=8\,\mathrm{GeV}/c$ in the double ratio of unfolded to simulated cross sections for the middle and earliest groups. The term raises the uncertainty on the integral by $9.9\%$.
+The run-period term covers a change in the data between run periods that we do not understand. Before unfolding, the data-to-simulation ratio of the middle periods (1G--1M) steps up by $\fvval{rp-pb-reco}\%$ across $p_\parallel=8~\mathrm{GeV}/c$ relative to the early periods (1A--1F) (Fig.~\ref{fig:runperiod-steps}). The step persists after unfolding, at $(\fvval{rp-pb-unf}\pm\fvval{rp-pb-unf-se})\%$ in 2D and $(\fvval{rpd-s0}\pm\fvval{rpd-s0-sigma})\%$ in five observables. Because we cannot tell which period is right, the term is built from the spread of the early, middle, and late (1N--1P) groups of periods.
 
 \begin{figure}[H]
   \centering
@@ -254,34 +131,15 @@ The rank-two run-period term represents the spread of the three groups. This spr
   \label{fig:runperiod-steps}
 \end{figure}
 
-For the projections we use $P \CrepTwoD P^{\mathsf T}$, where $P$ integrates over the removed momentum component. The integral has variance $a^{\mathsf T}\CrepTwoD a$ for the vector $a$ of bin areas. A fully correlated normalization term retains its fractional size in both projections and the integral, so smaller bin uncertainties can coexist with a larger integral uncertainty.
-
-The records companion~\cite{NoteRecords2026}, Numerical conventions, inversion, and rank, discusses how small eigenvalues affect the inversion of $\CrepTwoD$.
-
-\phantomsection\label{sec:uq-2d-scope} We report the sensitivity to the starting shape separately as $V_{\mathrm{prior}}$, the sum of outer products of shifts obtained by reweighting the prior to three alternative generator shapes and repeating the unfolding. Its fractional standard deviation varies across the grid, with a median of $\cmodelMedian\%$, an 84th percentile of $7.10\%$, and a maximum of $21.10\%$. The median for $\CrepTwoD+V_{\mathrm{prior}}$ is $\qrCmodelMedian\%$. Steps in the reweighting ratios affect the size of this term, with about $\fpeval{round(59.4,0)}\%$ of its trace coming from 52 bins adjacent to such steps. Its effect on the integral is $\cmodelIntegral\%$. The reweightings vary only the shape of the prior and leave its normalization dependence untested.
-% Search: C_model normalization; cmodel normalization; prior normalization dependence; normalization of the prior; shape-only reweighting; C_model rate (no record tests the prior's normalization; C_model is the generator-shape term, DECISION-20261024-joseph-2d-model-dependence-component.md:7,21,43) @ caae27166e85
-
-$\CrepTwoD$ is conditional on the chosen learner, regularization, and parametrized detector response. It omits variation across learner families and regularization choices, response discrepancies outside that parametrization, and possible bias from pooling inconsistent run periods. See Sec.~\ref{sec:coverage-tunes} for coverage.
-
-% sec5_multidim:84-104 (heading renamed from 'Uncertainty budget', demoted)
-\subsubsection{Five-observable cross section}
+\phantomsection
 \label{sec:fived16-budget}
-
 \phantomsection
 \label{sec:fived16-cov}
-The covariance $\CrepFiveD$ follows the 2D construction (Sec.~\ref{sec:muon-cross-section-covariance}), with four changes. It includes the prior-shape term $V_{\mathrm{prior}}$, which the 2D result reports separately. It adds a term $V_{\mathrm{resp}}$ that varies the reconstructed energy separately for proton, meson, electromagnetic, and other deposits. Its seed term is zero, because training uses all training rows with no random subsampling, so the five training seeds give identical results. Finally, its combined statistical and systematic term is scaled up to match the spread seen in pseudo-experiments:
-\begin{equation}
-  \CrepFiveD = V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}+V_{\mathrm{resp}}+\Crun .
-  \label{eq:sixteen-cell-covariance}
-\end{equation}
-The scale factors are \fvval{vf-phi-1}, \fvval{vf-phi-2}, and \fvval{vf-phi-3} for eigenvalue ranks 1--4, 5--8, and 9--16. Each one is the ratio, averaged over the two held-out tunes of Sec.~\ref{sec:sixteen-cell-closure-tunes}, of the pseudo-experiment variance to the reference variance in that band. The reference is rebuilt at each tune from the event-weight and statistical variations the pseudo-experiments draw, before any surrogate is applied. Joint clipping and differences in statistical resampling can contribute to those ratios.\par The factors are set from the raw pseudo-experiment errors, without the surrogates for shifts to reconstructed observables and for the normalization. The scaling also rescales the covariance contributions from those sources and from the neutron and proton transport bands omitted from the primary pseudo-experiments, so it does not establish coverage.
+The five-observable covariance $\CrepFiveD$ is built the same way, with four changes. It includes the starting-shape term and adds a term for the energy response to protons, mesons, electromagnetic showers, and other deposits. It has no seed term because its training is deterministic. Its statistical and systematic part is scaled up by factors of \fvval{vf-phi-1} to \fvval{vf-phi-3} to match the spread seen in pseudo-experiments. The result is a median uncertainty of $\fvval{sigmed-reported}\%$ per cell, led by the flux and the starting shape.
 
-The reported covariance in Eq.~\eqref{eq:sixteen-cell-covariance} gives a median per-cell uncertainty of $\fvval{sigmed-reported}\%$. Flux and prior-shape variations give the largest median contributions. Shifts to reconstructed observables and the spread across run periods also contribute appreciably. Prior-shape sensitivity gives fractional standard deviations above $\fpeval{floor(min(\fvval{sig-C_model-R02},\fvval{sig-C_model-R03},\fvval{sig-C_model-R11}))}\%$ in three high-available-energy cells at low $p_\parallel$ (R02, R03, and R11). Before adding the run-period term, adding the energy-response covariance to $V_{\mathrm{stat+syst}}^{\mathrm{infl}}+V_{\mathrm{prior}}$ increases the per-cell standard deviation by up to about \fvval{sigratio-infl-maxpct}\%. The records companion~\cite{NoteRecords2026}, Sixteen-cell uncertainties and the muon-quadrant comparison, gives the cell-by-cell decomposition and the correlation matrix.
-
+% (trim round 2026-12-08: the two Search lines below are carried with their claims from the replaced Sec. 3.3 text)
+% Search: C_model normalization; cmodel normalization; prior normalization dependence; normalization of the prior; shape-only reweighting; C_model rate (no record tests the prior's normalization; C_model is the generator-shape term, DECISION-20261024-joseph-2d-model-dependence-component.md:7,21,43) @ caae27166e85
+% Search: run-period covariance validation; run-period block scale; C_PL coverage; C_run coverage test; RPD; RPD-RECO; REGRADE (DECISION-20261102-joseph-quadrant-sentence-sec4-and-validations.md:30: the block's size cannot be validated with three groups; RPD and RPD-RECO diagnose its cause; REGRADE grades toys against C_rep, which includes the block, and does not validate its scale) @ caae27166e85
 \phantomsection
 \label{sec:fived16-pl}
-In separate five-observable unfoldings, the middle-to-early double ratio of unfolded to simulated cross sections has a step of $(\fvval{rpd-s0}\pm\fvval{rpd-s0-sigma})\%$, where the uncertainty is the bootstrap scatter. Figure~\ref{fig:runperiod-steps} (right) shows this step for each playlist, before and after the five-observable unfolding. It is largest in 1L and 1M, smaller in 1G and the late playlists, and consistent with zero in the early playlists. Each early playlist is compared with the exposure-weighted mean of the other early playlists, so each early value is a measured deviation, free to differ from zero. On the sixteen cells, the offsets of the twelve playlists also differ between the three period groups by more than their playlist-to-playlist scatter would give.
-
-The run-period covariance represents the spread of the three groups across the sixteen integrals (the records companion~\cite{NoteRecords2026}, Covariance construction). It was built after the differences were seen (Appendix~\ref{app:choices-after-results}), so it has not been tested independently.
-% Search: run-period covariance validation; run-period block scale; C_PL coverage; C_run coverage test; RPD; RPD-RECO; REGRADE (DECISION-20261102-joseph-quadrant-sentence-sec4-and-validations.md:30: the block's size cannot be validated with three groups; RPD and RPD-RECO diagnose its cause; REGRADE grades toys against C_rep, which includes the block, and does not validate its scale) @ caae27166e85
-
+The covariances have several limitations. They treat the terms as independent and assume the result responds linearly when several effects change at once. They hold only for the chosen learner, regularization, and detector-response model, and they do not cover a possible bias from pooling run periods that disagree. The starting-shape term varies only the shape of the prior, not its normalization. In five dimensions the scaling matches the spread in pseudo-experiments but does not establish coverage. The five-observable run-period term was built after the differences were seen (Appendix~\ref{app:choices-after-results}), so it has not been tested independently. At two alternative tunes, the 2D closure tests find a mean offset that the covariance does not describe (Sec.~\ref{sec:coverage-tunes}), and the five-observable joint intervals fall short (Sec.~\ref{sec:sixteen-cell-closure-tunes}).

@@ -1,0 +1,3 @@
+blinding: 11 bound table files and the login snapshot name no .tape path
+gates passed: launcher 9362c029cde20b9b70d0538744506ac7d22042f797ac19d216204047207983b5, mode submit, script 683a83f7e5dcfd5d1adc59fabb1e532663e18c6afc2208b0a6ba7c275f596907, token ACK-COV2D-ENSPILOT-20261209T004645Z, AC, cert 27457s
+check-only: no connect made

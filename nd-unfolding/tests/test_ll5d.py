@@ -64,7 +64,12 @@ OWN_RECEIPT_PREFIX = _RCPT + "fd/receipts-ll5d/"     # LL5D's own receipt tree (
 #: 2026-12-08). A seed-range token inside such a name names LL5D's own output, the reason OWN_RECEIPT_PREFIX exists, so
 #: it is not a second use of the seed. Read only from the same line as the bare token (seed_collisions), so a name never
 #: excuses another token. SEED_PATTERN's own trailing guard ends the stem form.
-PRODUCT_NAME_PATTERN = r"ll5d_[A-Za-z0-9_]*?_" + SEED_PATTERN + r"(?:\.npz)?"
+#: Also LL5D's own task-table row (ENSEMBLE's ll5d_b launch package, tables/rerun-tasks.tsv; the director, 2026-12-08):
+#: a line that STARTS with the truth, the kind `toy` and LL5D's bulk item id (`<g18|ar23>\ttoy\t<minus2|all>_<seed>`,
+#: the `--items` form). Its own product name follows on the same line and is credited separately; the item id credits
+#: only its own token. The anchor keeps the same text mid-line, or under another kind or truth, a collision.
+PRODUCT_NAME_PATTERN = (r"(?:ll5d_[A-Za-z0-9_]*?_" + SEED_PATTERN + r"(?:\.npz)?"
+                        r"|^(?:g18|ar23)\ttoy\t(?:minus2|all)_" + SEED_PATTERN + r")")
 _FD = _RCPT + "fd/"
 #: Hits reviewed one by one (2026-11-30, the director's ratchet ticket), as exact git grep -n -o lines. Each is either
 #: LL5D's own seed declared again by its consumer, or an integer that is not a seed. A new hit, or one of these at
@@ -1074,6 +1079,19 @@ class Seeds(unittest.TestCase):
         self.assertEqual(seed_collisions(["x/decl.md:9:4761060", "x/decl.md:9:4761060"], [stem]), ["x/decl.md:9:4761060"])
         self.assertIsNone(re.fullmatch(PRODUCT_NAME_PATTERN, "ll5d_ar23_toy_all_47610601"))
         self.assertIsNone(re.search(PRODUCT_NAME_PATTERN, "other_4761060"))
+        # LL5D's task-table row (2026-12-08): only at the start of a line, only `toy`, only g18/ar23 and minus2/all; it
+        # credits its own item token once, beside the row's product name, and a second bare copy still counts.
+        row = "ar23\ttoy\tall_4761000\tll5d_ar23_toy_all_4761000.npz"
+        self.assertEqual([m.group(0) for m in re.finditer(PRODUCT_NAME_PATTERN, row)],
+                         ["ar23\ttoy\tall_4761000", "ll5d_ar23_toy_all_4761000.npz"])
+        for bad_row in ("x\tar23\ttoy\tall_4761000", "ar23\tblock\tall_4761000", "ar23\ttoy\tother_4761000",
+                        "nd\ttoy\tall_4761000", "ar23 toy all_4761000", "ar23\ttoy\tall_47610001"):
+            self.assertIsNone(re.search(PRODUCT_NAME_PATTERN, bad_row), bad_row)
+        tsv = "x/rerun-tasks.tsv:5:"
+        names = [tsv + "ar23\ttoy\tall_4761000", tsv + "ll5d_ar23_toy_all_4761000.npz"]
+        self.assertEqual(seed_collisions([tsv + "4761000"] * 2, names), [])
+        self.assertEqual(seed_collisions([tsv + "4761000"] * 3, names), [tsv + "4761000"])
+        self.assertEqual(seed_collisions(["x/rerun-tasks.tsv:6:4761000"], names), ["x/rerun-tasks.tsv:6:4761000"])
         # A reviewed hit is exact: the same token on another line, or in another file, is a collision.
         reviewed = next(iter(REVIEWED_SEED_RANGE_HITS))
         path, n, tok = reviewed.split(":", 2)
