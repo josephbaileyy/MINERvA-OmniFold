@@ -1,0 +1,16 @@
+baseline v2_f2d_admit.py ['admit'] rc=0 29 passed in 0.09s
+baseline v2_f2d_driver.py ['driver'] rc=0 24 passed in 14.24s
+baseline v2_f2d_gate.py ['driver', 'gate'] rc=0 36 passed in 17.51s
+baseline v2_f2d_grade.py ['grade', 'sequence'] rc=0 100 passed, 1 warning in 9.80s
+baseline v2_f2d_sequence.py ['sequence'] rc=0 22 passed in 0.67s
+baseline v2_f2d_stage.py ['stage'] rc=0 31 passed in 0.77s
+KILLED rc=1 v2_f2d_stage.py B2 any odd entry is malformed, never a STOP :: FAILED tests/test_v2_f2d_stage.py::Stage::test_a_symlink_anywhere_under_the_stage_is_refused
+KILLED rc=1 v2_f2d_grade.py #9 reference mask shape unchecked :: FAILED tests/test_v2_f2d_sequence.py::DeltaRead::test_the_grader_forms_only_the_masked_bins
+KILLED rc=1 v2_f2d_grade.py #9 diagnostic mask shape unchecked :: FAILED tests/test_v2_f2d_sequence.py::DeltaRead::test_the_grader_forms_only_the_masked_bins
+3/3 killed
+v2_f2d_admit.py sha256 b23e3239fa1ab50429682a546adc0ed74f23ba8b3d8f2b7c908831eb36681398
+v2_f2d_stage.py sha256 4451fa009124b4511fbd43363681089b9d616fb4c58a0ee61b47b43c09ccf38d
+v2_f2d_grade.py sha256 ed2a2d1f498a95fc62d40319f52fc935659e52fecd653d9b55e12c2cd2eb250a
+v2_f2d_driver.py sha256 917ed8ba894f2690b801e02a5379908719a9ed3c18c944405a905c1d18da0470
+v2_f2d_gate.py sha256 0a88195fb0db4f79f0ee20101ca5552fd8120756b7c5dd6d8b05e76ddca4e266
+v2_f2d_sequence.py sha256 15689bcc77cf44bc4158937efa5c2b1469e9785cc6f2658e5358e2f8b60e1c46

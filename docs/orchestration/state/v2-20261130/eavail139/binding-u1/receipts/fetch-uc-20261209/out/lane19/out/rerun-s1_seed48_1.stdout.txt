@@ -1,0 +1,10 @@
+{"out": "S1seed48_b11_j111.npz", "rc": 0, "seconds_unfold": 854.452}
+{"out": "S1seed48_b12_j112.npz", "rc": 0, "seconds_unfold": 687.845}
+{"out": "S1seed48_b13_j113.npz", "rc": 0, "seconds_unfold": 673.459}
+{"out": "S1seed48_b14_j114.npz", "rc": 0, "seconds_unfold": 687.181}
+{"out": "S1seed48_b15_j115.npz", "rc": 0, "seconds_unfold": 697.063}
+{"out": "S1seed48_b16_j116.npz", "rc": 0, "seconds_unfold": 683.772}
+{"out": "S1seed48_b17_j117.npz", "rc": 0, "seconds_unfold": 688.418}
+{"out": "S1seed48_b18_j118.npz", "rc": 0, "seconds_unfold": 715.723}
+{"out": "S1seed48_b19_j119.npz", "rc": 0, "seconds_unfold": 751.378}
+{"out": "S1seed48_b20_j120.npz", "rc": 0, "seconds_unfold": 769.375}

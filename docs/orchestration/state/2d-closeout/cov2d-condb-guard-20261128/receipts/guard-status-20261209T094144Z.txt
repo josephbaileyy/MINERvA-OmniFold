@@ -1,0 +1,7 @@
+status-only guard check (rev 10.1 guard-main a7a39e69, no window, director ask 2026-12-09); local start 2026-12-09T09:41:44Z
+guard host=login03 utc=2026-12-09T09:41:47Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none
+sacct -X -n -P -u josephrb -S 2026-11-25T01:41:47 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 97
+sacct exempt rows: 0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-09T09:41:47Z

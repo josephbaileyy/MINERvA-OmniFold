@@ -1,0 +1,61 @@
+Read 2 of #1913: the DELTA read and the LAST round (the director's condition 6).
+- Reviewed: 125bfe45..9418894ea38e0bb12fbbf011237939648fba0924.
+- Reader: codex-school, gpt-6.2-sol, effort high, read-only, 2026-12-09 16:24:28Z-16:30:42Z, rc 0 (command.txt).
+- Report: report.txt (sha256 073d18e2... of the reader's report.md).
+- VERDICT: NOT READY, 2 BLOCKING + 7 NON-BLOCKING.
+- In parallel, cov2d re-checked the MAJOR and item 1 at 9418894e: OK, no blocking objection, plus three hardening notes.
+Every test named below FAILS at 9418894e and passes at the fix (../red-at-9418894e.txt; 8 FAIL there).
+
+1 BLOCKING (B1b, git): FIXED.
+  - Each git file (the .git entry, the gitfile, commondir, the repository config) passes check_paths, and must be a
+    regular file and not a symlink, BEFORE it is probed or read.
+  - None of HEAD/index/config/config.worktree/commondir/gitdir may be a symlink.
+  - alternates is tested with lexists, so a dangling symlink is refused.
+  - A config include, a worktree setting or an fsmonitor is refused.
+  - Every git call (rev-parse; ls-files in check_tracked and check_receipts) runs in bounded_git(). It removes every
+    inherited GIT_* variable, sets GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=/dev/null and an empty HOME and
+    XDG_CONFIG_HOME, and restores the environment afterwards. The GIT_* variables are removed rather than refused,
+    because a git hook or a shell may set them harmlessly.
+  - Tests: test_a_git_metadata_file_on_a_cov2d_path_is_refused_before_it_is_read (snoops read_text),
+    test_git_runs_with_no_inherited_git_variable (GIT_INDEX_FILE + GIT_DIR decoys, PASS, environment restored),
+    test_a_git_config_include_or_alternates_is_refused.
+  - Mutants M24-M27.
+2 BLOCKING (the committed pilot tables carry no --input-root): AGREED, NOT CHANGED HERE. This is the re-pilot
+  package's job: Codex lane B's REPORT-11 requires --input-root in its table and member invocations, with a login-time
+  test. README "Not in this change" now states that the committed tables cannot run under this wrapper. It goes to the
+  director as a precondition of the production run, not as a residual of the wrapper.
+3 NB (token scanner): FIXED.
+  - The fence match has a leading boundary too (test_a_legitimate_path_that_ends_in_a_cov2d_spelling_passes; M28).
+  - Doubled '/' are collapsed before matching.
+  - A Python open of a .tape path, including one through a symlink inside a root, is refused by the hook
+    (test_an_open_through_a_tape_path_is_refused_by_the_guard; M29).
+  - DECLARED: a single file name containing ':' or ',' is refused (none is used); a slash-free 'one,two' passes as a
+    scalar (no file option takes it).
+4 NB (ordering qualifications): README steps 1 and 3 and the Residual section now say:
+  - the ordering is per path;
+  - a symlinked fence hit is seen after resolve()'s metadata operations;
+  - the import-time reads and the wrapper digests come before the fence (a digest failure is outside the rc-8 handler);
+  - the repeat pass re-hashes the main table first;
+  - the static checks are snapshots.
+5 NB (fence spelling; dir_fd):
+  - FIXED: each fence entry is used as spelled AND resolved (cov2d's note 3). Tests:
+    test_a_cov2d_path_spelled_through_a_symlink_is_still_contained, and the alias case of the fenced-root test. M23.
+  - DECLARED: dir_fd-relative opens. git grep of the 17-file producer and wrapper code set at 9418894e finds 0 dir_fd
+    (cov2d's note 2).
+  - FIXED: os.listdir and os.scandir are refused like an open (cov2d's note 1). Test:
+    test_a_listing_of_a_cov2d_directory_is_refused_by_the_guard; M22.
+6 NB (B1c Flux re-open): the declared residual, unchanged.
+7 NB (test oracles): the README Evidence section now states each narrow oracle:
+  - the fenced-root test allows exactly the canonical entry's own lookup and checks an alias spelling;
+  - the argv-fence and validation-record tests are caught by their diagnostic;
+  - the flux test pins the static check only;
+  - a red log shows only the first failing sub-case of each method.
+  The positive reference-free test still uses the real checkout as the producer. The linked-producer topology is
+  argued from pilot_login.sh:109 and was confirmed by the reader. Its receipts analogue now PASSES in a test
+  (test_receipts_in_a_worktree_linked_inside_a_root_pass: a linked worktree whose git and common directories lie in
+  the wrapper checkout).
+8 NB (mutant names): renamed M1, M5a, M15 and M19 to say what each edit does. M5b is now semantic: the option name
+  keeps no '/', so only the value check can catch it.
+9 NB (README): "every later /pscratch read" is qualified with --out-root; "up to six" became "six sources";
+  steps 3, 7 and 8 are rewritten; the "every reproduction" wording is replaced by the counted reds.
+Nothing is left open from this round except the declared residuals (README) and item 2, which the re-pilot owns.

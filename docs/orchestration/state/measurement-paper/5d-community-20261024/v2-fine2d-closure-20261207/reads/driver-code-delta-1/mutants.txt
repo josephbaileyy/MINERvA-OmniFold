@@ -1,0 +1,42 @@
+baseline v2_f2d_admit.py ['admit'] rc=0 29 passed in 0.09s
+baseline v2_f2d_driver.py ['driver'] rc=0 24 passed in 14.48s
+baseline v2_f2d_gate.py ['driver', 'gate'] rc=0 36 passed in 16.32s
+baseline v2_f2d_grade.py ['grade', 'sequence'] rc=0 100 passed, 1 warning in 9.83s
+baseline v2_f2d_sequence.py ['sequence'] rc=0 22 passed in 0.66s
+baseline v2_f2d_stage.py ['stage'] rc=0 31 passed in 0.76s
+KILLED rc=1 v2_f2d_admit.py B1 resolution recorded before the checks :: FAILED tests/test_v2_f2d_admit.py::DeltaRead::test_an_interrupted_check_leaves_its_block_unresolved
+KILLED rc=1 v2_f2d_admit.py #3 attempt directory not checked :: FAILED tests/test_v2_f2d_admit.py::DeltaRead::test_a_record_set_aside_must_sit_in_the_rejected_attempt
+KILLED rc=1 v2_f2d_admit.py #3 reruns prefix not checked :: FAILED tests/test_v2_f2d_admit.py::DeltaRead::test_a_record_set_aside_must_sit_in_the_rejected_attempt
+KILLED rc=1 v2_f2d_admit.py #3 empty/dot components allowed :: FAILED tests/test_v2_f2d_admit.py::DeltaRead::test_a_record_set_aside_must_sit_in_the_rejected_attempt
+KILLED rc=1 v2_f2d_admit.py #3 the directory itself counts :: FAILED tests/test_v2_f2d_admit.py::DeltaRead::test_a_record_set_aside_must_sit_in_the_rejected_attempt
+KILLED rc=1 v2_f2d_stage.py B2 a malformed step-3 path is a STOP :: FAILED tests/test_v2_f2d_stage.py::DeltaRead::test_a_malformed_mapped_rerun_file_goes_to_its_owner
+KILLED rc=1 v2_f2d_stage.py B2 a symlinked dir over a step-3 path is a STOP :: FAILED tests/test_v2_f2d_stage.py::DeltaRead::test_a_symlinked_directory_over_a_mapped_path_goes_to_its_owner
+SKIP-NOT-UNIQUE (2) v2_f2d_stage.py B2 any odd entry is malformed, never a STOP
+KILLED rc=1 v2_f2d_stage.py B3 os.walk without onerror :: FAILED tests/test_v2_f2d_stage.py::DeltaRead::test_an_unreadable_subtree_stops
+KILLED rc=1 v2_f2d_grade.py B4 C16 passes an infinite scale :: FAILED tests/test_v2_f2d_grade.py::DeltaRead::test_c16_refuses_an_infinite_discrepancy
+KILLED rc=1 v2_f2d_grade.py M C-LAT takes surplus endpoints :: FAILED tests/test_v2_f2d_grade.py::DeltaRead::test_c_lat_refuses_a_surplus_endpoint
+KILLED rc=1 v2_f2d_grade.py M C-LAT takes any endpoint count :: FAILED tests/test_v2_f2d_grade.py::DeltaRead::test_c_lat_refuses_a_surplus_endpoint
+KILLED rc=1 v2_f2d_grade.py #9 reference forms every bin, then masks :: FAILED tests/test_v2_f2d_sequence.py::DeltaRead::test_the_grader_forms_only_the_masked_bins
+KILLED rc=1 v2_f2d_grade.py #9 diagnostic ignores the mask :: FAILED tests/test_v2_f2d_sequence.py::DeltaRead::test_the_grader_forms_only_the_masked_bins
+KILLED rc=1 v2_f2d_grade.py #9 q(T) from other draws :: FAILED tests/test_v2_f2d_grade.py::Coverage::test_per_bin_equals_null_contents
+SURVIVED rc=0 v2_f2d_grade.py #9 reference mask shape unchecked :: 100 passed, 1 warning in 12.47s
+KILLED rc=1 v2_f2d_sequence.py #9 joint gates before the reference :: FAILED tests/test_v2_f2d_sequence.py::Sequence::test_a_simulated_matrix_failing_only_its_joint_gate
+KILLED rc=1 v2_f2d_sequence.py #9 reference not given the gradable mask :: FAILED tests/test_v2_f2d_sequence.py::Sequence::test_a_zero_diagonal_bin - As...
+SURVIVED rc=0 v2_f2d_sequence.py #9 diagnostic not given the gradable mask :: 22 passed in 1.13s
+KILLED rc=1 v2_f2d_driver.py #1 writer checks key presence only :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_null_values_are_refused_at_write
+KILLED rc=1 v2_f2d_driver.py #1 reader skips the result :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_null_support_result_is_refused_down_the_chain
+KILLED rc=1 v2_f2d_driver.py #1 null values count as present :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_null_support_result_is_refused_down_the_chain
+KILLED rc=1 v2_f2d_driver.py #2 git ids not checked :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_link_to_a_commit_off_the_history_is_refused
+KILLED rc=1 v2_f2d_driver.py #2 cited blob not the committed one :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_link_to_an_older_version_of_the_path_is_refused
+KILLED rc=1 v2_f2d_gate.py #2 ancestry not checked :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_link_to_a_commit_off_the_history_is_refused
+KILLED rc=1 v2_f2d_gate.py #2 path at head not checked :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_a_link_to_an_older_version_of_the_path_is_refused
+KILLED rc=1 v2_f2d_driver.py #10 no fence :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_score_is_fenced_until_a_bound_manifest_exists
+KILLED rc=1 v2_f2d_driver.py #10 the fence ignores the manifest's sha256 :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_score_is_fenced_until_a_bound_manifest_exists
+KILLED rc=1 v2_f2d_driver.py #10 the score record does not cite the manifest :: FAILED tests/test_v2_f2d_driver.py::DeltaRead::test_the_score_record_cites_the_bound_manifest
+26/29 killed
+v2_f2d_admit.py sha256 b23e3239fa1ab50429682a546adc0ed74f23ba8b3d8f2b7c908831eb36681398
+v2_f2d_stage.py sha256 4451fa009124b4511fbd43363681089b9d616fb4c58a0ee61b47b43c09ccf38d
+v2_f2d_grade.py sha256 ed2a2d1f498a95fc62d40319f52fc935659e52fecd653d9b55e12c2cd2eb250a
+v2_f2d_driver.py sha256 917ed8ba894f2690b801e02a5379908719a9ed3c18c944405a905c1d18da0470
+v2_f2d_gate.py sha256 0a88195fb0db4f79f0ee20101ca5552fd8120756b7c5dd6d8b05e76ddca4e266
+v2_f2d_sequence.py sha256 15689bcc77cf44bc4158937efa5c2b1469e9785cc6f2658e5358e2f8b60e1c46

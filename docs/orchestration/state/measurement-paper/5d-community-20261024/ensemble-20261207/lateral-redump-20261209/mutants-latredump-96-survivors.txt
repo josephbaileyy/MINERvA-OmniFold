@@ -1,0 +1,6 @@
+HEAD 86045f329b421a7cf1e2447c6ed09129921e8620 package porcelain=[] only=R37 R38 R39
+BASELINE PASS  Ran 54 tests in 74.386s; OK
+R37 dump_one skips the compute-node fence: killed  FAIL: test_dump_one_fences_with_realpath_on_the_compute_node; Ran 54 tests in 82.278s; FAILED (failures=1)
+R38 dump outputs are not fenced before hashing: killed  FAIL: test_dump_outputs_are_fenced_with_realpath_before_they_are_opened; Ran 54 tests in 79.193s; FAILED (failures=1)
+R39 C-BIND shape flag not required: killed  FAIL: test_main_refusals_and_test_iv; Ran 54 tests in 76.991s; FAILED (failures=1)
+mutants=3 survived_or_unapplied=0

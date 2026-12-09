@@ -1,0 +1,11 @@
+{"out": "S1_2p2h_2.npz", "rc": 0, "seconds_unfold": 992.628, "wt_over_cv_median": 1.0000000032160936, "denom_over_cv_total": 1.0057904835756835, "bkgw_over_cv_total": 1.0015583790502889}
+{"out": "S1_AGKYxF1pi_0.npz", "rc": 0, "seconds_unfold": 685.436, "wt_over_cv_median": 1.0000000004172849, "denom_over_cv_total": 1.0103653783372684, "bkgw_over_cv_total": 1.005642640844913}
+{"out": "S1_AGKYxF1pi_1.npz", "rc": 0, "seconds_unfold": 678.296, "wt_over_cv_median": 0.9999999994677227, "denom_over_cv_total": 0.9981415823307999, "bkgw_over_cv_total": 0.9992113089316554}
+{"out": "S1_AhtBY_0.npz", "rc": 0, "seconds_unfold": 677.606, "wt_over_cv_median": 0.9999999922374508, "denom_over_cv_total": 0.9947846074618292, "bkgw_over_cv_total": 0.9940629577894323}
+{"out": "S1_AhtBY_1.npz", "rc": 0, "seconds_unfold": 689.298, "wt_over_cv_median": 1.0000000077526796, "denom_over_cv_total": 1.0051044254179617, "bkgw_over_cv_total": 1.0058699270049614}
+{"out": "S1_BhtBY_0.npz", "rc": 0, "seconds_unfold": 681.698, "wt_over_cv_median": 1.0000000077510172, "denom_over_cv_total": 1.009117561377735, "bkgw_over_cv_total": 1.0115478669252045}
+{"out": "S1_BhtBY_1.npz", "rc": 0, "seconds_unfold": 689.165, "wt_over_cv_median": 0.9999999922213153, "denom_over_cv_total": 0.9911179013469139, "bkgw_over_cv_total": 0.9888004039768298}
+{"out": "S1_CCQEPauliSupViaKF_0.npz", "rc": 0, "seconds_unfold": 683.395, "wt_over_cv_median": 1.0000000030571676, "denom_over_cv_total": 1.003554841579312, "bkgw_over_cv_total": 1.0012094685630102}
+{"out": "S1_CCQEPauliSupViaKF_1.npz", "rc": 0, "seconds_unfold": 700.484, "wt_over_cv_median": 0.9999999966508362, "denom_over_cv_total": 0.9956639135335185, "bkgw_over_cv_total": 0.9985725765706497}
+{"out": "S1_CV1uBY_0.npz", "rc": 0, "seconds_unfold": 686.091, "wt_over_cv_median": 1.0000000044428465, "denom_over_cv_total": 1.006392026745431, "bkgw_over_cv_total": 1.008742288543435}
+{"out": "S1_CV1uBY_1.npz", "rc": 0, "seconds_unfold": 710.057, "wt_over_cv_median": 0.999999995555757, "denom_over_cv_total": 0.9941585315605069, "bkgw_over_cv_total": 0.9918999731839349}
