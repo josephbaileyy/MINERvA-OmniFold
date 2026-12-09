@@ -50,5 +50,6 @@ tiebreak is the laptop director's; science and wording disputes go to Joseph.
   director is the directors' call. The 1-h escalation of a contested hold was added by the directors.
 - On the agent tree, desk sits under Joseph, as his own channel to both directors: it takes instructions only
   from him. The two directors are the top level.
-- Renamed (Joseph, 2026-12-09, via desk; director-note agreed): "director-note" is now called the note director.
-  Its Remote Control name and address file stay `director-note`, so addresses do not change.
+- Renamed (Joseph, 2026-12-09, via desk; director-note agreed): "director-note" is now the note director, named
+  `note-director` as a lane. Its Remote Control name and address file stay `director-note`, so addresses do not
+  change.
