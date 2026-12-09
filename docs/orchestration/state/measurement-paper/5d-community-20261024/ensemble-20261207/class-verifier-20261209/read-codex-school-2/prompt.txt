@@ -1,0 +1,14 @@
+You are a second reader. Read only the files in the current directory. Write nothing and run nothing that writes. Report defects; do not praise.
+
+Context. ensemble_class_verify.py verifies that one CLASS of an ensemble is complete: every member named by the frozen roster for that class has exactly one verified product, from its own run, in the layout its producer writes. Kind (A) members are published by ensemble_data.publish_verdict (excerpt ensemble_data-publish_verdict-*.py: run.json, SHA256SUMS, ensemble_data.done); kind (B) members by ens_capture.finish_run (excerpt ens_capture-at-aab946e7-finish_run-*.py: <stem>.done, <stem>.SHA256SUMS, ensemble-union/<stem>.json with a side_files entry per product). The governing text is DECLARATION-*.md.
+
+A first read (read1-report.txt) returned NOT READY. This is the ONE delta read of the fixes. fix-delta.diff is the change since that read; the full current files are included. README.md's section "Read 1" maps each finding to its fix and tests. Mutant run 3 (mutants-class-verify-run3.txt, 48 mutants) left two survivors; tests were added and mutants-class-verify-run3-survivors.txt re-runs them.
+
+Questions (cite file:line for every claim):
+Q1. For each finding in read1-report.txt: is it fixed? Name any that is not, or only partly.
+Q2. Can a class still PASS when a roster member has no product of its own run, when one run's product is counted for two members, when a product, side file, marker, sums file or run record differs from what its producer wrote, or when a member's files lie outside --root (symlink, "..", absolute path)?
+Q3. Does the (B) layout check match finish_run exactly (marker keys and their values, the sums file, the run record path, ONE side_files entry, complete() passing)? Does the (A) check match publish_verdict?
+Q4. Does every failure path end in a FAIL or a REFUSED (exit 3 or 2), never a crash with a traceback or exit 0? Is the report written exclusively, and never when the verification refused?
+Q5. Do the tests fail on the defects they name? Are the mutants' anchors on the lines they claim, and do run 3's kills come from the intended tests?
+
+End with exactly one line: VERDICT READY, or VERDICT NOT READY. Rank findings BLOCKER / MAJOR / MINOR.
