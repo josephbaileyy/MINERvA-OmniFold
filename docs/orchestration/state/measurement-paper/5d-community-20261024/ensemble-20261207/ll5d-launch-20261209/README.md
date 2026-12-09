@@ -21,10 +21,13 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz) |
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
-| `test_ll5d_launch.py` | the driver's gates on its run path (34 tests) |
-| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (31 tests) |
+| `test_ll5d_launch.py` | the driver's gates on its run path (45 tests) |
+| `test_ll5d_scripts.py` | the job script, login, launcher, fetch, reference fetcher and pins (41 tests) |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
+| `launcher-vs-repilot.diff` | the committed whole-file diff of `connect_repilot.sh` against `connect_ll5d.sh` (script pins normalized) |
+| `a3-comparator/` | A3's comparator (af09d830a) against HEAD's: AST closure, committed `expected/*.diff`, a differential matrix (5 tests), and `mutants_a3.py`, `mutants-a3.txt` |
+| `read-codex-school-1/` | the codex-school read of the drivers, committed unread, and `DISPOSITIONS.txt` |
 
 ## The class table is regenerated, not committed
 
@@ -91,7 +94,8 @@ real argv on real inputs, and record rc 0 in a receipt.
   the submit GO names its sha. The director ruled this on 2026-12-09, and the plan has no `debug_run` gate:
   `check_plan` refuses a plan whose gates are not exactly `ll5d_pilot_part`, `a3_binding`, `a2_binding`,
   `rerun_class_pass`.
-- Mutants (`mutants-debug.txt`): all killed after a passing baseline, each by the test meant for it.
+- Mutants: all killed after a passing baseline, each by the test meant for it: `mutants-debug.txt` 57 of 57,
+  `mutants-scripts.txt` 61 of 61, `a3-comparator/mutants-a3.txt` 12 of 12.
 
 **Against the declaration's smoke (revision 4.6, §6):** "the real sbatch script with the real argv, running the
 table step and one member per wrapper kind, with a time limit of at most 30 min, in a fresh namespace, at the SAME
@@ -143,8 +147,10 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
     python3 -B test_ll5d_launch.py
     python3 -B test_ll5d_scripts.py                      # the login test regenerates the table (about 10 s)
     python3 -B fill_ll5d_pins.py --check                 # after any change to a bound file, the login or the fetch
-    python3 -B mutants_debug.py <a COPY of this directory, beside a copy of ../pilot-20261208> > mutants-debug.txt
+    python3 -B mutants_debug.py <this directory in a clone of the commit> > mutants-debug.txt
     python3 -B mutants_scripts.py <this directory in a DETACHED checkout of the commit> > mutants-scripts.txt
+    python3 -B a3-comparator/test_a3_comparator.py       # needs commit af09d830a's objects: FAILS without them
+    (cd a3-comparator && python3 -B mutants_a3.py <the root of a clone of the commit> > mutants-a3.txt)
 
 ## Still owed
 
