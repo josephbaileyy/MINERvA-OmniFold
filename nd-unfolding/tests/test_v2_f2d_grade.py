@@ -1251,5 +1251,60 @@ class SurrogateC16(unittest.TestCase):
             g.lateral_signs(v, delta)
 
 
+class DeltaRead(unittest.TestCase):
+    """The delta read's reproductions (reads/driver-code-delta-1)."""
+
+    def _overflow(self, fm):
+        """Three fine bins of one 16-cell cell, at one parent pT that the union grid splits, at +M, +M, -M (density
+        times volume, M = 0.9e308): every density and the parent check are finite, the fine cell sum overflows
+        (M + M first) and the union cell sum, its half-daughters interleaved, does not."""
+        vf, u2f = g.volume(g.FINE), g.union_to_fine()
+        pt = g.axis_indices(g.FINE)[0]
+        split = np.bincount(u2f, minlength=vf.size) >= 2
+        for c in range(16):
+            ks = np.flatnonzero((fm == c) & split & (vf >= 1))
+            for p in np.unique(pt[ks]):
+                row = ks[pt[ks] == p][:3]
+                if len(row) == 3:
+                    f = np.zeros(vf.size)
+                    f[row] = np.array([0.9e308, 0.9e308, -0.9e308]) / vf[row]
+                    return f, f[u2f].copy()
+        raise AssertionError("no cell with three split bins at one pT")
+
+    def test_c16_refuses_an_infinite_discrepancy(self):
+        """BLOCKER 4: finite densities that pass parent conservation and overflow only the fine C16 sum."""
+        fm = c16_stand_in()
+        f, u = self._overflow(fm)
+        self.assertTrue(np.all(np.isfinite(f)) and np.all(np.isfinite(u)))
+        self.assertTrue(g.cf_check(u, f, 1e-12)["pass"])
+        with np.errstate(over="ignore", invalid="ignore"):
+            out = g.c16_side_check(u, f, fm)
+        self.assertFalse(out["pass"])
+        self.assertFalse(np.isfinite(out["scale"]))
+
+    def test_c16_passes_all_zero(self):
+        fm = c16_stand_in()
+        z = np.zeros(int(np.prod(g.shape_of(g.UNION))))
+        self.assertTrue(g.c16_side_check(z, np.zeros(int(np.prod(g.shape_of(g.FINE)))), fm)["pass"])
+
+    def test_c_lat_refuses_a_surplus_endpoint(self):
+        """MAJOR: a third, all-NaN endpoint appended to a valid non-MINOS pair."""
+        fm = c16_stand_in()
+        rng = np.random.default_rng(9)
+        n_u = int(np.prod(g.shape_of(g.UNION)))
+        npt = len(g.FINE["pt"]) - 1
+        x0, x1 = rng.random(n_u), rng.random(n_u)
+        vu, vf = g.volume(g.UNION), g.volume(g.FINE)
+
+        def fine(x):
+            return np.bincount(g.union_to_fine(), weights=x * vu, minlength=vf.size) / vf
+        delta = {"flux": g.project(fine(x1) - fine(x0), g.Binning("C16", "fine", fm, 16), vf)}
+        scale = np.ones((2, npt))
+        self.assertLessEqual(g.lateral_resum_check({"flux": (x0, x1)}, delta, fm, "MINOS", scale)["flux"], 1e-12)
+        for ends in ((x0, x1, np.full(n_u, np.nan)), (x0,)):
+            with self.subTest(n=len(ends)), self.assertRaisesRegex(g.Refusal, "endpoints"):
+                g.lateral_resum_check({"flux": ends}, delta, fm, "MINOS", scale)
+
+
 if __name__ == "__main__":
     unittest.main()

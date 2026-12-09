@@ -58,3 +58,16 @@ def require_committed(repo: Path, record: Path, expect_sha256: str | None = None
     if expect_sha256 is not None and sha != expect_sha256:
         raise GateRefusal(f"{rel} has sha256 {sha}, not the expected {expect_sha256}")
     return {"head": head, "path": rel, "blob": blob, "sha256": sha}
+
+
+def require_cited(repo: Path, cited: dict) -> None:
+    """A record's link to its predecessor, checked against git: ``head`` is a commit on HEAD's history (an invented
+    or unknown id is not), and ``path`` at that commit is the blob ``blob``. Syntax alone is not enough."""
+    repo = Path(repo).resolve()
+    head, blob = cited["head"], cited["blob"]
+    r = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", head, "HEAD"], capture_output=True)
+    if r.returncode != 0:
+        raise GateRefusal(f"the cited head {head} is not an ancestor of HEAD (or not a commit)")
+    at = _git(repo, "rev-parse", "--verify", f"{head}:{cited['path']}").strip()
+    if at != blob:
+        raise GateRefusal(f"{cited['path']} at {head[:12]} is blob {at}, not the cited {blob}")

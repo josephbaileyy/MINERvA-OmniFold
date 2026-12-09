@@ -308,5 +308,50 @@ class Freeze(unittest.TestCase):
                          [True, True, False, False, True])
 
 
+class DeltaRead(unittest.TestCase):
+    """The delta read's reproductions (reads/driver-code-delta-1)."""
+
+    def test_an_interrupted_check_leaves_its_block_unresolved(self):
+        """BLOCKER 1: an OSError in the first C_resp callback, caught; the other choices resolved; the freeze must
+        STOP, and a retry of resolve_block must run."""
+        a = ad.Admission(owners())
+        a.require_model_spread(True)
+        calls = []
+
+        def broken(member):
+            calls.append(member)
+            raise OSError("an interrupted read")
+        with self.assertRaises(OSError):
+            a.resolve_block("C_resp", [("present", broken)])
+        self.assertEqual(len(calls), 1)
+        self.assertNotIn("C_resp", a.resolved)
+        p = Planted()
+        self.assertTrue(a.resolve_block("C_PL5D", p.checks(*BLOCK_CHECKS)))
+        a.resolve_nuwro(Planted().checks("present"), Planted().checks("pin"))
+        with self.assertRaisesRegex(ad.Stop, "C_resp"):
+            a.freeze()
+        self.assertTrue(a.resolve_block("C_resp", p.checks(*BLOCK_CHECKS)))     # the retry runs every check
+        self.assertEqual(sum(m in RESP + ["resp:class"] for _, m in p.calls), 9 * len(BLOCK_CHECKS))
+        self.assertTrue(set(RESP) <= set(a.freeze()["members"]))
+
+    def test_a_record_set_aside_must_sit_in_the_rejected_attempt(self):
+        """Item 3: the mapping places a file in rejected attempt A0, but its path is attempt A1's: no receipt names
+        that record, so it stays with its owner."""
+        own = owners()
+        mapping = {"reruns/resp/A1/y.npz": ad.Located("resp/s1", "A0"),
+                   "reruns/resp/A0/STOP.json": ad.Located("resp/s1", "A0"),
+                   "reruns/resp/A0/sub/z.npz": ad.Located("resp/s1", "A0"),
+                   "saved/A0/w.npz": ad.Located("resp/s1", "A0")}
+        kept, aside, _ = ad.classify(mapping, mapping, own, {"resp/s1": "A1"}, {"resp/s1": {"A0"}})
+        self.assertEqual(aside, ["reruns/resp/A0/STOP.json", "reruns/resp/A0/sub/z.npz"])
+        self.assertEqual(sorted(kept), ["reruns/resp/A1/y.npz", "saved/A0/w.npz"])
+        for attempt in ("", "..", "A0/", "./A0"):
+            with self.subTest(attempt=attempt):
+                self.assertFalse(ad.in_attempt(f"reruns/resp/{attempt}/x", attempt))
+        self.assertTrue(ad.in_attempt("reruns/resp/a/b/x.npz", "a/b"))
+        self.assertFalse(ad.in_attempt("reruns/resp/a/b", "a/b"))                 # the directory itself
+        self.assertFalse(ad.in_attempt("other/resp/A0/x", "A0"))
+
+
 if __name__ == "__main__":
     unittest.main()

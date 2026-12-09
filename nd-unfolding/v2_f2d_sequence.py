@@ -4,17 +4,16 @@ section 6's order, before any toy error or residual, and freezes the reference p
 simulated-matrix probabilities with their divisors.
 
 2. C_T must be finite (otherwise a STOP). The gradable bins are those whose diagonal is positive and finite.
-3. If any bin is gradable, the fixed-C_T reference is drawn (``v2_f2d_grade.fixed_reference``), and pi_m(T) is kept
+3. If any bin is gradable, the fixed-C_T reference is drawn (``v2_f2d_grade.fixed_reference``), and pi_m(T) is formed
    for the gradable bins only. If none is, the per-bin family is INCONCLUSIVE: no reference is drawn and
    ``check_matched`` is not called.
-4. A joint family that exists (its count gate N - K - 2 >= 30, ``v2_f2d_grade.coverage_joint_exists``, which the
-   committed ledger must agree with) is INCONCLUSIVE unless C_T passes the full-rank and correlation-eigenvalue rules;
-   a zero diagonal fails the correlation rule. q(T) is formed only if both pass, from the same draws as step 3. Both
-   gates are properties of the delivered C_T, decided before step 3's single draw (drawing nothing themselves), so
-   that one draw serves both steps; the record states step 3's outcome first.
+4. After step 3, a joint family that exists (its count gate N - K - 2 >= 30, ``v2_f2d_grade.coverage_joint_exists``,
+   which the committed ledger must agree with) is INCONCLUSIVE unless C_T passes the full-rank and
+   correlation-eigenvalue rules; a zero diagonal fails the correlation rule. q(T) is formed only if both pass, from
+   the same draws as step 3 (``v2_f2d_grade.joint_reference`` regenerates them from step 3's seed and chunks).
 5. If step 3 found no gradable bin and step 4 left no joint statistic, no simulated matrix is drawn. Otherwise the
-   estimation-noise diagnostic is drawn (``v2_f2d_grade.noise_diagnostic``). Its per-bin contents exist for the
-   gradable bins only (a STOP otherwise), and its joint contents are formed only if step 4 passed.
+   estimation-noise diagnostic is drawn (``v2_f2d_grade.noise_diagnostic``). Its per-bin contents are formed for the
+   gradable bins only (a finite content elsewhere is a STOP), and its joint contents only if step 4 passed.
 
 The streams are section 4.3's: child 0 of the root seeds the reference, child 1 the matrices and child 2 the error
 vectors. ``bound_freeze`` takes K, N, the joint family's existence and the root from the committed support receipt
@@ -58,26 +57,24 @@ def coverage_freeze(C_T: np.ndarray, laws, gauss: np.ndarray, gauss_rest: np.nda
     seed, rng_mat, rng_vec = g.streams(root)
     out = {"K": K, "N": int(N), "gradable": gradable.tolist(), "per_bin": None, "joint": None,
            "reference": None, "diagnostic": None, "reasons": []}
-    exists = g.coverage_joint_exists(int(N), K)                 # the count gate, from K and N alone
-    joint = exists and g.joint_conditioned(C_T)                 # the matrix gates: properties of C_T, no draw
+    exists = g.coverage_joint_exists(int(N), K)                 # step 1's ledger: the count gate, from K and N alone
 
-    # step 3
+    # step 3: the marginal reference, formed for the gradable bins only
     if gradable.any():
-        ref = g.fixed_reference(laws, gauss, C_T, seed, joint=joint, n_mc=n_mc)
-        for k in ("p_cell", "se_cell", "p_used"):
-            ref[k] = np.where(gradable, ref[k], np.nan)
-        out["reference"] = ref
+        out["reference"] = g.fixed_reference(laws, gauss, C_T, seed, joint=False, n_mc=n_mc, gradable=gradable)
         out["per_bin"] = "formed"
     else:
         out["per_bin"] = "INCONCLUSIVE"
         out["reasons"].append("per-bin: no gradable bin; no reference drawn, check_matched not called")
-        if joint:
-            raise SequenceStop("step 4: a joint statistic on a matrix with no gradable bin")
 
-    # step 4
+    # step 4: the joint gates on the delivered matrix, then q(T) from step 3's draws
+    joint = exists and g.joint_conditioned(C_T)
+    if joint and not gradable.any():
+        raise SequenceStop("step 4: a joint statistic on a matrix with no gradable bin")
     if not exists:
         out["joint"] = "absent"
     elif joint:
+        out["reference"].update(g.joint_reference(laws, gauss, C_T, seed, n_mc=n_mc))
         out["joint"] = "formed"
     else:
         out["joint"] = "INCONCLUSIVE"
@@ -88,10 +85,10 @@ def coverage_freeze(C_T: np.ndarray, laws, gauss: np.ndarray, gauss_rest: np.nda
     if not gradable.any() and not joint:
         out["reasons"].append("diagnostic: nothing to estimate; no simulated matrix drawn")
         return out
-    # noise_diagnostic leaves pi NaN wherever a simulated diagonal is zero, which every ungradable bin's is (C_T's
-    # diagonal is C_rest's plus C_stat's, and a sample variance of a zero-variance stat bin is zero), and q NaN
-    # throughout unless joint
-    diag = g.noise_diagnostic(laws, gauss_rest, C_stat, N, rng_mat, rng_vec, joint, n_mat=n_mat, n_vec=n_vec)
+    # noise_diagnostic forms per-bin contents for the gradable bins only (NaN, unformed, elsewhere, and wherever a
+    # simulated diagonal is zero), and q NaN throughout unless joint
+    diag = g.noise_diagnostic(laws, gauss_rest, C_stat, N, rng_mat, rng_vec, joint, n_mat=n_mat, n_vec=n_vec,
+                              gradable=gradable)
     if np.any(np.isfinite(diag["pi"][:, ~gradable])):
         raise SequenceStop("step 5: a simulated content in a bin C_T cannot grade")
     diag["cell_divisor"] = np.isfinite(diag["pi"]).sum(axis=0)

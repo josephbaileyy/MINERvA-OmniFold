@@ -370,5 +370,44 @@ class Pins(unittest.TestCase):
         self.assertEqual(len(ref["mc"]["H2"]["expected_reco_signal"]), 32)
 
 
+class DeltaRead(unittest.TestCase):
+    """The delta read's item 8: M224-pub's union assignment by hand."""
+
+    PUB = [0.0, 0.075, 0.15, 0.25, 0.325, 0.4, 0.475, 0.55, 0.7, 0.85, 1.0, 1.25, 1.5, 2.5, 4.5]   # published pT
+
+    def test_m224_pub_on_the_published_edges_by_hand(self):
+        """Rows on and just below each published edge (0.075, 0.325, 0.475) and each shifted edge of this analysis
+        (0.07, 0.33, 0.47), on Omega's cuts and in the excluded corner: M224-pub's sums equal a by-hand assignment to
+        the published pT bins."""
+        e = g.FINE
+        base = {a: 0.5 * (e[a][0] + e[a][1]) for a in g.AXES}
+        pts = []
+        for pt in (0.07, 0.075, 0.33, 0.325, 0.47, 0.475, np.nextafter(0.075, 0.0), np.nextafter(0.325, 0.0),
+                   np.nextafter(0.475, 0.0), 0.7, np.nextafter(0.7, 0.0), e["pt"][-1], 0.0):
+            for q3 in (2.0, 1.5):
+                for W in (1.8, 1.0):
+                    pts.append({**base, "pt": float(pt), "q3": q3, "W": W})
+        X = np.array([[p[a] for a in g.AXES] for p in pts], float)
+        n = len(pts)
+        w = np.arange(1, n + 1, dtype=float)
+        rows = {"MCreco": X, "MCgen": X, "w_reco": w, "w_truth": w, "pass_reco": np.ones(n, bool),
+                "pass_truth": np.ones(n, bool)}
+        bs = g.binnings(sa.fine_map(g.H2_DEFINITION))
+        reco, _ = g.support_sums(rows, bs["M224-pub"])
+        npz = len(e["pz"]) - 1
+        want = np.zeros(bs["M224-pub"].n_bins)
+        for p, wi in zip(pts, w):
+            corner = p["pt"] < 0.7 and p["q3"] >= 2.0 and p["W"] < 1.8
+            f = fine_bin_by_hand([float(p[a]) for a in g.AXES])
+            if f is None or corner:
+                continue
+            pt = p["pt"]
+            pub = len(self.PUB) - 2 if pt == self.PUB[-1] else bisect.bisect_right(self.PUB, pt) - 1
+            want[pub * npz + f[1]] += wi
+        self.assertTrue(np.array_equal(reco, want))
+        self.assertEqual(bs["M224-pub"].n_bins, (len(self.PUB) - 1) * npz)
+        self.assertGreater(np.count_nonzero(want), 8)
+
+
 if __name__ == "__main__":
     unittest.main()

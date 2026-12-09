@@ -2,6 +2,7 @@
 once, and a score phase that prints no value. On a tiny temporary git repository."""
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -21,15 +22,22 @@ def git(repo: Path, *args: str) -> str:
                           check=True, capture_output=True, text=True).stdout
 
 
-class Phases(unittest.TestCase):
+class Repo(unittest.TestCase):
+    """A tiny temporary git repository and the phase helpers."""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.repo = (Path(self.tmp.name) / "r").resolve()
         self.repo.mkdir()
         git(self.repo, "init", "-q")
         (self.repo / "README").write_text("x\n")
-        git(self.repo, "add", "README")
+        (self.repo / "PINS.tsv").write_text("a bound manifest record\n")
+        git(self.repo, "add", "README", "PINS.tsv")
         git(self.repo, "commit", "-q", "-m", "init")
+        self.manifest = {"path": "PINS.tsv",
+                         "sha256": hashlib.sha256((self.repo / "PINS.tsv").read_bytes()).hexdigest()}
+        fence = mock.patch.object(dr, "BOUND_MANIFEST", self.manifest, create=True)
+        fence.start()
+        self.addCleanup(fence.stop)
         self.rc = self.repo / "receipts"
         self.printed = []
         self.calls = []
@@ -54,6 +62,8 @@ class Phases(unittest.TestCase):
     def record(self, phase):
         return json.loads(dr.record_path(self.rc, phase).read_text())
 
+
+class Phases(Repo):
     def test_the_order_with_commits(self):
         s, g = self.run_phase("support", {"K": {"C16": 16}})
         self.assertIsNone(g)
@@ -233,6 +243,141 @@ class Phases(unittest.TestCase):
     def test_unknown_phase(self):
         with self.assertRaises(dr.DriverRefusal):
             dr.record_path(self.rc, "grade")
+
+
+class DeltaRead(Repo):
+    """The delta read's reproductions (reads/driver-code-delta-1)."""
+
+    def test_null_values_are_refused_at_write(self):
+        """Item 1: a support result with every value null."""
+        with self.assertRaisesRegex(dr.DriverRefusal, "null"):
+            self.run_phase("support", body=lambda g: {k: None for k in dr.REQUIRED["support"]})
+        self.assertFalse(dr.record_path(self.rc, "support").exists())
+
+    def test_a_predecessor_without_its_result_is_refused(self):
+        """Item 1: the prepare record with its entire result removed, committed: score must not run."""
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        pp = dr.record_path(self.rc, "prepare")
+        for edit in ("drop", "null", "partial"):
+            with self.subTest(edit=edit):
+                rec = json.loads(pp.read_text())
+                if edit == "drop":
+                    del rec["result"]
+                elif edit == "null":
+                    rec["result"] = {k: None for k in dr.REQUIRED["prepare"]}
+                else:
+                    rec["result"] = {k: 1 for k in dr.REQUIRED["prepare"][1:]}
+                pp.write_text(json.dumps(rec))
+                self.commit("prepare", msg=edit)
+                with self.assertRaisesRegex(dr.DriverRefusal, "result"):
+                    self.run_phase("score")
+        self.assertNotIn("score", self.calls)
+
+    def test_a_null_support_result_is_refused_down_the_chain(self):
+        self.run_phase("support")
+        sp = dr.record_path(self.rc, "support")
+        rec = json.loads(sp.read_text())
+        rec["result"]["ledger"] = None
+        sp.write_text(json.dumps(rec))
+        self.commit("support")
+        with self.assertRaisesRegex(dr.DriverRefusal, "result"):
+            self.run_phase("prepare")
+
+    def test_forged_git_ids_in_a_link_are_refused(self):
+        """Item 2: a link whose head and blob are forty zeros, and links naming a real commit or blob that do not
+        hold the cited record."""
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        pp = dr.record_path(self.rc, "prepare")
+        rec = json.loads(pp.read_text())
+        readme_blob = git(self.repo, "rev-parse", "HEAD:README").strip()
+        first = git(self.repo, "rev-list", "--max-parents=0", "HEAD").strip()
+        for why, change in (("zeros", {"head": "0" * 40, "blob": "0" * 40}), ("zero head", {"head": "0" * 40}),
+                            ("zero blob", {"blob": "0" * 40}), ("another blob", {"blob": readme_blob}),
+                            ("a commit without the record", {"head": first})):
+            with self.subTest(why):
+                r = json.loads(json.dumps(rec))
+                r["previous"].update(change)
+                pp.write_text(json.dumps(r))
+                self.commit("prepare", msg=why)
+                with self.assertRaises((dr.DriverRefusal, vg.GateRefusal)):
+                    self.run_phase("score")
+        self.assertNotIn("score", self.calls)
+
+    def test_a_link_to_a_commit_off_the_history_is_refused(self):
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        git(self.repo, "checkout", "-q", "-b", "side")
+        (self.repo / "other").write_text("y\n")
+        git(self.repo, "add", "other")
+        git(self.repo, "commit", "-q", "-m", "side")
+        side = git(self.repo, "rev-parse", "HEAD").strip()
+        git(self.repo, "checkout", "-q", "-")
+        pp = dr.record_path(self.rc, "prepare")
+        r = json.loads(pp.read_text())
+        self.assertNotEqual(r["previous"]["head"], side)
+        r["previous"]["head"] = side                     # a commit that holds support.json, not an ancestor of HEAD
+        pp.write_text(json.dumps(r))
+        self.commit("prepare")
+        with self.assertRaisesRegex(dr.DriverRefusal, "ancestor"):
+            self.run_phase("score")
+
+    def test_a_link_to_an_older_version_of_the_path_is_refused(self):
+        """Item 2: the cited head is an ancestor that holds another file at the record's path."""
+        sp = dr.record_path(self.rc, "support")
+        sp.parent.mkdir(parents=True)
+        sp.write_text("an earlier file at the same path\n")
+        self.commit("support", msg="earlier")
+        h0 = git(self.repo, "rev-parse", "HEAD").strip()
+        b0 = git(self.repo, "rev-parse", "HEAD:receipts/support.json").strip()
+        git(self.repo, "rm", "-q", "receipts/support.json")
+        git(self.repo, "commit", "-q", "-m", "removed")
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        pp = dr.record_path(self.rc, "prepare")
+        rec = json.loads(pp.read_text())
+        for why, change in (("older head, current blob", {"head": h0}), ("older head and blob", {"head": h0,
+                                                                                                "blob": b0})):
+            with self.subTest(why):
+                r = json.loads(json.dumps(rec))
+                r["previous"].update(change)
+                pp.write_text(json.dumps(r))
+                self.commit("prepare", msg=why)
+                with self.assertRaises(dr.DriverRefusal):
+                    self.run_phase("score")
+        self.assertNotIn("score", self.calls)
+
+    def test_score_is_fenced_until_a_bound_manifest_exists(self):
+        """Item 10: with no bound manifest record, score cannot run on a complete, committed chain."""
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        self.commit("prepare")
+        with mock.patch.object(dr, "BOUND_MANIFEST", None, create=True):
+            with self.assertRaisesRegex(dr.DriverRefusal, "manifest"):
+                self.run_phase("score")
+        bad = {**self.manifest, "sha256": "0" * 64}
+        with mock.patch.object(dr, "BOUND_MANIFEST", bad, create=True), self.assertRaises(vg.GateRefusal):
+            self.run_phase("score")
+        (self.repo / self.manifest["path"]).write_text("edited\n")
+        with self.assertRaises(vg.GateRefusal):
+            self.run_phase("score")
+        self.assertNotIn("score", self.calls)
+        self.assertFalse(dr.record_path(self.rc, "score").exists())
+
+    def test_the_score_record_cites_the_bound_manifest(self):
+        self.run_phase("support")
+        self.commit("support")
+        self.run_phase("prepare")
+        self.commit("prepare")
+        self.run_phase("score")
+        m = self.record("score")["manifest"]
+        self.assertEqual((m["path"], m["sha256"]), (self.manifest["path"], self.manifest["sha256"]))
 
 
 if __name__ == "__main__":

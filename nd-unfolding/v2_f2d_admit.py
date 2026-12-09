@@ -7,7 +7,8 @@ Every fetched file has one owner, from the path and roster mapping the inputs re
 - ``shared``: a shared prerequisite (the maps, the support reproduction, the model-spread class's output);
 - ``block``: a member of an ordinary optional block (C_resp, C_PL,5D), or that block's class verifier output;
 - ``nuwro``: a NuWro rerun's file; ``nuwro-saved``: one of the 2 saved NuWro files.
-A fetched record that an authenticated receipt of the same member names as a rejected attempt's is set aside, unread.
+A fetched record that sits in an attempt directory an authenticated receipt of the same member names as
+rejected is set aside, unread.
 A file the mapping assigns to nothing is a STOP.
 
 Outcomes (the failure rule (ii)-(v)): a failure of a required or shared file is a STOP; during admission, a failure
@@ -86,11 +87,21 @@ def classify(fetched: Iterable[str], mapping: dict[str, Located], owners: dict[s
         if loc is None or loc.member not in owners:
             raise Stop(f"{f}: a fetched file the mapping assigns to nothing")
         if (loc.member not in conflicts and loc.attempt is not None
-                and loc.attempt in rejected.get(loc.member, set())):
+                and loc.attempt in rejected.get(loc.member, set()) and in_attempt(f, loc.attempt)):
             aside.append(f)
             continue
         out[f] = owners[loc.member]
     return out, aside, conflicts
+
+
+def in_attempt(path: str, attempt: str) -> bool:
+    """Whether ``path`` lies inside the attempt directory ``attempt`` names: ``reruns/<class>/<attempt>/...``, the
+    attempt id being the directory's path below ``reruns/<class>/`` (the pin manifest's definition). A record the
+    mapping places in an attempt it does not sit in is no record the receipt names: it stays with its owner."""
+    parts, a = path.split("/"), attempt.split("/")
+    if any(x in ("", ".", "..") for x in a):
+        return False
+    return len(parts) > 2 + len(a) and parts[0] == "reruns" and parts[2:2 + len(a)] == a
 
 
 @dataclass
@@ -165,18 +176,21 @@ class Admission:
             raise Stop(f"block {block} resolved twice")            # freeze needs both resolved: none after it
         if not checks:
             raise Stop(f"block {block}: no acceptance check given")
-        self.resolved.add(block)
-        members = self.block_members(block, evidence=True)
         if not self.block_members(block):
             self.omitted.setdefault(block, {"member": "-", "check": "roster", "detail": "no member in the mapping"})
-            return False
+        else:
+            self._check_block(block, checks)
+        self.resolved.add(block)            # only once every check has returned: a check that raises leaves it open
+        return block not in self.omitted
+
+    def _check_block(self, block: str, checks: list[tuple[str, Callable[[str], list[str]]]]) -> None:
+        members = self.block_members(block, evidence=True)
         for name, check in checks:
             for m in members:
                 if block in self.omitted:
-                    return False
+                    return
                 for problem in check(m):
                     self.fail(m, name, problem)
-        return block not in self.omitted
 
     def resolve_nuwro(self, checks: list[tuple[str, Callable[[str], list[str]]]],
                       saved_checks: list[tuple[str, Callable[[str], list[str]]]]) -> str:

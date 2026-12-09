@@ -271,5 +271,99 @@ class Record(unittest.TestCase):
             sq.record({"x": object()})
 
 
+class Poison:
+    """An error-vector entry that fails if any content is formed from it."""
+    def __abs__(self):
+        raise AssertionError("an ungradable bin's content was formed")
+    __float__ = __abs__
+
+
+class DeltaRead(unittest.TestCase):
+    """The delta read's item 9: section 4.6's order. Step 3 forms the marginal reference, for the gradable bins
+    only; step 4's joint gates come after it; q(T) is formed only if both pass, from the same draws."""
+
+    def test_the_marginal_reference_comes_before_the_joint_gates(self):
+        order = []
+        real_ref, real_gate = g.fixed_reference, g.joint_conditioned
+
+        def ref(*a, **k):
+            order.append("reference")
+            return real_ref(*a, **k)
+
+        def gate(C):
+            order.append("gate")
+            return real_gate(C)
+        with mock.patch.object(g, "fixed_reference", ref), mock.patch.object(g, "joint_conditioned", gate):
+            out = sq.coverage_freeze(*GOOD, N, root(), **SMALL)
+        self.assertEqual(order[:2], ["reference", "gate"])
+        self.assertEqual(out["joint"], "formed")
+
+    def test_q_is_formed_from_the_same_draws(self):
+        """q(T) against an independent pass over step 3's draws: default_rng(seed), fd_1b_null's chunks."""
+        out = sq.coverage_freeze(*GOOD, N, root(), **SMALL)
+        C_T, laws, gauss = GOOD[0], GOOD[1], GOOD[2]
+        rng = np.random.default_rng(g.streams(root())[0])
+        cut = fn.chi2_ppf(g.P0, 3)
+        inside, jin, done = np.zeros(3), 0, 0
+        while done < SMALL["n_mc"]:
+            m = min(fn.CHUNK, SMALL["n_mc"] - done)
+            E = fn.simulate(laws, gauss, m, rng)
+            inside += np.sum(np.abs(E) <= np.sqrt(np.diag(C_T)), axis=0)
+            jin += int(np.sum(fn.chi2_nonnull(E, C_T)[0] <= cut))
+            done += m
+        self.assertEqual(out["reference"]["q_joint"], jin / SMALL["n_mc"])
+        self.assertTrue(np.array_equal(out["reference"]["p_cell"], inside / SMALL["n_mc"]))
+
+    def test_the_grader_forms_only_the_masked_bins(self):
+        """fixed_reference and noise_diagnostic given a gradable mask: the masked-out bin (here of positive variance)
+        is never formed, and the other bins' contents are unchanged."""
+        C_T, laws, gauss, gauss_rest, C_stat = GOOD
+        mask = np.array([True, False, True])
+        real = fn.simulate
+
+        def poisoned(laws, gauss, m, rng):
+            E = real(laws, gauss, m, rng).astype(object)
+            E[:, 1] = Poison()
+            return E
+        with mock.patch.object(fn, "simulate", poisoned):
+            ref = g.fixed_reference(laws, gauss, C_T, 5, joint=False, n_mc=2000, gradable=mask)
+            d = g.noise_diagnostic(laws, gauss_rest, C_stat, N, np.random.default_rng(1), np.random.default_rng(2),
+                                   False, n_mat=4, n_vec=200, gradable=mask)
+        full = g.fixed_reference(laws, gauss, C_T, 5, joint=False, n_mc=2000)
+        dfull = g.noise_diagnostic(laws, gauss_rest, C_stat, N, np.random.default_rng(1), np.random.default_rng(2),
+                                   False, n_mat=4, n_vec=200)
+        self.assertTrue(np.isnan(ref["p_cell"][1]) and np.all(np.isnan(d["pi"][:, 1])))
+        self.assertTrue(np.array_equal(ref["p_cell"][mask], full["p_cell"][mask]))
+        self.assertTrue(np.array_equal(d["pi"][:, mask], dfull["pi"][:, mask]))
+        for bad in ([True, False], np.ones((3, 1), bool)):
+            with self.subTest(bad=bad), self.assertRaises(g.Refusal):
+                g.fixed_reference(laws, gauss, C_T, 5, joint=False, n_mc=10, gradable=bad)
+            with self.subTest(bad=bad), self.assertRaises(g.Refusal):
+                g.noise_diagnostic(laws, gauss_rest, C_stat, N, np.random.default_rng(1), np.random.default_rng(2),
+                                   False, n_mat=1, n_vec=10, gradable=bad)
+
+    def test_ungradable_contents_are_never_formed(self):
+        """Bin 1 has a zero variance: no content of it is formed, in the reference or in the diagnostic."""
+        C = case(np.diag([0.5, 0.0, 0.6]), np.diag([0.1, 0.0, 0.1]), deltas=([0.3, 0.0, 0.1],))
+        real = fn.simulate
+
+        def poisoned(laws, gauss, m, rng):
+            E = real(laws, gauss, m, rng).astype(object)
+            E[:, 1] = Poison()
+            return E
+        with mock.patch.object(fn, "simulate", poisoned):
+            out = sq.coverage_freeze(*C, N, root(), **SMALL)
+        self.assertEqual(out["gradable"], [True, False, True])
+        self.assertEqual((out["per_bin"], out["joint"]), ("formed", "INCONCLUSIVE"))
+        for k in ("p_cell", "se_cell", "p_used"):
+            self.assertTrue(np.isnan(out["reference"][k][1]) and np.all(np.isfinite(out["reference"][k][[0, 2]])))
+        self.assertTrue(np.all(np.isnan(out["diagnostic"]["pi"][:, 1])))
+        self.assertEqual(out["diagnostic"]["cell_divisor"].tolist(), [SMALL["n_mat"], 0, SMALL["n_mat"]])
+        plain = sq.coverage_freeze(*C, N, root(), **SMALL)
+        for k in ("p_cell", "p_used"):
+            self.assertTrue(np.array_equal(out["reference"][k], plain["reference"][k], equal_nan=True))
+        self.assertEqual(out["diagnostic"]["digest"], plain["diagnostic"]["digest"])
+
+
 if __name__ == "__main__":
     unittest.main()

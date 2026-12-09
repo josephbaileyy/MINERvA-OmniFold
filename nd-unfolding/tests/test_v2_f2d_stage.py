@@ -16,7 +16,8 @@ import v2_f2d_grade as g  # noqa: E402
 ROLES = {"BAND": 2, "HELDOUT-TOY": 2}
 
 
-class Stage(unittest.TestCase):
+class Staged(unittest.TestCase):
+    """A synthetic INPUTS table and stage."""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
@@ -45,6 +46,24 @@ class Stage(unittest.TestCase):
         out, paths, self.later = st.control_1a(self.rows, self.repo, self.stage, mapped, ROLES)
         return out, paths
 
+    def refuses(self):
+        with self.assertRaises(g.Refusal):
+            self.check()
+
+    def deferred_pair(self):
+        for name in ("nuwro-saved.npz", "nuwro-tune.npz"):
+            (self.stage / "saved" / name).write_bytes(b"bytes that match no row")
+            self.rows.append({"role": "CAL-DESCRIPTIVE", "file_name": name, "sha256": "0" * 64, "bytes": "1",
+                              "location": f"hpss:/home/x/t.tar#{name}"})
+
+    def rerun(self, rel, data=b"rerun bytes"):
+        p = self.stage / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        return rel
+
+
+class Stage(Staged):
     def test_pass(self):
         out, paths = self.check()
         self.assertEqual(self.later, {})
@@ -58,10 +77,6 @@ class Stage(unittest.TestCase):
         head = "role\tfile_name\tsha256\tbytes\tlocation"
         text = "\n".join([head] + ["\t".join(r[k] for k in head.split("\t")) for r in self.rows]) + "\n"
         self.assertEqual(g.read_inputs(text), self.rows)
-
-    def refuses(self):
-        with self.assertRaises(g.Refusal):
-            self.check()
 
     def test_changed_byte(self):
         (self.stage / "saved" / "f2.npz").write_bytes(b"bytes of f2.npy")
@@ -146,12 +161,6 @@ class Stage(unittest.TestCase):
         self.assertTrue(out["pass"])
         self.assertNotIn("nu.npz", paths)
 
-    def deferred_pair(self):
-        for name in ("nuwro-saved.npz", "nuwro-tune.npz"):
-            (self.stage / "saved" / name).write_bytes(b"bytes that match no row")
-            self.rows.append({"role": "CAL-DESCRIPTIVE", "file_name": name, "sha256": "0" * 64, "bytes": "1",
-                              "location": f"hpss:/home/x/t.tar#{name}"})
-
     def test_the_saved_nuwro_pair_is_not_checked_at_step_1(self):
         """Wrong bytes on both saved NuWro files: step 1 passes and hands them to step 3 unhashed."""
         self.deferred_pair()
@@ -177,12 +186,6 @@ class Stage(unittest.TestCase):
         self.rows[-1]["location"] = "file:/x/nuwro-tune.npz"
         self.refuses()
 
-    def rerun(self, rel, data=b"rerun bytes"):
-        p = self.stage / rel
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(data)
-        return rel
-
     def test_mapped_rerun_files_go_to_step_3_and_unmapped_ones_stop(self):
         a = self.rerun("reruns/C_resp/s1/A1/x.npz")
         b = self.rerun("reruns/C_resp/s1/A0/STOP.json")
@@ -203,7 +206,7 @@ class Stage(unittest.TestCase):
         a = self.rerun("reruns/C_resp/s1/A1/x.npz")
         os.symlink(self.stage / a, self.stage / "reruns" / "C_resp" / "link.npz")
         with self.assertRaises(g.Refusal):
-            self.check({a, "reruns/C_resp/link.npz"})
+            self.check({a})                                     # an unmapped symlink (a mapped one: DeltaRead)
         (self.stage / "reruns" / "C_resp" / "link.npz").unlink()
         os.symlink(self.stage / "reruns" / "C_resp" / "s1", self.stage / "reruns" / "dirlink")
         with self.assertRaises(g.Refusal):
@@ -251,6 +254,65 @@ class RealInputs(unittest.TestCase):
             p = st.repo_path(r, _ND.parent)
             self.assertTrue(p.is_file() and not p.is_symlink(), r["file_name"])
             self.assertEqual(st.sha256_file(p), (r["sha256"], int(r["bytes"])), r["file_name"])
+
+
+class DeltaRead(Staged):
+    """The delta read's reproductions (reads/driver-code-delta-1)."""
+
+    def test_a_symlink_at_a_saved_nuwro_path_goes_to_its_owner(self):
+        """BLOCKER 2: a symlink at a saved NuWro path is not a global STOP at step 1. It is named as malformed and
+        not handed on as a path, so step 3's checks fail it under the NuWro rule."""
+        self.deferred_pair()
+        target = self.stage / "elsewhere.npz"
+        target.write_bytes(b"x")
+        link = self.stage / "saved" / "nuwro-saved.npz"
+        link.unlink()
+        os.symlink(target, link)
+        target_rel = "elsewhere.npz"
+        out, paths = self.check({target_rel})
+        self.assertTrue(out["pass"])
+        self.assertEqual(sorted(out["malformed"]), ["saved/nuwro-saved.npz"])
+        self.assertEqual(sorted(self.later), ["elsewhere.npz", "saved/nuwro-tune.npz"])
+
+    def test_a_malformed_mapped_rerun_file_goes_to_its_owner(self):
+        a = self.rerun("reruns/C_resp/s1/A1/x.npz")
+        os.symlink(self.stage / a, self.stage / "reruns" / "C_resp" / "link.npz")
+        out, _ = self.check({a, "reruns/C_resp/link.npz"})
+        self.assertEqual(sorted(out["malformed"]), ["reruns/C_resp/link.npz"])
+        self.assertEqual(sorted(self.later), [a])
+
+    def test_a_symlinked_directory_over_a_mapped_path_goes_to_its_owner(self):
+        real = self.stage / "reruns" / "C_resp" / "real"
+        real.mkdir(parents=True)
+        (real / "x.npz").write_bytes(b"x")
+        os.symlink(real, self.stage / "reruns" / "C_resp" / "A1")
+        out, _ = self.check({"reruns/C_resp/real/x.npz", "reruns/C_resp/A1/x.npz"})
+        self.assertEqual(out["malformed"], {"reruns/C_resp/A1/x.npz": "under reruns/C_resp/A1, a symlink"})
+        self.assertEqual(sorted(self.later), ["reruns/C_resp/real/x.npz"])
+        with self.assertRaises(g.Refusal):
+            self.check({"reruns/C_resp/real/x.npz"})          # a symlinked directory over no step-3 path
+
+    def test_a_malformed_required_file_still_stops(self):
+        p = self.stage / "saved" / "f2.npz"
+        p.unlink()
+        os.symlink(self.repo / "docs" / "s1" / "f0.npz", p)
+        with self.assertRaises(g.Refusal):
+            self.check()
+
+    def test_an_unreadable_subtree_stops(self):
+        """BLOCKER 3: a subtree whose listing raises PermissionError, holding a file the mapping identifies with
+        nothing, must not escape the inventory."""
+        d = self.stage / "reruns" / "hidden"
+        d.mkdir(parents=True)
+        (d / "stray.npz").write_bytes(b"identified with nothing")
+        d.chmod(0)
+        try:
+            if os.access(d, os.R_OK):
+                self.skipTest("running with privileges that read a mode-0 directory")
+            with self.assertRaises(g.Refusal):
+                self.check()
+        finally:
+            d.chmod(0o700)
 
 
 if __name__ == "__main__":
