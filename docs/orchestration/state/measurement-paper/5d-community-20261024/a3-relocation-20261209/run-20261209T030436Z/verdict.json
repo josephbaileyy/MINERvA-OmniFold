@@ -1,0 +1,25 @@
+{
+ "counts": {
+  "manifest_lines": 783,
+  "pinned_bank": 669,
+  "pinned_detector": 32,
+  "receipt_rows": 751,
+  "unpinned_bank": 32
+ },
+ "inputs_sha256": {
+  "new_manifest": "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+  "new_pins": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+  "old_manifest": "3a50f502b5a425bc4d116245c36f79bbc279cbd876b87aa72bd0298b001b5031",
+  "old_pins": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248",
+  "receipt": "c77784f85ce809a2d6cde012cbd69c243ade5ef2b03c92fc1ca95fc63f6ee326",
+  "relocation": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+ },
+ "pins_pair": [
+  "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248",
+  "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"
+ ],
+ "problems": [],
+ "schema": "a3-relocation-check/1",
+ "tdw_sha256": "c0ae3c18b7dde9261509e4b6f1007d7578f028e9bee4fc3619291565b601524b",
+ "verdict": "PASS"
+}

@@ -1,4 +1,4 @@
-# AMENDMENT A3: LL5D reruns read staged copies under new pins (DRAFT rev 4.1, 2026-12-08)
+# AMENDMENT A3: LL5D reruns read staged copies under new pins (DRAFT rev 4.2, 2026-12-09)
 
 **By** the five-observable lane (tier3-design), at the director's ruling of 2026-12-07 (about 23:25Z), recorded in
 `ensemble-20261207/ENSEMBLE-DECLARATION.md` §1 and §10 (revision 4.1, `ebb37a1a`, PR #1842, whose §1 also asks for the
@@ -9,7 +9,10 @@ with 2 BLOCKER, 6 MAJOR and 1 MINOR findings. Rev 2 makes every fix (§11). Rev 
 ruling of 2026-12-08 that one list of per-run fields is bound in the pin manifest. Rev 3 (96d30ff4) was read by agy
 (gemini-4-hydrogen-high): REVISE, with 2 MAJOR and 3 MINOR findings. Rev 4 makes every fix, and takes
 limitation-resolver's check of rev 3 against `make_new_pins.py` and the staging package (§11). Rev 4 (504a88ea) was read
-by agy: ACCEPT WITH MINOR; rev 4.1 makes its two minor fixes on A3's side (§11).
+by agy: ACCEPT WITH MINOR; rev 4.1 makes its two minor fixes on A3's side (§11). **Rev 4.2** (2026-12-09) changes no
+rule. It binds the records that now exist on main: the staging receipt, the generator's run and its three outputs,
+and a committed relocation check with its PASS verdict on those records (§4.1). It states §9's status. It is for one
+delta read (§11).
 
 **Terms.**
 - **LL5D:** the bound held-out coverage study of the 16-cell result (`LL5D-DECLARATION.md`). `ll5d_b.py` is its
@@ -196,6 +199,37 @@ ones.
 `pins_sha256`. If a pinned file's size or mtime changes, `check_pins` refuses the next computed item. A re-stage makes a
 new pins file. It is reported to the director and added by erratum, with its own receipt, before any call uses it.
 
+### 4.1 The committed records (rev 4.2)
+
+All are on main at `6ed069ba66f9cc38341a490faf4c588f012bf850` or added by rev 4.2's own commits. Every sha256 below was
+computed from the committed file, not typed.
+
+| record | path (repo-relative) | sha256 | commit |
+|---|---|---|---|
+| old pins | `docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/stage2/pins.json` | `5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248` | unchanged |
+| old sf1 manifest | `docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt` | `3a50f502b5a425bc4d116245c36f79bbc279cbd876b87aa72bd0298b001b5031` | unchanged |
+| staging receipt (751 RECEIPT rows: 733 directory + 18 inputs) | `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out` | `c77784f85ce809a2d6cde012cbd69c243ade5ef2b03c92fc1ca95fc63f6ee326` | `a769d60b5` (PR #1857) |
+| staging launcher, as run | `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/connect_ensemble_stage.sh` | `f491032b1f079ce1cd288f0036accc5d49ba039efb08506521d364f8dc810332` (equals the run's `launcher-sha256.txt`) | `d25aea7b4` |
+| generator | `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/make_new_pins.py` | `fd7602a9cc5353f89b03ca7ad6de97956aada6df5d5a2b0d4de865b082236b82` (blob `f5c236b6`) | `4d300b12a` |
+| generator tests, mutants | `…/ll5d-package/test_make_new_pins.py`, `…/mutants-make-new-pins.txt` | `7ddac3b7fce09e4b229a3c30c7e32c89000f6188011b9fd17d6c98637d733cad`, `75d2002b06eaf2da7c263cc84e1ae8d9031eac0e809f85d3bd440a6dbf3c5bef` | `4d300b12a` |
+| generator run record | `…/ll5d-package/newpins-20261208/RUN.txt` (rc 0, `new_pins: PASS`) | `ff303a9030fe9ccaa3f24140d4202c4712e9cf99523bc7b0ef78b16237cf874a` | `e0d8beac0` |
+| **new pins** | `…/ll5d-package/newpins-20261208/pins.json` | `0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a` | `e0d8beac0` |
+| **new sf1 manifest** | `…/ll5d-package/newpins-20261208/inputs-sha256.txt` | `a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3` | `e0d8beac0` |
+| `relocation.json` | `…/ll5d-package/newpins-20261208/relocation.json` | `b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e` | `e0d8beac0` |
+| relocation check (§6), tests | `docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/a3_relocation_check.py`, `test_a3_relocation_check.py` | `dee189bbe5a81f93e938f7cb0e476476884cb6b07d27ce5b12b9e53a4ab0bdfd`, `20126f973b6efd911884d77d48ef8db3478d17b74122b3ee1029bf73c1ca41a2` | `61c5e1eb0` |
+| relocation verdict | `docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/run-20261209T030436Z/verdict.json` (`RUN.txt` beside it: rc 0, PASS, no problems) | `6f64a40d19e742405dd3852e95fd6c8368d437d0fbc1ae0fd784c3fa4971a60e` | rev 4.2 |
+| the comparator | `nd-unfolding/ensemble/ens_ll5d_b.py` (`rerun_check_dir`, `--relocation-verdict`), `nd-unfolding/ensemble/ens_capture.py` (`pins_pair`) | `ef8da27061d648343826f5b3efba17a09c928158273d2694f9dd6131f02d365b`, `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f` | `af09d830a` |
+
+- **The new pins' and manifest's sha256s** above are `--expect-pins-sha256` and `--expect-manifest-sha256` for every
+  call. The package's launch scripts carry them in full (the README's placeholders at `ll5d-package/README.md:48,53`
+  are filled there).
+- **The relocation check is tier3-design's,** written independently of `make_new_pins.py` (it imports nothing from
+  the package). Its tests (13) cover a synthetic relocation with each of §6's harms refused, and the real committed
+  records, which are mandatory, not skipped: they PASS through the command line, are refused under another binding,
+  and are refused with a receipt of the pinned files only. 30 of 30 mutants are killed. On the records above it gives
+  PASS with counts 669 + 32 pinned, 32 listed-but-unpinned, 783 manifest lines and 751 receipt rows, and the tdw
+  sha256 equal to `ll5d.TDW_REF_SHA256`.
+
 ## 5. The deploy and the first fenced step (read-only, before any unfold)
 
 **The deploy checkout** is at the commit the package binds. Before any call:
@@ -249,8 +283,9 @@ products. That exit is read as A2 §4 reads it: the products are checked, not th
     rerun cannot add a per-run key its reference lacks. LL5D's rerun comparator required the same symmetric presence
     over its four allowed keys (`compare_rerun.py:106-108`);
   - `pins_sha256` may differ only as the exact pair old
-    `5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248` → the bound new sha256, written in full, and
-    only after the relocation check passes. **The relocation check** first authenticates its inputs: the old pins
+    `5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248` →
+    `0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a` (§4.1), and
+    only after the relocation check passes. **The relocation check** (`a3_relocation_check.py`, §4.1) first authenticates its inputs: the old pins
     (`5adcd576…`) and old manifest (`3a50f502…`), and the new pins, new manifest, receipt and `relocation.json`
     against the sha256s the binding names (§4). Then:
     - **the pins:** the new pins have schema `fd-1b-pins/1`, `bank` and `detector_dir` equal to the staged roots, and
@@ -263,7 +298,11 @@ products. That exit is read as A2 §4 reads it: the products are checked, not th
       manifest line's sha256 equals the receipt row's;
     - **`relocation.json`** (§4 rule 7; ENSEMBLE §1): its old → new map equals the re-keying, its roots are the staged
       roots, and its four sha256s equal those of the old and new pins and manifests.
-- The entry belongs in ENSEMBLE §5 (i)'s relocation table (ibu-chi).
+- **Where the verdict comes from.** `ens_ll5d_b.py --relocation-verdict` is given `PASS` only from the committed
+  `verdict.json` of §4.1: its `verdict` is `PASS`, its `problems` are empty, its `pins_pair` is the pair above, and
+  the file's sha256 is §4.1's. A verdict typed by hand, or from another run, is a STOP.
+- The entry belongs in ENSEMBLE §5 (i)'s relocation table (ibu-chi). ENSEMBLE revision 4.4 §5 carries it: the
+  pre-pilot pin manifest binds, for `ll5d_b`, A3's `pins_sha256` pair.
 - **Any other difference** fails C-RERUN and STOPs the class.
 - **A2's new ids have no saved product.** Their `pins_sha256` must equal the new pins' sha256 and the id-1 rerun's.
 - ENSEMBLE §6's pilot, and every retained member, must pass.
@@ -290,9 +329,13 @@ products. That exit is read as A2 §4 reads it: the products are checked, not th
 ## 9. Before binding
 
 1. The generator, the comparator and the staging step, with their tests (§4, §6), committed in the `ll5d_b` package
-   and bound by sha256.
-2. ENSEMBLE §5 (i)'s relocation entry for `pins_sha256` (ibu-chi).
-3. A2 bound, or bound together with A3.
+   and bound by sha256. **Rev 4.2: met.** All are on main, and §4.1 names each sha256. The staging step ran once
+   (`run-20261208T094415Z`, PR #1857), with the launcher sha256 recorded there. The relocation check is added with
+   its PASS verdict.
+2. ENSEMBLE §5 (i)'s relocation entry for `pins_sha256` (ibu-chi). **Rev 4.2: met** by ENSEMBLE revision 4.4 §5
+   (the pre-pilot pin manifest binds A3's pair for `ll5d_b`).
+3. A2 bound, or bound together with A3. **Rev 4.2: open.** `LL5D-AMENDMENT-A2-STAT2000.md` is DRAFT rev 4.2, for the
+   director's binding. The default is that A2 and A3 are bound in one record.
 
 ## 10. Left to the director, with defaults
 
@@ -302,6 +345,13 @@ products. That exit is read as A2 §4 reads it: the products are checked, not th
 | re-hash every staged file again before the runs, or only `cv.npz` | only `cv.npz`, before each call; every other input is digest-checked by the writer at each read |
 
 ## 11. Revisions
+
+**In rev 4.2** (2026-12-09). No rule changes. Every record that §4 says is "committed before any run" now exists on
+main, so §4.1 binds each one by sha256: the receipt, the launcher, the generator with its tests and its run, the new
+pins, the new manifest and `relocation.json`. Rev 4.1 said the relocation check would be bound with the package. It
+is now a committed tool of this lane, independent of the generator, with tests, mutants and a PASS verdict on the
+real records (§4.1). §6 says where C-RERUN's `--relocation-verdict` comes from. §9 gives each item's status. For one
+delta read.
 
 **In rev 4.1.** Rev 4 (504a88ea) was read by agy (gemini-4-hydrogen-high, 2026-12-08): ACCEPT WITH MINOR, with 3
 MINOR findings; all five rev 3 findings FIXED; no file on the unfold path missed; every code citation correct.
