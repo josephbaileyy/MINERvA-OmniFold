@@ -30,6 +30,10 @@ Equivalent mutants left out, with the reason:
   final-name check just before it requires the path's ino, dev, size, mtime and ctime to equal the fd's;
 - the code-and-env scan after P6 (R1_B1_CODE_KEY_UNCHECKED, R1_B1_ENV_UNSCANNED, retired with read b2-a1-r2): the
   whole-config scan right after P5 covers every code key and env value, so that later check was removed;
+- the fill's separate sha256 of a section 8 record (A1_FILL_S8_SHA_OFF, retired with the pre-GO item 4, 2026-12-09):
+  once the name check passes, rel IS the file whose parsed bytes the record-pin check hashes, so the clause was removed
+  (R4G_FILL_RECORD_PIN_UNCHECKED covers that check); R1_B1_EQ_AND_COLON_FORMS_OFF is split into R4G_B1_EQ_FORM_OFF and
+  R4G_B1_COLON_FORM_OFF (each isolated by a relative operand only its parser sees);
 - pilot_par's after-paths line (R1_FILL_PILOT_END_RECORD_AFTER_UNCHECKED, retired with read b2-a1-r2): read b2-a1-r2
   replaced that line with the whole-row after == before comparison, and R2_FILL_PILOT_ROWS_UNCOMPARED drops it;
 - path_forms' collapse of repeated slashes: for a path that exists, realpath already normalizes a leading '//'; the
@@ -169,11 +173,11 @@ MUTANTS = [
     ('job', 'A1_BKG_FROM_THE_CONSUME_OFF', '        if file_sha != made[0]["dump_bkg_sha256"]:', '        if False:', 'test_m16_a_bkg_no_consume_copied_refuses'),
     ('job', 'A1_BKG_ROLE_OFF', '    if s["role"] == "bkg":\n        rec.update({"dump_bkg": dst', '    if True:\n        rec.update({"dump_bkg": dst', 'test_m16_a_bkg_consumed_as_the_npz_role_refuses'),
     ('job', 'DECLARED_INPUTS_UNREAD_OFF', '        if miss:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', '        if False:\n            raise Refused(STOP, f"{s[\'name\']}: the receipt records no read', 'test_a_receipt_must_record_reading_every_declared_input'),
-    ('fill', 'R1_FILL_ANOTHER_ENDPOINTS_RECORD', '        if os.path.basename(rel) != f"{e}.json":', '        if False:', 'test_a_config_repointed_at_another_endpoints_record_refuses'),
+    ('fill', 'R1_FILL_ANOTHER_ENDPOINTS_RECORD', '        if os.path.basename(rel) != f"{e}.json":', '        if False:', 'test_a_record_file_named_for_no_endpoint_holding_this_endpoints_bytes_refuses'),
+    ('fill', 'R4G_FILL_RECORD_PIN_UNCHECKED', '        if got[3] != want or cons != {"npz": got[0], "bkg": got[1]}:', '        if cons != {"npz": got[0], "bkg": got[1]}:', 'test_an_s8_record_not_at_its_pinned_sha_refuses'),
     ('fill', 'R1_FILL_CONSUME_SHAS_UNCHECKED', '        if got[3] != want or cons != {"npz": got[0], "bkg": got[1]}:', '        if got[3] != want:', 'test_a_config_whose_consume_sha_is_not_its_records_refuses'),
     ('fill', 'R1_FILL_RECORD_UNVALIDATED', '        got = mk.s8_records(repo, os.path.dirname(rel), [e], mk.latunf_refs(repo))[e]', '        got = [{x.get("role"): x.get("sha256") for x in c["steps"] if x.get("kind") == "consume"}.get(k) for k in ("npz", "bkg")] + [rel, want]', 'test_an_embedded_record_failing_the_bind_time_cnull_refuses'),
     ('fill', 'A1_FILL_S8_SINGLE_OFF', '        if not (isinstance(rec, dict) and len(rec) == 1):', '        if not (isinstance(rec, dict) and len(rec) >= 1):', 'test_a_config_naming_two_s8_records_refuses'),
-    ('fill', 'A1_FILL_S8_SHA_OFF', ' or sha256(os.path.join(repo, rel)) != want:', ':', 'test_an_s8_record_not_at_its_pinned_sha_refuses'),
     ('fill', 'A1_FILL_S8_NOT_PINNED', ' + s8_files(bdir, configs, parsed)', ' + ([] if s8_files(bdir, configs, parsed) else [])', 'test_the_s8_record_is_in_files_sha'),
     ('fill', 'A1_FILL_KEEP_WITHOUT_V2', 'KEEP_BYTES = str(1576830768 + 1548357412 + ', 'KEEP_BYTES = str(1576830768 + ', 'test_keep_bytes_and_no_stage_anchor'),
     ('fill', 'A1_FILL_CHECK_WITHOUT_S8', '    if argv[0] == "check" and not s8:', '    if False:', 'test_check_without_s8_refuses'),
@@ -191,7 +195,6 @@ MUTANTS = [
     ('make', 'A1_MK_OUT_FLAGS_OFF', '        if flags != {"--out": f"{S8_DUMPS}/{names[0]}", "--out-bkg": f"{S8_DUMPS}/{names[1]}"} or \\', '        if False or \\', 'test_the_dumper_wrote_into_s8_dumps'),
     ('make', 'A1_MK_OUT_COUNT_OFF', '                sum(x in ("--out", "--out-bkg") for x in cmd) != 2:', '                False:', 'test_the_dumper_wrote_into_s8_dumps'),
     # read b2-a1-r1: B1 (every path-bearing string, before any read) and B2 (exempt reads bound to an earlier verify)
-    ('job', 'R1_B1_EQ_AND_COLON_FORMS_OFF', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))', 'parts = {w}', 'test_b1_protected_operands_in_any_spelling_refuse'),
     ('job', 'R1_B1_SUBSTRING_RULE_OFF', ' for q in prot) or embeds(w, prot) or \\\n', ' for q in prot) or \\\n', 'test_b1_a_protected_path_inside_a_word_refuses'),
     ('job', 'R1_COV2D_END_SNAPSHOT_OFF', '        if changed:\n            code = COV2D', '        if False:\n            code = COV2D', 'test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop'),
     ('job', 'R1_B1_RELATIVE_WITHOUT_CWD_SKIPPED', '            cwd = os.getcwd()', '            return []', 'test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd'),
@@ -235,6 +238,8 @@ MUTANTS = [
     ('makejob', 'R1_M4_PLAN_PATCH_OMNI_UNDECLARED', '         "inputs": [lat, omni], "outputs": [v2], "receipt"', '         "inputs": [lat], "outputs": [v2], "receipt"', 'test_the_generated_plan_runs_clean_through_its_check_step'),
     ('makejob', 'R1_M4_PLAN_CHECK_PINS_ANOTHER_STEP', '"pins": {v2: {"from_step": f"patch-{e}", "field": "out_sha256"}}', '"pins": {v2: {"from_step": f"cexact-{e}", "field": "out_sha256"}}', 'test_the_generated_plan_runs_clean_through_its_check_step'),
     ('job', 'R1_M4_VERIFY_LISTS_ITS_DIR', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    fi, before, st0 = open_source(s, src)\n    h, n =', '    src, want = s["src"], s["sha256"]\n    t0 = time.time()\n    os.listdir(os.path.dirname(src))\n    fi, before, st0 = open_source(s, src)\n    h, n =', 'test_verify_and_consume_never_list_or_walk_when_run'),
+    ('job', 'R4G_B1_EQ_FORM_OFF', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))', 'parts = {w} | set(w.split(":"))', 'test_b1_relative_operands_after_eq_or_colon_refuse'),
+    ('job', 'R4G_B1_COLON_FORM_OFF', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set())', 'test_b1_relative_operands_after_eq_or_colon_refuse'),
     ('job', 'R2_SCAN_TOOL_CWD_ONLY', '        bad = sorted(set(protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))) |\n                     set(protected_hits(cfg, list(strings_in(s)))))', '        bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))', 'test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says'),
     ('job', 'R2_OPERANDS_NOT_CANONICAL', '            canonical(s.get(k), f"{s[\'name\']} {k}")          # read b2-a1-r2 (BLOCKER)', '            pass  # read b2-a1-r2 (BLOCKER)', 'test_r2_a_driver_operand_must_be_literal'),
     ('job', 'R2_URL_PATHS_OFF', '        parts |= set(url_paths(w))', '        parts |= set()', 'test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit'),

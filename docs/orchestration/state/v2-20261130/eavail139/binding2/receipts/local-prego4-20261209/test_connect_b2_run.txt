@@ -1,0 +1,135 @@
+head 49a111b20e113c615a9ae6b1c7778885f46f2e3d
+Python 3.12.2
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:104: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/d2s0e1-20261127/production-config.ready.json' mode='r' encoding='UTF-8'>
+  d = json.load(open(os.path.join(repo, PROTECTED_JSON)))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:131: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.src' mode='r' encoding='UTF-8'>
+  for line in open(os.path.join(repo, ACTIVE)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
+  for line in open(os.path.join(repo, LATUNF)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:142: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/eavail-switch-pricing-20261031/step0/eavail_step0.py' mode='r' encoding='UTF-8'>
+  o1 = re.search(r'OMNI_SHA = "([0-9a-f]{64})"', open(os.path.join(repo, STEP0)).read()).group(1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:143: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/measurement-paper/phase1/mp2/mp2_s1_dump.py' mode='r' encoding='UTF-8'>
+  o2 = re.search(r'OMNI5D_SHA\s*=\s*"([0-9a-f]{64})"', open(os.path.join(repo, MP2)).read()).group(1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:53: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/nd-unfolding/eavail139_patch.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, "nd-unfolding/eavail139_patch.py")).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/nd-unfolding/eavail139_patch.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/nd-unfolding/unfold_nd_omnifold_unbinned.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/nd-unfolding/xsec_nd.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/2d-unfolding/unfold_2d_omnifold_unbinned.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/nd-unfolding/seed_offset_policy.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/nd-unfolding/flux_universe.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/nd-unfolding/eavail_pion_mass.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:296: ResourceWarning: unclosed file <_io.BufferedReader name='/private/tmp/e139r.e7tt/b2-connect-harness-u8v3d0_k/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json'>
+  raw = {n: open(os.path.join(bdir, n), "rb").read() for n in configs}
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.e7tt/b2-connect-harness-u8v3d0_k/work/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
+  for line in open(os.path.join(repo, LATUNF)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:311: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.e7tt/b2-connect-harness-u8v3d0_k/work/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.template.sh' mode='r' encoding='UTF-8'>
+  tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:259: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261204/deploy-size.txt' mode='r' encoding='UTF-8'>
+  for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "receipts/local-20261204/deploy-size.txt")).read().splitlines():
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_a_decoy_with_the_name_but_another_id_refuses (__main__.TestExempt.test_a_decoy_with_the_name_but_another_id_refuses) ... ok
+test_a_job_queued_after_the_first_snapshot_refuses_before_submission (__main__.TestExempt.test_a_job_queued_after_the_first_snapshot_refuses_before_submission) ... ok
+test_a_newline_in_the_exemptions_refuses_locally (__main__.TestExempt.test_a_newline_in_the_exemptions_refuses_locally)
+read b3-p-r1 BLOCKER 3: bash validated only the first line while the fence split all of them ... ok
+test_an_exempt_id_missing_from_squeue_is_not_an_error (__main__.TestExempt.test_an_exempt_id_missing_from_squeue_is_not_an_error) ... ok
+test_an_exempt_pair_passes_and_is_recorded (__main__.TestExempt.test_an_exempt_pair_passes_and_is_recorded) ... ok
+test_an_extra_job_beside_an_exempt_one_refuses (__main__.TestExempt.test_an_extra_job_beside_an_exempt_one_refuses) ... ok
+test_malformed_or_own_entries_refuse_locally (__main__.TestExempt.test_malformed_or_own_entries_refuse_locally) ... ok
+test_the_id_with_another_name_refuses (__main__.TestExempt.test_the_id_with_another_name_refuses) ... ok
+test_a_fetch_without_a_clean_protected_end_record_refuses (__main__.TestFetch.test_a_fetch_without_a_clean_protected_end_record_refuses)
+cov2d's re-check (i): the driver's end snapshot is required, listed and verified in SHA256SUMS, complete, ... ok
+test_a_missing_receipt_refuses (__main__.TestFetch.test_a_missing_receipt_refuses) ... ok
+test_happy_fetch (__main__.TestFetch.test_happy_fetch) ... ok
+test_m11_a_missing_driver_log_refuses (__main__.TestFetch.test_m11_a_missing_driver_log_refuses) ... ok
+test_m11_an_absolute_or_unprefixed_member_refuses (__main__.TestFetch.test_m11_an_absolute_or_unprefixed_member_refuses) ... ok
+test_m8_the_fetch_walks_the_roster_not_a_glob (__main__.TestFetch.test_m8_the_fetch_walks_the_roster_not_a_glob) ... ok
+test_missing_result_line_refused (__main__.TestFetch.test_missing_result_line_refused) ... ok
+test_n2_sums_must_verify_every_required_receipt (__main__.TestFetch.test_n2_sums_must_verify_every_required_receipt) ... ok
+test_npz_member_refused (__main__.TestFetch.test_npz_member_refused) ... ok
+test_p_r1_evidence_refusals (__main__.TestFetch.test_p_r1_evidence_refusals)
+read b3-p-r1: a fetch refuses evidence that disagrees with itself or with this job ... ok
+test_p_r1_partials_and_strays_refuse (__main__.TestFetch.test_p_r1_partials_and_strays_refuse) ... ok
+test_r4_a_stop_that_left_no_driver_log_still_collects_the_incident_receipts (__main__.TestFetch.test_r4_a_stop_that_left_no_driver_log_still_collects_the_incident_receipts) ... ok
+test_r4_a_symlinked_log_or_endpoint_level_exits_9 (__main__.TestFetch.test_r4_a_symlinked_log_or_endpoint_level_exits_9) ... ok
+test_r4_the_collection_takes_logs_and_small_files_only (__main__.TestFetch.test_r4_the_collection_takes_logs_and_small_files_only) ... ok
+test_regular_2_refused (__main__.TestFetch.test_regular_2_refused) ... ok
+test_stop_lines_exit_8 (__main__.TestFetch.test_stop_lines_exit_8) ... ok
+test_unlogged_job_refused_locally (__main__.TestFetch.test_unlogged_job_refused_locally) ... ok
+test_a_changed_binding_file_refuses (__main__.TestLocalGates.test_a_changed_binding_file_refuses) ... ok
+test_a_missing_go_or_ack_refuses_with_no_call (__main__.TestLocalGates.test_a_missing_go_or_ack_refuses_with_no_call) ... ok
+test_check_only_passes_with_no_call (__main__.TestLocalGates.test_check_only_passes_with_no_call) ... ok
+test_code_txt_records_the_go_and_the_ack (__main__.TestLocalGates.test_code_txt_records_the_go_and_the_ack) ... ok
+test_dirty_checkout_refuses (__main__.TestLocalGates.test_dirty_checkout_refuses) ... ok
+test_m15_a_phase_env_sha_mismatch_refuses (__main__.TestLocalGates.test_m15_a_phase_env_sha_mismatch_refuses) ... ok
+test_n1_a_dot_component_in_an_input_path_refuses (__main__.TestLocalGates.test_n1_a_dot_component_in_an_input_path_refuses)
+the template's own path-list snippet, run on a config whose pscratch input has a '..' component ... ok
+test_p_r1_a_cert_not_yet_valid_refuses (__main__.TestLocalGates.test_p_r1_a_cert_not_yet_valid_refuses) ... ok
+test_short_cert_refuses (__main__.TestLocalGates.test_short_cert_refuses) ... ok
+test_usage_refusals_make_no_call (__main__.TestLocalGates.test_usage_refusals_make_no_call) ... ok
+test_wrong_m_refuses (__main__.TestLocalGates.test_wrong_m_refuses) ... ok
+test_ac_with_the_lid_closed_passes (__main__.TestPower.test_ac_with_the_lid_closed_passes) ... ok
+test_battery_at_39_refuses_before_the_cert (__main__.TestPower.test_battery_at_39_refuses_before_the_cert) ... ok
+test_battery_at_40_with_the_lid_open_passes (__main__.TestPower.test_battery_at_40_with_the_lid_open_passes) ... ok
+test_battery_with_the_lid_closed_refuses (__main__.TestPower.test_battery_with_the_lid_closed_refuses) ... ok
+test_p_r1_a_battery_over_100_refuses (__main__.TestPower.test_p_r1_a_battery_over_100_refuses) ... ok
+test_submit_runs_under_caffeinate (__main__.TestPower.test_submit_runs_under_caffeinate) ... ok
+test_the_recorded_ac_text_passes (__main__.TestPower.test_the_recorded_ac_text_passes) ... ok
+test_unreadable_texts_refuse (__main__.TestPower.test_unreadable_texts_refuse) ... ok
+test_a_symlinked_input_component_refuses (__main__.TestSubmit.test_a_symlinked_input_component_refuses) ... ok
+test_busy_queue_is_a_fence_refusal (__main__.TestSubmit.test_busy_queue_is_a_fence_refusal) ... ok
+test_cpu_balance_boundary_and_refusals_make_no_sbatch (__main__.TestSubmit.test_cpu_balance_boundary_and_refusals_make_no_sbatch)
+2.00 held fits exactly at 22.0 remaining (20000 - 19978.0) and not at 21.9 ... ok
+test_cpu_balance_gate_with_both_recorded_iris_reads (__main__.TestSubmit.test_cpu_balance_gate_with_both_recorded_iris_reads)
+the director, 2026-12-05: held = 7200 s x 1 node = 2.00 node-h; 11-24 leaves 630.4 and 12-05 86.4 ... ok
+test_happy_path_submits_and_logs (__main__.TestSubmit.test_happy_path_submits_and_logs) ... ok
+test_quota_records_the_par_uncapped (__main__.TestSubmit.test_quota_records_the_par_uncapped) ... ok
+test_quota_units_are_bytes_at_the_room_boundary (__main__.TestSubmit.test_quota_units_are_bytes_at_the_room_boundary)
+AMENDMENT 1 (no stage): ROOM = 0.90 x quota - used - pad - N x KEEP_BYTES - DEPLOY_BYTES >= 0. showquota's ... ok
+test_quota_with_no_room_refuses_before_any_write (__main__.TestSubmit.test_quota_with_no_room_refuses_before_any_write) ... ok
+test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
+test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone (__main__.TestSubmit.test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone)
+MAJOR 4 (read b2-a1-r1): at 0.01 TiB the grid is coarser than KEEP_BYTES (3.1 GB) and DEPLOY_BYTES (2.0 GB), ... /Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:259: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-pregomut/docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261204/deploy-size.txt' mode='r' encoding='UTF-8'>
+  for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "receipts/local-20261204/deploy-size.txt")).read().splitlines():
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_quota_code_takes_no_stage_operand (__main__.TestSubmit.test_the_quota_code_takes_no_stage_operand)
+the template's own quota code, run on a recorded snapshot: N = 9 and PAR 3 give par.txt 3 (no cap), at the ... ok
+test_the_symlink_check_names_every_consume_src (__main__.TestSubmit.test_the_symlink_check_names_every_consume_src)
+MAJOR 4 (read b2-a1-r1): the stub answers any SYMLINK-COMPONENT command, so the command itself must be shown ... ok
+test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
+
+----------------------------------------------------------------------
+Ran 57 tests in 129.617s
+
+OK
+rc=0
