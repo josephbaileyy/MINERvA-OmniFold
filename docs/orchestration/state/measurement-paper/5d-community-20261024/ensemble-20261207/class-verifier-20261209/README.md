@@ -261,3 +261,19 @@ open after the first sees other bytes. Mutant: V52.
   product digest.
 - **Test added** at `14f8fb24`: `test_delta_b1_a_rerun_of_another_member_under_this_name_fails_both`.
 - **Survivor re-run** at `14f8fb24` (`mutants-class-verify-run4-survivor.txt`): V50 killed. All 58 are killed.
+
+## manifest/2 and C-REPEAT (the V2-F2D pin-manifest schema rev 3, (1) and (2))
+
+`test_ensemble_class_verify.py` has 78 tests (54 before). The 24 new tests are in `Manifest2` and `Repeat`, each
+asserting its reason:
+- `Manifest2` covers the (A) report additions, the version-2 header, the attempt rule, `rerun_sha256`'s form and
+  kind, an unknown mode, rejected attempts (passing and failing, symlinked directories and files included),
+  conflicts, and an (A) witness.
+- `Repeat` covers a reference-free (B) class: no witness, coverage by node and by writer, a witness on the member's
+  own node or by another writer, `check_rerun`'s per-run presence rule, another product, other digests, a failed
+  member, a saved-reference witness covering nothing, the one-run check's order, and the repeats table's form and
+  pin.
+
+`mutants_class_verify.py` adds V59–V92, one per new check, and extends V28's anchor to the manifest's own schema line.
+- **Run 5** at `2dfe59fc` (`mutants-class-verify-run5.txt`, one job, nice 19): baseline PASS (78 tests), and
+  92 of 92 killed.
