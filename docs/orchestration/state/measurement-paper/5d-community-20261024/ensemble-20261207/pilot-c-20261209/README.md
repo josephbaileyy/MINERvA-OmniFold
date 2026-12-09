@@ -180,9 +180,10 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
 
 ## Open (for the director)
 
-- ens-build's #1905 merged after the first M, so the bound wrapper files at the next M include it: ens_capture,
-  ensemble_common, ensemble_data and the four ens_* wrappers. The re-smoke runs that code. #1907 is still open; if it
-  merges before the next M, this branch is re-pinned (`make_pilot_c.py`) after a merge of main.
+- ens-build's #1905 (normalization), #1907 (identity meta field) and #1917 (ENS_DRY_RUN, unset by the job script, so
+  a full run) merged after the first M. The bound wrapper files at the next M include all three (ens_capture,
+  ensemble_common, ensemble_data and the four ens_* wrappers), and the re-smoke runs that code. Any later change to
+  a bound file before the next M needs a merge of main and `make_pilot_c.py` (the HEAD-pin test fails until then).
 - The debug QOS's per-user job limits for a held main plus an `afterany` repeat are not read yet, and the repeat
   needs a second eligible node (read 1 NB1). The `sacctmgr` read rides the next window on a status-only GO.
 - Not here: the final same-code pilot's members (`../repilot-lr-20261209/tables/final-members.json`, m7b/m7g).

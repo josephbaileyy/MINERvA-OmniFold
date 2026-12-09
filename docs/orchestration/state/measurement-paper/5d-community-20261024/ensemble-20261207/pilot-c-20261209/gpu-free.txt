@@ -1,7 +1,7 @@
-gpu_free: wrapper 55f1275e045bd8f6d845d9b2129f25dba9c4dbf7; producer commits 4231b14de5ea693e92cb31b1358a816b5c2f6625 4f5a613f383d3776db0be64eccc05e2d89af4a86 abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677
+gpu_free: wrapper 87b435804a269f47c7ca7a803ec2a2dfbae5d060; producer commits 4231b14de5ea693e92cb31b1358a816b5c2f6625 4f5a613f383d3776db0be64eccc05e2d89af4a86 abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677
 patterns: torch|cupy|tensorflow|\bjax\b|xgboost|numba|cuda|\bgpu|device_type|\bdevice\s*=|tree_method
 GPU-capable packages: catboost cudf cuml cupy jax jaxlib keras numba pycuda tensorflow torch triton xgboost
-== wrapper at 55f1275e045bd8f6d845d9b2129f25dba9c4dbf7: 11 files
+== wrapper at 87b435804a269f47c7ca7a803ec2a2dfbae5d060: 11 files
   file nd-unfolding/ensemble/ens_capture.py
   file nd-unfolding/ensemble/ens_ll5d_b.py
   file nd-unfolding/ensemble/ens_ll5d_lat.py
