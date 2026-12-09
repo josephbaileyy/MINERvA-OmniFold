@@ -1,4 +1,4 @@
-head c9df7ce523325dfab272cc56e2fd05e7cf9dc087
+head db86a00c420f816ce9c800eccc8a036568375ca7
 Python 3.12.2
 test_column_order_matters (__main__.TestDigest.test_column_order_matters) ... ok
 test_empty_refused (__main__.TestDigest.test_empty_refused) ... ok
@@ -24,7 +24,7 @@ test_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ..
 test_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 0.008s
+Ran 20 tests in 0.006s
 
 OK
 rc=0

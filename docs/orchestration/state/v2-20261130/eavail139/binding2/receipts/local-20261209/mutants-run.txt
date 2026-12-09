@@ -1,4 +1,4 @@
-head c9df7ce523325dfab272cc56e2fd05e7cf9dc087
+head db86a00c420f816ce9c800eccc8a036568375ca7
 fill:M18_REGEN_BYTES_OFF: killed (test_a_changed_step_or_pin_refuses FAIL (+1 more))
 fill:M18_REGEN_SET_OFF: killed (test_an_extra_or_missing_config_refuses FAIL)
 job:R4_CONFIG_ENV_SCRUB_OFF: killed (test_r4_a_config_that_restores_a_scrubbed_variable_refuses FAIL)
@@ -165,6 +165,15 @@ job:R2_ATIME_DEFAULT_RELATIME: killed (test_r2_atime_modes_nodiratime_and_strict
 fill:R2_FILL_PILOT_SUMS_UNCHECKED: killed (test_a_pilot_without_a_clean_protected_end_record_refuses FAIL)
 fill:R2_FILL_PILOT_ROWS_UNCOMPARED: killed (test_a_pilot_without_a_clean_protected_end_record_refuses FAIL)
 fill:R2_FILL_CONFIG_READ_TWICE: killed (test_the_fill_reads_each_config_once FAIL)
+job:R2_PSCRATCH_ROOT_RESOLVED: killed (test_r2_pscratch_root_is_never_resolved_opened_or_listed FAIL)
+job:R2_PSCRATCH_ROOT_SCANNED: killed (test_r2_pscratch_root_is_never_resolved_opened_or_listed FAIL (+67 more))
+connect:R2C_SUM_PATH_NOT_REGULAR_UNCHECKED: killed (test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m FAIL (+2 more))
+connect:R2C_BINDING_FILES_UNCHECKED: killed (test_the_binding_files_are_held_to_the_same_rule FAIL)
+connect:R2C_BINDING_SHELL_CHARS_UNCHECKED: killed (test_binding_paths_with_shell_characters_refuse FAIL)
+connect:R2C_BINDING_LINES_DROPPED: killed (test_binding_paths_with_shell_characters_refuse FAIL)
+connect:R2C_SYMLINK_MODE_ACCEPTED: killed (test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m FAIL (+1 more))
+connect:R2C_TREE_NAME_UNCOMPARED: killed (test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m FAIL)
+connect:R2C_CODE_PROTECTED_UNCHECKED: killed (test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected FAIL)
 job:R1_B2_EXEMPT_UNREAD_ACCEPTED: killed (test_b2_an_exempt_input_the_receipt_never_reads_stops FAIL)
-mutants: 167/167 killed
+mutants: 176/176 killed
 rc=0

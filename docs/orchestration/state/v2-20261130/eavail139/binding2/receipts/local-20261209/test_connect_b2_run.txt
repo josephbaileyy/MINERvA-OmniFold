@@ -1,4 +1,4 @@
-head c9df7ce523325dfab272cc56e2fd05e7cf9dc087
+head db86a00c420f816ce9c800eccc8a036568375ca7
 Python 3.12.2
 /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:104: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/d2s0e1-20261127/production-config.ready.json' mode='r' encoding='UTF-8'>
   d = json.load(open(os.path.join(repo, PROTECTED_JSON)))
@@ -45,13 +45,13 @@ ResourceWarning: Enable tracemalloc to get the object allocation traceback
 /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/nd-unfolding/eavail_pion_mass.py' mode='r' encoding='UTF-8'>
   tree = ast.parse(open(os.path.join(repo, rel)).read())
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:294: ResourceWarning: unclosed file <_io.BufferedReader name='/private/tmp/e139r.AnvO/b2-connect-harness-yvfoiq10/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:294: ResourceWarning: unclosed file <_io.BufferedReader name='/private/tmp/e139r.jAYz/b2-connect-harness-tby3fn0q/work/docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json'>
   raw = {n: open(os.path.join(bdir, n), "rb").read() for n in configs}
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.AnvO/b2-connect-harness-yvfoiq10/work/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.jAYz/b2-connect-harness-tby3fn0q/work/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
   for line in open(os.path.join(repo, LATUNF)):
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:309: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.AnvO/b2-connect-harness-yvfoiq10/work/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.template.sh' mode='r' encoding='UTF-8'>
+/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:309: ResourceWarning: unclosed file <_io.TextIOWrapper name='/private/tmp/e139r.jAYz/b2-connect-harness-tby3fn0q/work/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.template.sh' mode='r' encoding='UTF-8'>
   tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:257: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261204/deploy-size.txt' mode='r' encoding='UTF-8'>
@@ -117,8 +117,6 @@ test_quota_units_are_bytes_at_the_room_boundary (__main__.TestSubmit.test_quota_
 AMENDMENT 1 (no stage): ROOM = 0.90 x quota - used - pad - N x KEEP_BYTES - DEPLOY_BYTES >= 0. showquota's ... ok
 test_quota_with_no_room_refuses_before_any_write (__main__.TestSubmit.test_quota_with_no_room_refuses_before_any_write) ... ok
 test_remote_digest_mismatch_refuses_before_submit (__main__.TestSubmit.test_remote_digest_mismatch_refuses_before_submit) ... ok
-test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected (__main__.TestSubmit.test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected)
-read b2-a1-r2 (B1 PARTLY): the login sha256sum reads every code path, so the laptop refuses any that is not a ... ok
 test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone (__main__.TestSubmit.test_the_quota_boundary_sees_the_keep_and_deploy_terms_each_alone)
 MAJOR 4 (read b2-a1-r1): at 0.01 TiB the grid is coarser than KEEP_BYTES (3.1 GB) and DEPLOY_BYTES (2.0 GB), ... /Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py:257: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-b2amend/docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/local-20261204/deploy-size.txt' mode='r' encoding='UTF-8'>
   for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "receipts/local-20261204/deploy-size.txt")).read().splitlines():
@@ -131,7 +129,7 @@ MAJOR 4 (read b2-a1-r1): the stub answers any SYMLINK-COMPONENT command, so the 
 test_unlogged_eav139_job_is_a_fence_refusal (__main__.TestSubmit.test_unlogged_eav139_job_is_a_fence_refusal) ... ok
 
 ----------------------------------------------------------------------
-Ran 58 tests in 109.172s
+Ran 57 tests in 108.355s
 
 OK
 rc=0

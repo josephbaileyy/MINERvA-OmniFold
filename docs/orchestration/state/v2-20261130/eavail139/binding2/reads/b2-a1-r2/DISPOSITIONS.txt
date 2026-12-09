@@ -67,3 +67,19 @@ RESIDUALS for the director (open after the last round):
 3. MAJOR 4: the generated chain uses synthetic receipts; the real patch and C-EXACT sources were not in the packet.
 4. The three kills through diagnostics, and the four docstring notes, above.
 5. The 9d5bf9859 fixes themselves have had no second-family read.
+
+cov2d's fence review of the read-2 delta (ee7af36c..750dc6d4, 2026-12-09): OK holds, with ONE condition. The login
+sha256sum in the deploy clone follows a symlink at any component, and git tracks symlinks. FIXED at 5ae43e15: before
+that sha256sum, the laptop requires every path it reads (binding files and code list) to be a 100644/100755 blob in M
+(git ls-tree on the checkout at M); a path below a linked directory is not in M's tree. Tests test_connect_code_b2.py
+(4, new fast file; the code-list test moved there from test_connect_b2.py). Mutants R2C_SUM_PATH_NOT_REGULAR_UNCHECKED,
+R2C_BINDING_FILES_UNCHECKED, R2C_SYMLINK_MODE_ACCEPTED, R2C_TREE_NAME_UNCOMPARED, R2C_CODE_PROTECTED_UNCHECKED (the
+runner gains a `connect` target; a mutated template is checked with bash -n). cov2d's pscratch_root point (keep a
+test or mutant that catches it being resolved or listed): test_r2_pscratch_root_is_never_resolved_opened_or_listed,
+mutants R2_PSCRATCH_ROOT_RESOLVED and R2_PSCRATCH_ROOT_SCANNED. cov2d's GPFS note: protected-end.json records
+atime_flags_source (the job host's mountinfo; GPFS mmlsfs -S not read); §8.6 says so. cov2d re-confirms at PR:head.
+cov2d: the condition is MET at 5ae43e15 (cov2d read the commit). cov2d's nit (the binding paths are spliced unquoted
+into the remote sha256sum, and only the code paths had the shell-character rule) is FIXED at the next commit: every
+FILES_SHA line is parsed (split at its first space), and each binding path with a shell or glob character, or an
+empty, . or .. part, refuses. Test test_binding_paths_with_shell_characters_refuse (the names are regular files in
+the fixture's M, so only this rule refuses them); mutants R2C_BINDING_SHELL_CHARS_UNCHECKED, R2C_BINDING_LINES_DROPPED.

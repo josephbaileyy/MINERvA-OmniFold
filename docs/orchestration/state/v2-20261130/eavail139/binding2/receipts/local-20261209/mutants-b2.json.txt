@@ -1,19 +1,21 @@
 {
  "schema": "eavail139-b2-mutation/1",
- "harness_sha256": "2e786002e267cb91219f29fc41688a28fff230187c215e9312c73b5014370fc4",
+ "harness_sha256": "3837fb558679fee685558bfad2453b1825428f8ecfcf11fa8022ff84d99e222e",
  "files": {
-  "eavail139_b2_job.py": "79f78a418b13aebd6d2cbfe3138aa323eeac5227f47c2fd5a77fc993985f5c87",
-  "test_eavail139_b2_job.py": "a084e536459a2d5d309eb721faef3206073225cb1d2879ad074343a09b934cad",
+  "eavail139_b2_job.py": "90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc",
+  "test_eavail139_b2_job.py": "0e346e1d8f479c5716ce6dd92e2ecbd63f0a92132913b6ca7dff513b23ba1dd3",
   "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
   "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
   "fill_connect_b2.py": "f560c453f1db2d1daad71b3ffc469bb6d05429e462051f4c55664c172e396c95",
   "test_fill_b2.py": "eeabcef68cf6e2df8f4a98032e55e7c19e5440ab370be8f9d6d5a3b27b8a6295",
-  "make_config_b2.py": "10e924398e41657e16eeaa03a089608c1b42ed0e39bd56436e546829aa294b3e"
+  "make_config_b2.py": "10e924398e41657e16eeaa03a089608c1b42ed0e39bd56436e546829aa294b3e",
+  "eavail139_b2_connect.template.sh": "ea76fcd7c8c562a73a35abf9cb580009bc31886502a8247dac4e5d8a4721586f",
+  "test_connect_code_b2.py": "a946df1ed80a7f5632ec5439b28a557933a97fb44a1f715d5355bf98cb4c2286"
  },
  "controls": {
   "job": {
    "rc": 0,
-   "tests": 117,
+   "tests": 118,
    "not_ok": []
   },
   "cexact": {
@@ -33,7 +35,12 @@
   },
   "makejob": {
    "rc": 0,
-   "tests": 117,
+   "tests": 118,
+   "not_ok": []
+  },
+  "connect": {
+   "rc": 0,
+   "tests": 5,
    "not_ok": []
   }
  },
@@ -1202,6 +1209,69 @@
   },
   {
    "target": "job",
+   "name": "R2_PSCRATCH_ROOT_RESOLVED",
+   "test": "test_r2_pscratch_root_is_never_resolved_opened_or_listed",
+   "verdict": "killed",
+   "why": "test_r2_pscratch_root_is_never_resolved_opened_or_listed FAIL"
+  },
+  {
+   "target": "job",
+   "name": "R2_PSCRATCH_ROOT_SCANNED",
+   "test": "test_r2_pscratch_root_is_never_resolved_opened_or_listed",
+   "verdict": "killed",
+   "why": "test_r2_pscratch_root_is_never_resolved_opened_or_listed FAIL (+67 more)"
+  },
+  {
+   "target": "connect",
+   "name": "R2C_SUM_PATH_NOT_REGULAR_UNCHECKED",
+   "test": "test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m",
+   "verdict": "killed",
+   "why": "test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "R2C_BINDING_FILES_UNCHECKED",
+   "test": "test_the_binding_files_are_held_to_the_same_rule",
+   "verdict": "killed",
+   "why": "test_the_binding_files_are_held_to_the_same_rule FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "R2C_BINDING_SHELL_CHARS_UNCHECKED",
+   "test": "test_binding_paths_with_shell_characters_refuse",
+   "verdict": "killed",
+   "why": "test_binding_paths_with_shell_characters_refuse FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "R2C_BINDING_LINES_DROPPED",
+   "test": "test_binding_paths_with_shell_characters_refuse",
+   "verdict": "killed",
+   "why": "test_binding_paths_with_shell_characters_refuse FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "R2C_SYMLINK_MODE_ACCEPTED",
+   "test": "test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m",
+   "verdict": "killed",
+   "why": "test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "R2C_TREE_NAME_UNCOMPARED",
+   "test": "test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m",
+   "verdict": "killed",
+   "why": "test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "R2C_CODE_PROTECTED_UNCHECKED",
+   "test": "test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected",
+   "verdict": "killed",
+   "why": "test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected FAIL"
+  },
+  {
+   "target": "job",
    "name": "R1_B2_EXEMPT_UNREAD_ACCEPTED",
    "test": "test_b2_an_exempt_input_the_receipt_never_reads_stops",
    "verdict": "killed",
@@ -1209,7 +1279,7 @@
   }
  ],
  "summary": {
-  "mutants": 167,
-  "killed": 167
+  "mutants": 176,
+  "killed": 176
  }
 }

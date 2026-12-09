@@ -1,4 +1,4 @@
-head c9df7ce523325dfab272cc56e2fd05e7cf9dc087
+head db86a00c420f816ce9c800eccc8a036568375ca7
 test_a_colliding_ack_id_refuses_with_no_call (__main__.TestAckFieldsAndFence.test_a_colliding_ack_id_refuses_with_no_call) ... ok
 test_a_colliding_pair_refuses_with_no_call (__main__.TestAckFieldsAndFence.test_a_colliding_pair_refuses_with_no_call) ... ok
 test_an_ack_id_ending_in_a_period_matches_exactly (__main__.TestAckFieldsAndFence.test_an_ack_id_ending_in_a_period_matches_exactly) ... ok
@@ -35,7 +35,7 @@ test_missing_and_symlink_component_keep_their_refusal (__main__.TestSubmitDelive
 test_transport_rc_255_is_reported_as_transport (__main__.TestSubmitDelivery.test_transport_rc_255_is_reported_as_transport) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 111.408s
+Ran 29 tests in 115.880s
 
 OK
 rc=0
