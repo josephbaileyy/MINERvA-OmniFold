@@ -1,0 +1,22 @@
+fence_status: cov2d_status.sh
+  REMOTE_SCRIPT: 7 lines
+  commands: echo fi if sacct sacctmgr set squeue
+  ssh gate CLEAR
+RESULT: CLEAR
+tripped cat a CFS file
+tripped ls pscratch
+tripped an output redirect to a file
+tripped an input redirect
+tripped source a file
+tripped sbatch
+tripped scontrol
+tripped eval
+tripped a command substitution reading a file
+tripped squeue for every user
+tripped sacctmgr modify
+tripped sacct over all users
+tripped ControlPath not none
+tripped a second ssh line
+tripped a backtick
+plants: 15 | missed or errors: 0
+RESULT: ALL PLANTS TRIPPED

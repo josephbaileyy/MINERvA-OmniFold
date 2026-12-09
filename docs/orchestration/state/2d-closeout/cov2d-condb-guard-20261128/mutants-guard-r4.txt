@@ -1,0 +1,124 @@
+KILLED drop family rdx
+KILLED drop family geanttw
+KILLED drop family oofvc
+KILLED drop family ptmc
+KILLED drop family precharge
+KILLED drop family ibuchi
+KILLED drop family covfix
+KILLED drop family center2d
+KILLED drop family ibucovf
+KILLED drop family c2dnoise
+KILLED drop family eav139
+KILLED names with spaces skipped
+KILLED heterogeneous ids skipped
+KILLED array ids skipped
+KILLED exempt row resets bad
+KILLED prefix fallback restored
+KILLED unended rows printed but not refused
+KILLED only RUNNING refuses
+KILLED empty JobName skipped
+KILLED unknown names skipped (cw names only)
+KILLED drop NF check
+KILLED drop jobid check
+KILLED loose jobid
+KILLED drop stderr merge
+KILLED add COMPLETING terminal
+KILLED add RUNNING terminal
+KILLED add PENDING terminal
+KILLED drop TIMEOUT terminal
+KILLED state not first word
+KILLED blank line not skipped
+KILLED ignore sacct rc
+KILLED ignore awk rc
+KILLED refusal exits 0
+KILLED ignore date rc
+KILLED no date regex
+KILLED ignore id rc
+KILLED no empty user check
+KILLED 1 day window
+KILLED 60 day window
+KILLED 15 day window
+KILLED no -E
+KILLED no -u
+KILLED no self delete
+KILLED drop -ef check
+KILLED drop /dev/shm prefix check
+KILLED drop .. rule
+KILLED delete any $1
+KILLED not-removed message dropped
+KILLED cleanup changes exit code
+KILLED exempt by name only (any JobID)
+KILLED exempt by JobID only (any name)
+KILLED empty-JobID rows admitted
+KILLED numeric JobID compare
+KILLED JobID prefix match
+KILLED case-insensitive exempt name
+KILLED exempt name as prefix
+KILLED exempt row also state-checked
+KILLED exempt row not printed
+KILLED exempt row not counted
+KILLED exempt count line dropped
+KILLED several rows per pair allowed
+KILLED one exempt row in all (not per pair)
+KILLED only the first pair matched
+KILLED only the last pair matched
+KILLED match flag not reset per row
+KILLED pair split on _
+KILLED pairs not passed
+KILLED pairs passed as names
+KILLED drop pin validation
+KILLED unanchored list regex
+KILLED names lose digits (rev 7 class)
+KILLED ids not digits-only
+KILLED several spaces allowed
+KILLED regex result ignored
+KILLED closed-set check dropped
+KILLED closed-set check by substring
+KILLED repeated id allowed
+KILLED repeated name allowed
+KILLED malformed pins exit 0
+KILLED closed set widened
+KILLED closed set narrowed
+KILLED closed set loses eav139_b3p
+KILLED closed set loses ibucovf_gpu_bulk_2
+KILLED committed list keeps bulk pair 1
+KILLED committed list keeps all four bulk pairs
+KILLED committed list keeps the spent U-A pair
+KILLED committed list set to the test id
+KILLED committed list keeps the spent U-C pair
+KILLED committed list keeps the U-C name with another id
+KILLED closed set loses eav139_u1c
+KILLED registry pairs ignored
+KILLED registry pairs replace the pins
+KILLED registry validation dropped
+KILLED registry names held to the closed set
+SURVIVED uniqueness not shared across lists
+KILLED registry read from argument 3
+KILLED pair grammar loosened (name class)
+KILLED iris failure ignored
+KILLED showquota failure ignored
+KILLED cfsquota failure ignored
+KILLED balance parse failure ignored
+KILLED iris: project remainder only
+KILLED iris: user remainder only
+KILLED iris: gpu row not required
+KILLED iris: cpu row not required
+KILLED iris: repeated row allowed
+KILLED iris: non-numeric allowed
+KILLED iris: field count not checked
+KILLED showquota: TiB as 1000 GiB
+KILLED showquota: repeated pscratch allowed
+KILLED showquota: field count not checked
+KILLED showquota: percent column not checked
+KILLED showquota: bad unit allowed
+KILLED showquota: pscratch not required
+KILLED cfsquota: used taken as free
+KILLED cfsquota: repeated row allowed
+KILLED cfsquota: field count not checked
+KILLED registry: a pair with no sacct row passes
+KILLED registry: exempt count off by all (pins treated as registry)
+KILLED registry: ids may repeat
+KILLED registry: names may not repeat
+KILLED resource line not printed
+KILLED balances read before the sacct verdict
+total 123 killed 122

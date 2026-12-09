@@ -1,0 +1,84 @@
+HEAD 40d20ecf461ebae56dfc62a4215913d6f609bc8d package porcelain=[]
+BASELINE PASS  Ran 35 tests in 57.409s; OK
+R1 repeat may run on the main node: killed  FAIL: test_repeat_refusals_and_c_repeat; Ran 35 tests in 63.859s; FAILED (failures=1)
+R2 bitwise files not compared: killed  FAIL: test_repeat_refusals_and_c_repeat; Ran 35 tests in 64.501s; FAILED (failures=1)
+R3 lane cap 5: killed  FAIL: test_waves_hold_at_most_four; Ran 35 tests in 61.360s; FAILED (failures=1)
+R4 table digest not checked: killed  FAIL: test_preflight_refusals; Ran 35 tests in 81.714s; FAILED (failures=1)
+R5 C-INPUT not enforced: killed  FAIL: test_c_input_refuses_before_the_dumper; Ran 35 tests in 81.440s; FAILED (failures=1)
+R6 (i) ignores the dumper's printed digests: killed  FAIL: test_test_i_failures; Ran 35 tests in 80.305s; FAILED (failures=1)
+R7 background meta not tied to the signal npz: killed  FAIL: test_test_i_failures; Ran 35 tests in 78.269s; FAILED (failures=1)
+R8 dump pass ignores a FAIL record: SURVIVED  Ran 35 tests in 80.634s; OK
+R9 dumps not re-hashed: killed  FAIL: test_main_refusals_and_test_iv; Ran 35 tests in 75.956s; FAILED (failures=1)
+R10 main accepts a failed dump pass: killed  FAIL: test_c_input_refuses_before_the_dumper; Ran 35 tests in 73.789s; FAILED (failures=1)
+R11 (iv) accepts any relaxed pin: killed  FAIL: test_main_refusals_and_test_iv; Ran 35 tests in 73.647s; FAILED (failures=1)
+R12 (iv) ignores the remade digest: killed  FAIL: test_main_refusals_and_test_iv; Ran 35 tests in 71.978s; FAILED (failures=1)
+R13 (iv) ignores C-BIND: SURVIVED  Ran 35 tests in 76.746s; OK
+R14 (iv) ignores the verdict: SURVIVED  Ran 35 tests in 76.714s; OK
+R15 repeat does not re-hash the main inputs: killed  FAIL: test_repeat_refusals_and_c_repeat; Ran 35 tests in 76.030s; FAILED (failures=1)
+R16 product check_rerun ignored: SURVIVED  Ran 35 tests in 79.139s; OK
+R17 no fence check: killed  FAIL: test_preflight_refusals; Ran 35 tests in 78.810s; FAILED (failures=1)
+R18 no .tape check: killed  FAIL: test_preflight_refusals; Ran 35 tests in 78.761s; FAILED (failures=1)
+R19 dumper digest not checked: killed  FAIL: test_preflight_refusals; Ran 35 tests in 72.168s; FAILED (failures=1)
+R20 producer code set not checked: killed  FAIL: test_preflight_refusals; Ran 35 tests in 71.919s; FAILED (failures=1)
+R21 cv npz receipt not checked: killed  FAIL: test_preflight_refusals; Ran 35 tests in 71.615s; FAILED (failures=1)
+R22 reference digest not checked: killed  FAIL: test_preflight_refusals; Ran 35 tests in 90.634s; FAILED (failures=1)
+R23 a pass root may be reused: killed  FAIL: test_main_refusals_and_test_iv; Ran 35 tests in 90.849s; FAILED (failures=1)
+R24 endpoint order not checked: SURVIVED  Ran 35 tests in 89.033s; OK
+R25 the repeat may reuse the main job: killed  FAIL: test_repeat_refusals_and_c_repeat; Ran 35 tests in 93.894s; FAILED (failures=1)
+R26 c_repeat accepts one wrapper node: SURVIVED  Ran 35 tests in 93.547s; OK
+R27 source outside the CFS copy dir accepted: killed  FAIL: test_preflight_refusals; Ran 35 tests in 93.533s; FAILED (failures=1)
+R28 a non-zero wrapper rc passes: SURVIVED  Ran 35 tests in 153.935s; OK
+R29 a failed table step goes on: SURVIVED  Ran 35 tests in 156.851s; OK
+R30 repeat accepts another pass's record: SURVIVED  Ran 35 tests in 153.283s; OK
+R31 a fence of another size accepted: SURVIVED  Ran 35 tests in 80.616s; OK
+G1 no fence check: killed  FAIL: test_fence_hit_refuses; Ran 35 tests in 84.988s; FAILED (failures=1)
+G2 fence digest not checked: killed  FAIL: test_fence_hit_refuses; Ran 35 tests in 83.535s; FAILED (failures=1)
+G3 dump operands not compared: killed  FAIL: test_changed_task_operand_refuses; Ran 35 tests in 93.596s; FAILED (failures=1)
+G4 unfold fixed operands not compared: SURVIVED  Ran 35 tests in 94.745s; OK
+G5 unfold not tied to its dump: SURVIVED  Ran 35 tests in 95.865s; OK
+G6 CFS/merged/inventory sha256s not one value: killed  FAIL: test_cfs_sha_disagreement_refuses; Ran 35 tests in 94.491s; FAILED (failures=1)
+G7 latunf pins not tied to the reference: killed  FAIL: test_latunf_pin_refuses; Ran 35 tests in 89.826s; FAILED (failures=1)
+G8 roster row not required: SURVIVED  Ran 35 tests in 84.899s; OK
+G9 code digests not compared: killed  FAIL: test_other_producer_refuses; Ran 35 tests in 71.425s; FAILED (failures=1)
+G10 wrapper ess pins not compared: killed  FAIL: test_wrapper_pins_at_the_producer; Ran 35 tests in 60.500s; FAILED (failures=1)
+G11 --mcfile default not tied to :202: killed  FAIL: test_mcfile_record_refuses; Ran 35 tests in 73.232s; FAILED (failures=1)
+G12 INPUTS row not checked: killed  FAIL: test_mcfile_record_refuses; Ran 35 tests in 76.827s; FAILED (failures=1)
+G13 cv receipt digest not compared: killed  FAIL: test_receipt_row_refuses; Ran 35 tests in 77.890s; FAILED (failures=1)
+G14 roster digest not checked: killed  FAIL: test_roster_refuses; Ran 35 tests in 72.566s; FAILED (failures=1)
+G15 copy.log match not required: SURVIVED  Ran 35 tests in 75.411s; OK
+G16 stage.json pins not compared: killed  FAIL: test_mcfile_record_refuses; Ran 35 tests in 84.607s; FAILED (failures=1)
+L1 no CPU reserve gate: killed  FAIL: test_gates; Ran 35 tests in 75.039s; FAILED (failures=1)
+L2 no GPU gate: killed  FAIL: test_gates; Ran 35 tests in 68.772s; FAILED (failures=1)
+L3 no quota gate: killed  FAIL: test_gates; Ran 35 tests in 64.886s; FAILED (failures=1)
+L4 dump not held: killed  FAIL: test_submits_dump_main_repeat_and_releases; Ran 35 tests in 62.392s; FAILED (failures=1)
+L5 time limit not enforced: killed  FAIL: test_failure_cancels_and_time_limit; Ran 35 tests in 59.796s; FAILED (failures=1)
+L6 bound blobs not checked: killed  FAIL: test_bound_blob_changed_refuses_before_sbatch; Ran 35 tests in 60.444s; FAILED (failures=1)
+L7 queued enslat job ignored: killed  FAIL: test_gates; Ran 35 tests in 60.490s; FAILED (failures=1)
+L8 a stop after sbatch cancels nothing: killed  FAIL: test_failure_cancels_and_time_limit; Ran 35 tests in 64.660s; FAILED (failures=1)
+L9 unended cov2d job ignored: killed  FAIL: test_gates; Ran 35 tests in 63.250s; FAILED (failures=1)
+L10 preflight result ignored: killed  FAIL: test_gates; Ran 35 tests in 64.803s; FAILED (failures=1)
+L11 main not after the dump: killed  FAIL: test_submits_dump_main_repeat_and_releases; Ran 35 tests in 59.618s; FAILED (failures=1)
+L12 repeat not after main: killed  FAIL: test_submits_dump_main_repeat_and_releases; Ran 35 tests in 58.744s; FAILED (failures=1)
+L13 table producer not compared: killed  FAIL: test_producer_mismatch_and_empty_bound_list_refuse; Ran 35 tests in 59.626s; FAILED (failures=1)
+L14 sacct start is a fixed date: killed  FAIL: test_failure_cancels_and_time_limit; FAIL: test_gates; FAIL: test_producer_mismatch_and_empty_bound_list_refuse; FAIL: test_submits_dump_main_repeat_and_releases; Ran 35 tests in 70.342s; FAILED (failures=4)
+L15 empty bound list accepted: killed  FAIL: test_producer_mismatch_and_empty_bound_list_refuse; Ran 35 tests in 75.991s; FAILED (failures=1)
+L16 job script copy not checked: SURVIVED  Ran 35 tests in 81.043s; OK
+L17 table digest not checked at login: SURVIVED  Ran 35 tests in 79.478s; OK
+L18 dump never released: killed  FAIL: test_submits_dump_main_repeat_and_releases; Ran 35 tests in 74.888s; FAILED (failures=1)
+L19 dump job id not persisted: killed  ERROR: test_submits_dump_main_repeat_and_releases; Ran 35 tests in 69.737s; FAILED (errors=1)
+J1 job runs on an unclean deploy: killed  FAIL: test_job_script_refusals; Ran 35 tests in 61.206s; FAILED (failures=1)
+J2 dump pass without pyroot: killed  FAIL: test_job_script_dump_needs_pyroot_and_one_producer; Ran 35 tests in 61.193s; FAILED (failures=1)
+J3 two producer worktrees accepted: killed  FAIL: test_job_script_dump_needs_pyroot_and_one_producer; Ran 35 tests in 62.258s; FAILED (failures=1)
+J4 job does not check the bound blobs: SURVIVED  Ran 35 tests in 64.838s; OK
+J5 environment version not checked: SURVIVED  Ran 35 tests in 63.637s; OK
+J6 main runs with no repeat job id: SURVIVED  Ran 35 tests in 67.236s; OK
+C1 snapshot pin not compared: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; FAIL: test_gates; Ran 35 tests in 60.437s; FAILED (failures=2)
+C2 cert gate removed: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; Ran 35 tests in 58.865s; FAILED (failures=1)
+C3 launcher ignores a .tape hit in a table: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; Ran 35 tests in 60.886s; FAILED (failures=1)
+C4 launcher does not compare the table digests: killed  FAIL: test_blinding_table_changed; FAIL: test_diff_from_the_pilot_launcher_is_names_only; Ran 35 tests in 67.556s; FAILED (failures=2)
+C5 launcher does not scan the snapshot: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; Ran 35 tests in 68.370s; FAILED (failures=1)
+C6 launcher accepts a snapshot binding no tables: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; Ran 35 tests in 95.771s; FAILED (failures=1)
+C7 no AC power gate: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; FAIL: test_gates; Ran 35 tests in 123.785s; FAILED (failures=2)
+C8 no cov2d token lock: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; FAIL: test_gates; Ran 35 tests in 120.353s; FAILED (failures=2)
+C9 launcher sha not compared to the GO: killed  FAIL: test_diff_from_the_pilot_launcher_is_names_only; FAIL: test_gates; Ran 35 tests in 85.107s; FAILED (failures=2)
+mutants=81 survived_or_unapplied=19

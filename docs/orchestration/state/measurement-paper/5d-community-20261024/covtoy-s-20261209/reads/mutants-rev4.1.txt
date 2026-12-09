@@ -1,0 +1,28 @@
+baseline v2_f2d_covtoy_s.py ['covtoy_s'] rc=0 27 passed in 1.49s
+KILLED rc=1 v2_f2d_covtoy_s.py inside: added shift scaled by (1 + 0.014 z) :: FAILED tests/test_v2_f2d_covtoy_s.py::CovarianceB1B3::test_check_matched_passes_on_the_construction
+KILLED rc=1 v2_f2d_covtoy_s.py period uses the raw shares :: FAILED tests/test_v2_f2d_covtoy_s.py::Stream::test_the_period_uses_the_normalized_shares
+KILLED rc=1 v2_f2d_covtoy_s.py period clamp removed :: FAILED tests/test_v2_f2d_covtoy_s.py::Stream::test_u_above_the_last_cumulative_share_is_pc
+KILLED rc=1 v2_f2d_covtoy_s.py shares at a relative tolerance :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_shares_off_by_more_than_1e_12_absolute_are_refused
+KILLED rc=1 v2_f2d_covtoy_s.py shares not normalized :: FAILED tests/test_v2_f2d_covtoy_s.py::Stream::test_the_period_uses_the_normalized_shares
+KILLED rc=1 v2_f2d_covtoy_s.py S uses the raw shares :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_one_normalized_probability_vector_everywhere
+KILLED rc=1 v2_f2d_covtoy_s.py zero shift added anyway :: FAILED tests/test_v2_f2d_covtoy_s.py::BaseCheck::test_with_no_added_shift_the_surrogate_is_v2_f2ds_bitwise
+KILLED rc=1 v2_f2d_covtoy_s.py surrogate output unchecked :: FAILED tests/test_v2_f2d_covtoy_s.py::BaseCheck::test_a_non_finite_surrogate_value_is_refused
+KILLED rc=1 v2_f2d_covtoy_s.py scored truth positivity unchecked :: FAILED tests/test_v2_f2d_covtoy_s.py::Scoring::test_the_scoring_boundary_refuses
+KILLED rc=1 v2_f2d_covtoy_s.py scored estimate finiteness unchecked :: FAILED tests/test_v2_f2d_covtoy_s.py::Scoring::test_the_scoring_boundary_refuses
+KILLED rc=1 v2_f2d_covtoy_s.py errors sign flipped :: FAILED tests/test_v2_f2d_covtoy_s.py::Scoring::test_errors_are_estimate_minus_truth
+KILLED rc=1 v2_f2d_covtoy_s.py surrogate skips the transfer check :: FAILED tests/test_v2_f2d_covtoy_s.py::BaseCheck::test_the_transfer_is_checked_on_the_surrogates_inputs
+KILLED rc=1 v2_f2d_covtoy_s.py shift shape and finiteness unchecked :: FAILED tests/test_v2_f2d_covtoy_s.py::BaseCheck::test_a_non_finite_or_misshapen_shift_is_refused
+KILLED rc=1 v2_f2d_covtoy_s.py period law at uniform probabilities :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_one_normalized_probability_vector_everywhere
+KILLED rc=1 v2_f2d_covtoy_s.py species law at half amplitude :: FAILED tests/test_v2_f2d_covtoy_s.py::CovarianceB1B3::test_check_matched_passes_on_the_construction
+KILLED rc=1 v2_f2d_covtoy_s.py k = V2 :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_period_mean_is_zero_and_k_is_the_release_recipe
+KILLED rc=1 v2_f2d_covtoy_s.py U T_P positivity unchecked :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_a_non_positive_period_truth_is_refused
+KILLED rc=1 v2_f2d_covtoy_s.py m_bar positivity unchecked :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_a_non_positive_mean_ratio_is_refused
+KILLED rc=1 v2_f2d_covtoy_s.py transfer inputs unchecked :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_the_transfer_needs_positive_finite_inputs
+KILLED rc=1 v2_f2d_covtoy_s.py sign threshold 0.6 :: FAILED tests/test_v2_f2d_covtoy_s.py::Stream::test_the_draws_follow_their_laws
+KILLED rc=1 v2_f2d_covtoy_s.py stream ignores the truth :: FAILED tests/test_v2_f2d_covtoy_s.py::Stream::test_a_draw_is_a_pure_function_of_truth_and_seed
+KILLED rc=1 v2_f2d_covtoy_s.py added_cov omits C_PL :: FAILED tests/test_v2_f2d_covtoy_s.py::CovarianceB1B3::test_a_law_set_that_misses_S_is_refused
+KILLED rc=1 v2_f2d_covtoy_s.py period shift k not sqrt(k) :: FAILED tests/test_v2_f2d_covtoy_s.py::CovarianceB1B3::test_check_matched_passes_on_the_construction
+KILLED rc=1 v2_f2d_covtoy_s.py species full span :: FAILED tests/test_v2_f2d_covtoy_s.py::Recipes::test_species_half_span - Asser...
+KILLED rc=1 v2_f2d_covtoy_s.py stream tag changed :: FAILED tests/test_v2_f2d_covtoy_s.py::Stream::test_the_stream_constant_is_its_definition
+25/25 killed
+v2_f2d_covtoy_s.py sha256 9a7bbd14364677511995ea7a9bb9acb5f33ddc7e72d876a1e48fa14ba11a4cd8
