@@ -147,9 +147,25 @@ def protected_hits(cfg, words, cwd=None):
         if not isinstance(w, str):
             continue
         parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))
-        if any(related(f, q) for x in parts for f in path_forms(x, cwd) for q in prot):
+        if any(related(f, q) for x in parts for f in path_forms(x, cwd) for q in prot) or embeds(w, prot):
             hits.add(w)
     return sorted(hits)
+
+
+BOUNDARY = "/:,; \t\n\"'"
+
+
+def embeds(w, prot):
+    """cov2d's fence review (2026-12-09): a protected path anywhere inside a word ('--in=Q,/x', '-IQ', 'root://h/Q'),
+    ending at the word's end or at one of BOUNDARY, is a hit whatever syntax wraps it"""
+    for q in prot:
+        j = w.find(q)
+        while j >= 0:
+            k = j + len(q)
+            if k == len(w) or w[k] in BOUNDARY:
+                return True
+            j = w.find(q, j + 1)
+    return False
 
 
 def preflight(cfg, env, host):
@@ -322,7 +338,7 @@ def receipt_checks(cfg, s, body):
         if not all(k in r["before"] and k in r["after"] for k in INPUT_GUARDED):
             raise Refused(STOP, f"the receipt {path}: the read of {r['path']} lacks {list(INPUT_GUARDED)} before/after")
         # B1 (read b2-a1-r1): whatever its atime, a read is never of a protected path and is always declared
-        if protected_hits(cfg, [r["path"]]):
+        if protected_hits(cfg, [r["path"]], s.get("tool_cwd")):     # cov2d: relative to the step's tool_cwd
             raise Refused(STOP, f"the receipt {path}: a read of {r['path']}, related to a protected path")
         if r["path"] not in declared_reads(s):
             raise Refused(STOP, f"the receipt {path}: a read of {r['path']}, not one of the step's declared reads")

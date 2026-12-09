@@ -943,6 +943,16 @@ class TestReadA1R1(unittest.TestCase):
         self.assertEqual(rc, job.PREFLIGHT)
         self.assertIn("related to a protected path", out)
 
+    def test_b1_a_protected_path_inside_a_word_refuses(self):
+        """cov2d's fence review probes: a protected path inside a word, in syntaxes the parse does not split"""
+        for fmt in ("--in={}:/other", "--in={},/other", "-I{}", "root://h/{}"):
+            r = Rig()
+            w = fmt.format(r.prot)
+            st = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"), "argv": ["copy", w]}
+            rc, out = self.said(lambda: r.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, w)
+            self.assertIn("related to a protected path", out, w)
+
     def test_b1_a_protected_env_value_refuses(self):
         r = Rig()
         cfg = dict(r.cfg([r.verify_step()]), env={"X": f"a:{r.prot}"})
