@@ -953,6 +953,28 @@ class TestReadA1R1(unittest.TestCase):
             self.assertEqual(rc, job.PREFLIGHT, w)
             self.assertIn("related to a protected path", out, w)
 
+    def test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop(self):
+        """cov2d's fence review: a read no receipt records (here: an atime moved behind the tools' backs) is seen by the
+        driver's end-of-job lstat of every protected path, on a clean run and after a STOP alike"""
+        for fail in (False, True):
+            r = Rig()
+            orig = job.run_step
+
+            def touching(cfg_, s_, produced, log):
+                st = os.lstat(r.prot)
+                os.utime(r.prot, ns=(st.st_atime_ns + 10**9, st.st_mtime_ns))
+                if fail:
+                    raise job.Refused(job.STOP, "a stand-in STOP")
+                return orig(cfg_, s_, produced, log)
+            job.run_step = touching
+            try:
+                rc, out = self.said(lambda: r.run([r.verify_step()]))
+            finally:
+                job.run_step = orig
+            self.assertEqual(rc, job.COV2D, (fail, out))
+            self.assertIn("protected path(s) changed during the job", out)
+            self.assertIn(str(r.prot), (r.ns / "out" / "STOP-COV2D.txt").read_text())
+
     def test_b1_a_protected_env_value_refuses(self):
         r = Rig()
         cfg = dict(r.cfg([r.verify_step()]), env={"X": f"a:{r.prot}"})

@@ -177,6 +177,7 @@ MUTANTS = [
     ('job', 'R1_B1_ENV_UNSCANNED', 'bad = protected_hits(cfg, list(cfg["code"]) + list(strings_in(cfg.get("env", {}))))', 'bad = protected_hits(cfg, list(cfg["code"]))', 'test_b1_a_protected_env_value_refuses'),
     ('job', 'R1_B1_EQ_AND_COLON_FORMS_OFF', 'parts = {w} | ({w.split("=", 1)[1]} if "=" in w else set()) | set(w.split(":"))', 'parts = {w}', 'test_b1_protected_operands_in_any_spelling_refuse'),
     ('job', 'R1_B1_SUBSTRING_RULE_OFF', ' for q in prot) or embeds(w, prot):', ' for q in prot):', 'test_b1_a_protected_path_inside_a_word_refuses'),
+    ('job', 'R1_COV2D_END_SNAPSHOT_OFF', '        if changed:\n            code = COV2D', '        if False:\n            code = COV2D', 'test_b1_a_protected_path_touched_during_the_job_is_a_cov2d_stop'),
     ('job', 'R1_B1_RELATIVE_WITHOUT_CWD_SKIPPED', '            cwd = os.getcwd()', '            return []', 'test_b1_a_relative_path_in_a_step_without_tool_cwd_resolves_against_the_drivers_cwd'),
     ('job', 'R1_B1_RELATIVE_UNRESOLVED', '        w = os.path.join(cwd, w)', '        return []', 'test_b1_protected_operands_in_any_spelling_refuse'),
     ('job', 'R1_B1_ARGV_ONLY', 'bad = protected_hits(cfg, list(strings_in(s)), s.get("tool_cwd"))', 'bad = protected_hits(cfg, [x for x in s.get("argv", []) if isinstance(x, str)], s.get("tool_cwd"))', 'test_b1_protected_operands_in_any_spelling_refuse'),

@@ -781,6 +781,7 @@ def main(argv=None, env=None, host=None):
           f"pilot {cfg['pilot']}", flush=True)
     log, produced, code = [], {}, OK
     out_ok = False                    # B1 (read b2-r1): write into out/ only after the pre-flight has validated it
+    rows = None
     try:
         rows = preflight(cfg, env, host)
         pyenv = check_pythonpath(cfg, cfg_env(cfg))
@@ -832,6 +833,22 @@ def main(argv=None, env=None, host=None):
             aux = aux_write(os.path.join(cfg["out"], "STOP.txt"), f"[STOP] an unexpected {type(e).__name__}: {e}\n")
             if aux:
                 print(f"[STOP] {aux.strip(' |')}", flush=True)
+    if rows is not None:
+        # cov2d's fence review (2026-12-09): the only check that does not take a tool's word for what it read: every
+        # protected path's lstat row (atime included) at the end, success or STOP, equals the pre-flight's
+        changed = [(a["path"], sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k)))
+                   for a, b in ((r0, lstat_row(r0["path"])) for r0 in rows) if a != b]
+        if changed:
+            code = COV2D
+            line = (f"[STOP] COV2D: protected path(s) changed during the job: {changed}; send STOP-COV2D.txt to cov2d "
+                    f"and the director verbatim")
+            print(line, flush=True)
+            if out_ok:
+                aux = aux_write(os.path.join(cfg["out"], "STOP-COV2D.txt"), line + "\n")
+                if aux:
+                    print(f"[STOP] {aux.strip(' |')}", flush=True)
+        else:
+            print(f"[b2] protected paths unchanged at the end ({len(rows)} lstat rows)", flush=True)
     if out_ok:
         try:
             write_new(os.path.join(cfg["out"], "steps.json"), json.dumps(log, indent=1) + "\n")
