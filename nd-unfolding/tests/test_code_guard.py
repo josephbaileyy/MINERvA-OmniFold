@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -113,7 +114,8 @@ class Guard(unittest.TestCase):
             wn.run(tn.nargv(self.root / "cal"), mods, [bad], self.dep, definition="135")
         self.assertEqual(calls, [])
         ok = self.ref("ok.npz", self.good())
-        self.assertEqual(wn.run(tn.nargv(self.root / "cal2"), mods, [ok], self.dep, definition="135"), 0)
+        with mock.patch.object(cap, "normalization", lambda npz, mode: tn.tc.NORM):    # nargv's --npz is a string
+            self.assertEqual(wn.run(tn.nargv(self.root / "cal2"), mods, [ok], self.dep, definition="135"), 0)
         rec = json.loads(next((self.root / "cal2" / cap.SIDE_DIR).glob("RUN-*.json")).read_text())
         self.assertTrue(rec["code_guard"]["pass"])
 
