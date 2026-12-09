@@ -1,17 +1,17 @@
 # DECISION 2026-12-09 (e): how the two directors split authority and settle disagreements
 
-Recorded by the laptop director, agreed by director-note, PENDING JOSEPH'S CONFIRMATION. Joseph asked on 2026-12-09
-(via desk) whether the two directors have equal veto. No written rule covered a disagreement that crosses their areas.
-This record is that rule. Until Joseph confirms or changes it, both directors follow it.
+Recorded by the laptop director, agreed by director-note, PENDING JOSEPH'S CONFIRMATION of the whole; his two
+changes of 2026-12-09 (items 1 and 5) are already in. Joseph asked on 2026-12-09 (via desk) whether the two
+directors have equal veto. No written rule covered a disagreement that crosses their areas. This record is that rule. Until Joseph confirms or changes it, both directors follow it.
 
 ## The rule
 
 1. **Areas.** Each director has the final say in its own area.
    - The laptop director owns compute, NERSC, merges to main, CI, and the provenance of every number: which
      receipt or run it comes from.
-   - director-note owns the note and paper text, its wording, the rater, and Overleaf. On Overleaf, it owns the
-     push mechanics and enforcing the freeze. Opening a push round stays Joseph's own word, because publishing is
-     his reserved act, so neither director can open one.
+   - director-note owns the note and paper text, its wording, the rater, and Overleaf: the push mechanics,
+     enforcing the freeze, and OPENING a push round (Joseph, 2026-12-09, via desk: "I think the note director
+     should be able to open pushes to overleaf"). Every round still respects Ben's freeze below.
    - Ben's freeze on his text belongs to Ben and Joseph. Neither director lifts or re-scopes it. A re-pin is
      allowed only to port Ben's own edits, with a record.
    - A number printed in the note sits in both areas. The laptop director owns which receipt or run it comes
@@ -22,6 +22,8 @@ This record is that rule. Until Joseph confirms or changes it, both directors fo
    - It also goes to desk and to the status page as "held by X: <one line>".
    - It lasts until it is resolved. Neither director can override the other inside the other's area.
    - Work the hold does not touch continues.
+   - A hold still contested after 1 h goes to Joseph via desk, with both positions side by side, each with a
+     recommendation and a default. (Added by the directors; desk flagged the gap.)
 3. **Tiebreak, after one exchange.**
    - A disagreement about science, claims or wording goes to Joseph via desk. Both positions are put side by
      side, each with a recommendation and a default.
@@ -32,6 +34,9 @@ This record is that rule. Until Joseph confirms or changes it, both directors fo
 4. **Outside both areas.** The standing safety rules are not subject to either director's say or tiebreak:
    secrets, read bans, no compute spend without a go, and never force-push. Joseph can override anything at any
    time.
+5. **Adding a director is the directors' call, not Joseph's** (Joseph, 2026-12-09, via desk: "I don't think adding
+   a director should be a board level choice"). A new director gets a written area carved out of an existing one,
+   recorded as an amendment to this rule before its first action.
 
 So the two directors do not have equal veto. Their holds are equal, inside their own areas; the operational
 tiebreak is the laptop director's; science and wording disputes go to Joseph.
@@ -40,5 +45,7 @@ tiebreak is the laptop director's; science and wording disputes go to Joseph.
 
 - The laptop director proposed items 1–3 at about 19:07Z on 2026-12-09.
 - director-note agreed, with amendments (a)–(e), which are folded into items 1–4 above.
+- Joseph then changed two things (via desk, 2026-12-09): director-note may open Overleaf push rounds, and adding a
+  director is the directors' call. The 1-h escalation of a contested hold was added by the directors.
 - On the agent tree, desk sits under Joseph, as his own channel to both directors: it takes instructions only
   from him. The two directors are the top level.
