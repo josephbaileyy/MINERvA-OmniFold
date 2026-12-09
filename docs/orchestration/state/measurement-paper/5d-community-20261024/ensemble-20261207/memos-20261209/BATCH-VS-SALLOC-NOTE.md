@@ -31,8 +31,12 @@ could help only with a **short step on the critical path that waits in the queue
 a pilot, a C-SAMECODE validation member, or a single C-REPEAT witness. It is worth building only if all three hold:
 
 1. the measured batch queue wait for that job shape is several times its run time:
-   `[PILOT: main wait = sacct Start − login end; repeat wait = Start − main End (upper bounds); rerun connect:
-   Start − Eligible, measured]`, against a run time of `[PILOT: step wall per member]`;
+   the pilot measured it: Start − Eligible was **192 s** for the main job (62899491) and **321 s** for the repeat
+   (62899492), one GPU node each, gpu_regular, TL 01:30:00, submitted 2026-12-08 16:58:57 NERSC local (sacct in
+   `pilot-run-20261208/rerun-20261209T100829Z/s.out` and `fetch-20261209T101112Z/s.out`, branch
+   `receipts/ensemble-pilot-rerun-20261209`). Both jobs FAILED at their first step, so the per-member run time
+   comes from the next pilot: `[PILOT: step wall per member, from the next pilot]`. One evening's wait of 3 to 5 minutes is
+   well below any run time an interactive route would save;
 2. the wait falls on the critical path. That means a gate that blocks a class's array, not a wait that overlaps
    other arrays;
 3. the build fits within the time it saves. It needs a guarded `salloc` spelling (the 09-08 record says the shim leaves `salloc` unwrapped), a launcher
