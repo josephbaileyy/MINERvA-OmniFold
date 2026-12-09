@@ -985,10 +985,31 @@ class TestReadA1R1(unittest.TestCase):
             self.assertEqual(rc, job.PREFLIGHT, w)
             self.assertIn("(or a path glob)", out, w)
         cfg = r.cfg([r.verify_step()])
-        for w in ("root://h//elsewhere/a.root?svcClass=a", "a?b", "*.txt"):
-            self.assertEqual(job.protected_hits(cfg, [w], str(r.ns / "deploy")), [], w)
+        self.assertEqual(job.protected_hits(cfg, ["root://h//elsewhere/a.root?svcClass=a"], str(r.ns / "deploy")), [])
+        for w in ("a?b", "*.txt", "*", "l*", "x[ab]"):                 # cov2d: bare globs refuse too
+            self.assertEqual(job.protected_hits(cfg, [w], str(r.ns / "deploy")), [w], w)
         self.assertEqual(job.protected_hits(cfg, ["root://h//elsewhere/*.root?x=1"], str(r.ns / "deploy")),
                          ["root://h//elsewhere/*.root?x=1"])
+
+    def test_b1_a_bare_glob_in_a_cwd_with_a_link_into_a_protected_dir_refuses(self):
+        """cov2d's re-check fixture: tool_cwd is a clean directory holding lnk -> the protected directory. The explicit
+        'lnk/<name>' is caught by its realpath; a bare glob cannot be resolved before the tool expands it, so it
+        refuses as a glob"""
+        for w in ("*", "l*", "ln?", "[l]nk"):
+            r = Rig()
+            cwd = r.ns / "deploy" / "clean"
+            cwd.mkdir()
+            os.symlink(os.path.dirname(r.prot), cwd / "lnk")
+            st = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": str(cwd), "argv": ["copy", w]}
+            rc, out = self.said(lambda: r.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, w)
+            self.assertIn("(or a path glob)", out, w)
+        r = Rig()
+        cwd = r.ns / "deploy" / "clean"
+        cwd.mkdir()
+        os.symlink(os.path.dirname(r.prot), cwd / "lnk")
+        w = "lnk/" + os.path.basename(r.prot)
+        self.assertEqual(job.protected_hits(r.cfg([r.verify_step()]), [w], str(cwd)), [w])
 
     def test_b1_a_clean_run_writes_the_end_record_in_the_manifest(self):
         """cov2d's re-check (i): the end snapshot is a record whose absence a reader refuses: written on every run whose
@@ -1086,6 +1107,154 @@ class TestReadA1R1(unittest.TestCase):
         rc, out = self.said(lambda: r.run(input_steps(r) + [st]))
         self.assertEqual(rc, job.PREFLIGHT)
         self.assertIn("needs a receipt", out)
+
+
+class TestSourceBracket(unittest.TestCase):
+    """MAJOR 1 (read b2-a1-r1): O_NOFOLLOW guards the leaf only; the bracket's two ends"""
+
+    said = staticmethod(said)
+
+    def linked(self, r, real):
+        lnk = r.root / ("lnk-" + real.name)
+        os.symlink(real, lnk)
+        return lnk
+
+    def test_m1_a_src_under_a_symlinked_ancestor_refuses_at_preflight(self):
+        r = Rig()
+        lnk = self.linked(r, r.root / "cfs")
+        st = dict(r.verify_step(), src=str(lnk / r.cfs.name))
+        rc, out = self.said(lambda: r.run([st], cfs_dir=str(lnk)))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("verify-E src", out)
+        self.assertIn("is not its realpath", out)
+        r = Rig()
+        lnk = self.linked(r, r.s8)
+        st = dict(r.consume_step("npz"), src=str(lnk / "lat_E.npz"))
+        rc, out = self.said(lambda: r.run([st], s8_dump_dir=str(lnk)))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("consume-npz-E src", out)
+        self.assertIn("is not its realpath", out)
+
+    def test_m1_an_ancestor_that_became_a_symlink_after_the_preflight_stops_at_the_open(self):
+        r = Rig()
+        lnk = self.linked(r, r.root / "cfs")
+        with self.assertRaises(job.Refused) as e:
+            job.open_source({"name": "v"}, str(lnk / r.cfs.name))
+        self.assertEqual(e.exception.code, job.STOP)
+        self.assertIn("is not its realpath at the open", str(e.exception))
+
+    def bracket(self, r, during=None):
+        src = str(r.cfs)
+        fi, before, st0 = job.open_source({"name": "v"}, src)
+        if during:
+            during(src)
+        log = [{}]
+        job.close_source({"name": "v"}, src, fi, st0, before, log)
+        return log
+
+    def test_m1_the_path_is_lstatted_while_the_fd_is_still_open(self):
+        r = Rig()
+        calls, orig_close, orig_row = [], job.os.close, job.lstat_row
+
+        def rec_close(fd):
+            calls.append("close")
+            return orig_close(fd)
+
+        def rec_row(pth):
+            calls.append("lstat")
+            return orig_row(pth)
+        src = str(r.cfs)
+        fi, before, st0 = job.open_source({"name": "v"}, src)
+        job.os.close, job.lstat_row = rec_close, rec_row
+        try:
+            job.close_source({"name": "v"}, src, fi, st0, before, [{}])
+        finally:
+            job.os.close, job.lstat_row = orig_close, orig_row
+        self.assertEqual(calls, ["lstat", "close"])
+
+    def test_m1_a_path_row_with_another_ctime_stops(self):
+        """a same-size rewrite with its mtime restored still moves ctime: the path's row must carry it"""
+        r = Rig()
+        orig = job.lstat_row
+        job.lstat_row = lambda pth: dict(orig(pth), ctime_ns=orig(pth)["ctime_ns"] + 1)
+        try:
+            src = str(r.cfs)
+            fi, before, st0 = job.os.open(src, os.O_RDONLY), orig(src), os.stat(src)
+            with self.assertRaises(job.Refused) as e:
+                job.close_source({"name": "v"}, src, fi, st0, before, [{}])
+        finally:
+            job.lstat_row = orig
+        self.assertIn("changed during the read", str(e.exception))
+        self.bracket(Rig())                                    # and an untouched source passes
+
+    def test_m1_a_hard_link_made_during_the_read_stops(self):
+        r = Rig()
+        with self.assertRaises(job.Refused) as e:
+            self.bracket(r, lambda src: os.link(src, str(r.root / "second-name")))
+        self.assertIn("changed during the read", str(e.exception))
+
+    def test_m1_a_path_row_or_fd_with_two_links_at_the_close_stops(self):
+        """nlink is checked at the close by itself (a real link also moves ctime, which would hide a missing check)"""
+        for side in ("path", "fd"):
+            r = Rig()
+            src = str(r.cfs)
+            fi, before, st0 = job.open_source({"name": "v"}, src)
+            orig_row, orig_fstat = job.lstat_row, job.os.fstat
+
+            class Two:
+                def __init__(self, st):
+                    self._st = st
+
+                def __getattr__(self, k):
+                    return 2 if k == "st_nlink" else getattr(self._st, k)
+            if side == "path":
+                job.lstat_row = lambda pth: dict(orig_row(pth), nlink=2)
+            else:
+                job.os.fstat = lambda fd: Two(orig_fstat(fd))
+            try:
+                with self.assertRaises(job.Refused) as e:
+                    job.close_source({"name": "v"}, src, fi, st0, before, [{}])
+            finally:
+                job.lstat_row, job.os.fstat = orig_row, orig_fstat
+            self.assertIn("changed during the read", str(e.exception), side)
+
+    def test_m1_a_write_between_the_closes_lstat_and_fstat_stops(self):
+        """the path row matches the open, then a write lands before the fd's fstat: only the fd's identity shows it"""
+        r = Rig()
+        src = str(r.cfs)
+        fi, before, st0 = job.open_source({"name": "v"}, src)
+        orig = job.os.fstat
+
+        class Later:
+            def __init__(self, st):
+                self._st = st
+
+            def __getattr__(self, k):
+                return getattr(self._st, k) + (1 if k == "st_ctime_ns" else 0)
+        job.os.fstat = lambda fd: Later(orig(fd))
+        try:
+            with self.assertRaises(job.Refused) as e:
+                job.close_source({"name": "v"}, src, fi, st0, before, [{}])
+        finally:
+            job.os.fstat = orig
+        self.assertIn("changed during the read", str(e.exception))
+
+    def test_m1_the_path_must_still_be_its_realpath_at_the_close(self):
+        r = Rig()
+        orig, n = job.resolves_to_itself, []
+
+        def flips(pth):
+            n.append(pth)
+            return len(n) <= 2                                 # true at the open (twice), false at the close
+        job.resolves_to_itself = flips
+        try:
+            with self.assertRaises(job.Refused) as e:
+                self.bracket(r)
+        finally:
+            job.resolves_to_itself = orig
+        self.assertEqual(len(n), 3)
+        self.assertIn("changed during the read", str(e.exception))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

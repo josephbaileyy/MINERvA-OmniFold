@@ -347,11 +347,13 @@ Per endpoint the job's steps are now verify, consume (npz), consume (bkg), cnull
    protected path (or a path under or above one) as src, dst, npz, bkg, tool, input, output or an absolute argv
    word, refuses at pre-flight.
 2. **stage-E and unstage-E: REMOVED; verify-E reads the omnifile in place.** The CFS file is named by its full
-   literal path, directly in the CFS directory, with the endpoint's basename; no listing, glob or walk. It is opened
-   O_RDONLY|O_NOFOLLOW, must be a regular file with one link, and its lstat and its open must agree on ino, dev,
-   size and mtime. It is hashed in one pass against `SHA256SUMS.active.src`. Its identity (ino, dev, size, mtime,
-   ctime) must be the same at the end, by fd and by path, else STOP. Its atime before and after is recorded, not
-   gated. A sha mismatch is a STOP and the file is never deleted: it is not ours.
+   literal path, directly in the CFS directory, with the endpoint's basename; no listing, glob or walk. The path
+   must be its own realpath, so no ancestor is a symlink and no component is `.`: checked at pre-flight, and again
+   just before and just after the open. It is opened O_RDONLY|O_NOFOLLOW, must be a regular file with one link,
+   and its lstat and its open must agree on ino, dev, size, mtime and ctime. It is hashed in one pass against
+   `SHA256SUMS.active.src`. At the end, while the fd is still open, the path's lstat and then the fd's fstat must
+   both show that identity and one link, and the path must still be its own realpath, else STOP; only then is the
+   fd closed. Its atime before and after is recorded, not gated. A sha mismatch is a STOP and the file is never deleted: it is not ours.
 3. **dump-E → consume-E (npz and bkg).** `PW/dump/dumps/lat_E.npz` and `lat_E_bkg.npz`, where
    `PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209`, each by its literal path (the config's `s8_dump_dir`
    must be absolute and literal, and unrelated to the namespace and to every protected path). Each is opened as in
@@ -462,8 +464,13 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
   receipt checks are the controls for those paths. The atime is a second line of evidence, not the fence.
 - **The scan's word rules (cov2d's re-check, 1a and 1b).** A protected path inside a word is a hit unless the next
   character continues a file name (`A-Za-z0-9._+~-`), so `Q?query`, `Q#member` and `Q)` refuse while `Q.bak` is
-  another file. A word containing `/` with a glob character (`*`, `[`, or a `?` that is not a URL query after
-  `://`) refuses whatever it would match, because a glob can name a protected path without containing it.
+  another file. Any word with a glob character (`*`, `[`, or a `?` that is not a URL query after `://`) refuses,
+  with or without a `/`, because a glob can name a protected path without containing it. A bare `*` expands to the
+  tool_cwd entries, and an entry can be a symlink into a protected directory that no realpath sees before the
+  expansion (cov2d's fixture).
+- **No step goes through a shell.** The driver runs each tool as `subprocess.run(argv, ...)`, with a list and
+  without a shell, so brace, `$VAR` and `~` expansion never apply to a step's words. A tool that started a shell on
+  its own words would need its own review.
 - **Residual, accepted by cov2d (Q3, no control):** an ancestor directory of a CFS omnifile redirected between the
   patch tool's two path snapshots and restored before the second. Both snapshots then show the verified file while
   ROOT reads another. A swap-and-restore of a directory restores its inode, so no path-snapshot check can see it. It

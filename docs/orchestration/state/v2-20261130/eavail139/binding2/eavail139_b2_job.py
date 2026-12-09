@@ -170,11 +170,11 @@ def embeds(w, prot):
 
 
 def globbed(w):
-    """cov2d's re-check (2026-12-09): a path-like word holding a glob character could match a protected path without
-    containing it (TChain::Add, glob, a shell), so binding 2 refuses every such word; a '?' is allowed only as a URL
-    query, after '://' and after the path, which embeds() has already checked"""
-    if "/" not in w:
-        return False
+    """cov2d's re-check (2026-12-09): a word holding a glob character could match a protected path without containing
+    it (TChain::Add, glob), so binding 2 refuses every such word, with or without a '/': a bare '*' expands to the
+    tool_cwd entries, and an entry can be a symlink into a protected directory, which no realpath sees before the
+    expansion. A '?' is allowed only as a URL query, after '://' and after the path, which embeds() has already
+    checked"""
     if "*" in w or "[" in w:
         return True
     if "?" in w:
@@ -269,6 +269,7 @@ def preflight(cfg, env, host):
             if not (isinstance(src, str) and os.path.isabs(src) and "//" not in src
                     and ".." not in src.split("/") and os.path.dirname(src) == cfg["cfs_dir"]):
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: src {src!r} is not a literal file directly in {cfg['cfs_dir']}")
+            canonical(src, f"{s['name']} src")       # MAJOR 1 (read b2-a1-r1): no symlinked or '.' ancestor
             want = f"runEventLoopOmniFold_5D_MEFHC_active_{cfg.get('endpoint')}.root"
             if os.path.basename(src) != want:
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: src must be the endpoint's {want}")
@@ -282,6 +283,7 @@ def preflight(cfg, env, host):
             if not (isinstance(src, str) and os.path.dirname(src) == s8 and os.path.basename(src) == names[s["role"]]
                     and "//" not in src and ".." not in src.split("/")):
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: src {src!r} is not {s8}/{names[s['role']]}")
+            canonical(src, f"{s['name']} src")       # MAJOR 1 (read b2-a1-r1): no symlinked or '.' ancestor
             if dst != os.path.join(out, names[s["role"]]) or s.get("outputs") != [dst]:
                 raise Refused(PREFLIGHT, f"P2 {s['name']}: dst {dst!r} must be {out}/{names[s['role']]}, its one output")
         verified = [v.get("src") for v in cfg["steps"][:i] if v.get("kind") == "verify"]   # B2: an EARLIER verify
@@ -575,31 +577,50 @@ def ident(st):
     return tuple(getattr(st, k) for k in IDENT)
 
 
+ROW_IDENT = ("ino", "dev", "size", "mtime_ns", "ctime_ns")
+
+
+def row_ident(row):
+    return tuple(row.get(k) for k in ROW_IDENT)
+
+
+def resolves_to_itself(src):
+    """MAJOR 1 (read b2-a1-r1): O_NOFOLLOW guards only the leaf; the realpath also rules out a symlinked ancestor at
+    the moment of the open and of the close (the pre-flight's canonical() checks it once, earlier)"""
+    return os.path.realpath(src) == src
+
+
 def open_source(s, src):
-    """A literal source: O_RDONLY|O_NOFOLLOW, a regular file with one link. Returns (fd, lstat row before, the fstat
-    at open); the lstat and the open must agree on ino, dev, size and mtime."""
+    """A literal source: O_RDONLY|O_NOFOLLOW, its own realpath, a regular file with one link. Returns (fd, lstat row
+    before, the fstat at open); the lstat and the open must agree on ino, dev, size, mtime and ctime."""
+    if not resolves_to_itself(src):
+        raise Refused(STOP, f"{s['name']}: {src} is not its realpath at the open (a symlinked ancestor)")
     before = lstat_row(src)
     fi = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)
     st = os.fstat(fi)
-    if not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1:
+    if not stat_mod.S_ISREG(st.st_mode) or st.st_nlink != 1 or before.get("nlink") != 1:
         os.close(fi)
         raise Refused(STOP, f"{s['name']}: {src} is not a regular file with one link")
-    if (before.get("ino"), before.get("dev"), before.get("size"), before.get("mtime_ns")) != \
-            (st.st_ino, st.st_dev, st.st_size, st.st_mtime_ns):
+    if row_ident(before) != ident(st) or not resolves_to_itself(src):
         os.close(fi)
         raise Refused(STOP, f"{s['name']}: {src} changed between its lstat and its open")
     return fi, before, st
 
 
 def close_source(s, src, fi, st0, before, log):
-    """The source's identity must be unchanged at the end of the read, by fd and by path; atime is recorded only."""
-    st1 = os.fstat(fi)
-    os.close(fi)
-    after = lstat_row(src)
+    """MAJOR 1 (read b2-a1-r1): the end of the bracket. With the fd still open, the path's lstat, then the fd's fstat:
+    both must show the open's identity (ino, dev, size, mtime, ctime) and one link, and the path must still be its own
+    realpath. Only then is the fd closed. atime is recorded only."""
+    try:
+        after = lstat_row(src)
+        st1 = os.fstat(fi)
+        real = resolves_to_itself(src)
+    finally:
+        os.close(fi)
     log[-1].update({"source": src, "source_lstat": {"before": before, "after": after},
                     "source_atime_moved": after.get("atime_ns") != before.get("atime_ns")})
-    if ident(st1) != ident(st0) or (after.get("ino"), after.get("dev"), after.get("size"), after.get("mtime_ns")) != \
-            (st0.st_ino, st0.st_dev, st0.st_size, st0.st_mtime_ns):
+    if ident(st1) != ident(st0) or row_ident(after) != ident(st0) or st1.st_nlink != 1 or after.get("nlink") != 1 \
+            or not real:
         raise Refused(STOP, f"{s['name']}: {src} changed during the read")
 
 
