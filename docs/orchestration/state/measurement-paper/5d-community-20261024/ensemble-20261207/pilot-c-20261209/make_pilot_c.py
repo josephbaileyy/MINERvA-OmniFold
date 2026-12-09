@@ -192,6 +192,19 @@ def fetch_src():
     ], "pilot_fetch.sh")
 
 
+#: The director (2026-12-09): AC, or battery at 25% or more; caffeinate -is still runs the step (-i holds off idle
+#: sleep on battery too; -s applies on AC). An unreadable source or percentage refuses.
+POWER_GATE = r"""case "$batt" in
+  "Now drawing from 'AC Power'"*) power=AC ;;
+  "Now drawing from 'Battery Power'"*)
+    pct=$(printf '%s\n' "$batt" | /usr/bin/sed -n 's/.*[[:space:]]\([0-9]\{1,3\}\)%;.*/\1/p' | /usr/bin/head -n 1)
+    { [[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; } || { echo "REFUSED: on battery at [$pct]%, not 25-100%"; exit 3; }
+    power="battery $pct%" ;;
+  *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
+esac
+"""
+
+
 PIN_CHECK = r'''if [ "$MODE" != fetch ]; then
   # REPORT-12: every bound row of the login snapshot must be M's blob, in this checkout, BEFORE any connect
   ty=$("$GIT" -C "$ROOT" cat-file -t "$M" 2>/dev/null) || { echo "REFUSED: pins: $M is not an object in $ROOT (fetch it first)"; exit 7; }
@@ -236,7 +249,7 @@ def launcher_src(login_sha, fetch_sha):
          "# sends fetch_c.sh as `bash -s fetch submit|smoke` (read-only: records, logs, sacct, a manifest; no npz). Before a\n"
          "# submit or smoke connects, M must be a commit and every bound row of the login snapshot must be M's blob in this\n"
          "# checkout (exit 7); a submit needs the committed smoke-pass.txt naming the same M (exit 8). Both cert gates pass\n"
-         "# only a whole number of at most 9 digits that is enough (exit 4).", 1),
+         "# only a whole number of at most 9 digits that is enough (exit 4). Power: AC, or battery at 25% or more (exit 3).", 1),
         ("\nOUTROOT=/Users/josephbailey/ibu-chi-data/ensemble-pilot\n", f"\nOUTROOT={OUTROOT}\nGIT=/usr/bin/git\n", 1),
         ("\nSL=$HERE/pilot_login.sh\nSF=$HERE/pilot_fetch.sh\n", "\nSL=$HERE/login_c.sh\nSF=$HERE/fetch_c.sh\n", 1),
         ('  submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> [--check-only]"; exit 2; }',
@@ -251,6 +264,9 @@ def launcher_src(login_sha, fetch_sha):
          '          RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $KIND" ;;', 1),
         ('*) echo "REFUSED: usage: <sha> <token> submit <M> | fetch [--check-only]"; exit 2 ;;',
          '*) echo "REFUSED: usage: <sha> <token> submit|smoke <M> | fetch submit|smoke [--check-only]"; exit 2 ;;', 1),
+        ("""case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac\n""",
+         POWER_GATE, 1),
+        ('token $TOKEN, AC, cert ${left}s"', 'token $TOKEN, $power, cert ${left}s"', 1),
         ('[ "$left" -ge $(( WALL + 900 )) ] || {',
          '[[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || {', 1),
         ('  if [ "$lft" -lt $(( wall + 300 )) ]; then',

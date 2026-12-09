@@ -474,6 +474,25 @@ case "${{@: -1}}" in */blob) exit 1 ;; esac; exit $rc''')
         self.assertIn("REFUSED: pins: cannot hash", r.stdout)
         self.assertFalse((self.d / "ssh.log").exists())
 
+    def test_power_ac_or_battery_at_25_percent(self):
+        # the director (2026-12-09): AC, or battery >= 25%; an unreadable source or percentage refuses
+        def pmset(text):
+            fake_bin(self.d, "pmset", "cat <<'BATT'\n" + text + "\nBATT")
+        batt = "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=8781923)\t{}; discharging; 3:10 remaining present: true"
+        for text, rc, said in ((batt.format("87%"), 0, "battery 87%"), (batt.format("25%"), 0, "battery 25%"),
+                               ("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t100%; charged; 0:00 remaining present: true", 0, ", AC,"),
+                               (batt.format("24%"), 3, "REFUSED: on battery at [24]%"),
+                               (batt.format("5%"), 3, "REFUSED: on battery"),
+                               (batt.format("x%"), 3, "REFUSED: on battery at []%"),
+                               ("Now drawing from 'Battery Power'", 3, "REFUSED: on battery"),
+                               ("Now drawing from 'UPS Power'", 3, "power source is unreadable"),
+                               ("", 3, "power source is unreadable")):
+            pmset(text)
+            r = self.go("smoke", self.M, "--check-only")
+            self.assertEqual(r.returncode, rc, (text, r.stdout))
+            self.assertIn(said, r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
     def certleft_stub(self, values):
         # certleft prints the values in turn, one per call: the gate's call, then step()'s
         src = re.sub(r"certleft\(\) \{\n.*?\n\}\n", lambda m: (

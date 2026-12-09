@@ -7,7 +7,7 @@
 # sends fetch_c.sh as `bash -s fetch submit|smoke` (read-only: records, logs, sacct, a manifest; no npz). Before a
 # submit or smoke connects, M must be a commit and every bound row of the login snapshot must be M's blob in this
 # checkout (exit 7); a submit needs the committed smoke-pass.txt naming the same M (exit 8). Both cert gates pass
-# only a whole number of at most 9 digits that is enough (exit 4). Each script goes on stdin as
+# only a whole number of at most 9 digits that is enough (exit 4). Power: AC, or battery at 25% or more (exit 3). Each script goes on stdin as
 # the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config file
 # (-F /dev/null), as connect_ensemble_stage.sh (whose gates, snapshot and step this file carries unchanged). Runs only
 # on the director's GO for THIS file's sha and that mode (and, for submit, M), inside cov2d's held window.
@@ -91,7 +91,14 @@ snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes
 snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3
 [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
 batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
-case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+case "$batt" in
+  "Now drawing from 'AC Power'"*) power=AC ;;
+  "Now drawing from 'Battery Power'"*)
+    pct=$(printf '%s\n' "$batt" | /usr/bin/sed -n 's/.*[[:space:]]\([0-9]\{1,3\}\)%;.*/\1/p' | /usr/bin/head -n 1)
+    { [[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; } || { echo "REFUSED: on battery at [$pct]%, not 25-100%"; exit 3; }
+    power="battery $pct%" ;;
+  *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
+esac
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
@@ -147,7 +154,7 @@ if [ "$MODE" = submit ]; then
   [ "$first" = "smoke PASS M=$M" ] || { echo "REFUSED: smoke-pass.txt says [$first], not [smoke PASS M=$M]"; exit 8; }
   echo "smoke: passed at this M (smoke-pass.txt)"
 fi
-echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
+echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, $power, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }

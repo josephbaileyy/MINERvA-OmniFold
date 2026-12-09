@@ -67,6 +67,10 @@ from the repeat), and the smoke runs that script unchanged.
      written and committed after the smoke's fetch is read, on the director's ruling. It is not bound in the login,
      so committing it changes no pin and no launcher sha.
 5. **Shas to the director before any GO.**
+6. **Power** (the director, 2026-12-09: a connect must not be refused only because Joseph is between outlets). The
+   launcher takes AC, or battery at 25% or more, read from `pmset -g batt`. An unreadable source or percentage refuses
+   (exit 3). `caffeinate -is` still wraps the ssh: `-i` holds off idle sleep on battery too, and `-s` applies on AC.
+   A closed lid can still sleep the laptop. Test `test_power_ac_or_battery_at_25_percent`; mutants MS and MT.
 
 ## Gates before a submit
 
@@ -102,7 +106,7 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
 ## Evidence
 
 - `test_pilot_c.py`: all tests OK at the fix (`read-1/DISPOSITIONS.txt` names the head).
-- `mutants-pilot-c.txt`: MA–MR on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
+- `mutants-pilot-c.txt`: MA–MT on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
   the HEAD-pin test fails. MH is the pilot's own `step()` gate, and ML–MR restore each defect read 1 found.
 - `red-at-291c100c.txt`: the fix's tests run against the read's head: the new STOP tests fail there.
 - The red at the old tables for item 1 is `test_the_pilots_committed_tables_are_refused`; the old logins' 7 stale

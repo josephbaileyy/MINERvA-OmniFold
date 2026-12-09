@@ -1,5 +1,5 @@
 """Mutants of the combined re-pilot's NEW logic (the director, 2026-12-09: the --input-root refusal, the inner-pin
-check, the cert gates, and the mode parameters), run on a MIRROR worktree, never the live tree.
+check, the cert gates, the mode parameters, read 1's four BLOCKING fixes and the power rule), run on a MIRROR worktree, never the live tree.
 
 Each mutant edits one file of the mirror by an exact substitution (its count asserted), regenerates the package there
 (make_pilot_c.py, so a mutant is not killed only by generator drift), runs test_pilot_c.py, and resets the mirror to its
@@ -62,6 +62,11 @@ MUTANTS = [
      """    "$GIT" -C "$ROOT" cat-file blob "$M:$rel" >| "$SNAPDIR/blob" || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }
     b=$(shasum -a 256 "$SNAPDIR/blob") || { echo "REFUSED: pins: cannot hash $rel at M"; exit 7; }""",
      """    b=$("$GIT" -C "$ROOT" cat-file blob "$M:$rel" | shasum -a 256; exit "${PIPESTATUS[0]}") || { echo "REFUSED: pins: $rel is not a file at M"; exit 7; }"""),
+    # the director's power rule (2026-12-09): AC, or battery >= 25%
+    ("MS the battery's percentage not checked", GEN,
+     """[[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; }""", """true; }"""),
+    ("MT AC only, as the pilot's gate", GEN,
+     """  "Now drawing from 'Battery Power'"*)\n""", """  "Now drawing from 'Battery Power' NEVER"*)\n"""),
 ]
 
 
