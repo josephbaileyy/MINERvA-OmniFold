@@ -6,6 +6,7 @@ test_cov2d_protected_stream_hpss.py.
     python3 -B test_ensemble_hpss.py
 """
 import hashlib
+import io
 import json
 import os
 import shutil
@@ -45,7 +46,7 @@ case $c in
          "$STUB_PY" -c 'import sys; b=bytearray(open(sys.argv[1],"rb").read()); b[700]^=1; sys.stdout.buffer.write(bytes(b))' "$FAKE_HPSS$src"
        else cat "$FAKE_HPSS$src" || exit 71; fi;;
   rm) rm -f "$FAKE_HPSS$1";;
-  hashcreate) [ -f "$FAKE_HPSS$1" ] && echo "abc (md5) $1";;
+  hashcreate) [ -n "$STUB_HC_FAIL" ] && exit 1; [ -f "$FAKE_HPSS$1" ] && echo "abc (md5) $1";;
   hashverify) [ -n "$STUB_HV_FAIL" ] && exit 1; [ -f "$FAKE_HPSS$1" ] && echo "$1: (md5) OK";;
   mv) mv "$FAKE_HPSS$1" "$FAKE_HPSS$2";;
   *) exit 65;;
@@ -405,6 +406,78 @@ class Stream(Harness):
             eh.stream(a, sink)
         sink.close()
         self.assertFalse((o / "stream.sha256").exists())
+
+
+class Read1Hpss(Harness):
+    """Read 1 (codex-school, abe194e3): F4, F5 and the split of H9 and S8."""
+
+    def test_f4_a_dest_that_is_a_symlink_refuses_before_its_sums_are_read(self):
+        link = self.d / "dest-link"
+        link.symlink_to(self.dest)
+        rc, out = self.run_it(DEST=str(link))
+        self.assert_stopped(rc, out, "is not a directory that is its own realpath")
+
+    def test_f4_a_record_naming_another_dest_refuses(self):
+        rec = self.dest / "COPY-RECORD.json"
+        os.chmod(rec, 0o600)
+        doc = json.loads(rec.read_text())
+        doc["dest"] = "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/other"
+        rec.write_text(json.dumps(doc))
+        rc, out = self.run_it()
+        self.assert_stopped(rc, out, "is not this copy's record")
+
+    def test_f5_an_hpss_dir_with_a_dot_dotdot_or_tape_component_refuses(self):
+        for h in ("/home/j/../x", "/home/j/./x", "/home/j/.tape/x", "/home/j/.."):
+            with self.subTest(h=h):
+                rc, out = self.run_it(HPSS_DIR=h)
+                self.assertEqual(rc, 9, out)
+                self.assertIn("has a '.', '..' or .tape component", out)
+                self.assertFalse(self.lane.exists())
+
+    def test_s8_a_failed_hashcreate_alone_is_not_renamed(self):
+        rc, out = self.run_it(env={"STUB_HC_FAIL": "1"})
+        self.assert_not_renamed(rc, out, "hashcreate rc=1")
+        self.assertIn("hashverify rc=0", out)
+
+
+class Read1Verify(Harness):
+    """H9 split: the member manifest and the whole-stream digest are each enforced alone."""
+
+    def streamed(self):
+        import ensemble_hpss as eh
+        o = self.d / "o"
+        o.mkdir()
+        v = self.values()
+        argv = ["--dest", v["DEST"], "--list", v["LIST"], "--expect-list-sha256", v["LIST_SHA"],
+                "--expect-sums-sha256", v["SUMS_SHA"], "--out", str(o)]
+        with mock.patch("sys.stdout", new_callable=tec._Buf):
+            self.assertEqual(eh.main(["check"] + argv), 0)
+        sink = io.BytesIO()
+        eh.stream(eh.parse(["stream"] + argv), sink)
+        return eh, eh.parse(["verify"] + argv), sink.getvalue(), o
+
+    def test_h9a_a_stream_differing_only_in_its_padding_is_refused(self):
+        eh, a, raw, o = self.streamed()
+        b = bytearray(raw)
+        self.assertEqual(b[-1], 0)
+        b[-1] = 1                                   # the record padding after the end blocks: no member changes
+        with mock.patch("sys.stdout", new_callable=tec._Buf) as so:
+            with self.assertRaisesRegex(eh.Fail, "the read-back is not the stream"):
+                eh.verify(a, io.BytesIO(bytes(b)))
+        self.assertIn("%d equal to the manifest" % len(self.members()), so.text)
+        self.assertIn("DIFFERS", so.text)
+        with mock.patch("sys.stdout", new_callable=tec._Buf):
+            eh.verify(a, io.BytesIO(raw))           # the stream as written passes
+
+    def test_h9b_a_manifest_not_matching_an_intact_stream_is_refused(self):
+        eh, a, raw, o = self.streamed()
+        man = (o / "manifest.tsv").read_text().split("\n")
+        man[1] = "0" * 64 + man[1][64:]
+        (o / "manifest.tsv").write_text("\n".join(man))
+        with mock.patch("sys.stdout", new_callable=tec._Buf) as so:
+            with self.assertRaisesRegex(eh.Fail, "the read-back is not the stream"):
+                eh.verify(a, io.BytesIO(raw))
+        self.assertIn("EQUAL", so.text)
 
 
 if __name__ == "__main__":

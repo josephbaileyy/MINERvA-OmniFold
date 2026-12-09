@@ -36,6 +36,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import stat
 import sys
 from pathlib import Path
@@ -53,17 +54,29 @@ class Refused(Exception):
     pass
 
 
-def pinned(path, digest, what):
-    raw = Path(path).read_bytes()
+def pinned(stage, rel, digest, what):
+    """STAGE/rel at its digest: every directory from the root to it lstat'd (no symlink), the file opened O_NOFOLLOW."""
+    ec.lstat_dirs(stage, rel.split("/")[:-1], what)
+    raw = ec.read_regular(stage + "/" + rel, what)
     got = hashlib.sha256(raw).hexdigest()
+    path = stage + "/" + rel
     if got != digest:
         raise Refused("%s %s is %s, not %s" % (what, path, got, digest))
     return raw
 
 
+def plain(path, what):
+    """``path`` as written: absolute and already normalized (a '..' or '.' spelling refuses rather than being folded,
+    so the path fenced is the path opened)."""
+    p = str(path)
+    if not p.startswith("/") or os.path.normpath(p) != p:
+        raise Refused("%s %r is not an absolute, normalized path" % (what, p))
+    return p
+
+
 def under(stage, path, what):
-    """``path``'s position relative to STAGE, both absolute and normalized, path strictly under stage."""
-    p = os.path.normpath(os.path.abspath(str(path)))
+    """``path``'s position relative to STAGE, both absolute and normalized as written, path strictly under stage."""
+    p = plain(path, what)
     if not p.startswith(stage + "/"):
         raise Refused("%s %s is not under --stage %s" % (what, p, stage))
     return p[len(stage) + 1:]
@@ -113,13 +126,14 @@ def evidence(root, kind, done_rel, done_sha):
     return out
 
 
-def census(root_path):
+def census(root_path, protected):
     """Every regular file under root (relative paths), walked by lstat; anything not a directory or regular file
-    refuses."""
+    refuses. Each directory is fenced (no .tape component, no protected relation) before it is listed."""
     files = []
 
     def walk(rel):
         here = os.path.join(root_path, rel) if rel else root_path
+        ec.fence(here, protected, "the census directory " + (rel or "."))
         for name in sorted(os.listdir(here)):
             r = rel + "/" + name if rel else name
             s = os.lstat(os.path.join(root_path, r))
@@ -133,14 +147,30 @@ def census(root_path):
     return dict(files)
 
 
+def slug(klass):
+    """The launch chain's spelling of a class: lowercase, every run of other characters one '-'."""
+    return re.sub(r"[^a-z0-9]+", "-", klass.lower()).strip("-")
+
+
+def resolve_class(name):
+    """The declaration's class for ``name``: the exact name, or its slug (which must name exactly one class)."""
+    if name in v.KIND:
+        return name
+    hits = [k for k in v.KIND if slug(k) == name]
+    if len(hits) != 1:
+        raise Refused("class %r is not one of the declaration's (nor exactly one class's slug)" % name)
+    return hits[0]
+
+
 def build(a, protected=None):
     protected = ec.protected_paths() if protected is None else protected
+    a.klass = resolve_class(a.klass)
     if a.klass not in v.KIND:
         raise Refused("class %r is not one of the declaration's" % a.klass)
     kind = v.KIND[a.klass]
     if (a.repeats is None) != (a.expect_repeats_sha256 is None):
         raise Refused("--repeats and --expect-repeats-sha256 go together")
-    stage = os.path.normpath(os.path.abspath(a.stage))
+    stage = plain(a.stage, "--stage")
     root_rel = under(stage, a.root, "--root")
     ec.fence(stage, protected, "--stage")
     ec.fence(stage + "/" + root_rel, protected, "--root")
@@ -151,7 +181,7 @@ def build(a, protected=None):
     for what, path, digest in receipts:
         rel = under(stage, path, "the " + what)
         ec.fence(stage + "/" + rel, protected, "the " + what)
-        raws[what] = pinned(path, digest, "the " + what)
+        raws[what] = pinned(stage, rel, digest, "the " + what)
         rec_rows.append(("receipt", rel, len(raws[what]), digest))
     rows = v.manifest_rows(raws["manifest"], kind)
     reps = v.repeats_rows(raws["repeats"], kind, rows) if a.repeats is not None else []
@@ -169,7 +199,7 @@ def build(a, protected=None):
                     raise Refused("%s is listed at two digests" % rel)
     finally:
         root.close()
-    files = census(stage + "/" + root_rel)
+    files = census(stage + "/" + root_rel, protected)
     rejected = sorted({att for r in rows.values() for att in r["rejected"]})
     out = []
     for rel, size in sorted(files.items()):
@@ -214,6 +244,8 @@ ERRORS = (Refused, ec.Stop, v.Refused, v.Incomplete, OSError, ValueError, KeyErr
 def main(argv=None, protected=None):
     a = parse(argv)
     try:
+        protected = ec.protected_paths() if protected is None else protected
+        ec.fence(plain(a.out, "--out"), protected, "--out")
         if os.path.lexists(a.out):
             raise Refused("%s exists" % a.out)
         text = build(a, protected)

@@ -44,13 +44,23 @@ esac
 [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
 [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the list sha256 is not 64 hex"; exit 2; }
 [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the sums sha256 is not 64 hex"; exit 2; }
+# no symlink on the way down from $CR (an lstat of each name, top-down, so nothing is followed): every pscratch read
+# below is of a regular file in real directories, never a link that could reach CFS from this login node
+pdir() { [ -d "$1" ] && [ ! -L "$1" ] || { echo "STOP $1 is not a directory (a symlink refuses)"; exit 2; }; }
+pfile() { [ -f "$1" ] && [ ! -L "$1" ] || { echo "STOP $1 is not a regular file (a symlink refuses)"; exit 2; }; }
+for d in "$CR" "$CR/$C"; do
+  [ -L "$d" ] && { echo "STOP $d is a symlink"; exit 2; }
+  [ ! -e "$d" ] || pdir "$d"
+done
 { [ -e "$PW" ] || [ -L "$PW" ]; } && { echo "STOP $PW exists"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M class=$C mode=$MODE"
 if [ "$MODE" != list ]; then
+  pdir "$CR/$C/list"; pfile "$CR/$C/list/list.tsv"
   s=$(sha256sum < "$CR/$C/list/list.tsv") || { echo "STOP cannot hash the list phase's list.tsv"; exit 2; }
   [ "${s%% *}" = "$LSHA" ] || { echo "STOP the list phase's list.tsv is ${s%% *}, not the GO's $LSHA"; exit 2; }
 fi
 if [ "$MODE" = hpss ]; then
+  pdir "$CR/$C/copy"; pfile "$CR/$C/copy/COPY.SHA256SUMS"; pfile "$CR/$C/copy/copy.out"
   s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || { echo "STOP cannot hash the copy phase's COPY.SHA256SUMS"; exit 2; }
   [ "${s%% *}" = "$SSHA" ] || { echo "STOP the copy phase's COPY.SHA256SUMS is ${s%% *}, not the GO's $SSHA"; exit 2; }
   last=$(tail -n 1 "$CR/$C/copy/copy.out") || { echo "STOP cannot read the copy phase's copy.out"; exit 2; }
@@ -81,17 +91,17 @@ echo "wrapper porcelain=[$st] head=$h"
 cat > "$PW/bound.sha256" <<'SUMS'
 f30f857ff7ffe2cd768966208b61e581c8124993c82c2a7630523123e5b422ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 ba3a6bd00991f48715c42017ad3d7a705b7cf5b335079620268a7670f3965acb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
-dd9d9ae928981702749e51123c07def5b3fa47b20985bea4231c2ce2294d881f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
-f437c4ba4d30000d447fa8ee70feb844c863194502de818c7056fe3523bf61a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
-da9fab2eb780f01db15f510c93609478b381440768620593427b6938a372906f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
-e0fcd33ab121667a5ac831e2161b0ef4e4d5ba43c3a2103a57d31dcb2d946328  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
-595b0f13efd958bbf2083ce51ec3998ceaf832aec120648fb92dee660190a3c6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
-b4c667fb5b6da773dfa7357592f3d756aae3b5ef21fc3d20454211e17dfb7a37  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
+b3310eaf1d65b6708ca8f39a118bbce658bf5d901b6261c691a8477c1dc07559  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
+2bec2116bf700cfa6839a841ee63add588b39da79a851cde7fb3d58d2ebd3f11  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+55559d1cbab45c185cf14aa8f6ff53898d18e67fb468679c1d97a23b9373dffe  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+4fc32185c4235cecdb0bf4ffcf969fb781c3e284750836bd77bdfa42e27f8fc5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
+f7c4189f95f57d2cc952c4d66d8fabb2b567c99362083848d5a077d918e51e72  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
+d5769636d57dcb71e761f4d23a6d2f64c5f1a1c854c845022a087e97625d4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
 cc3585b494ec88ec8890c4fca22b1fb805cc352cc66b9f012cf451d4ee53cf89  nd-unfolding/ensemble/ensemble_common.py
 SUMS
 [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
-spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C") || stop "the class row (copy_spec.py)"
+spec=$("$PYL" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "$P") || stop "the class row (copy_spec.py)"
 echo "$spec"
 tl=$(printf '%s\n' "$spec" | awk -F= -v k="S_tl_$MODE" '$1 == k {print $2}')
 [[ $tl =~ ^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$ ]] || stop "no time limit for $MODE in the class row"

@@ -1,7 +1,7 @@
 """One class's row of copy-specs.json (`ensemble-copy-specs/1`), printed as shell assignments for copy_login.sh and
 sbatch_ensemble_copy.sh. Stdlib only:
 
-    python3 -I -B -S copy_spec.py copy-specs.json CLASS
+    python3 -I -B -S copy_spec.py copy-specs.json CLASS STAGE_ROOT
 
 A row names the class's pscratch stage and the class verifier's pinned inputs (for ensemble_copy_list.py), the CFS
 copy's directory name and byte cap (for ensemble_copy.py), the HPSS directory and archive name (for ensemble_hpss.sh)
@@ -10,6 +10,10 @@ absolute paths of [A-Za-z0-9._/+-] with no empty, `.`, `..` or `.tape` component
 [A-Za-z0-9._-] (no character grep -E reads as an operator, but the dot, which ensemble_hpss.sh escapes); times HH:MM:SS. A row that is missing, has an unknown or missing key, or holds a bad value refuses
 (exit 2). The repeats table and its sha256 are both given or both null. Every path value (the stage, the receipts, the
 HPSS directory) is fenced against cov2d's 36 (ensemble_copy.fence), so a row can never name a protected path.
+
+It runs on the LOGIN node too, so it makes no filesystem call on a row's values: the fence is lexical only
+(resolve=False; the job's tools re-fence by realpath), and the stage must lie under STAGE_ROOT (the login's pscratch
+root, /pscratch/sd/j/josephrb), checked before the fence, so a CFS-rooted value is refused without being touched.
 """
 import json
 import os
@@ -24,6 +28,7 @@ PATH = re.compile(r"^(/[A-Za-z0-9._+-]+)+$")
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 CLASS = re.compile(r"^[a-z][a-z0-9_-]{0,40}$")
 HEX = re.compile(r"^[0-9a-f]{64}$")
+STAGE_ROOT = "/pscratch/sd/j/josephrb"
 TL = re.compile(r"^[0-9]{2}:[0-5][0-9]:[0-5][0-9]$")
 MODES = ("list", "copy", "hpss")
 KEYS = {"stage": PATH, "root": PATH, "manifest": PATH, "manifest_sha256": HEX, "report": PATH, "report_sha256": HEX,
@@ -42,16 +47,17 @@ def clean_path(v, k):
 
 
 def fenced(out, protected):
-    """Every path value against cov2d's 36 (ensemble_copy.fence: EQUAL, UNDER or ABOVE, as written and by realpath)."""
+    """Every path value against cov2d's 36 (ensemble_copy.fence: EQUAL, UNDER or ABOVE), LEXICALLY: no realpath, no
+    stat, since this runs on the login node."""
     for k in sorted(out):
         if KEYS.get(k) is PATH and out[k]:
             try:
-                ec.fence(out[k], protected, k)
+                ec.fence(out[k], protected, k, resolve=False)
             except ec.Stop as exc:
                 raise Refuse(exc.msg)
 
 
-def row(doc, klass, protected=None):
+def row(doc, klass, protected=None, stage_root=STAGE_ROOT):
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or set(doc) != {"schema", "classes"} or \
             not isinstance(doc["classes"], dict):
         raise Refuse("the specs file is not %s" % SCHEMA)
@@ -86,6 +92,9 @@ def row(doc, klass, protected=None):
         if not isinstance(tl[m], str) or not TL.match(tl[m]) or tl[m] == "00:00:00":
             raise Refuse("tl.%s %r is not HH:MM:SS" % (m, tl[m]))
         out["tl_" + m] = tl[m]
+    clean_path(stage_root, "the stage root")
+    if not out["stage"].startswith(stage_root + "/"):
+        raise Refuse("stage %s is not under the pscratch root %s" % (out["stage"], stage_root))
     for k in ("root", "manifest", "report") + (("repeats",) if out["repeats"] else ()):
         if not (out[k] + "/").startswith(out["stage"] + "/"):
             raise Refuse("%s %s is not under the stage %s" % (k, out[k], out["stage"]))
@@ -95,13 +104,13 @@ def row(doc, klass, protected=None):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 2:
-        sys.stderr.write("usage: copy_spec.py SPECS CLASS\n")
+    if len(argv) != 3:
+        sys.stderr.write("usage: copy_spec.py SPECS CLASS STAGE_ROOT\n")
         return 2
     try:
         with open(argv[0], "rb") as fh:
             doc = json.loads(fh.read().decode("utf-8"))
-        out = row(doc, argv[1])
+        out = row(doc, argv[1], stage_root=argv[2])
     except ec.Stop as exc:
         sys.stderr.write("COPY-SPEC REFUSED: %s\n" % exc.msg)
         return 2

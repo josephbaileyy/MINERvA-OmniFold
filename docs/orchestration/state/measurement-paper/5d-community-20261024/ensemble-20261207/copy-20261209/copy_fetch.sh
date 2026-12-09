@@ -15,11 +15,14 @@ C=$2; MODE=$3
 [[ $C =~ ^[a-z][a-z0-9_-]{0,40}$ ]] || { echo "STOP the class is not a class name"; exit 2; }
 case "$MODE" in list|copy|hpss) ;; *) echo "STOP mode must be list, copy or hpss"; exit 2 ;; esac
 PW=$CR/$C/$MODE
-[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
+for d in "$CR" "$CR/$C" "$PW"; do            # top-down: no symlinked directory on the way to PW
+  [ -d "$d" ] && [ ! -L "$d" ] || { echo "STOP no $PW ($d is not a directory, or is a symlink)"; exit 2; }
+done
 echo "host=$(hostname) start=$(date -u +%FT%TZ) class=$C mode=$MODE"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
-id=$(cat "$PW/$MODE.jobid" 2>/dev/null)
+id=
+[ -f "$PW/$MODE.jobid" ] && [ ! -L "$PW/$MODE.jobid" ] && id=$(cat "$PW/$MODE.jobid" 2>/dev/null)
 if [[ $id =~ ^[0-9]+$ ]]; then
   echo "== sacct $id"
   sacct -j "$id" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
@@ -36,10 +39,13 @@ for f in "$PW"/logs/* "$PW"/list.tsv "$PW"/list.out "$PW"/list.err "$PW"/copy.ou
   [ -f "$f" ] && [ ! -L "$f" ] && show "$f"
 done
 echo "== MANIFEST (every file under PW except the deploy)"
-list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
+# a .tape directory is reported and pruned, never descended into
+list=$(find "$PW" -path "$PW/deploy" -prune -o -name .tape -printf 'TAPE\t%P\n' -prune -o -type f -printf '%P\t%s\n') \
+  || fail "find rc $?"
 sorted=$(printf '%s\n' "$list" | sort) || { fail "sort rc $?"; sorted=; }
 while IFS=$'\t' read -r rel size; do
   [ -n "$rel" ] || continue
+  [ "$rel" = TAPE ] && { fail ".tape directory $size: not walked"; continue; }
   d=$(sha256sum "$PW/$rel") || d=FAILED; d=${d%% *}
   [[ $d =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $rel"; continue; }
   printf '%s\t%s\t%s\n' "$d" "$size" "$rel"

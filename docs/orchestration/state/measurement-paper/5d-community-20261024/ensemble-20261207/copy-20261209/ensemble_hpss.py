@@ -61,6 +61,10 @@ def members(a, protected):
     """The archive's members [(name, path, size, sha256)], from the pinned list and the copy's own sums."""
     dest = a.dest
     ec.fence(dest, protected, "--dest")
+    ec.fence(a.list, protected, "--list")
+    s = os.lstat(dest)
+    if not stat.S_ISDIR(s.st_mode) or os.path.realpath(dest) != dest:
+        raise Fail("--dest %s is not a directory that is its own realpath (a symlink refuses)" % dest)
     base = os.path.basename(dest)
     rows = ec.parse_list(read_pinned(a.list, a.expect_list_sha256, "the list"))
     sums_raw = read_pinned(dest + "/" + SUMS, a.expect_sums_sha256, SUMS)
@@ -78,8 +82,9 @@ def members(a, protected):
     record_raw = open_regular(dest + "/" + RECORD)
     record = json.loads(record_raw.decode("utf-8"))
     if not isinstance(record, dict) or record.get("schema") != ec.RECORD_SCHEMA or \
-            record.get("list_sha256") != a.expect_list_sha256 or record.get("sums_sha256") != a.expect_sums_sha256:
-        raise Fail("%s is not this copy's record (schema, list_sha256, sums_sha256)" % RECORD)
+            record.get("list_sha256") != a.expect_list_sha256 or record.get("sums_sha256") != a.expect_sums_sha256 \
+            or record.get("dest") != dest or record.get("files") != len(rows):
+        raise Fail("%s is not this copy's record (schema, list_sha256, sums_sha256, dest, files)" % RECORD)
     out = [(base + "/" + rel, dest + "/" + rel, size, sums[rel]) for kind, rel, size, digest in rows]
     out.append((base + "/" + SUMS, dest + "/" + SUMS, len(sums_raw), a.expect_sums_sha256))
     out.append((base + "/" + RECORD, dest + "/" + RECORD, len(record_raw), hashlib.sha256(record_raw).hexdigest()))

@@ -22,6 +22,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
@@ -78,12 +79,17 @@ for p in a:
         sys.stderr.write(str(e) + "\\n"); sys.exit(1)
 '''
 GNU_FIND = '''import os, sys
-a = sys.argv[1:]          # exactly: ROOT -path PRUNE -prune -o -type f -printf '%P\\t%s\\n'
+# exactly: ROOT -path PRUNE -prune -o -name .tape -printf 'TAPE\\t%P\\n' -prune -o -type f -printf '%P\\t%s\\n'
+a = sys.argv[1:]
+assert a[1:] == ["-path", a[2], "-prune", "-o", "-name", ".tape", "-printf", "TAPE\\\\t%P\\\\n", "-prune", "-o", "-type", "f",
+                "-printf", "%P\\\\t%s\\\\n"], a      # the exact expression: a changed one is a failed find
 root, prune = a[0], a[2]
 for dp, dn, fn in os.walk(root):
     if dp == prune:
         dn[:] = []; continue
-    dn[:] = [d for d in dn if os.path.join(dp, d) != prune]
+    for d in [d for d in dn if d == ".tape"]:
+        sys.stdout.write("TAPE\\t%s\\n" % os.path.relpath(os.path.join(dp, d), root))
+    dn[:] = [d for d in dn if os.path.join(dp, d) != prune and d != ".tape"]
     for f in fn:
         p = os.path.join(dp, f)
         if os.path.isfile(p) and not os.path.islink(p):
@@ -121,6 +127,12 @@ class Spec(unittest.TestCase):
         doc = self.doc(stage=above, root=above + "/zz-root", manifest=above + "/zz-m.tsv", report=above + "/zz-r.json")
         with self.assertRaisesRegex(copy_spec.Refuse, "is (ABOVE|UNDER) protected"):
             copy_spec.row(doc, CLASS)
+        top = "/pscratch/sd/j/josephrb"                   # a stage ABOVE every pscratch protected path
+        doc = self.doc(stage=top + "/x", root=top + "/x/r", manifest=top + "/x/m.tsv", report=top + "/x/r.json")
+        copy_spec.row(doc, CLASS)
+        with self.assertRaisesRegex(copy_spec.Refuse, "is ABOVE protected"):
+            copy_spec.row(self.doc(stage=top, root=top + "/r", manifest=top + "/m.tsv", report=top + "/r.json"),
+                          CLASS, stage_root="/pscratch/sd/j")
         with self.assertRaisesRegex(copy_spec.Refuse, "hpss_dir .* is (EQUAL|ABOVE|UNDER) protected"):
             copy_spec.row(self.doc(hpss_dir=q[0]), CLASS)
 
@@ -177,14 +189,14 @@ class Spec(unittest.TestCase):
         try:
             f = d / "s.json"
             f.write_text(json.dumps(self.doc()))
-            p = subprocess.run([sys.executable, "-I", "-B", "-S", str(HERE / "copy_spec.py"), str(f), CLASS],
-                               capture_output=True, text=True)
+            p = subprocess.run([sys.executable, "-I", "-B", "-S", str(HERE / "copy_spec.py"), str(f), CLASS,
+                                "/pscratch/sd/j/josephrb"], capture_output=True, text=True)
             self.assertEqual(p.returncode, 0, p.stderr)
             lines = p.stdout.splitlines()
             self.assertIn("S_dest_name=ensemble-laterals-x", lines)
             self.assertTrue(all(re.match(r"^S_[a-z0-9_]+=[A-Za-z0-9._/:+-]*$", l) for l in lines), lines)
-            p = subprocess.run([sys.executable, "-I", "-B", "-S", str(HERE / "copy_spec.py"), str(f), "universes"],
-                               capture_output=True, text=True)
+            p = subprocess.run([sys.executable, "-I", "-B", "-S", str(HERE / "copy_spec.py"), str(f), "universes",
+                                "/pscratch/sd/j/josephrb"], capture_output=True, text=True)
             self.assertEqual((p.returncode, p.stdout), (2, ""))
             self.assertIn("COPY-SPEC REFUSED: no row for class universes", p.stderr)
         finally:
@@ -282,7 +294,7 @@ class World(tec.Base):
                     "archive_name": "ens-copy-laterals",
                     "tl": {"list": "00:30:00", "copy": "01:00:00", "hpss": "02:00:00"}}
         self.write_specs()
-        self.ps = self.d / "ps"
+        self.ps = self.d                     # P: the pscratch root, which holds the fixture's stage (copy_spec)
         self.cr = self.ps / "ensemble-copy-20261209"
         self.cfs = self.d / "cfs"
         self.cfs.mkdir(exist_ok=True)
@@ -462,7 +474,6 @@ class Login(World):
         src = fp.BLOCK.sub(lambda m: m.group(1) + self.bound(self.repo) + m.group(3), src, count=1)
         self.script = self.d / "login.sh"
         self.script.write_text(src)
-        self.ps.mkdir()
         self.log = self.d / "calls.log"
         log = self.log
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
@@ -511,7 +522,7 @@ esac''')
         lsha = "a" * 64
         r = self.go(M, CLASS, "copy", lsha, want="01:00:00")
         self.assertEqual(r.returncode, 2)
-        self.assertIn("cannot hash the list phase's list.tsv", r.stdout)
+        self.assertIn("/list is not a directory (a symlink refuses)", r.stdout)
         (self.cr / CLASS / "list").mkdir(parents=True)
         (self.cr / CLASS / "list/list.tsv").write_text("x\n")
         r = self.go(M, CLASS, "copy", lsha, want="01:00:00")
@@ -702,6 +713,180 @@ class Fetch(World):
         r = self.go("fetch", CLASS, "list", T_SA_RC="1")
         self.assertEqual(r.returncode, 3, r.stdout)
         self.assertIn("FETCH-ERROR sacct rc 1", r.stdout)
+
+
+class Read1Spec(unittest.TestCase):
+    """F6: copy_spec runs on the login node, so a row's values are never touched on the filesystem."""
+
+    def test_f6_a_cfs_rooted_row_refuses_without_any_filesystem_call(self):
+        cfs = "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/s"
+        bad = Spec.ROW
+        bad = dict(bad, stage=cfs, root=cfs + "/root", manifest=cfs + "/m.tsv", report=cfs + "/r.json")
+        doc = {"schema": copy_spec.SCHEMA, "classes": {CLASS: bad}}
+        boom = AssertionError("a filesystem call on a row value")
+        with mock.patch("os.path.realpath", side_effect=boom), mock.patch("os.lstat", side_effect=boom), \
+                mock.patch("os.stat", side_effect=boom), mock.patch("os.listdir", side_effect=boom):
+            with self.assertRaisesRegex(copy_spec.Refuse, "is not under the pscratch root /pscratch/sd/j/josephrb"):
+                copy_spec.row(doc, CLASS)
+            copy_spec.row({"schema": copy_spec.SCHEMA, "classes": {CLASS: Spec.ROW}}, CLASS)   # a good row: no call
+
+
+class Read1Login(Login):
+    def rebuild(self):
+        src = (HERE / "copy_login.sh").read_text()
+        src = sub1(sub1(src, "P", self.ps), "PYL", sys.executable)
+        src = fp.BLOCK.sub(lambda m: m.group(1) + self.bound(self.repo) + m.group(3), src, count=1)
+        self.script.write_text(src)
+
+    def test_f6_the_login_refuses_a_cfs_rooted_class_row(self):
+        cfs = "/global/cfs/cdirs/m3246/josephrb/ensemble-copy-20261209/s"
+        self.row.update(stage=cfs, root=cfs + "/root", manifest=cfs + "/m.tsv", report=cfs + "/r.json")
+        self.write_specs()
+        self.rebuild()
+        r = self.go(M, CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP the class row (copy_spec.py)", r.stdout)
+        self.assertIn("is not under the pscratch root", r.stdout + r.stderr)
+        self.assertEqual(self.sbatch_lines(), [])
+
+    def test_f6_a_symlinked_list_or_class_directory_refuses(self):
+        lsha = sha(b"x\n")
+        (self.d / "elsewhere").mkdir()
+        (self.d / "elsewhere/list.tsv").write_text("x\n")
+        (self.cr / CLASS / "list").mkdir(parents=True)
+        os.symlink(self.d / "elsewhere/list.tsv", self.cr / CLASS / "list/list.tsv")
+        r = self.go(M, CLASS, "copy", lsha, want="01:00:00")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("list.tsv is not a regular file (a symlink refuses)", r.stdout)
+        shutil.rmtree(self.cr / CLASS)
+        os.symlink(self.d / "elsewhere", self.cr / CLASS)
+        r = self.go(M, CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("is a symlink", r.stdout)
+        self.assertEqual(self.sbatch_lines(), [])
+        self.assertEqual(sorted(os.listdir(self.d / "elsewhere")), ["list.tsv"])
+
+    def test_f6_the_hpss_login_refuses_a_symlinked_copy_record(self):
+        lsha, sums = sha(b"x\n"), b"s\n"
+        (self.cr / CLASS / "list").mkdir(parents=True)
+        (self.cr / CLASS / "list/list.tsv").write_text("x\n")
+        cp = self.cr / CLASS / "copy"
+        cp.mkdir()
+        (self.d / "sums-real").write_bytes(sums)
+        os.symlink(self.d / "sums-real", cp / "COPY.SHA256SUMS")
+        (cp / "copy.out").write_text("ENS-COPY DONE files=1 bytes=1 sums_sha256=%s atime_moved=0\n" % sha(sums))
+        r = self.go(M, CLASS, "hpss", lsha, sha(sums), want="02:00:00")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("COPY.SHA256SUMS is not a regular file (a symlink refuses)", r.stdout)
+
+    def test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login(self):
+        """The residuals' invariant (director, 2026-12-09): no second enscopy_ job while one is queued or running."""
+        for job in ("enscopy_list", "enscopy_copy", "enscopy_hpss"):
+            with self.subTest(job=job):
+                r = self.go(M, CLASS, "list", T_QUEUED=job)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("STOP an enscopy_ job is queued or running", r.stdout)
+                self.assertFalse((self.cr / CLASS / "list").exists())         # nothing reserved
+                self.assertEqual(self.sbatch_lines(), [])
+        r = self.go(M, CLASS, "list", T_QUEUED="cov2d_other")              # another job name does not stop it
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+
+class Read1Job(World):
+    def test_f6_a_symlinked_class_directory_or_list_refuses_in_the_job(self):
+        rc, out, pw = self.job("list")
+        self.assertEqual(rc, 0, out)
+        lst = pw / "list.tsv"
+        lsha = sha(lst.read_bytes())
+        lst.rename(self.d / "list-real.tsv")
+        os.symlink(self.d / "list-real.tsv", lst)
+        rc, out, _ = self.job("copy", lsha)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("list.tsv is not a regular file (a symlink refuses)", out)
+        self.assertEqual(os.listdir(self.cfs), [])
+        real = self.d / "class-real"
+        (self.cr / CLASS).rename(real)
+        os.symlink(real, self.cr / CLASS)
+        rc, out, _ = self.job("hpss", lsha, "a" * 64, deploy=False)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("is not a directory (a symlink refuses)", out)
+
+    def test_f7_a_shortened_or_padded_bound_list_refuses(self):
+        pw = self.deploy("list")
+        full = (pw / "bound.sha256").read_text()
+        lines = full.splitlines(keepends=True)
+        for bad in (lines[0], full + lines[0], full.replace(lines[2], ""), full + "junk\n"):
+            with self.subTest(n=bad.count("\n")):
+                (pw / "bound.sha256").unlink()
+                (pw / "bound.sha256").write_text(bad)
+                rc, out, _ = self.job("list", deploy=False)
+                self.assertEqual(rc, 2, out)
+                self.assertIn("bound.sha256 does not list exactly the 9 bound files", out)
+                self.assertFalse((pw / "list.tsv").exists())
+
+    def test_f7_the_job_names_exactly_fill_pins_bound(self):
+        src = (HERE / "sbatch_ensemble_copy.sh").read_text()
+        block = re.search(r'BOUND_NAMES="(.*?)"', src, re.S).group(1)
+        here = re.search(r"^HERE=(\S+)$", src, re.M).group(1)
+        names = block.replace("\\\n", " ").replace("$HERE", here).split()
+        self.assertEqual(sorted(names), sorted(fp.BOUND))
+
+    def test_f7_a_symlinked_record_on_cfs_is_not_exported(self):
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        wrap = self.d / "py-wrap"
+        wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
+                        "case \"$*\" in *ensemble_copy.py*) d=\"$T_SWAP\"; mv \"$d/COPY-RECORD.json\" \"$d/rec.real\"; "
+                        "ln -s rec.real \"$d/COPY-RECORD.json\";; esac\nexit $rc\n")
+        wrap.chmod(0o755)
+        src = sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap))
+        job = self.d / "job-wrap.sh"
+        job.write_text(sub1(src, "DEST_PARENT", self.cfs))
+        cpw = self.deploy("copy")
+        e = self.env(REAL_PY=sys.executable, T_SWAP=str(self.cfs / "ens-copy-laterals"), SLURM_JOB_ID="4242")
+        p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True, env=e,
+                           timeout=300)
+        self.assertEqual(p.returncode, 2, p.stdout)
+        self.assertIn("COPY-RECORD.json is not a regular file (a symlink refuses)", p.stdout)
+        self.assertFalse((cpw / "COPY-RECORD.json").exists())
+
+    def test_f7_an_existing_record_file_in_pw_is_not_overwritten(self):
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        cpw = self.deploy("copy")
+        (cpw / "COPY.SHA256SUMS").write_text("planted\n")
+        rc, out, _ = self.job("copy", lsha, deploy=False)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("STOP copying the record files back to PW", out)
+        self.assertEqual((cpw / "COPY.SHA256SUMS").read_text(), "planted\n")
+
+
+class Read1Fetch(Fetch):
+    def test_f6_a_tape_directory_under_pw_is_reported_not_walked(self):
+        pw = self.cr / CLASS / "list"
+        (pw / "logs").mkdir(parents=True)
+        (pw / "sub/.tape").mkdir(parents=True)
+        (pw / "sub/.tape/secret").write_text("s")
+        (pw / "list.tsv").write_text("x\n")
+        r = self.go("fetch", CLASS, "list")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("FETCH-ERROR .tape directory sub/.tape: not walked", r.stdout)
+        self.assertNotIn("secret", r.stdout)
+
+    def test_f6_a_symlinked_jobid_or_class_directory_is_not_followed(self):
+        pw = self.cr / CLASS / "list"
+        (pw / "logs").mkdir(parents=True)
+        (self.d / "id-real").write_text("777\n")
+        os.symlink(self.d / "id-real", pw / "list.jobid")
+        r = self.go("fetch", CLASS, "list")
+        self.assertIn("list job: none recorded", r.stdout)
+        self.assertNotIn("777", r.stdout)
+        real = self.d / "class-real"
+        (self.cr / CLASS).rename(real)
+        os.symlink(real, self.cr / CLASS)
+        r = self.go("fetch", CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("is not a directory, or is a symlink", r.stdout)
 
 
 if __name__ == "__main__":

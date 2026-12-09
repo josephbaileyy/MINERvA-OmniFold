@@ -158,18 +158,36 @@ def clean_parts(rel, what):
     return parts
 
 
-def fence(path, protected, what):
-    """``path`` (absolute) and its realpath relate to no protected path, and have no .tape component."""
+def fence(path, protected, what, resolve=True):
+    """``path`` (absolute) relates to no protected path and has no .tape component: first as written (lexically, no
+    filesystem call), then, with ``resolve``, by its realpath. The lexical pass ends before realpath() runs, so a
+    written path that names a protected tree is refused without a metadata lookup inside it."""
     if not path.startswith("/") or os.path.normpath(path) != path:
         end(9, "FENCE: %s %r is not an absolute, normalized path" % (what, path))
     clean_parts(path[1:], what)
-    for p in (path, os.path.realpath(path)):
+
+    def check(p):
         if ".tape" in p.split("/"):
             end(9, "FENCE: %s %s has a .tape component" % (what, p))
         for q in protected:
             r = relation(p, q)
             if r:
                 end(9, "FENCE: %s %s is %s protected %s" % (what, p, r, q))
+    check(path)                                   # as written: no filesystem call
+    if resolve:
+        check(os.path.realpath(path))
+
+
+def read_regular(path, what):
+    """The bytes of ``path``, opened O_NOFOLLOW (a symlinked final component refuses) and required regular."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError as e:
+        end(9, "%s %s: %s (a symlink refuses)" % (what, path, e))
+    with os.fdopen(fd, "rb") as fh:
+        if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
+            end(9, "%s %s is not a regular file" % (what, path))
+        return fh.read()
 
 
 # -------------------------------------------------------------------------------------------------------- the list
@@ -271,8 +289,8 @@ def copy(a, protected=None, hook=None):
     protected = protected_paths() if protected is None else protected
     uid = os.getuid()
     tag = "%s.%d" % (socket.gethostname(), os.getpid())
-    with open(a.list, "rb") as fh:
-        raw = fh.read()
+    fence(a.list, protected, "--list")
+    raw = read_regular(a.list, "--list")
     got = hashlib.sha256(raw).hexdigest()
     if got != a.expect_list_sha256:
         end(9, "LIST: %s is %s, not %s" % (a.list, got, a.expect_list_sha256))

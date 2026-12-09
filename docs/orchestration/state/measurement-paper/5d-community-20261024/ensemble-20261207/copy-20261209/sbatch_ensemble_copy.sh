@@ -36,13 +36,25 @@ esac
 [ "$PW" = "$CR/$C/$MODE" ] || stop "PW $PW is not <root>/$C/$MODE"
 [ "$MODE" = list ] || [[ $LSHA =~ ^[0-9a-f]{64}$ ]] || stop "the list sha256 is not 64 hex"
 [ "$MODE" != hpss ] || [[ $SSHA =~ ^[0-9a-f]{64}$ ]] || stop "the sums sha256 is not 64 hex"
+set -o noclobber                  # every file this job writes under PW is new
+pdir() { [ -d "$1" ] && [ ! -L "$1" ] || stop "$1 is not a directory (a symlink refuses)"; }
+pfile() { [ -f "$1" ] && [ ! -L "$1" ] || stop "$1 is not a regular file (a symlink refuses)"; }
+for d in "$CR" "$CR/$C" "$PW"; do pdir "$d"; done
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
 [ -s "$PW/bound.sha256" ] || stop "no bound blobs"
+pfile "$PW/bound.sha256"
+# exactly the nine bound files, each once (a shortened or padded bound.sha256 refuses before sha256sum -c)
+BOUND_NAMES="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py \
+$HERE/copy-specs.json $HERE/copy_spec.py $HERE/ensemble_copy.py $HERE/ensemble_copy_list.py $HERE/ensemble_hpss.py \
+$HERE/ensemble_hpss.sh $HERE/sbatch_ensemble_copy.sh nd-unfolding/ensemble/ensemble_common.py"
+got=$(awk 'NF == 2 && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 {print $2; next} {print "MALFORMED"}' "$PW/bound.sha256" \
+      | LC_ALL=C sort | tr '\n' ' ') || stop "reading bound.sha256"
+[ "$got" = "$(printf '%s\n' $BOUND_NAMES | LC_ALL=C sort | tr '\n' ' ')" ] || stop "bound.sha256 does not list exactly the 9 bound files"
 (cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop "bound blobs differ"
 [ -x "$PY" ] || stop "no $PY"
-spec=$("$PY" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C") || stop "the class row (copy_spec.py)"
+spec=$("$PY" -I -B -S "$W/$HERE/copy_spec.py" "$W/$HERE/copy-specs.json" "$C" "${CR%/*}") || stop "the class row (copy_spec.py)"
 S_stage=; S_root=; S_manifest=; S_manifest_sha256=; S_report=; S_report_sha256=; S_repeats=; S_repeats_sha256=
 S_dest_name=; S_cap_bytes=; S_hpss_dir=; S_archive_name=
 while IFS= read -r line; do
@@ -67,6 +79,7 @@ case "$MODE" in
     [ -f "$PW/list.tsv" ] && sha256sum "$PW/list.tsv" ;;
   copy)
     L=$CR/$C/list/list.tsv
+    pdir "$CR/$C/list"; pfile "$L"
     s=$(sha256sum < "$L") || stop "cannot hash $L"
     [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
     # one mkdir (never -p) when absent; ensemble_copy.py then lstats it and requires it to be its own realpath
@@ -80,6 +93,7 @@ case "$MODE" in
       [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=([0-9a-f]{64})\  ]] || stop "copy rc 0 without a DONE line"
       want=${BASH_REMATCH[1]}
       D=$DEST_PARENT/$S_dest_name
+      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$D/$x"; done
       cat -- "$D/COPY.SHA256SUMS" > "$PW/COPY.SHA256SUMS" && cat -- "$D/COPY-RECORD.json" > "$PW/COPY-RECORD.json" \
         || stop "copying the record files back to PW"
       s=$(sha256sum < "$PW/COPY.SHA256SUMS") || stop "cannot hash PW/COPY.SHA256SUMS"
@@ -88,6 +102,7 @@ case "$MODE" in
     fi ;;
   hpss)
     L=$CR/$C/list/list.tsv
+    pdir "$CR/$C/list"; pfile "$L"; pdir "$CR/$C/copy"; pfile "$CR/$C/copy/COPY.SHA256SUMS"
     s=$(sha256sum < "$L") || stop "cannot hash $L"
     [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO's $LSHA"
     s=$(sha256sum < "$CR/$C/copy/COPY.SHA256SUMS") || stop "cannot hash the copy phase's COPY.SHA256SUMS"

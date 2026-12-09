@@ -43,6 +43,7 @@ for t in hsi hpssquota sha256sum awk cmp tar tee mkfifo grep; do command -v "$t"
 [ -x "$PY" ] || bail "no $PY"
 [[ $R =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$ ]] || bail "the archive name $R is not [A-Za-z0-9._-]"
 [[ $H =~ ^(/[A-Za-z0-9._-]+)+$ ]] || bail "the HPSS directory $H is not a plain absolute path"
+case "/$H/" in */./*|*/../*|*/.tape/*) bail "the HPSS directory $H has a '.', '..' or .tape component";; esac
 [ -n "$SLURM_JOB_ID" ] || bail "not inside a Slurm job (the CFS copy is read from a job, never a login node)"
 for f in "ensemble_hpss.py:$HPSS_PY_SHA" "ensemble_copy.py:$COPY_PY_SHA"; do
   s=$(sha256sum < "$CODE/${f%%:*}" | cut -d' ' -f1)

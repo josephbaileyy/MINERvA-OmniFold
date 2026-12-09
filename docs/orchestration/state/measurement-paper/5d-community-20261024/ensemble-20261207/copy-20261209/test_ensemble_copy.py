@@ -451,5 +451,96 @@ class Copy(Base):
         self.assertIn("%s  root/retry/a1/STOP.json\n" % sha(b"{}"), (dest / "COPY.SHA256SUMS").read_text())
 
 
+class Read1List(Base):
+    """Read 1 (codex-school, abe194e3): F1, F2 and F8 on the list builder."""
+
+    def test_f1_a_receipt_spelled_through_a_symlink_and_dotdot_refuses(self):
+        os.symlink(self.f.root, self.f.d / "alias")        # alias/../manifest.tsv folds to the manifest when normalized
+        self.make_list(2, "is not an absolute, normalized path",
+                       **{"--manifest": str(self.f.d / "alias") + "/../" + self.f.manifest.name})
+
+    def test_f1_a_symlinked_receipt_or_receipt_directory_refuses(self):
+        link = self.f.d / "m-link.tsv"
+        os.symlink(self.f.manifest, link)
+        self.make_list(2, "a symlink refuses", **{"--manifest": str(link)})
+        real = self.f.d / "realdir"
+        real.mkdir()
+        shutil.copyfile(self.f.manifest, real / "manifest.tsv")
+        os.symlink(real, self.f.d / "linkdir")
+        self.make_list(2, "is not a directory, or is a symlink", **{"--manifest": str(self.f.d / "linkdir/manifest.tsv")})
+
+    def test_f1_an_out_under_a_protected_path_refuses_before_its_existence_check(self):
+        rc, report = self.verify()
+        self.assertEqual(rc, 0)
+        bad = self.protected[3] + "/list.tsv"
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
+                mock.patch("sys.stdout", new_callable=_Buf), \
+                mock.patch("os.path.lexists", side_effect=AssertionError("lexists ran before the fence")):
+            got = ecl.main(self.list_argv(report, out=bad), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("FENCE: --out", err.text)
+
+    def test_f2_a_tape_directory_in_the_class_root_is_refused_before_it_is_listed(self):
+        rc, report = self.verify()                        # the verifier passes the class, then .tape appears
+        self.assertEqual(rc, 0)
+        tape = self.f.root / "lat_E1_b-_j-" / ".tape"
+        tape.mkdir()
+        (tape / "x").write_text("x")
+        real = os.listdir
+
+        def listdir(p):
+            if Path(p).name == ".tape":
+                raise AssertionError("the .tape directory was listed")
+            return real(p)
+        with self.roster(), mock.patch("sys.stderr", new_callable=_Buf) as err, \
+                mock.patch("sys.stdout", new_callable=_Buf), mock.patch("os.listdir", side_effect=listdir):
+            got = ecl.main(self.list_argv(report), protected=self.protected)
+        self.assertEqual(got, 2, err.text)
+        self.assertIn("has a .tape component", err.text)
+
+    def test_f8_every_class_has_one_launch_slug(self):
+        slugs = [ecl.slug(k) for k in v.KIND]
+        self.assertEqual(len(set(slugs)), len(v.KIND))
+        for k, s in zip(v.KIND, slugs):
+            self.assertRegex(s, r"^[a-z][a-z0-9_-]{0,40}$")
+            self.assertEqual(ecl.resolve_class(s), k)
+            self.assertEqual(ecl.resolve_class(k), k)
+        self.assertEqual(ecl.slug("C_PL,5D"), "c-pl-5d")
+        with self.assertRaisesRegex(ecl.Refused, "nor exactly one class's slug"):
+            ecl.resolve_class("c-pl")
+
+
+class Read1ListB(Base):
+    kind, klass, mode = "B", "model spread", "reference-free"
+
+    def test_f8_a_class_whose_name_has_a_space_lists_by_its_slug(self):
+        w = self.f.add_b_members(["lat_E1_b-_j-.npz"], 1, node="nid00200", task="repeat-1", job="2000",
+                                 register=False)[0]
+        self.repeats = self.f.write_repeats([w])
+        rows = self.rows(self.make_list(**{"--class": "model-spread"}))
+        self.assertTrue(any(r[1].startswith("root/repeat-1/") for r in rows))
+
+
+class Read1Fence(unittest.TestCase):
+    """F3: the lexical pass ends before realpath(); resolve=False never calls it."""
+
+    def test_f3_a_protected_spelling_refuses_without_a_realpath(self):
+        q = ec.protected_paths()
+        with mock.patch("os.path.realpath", side_effect=AssertionError("realpath before the lexical refusal")):
+            for p in (q[0], q[0] + "/x", q[0].rsplit("/", 1)[0]):
+                with self.assertRaisesRegex(ec.Stop, "is (EQUAL|UNDER|ABOVE) protected"):
+                    ec.fence(p, q, "t")
+            ec.fence("/pscratch/sd/j/josephrb/ensemble-copy-20261209/x", q, "t", resolve=False)
+
+
+class Read1Copy(Base):
+    def test_f3_a_symlinked_list_refuses(self):
+        out = self.make_list()
+        link = self.d / "list-link.tsv"
+        os.symlink(out, link)
+        self.copy(link, expect_rc=9, needle="a symlink refuses", list_sha=sha(out.read_bytes()))
+        self.assertFalse((self.d / "cfs" / "ens-copy-test").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
