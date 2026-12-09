@@ -10,7 +10,9 @@ src = M / "src"
 if src.exists():
     sys.exit(f"{src} exists")
 src.mkdir(parents=True)
-files = subprocess.run(["git", "-C", str(W), "ls-files", "-z", "nd-unfolding/*.py", "2d-unfolding/*.py"],
+files = subprocess.run(["git", "-C", str(W), "ls-files", "-z", "nd-unfolding/*.py", "2d-unfolding/*.py",
+                        # fd_1b_c2 imports clip_probe2 from here (run 2 failed its baseline without it)
+                        "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/clip/*.py"],
                        capture_output=True, check=True).stdout
 arch = subprocess.run(["git", "-C", str(W), "archive", "HEAD", "--", *files.decode().split("\0")[:-1]],
                       capture_output=True, check=True).stdout
@@ -37,4 +39,7 @@ with open(OUT, "x") as out:
         v = ("BASELINE-PASS" if ok else "BASELINE-FAIL") if not edits else ("SURVIVED" if ok else "KILLED")
         out.write(f"{v} {name}: {' '.join(lines)}\n"); out.flush()
         shutil.rmtree(d)
+        if v == "BASELINE-FAIL":                     # fail closed: no verdict means anything without a passing baseline
+            out.write("ABORTED: the baseline fails\n")
+            sys.exit(1)
     out.write("DONE\n")
