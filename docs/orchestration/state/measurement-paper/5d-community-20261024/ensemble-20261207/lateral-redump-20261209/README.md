@@ -74,6 +74,7 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 | `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run below |
 | `mutants-latredump-96.txt` (`-96-head.txt`) | all 96 mutants at `7413dea8` (53 tests), after read 1's fixes: baseline PASS, 93 of 96 killed; R37, R38 and R39 SURVIVED |
 | `mutants-latredump-96-survivors.txt` (`-survivors-head.txt`) | R37–R39 re-run at `86045f32` (54 tests), after the tests were strengthened: baseline PASS, 3 of 3 killed, each by its intended test |
+| `mutants-latredump-final35.txt` (`-final35-head.txt`) | the 35 mutants new or re-anchored since the 96-run, at `fa1f8277` (67 tests; the director's GO, one job, nice 19): baseline PASS, 35 of 35 killed. R38, R41, R45, R51 and R53 (a read past `open_input`) are killed by `test_every_read_goes_through_open_input` alone, which is that test's purpose |
 | `binding-delta.txt` | the receipt-binding inventory delta, 192 → 203, and the dumper's revision pin, with their power tests |
 
 ## After codex-school read 1 (`read-codex-school-1/`, at `c36758aa`: NOT READY)
@@ -174,6 +175,8 @@ Tests: 67, all OK. Mutants: 118 in total, adding to the 96-run's set:
 - 13 re-anchored to the new code.
 
 With the `..` refusal in place, putting `abspath` back is equivalent; R54 removes the refusal itself.
+
+The 35-mutant run at `fa1f8277`: baseline PASS, 35 of 35 killed (`mutants-latredump-final35.txt`).
 
 ## Commands
 
