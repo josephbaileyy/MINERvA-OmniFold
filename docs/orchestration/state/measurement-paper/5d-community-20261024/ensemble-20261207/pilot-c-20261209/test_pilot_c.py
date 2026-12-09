@@ -790,25 +790,35 @@ class WrapperDelta(unittest.TestCase):
         self.assertEqual(self.verdict(new)[0], 0)
 
     def test_a_changed_link_needs_its_product_rederived_and_passing(self):
-        def moved(link_ok=True, product_meta_change=False, product=None):
-            new = self.world()
+        def moved(link_ok=True, product_meta_change=False, product=None, old_product=None):
+            new, old = self.world(), self.world()
             new["files"]["p.npz"]["meta"]["meta"]["input_npz_sha256"] = "e" * 64
             if product_meta_change:
                 new["files"]["p.npz"]["meta"]["meta"]["seed"] = 9
             new["files"]["u/p.union.npz"]["meta"]["meta"]["product_identity_sha256"] = "2" * 64
             new["links"]["u/p.union.npz"] = {"product": product or "p.npz", "ok": link_ok}
-            return self.verdict(new)
+            if old_product:                       # a second product, passing in both trees
+                for w in (new, old):
+                    w["files"][old_product] = copy.deepcopy(w["files"]["p.npz"])
+                old["links"]["u/p.union.npz"] = {"product": old_product, "ok": True}
+            return self.verdict(new, old)
+        unexplained = "FAIL u/p.union.npz:product_identity_sha256 changed and is not explained"
         bad, text = moved()
         self.assertEqual(bad, 0, text)
         self.assertIn("re-derived from p.npz", text)
-        self.assertGreater(moved(link_ok=False)[0], 0)
-        self.assertGreater(moved(product_meta_change=True)[0], 0)
-        self.assertGreater(moved(product="other.npz")[0], 0)
+        for case in ({"link_ok": False}, {"product_meta_change": True}, {"product": "other.npz"},
+                     {"old_product": "q.npz"}):
+            bad, text = moved(**case)
+            self.assertGreater(bad, 0, case)
+            self.assertIn(unexplained, text, case)
 
     def test_files_records_and_exit_codes(self):
         new = self.world()
         new["rcs"]["m5"] = 3
         self.assertGreater(self.verdict(new)[0], 0)
+        old = self.world()
+        old["rcs"]["m5"] = 3                          # the same nonzero code in both trees still fails
+        self.assertGreater(self.verdict(copy.deepcopy(old), old)[0], 0)
         new = self.world()
         del new["files"]["p.npz"]
         self.assertGreater(self.verdict(new)[0], 0)
