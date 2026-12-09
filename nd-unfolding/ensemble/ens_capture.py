@@ -117,6 +117,8 @@ UNION_B_FILES = {"ensemble_data.py": Path(_ensemble_data.__file__).resolve(),
                  "evw5d.py": Path(_ensemble_data.evw.__file__).resolve(),
                  "ess_capture.py": Path(_ensemble_data.evw.ESS_PATH).resolve()}
 
+# C-INPUT's 139 receipts are files tracked in the wrapper's own checkout (design note, C-INPUT)
+RECEIPT_REPO = _HERE.parents[1]
 SIDE_DIR = "ensemble-union"
 SIDE_SUFFIX = ".union.npz"
 SCHEMA_SIDE = ec.SCHEMA_UNION
@@ -785,7 +787,7 @@ class RunMode:
                 raise ec.Refused(f"C-INPUT: {path} ({role}) is not its manifest pin {entry['name']}")
             self.matched[str(Path(os.path.abspath(path)))] = entry["sha256"]
             used.append(entry)
-        receipts = ec.check_receipts(used, _HERE.parents[1])
+        receipts = ec.check_receipts(used, RECEIPT_REPO)
         return {"pass": True, "n_inputs": len(reads), "receipts": receipts}
 
     def expect_recorded(self, fields: dict) -> None:
