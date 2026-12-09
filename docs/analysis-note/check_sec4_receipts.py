@@ -5672,6 +5672,207 @@ def _s5r_closest_b(s: dict[str, str]) -> bool:
     z = {r: abs(_r11_rp(r)["z_shape_combined_tune"]) for r in R11_REG}
     return _r11_b(s) and _r11_near(s) and max(z, key=z.get) == "b"
 
+# Q2 (note-exec, 2026-12-09): the carried 4D numbers of Sec. 5.2 that no row pinned (sec:3d-spectrum, sec:4d,
+# fig:q3excess's caption, sec:3d-2p2h). Rows S5R-32 to S5R-40. Their sources:
+# - 1.21, the dip toward unity, 1.16--1.23 and 0.66: the arrays the installed fig:q3excess is drawn from,
+#   note-figstyle-20261113/runs/family5/dumps/q3_arrays.npz (note-q3units-20261128/tools/run_q3.sh runs
+#   q3_excess_projection.py --from-arrays on it). ratio_eq has E_avail rows and q3 columns
+#   (nd-unfolding/q3_excess_projection.py, u_eq = marg(unfold_nd, (2, 3))); r_ea is the E_avail marginal.
+# - 8% to 36% and the largest remaining gap: THREED's f_redraw3d.log (RE-1 run 2, P3), its modedecomp and mec tables.
+# - less than 1%: 3d-unfolding/genie/genie_fsi_{FrInel,FrAbs}_pi_xsec3d_summary.txt, the [0.10,0.20) bin at +-1 sigma.
+# - 1.23 to 1.26 and 1.30: NOT a receipt. These two rows check TEXT == FIGURE AS INSTALLED: the in-cell labels of
+#   figures/paper_fig2_joint.pdf, pinned by sha256. The figure's producer arrays (the release fig_arrays.npz, sha256
+#   72394a2b...) are not in the repository (director-note, 2026-12-09).
+Q2_Q3NPZ = "2d-closeout/stageF/methods/note-figstyle-20261113/runs/family5/dumps/q3_arrays.npz"
+Q2_Q3NPZ_SHA = "aa02d0c32e6bee24d6a38558cd560d9043c19f132f9d6008fe66341d3d871af4"
+Q2_LOG_SHA = "d6a6fafbbe546226086bcb3b090f4cbf1c61213d04e4aaf870e4108edf84df57"  # RE1_DIR/run2/f/new/f_redraw3d.log
+Q2_FSI = {"FrInel_pi": ("3d-unfolding/genie/genie_fsi_FrInel_pi_xsec3d_summary.txt",
+                        "67108a68d4c49c8f3a9383a51e646e799e6e465550241bef38082a566b2ed88b"),
+          "FrAbs_pi": ("3d-unfolding/genie/genie_fsi_FrAbs_pi_xsec3d_summary.txt",
+                       "f968be6bfd9f65e10c03d9a92b6f0ed892191011dbe1df56ea2d8a27a8149164")}
+Q2_FIG2 = "figures/paper_fig2_joint.pdf"
+Q2_FIG2_SHA = "2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e"
+# The figure's ratio-panel labels as fig_cell_labels reads them from `pdftotext -layout` (poppler 22.12): W edges,
+# E_avail rows bottom-up, one label per W cell. Where pdftotext is installed the parse must equal this; where it is
+# not (the GitHub runner), the rows read this transcription of the sha-pinned PDF, and say so in their detail.
+Q2_FIG2_LABELS = {
+    "x": ("0", "1.1", "1.4", "1.8", "2.2", "3", "100"),
+    "y": (("0", "0.1"), ("0.1", "0.2"), ("0.2", "0.4"), ("0.4", "0.8"), ("0.8", "1.5"), ("1.5", "3"), ("3", "100")),
+    "cells": (("1.24", "1.12", "1.00", "1.07", "1.03", "1.08"),
+              ("1.23", "1.07", "0.96", "1.11", "1.08", "1.10"),
+              ("1.26", "1.03", "0.92", "1.11", "1.08", "1.10"),
+              ("1.27", "1.08", "0.89", "1.10", "1.07", "1.10"),
+              ("1.29", "1.22", "1.05", "1.16", "1.12", "1.14"),
+              ("1.30", "1.25", "1.21", "1.19", "1.15", "1.16"),
+              ("1.31", "1.26", "1.23", "1.20", "1.12", "1.30"))}
+Q2_OVERRIDE = None  # the self-test plants an altered q2_records() dict here
+_Q2_CACHE: dict = {}
+
+
+def fig_cell_labels(layout: str, cell: str = r"\d\.\d\d", panel_mark: str = "") -> dict:
+    """The in-cell labels of a cell-map figure's FIRST panel, from its `pdftotext -layout` text.
+
+    Reusable (director-note's caption/text audit): pass the layout text, the regex of a cell label (default two
+    decimals, which leaves the colour bar's one-decimal ticks out), and optionally a string that must appear in the
+    panel. The panel ends at the first x-edge line ("0" and at least two more numbers). Its y-axis labels are the bare
+    numbers in the column of the first one, and they must alternate with the label rows: edge, row, edge, ..., edge.
+    Returns {"x": x edges, "y": ((lo, hi), ...) bottom-up, "cells": rows of labels bottom-up}, all as printed strings.
+    Raises ValueError on any other shape."""
+    lines = layout.splitlines()
+    xi = next((i for i, ln in enumerate(lines) if re.fullmatch(r"\s*0(\s+[0-9.]+){2,}\s*", ln)), None)
+    if xi is None:
+        raise ValueError("fig_cell_labels: no x-edge line")
+    x, axis_col, seq = tuple(lines[xi].split()), None, []
+    if panel_mark and panel_mark not in "\n".join(lines[:xi]):
+        raise ValueError(f"fig_cell_labels: {panel_mark!r} not in the first panel")
+    for ln in lines[:xi]:
+        toks = [(m.start(), m.group()) for m in re.finditer(r"\S+", ln)]
+        cells = tuple(t for _, t in toks if re.fullmatch(cell, t))
+        if cells:
+            seq.append(("row", cells))
+        elif toks and re.fullmatch(r"[0-9.]+", toks[0][1]):
+            axis_col = toks[0][0] if axis_col is None else axis_col
+            if abs(toks[0][0] - axis_col) <= 3:
+                seq.append(("y", toks[0][1]))
+    if len(seq) < 3 or [k for k, _ in seq] != ["y", "row"] * (len(seq) // 2) + ["y"]:
+        raise ValueError(f"fig_cell_labels: edges and rows do not alternate: {[k for k, _ in seq]}")
+    rows = [seq[i][1] for i in range(1, len(seq), 2)]
+    if any(len(r) != len(x) - 1 for r in rows):
+        raise ValueError("fig_cell_labels: a row's label count differs from the x cells")
+    y = [(seq[i + 2][1], seq[i][1]) for i in range(0, len(seq) - 1, 2)]
+    return {"x": x, "y": tuple(y[::-1]), "cells": tuple(rows[::-1])}
+
+
+def q2_records() -> dict:
+    """Q2's sources, each pinned by sha256 (ValueError on a moved pin). Cached on the raw contents' digests."""
+    if Q2_OVERRIDE is not None:
+        return Q2_OVERRIDE
+    import io
+    import shutil
+    import subprocess
+    import zipfile
+    root = HERE.parents[1]
+    raws = {"q3": (STATE / Q2_Q3NPZ).read_bytes(), "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_bytes(),
+            "fig2": (HERE / Q2_FIG2).read_bytes(), **{k: (root / p).read_bytes() for k, (p, _) in Q2_FSI.items()}}
+    digs = {k: hashlib.sha256(v).hexdigest() for k, v in raws.items()}
+    want = {"q3": Q2_Q3NPZ_SHA, "log": Q2_LOG_SHA, "fig2": Q2_FIG2_SHA, **{k: s for k, (_, s) in Q2_FSI.items()}}
+    bad = sorted(k for k in want if digs[k] != want[k])
+    if bad:
+        raise ValueError(f"Q2 pins moved: {bad}")
+    key = tuple(sorted(digs.items())) + (repr(Q2_FIG2_LABELS),)
+    if key in _Q2_CACHE:
+        return _Q2_CACHE[key]
+    with zipfile.ZipFile(io.BytesIO(raws["q3"])) as zf:
+        q3 = {n: _npz_f8(zf, n) for n in ("ratio_eq", "r_ea", "ea_e", "q3_e")}
+    labels, src = Q2_FIG2_LABELS, "transcription (pdftotext not installed)"
+    if shutil.which("pdftotext"):
+        out = subprocess.run(["pdftotext", "-layout", str(HERE / Q2_FIG2), "-"], capture_output=True, text=True,
+                             check=True).stdout
+        labels, src = fig_cell_labels(out, panel_mark="purity diagnostic /"), "pdftotext"
+        if labels != Q2_FIG2_LABELS:
+            raise ValueError("Q2: the figure's pdftotext labels differ from Q2_FIG2_LABELS")
+    rec = {"q3": q3, "log": raws["log"].decode(), "fig2": labels, "fig2_src": src,
+           "fsi": {k: raws[k].decode() for k in Q2_FSI}}
+    _Q2_CACHE.clear()
+    _Q2_CACHE[key] = rec
+    return rec
+
+
+def _q2_ea(d: dict) -> tuple[list[float], list[float]]:
+    return d["q3"]["ea_e"][1], d["q3"]["r_ea"][1]
+
+
+def _q2_lowest(d: dict) -> bool:
+    """1.21: the purity-subtracted 4D E_avail marginal over the prior, in its lowest bin [0, 0.1)."""
+    e, r = _q2_ea(d)
+    return e[:2] == [0.0, 0.1] and f"{r[0]:.2f}" == "1.21"
+
+
+def _q2_dip_and_tail(d: dict) -> bool:
+    """The marginal is closest to unity (1.01) in [0.4, 0.8), rises from there, and is 1.16 and 1.23 in the two bins above
+    1.5 GeV."""
+    e, r = _q2_ea(d)
+    return (len(r) == 7 and e[3:5] == [0.4, 0.8] and e[5:] == [1.5, 3.0, 100.0]
+            and min(range(7), key=lambda i: abs(r[i] - 1.0)) == 3 and f"{r[3]:.2f}" == "1.01"
+            and r[3] < r[4] < r[5] < r[6] and (f"{r[5]:.2f}", f"{r[6]:.2f}") == ("1.16", "1.23"))
+
+
+def _q2_low_q3(d: dict) -> bool:
+    """0.66: in each intermediate E_avail row, [0.4, 0.8) and [0.8, 1.5), the ratio is lowest in the lowest populated q3
+    cell, prints 0.66 there, and rises across every populated cell after it."""
+    (shape, flat), e = d["q3"]["ratio_eq"], d["q3"]["ea_e"][1]
+    if tuple(shape) != (7, 7) or e[3:6] != [0.4, 0.8, 1.5]:
+        return False
+    for i in (3, 4):
+        row = [v for v in flat[7 * i:7 * i + 7] if not math.isnan(v)]
+        if len(row) < 3 or f"{row[0]:.2f}" != "0.66" or any(a >= b for a, b in zip(row, row[1:])):
+            return False
+    return True
+
+
+def _q2_fig2_low(d: dict) -> bool:
+    """1.23 to 1.26 (figure labels): the W < 1.1 GeV cells of the three E_avail rows below 0.4 GeV."""
+    f = d["fig2"]
+    if f["x"][:2] != ("0", "1.1") or f["y"][:3] != (("0", "0.1"), ("0.1", "0.2"), ("0.2", "0.4")):
+        return False
+    col = [float(r[0]) for r in f["cells"][:3]]
+    return (f"{min(col):.2f}", f"{max(col):.2f}") == ("1.23", "1.26")
+
+
+def _q2_fig2_high(d: dict) -> bool:
+    """1.30 (figure labels): the largest label of the [1.5, 3) row, alone, in its W < 1.1 GeV cell."""
+    f = d["fig2"]
+    if f["x"][:2] != ("0", "1.1") or ("1.5", "3") not in f["y"]:
+        return False
+    row = [float(v) for v in f["cells"][f["y"].index(("1.5", "3"))]]
+    return f"{row[0]:.2f}" == "1.30" and all(row[0] > v for v in row[1:])
+
+
+def _q2_table(d: dict, name: str, ncol: int) -> list[tuple[float, float, list[float]]]:
+    """A section of f_redraw3d.log as (lo, hi, the first ncol numeric columns)."""
+    sec = d["log"].split(f"===== {name} =====", 1)[1].split("[integrated", 1)[0]
+    rows = re.findall(r"^\s*\d+\s+\[\s*([0-9.]+),\s*([0-9.]+)\)\s+((?:\S+\s+){%d})" % ncol, sec, re.M)
+    return [(float(a), float(b), [float(v) for v in c.split()]) for a, b, c in rows]
+
+
+def _q2_excess(d: dict) -> bool:
+    """8% to 36%: (data - CV)/CV in the modedecomp table's three bins below 0.4 GeV, all positive."""
+    t = _q2_table(d, "modedecomp", 2)
+    low = [100 * (x - c) / c for a, b, (x, c) in t if b <= 0.4]
+    return (len(t) == 7 and [b for _, b, _ in t if b <= 0.4] == [0.1, 0.2, 0.4] and min(low) > 0
+            and (f"{min(low):.0f}", f"{max(low):.0f}") == ("8", "36"))
+
+
+def _q2_gap(d: dict) -> bool:
+    """The largest remaining gap, data - (CV + Valencia 2p2h) in the mec table, is the [0.10, 0.20) bin: in absolute
+    terms over all seven bins, and relative to the data over the three bins below 0.4 GeV that the sentence's gap
+    refers to. (Relative to the data over all bins, the [3, 100) catch bin's 20% exceeds this bin's 18%.)"""
+    t = _q2_table(d, "mec", 3)
+    gap = [(x - m, (x - m) / x) for _, _, (x, _, m) in t]
+    i = max(range(len(t)), key=lambda k: gap[k][0])
+    low = [k for k in range(len(t)) if t[k][1] <= 0.4]
+    j = max(low, key=lambda k: gap[k][1])
+    return len(t) == 7 and len(low) == 3 and i == j and t[i][:2] == (0.1, 0.2)
+
+
+def _q2_fsi(d: dict) -> bool:
+    """Less than 1%: each tested pion-FSI dial at -1 and +1 sigma moves the [0.10, 0.20) bin by under 1% of its CV."""
+    for dial, txt in d["fsi"].items():
+        if f"# dial={dial}  grid(sigma)=[-1.0, 0.0, 1.0]  CV col=1" not in txt:
+            return False
+        m = re.findall(r"^0\.100 0\.200\s+(\S+) (\S+) (\S+)$", txt, re.M)
+        if len(m) != 1:
+            return False
+        lo, cv, hi = (float(v) for v in m[0])
+        if not max(abs(lo - cv), abs(hi - cv)) / cv < 0.01:
+            return False
+    return True
+
+
+def _q2(fact):
+    return lambda s: fact(q2_records())
+
+
 
 # (label, sentence in sec5_xsec.tex, fact(sources)); the families' own loaders are called inside the facts
 S5R_CLAIMS = (
@@ -5768,6 +5969,33 @@ S5R_CLAIMS = (
     ("S5R-27 Sec. 5.3: all three miss R08 and R14, and only those, by more than twice the per-cell uncertainty (R7-S1b)",
      "and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a "
      "test.", lambda s: _r7_twice()),
+    ("S5R-32 Sec. 5.2: the purity-subtracted 4D E_avail marginal is 1.21 times the prior in its lowest bin (q3_arrays.npz r_ea)",
+     "In the purity-subtracted 4D check, the lowest $E_{\\mathrm{avail}}$ bin is 1.21 times the prior.", _q2(_q2_lowest)),
+    ("S5R-33 Sec. 5.2: the marginal is closest to unity in [0.4,0.8) and 1.16, 1.23 in the two bins above 1.5 GeV "
+     "(q3_arrays.npz r_ea)",
+     "The ratio approaches unity between the quasielastic and $\\Delta$ regions, and it rises to 1.16--1.23 at high "
+     "available energy.", _q2(_q2_dip_and_tail)),
+    ("S5R-34 Sec. 5.2: at intermediate E_avail the ratio falls to 0.66 at low q3 and rises with q3 (q3_arrays.npz ratio_eq)",
+     "At intermediate available energy, the ratio to the prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$ "
+     "(Fig.~\\ref{fig:q3excess}).", _q2(_q2_low_q3)),
+    ("S5R-35 Sec. 5.2: the same 0.66, in Fig. q3excess's caption (q3_arrays.npz ratio_eq)",
+     "the ratio of the purity-subtracted 4D unfolding to the MINERvA Tune v1 prior falls to 0.66 at low $q_3$ and rises "
+     "toward larger $q_3$.", _q2(_q2_low_q3)),
+    ("S5R-36 Sec. 5.2: 1.23 to 1.26 at W<1.1 GeV below E_avail=0.4 GeV (TEXT == FIGURE AS INSTALLED: paper_fig2_joint.pdf "
+     "figure labels, producer npz 72394a2b not in repo)",
+     "where the ratio to the prior is 1.23 to 1.26 below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$ "
+     "(Fig.~\\ref{fig:available-energy-hadronic-mass}).", _q2(_q2_fig2_low)),
+    ("S5R-37 Sec. 5.2: 1.30, the largest ratio of the [1.5,3) row, at W<1.1 GeV (TEXT == FIGURE AS INSTALLED: "
+     "paper_fig2_joint.pdf figure labels, producer npz 72394a2b not in repo; the [3,100) row prints 1.31, a text item "
+     "director-note holds)",
+     "At high available energy, the largest ratio, 1.30, is again at \\mbox{$W<1.1~\\mathrm{GeV}$}.", _q2(_q2_fig2_high)),
+    ("S5R-38 Sec. 5.2: the data exceed GENIE by 8% to 36% in the three bins below 0.4 GeV (f_redraw3d.log modedecomp)",
+     "Below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$, the data exceed GENIE 2.12.10 by $8\\%$ to $36\\%$,", _q2(_q2_excess)),
+    ("S5R-39 Sec. 5.2: the largest gap left after Valencia 2p2h is [0.10,0.20), absolute (all bins) and relative (below "
+     "0.4 GeV) (f_redraw3d.log mec)",
+     "The largest remaining gap is at $0.10\\leq E_{\\mathrm{avail}}<0.20~\\mathrm{GeV}$.", _q2(_q2_gap)),
+    ("S5R-40 Sec. 5.2: both pion-FSI dials move [0.10,0.20) by under 1% at +-1 sigma (genie_fsi_*_xsec3d_summary.txt)",
+     "The tested pion final-state-interaction variations move the prediction there by less than $1\\%$,", _q2(_q2_fsi)),
 )
 
 # (label, pattern in sec5_xsec.tex or records_noteapp_statmethods.tex, values from the record); each printed value must
@@ -7034,7 +7262,7 @@ def _trim_self_test(base: dict[str, str]) -> tuple[int, bool]:
 def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """Sec. 5 rewrite 2026-12-08: each new row fails when its printed number or sentence changes, and the receipt-bound
     rows fail when their receipt's number moves (S5R_OVERRIDE plants an altered receipt text)."""
-    global S5R_OVERRIDE
+    global S5R_OVERRIDE, Q2_OVERRIDE
     caught, ok = 0, True
     S5 = "sec5_xsec.tex"
     plants = (("S5R-1", S5, "whose three low-$p_T$ edges differ", "whose four low-$p_T$ edges differ"),
@@ -7080,6 +7308,18 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-28", S5, "assumed independent or fully correlated", "assumed independent or partly correlated"),
               ("S5R-29", S5, "only if the results are nearly independent:", "only if the results are strongly correlated:"),
               ("S5R-30", S5, "so they are not independent.", "so they are independent."),
+              ("S5R-32", S5, "bin is 1.21 times the prior.", "bin is 1.22 times the prior."),
+              ("S5R-33", S5, "it rises to 1.16--1.23 at high", "it rises to 1.16--1.24 at high"),
+              ("S5R-33", S5, "it rises to 1.16--1.23 at high", "it rises to 1.15--1.23 at high"),
+              ("S5R-34", S5, "the prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$ (Fig.",
+               "the prior falls to 0.67 at low $q_3$ and rises toward larger $q_3$ (Fig."),
+              ("S5R-35", S5, "Tune v1 prior falls to 0.66 at low $q_3$", "Tune v1 prior falls to 0.65 at low $q_3$"),
+              ("S5R-36", S5, "is 1.23 to 1.26 below", "is 1.23 to 1.27 below"),
+              ("S5R-37", S5, "the largest ratio, 1.30, is again", "the largest ratio, 1.29, is again"),
+              ("S5R-38", S5, "by $8\\%$ to $36\\%$,", "by $8\\%$ to $37\\%$,"),
+              ("S5R-38", S5, "by $8\\%$ to $36\\%$,", "by $9\\%$ to $36\\%$,"),
+              ("S5R-39", S5, "gap is at $0.10\\leq E_", "gap is at $0.20\\leq E_"),
+              ("S5R-40", S5, "there by less than $1\\%$,", "there by less than $0.5\\%$,"),
               ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"))
     labs = {r[0].split(" ")[0]: r[0] for r in sec5r_claims(base)}
     for key, f, old_s, new_s in plants:
@@ -7121,6 +7361,75 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  S5R receipt: {old_s} -> {new_s}")
         else:
             caught += 1; print(f"  caught      S5R receipt: {old_s} -> {new_s}")
+    # Q2's rows: each source moved so that its row must fail (Q2_OVERRIDE plants an altered q2_records() dict), and
+    # two pins moved (the figure's sha256 and its label transcription).
+    import copy
+
+    def _ea(d, i, v):
+        d["q3"]["r_ea"][1][i] = v
+
+    def _eq(d, i, v):
+        d["q3"]["ratio_eq"][1][i] = v
+
+    def _cell(d, row, col, v):
+        c = [list(r) for r in d["fig2"]["cells"]]
+        c[row][col] = v
+        d["fig2"]["cells"] = tuple(tuple(r) for r in c)
+
+    def _log(d, old, new):
+        if d["log"].count(old) != 1:
+            raise ValueError(f"not found once: {old!r}")
+        d["log"] = d["log"].replace(old, new)
+
+    def _fsi(d, dial, old, new):
+        if d["fsi"][dial].count(old) != 1:
+            raise ValueError(f"not found once: {old!r}")
+        d["fsi"][dial] = d["fsi"][dial].replace(old, new)
+
+    q2_plants = (("S5R-32", "r_ea [0,0.1) 1.2114 -> 1.2151", lambda d: _ea(d, 0, 1.2151)),
+                 ("S5R-33", "r_ea [3,100) 1.2331 -> 1.2351", lambda d: _ea(d, 6, 1.2351)),
+                 ("S5R-33", "r_ea [0.4,0.8) 1.0123 -> 1.0251", lambda d: _ea(d, 3, 1.0251)),
+                 ("S5R-34", "ratio_eq [0.4,0.8) lowest q3 0.6618 -> 0.6549", lambda d: _eq(d, 22, 0.6549)),
+                 ("S5R-35", "ratio_eq [0.8,1.5) lowest q3 0.6631 -> 0.6751", lambda d: _eq(d, 31, 0.6751)),
+                 ("S5R-34", "ratio_eq [0.8,1.5) third q3 1.1220 -> 0.8000 (no longer rising)", lambda d: _eq(d, 33, 0.8)),
+                 ("S5R-36", "fig2 label [0.2,0.4) W<1.1 1.26 -> 1.27", lambda d: _cell(d, 2, 0, "1.27")),
+                 ("S5R-37", "fig2 label [1.5,3) W[1.1,1.4) 1.25 -> 1.31", lambda d: _cell(d, 5, 1, "1.31")),
+                 ("S5R-38", "modedecomp [0.10,0.20) CV 1.506e-38 -> 1.480e-38",
+                  lambda d: _log(d, "  1  [0.10,0.20)  2.041e-38 1.506e-38", "  1  [0.10,0.20)  2.041e-38 1.480e-38")),
+                 ("S5R-39", "mec [0.20,0.40) CV+MEC 1.73e-38 -> 1.43e-38",
+                  lambda d: _log(d, "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.73e-38", "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.43e-38")),
+                 ("S5R-40", "FrInel_pi [0.10,0.20) +1 sigma 1.563021e-38 -> 1.568000e-38",
+                  lambda d: _fsi(d, "FrInel_pi", "1.551660e-38 1.563021e-38", "1.551660e-38 1.568000e-38")))
+    rec = q2_records()
+    for key, desc, plant in q2_plants:
+        d = copy.deepcopy(rec)
+        try:
+            plant(d)
+            Q2_OVERRIDE = d
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        except ValueError as e:
+            ok = False; print(f"  NOT FOUND   S5R Q2 plant {desc}: {e}"); continue
+        finally:
+            Q2_OVERRIDE = None
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q2: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q2: {desc}")
+    for key, desc, name, val in (("S5R-36", "the figure's sha256 pin moved", "Q2_FIG2_SHA", "0" * 64),
+                                 ("S5R-36", "the label transcription [0.2,0.4) W<1.1 1.26 -> 1.27", "Q2_FIG2_LABELS",
+                                  {**Q2_FIG2_LABELS, "cells": (Q2_FIG2_LABELS["cells"][:2]
+                                                               + (("1.27",) + Q2_FIG2_LABELS["cells"][2][1:],)
+                                                               + Q2_FIG2_LABELS["cells"][3:])})):
+        old = globals()[name]
+        try:
+            globals()[name] = val
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        finally:
+            globals()[name] = old
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q2: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q2: {desc}")
     return caught, ok
 
 
