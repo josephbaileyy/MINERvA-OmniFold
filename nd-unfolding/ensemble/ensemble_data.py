@@ -46,8 +46,10 @@ finally:
 WRITERS = ("s5p_numerics", "s5p_universe")
 SCHEMA = "ensemble-data/1"
 TABLE_SCHEMA = "ensemble-kinematics/1"
-# This wrapper writes the bound 135 definition only; the 139 mode is a separate bound revision (declaration §0.1).
-DEFINITION = "135"
+# The truth definition is a parameter (declaration §0.1). The reproduction mode defaults to 135, the definition of
+# every saved reference; the reference-free mode requires it explicitly.
+DEFAULT_DEFINITION = "135"
+MODES = ("reproduction", "reference-free")
 DONE = "ensemble_data.done"
 RC_FAIL, RC_STOP = 3, 8
 
@@ -60,6 +62,8 @@ REQUIRED_PRODUCT = {"meta", "shape", "xsec_flat"}
 PAPER = REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024"
 ROSTER = PAPER / "release-finegrid-20261207/RELEASE-MANIFEST.tsv"
 ROSTER_SHA = "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b"
+# C-INPUT's 139 receipts are files tracked in the wrapper's own checkout (design note, C-INPUT).
+RECEIPT_REPO = REPO
 FENCE = PAPER / "fd/rpd-reco/p0e1-20261126/production-config.ready.json"
 FENCE_SHA = "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
 # The vertical bank CV from S1's preservation inventory, recorded in the
@@ -211,21 +215,41 @@ def check_paths(paths, protected):
 
 
 def read_pins(writer, args, ref_meta, supplemental, protected):
-    pins = {Path(args.npz): args.expect_npz_sha256}
+    """The reproduction mode's read pins: the signal and background from the producer argv, the rest from the
+    reference's meta and --read-pins."""
+    def pin(role, path):
+        if role == "npz":
+            return args.expect_npz_sha256
+        if role == "bkg":
+            return args.expect_bkg_sha256
+        if role == "eavail_ratio":
+            return ref_meta["eavail_ratio_sha256"]
+        if role == "bank_cv":
+            return supplemental.get(str(path.resolve()), S1_BANK_CV_SHA)
+        if role == "flux":
+            return supplemental.get(str(path.resolve()))
+        return ref_meta["bank_weight_sha256"][role.partition(":")[2]]
+    return read_pins_by(writer, args, protected, pin)
+
+
+def read_pins_by(writer, args, protected, pin):
+    """Every file the writer reads, each with ``pin(role, path)``'s SHA-256: roles npz, bkg, eavail_ratio, bank_cv,
+    flux and weight:<key>."""
+    pins = {Path(args.npz): pin("npz", Path(args.npz))}
     if Path(args.bkg).resolve() == Path(args.npz).resolve():
         raise Stop("signal and background paths must be distinct")
-    pins[Path(args.bkg)] = args.expect_bkg_sha256
+    pins[Path(args.bkg)] = pin("bkg", Path(args.bkg))
     if writer == "s5p_numerics":
         if args.eavail_ratio is not None:
-            pins[Path(args.eavail_ratio)] = ref_meta["eavail_ratio_sha256"]
+            pins[Path(args.eavail_ratio)] = pin("eavail_ratio", Path(args.eavail_ratio))
     else:
         cv = Path(args.bank) / "cv.npz"
-        pins[cv] = supplemental.get(str(cv.resolve()), S1_BANK_CV_SHA)
+        pins[cv] = pin("bank_cv", cv)
         if args.universes.startswith("Flux:"):
             if not args.flux_universe_file:
                 raise Stop("a Flux universe requires --flux-universe-file")
             flux = Path(args.flux_universe_file)
-            pins[flux] = supplemental.get(str(flux.resolve()))
+            pins[flux] = pin("flux", flux)
         if args.universes != "CV":
             # Probe the same detector denominator filename as weight_keys
             # (s5p_universe.py:83-95), then pin precisely the files it will open.
@@ -235,7 +259,7 @@ def read_pins(writer, args, ref_meta, supplemental, protected):
             universe = importlib.import_module(writer)
             for key in universe.weight_keys(wdir, tag):
                 weight = wdir / f"{tag}_{key}.npy"
-                pins[weight] = ref_meta["bank_weight_sha256"][key]
+                pins[weight] = pin(f"weight:{key}", weight)
     check_paths(pins, protected)
     for path, pin in pins.items():
         if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{64}", pin):
@@ -319,7 +343,7 @@ def capture_unfold(writer, driver, argv):
     return (*unfolds[0], np.asarray(loops[0]))
 
 
-def base_rows(path, npz_sha, flat_index):
+def base_rows(path, npz_sha, flat_index, definition):
     # The same NPZ keys as s5c_unfold.load_inputs (:97-103), with no pickle
     # or unrelated arrays loaded for table creation/validation.
     with np.load(path, allow_pickle=False) as archive:
@@ -336,18 +360,18 @@ def base_rows(path, npz_sha, flat_index):
     evw_table = evw.build_table(inputs, np.float64(1), flat_index)
     table = {key: evw_table[key] for key in COLUMNS}
     table["meta"] = meta_array({
-        "schema": TABLE_SCHEMA, "definition": DEFINITION, "input_npz_sha256": npz_sha, "n_rows": table["entry"].size,
+        "schema": TABLE_SCHEMA, "definition": definition, "input_npz_sha256": npz_sha, "n_rows": table["entry"].size,
         "entry_sha256": common.entry_sha256(table["entry"]), "edges_sha256": common.edges_sha256(edges),
     })
     return table, inputs["pass_truth"], edges
 
 
-def make_table(path, root, args, trace):
+def make_table(path, root, args, trace, definition):
     absent(path)
     path = under_root(path.resolve(), root)
     signal = Path(args.npz)
     hash_pin(signal, args.expect_npz_sha256)
-    table, _, edges = base_rows(signal, args.expect_npz_sha256, trace.flat_index)
+    table, _, edges = base_rows(signal, args.expect_npz_sha256, trace.flat_index, definition)
     reporting_grid(edges)
     hash_pin(signal, args.expect_npz_sha256)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -358,7 +382,7 @@ def make_table(path, root, args, trace):
     print(f"{digest}  {path}")
 
 
-def load_table(path, args, flat_index):
+def load_table(path, args, flat_index, definition):
     # The table can be over 1 GB. Hash around the parse to avoid holding ZIP bytes
     # and a second complete set of truth columns in memory at the same time.
     before = common.sha256_file(path)
@@ -367,12 +391,12 @@ def load_table(path, args, flat_index):
             raise Stop("C-ROW: unexpected table members")
         table = {key: archive[key] for key in archive.files}
     hash_pin(path, before)
-    expected, mask, edges = base_rows(Path(args.npz), args.expect_npz_sha256, flat_index)
+    expected, mask, edges = base_rows(Path(args.npz), args.expect_npz_sha256, flat_index, definition)
     if not all(evw.same_bits(table[key], value) for key, value in expected.items()):
         raise Stop("C-ROW: the table does not reproduce the pinned signal dump")
     table_meta = metadata(table)
     common.check_entry(table_meta, table["entry"])
-    if table_meta.get("definition") != DEFINITION or table_meta.get("input_npz_sha256") != args.expect_npz_sha256:
+    if table_meta.get("definition") != definition or table_meta.get("input_npz_sha256") != args.expect_npz_sha256:
         raise Stop("C-ROW: the table's definition or signal dump is not this run's")
     return table, before, mask, edges
 
@@ -494,9 +518,9 @@ def write_column(work, entry, weights, record, table_meta):
 
     dtype = record["dtype"]
     column = common.make_column(entry, entry, weights, dtype)
-    meta = common.column_meta(entry, entry, dtype, definition=DEFINITION,
+    meta = common.column_meta(entry, entry, dtype, definition=record["definition"],
                               input_npz_sha256=record["input_npz_sha256"], table_sha256=record["table_sha256"],
-                              product_identity_sha256=record["product_identity_sha256"])
+                              product_identity_sha256=record["product_identity_sha256"], **mode_meta(record))
     column_path = work / f'{record["stem"]}.w.npz'
     started = time.monotonic()
     written = common.write_npz_x(column_path, {"w": column, "meta": meta_array(meta)})
@@ -570,7 +594,10 @@ def column_controls(work, inputs, pushes, table, base_mask, edges, jitter, trace
     controls["C-KEY"] = {"row_set_equal": row_set_ok, "ordered_weights_equal": ordered_weights,
                          "fine_weight_max_rel": weight_rel, "rtol": common.F_RTOL[dtype],
                          "pass": bool(row_set_ok and ordered_weights and weight_rel <= common.F_RTOL[dtype])}
-    return column_path, column_sha, coords, weights, maps["good"].ravel(order="C")
+    # The side and C-UNION (b) are built from the STORED column (read back from disk, at --dtype), never the pre-cast
+    # float64 weights: a re-projection from the published column then reproduces the side bit for bit (Codex A
+    # TASK-6; LR, the director's ruling 2026-12-09). For float64 the two are equal (C-KEY ordered_weights_equal).
+    return column_path, column_sha, coords, np.asarray(saved, np.float64), maps["good"].ravel(order="C")
 
 
 def union_controls(work, coords, weights, fine_index, product, edges, flat_index, good, record):
@@ -579,7 +606,7 @@ def union_controls(work, coords, weights, fine_index, product, edges, flat_index
                                                 flat_index, good_flat=good)
     # The link to the product is its rerun-stable identity, not the raw sha256 (which changes with slurm_job;
     # second read 3, finding 1). The raw sha256 is in run.json and SHA256SUMS.
-    meta = {"schema": common.SCHEMA_UNION, "definition": DEFINITION,
+    meta = {"schema": common.SCHEMA_UNION, "definition": record["definition"], **mode_meta(record),
             "product_identity_sha256": record["product_identity_sha256"],
             "input_npz_sha256": record["input_npz_sha256"], "table_sha256": record["table_sha256"],
             "fine_edges_sha256": common.edges_sha256(edges), "union_edges_sha256": common.edges_sha256(union_edges),
@@ -642,8 +669,128 @@ def prepare_attempt(a, writer_out, protected, record):
                   roster=str(a.roster.resolve()), roster_sha256=a.expect_roster_sha256,
                   table=str(a.table.resolve()),
                   reads={str(path): digest for path, digest in pins.items()},
-                  code={str(path): digest for path, digest in code.items()}, relocation=relocation)
+                  code={str(path): digest for path, digest in code.items()}, relocation=relocation,
+                  reference_code_sha256=ref_meta["code_sha256"])
     return name, jitter, args, effective, saved, relocation, lateral, pins, code
+
+
+def mode_meta(record):
+    """The meta fields only the reference-free mode writes (declaration §0.1: input_manifest_sha256)."""
+    if record["mode"] == "reference-free":
+        return {"input_manifest_sha256": record["input_manifest_sha256"]}
+    return {}
+
+
+def validation_code(val, writer):
+    """C-SAMECODE: the class's PASSING 135 validation, run by THIS wrapper, names the producer code set."""
+    bind = val.get("controls", {}).get("C-BIND") if isinstance(val.get("controls"), dict) else None
+    checks = (("verdict", val.get("verdict") == "PASS"), ("mode", val.get("mode") == "reproduction"),
+              ("C-BIND", isinstance(bind, dict) and bind.get("pass") is True),
+              ("definition", val.get("definition") == "135"), ("writer", val.get("writer") == writer),
+              ("wrapper sha256", val.get("wrapper_code_sha256") == wrapper_code_digests()))
+    failed = [name for name, ok in checks if not ok]
+    if failed:
+        raise Stop(f"C-SAMECODE: the validation's {', '.join(failed)} is not this run's")
+    code = val.get("reference_code_sha256")
+    files = {k: v for k, v in code.items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)} if isinstance(code, dict) else {}
+    if not files or not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in files.values()):
+        raise Stop("C-SAMECODE: the validation records no producer code set")
+    return files
+
+
+def no_saved_reference(name):
+    """C-NOREF: on 135, a member with a saved reference runs C-BIND, never the reference-free mode."""
+    rows = csv.DictReader(io.StringIO(pinned_bytes(ROSTER, ROSTER_SHA).decode()), delimiter="\t")
+    if any(row["file_name"] == name and row["content"] == "fine-grid unfold" for row in rows):
+        raise Stop(f"C-NOREF: {name} has a saved 135 reference; it runs C-BIND")
+
+
+def prepare_reference_free(a, writer_out, protected, record):
+    """C-SAMECODE, the frozen roster and C-INPUT, all before the writer is imported."""
+    check_paths((a.argv_json, a.table, a.roster, a.input_manifest, a.validation), protected)
+    argv, args, argv_sha = producer_args(a.argv_json, a.writer)
+    manifest_raw = pinned_bytes(a.input_manifest, a.expect_input_manifest_sha256)
+    try:
+        entries = common.input_manifest(manifest_raw, a.definition)
+        _, val = common.done_chain(a.validation, a.expect_validation_sha256, SCHEMA, "run.json")
+    except common.Refused as exc:
+        raise Stop(str(exc)) from None
+    code_set = validation_code(val, a.writer)
+    code = code_pins({"code_sha256": code_set}, a.producer_repo, a.writer)
+    if a.writer == "s5p_universe" and args.universes.startswith("Flux:"):
+        code[a.producer_repo / "nd-unfolding/flux_universe.py"] = FLUX_READER_SHA
+    check_paths(code, protected)
+    verify_pins(code)
+    # the validation's EXECUTED producer set (its record's ``code``), not its product's metadata: a Flux member needs a
+    # Flux validation (read 1, M5); and every file is the producer checkout's tracked blob
+    executed = val.get("code")
+    want = {Path(k).name: v for k, v in executed.items()} if isinstance(executed, dict) else None
+    if {path.name: digest for path, digest in code.items()} != want:
+        raise Stop("C-SAMECODE: this member's producer file set is not the one the validation executed")
+    try:
+        common.check_tracked(code, a.producer_repo)
+    except common.Refused as exc:
+        raise Stop(str(exc)) from None
+    check_module_origins(code)
+
+    name, jitter = member_name(a.writer, args)
+    stem = name[:-len(".npz")] if name.endswith(".npz") else name
+    try:
+        row = common.roster_row(pinned_bytes(a.roster, a.expect_roster_sha256), a.definition, a.writer, stem,
+                                argv_sha)
+    except common.Refused as exc:
+        raise Stop(str(exc)) from None
+    if row["class"] not in DATA_CLASSES[a.writer]:
+        raise Stop(f"the roster's class {row['class']!r} is not a data class of {a.writer}")
+    classes = val.get("data_classes")
+    if not isinstance(classes, list) or row["class"] not in classes:    # a list member, never a substring (M5)
+        raise Stop(f"C-SAMECODE: the validation is not of the class {row['class']!r}")
+    if a.definition == "135":
+        no_saved_reference(name)
+    matched = []
+
+    def pin(role, path):
+        try:
+            entry = common.match_input(path, entries)
+        except common.Refused as exc:
+            raise Stop(str(exc)) from None
+        matched.append(entry)
+        return entry["sha256"]
+
+    pins = read_pins_by(a.writer, args, protected, pin)
+    if (args.expect_npz_sha256, args.expect_bkg_sha256) != (pins[Path(args.npz)], pins[Path(args.bkg)]):
+        raise Stop("C-INPUT: the producer argv's signal or background pin is not the input manifest's")
+    try:
+        receipts = common.check_receipts(matched, RECEIPT_REPO)
+    except common.Refused as exc:
+        raise Stop(str(exc)) from None
+    verify_pins(pins)
+    effective = rewrite_output(argv, writer_out)
+    record.update(producer_argv=effective, task_argv=argv, task_argv_sha256=argv_sha,
+                  data_classes=[row["class"]], roster_row=row, input_npz_sha256=args.expect_npz_sha256,
+                  roster=str(a.roster.resolve()), roster_sha256=a.expect_roster_sha256,
+                  input_manifest=str(a.input_manifest.resolve()),
+                  input_manifest_sha256=a.expect_input_manifest_sha256, input_receipts=receipts,
+                  validation={"done": str(a.validation.resolve()), "sha256": a.expect_validation_sha256},
+                  reference_code_sha256=code_set, table=str(a.table.resolve()),
+                  reads={str(path): digest for path, digest in pins.items()},
+                  code={str(path): digest for path, digest in code.items()})
+    return name, jitter, args, effective, pins, code, code_set
+
+
+def check_product_record(remade, xs, pins, args, code_set):
+    """In place of C-BIND, with no saved reference: C-CAPTURE (the capture half of check_binding), and the product's
+    own record of its code and inputs (C-SAMECODE (b), C-INPUT (b))."""
+    meta = metadata(remade)
+    recorded = meta.get("code_sha256")
+    py = {k: v for k, v in recorded.items() if k.endswith(".py")} if isinstance(recorded, dict) else None
+    inputs = {key: meta.get(key) for key in INPUT_DIGESTS}
+    want = {"input_npz_sha256": pins[Path(args.npz)], "bkg_dump_sha256": pins[Path(args.bkg)]}
+    capture = {"captured_equals_remade": evw.same_bits(np.ravel(xs, order="C"), remade["xsec_flat"]),
+               "captured_shape_equals_remade": tuple(remade["shape"]) == np.shape(xs)}
+    return {"C-CAPTURE": {**capture, "pass": all(capture.values())},
+            "C-SAMECODE": {"product_code_equals_set": py == code_set, "pass": py == code_set},
+            "C-INPUT": {"product_inputs": inputs, "pass": inputs == want}}
 
 
 def check_module_origins(code):
@@ -658,11 +805,14 @@ def run_member(a, out, protected, record):
     # can discard any producer temporaries and leave exactly STOP.json.
     writer_out = out / "product"
     writer_out.mkdir(mode=0o700)
-    name, jitter, args, argv, saved, relocation, lateral, pins, code = prepare_attempt(
-        a, writer_out, protected, record
-    )
+    if a.reference_free:
+        name, jitter, args, argv, pins, code, code_set = prepare_reference_free(a, writer_out, protected, record)
+    else:
+        name, jitter, args, argv, saved, relocation, lateral, pins, code = prepare_attempt(
+            a, writer_out, protected, record
+        )
     trace = importlib.import_module("s5e_trace")
-    table, table_sha, mask, edges = load_table(a.table, args, trace.flat_index)
+    table, table_sha, mask, edges = load_table(a.table, args, trace.flat_index, a.definition)
     grid = reporting_grid(edges)
     record["table_sha256"] = table_sha
     target = writer_out / name
@@ -678,12 +828,21 @@ def run_member(a, out, protected, record):
     controls = record["controls"]
     controls["C-FRESH"] = fresh_product(target, out, started_ns)
     controls["C-FRESH"].update(omnifold_loops=1, unfolds=1)
+    stray = sorted(p.name for p in writer_out.iterdir() if p != target)
+    if stray:                                       # ONE product per member (read 1, M6)
+        raise Stop(f"C-FRESH: the writer left {stray[:5]} beside its product")
     product_sha, remade = evw.read_npz(target)
     if set(remade) != REQUIRED_PRODUCT:
         raise Stop("C-BIND: unexpected producer product members")
-    controls["C-BIND"] = check_binding(a.writer, remade, saved, xs, relocation, lateral=lateral)
-    if not controls["C-BIND"]["pass"]:
-        raise Stop("C-BIND: rerun does not reproduce the reference")
+    if a.reference_free:
+        controls.update(check_product_record(remade, xs, pins, args, code_set))
+        failed = [k for k in ("C-CAPTURE", "C-SAMECODE", "C-INPUT") if not controls[k]["pass"]]
+        if failed:
+            raise Stop(f"{', '.join(failed)}: the product is not this member's capture, code set or inputs")
+    else:
+        controls["C-BIND"] = check_binding(a.writer, remade, saved, xs, relocation, lateral=lateral)
+        if not controls["C-BIND"]["pass"]:
+            raise Stop("C-BIND: rerun does not reproduce the reference")
 
     record.update(product_sha256=product_sha, product_identity_sha256=common.product_identity_sha256(remade),
                   stem=target.stem,
@@ -699,8 +858,10 @@ def run_member(a, out, protected, record):
             )
             side, side_sha = union_controls(work, coords, weights, table["fine_index"],
                                             remade, edges, trace.flat_index, good, record)
-            verify_pins({**pins, **code, a.table: table_sha, a.reference: a.expect_reference_sha256,
-                         target: product_sha})
+            records = ({a.validation: a.expect_validation_sha256, a.input_manifest: a.expect_input_manifest_sha256,
+                        a.roster: a.expect_roster_sha256} if a.reference_free
+                       else {a.reference: a.expect_reference_sha256})
+            verify_pins({**pins, **code, **records, a.table: table_sha, target: product_sha})
             check_module_origins(code)
             controls["C-PINS"] = {"pass": True}
             if all(result["pass"] for result in controls.values()):
@@ -709,6 +870,13 @@ def run_member(a, out, protected, record):
                     published = writer_out / sub / path.name
                     path.rename(published)
                     digests[str(published.relative_to(out))] = digest
+                # The published bytes are the checked bytes: a file changed after its record FAILS (the director,
+                # 2026-12-09). The product is re-hashed with them.
+                changed = [rel for rel, digest in digests.items() if common.sha256_file(out / rel) != digest]
+                # and nothing else is published beside them (read 1, M6)
+                extra = sorted(q.relative_to(out).as_posix() for q in writer_out.rglob("*")
+                               if not q.is_dir() and q.relative_to(out).as_posix() not in digests)
+                controls["C-REHASH"] = {"changed": changed, "extra": extra, "pass": not changed and not extra}
     except (Stop, RuntimeError, *READ_ERRORS) as exc:
         record["validation_error"] = str(exc)
 
@@ -749,15 +917,44 @@ def parse_cli(argv):
     parser.add_argument("--out-root", type=Path, required=True)
     parser.add_argument("--relocation", type=Path, help="JSON path mappings keyed by producer meta field")
     parser.add_argument("--read-pins", type=Path, help="JSON absolute-path SHA-256 pins for bank CV and flux files")
-    parser.add_argument("--roster", type=Path, default=ROSTER, help="frozen release-format TSV")
-    parser.add_argument("--expect-roster-sha256", default=ROSTER_SHA)
+    parser.add_argument("--roster", type=Path,
+                        help="frozen roster: the release-format TSV (default) or, reference-free, ensemble-roster/1")
+    parser.add_argument("--expect-roster-sha256")
     parser.add_argument("--producer-repo", type=Path, default=REPO, help="read-only producer checkout")
+    parser.add_argument("--definition", choices=common.DEFINITIONS,
+                        help=f"truth definition (declaration §0.1); default {DEFAULT_DEFINITION} except reference-free")
+    parser.add_argument("--reference-free", action="store_true",
+                        help="a member with no saved reference: C-SAMECODE, C-INPUT and the frozen roster")
+    parser.add_argument("--input-manifest", type=Path, help="ensemble-inputs/1 JSON (reference-free)")
+    parser.add_argument("--expect-input-manifest-sha256")
+    parser.add_argument("--validation", type=Path, help="the class's passing 135 validation done marker")
+    parser.add_argument("--expect-validation-sha256")
     args = parser.parse_args(argv)
-    use_reference = (args.reference, args.expect_reference_sha256, args.out)
-    if args.make_table and any(use_reference):
-        parser.error("--make-table is separate from a member run")
-    if not args.make_table and not all(use_reference):
-        parser.error("a member run requires --reference, --expect-reference-sha256 and --out")
+    use_reference = (args.reference, args.expect_reference_sha256)
+    free = (args.input_manifest, args.expect_input_manifest_sha256, args.validation, args.expect_validation_sha256)
+    roster = (args.roster, args.expect_roster_sha256)
+    if args.make_table:
+        if any(use_reference) or args.out or args.reference_free or any(free) or any(roster):
+            parser.error("--make-table is separate from a member run")
+    elif args.reference_free:
+        if any(use_reference) or args.relocation or args.read_pins:
+            parser.error("--reference-free refuses --reference, --expect-reference-sha256, --relocation and "
+                         "--read-pins: its pins are the input manifest's")
+        if not (all(free) and all(roster) and args.out and args.definition):
+            parser.error("--reference-free requires --definition, --input-manifest, --expect-input-manifest-sha256, "
+                         "--validation, --expect-validation-sha256, --roster, --expect-roster-sha256 and --out")
+    else:
+        if any(free):
+            parser.error("the input manifest and validation options belong to --reference-free")
+        if not (all(use_reference) and args.out):
+            parser.error("a member run requires --reference, --expect-reference-sha256 and --out")
+        if any(roster) and not all(roster):
+            parser.error("--roster and --expect-roster-sha256 go together")
+        if args.definition == "139" and not args.roster:
+            parser.error("a 139 reproduction (C-ANCHOR) names its roster: the default is the 135 release manifest")
+    if not args.make_table and not args.reference_free and not args.roster:
+        args.roster, args.expect_roster_sha256 = ROSTER, ROSTER_SHA
+    args.definition = args.definition or DEFAULT_DEFINITION
     return args
 
 
@@ -765,6 +962,7 @@ def main(argv=None):
     a = parse_cli(argv)
     out = None
     record = {"schema": SCHEMA, "writer": a.writer, "dtype": a.dtype, "controls": {},
+              "mode": MODES[a.reference_free], "definition": a.definition, "wrapper_code_sha256": wrapper_code_digests(),
               "slurm_job": os.environ.get("SLURM_JOB_ID"), "slurm_step": os.environ.get("SLURM_STEP_ID"),
               # C-REPEAT needs each attempt's node ("on ANOTHER node"); the class verifier refuses a null one.
               "node": os.environ.get("SLURMD_NODENAME"), "hostname": socket.gethostname()}
@@ -795,7 +993,7 @@ def main(argv=None):
                 rel = f"nd-unfolding/{name}"
                 hash_pin(a.producer_repo / rel, evw.ess.CODE_SHA[rel])
             trace = importlib.import_module("s5e_trace")
-            make_table(a.table, root, args, trace)
+            make_table(a.table, root, args, trace, a.definition)
             return 0
         return run_member(a, out, protected, record)
     except (Stop, RuntimeError, ImportError, *READ_ERRORS) as exc:

@@ -1,0 +1,62 @@
+{
+ "atime_changed": [],
+ "code_sha256": {
+  "eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+ },
+ "dst": "/pscratch/sd/j/josephrb/eav139-u1c/lane7/stage/flux_integral_universes_MEFHC.root",
+ "mode": "copy",
+ "pins": {},
+ "protected_list": {
+  "path": "/pscratch/sd/j/josephrb/eav139-u1c/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/protected-list.txt",
+  "sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79"
+ },
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796747292000000000,
+    "ctime_ns": 1796744114000000000,
+    "dev": 3592384858,
+    "ino": 882727910522271712,
+    "mtime_ns": 1796744114000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796747292000000000,
+    "ctime_ns": 1796744114000000000,
+    "dev": 3592384858,
+    "ino": 882727910522271712,
+    "mtime_ns": 1796744114000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-u1c/deploy/docs/orchestration/state/v2-20261130/eavail139/binding-u1/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1796216836000000000,
+    "ctime_ns": 1780107151000000000,
+    "dev": 3592384858,
+    "ino": 882725154763833514,
+    "mtime_ns": 1780107151000000000,
+    "size": 6396
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796216836000000000,
+    "ctime_ns": 1780107151000000000,
+    "dev": 3592384858,
+    "ino": 882725154763833514,
+    "mtime_ns": 1780107151000000000,
+    "size": 6396
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root"
+  }
+ ],
+ "schema": "eavail139-patch/1",
+ "sha256": "5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb",
+ "src": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root"
+}
