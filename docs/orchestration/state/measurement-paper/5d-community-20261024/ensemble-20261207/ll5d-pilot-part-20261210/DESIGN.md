@@ -110,6 +110,15 @@ output re-hashes to the committed `tables/SHA256SUMS`: `ll5d-launch.json` `d1bbe
   Members 8, 9 and the extra are all in set `rerun`. pilot-c's `ens-stdout` rule (`run_pilot_c.py` `read_record`)
   covers none of these, so each `ll5d_b` attempt's verdict in this package is `ens-stdout` AND `member_checks`,
   called from `run_ll5d_launch`.
+- **The generated tables are REGENERATED at the login, never committed (found 2026-12-10).** This is the LL5D
+  launch package's own rule for its class table (its README, "The class table is regenerated, not committed").
+  Committing `pilot-part-members.json` and `endpoints.json` tripped three gates:
+  - the receipt-artifact gate read the member products' file names as bare citations of missing files;
+  - test_ll5d Seeds refused the toy's `--items` token in a tracked file;
+  - the receipt-binding inventory changed (205 → 206 pinned bindings).
+  So only their sha256 is committed (`tables/SHA256SUMS`). The login runs `make_pilot_part.py --out <PW>/tables`,
+  which refuses any other bytes. The central's `tables/central/argv.json` holds only paths and digests, and is
+  committed like the pilot's m1 `argv.json`. The `ll5d_b` rows carry their full `step_cmd` commands.
 - **Inputs these calls need:** `world_argv` and `writer_argv` (`:~495-512`) and `step_cmd` (`:514-529`) are pure, and
   build the commands from the class table with `{W}`/`{PROD}`/`{REF}`/`{OUT}` placeholders. So the generator can
   emit the rows. The clipmean extra's argv adds `--clip-prep` and `--expect-clip-prep-sha256` from
@@ -155,9 +164,13 @@ declared verified only when all four ingredients exist.
   fetch excludes, honouring `:648`, "sealed until the bind".
 - **A max-rel above 1e-12** is NOT a job failure. It is a STOP to the director, and the bound is re-declared.
 
-**Prerequisites (the director is asking for them):**
-- tier3 names the grader sha and its entry points;
-- LR says who binds `ens_ll5d_lat.py`.
+**Prerequisites:**
+- **C-LAT is BOUND (the director, 2026-12-10).** `nd-unfolding/ensemble/ens_ll5d_lat.py` sha256
+  `a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60`; its tests `186e850e…` and mutants `99bb2636…`.
+  - It reaches main via LR's own PR. Cite the main sha once it merges.
+  - Its tests ran against tier3's grader pin `40112a3e7`. If this package pins a different `v2_f2d_grade` commit,
+    LR's two scripts rerun at that pin before the GO.
+- **OPEN:** tier3 names the grader sha and its entry points (next).
 
 ## Sequencing
 
