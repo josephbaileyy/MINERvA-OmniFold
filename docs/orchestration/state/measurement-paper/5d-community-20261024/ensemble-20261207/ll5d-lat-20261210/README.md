@@ -4,6 +4,11 @@
 compute-director, who binds its sha256 into the LL5D pilot-part package's bound code list (the director's ruling of
 2026-12-10: C-SURR and C-LAT run in the pilot-part job). **Second read:** Copilot via ibu-chi (the director's routing).
 
+**DIRECTOR BINDING (2026-12-10):** the compute-director bound `ens_ll5d_lat.py` `a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60`, `test_ens_ll5d_lat.py`
+`186e850ebaf2996022b981b932b65040bddf90ab1d05caa7749bd94228585bd6` and `ens_ll5d_lat_mutation.py` `99bb2636d6a4e3a1bc55d65b9662c170cbc97e888fc44813c95ae3c338855dca`, measured at `42d88003`, on second read 1
+(READY-WITH-CHANGES) and its delta (READY). Condition: if the pilot-part package pins a `v2_f2d_grade` commit other
+than `40112a3e7`, both scripts are re-run at that pin before the GO.
+
 ## The files (code commit `839f79ba4b4ab79bc4f09426d683b8b12c27b32f`)
 
 | file | sha256 |
