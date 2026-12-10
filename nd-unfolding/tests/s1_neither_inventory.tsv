@@ -339,3 +339,4 @@ nd-unfolding/sbatch_rs1_a1.sh	OUT-OF-SCOPE	RS1-A1 runner with required $OUT arg 
 nd-unfolding/submit_fd_ct.sh	OUT-OF-SCOPE	submitter calling sbatch_timing_packed.sh on committed receipts-ct tables and verifying step paths stay under $B/ (submit_fd_ct.sh:31-36,61-74,101-116)
 nd-unfolding/submit_fd_f1.sh	OUT-OF-SCOPE	submitter calling sbatch_fd_f1{a,a2,b,b2,b3}.sh and sbatch_timing_packed.sh with logs/gate3 under $OUT (submit_fd_f1.sh:20,25-74)
 nd-unfolding/tier3/sbatch_t3p.sh	OUT-OF-SCOPE	Tier-3 runner with required $OUT arg (no default/env) and fence.txt check (sbatch_t3p.sh:22,76-84,94); stages/logs under $OUT and pairs $OUT/runs (sbatch_t3p.sh:101,123,128,134)
+nd-unfolding/sbatch_fs2.sh	OUT-OF-SCOPE	fix-study step (ii) runner with required $OUT arg (no default/env); refuses existing $OUT/runs and $OUT/read, logs under $OUT/log, products under $OUT/runs, read under $OUT/read (sbatch_fs2.sh:19,33-36,58-70); classified 2026-12-09 by the limitation-resolver lane
