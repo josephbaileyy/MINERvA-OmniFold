@@ -1,0 +1,160 @@
+[
+ {
+  "step": "verify-MuonResolution_0",
+  "kind": "verify",
+  "start": "2026-12-10T22:58:36Z",
+  "source": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+  "source_lstat": {
+   "before": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 760688686,
+    "size": 53845199952,
+    "mtime_ns": 1784361986000000000,
+    "atime_ns": 1796876938247350838,
+    "ctime_ns": 1791821803690949437,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 760688686,
+    "size": 53845199952,
+    "mtime_ns": 1784361986000000000,
+    "atime_ns": 1796876938247350838,
+    "ctime_ns": 1791821803690949437,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": false,
+  "bytes": 53845199952,
+  "sha256": "839ab9c51bdc69b13e340d5fdc8fd21968bfcc7a62deeb3db529d5f2fc4a6d5d",
+  "hash_seconds": 138.4,
+  "seconds": 138.4,
+  "end": "2026-12-10T23:00:54Z"
+ },
+ {
+  "step": "consume-npz-MuonResolution_0",
+  "kind": "consume",
+  "start": "2026-12-10T23:00:54Z",
+  "source": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459528,
+    "size": 1548302680,
+    "mtime_ns": 1796877759000000000,
+    "atime_ns": 1796891024000000000,
+    "ctime_ns": 1796877759000000000,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459528,
+    "size": 1548302680,
+    "mtime_ns": 1796877759000000000,
+    "atime_ns": 1796943658000000000,
+    "ctime_ns": 1796877759000000000,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": true,
+  "bytes": 1548302680,
+  "sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "readback_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "readback_is_ours": true,
+  "copy_seconds": 4.8,
+  "seconds": 4.8,
+  "end": "2026-12-10T23:00:59Z"
+ },
+ {
+  "step": "consume-bkg-MuonResolution_0",
+  "kind": "consume",
+  "start": "2026-12-10T23:00:59Z",
+  "source": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0_bkg.npz",
+  "source_lstat": {
+   "before": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459532,
+    "size": 28482965,
+    "mtime_ns": 1796877761000000000,
+    "atime_ns": 1796891024000000000,
+    "ctime_ns": 1796877761000000000,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0_bkg.npz",
+    "exists": true,
+    "type": "file",
+    "dev": 3592384858,
+    "ino": 882727943338459532,
+    "size": 28482965,
+    "mtime_ns": 1796877761000000000,
+    "atime_ns": 1796943659000000000,
+    "ctime_ns": 1796877761000000000,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": true,
+  "bytes": 28482965,
+  "sha256": "3dc33e6e70f0687a6b00144aa5203c078f88c2eb7b8e521d0a1ac2e53b67ac96",
+  "readback_sha256": "3dc33e6e70f0687a6b00144aa5203c078f88c2eb7b8e521d0a1ac2e53b67ac96",
+  "readback_is_ours": true,
+  "copy_seconds": 0.1,
+  "seconds": 0.1,
+  "end": "2026-12-10T23:00:59Z"
+ },
+ {
+  "step": "cnull-MuonResolution_0",
+  "kind": "cnull",
+  "start": "2026-12-10T23:00:59Z",
+  "sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "expect": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "seconds": 1.2,
+  "end": "2026-12-10T23:01:00Z"
+ },
+ {
+  "step": "bkg-MuonResolution_0",
+  "kind": "bkgrec",
+  "start": "2026-12-10T23:01:00Z",
+  "seconds": 1.5,
+  "end": "2026-12-10T23:01:02Z"
+ },
+ {
+  "step": "patch-MuonResolution_0",
+  "kind": "tool",
+  "start": "2026-12-10T23:01:02Z",
+  "rc": 0,
+  "seconds": 848.7,
+  "end": "2026-12-10T23:15:11Z"
+ },
+ {
+  "step": "cexact-MuonResolution_0",
+  "kind": "tool",
+  "start": "2026-12-10T23:15:11Z",
+  "rc": 0,
+  "seconds": 669.6,
+  "end": "2026-12-10T23:26:20Z"
+ },
+ {
+  "step": "check",
+  "kind": "tool",
+  "start": "2026-12-10T23:26:20Z",
+  "rc": 0,
+  "seconds": 8.1,
+  "end": "2026-12-10T23:26:28Z"
+ }
+]
