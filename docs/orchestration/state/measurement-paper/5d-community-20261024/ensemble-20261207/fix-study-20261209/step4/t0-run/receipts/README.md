@@ -38,6 +38,8 @@ Each `cN-*/` directory holds:
 | step | window token | connect (UTC) | ssh rc | PASS |
 |---|---|---|---|---|
 | C1 deploy | ACK-COV2D-FS4C1-20261210T113621Z | 11:36:30–11:37:58Z, login15 | 0 | yes: porcelain_ignored=0; the 13 sha256 rows equal M's blobs; deploy 1.6G; no STOP |
+| C2 queue + pre-check | ACK-COV2D-FS4C2-20261210T114121Z | 11:41:27–11:41:41Z, login02 | 0 | yes: queue_rc=0; sums_rc=0 (13 OK); pins_rc=0 (npz, bkg, F0b) |
+| C3 sbatch | ACK-COV2D-FS4C3-20261210T114157Z | 11:42:03–11:42:10Z | 0 | yes: job 62955291; JobName fs4_t0_smoke; QOS debug; TimeLimit 00:30:00; NumNodes 1-1 (per the ruling); PENDING (Priority) |
 
 ## Also here: the §8 run-2 cancel (not part of the smoke)
 
