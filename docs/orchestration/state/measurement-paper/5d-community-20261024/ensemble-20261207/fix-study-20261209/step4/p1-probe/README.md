@@ -1,4 +1,4 @@
-# Fix study step (iv), P1: the read-only probe of the 110 reused products (draft package, receipts at 67ddc6c1)
+# Fix study step (iv), P1: the read-only probe of the 110 reused products (draft package, receipts at 7b09c214)
 
 **What:** `../STEP4-T0-INTERFACE-SPEC.md` §5 settles premise P1 by a read-only NERSC probe of its own. The (T0,R)
 cell's reused products must still be on pscratch at their pinned sha256:
@@ -22,7 +22,10 @@ authorizes compute or a connect.
 - s5e: the `5d-design-20261023/stage0/INVENTORY.sha256` lines for `nominal_a0_s800000`–`039`.
 
 `list_sha256` is `e1b839a43dbbbbfd57bbc0be85560685d26401e09e48fec88924ea10dba94fb9`. Test 1 rebuilds `LIST` from
-those two files. Before any open, `LIST` checks itself: the counts, unique paths, a plain `.npz` name under its
+those two files. It also checks each C3 pin against the HPSS manifest
+`fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b`, which must hold that pin and only that for the path;
+all 40 agree. This is the limitation-resolver's P5 ruling (spec §9, #1962 at `fbe3b16e`): an R product is credited
+only if its sha256 equals both lists. Before any open, `LIST` checks itself: the counts, unique paths, a plain `.npz` name under its
 family's root (no `..`, no glob character), and a 64-hex pin.
 
 **cov2d's answer** (#1962 §2.2): no protected path is under `fd-stab-a1r-20261104`, `s5e-20260925` or
@@ -61,11 +64,11 @@ path from argv or the environment.
 
 ## The files
 
-| file | sha256 at 67ddc6c1 | what |
+| file | sha256 at 7b09c214 | what |
 |---|---|---|
 | `nd-unfolding/fs4_p1_probe.py` | `f6bf5d385a7eb235fb45e865e8f0225dcb6f937b0cdcfc01abd8ac972bab02c0` | the probe (Python 3.6, stdlib) |
 | `nd-unfolding/fs4_p1_launch.sh` | `1fac390718f6e37fe65e82be3c16cc704e4b3e6ca3037a1820d46593b96dad66` | the launcher (pins the probe's sha256) |
-| `nd-unfolding/tests/test_fs4_p1_probe.py` | `ba217e55…` | 23 tests |
+| `nd-unfolding/tests/test_fs4_p1_probe.py` | `2984b9e0…` | 23 tests |
 | `nd-unfolding/tests/fs4_p1_mutation.py` | `45f5dc46…` | 31 mutants |
 | `nd-unfolding/tests/s1_neither_inventory.tsv` | `5eb48c04…` | the launcher's row: OUT-OF-SCOPE |
 | `nd-unfolding/tests/test_uq_remediation.py` | `86fb2cbb…` | S1 ratchet: OUT-OF-SCOPE 127, NEITHER 335, total 355 (`CLASSIFIED_AFTER_A4C` = 5) |
@@ -100,7 +103,7 @@ path from argv or the environment.
      - On macOS the probe then stops with 3 (no `O_NOATIME`).
      - On Linux every `/pscratch` path reads MISSING, and the verdict is FALLBACK.
 
-## The receipts (`receipts.sh`, from a clean clone at 67ddc6c1)
+## The receipts (`receipts.sh`, from a clean clone at 7b09c214)
 
 | receipt | environment | result |
 |---|---|---|
