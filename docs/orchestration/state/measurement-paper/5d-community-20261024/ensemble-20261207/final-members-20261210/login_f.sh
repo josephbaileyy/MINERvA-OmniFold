@@ -61,7 +61,7 @@ DD=$PW/deploy; W=$DD/wrapper
 for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done
 FLUX_SCHEDULED=0
 [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
-[ "$MODE" = submit-p ] && [ -e "$P/ensemble-final-20261211" ] && { echo "STOP $P/ensemble-final-20261211 exists: submit was launched; run p-only, or regenerate with fresh work dirs"; exit 2; }
+[ "$MODE" = submit-p ] && [ -e "$P/ensemble-final-20261211" ] && { echo "STOP $P/ensemble-final-20261211 exists: submit was launched at some M and its outcome is not checked here; the director decides by GO between p-only and a regeneration"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
 sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
@@ -89,7 +89,7 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py
-66f0a06f0c444c003f39861824a4a7b76926b1c4ab3651769b833bcc01f29c05  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_presubmit_f.py
+1c91336f54e9dd2b2739518d371fff092775c07190612cceaaf847c3106a422d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_presubmit_f.py
 e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt
 a782092341ce648482a9199c06a0a25d2d610c8c210403ea7f5ec35bc0be3420  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/attempts/mP/argv.json
 736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json
@@ -151,7 +151,7 @@ for c in $PRODUCERS; do
 done
 (cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \
   --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
-"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is not its own real directory or file"
+"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"
 if [ "$FLUX_SCHEDULED" = 1 ]; then
   f=$(sha256sum "$FLUX" | cut -d' ' -f1); echo "flux $f"
   [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"

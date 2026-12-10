@@ -435,10 +435,10 @@ def login_src(tables_doc, sums):
     src = subst(src, [
         ('[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n',
          '[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n'
-         '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP $P/' + SUBMIT_PW + ' exists: submit was launched; run p-only, or regenerate with fresh work dirs"; exit 2; }\n', 1),
+         '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP $P/' + SUBMIT_PW + ' exists: submit was launched at some M and its outcome is not checked here; the director decides by GO between p-only and a regeneration"; exit 2; }\n', 1),
         ('  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n',
          '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n'
-         '"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is not its own real directory or file"\n', 1),
+         '"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$W" "$W/$HC/run_pilot_c.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is missing, not a directory or file, or resolves into the fence"\n', 1),
     ], "login_c.sh (the final-members additions)")
     src, n = re.subn(r'case "\$MODE" in\n.*?\nesac\n', lambda m: modes, src, count=1, flags=re.S)
     if n != 1:
@@ -500,6 +500,7 @@ SMOKE_GATE_BODY = r"""if [ -n "$NEED" ]; then
   [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
   top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: git toplevel"; exit 8; }
   sprel=$("$GIT" -C "$HERE" ls-files --full-name -- smoke-pass.txt) || { echo "REFUSED: smoke-pass.txt path"; exit 8; }
+  hc=$("$GIT" -C "$top" rev-parse --verify 'HEAD^{commit}') || { echo "REFUSED: HEAD"; exit 8; }
   SC=$HERE/check_smoke_receipt_f.py
   sc=$(shasum -a 256 "$SC") || { echo "REFUSED: cannot hash $SC"; exit 8; }
   [ "${sc%% *}" = @SC_SHA@ ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
@@ -508,9 +509,9 @@ SMOKE_GATE_BODY = r"""if [ -n "$NEED" ]; then
 @KINDS@
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
-    /usr/bin/python3 -I -B "$SC" "$top" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
+    /usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
   done
-  echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at HEAD)"
+  echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at $hc)"
 fi
 """
 

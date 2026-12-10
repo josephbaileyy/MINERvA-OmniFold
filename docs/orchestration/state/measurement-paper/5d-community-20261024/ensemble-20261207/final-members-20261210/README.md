@@ -135,11 +135,11 @@ These are pilot-c's, unchanged, in the order its README gives, with these change
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 46 tests, OK |
-| `mutants.txt` | baseline 46 of 46; **54 of 54** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 50 tests, OK |
+| `mutants.txt` | baseline 50 of 50; **64 of 64** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
-These ran at the commit that added the delta-read-2 fixes, on a clean tree (named in each file). The tests call git, so
+These ran at the commit that added the delta-read-3 fixes, on a clean tree (named in each file). The tests call git, so
 they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
 (`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
 
@@ -197,15 +197,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `64b6ae68231404299d39d728ed94996e7d89f127a86e597a3f83ff00c36701fd` |
-| `test_final_c.py` | `e84ede71c651901205efb395fbb84295ef16d1f5ed2d0ccfe15e1419adaa2a6b` |
-| `mutants_final_c.py` | `f824b4177e177b2999f8346b42e2c19da0750b2051221424e15c87f4e2142011` |
+| `make_final_c.py` | `deb6e36e3a6abb8e14c7f7100911b7949e32ef200d673853c44c54d0996d9970` |
+| `test_final_c.py` | `2f2aca9343e9757e3380374fed620166cd3dd9b8691567a6a332adaf9b2347ed` |
+| `mutants_final_c.py` | `d04321e5fe37bc323f670e0d291015588466589bc2fe1854780d9609094ca964` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
-| `check_presubmit_f.py` | `66f0a06f0c444c003f39861824a4a7b76926b1c4ab3651769b833bcc01f29c05` |
-| `check_smoke_receipt_f.py` | `8c5d484835516cad4d6d70de15302feb137ae632fc4b2d0cfd421422eaeb4cf7` |
-| `login_f.sh` | `445bf36b5e92f1979a5fcbb77af71e2a1e97b633f35b7722796f335b9b260682` |
+| `check_presubmit_f.py` | `1c91336f54e9dd2b2739518d371fff092775c07190612cceaaf847c3106a422d` |
+| `check_smoke_receipt_f.py` | `3dfc59f470de6eb2e6e79a5afd25d1a34ceed3584ee664841616ee45a420193f` |
+| `login_f.sh` | `092fb47a19a16d0b8186a719f89fc4280f8bacd7f3541714a01801c1a3bbbee9` |
 | `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
-| `connect_f.sh` (the launcher the GO names) | `6b2ea0069bcbf1a1dba19f2dca918da717c92bc7a31af7d8d87c3e8116bc5bdc` |
+| `connect_f.sh` (the launcher the GO names) | `25c372e694ba7e1629c485b02af3045efc4d38087368661915cab4622f3f1c6f` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |

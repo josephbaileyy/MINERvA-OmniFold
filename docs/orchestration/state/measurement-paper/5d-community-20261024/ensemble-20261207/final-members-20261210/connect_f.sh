@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_f.sh
 SF=$HERE/fetch_f.sh
-SL_SHA=445bf36b5e92f1979a5fcbb77af71e2a1e97b633f35b7722796f335b9b260682
+SL_SHA=092fb47a19a16d0b8186a719f89fc4280f8bacd7f3541714a01801c1a3bbbee9
 SF_SHA=16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -159,18 +159,19 @@ if [ -n "$NEED" ]; then
   [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
   top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: git toplevel"; exit 8; }
   sprel=$("$GIT" -C "$HERE" ls-files --full-name -- smoke-pass.txt) || { echo "REFUSED: smoke-pass.txt path"; exit 8; }
+  hc=$("$GIT" -C "$top" rev-parse --verify 'HEAD^{commit}') || { echo "REFUSED: HEAD"; exit 8; }
   SC=$HERE/check_smoke_receipt_f.py
   sc=$(shasum -a 256 "$SC") || { echo "REFUSED: cannot hash $SC"; exit 8; }
-  [ "${sc%% *}" = 8c5d484835516cad4d6d70de15302feb137ae632fc4b2d0cfd421422eaeb4cf7 ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
+  [ "${sc%% *}" = 3dfc59f470de6eb2e6e79a5afd25d1a34ceed3584ee664841616ee45a420193f ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
   for k in $NEED; do
     case "$k" in
       smoke) KJ=enspilotfs; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-20261211; KROSTER=m5,m6,m7g ;;
       smoke-p) KJ=enspilotfsp; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211; KROSTER=mP ;;
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
-    /usr/bin/python3 -I -B "$SC" "$top" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
+    /usr/bin/python3 -I -B "$SC" "$top" "$hc" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
   done
-  echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at HEAD)"
+  echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at $hc)"
 fi
 echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, $power, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
