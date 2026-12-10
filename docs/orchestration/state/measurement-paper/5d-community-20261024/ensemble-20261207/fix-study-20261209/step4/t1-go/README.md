@@ -82,6 +82,21 @@ completed, and sent, after T0's smoke passes.
 - **The risk it answers:** 60 member sets (S, 18 B, E_sig, 40 C3) at step (iii)'s measured ~203 s per set cost about
   3.4 node-h if built serially on one node, against about 0.4 at 8 per node.
 - A projection over 15 is a STOP to the compute-director, as ruled.
+- **Measured basis (tier3-design, 2026-12-10).**
+  - Step (iii)'s 609.37 s runs from sacct Start to the first task's start. It covers setup, digests, load, base
+    construction and `build_edges` over 3 sets × 4 roles. The split per set and per role is not measured.
+    <!-- absence-ok: the granularity of job 62947303's receipts (prep.log.txt is one JSON line; slurm .out has no prep stamp), as checked by tier3-design; not a claim that a result does not exist -->
+  - Prep is effectively single-threaded: numpy sort, searchsorted and gap scans, with no LightGBM. So 8 run per node,
+    one per lane.
+  - 59 preps (S is reused in place): **0.42 node-h** if the 609 s is per set (203 s each), **1.25 node-h** if it is
+    per member (609 s each).
+  - **The GO prices the upper bound, 1.25,** until a measured T1 prep exists. Each prep receipt records seconds per
+    phase.
+- **Layout:** a separate prep job, 59 preps on 64 lanes (≤609 s plus setup), fits debug. Prep inside each member's
+  run task (prep plus two rows, about 1,300–1,900 s per lane) does not fit debug's 0:30 with spec §6's 5-min margin.
+  It is a fallback only if T1 goes to regular QOS anyway.
+- **Running estimate:** 202 rows × 0.0339 = 6.85, plus prep ≤ 1.25, gives ≈ 8.1 node-h for T1. That is against
+  15 − 1.4 − T0's measured use.
 
 ## Reads for cov2d's fence (collected as the code lands)
 
