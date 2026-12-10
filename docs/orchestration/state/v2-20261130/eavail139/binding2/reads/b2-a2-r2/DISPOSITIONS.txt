@@ -1,0 +1,22 @@
+Read b2-a2-r2 (Copilot CLI, --model auto = gpt-6-luna): VERDICT REVISE. Of read 1's findings, CLOSED: MAJOR 3, MAJOR 4,
+MINOR 2; PARTLY: MAJOR 1, MAJOR 2, MAJOR 5, MINOR 1. NEW: 1 MAJOR, 1 MINOR. All fixed in a89d38d5b; the configs were
+regenerated and the pilot connect refilled after it. This was the ONE delta re-check, and no further read was made.
+
+MAJOR 1 PARTLY  the residual's wording ("a native launcher") was narrower than the code's guarantee
+  FIXED (wording). Section 9 now says the file at that path may be ANY executable that reports the expected
+  interpreter for -c and runs another for a script, since P11 checks only the probe's report. Placing one needs a
+  writer in our home env. Accepted residual, unchanged in code.
+MAJOR 2 PARTLY + NEW MAJOR  the scan missed class methods, 'from lib import helper' names and a __main__ guard's else
+  FIXED. reachable_imports treats top-level classes as defs (a reached class is walked whole; class-body statements run
+  at import). It follows names bound by 'from <local> import <def>', seeds decorators, defaults and bases, and skips
+  only a guard's body. The synthetic test pins each case (pandas via from-import, yaml in a class body, h5py in a
+  method, torch in the guard's else). The real tools still reach only numpy, ROOT and uproot. Section 9 states the
+  scope. Residual: getattr by a computed name.
+MAJOR 5 PARTLY  node=1,node=2 passed the pilot's check and charged the first entry
+  FIXED. Exactly one node= entry is required (node=1 for the pilot; one entry for a spent row). Test
+  test_a_contradictory_node_count_refuses. Mutants A2_PILOT_FIRST_NODE_ONLY, A2_SPENT_FIRST_NODE_ONLY.
+MINOR 1 PARTLY  no completed full mutation run at the reviewed head
+  The receipt run at the final head follows these fixes (receipts/a2-final-20261210).
+NEW MINOR  PROBE imported json etc. before replacing sys.path[0]
+  FIXED. The probe imports only sys, sets the path, then imports the rest. Test
+  test_p11_imports_its_own_modules_only_after_the_path_is_the_scripts. Mutant A2_PROBE_IMPORTS_BEFORE_PATH.

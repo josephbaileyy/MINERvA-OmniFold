@@ -1,0 +1,6 @@
+binding 2: the submit's log-line receipt (cov2d's release rule, 2026-12-10), local receipts (eav139).
+Run by scratchpad refill-receipts.sh at head be52c86030ddfe9841a612a605581ad68c642b4d (tree clean before and after,
+run-head.txt), miniconda python 3.12.2, nice 19, BLAS threads 1, per-run TMPDIR under DARWIN_USER_TEMP_DIR removed at exit.
+Results: job 120, cexact 20, closure 5, fill 43, refill 14, connect_code 7 (LogLineReceipt 2 new), connect 57 (happy path
+checks OUT/eav139-log-line.txt), binding-u1 connect_uc 29: all OK. Mutants 188/188 killed, including the three new
+connect mutants R5L_LOG_LINE_NOT_WRITTEN, R5L_LINE_COUNT_UNCHECKED and R5L_SUBSTRING_MATCH (mutants-run.txt).
