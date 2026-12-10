@@ -80,17 +80,34 @@ def files_of(pw: Path, attempt: str, reference_name: str | None) -> dict:
             "column": f"{attempt}/{column}", "column_sha256": column_sha, "attempt": attempt}
 
 
-def identity(rec: dict, pre: dict, cls: str) -> tuple:
-    """A record's (table, plan, preflight, kinematics table), each PRESENT and well formed, its table and plan the
-    preflight's: an absent field never matches another absent one (read 2 of the package, #7)."""
-    pf, kt = rec.get("preflight"), rec.get("kinematics_table")
-    if not (rec.get("class") == cls and rec.get("table") == pre["table"] and rec.get("plan") == pre["plan"]
-            and isinstance(pf, dict) and pf.get("pass") is True and pf.get("job")
-            and isinstance(kt, dict) and isinstance(kt.get("path"), str) and HEX.fullmatch(str(kt.get("sha256")))):
-        raise Refused(f"a {rec.get('pass')!r} record of task {rec.get('task')!r} lacks the class, the preflight's "
-                      "table and plan, a passing preflight or a kinematics table")
-    return (json.dumps(rec["table"], sort_keys=True), json.dumps(rec["plan"], sort_keys=True),
-            json.dumps(pf, sort_keys=True), json.dumps(kt, sort_keys=True))
+def want_identity(pw: Path, pre: dict, cls: str) -> dict:
+    """The (class, table, plan, preflight, kinematics table) every main and repeat record must carry, derived from
+    the PW's own passing preflight and first-step records (read 3 of the package, #6), as run_arrays_a's
+    ``preflight_and_table`` derives them: never from the first main record."""
+    dbg = ((pre.get("gates") or {}).get("debug_run") or {}) if isinstance(pre.get("gates"), dict) else {}
+    job = dbg.get("job") if isinstance(dbg, dict) else None
+    if not (isinstance(job, dict) and job.get("pass") is True and isinstance(job.get("job"), str) and job["job"]):
+        raise Refused("the preflight record has no passing debug sacct job")
+    pf = {"pass": True, "job": job["job"]}
+    first = load(pw / "first" / "arrays-run.json")
+    ts = first.get("table_step") if isinstance(first.get("table_step"), dict) else {}
+    ttab = ((json.loads(Path(pre["table"]["path"]).read_bytes()).get("table") or {}).get("path"))
+    if not (first.get("pass_all") is True and first.get("table") == pre["table"] and first.get("plan") == pre["plan"]
+            and first.get("preflight") == pf and HEX.fullmatch(str(ts.get("sha256"))) and isinstance(ttab, str)):
+        raise Refused("the first step's record is not a PASS on the preflight's table, plan and job with a table step")
+    kpath = pw / "first" / ttab
+    if kpath.is_symlink() or not kpath.is_file() or sha256(kpath) != ts["sha256"]:
+        raise Refused(f"{kpath} is not the kinematics table the first step recorded")
+    return {"class": cls, "table": pre["table"], "plan": pre["plan"], "preflight": pf,
+            "kinematics_table": {"path": str(kpath), "sha256": ts["sha256"]}}
+
+
+def identity(rec: dict, want: dict) -> None:
+    """A record carries exactly the wanted identity: present, and the PW's own (reads 2 and 3 of the package)."""
+    got = {k: rec.get(k) for k in want}
+    if got != want:
+        bad = sorted(k for k in want if got[k] != want[k])
+        raise Refused(f"a {rec.get('pass')!r} record of task {rec.get('task')!r} differs from the PW's own {bad}")
 
 
 def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
@@ -111,7 +128,8 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     if not (isinstance(per, int) and not isinstance(per, bool) and per >= 1):
         raise Refused(f"the preflight's plan has no members_per_task for {cls}")
     n_tasks = -(-len(table["members"]) // per)
-    ident = None                                       # the one (table, plan, preflight, kinematics) every record shares
+    want = want_identity(pw, pre, cls)
+    roster = [m["name"] for m in table["members"]]
     refs = {m["name"]: m for m in table["members"]}
     rows, reps, seen = [], [], set()
     for k in range(n_tasks):
@@ -121,11 +139,9 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
         rec = load(rec_path)
         if rec.get("pass") != "main" or rec.get("task") != k:
             raise Refused(f"{rec_path} is not main task {k}")
-        mine = identity(rec, pre, cls)
-        if ident is None:
-            ident = mine
-        if mine != ident:
-            raise Refused(f"{rec_path} ran on another table, plan, preflight or kinematics table than task 0's")
+        identity(rec, want)
+        if rec.get("members") != roster[k * per:(k + 1) * per]:          # the committed slice (read 3, #6)
+            raise Refused(f"{rec_path}: its members are not the roster's slice for task {k}")
         for name in rec.get("members") or []:
             if not (isinstance(name, str) and NAME.fullmatch(name)) or name in seen or name not in refs:
                 raise Refused(f"{rec_path}: member {name!r} is not a plain, unique roster name of the table")
@@ -143,8 +159,8 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
             raise Refused(f"main task {k} has no repeat record {rep_path}: C-REPEAT is incomplete")
         rep = load(rep_path)
         wit = rep.get("members") or []
-        same = identity(rep, pre, cls) == ident
-        if not (rep.get("pass") == "repeat" and rep.get("task") == k and wit == [first] and same
+        identity(rep, want)
+        if not (rep.get("pass") == "repeat" and rep.get("task") == k and wit == [first]
                 and rep.get("pass_all") is True and (rep.get("c_repeat") or {}).get("pass") is True):
             raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} on the same "
                           "table, plan, preflight and kinematics table")
