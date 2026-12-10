@@ -1,0 +1,1 @@
+cert check rc=0, valid until 2026-12-10T13:00:29 (ssh-keygen -L, unpiped, before C1 at 2026-12-10T05:57:06Z; the full output is not kept in the tree, per the compute-director 2026-12-10)
