@@ -1,0 +1,137 @@
+# ENSEMBLE §7 item 1 (A), the array package: class `universes` (ibu-chi, 2026-12-10)
+
+ENSEMBLE-DECLARATION.md §7 item 1: "**The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with
+rates re-derived from it." The director assigned this package on 2026-12-10. It covers the non-LL5D reproduction
+classes and starts with ONE class. It is built from ll5d-launch's driver and scripts (`../ll5d-launch-20261209/`) and
+pilot-c's runner (`../pilot-20261208/run_pilot.py`, imported, FROZEN). **It authorizes no run.** The debug smoke
+and the production submit each need their own director GO, naming the launcher's sha256 and the merge commit M,
+inside a cov2d window.
+
+## The class: universes
+
+- **Size:** 175 members. Writer `s5p_universe`, run through the data wrapper `nd-unfolding/ensemble/ensemble_data.py`.
+  pilot-c's m2–m4 were this class.
+- **Roster:** RELEASE-MANIFEST.tsv's `universes` × `fine-grid unfold` rows. The table names each member and its
+  reference sha256, and the driver re-reads the manifest in the deploy (`check_table`).
+- **Why universes first:** all 175 references are in git (location `repo:`). Set A has 30 of its 50 references on
+  hpss, which would need a tape-fetch step. The director accepted universes first.
+- **Producer:** the universes code set `4231b14de5ea693e92cb31b1358a816b5c2f6625`, which the table records as
+  `producer_commit`.
+
+## Files
+
+| file | what |
+|---|---|
+| `make_arrays_a_tables.py` | the class table, generated from committed records only, reusing the frozen pilot generator's functions (imported). It refuses a count other than 175 or a member not in the manifest |
+| `tables/arrays-a-universes.json`, `tables/SHA256SUMS`, `tables/attempts/` | the committed class table (`ensemble-arrays-a/1`, 175 members, 450 files) and its one sha256 |
+| `run_arrays_a.py` | the job driver: passes `preflight`, `first`, `main`, `repeat`, `debug`; every gate in code (module docstring = the contract) |
+| `cap_arrays_a.py` | the cap gate: held node-h at FULL time limits, within the reservation, the director's cap and (login) half the iris balance. Owned by eav139 (tests, hardening) behind its signature |
+| `plan.json` | the bound plan. Every null is UNBOUND, and the driver refuses while one is null |
+| `sbatch_arrays_a.sh` | the job script, ONE for every pass. It refuses `ENS_DRY_RUN`, a debug PW outside `debug` and a production PW inside it |
+| `login_arrays_a.sh` | the login step: `<M> debug <class>` (the smoke) or `<M> submit <class> <receipt>` (the arrays) |
+| `fetch_arrays_a.sh` | read-only fetch of a PW's records, logs, sacct and manifest (no npz) |
+| `connect_arrays_a.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
+| `fill_arrays_a_pins.py` | writes the login's BOUND block (21 files) and the launcher's script pins; `--check` fails on drift |
+| `check_packing_arrays_a.py` | the fetch's packing check (ll5d's, adapted): no member step holds `gres/gpu`, and a wave's steps start within 5 s. The debug job's `make-table` step is set aside |
+| `class_manifest_arrays_a.py` | the class verifier hook: writes `ensemble-class-manifest/2` and `ensemble-class-repeats/1` from a production PW's records, plus the `../class-verifier-20261209/ensemble_class_verify.py` command |
+| `scripts-vs-ll5d.diff` | the whole-file diffs of connect, login, fetch, job script and packing check against ll5d-launch's, for ens-build's parity read |
+| `binding-delta.txt`, `binding_delta.py`, `binding_power.py` | the hash-binding inventory bump (205 -> 378) this package's table causes. PENDING the director at PR:head |
+
+Tests and mutants are eav139's (`tests/`, on its own branch stacked on this one). The interface it tests is the
+driver's CLI, exit codes, record schemas and pure functions at 66732ff3.
+
+## The plan (basis: pilot-c's real submit)
+
+Basis: `../pilot-c-run-20261209/submit-verdict-20261210.txt` (sha256 `59a2479f…`, named in `plan.json` as both
+`basis` and `gates.pilot_pass`). Measured steps, both passes:
+
+- the universes members m2–m4 took 742–778 s;
+- the longest step was 799 s (m7, repeat);
+- the table step took 18 s.
+
+| field | value | derivation |
+|---|---|---|
+| `members_per_task` | 16 | 4 waves of `run_pilot.LANES` = 4 lanes × 32 CPUs, `--gres=none` |
+| tasks | 11 | ceil(175 / 16): 10 × 16 + 1 × 15 |
+| `time_limit` (main) | 01:15:00 | 4 waves × 799 s × 1.25 = 3,995 s, plus gates, rounded up |
+| `repeat_time_limit` | 00:30:00 | 1 wave × 799 s × 1.25 = 999 s, plus gates, rounded up |
+| `first_time_limit` | 00:15:00 | the table step (18 s) plus gates |
+| held node-h | 19.5 | 0.25 + 11 × (1.25 + 0.5), at FULL time limits. The `%C` throttle does not reduce what is held |
+| `reservation_node_h` | 20.0 | |
+| `cap_node_h` | 20.0 | the reservation (the director, 2026-12-10) |
+| `array_max_concurrent` | 11 | no throttle: GPU is plentiful, and `%C` does not change what is held (the director) |
+| `scratch_need_kib` | 36,537,144 (34.8 GiB) | 1.25 × 29,931,229,183 B, from pilot-c's submit fetch MANIFEST (`../pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out`): 186 outputs (175 members + 11 witnesses) × 132,154,086 B (a universes member, float32), the kinematics table 1,215,420,643 B, and the deploy 4,135,148,544 B (the local pack plus two checkouts, an upper bound) |
+
+Every field is filled BEFORE M: the smoke's receipt must be at the submit's M (`debug_gate`: `deploy_commit`), so
+a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the plan: each member's step under 999 s
+(799 s × 1.25) and the table step run. A miss means a new M and a new smoke, never an in-place edit (the director,
+2026-12-10).
+
+## Jobs (a NEW job-name family: every fence is told before a GO)
+
+| job | name | QOS / TL | what |
+|---|---|---|---|
+| debug | `ensarradbg_uni` | debug / 0:30 | the smoke, in a debug PW `ensemble-debug-arraysa-universes-<UTC>` holding `ENS-DEBUG-PW.json` |
+| first | `ensarra_first_uni` | regular / 0:15, submitted HELD | the table step, in a production PW `ensemble-arraysa-universes-<UTC>` |
+| main | `ensarra_main_uni` | regular / 1:15, `--array=0-10%C`, afterok first | 16 members per element |
+| repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
+
+## The debug smoke (the director's ruling, 2026-12-10)
+
+`ensemble_data.py` has no `ENS_DRY_RUN` stop; ll5d's dry run lives in `ens_capture.py`. The director ruled: no
+`ENS_DRY_RUN` change to the bound `ensemble_data.py`. The smoke therefore runs REAL members, as pilot-c's smoke did:
+
+- **What runs:** the table step, then ONE wave of four members chosen to cover every argv shape:
+  - `S1_Flux_0`, with read-pins on the flux ROOT file;
+  - `S1_GEANT_Neutron_1`, with `--weights-dir` bank_detector;
+  - `S1_MinosEfficiency_0`;
+  - `S1_2p2h_0`.
+- **How:** `-q debug`, TL 0:30, through the same entrypoint, job script and member cmd as main.
+- **PASS:** rc 0 and every member PASS in `debug/debug-run.json`.
+- **Isolation:** the outputs stay in the debug PW. Every production pass refuses a debug PW, so nothing in production
+  reads them.
+
+The submit's preflight binds that receipt: this class, this table, producer and code at the deploy's M, and a
+COMPLETED debug-QOS sacct job of the receipt's PW.
+
+## Gates (each refuses before anything runs)
+
+- **Table:** named with its sha256, which must be the one the deploy's committed `tables/SHA256SUMS` names.
+- **Roster:** the table is the frozen roster.
+- **Inputs:** every committed input re-hashes.
+- **Producer:** the producer clone hashes to every member's `code_sha256`.
+- **Reads:** every read and absolute token is tested against the pinned fence's protected paths and the staged
+  root's `.tape` (`run_pilot.check_blinding`). Each receipted read has the receipt's size and mtime_ns.
+- **Plan:** fully bound, with the pilot gate and the cap gate.
+- **Debug receipt:** the debug-receipt gate above.
+
+The launcher re-scans every bound package file and the login snapshot for a `.tape` path before it connects (exit 6).
+
+## The launch sequence (each step on its own GO)
+
+1. Merge this package, giving M. Run `fill_arrays_a_pins.py --check` at M. The launcher sha256 is
+   `shasum -a 256 connect_arrays_a.sh` at M.
+2. cov2d fence. The read set is:
+   - the deploy clone at M;
+   - the producer worktree at `4231b14d`;
+   - the staged inputs `ensemble-stage-20261208/{inputs,bank,bank_detector,inputs-flux}`;
+   - the flux ROOT file, through its addendum receipt.
+   Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
+   `ensemble-arraysa-`.
+3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> universes`. Commit the OUT unread.
+4. Fetch: `connect_arrays_a.sh <sha> <token> fetch <debug PW name>`. Commit the OUT unread. Then run
+   `check_packing_arrays_a.py <s.out>` and write the verdict.
+5. Director: rule the smoke against the plan's confirmation rule (above). The receipt lands on main; M is unchanged.
+6. Submit: `connect_arrays_a.sh <sha> <token> submit <M> universes <debug PW>/debug/debug-run.json:<sha256>`.
+7. After the arrays, fetch each PW. Then `class_manifest_arrays_a.py --pw PW --class universes --out DIR` (on NERSC,
+   where the products are) and the printed `ensemble_class_verify.py` command. Both run under their own GO.
+
+## Regenerating
+
+- **Table:** `python3 -I -B make_arrays_a_tables.py --repo <wt> --commit <base> --producer 4231b14de5ea693e92cb31b1358a816b5c2f6625 --out tables`
+  prints `0d4963ac…  members=175 files=450`. Two runs were byte-identical.
+- **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
+- **Diff:** for each pair (connect_ll5d.sh, connect_arrays_a.sh), (ll5d_login.sh, login_arrays_a.sh),
+  (ll5d_fetch.sh, fetch_arrays_a.sh), (sbatch_ll5d.sh, sbatch_arrays_a.sh), (check_packing.py,
+  check_packing_arrays_a.py), run `diff -u --label ll5d-launch-20261209/<a> --label arrays-a-20261210/<b>` from
+  `ensemble-20261207/`, concatenated in that order.
