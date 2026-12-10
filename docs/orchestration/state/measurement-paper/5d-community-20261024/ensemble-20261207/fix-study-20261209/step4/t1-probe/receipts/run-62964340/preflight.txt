@@ -1,0 +1,2 @@
+cert valid to 2026-12-11T15:55:21Z (81540 s left)
+ssh argv: /usr/bin/ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov <command.txt> </dev/null
