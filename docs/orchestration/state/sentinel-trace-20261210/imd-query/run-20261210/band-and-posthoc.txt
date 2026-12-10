@@ -1,0 +1,22 @@
+source s.out.txt sha256 9161a344d9d49d93f60359135762184fabab2785f6f1f4218a410b4d4c0809c3 bytes 1622081
+
+== BAND RECORD: login x pscratch O_NOATIME, 12 inputs ==
+1A bytes=1119102836 atime_ns_before=1792829715000000000 atime_ns_after=1792829715000000000 UNCHANGED
+1B bytes=300848534 atime_ns_before=1792829781000000000 atime_ns_after=1792829781000000000 UNCHANGED
+1C bytes=574257002 atime_ns_before=1792829909000000000 atime_ns_after=1792829909000000000 UNCHANGED
+1D bytes=1669981694 atime_ns_before=1792830293000000000 atime_ns_after=1792830293000000000 UNCHANGED
+1E bytes=1397489408 atime_ns_before=1792830618000000000 atime_ns_after=1792830618000000000 UNCHANGED
+1F bytes=1943905574 atime_ns_before=1792831066000000000 atime_ns_after=1792831066000000000 UNCHANGED
+1G bytes=1636192502 atime_ns_before=1792831451000000000 atime_ns_after=1792831451000000000 UNCHANGED
+1L bytes=160120118 atime_ns_before=1792831488000000000 atime_ns_after=1792831488000000000 UNCHANGED
+1M bytes=2468716890 atime_ns_before=1792832072000000000 atime_ns_after=1792832072000000000 UNCHANGED
+1N bytes=1424961470 atime_ns_before=1792832360000000000 atime_ns_after=1792832360000000000 UNCHANGED
+1O bytes=434691206 atime_ns_before=1792832453000000000 atime_ns_after=1792832453000000000 UNCHANGED
+1P bytes=572513768 atime_ns_before=1792832577000000000 atime_ns_after=1792832577000000000 UNCHANGED
+total bytes=13702781002 max_bytes=2468716890 moved=0
+
+== POST-HOC (not a contract control): q3 energy balance without |pdg|>=1e9 remnants ==
+n=1327 |resid| with remnant: median 1.117e+04 MeV max 4.465e+04; pass<1MeV 174
+n=1327 |resid| without remnant: median 0.000999 MeV max 0.000999; pass<1MeV 1327
+remnant codes: [((1000060120,), 1113), ((), 174), ((1000080160,), 22), ((1000220480,), 13), ((1000140280,), 3), ((1000130270,), 1), ((1000070140,), 1)]
+mc_Q2 distinct values in q3 rows: [-99999000000.0] count 1
