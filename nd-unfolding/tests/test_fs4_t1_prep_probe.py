@@ -272,5 +272,52 @@ class T4JobRefusesBeforeReading(Tmp):
         self.assertEqual(self.sp.run(["bash", "-n", str(JOB)]).returncode, 0)
 
 
+SETUP_SHA256 = "ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48"  # the setup the probe job 62964340 ran
+
+
+class T5JobGetsPastTheSetup(Tmp):
+    """The job runs under set -u, and setup_salloc_env.sh reads variables a job submitted under env -i does not have
+    (job 62964340 exited 1 at the source, before any check could report). The job's own lines are run here: its
+    prelude through fail(), then everything between the INDEX check and the cd into nd-unfolding (the source block),
+    under an env -i environment of HOME and PATH only."""
+
+    def run_block(self, setup_text: str, drop_set_plus_u: bool = False):
+        import subprocess
+        lines = JOB.read_text().splitlines(keepends=True)
+        f = next(i for i, l in enumerate(lines) if l.startswith("fail() "))
+        a = next(i for i, l in enumerate(lines) if l.startswith('[ "$idx" = "$IDX_SHA256" ] || fail'))
+        b = next(i for i, l in enumerate(lines) if l.startswith('cd "$D/nd-unfolding"'))
+        block = lines[a + 1:b]
+        self.assertTrue(any(l.startswith('source "$D/setup_salloc_env.sh"') for l in block), block)
+        if drop_set_plus_u:
+            block = [l for l in block if l != "set +u\n"]
+        d = self.tmp / "deploy"
+        d.mkdir(exist_ok=True)
+        (d / "setup_salloc_env.sh").write_text(setup_text)
+        script = self.tmp / "block.sh"
+        script.write_text("".join(lines[:f + 1]) + f'D="{d}"\n' + "".join(block)
+                          + 'echo PAST\ncase $- in *u*) echo SET-U-ON ;; esac\n')
+        r = subprocess.run(["bash", str(script)], env={"HOME": str(self.tmp), "PATH": "/usr/bin:/bin"},
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        return r.returncode, r.stdout, r.stderr
+
+    def test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back(self):
+        rc, out, err = self.run_block('export X_HOME=$FS4P_NEVER_SET/x\n')
+        self.assertEqual((rc, out), (0, "PAST\nSET-U-ON\n"), err)
+        rc, out, err = self.run_block("false\n")  # a setup that fails still refuses through fail()
+        self.assertEqual(rc, 2, out)
+        self.assertIn("setup_salloc_env.sh failed", err)
+
+    def test_the_real_setup_bytes_get_past_the_source(self):
+        real = ND.parent / "setup_salloc_env.sh"
+        self.assertEqual(PP.sha256_file(real), SETUP_SHA256,
+                         "setup_salloc_env.sh changed: rerun this test against the new bytes and re-pin SETUP_SHA256")
+        text = real.read_text()
+        rc, out, err = self.run_block(text, drop_set_plus_u=True)  # control: the real bytes do trip set -u
+        self.assertEqual((rc, out), (1, ""), err)
+        rc, out, err = self.run_block(text)
+        self.assertEqual((rc, out), (0, "PAST\nSET-U-ON\n"), err)
+
+
 if __name__ == "__main__":
     unittest.main()

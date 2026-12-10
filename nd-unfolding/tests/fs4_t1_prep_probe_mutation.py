@@ -17,7 +17,7 @@ from pathlib import Path
 
 ND = Path(__file__).resolve().parents[1]
 PROBE, JOB, TESTS = "fs4_t1_prep_probe.py", "sbatch_fs4_t1_prep_probe.sh", "tests/test_fs4_t1_prep_probe.py"
-EXPECTED_TESTS = 20
+EXPECTED_TESTS = 22
 
 
 def originals() -> tuple[str, str]:
@@ -87,6 +87,15 @@ MUTANTS = [  # (name, file, old, new, the test that must fail)
     ("the job reads an original input", JOB, "NPZ=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
      f"NPZ={ORIG_NPZ}",
      "test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin"),
+    ("the setup is sourced under set -u", JOB, 'set +u\nsource "$D/setup_salloc_env.sh"', 'source "$D/setup_salloc_env.sh"',
+     "test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back"),
+    ("set +u becomes set -u before the source", JOB, 'set +u\nsource "$D/setup_salloc_env.sh"',
+     'set -u\nsource "$D/setup_salloc_env.sh"', "test_the_real_setup_bytes_get_past_the_source"),
+    ("set -u is not restored after the source", JOB, '|| fail "setup_salloc_env.sh failed"\nset -u\n',
+     '|| fail "setup_salloc_env.sh failed"\n',
+     "test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back"),
+    ("a failed setup is not refused", JOB, '|| fail "setup_salloc_env.sh failed"\nset -u\n', '|| :\nset -u\n',
+     "test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back"),
 ]
 EXEMPT = {  # mutant name: why no test kills it
     "a failed git status reads clean": "a failed `git status` needs a deploy whose git fails after rev-parse passes; "
@@ -95,8 +104,10 @@ EXEMPT = {  # mutant name: why no test kills it
 
 
 def copy_tree(dst: Path) -> None:
-    """nd-unfolding's code and tests, copied; the repo's other top-level directories, read only, by symlink."""
+    """nd-unfolding's code and tests, copied, with the repo's setup_salloc_env.sh (the job's source test runs its real
+    bytes); the repo's other top-level directories, read only, by symlink."""
     (dst / "tests").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ND.parent / "setup_salloc_env.sh", dst.parent / "setup_salloc_env.sh")
     for pat in ("*.py", "*.sh", "tests/*.py"):
         for p in ND.glob(pat):
             shutil.copy2(p, dst / p.relative_to(ND))

@@ -39,7 +39,12 @@ st=$(git --no-optional-locks -C "$D" status --porcelain) || st="(git status fail
 [ ! -e "$OUT" ] && [ ! -L "$OUT" ] || fail "the root $OUT exists"
 idx=$(sha256sum "$IDX" 2>/dev/null | cut -d' ' -f1)
 [ "$idx" = "$IDX_SHA256" ] || fail "the reference INDEX $IDX is not at $IDX_SHA256 (got '$idx')"
+# set -u is off for the source only: setup_salloc_env.sh reads variables a job submitted under env -i may not have
+# (its line 23 reads SCRATCH; its conda hook and sub-setups are not written for set -u), and under set -u a
+# non-interactive bash exits at the first one (exit 1), before this line's fail() could report.
+set +u
 source "$D/setup_salloc_env.sh" > /dev/null 2>&1 || fail "setup_salloc_env.sh failed"
+set -u
 cd "$D/nd-unfolding" || fail "no nd-unfolding in the deploy"
 RATIO="$D/$(python3 -c 'import sys; sys.path.insert(0, "."); import rounding_mechanism_probe as r; print(r.STABILITY["ratio"])')" \
     || fail "the stability ratio path"
