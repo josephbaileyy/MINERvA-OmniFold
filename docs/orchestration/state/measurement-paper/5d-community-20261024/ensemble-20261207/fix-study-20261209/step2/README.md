@@ -13,7 +13,7 @@ compute-director's conditional GO of 2026-12-09 (conditions a–e below). **Noth
 | `nd-unfolding/fs_divergence_analyze.py` | G0 and G1 from the five traces; copies RS1's base O_NOATIME first |
 | `nd-unfolding/sbatch_fs2.sh` | one node, five lanes of 32 threads, then the analysis on the node |
 | `nd-unfolding/tests/test_fs_divergence.py` | real LightGBM 4.6.0 unfolds on RS1's fixture; the LightGBM tests skip without it |
-| `nd-unfolding/tests/fs_divergence_mutation.py` | the mutants, each killed (baseline first, on a copy): `mutants-fs2.txt`, 13 of 13 |
+| `nd-unfolding/tests/fs_divergence_mutation.py` | the mutants, each killed (baseline first, on a copy): `mutants-fs2.txt`, 17 of 17 |
 | `connect/fs2_submit.template.sh` | the submit script's source; `connect/fs2_submit.sh` is generated from it |
 | `connect/gen_fs2_connect.py` | fills the template from computed values: blobs and the declaration at a commit, RS1's base pin, and the queue's sha256 from the probe's own `tasks` on the template's inputs |
 
@@ -67,6 +67,28 @@ decision types and the tree topology are compared as declared.
     - an environment other than RS1's (python 3.11.14, lightgbm 4.6.0, scipy 1.16.3, numpy 1.26.4);
     - a failing `sbatch --test-only` smoke;
     - a TimeLimit other than `00:20:00`.
+
+## The debug-QOS fallback (the compute-director, 2026-12-10)
+
+The first submission, job 62939335 at M `93efb0d2` (root `/pscratch/sd/j/josephrb/fs2-20261209`), queued under
+`regular` (`regular_1`) with a test-only start estimate of 2026-12-11 09:55 PT. The fallback resubmits the same job
+under `debug`, which on Perlmutter CPU allows 0.5 h, 8 nodes, 5 submitted and 2 running, at charge factor 1, the same as
+`regular` (docs.nersc.gov/jobs/policy, "QOS Limits and Charges").
+- **The change is in the submit script only.** It passes `--qos=$QOS` (`QOS=debug`) to both sbatch calls; the command
+  line overrides `sbatch_fs2.sh`'s `#SBATCH --qos=regular`, so the job script's bytes and every bound blob are
+  unchanged. After the sbatch, scontrol's QOS must read `debug` or `debug_<suffix>` (Perlmutter showed `regular` as
+  `regular_1`) beside the TimeLimit, or the job is cancelled at once.
+- **A new root,** `/pscratch/sd/j/josephrb/fs2-debug-20261210`, because the first root exists and the submit script
+  refuses an existing root. The queue's sha256 changes with it.
+- **Inside a cov2d window (cov2d's rule, 2026-12-10).** The first job was not in cov2d's registry, so every cov2d
+  window refused on it, and the director cancelled it (`receipts/cancel-62939335.txt`). The resubmit runs only inside a
+  window cov2d holds: `fs2_launch.sh <submit sha256> <M> <token>` refuses a missing or malformed `ACK-COV2D-…` token
+  before any network step, the submit script refuses it again and writes it to the connect log, and the log carries
+  scontrol's `JobId=<id> JobName=fs2_div` line, which cov2d's `release --register` cites.
+- **Never two `fs2_div` jobs at once:** the submit script still refuses while any `fs2_div` job is queued or running,
+  so 62939335 must be cancelled (under the director's GO) before this one is submitted.
+- The rule (the director): if the +10 min `squeue --start` still estimates more than about 3 h out, this variant goes
+  to the director; if the estimate falls below about 3 h, 62939335 stays queued and this variant is dropped.
 
 ## The GO's conditions (the compute-director, 2026-12-09)
 
