@@ -533,11 +533,12 @@ def evw2d_same_rows(d: dict, sources: dict[str, str]) -> bool:
 def evw2d_deposited(d: dict, sources: dict[str, str]) -> bool:
     """The upload manifest (#1417) lists result_2d.npz as current, and its tie to E_R says the file's 205 central values
     equal references.npz's er bit for bit, through the config and references this run used (evw2d_refs). The deposit
-    is RC11 since 2026-11-29 (Joseph, "rc11"); RC11 carries RC10's result_2d.npz byte for byte, at the same sha256."""
+    is RC12 since 2026-12-09 (the note's symbols as names): RC12's result_2d.npz is RC11's (RC10's) with its keys
+    renamed and every array's bytes unchanged (rc12/check-rc12.log), so its sha256 differs and x is the same."""
     u, m = d["upload"], d["ref_meta"]
     return (evw2d_refs(d) and evw2d_exact(d, "C-EXACT-ER")
-            and "| `package-rc11/result-products-2d/result_2d.npz` | "
-                "`9ab08a9f7d57c786f422f7f03bb7810625c243d804d588ad504bb5b77eaa2e47` | 2,696,218 | current |" in u
+            and "| `package-rc12/result-products-2d/result_2d.npz` | "
+                "`a0c5ef39a507f352381c2fe61252c1e07ba1d4a59cc3b4bf6b7ac8287cd1c701` | 2,696,230 | current |" in u
             and f"`2d-unfolding/evw2d/config.json` (sha256 `{d['config_sha256']}`) pins `references.npz` at "
                 f"`{d['ref_sha256']}`;" in u
             and f"records its `er` vector as `hXSec2D` from `xsec.root` `{m['er']['sha256']}`" in u
@@ -1836,7 +1837,7 @@ AUDIT1_FILES = {"manifest": "docs/orchestration/state/release-zenodo-20261127/UP
                 "h2code": "nd-unfolding/pv-ladder/h2_definition.py",
                 "h2decl": "docs/orchestration/state/measurement-scoping/pv-ladder/H2-DEFINITION-DECLARATION.md",
                 "genie": "3d-unfolding/genie/setup_genie.sh"}
-RC11_3D = "package-rc11/result-products-3d-projections/"
+RC12_3D = "package-rc12/result-products-3d-projections/"
 
 
 def audit1() -> dict:
@@ -1846,13 +1847,13 @@ def audit1() -> dict:
 
 
 def _a1_release(d: dict) -> bool:
-    """Table 5's Released cell: the RC11 package holds the three 1D projections of the refined 3D result and no other
+    """Table 5's Released cell: the RC12 package holds the three 1D projections of the refined 3D result and no other
     3D or 4D product, the three-axis grid is not deposited, and nothing has been uploaded ("release package")."""
     m = d["manifest"]
-    rows = re.findall(r"^\| `" + re.escape(RC11_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
-    paths = re.findall(r"`(package-rc11/[^`]+)`", m)
+    rows = re.findall(r"^\| `" + re.escape(RC12_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
+    paths = re.findall(r"`(package-rc12/[^`]+)`", m)
     return (sorted(rows) == ["dsigma_dEavail.csv", "dsigma_dpT.csv", "dsigma_dppar.csv", "projections_3d.npz"]
-            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC11_3D))
+            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC12_3D))
             and "the three-axis grid is not deposited" in m and "Local only: nothing was uploaded" in m)
 
 
@@ -1894,7 +1895,7 @@ AUDIT1_CLAIMS = (
     # Gap 3 (2026-12-07, Ben's "avoid large tables"): the table became the prose paragraphs at sec:result-uses; the
     # rows bind the same facts in the prose.
     ("audit 1 item 1: sec:result-uses, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
-     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec3_strategy.tex",
+     "(UPLOAD-MANIFEST.md:3, :24, :150-155)", "sec3_strategy.tex",
      "The 3D and 4D unfoldings support normalization and projection checks. They are shown as central values in figures. "
      "The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results "
      "are not included.", lambda d, s: _a1_release(d)),
@@ -2895,9 +2896,9 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("docs/orchestration/state/release-zenodo-20261127/rc11/README.md", 22, "Figs. 1-4 are named as the package's own output files."),
     ),
     "B4-7": (
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 28, 'the release commit for the README\'s "[fixed release commit]"'),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 32, 'the release commit for the README\'s "[fixed release commit]"'),
         ("docs/analysis-note/appD_reproducibility.tex", 59, "% Cite the repository tag or commit once it exists."),
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 111, "## F. Input-file identities"),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 115, "## F. Input-file identities"),
     ),
     "B4-8": (
         ("nd-unfolding/unbinned_gof.py", 13, "on a train split and measure its accuracy on a held-out test split."),
@@ -2926,7 +2927,7 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("docs/orchestration/RUNBOOK-20260807-gbdt-closeout.md", 95, "two-universe spot check at 1 iter / `hist`"),
     ),
     "B4-16": (
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 109, "Its 2D check covers 18 printed values, and against main none differ."),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 113, "Its 2D check covers 18 printed values, and against main none differ."),
         ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 21, "RC10's 2D check recomputes all 18 printed 2D values"),
     ),
     "B4-17": (
@@ -3085,8 +3086,8 @@ AUDIT4_CLAIMS = (
      "appD_reproducibility.tex",
      "It regenerates the package's $(E_{\\mathrm{avail}},W)$ excess-map figure.",
      lambda d, s: _a4_pins(d, "B4-6")),
-    ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:28; appD_reproducibility.tex:59; "
-     "UPLOAD-MANIFEST.md:111",
+    ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:32; appD_reproducibility.tex:59; "
+     "UPLOAD-MANIFEST.md:115",
      "appD_reproducibility.tex",
      "The deposit's manifests record the input digests for replay and the five-axis products.",
      lambda d, s: _a4_pins(d, "B4-7")),
@@ -3121,7 +3122,7 @@ AUDIT4_CLAIMS = (
      "two-dimensional unfolding driver on the five-dimensional input file for one run period, with one"
      " unfolding iteration and the scikit-learn histogram-based learner.",
      lambda d, s: _a4_pins(d, "B4-13")),
-    ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:109; UPLOAD-MANIFEST.md:21",
+    ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:113; UPLOAD-MANIFEST.md:21",
      "appD_reproducibility.tex",
      "It also recomputes 18 of the two-dimensional benchmark values of Sec.~\\ref{sec:part-2d} for the "
      "\\estTwoD{}, from the deposited central values and covariance and the values and covariance of "
@@ -7597,8 +7598,8 @@ def self_test() -> int:
             caught += 1; print(f"  caught      EVW2D planted: {what}")
     ctl = lambda d, k: d["run"]["controls"][k]
     plant2("controls verdict FAIL", lambda d: d["run"].__setitem__("controls_verdict", "FAIL"))
-    plant2("upload manifest: result_2d.npz stale", lambda d: d.__setitem__("upload", d["upload"].replace("| 2,696,218 | current |", "| 2,696,218 | **STALE** |")))
-    plant2("upload manifest: another result_2d.npz", lambda d: d.__setitem__("upload", d["upload"].replace("`9ab08a9f7d57c786", "`0ab08a9f7d57c786")))
+    plant2("upload manifest: result_2d.npz stale", lambda d: d.__setitem__("upload", d["upload"].replace("| 2,696,230 | current |", "| 2,696,230 | **STALE** |")))
+    plant2("upload manifest: another result_2d.npz", lambda d: d.__setitem__("upload", d["upload"].replace("`a0c5ef39a507f352", "`00c5ef39a507f352")))
     plant2("upload manifest: x not equal to er", lambda d: d.__setitem__("upload", d["upload"].replace("**bit for bit**: yes", "**bit for bit**: no")))
     plant2("upload manifest: er from another xsec.root", lambda d: d.__setitem__("upload", d["upload"].replace("from `xsec.root` `a5c13fc3", "from `xsec.root` `05c13fc3")))
     plant2("upload manifest: config pins other references", lambda d: d.__setitem__("upload", d["upload"].replace("pins `references.npz` at `1b214582", "pins `references.npz` at `0b214582")))
@@ -8181,12 +8182,12 @@ def self_test() -> int:
     def _a1(key, old, new):
         return lambda d: d.__setitem__(key, d[key].replace(old, new))
     for what, edit in (
-            ("a 4D product in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
-                                                  "| `package-rc11/result-products-4d/xsec_4d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
-            ("the full 3D grid in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
-                                                     "| `package-rc11/result-products-3d/xsec_3d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
-            ("a projection missing", _a1("manifest", "| `package-rc11/result-products-3d-projections/dsigma_dpT.csv` |",
-                                         "| `package-rc11/result-products-3d-projections-old/dsigma_dpT.csv` |")),
+            ("a 4D product in the package", _a1("manifest", "| `package-rc12/result-products-5d/masks_5d.npz` |",
+                                                  "| `package-rc12/result-products-4d/xsec_4d.npz` | x |\n| `package-rc12/result-products-5d/masks_5d.npz` |")),
+            ("the full 3D grid in the package", _a1("manifest", "| `package-rc12/result-products-5d/masks_5d.npz` |",
+                                                     "| `package-rc12/result-products-3d/xsec_3d.npz` | x |\n| `package-rc12/result-products-5d/masks_5d.npz` |")),
+            ("a projection missing", _a1("manifest", "| `package-rc12/result-products-3d-projections/dsigma_dpT.csv` |",
+                                         "| `package-rc12/result-products-3d-projections-old/dsigma_dpT.csv` |")),
             ("the projections from another 3D product",
              lambda d: d.__setitem__("manifest", re.sub(r"(dsigma_dppar\.csv` \|[^\n]*?)`xsec_3d_p3\.root` `c16b622b`",
                                                         r"\1`xsec_3d_p3.root` `00000000`", d["manifest"]))),
