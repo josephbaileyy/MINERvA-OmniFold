@@ -1,0 +1,8 @@
+token=ACK-COV2D-FS2DEBUG-20261210T021537Z
+lane=lr-fs2-debug-submit
+issued_utc=2026-12-10T02:15:37Z
+launch_by_utc=2026-12-10T03:15:37Z
+reserve=cpu=0.34 gpu=0 pscratch=1 cfs=0
+fence=6bd84b808f41cb66dbc72e8ff4ea07a35fe858060709c793fa92e27532ac6b7a
+REGISTERED: 62941560:fs2_div (fence 6bd84b808f41cb66dbc72e8ff4ea07a35fe858060709c793fa92e27532ac6b7a, out 901be827c70cc093096c9624465f40484d0a7e0d:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step2/receipts/submit-62941560-connect-log.txt, reserve 'cpu=0.34 gpu=0 pscratch=1 cfs=0')
+RELEASED 2026-12-10T02:20:09Z: token ACK-COV2D-FS2DEBUG-20261210T021537Z

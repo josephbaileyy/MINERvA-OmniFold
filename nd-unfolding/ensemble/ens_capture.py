@@ -679,13 +679,24 @@ def _cached_shadows(dirs: list[Path]) -> dict:
     return bad
 
 
-def producer_first(producer_repo: Path, subdirs: tuple[str, ...]) -> list[Path]:
+class ProducerDirs(list):
+    """The producer directories, with the checkout they belong to as ``root``: the one ``--producer-repo`` named,
+    recorded by ``producer_first`` so that no later check derives it from a directory (the pilot-c re-smoke,
+    2026-12-10: ``Path(dirs[0]).parent`` is ``<repo>/nd-unfolding`` for ens_pvl_unfold's ``nd-unfolding/pv-ladder``)."""
+
+    def __init__(self, dirs, root: Path):
+        super().__init__(dirs)
+        self.root = Path(root)
+
+
+def producer_first(producer_repo: Path, subdirs: tuple[str, ...]) -> ProducerDirs:
     """Put the producer checkout's directories first on sys.path (rev 4 deploy rule: the writers come from the
     CODE_PIN clone, the wrapper from its own pinned checkout). The wrapper checkout's own nd-unfolding is removed
     from sys.path unless it IS the producer's. Returns the producer directories (``2d-unfolding`` included when the
-    checkout has it: s5n_pseudo imports from it lazily, ``s5n_pseudo.py:257``)."""
+    checkout has it: s5n_pseudo imports from it lazily, ``s5n_pseudo.py:257``), with the checkout as ``.root``; a
+    wrapper stores it as ``mods["_producer_root"]`` for ``check_module_origins`` and ``origins_after``."""
     root = Path(producer_repo).resolve()
-    dirs = [root / d for d in subdirs]
+    dirs = ProducerDirs([root / d for d in subdirs], root)
     missing = [str(d) for d in dirs if not d.is_dir()]
     if missing:
         raise ec.Refused(f"producer checkout {root} lacks {missing}")
@@ -739,12 +750,13 @@ def _git_blob(raw: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
 
 
-def tracked_origins(dirs: list[Path], rec: dict, pinned: dict | None = None) -> dict:
-    """Each loaded producer module's file is git-tracked in THE PRODUCER checkout (the top level of ``dirs``; never a
-    checkout found by walking up from the file: delta read, BLOCKER 3), with its bytes the tracked blob, and, where
-    ``pinned`` names its basename, that sha256 (read 1, B2b: an untracked shadow on sys.path STOPs)."""
+def tracked_origins(dirs: list[Path], rec: dict, pinned: dict | None = None, *, root: Path) -> dict:
+    """Each loaded producer module's file is git-tracked in THE PRODUCER checkout ``root`` (the explicit
+    ``--producer-repo``, never derived from ``dirs`` and never a checkout found by walking up from the file: delta
+    read, BLOCKER 3), with its bytes the tracked blob, and, where ``pinned`` names its basename, that sha256 (read 1,
+    B2b: an untracked shadow on sys.path STOPs)."""
     bad, blobs = {}, {}
-    roots = {Path(d).resolve().parent for d in dirs}
+    roots = {Path(root).resolve()}
     for name, f in rec["origins"].items():
         path = Path(f).resolve()
         top = subprocess.run(["git", "-C", str(path.parent), "rev-parse", "--show-toplevel"], capture_output=True,
@@ -767,24 +779,28 @@ def tracked_origins(dirs: list[Path], rec: dict, pinned: dict | None = None) -> 
     return {"pass": not bad, "not_tracked_or_pinned": bad}
 
 
-def origins_after(dirs: list[Path], pinned: dict | None = None) -> dict:
-    """After the writer (lazy imports ran inside it): the tree scan again, every producer-named or producer-located
-    module from a producer directory, tracked and pinned. Never raises: a record with ``pass``."""
+def origins_after(dirs: list[Path], pinned: dict | None = None, *, root: Path | None) -> dict:
+    """After the writer (lazy imports ran inside it): the tree scan again, of the explicit producer checkout ``root``
+    (``mods["_producer_root"]``; never derived from ``dirs``), every producer-named or producer-located module from a
+    producer directory, tracked and pinned. Never raises: a record with ``pass``; no root FAILS it."""
     try:
-        producer_tree_scan(Path(dirs[0]).resolve().parent, dirs)
+        if root is None:
+            raise ec.Refused("no explicit producer root (mods['_producer_root'])")
+        producer_tree_scan(root, dirs)
         rec = module_origins(dirs, {})
-        rec["tracked"] = tracked_origins(dirs, rec, pinned)
+        rec["tracked"] = tracked_origins(dirs, rec, pinned, root=root)
         rec["pass"] = bool(rec["pass"] and rec["tracked"]["pass"])
         return rec
     except Exception as exc:                            # a failed check FAILS the run, never crashes it
         return {"pass": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
-def check_module_origins(dirs: list[Path], mods: dict | None = None, pinned: dict | None = None) -> dict:
+def check_module_origins(dirs: list[Path], mods: dict | None = None, pinned: dict | None = None, *,
+                         root: Path) -> dict:
     rec = module_origins(dirs, mods)
     if not rec["pass"]:
         raise ec.Refused(f"modules not loaded from the producer checkout: {rec['not_from_producer']}")
-    rec["tracked"] = tracked_origins(dirs, rec, pinned)
+    rec["tracked"] = tracked_origins(dirs, rec, pinned, root=root)
     if not rec["tracked"]["pass"]:
         raise ec.Refused(f"producer modules not tracked or not pinned: {rec['tracked']['not_tracked_or_pinned']}")
     return rec
@@ -1455,7 +1471,11 @@ class RunMode:
         its basename, that digest (read 1, B2b). Stand-in modules (no ``_producer_dirs``) are not checked."""
         if "_producer_dirs" not in mods:
             return None
-        return check_module_origins(mods["_producer_dirs"], mods, pinned=self.pinned_code())
+        if mods.get("_producer_root") is None:
+            raise ec.Refused("mods has _producer_dirs but no explicit _producer_root")
+        loaded = {k: v for k, v in mods.items() if not k.startswith("_")}     # the records, never modules
+        return check_module_origins(mods["_producer_dirs"], loaded, pinned=self.pinned_code(),
+                                    root=mods["_producer_root"])
 
     def check_inputs(self, files: dict | None = None, dirs: dict | None = None, ratios: dict | None = None) -> dict:
         """C-INPUT (reference-free; LR's A4): each argv-named FILE (path -> role) matches ONE manifest entry and hashes

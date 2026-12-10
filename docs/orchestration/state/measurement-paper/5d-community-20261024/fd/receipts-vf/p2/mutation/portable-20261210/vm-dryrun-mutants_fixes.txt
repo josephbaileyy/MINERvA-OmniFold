@@ -1,0 +1,26 @@
+# VM DRY RUN, fd/receipts-vf/p2/mutation mutants_fixes.py (rewrite-helper, 2026-12-10T01:01:55Z)
+# host omnifold-hub; worktree /srv/omnifold/wt/rh-portable at d87d484d6f189de802dbc481ebf375f1adab6745; which python: /home/agent/venv-parity/bin/python
+# MUT_WT=/home/agent/t/pf/s2r-copy: a git-initialised copy of the worktree's nd-unfolding *.py and tests/ and fd/receipts-vf/readings/ (the files the mutants edit and the suite).
+# VF_P2_FETCH=/home/agent/t/pf/no-vf-p2-fetch does not exist, so the suite's opt-in fetch tests skip, and the suite cannot pass in this partial copy. The fetch is
+# laptop-only, so this run proves the interpreter and env plumbing, not the kill counts: KILLED/SURVIVED below are NOT a mutation result.
+## 1. ORIGINAL docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/mutation/mutants_fixes.py (blob 234a48ac6ef67e5deab980fbf0cff82444ac5424): on the VM it reads ~/s2r-wt, which does not exist here
+FileNotFoundError: [Errno 2] No such file or directory: '/home/agent/s2r-wt/nd-unfolding/fd_vf_p2.py'
+rc=1
+## 2. PORTABLE COPY with VF_P2_FETCH unset: must refuse (fail closed)
+KeyError: 'VF_P2_FETCH'
+rc=1
+## 3. PORTABLE COPY docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/mutation/portable-20261210/mutants_fixes.py (sha256 b5e19d1aaeed430fa63dd82b7839cd9d7bc598692f4e740d0b38544ed68f1c11), probe on PYTHONPATH
+ruling ignores its premise | KILLED | 1 failed in 0.45s
+lists keyed by index | KILLED | 1 failed in 0.47s
+stop exits 0 | KILLED | 1 failed in 0.45s
+Traceback (most recent call last):
+  File "/srv/omnifold/wt/rh-portable/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/mutation/portable-20261210/mutants_fixes.py", line 42, in <module>
+    assert txt.count(old) == 1, (label, txt.count(old))
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: ('weakening allowed', 0)
+rc=1
+elapsed 11 s
+## probe log, distinct interpreters (16 python processes):
+     16 executable=/home/agent/venv-parity/bin/python prefix=/home/agent/venv-parity
+## MUT_WT restored after the run (git status of the copy; empty = clean):
+(end status)
