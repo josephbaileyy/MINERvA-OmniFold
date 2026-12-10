@@ -30,7 +30,7 @@ PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 # --- TABLES (written by make_pilot_c.py; its --check fails on any drift)
 TABLES_SUBMIT="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json:82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json:1ba17edad993c4f2f5006c476dd048d001500b208fcef3f5649aad1af08e12af"
 FLUX_SUBMIT=1
-TABLES_SMOKE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json:82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json:cf2785c9955742e2aa0a4fc0fd49c5e3e82df788bbce43a989059d92937c7993"
+TABLES_SMOKE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-lr-members.json:1f779951fb8c3959779b7ace3226d0b592c2b9adfc85f80510bcffb81485b930 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json:cf2785c9955742e2aa0a4fc0fd49c5e3e82df788bbce43a989059d92937c7993"
 FLUX_SMOKE=0
 # --- end TABLES
 FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root
@@ -41,7 +41,7 @@ stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo
 case "$MODE" in
   submit) J=enspilotc; PW=$P/ensemble-pilot-c-20261209; ROSTER=m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7
           TABLES=$TABLES_SUBMIT; FLUX_SCHEDULED=$FLUX_SUBMIT; QOS=regular; THIS=3.0; TL=01:30:00 ;;
-  smoke)  J=enspilotcs; PW=$P/ensemble-pilot-c-smoke-20261209; ROSTER=m1-float32,m5,m6,m7
+  smoke)  J=enspilotcs; PW=$P/ensemble-pilot-c-smoke-20261210; ROSTER=m1-float32,m5,m6,m7
           TABLES=$TABLES_SMOKE; FLUX_SCHEDULED=$FLUX_SMOKE; QOS=debug; THIS=1.0; TL=00:30:00 ;;
   *) echo "STOP mode must be submit or smoke"; exit 2 ;;
 esac
@@ -91,16 +91,19 @@ d9437b34dfdde627e8eac1fcb7c7286b1fcc98b7f744443b5bee1018d4f89002  docs/orchestra
 82867f79fe8c5c72f4752911585bd03de2791d1e39f3357280b66c8d74eb430c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json
 b44f4c93b00a8d556a1874071ab9a83bdf80c29535dbfafde743bdc70b5d75ce  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json
 7544abfb7721010fa31fcc3c2c8d33c4013179608088e2001985f142346a60ea  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/check_input_roots.py
+c7e735e2d00a348f2b20935df9249b891f1813a5e8e82a89bd29b57b26eab4bd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/run_pilot_c.py
+72b627daa32e386bffad9e2b32914609d4166d911c18168c32caa76057761f2a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/sbatch_c.sh
 1ba17edad993c4f2f5006c476dd048d001500b208fcef3f5649aad1af08e12af  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json
+1f779951fb8c3959779b7ace3226d0b592c2b9adfc85f80510bcffb81485b930  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-lr-members.json
 cf2785c9955742e2aa0a4fc0fd49c5e3e82df788bbce43a989059d92937c7993  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json
-26167070a07ef151d2474d837c39d1418092c2b096c57982b5c2c0a06bbe16bd  nd-unfolding/ensemble/ens_capture.py
-99e98a74c11c01b12798ae6fa31dbb8f259c62608303c1152000185d1045da35  nd-unfolding/ensemble/ens_ll5d_b.py
+4c03a4510d9b347b8a88f076a9693461018434cc225f9cfc3846e74767aaf7b5  nd-unfolding/ensemble/ens_capture.py
+220cdd8e16b5f7cf25a2077e10d1f1ff8e072eb7c56f67dbd539db4356e553b1  nd-unfolding/ensemble/ens_ll5d_b.py
 4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py
-006560550e1356b390724b6f58361e24a624d7f6ded5d3cc64aeebb10664b5e9  nd-unfolding/ensemble/ens_pvl_unfold.py
-5751f8f8a050a141dea3aa62e6dd2c929cd3f20045822a29c4194985ac440a20  nd-unfolding/ensemble/ens_s5n_pseudo.py
-9510372c193eb44cbd8ea5640e8dc9dcdc71fcce42a805dc3fde8b9514685fc8  nd-unfolding/ensemble/ens_s5p_nullexp.py
-cc3585b494ec88ec8890c4fca22b1fb805cc352cc66b9f012cf451d4ee53cf89  nd-unfolding/ensemble/ensemble_common.py
-7e22c1229fc1204404638915fd553dec74fc4735dd7b322ee3fa5b0be7ae5ce8  nd-unfolding/ensemble/ensemble_data.py
+cfc6f2acca32b5c898748536e7f4b08836c8cc2ad98189b3d9bd2b8362a4efdb  nd-unfolding/ensemble/ens_pvl_unfold.py
+bd6c81501a6afc3558d504ed1da2993b05c4bd3dec7fc2276eaa951d7b9eb13f  nd-unfolding/ensemble/ens_s5n_pseudo.py
+25d11c21828427e6bfbe20a9cd88b13c8bdf705f3ecbebeadd77197ac7c1b825  nd-unfolding/ensemble/ens_s5p_nullexp.py
+6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
 4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
 f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py
@@ -124,16 +127,16 @@ for c in $PRODUCERS; do
   echo "producer $c porcelain=[$st] head=$h"
   [ -z "$st" ] && [ "$h" = "$c" ] || stop "producer $c is not clean at its commit"
 done
-(cd "$PW" && "$PYL" -I -B "$W/$HERE/run_pilot.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \
+(cd "$PW" && "$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \
   --refs "$PW/refs" "${RT[@]}") || stop "the preflight"
 if [ "$FLUX_SCHEDULED" = 1 ]; then
   f=$(sha256sum "$FLUX" | cut -d' ' -f1); echo "flux $f"
   [ "$f" = "$FLUX_SHA" ] || stop "the staged flux file is not $FLUX_SHA (the Flux member is scheduled)"
 fi
 (cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$PW/refs-tar") || stop "the tape references"
-JOB=$PW/job/sbatch_pilot.sh
-cp "$W/$HERE/sbatch_pilot.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
-want=$(awk -v f="$HERE/sbatch_pilot.sh" '$2 == f {print $1}' "$PW/bound.sha256")
+JOB=$PW/job/sbatch_c.sh
+cp "$W/$HC/sbatch_c.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
+want=$(awk -v f="$HC/sbatch_c.sh" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
 SB=(-A m3246_g -q "$QOS" -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t "$TL")
 main=$(sbatch --parsable --hold "${SB[@]}" -J "${J}_main" -o "$PW/logs/%x_%j.out" "$JOB" "$PW" "$M" main "$ROSTER" $TABLES) || stop "sbatch main"

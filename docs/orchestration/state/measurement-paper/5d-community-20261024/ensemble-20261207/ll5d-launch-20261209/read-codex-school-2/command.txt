@@ -1,0 +1,3 @@
+# exact command (from run.sh; run detached via nohup /bin/bash run.sh </dev/null, started per run.txt)
+cd /private/tmp/claude-501/s/789461435156/scratchpad/read-ll5d-2/packet
+CODEX_HOME=$HOME/.codex-school /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C $S/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $S/report.txt "$(cat $S/prompt.txt)" </dev/null > $S/codex.out 2> $S/codex.err

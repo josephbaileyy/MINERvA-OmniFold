@@ -439,11 +439,13 @@ def readout(fetch_dir: Path, submit_dir: Path, tables: Path, rerun_dir: Path | N
                                                                        utc((row.get("end_utc") or "")[:19])))
     out["measures"]["waves"] = {k: {"n": len(v), "overlap": all(s and e for s, e in v)
                                     and max(s for s, _ in v) < min(e for _, e in v)} for k, v in waves.items()}
-    # queue wait: UPPER BOUNDS (the login's end= is after the main job's release; sacct prints no Eligible)
+    # queue wait from the fetch alone: a FALLBACK, NOT A BOUND. The login's end= comes after the main job's release, so
+    # main's figure understates its wait; the repeat's starts at main's End (afterany), not at its own eligibility.
+    # Use queue_wait_s (Start - Eligible, measured from the rerun connect's sacct) when it is present.
     le_ = utc(login_end.group(1))
     st = {p: utc(sa.get(jobid[p], {}).get("Start")) for p in PASSES}
     en = utc(sa.get(jobid["main"], {}).get("End"))
-    out["measures"]["queue_wait_upper_bound_s"] = {
+    out["measures"]["queue_wait_fallback_s"] = {
         "main (Start - login end=)": (st["main"] - le_).total_seconds() if st["main"] and le_ else None,
         "repeat (Start - main End)": (st["repeat"] - en).total_seconds() if st["repeat"] and en else None}
     # with the rerun connect's sacct (Submit, Eligible): the wait from eligibility to start, measured

@@ -1001,6 +1001,23 @@ class TestReadA1R1(unittest.TestCase):
         self.assertIn("related to a protected path", out)
         self.assertNotIn(str(r.prot), opened)
 
+    def test_b1_relative_operands_after_eq_or_colon_refuse(self):
+        """the pre-GO item 4 (2026-12-09): a relative protected path after '=' or ':' is seen by that parser alone (the
+        whole word resolves elsewhere and holds no absolute protected path); the step must refuse at pre-flight and the
+        protected file stay as it was"""
+        for form in ("--src={}", "x:{}"):
+            r = Rig()
+            cwd = str(r.ns / "deploy")
+            word = form.format(os.path.relpath(r.prot, cwd))
+            st = {"name": "t", "kind": "tool", "tool": str(r.tool), "tool_cwd": cwd, "argv": ["copy", word]}
+            before = os.stat(r.prot)
+            rc, out = self.said(lambda: r.run([st]))
+            self.assertEqual(rc, job.PREFLIGHT, (word, out))
+            self.assertIn("related to a protected path", out, word)
+            after = os.stat(r.prot)
+            self.assertEqual((r.prot.read_bytes(), after.st_mtime_ns, after.st_ino), (b"protected", before.st_mtime_ns,
+                                                                                    before.st_ino))
+
     def test_b1_protected_operands_in_any_spelling_refuse(self):
         def variants(r):
             cwd = str(r.ns / "deploy")

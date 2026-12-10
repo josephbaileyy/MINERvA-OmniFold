@@ -1,0 +1,34 @@
+You are a second reader for one small bash change. Read ONLY the files in this directory. Do not run anything that
+contacts a network or a scheduler. Report findings only; do not propose a rewrite.
+
+Context. cov2d_condb_guard.sh runs on a Slurm login node before a "window" (a NERSC connect). It lists the user's jobs
+with `sacct -X -n -P -u USER -S START -E now -o JobID,JobName,State` and REFUSES (exit 3) if any job is unended and
+is not an exempt (id:name) pair. Registry pairs (argument $2, "ID:NAME ...") are jobs that an earlier, approved
+window submitted; each must come back as exactly one "sacct exempt: ID|NAME|STATE" line, which the wrapper
+(wrapper-lines-310-345.txt) counts, and the wrapper sums the reserves of unended registry jobs.
+
+The bug fixed (rev 11.1): a job PENDING on an afterany dependency has no EligibleTime, so the -S/-E listing omits it;
+the guard printed "no row for registry pair" and refused every window. The fix: when registry pairs are passed, a
+second query `sacct -X -n -P -j <ids> -o JobID,JobName,State` (no -S/-E) is run, and its rows are merged ONLY for
+JobIDs absent from the window listing, then classified exactly like window rows. Required invariants:
+  (1) a registry pair with no row in EITHER query still refuses (never treated as non-terminal);
+  (2) the closed world holds: any unended row that is not an exact exempt pair refuses, whichever query it came from;
+  (3) each registry pair yields exactly one "sacct exempt:" line when it has rows (no double count across queries);
+  (4) a failing -j query refuses; with no registry pairs no -j query runs and behaviour is unchanged from rev 11;
+  (5) malformed rows from either query refuse.
+
+Files: delta.diff.txt (the whole change: guard, wrapper pin, tests, harness R15, mutants), guard-lines-95-200.txt
+(the guard after the change, lines 95-200), wrapper-lines-310-345.txt (how the wrapper consumes the guard output),
+test-shim-head.txt (the test's sacct shim).
+
+Questions:
+A. Does any input (window output, -j output, REG value, empty lines, CRLF, duplicate rows, rows whose JobID appears in
+   both queries with different names or states, array/het ids like 123_4 or 123+0) break invariants (1)-(5)?
+B. Is `nw` (the window line count, computed with awk 'END { print NR }' on printf '%s\n' "$s") always equal to the
+   number of lines the main awk reads from the window part, including when $s is empty or ends with a newline? If not,
+   can a window row be read as a -j row or vice versa, and does that break an invariant?
+C. Do the new tests and mutants actually pin the new behaviour (would a plausible wrong implementation pass them)?
+D. Anything else that makes this change unsafe to install.
+
+Answer format: for each of A-D, either "NO FINDING" with one line of reasoning, or numbered findings each with a
+concrete failing input and the wrong outcome. End with one line: VERDICT: OK or VERDICT: CHANGES NEEDED.
