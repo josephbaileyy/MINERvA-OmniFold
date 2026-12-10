@@ -426,10 +426,19 @@ class T1Rows(Base):
             "install": (lambda m: m["fs4"].update(install="R"), "the wrapper installed 'R', not this cell's B0"),
             "install twice": (lambda m: m["fs4"].update(install_calls=2), "install ran 2 times, not once"),
             "install never": (lambda m: m["fs4"].update(install_calls=0), "install ran 0 times, not once"),
-            "entry": (lambda m: m["fs4"].update(entry="by-hand"), "entry 'by-hand' is not one of"),
+            "install count a bool": (lambda m: m["fs4"].update(install_calls=True), "install ran True times, not once"),
+            "another schema": (lambda m: m["fs4"].update(schema="fs4-t0-product/0"), "no meta['fs4'] block of schema"),
+            "not an object": (lambda m: m.update(fs4=["fs4-t0-product/1"]), "no meta['fs4'] block of schema"),
+            "entry": (lambda m: m["fs4"].update(entry="by-hand"), "entry 'by-hand' is not family S's 'probe-stability'"),
+            "another family's entry": (lambda m: m["fs4"].update(entry="probe-closure"),
+                                       "entry 'probe-closure' is not family S's 'probe-stability'"),
+            "refine_fits": (lambda m: m["fs4"].update(refine_fits=None), "the fs4 block's refine_fits is not a list"),
+            "opened a string": (lambda m: m["fs4"].update(opened="/stage/bank/cv.npz"), "the fs4 block's opened is not a list"),
+            "opened_roots": (lambda m: m["fs4"].update(opened_roots=[BANK, DET]), "the fs4 block's opened_roots is not a dict"),
+            "code_sha256": (lambda m: m["fs4"].pop("code_sha256"), "the fs4 block's code_sha256 is not a dict"),
             "signal_only": (lambda m: m["fs4"].update(signal_only=True), "signal_only is True on a row of role ''"),
             "signal_only absent": (lambda m: m["fs4"].pop("signal_only"), "signal_only is None on a row of role ''"),
-            "opened": (lambda m: m["fs4"].pop("opened"), "lacks refine_fits, opened, opened_roots or code_sha256"),
+            "opened": (lambda m: m["fs4"].pop("opened"), "the fs4 block's opened is not a list"),
         }
         for label, (edit, want) in cases.items():
             with self.subTest(label):
@@ -454,6 +463,14 @@ class T1Rows(Base):
         man = f.manifest()
         self.assertEqual((man["verdict"], man["refusals"]), ("INCOMPLETE", []))
         self.assertEqual(man["missing"], [str(f.new("T0B0", "C3", "s800011"))])
+
+    def test_a_refusal_reads_stop_even_while_a_product_is_missing(self):
+        f = self.fx()
+        f.new("T0B0", "C3", "s800011").unlink()
+        f.change(f.new("T0B0", "S", "j7"), meta=lambda m: m.update(iters=4))
+        man = f.manifest()
+        self.assertEqual((man["verdict"], man["missing"]), ("STOP", [str(f.new("T0B0", "C3", "s800011"))]))
+        self.assertEqual(man["refusals"], ["pair S/j7: the cells' rows differ in ['settings']"])
 
     def test_a_truncated_product_refuses(self):
         f = self.fx()
@@ -644,6 +661,14 @@ class T3Pairing(Base):
                     meta = metas[family]("B0")
                     meta[key] = "something else"
                     self.assertEqual(M.pair_mismatch(a, as_row("T0B0", family, meta)), ["settings"])
+            with self.subTest(family=family, iters="5.0"):  # the int 5 and the float 5.0 are two settings
+                meta = dict(metas[family]("B0"), iters=5.0)
+                self.assertEqual(meta["iters"], metas[family]("R")["iters"])  # equal, to Python
+                self.assertEqual(M.pair_mismatch(a, as_row("T0B0", family, meta)), ["settings"])
+        c3 = dict(c3_meta("B0", 800001), no_background=0)  # False and 0 likewise
+        self.assertEqual(M.pair_mismatch(as_row("T0R", "C3", c3_meta("R", 800001)), as_row("T0B0", "C3", c3)), ["settings"])
+        self.assertEqual((M.same(1, 1.0), M.same(1, True), M.same(0, False), M.same(1.0, 1.0), M.same([1], [1])),
+                         (False, False, False, True, True))
 
     def test_a_writer_schema_difference_is_a_pair_mismatch(self):
         f = self.fx()
@@ -668,6 +693,8 @@ class T3Pairing(Base):
         (f2.root / "p.tsv").write_text("\n".join(lines) + "\n")
         man = M.build(f2.root, M.read_products(f2.root / "p.tsv"), "full", f2.repo, fd_root=str(f2.fd), c3_dir=str(f2.c3))
         self.assertIn("T0B0/E/E_sig: no (T0,R) partner", man["refusals"])
+        self.assertIn("T0R/E: 0 rows, not the declared 1", man["refusals"])  # each cell's completeness is its own
+        self.assertEqual(len(man["refusals"]), 2)
 
 
 # ---------------------------------------------------------------------------------------------- W4: the credit
@@ -902,6 +929,22 @@ class T5Witness(Base):
         f.change(new, meta=lambda m: m.pop("jitter_mode"))
         self.assertEqual(self.compare(new, old)["meta_differ"], ["jitter_mode"])
 
+    def test_a_meta_value_of_another_type_fails(self):
+        """Q2: every meta field equal. 32 and 32.0, or True and 1, compare equal in Python and are not equal here."""
+        cases = {
+            ("S", "j1"): (lambda m: m.update(threads=32.0), "threads"),
+            ("B", "nominal"): (lambda m: m["development"].update(expectation=1), "development.expectation"),
+            ("C3", "s800000"): (lambda m: m.update(no_background=0), "no_background"),
+        }
+        for (family, name), (edit, path) in cases.items():
+            with self.subTest(path):
+                f, new, old = self.pair(family, name)
+                a = load(new)[1]
+                f.change(new, meta=edit)
+                changed = load(new)[1]
+                self.assertEqual({k for k in changed if changed[k] != a[k]}, set())  # equal by ==, to Python
+                self.assertEqual(self.compare(new, old)["meta_differ"], [path])
+
     def test_the_manifest_records_each_witness_compare(self):
         f = self.fx()
         f.change(f.new("T0R", "B", "nominal", witness=True), meta=lambda m: m.update(iters=4))
@@ -968,6 +1011,11 @@ class T6Reading(Base):
                                                       "sha256": hashlib.sha256(a["xsec_flat"].tobytes()).hexdigest()})
         f.change(p, arrays=lambda a: a["xtrue_flat"].__setitem__(2, np.inf))
         self.assertEqual(M.read_product(p)["finite"], False)
+        other = f.reused("B", "W2")
+        f.change(other, arrays=lambda a: a.update(more=np.array([1.0, np.nan]), label=np.array(["x"])))
+        self.assertEqual(M.read_product(other)["finite"], False)  # every numeric array, not two named ones
+        f.change(other, arrays=lambda a: a.update(more=np.array([1, 2])))
+        self.assertEqual(M.read_product(other)["finite"], True)
 
 
 # ------------------------------------------------------------------------------------------- W4: the list, CLI
@@ -1021,10 +1069,16 @@ class T7ListAndCli(Base):
             with self.subTest(label):
                 with self.assertRaises(M.Refusal):
                     self.read(line)
-        with self.assertRaisesRegex(M.Refusal, "listed twice"):
-            self.read(self.GOOD, self.GOOD.replace("a.npz", "b.npz"))
-        with self.assertRaisesRegex(M.Refusal, "listed twice"):
-            self.read(self.GOOD, self.GOOD.replace("j1", "j2"))
+        twice = {
+            "the row": self.GOOD.replace("a.npz", "b.npz").replace("t1", "t2"),
+            "the path": self.GOOD.replace("j1", "j2").replace("t1", "t2"),
+            "the task id": self.GOOD.replace("j1", "j2").replace("a.npz", "b.npz"),
+        }
+        for label, line in twice.items():
+            with self.subTest(twice=label):
+                with self.assertRaisesRegex(M.Refusal, "listed twice"):
+                    self.read(self.GOOD, line)
+        self.assertEqual(len(self.read(self.GOOD, self.GOOD.replace("j1", "j2").replace("a.npz", "b.npz").replace("t1", "t2"))), 2)
 
     def cli(self, f, mode, *more, smoke_lines=None):
         out = f.root / "read" / f"fs4-manifest-{mode}.json"
@@ -1140,6 +1194,23 @@ class T8Smoke(Base):
         ok = witness(self.fx().manifest("smoke"), "B")
         self.assertEqual((ok["equal"], ok["reused_is_pinned"], ok["reused_pin"]), (True, True, ok["reused_sha256"]))
 
+    def test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness(self):
+        """LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that
+        family a rerun; its reused products and its missing witness then went unchecked, and the smoke passed."""
+        for family, name in (("S", "j1"), ("B", "nominal"), ("C3", "s800000")):
+            with self.subTest(family):
+                f = self.fx()
+                arrays, meta = load(f.reused(family, name))
+                rel = f"runs/T0R/fallback/{family}/{name}.npz"
+                save(f.root / rel, arrays, as_new(meta, "R", family))
+                row_ = "\t".join(["T0R", family, name, "", f"fs4_fb_{family}", rel, ""])
+                man = f.manifest("smoke", witnesses=tuple(w for w in WITNESSES if w[0] != family), extra=[row_])
+                out = R.smoke(man, staged())
+                self.assertEqual((out["verdict"], out["rc"]), ("STOP", 4))
+                self.assertEqual(man["verdict"], "STOP")
+                self.assertEqual(man["refusals"], [f"T0R/{family}/{name}: a (T0,R) row of a reused family that is not a "
+                                                   "witness is a fallback row; the smoke takes none"])
+
     def test_a_family_with_no_witness_stops_the_smoke(self):
         for family in M.REUSED_FAMILIES:
             with self.subTest(family):
@@ -1226,6 +1297,8 @@ class T8Smoke(Base):
                                                       "T0R/S/j1(witness): refinement fit 0 has {'n_estimators': 100, 'num_leaves': 8}, not R's"),
             "a refinement that ran with no fit recorded": (("T0B0", "S", "j1", False), lambda m: m["fs4"].update(refine_fits=[]),
                                                            "T0B0/S/j1: refinement.ran is True but 0 refinement fits were recorded"),
+            "a float where the bound value is an int": (("T0B0", "S", "j1", False), lambda m: m["fs4"].update(refine_fits=[{"n_estimators": 100.0, "num_leaves": 8}]),
+                                                        "T0B0/S/j1: refinement fit 0 has {'n_estimators': 100.0, 'num_leaves': 8}, not B0's"),
             "a C3 witness fit": (("T0R", "C3", "s800000", True), lambda m: m["fs4"].update(refine_fits=[{"n_estimators": 400}]),
                                  "T0R/C3/s800000(witness): refinement fit 0 has {'n_estimators': 400, 'num_leaves': None}, not R's"),
         }
@@ -1500,6 +1573,38 @@ class T10T0(Base):
                 self.assertEqual((out["verdict"], out["rc"], failed), ("INVALID", 4, [check]))
                 self.assertEqual(out["g3b"]["informative"], True)  # still printed; the verdict is INVALID
 
+    def test_the_determinism_pair_is_held_in_the_control_cell_too(self):
+        f = self.fx()
+        f.change(f.reused("B", "A7_mnvtune"), arrays=lambda a: a["xsec_flat"].__setitem__(0, 1.5))
+        f.resum()
+        out = self.t0(f)
+        failed = {k: v["problems"] for k, v in out["checks"].items() if not v["pass"]}
+        self.assertEqual((out["verdict"], out["rc"]), ("INVALID", 4))
+        self.assertEqual(failed, {"determinism_pair": ["T0R: the closures ('nominal', 'A7_mnvtune') are not bitwise equal"]})
+
+    def test_a_failed_check_reads_invalid_even_when_the_control_is_uninformative(self):
+        f = self.fx()
+        for j in M.JITTERS:
+            x = s_array("R", j, 1e-6)
+            f.change(f.reused("S", f"j{j}"), arrays=lambda a, x=x: a.update(xsec_flat=x))
+        for j in (1, 4):
+            f.change(f.new("T0R", "S", f"j{j}", witness=True), arrays=lambda a, j=j: a.update(xsec_flat=s_array("R", j, 1e-6)))
+        f.change(f.new("T0B0", "C3", "s800009"), arrays=lambda a: a["xsec_flat"].__setitem__(0, np.inf))
+        f.resum()
+        out = self.t0(f)
+        self.assertEqual((out["verdict"], out["rc"], out["g3b"]["informative"]), ("INVALID", 4, False))
+        self.assertEqual(sorted(k for k, v in out["checks"].items() if not v["pass"]), ["finite"])
+
+    def test_a_fallback_with_another_failed_check_reads_invalid(self):
+        f = self.fx()
+        f.change(f.new("T0R", "C3", "s800000", witness=True), arrays=lambda a: a["xsec_flat"].__setitem__(3, 2.0))
+        f.change(f.new("T0B0", "S", "j3"), arrays=lambda a: a["xsec_flat"].__setitem__(0, np.nan))
+        out = self.t0(f)
+        self.assertEqual((out["verdict"], out["rc"], sorted(out["families_not_credited"])), ("INVALID", 4, ["C3"]))
+        self.assertEqual(sorted(k for k, v in out["checks"].items() if not v["pass"]), ["finite", "witnesses"])
+        self.assertIn("and these checks failed: ['finite']", out["why"])
+        self.assertEqual(sorted(set(out) & {"g3b", "b_bkg", "repair_at_T0", "s_control"}), [])
+
     def test_a_reused_product_is_held_to_validity_too(self):
         f = self.fx()
         f.change(f.reused("C3", "s800009"), arrays=lambda a: a["xsec_flat"].__setitem__(0, np.nan))
@@ -1621,6 +1726,8 @@ class T11WorstSet(Base):
         receipt = R.read_pinned(REPO, R.SIGMA_RECEIPT, esa.SIGMA_RECEIPT_SHA256)
         self.assertEqual(list(receipt["functional_names"]), NAMES)
         fd = R.read_pinned(REPO, R.FD_READOUT, R.FD_READOUT_SHA256)
+        self.assertIsInstance(R.read_pinned(REPO, R.S5C_CONTRACT, R.S5C_CONTRACT_SHA256), dict)
+        self.assertIsInstance(R.read_pinned(REPO, R.H2_DEFINITION, R.H2_DEFINITION_SHA256), dict)
         self.assertEqual((fd["stability"]["control"]["passes"], fd["g0_informative"]), (False, True))
 
     def test_a_set_that_is_not_the_erratums_stops(self):
@@ -1717,7 +1824,7 @@ class T12ReadoutCli(Base):
             (f.repo / rel).symlink_to(REPO / rel)
         return f.repo
 
-    def cli(self, f, mode, man, pins_ok=True):
+    def cli(self, f, mode, man, pins_ok=True, tamper=None):
         repo = self.repo(f)
         mpath = f.root / "read" / f"fs4-manifest-{mode}.json"
         mpath.parent.mkdir(parents=True, exist_ok=True)
@@ -1728,9 +1835,15 @@ class T12ReadoutCli(Base):
         sigma = {**json.loads((REPO / R.SIGMA_RECEIPT).read_text()), "sigma_rel_pct": [1.0] * 153}
         (repo / R.SIGMA_RECEIPT).unlink()
         (repo / R.SIGMA_RECEIPT).write_text(json.dumps(sigma))
+        sigma_sha = M.sha256_bytes((repo / R.SIGMA_RECEIPT).read_bytes())
+        if tamper:  # other bytes, the same JSON: only the sha256 the file is held to can refuse it
+            p = repo / tamper
+            data = p.read_bytes()
+            p.unlink()
+            p.write_bytes(data + b"\n")
         with mock.patch.object(R, "RELOCATION_SHA256", sha[R.RELOCATION]), \
                 mock.patch.object(R, "PINS_SHA256", sha[R.PINS] if pins_ok else "0" * 64), \
-                mock.patch.object(esa, "SIGMA_RECEIPT_SHA256", M.sha256_bytes((repo / R.SIGMA_RECEIPT).read_bytes())), \
+                mock.patch.object(esa, "SIGMA_RECEIPT_SHA256", sigma_sha), \
                 mock.patch.object(esa, "functionals", lambda contract: (U_SMALL, list(NAMES))), \
                 mock.patch.object(esa, "cell_matrix", lambda h2: M16_SMALL), redirect_stdout(buf), redirect_stderr(buf):
             rc = R.main([mode, "--manifest", str(mpath), "--repo", str(repo), "--out", str(out)])
@@ -1742,6 +1855,7 @@ class T12ReadoutCli(Base):
         doc = json.loads(out.read_text())
         self.assertEqual((rc, doc["verdict"], doc["mode"], doc["schema"]), (0, "PASS", "smoke", "fs4-t0-readout/1"))
         self.assertNotIn("rc", doc)
+        self.assertEqual(sorted(doc["pins"]), sorted([R.RELOCATION, R.PINS]))  # the smoke reads these two only
         self.assertEqual(doc["manifest"], {"path": str(mpath), "sha256": M.sha256_bytes(mpath.read_bytes())})
         self.assertEqual(doc["code_sha256"], {n: M.sha256_bytes((ND / n).read_bytes()) for n in ("fs4_readout.py", "fs4_manifest.py")})
         self.assertEqual(json.loads(said.splitlines()[-1]), {"mode": "smoke", "verdict": "PASS", "failed_checks": [], "why": None})
@@ -1773,13 +1887,26 @@ class T12ReadoutCli(Base):
         self.assertIn("pins.json is not the pinned file", doc["why"])
         self.assertNotIn("checks", doc)
 
+    def test_each_pinned_file_is_refused_when_its_bytes_change(self):
+        cases = [("smoke", R.RELOCATION), ("smoke", R.PINS), ("t0", R.RELOCATION), ("t0", R.PINS), ("t0", R.S5C_CONTRACT),
+                 ("t0", R.H2_DEFINITION), ("t0", R.SIGMA_RECEIPT), ("t0", R.DIAG_RECEIPT), ("t0", R.FD_READOUT)]
+        for mode, rel in cases:
+            with self.subTest(mode=mode, file=rel.rsplit("/", 1)[1]):
+                f = self.fx()
+                rc, out, _, _ = self.cli(f, mode, f.manifest("smoke" if mode == "smoke" else "full"), tamper=rel)
+                doc = json.loads(out.read_text())
+                self.assertEqual((rc, doc["verdict"]), (4, "STOP"))
+                self.assertEqual(doc["why"], f"Stop: {rel} is not the pinned file ({doc['pins'][rel][:8]}…)")
+
     def test_the_t0_cli_reads_t0_end_to_end(self):
         f = self.fx()
         rc, out, said, _ = self.cli(f, "t0", f.manifest())
         doc = json.loads(out.read_text())
         self.assertEqual((rc, doc["verdict"], doc["mode"]), (0, "T0-READ", "t0"))
         self.assertEqual((doc["g3b"]["informative"], len(doc["b_bkg"]["T0R"]), doc["repair_at_T0"]["union_22"]["n"]), (True, 153, 22))
-        self.assertEqual(sorted(doc["pins"]), sorted([R.RELOCATION, R.PINS, R.DIAG_RECEIPT, R.FD_READOUT]))
+        self.assertEqual(sorted(doc["pins"]), sorted([R.RELOCATION, R.PINS, R.S5C_CONTRACT, R.H2_DEFINITION, R.SIGMA_RECEIPT,
+                                                      R.DIAG_RECEIPT, R.FD_READOUT]))
+        self.assertEqual((doc["pins"][R.S5C_CONTRACT], doc["pins"][R.H2_DEFINITION]), (R.S5C_CONTRACT_SHA256, R.H2_DEFINITION_SHA256))
         self.assertEqual(json.loads(said.splitlines()[-1])["verdict"], "T0-READ")
 
     def test_the_t0_cli_stops_at_exit_4_when_the_control_is_uninformative_or_a_file_moved(self):

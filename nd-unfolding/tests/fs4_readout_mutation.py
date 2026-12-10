@@ -27,7 +27,7 @@ MF, RD = "fs4_manifest.py", "fs4_readout.py"
 FILES = (MF, RD)
 T = "test_fs4_readout"
 COPIED_TESTS = (f"{T}.py", "fs4_readout_mutation.py")
-EXPECTED_TESTS = 113
+EXPECTED_TESTS = 120
 
 LIST = "test_a_malformed_list_refuses"
 BLOCK = "test_a_new_product_needs_the_wrappers_block"
@@ -49,6 +49,10 @@ INVALID = "test_validity_failures_read_invalid"
 BOUND_READER = "test_the_bound_reader_sees_only_the_manifests_files_at_their_digests"
 SMOKE_OK = "test_the_smoke_passes_on_its_eight_rows_and_on_six"
 SETTINGS_TEST = "test_every_setting_of_each_writer_is_held_equal_across_the_cells"
+PINNED = "test_each_pinned_file_is_refused_when_its_bytes_change"
+BYPASS = "test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness"
+TYPED = "test_a_meta_value_of_another_type_fails"
+PRODUCT = "test_read_product_hashes_the_bytes_it_parsed"
 
 IDENT_LINE = ('    ident = {"experiment": meta.get("experiment"), "split_key": meta.get("split_key"),\n'
               '             "pseudo_seed": meta.get("pseudo_seed"), "jitter_seed": meta.get("jitter_seed"), "truth": truth_fields(meta),\n'
@@ -59,6 +63,11 @@ EXCLUDED_LINES = ('EXCLUDED = (("slurm_job",), ("slurm_step",), ("seconds_load",
                   '            ("code_sha256",), ("stability_probe", "code_sha256"), ("fs4",))\n')
 ROLE_LINES = ('        if cell not in CELLS or family not in FAMILIES or len(rest) > 1 or (rest and rest[0] not in ROLES) \\\n'
               '                or parts.count("witness") > 1 or not name or not task_id:\n')
+KEYS_LINE = '    for key, kind in (("refine_fits", list), ("opened", list), ("opened_roots", dict), ("code_sha256", dict)):\n'
+CALLS_LINE = '    if type(block.get("install_calls")) is not int or block.get("install_calls") != 1:\n'
+TWICE_LINE = "        if key in seen_key or rel in seen_rel or task_id in seen_task:\n"
+VERDICT_LINE = '    verdict = "STOP" if refusals else "INCOMPLETE" if missing else "BUILT"  # a refusal never reads as INCOMPLETE\n'
+FINITE_LINE = "    finite = all(bool(np.all(np.isfinite(a))) for a in arrays.values() if np.issubdtype(a.dtype, np.number))\n"
 OK_LINE = "        ok = not unpinned and not unpaired and not unequal and bool(wit)\n"
 ESIG_WANT = ('    want = {"signal_only": True, "pseudo_background_events": 0.0, "refinement.ran": False, '
              '"refinement.n_template_rows": 0}\n')
@@ -103,22 +112,35 @@ MUTATIONS = [
     ("a new product needs no fs4 block", MF, '    if not isinstance(block, dict) or block.get("schema") != PRODUCT_SCHEMA:\n',
      "    if False:\n", BLOCK),
     ("fs4.install is not checked", MF, '    if block.get("install") != B:\n', "    if False:\n", BLOCK),
-    ("install may run any number of times", MF, '    if block.get("install_calls") != 1:\n', "    if False:\n", BLOCK),
-    ("install may run more than once", MF, '    if block.get("install_calls") != 1:\n', '    if block.get("install_calls") < 1:\n', BLOCK),
-    ("fs4.entry is not checked", MF, '    if block.get("entry") not in ENTRIES:\n', "    if False:\n", BLOCK),
+    ("the fs4 block's schema is not checked", MF, '    if not isinstance(block, dict) or block.get("schema") != PRODUCT_SCHEMA:\n',
+     "    if not isinstance(block, dict):\n", BLOCK),
+    ("install may run any number of times", MF, CALLS_LINE, "    if False:\n", BLOCK),
+    ("install may run more than once", MF, CALLS_LINE, without(CALLS_LINE, 'block.get("install_calls") != 1', 'block.get("install_calls") < 1'), BLOCK),
+    ("a bool counts as one install", MF, CALLS_LINE, '    if block.get("install_calls") != 1:\n', BLOCK),
+    ("fs4.entry is not checked", MF, '    if block.get("entry") != ENTRY_OF[family]:\n', "    if False:\n", BLOCK),
+    ("another family's entry passes", MF, '    if block.get("entry") != ENTRY_OF[family]:\n', '    if block.get("entry") not in ENTRY_OF.values():\n', BLOCK),
     ("fs4.signal_only is not checked", MF, '    if block.get("signal_only") is not (role == "E_sig"):\n', "    if False:\n", BLOCK),
     ("an absent signal_only reads as false", MF, '    if block.get("signal_only") is not (role == "E_sig"):\n',
      '    if bool(block.get("signal_only")) is not (role == "E_sig"):\n', BLOCK),
-    ("the fs4 block's other keys may be absent", MF, '    if not isinstance(block.get("refine_fits"), list) or not isinstance(block.get("opened"), list) \\\n',
-     '    if False and not isinstance(block.get("opened"), list) \\\n', BLOCK),
+    ("fs4.refine_fits may be anything", MF, KEYS_LINE, without(KEYS_LINE, '("refine_fits", list), '), BLOCK),
+    ("fs4.opened may be anything", MF, KEYS_LINE, without(KEYS_LINE, '("opened", list), '), BLOCK),
+    ("fs4.opened_roots may be anything", MF, KEYS_LINE, without(KEYS_LINE, '("opened_roots", dict), '), BLOCK),
+    ("fs4.code_sha256 may be anything", MF, KEYS_LINE, without(KEYS_LINE, ', ("code_sha256", dict)'), BLOCK),
     ("a reused product may carry the fs4 block", MF, '    elif "fs4" in meta:\n', "    elif False:\n",
      "test_a_reused_product_with_the_wrappers_block_refuses"),
     ("a missing product is a refusal", MF, "        raise Missing(p) from None\n", "        raise Refusal(p) from None\n",
      "test_a_missing_product_is_incomplete_not_a_refusal"),
-    ("a missing product does not hold the verdict", MF, '    verdict = "INCOMPLETE" if missing else "STOP" if refusals else "BUILT"\n',
-     '    verdict = "STOP" if refusals else "BUILT"\n', "test_a_missing_product_is_incomplete_not_a_refusal"),
-    ("a refusal does not stop the manifest", MF, '    verdict = "INCOMPLETE" if missing else "STOP" if refusals else "BUILT"\n',
-     '    verdict = "INCOMPLETE" if missing else "BUILT"\n', "test_a_product_whose_candidate_is_not_its_cells_refuses"),
+    ("a missing product does not hold the verdict", MF, VERDICT_LINE, '    verdict = "STOP" if refusals else "BUILT"\n',
+     "test_a_missing_product_is_incomplete_not_a_refusal"),
+    ("a refusal does not stop the manifest", MF, VERDICT_LINE, '    verdict = "INCOMPLETE" if missing else "BUILT"\n',
+     "test_a_product_whose_candidate_is_not_its_cells_refuses"),
+    ("a refusal reads INCOMPLETE while a product is missing", MF, VERDICT_LINE,
+     '    verdict = "INCOMPLETE" if missing else "STOP" if refusals else "BUILT"\n', "test_a_refusal_reads_stop_even_while_a_product_is_missing"),
+    ("only (T0,B0)'s completeness is checked", MF, "        for cell in CELLS:\n            for fam in FAMILIES:\n",
+     '        for cell in ("T0B0",):\n            for fam in FAMILIES:\n', "test_a_row_without_a_partner_refuses_in_full"),
+    ("a fallback row in the smoke exempts its family from the witness", MF, '    if mode == "smoke":\n        for p in listed:', '    if False:\n        for p in listed:', BYPASS),
+    ("only S fallback rows refuse in the smoke", MF, 'if p["cell"] == "T0R" and p["family"] in REUSED_FAMILIES:\n                refusals.append(',
+     'if p["cell"] == "T0R" and p["family"] == "S":\n                refusals.append(', BYPASS),
     ("a full cell may lack a declared row", MF, "                if got != sorted(want[fam]) and not missing:\n", "                if False:\n",
      "test_a_full_cell_with_a_row_missing_from_the_list_refuses"),
     ("E_bkg's role is not required", MF, '        if e_bkg is not None and e_bkg["role"] != "E_bkg":\n', "        if False:\n",
@@ -135,11 +157,11 @@ MUTATIONS = [
     ("a refused open is retried plainly", MF,
      '    except OSError as exc:\n        raise Refusal(f"{p}: cannot be opened O_NOATIME ({exc.strerror}); there is no plain retry") from None\n',
      "    except OSError:\n        fd = os.open(p, os.O_RDONLY)\n", "test_a_refused_open_is_not_retried_plainly"),
-    ("finiteness is not measured", MF,
-     '    finite = all(bool(np.all(np.isfinite(a))) for n, a in arrays.items() if n in ("xsec_flat", "xtrue_flat"))\n',
-     "    finite = True\n", "test_read_product_hashes_the_bytes_it_parsed"),
-    ("finiteness reads xsec_flat only", MF, 'if n in ("xsec_flat", "xtrue_flat"))\n', 'if n in ("xsec_flat",))\n',
-     "test_read_product_hashes_the_bytes_it_parsed"),
+    ("finiteness is not measured", MF, FINITE_LINE, "    finite = True\n", PRODUCT),
+    ("finiteness reads xsec_flat only", MF, FINITE_LINE,
+     '    finite = all(bool(np.all(np.isfinite(a))) for n, a in arrays.items() if n == "xsec_flat")\n', PRODUCT),
+    ("finiteness reads the two named arrays only", MF, FINITE_LINE,
+     '    finite = all(bool(np.all(np.isfinite(a))) for n, a in arrays.items() if n in ("xsec_flat", "xtrue_flat"))\n', PRODUCT),
     ("the sha256 is of something other than the file's bytes", MF, '    return {"path": norm(path), "sha256": sha256_bytes(data), "arrays"',
      '    return {"path": norm(path), "sha256": sha256_bytes(data[:-1]), "arrays"', "test_read_product_hashes_the_bytes_it_parsed"),
     # ------------------------------------------------------------------ W4: the committed pins
@@ -184,7 +206,12 @@ MUTATIONS = [
     ("the witness is value-equal, not bitwise", MF, "sha256_bytes(np.ascontiguousarray(a).tobytes())}",
      "sha256_bytes(np.ascontiguousarray(a + 0).tobytes())}", "test_dtype_shape_sign_of_zero_and_a_missing_array_fail"),
     ("the witness ignores meta", MF, '    return {"equal": not arrays_differ and not meta_differ,', '    return {"equal": not arrays_differ,', OTHER_META),
-    ("a key on one side only passes", MF, "(p not in fn or p not in fo or fn[p] != fo[p]))", "(p in fn and p in fo and fn[p] != fo[p]))", OTHER_META),
+    ("a key on one side only passes", MF, "(p not in fn or p not in fo or not same(fn[p], fo[p])))",
+     "(p in fn and p in fo and not same(fn[p], fo[p])))", OTHER_META),
+    ("the witness's meta compare is type-blind", MF, "(p not in fn or p not in fo or not same(fn[p], fo[p])))",
+     "(p not in fn or p not in fo or fn[p] != fo[p]))", TYPED),
+    ("the pairing is type-blind", MF, "    return [f for f in PAIRED_FIELDS if not same(a[f], b[f])]\n",
+     "    return [f for f in PAIRED_FIELDS if a[f] != b[f]]\n", SETTINGS_TEST),
     ("all of refinement is excluded", MF, EXCLUDED_LINES, without(EXCLUDED_LINES, '("refinement", "seconds")', '("refinement",)'), OTHER_META),
     ("all of stability_probe is excluded", MF, EXCLUDED_LINES, without(EXCLUDED_LINES, '("stability_probe", "code_sha256")', '("stability_probe",)'),
      OTHER_META),
@@ -245,7 +272,7 @@ MUTATIONS = [
     ("code digests must be equal to pair", MF, PAIRED_LINE, without(PAIRED_LINE, '"settings")', '"settings", "code_sha256")'),
      "test_cell_factor_and_code_differences_pair"),
     ("a mismatched pair does not refuse", MF, "        if differ:\n", "        if False:\n", PAIR),
-    ("a row without a partner passes in full", MF, '            if mode == "full":\n                refusals.append(f"T0B0/', '            if False:\n                refusals.append(f"T0B0/',
+    ("a row without a partner passes in full", MF, '            if mode == "full" and not missing:  #', '            if False:  #',
      "test_a_row_without_a_partner_refuses_in_full"),
     # ------------------------------------------------------------------ W4: products.tsv
     ("list: any column count", MF, "        if len(cols) != 7:\n", "        if len(cols) < 6:\n", LIST),
@@ -265,8 +292,9 @@ MUTATIONS = [
     ("list: E under any name, or as a witness", MF, 'or (family == "E" and (name != "E_sig" or witness)):', "or False:", LIST),
     ("list: E_bkg on any row", MF, '        if role == "E_bkg" and (cell, family, name, witness) not in', '        if False and (cell, family, name, witness) not in', LIST),
     ("list: E_bkg on (T0,R)'s own row", MF, '("T0R", "B", DETERMINISM_PAIR[0], True)):', '("T0R", "B", DETERMINISM_PAIR[0], True), ("T0R", "B", DETERMINISM_PAIR[0], False)):', LIST),
-    ("list: a row listed twice", MF, "        if key in seen_key or rel in seen_rel:\n", "        if rel in seen_rel:\n", LIST),
-    ("list: a path listed twice", MF, "        if key in seen_key or rel in seen_rel:\n", "        if key in seen_key:\n", LIST),
+    ("list: a row listed twice", MF, TWICE_LINE, without(TWICE_LINE, "key in seen_key or "), LIST),
+    ("list: a path listed twice", MF, TWICE_LINE, without(TWICE_LINE, "rel in seen_rel or "), LIST),
+    ("list: a task id listed twice", MF, TWICE_LINE, without(TWICE_LINE, " or task_id in seen_task"), LIST),
     # ------------------------------------------------------------------ W4: the CLI
     ("manifest CLI overwrites", MF, "    if a.out.exists():\n", "    if False:\n", "test_the_cli_builds_the_full_manifest_and_will_not_overwrite_it"),
     ("--queue is optional", MF, '        if (a.mode == "smoke") != (a.queue is not None):\n', "        if False:\n",
@@ -287,6 +315,18 @@ MUTATIONS = [
      "test_the_staged_map_is_built_from_the_two_committed_files"),
     ("a pinned file the stage did not copy counts", RD, 'for p, v in pins["files"].items() if p in staged}\n', 'for p, v in pins["files"].items()}\n',
      "test_a_relocation_entry_without_a_digest_fails"),
+    ("relocation.json is read without its pin", RD, "staged_map(pinned(RELOCATION, RELOCATION_SHA256), ",
+     "staged_map(json.loads((repo / RELOCATION).read_bytes()), ", PINNED),
+    ("pins.json is read without its pin", RD, ", pinned(PINS, PINS_SHA256))\n", ", json.loads((repo / PINS).read_bytes()))\n", PINNED),
+    ("the s5c contract is read without a pin", RD, "            contract = pinned(S5C_CONTRACT, S5C_CONTRACT_SHA256)\n",
+     "            contract = json.loads((repo / S5C_CONTRACT).read_bytes())\n", PINNED),
+    ("the H2 definition is read without a pin", RD, "            pinned(H2_DEFINITION, H2_DEFINITION_SHA256)  #", "            pass  #", PINNED),
+    ("the sigma receipt is read without its pin", RD, "            sigma = pinned(SIGMA_RECEIPT, esa.SIGMA_RECEIPT_SHA256)\n",
+     "            sigma = json.loads((repo / SIGMA_RECEIPT).read_bytes())\n", PINNED),
+    ("the diag receipt is read without its pin", RD, "            diag = pinned(DIAG_RECEIPT, DIAG_RECEIPT_SHA256)\n",
+     "            diag = json.loads((repo / DIAG_RECEIPT).read_bytes())\n", PINNED),
+    ("FD-STAB's readout is read without its pin", RD, "            fd_readout = pinned(FD_READOUT, FD_READOUT_SHA256)\n",
+     "            fd_readout = json.loads((repo / FD_READOUT).read_bytes())\n", PINNED),
     ("the staged roots are relocation's originals", RD, '    roots = {"bank": relocation["bank"][1], "detector_dir": relocation["detector_dir"][1]}\n',
      '    roots = {"bank": relocation["bank"][0], "detector_dir": relocation["detector_dir"][0]}\n',
      "test_the_staged_map_is_built_from_the_two_committed_files"),
@@ -303,7 +343,8 @@ MUTATIONS = [
      "test_the_set_is_22_and_every_member_resolves_in_the_bound_analyzers_functionals"),
     # ------------------------------------------------------------------ W5: the refinement identity
     ("fits and refinement.ran need not agree", RD, '        if bool(ref.get("ran")) != bool(fits):\n', "        if False:\n", FITS),
-    ("a fit's parameters are not checked", RD, '            if got != want:\n                out.append(f"refinement fit', '            if False:\n                out.append(f"refinement fit', FITS),
+    ("a fit's parameters are not checked", RD, '            if not M.same(got, want):\n                out.append(f"refinement fit', '            if False:\n                out.append(f"refinement fit', FITS),
+    ("a fit's parameters compare type-blind", RD, '            if not M.same(got, want):\n                out.append(f"refinement fit', '            if got != want:\n                out.append(f"refinement fit', FITS),
     ("only the first fit is checked", RD, "        for i, fit in enumerate(fits):\n", "        for i, fit in enumerate(fits[:1]):\n", FITS),
     ("B0's num_leaves is not checked", RD, '"B0": {"n_estimators": 100, "num_leaves": 8}', '"B0": {"n_estimators": 100}', FITS),
     ("R's num_leaves is not checked", RD, '"R": {"n_estimators": 400, "num_leaves": 31}}', '"R": {"n_estimators": 400}}', FITS),
@@ -312,7 +353,7 @@ MUTATIONS = [
      '    want, ref = REFINE["R"], u.get("refinement") or {}\n', SMOKE_OK),
     ("R's parameters are B0's", RD, '"R": {"n_estimators": 400, "num_leaves": 31}}', '"R": {"n_estimators": 100, "num_leaves": 8}}',
      "test_the_refinement_constants_are_the_bound_modules"),
-    ("the writer's classifier record is not checked", RD, '        if got != want:\n            out.append(f"refinement.classifier_params',
+    ("the writer's classifier record is not checked", RD, '        if not M.same(got, want):\n            out.append(f"refinement.classifier_params',
      '        if False:\n            out.append(f"refinement.classifier_params', "test_the_writers_own_classifier_record_is_checked_too"),
     ("a background-inclusive product needs no refinement", RD, '    elif u["role"] != "E_sig":\n', "    elif False:\n",
      "test_a_background_inclusive_product_with_no_refinement_stops"),
@@ -412,6 +453,15 @@ MUTATIONS = [
      "test_a_reused_product_is_held_to_validity_too"),
     ("a reused product's finiteness is not checked", RD, '        [f"{_label(r)}: a non-finite value" for r in reused if not r["finite"]])\n', "        [])\n",
      "test_a_reused_product_is_held_to_validity_too"),
+    ("a fallback hides another failed check", RD, '"verdict": "INVALID" if other else "FALLBACK-REQUIRED"', '"verdict": "FALLBACK-REQUIRED"',
+     "test_a_fallback_with_another_failed_check_reads_invalid"),
+    ("an unequal witness reads INVALID, not the fallback", RD, 'if not c["pass"] and k != "witnesses")', 'if not c["pass"])',
+     "test_a_family_that_is_not_credited_reads_fallback_required_and_nothing_else"),
+    ("only (T0,B0)'s determinism pair is compared", RD, "    det = {}\n    for cell in M.CELLS:\n", '    det = {}\n    for cell in ("T0B0",):\n',
+     "test_the_determinism_pair_is_held_in_the_control_cell_too"),
+    ("an uninformative control hides a failed check", RD, '    verdict = "INVALID" if not ok else "T0-READ" if informative else "UNINFORMATIVE"\n',
+     '    verdict = "UNINFORMATIVE" if not informative else "INVALID" if not ok else "T0-READ"\n',
+     "test_a_failed_check_reads_invalid_even_when_the_control_is_uninformative"),
     ("the determinism pair is not compared", RD,
      "        det[cell] = len(pair) == 2 and pair[M.DETERMINISM_PAIR[0]] == pair[M.DETERMINISM_PAIR[1]]\n", "        det[cell] = True\n", INVALID),
     ("a failed validity check does not read INVALID", RD, '    verdict = "INVALID" if not ok else "T0-READ" if informative else "UNINFORMATIVE"\n',

@@ -70,8 +70,10 @@ RELOCATION_SHA256 = "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab2
 PINS = f"{_PINS_DIR}/pins.json"
 PINS_SHA256 = "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"
 S5C_CONTRACT = f"{STATE}/s5c/contract.json"
+S5C_CONTRACT_SHA256 = "d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93"
 SIGMA_RECEIPT = f"{STATE}/s5e/cand/assess_receipt.json"  # its sha256 is the bound analyzer's SIGMA_RECEIPT_SHA256
 H2_DEFINITION = "nd-unfolding/pv-ladder/readouts/h2_definition.json"
+H2_DEFINITION_SHA256 = "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
 FD_READOUT = f"{STATE}/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/readout/readout-2/fd_stab.json"
 FD_READOUT_SHA256 = "653356ae56087ea74621e61a60c829d63be9a9f15b0b35941e641b22f0be8ea3"
 
@@ -151,11 +153,11 @@ def identity_problems(u: dict) -> list:
             out.append(f"refinement.ran is {ref.get('ran')!r} but {len(fits)} refinement fits were recorded")
         for i, fit in enumerate(fits):
             got = {k: fit.get(k) for k in want}
-            if got != want:
+            if not M.same(got, want):
                 out.append(f"refinement fit {i} has {got}, not {u['B']}'s {want}")
     if ref.get("ran"):
         got = {k: (ref.get("classifier_params") or {}).get(k) for k in want}
-        if got != want:
+        if not M.same(got, want):
             out.append(f"refinement.classifier_params has {got}, not {u['B']}'s {want}")
     elif u["role"] != "E_sig":
         out.append("no refinement ran on a background-inclusive product")
@@ -332,8 +334,12 @@ def t0(man: dict, staged: dict, repo: Path, esa, contract: dict, sigma_receipt: 
     need = sorted(f for f, v in man["families"].items() if v.get("source") == "reused" and not v.get("credited"))
     checks = common_checks(man, staged)
     if need:
-        return {"verdict": "FALLBACK-REQUIRED", "rc": RC_STOP, "families_not_credited": {f: man["families"][f] for f in need},
-                "checks": checks, "why": "a reused family failed §4.2's checks; its fallback rows must run before T0 is read"}
+        # An unequal witness IS the fallback's own cause; any other failed check is a validity failure and is not hidden.
+        other = sorted(k for k, c in checks.items() if not c["pass"] and k != "witnesses")
+        return {"verdict": "INVALID" if other else "FALLBACK-REQUIRED", "rc": RC_STOP,
+                "families_not_credited": {f: man["families"][f] for f in need}, "checks": checks,
+                "why": "a reused family failed §4.2's checks; its fallback rows must run before T0 is read"
+                       + (f"; and these checks failed: {other}" if other else "")}
     rows = man["rows"]
     reused = [r for r in rows if r["origin"] == "reused"]
     checks["reused_refinement_identity"] = (lambda v: {"pass": not v, "problems": v})(
@@ -410,23 +416,30 @@ def run(a) -> int:
         return RC_STOP
     repo = Path(a.repo)
     doc = {"schema": SCHEMA, "mode": a.cmd}
+    pins = {}
+
+    def pinned(rel: str, sha256: str) -> dict:
+        pins[rel] = sha256
+        return read_pinned(repo, rel, sha256)
+
     try:
         raw = Path(a.manifest).read_bytes()
         man = json.loads(raw)
         doc["manifest"] = {"path": M.norm(a.manifest), "sha256": M.sha256_bytes(raw)}
-        staged = staged_map(read_pinned(repo, RELOCATION, RELOCATION_SHA256), read_pinned(repo, PINS, PINS_SHA256))
+        staged = staged_map(pinned(RELOCATION, RELOCATION_SHA256), pinned(PINS, PINS_SHA256))
         if a.cmd == "smoke":
             doc.update(smoke(man, staged))
         else:
             import estimator_stability_analyze as esa
-            doc.update(t0(man, staged, repo, esa, json.loads((repo / S5C_CONTRACT).read_text()),
-                          read_pinned(repo, SIGMA_RECEIPT, esa.SIGMA_RECEIPT_SHA256), str(repo / H2_DEFINITION),
-                          read_pinned(repo, DIAG_RECEIPT, DIAG_RECEIPT_SHA256),
-                          read_pinned(repo, FD_READOUT, FD_READOUT_SHA256)))
+            contract = pinned(S5C_CONTRACT, S5C_CONTRACT_SHA256)
+            pinned(H2_DEFINITION, H2_DEFINITION_SHA256)  # the bound cell_matrix reads it by its path
+            sigma = pinned(SIGMA_RECEIPT, esa.SIGMA_RECEIPT_SHA256)
+            diag = pinned(DIAG_RECEIPT, DIAG_RECEIPT_SHA256)
+            fd_readout = pinned(FD_READOUT, FD_READOUT_SHA256)
+            doc.update(t0(man, staged, repo, esa, contract, sigma, str(repo / H2_DEFINITION), diag, fd_readout))
     except (Stop, M.Refusal, M.Missing) as exc:
         doc.update(verdict="STOP", rc=RC_STOP, why=f"{type(exc).__name__}: {exc}")
-    doc["pins"] = {RELOCATION: RELOCATION_SHA256, PINS: PINS_SHA256, DIAG_RECEIPT: DIAG_RECEIPT_SHA256,
-                   FD_READOUT: FD_READOUT_SHA256}
+    doc["pins"] = pins  # each committed file this run read, with the sha256 it was held to
     doc["code_sha256"] = {f.name: M.sha256_bytes(f.read_bytes()) for f in (Path(__file__).resolve(), Path(M.__file__).resolve())}
     doc["label"] = "step (iv) T0; relative quantities on pseudo-data only; no data read; no estimator adopted"
     rc = doc.pop("rc")

@@ -69,7 +69,7 @@ CELLS = {"T0R": ("T0", "R"), "T0B0": ("T0", "B0")}
 FAMILIES = ("S", "B", "C3", "E")
 REUSED_FAMILIES = ("S", "B", "C3")
 ROLES = ("", "E_bkg", "E_sig")  # a line's role column may add "witness", joined by ";"
-ENTRIES = ("probe-stability", "probe-closure", "s5e-candidate")
+ENTRY_OF = {"S": "probe-stability", "B": "probe-closure", "E": "probe-closure", "C3": "s5e-candidate"}  # W1's entry
 WRITER = {"S": "s5p-numerics/1", "B": "s5p-null-experiment/1", "C3": "s5n-unfold/1", "E": "s5p-null-experiment/1"}
 DETERMINISM_PAIR = ("nominal", "A7_mnvtune")  # FD-STAB §3.2: one closure under two names
 RC_INCOMPLETE, RC_STOP = 3, 4
@@ -171,7 +171,7 @@ def read_product(path) -> dict:
         raise Refusal(f"{norm(path)}: not a product ({type(exc).__name__}: {exc})") from None
     if not isinstance(meta, dict):
         raise Refusal(f"{norm(path)}: meta is not an object")
-    finite = all(bool(np.all(np.isfinite(a))) for n, a in arrays.items() if n in ("xsec_flat", "xtrue_flat"))
+    finite = all(bool(np.all(np.isfinite(a))) for a in arrays.values() if np.issubdtype(a.dtype, np.number))
     return {"path": norm(path), "sha256": sha256_bytes(data), "arrays": {n: array_digest(a) for n, a in arrays.items()},
             "finite": finite, "meta": meta}
 
@@ -220,7 +220,7 @@ def reused_pins(repo: Path, fd_root=None, c3_dir=None) -> dict:
 # ------------------------------------------------------------------------------------------------- the new list
 def read_products(path: Path) -> list:
     """W3's products.tsv: cell, family, name, role, task_id, relpath, reuses; one line per new product."""
-    rows, seen_key, seen_rel = [], set(), set()
+    rows, seen_key, seen_rel, seen_task = [], set(), set(), set()
     for i, line in enumerate(Path(path).read_text().splitlines(), 1):
         if not line or line.startswith("#"):
             continue
@@ -245,10 +245,11 @@ def read_products(path: Path) -> list:
                                                                      ("T0R", "B", DETERMINISM_PAIR[0], True)):
             raise Refusal(f"{path}:{i}: E_bkg is (T0,B0)'s B {DETERMINISM_PAIR[0]} row, or its (T0,R) witness rerun (Q1)")
         key = (cell, family, name, witness)
-        if key in seen_key or rel in seen_rel:
-            raise Refusal(f"{path}:{i}: {key} or {rel} is listed twice")
+        if key in seen_key or rel in seen_rel or task_id in seen_task:
+            raise Refusal(f"{path}:{i}: {key}, {rel} or task {task_id} is listed twice")
         seen_key.add(key)
         seen_rel.add(rel)
+        seen_task.add(task_id)
         rows.append({"cell": cell, "family": family, "name": name, "role": role, "witness": witness, "task_id": task_id,
                      "relpath": rel, "reuses": norm(reuses) if reuses else None})
     return rows
@@ -261,6 +262,11 @@ def queue_ids(path: Path) -> list:
 # -------------------------------------------------------------------------------------------------- one row
 def canonical(obj) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def same(a, b) -> bool:
+    """Equal in value AND in type: 1, 1.0 and True are three values (Q2: every field equal)."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
 def truth_fields(meta: dict) -> dict:
@@ -297,15 +303,15 @@ def check_fs4(block, B: str, family: str, role: str) -> None:
         raise Refusal(f"no meta['fs4'] block of schema {PRODUCT_SCHEMA}")
     if block.get("install") != B:
         raise Refusal(f"the wrapper installed {block.get('install')!r}, not this cell's {B}")
-    if block.get("install_calls") != 1:
+    if type(block.get("install_calls")) is not int or block.get("install_calls") != 1:
         raise Refusal(f"s5e_candidate.install ran {block.get('install_calls')!r} times, not once")
-    if block.get("entry") not in ENTRIES:
-        raise Refusal(f"entry {block.get('entry')!r} is not one of {ENTRIES}")
+    if block.get("entry") != ENTRY_OF[family]:
+        raise Refusal(f"entry {block.get('entry')!r} is not family {family}'s {ENTRY_OF[family]!r}")
     if block.get("signal_only") is not (role == "E_sig"):
         raise Refusal(f"signal_only is {block.get('signal_only')!r} on a row of role {role!r}")
-    if not isinstance(block.get("refine_fits"), list) or not isinstance(block.get("opened"), list) \
-            or not isinstance(block.get("opened_roots"), dict) or not isinstance(block.get("code_sha256"), dict):
-        raise Refusal("the fs4 block lacks refine_fits, opened, opened_roots or code_sha256")
+    for key, kind in (("refine_fits", list), ("opened", list), ("opened_roots", dict), ("code_sha256", dict)):
+        if not isinstance(block.get(key), kind):
+            raise Refusal(f"the fs4 block's {key} is not a {kind.__name__}")
 
 
 def make_row(cell: str, family: str, name: str, role: str, product: dict, origin: str, task_id=None, pin=None) -> dict:
@@ -345,7 +351,7 @@ def make_row(cell: str, family: str, name: str, role: str, product: dict, origin
 # ------------------------------------------------------------------------------------------- pairing and witness
 def pair_mismatch(a: dict, b: dict) -> list:
     """The fields in which two rows of one (family, name) differ, other than the cell's factors."""
-    return [f for f in PAIRED_FIELDS if a[f] != b[f]]
+    return [f for f in PAIRED_FIELDS if not same(a[f], b[f])]
 
 
 def _flatten(obj, path=()) -> dict:
@@ -369,7 +375,7 @@ def compare_witness(new: dict, old: dict) -> dict:
     arrays_differ = [n for n in names if new["arrays"].get(n) != old["arrays"].get(n)]
     fn, fo = _flatten(new["meta"]), _flatten(old["meta"])
     meta_differ = sorted(".".join(p) for p in set(fn) | set(fo)
-                         if not _excluded(p) and (p not in fn or p not in fo or fn[p] != fo[p]))
+                         if not _excluded(p) and (p not in fn or p not in fo or not same(fn[p], fo[p])))
     code = {"new": new["meta"].get("code_sha256"), "reused": old["meta"].get("code_sha256"),
             "probe_new": (new["meta"].get("stability_probe") or {}).get("code_sha256"),
             "probe_reused": (old["meta"].get("stability_probe") or {}).get("code_sha256")}
@@ -428,6 +434,11 @@ def build(root, products: list, mode: str, repo, fd_root=None, c3_dir=None) -> d
     for p in listed:
         add(p["cell"], p["family"], p["name"], p["role"], norm(Path(root) / p["relpath"]), "new", p["task_id"])
     rerun = {fam for fam in REUSED_FAMILIES if any(p["cell"] == "T0R" and p["family"] == fam for p in listed)}
+    if mode == "smoke":
+        for p in listed:  # a fallback row would exempt its family from the witness (P2): the smoke takes none
+            if p["cell"] == "T0R" and p["family"] in REUSED_FAMILIES:
+                refusals.append(f"T0R/{p['family']}/{p['name']}: a (T0,R) row of a reused family that is not a witness "
+                                "is a fallback row; the smoke takes none")
     wanted = {w["reuses"] for w in products if w["witness"]}
     for fam in REUSED_FAMILIES:
         if fam in rerun:
@@ -476,7 +487,7 @@ def build(root, products: list, mode: str, repo, fd_root=None, c3_dir=None) -> d
             continue
         partner = by_key.get(("T0R", r["family"], r["name"]))
         if partner is None:
-            if mode == "full":
+            if mode == "full" and not missing:  # while a product is missing, its partner is not yet a refusal
                 refusals.append(f"T0B0/{r['family']}/{r['name']}: no (T0,R) partner")
             continue
         differ = pair_mismatch(r, partner)
@@ -515,7 +526,7 @@ def build(root, products: list, mode: str, repo, fd_root=None, c3_dir=None) -> d
                          "witness_equal": bool(wit) and not unequal, "credited": bool(ok and complete) if mode == "full" else None,
                          "fallback_required": not ok, "why": why,
                          "scope": "the whole family" if mode == "full" else "the smoke's witnesses only; credit is decided by the full manifest"}
-    verdict = "INCOMPLETE" if missing else "STOP" if refusals else "BUILT"
+    verdict = "STOP" if refusals else "INCOMPLETE" if missing else "BUILT"  # a refusal never reads as INCOMPLETE
     return {"schema": SCHEMA, "mode": mode, "verdict": verdict, "root": norm(root), "missing": sorted(set(missing)),
             "refusals": refusals, "families": families, "pairs": pairs, "witnesses": witnesses, "rows": rows,
             "counts": {c: {f: sum(1 for r in rows if r["cell"] == c and r["family"] == f) for f in FAMILIES} for c in CELLS},
