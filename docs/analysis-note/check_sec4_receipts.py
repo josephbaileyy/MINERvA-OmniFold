@@ -4584,8 +4584,12 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Table 5 and App. A's deposit-notation subsection left the note, taking 5 appD sites (fived16:with:eav#public,
 # landed:record:re2partc, literal:23, literal:28, literal:37); manifest rebuilt by build_manifest.py, 2503 -> 2498 sites,
 # nothing added. Was 122738b2ee480e05..., 2503.
-CPUB_SHA = "b4ec5112eb07132040a0650859d889b60226b68fd56f834a68612984232dd38b"
-CPUB_NSITES = 2498
+# 2026-12-10 (App. A round 1, records copy): the replaced App. A wording is kept verbatim in records_r14_appA.tex (added
+# to the builder's records list), as in the Sec. 4 and Sec. 5 rounds; items.tsv's literal sites 23, 28 and 37 follow their
+# sentences into it. It carries 6 sites: the 5 that left the note plus the earlier deposit-scope paragraph's second
+# q-ncells print (the reworded A.1 paragraph keeps its own): 2498 + 6 = 2504. Was b4ec5112eb07132040a0650859d889b60226b68fd56f834a68612984232dd38b, 2498.
+CPUB_SHA = "239db3d750092d2cac70f36715de68ec56ee16038894cc7ea84ee2ddc475b1c9"
+CPUB_NSITES = 2504
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4628,7 +4632,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 b4ec5112, App. A round 1 2026-12-10)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 239db3d7, App. A round 1 records copy 2026-12-10)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -6611,7 +6615,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 b4ec5112, App. A round 1 2026-12-10)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 239db3d7, App. A round 1 records copy 2026-12-10)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
