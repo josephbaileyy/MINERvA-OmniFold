@@ -37023,6 +37023,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.tem
 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_pilot.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/extract_s8_records.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/fill_connect_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/linux_cexact_e2e.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -37169,6 +37170,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/realchain-20261
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/realchain-20261209/out/protected-end.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/realchain-20261209/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/realchain-20261209/run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/refill-prep-20261210/RESULT.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/rigleak-20261209/RESULT.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_closure_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_connect_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -37176,6 +37178,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding2/test_connect_code_b2.py	
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_cexact.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_fill_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding2/test_refill_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding2/test_sbatch_b2.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/EAVAIL139-BINDING-3.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
