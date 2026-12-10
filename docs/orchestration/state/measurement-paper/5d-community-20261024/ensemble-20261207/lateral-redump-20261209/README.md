@@ -68,7 +68,9 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 | `latredump_fetch.sh` | the login fetch. It is read-only: job ids, sacct, logs, the run records, `c-repeat.json`, per-endpoint records, and a manifest. No npz |
 | `connect_latredump.sh` | the laptop launcher: `pilot-20261208/connect_pilot.sh` with names-only changes (a test enforces the diff) |
 | `fill_pins.py` | fills, or `--check`s, the table pin, the producer and the bound blobs in the login script, and the two script digests in the launcher |
-| `test_latredump.py`, `mutants_latredump.py` | the tests (67), and the mutants each of which they must kill (118: the 96-run's set, plus 22 for the delta read and cov2d's two reviews, with 13 re-anchored; `--only` runs a subset) |
+| `test_latredump.py`, `mutants_latredump.py` | the tests (81), and the mutants each of which they must kill (136 at this head: the 118 of the 96-run's set, the delta read and cov2d's two reviews; IR1–IR4 and the rest of the --input-root fix; P1–P2 and K1–K10 for the --gres=none fix; `--only` runs a subset) |
+| `check_packing.py` | the fetch's packing check: no step of an `enslat_*` job holds `gres/gpu`, and each wave's steps start within 5 s (run 2's section below) |
+| `gresfix-20261210/` | the --gres=none fix's receipts: `red-at-main.txt`, `packing-run2.txt`, `gpu_free_latredump.py` and `gpu-free-latredump.txt` |
 | `mutants-latredump.txt` | run 1, at `40d20ecf` (35 tests): baseline PASS, 62 of 81 killed, 19 survived. Each line names the tests that failed |
 | `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. The full 96-mutant run at the final head is GO from the director (one process, nice 19, load < 12) |
 | `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run below |
@@ -188,6 +190,7 @@ The 35-mutant run at `fa1f8277`: baseline PASS, 35 of 35 killed (`mutants-latred
     python3 -B mutants_latredump.py [--jobs 1] [--only R8 ...]   # on mirrors, never the live tree
     connect_latredump.sh <its sha256> <cov2d token> submit <M> [--check-only]
     connect_latredump.sh <its sha256> <cov2d token> fetch [--check-only]
+    python3 -I -B check_packing.py <fetch>/s.out tables/latredump.json     # on every fetch OUT; a FAIL is a STOP
 
 ## Layout on NERSC
 
@@ -330,3 +333,57 @@ The tests missed it because `test_latredump.py` ran a fake wrapper that never ma
 - *Gaps in the sweep's mapping and counting* (bare `/pscratch`; `/global/cfs` as protected; `--opt={W}/…`; the working tree against HEAD; zero ACTIVE replays counting as success; other ensemble_data spellings). All are fixed in the sweep script and re-run as run2: the results are unchanged.
 - *`red_mirror.py` did not enforce its own result.* It now exits 0 only if 30/30 subtests fail on the roots STOP.
 - Mutants IR1–IR4: 4/4 killed, each by RealWrapperRoots (`mutants-latredump-inputroot-run1.txt`; the run started before commit 0607b3c9, and the files it tested are unchanged in that commit).
+
+## Run 2 stopped on the GPU packing; the --gres=none fix and run 3 (2026-12-10)
+
+**Run 2.** GO DIR-GO-LATREDUMP2-20261210, PW `ensemble-latredump-20261210`, M 041f54df.
+- Dump 62951478 COMPLETED 0:0, PASS, 09:50:00–10:43:37Z. Its three waves of steps each started together (spread 0 s).
+- Main 62951480 started at 11:18:30Z on nid001221.
+- Fetch #3 (`run2-fetch-20261210T113106Z/`, 5481c4bf on `run/latredump2-submit-041f54df`) showed `gres/gpu:a100=4` in the AllocTRES of every step. As a result:
+  - the ten table steps ran one at a time, 16–17 s each;
+  - member BeamAngleX_0 ran alone from 11:22:06Z.
+- Ten members in series would have left at most 518 s each before the 01:30 TL. So the director cancelled main and repeat (DIR-GO-LATREDUMP2-CANCEL-20261210):
+  - cov2d ran `scancel 62951480 62951483` at 11:38:33–11:38:51Z;
+  - main ended CANCELLED at 11:38:41Z after 00:20:11;
+  - repeat never started;
+  - the dump and the PW are untouched.
+- The receipt is `run2-cancel-20261210T113827Z/s.out` at 4d16a223. cov2d committed it on `run/fs4-t0-smoke-receipts-20261210`, and it lands from there; it is not copied here.
+
+**Cause.** An srun step with no GRES option inherits all four of the job's GPUs, so srun holds each step until the one before it ends. pilot-c's smoke 62927881 found this on 2026-12-09 and fixed it in pilot-c's own package (`make_pilot_c.py` GRES_NONE, `check_packing.py`). This package's `SRUN_GPU` never had the option, and its tests replaced srun by nothing, so the defect could not show locally.
+
+**Fix.**
+- `SRUN_GPU` ends in `--gres=none`, and `parse()` refuses a non-empty GPU step launcher without it.
+- No step uses a GPU: the GPU-free scan below. pilot-c's re-smoke 2 also PASSED with `--gres=none` on the same wrapper.
+- The dump job's launcher (`SRUN_DUMP`, a CPU job with no GRES) is unchanged; run 2's dump waves started with a spread of 0 s.
+- The PW is now `ensemble-latredump-20261210b`, because the login refuses a PW that exists. Run 2's PW holds its dumps.
+
+**`check_packing.py`** is the fetch check the director asked for:
+- no step of an `enslat_*` job holds `gres/gpu`;
+- each wave (the table's endpoints in order, LANES at a time: dump steps; `table-*` then member steps in main; member steps in repeat) is either absent or complete;
+- the starts within a complete wave spread ≤ 5 s;
+- a COMPLETED job has every wave.
+
+Run it on every fetch OUT:
+
+    python3 -I -B check_packing.py <fetch>/s.out tables/latredump.json     # 0 PASS, 1 FAIL, 2 unreadable or nothing checked
+
+A FAIL at any fetch is a STOP to the director. On run 2's fetches (`gresfix-20261210/packing-run2.txt`):
+- #2 gives PASS (the dump's three waves);
+- #3 gives FAIL: 11 steps hold GPUs, the table waves spread 51, 50 and 17 s, and member wave 1 is partial.
+
+**Tests.** The new tests are `GpuSteps` (3) and `Packing` (10).
+- `GpuSteps` covers: the default launcher; the refusal; and that every main and repeat step runs under `--gres=none`, logged by a fake srun.
+- `Packing` uses synthetic sacct blocks: a packed run; a step holding GPUs; the 5 s boundary; a partial wave; run 2's serialized shape; a missing wave; a foreign step; nothing to check.
+- RED at the pre-fix driver: 5 failures in `GpuSteps` (`gresfix-20261210/red-at-main.txt`).
+- GPU-free: pilot-c's `gpu_free.py`, run unchanged over §8's producer c1cba7bf and the `s5p_numerics` writer by `gresfix-20261210/gpu_free_latredump.py`: GPU-FREE PASS, 0 unallowed findings (`gresfix-20261210/gpu-free-latredump.txt`).
+- Mutants P1–P2 and K1–K10 are all killed (`mutants-latredump-gres-run1.txt`).
+
+**TL arithmetic (run 3).** There is no measured lateral member time. BeamAngleX_0 was still running 542 s in at fetch #3, and the cancel readback has no step rows, so its full time is unknown. The budget uses pilot-c's measured member times, 756–840 s at 4 lanes, and states the break-even.
+
+| job | TL | measured or assumed | at M = 840 s | break-even member time |
+|---|---|---|---|---|
+| main | 01:30:00 = 5400 s | start to first step 40 s (run 2); 3 table waves × 17 s = 51 s (run 2); 3 member waves (4, 4, 2) × M; after the waves ≤ 300 s (not measured; budget) | 40 + 51 + 2520 + 300 = 2911 s (54 %) | M ≤ (5400 − 391) / 3 = 1669 s = 1.99 × 840 |
+| repeat | 01:30:00 = 5400 s | 40 s + 3 × M + C-REPEAT and record ≤ 300 s | 2860 s (53 %) | M ≤ 1686 s |
+| dump | 01:15:00 = 4500 s | unchanged; run 2 measured 3217 s (waves 824, 886, 1432 s) | 3217 s (71 %) | — |
+
+The reserve is the same as run 2's: CPU 1.25 node-h, GPU 3 node-h (2 jobs × 1.5 h TL), pscratch 43 GB, CFS 0.
