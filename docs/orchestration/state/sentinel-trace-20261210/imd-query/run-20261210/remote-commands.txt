@@ -1,0 +1,1 @@
+s saul.nersc.gov env -i PATH=/usr/bin:/bin HOME=/global/homes/j/josephrb OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 nice -n 19 ionice -c 3 /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python -I -B -
