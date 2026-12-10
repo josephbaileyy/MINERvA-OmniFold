@@ -15,12 +15,12 @@ and changes no number: every renamed file's bytes and every renamed array's `.np
 | `rc12_names.py` | D.3's pair parser, the table reader, and the byte-exact npz key rename (members' bytes, compression and order kept) |
 | `build_rc12_replay.py` | the RC12 replay tarball from RC11's (`build-rc12-replay.log`) |
 | `build_rc12.py` | package-rc12 from package-rc11 (`build-rc12.log`) |
-| `check_rc12.py` | **the proof** (`check-rc12.log`: CHECK RC12: PASS), and `negctl_rc12.py`, its nine negative controls (`negctl-rc12.log`: 9/9) |
+| `check_rc12.py` | **the proof** (`check-rc12.log`: CHECK RC12: PASS), and `negctl_rc12.py`, its negative controls (`negctl-rc12.log`: 18 mutants, each caught at its own check, and the unmutated baseline passes) |
 | `verify_rc12_replay.sh` | `verify_rc.py` on the packaged tarball, in a fresh venv per interpreter (`verify-rc12-replay.txt`) |
 | `fig7_from_subset.py` | the note's Fig. 7 drawn from the figure subset alone (`fig7-from-subset.log`) |
 | `fig-subset/` | cov2d's export of the subset (2026-12-09): `fig_arrays_fig2fig3.npz` (sha256 `1c5072b3`), `check_subset.py`, and cov2d's `README.txt` |
 | `src/` | the edited sources: the package README, and the replay's README, `code/twod_numbers.py`, `code/verify_rc.py` and `code/figs/make_figs.py` |
-| `rc12-8fcc9d52-SHA256SUMS.txt` | a byte copy of package-rc12's `SHA256SUMS` |
+| `rc12-6e8038e8-SHA256SUMS.txt` | a byte copy of package-rc12's `SHA256SUMS` |
 
 ## The names
 
@@ -47,10 +47,10 @@ build record, byte-identical to RC11's. That record keeps the records' names, an
 
 ## What else changed
 
-- **The replay** (`minerva-omnifold-article-release-rc12.tar.gz`, `7b6ce69f`), against RC11's (`77b63784`):
+- **The replay** (`minerva-omnifold-article-release-rc12.tar.gz`, `134b959f`), against RC11's (`77b63784`):
   `data/twod/result_2d.npz` with the 2D renames, and `code/twod_numbers.py` reading them; README.md;
   `expected/values.tex` (below); the figure subset `data/figs/fig_arrays_fig2fig3.npz` with `code/figs/check_subset.py`;
-  `code/figs/make_figs.py --only` (default `1,2,3`); and `code/verify_rc.py` step 7, which runs `check_subset.py` (no
+  `code/figs/make_figs.py --figs` (default `1,2,3`); and `code/verify_rc.py` step 7, which runs `check_subset.py` (no
   `--parent`) and requires Figs. 2 and 3 drawn from the subset to be byte-identical to those drawn from
   `data/figs/fig_arrays.npz`. The other 30 members are RC11's bytes.
 - **`data/figs/fig_arrays.npz` stays** (72394a2b, RC11's bytes). Its `cov_*` arrays are on cov2d's protected list. The
@@ -58,7 +58,7 @@ build record, byte-identical to RC11's. That record keeps the records' names, an
   `verify_rc.py` here (local, shipped code paths only, the sha checked by command first, logs quoting only the compared
   numbers). It also cleared `../make_upload_manifest.py` section E unchanged apart from renames: its diff went to
   cov2d first.
-- **`expected/values.tex`** is the note's `docs/analysis-note/values.tex` at main `ffc7cdf6` (the compute-director's
+- **`expected/values.tex`** is the note's `docs/analysis-note/values.tex` at main `d87d484d` (the compute-director's
   ruling (a), the RC10 precedent). It defines RC11's 154 macros with the same values, plus `\tuneVoneTot`, which no
   replay step checks. No number the replay checks changes.
 - **The package**: README.md (file rows, "Covariance names", the reading example, the replay's name) and the replay pair.
@@ -68,7 +68,7 @@ App. D pass after RC12. So the final build must run at the latest main before th
 takes `values.tex` from `origin/main` and records M and the sha. `../make_upload_manifest.py` checks it against main
 when it runs, and it reports drift as gap E. A rebuild changes the replay's sha256 and the package's `SHA256SUMS`.
 `build_rc12.py`'s `RC12_REPLAY_SHA` and the manifest's pins are then refilled from the logs, and the replay README's
-"main ffc7cdf6" line is updated.
+"main <M8>" line is updated.
 
 ## Commands (miniconda3 Python 3.12.2, numpy 1.26.4; `ZD=~/codex-reports/note-measurement/zenodo-draft`)
 
@@ -96,3 +96,24 @@ note-figlabels-20261129 used) and calls its `fig2()` on the 8-array subset. The 
 The PDF bytes differ (`df4861de` rebuilt, with the same matplotlib 3.11.2 and the same embedded fonts). The installed
 file was drawn in an environment this lane may not open (`~/cov2d-work/figenv/mpl3112`), so the cause of the stream
 difference was not pursued. The note's figure is unchanged.
+
+## Second read (2026-12-09)
+
+One full read of both commits (codex-school, gpt-6.2-sol, high effort; codex-school2 was at its usage limit). Its
+findings and what was done:
+- **Fixed, with a negative control each** (four ways `check_rc12.py` passed a wrong package): README.md or the replay
+  companion could be missing; a row could move to another D.3 pair, or systematic and statistical could swap;
+  removing the replay's rows let a changed replay array through; duplicate or symlink tar members were not seen.
+  `negctl_rc12.py` now has 18 mutants, including those three passing cases.
+- **Fixed**: the builders now check each renamed npz and the companion's digests; the edited replay sources are
+  pinned by sha256; values.tex's added macros must be exactly `\tuneVoneTot`; the runner counts every failed step;
+  the manifest's `e_ok` requires values.tex at M, and the proof's and the controls' logs must name the current
+  RENAMES.tsv and `check_rc12.py`; `make_figs.py --only` became `--figs`, so RC11's `--o` (for `--outdir`) still
+  works; `rename_npz` refuses a non-.npy member.
+- **Not changed**: a re-encoded npz stream can differ from RC11's file bytes. The member bytes are what is proved,
+  and the manifest's section D, which hashes a fresh encoding, can only report a false NO, never a false yes.
+  `fig-subset/check_subset.py` is cov2d's file, and its set of keys would hide a duplicate member. The shipped
+  verifier pins the subset's sha256, so it still rejects any other subset. This is reported to cov2d through the
+  compute-director, not edited here.
+- **The note's text, the note-director's**: D.3 still says the deposit keeps the earlier symbols; RC12 makes that
+  sentence wrong, and the App. D rewrite fixes it.

@@ -198,13 +198,13 @@ def main(argv=None) -> int:
     ap.add_argument("--twod", type=Path, default=None,
                     help="RC9: result_2d.npz; Fig. 1 then draws the reported 2D result (its x on the 205 reported cells) "
                          "instead of the exact-split curve stored in the figure arrays")
-    ap.add_argument("--only", default="1,2,3",
+    ap.add_argument("--figs", default="1,2,3",
                     help="RC12: the figures to draw, a comma-separated subset of 1,2,3. Figs. 2 and 3 read only the 8 "
-                         "arrays of data/figs/fig_arrays_fig2fig3.npz, so --only 2,3 draws them from it")
+                         "arrays of data/figs/fig_arrays_fig2fig3.npz, so --figs 2,3 draws them from it")
     a = ap.parse_args(argv)
-    only = a.only.split(",")
+    only = a.figs.split(",")
     if not only or not set(only) <= {"1", "2", "3"} or len(set(only)) != len(only):
-        raise SystemExit(f"--only {a.only!r}: give a subset of 1,2,3")
+        raise SystemExit(f"--figs {a.figs!r}: give a subset of 1,2,3")
     uq = None
     if a.values:
         m = re.search(r"\\newcommand\{\\uqMedian\}\{([^}]*)\}", a.values.read_text())
@@ -219,13 +219,11 @@ def main(argv=None) -> int:
             raise SystemExit("result_2d.npz cells differ from the figure arrays' reported mask")
         ours = np.zeros_like(z["ours_v"]); ours[t["cells"]] = t["x"]
         z1 = {k: z[k] for k in z.files}; z1["ours_v"] = ours
-    if "1" in only:
-        fig1(z1, a.outdir, uq)
-    if "2" in only:
-        fig2(z, a.outdir)
-    if "3" in only:
-        fig3(z, a.outdir)
-    print("wrote", sorted(p.name for p in a.outdir.glob("fig*.pdf")))
+    draw = {"1": lambda: fig1(z1, a.outdir, uq), "2": lambda: fig2(z, a.outdir), "3": lambda: fig3(z, a.outdir)}
+    before = {p.name: p.stat().st_mtime_ns for p in a.outdir.glob("fig*.pdf")}
+    for f in sorted(only):
+        draw[f]()
+    print("wrote", sorted(p.name for p in a.outdir.glob("fig*.pdf") if before.get(p.name) != p.stat().st_mtime_ns))
     return 0
 
 

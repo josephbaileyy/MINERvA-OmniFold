@@ -47,14 +47,14 @@ REL5 = "docs/analysis-note/release-package-20260922"
 ER_PUB = "docs/orchestration/state/ibu-chi2-20261123/tier1/units/e/er.root"
 EAW = "docs/orchestration/state/2d-closeout/stageF/methods/note-figfix-20261120/runs/eavailw"
 RC9_PKG_SUMS_SHA = "630d3c0762d47aa33c56285236f670bd6486bc47b34d7a604c33b245a859fe81"
-PKG_SUMS_SHA = "8fcc9d523a3a490206425545be08c2283da786f724cf0296899ce12f82380a67"  # package-rc12's SHA256SUMS (rc12/build-rc12.log)
+PKG_SUMS_SHA = "6e8038e88cbe5d308fe624e0945d6eb72ce392e34af1000c239b6ea07ed6a943"  # package-rc12's SHA256SUMS (rc12/build-rc12.log)
 RC11_PKG_SUMS_SHA = "e3f0833f3d928929bc22ec95b1240a9b53a9de1099c6033d5a613e8086dc65e9"  # package-rc11's SHA256SUMS (rc11/build-rc11.log); superseded 2026-12-09
 RC10_PKG_SUMS_SHA = "6d58946803bf355ecf78693966eefbbcfcc45e71271593fb59e5bb1f91ea84c8"  # package-rc10's SHA256SUMS (2026-11-28: README.md's first sentence carries the note's new title, Joseph; was fe13070a); superseded 2026-11-29
 RC10_SHA = "0ecf8122b824bdde2b0bd3b16100d89a0558b47024c572b7737fd8ef0cf4ec22"  # the RC10 replay tarball, as rc10/build_rc10.log records it
 RC10 = "minerva-omnifold-article-release-rc10"
 RC11_SHA = "77b637843e16915d99c895dfb532b682de0519c96027bef95d7a7c4ff472077e"  # the RC11 replay tarball, as rc11/build-rc11-replay.log records it
 RC11 = "minerva-omnifold-article-release-rc11"
-RC12_SHA = "7b6ce69f4a40935c683b5d0521f1013c28014dcae9a95c7f09cbfdb34c6acd80"  # the RC12 replay tarball, as rc12/build-rc12-replay.log records it
+RC12_SHA = "134b959f8abcce95e09254128014549d41480f98e35d78d6c1ece8a74dc38fc5"  # the RC12 replay tarball, as rc12/build-rc12-replay.log records it
 RC12 = "minerva-omnifold-article-release-rc12"
 # RC12's replay members that may differ from RC11's (rc12/check_rc12.py REPLAY_CHANGED), and the two it adds
 RC12_CHANGED = ["README.md", "SHA256SUMS", "code/figs/make_figs.py", "code/twod_numbers.py", "code/verify_rc.py",
@@ -304,13 +304,17 @@ def main() -> int:
     build_ok = f"[6] two builds byte-identical: {RC12_SHA}" in btxt and f"[1] RC11 {RC11_SHA[:16]}" in btxt
     clog = HERE / "rc12/check-rc12.log"
     ctxt = clog.read_text() if clog.exists() else ""
-    renames_ok = f"RC12 SHA256SUMS {PKG_SUMS_SHA}" in ctxt and ctxt.rstrip().endswith("CHECK RC12: PASS")
-    e_ok = (not changed and values_same and inf_same and pub_same and pub4_ok and verify_ok and build_ok
-            and renames_ok and rc12_vs_rc11 == sorted(RC12_CHANGED + RC12_ADDED) and req_in_readme and statement_ok
-            and title_ok and readme_approved)
-    if not e_ok:
-        gaps.append("E: the RC12 replay does not match the note at the current main, is not RC11 with only RC12's "
-                    "changes, or its build, rename check or verify did not pass (section E).")
+    # the rename proof and its negative controls ran on this RENAMES.tsv and this check_rc12.py
+    shas_now = (f"RENAMES.tsv sha256 {sha((HERE / 'rc12/RENAMES.tsv').read_bytes())}",
+                f"check_rc12.py sha256 {sha((HERE / 'rc12/check_rc12.py').read_bytes())}")
+    nlog = HERE / "rc12/negctl-rc12.log"
+    ntxt = nlog.read_text() if nlog.exists() else ""
+    n_rows = len((HERE / "rc12/RENAMES.tsv").read_text().splitlines()) - 1
+    renames_ok = (f"RC12 SHA256SUMS {PKG_SUMS_SHA}" in ctxt and ctxt.rstrip().endswith("CHECK RC12: PASS")
+                  and all(x in ctxt for x in shas_now) and f"11 pairs, {n_rows} rows" in ctxt
+                  and all(x in ntxt for x in shas_now)
+                  and re.search(r"^NEGCTL RC12: PASS \((\d+)/\1 mutants caught at their check; baseline passes\)$",
+                                ntxt, re.M) is not None)
 
     # ---- E, RC12's expected/values.tex: the note's at the build's main M (the compute-director's ruling (a)) ----
     mv = re.search(r"^\[3b\] expected/values\.tex = docs/analysis-note/values\.tex at main ([0-9a-f]{40}) \(sha256 "
@@ -320,6 +324,12 @@ def main() -> int:
     if not values_at_m:
         gaps.append("E: RC12's expected/values.tex is not the note's values.tex at the main its build log records "
                     "(section E).")
+    e_ok = (not changed and values_same and inf_same and pub_same and pub4_ok and verify_ok and build_ok
+            and renames_ok and values_at_m and rc12_vs_rc11 == sorted(RC12_CHANGED + RC12_ADDED) and req_in_readme
+            and statement_ok and title_ok and readme_approved)
+    if not e_ok:
+        gaps.append("E: the RC12 replay does not match the note at the current main, is not RC11 with only RC12's "
+                    "changes, or its build, rename check, negative controls or verify did not pass (section E).")
 
     # ---- E, RC11 (superseded): its own records, for the "Added in RC11" bullet ----
     b11r = (HERE / "rc11/build-rc11-replay.log").read_text() if (HERE / "rc11/build-rc11-replay.log").exists() else ""

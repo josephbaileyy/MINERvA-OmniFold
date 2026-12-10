@@ -99,8 +99,14 @@ def write_npz(members: dict[str, tuple[bytes, int]]) -> bytes:
 
 
 def rename_npz(blob: bytes, keymap: dict[str, str]) -> bytes:
-    """The npz with each key in keymap renamed, every member's bytes and order kept. Stops on a key it lacks."""
+    """The npz with each key in keymap renamed, every member's bytes and order kept. Stops on a key it lacks.
+
+    The uncompressed member bytes, the member order and each member's compression method are kept; the compressed
+    stream is re-encoded (zlib), so the npz file's own bytes may differ from RC11's.
+    """
     m = npz_members(blob)
+    if any(not n.endswith(".npy") for n in m):
+        raise SystemExit(f"rename_npz: members {sorted(n for n in m if not n.endswith('.npy'))} are not .npy")
     names = {n[:-4] for n in m}
     missing = sorted(set(keymap) - names)
     if missing:
@@ -126,6 +132,70 @@ def key_maps(rows: list[dict[str, str]]) -> dict[str, dict[str, str]]:
 
 def file_map(rows: list[dict[str, str]]) -> dict[str, str]:
     return {r["old"]: r["new"] for r in rows if r["container"] == "file"}
+
+
+# The 11 D.3 decisions, by D.3's old symbol: (the ASCII stem RC11 used for it, or None if RC11 never named it; the
+# ASCII stem RC12 uses, RENAMES.tsv's "symbol"). A row's old name must have its pair's old stem as its longest stem,
+# and its new name must be the pair's symbol with the same suffix, so a row cannot move to another pair or swap.
+PAIR_STEMS = {
+    "$Q_R$": ("Q_R", "V_2D"),
+    "$C_{\\mathrm{rep}}$": ("C_rep", "V_5D"),
+    "``the baseline covariance''": (None, "V_0_5D"),
+    "$C_e$": ("C_e", "V_stat_syst"),
+    "$C_e^{\\mathrm{infl}}$": ("C_e_infl", "V_stat_syst_infl"),
+    "$C_{\\mathrm{total}}$": ("C_total", "V_stat_syst+V_prior"),
+    "$C_{\\mathrm{model}}$": ("C_model", "V_prior"),
+    "$C_{\\mathrm{resp}}$": ("C_resp", "V_resp"),
+    "$C_{\\mathrm{PL,5D}}$": ("C_PL5D", "V_run_5D"),
+    "$C_Z$": ("C_Z", "V_Z"),
+    "$C_{EW}$": ("C_eavailW", "V_EW"),
+}
+OLD_STEMS = sorted({o for o, _ in PAIR_STEMS.values() if o} | {"C_EW"}, key=len, reverse=True)
+
+
+def base(name: str) -> tuple[str, str]:
+    """(directory part with its slash, the name without its directory and .csv/.npy extension)."""
+    d, _, b = name.rpartition("/")
+    for ext in (".csv", ".npy"):
+        if b.endswith(ext):
+            b = b[:-len(ext)]
+    return (d + "/" if d else ""), b
+
+
+def stem_of(name: str) -> str | None:
+    """The longest old stem that name's base is, or starts with followed by "_" (C_e_infl is C_e_infl's, not C_e's)."""
+    b = base(name)[1]
+    for st in OLD_STEMS:
+        if b == st or b.startswith(st + "_"):
+            return st
+    return None
+
+
+def check_rows(rows: list[dict[str, str]]) -> list[str]:
+    """Each row bound to its D.3 pair: the pinned symbol; old name of the pair's stem; new = symbol + the same suffix,
+    same directory and extension; no (container, old) and no (container, new) twice. Returns the failures."""
+    fails, seen_old, seen_new = [], set(), set()
+    for r in rows:
+        tag = f"{r['container']} {r['old']}"
+        if r["d3_old"] not in PAIR_STEMS:
+            fails.append(f"row {tag}: D.3 symbol {r['d3_old']} has no pinned stems")
+            continue
+        ost, sym = PAIR_STEMS[r["d3_old"]]
+        if r["symbol"] != sym:
+            fails.append(f"row {tag}: symbol {r['symbol']} is not {sym}, {r['d3_old']}'s")
+        if r["container"] == "-":
+            continue
+        if (r["container"], r["old"]) in seen_old or (r["container"], r["new"]) in seen_new:
+            fails.append(f"row {tag}: the old or new name occurs twice in its container")
+        seen_old.add((r["container"], r["old"])); seen_new.add((r["container"], r["new"]))
+        if stem_of(r["old"]) != ost or ost is None:
+            fails.append(f"row {tag}: its stem {stem_of(r['old'])} is not {ost}, {r['d3_old']}'s")
+            continue
+        (do, bo), (dn, bn) = base(r["old"]), base(r["new"])
+        ext = r["old"][len(do) + len(bo):]
+        if r["new"] != dn + bn + ext or dn != do or bn != sym + bo[len(ost):]:
+            fails.append(f"row {tag}: new name {r['new']} is not {do}{sym}{bo[len(ost):]}{ext}")
+    return fails
 
 
 OLD_NAME = re.compile(r"(^|/)(Q_R|C_rep|C_e|C_e_infl|C_model|C_resp|C_PL5D|C_eavailW|C_EW|C_Z|C_total)"

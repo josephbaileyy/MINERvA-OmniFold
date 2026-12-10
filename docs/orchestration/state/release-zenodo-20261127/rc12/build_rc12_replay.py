@@ -15,14 +15,16 @@ SHA256SUMS regenerated in the same format, two builds that must be byte-identica
      bytes RC11's (rc12_names.rename_npz), and no old name left;
   3b. expected/values.tex is the analysis note's docs/analysis-note/values.tex at M, origin/main when the build runs
      (the compute-director's ruling (a), 2026-12-09, as RC10 did): its bytes equal `git show M:...`, it defines every
-     macro RC11's defines with the same value (added macros are listed), and README.md names M;
-  3. code/twod_numbers.py is RC11's with exactly the substitutions in TWOD_SUBS; code/figs/make_figs.py and
-     code/verify_rc.py contain RC11's lines in order, with lines only added, except the lines in EDITED;
-     README.md differs from RC11's;
+     macro RC11's defines with the same value, once, outside comments; the macros it adds are exactly ADDED_MACROS;
+     and README.md names M;
+  3. the four edited sources (src/replay/) have the sha256s in SRC_SHA, the versions reviewed; code/twod_numbers.py is
+     RC11's with exactly the substitutions in TWOD_SUBS; code/figs/make_figs.py and code/verify_rc.py contain RC11's
+     lines in order, with lines only added, except the lines in EDITED; README.md differs from RC11's;
   4. the subset: check_subset.py passes on it with --parent against RC11's data/figs/fig_arrays.npz, which compares
      its 8 arrays (dtype, shape, bytes) and reads no other array of the parent;
   5. every other member's bytes are RC11's; the members are RC11's plus ADDED;
   6. two builds are byte-identical; reading the built tarball back gives these bytes, with RC11's member metadata.
+Tarballs (RC11's and the built one) are read as regular files and directories only, no path twice.
 """
 import difflib
 import re
@@ -48,6 +50,13 @@ NPZ = "data/twod/result_2d.npz"
 SRC = {"README.md", "code/twod_numbers.py", "code/figs/make_figs.py", "code/verify_rc.py"}
 VALUES = "expected/values.tex"
 MACRO = re.compile(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}")
+ADDED_MACROS = {"tuneVoneTot"}  # main's macros since RC11 (55e6fb98); the README's change list names it
+SRC_SHA = {  # the reviewed src/replay/ files; a changed byte changes the pin, which goes back to review
+    "README.md": "0f1fc08af2bacca421d03dfad1939c5a340d5b5507f95a1451625859936ab029",
+    "code/twod_numbers.py": "08928f225731ea4d62f5ccc15ea748a968ad36c09bbbaee9e029410a95af0eb4",
+    "code/figs/make_figs.py": "c48453d003c62b5b06ca421760806e8e39d52efbca53b26fb341813af2d4a471",
+    "code/verify_rc.py": "10b2164e3ae3b8b9c85c34a5e58159ae75e95d7c1a08b6f5790509c2b0a2ed93",
+}
 ADDED = {"data/figs/fig_arrays_fig2fig3.npz": "fig_arrays_fig2fig3.npz", "code/figs/check_subset.py": "check_subset.py"}
 TWOD_SUBS = [
     ("Q_R is its covariance, with its blocks and the separately labeled C_model.",
@@ -61,6 +70,7 @@ EDITED = {
     "code/figs/make_figs.py": {
         "    if a.twod:  # RC9: draw the reported 2D result in Fig. 1, on the same 14 x 16 grid and reported cells",
         "    fig1(z1, a.outdir, uq); fig2(z, a.outdir); fig3(z, a.outdir)",
+        '    print("wrote", sorted(p.name for p in a.outdir.glob("fig*.pdf")))',
     },
     "code/verify_rc.py": set(),
 }
@@ -77,7 +87,11 @@ def members(blob, top):
         for m in t.getmembers():
             if m.name != top and not m.name.startswith(top + "/"):
                 stop(f"member {m.name} is outside {top}/")
+            if not (m.isfile() or m.isdir()):
+                stop(f"member {m.name} is not a regular file or directory")
             rel = m.name[len(top) + 1:]
+            if rel in out:
+                stop(f"member {m.name} occurs twice")
             data = t.extractfile(m).read() if m.isfile() else None
             out[rel] = ((m.type, m.mode, m.mtime, m.uid, m.gid, m.uname, m.gname), data)
     return out
@@ -139,6 +153,9 @@ def main(argv):
 
     # 3. the edited sources
     src = {r: (HERE / "src/replay" / r).read_bytes() for r in SRC}
+    bad = sorted(r for r in SRC if sha(src[r]) != SRC_SHA[r])
+    if bad or set(SRC_SHA) != SRC:
+        stop(f"src/replay/ {bad} are not the reviewed versions (SRC_SHA)")
     t = rc11["code/twod_numbers.py"].decode()
     for a, b in TWOD_SUBS:
         if t.count(a) != 1:
@@ -160,10 +177,19 @@ def main(argv):
     git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True).stdout
     M = git("rev-parse", "origin/main^{commit}").decode().strip()
     vt = git("show", f"{M}:docs/analysis-note/values.tex")
-    old_m, new_m = dict(MACRO.findall(rc11[VALUES].decode())), dict(MACRO.findall(vt.decode()))
+    def macros(text):
+        live = "\n".join(re.sub(r"(?<!\\)%.*", "", ln) for ln in text.splitlines())  # comments dropped
+        found = MACRO.findall(live)
+        if len(found) != len({k for k, _ in found}):
+            stop(f"values.tex defines a macro twice: {sorted(k for k, _ in found if [x for x, _ in found].count(k) > 1)}")
+        return dict(found)
+    old_m, new_m = macros(rc11[VALUES].decode()), macros(vt.decode())
     moved = sorted(k for k in old_m if new_m.get(k) != old_m[k])
     if moved or not old_m:
         stop(f"values.tex at {M}: RC11's macros missing or changed: {moved}")
+    if set(new_m) - set(old_m) != ADDED_MACROS:
+        stop(f"values.tex at {M} adds {sorted(set(new_m) - set(old_m))}, not ADDED_MACROS {sorted(ADDED_MACROS)}: "
+             "the README's change list and ADDED_MACROS must be updated first")
     if f"main {M[:8]}" not in src["README.md"].decode():
         stop(f"README.md does not name main {M[:8]}")
     files[VALUES] = vt

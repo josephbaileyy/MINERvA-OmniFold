@@ -17,10 +17,10 @@ RC12 differs from RC11 as follows. No number changes:
 - **The figure subset.** `data/figs/fig_arrays_fig2fig3.npz` holds only the 8 arrays that Figs. 2 and 3 draw: the
   (E_avail, W) edges, data, MINERvA Tune v1 and the four generator predictions, byte for byte as in
   `data/figs/fig_arrays.npz`. `code/figs/check_subset.py` checks its sha256 and key set. `code/figs/make_figs.py`
-  takes `--only` (default `1,2,3`) to draw only some figures, and `code/verify_rc.py` draws Figs. 2 and 3 from the
+  takes `--figs` (default `1,2,3`) to draw only some figures, and `code/verify_rc.py` draws Figs. 2 and 3 from the
   subset alone and requires them to be byte-identical to those drawn from `data/figs/fig_arrays.npz`.
 - **Current expected outputs.** `expected/values.tex` is the analysis note's `docs/analysis-note/values.tex` at
-  main ffc7cdf6. It defines RC11's 154 macros with the same values, and one more, `\tuneVoneTot`, which no replay step
+  main d87d484d. It defines RC11's 154 macros with the same values, and one more, `\tuneVoneTot`, which no replay step
   checks. No number the replay checks changes.
 - **Unchanged.** Every other file is byte-identical to RC11's, except this README and `SHA256SUMS`.
 
@@ -77,7 +77,7 @@ python3 code/m1_f2_norm_ratio.py data/m1f2
 python3 code/figs/check_subset.py data/figs/fig_arrays_fig2fig3.npz \
     $(grep '  ./data/figs/fig_arrays_fig2fig3.npz$' SHA256SUMS | cut -c1-64)
 OUT=$(mktemp -d)
-python3 code/figs/make_figs.py --npz data/figs/fig_arrays_fig2fig3.npz --outdir $OUT/figs23 --only 2,3
+python3 code/figs/make_figs.py --npz data/figs/fig_arrays_fig2fig3.npz --outdir $OUT/figs23 --figs 2,3
 python3 code/make_reading_b.py --frozen data/frozen/inference_sufficient.npz \
     --union data/recovery-union/inference_sufficient.npz --out $OUT/recovery-frozenS/inference_sufficient.npz
 python3 code/w1_projected_tests.py --npz data/recovery-union/inference_sufficient.npz \

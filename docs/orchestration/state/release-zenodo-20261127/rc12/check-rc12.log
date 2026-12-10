@@ -1,5 +1,5 @@
-[1] D.3 at bddd2bec: 11 pairs; RENAMES.tsv: 11 pairs, 40 rows
-[2] SHA256SUMS: RC11 38 files, RC12 38 files; RC12 SHA256SUMS 8fcc9d523a3a490206425545be08c2283da786f724cf0296899ce12f82380a67
+[1] D.3 at bddd2bec: 11 pairs; RENAMES.tsv: 11 pairs, 40 rows; RENAMES.tsv sha256 58d519c1b7c77e6a32d12feea9e7679d05540b84cd4fd94b4026cb986a8efe2a; check_rc12.py sha256 6c88424e65789167dd79c7364cff45eb21d8a867acbea1fe2da9cf8270e65825
+[2] SHA256SUMS: RC11 38 files, RC12 38 files; RC12 SHA256SUMS 6e8038e88cbe5d308fe624e0945d6eb72ce392e34af1000c239b6ea07ed6a943
 [3] files: 32 byte-identical to RC11's (14 of them renamed); npz with renamed keys: 3; unaccounted: 0
 [4] arrays: 23 renamed keys in 4 npz; 38 members byte-identical to RC11's
 [5] replay: 39 members; changed ['README.md', 'SHA256SUMS', 'code/figs/make_figs.py', 'code/twod_numbers.py', 'code/verify_rc.py', 'data/twod/result_2d.npz', 'expected/values.tex']; added ['code/figs/check_subset.py', 'data/figs/fig_arrays_fig2fig3.npz']

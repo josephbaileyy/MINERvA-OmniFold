@@ -166,7 +166,7 @@ def main() -> int:
             pdfs = {}
             for tag, npz in (("subset", sub), ("full", "data/figs/fig_arrays.npz")):
                 d = Path(td) / tag
-                r = run("code/figs/make_figs.py", "--npz", npz, "--outdir", d, "--only", "2,3")
+                r = run("code/figs/make_figs.py", "--npz", npz, "--outdir", d, "--figs", "2,3")
                 pdfs[tag] = {p.name: p.read_bytes() for p in d.glob("*.pdf")} if r.returncode == 0 else {}
             want = ["fig2_joint_localization.pdf", "fig3_generator_context.pdf"]
             fok = sorted(pdfs["subset"]) == want and pdfs["subset"] == pdfs["full"]

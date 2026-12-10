@@ -1,4 +1,4 @@
-[ok] unmutated: rc=0, 0 FAIL lines
+[ok] unmutated (the baseline, not a mutant): rc=0, 0 FAIL lines; RENAMES.tsv sha256 58d519c1b7c77e6a32d12feea9e7679d05540b84cd4fd94b4026cb986a8efe2a; check_rc12.py sha256 6c88424e65789167dd79c7364cff45eb21d8a867acbea1fe2da9cf8270e65825
 [ok] a D.3 pair missing from the table (C_Z): rc=1, 1 FAIL lines, all [1]: [1] RENAMES.tsv has 10 pairs, D.3 11: missing [('$C_Z$', '$V_Z$')], extra []
 [ok] a renamed array missing from the table (Q_R_systematic, package): rc=1, 1 FAIL lines, all [4]: [4] result-products-2d/result_2d.npz: members ['cells.npy', 'x.npy', 'pt_edges.npy', 'ppar_edges.npy', 'V_2D.npy', 'V_2D_systematic.npy', 'V_2D_statis
 [ok] D.3 with a 12th pair: rc=1, 2 FAIL lines, all [1]: [1] D.3 has 12 pairs, not 11
@@ -7,4 +7,14 @@
 [ok] one bit changed in sixteen-cell/V_5D.csv: rc=1, 1 FAIL lines, all [3]: [3] RC12's sixteen-cell/V_5D.csv is not RC11's sixteen-cell/C_rep.csv byte for byte
 [ok] an extra file in the package: rc=1, 1 FAIL lines, all [3]: [3] RC12 has files RC11 does not account for: ['sixteen-cell/extra.csv']
 [ok] an old name left as a file (V_5D.csv also as C_rep.csv): rc=1, 3 FAIL lines, all [3]/[6]: [3] sixteen-cell/C_rep.csv is in RC12 under its old name as well
-NEGCTL RC12: PASS (9/9)
+[ok] a row moved to another pair (C_eavailW under C_Z, C_EW '-'): rc=1, 2 FAIL lines, all [1]: [1] row pkg:result-products-5d/covariance_eavailW.npz C_eavailW: its stem C_eavailW is not C_Z, $C_Z$'s
+[ok] a row twice: rc=1, 1 FAIL lines, all [1]: [1] row pkg:result-products-2d/result_2d.npz Q_R: the old or new name occurs twice in its container
+[ok] a pair marked '-' whose old stem RC11 names (C_EW): rc=1, 2 FAIL lines, all [1]/[3]: [3] RC12's result-products-5d/covariance_eavailW.npz is not RC11's result-products-5d/covariance_eavailW.npz byte for byte
+[ok] systematic and statistical swapped in the table and the package alike: rc=1, 2 FAIL lines, all [1]: [1] row pkg:result-products-2d/result_2d.npz Q_R_systematic: new name V_2D_statistical is not V_2D_systematic
+[ok] an array deleted from sixteen_cell.npz: rc=1, 1 FAIL lines, all [4]: [4] sixteen-cell/sixteen_cell.npz: members ['cells.npy', 'f.npy', 'V_5D.npy', 'V_stat_syst_infl.npy', 'V_stat_syst.npy', 'V_prior.npy', 'V_run_5D.npy'
+[ok] README.md missing: rc=1, 1 FAIL lines, all [3]: [3] RC12 has no README.md
+[ok] the replay companion missing: rc=1, 2 FAIL lines, all [3]: [3] RC12 has no replay/RC12-SHA256SUMS.txt
+[ok] a wrong member digest in the replay companion: rc=1, 1 FAIL lines, all [3]: [3] replay/RC12-SHA256SUMS.txt does not name the tarball's sha256 and its exact, checking SHA256SUMS
+[ok] the replay's rename rows removed and a replay array changed under its new name: rc=1, 1 FAIL lines, all [5]: [5] replay members changed beyond ['README.md', 'SHA256SUMS', 'code/figs/make_figs.py', 'code/twod_numbers.py', 'code/verify_rc.py', 'expected/values.
+[ok] the replay with README.md twice and a symlink: rc=1, 2 FAIL lines, all [5]: [5] minerva-omnifold-article-release-rc12: member minerva-omnifold-article-release-rc12/README.md occurs twice
+NEGCTL RC12: PASS (18/18 mutants caught at their check; baseline passes)

@@ -9,14 +9,20 @@ usage: python3 -I check_rc12.py RC11_PKG RC12_PKG REPO [--table TSV] [--tex FILE
 Fails closed. Every failure is printed, and the exit status is 0 only if there are none:
   [1] D.3: its pairs (rc12_names.d3_pairs) number D3_COUNT, and RENAMES.tsv's (d3_old, d3_new) pairs are exactly D.3's
       (a missing pair, an extra pair or a count that differs is a FAIL); a pair has either rows that rename deposited
-      arrays or files, or only its "-" row;
-  [2] both packages' SHA256SUMS list exactly their files and check; RC11's is the pinned one;
-  [3] files: each RC11 file is in RC12 under its RENAMES.tsv name (or its own) with the same bytes, except README.md,
-      SHA256SUMS, the replay pair and the npz files whose keys are renamed; RC12 has no other file;
+      arrays or files, or only its "-" row; every row is bound to its pair (rc12_names.check_rows: the pair's pinned
+      old stem and symbol, the same suffix, directory and extension; no name twice in a container); a "-" pair's old
+      stem names no RC11 file, npz key or replay member;
+  [2] both packages' SHA256SUMS list exactly their files, once each, and check; neither package holds a symlink;
+      RC11's is the pinned one;
+  [3] files: README.md and the replay pair are in RC12; each RC11 file is in RC12 under its RENAMES.tsv name (or its
+      own) with the same bytes, except README.md, SHA256SUMS, the replay pair and the npz files whose keys are renamed;
+      RC12 has no other file; the replay companion (RC12-SHA256SUMS.txt) names the tarball's sha256, and its contents
+      rows are the tarball's own SHA256SUMS, which checks against every member and lists all of them;
   [4] arrays: in every npz container RENAMES.tsv names (package or replay tarball), RC12's member list is RC11's with
       the listed keys renamed, no member missing and none extra, and every member's bytes and compression are RC11's;
-      each listed old key is in RC11's container;
-  [5] the replay: RC12's tarball members are RC11's, with bytes unchanged except REPLAY_CHANGED, plus REPLAY_ADDED;
+      each listed old key is in RC11's container; a replay npz without rows is RC11's byte for byte;
+  [5] the replay: both tarballs hold only regular files and directories under their top directory, no path twice;
+      RC12's members are RC11's, with bytes unchanged except REPLAY_CHANGED, plus REPLAY_ADDED;
   [6] no file name and no npz key in RC12 (package and replay) is an old symbol name (rc12_names.OLD_NAME).
 """
 from __future__ import annotations
@@ -48,7 +54,12 @@ def sums(d: Path, fails: list[str], tag: str) -> dict[str, str]:
     rows = {}
     for ln in (d / "SHA256SUMS").read_text().splitlines():
         h, _, n = ln.partition("  ")
+        if len(h) != 64 or not n or n in rows:
+            fails.append(f"[2] {tag}: SHA256SUMS row {ln!r} is malformed or repeats a file")
         rows[n] = h
+    links = sorted(str(p.relative_to(d)) for p in d.rglob("*") if p.is_symlink())
+    if links:
+        fails.append(f"[2] {tag}: symlinks {links}")
     have = sorted(str(p.relative_to(d)) for p in d.rglob("*") if p.is_file())
     if sorted(set(rows) | {"SHA256SUMS"}) != have:
         fails.append(f"[2] {tag}: SHA256SUMS does not list exactly its files: {sorted(set(have) ^ (set(rows) | {'SHA256SUMS'}))}")
@@ -59,11 +70,16 @@ def sums(d: Path, fails: list[str], tag: str) -> dict[str, str]:
 
 
 def tar_files(blob: bytes, top: str, fails: list[str]) -> dict[str, bytes]:
-    out = {}
+    out, seen = {}, set()
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as t:
         for m in t.getmembers():
+            if m.name in seen:
+                fails.append(f"[5] {top}: member {m.name} occurs twice")
+            seen.add(m.name)
             if m.name != top and not m.name.startswith(top + "/"):
                 fails.append(f"[5] member {m.name} is outside {top}/")
+            elif not (m.isfile() or m.isdir()):
+                fails.append(f"[5] {top}: member {m.name} is not a regular file or directory")
             elif m.isfile():
                 out[m.name[len(top) + 1:]] = t.extractfile(m).read()
     return out
@@ -125,7 +141,10 @@ def main(argv: list[str]) -> int:
             fails.append(f"[1] pair {p}: a '-' row beside renames")
         if len({r["symbol"] for r in prow}) != 1:
             fails.append(f"[1] pair {p}: more than one symbol")
-    print(f"[1] D.3 at {D3_COMMIT[:8]}: {len(pairs)} pairs; RENAMES.tsv: {len(tpairs)} pairs, {len(rows)} rows")
+    fails += [f"[1] {f}" for f in rn.check_rows(rows)]
+    tpath = opts.get("--table", rn.TABLE)
+    print(f"[1] D.3 at {D3_COMMIT[:8]}: {len(pairs)} pairs; RENAMES.tsv: {len(tpairs)} pairs, {len(rows)} rows; "
+          f"RENAMES.tsv sha256 {sha(Path(tpath).read_bytes())}; check_rc12.py sha256 {sha(Path(__file__).read_bytes())}")
 
     # [2] sums
     if sha((p11 / "SHA256SUMS").read_bytes()) != RC11_SUMS_SHA:
@@ -141,6 +160,9 @@ def main(argv: list[str]) -> int:
     for o, n in fmap.items():
         if o not in s11:
             fails.append(f"[3] RENAMES.tsv renames {o}, which RC11 does not have")
+    for n in ("README.md", *REPLAY12):
+        if n not in s12:
+            fails.append(f"[3] RC12 has no {n}")
     accounted = {"README.md", "SHA256SUMS", *REPLAY12}
     n_same = 0
     for n in s11:
@@ -180,8 +202,23 @@ def main(argv: list[str]) -> int:
         fails.append(f"[5] replay members: extra {sorted(set(t12) - set(t11) - REPLAY_ADDED)}, missing "
                      f"{sorted((set(t11) | REPLAY_ADDED) - set(t12))}")
     diff = sorted(n for n in t11 if n in t12 and t12[n] != t11[n])
-    if set(diff) - REPLAY_CHANGED:
-        fails.append(f"[5] replay members changed beyond {sorted(REPLAY_CHANGED)}: {sorted(set(diff) - REPLAY_CHANGED)}")
+    rkeyed = {c[len("replay:"):] for c in kmaps if c.startswith("replay:")}
+    allowed = {n for n in REPLAY_CHANGED if not n.endswith(".npz")} | rkeyed
+    if rkeyed - REPLAY_CHANGED:
+        fails.append(f"[4] RENAMES.tsv renames keys in replay members not in REPLAY_CHANGED: {sorted(rkeyed - REPLAY_CHANGED)}")
+    if set(diff) - allowed:
+        fails.append(f"[5] replay members changed beyond {sorted(allowed)} (an npz changes only with its rename rows): "
+                     f"{sorted(set(diff) - allowed)}")
+    # the replay companion: the tarball's sha256, then the tarball's own SHA256SUMS
+    comp = (p12 / REPLAY12[1]).read_text().splitlines() if (p12 / REPLAY12[1]).is_file() else []
+    body = [ln for ln in comp if not ln.startswith("#")]
+    tb_sha = sha((p12 / REPLAY12[0]).read_bytes()) if (p12 / REPLAY12[0]).is_file() else ""
+    inner = t12.get("SHA256SUMS", b"").decode().splitlines()
+    rows_in = [ln.partition("  ") for ln in inner]
+    if (not body or body[0] != f"{tb_sha}  {Path(REPLAY12[0]).name}" or body[1:] != inner
+            or sorted(n for _, _, n in rows_in) != sorted(f"./{n}" for n in t12 if n != "SHA256SUMS")
+            or any(n[2:] not in t12 or sha(t12[n[2:]]) != h for h, _, n in rows_in)):
+        fails.append(f"[3] {REPLAY12[1]} does not name the tarball's sha256 and its exact, checking SHA256SUMS")
     for c, m in kmaps.items():
         if c.startswith("replay:"):
             mem = c[len("replay:"):]
@@ -192,6 +229,16 @@ def main(argv: list[str]) -> int:
     n_keys = sum(len(m) for m in kmaps.values())
     print(f"[4] arrays: {n_keys} renamed keys in {len(kmaps)} npz; {n_arr} members byte-identical to RC11's")
     print(f"[5] replay: {len(t12)} members; changed {diff}; added {sorted(set(t12) - set(t11))}")
+
+    # [1] a "-" pair's old stem names nothing in RC11
+    names11 = list(s11) + [f"{n}:{k}" for n in s11 if n.endswith(".npz") for k in rn.npz_members((p11 / n).read_bytes())]
+    names11 += list(t11) + [f"{n}:{k}" for n, b in t11.items() if n.endswith(".npz") for k in rn.npz_members(b)]
+    for r in rows:
+        ost = rn.PAIR_STEMS.get(r["d3_old"], (None,))[0]
+        if r["container"] == "-" and ost:
+            hit = [n for n in names11 if rn.stem_of(n.rpartition(":")[2] if ":" in n else n) == ost]
+            if hit:
+                fails.append(f"[1] pair {r['d3_old']} is marked '-' but RC11 has {hit}")
 
     # [6] no old name left
     old_left = [n for n in s12 if rn.OLD_NAME.search(n)]
