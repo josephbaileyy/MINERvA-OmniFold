@@ -1,0 +1,93 @@
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/inventory/MuonResolution_1.jsonl",
+  "--label",
+  "latredump:MuonResolution_1",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_1.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_1_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T04:43:43Z",
+ "endpoint": "MuonResolution_1",
+ "fence_checked": true,
+ "hostname": "nid005987",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root": "3330800629d536a94d37d91941089620ca90af228c64f43b4ed633a97550644f",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid005987",
+ "outputs_sha256": {
+  "lat_MuonResolution_1.npz": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+  "lat_MuonResolution_1_bkg.npz": "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37"
+ },
+ "seconds_dump": 798.973,
+ "seconds_hash": 83.0,
+ "slurm_job": "62943841",
+ "slurm_step": "4",
+ "source_after": {
+  "atime_ns": 1796876938237034047,
+  "ctime_ns": 1791821803718434485,
+  "ino": 760688828,
+  "mode": "0o440",
+  "mtime_ns": 1784361990000000000,
+  "size": 53845210317
+ },
+ "source_atime_moved": true,
+ "source_before": {
+  "atime_ns": 1792823557439216837,
+  "ctime_ns": 1791821803718434485,
+  "ino": 760688828,
+  "mode": "0o440",
+  "mtime_ns": 1784361990000000000,
+  "size": 53845210317
+ },
+ "start_utc": "2026-12-10T04:28:58Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37",
+   "npz_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+  "pin": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_1.npz",
+   "npz_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 778.9
+  },
+  "new": "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37",
+  "pin": "e7529b1df66b87c1d4d32568f2cf5cbe20223183e65bf156f3b3724d4153a584",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
