@@ -27,7 +27,7 @@ MF, RD = "fs4t1_manifest.py", "fs4t1_readout.py"
 FILES = (MF, RD)
 T = "test_fs4t1_readout"
 COPIED_TESTS = (f"{T}.py", "test_fs4_readout.py", "fs4t1_readout_mutation.py")
-EXPECTED_TESTS = 85
+EXPECTED_TESTS = 89
 
 MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
     # the list
@@ -209,6 +209,18 @@ MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
     ("G4c: a functional outside the set decides", RD, '    union = ratio_view(by_name, sets["union"])\n',
      "    union = ratio_view(by_name, names)\n", "test_a_functional_outside_the_set_decides_nothing"),
     # the fail-closed branches (coverage of 331dc610)
+    ('credit: a missing witness rerun is a failed credit', MF, '                (missing.append(str(exc)) if M.norm(str(exc)) == new_path else why.append(f"witness: missing ({exc})"))\n',
+     '                why.append(f"witness: missing ({exc})")\n', 'test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit'),
+    ('credit: a missing base is a gap', MF, '                (missing.append(str(exc)) if M.norm(str(exc)) == new_path else why.append(f"witness: missing ({exc})"))\n',
+     '                missing.append(str(exc))\n', 'test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit'),
+    ('refusal: a SUMS with no INDEX line', MF, '    if index_pin is None:\n        raise Refusal(',
+     '    if False:\n        raise Refusal(', 'test_a_sums_without_the_index_line_refuses'),
+    ('refusal: a missing role file passes', MF, '        except Missing:\n            out.append(f"{v[\'file\']} is missing")\n            continue\n',
+     '        except Missing:\n            continue\n', 'test_a_missing_role_file_or_an_index_that_is_not_json_refuses'),
+    ('refusal: an INDEX that is not JSON passes', MF, '        except Refusal as exc:\n            refusals.append(f"{tag}: {exc}")\n            continue\n        if sha != e.get("index_sha256"):',
+     '        except Refusal as exc:\n            continue\n        if sha != e.get("index_sha256"):', 'test_a_missing_role_file_or_an_index_that_is_not_json_refuses'),
+    ('witness: a sidecar list passes', MF, '    if not isinstance(rec, dict) or not isinstance(rec.get("gates"), dict):\n        return {"sha256": sha, "unreadable"',
+     '    if not isinstance(rec, dict):\n        rec = {"gates": {}}\n    if not isinstance(rec.get("gates"), dict):\n        return {"sha256": sha, "unreadable"', 'test_a_sidecar_that_is_not_an_object_is_premise_failed'),
     ('refusal: an absolute relpath', MF, '        if rel.startswith("/") or ".." in rel.split("/") or not rel.endswith(".npz"):\n',
      '        if ".." in rel.split("/") or not rel.endswith(".npz"):\n', 'test_a_list_line_out_of_the_spec_refuses'),
     ('refusal: a non-witness may name a rerun', MF, '        if not witness and reuses:\n',

@@ -1220,6 +1220,49 @@ class L11Refusals(Base):
         man = self.build_lines(f, self.edit_line(f, "T1R\tB\tnominal\t", 3, ""))
         has(self, man["refusals"], "T1R/B/nominal: the list does not give it the E_bkg role")
 
+    def test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit(self):
+        f = self.fx()
+        w = f.new("T1R", "S", "base", witness=True)
+        w.unlink()
+        man = f.manifest()
+        self.assertEqual((man["verdict"], man["missing"], man["credit"]["credited"]), ("INCOMPLETE", [M.norm(w)], False))
+        self.assertFalse(any("witness: missing" in y for y in man["credit"]["why"]), man["credit"]["why"])
+        g = self.fx()
+        g.credited("base").unlink()
+        man = g.manifest()
+        self.assertEqual((man["verdict"], man["missing"], man["credit"]["credited"]), ("BUILT", [], False))
+        has(self, man["credit"]["why"], "witness: missing")
+
+    def test_a_sums_without_the_index_line_refuses(self):
+        f = self.fx()
+        p = f.repo / T.STEP3_SUMS
+        body = "".join(ln for ln in p.read_text().splitlines(True) if not ln.rstrip().endswith("  edges/INDEX.json"))
+        p.unlink()
+        p.write_text(body)
+        with self.assertRaisesRegex(M.Refusal, "has no edges/INDEX.json line"):
+            f.manifest()
+
+    def test_a_missing_role_file_or_an_index_that_is_not_json_refuses(self):
+        f = self.fx()
+        (f.t1 / "edges" / "E" / "E1_clf2.json").unlink()
+        has(self, f.manifest()["refusals"], "E1_clf2.json is missing")
+        g = self.fx()
+        p = g.t1 / "edges" / "E" / "INDEX.json"
+        p.unlink()
+        p.write_text("{not json")
+        sha = M.sha256_bytes(p.read_bytes())
+        d = member_digest("E")
+        man = g.manifest(members_edit=lambda doc: doc["members"][d].update(index_sha256=sha))
+        has(self, man["refusals"], f"member {d[:12]}: ")
+        has(self, man["refusals"], "INDEX.json: not JSON")
+
+    def test_a_sidecar_that_is_not_an_object_is_premise_failed(self):
+        f = self.fx()
+        side = Path(T.sidecar_of(str(f.new("T1R", "C3", "s800002"))))
+        side.unlink()
+        side.write_text("[]")
+        L7Witnesses.premise(self, f, "the sidecar or its gates is not a JSON object", "T1R/C3/s800002", "G4(b)")
+
     # the readout's own refusals
     def test_the_readout_reads_only_a_built_t1_manifest(self):
         f = self.fx()
