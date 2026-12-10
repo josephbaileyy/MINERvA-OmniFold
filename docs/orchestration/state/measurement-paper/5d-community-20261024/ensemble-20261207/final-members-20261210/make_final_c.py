@@ -1,0 +1,490 @@
+"""The FINAL-MEMBERS job (ENSEMBLE §6; the director's assignment R3 and rulings, 2026-12-10): limitation-resolver's
+members of the final same-code pilot, m5, m6, m7 (each with --class), m7b and m7g, plus the run-period member P
+(``5b_ALL_b-_j-``, class C_PL,5D, ruling R2). It runs on pilot-c's node code UNCHANGED (``../pilot-c-20261209/
+run_pilot_c.py``, ``sbatch_c.sh``, and the pilot's ``pilot_refs.py``), with the rows of
+``../repilot-lr-20261209/tables/final-members.json`` in place. This generator writes only what must differ. Each file is
+derived from a pilot-c file by exact substitutions whose counts it asserts:
+
+* ``tables/carrier-members.json`` from pilot-c's ``tables/pilot-members.json``: its table step (m1's argv, 18 s in
+  62947820) and fence, with NO attempts. ``run_pilot`` needs exactly one table entry and one fence per job, and
+  final-members.json has neither. The fifth input root is added (below).
+* ``tables/smoke-final.json`` from final-members.json: m5, m6 and m7g only, m7g moved from wave 3 to wave 2, so the
+  smoke is one wave. m7 and m7b run pilot-c's m7 code path, which pilot-c's smoke and submit passed.
+* ``tables/period-members.json`` and ``tables/attempts/mP/argv.json``, ONLY from the committed stage receipt
+  (``period-stage/receipt.txt``, PERIOD-STAGE-SPEC.md). Without that receipt they are not written, and the P modes
+  STOP at login. P's table entry is its own table step (from P's argv), with the fence. P's argv is the child argv
+  that ``fd_ct_period_inputs.run_unfold`` itself builds from the committed ``check_ALL.json`` and the 5B step row
+  (``5b-inputs-steps.tsv:6``), captured by calling the launcher's own code with its process and file effects
+  stubbed (ruling R2). The receipt's paths are then re-pointed to the staged copies, and ``--out`` becomes
+  ``$OUT/product``, as m1's is. Its code digests and input pins come from the staged reference's META row.
+  Every ``*.py`` digest must hash so at the 5B deploy commit.
+* ``check_input_roots_f.py`` from pilot-c's ``check_input_roots.py``: ROOTS gains
+  ``ensemble-stage-20261208/inputs-periods``. Every ensemble_data entry of this job carries the five roots.
+* ``login_f.sh`` from pilot-c's ``login_c.sh``:
+  - modes ``submit`` (m5-m7g + carrier), ``submit-p`` (m5-m7g + P), ``p-only`` (P alone; the director: run it
+    alone if ``submit`` has passed), ``smoke`` (m5, m6, m7g + carrier) and ``smoke-p`` (P alone);
+  - each mode has its own PW and enspilotf* job prefix;
+  - the producer clones include each table entry's producer commit, not only the attempts' (a guard: in these
+    rosters m6 runs at the carrier's producer, so pilot-c's rule would also deploy it, but no roster depends on that);
+  - the input-root check is this package's;
+  - the bound heredoc is at THIS checkout.
+* ``fetch_f.sh`` from pilot-c's ``fetch_c.sh``: the five kinds select the PW.
+* ``connect_f.sh`` from pilot-c's ``connect_c.sh``:
+  - the modes;
+  - a submit needs the committed ``smoke-pass.txt`` to hold a line ``<kind> PASS M=<the same M>`` for each kind
+    its roster needs: ``submit`` needs smoke, ``p-only`` needs smoke-p, ``submit-p`` needs both;
+  - the blinding scan covers this package's tables and final-members.json.
+
+``--check`` writes nothing and exits 1 if any file would change. Run from the repository checkout:
+
+    python3 -I -B make_final_c.py [--check]
+"""
+import argparse
+import copy
+import hashlib
+import importlib.util
+import json
+import re
+import shlex
+import subprocess
+import sys
+import types
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+ENS = HERE.parent
+PC, PILOT, REPILOT = ENS / "pilot-c-20261209", ENS / "pilot-20261208", ENS / "repilot-lr-20261209"
+REPO = HERE.parents[6]
+REL, PCREL, PREL = (p.relative_to(REPO).as_posix() for p in (HERE, PC, PILOT))
+ND = REPO / "nd-unfolding"
+ENTRY = "{W}/nd-unfolding/ensemble/ensemble_data.py"
+WRAPPER = "nd-unfolding/ensemble/ensemble_data.py"
+STAGE = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"
+PERIODS_ROOT = f"{STAGE}/inputs-periods"
+FINAL = REPILOT / "tables/final-members.json"
+FINAL_ROSTER = ("m5", "m6", "m7", "m7b", "m7g")
+SMOKE_ROSTER = ("m5", "m6", "m7g")
+P_ATTEMPT = "mP"
+
+# P, the run-period member (ruling R2; PERIOD-STAGE-SPEC.md)
+P_NAME, P_TAG, P_PAIRS = "5b_ALL_b-_j-", "5b_ALL", "-:-"
+P_REF_SHA = "573effcbb1f7b350c55fba89fe007066df2dd01dc4ae665d2d55cfbda3192bab"   # RELEASE-MANIFEST.tsv:334
+P_PRODUCER = "2c96065956d59b29a1ec0e7c611d52536f92a785"   # FD-CT-5B-REPORT.md:63, the 5B deploy
+CT5B = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b"
+CHECK_ALL = f"{CT5B}/run/inputs/check_ALL.json"
+STEP_TSV, STEP_LINE = f"{CT5B}/5b-inputs-steps.tsv", 6
+STAGED_P = {"lat_npz": f"{PERIODS_ROOT}/lat_ALL.npz", "lat_bkg": f"{PERIODS_ROOT}/lat_ALL_bkg.npz",
+            "reference": f"{PERIODS_ROOT}/{P_NAME}.npz"}
+STAGED_SHA = {"lat_npz": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
+              "lat_bkg": "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef",
+              "reference": P_REF_SHA}
+P_RECEIPT = HERE / "period-stage/receipt.txt"
+P_RECEIPT_REL = P_RECEIPT.relative_to(REPO).as_posix()   # recorded in P's table (the tests stand in another file)
+
+MODES = {   # mode: (job prefix, PW, roster, the tables key, QOS, reservation node-h, TL, the smoke kinds a submit needs)
+    "submit":   ("enspilotf",   "ensemble-final-20261211",         FINAL_ROSTER, "SUBMIT",  "regular", "2.0", "01:00:00", ("smoke",)),
+    "submit-p": ("enspilotfp",  "ensemble-final-p-20261211",       FINAL_ROSTER + (P_ATTEMPT,), "SUBMITP", "regular", "2.0", "01:00:00", ("smoke", "smoke-p")),
+    "p-only":   ("enspilotfo",  "ensemble-final-ponly-20261211",   (P_ATTEMPT,), "PONLY",  "regular", "2.0", "01:00:00", ("smoke-p",)),
+    "smoke":    ("enspilotfs",  "ensemble-final-smoke-20261211",   SMOKE_ROSTER, "SMOKE",   "debug",   "1.0", "00:30:00", ()),
+    "smoke-p":  ("enspilotfsp", "ensemble-final-smoke-p-20261211", (P_ATTEMPT,), "SMOKEP",  "debug",   "1.0", "00:30:00", ()),
+}
+OUTROOT = "/Users/josephbailey/lr-data/ensemble-final"
+CARRIER, SMOKE_FINAL = HERE / "tables/carrier-members.json", HERE / "tables/smoke-final.json"
+PERIOD, P_ARGV = HERE / "tables/period-members.json", HERE / f"tables/attempts/{P_ATTEMPT}/argv.json"
+ROOTS_F = HERE / "check_input_roots_f.py"
+LOGIN, FETCH, LAUNCHER = HERE / "login_f.sh", HERE / "fetch_f.sh", HERE / "connect_f.sh"
+HEX40, HEX64 = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{64}")
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+pilot_fill = load("pilot_fill_pins", PILOT / "fill_pins.py")
+pc_make = load("pilot_c_make", PC / "make_pilot_c.py")
+
+
+def sha(path_or_bytes):
+    b = path_or_bytes if isinstance(path_or_bytes, bytes) else Path(path_or_bytes).read_bytes()
+    return hashlib.sha256(b).hexdigest()
+
+
+def subst(src, pairs, name):
+    for old, new, count in pairs:
+        n = src.count(old)
+        if n != count:
+            raise SystemExit(f"REFUSED: {name}: {old!r} occurs {n} times, not {count}")
+        src = src.replace(old, new)
+    return src
+
+
+def dump(doc):
+    return (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+
+
+def git_show(rev, path):
+    return subprocess.run(["git", "-C", str(REPO), "show", f"{rev}:{path}"], capture_output=True, check=True).stdout
+
+
+# --------------------------------------------------------------------------------------------- the input roots
+
+def roots_src():
+    old = pc_make.roots_check.ROOTS
+    if old != [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux"]:
+        raise SystemExit(f"REFUSED: pilot-c's ROOTS are {old}")
+    return subst((PC / "check_input_roots.py").read_text(), [
+        ('"""The combined re-pilot\'s --input-root check (codex lane B, REPORT-11; the director\'s binding list, 2026-12-09).\n',
+         '"""GENERATED by final-members-20261210/make_final_c.py from pilot-c-20261209/check_input_roots.py: ROOTS gains\n'
+         'the period member\'s stage root (inputs-periods, PERIOD-STAGE-SPEC.md), so "the four stage roots" below are five;\n'
+         'nothing else differs.\n\n'
+         'The combined re-pilot\'s --input-root check (codex lane B, REPORT-11; the director\'s binding list, 2026-12-09).\n', 1),
+        ('ROOTS = [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux"]\n',
+         'ROOTS = [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux", f"{STAGE}/inputs-periods"]\n', 1),
+    ], "check_input_roots.py")
+
+
+def with_fifth_root(cmd, label):
+    """pilot-c's four --input-root pairs, then the fifth, before --producer-repo."""
+    four = [x for r in pc_make.roots_check.ROOTS for x in ("--input-root", r)]
+    i = cmd.index("--producer-repo") if cmd.count("--producer-repo") == 1 else -1
+    if cmd[0] != ENTRY or i < len(four) or cmd[i - len(four):i] != four:
+        raise SystemExit(f"REFUSED: {label}: not an ensemble_data command with the four stage roots before --producer-repo")
+    return cmd[:i] + ["--input-root", PERIODS_ROOT] + cmd[i:]
+
+
+# --------------------------------------------------------------------------------------------- the tables
+
+def carrier():
+    pm = json.loads((PC / "tables/pilot-members.json").read_text())
+    if pm.get("schema") != "ensemble-pilot-tables/1" or not pm.get("table") or not pm.get("fence"):
+        raise SystemExit("REFUSED: pilot-c's pilot-members.json has no table entry or fence")
+    doc = copy.deepcopy(pm)
+    doc["attempts"] = []
+    doc["table"]["cmd"] = with_fifth_root(pm["table"]["cmd"], "the carrier's table step")
+    doc["note"] = (f"GENERATED by {REL}/make_final_c.py from {PCREL}/tables/pilot-members.json: its table step "
+                   "(m1's argv) and fence with NO attempts, the one table entry and fence run_pilot needs for the "
+                   "rosters without P; the fifth --input-root (inputs-periods) is inserted before --producer-repo.")
+    return dump(doc)
+
+
+def smoke_final():
+    fm = json.loads(FINAL.read_text())
+    got = [(a["attempt"], a["wave"]) for a in fm["attempts"]]
+    if got != [("m5", 2), ("m6", 2), ("m7", 2), ("m7b", 3), ("m7g", 3)] or fm.get("table") or fm.get("fence"):
+        raise SystemExit(f"REFUSED: final-members.json's attempts and waves are {got}, or it carries a table or fence")
+    doc = copy.deepcopy(fm)
+    doc["attempts"] = [a for a in doc["attempts"] if a["attempt"] in SMOKE_ROSTER]
+    for a in doc["attempts"]:
+        if a["attempt"] == "m7g":
+            a["wave"] = 2
+    doc["note"] = (f"GENERATED by {REL}/make_final_c.py from {REPILOT.relative_to(REPO).as_posix()}/tables/"
+                   "final-members.json: attempts m5, m6 and m7g only, m7g moved from wave 3 to wave 2 (the smoke is "
+                   "one wave); nothing else differs.")
+    return dump(doc)
+
+
+def stage_receipt():
+    """The committed P stage receipt: {key: row} for the three staged files, and the reference's meta."""
+    if not P_RECEIPT.is_file():
+        return None
+    rows, metas = {}, []
+    for line in P_RECEIPT.read_text().splitlines():
+        if line.startswith("RECEIPT\t"):
+            _, path, size, mtime_ns, digest = line.split("\t")
+            if path in rows or not HEX64.fullmatch(digest):
+                raise SystemExit(f"REFUSED: the P receipt row for {path} is repeated or malformed")
+            rows[path] = {"size": int(size), "mtime_ns": int(mtime_ns), "sha256": digest}
+        elif line.startswith("META\t"):
+            metas.append(json.loads(line.split("\t", 1)[1]))
+    if sorted(rows) != sorted(STAGED_P.values()) or len(metas) != 1:
+        raise SystemExit(f"REFUSED: the P receipt has rows {sorted(rows)} and {len(metas)} META lines, not the three "
+                         "staged files and one META")
+    for key, path in STAGED_P.items():
+        if rows[path]["sha256"] != STAGED_SHA[key]:
+            raise SystemExit(f"REFUSED: the P receipt's {path} is {rows[path]['sha256']}, not {STAGED_SHA[key]}")
+    return {k: rows[p] for k, p in STAGED_P.items()}, metas[0]
+
+
+def launcher_child_argv():
+    """The child argv fd_ct_period_inputs.run_unfold builds for the 5B ALL step, captured from its own code: the step
+    row of 5b-inputs-steps.tsv parsed by its own build_args, the receipt read from the committed check_ALL.json, and
+    only its process and file effects stubbed (fresh, require, subprocess.run, unfold_products)."""
+    toks = [t for t in git_show("HEAD", STEP_TSV).decode().splitlines()[STEP_LINE - 1].split("\t")]
+    if toks[2:4] != ["fd_ct_period_inputs.py", "unfold"]:
+        raise SystemExit(f"REFUSED: {STEP_TSV}:{STEP_LINE} is not an fd_ct_period_inputs.py unfold step")
+    mod = load("fd_ct_period_inputs_capture", ND / "fd_ct_period_inputs.py")
+    a = mod.build_args(toks[3:])
+    if (a.period, a.pairs, a.tag) != ("ALL", P_PAIRS, P_TAG):
+        raise SystemExit(f"REFUSED: the step is {a.period} {a.pairs} {a.tag}, not ALL {P_PAIRS} {P_TAG}")
+    if a.receipt.name != "check_ALL.json":
+        raise SystemExit(f"REFUSED: the step's receipt is {a.receipt}")
+    a.receipt = REPO / CHECK_ALL
+    seen = []
+    mod.fresh = lambda *paths: None
+    mod.require = lambda path, want, what: want
+    mod.unfold_products = lambda out, tag, pairs: []
+    mod.subprocess = types.SimpleNamespace(run=lambda cmd, **kw: (seen.append(list(cmd)), types.SimpleNamespace(returncode=0))[1])
+    if mod.run_unfold(a) != 0 or len(seen) != 1:
+        raise SystemExit("REFUSED: run_unfold did not build exactly one child command")
+    cmd = seen[0]
+    if cmd[0] != sys.executable or Path(cmd[1]).name != "s5p_numerics.py":
+        raise SystemExit(f"REFUSED: the child is {cmd[:2]}, not this python and s5p_numerics.py")
+    return cmd[2:], json.loads((REPO / CHECK_ALL).read_text()), str(a.out)
+
+
+def p_argv():
+    """P's producer argv: the launcher's child argv, the receipt's two inputs re-pointed to the staged copies and
+    --out to the wrapper's fresh subtree, nothing else changed."""
+    child, rec, out = launcher_child_argv()
+    files = rec["files"]
+    move = {files["lat_npz"][0]: STAGED_P["lat_npz"], files["lat_bkg"][0]: STAGED_P["lat_bkg"], out: "$OUT/product"}
+    if (files["lat_npz"][1], files["lat_bkg"][1]) != (STAGED_SHA["lat_npz"], STAGED_SHA["lat_bkg"]):
+        raise SystemExit("REFUSED: check_ALL.json's lat_npz/lat_bkg digests are not the staged ones")
+    if sorted(child.count(k) for k in move) != [1, 1, 1]:
+        raise SystemExit("REFUSED: the child argv does not name each moved path once")
+    return [move.get(t, t) for t in child]
+
+
+def code_set(meta):
+    """Every *.py digest of the reference's code_sha256 must hash so at the 5B deploy commit (as make_pilot_tables)."""
+    files = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", P_PRODUCER],
+                           capture_output=True, text=True, check=True).stdout.split()
+    got = {}
+    for name, digest in sorted((k, v) for k, v in meta["code_sha256"].items() if k.endswith(".py")):
+        path = f"{'2d-unfolding' if name == 'unfold_2d_omnifold_unbinned.py' else 'nd-unfolding'}/{name}"
+        if path not in files or sha(git_show(P_PRODUCER, path)) != digest:
+            raise SystemExit(f"REFUSED: {path} at {P_PRODUCER} is not the reference's {digest}")
+        got[path] = digest
+    if not got:
+        raise SystemExit("REFUSED: the reference's meta has no *.py code digest")
+    return got
+
+
+def period(staged):
+    rows, meta = staged
+    argv = p_argv()
+    pins = (argv[argv.index("--expect-npz-sha256") + 1], argv[argv.index("--expect-bkg-sha256") + 1])
+    if pins != (meta.get("input_npz_sha256"), meta.get("bkg_dump_sha256")):
+        raise SystemExit("REFUSED: C-PINS: P's input pins are not the reference meta's")
+    argv_bytes = dump(argv)
+    base = f"{REL}/tables/attempts/{P_ATTEMPT}"
+    roots = [x for r in [*pc_make.roots_check.ROOTS, PERIODS_ROOT] for x in ("--input-root", r)]
+    cmd = [ENTRY, "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{base}/argv.json",
+           "--reference", STAGED_P["reference"], "--expect-reference-sha256", P_REF_SHA,
+           "--table", "{TABLE}", "--dtype", "float32", "--out", "{OUT}", "--out-root", "{ROOT}",
+           *roots, "--producer-repo", "{PROD}"]
+    make_table = [ENTRY, "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{base}/argv.json",
+                  "--table", "{TABLE}", "--make-table", "--out-root", "{ROOT}", *roots, "--producer-repo", "{PROD}"]
+    pc = json.loads((PC / "tables/pilot-members.json").read_text())
+    attempt = {
+        "attempt": P_ATTEMPT, "member": "P", "writer": "s5p_numerics", "name": P_NAME, "dtype": "float32", "wave": 2,
+        "gate": None, "deferred": None, "producer_commit": P_PRODUCER, "producer_argv": argv,
+        "reference": STAGED_P["reference"], "reference_sha256": P_REF_SHA, "relocation": {}, "read_pins": {},
+        "cmd": cmd, "inputs_sha256": {f"{base}/argv.json": sha(argv_bytes)},
+        "reads_receipted": {STAGED_P[k]: rows[k] for k in sorted(STAGED_P)}, "code_sha256": code_set(meta),
+        "class": "C_PL,5D",
+        "repeat": {"record": "run.json", "products": ["product/*.npz"],
+                   "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}}
+    doc = {"schema": "ensemble-pilot-tables/1", "commit": None, "staging_root": PERIODS_ROOT,
+           "receipt": P_RECEIPT_REL, "fence": pc["fence"], "flux_addendum": None,
+           "table": {"path": "table/lat_ALL.table.npz", "producer_commit": P_PRODUCER, "cmd": make_table},
+           "attempts": [attempt],
+           "note": (f"GENERATED by {REL}/make_final_c.py: the run-period member P ({P_NAME}, C_PL,5D by the frozen "
+                    "roster row, ruling R2), its argv the child argv fd_ct_period_inputs.run_unfold builds from "
+                    f"{CHECK_ALL} and {STEP_TSV}:{STEP_LINE}, re-pointed to the staged copies; its own table step "
+                    "and the fence.")}
+    return dump(doc), argv_bytes
+
+
+# --------------------------------------------------------------------------------------------- the scripts
+
+def bound_rows(tables_files):
+    """pilot-c's bound list, its generated node files, and this package's tables and scripts."""
+    pc_login = (PC / "login_c.sh").read_text()
+    m = re.search(r"<<'SUMS'\n(.*?)\nSUMS\n", pc_login, flags=re.S)
+    if not m:
+        raise SystemExit("REFUSED: pilot-c's login has no SUMS heredoc")
+    rows = {}
+    for line in m[1].splitlines():
+        digest, path = line.split("  ", 1)
+        if sha(REPO / path) != digest:
+            raise SystemExit(f"REFUSED: pilot-c's bound {path} is not its file in this checkout")
+        rows[path] = digest
+    rows.update(tables_files)
+    return "".join(f"{rows[p]}  {p}\n" for p in sorted(rows))
+
+
+def login_src(tables_doc, sums):
+    tab = "\n".join(f'TABLES_{k}="{v}"' for k, v in tables_doc.items())
+    cases = "".join(
+        f'  {mode}) J={j}; PW=$P/{pw}; ROSTER={",".join(roster)}\n'
+        f'          TABLES=$TABLES_{key}; QOS={qos}; THIS={this}; TL={tl} ;;\n'
+        for mode, (j, pw, roster, key, qos, this, tl, _) in MODES.items())
+    modes = ('case "$MODE" in\n' + cases +
+             f'  *) echo "STOP mode must be one of {"|".join(MODES)}"; exit 2 ;;\n'
+             'esac\n'
+             '[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no period-stage/receipt.txt at generation)"; exit 2; }\n')
+    src = subst((PC / "login_c.sh").read_text(), [
+        ("# The COMBINED re-pilot's login step (saul), sent on stdin by connect_c.sh as `bash -s <M> submit|smoke`.\n"
+         "# GENERATED by pilot-c-20261209/make_pilot_c.py from pilot-20261208/pilot_login.sh. The modes differ\n",
+         f"# The FINAL-MEMBERS job's login step (saul), sent on stdin by connect_f.sh as `bash -s <M> <mode>`, mode one of\n"
+         f"# {'|'.join(MODES)}. GENERATED by final-members-20261210/make_final_c.py from pilot-c-20261209/login_c.sh: the modes,\n"
+         "# the tables, this package's --input-root check (five roots), and producer clones for each table entry's commit\n"
+         "# too, not only the attempts'. Below, pilot-c's description; the modes differ\n", 1),
+        ("\nHC=" + PCREL + "\n", "\nHC=" + PCREL + "\nHF=" + REL + "\n", 1),
+        ('"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}"', '"$PYL" -I -B "$W/$HF/check_input_roots_f.py" "${TF[@]}"', 1),
+        ('c = {a["producer_commit"] for t in sys.argv[1:] for a in json.load(open(t))["attempts"] if not a.get("deferred")}\n',
+         'd = [json.load(open(t)) for t in sys.argv[1:]]\n'
+         'c = {a["producer_commit"] for t in d for a in t["attempts"] if not a.get("deferred")}\n'
+         'c |= {t["table"]["producer_commit"] for t in d if t.get("table")}\n', 1),
+        ("[[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo \"STOP FLUX_SCHEDULED is not filled\"; exit 2; }\n", "", 1),
+        ('for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done\n',
+         'for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done\n'
+         'FLUX_SCHEDULED=0\n', 1),
+    ], "login_c.sh")
+    src, n = re.subn(r'case "\$MODE" in\n.*?\nesac\n', lambda m: modes, src, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("REFUSED: no mode block")
+    src, n = re.subn(r"(# --- TABLES)[^\n]*\n.*?(# --- end TABLES\n)",
+                     lambda m: m[1] + " (written by make_final_c.py; its --check fails on any drift)\n" + tab + "\n" + m[2],
+                     src, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("REFUSED: no TABLES block")
+    src, n = re.subn(r"(<<'SUMS'\n).*?(\nSUMS\n)", lambda m: m[1] + sums.rstrip("\n") + m[2], src, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("REFUSED: no SUMS heredoc")
+    return src
+
+
+def fetch_src():
+    cases = "".join(f"  {mode}) PW=/pscratch/sd/j/josephrb/{pw} ;;\n" for mode, (_, pw, *_r) in MODES.items())
+    return subst((PC / "fetch_c.sh").read_text(), [
+        ("# The COMBINED re-pilot's fetch (saul), sent on stdin by connect_c.sh as `bash -s fetch submit|smoke`. GENERATED\n"
+         "# by pilot-c-20261209/make_pilot_c.py from pilot-20261208/pilot_fetch.sh: only the choice of PW differs.",
+         f"# The FINAL-MEMBERS job's fetch (saul), sent on stdin by connect_f.sh as `bash -s fetch <kind>`. GENERATED by\n"
+         "# final-members-20261210/make_final_c.py from pilot-c-20261209/fetch_c.sh: only the kinds and their PWs differ.", 1),
+        ("  submit) PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-20261209 ;;\n"
+         "  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210 ;;\n"
+         '  *) echo "STOP the kind must be submit or smoke"; exit 2 ;;\n',
+         cases + f'  *) echo "STOP the kind must be one of {"|".join(MODES)}"; exit 2 ;;\n', 1),
+    ], "fetch_c.sh")
+
+
+SMOKE_GATE_OLD = '''if [ "$MODE" = submit ]; then
+  # read 1 B2: the submit only after a passing smoke at the SAME M, recorded in a committed file of this checkout
+  SP=$HERE/smoke-pass.txt
+  "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }
+  dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }
+  [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
+  first=$(/usr/bin/head -n 1 "$SP") || { echo "REFUSED: cannot read smoke-pass.txt"; exit 8; }
+  [ "$first" = "smoke PASS M=$M" ] || { echo "REFUSED: smoke-pass.txt says [$first], not [smoke PASS M=$M]"; exit 8; }
+  echo "smoke: passed at this M (smoke-pass.txt)"
+fi
+'''
+
+
+def smoke_gate():
+    need = "".join(f"  {mode}) NEED=\"{' '.join(kinds)}\" ;;\n" for mode, (*_r, kinds) in MODES.items() if kinds)
+    return ('case "$MODE" in\n' + need + '  *) NEED= ;;\nesac\n'
+            'if [ -n "$NEED" ]; then\n'
+            '  # read 1 B2 (pilot-c): a submit only after the passing smoke(s) its roster needs, at the SAME M, each a line\n'
+            '  # of a committed file of this checkout\n'
+            '  SP=$HERE/smoke-pass.txt\n'
+            '  "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }\n'
+            '  dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }\n'
+            '  [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }\n'
+            '  for k in $NEED; do\n'
+            '    /usr/bin/grep -Fxq -- "$k PASS M=$M" "$SP" || { echo "REFUSED: smoke-pass.txt has no line [$k PASS M=$M]"; exit 8; }\n'
+            '  done\n'
+            '  echo "smoke: [$NEED] passed at this M (smoke-pass.txt)"\n'
+            'fi\n')
+
+
+def launcher_src(login_sha, fetch_sha):
+    modes = "|".join(m for m in MODES)
+    src = subst((PC / "connect_c.sh").read_text(), [
+        ("# The COMBINED re-pilot's laptop launcher: ONE attached connect to saul per call. GENERATED by\n"
+         "# pilot-c-20261209/make_pilot_c.py from pilot-20261208/connect_pilot.sh.\n",
+         "# The FINAL-MEMBERS job's laptop launcher: ONE attached connect to saul per call. GENERATED by\n"
+         f"# final-members-20261210/make_final_c.py from pilot-c-20261209/connect_c.sh: the modes ({modes}), a submit's\n"
+         "# smoke-pass lines (submit: smoke; p-only: smoke-p; submit-p: both), the blinding scan's table dirs. Below,\n"
+         "# pilot-c's description, with submit|smoke standing for these modes.\n", 1),
+        ("\nOUTROOT=/Users/josephbailey/ibu-chi-data/ensemble-pilot-c\n", f"\nOUTROOT={OUTROOT}\n", 1),
+        ("\nSL=$HERE/login_c.sh\nSF=$HERE/fetch_c.sh\n", "\nSL=$HERE/login_f.sh\nSF=$HERE/fetch_f.sh\n", 1),
+        ('  submit|smoke) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit|smoke <M> [--check-only]"; exit 2; }',
+         f'  {modes}) [ "$#" -eq 4 ] || {{ [ "$#" -eq 5 ] && [ "$5" = --check-only ]; }} || {{ echo "REFUSED: usage: <sha> <token> <mode> <M> [--check-only]"; exit 2; }}', 1),
+        ('  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch submit|smoke [--check-only]"; exit 2; }',
+         '  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <kind> [--check-only]"; exit 2; }', 1),
+        ('          case "$KIND" in submit|smoke) ;; *) echo "REFUSED: the fetch kind must be submit or smoke"; exit 2 ;; esac',
+         f'          case "$KIND" in {modes}) ;; *) echo "REFUSED: the fetch kind must be one of {modes}"; exit 2 ;; esac', 1),
+        ('*) echo "REFUSED: usage: <sha> <token> submit|smoke <M> | fetch submit|smoke [--check-only]"; exit 2 ;;',
+         f'*) echo "REFUSED: usage: <sha> <token> <mode> <M> | fetch <kind> [--check-only], mode and kind one of {modes}"; exit 2 ;;', 1),
+        ('|| index($2, "/pilot-c-20261209/tables/"))',
+         '|| index($2, "/pilot-c-20261209/tables/") || index($2, "/final-members-20261210/tables/") || index($2, "/repilot-lr-20261209/tables/"))', 1),
+        (SMOKE_GATE_OLD, smoke_gate(), 1),
+    ], "connect_c.sh")
+    for key, value in (("SL_SHA", login_sha), ("SF_SHA", fetch_sha)):
+        src, n = re.subn(rf"^{key}=.*$", f"{key}={value}", src, count=1, flags=re.M)
+        if n != 1:
+            raise SystemExit(f"REFUSED: no {key}= line")
+    return src
+
+
+def build():
+    pws = [m[1] for m in MODES.values()]
+    used = sorted(set(pws) & (pc_make.USED_PW | {pc_make.PW_SUBMIT, pc_make.PW_SMOKE}))
+    if used or len(set(pws)) != len(pws) or len({m[0] for m in MODES.values()}) != len(MODES):
+        raise SystemExit(f"REFUSED: a work dir or job prefix is reused: {used or pws}")
+    out = {ROOTS_F: roots_src().encode(), CARRIER: carrier(), SMOKE_FINAL: smoke_final()}
+    staged = stage_receipt()
+    if staged is not None:
+        out[PERIOD], out[P_ARGV] = period(staged)
+    rel = lambda p: p.relative_to(REPO).as_posix()  # noqa: E731
+    final = f"{rel(FINAL)}:{sha(FINAL)}"
+    spec = lambda p: f"{rel(p)}:{sha(out[p])}" if p in out else None  # noqa: E731
+    per = spec(PERIOD)
+    tables_doc = {
+        "SUBMIT": f"{final} {spec(CARRIER)}",
+        "SUBMITP": f"{final} {per}" if per else "",
+        "PONLY": per or "",
+        "SMOKE": f"{rel(SMOKE_FINAL)}:{sha(out[SMOKE_FINAL])} {spec(CARRIER)}",
+        "SMOKEP": per or "",
+    }
+    files = {rel(p): sha(b) for p, b in out.items()}
+    files[rel(FINAL)] = sha(FINAL)
+    login = login_src(tables_doc, bound_rows(files)).encode()
+    fetch = fetch_src().encode()
+    out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch)).encode()})
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args(argv)
+    out = build()
+    stale = [p for p in (PERIOD, P_ARGV) if p not in out and p.exists()]
+    drift = [p.relative_to(HERE).as_posix() for p, b in out.items() if not p.exists() or p.read_bytes() != b]
+    drift += [f"{p.relative_to(HERE).as_posix()} (no receipt: must not exist)" for p in stale]
+    if a.check:
+        print("final-members: " + ("DRIFT in " + ", ".join(drift) if drift else "OK"))
+        return 1 if drift else 0
+    if stale:
+        raise SystemExit(f"REFUSED: {stale} exist without the P receipt; remove them by hand")
+    for p, b in out.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b)
+        if p.suffix == ".sh":
+            p.chmod(0o755)
+    for p in out:
+        print(f"{sha(p)}  {p.relative_to(HERE).as_posix()}")
+    print(f"changed: {', '.join(drift) or 'nothing'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

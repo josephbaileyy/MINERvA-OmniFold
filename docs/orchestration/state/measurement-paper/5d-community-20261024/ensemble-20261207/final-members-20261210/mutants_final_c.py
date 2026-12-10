@@ -1,0 +1,162 @@
+"""Mutation check of test_final_c.py: one planted defect per rule of make_final_c.py and the files it writes.
+
+Each mutation edits make_final_c.py (or a written file) IN PLACE, regenerates the package with the mutated generator
+where the defect lives there (a generation that refuses is recorded and the named test still runs), and runs the ONE
+named test, which must fail. Every file of this directory is snapshotted first and restored byte for byte after each
+mutation, and again at exit. The run ends by checking every file against the snapshot and running ``make_final_c.py
+--check``. Exit 0 only if the unmutated suite runs all EXPECTED_TESTS and passes, every mutation is killed by its
+named test, and the package is restored. Run from the repository checkout:
+
+    python3 -I -B mutants_final_c.py
+"""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
+EXPECTED_TESTS = 26
+ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+
+# (label, file, old, new, the test that must fail); file "gen" regenerates after the edit
+MUTATIONS = [
+    ("the carrier lacks the fifth root", "gen",
+     'return cmd[:i] + ["--input-root", PERIODS_ROOT] + cmd[i:]', "return cmd",
+     "InputRoots.test_carrier_carries_the_five"),
+    ("the derived root check keeps pilot-c's four roots", "gen",
+     """f"{STAGE}/inputs-flux", f"{STAGE}/inputs-periods"]\\n', 1),""", """f"{STAGE}/inputs-flux"]\\n', 1),""",
+     "InputRoots.test_five_roots_refuse_pilot_cs_four"),
+    ("the login calls pilot-c's four-root check", "gen",
+     """'"$PYL" -I -B "$W/$HF/check_input_roots_f.py" "${TF[@]}"', 1),""", """'"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}"', 1),""",
+     "DerivedDiffs.test_node_code_is_pilot_cs"),
+    ("the table producers are not deployed", "gen",
+     """         'c |= {t["table"]["producer_commit"] for t in d if t.get("table")}\\n', 1),""", "         '', 1),",
+     "Producers.test_table_producer_is_deployed"),
+    ("submit-p needs only the smoke", "gen",
+     '"2.0", "01:00:00", ("smoke", "smoke-p")),', '"2.0", "01:00:00", ("smoke",)),',
+     "SmokeGate.test_each_submit_needs_its_smokes"),
+    ("p-only needs no smoke", "gen", '"2.0", "01:00:00", ("smoke-p",)),', '"2.0", "01:00:00", ()),',
+     "SmokeGate.test_each_submit_needs_its_smokes"),
+    ("a smoke-pass line need not be whole", "gen", "/usr/bin/grep -Fxq --", "/usr/bin/grep -Fq --",
+     "SmokeGate.test_another_m_or_uncommitted_refuses"),
+    ("the carrier keeps pilot-c's attempts", "gen", '    doc["attempts"] = []\n', "\n",
+     "Separable.test_carrier_has_no_attempts"),
+    ("the smoke is two waves", "gen", '            a["wave"] = 2\n', '            a["wave"] = 3\n',
+     "Separable.test_smoke_is_one_wave"),
+    ("the P modes do not stop without a receipt", "gen",
+     """             '[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no period-stage/receipt.txt at generation)"; exit 2; }\\n')""",
+     "             '')", "Separable.test_p_modes_stop_without_a_receipt"),
+    ("submit has no carrier", "gen", '"SUBMIT": f"{final} {spec(CARRIER)}",', '"SUBMIT": f"{final}",',
+     "Separable.test_submit_and_smoke_load_without_p"),
+    ("p-only carries two table entries", "gen", '"PONLY": per or "",', '"PONLY": f"{per} {spec(CARRIER)}" if per else "",',
+     "PeriodTables.test_every_roster_loads"),
+    ("P's --out is not re-pointed", "gen", 'out: "$OUT/product"}', 'out: out}',
+     "PeriodTables.test_p_argv_is_the_launchers_child"),
+    ("P's background is staged under another name", "gen",
+     '"lat_bkg": f"{PERIODS_ROOT}/lat_ALL_bkg.npz",', '"lat_bkg": f"{PERIODS_ROOT}/lat_zero_bkg.npz",',
+     "PeriodTables.test_p_argv_is_the_launchers_child"),
+    ("C-PINS against the meta is not checked", "gen",
+     'if pins != (meta.get("input_npz_sha256"), meta.get("bkg_dump_sha256")):', "if False:",
+     "PeriodTables.test_input_pins_off_the_meta_refuse"),
+    ("P's code digests are not checked at the deploy", "gen",
+     "if path not in files or sha(git_show(P_PRODUCER, path)) != digest:", "if path not in files:",
+     "PeriodTables.test_code_digest_off_the_deploy_refuses"),
+    ("a staged digest off the spec is accepted", "gen", 'if rows[path]["sha256"] != STAGED_SHA[key]:', "if False:",
+     "PeriodTables.test_a_staged_digest_off_the_spec_refuses"),
+    ("P's table step runs at m1's producer", "gen",
+     '"table": {"path": "table/lat_ALL.table.npz", "producer_commit": P_PRODUCER,',
+     '"table": {"path": "table/lat_ALL.table.npz", "producer_commit": pc["table"]["producer_commit"],',
+     "PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root"),
+    ("a mode reuses pilot-c's work dir", "gen", '"ensemble-final-20261211",', '"ensemble-pilot-c-20261209",',
+     "Generator.test_work_dirs_and_prefixes_are_fresh_and_distinct"),
+    ("a smoke runs on regular QOS", "gen", '"debug",   "1.0", "00:30:00", ()),\n    "smoke-p"', '"regular", "1.0", "00:30:00", ()),\n    "smoke-p"',
+     "Generator.test_rosters_are_the_directors"),
+    ("the fetch forgets a kind", "gen",
+     'cases = "".join(f"  {mode}) PW=/pscratch/sd/j/josephrb/{pw} ;;\\n" for mode, (_, pw, *_r) in MODES.items())',
+     'cases = "".join(f"  {mode}) PW=/pscratch/sd/j/josephrb/{pw} ;;\\n" for mode, (_, pw, *_r) in list(MODES.items())[:-1])',
+     "DerivedDiffs.test_fetch_and_login_know_every_mode"),
+    ("an unlisted change in the launcher", "connect_f.sh", "WALL=1800", "WALL=1900",
+     "DerivedDiffs.test_only_allowlisted_lines_differ"),
+    ("the launcher pins the fetch as the login", "gen",
+     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch)).encode()})',
+     'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(fetch), sha(fetch)).encode()})',
+     "DerivedDiffs.test_launcher_pins_the_login_and_fetch"),
+    ("a bound row is stale", "login_f.sh", "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
+     "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
+     "DerivedDiffs.test_bound_rows_are_the_files"),
+]
+
+
+def snapshot():
+    return {p: p.read_bytes() for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+
+
+def restore(snap):
+    for p in [p for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p not in snap]:
+        p.unlink()
+    for p, b in snap.items():
+        if not p.exists() or p.read_bytes() != b:
+            p.write_bytes(b)
+
+
+def run(*args):
+    return subprocess.run([sys.executable, "-I", "-B", *map(str, args)], capture_output=True, text=True, env=ENV,
+                          cwd=HERE, timeout=900)
+
+
+def stale_row(src):
+    """The 'a bound row is stale' mutant: the bound digest of check_input_roots_f.py set to zeros."""
+    return re.sub(r"^[0-9a-f]{64}(  \S*/final-members-20261210/check_input_roots_f\.py)$", "0" * 64 + r"\1", src,
+                  count=1, flags=re.M)
+
+
+def main():
+    snap = snapshot()
+    ok = True
+    try:
+        r = run(TEST)
+        m = re.search(r"^Ran (\d+) tests?", r.stderr, re.M)
+        n = int(m.group(1)) if m else -1
+        base = r.returncode == 0 and n == EXPECTED_TESTS and "\nOK" in r.stderr
+        print(f"BASELINE {'PASS' if base else 'FAIL'}: rc={r.returncode}, ran {n} of {EXPECTED_TESTS}")
+        ok &= base
+        killed = 0
+        for label, where, old, new, name in MUTATIONS:
+            try:
+                path = GEN if where == "gen" else HERE / where
+                src = path.read_text()
+                if label == "a bound row is stale":
+                    mutated = stale_row(src)
+                    if mutated == src:
+                        raise SystemExit(f"mutation anchor not found: {label}")
+                else:
+                    if src.count(old) != 1:
+                        raise SystemExit(f"mutation anchor found {src.count(old)} times, not once: {label}: {old!r}")
+                    mutated = src.replace(old, new)
+                path.write_text(mutated)
+                note = ""
+                if where == "gen":
+                    g = run(GEN)
+                    note = "" if g.returncode == 0 else " (generation refused)"
+                t = run(TEST, name)
+                dead = t.returncode != 0 and re.search(r"^Ran 1 test", t.stderr, re.M) is not None
+                how = "FAIL" if re.search(r"^FAILED \(failures=1\)", t.stderr, re.M) else "ERROR"
+            finally:
+                restore(snap)
+            killed += dead
+            ok &= dead
+            print(f"{'KILLED  ' if dead else 'SURVIVED'} {how if dead else '':5} {label}{note}  [{name}]")
+        print(f"MUTANTS {killed}/{len(MUTATIONS)} killed by their named tests")
+    finally:
+        restore(snap)
+    same = all(p.read_bytes() == b for p, b in snap.items())
+    chk = run(GEN, "--check")
+    print(f"RESTORED {'OK' if same else 'DIFFERS'}; make_final_c --check: {chk.stdout.strip()}")
+    return 0 if ok and same and chk.returncode == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
