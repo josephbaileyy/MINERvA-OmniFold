@@ -1,4 +1,4 @@
-# clean git-archive of 0b70f2c7287904d03d14ad311f05fc6e368ec083; LR_REPO=<the lane checkout> (grader snapshot at 40112a3e7); Python 3.12.2
+# clean git-archive of 839f79ba4b4ab79bc4f09426d683b8b12c27b32f; LR_REPO=<the lane checkout> (grader snapshot at 40112a3e7); Python 3.12.2
 test_c_lat_passes_every_band (__main__.Lat.test_c_lat_passes_every_band) ... ok
 test_minos_each_endpoint_scaled_before_the_difference (__main__.Lat.test_minos_each_endpoint_scaled_before_the_difference)
 Read 5: equal endpoints, scales 1.1 and 0.9: a shift (0.2 x), not zero; scaling the difference is wrong. ... ok
@@ -15,6 +15,8 @@ Half the tolerance passes and twice it fails, and max_rel reports the miss: a 10
 test_constants_are_the_producers (__main__.Producer.test_constants_are_the_producers) ... ok
 test_union_to_fine_is_the_graders_parent_map (__main__.Producer.test_union_to_fine_is_the_graders_parent_map)
 union_to_fine (C-UNION (a)'s parent conservation) equals the grader's union_to_fine() aggregation. ... ok
+test_missing_members_refused (__main__.SideFiles.test_missing_members_refused)
+A side file without union_xsec or one union_edges_k is a controlled refusal, not a KeyError. ... ok
 test_other_edges_refused (__main__.SideFiles.test_other_edges_refused) ... ok
 test_reads_back_and_feeds_c_lat (__main__.SideFiles.test_reads_back_and_feeds_c_lat) ... ok
 test_c_surr_from_union_ingredients (__main__.Surr.test_c_surr_from_union_ingredients) ... ok
@@ -22,7 +24,7 @@ test_negative_pivot_c_lat_blind_c_surr_needs_the_sign (__main__.Surr.test_negati
 test_vanished_band (__main__.Surr.test_vanished_band) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 0.509s
+Ran 17 tests in 0.495s
 
 OK
 rc=0
