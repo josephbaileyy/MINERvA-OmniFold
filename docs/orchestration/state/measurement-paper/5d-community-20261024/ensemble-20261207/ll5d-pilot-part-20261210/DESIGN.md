@@ -115,6 +115,28 @@ output re-hashes to the committed `tables/SHA256SUMS`: `ll5d-launch.json` `d1bbe
   emit the rows. The clipmean extra's argv adds `--clip-prep` and `--expect-clip-prep-sha256` from
   `clip_prep.ar23`.
 
+**LR's ruling on that design point (2026-12-10): import `run_ll5d_launch` and call it.**
+- **The surface:** `gates()` and `member_checks()`. A narrower new function would change the bytes of a bound file and
+  cost a rebind.
+- **Call `gates()` WHOLE with `which="debug"`, never its parts.** A list of parts is where a gate gets dropped
+  (`committed_table()` at `:657` and `load_named`'s schema check run before `check_sources`). `gates()` is the bound
+  order.
+  - Inside `gates()`, "debug" means exactly "no plan" (`:660`: "the plan binds the debug receipt, so the debug pass
+    has none"). `a.which` is read nowhere else in it.
+  - The preflight record must say this in those words.
+- **Tests and mutants to pin:**
+  1. The Namespace carries `table`, `wrapper`, `which`, `set="rerun"`, `producer`, `refs` and `python`. `plan`,
+     `debug_receipt` and `pw` are unused when `which == "debug"`. A mutant sets `which` to anything else and must be
+     refused, because `check_plan` then needs a plan this package does not have.
+  2. `check_reads` runs over `set_members(table, "rerun")`, the WHOLE rerun set. That superset is fine. Record
+     `n_reads`.
+  3. `member_checks`' `side_controls` globs `attempt(member)["repeat"]["record"]`, and `exact_products` wants the
+     product npz to be the only `*.npz` in OUT. So each attempt's OUT is its own directory, and its run record's name
+     must match that glob. Test this on one attempt before the GO: a mismatch shows up as "0 run records", not as a
+     crash.
+- **Placement:** `out_reloc` and `root/"rerun"` go under the PILOT root, never production's. Record
+  `g["relocation_verdict"]` by its sha.
+
 ## C-LAT and C-SURR in the job: option (A') (the director, 2026-12-10)
 
 The premise check belongs to this package. `:500-505`: "The per-toy 1e-12 is a PREMISE that the pilot package
