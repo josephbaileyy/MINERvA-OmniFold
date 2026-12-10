@@ -1,0 +1,175 @@
+{
+ "schema": "fs4-t0-capgate-inputs/1",
+ "bound": {
+  "estimator_stability_probe.py": "37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0",
+  "sbatch_fs4_t0.sh": "71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e",
+  "fs4_t0_queue.sha256": "54cf2ee91ed41522144f60e13c9aa4603653ac5468016017ab503d32e282d1be",
+  "UNIT_S": 657.4464,
+  "ASSUMED_FACTOR": {
+   "B2": 2.0
+  },
+  "LANES": 8
+ },
+ "shards": {
+  "0": {
+   "sha256": "372a31555b859ade8bdb658e08d3b6a308f3149686ef3389b8d81f79a9a76d04",
+   "rows": 14
+  },
+  "1": {
+   "sha256": "9fa1bba1bace04055010dc34ae5e179fd9231d4578d2c8eede6d09e6530c2a4a",
+   "rows": 14
+  },
+  "2": {
+   "sha256": "c0e0e58d03b2dd38278fc8dce8ef9c93c5a313802dd8a4a159c2b1f750fb964d",
+   "rows": 14
+  },
+  "3": {
+   "sha256": "55d5405a8c62db97da0ff30c9f618616fbb64f84215e6c1c480ddcccfc6cf20d",
+   "rows": 14
+  },
+  "4": {
+   "sha256": "24348b4a7b2c37bd2da61f1df010dc2ac2893d8e03e21d350adb40a4744b62cc",
+   "rows": 13
+  },
+  "5": {
+   "sha256": "5195bf46e18d79ce14b16a169a2537753de7eebb9a375f9fbe66cfe26774e69a",
+   "rows": 13
+  },
+  "6": {
+   "sha256": "8c1b1a623624fbd44fd16c4ea9bbbe4fbbb1be608f80ff7a935764c5f60b0bc7",
+   "rows": 13
+  },
+  "7": {
+   "sha256": "cf9ede0970042a6d0c96c88e3f3f5b5ae59a7e74f76b170510c274b98f82eb1b",
+   "rows": 14
+  }
+ },
+ "a_prior": {
+  "per_node_projected_node_h": {
+   "0": 0.365248,
+   "1": 0.365248,
+   "2": 0.365248,
+   "3": 0.365248,
+   "4": 0.365248,
+   "5": 0.365248,
+   "6": 0.365248,
+   "7": 0.365248
+  },
+  "max_node_h": 0.365248,
+  "times_nodes": 2.921984
+ },
+ "b_measured": {
+  "finished": 53,
+  "started_not_finished": [
+   "fs4_T0B0_B_A7_genie_cv",
+   "fs4_T0B0_B_A7_genie_mec",
+   "fs4_T0B0_B_A7_gibuu",
+   "fs4_T0B0_B_A7_nuwro",
+   "fs4_T0B0_B_P2g",
+   "fs4_T0B0_B_P3g",
+   "fs4_T0B0_B_W1",
+   "fs4_T0B0_B_nominal",
+   "fs4_T0B0_stability_j13",
+   "fs4_T0B0_stability_j14",
+   "fs4_T0B0_stability_j21",
+   "fs4_T0B0_stability_j22",
+   "fs4_T0B0_stability_j29",
+   "fs4_T0B0_stability_j30",
+   "fs4_T0B0_stability_j37",
+   "fs4_T0B0_stability_j38",
+   "fs4_T0B0_stability_j45",
+   "fs4_T0B0_stability_j46"
+  ],
+  "per_candidate_kind": {
+   "B0/closure": {
+    "n": 12,
+    "mean_s": 435.93292786677677,
+    "min_s": 398.75980854034424,
+    "max_s": 454.8122253417969
+   },
+   "control/closure": {
+    "n": 8,
+    "mean_s": 445.72113421559334,
+    "min_s": 393.47857427597046,
+    "max_s": 506.2688145637512
+   },
+   "control/stability": {
+    "n": 33,
+    "mean_s": 464.7071538838473,
+    "min_s": 392.98209142684937,
+    "max_s": 569.7853345870972
+   }
+  },
+  "rates_used_by_project": {
+   "control/stability": 464.7071538838473,
+   "control/closure": 445.72113421559334,
+   "B2/stability": 1314.8928,
+   "B2/closure": 1314.8928,
+   "B3a/stability": 657.4464,
+   "B3a/closure": 657.4464,
+   "B3b/stability": 657.4464,
+   "B3b/closure": 657.4464
+  },
+  "b0_closure_rows_priced_at": "B0/closure measured mean (B0 is in no CANDIDATES key, so project()'s per_unfold_s does not list it; its rate is per_ck[('B0','closure')])",
+  "rows_per_candidate_kind": {
+   "control/closure": 18,
+   "control/stability": 51,
+   "B0/closure": 40
+  },
+  "per_node_projected_node_h": {
+   "0": 0.25017780048628446,
+   "1": 0.25017780048628446,
+   "2": 0.2528967466942891,
+   "3": 0.2528967466942891,
+   "4": 0.2528967466942891,
+   "5": 0.2528967466942891,
+   "6": 0.2528967466942891,
+   "7": 0.25017780048628446
+  },
+  "total_node_h": 2.0150171349302988,
+  "max_node_h": 0.2528967466942891,
+  "times_nodes_max": 2.0231739735543126
+ },
+ "c_cap": {
+  "floor_node_h": 2.921984,
+  "terms": {
+   "1.4 x b": 2.821023988902418,
+   "8 x max(a)": 2.921984
+  },
+  "binding": "8 x max(a)"
+ },
+ "observed_62963719": {
+  "node_first_start_after_job_first_s": {
+   "0": 0.0,
+   "1": 0.5817570686340332,
+   "2": 0.6644735336303711,
+   "3": 0.4630553722381592,
+   "4": 0.4238274097442627,
+   "5": 0.4630112648010254,
+   "6": 0.4800574779510498
+  },
+  "nodes_with_no_start": [
+   7
+  ],
+  "stop": {
+   "7": {
+    "reason": "projected 0.63 node-h exceeds the cap's remainder 0.525: stopped before this launch; reprice to the director",
+    "task": "fs4_T0B0_B_A7_mnvtune",
+    "charged_node_h": 0.2664763649966982,
+    "projected_node_h": 0.6317243649966982,
+    "per_unfold_s": {
+     "control/stability": 657.4464,
+     "control/closure": 657.4464,
+     "B2/stability": 1314.8928,
+     "B2/closure": 1314.8928,
+     "B3a/stability": 657.4464,
+     "B3a/closure": 657.4464,
+     "B3b/stability": 657.4464,
+     "B3b/closure": 657.4464
+    },
+    "measured": [],
+    "b2_over_control": null
+   }
+  }
+ }
+}
