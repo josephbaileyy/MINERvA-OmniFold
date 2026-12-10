@@ -124,8 +124,9 @@ they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL
 
 **Off-package change:** `docs/orchestration/verify_receipt_artifacts.py` pins one more bare-token exemption, the
 same kind final-members.json and pilot-c's smoke table carry. It is the pair (`tables/smoke-final.json` at
-`a179bbdf…`, `.union.npz`) and the same for `tables/period-members.json` at its bytes: the side-file glob's tail, a
-cluster product, not a deliverable.
+`a179bbdf…`, `.union.npz`): the side-file glob's tail, a cluster product, not a deliverable. File sha256
+`1e318d63…`. (P's table carries `product/ensemble-union/*.union.npz`, which the checker resolves by path; it needs
+no pin.)
 **For the director's approval** with this package.
 
 ## Second read 1 (codex-school, gpt-6.2-sol, high, at `f5ae5c9a`, on a packet): BLOCK; what changed

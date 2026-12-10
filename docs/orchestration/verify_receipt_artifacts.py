@@ -225,8 +225,7 @@ ENSEMBLE_FINAL_LR_TOKENS = ("L-5D-PV_e_nuwro.npz", ".union.npz")
 #: reason of the final-members ruling above): make_final_c.py's final-members-20261210/tables/smoke-final.json is
 #: final-members.json's m5, m6 and m7g with m7g moved to wave 2, so it carries the side-file glob's tail ".union.npz"
 #: (C-REPEAT's bitwise pattern, not rewritten). A cluster product under a pilot $PW, not a deliverable. Pinned at the
-#: table's bytes only. The same for make_final_c.py's tables/period-members.json (P's attempt carries C-REPEAT's
-#: same glob), at its bytes.
+#: table's bytes only.
 ENSEMBLE_FINAL_SMOKE_TOKENS = (".union.npz",)
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
@@ -247,10 +246,6 @@ EXEMPT_BARE = frozenset({
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
      "smoke-final.json", "a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf", tok)
-    for tok in ENSEMBLE_FINAL_SMOKE_TOKENS
-} | {
-    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
-     "period-members.json", "fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68", tok)
     for tok in ENSEMBLE_FINAL_SMOKE_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",
