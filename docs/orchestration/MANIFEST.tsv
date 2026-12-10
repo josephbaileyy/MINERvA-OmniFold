@@ -774,6 +774,9 @@ docs/orchestration/agentctl.py	tracked	MACHINE	script			generated		exact-path-on
 docs/orchestration/audit_gates_that_cannot_fail.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/audit_validator_tolerance_units.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/campaignctl.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/cert_output_lint-mutation-20261210.txt	tracked	ARCHIVAL	artifact		20261210	terminal		exact-path-only	yes
+docs/orchestration/cert_output_lint.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/cert_output_lint_mutation.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/check_login_pins.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/compare_m1_m6.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/contracts/CONTRACT-20260908-pm-root-inspection.json	tracked	MACHINE	machine-data		20260908	generated		exact-path-only	no
@@ -11420,6 +11423,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/dry-run-20261209/mutants/mutants-dry-run3.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/dry-run-20261209/mutants/mutants.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/dry-run-20261209/mutants/run.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/FIX-STUDY-DECLARATION-ERRATUM-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/FIX-STUDY-DECLARATION.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/read-codex-school-1/DISPOSITIONS.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/read-codex-school-1/command.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -11494,6 +11498,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step3/code3/syntax.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step3/code3/tests_laptop.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step3/code3/tests_lightgbm.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T0-INTERFACE-SPEC.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/demo_old_failure.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/mutants-guard.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -38106,6 +38111,7 @@ docs/orchestration/state_receipt_names.py	tracked	MACHINE	script			generated		ex
 docs/orchestration/test_agent_session_notify.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_agentctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_campaignctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
+docs/orchestration/test_cert_output_lint.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_check_login_pins.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_compare_m1_m6.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_dashboard_collector.py	tracked	MACHINE	test-script			generated		exact-path-only	no
