@@ -334,7 +334,33 @@ def evw5d() -> dict:
     return {"run": receipt(f"{EVW5D}/post/evw5d/run.json"), "constants": receipt(f"{EVW5D}/post/evw5d/constants.json"),
             "step0b": receipt("eavail-switch-pricing-20261031/step0/step0b.json"),
             "cells": [(tuple(int(i) for i in idx.split(", ")), float(d)) for idx, d in cells], "c1": float(c1[0]),
-            "code": {k: (HERE.parents[1] / v).read_text() for k, v in EVW5D_CODE.items()}}
+            "code": {k: (HERE.parents[1] / v).read_text() for k, v in EVW5D_CODE.items()}, "sentinel": evw5d_sentinel()}
+
+
+# The 2,801 rows outside the fine grid (printed App. A, appD_reproducibility.tex; corrected 2026-12-10): the sentinel trace (#1974) counts them in the
+# central weights.npz. The older producer stored non-finite truth as -9999 (S0-S1-REPORT.md), which falls below every
+# hadronic fine edge; the sha the trace checked is the one EVW5D-BINDING-3.md pins.
+SENTINEL = "sentinel-trace-20261210/populations-console.txt"
+SENTINEL_DOCS = {"binding": "measurement-paper/5d-community-20261024/fd/evw5d-20261125/EVW5D-BINDING-3.md",
+                 "report": "measurement-paper/phase1/mp2/S0-S1-REPORT.md"}
+
+
+def evw5d_sentinel() -> dict:
+    """populations-console.txt's counts, and the two records the claim leans on. Raises if a line is missing."""
+    con = (STATE / SENTINEL).read_text()
+    pats = {"c0": r"^C0 ok: weights\.npz ([0-9a-f]{64})$",
+            "rows": r"^rows (\d+); q3 sentinel (\d+); W sentinel (\d+); both (\d+); E_avail sentinel (\d+)$",
+            "fine": r"^fine_index<0 (\d+); equal to \(q3 or W sentinel\): (True|False)$",
+            "other": r"^other non-finite or negative truth values: q3<0 & not sentinel (\d+), W<0 & not sentinel (\d+), "
+                     r"non-finite any (\d+)$"}
+    m = {k: re.findall(p, con, re.M) for k, p in pats.items()}
+    if any(len(v) != 1 for v in m.values()):
+        raise ValueError(f"{SENTINEL}: line counts {({k: len(v) for k, v in m.items()})} (expected 1 each)")
+    rows, q3, w, both, eav = (int(x) for x in m["rows"][0])
+    return {"weights_sha256": m["c0"][0], "rows": rows, "q3": q3, "W": w, "both": both, "eavail": eav,
+            "fine_neg": int(m["fine"][0][0]), "fine_equal": m["fine"][0][1] == "True",
+            "other": tuple(int(x) for x in m["other"][0]),
+            **{k: (STATE / v).read_text() for k, v in SENTINEL_DOCS.items()}}
 
 
 def _edges_from_source(src: str) -> dict[str, list[float]]:
@@ -360,6 +386,23 @@ def evw5d_outside_axes(d: dict, sources: dict[str, str]) -> bool:
             and (e["PT_EDGES"][0], e["PT_EDGES"][-1], e["PZ_EDGES"][0], e["PZ_EDGES"][-1]) == ends
             and all(struct.unpack("f", struct.pack("f", x))[0] == x for x in ends)
             and "last edge inclusive" in code["decl"])
+
+
+def evw5d_undefined_truth(d: dict, sources: dict[str, str]) -> bool:
+    """The 2,801 rows outside the fine grid are exactly the rows with an undefined (non-finite) true q3 or W: they are
+    outside on no muon axis (evw5d_outside_axes), the trace's q3 and W sentinel rows (never both, none on E_avail) are
+    the fine_index < 0 rows and add up to C-FLOW's count, no other negative or non-finite truth value exists, the trace
+    read the bound weights, and the producer's sentinel stands for non-finite truth, in the report that counts exactly
+    these rows (its one "N rows are affected (N NaN q3, N NaN W)" line equals the trace's three counts)."""
+    s, c = d["sentinel"], d["run"]["controls"]
+    return (evw5d_outside_axes(d, sources)
+            and s["rows"] == c["C-KEY"]["n_rows"]
+            and s["q3"] + s["W"] == s["fine_neg"] == c["C-FLOW"]["n_outside_grid"]
+            and s["both"] == 0 and s["eavail"] == 0 and s["fine_equal"] is True and s["other"] == (0, 0, 0)
+            and s["weights_sha256"] in s["binding"]
+            and "stores non-finite truth as −9999.0" in s["report"]
+            and re.findall(r"([0-9,]+) rows are affected \(([0-9,]+) NaN q3, ([0-9,]+) NaN W\)", s["report"])
+            == [tuple(f"{n:,}" for n in (s["q3"] + s["W"], s["q3"], s["W"]))])
 
 
 def evw5d_phase_space(d: dict, sources: dict[str, str]) -> bool:
@@ -416,8 +459,8 @@ EVW5D_CLAIMS = (
     ("EVW5D: one integrated flux (constants.json, every pT bin's within 1e-15)",
      "The flux enters as a single integrated value,",
      lambda d, s: max(f := d["constants"]["flux_per_m2_per_POT_by_pt_bin"]) - min(f) <= 1e-15 * max(f)),
-    ("EVW5D: the rows outside the grid are outside on E_avail, q3 or W only (the selection's limits are the grid's edges)",
-     "lie outside the fine grid's $E_{\\mathrm{avail}}$, $q_3$, or $W$ range and enter no cell integral.", evw5d_outside_axes),
+    ("EVW5D: the rows outside the grid are those with an undefined true q3 or W (sentinel trace #1974; muon limits are the grid's edges)",
+     "have an undefined true $q_3$ or $W$ and enter no cell integral.", evw5d_undefined_truth),
     ("EVW5D: the Sec. 2 truth phase space applies (input npz dumped without --full-phase-space)",
      "Central values can therefore be formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection} "
      "[Eq.~\\eqref{eq:muon-fiducial}], within the fine grid's range.", evw5d_phase_space),
@@ -3760,6 +3803,9 @@ IBUCOV_README = ("measurement-paper/5d-community-20261024/fd/ibu-coverage-f-2026
                  "readout-bulk-20261207T011607Z/README.md")
 IBUCOV_SECTIONS = {"The reading": "34a82e6191959c02e4a2eafaa14c478d8a7078f0f5ab86a4f238a179cf1a84bc",
                    "Comparability and limits": "d8c1d28fcde5b937914fca8855211fc79fac8f9c22dfa871ee25b9b7b0651b36"}
+# IBUCOV-4 re-pinned 2026-12-10: the IBU clause is scoped to the muon cross section and cites Sec. coverage-tunes only;
+# the README's reading covers COV2D's joint criterion, and Sec. closure-interval-diagnostics shows no IBU coverage.
+# The director approved the task; the wording goes to director-note.
 # IBUCOV-2 re-pinned 2026-12-08: 'uses the initial score without' → 'omits'; Joseph in the director-note session: 'yeah I mean this rule seems arbitrary' (director OK)
 IBUCOV_ROWS = (
     ("IBUCOV-1: Sec. 4.1's first IBU comparison sentence (pinned) and the README's reading section (pinned)",
@@ -3769,7 +3815,7 @@ IBUCOV_ROWS = (
     ("IBUCOV-3: Sec. 4.1's closing guard sentence (pinned) and the README's reading section (pinned)",
      "sec4_closure.tex", "e70b7e9f37bf0e59063b2296da4d2cddf85478eb1f51b1349891064200861091", ("The reading",)),
     ("IBUCOV-4: Sec. 6's coverage sentence (pinned) and the README's reading section (pinned)",
-     "sec6_conclusions.tex", "d2b528b61e7e38ea24f8a6aaf58baedb09057071a0d8a5543b719e2a18a3a717", ("The reading",)),
+     "sec6_conclusions.tex", "e898fabf9db11f90a2c95c926854c2b77c72a09f73d2e4a9555ae33b03b1369a", ("The reading",)),
 )
 IBUCOV_README_OVERRIDE = None
 
@@ -4803,7 +4849,7 @@ CHECKS = [
      r"per-event OmniFold weights on the \\num\{([0-9]+)\} simulated events that pass the truth selection",
      lambda: float(evw5d()["run"]["controls"]["C-KEY"]["n_rows"]), "round"),
     ("EVW5D rows outside the fine grid (run.json C-FLOW n_outside_grid)", "appD_reproducibility.tex",
-     r"Of these, \\num\{([0-9]+)\} lie outside the fine grid's",
+     r"Of these, \\num\{([0-9]+)\} have an undefined true",
      lambda: float(evw5d()["run"]["controls"]["C-FLOW"]["n_outside_grid"]), "round"),
     ("EVW5D stored completeness: cells off 1, and the largest |c - 1| (run.json C-COMPLETE)", "appD_reproducibility.tex",
      r"The stored completeness differs from 1 in ([0-9]+) fine cells, by at most \\num\{([0-9.]+)e-4\}\.",
@@ -7603,7 +7649,8 @@ def self_test() -> int:
                          ("to double-precision rounding.", "to single-precision rounding."),
                          ("the completeness is 1 in any binning.", "the completeness is 1 in the published binning."),
                          ("The flux enters as a single integrated value,", "The flux enters as a binned value,"),
-                         ("$q_3$, or $W$ range and enter", "$q_3$, $W$, $p_T$, or $p_\\parallel$ range and enter"),
+                         ("undefined true $q_3$ or $W$ and enter", "undefined true $q_3$, $W$, or $E_{\\mathrm{avail}}$ and enter"),
+                         ("have an undefined true $q_3$ or $W$", "lie outside the fine grid's $q_3$ or $W$ range"),
                          ("formed in any binning inside the truth phase space of Sec.~\\ref{sec:selection}",
                           "formed in any binning inside the fiducial region of Sec.~\\ref{sec:selection}")):
         t = text("appD_reproducibility.tex", base)
@@ -7657,6 +7704,18 @@ def self_test() -> int:
            lambda d: d["code"].__setitem__("decl", d["code"]["decl"].replace("last edge inclusive", "last edge exclusive")))
     plant5("the dump run with --full-phase-space",
            lambda d: d["code"].__setitem__("sbatch", d["code"]["sbatch"].replace("--axes eavail", "--full-phase-space --axes eavail")))
+    # The 2,801 sentence's correction (2026-12-10): the sentinel trace's counts and the records it leans on
+    plant5("a q3 sentinel row more", lambda d: d["sentinel"].__setitem__("q3", d["sentinel"]["q3"] + 1))
+    plant5("a row with both sentinels", lambda d: d["sentinel"].__setitem__("both", 1))
+    plant5("an E_avail sentinel row", lambda d: d["sentinel"].__setitem__("eavail", 3))
+    plant5("fine_index < 0 not the sentinel rows", lambda d: d["sentinel"].__setitem__("fine_equal", False))
+    plant5("another non-finite truth value", lambda d: d["sentinel"].__setitem__("other", (0, 0, 5)))
+    plant5("the trace read other rows", lambda d: d["sentinel"].__setitem__("rows", d["sentinel"]["rows"] - 1))
+    plant5("the trace read unbound weights", lambda d: d["sentinel"].__setitem__("weights_sha256", "00" + d["sentinel"]["weights_sha256"][2:]))
+    plant5("the producer's sentinel not non-finite",
+           lambda d: d["sentinel"].__setitem__("report", d["sentinel"]["report"].replace("stores non-finite truth as", "stores out-of-range truth as")))
+    plant5("the producer's report counts other rows",
+           lambda d: d["sentinel"].__setitem__("report", d["sentinel"]["report"].replace("(1,327 NaN q3, 1,474 NaN W)", "(1,474 NaN q3, 1,327 NaN W)")))
     plant5("another input npz", lambda d: d["constants"].__setitem__("input_npz_sha256", "00" + d["constants"]["input_npz_sha256"][2:]))
     plant5("no theta_mu gate in the selection",
            lambda d: d["code"].__setitem__("u2d", d["code"]["u2d"].replace("return math.atan2(pt, pz) < MAX_MUON_THETA_RAD", "return True")))
