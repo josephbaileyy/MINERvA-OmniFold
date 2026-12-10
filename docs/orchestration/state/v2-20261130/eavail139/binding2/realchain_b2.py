@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """EAVAIL139 binding 2, PRE-GO item 3 (the director, 2026-12-09): run the GENERATED chain locally, with no NERSC.
 
-Usage: realchain_b2.py REPO ROOT RECEIPT_DIR
+Usage: realchain_b2.py REPO ROOT RECEIPT_DIR CX_PYTHON
   REPO         a clean checkout at the binding's commit M
   ROOT         an empty directory on a noatime mount (realchain_b2.sh makes one: an APFS image attached noatime)
   RECEIPT_DIR  must not exist; receives RESULT.json, the config, the driver's stdout and every file in out/
+  CX_PYTHON    C-EXACT's own interpreter (AMENDMENT 2): a --copies venv's bin/python whose prefix holds a conda-meta
+               stand-in (realchain_b2.sh makes it); the generator's CX_PYTHON / CX_ENV_PREFIX are repointed to it
 
 What is real here:
 - the config comes from make_config_b2.make_cfg / endpoint_steps (the generator itself, imported from REPO) for the
@@ -15,7 +17,9 @@ What is real here:
   the committed config-*.json that predate AMENDMENT 1 (they still name deploy_hist): those are refilled at GO;
 - the driver (eavail139_b2_job.py), the patch tool (nd-unfolding/eavail139_patch.py) and C-EXACT
   (binding2/eavail139_cexact.py) run from a deploy copy of M's import closure, pinned by sha as in production. The
-  driver is the job's entry point, main(), and every tool runs as [cfg python, -B, tool] + argv;
+  driver is the job's entry point, main(), and every tool runs as [its step's python (else cfg python), -B, tool]
+  + argv: C-EXACT under CX_PYTHON, without the driver's PYTHONPATH, after the driver's P11 probe of both
+  interpreters (AMENDMENT 2);
 - section 8's two dumps per endpoint come from section 8's dumper (s5p_input_dumps.py lateral) at M.
 
 What is a stand-in (each one is also listed in RESULT.json "deviations"):
@@ -170,9 +174,13 @@ def main(argv):
     if len(argv) == 4 and argv[0] == "--make-cv":
         make_cv(*argv[1:])
         return 0
-    if len(argv) != 3:
+    if len(argv) != 4:
         sys.exit(__doc__)
-    repo, root, rdir = (os.path.realpath(x) for x in argv)
+    repo, root, rdir = (os.path.realpath(x) for x in argv[:3])
+    cx_py = os.path.abspath(argv[3])
+    cx_envp = os.path.dirname(os.path.dirname(cx_py))
+    if os.path.realpath(cx_py) != cx_py or not os.path.isdir(os.path.join(cx_envp, "conda-meta")):
+        sys.exit(f"REFUSED: {cx_py} is not a --copies venv python with {cx_envp}/conda-meta (realchain_b2.sh makes it)")
     t0 = time.time()
     sys.path.insert(0, os.path.join(repo, BINDING))
     import make_config_b2 as m
@@ -227,6 +235,7 @@ def main(argv):
     # ---- the generator, with its path constants repointed into ROOT
     m.P, m.CFSDIR, m.S8_DUMPS = str(R / "ps"), str(cfs), str(s8d)
     m.CVOMNI, m.PYTHON, m.ENV_PREFIX = str(cv_omni), py, str(envp)
+    m.CX_PYTHON, m.CX_ENV_PREFIX = cx_py, cx_envp
     jroot = m.job_root("pilot")
     deploy = f"{jroot}/deploy"
     code = {}
@@ -255,6 +264,7 @@ def main(argv):
     # ---- the config against the committed one: map local paths back, blank every sha
     back = [(str(cv_omni), m_const("CVOMNI", repo)), (str(s8d), m_const("S8_DUMPS", repo)),
             (str(cfs), m_const("CFSDIR", repo)), (str(envp), m_const("ENV_PREFIX", repo)), (py, m_const("PYTHON", repo)),
+            (cx_py, m_const("CX_PYTHON", repo)), (cx_envp, m_const("CX_ENV_PREFIX", repo)),
             (m.P, m_const("P", repo))]
     # the production config from the same records: a fresh instance of the generator, its constants untouched
     spec = importlib.util.spec_from_file_location("make_config_b2_prod", os.path.join(repo, BINDING, "make_config_b2.py"))
@@ -281,7 +291,7 @@ def main(argv):
     v2 = out / f"lat_{E}_v2.npz"
     first_diff = v2_equal(dict(np.load(v2, allow_pickle=True)), dict(np.load(gen / "native_v2.npz", allow_pickle=True))) \
         if v2.is_file() else "no v2 npz"
-    control = run([py, "-B", f"{deploy}/{BINDING}/eavail139_cexact.py", "--lateral", gen / "omni_v2.root", "--cv",
+    control = run([cx_py, "-B", f"{deploy}/{BINDING}/eavail139_cexact.py", "--lateral", gen / "omni_v2.root", "--cv",
                    cv_omni, "--cv-sha256", sha(cv_omni), "--out", gen / "cexact-control.json"],
                   cwd=f"{deploy}/{BINDING}")
     checks = {"driver_rc_0": rc == 0, "cexact_EQUAL": cx.get("verdict") == "EQUAL",
@@ -304,6 +314,8 @@ def main(argv):
         "control": control,
         "interpreter": {"python": py, "version": platform.python_version(), "numpy": numpy.__version__,
                         "uproot": uproot.__version__, "ROOT": ROOT.gROOT.GetVersion(), "O_NOATIME": os.O_NOATIME},
+        "cexact_interpreter": json.loads(must(run([cx_py, "-B", "-c", CX_VERSIONS]), "C-EXACT's interpreter")
+                                         ["stdout_tail"]),
         "mount": {"point": mnt, "options": opts},
         "config_vs_production": {
             "how": "make_cfg from a fresh make_config_b2 (production constants, cov2d's 36 paths) on the same records; "
@@ -323,6 +335,8 @@ def main(argv):
             "protected: 2 local stand-ins replace cov2d's 36 NERSC paths",
             "driver: main() in-process with SLURM_JOB_ID=realchain-local, host nid-realchain-local",
             "config: python_version is this interpreter's; env_prefix/conda-meta is a pip-list stand-in",
+            "C-EXACT's interpreter: a local --copies venv (CX_PYTHON) for omnifold_py310; its conda-meta is a pip-list "
+            "stand-in",
             "section 8's record: written here in its schema, not committed; the bind-time record checks are not tested"],
     }
     (Path(rdir) / "RESULT.json").write_text(json.dumps(result, indent=1) + "\n")
@@ -330,12 +344,17 @@ def main(argv):
     return 0 if result["verdict"] == "PASS" else 1
 
 
+CX_VERSIONS = ("import json, os, platform, sys, numpy, uproot; print(json.dumps({'python': os.path.realpath(sys.executable), "
+               "'version': platform.python_version(), 'numpy': numpy.__version__, 'uproot': uproot.__version__, "
+               "'O_NOATIME': os.O_NOATIME}))")
+
+
 def m_const(name, repo):
     """The committed make_config_b2's constant, read from source (the imported module's were repointed)."""
     src = Path(repo, BINDING, "make_config_b2.py").read_text()
     ns = {}
     for line in src.splitlines():
-        if re.match(r"^(P|ENV_PREFIX|PYTHON|ND|CVOMNI|S8_DUMPS|CFSDIR) = ", line):
+        if re.match(r"^(P|ENV_PREFIX|PYTHON|ND|CVOMNI|S8_DUMPS|CFSDIR|CX_ENV_PREFIX|CX_PYTHON) = ", line):
             exec(line.split("#", 1)[0], {}, ns)  # noqa: S102  (module-level string constants only)
     return ns[name]
 
