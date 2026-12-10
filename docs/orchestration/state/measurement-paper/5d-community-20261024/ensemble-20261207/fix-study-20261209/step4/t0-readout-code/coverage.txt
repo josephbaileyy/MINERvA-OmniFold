@@ -1,0 +1,26 @@
+# HEAD 5d208951b677582f35d82389ae7067dda0dd22be
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, coverage Coverage.py, version 7.15.4 with C extension, 2026-12-10T08:55:35Z
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
+# 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
+# 0e4fe14600be299c8803ddb366ee3392b174e92d7ac7e4b039b94cf802cd01fb  tests/fs4_readout_mutation.py
+# 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  estimator_stability_analyze.py
+# 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  estimator_stability_probe.py
+# bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+# 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  s5n_pseudo.py
+# 7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  s5p_numerics.py
+# 789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
+# e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
+# command: python3 -B -W ignore -m coverage run --branch --include=<the two modules> -m unittest nd-unfolding/tests/test_fs4_readout.py; coverage report -m
+----------------------------------------------------------------------
+Ran 120 tests in 96.843s
+
+OK
+# exit 0
+Name                           Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------
+nd-unfolding/fs4_manifest.py     378      1    152      1    99%   576
+nd-unfolding/fs4_readout.py      295      2     86      2    99%   57, 465
+--------------------------------------------------------------------------
+TOTAL                            673      3    238      3    99%
+# exit 0

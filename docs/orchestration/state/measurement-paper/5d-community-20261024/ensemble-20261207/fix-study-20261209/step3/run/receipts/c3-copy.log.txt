@@ -1,0 +1,9 @@
+connect C3 start 2026-12-10T06:24:21Z token ACK-COV2D-PFBSC3-20261210T062400Z (cov2d window; the launcher takes no token, so this log carries it)
+worktree HEAD 4537f34347191a4ac3a9608a4aa8535ed3435889; launcher d94edf6e6e41d874b35db20e8b93b04004726a3aa2a63453f0ec7480e85b44f5; remote 686006bbaf09a2f332f6f5a3fa14e9db0719cb8811af72ccdddc4f30d9351568
+command: cd /Users/josephbailey/lr-wt-pfbsrun && bash nd-unfolding/pfb_s_copy_launch.sh /private/tmp/claude-501/s/789461435156/scratchpad/pfbs-c3 login22 /pscratch/sd/j/josephrb/pfbs-20261209-deploy
+launch 2026-12-10T06:24:21Z node login22 deploy /pscratch/sd/j/josephrb/pfbs-20261209-deploy script sha256 686006bbaf09a2f332f6f5a3fa14e9db0719cb8811af72ccdddc4f30d9351568
+ssh rc=0
+{"verified": 22, "host": "login22", "utc": "2026-12-10T06:24:28Z"}
+verify rc=0
+3a12c13265ee8524589c4bbd188231ed0e92788403050377325da6a206772c9d  /private/tmp/claude-501/s/789461435156/scratchpad/pfbs-c3/copy-manifest.json
+launcher rc=0 end 2026-12-10T06:24:28Z

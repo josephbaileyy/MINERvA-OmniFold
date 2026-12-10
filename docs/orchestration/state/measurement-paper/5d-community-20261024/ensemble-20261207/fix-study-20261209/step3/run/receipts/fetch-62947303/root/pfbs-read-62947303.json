@@ -1,0 +1,556 @@
+{
+ "schema": "pilot-fb-analysis/3",
+ "label": "PILOT-FB readings (PILOT-FB-DECLARATION.md rev 3 §5); an option for Joseph and Ben; no note or paper wording",
+ "job": "62947303",
+ "gates": {
+  "missing": [
+   "E1/10",
+   "E1/11",
+   "E1/12",
+   "E1/13",
+   "E1/14",
+   "E1/15",
+   "E1/16",
+   "E1/17",
+   "E1/18",
+   "E1/19",
+   "E1/20",
+   "E1/5",
+   "E1/6",
+   "E1/7",
+   "E1/8",
+   "E1/9"
+  ],
+  "unreadable": [],
+  "foreign": [],
+  "G4_failing": [],
+  "G1": true,
+  "edges": [],
+  "per_product": {
+   "J": [],
+   "G2": [],
+   "G3": [],
+   "identity": [],
+   "binding": [],
+   "z": []
+  }
+ },
+ "outcome": {
+  "outcome": "INCOMPLETE",
+  "why": "the round-1 wall projection: 3 x 977s > 2,900 s"
+ },
+ "statistics_NOT_READ": {
+  "INVALID": {
+   "S3": []
+  },
+  "S3": {
+   "median": 0.7839732665167203,
+   "max": 6.059627343298183,
+   "place": {
+    "median": 0.5564080848479493,
+    "max": 6.059627343298183
+   },
+   "res": {
+    "median": 0.7057920117989622,
+    "max": 5.304364480999848
+   },
+   "reading": "POLICY-SENSITIVE"
+  },
+  "readouts_cells16_relative_policy_shift": {
+   "median": 0.0005213608396420488,
+   "max": 0.0008359100507198125,
+   "place": {
+    "median": 0.0003928494651080916,
+    "max": 0.0006109773360187809
+   },
+   "res": {
+    "median": 0.0003303321052637309,
+    "max": 0.0008359100507198125
+   },
+   "units": "relative |F_a/F_b - 1|, not in pseudo-data sigma (none is defined on the 16 cells)"
+  },
+  "readouts_shift_from_e": {
+   "E1": {
+    "median": 0.5333394110808042,
+    "max": 3.2293814329726813
+   },
+   "E2": {
+    "median": 0.5120440687325826,
+    "max": 5.707207721659308
+   },
+   "E3": {
+    "median": 0.466568705354134,
+    "max": 5.124469432248774
+   }
+  },
+  "readouts_time": {
+   "A0R/None": 525.772,
+   "E1/None": 627.315,
+   "E1/1": 791.343,
+   "E1/2": 606.669,
+   "E1/3": 620.335,
+   "E1/4": 700.559,
+   "E2/None": 627.797,
+   "E3/None": 708.405
+  },
+  "readouts_gate_seconds_in_unfold": {
+   "A0R/None": null,
+   "E1/None": 116.644,
+   "E1/1": 191.629,
+   "E1/2": 159.099,
+   "E1/3": 160.641,
+   "E1/4": 166.237,
+   "E2/None": 116.885,
+   "E3/None": 114.964
+  },
+  "readouts_gate_seconds_scope": "seconds each unfold spent in its own gate captures and checks; excludes this analysis's aggregate checks, the sidecar binding and the job's round-1 gate",
+  "readouts_e1_e2_edges": {
+   "clf1": [
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.0020060837268829346
+    },
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.012155652046203613
+    },
+    {
+     "identical": 0,
+     "n": 252,
+     "median_abs_difference": 0.0033922046422958374
+    },
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.00811302661895752
+    },
+    {
+     "identical": 2,
+     "n": 253,
+     "median_abs_difference": 0.003980517387390137
+    }
+   ],
+   "reg": [
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.0019011348485946655
+    },
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.012046575546264648
+    },
+    {
+     "identical": 3,
+     "n": 253,
+     "median_abs_difference": 0.004815489053726196
+    },
+    {
+     "identical": 0,
+     "n": 252,
+     "median_abs_difference": 0.007384181022644043
+    },
+    {
+     "identical": 0,
+     "n": 252,
+     "median_abs_difference": 0.003493666648864746
+    }
+   ],
+   "clf2": [
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.00200575590133667
+    },
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.011574268341064453
+    },
+    {
+     "identical": 3,
+     "n": 253,
+     "median_abs_difference": 0.0061533451080322266
+    },
+    {
+     "identical": 0,
+     "n": 252,
+     "median_abs_difference": 0.008964091539382935
+    },
+    {
+     "identical": 0,
+     "n": 252,
+     "median_abs_difference": 0.004142940044403076
+    }
+   ],
+   "ref": [
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.002894490957260132
+    },
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.01648855209350586
+    },
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.010812878608703613
+    },
+    {
+     "identical": 0,
+     "n": 253,
+     "median_abs_difference": 0.02077925205230713
+    },
+    {
+     "identical": 4,
+     "n": 253,
+     "median_abs_difference": 0.008077740669250488
+    }
+   ]
+  },
+  "readouts_edges": {
+   "E1": {
+    "clf1": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 6290237
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 5577939
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 9013896
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 8320523
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 4936243
+     }
+    ],
+    "reg": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 6015812
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 5771414
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 10470022
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 8822681
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 4580719
+     }
+    ],
+    "clf2": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 6015812
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 5771414
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 10470022
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 8822681
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 4580719
+     }
+    ],
+    "ref": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2701689
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2620325
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2997976
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2941236
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2539926
+     }
+    ]
+   },
+   "E2": {
+    "clf1": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 6290237
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 5577939
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 9013896
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 8320523
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 4936243
+     }
+    ],
+    "reg": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 6015812
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 5771414
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 10470022
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 8822681
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 4580719
+     }
+    ],
+    "clf2": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 6015812
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 5771414
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 10470022
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 8822681
+     },
+     {
+      "z": 2,
+      "n": 252,
+      "admissible": 4580719
+     }
+    ],
+    "ref": [
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2701689
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2620325
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2997976
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2941236
+     },
+     {
+      "z": 1,
+      "n": 253,
+      "admissible": 2539926
+     }
+    ]
+   },
+   "E3": {
+    "clf1": [
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 6290237
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 5577939
+     },
+     {
+      "z": 2,
+      "n": 124,
+      "admissible": 9013896
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 8320523
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 4936243
+     }
+    ],
+    "reg": [
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 6015812
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 5771414
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 10470022
+     },
+     {
+      "z": 2,
+      "n": 124,
+      "admissible": 8822681
+     },
+     {
+      "z": 2,
+      "n": 124,
+      "admissible": 4580719
+     }
+    ],
+    "clf2": [
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 6015812
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 5771414
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 10470022
+     },
+     {
+      "z": 2,
+      "n": 124,
+      "admissible": 8822681
+     },
+     {
+      "z": 2,
+      "n": 124,
+      "admissible": 4580719
+     }
+    ],
+    "ref": [
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 2701689
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 2620325
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 2997976
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 2941236
+     },
+     {
+      "z": 1,
+      "n": 125,
+      "admissible": 2539926
+     }
+    ]
+   }
+  },
+  "readouts_rs1_A0_pair_statistic": {
+   "mean_median": 0.759787196776108,
+   "mean_max": 6.775374593802536,
+   "source": "rs1_read.json readouts.A0_pair_statistic_10_pairs"
+  }
+ },
+ "non_finite_written_as_null": []
+}

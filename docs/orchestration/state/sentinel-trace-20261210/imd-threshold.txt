@@ -1,0 +1,2 @@
+inverse muon decay (nu_mu e- -> mu- nu_e) threshold: E_nu = (m_mu^2 - m_e^2)/(2 m_e) = 10.9231 GeV; muon at threshold E_mu = 10.9237 GeV, p_mu = 10.9231 GeV/c
+masses (PDG 2024): m_mu = 105.6583755 MeV, m_e = 0.51099895 MeV

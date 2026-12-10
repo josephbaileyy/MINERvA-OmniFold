@@ -1,0 +1,66 @@
+# the new test on the UNFIXED modules: HEAD a8ac2331d84cc48337bef1c371867cf3bb37c0db, 2026-12-10T08:39:30Z
+# 35600569f9d3987525ec35c4d6a4bec9c6702398dc432ee7868ffabbbda42322  fs4_manifest.py
+# 47fc3be45bb1455d535a91244f20c8fe4dc394391dbd735bd46fe20726b7ca5e  fs4_readout.py
+# command: python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_fs4_readout.py -k test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness
+test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness)
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that ... 
+  test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness) [S]
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that ... FAIL
+  test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness) [B]
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that ... FAIL
+  test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness) [C3]
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that ... FAIL
+
+======================================================================
+FAIL: test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness) [S]
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/MINERvA-OmniFold-fs4-readout/nd-unfolding/tests/test_fs4_readout.py", line 1155, in test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness
+    self.assertEqual((out["verdict"], out["rc"]), ("STOP", 4))
+AssertionError: Tuples differ: ('PASS', 0) != ('STOP', 4)
+
+First differing element 0:
+'PASS'
+'STOP'
+
+- ('PASS', 0)
++ ('STOP', 4)
+
+======================================================================
+FAIL: test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness) [B]
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/MINERvA-OmniFold-fs4-readout/nd-unfolding/tests/test_fs4_readout.py", line 1155, in test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness
+    self.assertEqual((out["verdict"], out["rc"]), ("STOP", 4))
+AssertionError: Tuples differ: ('PASS', 0) != ('STOP', 4)
+
+First differing element 0:
+'PASS'
+'STOP'
+
+- ('PASS', 0)
++ ('STOP', 4)
+
+======================================================================
+FAIL: test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness (nd-unfolding.tests.test_fs4_readout.T8Smoke.test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness) [C3]
+LR's read of a8ac2331, item 1. One listed (T0,R) row of a reused family that is not a witness made that
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/MINERvA-OmniFold-fs4-readout/nd-unfolding/tests/test_fs4_readout.py", line 1155, in test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness
+    self.assertEqual((out["verdict"], out["rc"]), ("STOP", 4))
+AssertionError: Tuples differ: ('PASS', 0) != ('STOP', 4)
+
+First differing element 0:
+'PASS'
+'STOP'
+
+- ('PASS', 0)
++ ('STOP', 4)
+
+----------------------------------------------------------------------
+Ran 1 test in 2.601s
+
+FAILED (failures=3)
+# exit 1

@@ -142,6 +142,15 @@ MUTANTS = [
      'd=$(sha256sum "$PW/$rel"); d=${d%% *}'),
     ("F4 fetch ignores a failed sort", FETCH, '''sorted=$(printf '%s\\n' "$list" | sort) || { fail "sort rc $?"; sorted=; }''',
      '''sorted=$(printf '%s\\n' "$list" | sort)'''),
+    # --- main 62943843 (2026-12-10): the wrapper's --input-root (RealWrapperRoots replays each argv through the real
+    #     ensemble_data's allowed-roots check)
+    ("IR1 the dumps are not an input root", RUN, '    roots = [Path(a.dumps).resolve() / "dumps"]', "    roots = []"),
+    ("IR2 the repeat's argv.json root not declared", RUN, '    if a.which == "repeat":\n        roots.append(',
+     '    if False:\n        roots.append('),
+    ("IR3 no input root on the wrapper's command", RUN, '"--table", str(table_path), *input_roots(a)]',
+     '"--table", str(table_path)]'),
+    ("IR4 the repeat's input root names another directory", RUN,
+     'roots.append(Path(a.main_root).resolve() / "inputs")', 'roots.append(Path(a.main_root).resolve() / "nonesuch")'),
     # --- the generator
     ("G1 no fence check", GEN, '            if path.startswith("/") and fenced(path, roots):', "            if False:"),
     ("G2 fence digest not checked", GEN, "if hashlib.sha256(raw).hexdigest() != FENCE_SHA:", "if False:"),
