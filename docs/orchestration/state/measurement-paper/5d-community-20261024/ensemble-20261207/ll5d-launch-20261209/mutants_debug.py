@@ -82,12 +82,45 @@ MUTANTS = {
  "S-dry-env-any": ('(env != "1") if dry else', 'False if dry else', "ll5d_step.py"),
  "S-flag-optional": ('len(head) != 8 or set(opts) != {"--producer", "--cv", "--cv-sha256", "--dry-run"}',
                      'len(head) not in (6, 8) or not set(opts) <= {"--producer", "--cv", "--cv-sha256", "--dry-run"}', "ll5d_step.py"),
+
+ # 2026-12-10, the director: --gres=none on every member step (pilot-c 62927881, §8 run 2 62951480) and the fetch's
+ # packing check
+ "GN1-default-lacks-gres-none": ('SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", GRES_NONE]',
+                                 'SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"]'),
+ "GN2-launch-no-refusal": ('    if GRES_NONE not in srun:\n        raise Refused(f"{name}', '    if False:\n        raise Refused(f"{name}'),
+ "GN3-parse-no-refusal": ('    if GRES_NONE not in a.srun:\n        ap.error', '    if False:\n        ap.error'),
+ "GN4-members-bypass-launch": ('stat_ref)\n            out.mkdir(mode=0o700)\n            proc, argv, files = launch(',
+                               'stat_ref)\n            out.mkdir(mode=0o700)\n            proc, argv, files = rp.launch('),
+ "GN5-debug-bypasses-launch": ('dry=True)\n            out.mkdir(mode=0o700)\n            proc, argv, files = launch(',
+                               'dry=True)\n            out.mkdir(mode=0o700)\n            proc, argv, files = rp.launch('),
+ "GN6-job-script-empties-the-launcher": ('A=(--pass "$PASS" --set', "A=(--srun-json '[]' --pass \"$PASS\" --set", "sbatch_ll5d.sh"),
+ "PK1-gpu-step-passes": ('            if "gres/gpu" in r["AllocTRES"]:', '            if False:', "check_packing.py"),
+ "PK2-tolerance-6": ("TOL_S = 5", "TOL_S = 6", "check_packing.py"),
+ "PK3-spread-strict": ("good = spread <= TOL_S", "good = spread < TOL_S", "check_packing.py"),
+ "PK4-partial-wave-passes": ("            elif size is not None and len(group) < size:", "            elif False:", "check_packing.py"),
+ "PK5-ended-missing-wave-passes": ("                if live:\n                    lines.append(f\"--   {label}: not reached",
+                                   "                if True:\n                    lines.append(f\"--   {label}: not reached", "check_packing.py"),
+ "PK6-no-record-needed": ("        if not live and rec is None:", "        if False:", "check_packing.py"),
+ "PK7-record-names-unchecked": ("                if not set(got) <= want or len(set(got)) != len(got):", "                if False:", "check_packing.py"),
+ "PK8-extra-steps-pass": ("        if count is not None and len(steps) > count:", "        if False:", "check_packing.py"),
+ "PK9-every-step-young": ('        return 0 <= int(row.get("ElapsedRaw", "")) <= TOL_S', "        return True", "check_packing.py"),
+ "PK10-failed-is-live": ('LIVE = ("RUNNING", "COMPLETING",', 'LIVE = ("FAILED", "RUNNING", "COMPLETING",', "check_packing.py"),
+ "PK11-nothing-checked-passes": ("    if ok and not checked:", "    if False:", "check_packing.py"),
+ "PK12-lanes-5": ("LANES = 4  ", "LANES = 5  ", "check_packing.py"),
+ "PK13-repeat-counts-as-main": ('count = 1 if kind == "repeat" else', 'count =', "check_packing.py"),
+ "PK14-record-waves-unchecked": ("        if waves != want:", "        if False:", "check_packing.py"),
+ "PK15-young-in-ended-job": ("                if live and all(young(r) for r in group):", "                if all(young(r) for r in group):", "check_packing.py"),
 }
+ONLY = set(sys.argv[2:])                                  # optional: run only these mutants (the baseline always runs)
+if ONLY - set(MUTANTS):
+    sys.exit(f"unknown mutants: {sorted(ONLY - set(MUTANTS))}")
 base = subprocess.run([sys.executable, "-B", "test_ll5d_launch.py"], cwd=D, capture_output=True, text=True, timeout=600)
 if base.returncode:
     sys.exit("BASELINE FAILS on the copy: no mutant is meaningful")
 out = ["BASELINE PASS"]
 for name, (old, new, *fname) in MUTANTS.items():          # a third field names another file (default the driver)
+    if ONLY and name not in ONLY:
+        continue
     f = D / (fname[0] if fname else "run_ll5d_launch.py")
     orig = f.read_text()
     n = orig.count(old)
@@ -101,4 +134,4 @@ for name, (old, new, *fname) in MUTANTS.items():          # a third field names 
     fails = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL:", "ERROR:"))]
     out.append(f"{'KILLED' if r.returncode else 'SURVIVED'} {name} [{f.name}]: " + (fails[0] if fails else "tests passed"))
 print("\n".join(out))
-print(f"killed {sum(l.startswith('KILLED') for l in out)} of {len(MUTANTS)}")
+print(f"killed {sum(l.startswith('KILLED') for l in out)} of {len(ONLY) if ONLY else len(MUTANTS)}")

@@ -1,0 +1,214 @@
+"""The packing check of an ll5d_b launch fetch (the director, 2026-12-10): no member step holds a GPU, and the steps
+of one wave start together.
+
+A step with no GRES option takes all four of the job's GPUs (sacct AllocTRES gres/gpu=4), so srun holds each step of
+a wave until the one before it ends: pilot-c's smoke 62927881 and §8's run 2 (62951480) ran that way. run_ll5d_launch's
+steps now carry --gres=none. This check reads a fetch's sacct block and the run records the fetch prints, and in every
+ll5d job that launches members (JobName ensll5ddbg_<set>, ensll5d_<set>_main or ensll5d_<set>_repeat; an array task
+is the sacct row A_K):
+
+* no numbered step's AllocTRES names a GPU (gres/gpu);
+* the job's steps, in step-id order, form its waves: run_members and run_debug launch the members LANES at a time and
+  start a wave only when the one before it has ended, so wave w holds steps w*LANES .. w*LANES+LANES-1;
+* when the job's run record is in the fetch (debug/debug-run.json, main|repeat/task-K/launch-run.json), each
+  attempt's wave must be its members LANES at a time, and each wave's steps must be named by that wave's members (in
+  any order: a wave's sruns start together, so their step ids may interleave); otherwise the member count comes from the
+  fetched preflight.json (members_per_task, n_members: task K of main runs min(n, N - K*n), a repeat task one);
+* a wave is absent or complete. A partial wave is a FAIL, except in a live job when every step it has is at most TOL_S
+  seconds old (waves() starts its lanes one after another): reported as starting. A missing wave is not reached in a
+  live job and a FAIL in an ended one; an ended job must have its run record;
+* the Start times of one complete wave lie within TOL_S seconds of one another.
+
+A live debug job with no record yet has no member count: its last, short wave is reported as open (decided at the
+end-of-job fetch, where the record is required).
+
+    python3 -I -B check_packing.py FETCH_S_OUT
+
+Prints a line per job and wave, then PACKING PASS or PACKING FAIL. Exit 0 on PASS, 1 on FAIL, 2 on an unreadable input
+or when no wave could be checked.
+"""
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+TOL_S = 5
+LANES = 4                                   # run_pilot.LANES (the test binds the two)
+JOB = re.compile(r"ensll5d(?:dbg_(?P<dset>rerun|new)|_(?P<set>rerun|new)_(?P<pass>main|repeat))")
+LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
+
+
+class Unreadable(Exception):
+    pass
+
+
+def sacct_rows(text):
+    m = re.search(r"^== sacct [^\n]*\n(JobID\|[^\n]*)\n(.*?)(?=^== |\Z)", text, re.S | re.M)
+    if not m:
+        raise Unreadable("no '== sacct' block with a JobID| header")
+    head = m[1].split("|")
+    for col in ("JobID", "JobName", "State", "Start", "ElapsedRaw", "AllocTRES"):
+        if col not in head:
+            raise Unreadable(f"the sacct header has no {col} column")
+    rows = []
+    for line in m[2].splitlines():
+        if not line.strip():
+            continue
+        cells = line.split("|")
+        if len(cells) != len(head):
+            raise Unreadable(f"a sacct row has {len(cells)} cells, the header {len(head)}: {line}")
+        rows.append(dict(zip(head, cells)))
+    if not rows:
+        raise Unreadable("the sacct block has no rows")
+    return rows
+
+
+def fetched_files(text):
+    """{relative path: parsed JSON} of every '== FILE <rel> sha256=... bytes=...' block that holds a .json file."""
+    out = {}
+    for m in re.finditer(r"^== FILE (\S+) sha256=[0-9a-f]{64} bytes=\d+\n(.*?)(?=^== |\Z)", text, re.S | re.M):
+        if m[1].endswith(".json"):
+            try:
+                out[m[1]] = json.loads(m[2])
+            except ValueError as exc:
+                raise Unreadable(f"{m[1]} in the fetch is not JSON: {exc}") from None
+    return out
+
+
+def young(row):
+    try:
+        return 0 <= int(row.get("ElapsedRaw", "")) <= TOL_S
+    except ValueError:
+        return False
+
+
+def expected(job_id, kind, files):
+    """(member names in launch order or None, member count or None, the record's path or None)."""
+    if kind == "debug":
+        recs = [(p, d) for p, d in files.items() if p == "debug/debug-run.json"]
+    else:
+        task = job_id.split("_", 1)[1]
+        recs = [(p, d) for p, d in files.items() if p == f"{kind}/task-{task}/launch-run.json"]
+    if recs:
+        path, rec = recs[0]
+        names = rec.get("members")
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise Unreadable(f"{path} has no member list")
+        waves = {n: (rec.get("attempts") or {}).get(n, {}).get("wave") for n in names}
+        want = {n: i // LANES + 1 for i, n in enumerate(names)}
+        if waves != want:
+            raise Unreadable(f"{path}: its attempts' waves {waves} are not its members {LANES} at a time")
+        return names, len(names), path
+    if kind == "debug":
+        return None, None, None
+    pre = files.get("preflight/preflight.json", {}).get("plan_summary") or {}
+    n, total = pre.get("members_per_task"), pre.get("n_members")
+    if not (isinstance(n, int) and n >= 1 and isinstance(total, int) and total >= 1):
+        return None, None, None
+    k = int(job_id.split("_", 1)[1])
+    count = 1 if kind == "repeat" else max(0, min(n, total - k * n))
+    return None, count, None
+
+
+def check(text):
+    rows, files = sacct_rows(text), fetched_files(text)
+    jobs = {}
+    for r in rows:
+        m = JOB.fullmatch(r["JobName"])
+        if m and re.fullmatch(r"\d+(_\d+)?", r["JobID"]):
+            kind = "debug" if m["dset"] else m["pass"]
+            if kind != "debug" and "_" not in r["JobID"]:
+                continue                                    # an array's summary row; its tasks are A_K rows
+            jobs[r["JobID"]] = (r, kind)
+    lines, ok, checked = [], True, 0
+    if not jobs:
+        return False, ["FAIL: no ll5d member job (ensll5ddbg_*, ensll5d_*_main, ensll5d_*_repeat) in the sacct block"], 0
+    for job, (row, kind) in sorted(jobs.items()):
+        name, words = row["JobName"], row["State"].split()
+        state = words[0] if words else ""
+        if state == "PENDING":
+            lines.append(f"--   {name} {job}: PENDING, no step yet")
+            continue
+        steps = sorted(((int(r["JobID"].rsplit(".", 1)[1]), r) for r in rows
+                        if re.fullmatch(rf"{re.escape(job)}\.\d+", r["JobID"])), key=lambda t: t[0])
+        steps = [r for _, r in steps]
+        for r in steps:
+            if "gres/gpu" in r["AllocTRES"]:
+                ok = False
+                lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
+        names, count, rec = expected(job, kind, files)
+        live = state in LIVE
+        if not live and rec is None:
+            ok = False
+            lines.append(f"FAIL {name} {job}: ended {state} and the fetch holds no run record for it")
+        if count is not None and len(steps) > count:
+            ok = False
+            lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
+        n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
+        for w in range(n_waves):
+            group = steps[w * LANES:(w + 1) * LANES]
+            size = min(LANES, count - w * LANES) if count is not None else None
+            label = f"{name} {job} wave {w + 1}"
+            if names is not None:
+                want = set(names[w * LANES:(w + 1) * LANES])
+                got = [r["JobName"] for r in group]
+                if not set(got) <= want or len(set(got)) != len(got):
+                    ok = False
+                    lines.append(f"FAIL {label}: steps {got} are not the record's wave {sorted(want)} ({rec})")
+                    continue
+            if not group:
+                if live:
+                    lines.append(f"--   {label}: not reached ({state})")
+                else:
+                    ok = False
+                    lines.append(f"FAIL {label}: no step in a job that ended {state}")
+                continue
+            if size is None and len(group) < LANES and w == n_waves - 1:
+                if live:
+                    lines.append(f"--   {label}: open ({len(group)} steps; the member count is in the record, not yet "
+                                 "written)")
+                    continue
+            elif size is not None and len(group) < size:
+                if live and all(young(r) for r in group):
+                    lines.append(f"--   {label}: starting ({len(group)} of {size}, each <= {TOL_S} s old)")
+                    continue
+                ok = False
+                lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
+                             + ", ".join(r["JobName"] for r in group))
+                continue
+            try:
+                starts = [datetime.fromisoformat(r["Start"]) for r in group]
+            except ValueError:
+                ok = False
+                lines.append(f"FAIL {label}: a step never started ({', '.join(r['Start'] for r in group)})")
+                continue
+            spread = (max(starts) - min(starts)).total_seconds()
+            good = spread <= TOL_S
+            ok &= good
+            checked += 1
+            lines.append(f"{'ok  ' if good else 'FAIL'} {label}: starts spread {spread:.0f} s (tolerance {TOL_S} s): "
+                         + ", ".join(f"{r['JobName']} {r['Start']}" for r in group))
+    return ok, lines, checked
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 1:
+        print("usage: check_packing.py FETCH_S_OUT", file=sys.stderr)
+        return 2
+    try:
+        ok, lines, checked = check(Path(argv[0]).read_text())
+    except (Unreadable, OSError, ValueError, KeyError) as exc:
+        print(f"UNREADABLE: {exc}")
+        return 2
+    print("\n".join(lines))
+    if ok and not checked:
+        print("PACKING NOT CHECKED: no complete wave in the fetch")
+        return 2
+    print(f"PACKING {'PASS' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
