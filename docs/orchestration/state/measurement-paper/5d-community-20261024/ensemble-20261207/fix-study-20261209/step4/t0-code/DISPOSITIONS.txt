@@ -1,0 +1,74 @@
+Dispositions: the two reads of #1975 at ebc8c111 (code ac981b79), 2026-12-10. One read each; this round is the fixes.
+The director bound LR's CHANGES REQUESTED in full. Each fix has a test, and a mutant that removes the fix must be killed
+by that test (tests/fs4_t0_mutation.py). That mutant is the "red before": the test fails without the fix.
+
+== LR (limitation-resolver), CHANGES REQUESTED ==
+1. The job's own limits. FIXED (sbatch_fs4_t0.sh, table rows 23, 30, 32, 35, 62).
+   - At start, before anything is written: scontrol show job; QOS must be the mode's (smoke debug / debug_*; full the
+     GO's, its 6th argument, or <qos>_*), and TimeLimit exactly the mode's (smoke 00:30:00; full the GO's, its 7th).
+   - CAP_NODE (= CAP_LEFT/n) x 3600 <= TimeLimit - elapsed (bash SECONDS) - a declared readout reserve (300 s
+     smoke, 600 s full). Checked at start (refusal, no log) and again at T0, after the truth control (STOP).
+   - Reserve basis: none measured for fs4-readout's manifest+readout; the smoke's readout.log times it.
+   - Tests: test_the_smoke_refuses_a_qos_other_than_debug, ..._a_timelimit_other_than_0_30,
+     test_the_full_run_refuses_a_qos_or_timelimit_other_than_the_gos (with the GO's 1:00 at 8 running),
+     test_a_cap_that_does_not_fit_the_timelimit_refuses, test_the_cap_is_checked_again_at_t0. One mutant each.
+2. A failed readout exits nonzero. FIXED: after READOUT is written, rc != 0 exits 1 (sacct FAILED). The full
+   run's READOUT gate is unchanged. test_full_refuses_without_the_smokes_readout_rc_0 now requires the smoke's rc 1.
+3. Mutants for the time directive and CAP_NODE's /n. ADDED ("the time directive reverted", killed by the header
+   test; "the per-node cap is not divided by n", killed by test_smoke_then_full's per-node cap 0.5), plus one per
+   new check in 1-2.
+4. An --only matching nothing passed. FIXED: it now fails ("MUTATION CHECK :: FAIL (no mutation matches ...)"),
+   before the baseline.
+GO note (folded in now, per the director): the queue files are bound by a committed sha256 list,
+   nd-unfolding/fs4_t0_queue.sha256 (the generator's output at the GO root /pscratch/sd/j/josephrb/fs4-20261210,
+   equal to t0-code/queue.txt's shas). The JOB checks them itself (sha256sum -c, both modes, before anything runs),
+   and the placement line in the GO request checks them again. A test requires the committed list to equal the
+   generator's output at that root.
+
+== codex-school second read (gpt-6.2-sol, read-only, packet-only): BLOCKERS 6, MAJOR 3, MINOR 2 ==
+B1 The path fence. FIXED, all parts:
+   - symlinks: the hook compares the path as named AND realpath'd against each forbidden root AND its realpath
+     (test_the_hook_refuses_a_symlink_into_an_original_root);
+   - descriptors: a listing/scandir/chdir by fd is resolved (/proc/self/fd, or F_GETPATH); an unreadable one
+     refuses; an open of an fd re-wraps a file already opened by name and is not re-checked
+     (test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root); a no-argument listing checks the cwd;
+   - parents: the original inputs' directories are now forbidden too
+     (test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents, which rebuilds the set
+     independently from relocation.json and the FD-STAB queue);
+   - fail-closed builder: each original input must be named by exactly one path, every entry absolute and below /
+     (test_the_forbidden_list_fails_closed);
+   - the truth control: now runs through fs4_t0_entry.py --audit-only, the same hook, with a record of what it
+     opened ($L/truth-control.fs4.json) (test_the_truth_control_runs_under_the_audit_hook,
+     test_the_truth_control_refuses_an_original; test_smoke_then_full checks the job calls it).
+   - The hook acts only while its runner is live (st["live"]): an audit hook cannot be removed, and a test process
+     outlives one run. In production the run is the process.
+B2 Full without a readable smoke list. FIXED twice: smoke.tsv is in the committed sums list, and the full run
+   requires the smoke DONE's task count to equal smoke.tsv's (test_the_full_run_refuses_without_smoke_tsv, EXEMPT
+   from a single mutant since both guards refuse it; test_..._a_smoke_done_that_does_not_count_its_tasks).
+B3 Rows that differ from the reviewed queue. FIXED by the committed sums list, checked by the job
+   (test_queue_files_other_than_the_committed_sums_refuse: one shard row switched to --install R refuses).
+B4 A nonfinite cap. FIXED: CAP_LEFT must match ^[0-9]+(\.[0-9]+)?$ and be > 0
+   (test_a_cap_left_that_is_not_a_positive_decimal_refuses: nan, inf, -1, 0, 1e3, abc, .5).
+B5 = LR 2. FIXED.
+B6 Inherited fail-opens (parent lines 25 and 82). FIXED in the derived job: a failed git status counts as dirty
+   (test_a_failed_git_status_is_a_dirty_deploy); a failed products SHA256SUMS fails the run with FAILED
+   (test_a_failed_products_sha256sums_fails_the_run). The bound parent is unchanged (FD-STAB is finished).
+MAJOR1 STOP is per node until all return. NOT CHANGED, by design: each node's gate enforces its own share
+   CAP_LEFT/n, so the total charge stays within CAP_LEFT; the job reads every node's STOP after the wait and the run
+   is a STOP. A cross-node propagation would edit the bound lanes (byte-for-byte rule) or add a watcher; the saving
+   is bounded by the other nodes' shares and TimeLimit. For LR's delta read if it wants it.
+MAJOR2 Two srun steps per node; no readback. Readback FIXED (LR 1). The nproc probe stays a separate ~1 s step
+   that runs on every node before any lane starts, so a short node refuses with nothing started; AMENDMENT-1 §A(2)'s
+   "one srun step per node" is the lanes' step, kept. For LR's delta read.
+MAJOR3 The mutation receipt overstates. FIXED:
+   - the missing-install test now parses first, so the install guard is the only one left; its mutant lets the
+     write through and the test fails on the written file, not on a message;
+   - the W2 write check is one function, signal_only_problems, with a test per condition alone and a mutant per
+     condition;
+   - the production forbid extraction is tested independently (B1 parents);
+   - a smoke.tsv-only change (B0 -> R) is killed by the committed-sums test (mutant added).
+MINOR1 The R witnesses' entry wrapper. NOTED in the README: the five (T0,R) witnesses run through fs4_t0_entry.py
+   --install R, which leaves their install R (W1 rebinds nothing under R) and gives them the audit every new product
+   needs (spec §3 witnesses); an entry-point change §2.3 lists for the other rows.
+MINOR2 Receipts at the code head, not the packet head. The new receipts are at the new code head, and now include
+   tests/test_uq_remediation.py (the S1 inventory) as well.

@@ -31,6 +31,15 @@ import sys
 P = "/pscratch/sd/j/josephrb"
 ENV_PREFIX = "/global/homes/j/josephrb/.conda/envs/root_6_28"      # the env the job script activates
 PYTHON = ENV_PREFIX + "/bin/python3"
+# AMENDMENT 2 (the director, 2026-12-10): C-EXACT reads with uproot, which root_6_28 does not have (pilot 62948219's
+# STOP); it runs under omnifold_py310, whose uproot 5.6.9 a committed login receipt shows
+# (measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/environment.txt). The driver stays on root_6_28. The job's
+# own P11 import probe on the compute node is the real receipt.
+CX_ENV_PREFIX = "/global/homes/j/josephrb/.conda/envs/omnifold_py310"
+CX_PYTHON = CX_ENV_PREFIX + "/bin/python"
+# the modules each tool's interpreter must import (P11): the tool file's own imports at every level, and the module-level
+# imports of its local closure (test_fill_b2's TestProbeImports holds these to an AST scan of the code)
+PROBE = {"patch": ["numpy", "ROOT"], "cexact": ["numpy", "uproot"]}
 ND = f"{P}/MINERvA-OmniFold/nd-unfolding"
 CVOMNI = f"{ND}/runEventLoopOmniFold_5D_MEFHC.root"
 S8_DUMPS = f"{P}/ensemble-latredump-20261209/dump/dumps"     # ENSEMBLE section 8's dump directory (PR #1898)
@@ -45,6 +54,15 @@ BINDING = "docs/orchestration/state/v2-20261130/eavail139/binding2"
 ENDPOINTS = [f"{b}_{k}" for b in ("BeamAngleX", "BeamAngleY", "MuonResolution", "Muon_Energy_MINERvA",
                                   "Muon_Energy_MINOS") for k in (0, 1)]
 PILOT = "BeamAngleX_1"            # the first line of s3-latdump-tasks.tsv, a c1cba7bf product
+# AMENDMENT 2 (the director, 2026-12-10): a fresh pilot root; eav139-b2-pilot stays as job 62948219's incident record
+ROOT_NAMES = {"pilot": "eav139-b2-pilot2", "prod": "eav139-b2-prod"}
+
+
+def job_root(mode):
+    """The job's root on pscratch (P read at call time, so a repointed P moves it)."""
+    return f"{P}/{ROOT_NAMES[mode]}"
+
+
 ROOTS_M = ["nd-unfolding/eavail139_patch.py", f"{BINDING}/eavail139_cexact.py", f"{BINDING}/eavail139_b2_job.py"]
 
 
@@ -210,8 +228,9 @@ def endpoint_steps(e, ns, active, ref, deploy, pl, s8):
                   "--protected-list", pl, "--pins", f"{out}/pins-patch-{e}.json"],
          "pins": {lat: ref[e]}, "pins_file": f"{out}/pins-patch-{e}.json",
          "inputs": [lat, omni], "outputs": [v2], "receipt": f"{v2}.eavail139.json", "out_field": "out_sha256",
-         "exempt_root_inputs": [omni]},
+         "exempt_root_inputs": [omni], "probe_imports": list(PROBE["patch"])},
         {"name": f"cexact-{e}", "kind": "tool", "tool": cx, "tool_cwd": f"{deploy}/{BINDING}",
+         "python": CX_PYTHON, "python_env_prefix": CX_ENV_PREFIX, "probe_imports": list(PROBE["cexact"]),
          "argv": ["--lateral", omni, "--cv", CVOMNI, "--cv-sha256", "__CVOMNI_SHA__",
                   "--out", f"{out}/cexact-{e}.json"],
          "inputs": [omni, CVOMNI], "receipt": f"{out}/cexact-{e}.json", "require_verdict": "EQUAL"},
@@ -231,7 +250,7 @@ def make_cfg(mode, e, root, prot, pl_sha, code, opener, active, ref, cvomni_sha,
                   "argv": ["check", "--target-mev", "139.57", "--pins", f"{out}/pins-check.json", v2],
                   "pins": {v2: {"from_step": f"patch-{e}", "field": "out_sha256"}},
                   "consumes": [{"step": f"patch-{e}", "field": "out", "out": v2}],
-                  "pins_file": f"{out}/pins-check.json", "inputs": [v2]})
+                  "pins_file": f"{out}/pins-check.json", "inputs": [v2], "probe_imports": list(PROBE["patch"])})
     for s_ in steps:
         s_["argv"] = [cvomni_sha if x == "__CVOMNI_SHA__" else x for x in s_.get("argv", [])]
     return {"schema": "eavail139-b2/1", "pilot": mode == "pilot", "endpoint": e,
@@ -254,7 +273,7 @@ def main(argv):
         sys.exit(f"REFUSED: {outdir} exists")
     prot = protected(repo)
     active, ref, cvomni_sha = records(repo)
-    root = f"{P}/eav139-b2-{mode}"                  # the job's root; each endpoint runs in root/<E> (its own NS)
+    root = job_root(mode)                           # the job's root; each endpoint runs in root/<E> (its own NS)
     for q in prot:
         if related(root, q):
             sys.exit(f"REFUSED: the namespace root {root} is related to the protected path {q}")

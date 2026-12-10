@@ -10,7 +10,9 @@ driver's load_config accepts.
   show() as latredump_fetch.sh; every one of its blocks must cut byte-exact against its printed sha256.
 - SHAPE: every field make_config_b2.s8_records reads must be one section 8's dump_one writes (read from
   run_latredump.py's source), the table must name the outputs make_config_b2 expects, and section 8's dump directory
-  (sbatch --root $PW/dump, run_latredump dumps = root/dumps, the login's PW) must be make_config_b2.S8_DUMPS.
+  (sbatch --root $PW/dump, run_latredump dumps = root/dumps, run 1's PW: the login at run 1's submit M, which
+  section 8's README names, since its run 2 moved to a new PW) must be make_config_b2.S8_DUMPS, and each committed
+  record's dumper must have written into it.
 - END TO END: synthetic records in that shape (real latunf pins) printed as show() prints them, among other
   blocks, cut, committed into a minimal git repo, and refilled into ten configs.
 """
@@ -120,14 +122,39 @@ class TestSection8Shape(Base):
         self.assertIn('record = root / "records" / f"{a.endpoint}.json"', src)
         sb = (S8 / "sbatch_latredump.sh").read_text()
         self.assertRegex(sb, r'--pass dump [^\n]*--root "\$PW/dump"')
-        login = (S8 / "latredump_login.sh").read_text()
+        # Binding 2 reads RUN 1's dumps. Section 8's run 2 moved its login to a new PW (its README, the director's
+        # option A) and left the run-1 PW untouched for binding 2. So the PW is run 1's: the login and fetch at run 1's
+        # submit M, which the README names, not section 8's current login.
+        readme = (S8 / "README.md").read_text()
+        m = re.findall(r"^\*\*Run 1\*\* was submitted at M `([0-9a-f]{7,40})`, with `PW=…/([^`/]+)`", readme, re.M)
+        self.assertEqual(len(m), 1, "section 8's README must name run 1's submit M and PW exactly once")
+        m1, pw1 = m[0]
+        rel = S8.relative_to(WT).as_posix()
+
+        def at_m1(name):
+            r = subprocess.run(["git", "-C", str(WT), "show", f"{m1}:{rel}/{name}"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return r.stdout
+        login = at_m1("latredump_login.sh")
         pw = re.search(r"^PW=\$P/(\S+)$", login, re.M).group(1)
         p = re.search(r"^P=(\S+)$", login, re.M).group(1)
+        self.assertEqual(pw, pw1)
         self.assertEqual(f"{p}/{pw}/dump/dumps", mk.S8_DUMPS)
-        fetch = (S8 / "latredump_fetch.sh").read_text()
+        fetch = at_m1("latredump_fetch.sh")
         self.assertIn(f"PW={p}/{pw}\n", fetch)
         self.assertIn('"$PW"/dump/records/*.json', fetch)
         self.assertEqual(ex.RECORDS, f"{p}/{pw}/dump/records/")
+
+    def test_the_committed_records_are_run_1s_dumps_in_s8_dumps(self):
+        # the checkout's committed records (the mutant runner's copy has none)
+        recs = sorted((WT / "docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records").glob("*.json"))
+        self.assertEqual(sorted(r.stem for r in recs), sorted(mk.ENDPOINTS))
+        for r in recs:
+            cmd = json.loads(r.read_text())["cmd"]
+            e = r.stem
+            for flag, name in (("--out", f"lat_{e}.npz"), ("--out-bkg", f"lat_{e}_bkg.npz")):
+                self.assertEqual(cmd.count(flag), 1, (e, flag))
+                self.assertEqual(cmd[cmd.index(flag) + 1], f"{mk.S8_DUMPS}/{name}", (e, flag))
 
 
 class TestExtract(Base):
