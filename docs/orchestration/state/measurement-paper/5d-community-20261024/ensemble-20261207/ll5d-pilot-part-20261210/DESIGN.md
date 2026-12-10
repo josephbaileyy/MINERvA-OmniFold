@@ -189,6 +189,70 @@ declared verified only when all four ingredients exist.
     byte-identical at both commits. The module around them changed (339 insertions, 30 deletions), which is why the
     rerun is still owed.
 
+## S7: the C-LAT and C-SURR call site (ens-build's design, 2026-12-10; for the director and LR)
+
+This package writes no grader or C-LAT logic. Each step below calls bound code. Bound code means `ens_ll5d_lat.py`
+`a9b41ee6…` (#2004; re-pinned to main's sha once it merges) and `v2_f2d_grade.py` `ed2a2d1f…` (commit `7722f084`).
+The reference also uses `fd_1b_score` and `s1_assemble` from the wrapper checkout, with their sha256s recorded.
+
+**The ingredients and where each comes from:**
+
+| operand | source | identity |
+|---|---|---|
+| x_i^∪, the endpoints | the ten §8 run-3 side files, in place (S4) | each re-read through `lat.side_union`; its `read_npz_hashed` digest must equal the endpoint manifest's |
+| X01 `scale` | `sa.x01_scale({W}/docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz, flux)` | file `8912376e…` = `sa.X01_SHA256` |
+| flux | the staged `of_inputs_5d.npz` (the world's `--npz`) | `sa.INPUT_NPZ_SHA256` `07fccc1a…` |
+| Δ_b (16 cells), C-LAT's reference and `lateral_signs`' `delta_ref` | `fs.lateral_deltas(s1, {W}/…/s1/readout/s1_assembly, h2_definition.json, of_inputs_5d.npz, minos_rescaled.npz, <PW>/tables/part/lateral-manifest.txt)` | called whole. Its own `require_listed` digest checks and the S1 `¼ΔΔᵀ` check run inside it. `require_listed` keys on the ABSOLUTE path, and `sf1/manifest/inputs-sha256.txt` lists `/pscratch/sd/j/josephrb/s5p-20260926/runs/s3/latunf/lat_*_b-_j-.npz`. So the login writes a ten-line manifest for the committed copies (`{W}/…/s1/readout/s1_assembly/lat_*`), with each sha256 taken from sf1's lines; the two must be equal. All ten are equal, measured 2026-12-10. |
+| s1 (`f`, the `lat:` blocks) | `fs.load_s1(<PW>/s1/s1_assembly.npz)` | `S1_NPZ_SHA256` `db000707…`. **NEW TAPE READ:** `hpss:/home/j/josephrb/mnv-at-risk-20261111/s1_cmodel_cresp_tables.tar`, member `pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz` (`SHA256SUMS.s1_cmodel_cresp_tables:5`), through `pilot_refs.py` (hsi get + tarfile) |
+| U₁₆ and the c16 map | `sa.fine_map(h2_definition.json)`, `sa.functional_matrix` | `sa.DEFINITION_SHA256` `b6790761…`; the same functional as `s1["U"]` (`ll5d.same_functional`, as `ll5d_b.setup`) |
+| rm["deltas"] | `ll5d_b.py:445-449` on `s1["blocks"]["lat:<b>"]` | MIRRORED, since `remade()` needs the block/stat products. A test asserts that the mirrored lines equal `ll5d_b.py`'s source segment (by `ast`), the same way LR's tests mirror them. |
+| toy X_raw, draw | member 8's product `xsec_flat` (U₁₆ applied) and `meta["draw"]` (`lateral_s`, `normalization_z`) | the product and its run record, from the member's own verdict (S5) |
+| x_raw^∪ | member 8's side file `ensemble-union/<stem>.union.npz` | `lat.side_union` |
+| X_T (reference), x_T^∪ | member 9 (`central_T`): `U₁₆ @ xsec_flat`, and its side file | as above |
+| f (reference), f^∪ | `s1["f"]`; the data central's side file | `s1["f"]` is S1's data central (`sa.CENTRAL_SHA256` `fb5cc679…` is the data central's own input) |
+
+**The call order:**
+1. C-LAT, per band: `lat.check_lat(b, lat.lateral_delta_union(b, x0, x1, ue, FE, scale|None), ue, FE, U16, Δ_b)`.
+2. `eps = g.lateral_signs({b: rm_deltas[b] / 2}, Δ)`.
+3. `ours = g.surrogate_union(g.c16_union(c16_map), x_raw^∪, s, z, eps, Δ^∪, x_T^∪, f^∪, sa.NORM_FRACTION)`.
+4. `reference = fs.surrogate(X_raw, draws, rm_deltas, s1["f"], X_T)`, exactly as `ll5d_b.py:613` calls it.
+5. `max_rel = g.surrogate_c16_check(ours, reference, rtol=inf)` gives the number. A second call at `rtol=1e-12` gives the
+   verdict, and its `Refusal` is caught.
+
+**Before step 3,** the grader's `UNION` and `FINE` must equal `ec.union_edges(FE)` and `FE`. If they differ, refuse.
+
+**What is recorded and what is sealed:**
+- The record gets `c_lat`: per band, `pass` and `max_rel`.
+- It gets `c_surr`: `pass`, `max_rel`, `N` (= 1 toy), `rtol` and `stop`.
+- It gets every input path with its sha256 (the receipt rule).
+- `ours`, `reference`, the 16-cell Δ_b and Δ^∪ go to `--sealed/c_surr.npz`. The fetch excludes that path.
+
+**How it fails:**
+- C-LAT or C-SURR above 1e-12 sets `c_surr.stop = true`, a STOP to the director (re-declare the bound). It is NOT
+  `pass_all`.
+- Any refusal in S7 (an input sha, a missing side file, no sign) is recorded as `c_surr.refused` with `stop = true`.
+  The members' records are written first, so a refusal in S7 never loses them.
+- S7 runs only if all four attempts PASS. Otherwise it records `"skipped: an attempt did not pass"`.
+
+**Tests:**
+- LR's `World` fixture, through the package's own call site, with the real grader and the real `fs.surrogate`.
+- The mirror test against `ll5d_b.py`.
+- A negative-pivot band: ε = −1 passes, and forcing +1 sets `stop`.
+- A miss above 1e-12 gives a STOP while `pass_all` is unchanged.
+- An endpoint sha mismatch at re-read is refused.
+- A refusal inside S7 keeps the member records.
+
+**Mutants:**
+- skip C-LAT;
+- `rtol` widened;
+- the reference called with endpoint-order deltas instead of rm["deltas"];
+- f^∪ swapped for x_T^∪;
+- a sealed array written into the fetched root.
+
+**Open for the director:** the NEW tape read of `s1_assembly.npz` (2.3 MB tar). Default: add it to `pilot_refs`'s
+staging list, with a size and sha256 check. **Open for LR:** the mirrored `rm["deltas"]`. Default: the mirror, plus
+a source-equality test.
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
