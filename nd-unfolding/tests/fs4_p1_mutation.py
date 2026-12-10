@@ -112,8 +112,10 @@ def mirror(root: Path) -> Path:
             (repo / e.name).symlink_to(e)
     nd = repo / "nd-unfolding"
     nd.mkdir()
+    # No __pycache__ is linked in: a stale .pyc of an unmutated file can pass Python's mtime+size check against a
+    # same-size mutant written in the same second, and the suite would then test the unmutated code.
     for e in ND.iterdir():
-        if e.name in FILES or e.name == "tests":
+        if e.name in FILES or e.name in ("tests", "__pycache__"):
             continue
         (nd / e.name).symlink_to(e)
     for f in FILES:
@@ -122,6 +124,8 @@ def mirror(root: Path) -> Path:
     tests = nd / "tests"
     tests.mkdir()
     for e in HERE.iterdir():
+        if e.name == "__pycache__":
+            continue
         if e.name in COPIED_TESTS:
             (tests / e.name).write_bytes(e.read_bytes())  # a copy: a symlink would resolve back to the live tree
         else:

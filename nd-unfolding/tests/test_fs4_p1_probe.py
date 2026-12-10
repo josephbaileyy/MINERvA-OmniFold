@@ -300,7 +300,7 @@ class T4ReadOnly(unittest.TestCase):
             rows = [["S", str(d / "a.npz"), sha(b"x")], ["B", str(d / "sub" / "b.npz"), sha(b"z")],
                     ["C3", str(d / "gone.npz"), sha(b"q")]]
             before = sorted(str(p) for p in d.rglob("*"))
-            r = subprocess.run([sys.executable, "-I", "-S", "-c", AUDIT, str(ND), json.dumps(rows)],
+            r = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", AUDIT, str(ND), json.dumps(rows)],  # -B: -I ignores PYTHONDONTWRITEBYTECODE
                                capture_output=True, text=True, cwd=d)
             self.assertEqual(r.returncode, 0, r.stderr)
             ev = json.loads(r.stdout.strip().splitlines()[-1])
