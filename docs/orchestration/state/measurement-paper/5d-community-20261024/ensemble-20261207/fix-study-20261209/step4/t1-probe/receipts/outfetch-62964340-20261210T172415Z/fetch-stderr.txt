@@ -1,0 +1,14 @@
+cov2d window token ACK-COV2D-T1PROBEFETCH-20261210T172415Z
+login08
+== listing
+-rw-rw---- 1 josephrb josephrb 0 Dec 10 09:05 fs4-t1probe-20261210-62964340.out
+== root
+ls: cannot access 'fs4-t1probe-20261210': No such file or directory
+== sacct
+62964340|fs4_t1_prepprobe|FAILED|1:0|2026-12-10T09:05:43|2026-12-10T09:06:04|21|1|
+62964340|fs4_t1_prepprobe|
+62964340.batch|batch|0
+62964340.extern|extern|
+== fetch 1 files
+fs4-t1probe-20261210-62964340.out
+tar_rc=0
