@@ -394,7 +394,9 @@ which cells are "worst" is coded at T0; the readout reports all 153.
   functionals: `total_integrated`, EW33, EW40, J161, EW15, EW9, J80, EW21, EW22, J93, EW16, EW10.
 - The two sets overlap only in J93, and "J85–J107" does not say whether it is a 23-cell range.
 - At T0 the repair is a contrast with no criterion, so this run does not wait on the ruling. **G4(c) at T1 does.**
-  Until the compute-director rules, the T0 readout prints R's repair on both sets.
+  **RULED 2026-12-10** (`../FIX-STUDY-DECLARATION-ERRATUM-1.md`): G4(c) binds on the union, 34 functionals, and the
+  bound must hold in every one. The T0 readout reports R's repair on the union and on each set separately. The set is
+  a committed constant, with the test that erratum names.
 
 **The new root and family**, for the compute-director to fix in the GO: proposed `/pscratch/sd/j/josephrb/fs4-20261210`
 and family `fs4_`.
