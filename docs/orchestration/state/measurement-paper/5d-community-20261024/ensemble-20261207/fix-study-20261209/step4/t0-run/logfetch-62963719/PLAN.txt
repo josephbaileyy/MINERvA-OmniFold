@@ -1,0 +1,20 @@
+T0 full 62963719: diagnostic fetch of its task logs (read only)                       tier3-design, 2026-12-10
+
+Why. Fetch 4653cf38 (cov2d, receipts/fetch-62963719/) took only the .start/.end files. Its remote listing
+(fetch-stderr.txt) shows six tasks whose .log is 2469 bytes, written at 09:11 PT, the minute the tasks started:
+node-0 B_A7_genie_cv, B_P2g; node-1 B_A7_genie_mec, B_P3g; node-2 B_A7_nuwro; node-3 B_A7_gibuu. Every one of the
+six reads a generator F null (estimator_stability_probe.py CLOSURES: NULL_F) as its hypothesis; every row that
+ended reads the J null. Node 7's step was created only ~16 min after T0 ("step creation still disabled, retrying
+(Requested nodes are busy)", then StepId .15), so its first gate stopped on 959 s already charged. This fetch reads
+the logs that say why, and the per-step sacct that says where and when each step ran.
+
+What. command.txt (this directory) is the one-line remote command, sha256
+4366510abeb46778269d5d4327937374edbd0aade1e5d31f0f80d98e51ebbd59 as committed, with "<TOKEN>" for cov2d's window
+token (the token edit changes the sha; cov2d records both). It:
+  - cd /pscratch/sd/j/josephrb/fs4-20261210 (the T0 root; refuses with exit 3 if absent);
+  - writes to stderr: hostname, sacct -j 62963719 for every step (JobID, JobName, NodeList, Start, End, ElapsedRaw,
+    State, ExitCode), a listing of log-full/tasks and log-full/node-7/tasks, and the fetched file list;
+  - writes to stdout a tar of every regular, non-symlink log-full/node-*/tasks/*.log, *.time and log-full/tasks/*.
+Expected: about 142 files (16 each on nodes 0-3, 26 each on nodes 4-6, none on node 7), all small. It writes
+nothing remote, starts no job and opens no input. Pass check: as the END fetch (ssh rc 0, one tar_rc=0 line, the
+fetched count equals the tar members). Receipts committed unread on cov2d's run branch.
