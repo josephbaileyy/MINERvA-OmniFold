@@ -49,6 +49,11 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def obj(x) -> dict:
+    """x if it is a dict, else {}: a field of another type reads as absent and is refused, never crashes (eav139 F5)."""
+    return x if isinstance(x, dict) else {}
+
+
 def load(path: Path) -> dict:
     if path.is_symlink() or not path.is_file():
         raise Refused(f"{path} is not a regular file")
@@ -84,14 +89,14 @@ def want_identity(pw: Path, pre: dict, cls: str) -> dict:
     """The (class, table, plan, preflight, kinematics table) every main and repeat record must carry, derived from
     the PW's own passing preflight and first-step records (read 3 of the package, #6), as run_arrays_a's
     ``preflight_and_table`` derives them: never from the first main record."""
-    dbg = ((pre.get("gates") or {}).get("debug_run") or {}) if isinstance(pre.get("gates"), dict) else {}
+    dbg = obj(obj(pre.get("gates")).get("debug_run"))
     job = dbg.get("job") if isinstance(dbg, dict) else None
     if not (isinstance(job, dict) and job.get("pass") is True and isinstance(job.get("job"), str) and job["job"]):
         raise Refused("the preflight record has no passing debug sacct job")
     pf = {"pass": True, "job": job["job"]}
     first = load(pw / "first" / "arrays-run.json")
     ts = first.get("table_step") if isinstance(first.get("table_step"), dict) else {}
-    ttab = ((json.loads(Path(pre["table"]["path"]).read_bytes()).get("table") or {}).get("path"))
+    ttab = obj(obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("table")).get("path")
     if not (first.get("pass_all") is True and first.get("table") == pre["table"] and first.get("plan") == pre["plan"]
             and first.get("preflight") == pf and HEX.fullmatch(str(ts.get("sha256"))) and isinstance(ttab, str)):
         raise Refused("the first step's record is not a PASS on the preflight's table, plan and job with a table step")
@@ -124,7 +129,7 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     table, plan = bound(pre.get("table"), "table"), bound(pre.get("plan"), "plan")
     if not isinstance(table, dict) or table.get("class") != cls or not isinstance(table.get("members"), list):
         raise Refused("the preflight's table is not readable as this class's table")
-    per = ((plan.get("classes") or {}).get(cls) or {}).get("members_per_task")
+    per = obj(obj(obj(plan).get("classes")).get(cls)).get("members_per_task")
     if not (isinstance(per, int) and not isinstance(per, bool) and per >= 1):
         raise Refused(f"the preflight's plan has no members_per_task for {cls}")
     n_tasks = -(-len(table["members"]) // per)
@@ -161,7 +166,7 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
         wit = rep.get("members") or []
         identity(rep, want)
         if not (rep.get("pass") == "repeat" and rep.get("task") == k and wit == [first]
-                and rep.get("pass_all") is True and (rep.get("c_repeat") or {}).get("pass") is True):
+                and rep.get("pass_all") is True and obj(rep.get("c_repeat")).get("pass") is True):
             raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} on the same "
                           "table, plan, preflight and kinematics table")
         row = files_of(pw, f"repeat/task-{k}/{wit[0]}", Path(refs[wit[0]]["reference"]).name)
@@ -202,7 +207,7 @@ def main(argv=None) -> int:
                         "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
                         "--expect-repeats-sha256", rs, "--report", str(a.out / "class-verify.json")]))
         return 0
-    except (Refused, OSError, ValueError, KeyError, TypeError) as exc:
+    except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"STOP: {exc}", file=sys.stderr)
         return 2
 

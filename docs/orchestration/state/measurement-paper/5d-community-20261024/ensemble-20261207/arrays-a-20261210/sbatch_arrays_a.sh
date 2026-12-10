@@ -80,26 +80,28 @@ done
 p3=$(command -v python3) && p3=$(readlink -f "$p3") && want=$(readlink -f "$PY") \
   || stop "environment did not activate (no python3, or $PY does not resolve)"
 [ -n "$p3" ] && [ "$p3" = "$want" ] || stop "environment did not activate (python3 is [$p3], not $PY = [$want])"
+# no interpreter startup hook from outside the environment, checked BEFORE any other python3 runs here (reads 3 and
+# 4, #8). The probe itself runs isolated (-I, so nothing it checks can run in it) and searches the paths a member's
+# interpreter will see: the setup's PYTHONPATH, the user site and the interpreter's own path. A sitecustomize or
+# usercustomize must come from the environment's prefix, and the user site may hold no .pth file at all.
+hooks=$(python3 -I -c 'import os, site, sys
+from importlib.machinery import PathFinder
+pre = os.path.realpath(sys.prefix) + os.sep
+us = site.getusersitepackages()
+path = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p] + [us] + sys.path
+for n in ("sitecustomize", "usercustomize"):
+    s = PathFinder.find_spec(n, path)
+    if s is not None and not os.path.realpath(s.origin or "").startswith(pre):
+        print(f"{n}={s.origin}")
+print(f"user-site {us}", file=sys.stderr)
+if os.path.isdir(us):
+    for f in sorted(os.listdir(us)):
+        if f.endswith(".pth"):
+            print(f"user-site {f}")') || stop "the startup-hook check did not run"
+[ -z "$hooks" ] || stop "a Python startup hook or user-site .pth outside the environment: $hooks"
 pv=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])') || stop "environment did not activate (python3 did not run)"
 [ "$pv" = 3.11 ] || stop "environment did not activate (python $pv, not 3.11)"
 python3 -c 'import ROOT' > /dev/null 2>&1 || stop "PyROOT does not import (the Flux universes read a ROOT file)"
-# no interpreter startup hook from outside the environment (read 3, #8): a sitecustomize or usercustomize must come
-# from the environment's own prefix, and no user-site .pth may execute code. Plain user-site paths are logged.
-hooks=$(python3 -c 'import importlib.util as u, os, site, sys
-pre = os.path.realpath(sys.prefix) + os.sep
-for n in ("sitecustomize", "usercustomize"):
-    s = u.find_spec(n)
-    if s is not None and not os.path.realpath(s.origin or "").startswith(pre):
-        print(f"{n}={s.origin}")
-us = site.getusersitepackages()
-print(f"user-site enabled={site.ENABLE_USER_SITE} {us}", file=sys.stderr)
-if site.ENABLE_USER_SITE and os.path.isdir(us):
-    for f in sorted(os.listdir(us)):
-        if f.endswith(".pth"):
-            for line in open(os.path.join(us, f)):
-                if line.startswith(("import ", "import\t")):
-                    print(f"{f}: {line.strip()}")') || stop "the startup-hook check did not run"
-[ -z "$hooks" ] || stop "a Python startup hook from outside the environment: $hooks"
 # No thread variables are set, as in the pilot's job script (C-BIND is bitwise).
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 A=(--pass "$PASS" --class "$CLS" --pw "$PW" --wrapper "$W" --producer "$PROD" --table "$TABLE")

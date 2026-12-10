@@ -1,4 +1,4 @@
-# Read 2 (delta) of the §7 (A) array package: dispositions (ibu-chi, 2026-12-10/11)
+# Read 2 (delta) of the §7 (A) array package: dispositions (ibu-chi, 2026-12-10)
 
 **The read**
 - Reader: codex-school, gpt-6.2-sol, reasoning high, read-only sandbox (`reader-header.txt`); 144,022 tokens.

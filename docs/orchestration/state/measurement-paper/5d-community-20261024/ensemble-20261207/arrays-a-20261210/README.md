@@ -101,13 +101,15 @@ COMPLETED debug-QOS sacct job of the receipt's PW.
 - **Roster:** the table is the frozen roster.
 - **Inputs:** every committed input re-hashes.
 - **Producer:** the producer clone hashes to every member's `code_sha256`.
+- **Committed inputs and references:** each is checked by path (plain, no symlink) before it is hashed.
 - **Reads (`fence_hit`):** tested against the pinned fence's 36 protected paths. The set tested is every read, every
   read-pin, every cmd token, and every string of every committed JSON file a token names. A relocation map's keys
   are excepted: they are the reference's recorded original paths, compared and never opened. A token is a hit when:
   - it, or its `--opt=value` value, lies under a protected root after normalization; or
   - a root appears anywhere in it and the next character does not continue a file name (binding 2's cov2d-reviewed
     rule).
-  The staged root's `.tape` is refused by `run_pilot.check_blinding`. Each receipted read has the receipt's size and
+  The staged root's `.tape` is refused by `run_pilot.check_blinding`, and by `names_tape` on every decoded string
+  of every JSON argument, whatever its file name. Each receipted read has the receipt's size and
   mtime_ns.
 - **Plan:**
   - It must be the deploy's committed `plan.json`, with exactly the fields of `SET_FIELDS`, every one of them
@@ -141,9 +143,10 @@ COMPLETED debug-QOS sacct job of the receipt's PW.
     token, of any step (the table step's included), must be an absolute plain committed file of the deploy. This is
     checked before any byte of it is read.
 - **Python environment:** the job clears inherited `PYTHONPATH`, `PYTHONHOME`, `PYTHONSTARTUP`, `PYTHONUSERBASE`,
-  `PYTHONINSPECT` and `PYTHONEXECUTABLE` before its setup script, and logs what the bound setup at M sets. After the
-  setup it refuses a `sitecustomize`/`usercustomize` from outside the environment's prefix, and a user-site `.pth`
-  line that executes code.
+  `PYTHONINSPECT` and `PYTHONEXECUTABLE` before its setup script, and logs what the bound setup at M sets. Then,
+  before any other `python3` runs, an isolated (`-I`) probe searches the setup's `PYTHONPATH`, the user site and
+  the interpreter's path. It refuses a `sitecustomize`/`usercustomize` from outside the environment's prefix, and
+  any `.pth` file in the user site.
 
 The launcher refuses an inherited `ENS_DRY_RUN`. It also re-scans every bound package file and the login snapshot for
 a `.tape` path before it connects (exit 6).
