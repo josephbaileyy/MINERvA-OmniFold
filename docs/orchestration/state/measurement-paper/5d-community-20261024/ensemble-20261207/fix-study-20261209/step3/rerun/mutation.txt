@@ -1,0 +1,16 @@
+baseline: tests rc=0 (PASS)
+m1 the derived file's --time reverted (file only): KILLED
+m2 the root reverted to 62947303's: KILLED
+m3 the TimeLimit preflight accepts any value: KILLED
+m4 the projection limit back to the parent's 2,900 s: KILLED
+m5 the projection margin dropped: KILLED
+m6 the prep term dropped: KILLED
+m7 one more parent line changed (the job name): KILLED
+m8 VOLATILE widened by a science field: KILLED
+m9 arrays not compared: KILLED
+m10 array bytes not compared (dtype and shape only): KILLED
+m11 a missing product skipped: KILLED
+m12 sidecar gates ignored: KILLED
+m13 edges not compared: KILLED
+m14 the read drops the rerun root: KILLED
+14/14 killed

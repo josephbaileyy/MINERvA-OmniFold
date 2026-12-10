@@ -1,0 +1,150 @@
+{
+ "atime_changed": [],
+ "attempts": [
+  {
+   "c_null": "pass",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root"
+  }
+ ],
+ "c_null": [
+  "MCgen",
+  "MCreco",
+  "pass_reco",
+  "pass_truth",
+  "w_truth",
+  "w_reco",
+  "denom_nd"
+ ],
+ "changed": [
+  "MCgen[:, eavail]",
+  "denom_nd"
+ ],
+ "charged_pions_signal": 34858447,
+ "code_sha256": {
+  "eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267"
+ },
+ "full_phase_space": false,
+ "mode": "npz",
+ "npip_as_read": {
+  "signal": {
+   "dtype": "<i8",
+   "n": 32846302,
+   "sha256": "9fa4a9b3cf09b108e00d94bc020089723b2d18864f1d8580fbd897e7230146fd"
+  },
+  "truth_denom": {
+   "dtype": "<i8",
+   "n": 32846302,
+   "sha256": "553fc116f20d8f147a6143c8183583090cb5ea08c487fd0548c0cecfda5b60c4"
+  }
+ },
+ "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+ "omnifile_bytes": 53844600453,
+ "out": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+ "out_sha256": "1294b808c8c2272716a6af6ad684bc67e27f3534b05e79f97c060573fff08b2b",
+ "pins": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json",
+  "receipts": {},
+  "sha256": "f71105d6c0f364321cf4ccb72c1545131fa24e42874984dec0a479435482447c"
+ },
+ "protected_list": {
+  "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
+  "sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79"
+ },
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796887632000000000,
+    "ctime_ns": 1796887632000000000,
+    "dev": 3592384858,
+    "ino": 882727927970529885,
+    "mtime_ns": 1796887632000000000,
+    "size": 153
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796887632000000000,
+    "ctime_ns": 1796887632000000000,
+    "dev": 3592384858,
+    "ino": 882727927970529885,
+    "mtime_ns": 1796887632000000000,
+    "size": 153
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json"
+  },
+  {
+   "after": {
+    "atime_ns": 1796887552000000000,
+    "ctime_ns": 1796886471000000000,
+    "dev": 3592384858,
+    "ino": 882727945418870407,
+    "mtime_ns": 1796886471000000000,
+    "size": 2201
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796887552000000000,
+    "ctime_ns": 1796886471000000000,
+    "dev": 3592384858,
+    "ino": 882727945418870407,
+    "mtime_ns": 1796886471000000000,
+    "size": 2201
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt"
+  },
+  {
+   "after": {
+    "atime_ns": 1796887632000000000,
+    "ctime_ns": 1796887628000000000,
+    "dev": 3592384858,
+    "ino": 882727927970529882,
+    "mtime_ns": 1796887628000000000,
+    "size": 1548304868
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796887632000000000,
+    "ctime_ns": 1796887628000000000,
+    "dev": 3592384858,
+    "ino": 882727927970529882,
+    "mtime_ns": 1796887628000000000,
+    "size": 1548304868
+   },
+   "opener": "O_NOATIME fd",
+   "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz"
+  },
+  {
+   "after": {
+    "atime_ns": 1796876087363264206,
+    "ctime_ns": 1791821803719148446,
+    "dev": 105,
+    "ino": 759636417,
+    "mtime_ns": 1784361872000000000,
+    "size": 53844600453
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796876087363264206,
+    "ctime_ns": 1791821803719148446,
+    "dev": 105,
+    "ino": 759636417,
+    "mtime_ns": 1784361872000000000,
+    "size": 53844600453
+   },
+   "opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+   "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root"
+  }
+ ],
+ "rows": "current",
+ "rows_signal": 32846302,
+ "rows_truth_denom": 32846302,
+ "schema": "eavail139-patch/1",
+ "seconds": 654.4,
+ "sentinel_signal": 0,
+ "sentinel_truth_denom": 0,
+ "source": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+ "source_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad"
+}
