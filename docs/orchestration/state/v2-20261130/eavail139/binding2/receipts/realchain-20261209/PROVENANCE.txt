@@ -1,0 +1,39 @@
+eavail139 binding 2 PRE-GO item 3 (the director, 2026-12-09): the generated chain, run locally with the real tools (no NERSC).
+M (the run's REPO HEAD, from git rev-parse): 92ce60cc107d7ecfe1389c88783a9f7332cdf700
+verdict: PASS {"driver_rc_0": true, "cexact_EQUAL": true, "patched_v2_equals_native_v2": true, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": true}
+
+command (from ~/wt-eav139-realchain, clean at M):
+  bash docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.sh ~/eav139-chain-venv ~/wt-eav139-realchain <RECEIPT_DIR>
+  realchain_b2.sh attaches a 2 GB APFS sparse image noatime under ~/eav139-realchain-run and installs a run-only .pth. It runs
+  with nice 19, BLAS threads 1 and a private TMPDIR, and removes all of these on exit. run.txt is its output.
+  (RECEIPT_DIR was a scratch directory, then moved here. The mutants ran after it, with the tree clean.)
+
+venv ~/eav139-chain-venv (python -m venv --system-site-packages on homebrew python 3.13.7; ROOT 6.36 from homebrew):
+  awkward==2.15.1
+  awkward_cpp==59
+  certifi==2026.6.17
+  cramjam==2.15.0
+  fsspec==2026.9.0
+  gpg==1.24.3
+  meson==1.9.0
+  numpy==2.4.4
+  openvino==2025.0.0
+  openvino-telemetry==2024.1.0
+  packaging==24.1
+  pip==25.2
+  TBB==0.2
+  uproot==5.6.2
+  wheel==0.45.1
+  xrootd==5.8.3
+  xxhash==4.1.0
+
+files:
+- RESULT.json: checks, deviations, input/out/code sha256, config_vs_production;
+- config-pilot-local.json: the config the driver ran;
+- driver-stdout.txt;
+- out/: every file the job wrote;
+- cexact-control.json: C-EXACT on the v2 stub loop against the same CV, DIFFER;
+- mutants.txt.
+
+for the GO: config_vs_production lists the committed config-*.json that predate AMENDMENT 1 (all ten name
+deploy_hist). They are refilled from section 8's committed records before the GO request.

@@ -1,0 +1,59 @@
+# HEAD 8b97b611a04d5081141b2fe1cd01a207529fde63
+# clean clone, Python 3.12.2, numpy 2.2.6, lightgbm 4.6.0, scikit-learn 1.7.2, nice 19, 2026-12-09T22:38:25Z
+# 72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  fb_pilot_s.py
+# add28b22693df4771954332dbb421f5fd5ea58203c5a98e2886feacf83808de7  fb_pilot_s_analyze.py
+# 5f848905644b17092df7bd77d1341355b2d560b7b81e65d8ae3cc3d373fe050d  sbatch_pfb_s.sh
+# bbc4ecec42211c2485bbefb80af264e7067f7c6b8e5d499abe83ea04917257ba  pfb_s_smoke_prep.sh
+# f6f716cbaec7288fa6060ab3952d7824cc1a705831c5f6099770958259e4386c  tests/test_fb_pilot_s.py
+# f2c767c9bb4b840ed56f9c54d1f5378aa4b53c337e30d4b31ebe162dc582f9ee  tests/fb_pilot_s_derived.py
+# a61dd527d9158444c835b6db0fd2d320e3ad725513b2694f627177e290da0b61  tests/fb_pilot_s_mutation.py
+# 439e92262c85a86b4aca6b7e368972d2cc0a12bca3c55eb02e5ec019b927965a  fb_pilot_edges.py
+# b55ea40d3691521248813b1702d7c3442aa7564e9956d1a8d211a1522371cd09  fb_pilot_gates.py
+# 478316c13b2d902cebbb56e68c3e2762ecc49f57063a545ff87c0fdf9678e464  fb_pilot_probe.py
+# 4e1f92b8c3ea056a6f28b66548a1c1dfe75b4893c63d1f40efbaf98230db4b2d  fb_pilot_analyze.py
+# 5407e3f90ca3755a464346e7e6fd0f200025164dc10b1f97822720e2e25ad168  sbatch_pfb.sh
+# 307109fee38eab867bc4dd0dd33f0e02198f2b838069d9ff38ff6791bdfd833f  pfb_smoke_prep.sh
+# a2acdd75b886bfcfe86b6868a82ac1fb0220548527d5c1d1493e05001fa8add6  tests/test_fb_pilot.py
+# 3f09d061b5a7476e8793fb2b936f40b5693e7237ea88e99d544f9e6a53942add  tests/fb_pilot_mutation.py
+# command: nice -n 19 python -B nd-unfolding/tests/fb_pilot_s_mutation.py --jobs 1
+unmutated suite: 25 tests OK, none skipped, in the mirrored tree
+KILLED    place_s drops E2's offset                            by test_place_s_with_p_equal_f_is_place_bitwise
+KILLED    place_s counts #(P < u_k)                            by test_place_s_with_p_equal_f_is_place_bitwise
+KILLED    place_s takes the right end of a plateau             by test_place_s_with_p_equal_f_is_place_bitwise
+KILLED    reg's reference is its scored rows                   by test_reg_is_the_bound_build_for_free
+KILLED    placement counts the full F                          by test_a_moved_observed_cluster_moves_place_not_place_s
+KILLED    admissibility from P only                            by test_an_observed_row_in_a_used_gap_moves_the_edge_off_it
+KILLED    z from P                                             by test_negative_observed_rows_count_in_z
+KILLED    ref's reference is the observed block                by test_ref_p_is_signed_samples_template_block
+KILLED    ref's reference keeps zero-weight template rows      by test_ref_p_is_signed_samples_template_block
+KILLED    clf1's measured rows are simulation                  by test_ref_p_is_signed_samples_template_block
+KILLED    the reference check is skipped                       by test_a_fit_that_is_not_role_matrices_refuses
+KILLED    the index has no variant                             by test_the_index_fields_are_present_and_complete
+KILLED    the index's schema is pfb-s-edges/1                  by test_the_index_fields_are_present_and_complete
+KILLED    the reference hashes float32 bytes                   by test_the_index_fields_are_present_and_complete
+KILLED    N_reference is |F|                                   by test_the_index_fields_are_present_and_complete
+KILLED    the analysis drops the variant check                 by test_an_index_without_the_variant_is_refused
+KILLED    the run path drops the variant check                 by test_an_index_without_the_variant_is_refused
+KILLED    z always passes                                      by test_a_replica_without_values_beyond_k_reads_premise_failed_z_and_is_written
+KILLED    the refinement's fits record no z                    by test_a_replica_without_values_beyond_k_reads_premise_failed_z_and_is_written
+KILLED    the analysis ignores z                               by test_a_replica_without_values_beyond_k_reads_premise_failed_z_and_is_written
+KILLED    a failed z witness drops the product                 by test_a_replica_without_values_beyond_k_reads_premise_failed_z_and_is_written
+KILLED    the analysis accepts a product with no witness block by test_a_product_without_the_witness_block_fails_the_binding
+KILLED    the wrapper skips the estimator's fit                by test_real_lightgbm_fits_carry_the_witnesses_and_pass_the_bound_g3
+KILLED    D-STRAD classes swapped                              by test_prep_counts_are_zero_and_an_injected_observed_row_counts_one
+KILLED    D-STRAD's envelope is half as wide                   by test_prep_counts_are_zero_and_an_injected_observed_row_counts_one
+KILLED    realized crossings count every row as simulation     by test_realized_crossings_are_g2s_rows_split_by_class
+KILLED    a straddler at prep is not refused                   by test_a_straddler_at_prep_refuses_and_writes_nothing
+KILLED    a refused prep leaves its partial directory          by test_a_straddler_at_prep_refuses_and_writes_nothing
+KILLED    the job's time limit is an hour more                 by test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines
+KILLED    the job accepts a stale root                         by test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines
+KILLED    the smoke runs inside a job                          by test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines
+KILLED    the analysis's time limit is an hour                 by test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines
+KILLED    the S job keeps PILOT-FB's family                    by test_the_s_root_and_family_are_separate_from_pilot_fbs
+KILLED    the S analysis keeps PILOT-FB's root                 by test_the_s_root_and_family_are_separate_from_pilot_fbs
+KILLED    a bound file is edited                               by test_every_bound_file_is_at_its_bound_sha256
+KILLED    O3 accepts any version                               by test_a_stub_4_5_0_refuses_and_4_6_0_passes
+KILLED    O3 is checked after the probe runs                   by test_the_job_refuses_before_the_bound_probe_runs
+KILLED    O3 ignores the receipt's exit                        by test_a_receipt_that_did_not_pass_refuses
+MUTATION CHECK :: PASS (38 mutations)
+# exit 0

@@ -1,0 +1,13 @@
+head 49a111b20e113c615a9ae6b1c7778885f46f2e3d
+Python 3.12.2
+test_no_nue_or_cfs_reference_anywhere_in_the_closure (__main__.TestClosure.test_no_nue_or_cfs_reference_anywhere_in_the_closure) ... ok
+test_the_closure_holds_exactly_the_allowlisted_path_literals (__main__.TestClosure.test_the_closure_holds_exactly_the_allowlisted_path_literals) ... ok
+test_a_protected_path_is_not_double_counted (__main__.TestLineTags.test_a_protected_path_is_not_double_counted) ... ok
+test_a_second_token_on_an_allowlisted_line_counts (__main__.TestLineTags.test_a_second_token_on_an_allowlisted_line_counts) ... ok
+test_repeats_count (__main__.TestLineTags.test_repeats_count) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.678s
+
+OK
+rc=0

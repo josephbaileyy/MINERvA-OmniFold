@@ -1,0 +1,44 @@
+M 5b3316d546bdb71bc08b827c3324cf249e11523a | active read-ban rows: []
+MODE smoke | PW /pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261210 | connect_c.sh b80995f85757db28cf19ce16c9996bb48953063e3d15ea2612965d60e3d9f70f
+login_c.sh bc6420a712f5792605495ef5da4e296767e79b98dcee25d3e4a57de07f22a5cd | fetch_c.sh 24aa278766b280dbf586c5c99cccdf362ba419886ae923760e82d46131cf1055 | launcher pins {'SL_SHA': 'bc6420a712f5792605495ef5da4e296767e79b98dcee25d3e4a57de07f22a5cd', 'SF_SHA': '24aa278766b280dbf586c5c99cccdf362ba419886ae923760e82d46131cf1055'}
+bound.sha256 rows: 32
+TABLES: ['smoke-lr-members.json:1f779951fb8c3959779b7ace3226d0b592c2b9adfc85f80510bcffb81485b930', 'smoke-members.json:cf2785c9955742e2aa0a4fc0fd49c5e3e82df788bbce43a989059d92937c7993']
+FENCE f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a | protected 36
+tables of mode smoke: ['smoke-lr-members.json', 'smoke-members.json']
+table files 2 | path strings 760
+paths by class: {"PW": 16, "S root": 1, "hpss": 1, "live": 2, "staged bank": 702, "staged bank_detector": 33, "staged inputs": 3, "staged inputs-flux": 2}
+  reloc-from /pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/flux_integral_universes_MEFHC.root vs 36: [('UNDER-PROTECTED', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux')]
+  reloc-from /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware vs 36: [('EQUAL', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware')]
+  live /pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json vs 36: none
+  live /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz vs 36: none
+ensemble_data relocation lines: 20
+scripts scanned: 21
+run_pilot.py TAPE uses: ['for root in {TAPE, os.path.realpath(TAPE)}:']
+run_pilot_c.py TAPE uses: ['for root in {TAPE, os.path.realpath(TAPE)}:']
+script path literals:
+  check_input_roots.py /pscratch/sd/j/josephrb/ensemble-stage-20261208 | none
+  connect_c.sh     /pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape | none
+  ensemble_data.py /global/cfs | none
+  ess_capture.py   /global/cfs | none
+  ess_capture.py   /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz | [('EQUAL', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz')]
+    ^ ALLOWED: an unexecuted ess_capture.SHARED default (no stager caller at M)
+  ess_capture.py   /pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz | [('EQUAL', '/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz')]
+    ^ ALLOWED: an unexecuted ess_capture.SHARED default (no stager caller at M)
+  ess_capture.py   /pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz | none
+  fetch_c.sh       /pscratch/sd/j/josephrb/ensemble-pilot-c-20261209 | none
+  fetch_c.sh       /pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261210 | none
+  login_c.sh       /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 | none
+  login_c.sh       /pscratch/sd/j/josephrb | none
+  login_c.sh       /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root | none
+  run_pilot.py     /pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape | none
+  run_pilot_c.py   /pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape | none
+  setup_salloc_env.sh /global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda} | none
+connect_c.sh .tape lines: 6 (comments, TAPE_RE, refusal messages only: True)
+PW vs 36: none
+union at M: 37 entries / 35 files; not in 36: ['${EXACT_COV2D_INPUT_PATHS_FROM_RUN_LANE}']
+atime-named files at M: 330
+  token ensemble-pilot-c-smoke-20261210: 0 hits, named True
+  token enspilotcs: 0 hits, named True
+  token pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json: 2 hits, named True
+  token s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz: 4 hits, named True
+RESULT: CLEAR

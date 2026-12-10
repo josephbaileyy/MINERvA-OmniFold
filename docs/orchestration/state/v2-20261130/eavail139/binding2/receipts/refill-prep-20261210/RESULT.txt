@@ -1,0 +1,53 @@
+eavail139 binding 2: the config refill from section 8's fetch, prepared and tested before section 8's records exist
+(the director's pull-forward, 2026-12-10). No NERSC.
+M (git rev-parse HEAD at the run): f68ba39a2b189fa02db53248c5b1555a06aa8e84
+
+== test_refill_b2.py -v (TMPDIR private, removed after)
+test_a_block_without_its_closing_newline_refuses (test_refill_b2.TestExtract.test_a_block_without_its_closing_newline_refuses) ... ok
+test_a_body_other_than_its_printed_sha_refuses (test_refill_b2.TestExtract.test_a_body_other_than_its_printed_sha_refuses) ... ok
+test_a_duplicate_record_refuses (test_refill_b2.TestExtract.test_a_duplicate_record_refuses) ... ok
+test_a_fetch_error_on_a_record_refuses (test_refill_b2.TestExtract.test_a_fetch_error_on_a_record_refuses) ... ok
+test_a_missing_endpoint_refuses (test_refill_b2.TestExtract.test_a_missing_endpoint_refuses) ... ok
+test_a_record_for_another_endpoint_refuses (test_refill_b2.TestExtract.test_a_record_for_another_endpoint_refuses) ... ok
+test_an_unread_record_refuses (test_refill_b2.TestExtract.test_an_unread_record_refuses) ... ok
+test_ten_records_cut_byte_exact_among_other_blocks (test_refill_b2.TestExtract.test_ten_records_cut_byte_exact_among_other_blocks) ... ok
+test_every_block_of_the_committed_pilot_fetch_cuts_byte_exact (test_refill_b2.TestRealFetchFormat.test_every_block_of_the_committed_pilot_fetch_cuts_byte_exact) ... ok
+test_a_cut_record_that_fails_the_bind_time_c_null_refuses_the_refill (test_refill_b2.TestRefill.test_a_cut_record_that_fails_the_bind_time_c_null_refuses_the_refill) ... ok
+test_the_cut_records_refill_ten_configs_the_driver_loads (test_refill_b2.TestRefill.test_the_cut_records_refill_ten_configs_the_driver_loads) ... ok
+test_every_field_the_refill_reads_is_one_section_8_writes (test_refill_b2.TestSection8Shape.test_every_field_the_refill_reads_is_one_section_8_writes) ... ok
+test_section_8s_dump_directory_is_make_config_b2s (test_refill_b2.TestSection8Shape.test_section_8s_dump_directory_is_make_config_b2s) ... ok
+test_the_table_names_the_outputs_and_pins_the_refill_expects (test_refill_b2.TestSection8Shape.test_the_table_names_the_outputs_and_pins_the_refill_expects) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.530s
+
+OK
+rc=0
+
+== mutants_eavail139_b2.py --only refill (harness sha256 72410dc1148da7452429a138319938073a200290992d3d0ce10959b1b67d8f49)
+control refill: rc 0, 14 tests, not ok []
+RF_SHA_UNCHECKED: killed (test_a_body_other_than_its_printed_sha_refuses FAIL (+1 more))
+RF_CLOSING_NEWLINE_UNCHECKED: killed (test_a_block_without_its_closing_newline_refuses FAIL)
+RF_MISSING_ENDPOINT_ACCEPTED: killed (test_a_missing_endpoint_refuses FAIL)
+RF_DUPLICATE_ACCEPTED: killed (test_a_duplicate_record_refuses FAIL)
+RF_OTHER_ENDPOINT_ACCEPTED: killed (test_a_record_for_another_endpoint_refuses FAIL)
+RF_FETCH_ERROR_IGNORED: killed (test_a_fetch_error_on_a_record_refuses FAIL)
+RF_WRITES_BEFORE_THE_CUT: killed (test_a_missing_endpoint_refuses FAIL (+9 more))
+7/7 killed
+
+== the refill, once section 8's fetch stream is committed (FETCH = its committed s.out), from a clean checkout at main:
+1. python3 -B binding2/extract_s8_records.py FETCH binding2/s8-records    (writes the ten <E>.json; refuses on any
+   sha, byte-count, duplicate, missing-endpoint or FETCH-ERROR problem, writing nothing); commit them.
+2. python3 -B binding2/make_config_b2.py pilot REPO docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records OUT-pilot
+   python3 -B binding2/make_config_b2.py prod  REPO docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records OUT-prod
+   (REPO = that clean checkout at the records' commit; each run refuses, writing nothing, on a record that fails the
+   BIND-TIME C-NULL). Replace binding2/config-*.json and protected-list.txt with OUT-*'s, check the diff (no
+   deploy_hist left; consume shas = the records' outputs_sha256), commit, and run test_fill_b2 / test_refill_b2.
+
+Premises checked on committed real inputs here (TestSection8Shape, TestRealFetchFormat):
+- section 8's dump directory is make_config_b2.S8_DUMPS (sbatch --root $PW/dump; dumps = root/dumps; the login's PW);
+- the table's ten old_npz_sha256 pins (test_ii's pin) equal the latunf C-NULL references, all ten;
+- the fields make_config_b2.s8_records reads are all written by run_latredump.dump_one;
+- the committed pilot fetch's blocks all cut byte-exact against their printed sha256 (same show()).
+Not checkable before section 8 runs: whether run_latredump's Path(--root).resolve() on NERSC keeps the literal
+/pscratch/sd/j/josephrb prefix. If it does not, make_config_b2 refuses every record at the --out check (fail-closed).

@@ -1,0 +1,117 @@
+DISPOSITIONS — codex-school read 1 of the ll5d_b launch drivers (#1916)
+Read: read-codex-school-1/report.txt (gpt-6.2-sol, high, codex-school; run.txt end=2026-12-09T14:46:14Z), VERDICT NOT READY.
+Fix commit: 526477dcb; follow-ups 3a0f8ab11 (the repeat pass's main()-level witness test, one stale mutant pattern).
+Mutant records (each after a passing baseline, on a clone of the branch, never the live tree):
+  mutants-debug.txt    killed 57 of 57, clone at 3a0f8ab11
+  mutants-scripts.txt  killed 61 of 61, clone at 526477dcb (no file it exercises changed after it)
+Each finding: FIXED / RESIDUAL (goes to the director) / NO CHANGE, with the reproducing test and the mutants it kills.
+
+1 BLOCKER (ll5d_login.sh cleanup only through stop)                                    FIXED
+  - cancel_all(): idempotent; scancel of every recorded id, THEN scancel -u josephrb -n <name> for each of this
+    run's names (catches a job accepted with its id lost or with sbatch exiting nonzero); then reads the queue back
+    and prints "cancelled ..." only when nothing of ours is still queued, else "CANCEL FAILED ... still queued=[..]".
+    Every outcome is appended to $PW/logs/cancel.txt as well as the console.
+  - traps: TERM/INT/HUP -> stop "signal X"; PIPE -> stop (tee or the connection gone); EXIT -> cancel_all unless
+    DONE (set only after the last readback passes). stop ignores PIPE first, so a dead tee cannot stop the cancel.
+  - names: NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'; each name is checked before
+    sbatch (director ruling 2: --name may only match this package's names).
+  Tests (test_ll5d_scripts.Login): test_a_TERM_while_the_first_job_is_held_cancels_it (the reader's reproduction:
+    TERM to the process group while first is held -> the job ends cancelled), test_a_failed_scancel_prints_FAILED_not_
+    cancelled, test_a_job_accepted_with_its_id_lost_is_cancelled_by_name, test_the_cancel_names_reach_no_other_lanes_job
+    (scans every repo .sh for job-name prefixes plus a list of pilot/repilot/latredump/cov2d's; J=enspilot refused).
+  Mutants: L-no-term-trap, L-cancel-ids-only, L-cancel-failure-hidden, L-residual-unchecked, L-no-cancel-log,
+    L-name-guard-off, L-name-re-loose.
+
+2 BLOCKER (a hand-run driver's receipt passes)                                           FIXED
+  - The preflight (login node, inside the launch's own connect window: ruling 3) binds the receipt to its Slurm job:
+    debug_job_gate() requires debug.jobid == the receipt's slurm_job with no array job; the job's copy
+    pw/job/sbatch_ll5d.sh not a symlink and byte-equal to the package's; exactly one sacct -X row with JobID,
+    JobName ensll5ddbg_<set>, Account m3246_g, QOS debug|gpu_debug, 0 < TimelimitRaw <= 30, State COMPLETED,
+    ExitCode 0:0, NodeList == the receipt's node. sacct failing refuses.
+  - The first pass requires the preflight's record (preflight_gate: pass_all, the same table/plan refs, the same
+    receipt path+sha, job.pass); main requires first's; repeat requires main's. No pass can skip the binding.
+  Tests (test_ll5d_launch): test_a_hand_written_passing_receipt_with_no_slurm_job_is_refused (the reader's
+    reproduction), test_the_slurm_job_must_be_the_smoke, test_sacct_failing_refuses, test_the_first_pass_needs_the_
+    preflights_sacct_pass, test_main_runs_the_first_pass_only_after_the_preflight_gate (with a passing control).
+  Mutants: B2-* (19).
+
+3 MAJOR (SBATCH_ARRAY_INX turns the smoke into an array; readback checks only TimeLimit)     FIXED
+  - The login refuses any exported SBATCH_*, SALLOC_*, SRUN_*, SLURM_JOB_ID, SLURM_JOBID before any submit.
+  - jobcheck(): exactly one record; TimeLimit, QOS, JobName, Account; a non-array job has no ArrayJobId/ArrayTaskId.
+  - The driver side: B2-array-ok (the receipt's job must not be an array element).
+  Tests: test_each_job_is_read_back_whole, the gate cases for SBATCH_ARRAY_INX. Mutants: L-sbatch-env-ok,
+    L-records-any, L-array-debug-ok, L-qos-any, L-name-readback-any.
+
+4 MAJOR (gates that read a failed producer)                                              FIXED
+  - queue count and the cov2d sacct parse: awk over a here-string, its own rc checked (no pipe).
+  - the batch environment: python3 must resolve (readlink -f) to the login's interpreter PY, then run and print 3.11;
+    a setup that leaves another python on PATH stops. (The setup script's own rc is always 0: its last line is an
+    export, so the interpreter identity is the check, not that rc.)
+  - certleft: ssh-keygen, sed and both date calls rc-checked, the result numeric, -1 on any failure; the top gate
+    and step() refuse a non-integer (an empty second reading no longer falls through to SSH).
+  Tests: the T_AWKFAIL=queue|sacct gate cases, test_the_environment_is_the_logins_interpreter_by_running_it,
+    test_the_cert_reads_fail_closed. Mutants: L-queue-count-unchecked, L-sacct-parse-unchecked, J-python-any,
+    J-version-any, J-python-rc-ignored, C-keygen-rc-ignored.
+
+5 MAJOR (step-side ENS_DRY_RUN; the debug pass accepts an inherited one)                  FIXED
+  - ll5d_step.py takes a REQUIRED --dry-run 0|1 from the driver and checks its OWN environment after srun:
+    --dry-run 0 with ENS_DRY_RUN present (any value) or --dry-run 1 without ENS_DRY_RUN=1 -> STOP rc 9, before
+    the cv read or execv. A TaskProlog injection is therefore refused in the step.
+  - The debug pass refuses an inherited ENS_DRY_RUN: only the driver sets it.
+  Tests: test_the_step_flag_follows_the_pass, test_the_step_refuses_an_env_that_is_not_its_pass (subprocess, every
+    combination), the mode_guard case. Mutants: M5-step-flag-always-0, M5-debug-step-not-dry, S-env-unchecked,
+    S-dry-env-any, S-flag-optional, P-env-not-refused.
+
+6 MAJOR (array coverage; ExcNodeList warning; None node; diagnostics before the estimate)  FIXED, one part RESIDUAL
+  - jobcheck for an array: ArrayTaskId (a %N suffix stripped) == the requested range and ArrayTaskThrottle == CONC.
+  - witness_gate(): both nodes known and different; main() applies it before the witness runs.
+  - squeue --start now runs before the diagnostics; the diagnostics after DONE=1 are records only.
+  Tests: test_each_job_is_read_back_whole, test_the_witness_needs_two_known_different_nodes,
+    test_the_repeat_pass_refuses_the_main_elements_node_before_running (added here: M6-witness-not-called SURVIVED
+    the first run at 526477dcb with 55 of 57 killed; the record, at 3a0f8ab11, shows it killed). Mutants: L-range-any, L-throttle-any,
+    L-no-start-estimate, M6-witness-none-node, M6-witness-not-called.
+  RESIDUAL R6: a failed per-element ExcNodeList update stays a WARN. The gate on a same-node witness is
+    witness_gate (the repeat refuses to run), so a failed exclusion costs a repeat element, not a wrong C-REPEAT.
+
+7 MAJOR (fetch follows links; unvalidated member names)                                    FIXED
+  - plain(): under PW; not deploy/, not .., ., //; not *.npz; no symlinked component; a regular file with one link.
+    Anything else prints "== SKIPPED". Member names from JSON must match [A-Za-z0-9_.+-]+.
+  Tests: test_only_plain_files_are_read. Mutants: F-symlink-read, F-hardlink-read, F-name-unchecked, F-tails-unplain.
+
+8 MAJOR (no consumer checks the committed table digest)                                    FIXED
+  - run_ll5d_launch.committed_table() and ll5d_refs.load_table() both require the table's sha to be the single
+    ll5d-launch.json line of the committed tables/SHA256SUMS.
+  Tests: test_only_the_committed_table_is_used (both files). Mutants: M8-table-any, M8-table-not-called,
+    R-table-not-committed.
+
+9 MINOR (refs: symlinked dest ancestor; .REFUSED overwrite)                                FIXED
+  - make_dirs() refuses a symlinked or non-directory component; the create uses O_EXCL|O_NOFOLLOW; a mismatch is
+    kept by os.link to <name>.REFUSED (fails if it exists) and the target is unlinked either way.
+  Tests: test_nothing_is_written_through_a_symlink_or_over_a_file. Mutants: R-symlink-dir-ok, R-refused-overwrite.
+
+Q1  different PW names racing past the queue check: RESIDUAL R1 (the director's GO serializes connects; one login
+    per GO). Controller behaviour for a mixed-success array under aftercorr/--kill-on-invalid-dep: RESIDUAL R2
+    (unverified in the packet). If the controller released a repeat element after a failed main element anyway,
+    the repeat requires main's record for this table, plan and task, and C-REPEAT (pilot-20261208/run_pilot.c_repeat)
+    requires both attempts at rc 0 with verdict PASS, so a failed main element can not yield a C-REPEAT PASS.
+Q2  step-side injection: closed by finding 5.
+Q3  a differently named or located PW: FIXED (the PW must be ensemble-debug-ll5d-<set>-<UTC> directly under the
+    scratch root; real == path, so no symlink anywhere; O_NOFOLLOW + S_ISREG on the read). Mutants: Q3-*.
+    RESIDUAL R3: an ancestor swap between resolve() and open() on pscratch needs write access to Joseph's own
+    scratch; the bytes parsed are still the GO's sha.
+Q4  the last duplicate wins: NO CHANGE (it must still be a regular file of the pinned size and sha).
+Q5  fetch disclosure: closed by finding 7.
+Q6  the missing tests: the job-copy hash check (L-job-copy-unchecked, B2-job-copy-any), the same-node witness
+    (M6-*), signal cleanup and failed cancel (finding 1), partial readback (finding 6), step env (finding 5).
+    The launcher diff test now compares the WHOLE file against the committed launcher-vs-repilot.diff (only SL_SHA
+    and SF_SHA normalized): P-launcher-line-changed.
+
+Fixes with no mutant, and why (RESIDUAL R4, recorded, not tested):
+  - the EXIT and PIPE traps: covered by the TERM test's path through stop/cancel_all; a fake for a dying tee is not
+    built.
+  - step()'s numeric guard in connect_ll5d.sh: redundant now that certleft always prints an integer.
+  - the *.npz exclusion in plain(): unreachable through fetch's globs (logs/*.out|*.err, *.json).
+Elsewhere (RESIDUAL R5, not this PR): repilot-lr-20261209/connect_repilot.sh has the same certleft pipeline.
+
+The delta read (director ruling 4) is scoped to B1, B2, M4 and M5. Its packet: this file, the diff, the new tests and
+the mutant records.

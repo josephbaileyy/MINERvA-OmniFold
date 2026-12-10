@@ -1,0 +1,15 @@
+# check_packing.py on the failed smoke's fetch, with the tables AS RUN (smoke-members.json + the pilot's lr-members.json,
+# m5-m7 in wave 2). Input: receipts/pilot-c-smoke-20261209 @ 2c663f184d47ddd668efc498d59ff448d8e07e43:docs/orchestration/state/
+# measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/fetch-smoke-20261209T205425Z/s.out
+# (sha256 e9b5db89296ee8039b4537b88f5d6d59f3f93ae1db6948728ead1a4d49d27b55). Expected: FAIL (the red case the check exists for).
+FAIL enspilotcs_main step 62927881.0 (make-table) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enspilotcs_main step 62927881.1 (m1-float32) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enspilotcs_main step 62927881.2 (m5) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enspilotcs_main step 62927881.3 (m6) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+FAIL enspilotcs_main step 62927881.4 (m7) holds GPUs: cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+ok   enspilotcs_main wave 1: starts spread 0 s (tolerance 5 s): m1-float32 2026-12-09T11:48:29
+FAIL enspilotcs_main wave 2: starts spread 845 s (tolerance 5 s): m5 2026-12-09T12:01:31, m6 2026-12-09T12:09:19, m7 2026-12-09T12:15:36
+FAIL enspilotcs_repeat wave 1: no step for m1-float32
+FAIL enspilotcs_repeat wave 2: no step for m5, m6, m7
+PACKING FAIL
+rc=1

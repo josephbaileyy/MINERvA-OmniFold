@@ -37,7 +37,9 @@ HERE = Path(__file__).resolve().parent
 BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
                     re.M)
 TARGETS = {"job": ("eavail139_b3_job.py", "test_eavail139_b3_job.py"),
-           "equiv": ("eavail139_equiv.py", "test_eavail139_equiv.py")}
+           "equiv": ("eavail139_equiv.py", "test_eavail139_equiv.py"),
+           # the director (2026-12-09): the test Rig itself, so dropping its temp-dir cleanup must be caught
+           "rig": ("test_eavail139_b3_job.py", "test_eavail139_b3_job.py")}
 SUPPORT = ["receipts/cvread-20261206/cvread.json"]    # P rev 2: TestCvReadFixture's fixture (the cv read's real output)
 WRAPPER = r"""
 import json, sys, unittest
@@ -54,6 +56,7 @@ sys.exit(0 if r.wasSuccessful() else 1)
 """
 
 MUTANTS = [
+    ('rig', 'RIG_TEMP_DIR_NOT_REMOVED', 'self._td = tempfile.TemporaryDirectory(prefix="eav139-rig-", ignore_cleanup_errors=True)\n        self.root = Path(self._td.name).resolve()', 'self.root = Path(tempfile.mkdtemp()).resolve()', 'test_one_rig_lifecycle_leaves_the_temp_dir_empty'),
     ('job', 'R4_VERIFIED_NO_RECEIPT_OFF', '    if held and not s.get("receipt"):', '    if False:', 'test_r4_a_verified_reader_without_a_receipt_refuses_before_it_runs'),
     ('job', 'R4_RECEIPT_READ_IDENT_OFF', '                if tuple(ident_r.get(k) for k in keys) != want:', '                if False:', 'test_r4_a_receipt_read_of_another_inode_at_a_verified_path_refuses'),
     ('equiv', 'R3_PT_NOT_COMPARED', '    others = [("pt", td["pt"], d4["pt"]), ("pz"', '    others = [("pz"', 'test_read_p_r3_a_pt_move_alone_is_found_by_the_production_comparison'),

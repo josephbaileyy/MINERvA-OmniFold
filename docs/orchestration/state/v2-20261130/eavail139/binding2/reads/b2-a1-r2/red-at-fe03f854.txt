@@ -1,0 +1,14 @@
+TestReadA1R2 at head 9d5bf9859 run against eavail139_b2_job.py as of fe03f854 (the head read b2-a1-r2 reviewed),
+in a scratch copy (git archive 9d5bf9859 binding2; the driver from git show fe03f854). Python 3.12.2.
+FAIL: test_r2_a_driver_operand_must_be_literal (__main__.TestReadA1R2.test_r2_a_driver_operand_must_be_literal)
+FAIL: test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says (__main__.TestReadA1R2.test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says)
+FAIL: test_r2_a_file_written_while_it_is_hashed_stops (__main__.TestReadA1R2.test_r2_a_file_written_while_it_is_hashed_stops)
+FAIL: test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit (__main__.TestReadA1R2.test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit)
+FAIL: test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record (__main__.TestReadA1R2.test_r2_an_lstat_error_at_the_end_is_a_cov2d_stop_with_its_record)
+FAIL: test_r2_atime_modes_nodiratime_and_strict_by_default (__main__.TestReadA1R2.test_r2_atime_modes_nodiratime_and_strict_by_default)
+FAIL: test_r2_duplicate_step_names_refuse (__main__.TestReadA1R2.test_r2_duplicate_step_names_refuse)
+FAIL: test_r2_every_non_step_config_string_is_scanned_before_any_read (__main__.TestReadA1R2.test_r2_every_non_step_config_string_is_scanned_before_any_read)
+FAIL: test_r2_p5_comes_before_any_config_word_is_resolved (__main__.TestReadA1R2.test_r2_p5_comes_before_any_config_word_is_resolved)
+Ran 11 tests in 0.076s
+FAILED (failures=9)
+The two tests that pass at fe03f854 isolate atime-only and O_NOFOLLOW-only kills (r2's test findings); they reproduce no defect.

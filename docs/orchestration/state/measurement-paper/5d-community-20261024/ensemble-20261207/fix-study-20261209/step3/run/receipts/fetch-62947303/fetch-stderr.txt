@@ -1,0 +1,9 @@
+cov2d window token ACK-COV2D-PFBSFS3FETCH-20261210T072019Z
+login31
+/pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/pfbs-20261209-deploy/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/pfbs-20261209-deploy/MINERvA101/opt/bin/setup.sh: No such file or directory
+{"outcome": {"outcome": "INCOMPLETE", "why": "the round-1 wall projection: 3 x 977s > 2,900 s"}}
+read_rc=0
+edges.g0.json absent (written only on INFEASIBLE)
+tar_rc=0
+62947303|pfbs_run|COMPLETED|0:0|2026-12-09T22:47:38|2026-12-09T23:14:06|00:26:28|00:50:00|regular_1

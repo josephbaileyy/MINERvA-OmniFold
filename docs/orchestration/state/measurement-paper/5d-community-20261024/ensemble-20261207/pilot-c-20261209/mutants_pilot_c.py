@@ -7,7 +7,9 @@ base. Nothing is committed. A mutant of a bound file always fails the HEAD-pin t
 (test_every_inner_pin_is_the_blob_at_head), so that test does not count: a mutant is KILLED only if another test fails.
 The baseline runs first and must pass. The log names every failing test.
 
-    python3 -B mutants_pilot_c.py <mirror worktree, clean, detached> <output file>
+    python3 -B mutants_pilot_c.py <mirror worktree, clean, detached> <output file> [--only PREFIX,PREFIX,...]
+
+--only runs the mutants whose name starts with one of the prefixes (the --gres=none fix, 2026-12-09: MU-MZ).
 """
 import os
 import re
@@ -17,6 +19,7 @@ from pathlib import Path
 
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209"
 CIR, GEN = f"{PKG}/check_input_roots.py", f"{PKG}/make_pilot_c.py"
+CPK, GPU = f"{PKG}/check_packing.py", f"{PKG}/gpu_free.py"
 
 MUTANTS = [
     ("MA a missing or reordered --input-root accepted (subset test)", CIR,
@@ -67,6 +70,33 @@ MUTANTS = [
      """[[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; }""", """true; }"""),
     ("MT AC only, as the pilot's gate", GEN,
      """  "Now drawing from 'Battery Power'"*)\n""", """  "Now drawing from 'Battery Power' NEVER"*)\n"""),
+    # the --gres=none fix (the director, 2026-12-09, after smoke 62927881)
+    ("MU1 SRUN without --gres=none (the steps take the job's GPUs again)", GEN,
+     """         f'SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", "{GRES_NONE}"]\\n', 1),""",
+     """         f'SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"]\\n', 1),"""),
+    ("MU2 launch() does not refuse a launcher without --gres=none", GEN,
+     """         f'    if "{GRES_NONE}" not in srun:\\n'""", """         f'    if False:\\n'"""),
+    ("MU3 the job script still runs the pilot's run_pilot.py", GEN,
+     """        (f"\\nRUN={PREL}/run_pilot.py\\n", f"\\nRUN={REL}/run_pilot_c.py\\n", 1),""",
+     """        (f"\\nRUN={PREL}/run_pilot.py\\n", f"\\nRUN={PREL}/run_pilot.py\\n", 1),"""),
+    ("MU4 the login copies the pilot's sbatch_pilot.sh", GEN,
+     """        ('cp "$W/$HERE/sbatch_pilot.sh" "$JOB"', 'cp "$W/$HC/sbatch_c.sh" "$JOB"', 1),""",
+     """        ('cp "$W/$HERE/sbatch_pilot.sh" "$JOB"', 'cp "$W/$HERE/sbatch_pilot.sh" "$JOB"', 1),"""),
+    ("MV the smoke keeps m7 in wave 2", GEN,
+     """            a["wave"] = 1\n""", """            a["wave"] = 2\n"""),
+    ("MW packing: any start spread passes", CPK,
+     """            good = spread <= TOL_S\n""", """            good = True\n"""),
+    ("MX packing: a step holding GPUs passes", CPK,
+     """            if "gres/gpu" in r["AllocTRES"]:\n""", """            if False:\n"""),
+    ("MY gpu_free: a module-level GPU import is not fatal", GPU,
+     """            self.note(node, f"import {name.split('.')[0]}", fatal=not in_function)\n""",
+     """            self.note(node, f"import {name.split('.')[0]}", fatal=False)\n"""),
+    ("MZ1 gpu_free: a device= keyword is not judged", GPU,
+     """            if kw.arg in DEVICE_KW and not (const and kw.value.value == "cpu"):\n""",
+     """            if False:\n"""),
+    ("MZ2 gpu_free: every finding counts as allowed", GPU,
+     """            why = None if fatal else ALLOW.get((path, scope, what))\n""",
+     """            why = "allowed"\n"""),
 ]
 
 
@@ -93,10 +123,17 @@ def regenerate(mirror):
 
 def main():
     mirror, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
+    only = sys.argv[4].split(",") if len(sys.argv) == 5 and sys.argv[3] == "--only" else None
+    if len(sys.argv) not in (3, 5) or (len(sys.argv) == 5 and only is None):
+        raise SystemExit("usage: mutants_pilot_c.py <mirror> <out> [--only PREFIX,...]")
+    chosen = [m for m in MUTANTS if only is None or any(m[0].startswith(p) for p in only)]
+    if not chosen:
+        raise SystemExit("REFUSED: --only selects no mutant")
     base = git(mirror, "rev-parse", "HEAD").stdout.strip()
     if git(mirror, "status", "--porcelain").stdout.strip():
         raise SystemExit("REFUSED: the mirror is not clean")
-    lines = [f"mirror {mirror} base {base}"]
+    lines = [f"mirror {mirror} base {base}; mutants: {len(chosen)} of {len(MUTANTS)}"
+             + (f" (--only {','.join(only)})" if only else "")]
     rc, summary, failed = run_tests(mirror)
     lines.append(f"BASELINE rc={rc} {summary}")
     if rc != 0:
@@ -104,7 +141,7 @@ def main():
         raise SystemExit("REFUSED: the baseline fails")
     killed = 0
     try:
-        for name, rel, old, new in MUTANTS:
+        for name, rel, old, new in chosen:
             f = mirror / rel
             src = f.read_text()
             if src.count(old) != 1:
@@ -126,10 +163,10 @@ def main():
         git(mirror, "reset", "-q", "--hard", base)
     restored = git(mirror, "rev-parse", "HEAD").stdout.strip()
     clean = not git(mirror, "status", "--porcelain").stdout.strip()
-    lines.append(f"SUMMARY {killed}/{len(MUTANTS)} killed; mirror restored to {restored} clean={clean}")
+    lines.append(f"SUMMARY {killed}/{len(chosen)} killed; mirror restored to {restored} clean={clean}")
     out.write_text("\n".join(lines) + "\n")
     print(lines[-1])
-    return 0 if killed == len(MUTANTS) and restored == base and clean else 1
+    return 0 if killed == len(chosen) and restored == base and clean else 1
 
 
 if __name__ == "__main__":

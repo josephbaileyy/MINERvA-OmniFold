@@ -1,0 +1,17 @@
+You are a second reader of a FIX DELTA to HPC (Slurm, NERSC Perlmutter) launch drivers. Read only the files in the current directory. Write nothing and run nothing that writes. Report defects; do not praise.
+
+An earlier read (read1-report.txt) found the drivers NOT READY. The author fixed it; DISPOSITIONS.txt maps each finding to its fix, tests and mutants. fix.diff is the whole change to the drivers and tests since that read. The current files are included whole for context: ll5d_login.sh (login node: gates, clone, sbatch), sbatch_ll5d.sh (the ONE job script for every pass), run_ll5d_launch.py (the job driver), ll5d_step.py (one srun step), connect_ll5d.sh (the laptop launcher), and the tests test_ll5d_launch.py and test_ll5d_scripts.py. mutants_debug.py and mutants_scripts.py define the mutants; mutants-debug.txt and mutants-scripts.txt are their results (each mutant must make the test meant for it fail after a passing baseline).
+
+THIS READ IS SCOPED to four findings of read1-report.txt. Judge only these; report anything else only if it is a BLOCKER.
+B1. Cleanup on every exit of ll5d_login.sh after a job id may exist: TERM/INT/HUP from the ssh timeout, SIGPIPE from a dead tee, a failed scancel, a job accepted with its id lost or sbatch exiting nonzero. Rule: every job of this run ends cancelled or the output says CANCEL FAILED with what is still queued; never "cancelled" when it is not. `scancel --name` may only match this package's names (ensll5d*), never another lane's.
+B2. A receipt that passes without ever running under Slurm. Rule: the submit's receipt is bound to its Slurm job: the debug QOS, a time limit of at most 30 min, COMPLETED with exit 0:0, the job's own copy of the job script equal to the package's, the same node, this set's job name, one sacct row; checked at the preflight on the login node, and no later pass (first, main, repeat) runs without that record.
+M4. Gates that read a failed producer: the queue count, the sacct parse, the batch environment's python, the ssh certificate reading. Rule: every command whose output a gate reads must itself succeed, or the gate stops.
+M5. ENS_DRY_RUN reaching a production step (a step-side TaskProlog, an inherited value on the debug pass). Rule: production never runs the dry run; only the driver's debug pass sets it.
+
+Questions.
+Q1. For each of B1, B2, M4, M5: is it CLOSED, PARTLY CLOSED or OPEN? Give a concrete remaining failure scenario with file:line for anything not CLOSED.
+Q2. Does the fix introduce a new defect on the run path (a gate that now refuses a valid launch, e.g. the sacct field values Perlmutter prints, an array ArrayTaskId with a %N suffix, the trap order, `set -e` interactions, the name regex against the names actually submitted)?
+Q3. For each of the four, does a named test fail if the fix is deleted? Name any part of the fix that no test or killed mutant would catch.
+Q4. Are the residuals in DISPOSITIONS.txt (R1-R5) honestly stated, and is any of them, within the four findings' scope, actually a BLOCKER?
+
+Format: a VERDICT line (READY / NOT READY for these four), then numbered findings ranked by severity (BLOCKER / MAJOR / MINOR), each with file:line and a concrete failure scenario, then short answers to Q1-Q4. Be concise.

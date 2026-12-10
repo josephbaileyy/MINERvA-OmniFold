@@ -1,0 +1,20 @@
+lock block written 2026-12-10T02:15:37Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-FS2DEBUG-20261210T021537Z-22266
+  lane=lr-fs2-debug-submit
+  issued_utc=2026-12-10T02:15:37Z
+  launch_by_utc=2026-12-10T03:15:37Z
+  reserve=cpu=0.34 gpu=0 pscratch=1 cfs=0
+  fence=6bd84b808f41cb66dbc72e8ff4ea07a35fe858060709c793fa92e27532ac6b7a
+busy marker: absent
+registry pairs: none
+local start 2026-12-10T02:15:38Z
+guard host=login21 utc=2026-12-10T02:15:43Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-11-25T18:15:43 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 89
+sacct exempt rows: 0
+sacct rows from the -j query only: 0
+resource cpu=52.5 gpu=18016.8 pscratch_gib=2601.0 cfs_gib=9030.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-10T02:15:44Z
+sum cpu=0.34 gpu=0.00 pscratch=1.00 cfs=0.00 (held 0, registry 0) vs balance cpu=52.5 gpu=18016.8 pscratch=2601.0 cfs=9030.0
+WINDOW HELD: token ACK-COV2D-FS2DEBUG-20261210T021537Z lane lr-fs2-debug-submit launch_by 2026-12-10T03:15:37Z reserve 'cpu=0.34 gpu=0 pscratch=1 cfs=0' fence 6bd84b808f41cb66dbc72e8ff4ea07a35fe858060709c793fa92e27532ac6b7a; release at END: cov2d-window-release.sh ACK-COV2D-FS2DEBUG-20261210T021537Z

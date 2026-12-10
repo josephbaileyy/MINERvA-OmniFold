@@ -1,0 +1,17 @@
+start=2026-12-10T08:15:43Z
+rc=0
+end=2026-12-10T08:18:33Z
+account=codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, effort high
+head=73b94ab7cf763a6009c937c7c7f2ef246c45e995 (the packet: working-tree delta vs 73b94ab7 before commit 0607b3c9)
+packet files (sha256):
+e62d29c28268c9310e86089662c670ae5a8d8576669ae94c35c0d4dfafb09ce8  delta.diff
+cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  ensemble_data.py
+5f4acb33dcf3c1b09f614db82a59374bad49a2e200e0df5b5024c67c9da72767  fetch3-excerpt.txt
+ab7f541b1747949fd1c861456e882f571d79474b3eb73d811046f416a52ed65b  red_mirror.py
+a33f3d0633f2889a55d832cd059ae700bccf31bace5f5a8e50958d704a46162c  red-at-40cd9479-excerpt.txt
+03bf2a2947d7eade7d7926ef183f5e959f11b1f563b468c51492679219fd97c0  run_latredump.py
+dcedb4f6741c71c1b4a7bacba477a8d5318bc897e8dd2cf1bd20e57f9e206830  sbatch_latredump.sh
+a4fa284e5890d032fc39cc2cc809941d863c511bcc9797d02e73f0375d7b154f  sweep_real_roots.py
+a5c217d3ca8773523a375f3f211f08f8e46a8c4f327a5d681273ec76f6e34ad0  sweep-real-roots-run1.txt
+b9fafa092499d1ac14185904a3bcaf398ee1abfe88cb7b3169e90afa62e4673d  test_latredump.py
+stderr transcript not committed (reader tool output) sha256=ec37e646be18d31833a1a8c2a0cbed9b8d4cd726154b66a0ea6f3f73c41152e4

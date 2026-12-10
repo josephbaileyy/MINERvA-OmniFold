@@ -209,7 +209,7 @@ class Readout(unittest.TestCase):
         self.assertEqual(self.g(res, "m5", "main", "C-RERUN"), "NOT-RUN")
         self.assertEqual(self.g(res, "m6", "main", "C-UNION (b)"), "NOT-RUN")
         self.assertEqual(res["precision"]["store"], ["float32"])
-        self.assertEqual(res["measures"]["queue_wait_upper_bound_s"]["main (Start - login end=)"], 7858.0)
+        self.assertEqual(res["measures"]["queue_wait_fallback_s"]["main (Start - login end=)"], 7858.0)
 
     def test_rerun_passes_but_union_b_keeps_57_incomplete(self):
         rc, res = self.run_ro(rerun=True)
