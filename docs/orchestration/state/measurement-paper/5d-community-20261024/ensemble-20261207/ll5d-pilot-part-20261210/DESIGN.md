@@ -41,7 +41,12 @@ output re-hashes to the committed `tables/SHA256SUMS`: `ll5d-launch.json` `d1bbe
   `hpss:/home/j/josephrb/mnv-at-risk-20261111/central.tar#pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz`
   (`RELEASE-MANIFEST.tsv:52`; `ENSEMBLE-DECLARATION.md:325`);
 - it is NOT `lane4/out/o5/data_b-_j-.npz` (`5beac1b5…`, `:154`), which is the 139.57 MeV U-A central;
-- its producer argv is the s2 numerics central task's. Its committed row is still to be located (step 1).
+- its producer argv comes from `docs/orchestration/state/s5p/s2-num-tasks.tsv:2`, task `n1_data_ctrl`, pairs
+  `-:-,1:-,2:-`. The pair `-:-` is `data_b-_j-`. It is derived exactly as the pilot's m1 argv was derived from line 6:
+  - start from `pilot-20261208/tables/attempts/m1-float32/argv.json` (the staged inputs, `--tag data --threads 32
+    --out $OUT/product`);
+  - make ONE substitution, `--pairs=1:101` → `--pairs=-:-`;
+  - the generator asserts the substitution count, and a test re-derives the argv from the TSV line.
 
 ## Inputs read in place (the director, ruling 1)
 
