@@ -1,0 +1,1389 @@
+{
+ "a0_dir": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0",
+ "created": [
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j-.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j1.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j10.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j11.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j12.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j13.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j14.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j15.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j16.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j17.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j18.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j19.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j2.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j20.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j3.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j4.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j5.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j6.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j7.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j8.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j9.npz",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-stage/assess_receipt.json"
+ ],
+ "deploy": "/pscratch/sd/j/josephrb/pfbs-20261209-deploy",
+ "deploy_pin": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+ "fence": {
+  "clear": true,
+  "command": "/usr/bin/sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State",
+  "hits": [],
+  "rows": [
+   "62022231|evw2d|COMPLETED",
+   "62041128_7|precharge_c|COMPLETED",
+   "62041129_7|precharge_c|COMPLETED",
+   "62041281_0|precharge_c|COMPLETED",
+   "62041281_1|precharge_c|COMPLETED",
+   "62041281_2|precharge_c|COMPLETED",
+   "62041281_3|precharge_c|COMPLETED",
+   "62041281_4|precharge_c|COMPLETED",
+   "62041281_5|precharge_c|COMPLETED",
+   "62041281_6|precharge_c|COMPLETED",
+   "62041281_8|precharge_c|COMPLETED",
+   "62041281_9|precharge_c|COMPLETED",
+   "62041281_10|precharge_c|COMPLETED",
+   "62041281_11|precharge_c|COMPLETED",
+   "62041282_0|precharge_c|COMPLETED",
+   "62041282_1|precharge_c|COMPLETED",
+   "62041282_2|precharge_c|COMPLETED",
+   "62041282_3|precharge_c|COMPLETED",
+   "62041282_4|precharge_c|COMPLETED",
+   "62041282_5|precharge_c|COMPLETED",
+   "62041282_6|precharge_c|COMPLETED",
+   "62041282_8|precharge_c|COMPLETED",
+   "62041282_9|precharge_c|COMPLETED",
+   "62041282_10|precharge_c|COMPLETED",
+   "62041282_11|precharge_c|COMPLETED",
+   "62042572|geanttw_p0_pin_1L|COMPLETED",
+   "62042575|geanttw_p0_pat_1L|COMPLETED",
+   "62051670|rpd_flux4|COMPLETED",
+   "62053260_7|oofvc_dump|FAILED",
+   "62063182_7|oofvc_dump|COMPLETED",
+   "62063413_0|oofvc_dump|COMPLETED",
+   "62063413_1|oofvc_dump|COMPLETED",
+   "62063413_2|oofvc_dump|COMPLETED",
+   "62063413_3|oofvc_dump|COMPLETED",
+   "62063413_4|oofvc_dump|COMPLETED",
+   "62063413_5|oofvc_dump|COMPLETED",
+   "62063413_6|oofvc_dump|COMPLETED",
+   "62063413_8|oofvc_dump|COMPLETED",
+   "62063413_9|oofvc_dump|COMPLETED",
+   "62063413_10|oofvc_dump|COMPLETED",
+   "62063413_11|oofvc_dump|COMPLETED",
+   "62065064|oofvc_units|FAILED",
+   "62067464_7|oofvc_dump|COMPLETED",
+   "62067601_0|oofvc_dump|COMPLETED",
+   "62067601_1|oofvc_dump|COMPLETED",
+   "62067601_2|oofvc_dump|COMPLETED",
+   "62067601_3|oofvc_dump|COMPLETED",
+   "62067601_4|oofvc_dump|COMPLETED",
+   "62067601_5|oofvc_dump|COMPLETED",
+   "62067601_6|oofvc_dump|COMPLETED",
+   "62067601_8|oofvc_dump|COMPLETED",
+   "62067601_9|oofvc_dump|COMPLETED",
+   "62067601_10|oofvc_dump|COMPLETED",
+   "62067601_11|oofvc_dump|COMPLETED",
+   "62068236|oofvc_units|COMPLETED",
+   "62150363|ptmc_pilot|FAILED",
+   "62251875|ptmc_pilot|COMPLETED",
+   "62306686|ibucovf_manifest|COMPLETED",
+   "62317100|ptmc_reps|COMPLETED",
+   "62342870|ibucovf_remove|COMPLETED",
+   "62353489|fdbias_n2|FAILED",
+   "62360949|cov2dprobe|COMPLETED",
+   "62361253|fdbias_n2b|FAILED",
+   "62363884|cov2dprobe|COMPLETED",
+   "62376745|cov2dprobe|COMPLETED",
+   "62377628|fdbias_n2c|FAILED",
+   "62426583|ibucovf_pilot|FAILED",
+   "62433042|eav139_b1|FAILED",
+   "62468058|ibucovf_pilot|COMPLETED",
+   "62487548|eav139_b1|COMPLETED",
+   "62555107|ibucovf_gpurepro|COMPLETED",
+   "62725464|ibucovf_gpu_smoke|COMPLETED",
+   "62727334|eav139_b3p|FAILED",
+   "62732369|eav139_u1a|COMPLETED",
+   "62744020|ibucovf_gpu_bulk_1|COMPLETED",
+   "62744027|ibucovf_gpu_bulk_2|COMPLETED",
+   "62744035|ibucovf_gpu_bulk_3|COMPLETED",
+   "62744044|ibucovf_gpu_bulk_4|COMPLETED",
+   "62751622|fdb_a0n|COMPLETED",
+   "62792852|fdb_a0cov|COMPLETED",
+   "62880831|eav139_u1c|COMPLETED",
+   "62897721|eav139_asc|COMPLETED",
+   "62899491|enspilot_main|FAILED",
+   "62899492|enspilot_repeat|FAILED",
+   "62927881|enspilotcs_main|TIMEOUT",
+   "62927882|enspilotcs_repeat|FAILED",
+   "62939309|enspilotcs_main|FAILED",
+   "62939311|enspilotcs_repeat|FAILED",
+   "62939335|fs2_div|CANCELLED by 112498",
+   "62941560|fs2_div|COMPLETED",
+   "62943841|enslat_dump|COMPLETED",
+   "62943843|enslat_main|PENDING",
+   "62944610|enspilotcs_main|COMPLETED",
+   "62944612|enspilotcs_repeat|COMPLETED"
+  ]
+ },
+ "fence_after": {
+  "clear": true,
+  "command": "/usr/bin/sacct -X -n -P -u josephrb -S now-14days -o JobID,JobName,State",
+  "hits": [],
+  "rows": [
+   "62022231|evw2d|COMPLETED",
+   "62041128_7|precharge_c|COMPLETED",
+   "62041129_7|precharge_c|COMPLETED",
+   "62041281_0|precharge_c|COMPLETED",
+   "62041281_1|precharge_c|COMPLETED",
+   "62041281_2|precharge_c|COMPLETED",
+   "62041281_3|precharge_c|COMPLETED",
+   "62041281_4|precharge_c|COMPLETED",
+   "62041281_5|precharge_c|COMPLETED",
+   "62041281_6|precharge_c|COMPLETED",
+   "62041281_8|precharge_c|COMPLETED",
+   "62041281_9|precharge_c|COMPLETED",
+   "62041281_10|precharge_c|COMPLETED",
+   "62041281_11|precharge_c|COMPLETED",
+   "62041282_0|precharge_c|COMPLETED",
+   "62041282_1|precharge_c|COMPLETED",
+   "62041282_2|precharge_c|COMPLETED",
+   "62041282_3|precharge_c|COMPLETED",
+   "62041282_4|precharge_c|COMPLETED",
+   "62041282_5|precharge_c|COMPLETED",
+   "62041282_6|precharge_c|COMPLETED",
+   "62041282_8|precharge_c|COMPLETED",
+   "62041282_9|precharge_c|COMPLETED",
+   "62041282_10|precharge_c|COMPLETED",
+   "62041282_11|precharge_c|COMPLETED",
+   "62042572|geanttw_p0_pin_1L|COMPLETED",
+   "62042575|geanttw_p0_pat_1L|COMPLETED",
+   "62051670|rpd_flux4|COMPLETED",
+   "62053260_7|oofvc_dump|FAILED",
+   "62063182_7|oofvc_dump|COMPLETED",
+   "62063413_0|oofvc_dump|COMPLETED",
+   "62063413_1|oofvc_dump|COMPLETED",
+   "62063413_2|oofvc_dump|COMPLETED",
+   "62063413_3|oofvc_dump|COMPLETED",
+   "62063413_4|oofvc_dump|COMPLETED",
+   "62063413_5|oofvc_dump|COMPLETED",
+   "62063413_6|oofvc_dump|COMPLETED",
+   "62063413_8|oofvc_dump|COMPLETED",
+   "62063413_9|oofvc_dump|COMPLETED",
+   "62063413_10|oofvc_dump|COMPLETED",
+   "62063413_11|oofvc_dump|COMPLETED",
+   "62065064|oofvc_units|FAILED",
+   "62067464_7|oofvc_dump|COMPLETED",
+   "62067601_0|oofvc_dump|COMPLETED",
+   "62067601_1|oofvc_dump|COMPLETED",
+   "62067601_2|oofvc_dump|COMPLETED",
+   "62067601_3|oofvc_dump|COMPLETED",
+   "62067601_4|oofvc_dump|COMPLETED",
+   "62067601_5|oofvc_dump|COMPLETED",
+   "62067601_6|oofvc_dump|COMPLETED",
+   "62067601_8|oofvc_dump|COMPLETED",
+   "62067601_9|oofvc_dump|COMPLETED",
+   "62067601_10|oofvc_dump|COMPLETED",
+   "62067601_11|oofvc_dump|COMPLETED",
+   "62068236|oofvc_units|COMPLETED",
+   "62150363|ptmc_pilot|FAILED",
+   "62251875|ptmc_pilot|COMPLETED",
+   "62306686|ibucovf_manifest|COMPLETED",
+   "62317100|ptmc_reps|COMPLETED",
+   "62342870|ibucovf_remove|COMPLETED",
+   "62353489|fdbias_n2|FAILED",
+   "62360949|cov2dprobe|COMPLETED",
+   "62361253|fdbias_n2b|FAILED",
+   "62363884|cov2dprobe|COMPLETED",
+   "62376745|cov2dprobe|COMPLETED",
+   "62377628|fdbias_n2c|FAILED",
+   "62426583|ibucovf_pilot|FAILED",
+   "62433042|eav139_b1|FAILED",
+   "62468058|ibucovf_pilot|COMPLETED",
+   "62487548|eav139_b1|COMPLETED",
+   "62555107|ibucovf_gpurepro|COMPLETED",
+   "62725464|ibucovf_gpu_smoke|COMPLETED",
+   "62727334|eav139_b3p|FAILED",
+   "62732369|eav139_u1a|COMPLETED",
+   "62744020|ibucovf_gpu_bulk_1|COMPLETED",
+   "62744027|ibucovf_gpu_bulk_2|COMPLETED",
+   "62744035|ibucovf_gpu_bulk_3|COMPLETED",
+   "62744044|ibucovf_gpu_bulk_4|COMPLETED",
+   "62751622|fdb_a0n|COMPLETED",
+   "62792852|fdb_a0cov|COMPLETED",
+   "62880831|eav139_u1c|COMPLETED",
+   "62897721|eav139_asc|COMPLETED",
+   "62899491|enspilot_main|FAILED",
+   "62899492|enspilot_repeat|FAILED",
+   "62927881|enspilotcs_main|TIMEOUT",
+   "62927882|enspilotcs_repeat|FAILED",
+   "62939309|enspilotcs_main|FAILED",
+   "62939311|enspilotcs_repeat|FAILED",
+   "62939335|fs2_div|CANCELLED by 112498",
+   "62941560|fs2_div|COMPLETED",
+   "62943841|enslat_dump|COMPLETED",
+   "62943843|enslat_main|PENDING",
+   "62944610|enspilotcs_main|COMPLETED",
+   "62944612|enspilotcs_repeat|COMPLETED"
+  ]
+ },
+ "files": [
+  {
+   "bytes": 184432,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j-.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j-.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352006
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "fd9f4b353915916a4af97e9594ce0c6507ebc9698c31519a5488a0eb635af7b8",
+   "moved": [],
+   "name": "rs1_A0_b-_j-.npz",
+   "pin": "fd9f4b353915916a4af97e9594ce0c6507ebc9698c31519a5488a0eb635af7b8",
+   "problems": [],
+   "sha256": "fd9f4b353915916a4af97e9594ce0c6507ebc9698c31519a5488a0eb635af7b8",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876756,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184432
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876756,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184432
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876756
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876756
+    ],
+    [
+     3592384858,
+     882727264347876756
+    ]
+   ]
+  },
+  {
+   "bytes": 184464,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j1.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j1.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352007
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "80c2a7104f5dabd9756716b75fb94f56aa63bbd2bd86efa725d3ba83e94f76da",
+   "moved": [],
+   "name": "rs1_A0_b-_j1.npz",
+   "pin": "80c2a7104f5dabd9756716b75fb94f56aa63bbd2bd86efa725d3ba83e94f76da",
+   "problems": [],
+   "sha256": "80c2a7104f5dabd9756716b75fb94f56aa63bbd2bd86efa725d3ba83e94f76da",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j1.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876760,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184464
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876760,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184464
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876760
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876760
+    ],
+    [
+     3592384858,
+     882727264347876760
+    ]
+   ]
+  },
+  {
+   "bytes": 184436,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j10.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j10.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352008
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "3b572eda52444e66211ca60341fd9565f049d2247a7829875455382e1e395a75",
+   "moved": [],
+   "name": "rs1_A0_b-_j10.npz",
+   "pin": "3b572eda52444e66211ca60341fd9565f049d2247a7829875455382e1e395a75",
+   "problems": [],
+   "sha256": "3b572eda52444e66211ca60341fd9565f049d2247a7829875455382e1e395a75",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j10.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876778,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184436
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876778,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184436
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876778
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876778
+    ],
+    [
+     3592384858,
+     882727264347876778
+    ]
+   ]
+  },
+  {
+   "bytes": 184390,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j11.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j11.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352009
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "ef85aa4c0703ad57074b3f44897aa1407bcc8fa8ef6b510ba51d45b74a88e491",
+   "moved": [],
+   "name": "rs1_A0_b-_j11.npz",
+   "pin": "ef85aa4c0703ad57074b3f44897aa1407bcc8fa8ef6b510ba51d45b74a88e491",
+   "problems": [],
+   "sha256": "ef85aa4c0703ad57074b3f44897aa1407bcc8fa8ef6b510ba51d45b74a88e491",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j11.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876780,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184390
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876780,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184390
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876780
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876780
+    ],
+    [
+     3592384858,
+     882727264347876780
+    ]
+   ]
+  },
+  {
+   "bytes": 184448,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j12.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j12.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352010
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "208ceb24109ce8e0a19dc32ebced0d3d3c7cf26974c70fa277c69265ca5f20bd",
+   "moved": [],
+   "name": "rs1_A0_b-_j12.npz",
+   "pin": "208ceb24109ce8e0a19dc32ebced0d3d3c7cf26974c70fa277c69265ca5f20bd",
+   "problems": [],
+   "sha256": "208ceb24109ce8e0a19dc32ebced0d3d3c7cf26974c70fa277c69265ca5f20bd",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j12.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876782,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184448
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876782,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184448
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876782
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876782
+    ],
+    [
+     3592384858,
+     882727264347876782
+    ]
+   ]
+  },
+  {
+   "bytes": 184435,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j13.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j13.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352011
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "12db3d05e6d649828648846368a7383bac7e3acf916b9b70602882f431a30306",
+   "moved": [],
+   "name": "rs1_A0_b-_j13.npz",
+   "pin": "12db3d05e6d649828648846368a7383bac7e3acf916b9b70602882f431a30306",
+   "problems": [],
+   "sha256": "12db3d05e6d649828648846368a7383bac7e3acf916b9b70602882f431a30306",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j13.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876784,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184435
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876784,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184435
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876784
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876784
+    ],
+    [
+     3592384858,
+     882727264347876784
+    ]
+   ]
+  },
+  {
+   "bytes": 184461,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j14.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j14.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352012
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "fbf6219c48ce6fdb9c960c42daa78854b6c5a808ecebd61e8cd028aa179b61d2",
+   "moved": [],
+   "name": "rs1_A0_b-_j14.npz",
+   "pin": "fbf6219c48ce6fdb9c960c42daa78854b6c5a808ecebd61e8cd028aa179b61d2",
+   "problems": [],
+   "sha256": "fbf6219c48ce6fdb9c960c42daa78854b6c5a808ecebd61e8cd028aa179b61d2",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j14.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876786,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184461
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876786,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184461
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876786
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876786
+    ],
+    [
+     3592384858,
+     882727264347876786
+    ]
+   ]
+  },
+  {
+   "bytes": 184426,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j15.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j15.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352013
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "2f6c8a084dc21a7eb18c1308767a131def01505e0b408811ffbf53df85e43630",
+   "moved": [],
+   "name": "rs1_A0_b-_j15.npz",
+   "pin": "2f6c8a084dc21a7eb18c1308767a131def01505e0b408811ffbf53df85e43630",
+   "problems": [],
+   "sha256": "2f6c8a084dc21a7eb18c1308767a131def01505e0b408811ffbf53df85e43630",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j15.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876788,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184426
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876788,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184426
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876788
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876788
+    ],
+    [
+     3592384858,
+     882727264347876788
+    ]
+   ]
+  },
+  {
+   "bytes": 184453,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j16.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j16.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352014
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "50cff270565ab91f0d55f31699c111b57ce7a4af08d0b6e61836d47d5312e21a",
+   "moved": [],
+   "name": "rs1_A0_b-_j16.npz",
+   "pin": "50cff270565ab91f0d55f31699c111b57ce7a4af08d0b6e61836d47d5312e21a",
+   "problems": [],
+   "sha256": "50cff270565ab91f0d55f31699c111b57ce7a4af08d0b6e61836d47d5312e21a",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j16.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876790,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184453
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876790,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184453
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876790
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876790
+    ],
+    [
+     3592384858,
+     882727264347876790
+    ]
+   ]
+  },
+  {
+   "bytes": 184443,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j17.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j17.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352015
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "a91ec82c491e41522f921b737ca0b9e65017008773221901b6bfc5c9bea8d5df",
+   "moved": [],
+   "name": "rs1_A0_b-_j17.npz",
+   "pin": "a91ec82c491e41522f921b737ca0b9e65017008773221901b6bfc5c9bea8d5df",
+   "problems": [],
+   "sha256": "a91ec82c491e41522f921b737ca0b9e65017008773221901b6bfc5c9bea8d5df",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j17.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876792,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184443
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876792,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184443
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876792
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876792
+    ],
+    [
+     3592384858,
+     882727264347876792
+    ]
+   ]
+  },
+  {
+   "bytes": 184481,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j18.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j18.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352016
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "a3e6cd7538a9aaf1ef4bda78734e894e3b1bdfae4d6ca7e20297dec46a08db89",
+   "moved": [],
+   "name": "rs1_A0_b-_j18.npz",
+   "pin": "a3e6cd7538a9aaf1ef4bda78734e894e3b1bdfae4d6ca7e20297dec46a08db89",
+   "problems": [],
+   "sha256": "a3e6cd7538a9aaf1ef4bda78734e894e3b1bdfae4d6ca7e20297dec46a08db89",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j18.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876794,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184481
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876794,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184481
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876794
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876794
+    ],
+    [
+     3592384858,
+     882727264347876794
+    ]
+   ]
+  },
+  {
+   "bytes": 184401,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j19.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j19.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352017
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "19a31f7b5188d87fd27290194ce09d7110ef5118ae6c5c974399f49bc2cbb3cf",
+   "moved": [],
+   "name": "rs1_A0_b-_j19.npz",
+   "pin": "19a31f7b5188d87fd27290194ce09d7110ef5118ae6c5c974399f49bc2cbb3cf",
+   "problems": [],
+   "sha256": "19a31f7b5188d87fd27290194ce09d7110ef5118ae6c5c974399f49bc2cbb3cf",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j19.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876796,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184401
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876796,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184401
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876796
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876796
+    ],
+    [
+     3592384858,
+     882727264347876796
+    ]
+   ]
+  },
+  {
+   "bytes": 184426,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j2.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j2.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352018
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "b40cc42b963f006297d2c9d1e6edb927e71faabfd14335c03334d181f0c85bb7",
+   "moved": [],
+   "name": "rs1_A0_b-_j2.npz",
+   "pin": "b40cc42b963f006297d2c9d1e6edb927e71faabfd14335c03334d181f0c85bb7",
+   "problems": [],
+   "sha256": "b40cc42b963f006297d2c9d1e6edb927e71faabfd14335c03334d181f0c85bb7",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j2.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876762,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184426
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876762,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184426
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876762
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876762
+    ],
+    [
+     3592384858,
+     882727264347876762
+    ]
+   ]
+  },
+  {
+   "bytes": 184472,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j20.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j20.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352019
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "965e901d7086cba9e332ca6cde9d0d0c3598920ad7d6b4763c0e3aafedb24aec",
+   "moved": [],
+   "name": "rs1_A0_b-_j20.npz",
+   "pin": "965e901d7086cba9e332ca6cde9d0d0c3598920ad7d6b4763c0e3aafedb24aec",
+   "problems": [],
+   "sha256": "965e901d7086cba9e332ca6cde9d0d0c3598920ad7d6b4763c0e3aafedb24aec",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j20.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876798,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184472
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876798,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184472
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876798
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876798
+    ],
+    [
+     3592384858,
+     882727264347876798
+    ]
+   ]
+  },
+  {
+   "bytes": 184434,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j3.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j3.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352020
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "096e8449f38bf3e6ea0a399923d0696cb982f8a13671dae78ede751985b948ac",
+   "moved": [],
+   "name": "rs1_A0_b-_j3.npz",
+   "pin": "096e8449f38bf3e6ea0a399923d0696cb982f8a13671dae78ede751985b948ac",
+   "problems": [],
+   "sha256": "096e8449f38bf3e6ea0a399923d0696cb982f8a13671dae78ede751985b948ac",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j3.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876764,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184434
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876764,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184434
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876764
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876764
+    ],
+    [
+     3592384858,
+     882727264347876764
+    ]
+   ]
+  },
+  {
+   "bytes": 184433,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j4.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j4.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352021
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "b6ced604929961499cd023b283260901df25be5061591b5ea9e08be2072605e3",
+   "moved": [],
+   "name": "rs1_A0_b-_j4.npz",
+   "pin": "b6ced604929961499cd023b283260901df25be5061591b5ea9e08be2072605e3",
+   "problems": [],
+   "sha256": "b6ced604929961499cd023b283260901df25be5061591b5ea9e08be2072605e3",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j4.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876766,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184433
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876766,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184433
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876766
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876766
+    ],
+    [
+     3592384858,
+     882727264347876766
+    ]
+   ]
+  },
+  {
+   "bytes": 184426,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j5.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j5.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352022
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "79d8bdc2eaeb399a0c477bbab3f1b1bc2c73e776d98c84c1f4f358fe946cff8c",
+   "moved": [],
+   "name": "rs1_A0_b-_j5.npz",
+   "pin": "79d8bdc2eaeb399a0c477bbab3f1b1bc2c73e776d98c84c1f4f358fe946cff8c",
+   "problems": [],
+   "sha256": "79d8bdc2eaeb399a0c477bbab3f1b1bc2c73e776d98c84c1f4f358fe946cff8c",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j5.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876768,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184426
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876768,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184426
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876768
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876768
+    ],
+    [
+     3592384858,
+     882727264347876768
+    ]
+   ]
+  },
+  {
+   "bytes": 184393,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j6.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j6.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352023
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "f3b6a170b09210bddfaadabfe05f7941bfd89d64597fcde5fce42920a74d2f1c",
+   "moved": [],
+   "name": "rs1_A0_b-_j6.npz",
+   "pin": "f3b6a170b09210bddfaadabfe05f7941bfd89d64597fcde5fce42920a74d2f1c",
+   "problems": [],
+   "sha256": "f3b6a170b09210bddfaadabfe05f7941bfd89d64597fcde5fce42920a74d2f1c",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j6.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876770,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184393
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876770,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184393
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876770
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876770
+    ],
+    [
+     3592384858,
+     882727264347876770
+    ]
+   ]
+  },
+  {
+   "bytes": 184432,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j7.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j7.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352024
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "c229bb1beaeddff8798156bea2f397f51ecb28ccbdc06a780663fa2ffba224aa",
+   "moved": [],
+   "name": "rs1_A0_b-_j7.npz",
+   "pin": "c229bb1beaeddff8798156bea2f397f51ecb28ccbdc06a780663fa2ffba224aa",
+   "problems": [],
+   "sha256": "c229bb1beaeddff8798156bea2f397f51ecb28ccbdc06a780663fa2ffba224aa",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j7.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876772,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184432
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876772,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184432
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876772
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876772
+    ],
+    [
+     3592384858,
+     882727264347876772
+    ]
+   ]
+  },
+  {
+   "bytes": 184436,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j8.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j8.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352025
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "75a2d2c2500420df185a99db894b15c22fb4f5a3c3d580a954828a43f5d2dba5",
+   "moved": [],
+   "name": "rs1_A0_b-_j8.npz",
+   "pin": "75a2d2c2500420df185a99db894b15c22fb4f5a3c3d580a954828a43f5d2dba5",
+   "problems": [],
+   "sha256": "75a2d2c2500420df185a99db894b15c22fb4f5a3c3d580a954828a43f5d2dba5",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j8.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876774,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184436
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876774,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184436
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876774
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876774
+    ],
+    [
+     3592384858,
+     882727264347876774
+    ]
+   ]
+  },
+  {
+   "bytes": 184409,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j9.npz",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/a0-refs/rs1_A0_b-_j9.npz",
+   "copy_inode": [
+    3592384858,
+    882727917216352026
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "02c9ef111f63bd14705d8e6664dc443f2c3e5651883ebe3dad4b94c944b4a2ed",
+   "moved": [],
+   "name": "rs1_A0_b-_j9.npz",
+   "pin": "02c9ef111f63bd14705d8e6664dc443f2c3e5651883ebe3dad4b94c944b4a2ed",
+   "problems": [],
+   "sha256": "02c9ef111f63bd14705d8e6664dc443f2c3e5651883ebe3dad4b94c944b4a2ed",
+   "source": "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j9.npz",
+   "source_fstat_after": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876776,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184409
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1794107606000000000,
+    "st_ctime_ns": 1794096896000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727264347876776,
+    "st_mode": 33200,
+    "st_mtime_ns": 1794096896000000000,
+    "st_nlink": 1,
+    "st_size": 184409
+   },
+   "source_inode": [
+    3592384858,
+    882727264347876776
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727264347876776
+    ],
+    [
+     3592384858,
+     882727264347876776
+    ]
+   ]
+  },
+  {
+   "bytes": 152948,
+   "copy": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/assess_receipt.json",
+   "copy_fd_path": "/pscratch/sd/j/josephrb/pfbs-20261209-stage/assess_receipt.json",
+   "copy_inode": [
+    3592384858,
+    882727917216352027
+   ],
+   "copy_mode": 33184,
+   "copy_nlink": 1,
+   "copy_sha256": "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c",
+   "moved": [],
+   "name": "assess_receipt.json",
+   "pin": "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c",
+   "problems": [],
+   "sha256": "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c",
+   "source": "/pscratch/sd/j/josephrb/pfbs-20261209-deploy/docs/orchestration/state/s5e/cand/assess_receipt.json",
+   "source_fstat_after": {
+    "st_atime_ns": 1796882318000000000,
+    "st_ctime_ns": 1796882318000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727915169555013,
+    "st_mode": 33200,
+    "st_mtime_ns": 1796882318000000000,
+    "st_nlink": 1,
+    "st_size": 152948
+   },
+   "source_fstat_before": {
+    "st_atime_ns": 1796882318000000000,
+    "st_ctime_ns": 1796882318000000000,
+    "st_dev": 3592384858,
+    "st_ino": 882727915169555013,
+    "st_mode": 33200,
+    "st_mtime_ns": 1796882318000000000,
+    "st_nlink": 1,
+    "st_size": 152948
+   },
+   "source_inode": [
+    3592384858,
+    882727915169555013
+   ],
+   "source_path_inodes": [
+    [
+     3592384858,
+     882727915169555013
+    ],
+    [
+     3592384858,
+     882727915169555013
+    ]
+   ]
+  }
+ ],
+ "host": "login22",
+ "o_noatime": true,
+ "schema": "pfb-copy/2",
+ "smoke": {
+  "index_sha256": "8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927",
+  "pin": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+  "setup_env_sha256": "2c95516f36561ec61cdf9417817c21a2c352fe7777da4297c02738cfc9b36778",
+  "stage": "/pscratch/sd/j/josephrb/pfbs-20261209-stage"
+ },
+ "stage": "/pscratch/sd/j/josephrb/pfbs-20261209-stage",
+ "utc": "2026-12-10T06:24:28Z"
+}
