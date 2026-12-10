@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import types
 import unittest
 from pathlib import Path
@@ -142,13 +143,18 @@ def standins(staged):
 
 
 def run_entry(staged, argv):
-    """(rc, stderr) of one entry invocation, its rebindings restored after."""
+    """(rc, stderr) of one entry invocation, its rebindings restored after. An exception the entry lets escape (a
+    write refusal raised inside the bound runner exits the real process nonzero) is recorded as rc "raised", with
+    its traceback in stderr, so that the class fixture survives it and each test fails under its own name."""
     err = io.StringIO()
     with standins(staged), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
         try:
             rc = E.main(argv)
         except SystemExit as exc:
             rc = exc.code
+        except Exception:
+            traceback.print_exc()
+            rc = "raised"
     return rc, err.getvalue()
 
 
@@ -640,8 +646,8 @@ class T8Derived(unittest.TestCase):
         self.assertEqual(esp.sha256_path(ND / DV.PARENT), "8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df")
 
     def test_the_table_refuses_a_stale_token(self):
-        with self.assertRaises(ValueError):
-            DV.derive("a\nb\n", {1: ("tokens", [("zz", "y")])})
+        with self.assertRaisesRegex(ValueError, "is absent"):
+            DV.derive("a\nb\n", {1: ("tokens", [("a", "c"), ("zz", "y")])})
         with self.assertRaises(ValueError):
             DV.derive("a\nb\n", {9: ("lines", ["x"])})
 
