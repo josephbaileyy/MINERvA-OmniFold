@@ -1,0 +1,654 @@
+"""The ENSEMBLE reference-free pilot leg (declaration §6 "The reference-free pilot leg", §7 item 5; the director's
+assignment and rulings D1-D4, 2026-12-10). Four members of the data wrapper ``ensemble_data.py`` (writer
+``s5p_numerics``), one main job and one repeat job on ANOTHER node, preceded by a debug-QOS smoke at the SAME M:
+
+====  ========  =================  ==================================================================================
+ r1   139       C-ANCHOR (C-BIND)  U-A's central ``data_b-_j-`` (lane 4), its lane's background dump (lane 4)
+ r2   139       C-ANCHOR (C-BIND)  U-A's set-A replica ``data_b1_j101`` (lane 0), its lane's background dump (lane 0)
+ r3   139       reference-free     ``data_b51_j151``, no U-A reference, the designated dump (lane 4, declaration §0.1)
+ r4   135       reference-free     ``data_b51_j151``, the stat replica beyond b50 (second read 3, finding 5)
+====  ========  =================  ==================================================================================
+
+What runs on the node is pilot-c's code (``../pilot-c-20261209/``, which ran the final same-code pilot), derived by
+exact substitutions whose counts are asserted, with this package's tables. Each generated file and what differs:
+
+* ``run_refree.py`` from ``run_pilot_c.py`` (``RUN_PAIRS``): one table step PER DEFINITION, keyed by its placeholder
+  (``{TABLE}`` 135, ``{TABLE139}`` 139; one kinematics table per input digest, declaration §3.1); the repeat pass
+  re-hashes each of the main pass's tables; and the preflight (run at login and at each pass's start) hashes every
+  ``reads_hashed`` file against its pin and resolves every read's symlinks, refusing a read whose resolved path leaves
+  the attempt's declared roots (its ``--input-root`` values and its validation's directory) or lies on the fence,
+  printing each resolved path (the director, 2026-12-10, after cov2d's path-list answer);
+* ``sbatch_refree.sh`` from ``sbatch_c.sh``: RUN is run_refree.py;
+* ``check_roots_refree.py`` from ``check_input_roots.py``: each ensemble_data entry carries exactly its
+  definition's roots (135: the four stage roots; 139: the three in-place roots that cov2d answered NO for), names its
+  definition once, and its --reference lies in those roots and its --validation is the pinned marker;
+* ``login_refree.sh`` from ``login_c.sh``: the modes, job prefixes ``ensrefree``/``ensrefrees``, the squeue gate
+  (no ``enspilot*`` or ``ensrefree*`` job queued), the bound heredoc at THIS checkout, no tape references;
+* ``fetch_refree.sh`` from ``fetch_c.sh``: the work dirs, and the tail of each table step's log;
+* ``connect_refree.sh`` from ``connect_c.sh``: names, OUT root, the blinding scan over this package's tables.
+
+Written from this file's constants (each pin cites its receipt): ``tables/attempts/r*/argv.json``,
+``rosters/anchor-139.tsv`` (release format, the C-ANCHOR roster), ``rosters/refree.tsv`` (``ensemble-roster/1``),
+``inputs/inputs-139.json`` and ``inputs/inputs-135.json`` (``ensemble-inputs/1``), ``tables/refree-members.json``
+(submit: r1-r4) and ``tables/smoke-members.json`` (smoke: r1 and r3, one member per mode; both table steps).
+
+``--check`` writes nothing and exits 1 if any file would change.
+
+    python3 -I -B make_refree_leg.py [--check]
+"""
+import argparse
+import copy
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+PC = HERE.parent / "pilot-c-20261209"
+REPO = HERE.parents[6]
+REL, PCREL = HERE.relative_to(REPO).as_posix(), PC.relative_to(REPO).as_posix()
+ENTRY = "{W}/nd-unfolding/ensemble/ensemble_data.py"
+WRITER = "s5p_numerics"
+PRODUCER = "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"       # pilot-c m1's producer; U-A's deploy-abdc88c5
+P = "/pscratch/sd/j/josephrb"
+
+# --- pins (each from a committed receipt; test_refree_leg.py re-reads every one)
+UA = "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt"
+B1 = "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt"
+STAGE_RECEIPT = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/"
+                 "run-20261208T094415Z/c.out")
+FETCH = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/"
+         "submit-fetch-20261210T093229Z/s.out")
+NPZ139 = (f"{P}/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+          "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f")
+DUMP = {4: (f"{P}/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+            "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"),
+        0: (f"{P}/eav139-u1a/lane0/out/bkg/bkg_dump.npz",
+            "6c7bebc50b0af24596a63233982c46a4886fbe9768094329208b917ea7b91d2d")}
+UA_REF = {"r1": (f"{P}/eav139-u1a/lane4/out/o5/data_b-_j-.npz",
+                 "5beac1b52a25df38e227a4114b79f82116bd23f240dd77020742bc1166c255ec", 95589),
+          "r2": (f"{P}/eav139-u1a/lane0/out/rep0/data_b1_j101.npz",
+                 "d46c66ddd8f54b8ee9a5474a663f4b16ffe6be57f32e9bb42ff8192f9a73986a", 94078)}
+NPZ135 = (f"{P}/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+          "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f")
+BKG135 = (f"{P}/ensemble-stage-20261208/inputs/bkg_dump.npz",
+          "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955")
+VAL_DIR = f"{P}/ensemble-pilot-c-20261209/main/m1-float32"
+VALIDATION = {f"{VAL_DIR}/ensemble_data.done": "93d219d9f3e7d880b560ba64623089b39871abf2da5f922adacfb308048ccc8f",
+              f"{VAL_DIR}/run.json": "a99f457b4afa0b54cfeda6c2a62207de99969c99a9ca226296d2370b31866ab5",
+              f"{VAL_DIR}/SHA256SUMS": "cd35237dc95e7bfe53b0b3c0bcbc7bd0d80aaf29fbbec85115da196ab879fd41"}
+VAL_DONE = f"{VAL_DIR}/ensemble_data.done"
+CLASS = "C_stat set A"
+ROOTS_135 = [f"{P}/ensemble-stage-20261208/{d}" for d in ("inputs", "bank", "bank_detector", "inputs-flux")]
+ROOTS_139 = [f"{P}/eav139-b1-run2/out", f"{P}/eav139-u1a/lane0/out", f"{P}/eav139-u1a/lane4/out"]
+# --- end pins
+
+ROSTER_SUBMIT, ROSTER_SMOKE = "r1,r2,r3,r4", "r1,r3"
+PW_SUBMIT, PW_SMOKE = "ensemble-refree-leg-20261211", "ensemble-refree-smoke-20261211"
+J_SUBMIT, J_SMOKE = "ensrefree", "ensrefrees"
+TL_SUBMIT, TL_SMOKE = "00:45:00", "00:30:00"
+THIS_SUBMIT, THIS_SMOKE = "1.5", "1.0"            # 2 jobs x 1 node x TL
+OUTROOT = "/Users/josephbailey/fs4-readout-data/ensemble-refree-leg"
+#: pscratch work dirs a pilot login already created (pilot-c's make_pilot_c.USED_PW and its two modes): never reused
+USED_PW = {"ensemble-pilot-c-smoke-20261209", "ensemble-pilot-c-smoke-20261210", "ensemble-pilot-c-resmoke-20261210",
+           "ensemble-pilot-c-20261209", "ensemble-pilot-20261208"}
+
+TABLES_DIR, ATT = HERE / "tables", HERE / "tables/attempts"
+FULL, SMOKE = TABLES_DIR / "refree-members.json", TABLES_DIR / "smoke-members.json"
+ANCHOR, REFREE = HERE / "rosters/anchor-139.tsv", HERE / "rosters/refree.tsv"
+INPUTS = {"139": HERE / "inputs/inputs-139.json", "135": HERE / "inputs/inputs-135.json"}
+RUN, SBATCH, ROOTS = HERE / "run_refree.py", HERE / "sbatch_refree.sh", HERE / "check_roots_refree.py"
+LOGIN, FETCHSH, LAUNCHER = HERE / "login_refree.sh", HERE / "fetch_refree.sh", HERE / "connect_refree.sh"
+REPEAT = {"bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"],
+          "products": ["product/*.npz"], "record": "run.json"}
+FENCE = {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/"
+                 "production-config.ready.json",
+         "sha256": "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"}
+
+
+def sha(path_or_bytes):
+    b = path_or_bytes if isinstance(path_or_bytes, bytes) else Path(path_or_bytes).read_bytes()
+    return hashlib.sha256(b).hexdigest()
+
+
+def subst(src, pairs, name):
+    for old, new, count in pairs:
+        n = src.count(old)
+        if n != count:
+            raise SystemExit(f"REFUSED: {name}: {old!r} occurs {n} times, not {count}")
+        src = src.replace(old, new)
+    return src
+
+
+def dump(doc):
+    return (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode()
+
+
+def pilot_m1():
+    """pilot-c's m1-float32 row: its code pins, producer and the receipted stage reads are this package's 135 ones."""
+    doc = json.loads((PC / "tables/pilot-members.json").read_text())
+    rows = [a for a in doc["attempts"] if a["attempt"] == "m1-float32"]
+    if len(rows) != 1 or rows[0]["producer_commit"] != PRODUCER or doc["fence"] != FENCE:
+        raise SystemExit("REFUSED: pilot-c's m1-float32 row, producer or fence is not the one this package names")
+    return rows[0]
+
+
+# ---------------------------------------------------------------- the member files
+def producer_argv(npz, bkg, pairs):
+    return ["--npz", npz[0], "--bkg", bkg[0], "--expect-npz-sha256", npz[1], "--expect-bkg-sha256", bkg[1],
+            "--config", "R", "--iters", "5", "--construction", "data", f"--pairs={pairs}", "--tag", "data",
+            "--threads", "32", "--out", "$OUT/product"]
+
+
+MEMBERS = {   # attempt: (definition, mode, stem, npz, bkg, pairs)
+    "r1": ("139", "reproduction", "data_b-_j-", NPZ139, DUMP[4], "-:-"),
+    "r2": ("139", "reproduction", "data_b1_j101", NPZ139, DUMP[0], "1:101"),
+    "r3": ("139", "reference-free", "data_b51_j151", NPZ139, DUMP[4], "51:151"),
+    "r4": ("135", "reference-free", "data_b51_j151", NPZ135, BKG135, "51:151"),
+}
+
+
+def argv_files():
+    return {ATT / name / "argv.json": dump(producer_argv(npz, bkg, pairs))
+            for name, (_, _, _, npz, bkg, pairs) in MEMBERS.items()}
+
+
+def anchor_roster():
+    """The C-ANCHOR roster: ensemble_data's reproduction mode on 139 names its roster (no default), in the release
+    manifest's format (ensemble_data.roster_member reads file_name, sha256, content and ensemble)."""
+    head = ("ensemble\tset\treplica_id\tcontent\tfile_name\tsha256\tbytes\tlocation\tverification\tpin\tbytes_record\n")
+    rows = [("central (CV) result", "central (139, U-A)", "central", "r1"),
+            (CLASS, "b1-b50 (139, U-A)", "b1", "r2")]
+    out = head
+    for ensemble, set_, replica, att in rows:
+        path, digest, size = UA_REF[att]
+        out += "\t".join((ensemble, set_, replica, "fine-grid unfold", Path(path).name, digest, str(size),
+                          f"pscratch:{path}", "U-A fetch, sha256 checked against steps.json", UA, UA)) + "\n"
+    return out.encode()
+
+
+def refree_roster(argvs):
+    lines = ["# ensemble-roster/1", "definition\tclass\twriter\tstem\ttask_argv_sha256"]
+    for name, (definition, mode, stem, *_rest) in MEMBERS.items():
+        if mode == "reference-free":
+            lines.append("\t".join((definition, CLASS, WRITER, stem, sha(argvs[ATT / name / "argv.json"]))))
+    return ("\n".join(lines) + "\n").encode()
+
+
+def input_manifests():
+    """C-INPUT: every file a reference-free member reads matches ONE entry by path suffix. 139: each pin cites its
+    binding receipt (a tracked file holding the sha256); 135: §2's pins, with the staging receipt."""
+    def entry(path, digest, receipt, k):
+        return {"name": "/".join(Path(path).parts[-k:]), "sha256": digest, "receipt": receipt}
+    m139 = {"schema": "ensemble-inputs/1", "definition": "139",
+            "inputs": [entry(*NPZ139, B1, 3), entry(*DUMP[4], UA, 5)]}
+    m135 = {"schema": "ensemble-inputs/1", "definition": "135",
+            "inputs": [entry(*NPZ135, STAGE_RECEIPT, 3), entry(*BKG135, STAGE_RECEIPT, 3)]}
+    return {INPUTS["139"]: dump(m139), INPUTS["135"]: dump(m135)}
+
+
+def roots_of(definition):
+    return [x for r in (ROOTS_139 if definition == "139" else ROOTS_135) for x in ("--input-root", r)]
+
+
+def table_cmd(key, definition, argv_rel):
+    return [ENTRY, "--writer", WRITER, "--argv-json", "{W}/" + argv_rel, "--table", "{" + key + "}", "--make-table",
+            "--out-root", "{ROOT}", "--definition", definition, *roots_of(definition), "--producer-repo", "{PROD}"]
+
+
+def attempt_row(name, files, m1):
+    definition, mode, stem, npz, bkg, pairs = MEMBERS[name]
+    argv_rel = (ATT / name / "argv.json").relative_to(REPO).as_posix()
+    key = "TABLE139" if definition == "139" else "TABLE"
+    cmd = [ENTRY, "--writer", WRITER, "--argv-json", "{W}/" + argv_rel]
+    inputs = {argv_rel: sha(files[ATT / name / "argv.json"])}
+    hashed = {npz[0]: npz[1], bkg[0]: bkg[1]} if definition == "139" else {}
+    receipted = {}
+    if mode == "reproduction":
+        ref, ref_sha, _ = UA_REF[name]
+        roster = ANCHOR
+        cmd += ["--reference", ref, "--expect-reference-sha256", ref_sha]
+        hashed[ref] = ref_sha
+    cmd += ["--table", "{" + key + "}", "--dtype", "float32", "--out", "{OUT}", "--out-root", "{ROOT}",
+            "--definition", definition]
+    if mode == "reference-free":
+        roster, manifest = REFREE, INPUTS[definition]
+        mrel = manifest.relative_to(REPO).as_posix()
+        cmd += ["--reference-free", "--input-manifest", "{W}/" + mrel, "--expect-input-manifest-sha256",
+                sha(files[manifest]), "--validation", VAL_DONE, "--expect-validation-sha256", VALIDATION[VAL_DONE]]
+        inputs[mrel] = sha(files[manifest])
+        hashed.update(VALIDATION)
+    rrel = roster.relative_to(REPO).as_posix()
+    cmd += ["--roster", "{W}/" + rrel, "--expect-roster-sha256", sha(files[roster]),
+            *roots_of(definition), "--producer-repo", "{PROD}"]
+    inputs[rrel] = sha(files[roster])
+    if definition == "135":
+        receipted = {p: m1["reads_receipted"][p] for p in (npz[0], bkg[0])}
+    row = {"attempt": name, "member": f"refree-{name}", "name": stem, "writer": WRITER, "dtype": "float32",
+           "wave": 1, "producer_commit": PRODUCER, "code_sha256": m1["code_sha256"], "cmd": cmd,
+           "definition": definition, "mode": mode, "inputs_sha256": inputs,
+           "producer_argv": producer_argv(npz, bkg, pairs), "reads_hashed": hashed, "reads_receipted": receipted,
+           "relocation": {}, "read_pins": {}, "repeat": copy.deepcopy(REPEAT), "deferred": None, "gate": None}
+    if mode == "reproduction":
+        row.update(reference=UA_REF[name][0], reference_sha256=UA_REF[name][1])
+    return row
+
+
+def tables(files):
+    m1 = pilot_m1()
+    rows = {name: attempt_row(name, files, m1) for name in MEMBERS}
+    steps = [{"key": "TABLE", "definition": "135", "path": "table/of_inputs_5d.table.npz",
+              "producer_commit": PRODUCER,
+              "cmd": table_cmd("TABLE", "135", (ATT / "r4/argv.json").relative_to(REPO).as_posix())},
+             {"key": "TABLE139", "definition": "139", "path": "table/of_inputs_5d_v2.table.npz",
+              "producer_commit": PRODUCER,
+              "cmd": table_cmd("TABLE139", "139", (ATT / "r3/argv.json").relative_to(REPO).as_posix())}]
+
+    def doc(names, note):
+        return dump({"schema": "ensemble-refree-tables/1", "fence": FENCE, "tables": steps, "note": note,
+                     "attempts": [rows[n] for n in names]})
+    return (doc(ROSTER_SUBMIT.split(","), f"GENERATED by {REL}/make_refree_leg.py: the submit, r1-r4 in one wave."),
+            doc(ROSTER_SMOKE.split(","), f"GENERATED by {REL}/make_refree_leg.py: the smoke, both table steps and "
+                                         "r1 (C-ANCHOR) and r3 (reference-free), one member per mode."))
+
+
+# ---------------------------------------------------------------- derived code (allowlisted substitutions)
+RUN_HEADER = ('"""GENERATED by refree-leg-20261210/make_refree_leg.py from pilot-c-20261209/run_pilot_c.py. It differs '
+              'only in: one table\nstep per definition (the "tables" list, each keyed by its placeholder, {TABLE} 135 '
+              'and {TABLE139} 139), the repeat\npass re-hashing each of the main pass\'s tables, and the preflight\'s '
+              'check_resolved (every reads_hashed file hashed\nagainst its pin; every read, symlinks resolved, inside '
+              'its attempt\'s declared roots and off the fence, each resolved\npath printed: the director, 2026-12-10).'
+              '\n\n')
+CHECK_RESOLVED = '''
+
+def attempt_roots(att, values):
+    """The read roots an attempt declares: each --input-root of its cmd, and the directory of its --validation."""
+    cmd = fill(att["cmd"], {**BLIND_DUMMIES, **values})
+    roots = [cmd[i + 1] for i, t in enumerate(cmd[:-1]) if t == "--input-root"]
+    roots += [os.path.dirname(cmd[i + 1]) for i, t in enumerate(cmd[:-1]) if t == "--validation"]
+    if not roots or not all(r.startswith("/") for r in roots):
+        raise Refused(f"{att['attempt']}: no absolute declared read root")
+    return roots
+
+
+_HASHED = {}
+
+
+def check_resolved(att, filled, fence, values):
+    """Every read the attempt names (reads, reads_receipted, reads_hashed), with every symlink resolved, lies inside
+    one of its declared roots (each also resolved) and, as written or resolved, under no cov2d protected path (each
+    also resolved); each reads_hashed file hashes to its pin (hashed once per path). Each resolved path is printed,
+    so the login's OUT records it (the director, 2026-12-10: cov2d answered for the path lists, not link targets)."""
+    roots = [os.path.realpath(r) for r in attempt_roots(att, values)]
+    fence = [*fence, *(os.path.realpath(r) for r in fence)]
+    hashed = att.get("reads_hashed") or {}
+    for path in sorted({*filled.values(), *hashed}):
+        real = os.path.realpath(path)
+        if not any(real == r or real.startswith(r + "/") for r in roots):
+            raise Refused(f"{att['attempt']}: {path} resolves to {real}, outside its declared roots {roots}")
+        if fenced(path, fence) or fenced(real, fence):
+            raise Refused(f"{att['attempt']}: {path} ({real}) lies under a cov2d protected path")
+        print(f"resolved {att['attempt']}: {path} -> {real}", flush=True)
+    for path, digest in sorted(hashed.items()):
+        if not HEX64.fullmatch(str(digest)):
+            raise Refused(f"{att['attempt']}: {path} has no sha256 pin")
+        if path not in _HASHED:
+            _HASHED[path] = sha256_file(path)
+        if _HASHED[path] != digest:
+            raise Refused(f"{att['attempt']}: {path} is {_HASHED[path]}, not its pin {digest}")
+    return len(hashed)
+
+
+def preflight('''
+TABLE_CHECK_OLD = '''    with_table = [t for t in tables if t["table"] is not None]
+    if len(with_table) != 1:
+        raise Refused(f"{len(with_table)} --tables files carry a table entry, not exactly 1")
+    return attempts, tables, with_table[0]["table"], fences[0]
+'''
+TABLE_CHECK_NEW = '''    with_table = [t for t in tables if t["table"] is not None]
+    if len(with_table) != 1:
+        raise Refused(f"{len(with_table)} --tables files carry a table entry, not exactly 1")
+    specs = with_table[0]["table"]
+    keys = [s.get("key") for s in specs] if isinstance(specs, list) else []
+    if not keys or len(keys) != len(set(keys)) or not all(isinstance(k, str) and TABLE_KEY.fullmatch(k) for k in keys):
+        raise Refused("the table steps must be a non-empty list with distinct keys TABLE<digits>")
+    paths = [s.get("path") for s in specs]
+    if len(paths) != len(set(paths)):
+        raise Refused("two table steps share a path")
+    used = {m for a in attempts if not a.get("deferred") for t in a["cmd"] for m in TABLE_USE.findall(t)}
+    if not used <= set(keys):
+        raise Refused(f"attempts name tables {sorted(used - set(keys))} that no table step makes")
+    return attempts, tables, specs, fences[0]
+'''
+MAIN_OLD = '''        check_blinding("table", fill(spec["cmd"], {**BLIND_DUMMIES, "W": wrapper,
+                                                   "PROD": producer(a.producers, spec["producer_commit"])}), [], wrapper)
+'''
+MAIN_NEW = '''        for s in spec:
+            check_blinding(s["key"], fill(s["cmd"], {**BLIND_DUMMIES, "W": wrapper,
+                                                     "PROD": producer(a.producers, s["producer_commit"])}), [], wrapper)
+'''
+TABLE_OLD = '''        rel = spec["path"]
+        if not re.fullmatch(r"table/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*", rel):
+            raise Refused(f"the table path {rel!r} is not table/<file name>")
+'''
+TABLE_NEW = '''        for s in spec:
+            if not re.fullmatch(r"table/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*", s["path"]):
+                raise Refused(f"the table path {s['path']!r} is not table/<file name>")
+'''
+REPEAT_OLD = '''            table = a.main_root / rel
+            if sha256_file(table) != main_rec["table"]["sha256"]:
+                raise Refused("the main pass's table is not the one its record names")
+'''
+REPEAT_NEW = '''            made = main_rec.get("table")
+            if not isinstance(made, dict) or sorted(made) != sorted(s["key"] for s in spec):
+                raise Refused("the main pass's record names other table steps")
+            for s in spec:
+                if sha256_file(a.main_root / s["path"]) != made[s["key"]]["sha256"]:
+                    raise Refused(f"the main pass's table {s['key']} is not the one its record names")
+'''
+BUILD_OLD = '''        if a.which == "main":
+            table = root / rel
+            cmd = fill(spec["cmd"], {**values, "PROD": producer(a.producers, spec["producer_commit"]),
+                                     "TABLE": table})
+            (root / "logs-table").mkdir()
+            started = time.monotonic()
+            proc, argv_, files = launch(cmd, root / "logs-table" / "make-table", a.srun, a.python, "make-table")
+            rc = proc.wait()
+            for fh in files:
+                fh.close()
+            record["table"] = {"path": str(table), "argv": argv_, "rc": rc,
+                               "seconds": round(time.monotonic() - started, 3),
+                               "sha256": sha256_file(table) if rc == 0 and table.is_file() else None}
+            if record["table"]["sha256"] is None:
+                (root / "pilot-run.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\\n")
+                print(f"STOP: the table step exited {rc}", file=sys.stderr)
+                return 2
+        else:
+            record["table"] = {"path": str(table), "sha256": main_rec["table"]["sha256"], "from": "main pass"}
+        values["TABLE"] = table.resolve()
+'''
+BUILD_NEW = '''        record["table"] = {}
+        if a.which == "main":
+            (root / "logs-table").mkdir()
+        for s in spec:
+            key = s["key"]
+            if a.which == "main":
+                table = root / s["path"]
+                cmd = fill(s["cmd"], {**values, "PROD": producer(a.producers, s["producer_commit"]), key: table})
+                step = f"make-{key.lower()}"
+                started = time.monotonic()
+                proc, argv_, files = launch(cmd, root / "logs-table" / step, a.srun, a.python, step)
+                rc = proc.wait()
+                for fh in files:
+                    fh.close()
+                record["table"][key] = {"path": str(table), "argv": argv_, "rc": rc,
+                                        "seconds": round(time.monotonic() - started, 3),
+                                        "sha256": sha256_file(table) if rc == 0 and table.is_file() else None}
+                if record["table"][key]["sha256"] is None:
+                    (root / "pilot-run.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\\n")
+                    print(f"STOP: the table step {key} exited {rc}", file=sys.stderr)
+                    return 2
+            else:
+                table = a.main_root / s["path"]
+                record["table"][key] = {"path": str(table), "sha256": main_rec["table"][key]["sha256"],
+                                        "from": "main pass"}
+            values[key] = table.resolve()
+'''
+RUN_PAIRS = [
+    ('"""The ENSEMBLE pilot\'s job driver: runs every', None, 1),
+    ('The main pass builds the table once (the one "table" entry among the table files) at ROOT/<path>, its "path" being\n'
+     "table/<file name>. The repeat pass reads the main pass's table at MAIN_ROOT/<path>, after re-hashing it against the main pass's record: the\n"
+     "column meta carries the table's sha256, so a repeat on another table could not equal the first run.\n",
+     'The main pass builds each table step once, in order (the one "tables" list among the table files; each step\'s\n'
+     'cmd names its own key, {TABLE} or {TABLE139}), at ROOT/<path>, its "path" being table/<file name>, as the step\n'
+     '"make-<key in lower case>". The repeat pass reads each of the main pass\'s tables at MAIN_ROOT/<path>, after\n'
+     're-hashing it against the main pass\'s record: the column meta carries the table\'s sha256, so a repeat on another\n'
+     'table could not equal the first run.\n', 1),
+    ('SCHEMAS = ("ensemble-pilot-tables/1",)\n', 'SCHEMAS = ("ensemble-refree-tables/1",)\n', 1),
+    ('PLACEHOLDER = re.compile(r"\\{[A-Z]+\\}")\n',
+     'PLACEHOLDER = re.compile(r"\\{[A-Z0-9]+\\}")\nTABLE_KEY = re.compile(r"TABLE[0-9]*")\n'
+     'TABLE_USE = re.compile(r"\\{(TABLE[0-9]*)\\}")\n', 1),
+    ('"table": table.get("table")}', '"table": table.get("tables")}', 1),
+    (TABLE_CHECK_OLD, TABLE_CHECK_NEW, 1),
+    ('BLIND_DUMMIES = {"OUT": "/OUT", "ROOT": "/ROOT", "TABLE": "/TABLE", "REF": "/REF"}\n',
+     'BLIND_DUMMIES = {"OUT": "/OUT", "ROOT": "/ROOT", "TABLE": "/TABLE", "TABLE139": "/TABLE139", "REF": "/REF"}\n', 1),
+    ("\n\ndef preflight(", CHECK_RESOLVED, 1),
+    ("            checked += 1\n    return checked\n",
+     "            checked += 1\n        checked += check_resolved(att, filled, roots, values)\n    return checked\n", 1),
+    (MAIN_OLD, MAIN_NEW, 1),
+    (TABLE_OLD, TABLE_NEW, 1),
+    (REPEAT_OLD, REPEAT_NEW, 1),
+    (BUILD_OLD, BUILD_NEW, 1),
+]
+
+
+def run_pairs():
+    pairs = list(RUN_PAIRS)
+    old = pairs[0][0]
+    pairs[0] = (old, RUN_HEADER + old[3:], 1)
+    return pairs
+
+
+def run_src():
+    src = (PC / "run_pilot_c.py").read_text()
+    # pilot-c's own GENERATED header is replaced by this package's (one docstring)
+    head = src[:src.index('The ENSEMBLE pilot\'s job driver: runs every')]
+    if not head.startswith('"""GENERATED by pilot-c-20261209/make_pilot_c.py') or head.count('"""') != 1:
+        raise SystemExit("REFUSED: run_pilot_c.py does not open with pilot-c's generated header")
+    src = '"""' + src[len(head):]
+    return subst(src, run_pairs(), "run_pilot_c.py")
+
+
+SBATCH_PAIRS = [
+    ("# The COMBINED re-pilot's job script, GENERATED by pilot-c-20261209/make_pilot_c.py from pilot-20261208/sbatch_pilot.sh:\n"
+     "# only RUN (run_pilot_c.py) and these comments differ. One GPU node, m3246_g. Submitted twice by login_c.sh: the main pass, then\n",
+     "# The reference-free pilot leg's job script, GENERATED by refree-leg-20261210/make_refree_leg.py from\n"
+     "# pilot-c-20261209/sbatch_c.sh: only RUN (run_refree.py) and these comments differ. One GPU node, m3246_g.\n"
+     "# Submitted twice by login_refree.sh: the main pass, then\n", 1),
+    ("#   sbatch ... sbatch_c.sh <PW>", "#   sbatch ... sbatch_refree.sh <PW>", 1),
+    ("(written by login_c.sh before", "(written by login_refree.sh before", 1),
+    (f"\nRUN={PCREL}/run_pilot_c.py\n", f"\nRUN={REL}/run_refree.py\n", 1),
+]
+
+
+def sbatch_src():
+    return subst((PC / "sbatch_c.sh").read_text(), SBATCH_PAIRS, "sbatch_c.sh")
+
+
+ROOTS_PAIRS = [
+    ('"""The combined re-pilot\'s --input-root check (codex lane B, REPORT-11; the director\'s binding list, 2026-12-09).\n',
+     '"""GENERATED by refree-leg-20261210/make_refree_leg.py from pilot-c-20261209/check_input_roots.py. It differs only\n'
+     'in the roots: each ensemble_data entry names its --definition exactly once, and carries exactly that definition\'s\n'
+     'roots (ROOTS_BY_DEFINITION: 135 the four stage roots, 139 the three in-place roots cov2d answered NO for,\n'
+     '2026-12-10); its --reference, if any, lies inside them, and its --validation, if any, is the pinned marker.\n\n'
+     'The combined re-pilot\'s --input-root check (codex lane B, REPORT-11; the director\'s binding list, 2026-12-09).\n', 1),
+    ('ROOTS = [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux"]\n',
+     'ROOTS = [f"{STAGE}/inputs", f"{STAGE}/bank", f"{STAGE}/bank_detector", f"{STAGE}/inputs-flux"]\n'
+     f'ROOTS_139 = {ROOTS_139!r}\n'
+     'ROOTS_BY_DEFINITION = {"135": ROOTS, "139": ROOTS_139}\n'
+     f'VALIDATION = {VAL_DONE!r}\n', 1),
+    ("def inside(path):\n", "def inside(path, roots=ROOTS):\n", 1),
+    ("    return any(norm == r or norm.startswith(r + \"/\") for r in ROOTS)\n",
+     "    return any(norm == r or norm.startswith(r + \"/\") for r in roots)\n", 1),
+    ('    roots = option_values(cmd, "--input-root")\n    if roots != ROOTS:\n'
+     '        raise Refused(f"{label}: --input-root is {roots}, not the stage roots {ROOTS}")\n',
+     '    definitions = option_values(cmd, "--definition")\n'
+     '    if len(definitions) != 1 or definitions[0] not in ROOTS_BY_DEFINITION:\n'
+     '        raise Refused(f"{label}: --definition is {definitions}, not exactly one of {sorted(ROOTS_BY_DEFINITION)}")\n'
+     '    want = ROOTS_BY_DEFINITION[definitions[0]]\n'
+     '    roots = option_values(cmd, "--input-root")\n    if roots != want:\n'
+     '        raise Refused(f"{label}: --input-root is {roots}, not the {definitions[0]} roots {want}")\n'
+     '    if option_values(cmd, "--validation") not in ([], [VALIDATION]):\n'
+     '        raise Refused(f"{label}: --validation is not the pinned marker {VALIDATION}")\n', 1),
+    ("    paths = []\n    for argv in argvs:\n",
+     "    paths = list(option_values(cmd, \"--reference\"))\n    for argv in argvs:\n", 1),
+    ("    outside = sorted({p for p in paths if not inside(p)})\n",
+     "    outside = sorted({p for p in paths if not inside(p, want)})\n", 1),
+    ('        if doc.get("table"):\n            rows.append((doc["table"]["cmd"], f"{Path(f).name}: the table step", None))\n',
+     '        if "table" in doc or not isinstance(doc.get("tables"), list) or not doc["tables"]:\n'
+     '            raise Refused(f"{Path(f).name}: no \\"tables\\" list of table steps (or a pilot \\"table\\" entry)")\n'
+     '        rows += [(s["cmd"], f"{Path(f).name}: the table step {s.get(\'key\')}", None) for s in doc["tables"]]\n', 1),
+    ('raise Refused(f"{label}: outside the stage roots: {outside}")', 'raise Refused(f"{label}: outside its roots: {outside}")', 1),
+    ('print(f"input roots: {entries} ensemble_data entries carry the {len(ROOTS)} stage roots; {paths} named paths inside")',
+     'print(f"input roots: {entries} ensemble_data entries carry their definition\'s roots; {paths} named paths inside")', 1),
+]
+
+
+def roots_src():
+    return subst((PC / "check_input_roots.py").read_text(), ROOTS_PAIRS, "check_input_roots.py")
+
+
+def bound_files(generated):
+    """The login's bound set: the wrapper and what it imports and reads in its checkout (the receipts C-INPUT
+    checks), the environment script, this package's node code and every table, roster, manifest and argv."""
+    files = [p for p in (REPO / "nd-unfolding/ensemble").glob("*.py") if not p.name.startswith("test_")]
+    files += [REPO / "nd-unfolding/evw5d/evw5d.py", REPO / "nd-unfolding/ess_e/ess_capture.py",
+              REPO / "setup_salloc_env.sh", REPO / FENCE["path"], REPO / UA, REPO / B1, REPO / STAGE_RECEIPT]
+    rels = {p.relative_to(REPO).as_posix() for p in files} | set(generated)
+    return sorted(rels)
+
+
+def login_src(full, smoke, files):
+    modes = (
+        'case "$MODE" in\n'
+        f'  submit) J={J_SUBMIT}; PW=$P/{PW_SUBMIT}; ROSTER={ROSTER_SUBMIT}\n'
+        f'          TABLES=$TABLES_SUBMIT; FLUX_SCHEDULED=$FLUX_SUBMIT; QOS=regular; THIS={THIS_SUBMIT}; TL={TL_SUBMIT} ;;\n'
+        f'  smoke)  J={J_SMOKE}; PW=$P/{PW_SMOKE}; ROSTER={ROSTER_SMOKE}\n'
+        f'          TABLES=$TABLES_SMOKE; FLUX_SCHEDULED=$FLUX_SMOKE; QOS=debug; THIS={THIS_SMOKE}; TL={TL_SMOKE} ;;\n'
+        '  *) echo "STOP mode must be submit or smoke"; exit 2 ;;\n'
+        'esac\n')
+    src = (PC / "login_c.sh").read_text()
+    old_modes = src[src.index('case "$MODE" in\n'):src.index("DD=$PW/deploy; W=$DD/wrapper\n")]
+    src = subst(src, [
+        ("# The COMBINED re-pilot's login step (saul), sent on stdin by connect_c.sh as `bash -s <M> submit|smoke`.\n"
+         "# GENERATED by pilot-c-20261209/make_pilot_c.py from pilot-20261208/pilot_login.sh. The modes differ\n",
+         "# The reference-free pilot leg's login step (saul), sent on stdin by connect_refree.sh as `bash -s <M> submit|smoke`.\n"
+         "# GENERATED by refree-leg-20261210/make_refree_leg.py from pilot-c-20261209/login_c.sh (from pilot_login.sh). The\n"
+         "# tape-reference step is gone (no member reads a tape reference). The modes differ\n", 1),
+        ("# step and one member per wrapper kind). The committed tables' --input-root pairs are checked (check_input_roots.py)\n",
+         "# steps and one member per mode). The committed tables' --input-root pairs are checked (check_roots_refree.py)\n", 1),
+        ("#   6. the PREFLIGHT (run_pilot.py --pass preflight): ", "#   6. the PREFLIGHT (run_refree.py --pass preflight): ", 1),
+        ("#      fenced before it is touched, receipted reads by size and mtime_ns;\n",
+         "#      fenced before it is touched, receipted reads by size and mtime_ns; every sha256-pinned read (the in-place 139\n"
+         "#      inputs, the U-A references, the validation's records) re-hashed against its pin, and every read, symlinks\n"
+         "#      resolved, inside its attempt's declared roots and off the fence, each resolved path printed into the OUT;\n", 1),
+        (f"\nHC={PCREL}\n", f"\nHC={REL}\n", 1),
+        ("NEED_KIB=52428800                  # 50 GiB: one 1.1 GB table, 2 x 8 attempts' products, columns and side files\n",
+         "NEED_KIB=52428800                  # 50 GiB: two 1.1 GB tables, 2 x 4 attempts' products, columns and side files\n", 1),
+        (old_modes, modes, 1),
+        ("[ \"$(printf '%s\\n' \"$sq\" | awk -v j=enspilot 'index($2, j) == 1' | wc -l | tr -d ' ')\" = \"0\" ] || stop \"an enspilot* job is queued or running\"",
+         "[ \"$(printf '%s\\n' \"$sq\" | awk 'index($2, \"enspilot\") == 1 || index($2, \"ensrefree\") == 1' | wc -l | tr -d ' ')\" = \"0\" ] || stop \"an enspilot* or ensrefree* job is queued or running\"", 1),
+        ('"$PYL" -I -B "$W/$HC/check_input_roots.py" "${TF[@]}"', '"$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}"', 1),
+        ('"$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight', '"$PYL" -I -B "$W/$HC/run_refree.py" --pass preflight', 1),
+        ('(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" --work "$PW/refs-tar") || stop "the tape references"\n',
+         "", 1),
+        ("\nJOB=$PW/job/sbatch_c.sh\n", "\nJOB=$PW/job/sbatch_refree.sh\n", 1),
+        ('cp "$W/$HC/sbatch_c.sh" "$JOB"', 'cp "$W/$HC/sbatch_refree.sh" "$JOB"', 1),
+        ("awk -v f=\"$HC/sbatch_c.sh\"", "awk -v f=\"$HC/sbatch_refree.sh\"", 1),
+    ], "login_c.sh")
+    block = (f'TABLES_SUBMIT="{FULL.relative_to(REPO).as_posix()}:{sha(full)}"\nFLUX_SUBMIT=0\n'
+             f'TABLES_SMOKE="{SMOKE.relative_to(REPO).as_posix()}:{sha(smoke)}"\nFLUX_SMOKE=0\n')
+    src, n = re.subn(r"(# --- TABLES)[^\n]*\n.*?(# --- end TABLES\n)",
+                     lambda m: m[1] + " (written by make_refree_leg.py; its --check fails on any drift)\n" + block + m[2],
+                     src, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("REFUSED: no TABLES block")
+    generated = {p.relative_to(REPO).as_posix(): sha(b) for p, b in files.items()
+                 if p not in (LOGIN, FETCHSH, LAUNCHER)}
+    sums = "".join(f"{generated.get(f) or sha(REPO / f)}  {f}\n" for f in bound_files(generated))
+    src, n = re.subn(r"(<<'SUMS'\n).*?(\nSUMS\n)", lambda m: m[1] + sums.rstrip("\n") + m[2], src, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("REFUSED: no SUMS heredoc")
+    return src
+
+
+FETCH_PAIRS = [
+    ("# The COMBINED re-pilot's fetch (saul), sent on stdin by connect_c.sh as `bash -s fetch submit|smoke`. GENERATED\n"
+     "# by pilot-c-20261209/make_pilot_c.py from pilot-20261208/pilot_fetch.sh: only the choice of PW differs.",
+     "# The reference-free pilot leg's fetch (saul), sent on stdin by connect_refree.sh as `bash -s fetch submit|smoke`.\n"
+     "# GENERATED by refree-leg-20261210/make_refree_leg.py from pilot-c-20261209/fetch_c.sh: only the choice of PW and\n"
+     "# the tail of EACH table step's log differ.", 1),
+    ("  submit) PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-20261209 ;;\n",
+     f"  submit) PW=/pscratch/sd/j/josephrb/{PW_SUBMIT} ;;\n", 1),
+    ("  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210 ;;\n",
+     f"  smoke)  PW=/pscratch/sd/j/josephrb/{PW_SMOKE} ;;\n", 1),
+    ('  [ -f "$PW/$pass/logs-table/make-table.err" ] && { echo "== TAIL $pass/logs-table/make-table.err"; '
+     'tail -n 80 "$PW/$pass/logs-table/make-table.err"; }\n',
+     '  for f in "$PW/$pass"/logs-table/*.err; do\n'
+     '    [ -f "$f" ] && { echo "== TAIL $pass/logs-table/${f##*/}"; tail -n 80 "$f"; }\n'
+     '  done\n', 1),
+]
+
+
+def fetch_src():
+    return subst((PC / "fetch_c.sh").read_text(), FETCH_PAIRS, "fetch_c.sh")
+
+
+def launcher_src(login_sha, fetch_sha):
+    src = subst((PC / "connect_c.sh").read_text(), [
+        ("# The COMBINED re-pilot's laptop launcher: ONE attached connect to saul per call. GENERATED by\n"
+         "# pilot-c-20261209/make_pilot_c.py from pilot-20261208/connect_pilot.sh.\n"
+         "#   connect_c.sh <sha256 of this file named in the GO> <cov2d window token> submit|smoke <M> [--check-only]\n"
+         "#   connect_c.sh <sha256 of this file named in the GO> <cov2d window token> fetch submit|smoke [--check-only]\n"
+         "# submit|smoke sends login_c.sh as `bash -s <M> submit|smoke` (the deploy at M, the gates, the two sbatch jobs); fetch\n"
+         "# sends fetch_c.sh as `bash -s fetch submit|smoke`",
+         "# The reference-free pilot leg's laptop launcher: ONE attached connect to saul per call. GENERATED by\n"
+         "# refree-leg-20261210/make_refree_leg.py from pilot-c-20261209/connect_c.sh: names, the OUT root and the blinding\n"
+         "# scan's table directories differ.\n"
+         "#   connect_refree.sh <sha256 of this file named in the GO> <cov2d window token> submit|smoke <M> [--check-only]\n"
+         "#   connect_refree.sh <sha256 of this file named in the GO> <cov2d window token> fetch submit|smoke [--check-only]\n"
+         "# submit|smoke sends login_refree.sh as `bash -s <M> submit|smoke` (the deploy at M, the gates, the two sbatch jobs);\n"
+         "# fetch sends fetch_refree.sh as `bash -s fetch submit|smoke`", 1),
+        ("\nOUTROOT=/Users/josephbailey/ibu-chi-data/ensemble-pilot-c\n", f"\nOUTROOT={OUTROOT}\n", 1),
+        ("\nSL=$HERE/login_c.sh\nSF=$HERE/fetch_c.sh\n", "\nSL=$HERE/login_refree.sh\nSF=$HERE/fetch_refree.sh\n", 1),
+        ('on && (index($2, "/pilot-20261208/tables/") || index($2, "/pilot-20261208/lr/") || index($2, "/pilot-c-20261209/tables/"))',
+         'on && (index($2, "/refree-leg-20261210/tables/") || index($2, "/refree-leg-20261210/rosters/") || '
+         'index($2, "/refree-leg-20261210/inputs/"))', 1),
+    ], "connect_c.sh")
+    for key, value in (("SL_SHA", login_sha), ("SF_SHA", fetch_sha)):
+        src, n = re.subn(rf"^{key}=.*$", f"{key}={value}", src, count=1, flags=re.M)
+        if n != 1:
+            raise SystemExit(f"REFUSED: no {key}= line")
+    return src
+
+
+def build():
+    used = sorted({PW_SUBMIT, PW_SMOKE} & USED_PW)
+    if used or PW_SUBMIT == PW_SMOKE:
+        raise SystemExit(f"REFUSED: work dir {used or PW_SMOKE} already exists on pscratch or is shared by both modes")
+    files = argv_files()
+    files[ANCHOR] = anchor_roster()
+    files[REFREE] = refree_roster(files)
+    files.update(input_manifests())
+    full, smoke = tables(files)
+    files.update({FULL: full, SMOKE: smoke, RUN: run_src().encode(), SBATCH: sbatch_src().encode(),
+                  ROOTS: roots_src().encode()})
+    login = login_src(full, smoke, files).encode()
+    fetch = fetch_src().encode()
+    files.update({LOGIN: login, FETCHSH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch)).encode()})
+    return files
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args(argv)
+    out = build()
+    drift = [p.relative_to(HERE).as_posix() for p, b in out.items() if not p.exists() or p.read_bytes() != b]
+    if a.check:
+        print("refree-leg: " + ("DRIFT in " + ", ".join(drift) if drift else "OK"))
+        return 1 if drift else 0
+    for p, b in out.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b)
+        p.chmod(0o755 if p.suffix == ".sh" else 0o644)
+    for p in out:
+        print(f"{sha(p)}  {p.relative_to(HERE).as_posix()}")
+    print(f"changed: {', '.join(drift) or 'nothing'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

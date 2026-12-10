@@ -1,0 +1,173 @@
+"""Mutants of the reference-free pilot leg's NEW logic, run on a MIRROR worktree, never the live tree.
+
+Each mutant edits make_refree_leg.py (the source of every generated file) by an exact substitution (its count
+asserted), regenerates the package in the mirror (so the generated files ARE the mutant, and the generator's --check
+cannot be what kills it), runs test_refree_leg.py, and resets the mirror to its base. Nothing is committed. A mutant of
+a bound file always fails the HEAD-pin test, so that test does not count: a mutant is KILLED only if another test
+fails. The baseline runs first and must pass. The log names every failing test.
+
+    python3 -B mutants_refree_leg.py <mirror worktree, clean, detached> <output file> [--only PREFIX,PREFIX,...]
+"""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210"
+GEN = f"{PKG}/make_refree_leg.py"
+CAP = f"{PKG}/capgate.py"
+
+MUTANTS = [
+    # the cap gate
+    ("CA the gate ignores a pass that overruns its limit", CAP,
+     "        fits = all(v <= limit for v in passes.values()) and", "        fits = True and"),
+    ("CB the reserve is not compared with the login's THIS", CAP,
+     "        ok &= fits and float(this) == reserve\n", "        ok &= fits\n"),
+    ("CC an unlabelled wave line is not carried to its pass", CAP,
+     "        pass_ = word or pass_ ", "        pass_ = word or \"repeat\" "),
+    # check_resolved (the director, 2026-12-10)
+    ("RA a resolved read outside the declared roots passes", GEN,
+     '        if not any(real == r or real.startswith(r + "/") for r in roots):\n',
+     "        if False:\n"),
+    ("RB the declared roots are not resolved", GEN,
+     "    roots = [os.path.realpath(r) for r in attempt_roots(att, values)]\n",
+     "    roots = list(attempt_roots(att, values))\n"),
+    ("RC a read compared as written, not resolved", GEN,
+     "        real = os.path.realpath(path)\n", "        real = os.path.abspath(path)\n"),
+    ("RD a read resolving onto the fence passes", GEN,
+     "        if fenced(path, fence) or fenced(real, fence):\n", "        if fenced(path, fence):\n"),
+    ("RE a pinned read's digest is not compared", GEN,
+     "        if _HASHED[path] != digest:\n", "        if False:\n"),
+    ("RF the preflight never runs check_resolved", GEN,
+     r'"            checked += 1\n        checked += check_resolved(att, filled, roots, values)\n    return checked\n", 1),',
+     r'"            checked += 1\n    return checked\n", 1),'),
+    ("RG the validation's directory is not a declared root", GEN,
+     '    roots += [os.path.dirname(cmd[i + 1]) for i, t in enumerate(cmd[:-1]) if t == "--validation"]\n', ""),
+    # the two table steps
+    ("RH the repeat does not re-hash the main pass's tables", GEN,
+     '                if sha256_file(a.main_root / s["path"]) != made[s["key"]]["sha256"]:\n',
+     "                if False:\n"),
+    ("RI only the first table step is built", GEN,
+     '        for s in spec:\n            key = s["key"]\n', '        for s in spec[:1]:\n            key = s["key"]\n'),
+    ("RJ two table steps may share a key", GEN,
+     "    if not keys or len(keys) != len(set(keys)) or not all(", "    if not keys or not all("),
+    ("RK an attempt may name a table no step makes", GEN,
+     "    if not used <= set(keys):\n", "    if False:\n"),
+    ("RL the 139 table step is made without --definition 139", GEN,
+     '"--out-root", "{ROOT}", "--definition", definition, *roots_of(definition), "--producer-repo", "{PROD}"]\n\n\ndef attempt_row',
+     '"--out-root", "{ROOT}", *roots_of(definition), "--producer-repo", "{PROD}"]\n\n\ndef attempt_row'),
+    # check_roots_refree.py
+    ("RM a 139 entry may carry the 135 roots", GEN,
+     r"""'    roots = option_values(cmd, "--input-root")\n    if roots != want:\n'""",
+     r"""'    roots = option_values(cmd, "--input-root")\n    if roots not in ROOTS_BY_DEFINITION.values():\n'"""),
+    ("RN the --reference is not checked", GEN,
+     r'''"    paths = list(option_values(cmd, \"--reference\"))\n    for argv in argvs:\n", 1),''',
+     r'''"    paths = []\n    for argv in argvs:\n", 1),'''),
+    ("RO the --validation is not checked", GEN,
+     r"""'    if option_values(cmd, "--validation") not in ([], [VALIDATION]):\n'""",
+     r"""'    if False:\n'"""),
+    ("RP the table steps are not checked", GEN,
+     r"""'        rows += [(s["cmd"], f"{Path(f).name}: the table step {s.get(\'key\')}", None) for s in doc["tables"]]\n', 1),""",
+     r"""'        rows += []\n', 1),"""),
+    # the login
+    ("RQ the squeue gate sees only enspilot* jobs", GEN,
+     """awk 'index($2, \\"enspilot\\") == 1 || index($2, \\"ensrefree\\") == 1'""",
+     """awk 'index($2, \\"enspilot\\") == 1'"""),
+    ("RR the smoke runs on the regular QOS", GEN,
+     "QOS=debug; THIS={THIS_SMOKE}", "QOS=regular; THIS={THIS_SMOKE}"),
+    # the members and their pins
+    ("RS r1 reads another lane's dump", GEN,
+     '    "r1": ("139", "reproduction", "data_b-_j-", NPZ139, DUMP[4], "-:-"),\n',
+     '    "r1": ("139", "reproduction", "data_b-_j-", NPZ139, DUMP[0], "-:-"),\n'),
+    ("RT r3 reads a dump other than the designated one", GEN,
+     '    "r3": ("139", "reference-free", "data_b51_j151", NPZ139, DUMP[4], "51:151"),\n',
+     '    "r3": ("139", "reference-free", "data_b51_j151", NPZ139, DUMP[0], "51:151"),\n'),
+    ("RU the validation's records are not hashed at login", GEN,
+     "        hashed.update(VALIDATION)\n", ""),
+    ("RV the 139 inputs are lstat-only, not hashed", GEN,
+     '    hashed = {npz[0]: npz[1], bkg[0]: bkg[1]} if definition == "139" else {}\n', "    hashed = {}\n"),
+    ("RW the U-A reference is not hashed at login", GEN,
+     "        hashed[ref] = ref_sha\n", ""),
+    ("RX r2's anchor row names the central class", GEN,
+     '            (CLASS, "b1-b50 (139, U-A)", "b1", "r2")]', '            ("central (CV) result", "b1-b50 (139, U-A)", "b1", "r2")]'),
+    ("RY the validation pin is the repeat pass's marker", GEN,
+     'VALIDATION = {f"{VAL_DIR}/ensemble_data.done": "93d219d9f3e7d880b560ba64623089b39871abf2da5f922adacfb308048ccc8f",',
+     'VALIDATION = {f"{VAL_DIR}/ensemble_data.done": "b649cfc62cc8e33f943c34bf265e33f97e76d986a106e2bbd7de6aa61d89fd19",'),
+    ("RZ r4 is not the stat replica beyond b50", GEN,
+     '    "r4": ("135", "reference-free", "data_b51_j151", NPZ135, BKG135, "51:151"),\n',
+     '    "r4": ("135", "reference-free", "data_b10_j110", NPZ135, BKG135, "10:110"),\n'),
+]
+
+
+def git(mirror, *args):
+    return subprocess.run(["git", "-C", str(mirror), *args], capture_output=True, text=True)
+
+
+def run_tests(mirror):
+    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    r = subprocess.run([sys.executable, "-B", "test_refree_leg.py"], cwd=mirror / PKG, capture_output=True, text=True,
+                       env=env, timeout=900)
+    failed = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+) \(", r.stderr, re.M)))
+    summary = (r.stderr.strip().splitlines() or ["(no output)"])[-1]
+    return r.returncode, summary, failed
+
+
+PIN_TEST = "test_every_inner_pin_is_the_blob_at_head"
+
+
+def regenerate(mirror):
+    g = subprocess.run([sys.executable, "-I", "make_refree_leg.py"], cwd=mirror / PKG, capture_output=True, text=True)
+    return None if g.returncode == 0 else f"generator refused: {(g.stdout + g.stderr).strip().splitlines()[-1]}"
+
+
+def main():
+    mirror, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
+    only = sys.argv[4].split(",") if len(sys.argv) == 5 and sys.argv[3] == "--only" else None
+    if len(sys.argv) not in (3, 5) or (len(sys.argv) == 5 and only is None):
+        raise SystemExit("usage: mutants_refree_leg.py <mirror> <out> [--only PREFIX,...]")
+    chosen = [m for m in MUTANTS if only is None or any(m[0].startswith(p) for p in only)]
+    if not chosen:
+        raise SystemExit("REFUSED: --only selects no mutant")
+    base = git(mirror, "rev-parse", "HEAD").stdout.strip()
+    if git(mirror, "status", "--porcelain").stdout.strip():
+        raise SystemExit("REFUSED: the mirror is not clean")
+    lines = [f"mirror {mirror} base {base}; mutants: {len(chosen)} of {len(MUTANTS)}"
+             + (f" (--only {','.join(only)})" if only else "")]
+    rc, summary, failed = run_tests(mirror)
+    lines.append(f"BASELINE rc={rc} {summary}")
+    if rc != 0:
+        out.write_text("\n".join(lines) + "\n")
+        raise SystemExit("REFUSED: the baseline fails")
+    killed = 0
+    try:
+        for name, rel, old, new in chosen:
+            f = mirror / rel
+            src = f.read_text()
+            if src.count(old) != 1:
+                lines.append(f"{name}: ANCHOR NOT FOUND ({src.count(old)} matches)")
+                continue
+            f.write_text(src.replace(old, new))
+            err = regenerate(mirror)
+            if err:
+                lines.append(f"{name}: KILLED at generation ({err})")
+                killed += 1
+            else:
+                rc, summary, failed = run_tests(mirror)
+                hit = [t for t in failed if t != PIN_TEST]
+                killed += bool(hit)
+                lines.append(f"{name}: {'KILLED' if hit else 'SURVIVED'} (rc={rc}; {summary}; failed: {', '.join(failed) or '-'})")
+            git(mirror, "reset", "-q", "--hard", base)
+            git(mirror, "clean", "-qfd", PKG)
+    finally:
+        git(mirror, "reset", "-q", "--hard", base)
+    restored = git(mirror, "rev-parse", "HEAD").stdout.strip()
+    clean = not git(mirror, "status", "--porcelain").stdout.strip()
+    lines.append(f"SUMMARY {killed}/{len(chosen)} killed; mirror restored to {restored} clean={clean}")
+    out.write_text("\n".join(lines) + "\n")
+    print(lines[-1])
+    return 0 if killed == len(chosen) and restored == base and clean else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

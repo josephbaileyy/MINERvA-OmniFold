@@ -1,0 +1,980 @@
+"""Tests of the reference-free pilot leg (make_refree_leg.py and the files it writes and binds).
+
+Every premise the tables rest on is read from a committed receipt or the bound code, never restated:
+* the allowlist: each derived file, with its substitutions undone in reverse, is exactly its pilot-c source;
+* the pins: each sha256 in the receipt that make_refree_leg.py cites, at the path it names;
+* the wrapper: every committed command parses under the REAL ensemble_data.parse_cli in the mode and definition it
+  claims, its rosters pass the real roster_member / roster_row, its manifests the real input_manifest, match_input and
+  check_receipts, and C-NOREF holds;
+* the validation: pilot-c's m1-float32 records, rebuilt from the committed submit fetch, pass the real done_chain and
+  validation_code at THIS wrapper (C-SAMECODE), with the class and the producer's blobs;
+* U-A: r1 and r2 are U-A's own task argv cut to their pair, with their lane's dump;
+* the runner: the two table steps, the repeat's re-hash, and check_resolved (the director, 2026-12-10).
+
+    python3 -B test_refree_leg.py
+"""
+import ast
+import contextlib
+import copy
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import unittest.mock
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PC = HERE.parent / "pilot-c-20261209"
+REPO = HERE.parents[6]
+REL = HERE.relative_to(REPO).as_posix()
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+sys.path.insert(1, str(PC))
+import check_packing as cpk  # noqa: E402  (pilot-c's, unchanged)
+import check_roots_refree as crr  # noqa: E402
+import ensemble_common as common  # noqa: E402
+import ensemble_data as ed  # noqa: E402
+import make_refree_leg as mrl  # noqa: E402
+import run_refree as rr  # noqa: E402
+
+UA_CONFIG = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def fake_bin(d, name, body):
+    p = d / "bin" / name
+    p.parent.mkdir(exist_ok=True)
+    p.write_text("#!/bin/bash\n" + body + "\n")
+    p.chmod(0o755)
+
+
+def sums_rows(script_text):
+    block = re.search(r"<<'SUMS'\n(.*?)\nSUMS\n", script_text, re.S)[1]
+    return [line.split("  ", 1) for line in block.splitlines()]
+
+
+def table(name="refree-members.json"):
+    return json.loads((HERE / "tables" / name).read_text())
+
+
+def fill(cmd, **extra):
+    values = {"W": str(REPO), "PROD": "/prod", "OUT": "/out/x", "ROOT": "/out", "TABLE": "/t/135.npz",
+              "TABLE139": "/t/139.npz", **extra}
+    out = []
+    for tok in cmd:
+        for k, v in values.items():
+            tok = tok.replace("{" + k + "}", v)
+        out.append(tok)
+    return out
+
+
+def fetched_files(path):
+    """The files a fetch printed (`== FILE <path> sha256=<x> bytes=<n>` then exactly n bytes), by remote path."""
+    raw = Path(path).read_bytes()
+    out = {}
+    for m in re.finditer(rb"^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=([0-9]+)\n", raw, re.M):
+        body = raw[m.end():m.end() + int(m[3])]
+        out[m[1].decode()] = (m[2].decode(), body)
+    return out
+
+
+def revert(derived, pairs, name):
+    for old, new, count in reversed(pairs):
+        n = derived.count(new)
+        if n != count:
+            raise AssertionError(f"{name}: a substitution's result occurs {n} times, not {count}: {new[:80]!r}")
+        derived = derived.replace(new, old)
+    return derived
+
+
+class Generator(unittest.TestCase):
+    def test_check_is_clean(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_refree_leg.py"), "--check"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("refree-leg: OK", r.stdout)
+
+    def test_run_refree_is_run_pilot_c_but_for_the_allowlist(self):
+        src = (PC / "run_pilot_c.py").read_text()
+        head = src[:src.index("The ENSEMBLE pilot's job driver: runs every")]
+        back = revert((HERE / "run_refree.py").read_text(), mrl.run_pairs(), "run_refree.py")
+        self.assertEqual(head + back[3:], src)
+
+    def test_the_other_derived_files_are_their_sources_but_for_the_allowlist(self):
+        for ours, theirs, pairs in (("sbatch_refree.sh", "sbatch_c.sh", mrl.SBATCH_PAIRS),
+                                    ("check_roots_refree.py", "check_input_roots.py", mrl.ROOTS_PAIRS),
+                                    ("fetch_refree.sh", "fetch_c.sh", mrl.FETCH_PAIRS)):
+            with self.subTest(ours):
+                self.assertEqual(revert((HERE / ours).read_text(), pairs, ours), (PC / theirs).read_text())
+
+    def test_the_login_differs_only_in_the_allowlisted_places(self):
+        ours, theirs = (HERE / "login_refree.sh").read_text(), (PC / "login_c.sh").read_text()
+
+        def masked(s):
+            s = re.sub(r"(# --- TABLES)[^\n]*\n.*?(# --- end TABLES\n)", r"\1\n\2", s, count=1, flags=re.S)
+            s = re.sub(r"(<<'SUMS'\n).*?(\nSUMS\n)", r"\1\2", s, count=1, flags=re.S)
+            return re.sub(r'case "\$MODE" in\n.*?\nesac\n', "MODES\n", s, count=1, flags=re.S)
+        a, b = masked(ours).splitlines(), masked(theirs).splitlines()
+        import difflib
+        changed = [l for l in difflib.unified_diff(b, a, lineterm="", n=0) if l[:1] in "+-" and l[:3] not in ("+++", "---")]
+        allowed_new = {
+            "+# The reference-free pilot leg's login step (saul), sent on stdin by connect_refree.sh as `bash -s <M> submit|smoke`.",
+            "+# GENERATED by refree-leg-20261210/make_refree_leg.py from pilot-c-20261209/login_c.sh (from pilot_login.sh). The",
+            "+# tape-reference step is gone (no member reads a tape reference). The modes differ",
+            "+# steps and one member per mode). The committed tables' --input-root pairs are checked (check_roots_refree.py)",
+            "+#   6. the PREFLIGHT (run_refree.py --pass preflight): the exact ROSTER, committed inputs, producer code pins, every read",
+            "+#      fenced before it is touched, receipted reads by size and mtime_ns; every sha256-pinned read (the in-place 139",
+            "+#      inputs, the U-A references, the validation's records) re-hashed against its pin, and every read, symlinks",
+            "+#      resolved, inside its attempt's declared roots and off the fence, each resolved path printed into the OUT;",
+            f"+HC={REL}",
+            "+NEED_KIB=52428800                  # 50 GiB: two 1.1 GB tables, 2 x 4 attempts' products, columns and side files",
+            "+[ \"$(printf '%s\\n' \"$sq\" | awk 'index($2, \"enspilot\") == 1 || index($2, \"ensrefree\") == 1' | wc -l | tr -d ' ')\" = \"0\" ] || stop \"an enspilot* or ensrefree* job is queued or running\"",
+            '+"$PYL" -I -B "$W/$HC/check_roots_refree.py" "${TF[@]}" || stop "the committed tables\' --input-root pairs"',
+            '+(cd "$PW" && "$PYL" -I -B "$W/$HC/run_refree.py" --pass preflight --wrapper "$W" --producers "$DD" --roster "$ROSTER" \\',
+            "+JOB=$PW/job/sbatch_refree.sh",
+            '+cp "$W/$HC/sbatch_refree.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"',
+            "+want=$(awk -v f=\"$HC/sbatch_refree.sh\" '$2 == f {print $1}' \"$PW/bound.sha256\")",
+        }
+        added = [l for l in changed if l.startswith("+")]
+        removed = [l for l in changed if l.startswith("-")]
+        self.assertEqual(sorted(set(added) - allowed_new), [])
+        self.assertEqual(len(added), len(allowed_new))
+        self.assertEqual(len(removed), len(allowed_new) - 3 + 1)    # 3 header lines replace 2; +1 the refs line dropped
+        self.assertIn('-(cd "$PW" && "$PYL" -I -B "$W/$HERE/pilot_refs.py" "${RT[@]}" --dest "$PW/refs" '
+                      '--work "$PW/refs-tar") || stop "the tape references"', removed)
+
+    def test_the_launcher_differs_only_in_names_out_root_and_blinding_dirs(self):
+        ours, theirs = (HERE / "connect_refree.sh").read_text(), (PC / "connect_c.sh").read_text()
+        import difflib
+        changed = [l for l in difflib.unified_diff(theirs.splitlines(), ours.splitlines(), lineterm="", n=0)
+                   if l[:1] in "+-" and l[:3] not in ("+++", "---")]
+        for line in changed:
+            if line.startswith("+"):
+                ok = (line.startswith("+#") or line.startswith("+SL_SHA=") or line.startswith("+SF_SHA=")
+                      or line in (f"+OUTROOT={mrl.OUTROOT}", "+SL=$HERE/login_refree.sh", "+SF=$HERE/fetch_refree.sh")
+                      or "/refree-leg-20261210/tables/" in line)
+                self.assertTrue(ok, line)
+        sl = re.search(r"^SL_SHA=([0-9a-f]{64})$", ours, re.M)[1]
+        sf = re.search(r"^SF_SHA=([0-9a-f]{64})$", ours, re.M)[1]
+        self.assertEqual(sl, sha((HERE / "login_refree.sh").read_bytes()))
+        self.assertEqual(sf, sha((HERE / "fetch_refree.sh").read_bytes()))
+
+    def test_every_inner_pin_is_the_blob_at_head(self):
+        rows = sums_rows((HERE / "login_refree.sh").read_text())
+        self.assertGreater(len(rows), 20)
+        for digest, rel in rows:
+            blob = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", f"HEAD:{rel}"], capture_output=True)
+            self.assertEqual(blob.returncode, 0, rel)
+            self.assertEqual(sha(blob.stdout), digest, rel)
+
+    def test_the_bound_set_holds_the_node_code_tables_and_receipts(self):
+        rels = {r for _, r in sums_rows((HERE / "login_refree.sh").read_text())}
+        for p in ("run_refree.py", "sbatch_refree.sh", "check_roots_refree.py", "tables/refree-members.json",
+                  "tables/smoke-members.json", "rosters/anchor-139.tsv", "rosters/refree.tsv",
+                  "inputs/inputs-139.json", "inputs/inputs-135.json",
+                  *(f"tables/attempts/{a}/argv.json" for a in mrl.MEMBERS)):
+            self.assertIn(f"{REL}/{p}", rels)
+        for p in ("nd-unfolding/ensemble/ensemble_data.py", "nd-unfolding/ensemble/ensemble_common.py",
+                  "nd-unfolding/evw5d/evw5d.py", "nd-unfolding/ess_e/ess_capture.py", "setup_salloc_env.sh",
+                  mrl.UA, mrl.B1, mrl.STAGE_RECEIPT, mrl.FENCE["path"]):
+            self.assertIn(p, rels)
+        self.assertNotIn(f"{REL}/login_refree.sh", rels)
+
+    def test_work_dirs_and_job_names_are_new(self):
+        self.assertFalse({mrl.PW_SUBMIT, mrl.PW_SMOKE} & mrl.USED_PW)
+        pc = (PC / "make_pilot_c.py").read_text()
+        for used in re.findall(r'"(ensemble-pilot[A-Za-z0-9-]*-2026[0-9]{4})"', pc):
+            self.assertIn(used, mrl.USED_PW | {"ensemble-pilot-c-resmoke-20261210"})
+        for j in (mrl.J_SUBMIT, mrl.J_SMOKE):
+            self.assertFalse(j.startswith("enspilot"))
+
+
+class Pins(unittest.TestCase):
+    """Each pin is in the receipt make_refree_leg.py cites, at the path it names."""
+
+    def lines(self, rel):
+        return (REPO / rel).read_text().splitlines()
+
+    def test_ua_references_and_dumps(self):
+        rows = {l.split()[2]: (l.split()[0], int(l.split()[1])) for l in self.lines(mrl.UA)[1:]}
+        for att, (path, digest, size) in mrl.UA_REF.items():
+            rel = "./out/" + path.split("/eav139-u1a/")[1]
+            self.assertEqual(rows[rel], (digest, size), att)
+        for lane, (path, digest) in mrl.DUMP.items():
+            self.assertEqual(rows["./out/" + path.split("/eav139-u1a/")[1]][0], digest, lane)
+
+    def test_the_139_input(self):
+        text = (REPO / mrl.B1).read_text()
+        self.assertIn(mrl.NPZ139[1], text)
+        cfg = json.loads((UA_CONFIG / "config-ua-lane4.json").read_text())
+        verify = [s for s in cfg["steps"] if s["kind"] == "verify" and s["path"] == mrl.NPZ139[0]]
+        self.assertEqual([s["sha256"] for s in verify], [mrl.NPZ139[1]])
+
+    def test_the_135_inputs_are_pilot_c_m1s(self):
+        m1 = mrl.pilot_m1()
+        self.assertEqual(m1["reads_receipted"][mrl.NPZ135[0]]["sha256"], mrl.NPZ135[1])
+        self.assertEqual(m1["reads_receipted"][mrl.BKG135[0]]["sha256"], mrl.BKG135[1])
+        text = (REPO / mrl.STAGE_RECEIPT).read_text()
+        self.assertIn(mrl.NPZ135[1], text)
+        self.assertIn(mrl.BKG135[1], text)
+
+    def test_the_validation_records_are_the_fetched_ones(self):
+        files = fetched_files(REPO / mrl.FETCH)
+        for path, digest in mrl.VALIDATION.items():
+            self.assertIn(path, files)
+            self.assertEqual(files[path][0], digest, path)
+            self.assertEqual(sha(files[path][1]), digest, path)
+
+    def test_the_producer_code_pins_are_its_blobs(self):
+        for row in table()["attempts"]:
+            self.assertEqual(row["producer_commit"], mrl.PRODUCER)
+            for rel, digest in row["code_sha256"].items():
+                blob = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", f"{mrl.PRODUCER}:{rel}"],
+                                      capture_output=True)
+                self.assertEqual(sha(blob.stdout), digest, rel)
+
+
+class UA(unittest.TestCase):
+    """r1 and r2 are U-A's own task argv (config-ua-lane<k>.json), cut to the member's pair, with their lane's dump."""
+
+    def ua_step(self, lane, pair):
+        cfg = json.loads((UA_CONFIG / f"config-ua-lane{lane}.json").read_text())
+        for s in cfg["steps"]:
+            if s["kind"] == "rerun" and s["tool"].endswith("/s5p_numerics.py"):
+                argv = s["argv"]
+                pairs = next(a.split("=", 1)[1] if a.startswith("--pairs=") else argv[i + 1]
+                             for i, a in enumerate(argv) if a.startswith("--pairs"))
+                if pair in pairs.split(","):
+                    return s
+        raise AssertionError((lane, pair))
+
+    def normal(self, argv, bkg_sha):
+        out, skip = [], False
+        for i, a in enumerate(argv):
+            if skip:
+                skip = False
+                continue
+            if a == "--pairs":
+                skip = True
+                continue
+            if a.startswith("--pairs=") or a == "--out" or (i and argv[i - 1] == "--out"):
+                continue
+            out.append(bkg_sha if a == "__SHA__" else a)
+        return out
+
+    def test_r1_r2_are_ua_task_argv(self):
+        for att, lane, pair in (("r1", 4, "-:-"), ("r2", 0, "1:101")):
+            step = self.ua_step(lane, pair)
+            ours = json.loads((HERE / f"tables/attempts/{att}/argv.json").read_text())
+            self.assertIn(f"--pairs={pair}", ours)
+            self.assertEqual(self.normal(ours, None), self.normal(step["argv"], mrl.DUMP[lane][1]), att)
+            stem = mrl.MEMBERS[att][2]
+            self.assertIn(f"{step['out_dir']}/{stem}.npz", step["outputs"])
+            self.assertEqual(f"{step['out_dir']}/{stem}.npz", mrl.UA_REF[att][0])
+            self.assertTrue(step["tool"].startswith("/pscratch/sd/j/josephrb/eav139-u1a/deploy-abdc88c5/"))
+            bkg = [s for s in json.loads((UA_CONFIG / f"config-ua-lane{lane}.json").read_text())["steps"]
+                   if s["name"] == "rerun-bkg"][0]
+            self.assertEqual(bkg["outputs"], [mrl.DUMP[lane][0]])
+
+    def test_r3_is_r1s_argv_at_another_pair(self):
+        r1 = json.loads((HERE / "tables/attempts/r1/argv.json").read_text())
+        r3 = json.loads((HERE / "tables/attempts/r3/argv.json").read_text())
+        self.assertEqual([a for a in r3 if a != "--pairs=51:151"], [a for a in r1 if a != "--pairs=-:-"])
+        r4 = json.loads((HERE / "tables/attempts/r4/argv.json").read_text())
+        m1 = json.loads((HERE.parent / "pilot-20261208/tables/attempts/m1-float32/argv.json").read_text())
+        self.assertEqual([a for a in r4 if a != "--pairs=51:151"], [a for a in m1 if a != "--pairs=1:101"])
+
+    def test_the_ua_code_is_the_validations_set(self):
+        cfg = json.loads((UA_CONFIG / "config-ua-lane4.json").read_text())
+        deploy = {Path(p).name: d for p, d in cfg["code"].items() if "/deploy-abdc88c5/" in p}
+        for rel, digest in table()["attempts"][0]["code_sha256"].items():
+            self.assertEqual(deploy[Path(rel).name], digest, rel)
+
+    def test_stems_by_the_producers_own_naming(self):
+        src = subprocess.run(["git", "-C", str(REPO), "show", f"{mrl.PRODUCER}:nd-unfolding/s5p_numerics.py"],
+                             capture_output=True, text=True, check=True).stdout
+        tree = ast.parse(src)
+        ns = {}
+        for node in tree.body:
+            if isinstance(node, ast.FunctionDef) and node.name in ("parse_pairs", "product_name"):
+                exec(compile(ast.Module([node], []), "s5p_numerics", "exec"), {"__annotations__": {}}, ns)
+        for att, (_, _, stem, _, _, pairs) in mrl.MEMBERS.items():
+            (b, j), = ns["parse_pairs"](pairs)
+            self.assertEqual(ns["product_name"]("data", b, j), stem + ".npz", att)
+
+
+class Wrapper(unittest.TestCase):
+    """Every committed command, roster and manifest under the REAL ensemble_data and ensemble_common."""
+
+    def test_every_member_parses_in_its_mode_and_definition(self):
+        for name, doc in (("refree-members.json", table()), ("smoke-members.json", table("smoke-members.json"))):
+            for row in doc["attempts"]:
+                definition, mode = mrl.MEMBERS[row["attempt"]][:2]
+                cmd = fill(row["cmd"])
+                self.assertEqual(cmd[0], f"{REPO}/nd-unfolding/ensemble/ensemble_data.py")
+                a = ed.parse_cli(cmd[1:])
+                self.assertEqual((a.definition, a.reference_free, a.writer, a.dtype),
+                                 (definition, mode == "reference-free", mrl.WRITER, "float32"), (name, row["attempt"]))
+                self.assertEqual(str(a.table), "/t/139.npz" if definition == "139" else "/t/135.npz")
+                self.assertEqual((row["definition"], row["mode"]), (definition, mode))
+            self.assertTrue(all(r["wave"] == 1 for r in doc["attempts"]))
+            self.assertLessEqual(len(doc["attempts"]), rr.LANES)
+
+    def test_each_table_step_makes_its_definitions_table(self):
+        steps = {s["key"]: s for s in table()["tables"]}
+        self.assertEqual(sorted(steps), ["TABLE", "TABLE139"])
+        for key, definition, npz in (("TABLE", "135", mrl.NPZ135), ("TABLE139", "139", mrl.NPZ139)):
+            cmd = fill(steps[key]["cmd"], TABLE=f"/t/{key}.npz", TABLE139=f"/t/{key}.npz")
+            a = ed.parse_cli(cmd[1:])
+            self.assertTrue(a.make_table)
+            self.assertEqual(a.definition, definition, key)    # C-ROW refuses a column read against another definition
+            argv = json.loads(a.argv_json.read_text())
+            self.assertEqual(argv[argv.index("--npz") + 1], npz[0])
+            self.assertEqual(steps[key]["definition"], definition)
+        self.assertEqual(table()["tables"], table("smoke-members.json")["tables"])
+
+    def test_the_anchor_roster_binds_each_reference(self):
+        raw = (HERE / "rosters/anchor-139.tsv").read_bytes()
+        for att, classes in (("r1", ["central (CV) result"]), ("r2", ["C_stat set A"])):
+            path, digest, _ = mrl.UA_REF[att]
+            self.assertEqual(ed.roster_member(HERE / "rosters/anchor-139.tsv", sha(raw), mrl.WRITER, Path(path).name,
+                                              digest), classes)
+            with self.assertRaises(ed.Stop):
+                ed.roster_member(HERE / "rosters/anchor-139.tsv", sha(raw), mrl.WRITER, Path(path).name, "0" * 64)
+        cmd = fill(table()["attempts"][0]["cmd"])
+        self.assertEqual(cmd[cmd.index("--expect-roster-sha256") + 1], sha(raw))
+
+    def test_the_refree_roster_binds_each_argv_and_c_noref_holds(self):
+        raw = (HERE / "rosters/refree.tsv").read_bytes()
+        for att in ("r3", "r4"):
+            definition, _, stem = mrl.MEMBERS[att][:3]
+            argv_sha = sha((HERE / f"tables/attempts/{att}/argv.json").read_bytes())
+            row = common.roster_row(raw, definition, mrl.WRITER, stem, argv_sha)
+            self.assertEqual(row["class"], mrl.CLASS)
+            self.assertIn(row["class"], ed.DATA_CLASSES[mrl.WRITER])
+            with self.assertRaises(common.Refused):
+                common.roster_row(raw, definition, mrl.WRITER, stem, "0" * 64)
+        ed.no_saved_reference("data_b51_j151.npz")                      # C-NOREF on 135
+        with self.assertRaises(ed.Stop):
+            ed.no_saved_reference("data_b1_j101.npz")
+
+    def test_the_input_manifests_match_every_read_and_cite_tracked_receipts(self):
+        for att in ("r3", "r4"):
+            definition, _, _, npz, bkg, _ = mrl.MEMBERS[att]
+            raw = mrl.INPUTS[definition].read_bytes()
+            entries = common.input_manifest(raw, definition)
+            matched = [common.match_input(npz[0], entries), common.match_input(bkg[0], entries)]
+            self.assertEqual([e["sha256"] for e in matched], [npz[1], bkg[1]])
+            got = common.check_receipts(matched, REPO)
+            self.assertEqual(len(got), 2)
+            cmd = fill([r for r in table()["attempts"] if r["attempt"] == att][0]["cmd"])
+            self.assertEqual(cmd[cmd.index("--expect-input-manifest-sha256") + 1], sha(raw))
+        with self.assertRaises(common.Refused):           # the lane-0 dump is r2's (C-BIND), not a reference-free read
+            common.match_input(mrl.DUMP[0][0], common.input_manifest(mrl.INPUTS["139"].read_bytes(), "139"))
+
+
+class Validation(unittest.TestCase):
+    """C-SAMECODE's premise on the REAL records: pilot-c's m1-float32 (main pass), rebuilt from the committed fetch."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = Path(tempfile.mkdtemp(prefix="refree-val-"))
+        files = fetched_files(REPO / mrl.FETCH)
+        for path in mrl.VALIDATION:
+            (cls.d / Path(path).name).write_bytes(files[path][1])
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.d)
+
+    def test_the_done_chain_and_validation_code_pass_at_this_wrapper(self):
+        marker, val = common.done_chain(self.d / "ensemble_data.done", mrl.VALIDATION[mrl.VAL_DONE], ed.SCHEMA,
+                                        "run.json")
+        self.assertEqual(marker["verdict"], "PASS")
+        code_set = ed.validation_code(val, mrl.WRITER)        # verdict, mode, C-BIND, 135, writer, wrapper sha
+        self.assertEqual(val["wrapper_code_sha256"], ed.wrapper_code_digests())
+        self.assertIn(mrl.CLASS, val["data_classes"])
+        self.assertIsInstance(val["data_classes"], list)
+        # the executed set by basename is the producer's blobs, which this package pins
+        pins = ed.code_pins({"code_sha256": code_set}, Path("/p"), mrl.WRITER)
+        want = {Path(k).name: v for k, v in val["code"].items()}
+        self.assertEqual({p.name: d for p, d in pins.items()}, want)
+        for name, digest in want.items():
+            rel = ("2d-unfolding/" if name == "unfold_2d_omnifold_unbinned.py" else "nd-unfolding/") + name
+            blob = subprocess.run(["git", "-C", str(REPO), "cat-file", "blob", f"{mrl.PRODUCER}:{rel}"],
+                                  capture_output=True)
+            self.assertEqual(sha(blob.stdout), digest, name)
+
+    def test_a_validation_at_another_wrapper_is_refused(self):
+        _, val = common.done_chain(self.d / "ensemble_data.done", mrl.VALIDATION[mrl.VAL_DONE], ed.SCHEMA, "run.json")
+        other = copy.deepcopy(val)
+        other["wrapper_code_sha256"] = {k: "0" * 64 for k in other["wrapper_code_sha256"]}
+        with self.assertRaisesRegex(ed.Stop, "wrapper sha256"):
+            ed.validation_code(other, mrl.WRITER)
+
+
+class Roots(unittest.TestCase):
+    def check(self, doc):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "t.json"
+            p.write_text(json.dumps(doc))
+            return crr.check([p])
+
+    def test_committed_tables_pass(self):
+        self.assertEqual(crr.check([HERE / "tables/refree-members.json"])[0], 6)      # two table steps, r1-r4
+        self.assertEqual(crr.check([HERE / "tables/smoke-members.json"])[0], 4)
+        self.assertEqual(crr.ROOTS_139, mrl.ROOTS_139)
+        self.assertEqual(crr.ROOTS, mrl.ROOTS_135)
+
+    def mutate(self, att, fn):
+        doc = table()
+        row = [r for r in doc["attempts"] if r["attempt"] == att][0]
+        row["cmd"] = fn(list(row["cmd"]))
+        return doc
+
+    def test_a_139_entry_with_the_135_roots_or_none(self):
+        def swap(cmd):
+            i = cmd.index("--input-root")
+            return cmd[:i] + [x for r in mrl.ROOTS_135 for x in ("--input-root", r)] + cmd[i + 6:]
+        with self.assertRaisesRegex(crr.Refused, "not the 139 roots"):
+            self.check(self.mutate("r1", swap))
+        with self.assertRaisesRegex(crr.Refused, "--definition is"):
+            self.check(self.mutate("r1", lambda c: [t for i, t in enumerate(c) if t != "--definition"
+                                                    and (i == 0 or c[i - 1] != "--definition")]))
+        with self.assertRaisesRegex(crr.Refused, "--definition is"):
+            self.check(self.mutate("r1", lambda c: c + ["--definition", "139"]))
+
+    def test_a_reference_or_a_validation_elsewhere(self):
+        def ref(cmd):
+            cmd[cmd.index("--reference") + 1] = "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/rep5/data_b26_j126.npz"
+            return cmd
+        with self.assertRaisesRegex(crr.Refused, "outside its roots"):
+            self.check(self.mutate("r1", ref))
+
+        def val(cmd):
+            cmd[cmd.index("--validation") + 1] = "/pscratch/sd/j/josephrb/ensemble-pilot-c-20261209/repeat/m1-float32/ensemble_data.done"
+            return cmd
+        with self.assertRaisesRegex(crr.Refused, "--validation is not the pinned marker"):
+            self.check(self.mutate("r3", val))
+
+    def test_a_table_step_is_checked_and_a_pilot_table_entry_refused(self):
+        doc = table()
+        doc["tables"][1]["cmd"] = [t for t in doc["tables"][1]["cmd"] if t != mrl.ROOTS_139[0]]
+        with self.assertRaisesRegex(crr.Refused, "the table step TABLE139"):
+            self.check(doc)
+        for bad in ({**table(), "table": table()["tables"][0]}, {k: v for k, v in table().items() if k != "tables"}):
+            with self.assertRaisesRegex(crr.Refused, "no \"tables\" list"):
+                self.check(bad)
+
+    def test_a_producer_path_outside_its_definitions_roots(self):
+        doc = table()
+        row = [r for r in doc["attempts"] if r["attempt"] == "r3"][0]
+        row["producer_argv"][row["producer_argv"].index("--bkg") + 1] = "/pscratch/sd/j/josephrb/eav139-u1a/lane5/out/bkg/bkg_dump.npz"
+        with self.assertRaisesRegex(crr.Refused, "outside its roots"):
+            self.check(doc)
+
+
+class Resolved(unittest.TestCase):
+    """The director (2026-12-10): every input path, symlinks RESOLVED, inside the declared roots and off the
+    protected list; refuse on any escape; the resolved paths recorded (printed into the login's OUT)."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="refree-res-")).resolve()
+        self.root = self.d / "root"
+        (self.root / "sub").mkdir(parents=True)
+        (self.d / "outside").mkdir()
+        (self.d / "fenced").mkdir()
+        self.f = self.root / "sub/in.npz"
+        self.f.write_bytes(b"input")
+        rr._HASHED.clear()
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+        rr._HASHED.clear()
+
+    def att(self, hashed, extra=()):
+        return {"attempt": "x", "cmd": ["{W}/e.py", "--input-root", str(self.root), *extra], "reads_hashed": hashed}
+
+    def go(self, att, filled=None):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            n = rr.check_resolved(att, filled or {}, [str(self.d / "fenced")], {"W": "/w"})
+        return n, out.getvalue()
+
+    def test_a_read_inside_passes_and_is_printed(self):
+        n, out = self.go(self.att({str(self.f): sha(b"input")}))
+        self.assertEqual(n, 1)
+        self.assertIn(f"resolved x: {self.f} -> {self.f}", out)
+
+    def test_a_link_out_of_the_roots_is_refused(self):
+        (self.d / "outside/real.npz").write_bytes(b"input")
+        link = self.root / "sub/link.npz"
+        link.symlink_to(self.d / "outside/real.npz")
+        with self.assertRaisesRegex(rr.Refused, "outside its declared roots"):
+            self.go(self.att({str(link): sha(b"input")}))
+        (self.root / "dirlink").symlink_to(self.d / "outside")              # a linked ancestor directory
+        with self.assertRaisesRegex(rr.Refused, "outside its declared roots"):
+            self.go(self.att({str(self.root / "dirlink/real.npz"): sha(b"input")}))
+        with self.assertRaisesRegex(rr.Refused, "outside its declared roots"):   # an unpinned read, too
+            self.go(self.att({}), {"p": str(link)})
+
+    def test_a_link_onto_the_fence_is_refused(self):
+        (self.d / "fenced/x.npz").write_bytes(b"input")
+        (self.root / "fl").symlink_to(self.d / "fenced")
+        att = self.att({str(self.root / "fl/x.npz"): sha(b"input")}, ("--input-root", str(self.d)))
+        with self.assertRaisesRegex(rr.Refused, "cov2d protected path"):
+            self.go(att)
+
+    def test_a_root_that_is_a_link_is_resolved_too(self):
+        (self.d / "alias").symlink_to(self.root)
+        att = {"attempt": "x", "cmd": ["--input-root", str(self.d / "alias")], "reads_hashed": {str(self.f): sha(b"input")}}
+        self.assertEqual(self.go(att)[0], 1)
+
+    def test_the_validation_directory_is_a_root(self):
+        v = self.d / "val"
+        v.mkdir()
+        (v / "ensemble_data.done").write_bytes(b"done")
+        att = self.att({str(v / "ensemble_data.done"): sha(b"done")}, ("--validation", str(v / "ensemble_data.done")))
+        self.assertEqual(self.go(att)[0], 1)
+        with self.assertRaisesRegex(rr.Refused, "outside its declared roots"):
+            self.go(self.att({str(v / "ensemble_data.done"): sha(b"done")}))
+
+    def test_a_changed_or_unpinned_read_is_refused(self):
+        with self.assertRaisesRegex(rr.Refused, "not its pin"):
+            self.go(self.att({str(self.f): sha(b"other")}))
+        rr._HASHED.clear()
+        with self.assertRaisesRegex(rr.Refused, "no sha256 pin"):
+            self.go(self.att({str(self.f): None}))
+
+    def test_no_declared_root(self):
+        with self.assertRaisesRegex(rr.Refused, "no absolute declared read root"):
+            self.go({"attempt": "x", "cmd": ["{W}/e.py"], "reads_hashed": {}})
+
+    def test_the_committed_rows_declare_their_roots_and_pin_every_139_read(self):
+        for row in table()["attempts"]:
+            roots = rr.attempt_roots(row, {"W": "/w", "PROD": "/p"})
+            definition, mode = row["definition"], row["mode"]
+            want = list(mrl.ROOTS_139 if definition == "139" else mrl.ROOTS_135)
+            if mode == "reference-free":
+                want.append(mrl.VAL_DIR)
+            self.assertEqual(roots, want, row["attempt"])
+            reads = set(row["reads_hashed"]) | set(row["reads_receipted"])
+            argv = row["producer_argv"]
+            self.assertLessEqual({argv[argv.index("--npz") + 1], argv[argv.index("--bkg") + 1]}, reads)
+            if definition == "139":
+                self.assertEqual(row["reads_receipted"], {})
+                self.assertIn(argv[argv.index("--npz") + 1], row["reads_hashed"])
+            if mode == "reproduction":
+                self.assertEqual(row["reads_hashed"][row["reference"]], row["reference_sha256"])
+            else:
+                self.assertLessEqual(mrl.VALIDATION.items(), row["reads_hashed"].items())
+
+
+class Runner(unittest.TestCase):
+    """run_refree.py end to end on a stand-in world: two table steps, the members on their own table, the repeat pass
+    reading and re-hashing each of the main pass's tables, C-REPEAT, and the preflight's check_resolved."""
+
+    WRITER = r'''import json, os, sys, hashlib
+from pathlib import Path
+import numpy as np
+a = sys.argv[1:]
+val = lambda k: a[a.index(k) + 1]
+if "--make-table" in a:
+    Path(val("--table")).parent.mkdir(parents=True, exist_ok=True)
+    Path(val("--table")).write_bytes(("table " + val("--definition")).encode())
+    sys.exit(0)
+out = Path(val("--out")); out.mkdir()
+t = Path(val("--table")).read_bytes()
+(out / "product/ensemble-columns").mkdir(parents=True); (out / "product/ensemble-union").mkdir()
+meta = json.dumps({"table": hashlib.sha256(t).hexdigest(), "slurm_job": os.environ.get("SLURM_JOB_ID")})
+np.savez(out / "product/p.npz", xsec_flat=np.frombuffer(t, np.uint8).astype(float), meta=np.array(meta))
+(out / "product/ensemble-columns/p.w.npz").write_bytes(t)
+(out / "product/ensemble-union/p.union.npz").write_bytes(t)
+(out / "run.json").write_text(json.dumps({"verdict": "PASS", "node": os.environ["SLURMD_NODENAME"], "table": str(t)}))
+'''
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="refree-run-")).resolve()
+        self.w = self.d / "w"
+        (self.w / "nd-unfolding/ensemble").mkdir(parents=True)
+        shutil.copy(REPO / "nd-unfolding/ensemble/ensemble_common.py", self.w / "nd-unfolding/ensemble/")
+        (self.w / "fake_writer.py").write_text(self.WRITER)
+        fence = {"cov2d_protected_paths": [f"{self.d}/fenced{i}" for i in range(36)]}
+        (self.w / "fence.json").write_text(json.dumps(fence))
+        self.commit = "a" * 40
+        prod = self.d / "producers" / f"producer-{self.commit}"
+        prod.mkdir(parents=True)
+        (prod / "f.py").write_text("x = 1\n")
+        self.root_in = self.d / "inputs"
+        self.root_in.mkdir()
+        (self.root_in / "in.npz").write_bytes(b"in")
+        doc = {"schema": "ensemble-refree-tables/1",
+               "fence": {"path": "fence.json", "sha256": sha((self.w / "fence.json").read_bytes())},
+               "tables": [{"key": k, "path": f"table/{k.lower()}.npz", "producer_commit": self.commit,
+                           "cmd": ["{W}/fake_writer.py", "--make-table", "--table", "{" + k + "}", "--definition", d]}
+                          for k, d in (("TABLE", "135"), ("TABLE139", "139"))],
+               "attempts": [self.row("a1", "TABLE"), self.row("a2", "TABLE139")]}
+        self.tables = self.write_tables(doc)
+        rec = self.d / "srun-argv.txt"
+        fake_bin(self.d, "srun", "printf '%s\\n' \"$*\" >> " + str(rec) + "\n"
+                 "while [ \"$#\" -gt 0 ] && [ \"$1\" != \"$T_PY\" ]; do shift; done\nexec \"$@\"")
+        rr._HASHED.clear()
+
+    def row(self, name, key):
+        return {"attempt": name, "wave": 1, "producer_commit": self.commit, "code_sha256": {"f.py": sha(b"x = 1\n")},
+                "cmd": ["{W}/fake_writer.py", "--table", "{" + key + "}", "--out", "{OUT}",
+                        "--input-root", str(self.root_in)],
+                "reads_hashed": {str(self.root_in / "in.npz"): sha(b"in")}, "reads_receipted": {},
+                "repeat": {"record": "run.json", "products": ["product/*.npz"],
+                           "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}}
+
+    def write_tables(self, doc):
+        raw = json.dumps(doc).encode()
+        p = self.d / f"t-{sha(raw)[:8]}.json"
+        p.write_bytes(raw)
+        return f"{p}:{sha(raw)}"
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+        rr._HASHED.clear()
+
+    def run_pass(self, which, node, job, tables=None, extra=()):
+        argv = ["--pass", which, "--wrapper", str(self.w), "--producers", str(self.d / "producers"),
+                "--roster", "a1,a2", "--tables", tables or self.tables, "--python", sys.executable, *extra]
+        if which != "preflight":
+            argv += ["--root", str(self.d / which)]
+        if which == "repeat":
+            argv += ["--main-root", str(self.d / "main")]
+        env = dict(os.environ, PATH=f"{self.d}/bin:{os.environ['PATH']}", T_PY=sys.executable,
+                   SLURMD_NODENAME=node, SLURM_JOB_ID=job)
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
+            rc = rr.main(argv)
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_two_tables_main_and_repeat(self):
+        rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn(f"resolved a1: {self.root_in}/in.npz -> {self.root_in}/in.npz", out)
+        rc, out, err = self.run_pass("main", "n1", "11")
+        self.assertEqual(rc, 0, out + err)
+        rec = json.loads((self.d / "main/pilot-run.json").read_text())
+        self.assertEqual(sorted(rec["table"]), ["TABLE", "TABLE139"])
+        self.assertEqual((self.d / "main/table/table.npz").read_bytes(), b"table 135")
+        self.assertEqual((self.d / "main/table/table139.npz").read_bytes(), b"table 139")
+        self.assertEqual(json.loads((self.d / "main/a1/run.json").read_text())["table"], "b'table 135'")
+        self.assertEqual(json.loads((self.d / "main/a2/run.json").read_text())["table"], "b'table 139'")
+        self.assertTrue((self.d / "main/logs-table/make-table.out").exists())
+        self.assertTrue((self.d / "main/logs-table/make-table139.out").exists())
+        lines = (self.d / "srun-argv.txt").read_text().splitlines()
+        self.assertEqual(len(lines), 4)
+        self.assertTrue(all(" --gres=none " in f" {l} " for l in lines))
+        rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 0, out + err)
+        rep = json.loads((self.d / "repeat/c-repeat.json").read_text())
+        self.assertTrue(rep["pass"])
+        self.assertEqual(json.loads((self.d / "repeat/pilot-run.json").read_text())["table"]["TABLE139"]["from"],
+                         "main pass")
+        self.assertEqual(len((self.d / "srun-argv.txt").read_text().splitlines()), 6)   # no table step on repeat
+
+    def test_the_repeat_refuses_a_changed_main_table(self):
+        self.assertEqual(self.run_pass("main", "n1", "11")[0], 0)
+        (self.d / "main/table/table139.npz").write_bytes(b"table 139 changed")
+        rc, out, err = self.run_pass("repeat", "n2", "12")
+        self.assertEqual(rc, 2)
+        self.assertIn("the main pass's table TABLE139 is not the one its record names", err)
+
+    def test_the_preflight_refuses_a_changed_or_escaping_input(self):
+        (self.root_in / "in.npz").write_bytes(b"changed")
+        rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn("not its pin", err)
+        (self.root_in / "in.npz").unlink()
+        (self.d / "elsewhere.npz").write_bytes(b"in")
+        (self.root_in / "in.npz").symlink_to(self.d / "elsewhere.npz")
+        rr._HASHED.clear()
+        rc, out, err = self.run_pass("preflight", "n0", "0")
+        self.assertEqual(rc, 2)
+        self.assertIn("outside its declared roots", err)
+        self.assertFalse((self.d / "main").exists())
+
+    def test_table_steps_are_checked(self):
+        doc = json.loads(Path(self.tables.rpartition(":")[0]).read_text())
+        for change, said in ((lambda d: d["tables"][1].update(key="TABLE"), "distinct keys"),
+                             (lambda d: d["tables"][1].update(key="TABLEX"), "distinct keys"),
+                             (lambda d: d["tables"][1].update(path="table/table.npz"), "share a path"),
+                             (lambda d: d["tables"].pop(), "that no table step makes"),
+                             (lambda d: d.update(tables=None), "carry a table entry")):
+            bad = copy.deepcopy(doc)
+            change(bad)
+            rc, out, err = self.run_pass("preflight", "n0", "0", tables=self.write_tables(bad))
+            self.assertEqual(rc, 2, said)
+            self.assertIn(said, err)
+
+    def test_a_placeholder_with_digits_must_be_filled(self):
+        with self.assertRaisesRegex(rr.Refused, "unfilled placeholder"):
+            rr.fill(["{TABLE139}"], {"TABLE": "/t"})
+
+    def test_packing_check_reads_these_tables(self):
+        self.assertEqual(cpk.waves([HERE / "tables/refree-members.json"]), {a: 1 for a in mrl.MEMBERS})
+        self.assertEqual(cpk.waves([HERE / "tables/smoke-members.json"]), {"r1": 1, "r3": 1})
+
+
+class Login(unittest.TestCase):
+    M = "c" * 40
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="refree-login-"))
+        src = (HERE / "login_refree.sh").read_text()
+        src = src.replace("P=/pscratch/sd/j/josephrb\n", f"P={self.d}/ps\n", 1)
+        src = src.replace("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={self.d}/bin/fakepy", 1)
+        self.script = self.d / "login.sh"
+        self.script.write_text(src)
+        (self.d / "ps").mkdir()
+        self.log = self.d / "calls.log"
+        self.clone_src = self.d / "src"
+        self.clone_src.mkdir()
+        for _, r in sums_rows(src):
+            (self.clone_src / r).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / r, self.clone_src / r)
+        log = self.log
+        fake_bin(self.d, "git", f'''echo "git $*" >> {log}
+if [ "$1" = clone ]; then mkdir -p "$4"; (cd {self.clone_src} && tar cf - .) | (cd "$4" && tar xf -); exit 0; fi
+dir=$2; shift 2
+case "$1" in
+  checkout) echo "$4" > "$dir/.head" ;;
+  rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
+  status) ;;
+  worktree) mkdir -p "$5" ;;
+esac''')
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {log}; [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit 0')
+        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; exit 0')
+        fake_bin(self.d, "iris", 'echo "m3246_g x y 100 1000"')
+        fake_bin(self.d, "lfs", 'echo "/pscratch 1000 21474836480 32212254720 - 1 0 0 -"')
+        fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
+case "$*" in *_main*) echo 101;; *) echo 102;; esac''')
+        fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
+[ "$1" = show ] && echo "JobId=$3 TimeLimit=${{T_TL}} JobState=PENDING"; exit 0''')
+        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}')
+        fake_bin(self.d, "hostname", "echo login01")
+        fake_bin(self.d, "fakepy", f'''case "$*" in
+  *check_roots_refree.py*) echo "inputroots $*" >> {log} ;;
+  *run_refree.py*) echo "preflight $*" >> {log}; [ -n "${{T_PREFLIGHT_FAIL:-}}" ] && exit 2; exit 0 ;;
+  *run_pilot_c.py*|*run_pilot.py*|*check_input_roots.py*) echo "WRONG-DRIVER $*" >> {log}; exit 9 ;;
+  *pilot_refs.py*) echo "refs $*" >> {log}; exit 9 ;;
+esac
+exec {sys.executable} "$@"''')
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def go(self, mode, **env):
+        tl = {"submit": mrl.TL_SUBMIT, "smoke": mrl.TL_SMOKE}.get(mode, "x")
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_TL=tl, **env)
+        return subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
+                              timeout=180)
+
+    def calls(self):
+        return self.log.read_text() if self.log.exists() else ""
+
+    def test_submit(self):
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("SUBMITTED mode=submit main=101 repeat=102", r.stdout)
+        self.assertIn("input roots: 6 ensemble_data entries", r.stdout)
+        sb = [l for l in self.calls().splitlines() if l.startswith("sbatch")]
+        self.assertEqual(len(sb), 2)
+        self.assertIn(f"-A m3246_g -q regular -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t {mrl.TL_SUBMIT}",
+                      sb[0])
+        self.assertIn("--hold", sb[0])
+        self.assertIn(f"-J {mrl.J_SUBMIT}_main", sb[0])
+        self.assertIn("--dependency=afterany:101", sb[1])
+        self.assertIn(f"{self.d}/ps/{mrl.PW_SUBMIT}/job/sbatch_refree.sh", sb[0])
+        self.assertIn(f" main {mrl.ROSTER_SUBMIT} ", sb[0])
+        self.assertIn(f"{REL}/tables/refree-members.json:", sb[0])
+        calls = self.calls()
+        self.assertIn(f"preflight -I -B {self.d}/ps/{mrl.PW_SUBMIT}/deploy/wrapper/{REL}/run_refree.py", calls)
+        self.assertLess(calls.index("inputroots"), calls.index("preflight"))
+        self.assertLess(calls.index("preflight"), calls.index("sbatch"))
+        self.assertNotIn("WRONG-DRIVER", calls)
+        self.assertNotIn("\nrefs ", "\n" + calls)                      # no tape-reference step
+        self.assertNotRegex(r.stdout, r"(?m)^flux [0-9a-f]{64}$")
+        job = (self.d / "ps" / mrl.PW_SUBMIT / "job/sbatch_refree.sh").read_text()
+        self.assertEqual(job, (HERE / "sbatch_refree.sh").read_text())
+
+    def test_smoke(self):
+        r = self.go("smoke")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("input roots: 4 ensemble_data entries", r.stdout)     # two table steps, r1, r3
+        sb = [l for l in self.calls().splitlines() if l.startswith("sbatch")]
+        self.assertIn(f"-A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t {mrl.TL_SMOKE}",
+                      sb[0])
+        self.assertIn(f"-J {mrl.J_SMOKE}_main", sb[0])
+        self.assertIn(f" main {mrl.ROSTER_SMOKE} ", sb[0])
+        self.assertIn(f"{REL}/tables/smoke-members.json:", sb[0])
+        self.assertFalse((self.d / "ps" / mrl.PW_SUBMIT).exists())
+
+    def test_other_mode_queued_jobs_and_a_failed_preflight(self):
+        r = self.go("regular")
+        self.assertEqual(r.returncode, 2)
+        for queued in ("enspilotc_main", "ensrefree_main", "ensrefrees_repeat"):
+            r = self.go("submit", T_QUEUED=queued)
+            self.assertEqual(r.returncode, 2, queued)
+            self.assertIn("an enspilot* or ensrefree* job is queued", r.stdout)
+        r = self.go("smoke", T_PREFLIGHT_FAIL="1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP the preflight", r.stdout)
+        self.assertNotIn("sbatch", self.calls())
+
+    def test_a_stale_inner_pin_stops_before_sbatch(self):
+        (self.clone_src / "nd-unfolding/ensemble/ensemble_data.py").write_bytes(b"# another revision\n")
+        r = self.go("smoke")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP bound blobs differ", r.stdout)
+        self.assertNotIn("sbatch", self.calls())
+
+
+class Launcher(unittest.TestCase):
+    M = "d" * 40
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="refree-conn-")).resolve()
+        self.pkg = self.d / "pkg"
+        self.pkg.mkdir()
+        for f in ("login_refree.sh", "fetch_refree.sh"):
+            shutil.copy(HERE / f, self.pkg / f)
+        src = (HERE / "connect_refree.sh").read_text()
+        b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
+        blk = src[b0:b1]
+        for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock",
+                         CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""', GIT=f"{self.d}/bin/git",
+                         SNAPROOT=f"{self.d}/priv/snap", REPOROOT=f"{self.d}/repo").items():
+            blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
+            assert n == 1, k
+        src = src[:b0] + blk + src[b1:]
+        (self.pkg / "connect_refree.sh").write_text(src)
+        self.sha = sha(src.encode())
+        (self.d / "priv").mkdir(mode=0o700)
+        for sub_ in ("tables", "rosters", "inputs"):
+            shutil.copytree(HERE / sub_, self.d / "repo" / REL / sub_)
+        (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
+        fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+20000S +%Y-%m-%dT%H:%M:%S)"')
+        fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit 0')
+        fake_bin(self.d, "git", f'''[ "$1" = -C ] && shift 2
+case "$1 $2" in
+  "cat-file -t") [ "$3" = {self.M} ] && echo commit || exit 128 ;;
+  "ls-files --error-unmatch") [ -f "{self.pkg}/$3" ] ;;
+  "status --porcelain") exit 0 ;;
+  "cat-file blob") [ "${{3%%:*}}" = "{self.M}" ] || exit 128; f={REPO}/${{3#*:}}; [ -f "$f" ] || exit 128
+                   if [ "${{3#*:}}" = "${{T_CHANGED:-}}" ]; then echo changed; else cat "$f"; fi ;;
+  *) exit 2 ;;
+esac''')
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def go(self, *args, **env):
+        e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"], **env)
+        return subprocess.run(["bash", str(self.pkg / "connect_refree.sh"), self.sha, "ACK-COV2D-T1", *args],
+                              capture_output=True, text=True, env=e, timeout=120)
+
+    def test_modes_pins_and_blinding(self):
+        r = self.go("smoke", self.M, "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"blinding: \d+ bound table files")
+        self.assertRegex(r.stdout, r"pins: the \d+ bound files are their blobs at M")
+        nt = int(re.search(r"blinding: (\d+) bound table files", r.stdout)[1])
+        self.assertEqual(nt, len(list((HERE / "tables").rglob("*.json"))) + 4)     # + 2 rosters, 2 manifests
+        r = self.go("submit", self.M, "--check-only")
+        self.assertEqual(r.returncode, 8, r.stdout)                 # no committed smoke-pass.txt
+        (self.pkg / "smoke-pass.txt").write_text(f"smoke PASS M={self.M}\n")
+        self.assertEqual(self.go("submit", self.M, "--check-only").returncode, 0)
+        r = self.go("smoke", self.M, T_CHANGED=f"{REL}/run_refree.py")
+        self.assertEqual(r.returncode, 7, r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_sends_the_login_and_the_fetch(self):
+        r = self.go("smoke", self.M)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"bash -s {self.M} smoke", (self.d / "ssh.log").read_text())
+        self.assertEqual((self.d / "stdin").read_bytes(), (HERE / "login_refree.sh").read_bytes())
+        r = self.go("fetch", "submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((self.d / "stdin").read_bytes(), (HERE / "fetch_refree.sh").read_bytes())
+
+    def test_a_tape_path_in_a_bound_table_refuses(self):
+        p = self.d / "repo" / REL / "rosters/refree.tsv"
+        p.write_text(p.read_text() + "# /x/.tape/y\n")
+        r = self.go("smoke", self.M, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+
+
+class CapGate(unittest.TestCase):
+    def setUp(self):
+        import capgate
+        self.cg = capgate
+        self.text = capgate.VERDICT.read_text()
+
+    def test_committed_record_is_the_gate_and_passes(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "capgate.py"), "--check"], capture_output=True,
+                           text=True)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "capgate: OK"))
+        self.assertTrue(json.loads((HERE / "capgate.json").read_text())["pass"])
+
+    def test_measured_numbers_are_the_verdicts(self):
+        # each wave's numbers are read here by line position, independently of capgate's pass tracking
+        lines = [ln for ln in self.text.splitlines() if re.match(r"^ +(main|repeat)? *wave [12]: ", ln)]
+        self.assertEqual(len(lines), 4)
+        nums = [[int(v) for v in re.findall(r" ([0-9]+)(?:,|$)", ln)] for ln in lines]
+        m = self.cg.measured(self.text)
+        self.assertEqual(m["main_elapsed_s"], 1618 if "(ElapsedRaw 1618 s)" in self.text else None)
+        self.assertEqual(m["overhead_s"], m["main_elapsed_s"] - m["table_s"] - max(nums[0]) - max(nums[1]))
+        self.assertEqual(m["m1_float32_max_s"], max(nums[0][0], nums[2][0]))
+        self.assertEqual(m["waves_s"]["main 2"], dict(zip(["m5", "m6", "m7", "m1-float64"], nums[1])))
+
+    def test_a_missing_wave_line_is_refused(self):
+        bad = re.sub(r"^ +wave 2: m5 458.*\n", "", self.text, count=1, flags=re.M)
+        self.assertNotEqual(bad, self.text)
+        with self.assertRaises(SystemExit):
+            self.cg.measured(bad)
+
+    def test_a_limit_too_short_or_a_reserve_not_2x_tl_fails(self):
+        with unittest.mock.patch.object(mrl, "TL_SMOKE", "00:20:00"):
+            self.assertFalse(self.cg.gate()["pass"])
+        with unittest.mock.patch.object(mrl, "THIS_SUBMIT", "1.0"):
+            self.assertFalse(self.cg.gate()["pass"])
+        with unittest.mock.patch.object(mrl, "ROSTER_SUBMIT", "r1,r2,r3,r4,r1"):
+            self.assertFalse(self.cg.gate()["pass"])
+        self.assertTrue(self.cg.gate()["pass"])
+
+    def test_the_login_reserves_what_the_gate_checked(self):
+        text = (HERE / "login_refree.sh").read_text()
+        for this, tl in ((mrl.THIS_SUBMIT, mrl.TL_SUBMIT), (mrl.THIS_SMOKE, mrl.TL_SMOKE)):
+            self.assertIn(f"THIS={this}; TL={tl}", text)
+
+
+class Shell(unittest.TestCase):
+    def test_syntax_and_fetch_kind(self):
+        for f in ("login_refree.sh", "fetch_refree.sh", "connect_refree.sh", "sbatch_refree.sh"):
+            self.assertEqual(subprocess.run(["bash", "-n", str(HERE / f)]).returncode, 0, f)
+        r = subprocess.run(["bash", str(HERE / "fetch_refree.sh"), "fetch", "other"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("kind must be submit or smoke", r.stdout)
+        text = (HERE / "fetch_refree.sh").read_text()
+        self.assertIn(f"PW=/pscratch/sd/j/josephrb/{mrl.PW_SUBMIT}", text)
+        self.assertIn(f"PW=/pscratch/sd/j/josephrb/{mrl.PW_SMOKE}", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
