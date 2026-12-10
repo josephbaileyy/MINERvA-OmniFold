@@ -43,7 +43,7 @@ def write_configs(src_repo, repo, bdir):
         f.write("# cov2d_protected_paths from " + mk.PROTECTED_JSON + "\n" + "\n".join(prot) + "\n")
     opener = mk.root_opener(src_repo)
     for mode in ("pilot", "prod"):
-        root = f"{mk.P}/eav139-b2-{mode}"
+        root = mk.job_root(mode)
         code = {f"{root}/deploy/{r}": mk.sha256(os.path.join(src_repo, r)) for r in mk.closure(src_repo, mk.ROOTS_M)}
         eps = [mk.PILOT] if mode == "pilot" else [e for e in mk.ENDPOINTS if e != mk.PILOT]
         for e in eps:

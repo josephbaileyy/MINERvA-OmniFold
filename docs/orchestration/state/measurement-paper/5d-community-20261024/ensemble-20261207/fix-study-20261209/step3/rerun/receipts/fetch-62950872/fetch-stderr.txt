@@ -1,0 +1,14 @@
+cov2d window token ACK-COV2D-PFBSR2-20261210T104928Z
+login12
+wrapper_sha256=b535c9e9a8214951d1d5ce3fdf4a1cda833d3dd6aced3cd2bf4f3e1598dedfc9
+/pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/pfbs-20261209-deploy/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/pfbs-20261209-deploy/MINERvA101/opt/bin/setup.sh: No such file or directory
+{"outcome": {"row": 5, "outcome": "OPTION B", "S1": "REMOVED", "S2": "STAB_PASS", "S3": "POLICY-SENSITIVE", "statement": "On this pseudo-experiment, fixing every LightGBM model's bin edges once, from the unperturbed inputs, reduces the rounding spread to at most 10 % of (e)'s (S1 band R). The result depends on the tested binning policy: S3's median 0.784 beyond 0.3 and maximum 6.06 beyond 1.0 in pseudo-data σ (placement alone: S3-place, median 0.556, maximum 6.06; resolution: S3-res, median 0.706, maximum 5.3).", "limits": "one pseudo-experiment and 20 jitters; the remedy's removal measured for E1 only; three tested policies are a sample, not a bound, and E3 also changes resolution; admissibility is against this protocol's jitter only; bias, coverage and the data result are untested; each next step (bias at the F0b truths, coverage, a data run) is declared separately"}}
+read_rc=0
+/pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/pfbs-20261209-deploy/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/pfbs-20261209-deploy/MINERvA101/opt/bin/setup.sh: No such file or directory
+witness_rc=3
+edges.g0.json absent (written only on INFEASIBLE)
+STOP: witness_rc=3 (3 = the rerun is not a pure repeat)
+tar_rc=0
+62950872|pfbs_run|COMPLETED|0:0|2026-12-10T01:30:19|2026-12-10T02:27:19|00:57:00|01:15:00|regular_1

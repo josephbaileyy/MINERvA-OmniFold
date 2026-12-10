@@ -1,18 +1,18 @@
 {
  "cfs_dir": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged",
  "code": {
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267",
-  "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
  },
  "compute_host_prefix": "nid",
- "deploy": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy",
+ "deploy": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy",
  "endpoint": "BeamAngleX_1",
  "env": {
   "MKL_NUM_THREADS": "1",
@@ -21,8 +21,8 @@
   "PYTHONDONTWRITEBYTECODE": "1"
  },
  "env_prefix": "/global/homes/j/josephrb/.conda/envs/root_6_28",
- "ns": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1",
- "out": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out",
+ "ns": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1",
+ "out": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out",
  "pilot": true,
  "protected": [
   "/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/etc/MParamFiles/data/FluxConstraints/sorted_NuEConstraint_FHC_RHC_IMD.txt",
@@ -62,7 +62,7 @@
   "/pscratch/sd/j/josephrb/cov2d-cr-g2r-20261116",
   "/pscratch/sd/j/josephrb/cov2d-xk-g2r-20261116"
  ],
- "protected_list_file": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
+ "protected_list_file": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
  "protected_list_sha256": "8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79",
  "pscratch_root": "/pscratch/sd/j/josephrb",
  "python": "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
@@ -91,11 +91,11 @@
   },
   {
    "argv": [],
-   "dst": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+   "dst": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
    "kind": "consume",
    "name": "consume-npz-BeamAngleX_1",
    "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1.npz"
    ],
    "role": "npz",
    "sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
@@ -103,11 +103,11 @@
   },
   {
    "argv": [],
-   "dst": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
+   "dst": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
    "kind": "consume",
    "name": "consume-bkg-BeamAngleX_1",
    "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz"
    ],
    "role": "bkg",
    "sha256": "25b7416c23024289e6d0bd8e7b077c98036e10e5d659b53138a843b1bda69754",
@@ -118,55 +118,59 @@
    "expect_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
    "kind": "cnull",
    "name": "cnull-BeamAngleX_1",
-   "npz": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz"
+   "npz": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1.npz"
   },
   {
    "argv": [],
-   "bkg": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
+   "bkg": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
    "kind": "bkgrec",
    "name": "bkg-BeamAngleX_1",
-   "npz": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
-   "out_json": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.arrays.json",
+   "npz": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+   "out_json": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.arrays.json",
    "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.arrays.json"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.arrays.json"
    ]
   },
   {
    "argv": [
     "npz",
     "--dump",
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
     "--omnifile",
     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
     "--rows",
     "current",
     "--out",
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
     "--protected-list",
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
     "--pins",
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json"
    ],
    "exempt_root_inputs": [
     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root"
    ],
    "inputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root"
    ],
    "kind": "tool",
    "name": "patch-BeamAngleX_1",
    "out_field": "out_sha256",
    "outputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
    ],
    "pins": {
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1.npz": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad"
    },
-   "pins_file": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json",
-   "receipt": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz.eavail139.json",
-   "tool": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/eavail139_patch.py",
-   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding"
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json",
+   "probe_imports": [
+    "numpy",
+    "ROOT"
+   ],
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz.eavail139.json",
+   "tool": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding"
   },
   {
    "argv": [
@@ -177,7 +181,7 @@
     "--cv-sha256",
     "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
     "--out",
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/cexact-BeamAngleX_1.json"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/cexact-BeamAngleX_1.json"
    ],
    "inputs": [
     "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
@@ -185,10 +189,16 @@
    ],
    "kind": "tool",
    "name": "cexact-BeamAngleX_1",
-   "receipt": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/cexact-BeamAngleX_1.json",
+   "probe_imports": [
+    "numpy",
+    "uproot"
+   ],
+   "python": "/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python",
+   "python_env_prefix": "/global/homes/j/josephrb/.conda/envs/omnifold_py310",
+   "receipt": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/cexact-BeamAngleX_1.json",
    "require_verdict": "EQUAL",
-   "tool": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py",
-   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2"
+   "tool": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2"
   },
   {
    "argv": [
@@ -196,30 +206,34 @@
     "--target-mev",
     "139.57",
     "--pins",
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/pins-check.json",
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/pins-check.json",
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
    ],
    "consumes": [
     {
      "field": "out",
-     "out": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+     "out": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
      "step": "patch-BeamAngleX_1"
     }
    ],
    "inputs": [
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
    ],
    "kind": "tool",
    "name": "check",
    "pins": {
-    "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz": {
+    "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz": {
      "field": "out_sha256",
      "from_step": "patch-BeamAngleX_1"
     }
    },
-   "pins_file": "/pscratch/sd/j/josephrb/eav139-b2-pilot/BeamAngleX_1/out/pins-check.json",
-   "tool": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding/eavail139_patch.py",
-   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/nd-unfolding"
+   "pins_file": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/pins-check.json",
+   "probe_imports": [
+    "numpy",
+    "ROOT"
+   ],
+   "tool": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/deploy/nd-unfolding"
   }
  ]
 }
