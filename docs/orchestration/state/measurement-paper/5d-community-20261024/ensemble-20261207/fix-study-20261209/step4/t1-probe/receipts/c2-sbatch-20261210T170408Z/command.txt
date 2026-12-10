@@ -1,0 +1,10 @@
+set -u; echo "cov2d window token ACK-COV2D-T1PROBEC2-20261210T170408Z"; hostname; [ -z "${SLURM_JOB_ID-}" ] || { echo "STOP: inside a job"; exit 3; }; OUT=/pscratch/sd/j/josephrb/fs4-t1probe-20261210; D=$OUT-deploy; M=ef5181c02f2c5125ec882bdeb137db39508e6936; [ ! -e "$OUT" ] || { echo "STOP: $OUT exists"; exit 3; }; [ "$(git -C "$D" rev-parse HEAD)" = "$M" ] || { echo "STOP: deploy HEAD"; exit 9; }; /usr/bin/python3 -I -c 'import hashlib, os, sys
+a = sys.argv[1:]
+for p, w in zip(a[::2], a[1::2]):
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NOATIME); h = hashlib.sha256()
+    while True:
+        b = os.read(fd, 1 << 24)
+        if not b: break
+        h.update(b)
+    os.close(fd); g = h.hexdigest(); print(g, p, "ok" if g == w else "MISMATCH")
+    if g != w: sys.exit(4)' /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/pfbs-20261210/edges/INDEX.json 8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927 || { echo "STOP: input pins"; exit 4; }; out=$(/usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin sbatch --job-name=fs4_t1_prepprobe --output="$OUT-%j.out" "$D/nd-unfolding/sbatch_fs4_t1_prep_probe.sh" "$D" "$M" "$OUT" 2>&1); rc=$?; echo "$out"; echo "sbatch_rc=$rc"; id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p'); [ -n "$id" ] && { scontrol show job "$id" | tr ' ' '\n' | grep -E '^(JobId|JobName|QOS|NumNodes|TimeLimit)='; squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'; }
