@@ -263,10 +263,48 @@ class TestAmendment1(Case):
         raw = (r.bdir / "config-pilot-BeamAngleX_1.json").read_bytes()
         self.assertIn(hashlib.sha256(raw).hexdigest(), text)
 
+    def s8_files(self, r):
+        """fill.s8_files on the rig's configs: its rows, or the refusal (a crash is a failure, never an ERROR)"""
+        names = sorted(x.name for x in r.bdir.glob("config-*.json"))
+        try:
+            return fill.s8_files(str(r.bdir), names), None
+        except SystemExit as e:
+            return None, str(e.code)
+        except Exception as e:
+            self.fail(f"s8_files crashed instead of refusing: {e!r}")
+
     def test_an_s8_record_not_at_its_pinned_sha_refuses(self):
+        """the pre-GO item 4 (2026-12-09): the record's bytes change and its meaning does not (re-serialised), so the
+        record-pin check alone refuses; s8_files returns no rows"""
         r = self.rig()
-        (r.repo / S8REL / "BeamAngleX_1.json").write_text("{}\n")
-        self.refuses(r, "pilot", None, "not at its pinned sha")
+        p = r.repo / S8REL / "BeamAngleX_1.json"
+        p.write_text(json.dumps(json.loads(p.read_text()), indent=3, sort_keys=True) + "\n")
+        rows, why = self.s8_files(r)
+        self.assertIsNone(rows, "s8_files accepted a record whose bytes are not the pinned ones")
+        self.assertTrue(why.startswith("REFUSED"), why)
+        self.refuses(r, "pilot", None, "record pin")
+
+    def test_a_missing_s8_record_refuses_and_does_not_crash(self):
+        r = self.rig()
+        (r.repo / S8REL / "BeamAngleX_1.json").unlink()
+        rows, why = self.s8_files(r)
+        self.assertIsNone(rows)
+        self.assertIn("not a tracked regular file", why)
+
+    def test_a_record_file_named_for_no_endpoint_holding_this_endpoints_bytes_refuses(self):
+        """the pre-GO item 4 (2026-12-09): a byte copy of BeamAngleX_1's record under another name, pinned at its sha;
+        every other check reads BeamAngleX_1.json itself and passes, so only the name check refuses"""
+        r = self.rig()
+        src = r.repo / S8REL / "BeamAngleX_1.json"
+        cp = r.repo / S8REL / "elsewhere.json"
+        cp.write_bytes(src.read_bytes())
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text())
+        c["records"]["s8"] = {f"{S8REL}/elsewhere.json": hashlib.sha256(cp.read_bytes()).hexdigest()}
+        p.write_text(json.dumps(c))
+        rows, why = self.s8_files(r)
+        self.assertIsNone(rows, f"s8_files accepted a record not named for its endpoint: {rows}")
+        self.assertIn("is not endpoint BeamAngleX_1's", why)
 
     def test_a_config_naming_no_s8_record_refuses(self):
         r = self.rig()
