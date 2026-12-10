@@ -3802,6 +3802,9 @@ IBUCOV_README = ("measurement-paper/5d-community-20261024/fd/ibu-coverage-f-2026
                  "readout-bulk-20261207T011607Z/README.md")
 IBUCOV_SECTIONS = {"The reading": "34a82e6191959c02e4a2eafaa14c478d8a7078f0f5ab86a4f238a179cf1a84bc",
                    "Comparability and limits": "d8c1d28fcde5b937914fca8855211fc79fac8f9c22dfa871ee25b9b7b0651b36"}
+# IBUCOV-4 re-pinned 2026-12-10: the IBU clause is scoped to the muon cross section and cites Sec. coverage-tunes only;
+# the README's reading covers COV2D's joint criterion, and Sec. closure-interval-diagnostics shows no IBU coverage.
+# The director approved the task; the wording goes to director-note.
 # IBUCOV-2 re-pinned 2026-12-08: 'uses the initial score without' → 'omits'; Joseph in the director-note session: 'yeah I mean this rule seems arbitrary' (director OK)
 IBUCOV_ROWS = (
     ("IBUCOV-1: Sec. 4.1's first IBU comparison sentence (pinned) and the README's reading section (pinned)",
@@ -3811,7 +3814,7 @@ IBUCOV_ROWS = (
     ("IBUCOV-3: Sec. 4.1's closing guard sentence (pinned) and the README's reading section (pinned)",
      "sec4_closure.tex", "e70b7e9f37bf0e59063b2296da4d2cddf85478eb1f51b1349891064200861091", ("The reading",)),
     ("IBUCOV-4: Sec. 6's coverage sentence (pinned) and the README's reading section (pinned)",
-     "sec6_conclusions.tex", "d2b528b61e7e38ea24f8a6aaf58baedb09057071a0d8a5543b719e2a18a3a717", ("The reading",)),
+     "sec6_conclusions.tex", "e898fabf9db11f90a2c95c926854c2b77c72a09f73d2e4a9555ae33b03b1369a", ("The reading",)),
 )
 IBUCOV_README_OVERRIDE = None
 
