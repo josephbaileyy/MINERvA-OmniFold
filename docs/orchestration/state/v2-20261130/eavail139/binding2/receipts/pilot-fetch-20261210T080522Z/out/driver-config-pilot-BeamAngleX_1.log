@@ -1,0 +1,13 @@
+[b2] start 2026-12-10T07:25:52Z host nid007017 job 62948219 python 3.11.14 pilot True
+[b2] env-sha 700c2dbad09dd0209e404408ec4d7761468eeb1fcc5d9d20b61d66197d6b55fd (285 conda packages)
+[b2] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b2] verify-BeamAngleX_1 clean (71.3 s)
+[b2] consume-npz-BeamAngleX_1 clean (4.5 s)
+[b2] consume-bkg-BeamAngleX_1 clean (0.1 s)
+[b2] cnull-BeamAngleX_1 clean (1.1 s)
+[b2] bkg-BeamAngleX_1 clean (1.2 s)
+[b2] patch-BeamAngleX_1 clean (661.9 s)
+[STOP] cexact-BeamAngleX_1: exit 1: the outputs are unknown; the namespace is listed in NS-LISTING.json
+[b2] atime: 0 of 36 protected paths would not show a read (their mount's atime mode)
+[b2] protected paths unchanged at the end (36 lstat rows)
+[b2] end 2026-12-10T07:38:14Z exit 13

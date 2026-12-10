@@ -1,0 +1,9 @@
+Delta re-read packet (read b2-a2-r2, the ONE delta re-check after read b2-a2-r1), a scratch directory of COPIES (not
+committed here). Head 865a9a79207eb8ebf6fc05d693d9545078cdeb14; prior read head 533852acbb06b6d22ca0f1e9750f2d2f6a0f1abe.
+- inputs/delta.diff = git diff <prior> <head> -- binding2 ':(exclude)*/receipts/*' ':(exclude)*.json'
+  ':(exclude)*/eavail139_b2_connect_pilot.sh';
+- inputs/copies/binding2_*: the changed code at <head> (driver, fill, template, filled pilot connect, three test files,
+  the mutant runner) and section 9 of EAVAIL139-BINDING-2.md;
+- inputs/evidence/: read-1-report.txt (read b2-a2-r1's report, verbatim), dispositions.txt, test-and-mutant-summary.txt
+  (the receipt run at ceb5242a and this head's change), diffstat.txt, head.txt, prior-read-head.txt.
+inputs-sha256.txt lists every packet file's sha256.
