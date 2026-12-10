@@ -153,12 +153,17 @@ and at R; each T1 base's shift from its T0 base, in pseudo-σ.
 - **W-T1c, (T1,B0):** T0's W1 composed with W-T1a. Both witnesses are on every fit: the refinement-identity
   parameters, and §3.5's.
 - **W-T1d, the runner and queue (debug QOS where it fits):**
-  - **The QOS:** debug allows 0:30 per job, at most 8 nodes, 2 running and 5 submitted. One unit unfold is about
-    657 s wall on a lane (8 lanes per node), and +15% for T1's witnesses gives about 756 s.
-  - **The layout:** 202 rows on 7–8 nodes × 8 lanes is one wave of ≤ 64 per job. So 4 run jobs, each one wave
-    (about 13 min), plus the prep.
-  - **Prep is the unknown:** step (iii)'s login smoke took 21 min for 3 sets × 4 roles. Each member's prep must be
-    measured from step (iii)'s job log (its prep step on a compute node) before the layout is fixed.
+  - **The QOS:** debug allows 0:30 per job, at most 8 nodes, 2 running and 5 submitted.
+  - **MEASURED in step (iii)** (job 62947303, `../step3/run/receipts/fetch-62947303/`, 8 lanes on 1 node):
+    - fixed-edge unfolds with the witnesses took 526–791 s (mean 651);
+    - the gate captures were 159–192 s of each jittered unfold, 25–30%, not the +15% this spec first assumed;
+    - one wave of 8 took **976 s** wall (start to last end);
+    - prep (G0) took **609 s** on the compute node, for 3 edge sets × 4 roles.
+  - **The layout:** 202 rows on 7–8 nodes × 8 lanes is one wave of ≤ 64 per job, so 4 run jobs. Each is about
+    16.3 min for the wave plus its members' prep (about 203 s per set, if sets build serially).
+  - **The rule:** a debug job is used only if its projected wall time leaves ≥ 5 min of the 0:30 (the compute-director's
+    rule for T0, 2026-12-10). One wave plus one member's prep is about 20 min, which fits. One wave plus three
+    sets' prep is about 26.5 min, which does not.
   - **The fallback:** if prep per member does not fit a 0:30 job with its run, a separate debug prep job builds every
     member's set first (one wave), and the run jobs follow it. If neither fits, it is regular QOS, as in step (iii).
   - The runner derives from `sbatch_pfb_s.sh`, with step (iii)'s allowlisted-diff test. Its changes are the QOS, the
@@ -182,12 +187,19 @@ and at R; each T1 base's shift from its T0 base, in pseudo-σ.
 
 ## 8. Price
 
-- **Machine:** 202 × 0.022828 × 1.15 = **5.30 CPU node-h**, or 222 → 5.83, plus the member prep (measured from step
-  (iii)). Step (iv)'s cap is 12, and T0 uses 3.02 at +15%. So T1 fits unless prep exceeds about 3.6 node-h.
+- **Machine, as first priced:** 202 × 0.022828 × 1.15 = 5.30 CPU node-h (222 → 5.83).
+- **Machine, at step (iii)'s measured wave** (976 s per 8 unfolds on one node, 0.0339 node-h per unfold):
+  **6.85 node-h** for 202, **7.52** for 222, plus member prep.
+- **Against step (iv)'s cap of 12:**
+  - (iii)'s raised cap, 1.4, is debited from it (the compute-director, 2026-12-10);
+  - T0 priced at 3.02. If T0's unfolds run as much slower than FD-STAB's as step (iii)'s control did (526 s against
+    416 s), T0 is about 3.8.
+  - So 12 − 1.4 − 3.8 − 6.85 ≈ 0. T1 sits AT the cap before prep, and the 222 line is over it. **The compute-director
+    rules on the cap before the T1 GO.**
 - **Lane-hours (estimates, no measured basis for W-T1a):**
   - W-T1a–e with tests, mutants and receipts: 8–12 h;
   - the binding read: about 1.5 h.
-- **Wall time on debug:** 4 run jobs, 2 at a time, about 2 × (13 min + prep), plus the queue. On regular: one
+- **Wall time on debug:** 4 run jobs, 2 at a time, about 2 × (16.3 min + prep), plus the queue. On regular: one
   job's queue wait, unknown (step (iii)'s wait is the first measurement).
 
 ## 9. Out of scope
