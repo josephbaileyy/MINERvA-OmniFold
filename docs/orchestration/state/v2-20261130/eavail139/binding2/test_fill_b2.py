@@ -101,6 +101,14 @@ class Case(unittest.TestCase):
         self.addCleanup(r._td.cleanup)
         return r
 
+    def built(self, r, phase, pilot_out=None):
+        """a fill that must succeed: a refusal is a test FAILURE, never an ERROR (the mutant runner scores an
+        ERROR as INVALID)"""
+        try:
+            return r.build(phase, pilot_out)
+        except SystemExit as e:
+            raise self.failureException(f"the fill refused: {e.code}") from None
+
     def refuses(self, r, phase, pilot_out=None, why=None):
         try:
             with self.assertRaises(SystemExit) as cm:
@@ -118,7 +126,7 @@ class Case(unittest.TestCase):
 class TestPilot(Case):
     def test_the_pilot_fills_with_env_sha_none(self):
         r = self.rig()
-        v = lines(r.build("pilot"))
+        v = lines(self.built(r, "pilot"))
         self.assertEqual((v["ENV_SHA"], v["LIMIT"], v["PAR"]), ("none", "01:00:00", "1"))
 
     def test_the_pilot_refuses_a_pilot_out(self):
@@ -129,7 +137,7 @@ class TestPilot(Case):
 class TestProd(Case):
     def test_a_good_pilot_fills_prod(self):
         r = self.rig()
-        v = lines(r.build("prod", r.pilot_fetch()))
+        v = lines(self.built(r, "prod", r.pilot_fetch()))
         par = min(9, math.floor(0.80 * 487802 * 2**20 / (100 * 2**30)))
         limit = (fill.CAP_S - SPENT_PILOT1 - 1200) // 60 * 60
         self.assertEqual(v["PAR"], str(par))
@@ -194,7 +202,7 @@ class TestProd(Case):
         """ceil(9/PAR) * elapsed * 1.25 <= floor((CAP_S - SPENT - elapsed)/60)*60, PAR 3, SPENT 759 (pilot 1):
         elapsed 1488 fits, 1489 does not (without the charge the boundary was 1648)"""
         r = self.rig()
-        r.build("prod", r.pilot_fetch(name="a", elapsed=1488))
+        self.built(r, "prod", r.pilot_fetch(name="a", elapsed=1488))
         self.refuses(r, "prod", r.pilot_fetch(name="b", elapsed=1489), "remain under")
 
 
@@ -219,14 +227,14 @@ class TestSpentCharge(Case):
 
     def test_the_spent_node_seconds_lower_the_prod_wall(self):
         r = self.rig()
-        v = lines(r.build("prod", r.pilot_fetch()))
+        v = lines(self.built(r, "prod", r.pilot_fetch()))
         self.assertEqual(v["LIMIT_S"], str((fill.CAP_S - 759 - 1200) // 60 * 60))
 
     def test_a_spent_job_on_two_nodes_is_charged_twice_its_elapsed(self):
         r = self.rig()
         p = r.bdir / fill.SPENT_RECEIPTS[0]
         p.write_text(p.read_text().replace(",node=1|", ",node=2|"))
-        v = lines(r.build("prod", r.pilot_fetch()))
+        v = lines(self.built(r, "prod", r.pilot_fetch()))
         self.assertEqual(v["LIMIT_S"], str((fill.CAP_S - 2 * 759 - 1200) // 60 * 60))
 
     def test_the_pilot_being_priced_cannot_be_a_spent_job(self):
@@ -285,7 +293,7 @@ class TestSpentCharge(Case):
             else:
                 fill.pilot_par = swap_after(orig_par)
             try:
-                v = r.build(phase, out)
+                v = self.built(r, phase, out)
             finally:
                 fill.spent_s, fill.pilot_par = orig_spent, orig_par
             for f, h in before.items():
@@ -328,15 +336,91 @@ class TestSpentCharge(Case):
 
     def test_the_pilot_connect_pins_the_spent_receipt(self):
         r = self.rig()
-        v = r.build("pilot")
+        v = self.built(r, "pilot")
         want = hashlib.sha256((r.bdir / fill.SPENT_RECEIPTS[0]).read_bytes()).hexdigest()
         self.assertIn(f"{want} {B}/{fill.SPENT_RECEIPTS[0]}", v)
 
     def test_the_prod_connect_pins_the_spent_receipt(self):
         r = self.rig()
-        v = r.build("prod", r.pilot_fetch())
+        v = self.built(r, "prod", r.pilot_fetch())
         want = hashlib.sha256((r.bdir / fill.SPENT_RECEIPTS[0]).read_bytes()).hexdigest()
         self.assertIn(f"{want} {B}/{fill.SPENT_RECEIPTS[0]}", v)
+
+
+PILOT2_FETCH = "receipts/pilot2-fetch-20261210T161657Z"
+
+
+def _pilot2():
+    """pilot 2 (job 62962198): its committed sacct row, read with csv apart from the fill's parser"""
+    import csv
+    with open(Path(WT) / B / PILOT2_FETCH / "sacct-job.txt", newline="") as f:
+        (row,) = [r for r in csv.reader(f, delimiter="|") if r]
+    tres = dict(kv.split("=", 1) for kv in row[5].split(","))
+    return row[0], int(row[4]), int(tres["node"])
+
+
+class TestCapGate(Case):
+    """The director (2026-12-10, prod pricing): pilot 2 prices prod and is charged once, through the pilot term; the
+    worst case is 7,841 of 7,848 node-s, so a LIMIT_S that would carry the total past the cap is REFUSED at fill time."""
+
+    def gate_passes(self, spent, elapsed, limit_s):
+        try:
+            fill.cap_gate(spent, elapsed, limit_s)
+        except SystemExit as e:                          # a refusal is a FAILURE here, never an ERROR
+            self.fail(f"the cap gate refused {(spent, elapsed, limit_s)}: {e.code}")
+
+    def gate_refuses(self, spent, elapsed, limit_s, why):
+        with self.assertRaises(SystemExit) as cm:
+            fill.cap_gate(spent, elapsed, limit_s)
+        self.assertTrue(str(cm.exception.code).startswith("REFUSED"), cm.exception.code)
+        self.assertIn(why, str(cm.exception.code))
+
+    def test_the_real_pilot_2_prices_prod_inside_the_cap(self):
+        jid, elapsed, nodes = _pilot2()
+        self.assertEqual((jid, elapsed, nodes), ("62962198", 1202, 1))
+        try:
+            pp = fill.pilot_par(str(Path(WT) / B), PILOT2_FETCH)   # read-only, on the committed receipt
+        except SystemExit as e:                          # a refusal is a FAILURE here, never an ERROR
+            self.fail(f"pilot 2's committed fetch was refused: {e.code}")
+        self.assertEqual((pp["par"], pp["elapsed"], pp["spent_s"]), (9, 1202, SPENT_PILOT1))
+        self.assertEqual(pp["limit_s"], (7848 - 759 - 1202) // 60 * 60)                  # 5880
+        self.assertEqual(fill.CAP_S - (SPENT_PILOT1 + elapsed + pp["limit_s"]), 7)       # the 7 s margin
+        self.assertNotIn(f"{B}/{PILOT2_FETCH}/sacct-job.txt", [f"{B}/{r}" for r in fill.SPENT_RECEIPTS])
+
+    def test_a_limit_past_the_cap_is_refused(self):
+        lim = (fill.CAP_S - SPENT_PILOT1 - 1202) // 60 * 60
+        self.gate_passes(SPENT_PILOT1, 1202, lim)
+        self.gate_refuses(SPENT_PILOT1, 1202, lim + 60, "over the")
+
+    def test_the_boundary_is_the_cap_itself(self):
+        self.gate_passes(0, fill.CAP_S - 60, 60)
+        self.gate_refuses(1, fill.CAP_S - 60, 60, "over the")
+
+    def test_a_limit_that_is_not_whole_minutes_refuses(self):
+        for bad in (0, -60, 5881, 5880.0, "5880", None, True):
+            self.gate_refuses(SPENT_PILOT1, 1202, bad, "whole number of minutes")
+        for spent, elapsed in ((-1, 1202), (759, 0), (759.0, 1202), (759, "1202")):
+            self.gate_refuses(spent, elapsed, 60, "whole node-seconds")
+
+    def test_the_fill_refuses_a_priced_limit_past_the_cap(self):
+        """a pricing change that hands the anchors a LIMIT_S past the cap refuses at the fill's own gate"""
+        orig = fill.pilot_par
+
+        def bumped(*a):
+            d = orig(*a)
+            d["limit_s"] += 60                    # one minute more than the cap leaves (the margin is under 60 s)
+            return d
+        fill.pilot_par = bumped
+        try:
+            r = self.rig()
+            self.refuses(r, "prod", r.pilot_fetch(), "over the")
+        finally:
+            fill.pilot_par = orig
+
+    def test_prod_never_fills_the_unpriced_default(self):
+        with self.assertRaises(SystemExit) as cm:
+            fill.anchors("prod", [], [], 9, ENV_SHA, None)
+        self.assertIn("no priced LIMIT_S", str(cm.exception.code))
 
 
 class TestRoster(Case):
@@ -376,7 +460,7 @@ class TestAmendment1(Case):
 
     def test_keep_bytes_and_no_stage_anchor(self):
         r = self.rig()
-        text = r.build("pilot")
+        text = self.built(r, "pilot")
         v = lines(text)
         self.assertEqual(v["KEEP_BYTES"], "3125732408")
         self.assertNotIn("STAGE_BYTES", v)
@@ -388,7 +472,7 @@ class TestAmendment1(Case):
         r = self.rig()
         rel = f"{S8REL}/BeamAngleX_1.json"
         want = hashlib.sha256((r.repo / rel).read_bytes()).hexdigest()
-        self.assertIn(f"\n{want} {rel}", r.build("pilot"))
+        self.assertIn(f"\n{want} {rel}", self.built(r, "pilot"))
 
     def test_the_fill_reads_each_config_once(self):
         """read b2-a1-r2: the bytes pinned in FILES_SHA are the bytes validated: no second open of a config in which
@@ -402,7 +486,7 @@ class TestAmendment1(Case):
             return real(f, *a, **k)
         fill.open = counting                                   # module globals shadow the builtin
         try:
-            text = r.build("pilot")
+            text = self.built(r, "pilot")
         finally:
             del fill.open
         self.assertEqual(opened.count("config-pilot-BeamAngleX_1.json"), 1, opened)
