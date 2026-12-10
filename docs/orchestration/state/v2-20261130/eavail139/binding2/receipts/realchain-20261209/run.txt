@@ -1,0 +1,4 @@
+runner /Users/josephbailey/wt-eav139-realchain/docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.py sha256 b72a644dcfe6bfc3e2b7f7d8720e998750611019ad8d2fd3674730dc58fb8abe
+pth /Users/josephbailey/eav139-chain-venv/lib/python3.13/site-packages/eav139_realchain_noatime.pth sha256 c9d7deb86a1437bf613217ec77f1e43f1cf0773f78a70009dcffec2a796f9de3
+{"verdict": "PASS", "checks": {"driver_rc_0": true, "cexact_EQUAL": true, "patched_v2_equals_native_v2": true, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": true}, "driver_rc": 0, "diffs": 40}
+realchain_b2.py rc=0

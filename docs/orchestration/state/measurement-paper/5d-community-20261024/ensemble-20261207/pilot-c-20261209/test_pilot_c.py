@@ -2,8 +2,10 @@
 
     python3 -B test_pilot_c.py
 """
+import contextlib
 import copy
 import hashlib
+import io
 import json
 import os
 import re
@@ -21,7 +23,11 @@ REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
 import check_input_roots as cir  # noqa: E402
+import check_packing as cpk  # noqa: E402
+import gpu_free  # noqa: E402
 import make_pilot_c as mpc  # noqa: E402
+import run_pilot_c as rpc  # noqa: E402
+import wrapper_delta_check as wdc  # noqa: E402
 
 ROOTS = cir.ROOTS
 STAGE = cir.STAGE
@@ -218,11 +224,12 @@ class Pins(unittest.TestCase):
     def test_the_bound_set(self):
         rel = {r for _, r in sums_rows((HERE / "login_c.sh").read_text())}
         want = set(mpc.pilot_fill.bound_files()) | {f"{REL}/tables/pilot-members.json", f"{REL}/tables/smoke-members.json",
-                                                    f"{REL}/check_input_roots.py"}
+                                                    f"{REL}/tables/smoke-lr-members.json", f"{REL}/run_pilot_c.py",
+                                                    f"{REL}/sbatch_c.sh", f"{REL}/check_input_roots.py"}
         self.assertEqual(rel, want)
         for f in ("nd-unfolding/ensemble/ensemble_data.py", "nd-unfolding/ensemble/ens_capture.py",
-                  "nd-unfolding/ess_e/ess_capture.py", f"{mpc.PREL}/sbatch_pilot.sh", f"{mpc.PREL}/run_pilot.py",
-                  f"{mpc.PREL}/tables/lr-members.json"):
+                  "nd-unfolding/ess_e/ess_capture.py", f"{REL}/sbatch_c.sh", f"{REL}/run_pilot_c.py",
+                  f"{mpc.PREL}/tables/lr-members.json", f"{REL}/tables/smoke-lr-members.json"):
             self.assertIn(f, rel)
 
 
@@ -270,7 +277,8 @@ case "$*" in *_main*) echo 101;; *) echo 102;; esac''')
         fake_bin(self.d, "hostname", "echo login01")
         fake_bin(self.d, "fakepy", f'''case "$*" in
   *check_input_roots.py*) echo "inputroots $*" >> {log} ;;
-  *run_pilot.py*) echo "preflight $*" >> {log}; exit 0 ;;
+  *run_pilot_c.py*) echo "preflight $*" >> {log}; exit 0 ;;
+  *run_pilot.py*) echo "WRONG-DRIVER $*" >> {log}; exit 9 ;;
   *pilot_refs.py*) echo "refs $*" >> {log}; exit 0 ;;
 esac
 exec {sys.executable} "$@"''')
@@ -298,9 +306,13 @@ exec {sys.executable} "$@"''')
         self.assertIn("--hold", sb[0])
         self.assertIn("-J enspilotc_main", sb[0])
         self.assertIn("--dependency=afterany:101", sb[1])
-        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-20261209/job/sbatch_pilot.sh", sb[0])
+        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-20261209/job/sbatch_c.sh", sb[0])
         self.assertIn("m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7", sb[0])
         self.assertIn(f"{REL}/tables/pilot-members.json:", sb[0])
+        self.assertIn(f"{mpc.PREL}/tables/lr-members.json:", sb[0])          # the submit keeps the pilot's waves
+        self.assertNotIn("smoke-lr-members.json", sb[0])
+        self.assertIn(f"preflight -I -B {self.d}/ps/ensemble-pilot-c-20261209/deploy/wrapper/{REL}/run_pilot_c.py",
+                      self.calls())
         calls = self.calls()
         self.assertLess(calls.index("inputroots"), calls.index("preflight"))
         self.assertLess(calls.index("preflight"), calls.index("sbatch"))
@@ -316,9 +328,13 @@ exec {sys.executable} "$@"''')
         self.assertEqual(len(sb), 2)
         self.assertIn("-A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:30:00", sb[0])
         self.assertIn("-J enspilotcs_main", sb[0])
-        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-smoke-20261209/job/sbatch_pilot.sh", sb[0])
+        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh", sb[0])
         self.assertIn(" main m1-float32,m5,m6,m7 ", sb[0])
         self.assertIn(f"{REL}/tables/smoke-members.json:", sb[0])
+        self.assertIn(f"{REL}/tables/smoke-lr-members.json:", sb[0])         # m7 in wave 1
+        self.assertNotIn(f"{mpc.PREL}/tables/lr-members.json", sb[0])
+        job = (self.d / "ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh").read_text()
+        self.assertEqual(job, (HERE / "sbatch_c.sh").read_text())
         self.assertNotRegex(r.stdout, r"(?m)^flux [0-9a-f]{64}$")      # member 3 is not in the smoke
         self.assertFalse((self.d / "ps/ensemble-pilot-c-20261209").exists())
 
@@ -524,6 +540,330 @@ case "${{@: -1}}" in */blob) exit 1 ;; esac; exit $rc''')
         env = self.certleft_stub(["99999", "99999"])
         self.assertEqual(self.go("smoke", self.M, **env).returncode, 0)
         self.assertTrue((self.d / "ssh.log").exists())
+
+
+def pilot_srun():
+    return json.loads(re.search(r"\nSRUN = (\[.*?\])\n", (PILOT / "run_pilot.py").read_text())[1])
+
+
+class Packing(unittest.TestCase):
+    """The smoke of 2026-12-09: a step with no GRES option took the job's four GPUs, so each wave ran one step at a
+    time. run_pilot_c.py's steps carry --gres=none and launch() STOPs a launcher without it (the director's ruling)."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="pilot-c-pack-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def test_srun_is_the_pilots_plus_gres_none(self):
+        self.assertEqual(rpc.SRUN, pilot_srun() + ["--gres=none"])
+        self.assertNotIn("--gres=none", pilot_srun())
+
+    def test_run_pilot_c_is_the_pilots_but_for_the_flag_and_the_guard(self):
+        src = (HERE / "run_pilot_c.py").read_text()
+        head, sep, rest = src.partition("\n\nThe ENSEMBLE pilot's job driver")
+        self.assertTrue(sep and head.startswith('"""GENERATED by pilot-c-20261209/make_pilot_c.py'))
+        back = '"""The ENSEMBLE pilot\'s job driver' + rest
+        self.assertEqual(back.count(', "--gres=none"]\n'), 1)
+        back = back.replace(', "--gres=none"]\n', ']\n', 1)
+        guard = re.search(r'\n    if "--gres=none" not in srun:\n.*?\n        raise Refused\([^\n]*\n', back, re.S)
+        self.assertIsNotNone(guard)
+        back = back[:guard.start()] + "\n" + back[guard.end():]
+        self.assertEqual(back, (PILOT / "run_pilot.py").read_text())
+
+    def stub_srun(self):
+        rec = self.d / "srun-argv.txt"
+        fake_bin(self.d, "srun", "printf '%s\\n' \"$*\" >> " + str(rec) + "\n"
+                 "while [ \"$#\" -gt 0 ] && [ \"$1\" != \"$T_PY\" ]; do shift; done\n"
+                 "exec \"$@\"")
+        return rec
+
+    def test_every_step_argv_carries_it(self):
+        rec = self.stub_srun()
+        env = dict(os.environ, PATH=f"{self.d}/bin:{os.environ['PATH']}", T_PY=sys.executable)
+        with unittest.mock.patch.dict(os.environ, env, clear=True):
+            for name in ("make-table", "m1-float32", "m7"):
+                proc, argv, files = rpc.launch(["-c", "print('ran')"], self.d / name, rpc.SRUN, sys.executable, name)
+                self.assertEqual(proc.wait(), 0)
+                for fh in files:
+                    fh.close()
+                self.assertEqual(argv[:len(rpc.SRUN)], rpc.SRUN)
+                self.assertEqual((self.d / f"{name}.out").read_text(), "ran\n")
+        lines = rec.read_text().splitlines()
+        self.assertEqual(len(lines), 3)
+        for line in lines:
+            self.assertIn(" --gres=none ", f" {line} ")
+
+    def test_a_launcher_without_it_stops_before_any_step(self):
+        for srun in (pilot_srun(), [], ["srun", "--gres=gpu:1"]):
+            with self.assertRaisesRegex(rpc.Refused, "lacks --gres=none"):
+                rpc.launch(["-c", "print(1)"], self.d / "x", srun, sys.executable, "m5")
+            self.assertFalse((self.d / "x.out").exists())
+        # main() turns a Refused into STOP, rc 2; the main pass's first launch is the table step
+        self.assertIn('    except (Refused, OSError, ValueError, KeyError) as exc:\n        print(f"STOP: {exc}"',
+                      (HERE / "run_pilot_c.py").read_text())
+
+    def test_every_step_goes_through_launch(self):
+        src = (HERE / "run_pilot_c.py").read_text()
+        self.assertEqual(src.count("subprocess.Popen("), 1)
+        self.assertLess(src.index("def launch("), src.index("subprocess.Popen("))
+        self.assertEqual(len(re.findall(r"= launch\(cmd, ", src)), 2)       # the members' steps and the table step
+        self.assertEqual(src.count("a.srun, a.python"), 2)
+
+    def test_sbatch_c_runs_run_pilot_c(self):
+        ours = [l for l in (HERE / "sbatch_c.sh").read_text().splitlines() if not l.startswith("#")]
+        theirs = [l for l in (PILOT / "sbatch_pilot.sh").read_text().splitlines() if not l.startswith("#")]
+        self.assertEqual(len(ours), len(theirs))
+        diff = [(a, b) for a, b in zip(ours, theirs) if a != b]
+        self.assertEqual(diff, [(f"RUN={REL}/run_pilot_c.py", f"RUN={mpc.PREL}/run_pilot.py")])
+
+    def test_smoke_waves(self):
+        lr = json.loads((PILOT / "tables/lr-members.json").read_text())
+        slr = json.loads((HERE / "tables/smoke-lr-members.json").read_text())
+        back = copy.deepcopy(slr)
+        del back["note"]
+        for a in back["attempts"]:
+            if a["attempt"] == "m7":
+                self.assertEqual(a["wave"], 1)
+                a["wave"] = 2
+        self.assertEqual(back, lr)
+        smoke = json.loads((HERE / "tables/smoke-members.json").read_text())
+        waves = {a["attempt"]: a["wave"] for a in smoke["attempts"] + slr["attempts"]}
+        self.assertEqual(waves, {"m1-float32": 1, "m7": 1, "m5": 2, "m6": 2})
+        self.assertEqual(cpk.waves([HERE / "tables/smoke-members.json", HERE / "tables/smoke-lr-members.json"]), waves)
+
+
+def sacct(*rows):
+    head = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES"
+    return "== sacct 1,2\n" + head + "\n" + "\n".join(rows) + "\n== FILE x\nmore\n"
+
+
+def step(job, i, name, start, tres="cpu=32,mem=56G,node=1"):
+    return f"{job}.{i}|{name}|COMPLETED|0:0|{start}|2026-12-09T13:00:00|1|nid1||{tres}"
+
+
+GPU4 = "billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1"
+
+
+class PackingCheck(unittest.TestCase):
+    """check_packing.py: the steps of one wave start within TOL_S seconds; no numbered step holds a GPU."""
+
+    T = [str(HERE / "tables/smoke-members.json"), str(HERE / "tables/smoke-lr-members.json")]
+
+    def packed(self, job="7", name="enspilotcs_main", m7="2026-12-09T12:00:02", m6="2026-12-09T12:15:03", tres=None):
+        rows = [f"{job}|{name}|COMPLETED|0:0|2026-12-09T11:59:00|2026-12-09T12:30:00|1|nid1||{GPU4}",
+                f"{job}.batch|batch|COMPLETED|0:0|2026-12-09T11:59:00|2026-12-09T12:30:00|1|nid1||{GPU4}",
+                f"{job}.extern|extern|COMPLETED|0:0|2026-12-09T11:59:00|2026-12-09T12:30:00|1|nid1||{GPU4}"]
+        rows += [step(job, 0, "make-table", "2026-12-09T11:59:40"),
+                 step(job, 1, "m1-float32", "2026-12-09T12:00:00"), step(job, 2, "m7", m7),
+                 step(job, 3, "m5", "2026-12-09T12:15:00"), step(job, 4, "m6", m6, tres or "cpu=32,mem=56G,node=1")]
+        return rows
+
+    def test_packed_main_and_repeat_pass(self):
+        ok, lines = cpk.check(sacct(*self.packed(), *self.packed("8", "enspilotcs_repeat")), self.T)
+        self.assertTrue(ok, lines)
+        self.assertEqual(lines[-1], "PACKING PASS")
+        self.assertEqual(sum(1 for l in lines if l.startswith("ok")), 4)
+
+    def test_a_serialized_wave_fails(self):
+        ok, lines = cpk.check(sacct(*self.packed(m6="2026-12-09T12:23:00")), self.T)
+        self.assertFalse(ok)
+        self.assertIn("FAIL enspilotcs_main wave 2: starts spread 480 s", "\n".join(lines))
+        ok, _ = cpk.check(sacct(*self.packed(m7="2026-12-09T12:00:06")), self.T)      # 6 s > TOL_S
+        self.assertFalse(ok)
+        ok, _ = cpk.check(sacct(*self.packed(m7="2026-12-09T12:00:05")), self.T)      # 5 s = TOL_S
+        self.assertTrue(ok)
+
+    def test_a_step_holding_gpus_fails(self):
+        ok, lines = cpk.check(sacct(*self.packed(tres="cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1")), self.T)
+        self.assertFalse(ok)
+        self.assertIn("step 7.4 (m6) holds GPUs", "\n".join(lines))
+
+    def test_a_missing_or_unstarted_step_fails(self):
+        rows = [r for r in self.packed() if "|m5|" not in r]
+        ok, lines = cpk.check(sacct(*rows), self.T)
+        self.assertFalse(ok)
+        self.assertIn("wave 2: no step for m5", "\n".join(lines))
+        rows = [r.replace("2026-12-09T12:15:00|", "Unknown|") for r in self.packed()]
+        ok, lines = cpk.check(sacct(*rows), self.T)
+        self.assertFalse(ok)
+        self.assertIn("a step never started", "\n".join(lines))
+
+    def test_no_pass_job_and_unreadable_input(self):
+        ok, lines = cpk.check(sacct(*[r.replace("enspilotcs_main", "other") for r in self.packed()]), self.T)
+        self.assertFalse(ok)
+        self.assertIn("no pass job", lines[0])
+        d = Path(tempfile.mkdtemp(prefix="pilot-c-pk-"))
+        try:
+            (d / "s.out").write_text("no sacct here\n")
+            self.assertEqual(cpk.main([str(d / "s.out"), *self.T]), 2)
+            (d / "s.out").write_text(sacct(*self.packed()))
+            self.assertEqual(cpk.main([str(d / "s.out"), *self.T]), 0)
+            self.assertEqual(cpk.main([str(d / "s.out")]), 2)
+        finally:
+            shutil.rmtree(d)
+
+    def test_the_red_receipt_is_the_failed_smoke(self):
+        red = (HERE / "packing-red-62927881.txt").read_text()
+        self.assertIn("FAIL enspilotcs_main wave 2: starts spread 845 s", red)
+        self.assertIn("PACKING FAIL\nrc=1\n", red)
+
+
+class GpuFree(unittest.TestCase):
+    """gpu_free.py: no member's code uses a GPU (the director's requirement 2 for --gres=none)."""
+
+    def found(self, src):
+        f = gpu_free.Finder()
+        f.visit(gpu_free.ast.parse(src))
+        return [(scope, what, fatal) for _, scope, what, fatal in f.found]
+
+    def test_the_finder(self):
+        self.assertEqual(self.found("import torch\n"), [("<module>", "import torch", True)])
+        self.assertEqual(self.found("from tensorflow import keras\n"), [("<module>", "import tensorflow", True)])
+        self.assertEqual(self.found("def f():\n    import cupy\n"), [("f", "import cupy", False)])
+        self.assertEqual(self.found("class K:\n    def g(self):\n        x.cuda()\n"), [("K.g", ".cuda", False)])
+        self.assertEqual(self.found("f(device='cuda')\n"), [("<module>", "device='cuda'", False)])
+        self.assertEqual(self.found("f(device='cpu', kind='lgbm', estimator='lgbm')\nimport numpy\n"), [])
+        self.assertEqual(self.found("f(kind='nn')\n"), [("<module>", "kind='nn'", False)])
+        self.assertEqual(self.found("f(tree_method=m)\n"), [("<module>", "tree_method=<non-constant>", False)])
+
+    def test_passes_at_head_and_fails_without_its_reasons(self):
+        out = subprocess.run([sys.executable, "-I", "-B", str(HERE / "gpu_free.py")], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stdout[-2000:] + out.stderr)
+        self.assertIn("GPU-FREE PASS (0 unallowed findings)", out.stdout)
+        self.assertIn("finding nd-unfolding/omnifold_nn_core.py:41 in _build_mlp: import tensorflow  => ALLOWED", out.stdout)
+        buf = io.StringIO()
+        with unittest.mock.patch.dict(gpu_free.ALLOW, clear=True), contextlib.redirect_stdout(buf):
+            self.assertEqual(gpu_free.main([]), 1)
+        self.assertIn("NOT ALLOWED", buf.getvalue())
+
+    def test_the_committed_record_passes(self):
+        rec = (HERE / "gpu-free.txt").read_text()
+        self.assertTrue(rec.rstrip().endswith("GPU-FREE PASS (0 unallowed findings)"))
+        self.assertNotIn("NOT ALLOWED", rec)
+        self.assertNotIn("FATAL", rec)
+
+
+class WrapperDelta(unittest.TestCase):
+    """The director, 2026-12-09: the wrappers bound at the next M must not change any member's numeric output."""
+
+    @staticmethod
+    def world():
+        """A product p.npz and its union side file, as wrapper_delta_check's driver reports them."""
+        num = {"dtype": "float64", "shape": [3], "sha256": "a" * 64}
+        product = {"xsec_flat": dict(num), "meta": {"meta": {"schema": "s", "seed": 1}}}
+        side = {"h": dict(num, sha256="b" * 64),
+                "meta": {"meta": {"product_identity_sha256": "1" * 64, "code_sha256": {"x": "c"}, "writer": "w"}}}
+        return {"rcs": {"m5": 0}, "files": {"p.npz": product, "u/p.union.npz": side},
+                "records": {"run.json": ["a", "b"]}, "links": {"u/p.union.npz": {"product": "p.npz", "ok": True}}}
+
+    def verdict(self, new, old=None):
+        bad, lines = wdc.compare(old or self.world(), new)
+        return bad, "\n".join(lines)
+
+    def test_identical_passes(self):
+        bad, text = self.verdict(self.world())
+        self.assertEqual(bad, 0, text)
+        self.assertIn("WRAPPER-DELTA PASS", text)
+
+    def test_a_numeric_array_change_fails(self):
+        new = self.world()
+        new["files"]["u/p.union.npz"]["h"]["sha256"] = "d" * 64
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["files"]["p.npz"]["xsec_flat"]["dtype"] = "float32"
+        self.assertGreater(self.verdict(new)[0], 0)
+
+    def test_meta_may_only_gain_keys(self):
+        new = self.world()
+        new["files"]["p.npz"]["meta"]["meta"]["added"] = 2
+        self.assertEqual(self.verdict(new)[0], 0)
+        new = self.world()
+        del new["files"]["p.npz"]["meta"]["meta"]["seed"]
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["files"]["p.npz"]["meta"]["meta"]["seed"] = 2
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["files"]["u/p.union.npz"]["meta"]["meta"]["code_sha256"] = {"x": "changed"}
+        self.assertEqual(self.verdict(new)[0], 0)
+
+    def test_a_changed_link_needs_its_product_rederived_and_passing(self):
+        def moved(link_ok=True, product_meta_change=False, product=None, old_product=None):
+            new, old = self.world(), self.world()
+            new["files"]["p.npz"]["meta"]["meta"]["input_npz_sha256"] = "e" * 64
+            if product_meta_change:
+                new["files"]["p.npz"]["meta"]["meta"]["seed"] = 9
+            new["files"]["u/p.union.npz"]["meta"]["meta"]["product_identity_sha256"] = "2" * 64
+            new["links"]["u/p.union.npz"] = {"product": product or "p.npz", "ok": link_ok}
+            if old_product:                       # a second product, passing in both trees
+                for w in (new, old):
+                    w["files"][old_product] = copy.deepcopy(w["files"]["p.npz"])
+                old["links"]["u/p.union.npz"] = {"product": old_product, "ok": True}
+            return self.verdict(new, old)
+        unexplained = "FAIL u/p.union.npz:product_identity_sha256 changed and is not explained"
+        bad, text = moved()
+        self.assertEqual(bad, 0, text)
+        self.assertIn("re-derived from p.npz", text)
+        for case in ({"link_ok": False}, {"product_meta_change": True}, {"product": "other.npz"},
+                     {"old_product": "q.npz"}):
+            bad, text = moved(**case)
+            self.assertGreater(bad, 0, case)
+            self.assertIn(unexplained, text, case)
+
+    def test_files_records_and_exit_codes(self):
+        new = self.world()
+        new["rcs"]["m5"] = 3
+        self.assertGreater(self.verdict(new)[0], 0)
+        old = self.world()
+        old["rcs"]["m5"] = 3                          # the same nonzero code in both trees still fails
+        self.assertGreater(self.verdict(copy.deepcopy(old), old)[0], 0)
+        new = self.world()
+        del new["files"]["p.npz"]
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["records"]["run.json"] = ["a"]
+        self.assertGreater(self.verdict(new)[0], 0)
+        new = self.world()
+        new["records"]["run.json"] = ["a", "b", "normalization"]
+        self.assertEqual(self.verdict(new)[0], 0)
+
+    def test_the_committed_record(self):
+        text = (HERE / "wrapper-delta.txt").read_text()
+        first, last = text.splitlines()[0], text.strip().splitlines()[-1]
+        self.assertTrue(first.startswith("wrapper_delta_check: old 34f1169642d2256caec2bdeae45eac28e6b22088 new "),
+                        first)
+        self.assertEqual(last, "WRAPPER-DELTA PASS: numeric outputs unchanged, meta only added (0 failures)")
+        for member in ("'m1-float32': 0", "'m5': 0", "'m6': 0", "'m7-closure': 0", "'m7-data': 0"):
+            self.assertIn(member, text)
+        self.assertIn("numeric arrays: all bit-identical", text)
+
+
+class WorkDirs(unittest.TestCase):
+    """The login STOPs on an existing PW, and smoke 62927881 created ensemble-pilot-c-smoke-20261209: no mode may name a
+    used work dir again (the director, 2026-12-10)."""
+
+    def test_no_mode_names_a_used_work_dir(self):
+        self.assertIn("ensemble-pilot-c-smoke-20261209", mpc.USED_PW)
+        self.assertNotIn(mpc.PW_SMOKE, mpc.USED_PW)
+        self.assertNotIn(mpc.PW_SUBMIT, mpc.USED_PW)
+        self.assertNotEqual(mpc.PW_SMOKE, mpc.PW_SUBMIT)
+
+    def test_the_generated_scripts_name_no_used_work_dir(self):
+        login, fetch = (HERE / "login_c.sh").read_text(), (HERE / "fetch_c.sh").read_text()
+        for used in mpc.USED_PW:
+            self.assertNotIn(used, login)
+            self.assertNotIn(used, fetch)
+        self.assertIn(f"  smoke)  J=enspilotcs; PW=$P/{mpc.PW_SMOKE}; ", login)
+        self.assertIn(f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpc.PW_SMOKE} ;;", fetch)
+
+    def test_the_generator_refuses_a_used_or_shared_work_dir(self):
+        for attr, value in (("PW_SMOKE", "ensemble-pilot-c-smoke-20261209"), ("PW_SUBMIT", "ensemble-pilot-c-smoke-20261209"),
+                            ("PW_SMOKE", mpc.PW_SUBMIT)):
+            with unittest.mock.patch.object(mpc, attr, value), self.assertRaises(SystemExit) as cm:
+                mpc.build()
+            self.assertIn("REFUSED: work dir", str(cm.exception))
 
 
 class Shell(unittest.TestCase):

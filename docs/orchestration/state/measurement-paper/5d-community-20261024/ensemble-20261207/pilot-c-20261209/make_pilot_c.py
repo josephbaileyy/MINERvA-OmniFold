@@ -1,14 +1,24 @@
 """The COMBINED re-pilot (the director's binding list, 2026-12-09, after #1913): the pilot's members 1-7 again, main
-pass and repeat pass, at one M, preceded by a debug-QOS smoke at the SAME M. Everything that runs on the node is the
-pilot package's own code, unchanged: ``../pilot-20261208/run_pilot.py``, ``sbatch_pilot.sh`` (the real entrypoint, for
-the smoke too) and ``pilot_refs.py``, with limitation-resolver's rows ``../pilot-20261208/tables/lr-members.json``.
-This generator writes only what must differ, each file derived from the pilot's by exact substitutions whose counts
-are asserted:
+pass and repeat pass, at one M, preceded by a debug-QOS smoke at the SAME M. What runs on the node is the pilot
+package's code (``../pilot-20261208/run_pilot.py``, ``sbatch_pilot.sh``, ``pilot_refs.py``), with limitation-resolver's
+rows ``../pilot-20261208/tables/lr-members.json``, except where generated below. This generator writes only what must
+differ, each file derived from the pilot's by exact substitutions whose counts are asserted:
+
+* ``run_pilot_c.py`` from ``run_pilot.py``: SRUN ends in ``--gres=none``, and launch() refuses (STOP) a step launcher
+  without it. The smoke of 2026-12-09 (job 62927881) found that a step with no GRES option takes all the job's four
+  GPUs (sacct AllocTRES gres/gpu=4 on every step), so srun held each step of a wave until the previous one ended
+  ("step creation temporarily disabled ... Requested nodes are busy"); the packing the timing study measured
+  (gpu-timing-20261023 tools/sbatch_timing_packed.sh) passes ``--gres=none`` to each step. No member uses a GPU
+  (gpu-free.txt, from gpu_free.py);
+* ``sbatch_c.sh`` from ``sbatch_pilot.sh``: RUN is run_pilot_c.py; the login copies and binds this job script;
+* ``tables/smoke-lr-members.json``: ``lr-members.json`` with m7 (pvl_unfold, the one member with no measured time) moved
+  to wave 1, beside m1-float32, so the smoke's two waves are {m1-float32, m7} then {m5, m6} (the director's ruling,
+  2026-12-09); the submit keeps the pilot's ``lr-members.json`` unchanged;
 
 * ``tables/pilot-members.json``: the pilot's table, with the four stage --input-root pairs (``check_input_roots.ROOTS``)
   inserted before --producer-repo in the table step and in every ensemble_data attempt (codex lane B, REPORT-11);
-* ``tables/smoke-members.json``: the same table step and fence, with attempt m1-float32 only. With ``lr-members.json``
-  (m5, m6, m7) it is the smoke's roster: the table step and one member per wrapper kind;
+* ``tables/smoke-members.json``: the same table step and fence, with attempt m1-float32 only. With
+  ``smoke-lr-members.json`` (m5, m6, m7) it is the smoke's roster: the table step and one member per wrapper kind;
 * ``login_c.sh`` from ``pilot_login.sh``: two modes, ``submit`` (roster m1-m7, regular QOS, TL 1:30) and ``smoke``
   (roster m1-float32,m5,m6,m7, debug QOS, TL 0:30), each with its own PW and job prefix; the squeue gate refuses any
   queued ``enspilot*`` job; the --input-root check at login, before the preflight; the bound heredoc at THIS checkout
@@ -41,11 +51,21 @@ REL, PREL = HERE.relative_to(REPO).as_posix(), PILOT.relative_to(REPO).as_posix(
 ENTRY = "{W}/nd-unfolding/ensemble/ensemble_data.py"
 ROSTER_SUBMIT = "m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7"
 ROSTER_SMOKE = "m1-float32,m5,m6,m7"
-PW_SUBMIT, PW_SMOKE = "ensemble-pilot-c-20261209", "ensemble-pilot-c-smoke-20261209"
+PW_SUBMIT, PW_SMOKE = "ensemble-pilot-c-20261209", "ensemble-pilot-c-smoke-20261210"
+#: pscratch work dirs a pilot-c login already created: the login STOPs on an existing PW (login_c.sh "STOP $PW exists"),
+#: so a mode may never be given one of these again. Each is kept untouched as its run's evidence.
+USED_PW = {
+    # smoke 62927881/62927882 (2026-12-09, FAIL): its fetch lists /pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261209/
+    # logs/enspilotcs_main_62927881.out (receipts/pilot-c-smoke-20261209 @ 2c663f18,
+    # pilot-c-run-20261209/fetch-smoke-20261209T205425Z/s.out)
+    "ensemble-pilot-c-smoke-20261209",
+}
 J_SUBMIT, J_SMOKE = "enspilotc", "enspilotcs"
 OUTROOT = "/Users/josephbailey/ibu-chi-data/ensemble-pilot-c"
 FULL, SMOKE = HERE / "tables/pilot-members.json", HERE / "tables/smoke-members.json"
 LR_ROWS = PILOT / "tables/lr-members.json"
+RUN_C, SBATCH_C, SMOKE_LR = HERE / "run_pilot_c.py", HERE / "sbatch_c.sh", HERE / "tables/smoke-lr-members.json"
+GRES_NONE = "--gres=none"
 LOGIN, FETCH, LAUNCHER = HERE / "login_c.sh", HERE / "fetch_c.sh", HERE / "connect_c.sh"
 SQUEUE_START = ("# the start estimate, into the OUT (as the LR re-pilot's); the jobs exist now, so a failure is reported, not a STOP\n"
                 "sqs=$(squeue -j \"$main,$rep\" --start -o '%i %T %r %S' 2>&1); sqrc=$?\n"
@@ -111,20 +131,60 @@ def tables():
     rows = json.loads(LR_ROWS.read_text())
     if sorted(a["attempt"] for a in rows["attempts"]) != ["m5", "m6", "m7"] or rows.get("table") or rows.get("fence"):
         raise SystemExit("REFUSED: lr-members.json is not m5-m7 without a table entry or fence")
-    return dump(full), dump(smoke)
+    if [a["wave"] for a in rows["attempts"]] != [2, 2, 2] or [a["wave"] for a in full["attempts"]
+                                                               if a["attempt"] == "m1-float32"] != [1]:
+        raise SystemExit("REFUSED: lr-members.json's m5-m7 are not all wave 2, or m1-float32 is not wave 1")
+    slr = copy.deepcopy(rows)
+    for a in slr["attempts"]:
+        if a["attempt"] == "m7":
+            a["wave"] = 1
+    slr["note"] = (f"GENERATED by {REL}/make_pilot_c.py from {PREL}/tables/lr-members.json: m7 moved from wave 2 to "
+                   "wave 1 (beside m1-float32), the smoke's only change; nothing else differs.")
+    return dump(full), dump(smoke), dump(slr)
 
 
 def flux_scheduled(*docs):
     return int(any(a.get("gate") == "flux-addendum" and not a.get("deferred") for d in docs for a in d["attempts"]))
 
 
-def login_src(full, smoke):
+def run_src():
+    return subst((PILOT / "run_pilot.py").read_text(), [
+        ('"""The ENSEMBLE pilot\'s job driver: runs every',
+         '"""GENERATED by pilot-c-20261209/make_pilot_c.py from pilot-20261208/run_pilot.py. It differs only in SRUN\'s\n'
+         '--gres=none and launch()\'s refusal of a step launcher without it: a step with no GRES option takes all the job\'s\n'
+         'GPUs, so srun ran the smoke\'s waves one step at a time (job 62927881, 2026-12-09). No member uses a GPU.\n\n'
+         'The ENSEMBLE pilot\'s job driver: runs every', 1),
+        ('SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"]\n',
+         f'SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", "{GRES_NONE}"]\n', 1),
+        ('def launch(cmd, log, srun, python, name):\n    argv = ',
+         'def launch(cmd, log, srun, python, name):\n'
+         f'    if "{GRES_NONE}" not in srun:\n'
+         '        # without it the step takes ALL the job\'s GPUs and the wave\'s steps wait for one another (62927881)\n'
+         f'        raise Refused(f"{{name}}: the step launcher {{srun}} lacks {GRES_NONE}")\n'
+         '    argv = ', 1),
+    ], "run_pilot.py")
+
+
+def sbatch_src():
+    return subst((PILOT / "sbatch_pilot.sh").read_text(), [
+        ("# The ENSEMBLE pilot's job script (one GPU node, m3246_g). Submitted twice by pilot_login.sh: the main pass, then\n",
+         "# The COMBINED re-pilot's job script, GENERATED by pilot-c-20261209/make_pilot_c.py from pilot-20261208/sbatch_pilot.sh:\n"
+         "# only RUN (run_pilot_c.py) and these comments differ. One GPU node, m3246_g. Submitted twice by login_c.sh: the main pass, then\n", 1),
+        ("`srun --exact -n1 -c 32 --mem 56G` steps", f"`srun --exact -n1 -c 32 --mem 56G {GRES_NONE}` steps", 1),
+        ("#   sbatch ... sbatch_pilot.sh <PW>", "#   sbatch ... sbatch_c.sh <PW>", 1),
+        ("(written by pilot_login.sh before", "(written by login_c.sh before", 1),
+        (f"\nRUN={PREL}/run_pilot.py\n", f"\nRUN={REL}/run_pilot_c.py\n", 1),
+    ], "sbatch_pilot.sh")
+
+
+def login_src(full, smoke, slr):
     lr = json.loads(LR_ROWS.read_text())
     fs_submit = flux_scheduled(json.loads(full), lr)
-    fs_smoke = flux_scheduled(json.loads(smoke), lr)
+    fs_smoke = flux_scheduled(json.loads(smoke), json.loads(slr))
     if (fs_submit, fs_smoke) != (1, 0):
         raise SystemExit(f"REFUSED: FLUX_SCHEDULED submit={fs_submit} smoke={fs_smoke}, not 1 and 0")
     lrspec = f"{PREL}/tables/lr-members.json:{sha(LR_ROWS)}"
+    slrspec = f"{REL}/tables/smoke-lr-members.json:{sha(slr)}"
     modes = (
         'case "$MODE" in\n'
         f'  submit) J={J_SUBMIT}; PW=$P/{PW_SUBMIT}; ROSTER={ROSTER_SUBMIT}\n'
@@ -155,9 +215,13 @@ def login_src(full, smoke):
         ("SB=(-A m3246_g -q regular ", 'SB=(-A m3246_g -q "$QOS" ', 1),
         ('\necho "SUBMITTED main=$main repeat=$rep"\n', "\n" + SQUEUE_START + 'echo "SUBMITTED mode=$MODE main=$main repeat=$rep"\n', 1),
         ("\nHERE=" + PREL + "\n", "\nHERE=" + PREL + "\nHC=" + REL + "\n", 1),
+        ('"$PYL" -I -B "$W/$HERE/run_pilot.py" --pass preflight', '"$PYL" -I -B "$W/$HC/run_pilot_c.py" --pass preflight', 1),
+        ("\nJOB=$PW/job/sbatch_pilot.sh\n", "\nJOB=$PW/job/sbatch_c.sh\n", 1),
+        ('cp "$W/$HERE/sbatch_pilot.sh" "$JOB"', 'cp "$W/$HC/sbatch_c.sh" "$JOB"', 1),
+        ("awk -v f=\"$HERE/sbatch_pilot.sh\"", "awk -v f=\"$HC/sbatch_c.sh\"", 1),
     ], "pilot_login.sh")
     block = (f'TABLES_SUBMIT="{lrspec} {REL}/tables/pilot-members.json:{sha(full)}"\nFLUX_SUBMIT={fs_submit}\n'
-             f'TABLES_SMOKE="{lrspec} {REL}/tables/smoke-members.json:{sha(smoke)}"\nFLUX_SMOKE={fs_smoke}\n')
+             f'TABLES_SMOKE="{slrspec} {REL}/tables/smoke-members.json:{sha(smoke)}"\nFLUX_SMOKE={fs_smoke}\n')
     src, n = re.subn(r"(# --- TABLES)[^\n]*\n.*?(# --- end TABLES\n)",
                      lambda m: m[1] + " (written by make_pilot_c.py; its --check fails on any drift)\n" + block + m[2],
                      src, count=1, flags=re.S)
@@ -168,7 +232,9 @@ def login_src(full, smoke):
                 "login (the mode block precedes the FLUX check)")
     if src.index('case "$MODE" in') > src.index("[[ $FLUX_SCHEDULED =~"):
         raise SystemExit("REFUSED: the mode block does not precede the FLUX_SCHEDULED check")
-    generated = {f"{REL}/tables/pilot-members.json": sha(full), f"{REL}/tables/smoke-members.json": sha(smoke)}
+    generated = {f"{REL}/tables/pilot-members.json": sha(full), f"{REL}/tables/smoke-members.json": sha(smoke),
+                 f"{REL}/tables/smoke-lr-members.json": sha(slr), f"{REL}/run_pilot_c.py": sha(run_src().encode()),
+                 f"{REL}/sbatch_c.sh": sha(sbatch_src().encode())}
     files = sorted(set(pilot_fill.bound_files()) | set(generated) | {f"{REL}/check_input_roots.py"})
     sums = "".join(f"{generated.get(f) or sha(REPO / f)}  {f}\n" for f in files)
     src, n = re.subn(r"(<<'SUMS'\n).*?(\nSUMS\n)", lambda m: m[1] + sums.rstrip("\n") + m[2], src, count=1, flags=re.S)
@@ -288,11 +354,15 @@ def launcher_src(login_sha, fetch_sha):
 
 
 def build():
-    full, smoke = tables()
-    login = login_src(full, smoke).encode()
+    used = sorted({PW_SUBMIT, PW_SMOKE} & USED_PW)
+    if used or PW_SUBMIT == PW_SMOKE:
+        raise SystemExit(f"REFUSED: work dir {used or PW_SMOKE} already exists on pscratch or is shared by both modes")
+    full, smoke, slr = tables()
+    login = login_src(full, smoke, slr).encode()
     fetch = fetch_src().encode()
     launcher = launcher_src(sha(login), sha(fetch)).encode()
-    return {FULL: full, SMOKE: smoke, LOGIN: login, FETCH: fetch, LAUNCHER: launcher}
+    return {FULL: full, SMOKE: smoke, SMOKE_LR: slr, RUN_C: run_src().encode(), SBATCH_C: sbatch_src().encode(),
+            LOGIN: login, FETCH: fetch, LAUNCHER: launcher}
 
 
 def main(argv=None):

@@ -1,0 +1,144 @@
+"""Mutants of the ll5d_b package's shell side and reference fetcher, run on a COPY: argv[1] = the copy's
+ll5d-launch-20261209 dir inside a detached checkout of the commit (the login test regenerates the class table from
+that checkout's git history; never the live tree). Baseline: test_ll5d_scripts.py passes on the copy. Each mutant is
+an exact one-occurrence substitution in one file, and it counts as killed only if the test CLASS meant for it fails
+(not the pins check, which every changed byte of a pinned script trips)."""
+import subprocess
+import sys
+from pathlib import Path
+
+D = Path(sys.argv[1])
+MUTANTS = {
+ # the job script (JobScript)
+ "J-switch-not-refused": ("sbatch_ll5d.sh", '[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job\'s environment',
+                          'true || stop "ENS_DRY_RUN is set in the job\'s environment', "JobScript"),
+ "J-switch-after-setup-not-refused": ("sbatch_ll5d.sh", '[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after',
+                                      'true || stop "ENS_DRY_RUN is set after', "JobScript"),
+ "J-debug-in-any-pw": ("sbatch_ll5d.sh", '|| stop "the debug pass runs only in an ensemble-debug-*', '|| true "', "JobScript"),
+ "J-production-in-debug-pw": ("sbatch_ll5d.sh", '; } && stop "$PW is a debug PW', '; } && true "', "JobScript"),
+ "J-debug-gets-plan": ("sbatch_ll5d.sh", '[ "$PASS" = debug ] || A+=(--plan', 'A+=(--plan', "JobScript"),
+ "J-exclude-whole-array": ("sbatch_ll5d.sh", 'scontrol update JobId="${REPEAT}_${SLURM_ARRAY_TASK_ID}"',
+                           'scontrol update JobId="${REPEAT}"', "JobScript"),
+ "J-bound-unchecked": ("sbatch_ll5d.sh", '|| stop "bound blobs differ"', '|| true', "JobScript"),
+ "J-debug-argc-loose": ("sbatch_ll5d.sh", 'debug) [ "$#" -eq 5 ] ||', 'debug) [ "$#" -ge 5 ] ||', "JobScript"),
+ # the login (Login)
+ "L-switch-not-refused": ("ll5d_login.sh", '[ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN', 'true || { echo "STOP ENS_DRY_RUN', "Login"),
+ "L-debug-tl-unbounded": ("ll5d_login.sh", "a[1]*3600 + a[2]*60 + a[3] <= 1800", "a[1]*3600 + a[2]*60 + a[3] <= 99999", "Login"),
+ "L-debug-under-regular": ("ll5d_login.sh", '-q debug -t "$TL"', '-q regular -t "$TL"', "Login"),
+ "L-table-sums-unchecked": ("ll5d_login.sh", '|| stop "the regenerated tables are not tables/SHA256SUMS"', '|| true', "Login"),
+ "L-receipt-any-pw": ("ll5d_login.sh", "[[ $RECEIPT =~ ^$P/ensemble-debug-ll5d-$SET-",
+                      "[[ $RECEIPT =~ ^$P/ensemble-(debug-)?ll5d-[a-z]+-", "Login"),
+ "L-no-start-estimate": ("ll5d_login.sh", 'sqs=$(squeue -j "$dbg" --start', 'sqs=$(echo "$dbg"', "Login"),
+ "L-preflight-ignored": ("ll5d_login.sh", '|| { echo "$pf"; stop "the preflight"; }', '|| true', "Login"),
+ "L-repeat-afterany": ("ll5d_login.sh", '--dependency="aftercorr:$main"', '--dependency="afterany:$main"', "Login"),
+ "L-main-not-cancelled": ("ll5d_login.sh", 'JOBS+=("$main")', ':', "Login"),
+ "L-no-debug-marker": ("ll5d_login.sh", '> "$PW/ENS-DEBUG-PW.json"', '> "$PW/ENS-DEBUG-PW.txt"', "Login"),
+ "L-receipt-not-to-preflight": ("ll5d_login.sh", '--plan "$PLAN" --debug-receipt "$RECEIPT") ||', '--plan "$PLAN") ||', "Login"),
+ "L-plan-values-unchecked": ("ll5d_login.sh", "assert all(isinstance(d[k], int)", "assert True or all(isinstance(d[k], int)", "Login"),
+ "L-cov2d-unchecked": ("ll5d_login.sh", '[ -z "$cv" ] || stop "a cov2d job is unended', 'true || stop "a cov2d job is unended', "Login"),
+ # the launcher (Launcher)
+ "C-receipt-any-set": ("connect_ll5d.sh", '^$PS/ensemble-debug-ll5d-$SET-', '^$PS/ensemble-debug-ll5d-[a-z]+-', "Launcher"),
+ "C-fetch-any-name": ("connect_ll5d.sh", '[[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]]',
+                      '[[ "$PWN" =~ ^.+$ ]]', "Launcher"),
+ "C-blinding-no-rows": ("connect_ll5d.sh", 'on && index($2, "/ensemble-20261207/ll5d-launch-20261209/")',
+                        'on && index($2, "/nothing/")', "Launcher"),
+ # the fetch (Fetch)
+ "F-deploy-listed": ("ll5d_fetch.sh", '-path "$PW/deploy" -prune -o ', '', "Fetch"),
+ "F-any-name": ("ll5d_fetch.sh", "[[ $2 =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]]", "[[ $2 =~ ^.+$ ]]", "Fetch"),
+ # the reference fetcher (Refs)
+ "R-digest-unchecked": ("ll5d_refs.py", 'if h.hexdigest() != ref["sha256"] or', 'if False and', "Refs"),
+ "R-size-unchecked": ("ll5d_refs.py", 'info.size != ref["bytes"]', 'False', "Refs"),
+ "R-ref-dir-unchecked": ("ll5d_refs.py", 'if not name.startswith(table["ref_dir"].rstrip("/") + "/"):', 'if False:', "Refs"),
+ "R-no-code-refs": ("ll5d_refs.py", 'paths = {m["code_reference"] for m in members}', 'paths = set()', "Refs"),
+ "R-dup-bytes-unchecked": ("ll5d_refs.py", 'if prev and (prev["sha256"], prev["bytes"], prev["hpss_tar"]) != (ref["sha256"], ref["bytes"], ref["hpss_tar"]):',
+                           'if False:', "Refs"),
+ # #1916 read 1, BLOCKER 1 (Login): the cancel on every way out, by id and by name, and its report
+ "L-no-term-trap": ("ll5d_login.sh", "trap 'stop \"signal TERM\"' TERM", "true", "Login"),
+ "L-cancel-ids-only": ("ll5d_login.sh", '    timeout 20 scancel -u josephrb -n "$n" || rc=1', '    :', "Login"),
+ "L-cancel-failure-hidden": ("ll5d_login.sh", 'if [ "$rc" -eq 0 ]; then msg="cancelled', 'if true; then msg="cancelled', "Login"),
+ "L-residual-unchecked": ("ll5d_login.sh", '    [ -z "$left" ] || rc=1', '    :', "Login"),
+ "L-no-cancel-log": ("ll5d_login.sh", 'CLOG=$PW/logs/cancel.txt', 'CLOG=', "Login"),
+ "L-name-guard-off": ("ll5d_login.sh", 'for n in "${NAMES[@]}"; do [[ $n =~ $NAME_RE ]] || stop', 'for n in "${NAMES[@]}"; do true || stop', "Login"),
+ "L-name-re-loose": ("ll5d_login.sh", "NAME_RE='^ensll5d(dbg_(rerun|new)|_(rerun|new)_(first|main|repeat))$'", "NAME_RE='^ens'", "Login"),
+ # MAJOR 3 / 4 / 6 and Q6 (Login)
+ "L-sbatch-env-ok": ("ll5d_login.sh", '[ -z "$bad" ] || { echo "STOP Slurm input variables', 'true || { echo "STOP Slurm input variables', "Login"),
+ "L-queue-count-unchecked": ("ll5d_login.sh", ' || stop "could not count the queued jobs"', '', "Login"),
+ "L-sacct-parse-unchecked": ("ll5d_login.sh", '  || stop "could not read sacct\'s rows"', '  || true', "Login"),
+ "L-records-any": ("ll5d_login.sh", '[ "$n" = 1 ] || stop "job $1 has $n records', 'true || stop "job $1 has $n records', "Login"),
+ "L-range-any": ("ll5d_login.sh", '[ "$t" = "$5" ] || stop "array $1', 'true || stop "array $1', "Login"),
+ "L-throttle-any": ("ll5d_login.sh", '  for x in "${th[@]}"; do [ "$x" = "$6" ] || stop', '  for x in "${th[@]}"; do true || stop', "Login"),
+ "L-qos-any": ("ll5d_login.sh", '[[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop', 'true || stop', "Login"),
+ "L-name-readback-any": ("ll5d_login.sh", '[[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop', 'true || stop', "Login"),
+ "L-array-debug-ok": ("ll5d_login.sh", '[[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop', 'true || stop', "Login"),
+ "L-job-copy-unchecked": ("ll5d_login.sh", '|| stop "the job script copy is not the bound one"', '|| true', "Login"),
+ # MAJOR 4 (JobScript, Launcher)
+ "J-python-any": ("sbatch_ll5d.sh", '[ -n "$p3" ] && [ "$p3" = "$want" ] || stop', 'true || stop', "JobScript"),
+ "J-version-any": ("sbatch_ll5d.sh", '[ "$pv" = 3.11 ] || stop', 'true || stop', "JobScript"),
+ "J-python-rc-ignored": ("sbatch_ll5d.sh", '|| stop "environment did not activate (python3 did not run)"', '|| true', "JobScript"),
+ "C-keygen-rc-ignored": ("connect_ll5d.sh", 'out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }',
+                         'out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null)', "Launcher"),
+ # MAJOR 7 (Fetch)
+ "F-symlink-read": ("ll5d_fetch.sh", 'do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done', 'do cur=$cur/$part; done', "Fetch"),
+ "F-hardlink-read": ("ll5d_fetch.sh", '[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]', "Fetch"),
+ "F-name-unchecked": ("ll5d_fetch.sh", '        if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):', '        if False:', "Fetch"),
+ "F-tails-unplain": ("ll5d_fetch.sh", '    if plain "$f"; then echo "== TAIL', '    if true; then echo "== TAIL', "Fetch"),
+ # MAJOR 8, MINOR 9 (Refs)
+ "R-table-not-committed": ("ll5d_refs.py", '    if digest != committed_table_sha():', '    if False:', "Refs"),
+ "R-symlink-dir-ok": ("ll5d_refs.py", '        if cur.is_symlink() or not cur.is_dir():', '        if not cur.is_dir():', "Refs"),
+ "R-refused-overwrite": ("ll5d_refs.py", '            os.link(target, target.with_name(target.name + ".REFUSED"))',
+                         '            os.replace(target, target.with_name(target.name + ".REFUSED"))', "Refs"),
+ # Q6 (Pins): the launcher's whole-file diff
+ "P-launcher-line-changed": ("connect_ll5d.sh", '[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }', '[ -e "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }', "Pins"),
+ # #1916 delta read (codex-school 2): BLOCKER 1 (Login) SUBMITTED, the after-SUBMITTED STOP, the SIGPIPE path
+ "L2-after-submitted-silent": ("ll5d_login.sh", '  if [ -n "$DONE" ]; then   # the console may be gone', '  if false; then   # the console may be gone', "Login"),
+ "L2-pipe-no-redirect": ("ll5d_login.sh", 'trap \'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the console is gone; the rest is here"',
+                         'trap \'trap "" PIPE', "Login"),
+ "L2-pipe-no-flush": ("ll5d_login.sh", '; echo "SIGPIPE: the console is gone; the rest is here"\n      stop', '\n      stop', "Login"),
+ # BLOCKER 2 (Login): the readback's filter, and the queue reported
+ "L2-cancel-awk-rc-ignored": ("ll5d_login.sh", ' <<< "$q") || { rc=1; left="(awk failed)"; }', ' <<< "$q")', "Login"),
+ "L2-cancel-queue-unreported": ("ll5d_login.sh", 'names=[${NAMES[*]}] queue after=[$q]"\n', 'names=[${NAMES[*]}]"\n', "Login"),
+ # BLOCKER 4 (Login): the throttle from %N or ArrayTaskThrottle
+ "L2-throttle-field-required": ("ll5d_login.sh", '  [[ $kv =~ \\ ArrayTaskThrottle=([^ ]+)\\  ]] && th+=("${BASH_REMATCH[1]}")',
+                                '  [[ $kv =~ \\ ArrayTaskThrottle=([^ ]+)\\  ]] || stop "no field"; th+=("${BASH_REMATCH[1]}")', "Login"),
+ "L2-throttle-pct-ignored": ("ll5d_login.sh", 'if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\\%*}; fi', 'if [[ $t == *%* ]]; then t=${t%\\%*}; fi', "Login"),
+ "L2-throttle-none-ok": ("ll5d_login.sh", '  [ "${#th[@]}" -gt 0 ] || stop "array $1 shows no throttle"', '  :', "Login"),
+ # MAJOR 5 (JobScript, Login): the setup ran to its end; the parsers' own rc
+ "J2-setup-end-unchecked": ("sbatch_ll5d.sh", '  || stop "environment did not activate (the setup script did not run to its end:', '  || : "', "JobScript"),
+ "J2-setup-unset-dropped": ("sbatch_ll5d.sh", 'unset MINERVA_PREFIX CONDA_PREFIX\n', '', "JobScript"),
+ "J2-setup-log-unchecked": ("sbatch_ll5d.sh", ': > "$SLOG" || stop "environment did not activate (cannot write the setup log $SLOG)"', ':', "JobScript"),
+ "J2-setup-rc-ignored": ("sbatch_ll5d.sh", '2>&1 || stop "environment did not activate (the setup script returned $?)"', '2>&1', "JobScript"),
+ "L2-quota-rc-ignored": ("ll5d_login.sh", ' <<< "$q") \\\n  || stop "could not read the pscratch quota"', ' <<< "$q")', "Login"),
+ "L2-iris-rc-ignored": ("ll5d_login.sh", '<<< "$ir") || stop "could not read iris\'s rows"', '<<< "$ir")', "Login"),
+ "L2-balance-rc-ignored": ("ll5d_login.sh", '<<< "$row") || stop "could not read the m3246_g balance"', '<<< "$row")', "Login"),
+ # BLOCKER 1 (Launcher): the kill grace covers the cleanup
+ "C2-kill-grace-short": ("connect_ll5d.sh", 'timeout -k 150 3000 nice -n 19 bash -s $M submit', 'timeout -k 10 3000 nice -n 19 bash -s $M submit', "Launcher"),
+ # the pins (Pins)
+ "P-setup-unbound": ("fill_ll5d_pins.py", '"nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]', '"nd-unfolding/evw5d/evw5d.py"]', "Pins"),
+}
+
+
+def run(cls=None):
+    return subprocess.run([sys.executable, "-B", "test_ll5d_scripts.py", *([cls] if cls else [])], cwd=D,
+                          capture_output=True, text=True, timeout=1800)
+
+
+base = run()
+if base.returncode:
+    sys.exit("BASELINE FAILS on the copy: no mutant is meaningful\n" + base.stdout[-2000:] + base.stderr[-2000:])
+out = ["BASELINE PASS"]
+for name, (fname, old, new, cls) in MUTANTS.items():
+    f = D / fname
+    orig = f.read_text()
+    n = orig.count(old)
+    if n != 1:
+        out.append(f"INVALID {name}: pattern occurs {n} times in {fname}")
+        continue
+    try:
+        f.write_text(orig.replace(old, new))
+        r = run(cls)
+    finally:
+        f.write_text(orig)
+    fails = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("FAIL:", "ERROR:"))]
+    out.append(f"{'KILLED' if r.returncode else 'SURVIVED'} {name} [{fname}, {cls}]: " + (fails[0] if fails else "tests passed"))
+print("\n".join(out))
+print(f"killed {sum(l.startswith('KILLED') for l in out)} of {len(MUTANTS)}")

@@ -2272,7 +2272,6 @@ _B3_OOFVC_BKG = ("Doing the same brings IBU closer still but moves our result fu
                  "explain the difference.")
 _B3_CT4 = "the joint regions built from the uninflated covariance cover the truth in only"  # Sec. 4 rewrite 2026-12-08
 _B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
-_B3_REPLAY = "The replay package~\\cite{ReleaseCandidate2026} in the Zenodo deposit~\\cite{ZenodoDeposit2026} contains"
 
 
 def _b3_ptmc_k10(d: dict) -> bool:
@@ -2332,12 +2331,10 @@ BATCH3_CLAIMS = (
      lambda s: (_r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-nflagged}")
                 and _r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-joint}")
                 and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ntoys}"))),
-    ("batch 3: the AI disclosure points to the replay appendix by label, not a hard-coded number (app:release heads the "
-     "replay-package paragraph)", "main_note.tex",
-     "For the scope and limits of result replay, see Appendix~\\ref{app:release}.",
-     lambda s: _b3_follows(s, "app:release", "appD_reproducibility.tex", _B3_REPLAY)),
 )
 
+# The AI disclosure's replay-appendix pointer row (batch 3 "AI") was retired on 2026-12-09: Joseph had the sentence
+# removed ("doesn't really feel like a ai-disclosure fact"), so no pointer is left to bind. Its absent-twin below stays.
 # The hard-coded pointer the label replaced (no section number is a hard pin; Joseph, 2026-12-02, item 7).
 BATCH3_ABSENT = (
     ("batch 3: the hard-coded 'see Appendix D.1' stays out (a \\ref resolves it)", "main_note.tex", "see Appendix D.1"),
@@ -6875,7 +6872,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
     import copy
     global AUDIT2_OVERRIDE, OOFVC_OVERRIDE, PTMC_OVERRIDE
     caught, ok = 0, True
-    lab = {k: BATCH3_CLAIMS[i][0] for i, k in enumerate(("N3", "N1", "C1a", "C1b", "A41", "B310", "AI"))}
+    lab = {k: BATCH3_CLAIMS[i][0] for i, k in enumerate(("N3", "N1", "C1a", "C1b", "A41", "B310"))}
 
     def failing(trial) -> set[str]:
         return {r[0] for r in evaluate(trial) if not r[1]}
@@ -6908,9 +6905,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("A41", "records_noteapp_statmethods.tex", "each use an ensemble of pseudo-experiments at held-out tunes.", "each use an ensemble of pseudo-experiments at the nominal tune."),
             ("A41", "records_noteapp_statmethods.tex", "The muon cross-section test of Section~\\ref{sec:coverage-tunes}", "The muon cross-section test of Section~\\ref{sec:results-benchmarks}"),
             ("B310", "records_r12_sec4.tex", "gives the per-bin and joint results for the muon cross section.", "gives the per-bin results for the muon cross section."),
-            ("B310", "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin"),
-            ("AI", "main_note.tex", "see Appendix~\\ref{app:release}.", "see Appendix~\\ref{app:result-package}."),
-            ("AI", "main_note.tex", "For the scope and limits of result replay,", "For the full result replay,")):
+            ("B310", "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin")):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3 mutation {old!r}"); continue
@@ -6920,8 +6915,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "\\label{app:closure-interval-diagnostics} \\subsection{Planted}", ("N3",)),
             ("C.1's label renamed", "records_noteapp_supplementary.tex", "\\label{app:additional-2d-comparisons}", "\\label{app:planted}", ("N1",)),
             ("a subsubsection between Sec. 3.3's label and its results", "sec4_closure.tex", "\\label{sec:coverage-tunes}",
-             "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310")),
-            ("app:release removed", "appD_reproducibility.tex", "\\label{app:release}", "", ("AI",))):
+             "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310"))):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3 plant {what}"); continue

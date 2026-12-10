@@ -1,0 +1,37 @@
+wrapper_delta_check: old 34f1169642d2256caec2bdeae45eac28e6b22088 new 35dda8b295cef1bac13393e4217c5bdd2f618ecc
+exit codes: old {'m1-float32': 0, 'm5': 0, 'm6': 0, 'm7-closure': 0, 'm7-data': 0} new {'m1-float32': 0, 'm5': 0, 'm6': 0, 'm7-closure': 0, 'm7-data': 0}
+     ensemble-union/m7c.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     ensemble-union/m7c.union.npz:product_identity_sha256: re-derived from m7c.npz in both trees; m7c.npz passed (meta only added)
+     ensemble-union/m7d.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     ensemble-union/m7d.union.npz:product_identity_sha256: re-derived from m7d.npz in both trees; m7d.npz passed (meta only added)
+     m1/out/product/data_b-_j-.npz:meta: added -; changed -
+     m1/out/product/ensemble-columns/data_b-_j-.w.npz:meta: added -; changed -
+     m1/out/product/ensemble-union/data_b-_j-.union.npz:meta: added ['normalization']; changed ['code_sha256']
+     m1/reference.npz:meta: added -; changed -
+     m1/table.npz:meta: added -; changed -
+     m5/cal_sJ_s100.npz:meta: added ['input_npz_sha256']; changed -
+     m5/cal_sJ_s101.npz:meta: added ['input_npz_sha256']; changed -
+     m5/cal_sJ_s102.npz:meta: added ['input_npz_sha256']; changed -
+     m5/ensemble-union/cal_sJ_s100.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     m5/ensemble-union/cal_sJ_s100.union.npz:product_identity_sha256: re-derived from m5/cal_sJ_s100.npz in both trees; m5/cal_sJ_s100.npz passed (meta only added)
+     m5/ensemble-union/cal_sJ_s101.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     m5/ensemble-union/cal_sJ_s101.union.npz:product_identity_sha256: re-derived from m5/cal_sJ_s101.npz in both trees; m5/cal_sJ_s101.npz passed (meta only added)
+     m5/ensemble-union/cal_sJ_s102.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     m5/ensemble-union/cal_sJ_s102.union.npz:product_identity_sha256: re-derived from m5/cal_sJ_s102.npz in both trees; m5/cal_sJ_s102.npz passed (meta only added)
+     m6/ensemble-union/nominal_a0_s5.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     m6/ensemble-union/nominal_a0_s5.union.npz:product_identity_sha256: re-derived from m6/nominal_a0_s5.npz in both trees; m6/nominal_a0_s5.npz passed (meta only added)
+     m6/ensemble-union/nominal_a0_s6.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     m6/ensemble-union/nominal_a0_s6.union.npz:product_identity_sha256: re-derived from m6/nominal_a0_s6.npz in both trees; m6/nominal_a0_s6.npz passed (meta only added)
+     m6/ensemble-union/nominal_a0_s7.union.npz:meta: added ['input_npz_sha256', 'normalization']; changed ['code_sha256', 'product_identity_sha256']
+     m6/ensemble-union/nominal_a0_s7.union.npz:product_identity_sha256: re-derived from m6/nominal_a0_s7.npz in both trees; m6/nominal_a0_s7.npz passed (meta only added)
+     m6/nominal_a0_s5.npz:meta: added ['input_npz_sha256']; changed -
+     m6/nominal_a0_s6.npz:meta: added ['input_npz_sha256']; changed -
+     m6/nominal_a0_s7.npz:meta: added ['input_npz_sha256']; changed -
+     m7c.npz:meta: added ['input_npz_sha256']; changed -
+     m7d.npz:meta: added ['input_npz_sha256']; changed -
+compared 23 npz files, 106 numeric arrays: all bit-identical
+record ensemble-union/RUN: added keys ['normalization']
+record m1/out/run.json: added keys ['normalization']
+record m5/ensemble-union/RUN: added keys ['normalization']
+record m6/ensemble-union/RUN: added keys ['normalization']
+WRAPPER-DELTA PASS: numeric outputs unchanged, meta only added (0 failures)
