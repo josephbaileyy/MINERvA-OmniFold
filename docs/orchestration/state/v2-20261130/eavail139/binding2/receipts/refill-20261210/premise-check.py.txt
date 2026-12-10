@@ -1,0 +1,16 @@
+import json, sys, os
+sys.path.insert(0, os.getcwd())
+import make_config_b2 as mk
+rec = sys.argv[1]; bad = 0
+print("S8_DUMPS", mk.S8_DUMPS)
+for e in mk.ENDPOINTS:
+    r = json.load(open(f"{rec}/{e}.json"))
+    c = r["cmd"]
+    o = c[c.index("--out") + 1]; b = c[c.index("--out-bkg") + 1]
+    m = r["test_iii"]["meta"]["npz"]
+    ok = (o == f"{mk.S8_DUMPS}/lat_{e}.npz" and b == f"{mk.S8_DUMPS}/lat_{e}_bkg.npz" and m == o
+          and r["verdict"] == "PASS" and r["test_ii"]["equal"] is True)
+    bad += not ok
+    print("OK " if ok else "BAD", e, o, b)
+print("PREMISE", "PASS" if bad == 0 else f"FAIL {bad}")
+sys.exit(1 if bad else 0)

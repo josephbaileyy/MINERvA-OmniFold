@@ -262,6 +262,10 @@ for k in ("--writer", "--argv-json", "--table", "--reference", "--expect-referen
           "--out-root", "--producer-repo"):
     ap.add_argument(k)
 ap.add_argument("--make-table", action="store_true")
+ap.add_argument("--input-root", action="append", default=[])
+if os.environ.get("FAKE_ARGV_LOG"):                               # the exact argv, for the real wrapper's roots check
+    with open(os.environ["FAKE_ARGV_LOG"], "a") as fh:
+        fh.write(json.dumps(sys.argv[1:]) + "\n")
 a = ap.parse_args()
 argv = json.load(open(a.argv_json))
 rest = [t for t in argv if t != "--pairs=-:-"]
@@ -1052,6 +1056,66 @@ class Driver(unittest.TestCase):
         self.assertGreater(starts[8], max(starts[4:8]) + 0.2)
 
 
+class RealWrapperRoots(unittest.TestCase):
+    """Main 62943843 (2026-12-10) stopped on every step in the REAL ensemble_data's allowed-roots check (177549ab2):
+    "a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root)" for each dump. The fake
+    wrapper never ran that check. Here the driver runs the whole chain on the fake world with FAKE_ARGV_LOG set, and
+    each argv it handed the wrapper is replayed through the real ensemble_data.main, with ess.PROTECTED set to the
+    world (on the cluster /pscratch holds the wrapper, the producer, the dumps and every pass root) and REPO and the
+    default roster to the world's wrapper checkout. The check must return: a spy stops main just after it."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="latredump-")).resolve()
+        self.w = World(self.d)
+        self.log = self.d / "argv.jsonl"
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def test_every_wrapper_argv_passes_the_real_allowed_roots_check(self):
+        import io
+        from unittest.mock import patch
+        for step in (self.w.dump, self.w.main, self.w.repeat):
+            r = step(FAKE_ARGV_LOG=str(self.log))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        argvs = [json.loads(line) for line in self.log.read_text().splitlines()]
+        kinds = [("table" if "--make-table" in a else "member", a[a.index("--out-root") + 1]) for a in argvs]
+        root = lambda p: str((self.d / p).resolve())
+        self.assertEqual(sorted(kinds), sorted([("table", root("main"))] * 10 + [("member", root("main"))] * 10
+                                               + [("member", root("repeat"))] * 10))
+        sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+        try:
+            import ensemble_data as data
+        finally:
+            sys.path.remove(str(REPO / "nd-unfolding/ensemble"))
+
+        class Reached(BaseException):
+            pass
+
+        real = data.check_reads_within
+
+        def spy(*args):
+            real(*args)
+            raise Reached
+
+        roster = self.w.W / Path(data.ROSTER).relative_to(data.REPO)
+        self.assertTrue(roster.is_file())
+        with patch.object(data.evw.ess, "PROTECTED", (str(self.d),)), patch.object(data, "REPO", self.w.W), \
+                patch.object(data, "ROSTER", roster), patch.object(data, "check_reads_within", spy):
+            for argv, (kind, out_root) in zip(argvs, kinds):
+                if "--out" in argv:
+                    shutil.rmtree(argv[argv.index("--out") + 1])     # made by the fake; a real attempt is new
+                tag = json.loads(Path(argv[argv.index("--argv-json") + 1]).read_text())
+                with self.subTest(kind=kind, out_root=out_root, tag=tag[tag.index("--tag") + 1]):
+                    err = io.StringIO()
+                    try:
+                        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                            rc = data.main(argv)
+                    except Reached:
+                        continue
+                    self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
+
+
 class Login(unittest.TestCase):
     M = "c" * 40
 
@@ -1094,7 +1158,7 @@ if [ "$1" = show ]; then case "$3" in 100) tl=${{T_TLD:-01:15:00}};; *) tl=${{T_
 esac
 exec {sys.executable} "$@"''')
         self.log = log
-        self.pw = self.d / "ps/ensemble-latredump-20261209"
+        self.pw = self.d / "ps/ensemble-latredump-20261210"
 
     def tearDown(self):
         shutil.rmtree(self.d)
@@ -1124,7 +1188,7 @@ exec {sys.executable} "$@"''')
         self.assertLess(calls.index("preflight"), calls.index("sbatch"))
         self.assertIn(f"producer-{PRODUCER}", calls)
         self.assertIn("scontrol release 100", calls)
-        self.assertIn("ensemble-latredump-20261209/job/sbatch_latredump.sh", sb[0])
+        self.assertIn("ensemble-latredump-20261210/job/sbatch_latredump.sh", sb[0])
 
     def test_gates(self):
         self.assertEqual(self.go("abc", "submit").returncode, 2)
@@ -1425,7 +1489,7 @@ class Shell(unittest.TestCase):
                 (pw / "logs/a.out").write_text("a\n")
                 (pw / "logs/b.log").write_text("b\n")
                 src = (HERE / "latredump_fetch.sh").read_text()
-                (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209\n",
+                (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n",
                                                         f"PW={pw}\n"))
                 fake_bin(d, name, body)
                 if name != "sha256sum":
@@ -1451,8 +1515,8 @@ class Shell(unittest.TestCase):
             (pw / "logs/a.out").write_text("a\n")
             (pw / "logs/b.log").write_text("b\n")
             src = (HERE / "latredump_fetch.sh").read_text()
-            assert src.count("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209\n") == 1
-            (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261209\n",
+            assert src.count("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n") == 1
+            (d / "fetch.sh").write_text(src.replace("PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210\n",
                                                     f"PW={pw}\n"))
             fake_bin(d, "sha256sum", 'case "$1" in *a.out) exit 1;; esac; exec shasum -a 256 "$@"')
             fake_bin(d, "stat", 'echo 2')

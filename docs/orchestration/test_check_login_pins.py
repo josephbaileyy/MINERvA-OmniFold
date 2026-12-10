@@ -266,7 +266,13 @@ class RealRepository(unittest.TestCase):
     def test_every_active_package_is_current_at_head(self):
         fails, report = clp.run(REPO, "HEAD", LIST)
         self.assertEqual(fails, [])
-        self.assertGreaterEqual(len(report), 4)
+        # one report line per ACTIVE entry, counted here from the list's text at HEAD, not by the code under test (a
+        # fixed count broke when pilot-c moved to FROZEN, 2026-12-10)
+        text = subprocess.run(["git", "-C", str(REPO), "show", "HEAD:" + str(LIST)], capture_output=True, text=True,
+                              check=True).stdout
+        n_active = sum(1 for line in text.splitlines() if line.startswith("ACTIVE "))
+        self.assertGreaterEqual(n_active, 1)
+        self.assertEqual(len(report), n_active)
 
     def test_moving_one_pinned_blob_in_a_synthetic_commit_fails(self):
         """The director's mutant on real inputs: a commit (never checked out, no ref) whose tree is HEAD's with one

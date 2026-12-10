@@ -1,0 +1,85 @@
+# HEAD e349ae160fc750802a9de02839c26ba80c8dcca3
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, nice 19, one worker, BLAS threads 1, 2026-12-10T10:13:00Z
+# 75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af  fs4_t0_entry.py
+# 29ce2977b08a6007f3d361bee452a8fe5aaf6c79fabbc46588dffc403b9ea543  fs4_t0_queue.py
+# 54cf2ee91ed41522144f60e13c9aa4603653ac5468016017ab503d32e282d1be  fs4_t0_queue.sha256
+# 71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  sbatch_fs4_t0.sh
+# 8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df  sbatch_fd_stab.sh
+# 04c2bcba9d45695504db928664646853cb30de6c5369e9be43dd16f82b090a34  tests/test_fs4_t0.py
+# 28e92a26e3e0955af3aeb18a7c5671111076221e5caa38678d0d66699b9bcb6f  tests/fs4_t0_derived.py
+# 8e29e152cd9a0a24ee7c85bd399ce44c43c4d2f0c363c44f6a17751d39c5becd  tests/fs4_t0_mutation.py
+# 31328f04e7628a80caab1aea87586b5486c990030f693b31d1e45f4d41d33575  tests/s1_neither_inventory.tsv
+# 1ab0aa056b1d34191f5b3703544b439fcd67e1d6fdad67c9d52cac3ae7e63df7  tests/test_uq_remediation.py
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_t0_mutation.py --jobs 1
+unmutated suite: 63 tests OK, none skipped, in the mirrored tree
+KILLED    W1 installs R                                    by test_the_cell_factor_and_every_refinement_fit_are_the_install
+KILLED    W1 lets a write through without the install      by test_a_write_without_the_rebound_install_refuses
+KILLED    W1 skips the once-only check                     by test_a_second_install_refuses
+KILLED    a T0 row writing no product passes               by test_every_run_wrote_one_product
+KILLED    the s5e entry takes any candidate                by test_the_entry_forms_are_refused
+KILLED    W2 drops no_background                           by test_e_sig_is_signal_only_with_no_refinement
+KILLED    W2 forces it under R only                        by test_p4_e_sig_b0_equals_e_sig_r_array_for_array
+KILLED    W2 forces it on every closure                    by test_e_bkg_has_its_background
+KILLED    W2 runs outside the expectation branch           by test_signal_only_outside_the_expectation_branch_refuses
+KILLED    the signal-only write check is skipped           by test_a_signal_only_product_with_background_refuses
+KILLED    the signal-only check ignores the build count    by test_each_signal_only_condition_refuses_alone
+KILLED    the signal-only check ignores background events  by test_each_signal_only_condition_refuses_alone
+KILLED    the signal-only check ignores the refinement     by test_each_signal_only_condition_refuses_alone
+KILLED    the signal-only check ignores template rows      by test_each_signal_only_condition_refuses_alone
+KILLED    a row's --npz reverted to the original           by test_no_step4_file_or_generated_queue_names_an_original
+KILLED    a closure's --bank reverted                      by test_every_generated_row_names_the_staged_paths
+KILLED    the entry does not check the parsed inputs       by test_the_entry_refuses_an_original_input_or_bank
+KILLED    the entry does not check the parsed bank         by test_the_entry_refuses_an_original_input_or_bank
+KILLED    the inputs' directories are not forbidden        by test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents
+KILLED    the forbid list takes a missing input            by test_the_forbidden_list_fails_closed
+KILLED    the forbid list takes a relative path            by test_the_forbidden_list_fails_closed
+KILLED    the hook ignores symlinks                        by test_the_hook_refuses_a_symlink_into_an_original_root
+KILLED    the hook skips descriptors                       by test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root
+KILLED    the truth control runs without the hook          by test_the_truth_control_refuses_an_original
+KILLED    the truth control's record drops its opens       by test_the_truth_control_runs_under_the_audit_hook
+KILLED    the audit hook only records an original open     by test_the_audit_hook_refuses_an_open_under_an_original_root
+KILLED    a C3 seed changed                                by test_every_row_is_its_source_outside_the_allowed_columns
+KILLED    a hypothesis changed                             by test_every_row_is_its_source_outside_the_allowed_columns
+KILLED    a row dropped                                    by test_the_counts
+KILLED    a split repeats a pair                           by test_the_splits_cover_their_sources_exactly
+KILLED    the smoke's B0 unfold dropped                    by test_the_smoke_is_its_eight_rows_first
+KILLED    a shard row dropped                              by test_the_shards_are_disjoint_and_their_union_is_the_rest
+KILLED    E_sig built from another closure                 by test_e_bkg_rows_are_bs_nominal_row
+KILLED    E_bkg^R's role dropped                           by test_the_products_and_the_reused_paths
+KILLED    the truth control line at the original paths     by test_the_truth_control_line_is_the_bound_closure_nuwro_row_at_the_staged_paths
+KILLED    the hook records nothing                         by test_the_closures_record_what_they_opened_under_the_staged_roots
+KILLED    the hook records the inputs' directory too       by test_the_other_rows_open_nothing_under_the_roots
+KILLED    a line outside the table changed                 by test_the_job_is_its_parent_with_only_the_tables_lines_changed
+KILLED    the lanes' pipeline edited                       by test_the_lanes_are_the_parents_pipeline_byte_for_byte
+KILLED    the QOS reverted                                 by test_the_header_is_the_smokes_debug_1_node_30_minutes
+KILLED    the full run takes any node count                by test_the_node_count_must_be_the_modes
+KILLED    the fallback's shard set dropped                 by test_the_one_node_fallback_runs_every_other_row_on_node_0
+KILLED    the smoke's B0 row installs R in smoke.tsv only  by test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root
+KILLED    the time directive reverted                      by test_the_header_is_the_smokes_debug_1_node_30_minutes
+KILLED    the per-node cap is not divided by n             by test_smoke_then_full
+KILLED    the smoke takes any QOS                          by test_the_smoke_refuses_a_qos_other_than_debug
+KILLED    the TimeLimit is not compared                    by test_the_smoke_refuses_a_timelimit_other_than_0_30
+KILLED    the full run's limits fixed in the job           by test_the_full_run_refuses_a_qos_or_timelimit_other_than_the_gos
+KILLED    a cap that outruns the TimeLimit starts          by test_a_cap_that_does_not_fit_the_timelimit_refuses
+KILLED    the cap is not checked at T0                     by test_the_cap_is_checked_again_at_t0
+KILLED    CAP_LEFT is not validated                        by test_a_cap_left_that_is_not_a_positive_decimal_refuses
+KILLED    a failed git status reads clean                  by test_a_failed_git_status_is_a_dirty_deploy
+KILLED    the queue files are not checked                  by test_queue_files_other_than_the_committed_sums_refuse
+KILLED    the smoke DONE's task count is not read          by test_the_full_run_refuses_a_smoke_done_that_does_not_count_its_tasks
+KILLED    a failed products SHA256SUMS passes              by test_a_failed_products_sha256sums_fails_the_run
+KILLED    a failed readout exits 0                         by test_full_refuses_without_the_smokes_readout_rc_0
+KILLED    the truth control runs outside the audit         by test_smoke_then_full
+KILLED    the bound parent edited                          by test_the_bound_parent_is_unchanged
+KILLED    the table accepts a stale token                  by test_the_table_refuses_a_stale_token
+KILLED    the lanes keep srun's SLURM_CPUS_PER_TASK        by test_smoke_then_full
+KILLED    full ignores the smoke's readout                 by test_full_refuses_without_the_smokes_readout_rc_0
+KILLED    full ignores a smoke STOP                        by test_full_refuses_after_a_smoke_stop
+KILLED    full ignores a smoke task's end                  by test_full_refuses_if_a_smoke_task_never_ended
+KILLED    the node count is not checked                    by test_the_node_count_must_be_the_modes
+KILLED    a step's CPU count is not checked                by test_a_step_that_does_not_see_the_whole_node_refuses
+KILLED    a failed truth control runs the tasks            by test_a_failed_truth_control_stops_before_any_task
+KILLED    a failed lane's rc is dropped                    by test_a_failed_task_on_one_node_fails_the_run
+KILLED    the smoke's build loses its --queue              by test_smoke_then_full
+KILLED    a node's STOP is not read                        by test_a_gate_stop_on_one_node_stops_the_run
+MUTATION CHECK :: PASS (69 mutations)
+# exit 0
