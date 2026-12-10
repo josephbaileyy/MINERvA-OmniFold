@@ -72,6 +72,27 @@ output re-hashes to the committed `tables/SHA256SUMS`: `ll5d-launch.json` `d1bbe
 - Inherited unchanged: the `--gres=none` step launcher with its launch() refusal, and `check_packing.py` on every
   fetch. A FAIL is a STOP.
 
+**How the copy is made (pilot-c's precedent, `pilot-c-20261209/make_pilot_c.py:154-170`).**
+- pilot-c's `run_pilot_c.py` is itself GENERATED from `run_pilot.py`: each change is an exact substitution with an
+  asserted count (`subst`, `:95-101`), and `make_pilot_c.py --check` exits 1 on any drift.
+- This package does the same. `make_pilot_part.py` derives `run_pilot_part.py` (and the job script, login, fetch and
+  launcher) from pilot-c's files by listed substitutions. That list IS the allowlist of change classes.
+- The allowlist test re-derives every generated file and diffs it against the committed copy. A mutant plants a hunk
+  outside the substitutions in the committed `run_pilot_part.py`, and the test must kill it. The committed
+  whole-file diff against `run_pilot_c.py` is kept beside it, for readers.
+
+**Open design point (ens-build, to settle in step 2): the `ll5d_b` member's in-job gates.**
+- `run_ll5d_launch.gates()` (`:653-668`) runs before any `ll5d_b` member:
+  - the committed class table;
+  - `check_sources`, `check_producer` (every producer `nd-unfolding/*.py` at the table's sha256);
+  - `check_reads` (each tape reference read and receipted);
+  - `relocation()`, A3's relocation verdict. `ens_ll5d_b.py run` REQUIRES it as `--relocation-verdict`
+    (`ens_ll5d_b.py:301-303`).
+- `run_pilot_c.py` runs none of these.
+- So the pilot part must run them once in its preflight, by CALLING `run_ll5d_launch`'s own functions (production
+  code, no re-typed checks). Each `ll5d_b` attempt then takes the verdict exactly as production does. Proposed;
+  LR's owner read covers it.
+
 ## C-LAT and C-SURR in the job: option (A') (the director, 2026-12-10)
 
 The premise check belongs to this package. `:500-505`: "The per-toy 1e-12 is a PREMISE that the pilot package
