@@ -41,9 +41,12 @@ Equivalent mutants left out, with the reason:
 - the consume src's lexical "//" check (A1_CONSUME_SRC_DOUBLE_SLASH_OFF, retired with read b2-a1-r1 MAJOR 1): the
   canonical(src) that follows refuses "//" itself, so the lexical check is defence in depth only;
 - C-EXACT's row count in the digest: the sorted matrix has a fixed width (7 float64 columns), so its byte length
-  already encodes the row count.
+  already encodes the row count;
+- extract_s8_records' 64-hex check on a printed sha256: show() prints UNREAD or FAILED when sha256sum fails, and no
+  such word equals a sha256 hexdigest, so the cut's sha comparison refuses it too; the check names the cause.
 
-Usage: mutants_eavail139_b2.py OUT.json      exit 0 only if every control passes and every mutant is killed
+Usage: mutants_eavail139_b2.py [--only TARGET] OUT.json      exit 0 only if every control passes and every mutant is
+killed. --only runs one target's control and mutants (the record says so); a full run has no --only.
 """
 import hashlib
 import json
@@ -67,7 +70,9 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            # cov2d (2026-12-09): the connect template's code-list gate, run from the template text by a fast suite
            "connect": ("eavail139_b2_connect.template.sh", "test_connect_code_b2.py"),
            # the director (2026-12-09): the test Rig itself, so dropping its temp-dir cleanup must be caught
-           "rig": ("test_eavail139_b2_job.py", "test_eavail139_b2_job.py")}
+           "rig": ("test_eavail139_b2_job.py", "test_eavail139_b2_job.py"),
+           # the director (2026-12-10): the config refill from section 8's fetch, cut and refilled end to end
+           "refill": ("extract_s8_records.py", "test_refill_b2.py")}
 SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -266,6 +271,13 @@ MUTANTS = [
     ('connect', 'R2C_SYMLINK_MODE_ACCEPTED', '([b"100644", b"blob"], [b"100755", b"blob"])', '([b"100644", b"blob"], [b"100755", b"blob"], [b"120000", b"blob"])', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
     ('connect', 'R2C_TREE_NAME_UNCOMPARED', 'if name != p.encode() or meta', 'if meta', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
     ('connect', 'R2C_CODE_PROTECTED_UNCHECKED', ' or any(rel(p, q) for q in prot)]', ']', 'test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected'),
+    ('refill', 'RF_SHA_UNCHECKED', '        if hashlib.sha256(body).hexdigest() != digest:\n', '        if False:\n', 'test_a_body_other_than_its_printed_sha_refuses'),
+    ('refill', 'RF_CLOSING_NEWLINE_UNCHECKED', ' or data[h.end() + n:h.end() + n + 1] != b"\\n"', '', 'test_a_block_without_its_closing_newline_refuses'),
+    ('refill', 'RF_MISSING_ENDPOINT_ACCEPTED', '    if missing:\n', '    if False:\n', 'test_a_missing_endpoint_refuses'),
+    ('refill', 'RF_DUPLICATE_ACCEPTED', '        if e in got:\n', '        if False:\n', 'test_a_duplicate_record_refuses'),
+    ('refill', 'RF_OTHER_ENDPOINT_ACCEPTED', '        if e not in mk.ENDPOINTS or path != f"{RECORDS}{e}.json":\n', '        if False:\n', 'test_a_record_for_another_endpoint_refuses'),
+    ('refill', 'RF_FETCH_ERROR_IGNORED', '        if line.startswith(b"FETCH-ERROR") and RECORDS.encode() in line:\n', '        if False:\n', 'test_a_fetch_error_on_a_record_refuses'),
+    ('refill', 'RF_WRITES_BEFORE_THE_CUT', '    try:\n        got = cut(data)\n', '    os.mkdir(outdir)\n    try:\n        got = cut(data)\n', 'test_a_missing_endpoint_refuses'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 
@@ -287,6 +299,14 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     discover = argv[:1] == ["--discover"]
     argv = argv[1:] if discover else argv
+    only = None
+    if argv[:1] == ["--only"] and len(argv) >= 2:
+        only, argv = argv[1], argv[2:]
+        if only not in TARGETS:
+            print(f"--only {only!r} is not one of {sorted(TARGETS)}", file=sys.stderr)
+            return 2
+    targets = {t: v for t, v in TARGETS.items() if only in (None, t)}
+    mutants = [m for m in MUTANTS if only in (None, m[0])]
     if len(argv) != 1:
         print(__doc__.splitlines()[-1], file=sys.stderr)
         return 2
@@ -295,7 +315,7 @@ def main(argv=None):
         print(f"refusing to overwrite {out}", file=sys.stderr)
         return 2
     rec = {"schema": "eavail139-b2-mutation/1", "harness_sha256": sha(Path(__file__)),
-           "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "controls": {}, "mutants": []}
+           "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "controls": {}, "mutants": [], "only": only}
     ok = True
     with tempfile.TemporaryDirectory(prefix="eavail139-b2-mut-") as td:
         td = Path(td)
@@ -308,7 +328,7 @@ def main(argv=None):
             (bdir / f).parent.mkdir(parents=True, exist_ok=True)        # the fill's deploy bound reads this receipt
             shutil.copy2(HERE / f, bdir / f)
         controls = {}
-        for t, (src, test) in TARGETS.items():
+        for t, (src, test) in targets.items():
             rc, output, res = run(bdir, test)
             controls[t] = res
             rec["controls"][t] = {"rc": rc, "tests": len(res), "not_ok": sorted(k for k, v in res.items() if v != "ok")}
@@ -319,7 +339,7 @@ def main(argv=None):
             print("a control failed", file=sys.stderr)
             return 3
         killed = 0
-        for t, name, old, new, target in MUTANTS:
+        for t, name, old, new, target in mutants:
             src, test = TARGETS[t]
             text = (HERE / src).read_text()
             n = text.count(old)
@@ -358,10 +378,10 @@ def main(argv=None):
             killed += v == "killed"
             rec["mutants"].append({"target": t, "name": name, "test": target, "verdict": v, "why": why})
             print(f"{t}:{name}: {v} ({why})", flush=True)
-    rec["summary"] = {"mutants": len(MUTANTS), "killed": killed}
+    rec["summary"] = {"mutants": len(mutants), "killed": killed}
     out.write_text(json.dumps(rec, indent=1) + "\n")
-    print(f"mutants: {killed}/{len(MUTANTS)} killed")
-    return 0 if killed == len(MUTANTS) else 1
+    print(f"mutants: {killed}/{len(mutants)} killed")
+    return 0 if killed == len(mutants) else 1
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1778 @@
+{
+ "G0": {
+  "a_reproduces_rs1": {
+   "fs2_base_a": true,
+   "fs2_base_b": true
+  },
+  "b_files_differing": [],
+  "b_repeat_bitwise": true,
+  "rs1_base": "/pscratch/sd/j/josephrb/fs2-debug-20261210/read/rs1_A0_b-_j-.npz",
+  "rs1_base_sha256": "fd9f4b353915916a4af97e9594ce0c6507ebc9698c31519a5488a0eb635af7b8",
+  "status": "HOLDS"
+ },
+ "G1": {
+  "pairs": {
+   "fs2_j1": {
+    "J": {
+     "arrays": {
+      "MCgen": {
+       "digest": "b73003f5280506f69709f3d24d67f3d46055c0d9bb2df343390fa413cf335609",
+       "equals_bound_rebuild": true,
+       "n_moved": 163952173
+      },
+      "MCreco": {
+       "digest": "96434d3bb6cbada2749478b5d64086261103d0502f6835f8db50f52f941fb039",
+       "equals_bound_rebuild": true,
+       "n_moved": 164011695
+      },
+      "bkg_reco": {
+       "digest": "f31f6af1e5c3096c85ee0e44478b309f134fc3792af6db042cc12cf07faba8ac",
+       "equals_bound_rebuild": true,
+       "n_moved": 3096218
+      },
+      "measured": {
+       "digest": "75eeabeae955777237c62b7fb32055f4bb03175679045450c37f3aeeeb15ff67",
+       "equals_bound_rebuild": true,
+       "n_moved": 20410360
+      }
+     },
+     "pass": true
+    },
+    "first_bin_space": {
+     "iteration": 0,
+     "label": "INPUT-CROSSING-FIRST",
+     "role": "ref",
+     "where": "refinement"
+    },
+    "first_declared": {
+     "iteration": 0,
+     "label": "INPUT-CROSSING-FIRST",
+     "role": "ref",
+     "where": "refinement"
+    },
+    "stages": [
+     {
+      "bins_changed_rows": [
+       699,
+       1658,
+       1144,
+       892,
+       1674
+      ],
+      "input": true,
+      "iteration": 0,
+      "leaf": true,
+      "operands": {
+       "factor": {
+        "bitwise_equal": false,
+        "max_abs": 1.1023668462090364,
+        "n_differ": 3289238,
+        "rms": 0.011038335434171893
+       },
+       "g": {
+        "bitwise_equal": false,
+        "max_abs": 0.5511834231045182,
+        "n_differ": 3289238,
+        "rms": 0.005519167717085946
+       },
+       "w_ref": {
+        "bitwise_equal": false,
+        "max_abs": 3.0985571714256177,
+        "n_differ": 3288521,
+        "rms": 0.01050390908380838
+       }
+      },
+      "role": "ref",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.1821203224572645,
+        "n_differ": 10199822,
+        "rms": 0.0049064571459336145
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.033189659471408506,
+        "n_differ": 6223321,
+        "rms": 0.0030301729040142045
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.1821203224572645,
+        "n_differ": 16423143,
+        "rms": 0.004293069212613483
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       11
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.041206658580070776,
+        "n_differ": 16423143,
+        "rms": 0.003071445697197923
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.2250418179941498,
+        "n_differ": 10199822,
+        "rms": 0.0035088523591863983
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.014512255445208289,
+        "n_differ": 6223321,
+        "rms": 0.001570196979342949
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.2682178958222625,
+        "n_differ": 16423143,
+        "rms": 0.004303678827373845
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       14
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.04325171095192415,
+        "n_differ": 16423143,
+        "rms": 0.004756313174817286
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.23801862051101275,
+        "n_differ": 10199822,
+        "rms": 0.0035933429839042547
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.014497441625405227,
+        "n_differ": 6223321,
+        "rms": 0.0010035722641058324
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.28701095157794176,
+        "n_differ": 16423143,
+        "rms": 0.005646545492705436
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       13
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.04989036074197439,
+        "n_differ": 16423143,
+        "rms": 0.005619518801653444
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.23291834692497582,
+        "n_differ": 10199822,
+        "rms": 0.00346192395368933
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.02675087962233791,
+        "n_differ": 6223321,
+        "rms": 0.0006359557959333766
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.3082265544627868,
+        "n_differ": 16423143,
+        "rms": 0.006357017814105203
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       5
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.054558869447803415,
+        "n_differ": 16423143,
+        "rms": 0.005847208561997275
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.3169976244988836,
+        "n_differ": 10199822,
+        "rms": 0.0032667779418304923
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.019488468220163147,
+        "n_differ": 6223321,
+        "rms": 0.0007269541723854234
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.42380780981718114,
+        "n_differ": 16423143,
+        "rms": 0.006464690959325538
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       9
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.07136705176139757,
+        "n_differ": 16423143,
+        "rms": 0.006160946680163715
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     }
+    ],
+    "w_push_final": {
+     "base": {
+      "kish_n_eff": 15851994.005159354,
+      "n": 16423143,
+      "quantiles": {
+       "0.0": 0.7426824689585748,
+       "0.001": 0.752687905490562,
+       "0.01": 0.7559645271480864,
+       "0.1": 0.7676154071633401,
+       "0.5": 0.9385804029255614,
+       "0.9": 1.2654023564815702,
+       "0.99": 1.3212656694424867,
+       "0.999": 1.3462906115845954,
+       "1.0": 1.3465013254741998
+      }
+     },
+     "jitter": {
+      "kish_n_eff": 15851629.458409179,
+      "n": 16423143,
+      "quantiles": {
+       "0.0": 0.7449344856493991,
+       "0.001": 0.7552031119254256,
+       "0.01": 0.7580969282193053,
+       "0.1": 0.7674738511432047,
+       "0.5": 0.938147206439525,
+       "0.9": 1.262746252034279,
+       "0.99": 1.3215459502856866,
+       "0.999": 1.3436289241096626,
+       "1.0": 1.3445794242891576
+      }
+     }
+    },
+    "xsec_flat": {
+     "bitwise_equal": false,
+     "max_abs": 8.101097116102113e-41,
+     "n_differ": 10397
+    }
+   },
+   "fs2_j2": {
+    "J": {
+     "arrays": {
+      "MCgen": {
+       "digest": "a6a0b2e3ff71e3bf75d874e1bea0cc2f93b11f8459ed686a9ceee12f61f573c2",
+       "equals_bound_rebuild": true,
+       "n_moved": 163952173
+      },
+      "MCreco": {
+       "digest": "057589b9d0e9148e0d15c51dd1c4c227fefea7168abdfcd94ac956ed162f4a61",
+       "equals_bound_rebuild": true,
+       "n_moved": 164011695
+      },
+      "bkg_reco": {
+       "digest": "bfcfc4255913692f4a2ed3b359ff2002217f3f57d9d2adc5784cb2cf34459445",
+       "equals_bound_rebuild": true,
+       "n_moved": 3096218
+      },
+      "measured": {
+       "digest": "0b53776fe7eca76ea6a92b74e495491304ff740f86bc0b0ac7f983fb4aace6dc",
+       "equals_bound_rebuild": true,
+       "n_moved": 20410360
+      }
+     },
+     "pass": true
+    },
+    "first_bin_space": {
+     "iteration": 0,
+     "label": "INPUT-CROSSING-FIRST",
+     "role": "ref",
+     "where": "refinement"
+    },
+    "first_declared": {
+     "iteration": 0,
+     "label": "INPUT-CROSSING-FIRST",
+     "role": "ref",
+     "where": "refinement"
+    },
+    "stages": [
+     {
+      "bins_changed_rows": [
+       699,
+       1658,
+       1144,
+       892,
+       1674
+      ],
+      "input": true,
+      "iteration": 0,
+      "leaf": true,
+      "operands": {
+       "factor": {
+        "bitwise_equal": false,
+        "max_abs": 1.0975914159815385,
+        "n_differ": 3289238,
+        "rms": 0.010877482097302759
+       },
+       "g": {
+        "bitwise_equal": false,
+        "max_abs": 0.5487957079907694,
+        "n_differ": 3289238,
+        "rms": 0.005438741048651379
+       },
+       "w_ref": {
+        "bitwise_equal": false,
+        "max_abs": 3.2774909378573156,
+        "n_differ": 3288513,
+        "rms": 0.010322544698467016
+       }
+      },
+      "role": "ref",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.20622993012411217,
+        "n_differ": 10199822,
+        "rms": 0.0044849844755277205
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.03901777472474999,
+        "n_differ": 6223321,
+        "rms": 0.003834397987407689
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.20622993012411217,
+        "n_differ": 16423143,
+        "rms": 0.004250188555721108
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       12
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.035612814068850085,
+        "n_differ": 16423143,
+        "rms": 0.003456856069969182
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.2670002669883791,
+        "n_differ": 10199822,
+        "rms": 0.0036012336824424863
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.01841666884113291,
+        "n_differ": 6223321,
+        "rms": 0.0014659186406519138
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.3429480677814647,
+        "n_differ": 16423143,
+        "rms": 0.004581650015293448
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       15
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.039961060093007705,
+        "n_differ": 16423143,
+        "rms": 0.00461568943891517
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.46763596026848164,
+        "n_differ": 10199822,
+        "rms": 0.0034996524273097017
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.020577280504571416,
+        "n_differ": 6223321,
+        "rms": 0.0009652682908076013
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.621149676673939,
+        "n_differ": 16423143,
+        "rms": 0.005536447129036188
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       13
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.05313095100431209,
+        "n_differ": 16423143,
+        "rms": 0.00528710374990149
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.2868744348742489,
+        "n_differ": 10199822,
+        "rms": 0.003595724350680942
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.027519253033135294,
+        "n_differ": 6223321,
+        "rms": 0.0007068914831553142
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.37686097746431857,
+        "n_differ": 16423143,
+        "rms": 0.0061341186827626095
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       13
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.05857032437120824,
+        "n_differ": 16423143,
+        "rms": 0.005646262147054763
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.3260840759851097,
+        "n_differ": 10199822,
+        "rms": 0.0034650840595957556
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.022301896728694315,
+        "n_differ": 6223321,
+        "rms": 0.0007017274449835327
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.43323821683125185,
+        "n_differ": 16423143,
+        "rms": 0.006383447080530523
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       9
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.0657880557211924,
+        "n_differ": 16423143,
+        "rms": 0.005813845897209454
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     }
+    ],
+    "w_push_final": {
+     "base": {
+      "kish_n_eff": 15851994.005159354,
+      "n": 16423143,
+      "quantiles": {
+       "0.0": 0.7426824689585748,
+       "0.001": 0.752687905490562,
+       "0.01": 0.7559645271480864,
+       "0.1": 0.7676154071633401,
+       "0.5": 0.9385804029255614,
+       "0.9": 1.2654023564815702,
+       "0.99": 1.3212656694424867,
+       "0.999": 1.3462906115845954,
+       "1.0": 1.3465013254741998
+      }
+     },
+     "jitter": {
+      "kish_n_eff": 15852106.727203118,
+      "n": 16423143,
+      "quantiles": {
+       "0.0": 0.7429140403359841,
+       "0.001": 0.7535262328479398,
+       "0.01": 0.7565649426482014,
+       "0.1": 0.7678325625159385,
+       "0.5": 0.9392370019846399,
+       "0.9": 1.2639270921974577,
+       "0.99": 1.321641915708176,
+       "0.999": 1.3474309789886671,
+       "1.0": 1.3505971390137752
+      }
+     }
+    },
+    "xsec_flat": {
+     "bitwise_equal": false,
+     "max_abs": 9.607483647169757e-41,
+     "n_differ": 10397
+    }
+   },
+   "fs2_j3": {
+    "J": {
+     "arrays": {
+      "MCgen": {
+       "digest": "6bc734f18c0565ba1618adcad230b3617c2b99e392858cf3b98767222d2353f6",
+       "equals_bound_rebuild": true,
+       "n_moved": 163952173
+      },
+      "MCreco": {
+       "digest": "5f7ffb74aceac0f0eb3701de327ffd28e0fffedb8c70ab0f06b35682f58c6a6d",
+       "equals_bound_rebuild": true,
+       "n_moved": 164011695
+      },
+      "bkg_reco": {
+       "digest": "607ab1fb2dee5b4b3cc1002f82a3b85248f3a5bcb3d00e11b3da7be89736036f",
+       "equals_bound_rebuild": true,
+       "n_moved": 3096218
+      },
+      "measured": {
+       "digest": "e99653ccb21b185ae2bd895d334867d352b7308d0b78764c6b0fadb124c6a0d9",
+       "equals_bound_rebuild": true,
+       "n_moved": 20410360
+      }
+     },
+     "pass": true
+    },
+    "first_bin_space": {
+     "iteration": 0,
+     "label": "INPUT-CROSSING-FIRST",
+     "role": "ref",
+     "where": "refinement"
+    },
+    "first_declared": {
+     "iteration": 0,
+     "label": "INPUT-CROSSING-FIRST",
+     "role": "ref",
+     "where": "refinement"
+    },
+    "stages": [
+     {
+      "bins_changed_rows": [
+       699,
+       1658,
+       1144,
+       892,
+       1674
+      ],
+      "input": true,
+      "iteration": 0,
+      "leaf": true,
+      "operands": {
+       "factor": {
+        "bitwise_equal": false,
+        "max_abs": 1.0047756809518553,
+        "n_differ": 3289238,
+        "rms": 0.01090631120442174
+       },
+       "g": {
+        "bitwise_equal": false,
+        "max_abs": 0.5023878404759278,
+        "n_differ": 3289238,
+        "rms": 0.00545315560221087
+       },
+       "w_ref": {
+        "bitwise_equal": false,
+        "max_abs": 2.5495041001498997,
+        "n_differ": 3288507,
+        "rms": 0.010332134844982457
+       }
+      },
+      "role": "ref",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.2080552507979021,
+        "n_differ": 10199822,
+        "rms": 0.005099108848655972
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.03866803325815438,
+        "n_differ": 6223321,
+        "rms": 0.0027799342431116753
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.2080552507979021,
+        "n_differ": 16423143,
+        "rms": 0.004367683514036908
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       15
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 1,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.040580507866376125,
+        "n_differ": 16423143,
+        "rms": 0.0032168628236298414
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.29894655131117864,
+        "n_differ": 10199822,
+        "rms": 0.0037379220986680606
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.019096504877235354,
+        "n_differ": 6223321,
+        "rms": 0.0014226207901811875
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.3923896122935131,
+        "n_differ": 16423143,
+        "rms": 0.004460708453993645
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       14
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 2,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.0513092156160706,
+        "n_differ": 16423143,
+        "rms": 0.005316174228454106
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.2512375702418097,
+        "n_differ": 10199822,
+        "rms": 0.003371107446724733
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.022445675940110377,
+        "n_differ": 6223321,
+        "rms": 0.0009195311151736227
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.3282282195815909,
+        "n_differ": 16423143,
+        "rms": 0.006068541487657279
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       13
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 3,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.06544173732684055,
+        "n_differ": 16423143,
+        "rms": 0.005681834078706813
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.2775497193835912,
+        "n_differ": 10199822,
+        "rms": 0.0035801661830246853
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.03544797511102338,
+        "n_differ": 6223321,
+        "rms": 0.0006972003903422164
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.3550669215925426,
+        "n_differ": 16423143,
+        "rms": 0.006454252858302187
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       9
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 4,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.058201706207766435,
+        "n_differ": 16423143,
+        "rms": 0.006137111038861759
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       4675,
+       5978,
+       4193,
+       2487,
+       8177
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "odds_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.20805262282812276,
+        "n_differ": 10199822,
+        "rms": 0.003322077382951467
+       }
+      },
+      "role": "clf1",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       3904,
+       6233,
+       3374427,
+       4184,
+       6459
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "reg_raw_not_pass_reco": {
+        "bitwise_equal": false,
+        "max_abs": 0.02667888600802537,
+        "n_differ": 6223321,
+        "rms": 0.0006465337642617817
+       },
+       "w_pull": {
+        "bitwise_equal": false,
+        "max_abs": 0.2539542759358817,
+        "n_differ": 16423143,
+        "rms": 0.006744995622851164
+       }
+      },
+      "role": "reg",
+      "score": true,
+      "score_crossing_rows": [
+       8
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     },
+     {
+      "bins_changed_rows": [
+       18020,
+       21186,
+       4748474,
+       10830,
+       20142
+      ],
+      "input": true,
+      "iteration": 5,
+      "leaf": true,
+      "operands": {
+       "w_push": {
+        "bitwise_equal": false,
+        "max_abs": 0.06377605100754824,
+        "n_differ": 16423143,
+        "rms": 0.006519202573278681
+       }
+      },
+      "role": "clf2",
+      "score": false,
+      "score_crossing_rows": [
+       0
+      ],
+      "structure_bin_space": true,
+      "structure_declared": true,
+      "threshold_values_differ": false,
+      "update": true
+     }
+    ],
+    "w_push_final": {
+     "base": {
+      "kish_n_eff": 15851994.005159354,
+      "n": 16423143,
+      "quantiles": {
+       "0.0": 0.7426824689585748,
+       "0.001": 0.752687905490562,
+       "0.01": 0.7559645271480864,
+       "0.1": 0.7676154071633401,
+       "0.5": 0.9385804029255614,
+       "0.9": 1.2654023564815702,
+       "0.99": 1.3212656694424867,
+       "0.999": 1.3462906115845954,
+       "1.0": 1.3465013254741998
+      }
+     },
+     "jitter": {
+      "kish_n_eff": 15851190.815983128,
+      "n": 16423143,
+      "quantiles": {
+       "0.0": 0.7419313223538252,
+       "0.001": 0.7526114704869804,
+       "0.01": 0.7562022295541496,
+       "0.1": 0.7675235596300718,
+       "0.5": 0.9398327012670257,
+       "0.9": 1.2635119779708521,
+       "0.99": 1.3214352488827041,
+       "0.999": 1.3492608980348004,
+       "1.0": 1.3493910292106326
+      }
+     }
+    },
+    "xsec_flat": {
+     "bitwise_equal": false,
+     "max_abs": 7.555970819743964e-41,
+     "n_differ": 10397
+    }
+   }
+  },
+  "primary": "bin_space (Amendment A1, the compute-director's pre-data ruling, 2026-12-09)",
+  "reading": "INPUT-CROSSING-FIRST",
+  "reading_declared": "INPUT-CROSSING-FIRST",
+  "status": "READ"
+ },
+ "code_sha256": {
+  "fs_divergence_analyze.py": "c00514f86dbd5e258f12d1fd553c3b85e2b3f82c0ed608db12f6121962189c09",
+  "fs_divergence_probe.py": "969973f4c1cdb71575cf9b9830d254604d5e97df432a6e77d5ea60256a0c55f3"
+ },
+ "schema": "fix-study-divergence-read/1"
+}

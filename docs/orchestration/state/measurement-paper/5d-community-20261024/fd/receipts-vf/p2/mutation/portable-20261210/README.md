@@ -4,6 +4,8 @@
 `../mutants_fixes.py` and `../mutants_fixes_round3.py` are the **historical record** of how the committed outputs beside them were made. They are kept byte-identical and are not used for new work
 (the laptop check below runs them once, only as the comparison baseline).
 
+**Inputs gone (ops-director, 2026-12-10):** the originals' mirror inputs (`~/s2r-wt`, `~/vf-p2-fetch-20261126`) no longer exist on the laptop, so the historical outputs cannot be rerun as recorded; the laptop check below cannot run either, and the compute-director accepted a static diff of each original against its copy instead.
+
 For the compute-director's pull-forward (ops-director brief, 2026-12-10). The originals `../mutants_fixes.py` and
 `../mutants_fixes_round3.py` (blobs at `d87d484d6f189de802dbc481ebf375f1adab6745`: 234a48ac6ef67e5deab980fbf0cff82444ac5424, 406a8681d11adc9a625c7e0c5992a65755b5b00c) are
 MANIFEST `immutable yes` records and are **unchanged**. They already ran pytest with `sys.executable`. The copies here take
