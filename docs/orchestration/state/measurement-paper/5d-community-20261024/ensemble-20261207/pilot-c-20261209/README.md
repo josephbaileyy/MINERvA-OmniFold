@@ -20,7 +20,7 @@ Each is derived by exact substitutions whose counts it asserts:
 
 | mode | roster | QOS, TL | jobs | PW under `/pscratch/sd/j/josephrb/` |
 |---|---|---|---|---|
-| `smoke` | m1-float32, m5, m6, m7: the table step and one member per wrapper kind | debug, 0:30 | `enspilotcs_main` (held, then released), `enspilotcs_repeat` (afterany) | `ensemble-pilot-c-smoke-20261209` |
+| `smoke` | m1-float32, m5, m6, m7: the table step and one member per wrapper kind | debug, 0:30 | `enspilotcs_main` (held, then released), `enspilotcs_repeat` (afterany) | `ensemble-pilot-c-smoke-20261210` |
 | `submit` | m1-float32, m1-float64, m2-float32, m3-float32, m4-float32, m5, m6, m7 | regular, 1:30 | `enspilotc_main`, `enspilotc_repeat` | `ensemble-pilot-c-20261209` |
 
 The smoke has a repeat job too. `sbatch_pilot.sh`'s main pass STOPs without `repeat.jobid` (it excludes its own node
@@ -113,6 +113,15 @@ here.)
   the login's iris balance_node_h for m3246_g.
   The CPU allocation cannot carry the ensemble. The GPU one can.
 - Whether a CPU allocation, or packing 8 × 16 on a GPU node, is cheaper is a cost question for after the pilot.
+
+## The re-smoke's work dir (2026-12-10)
+
+The failed smoke 62927881 created `/pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261209` (its fetch, receipts branch
+receipts/pilot-c-smoke-20261209 @ 2c663f18, lists its logs), and `login_c.sh` STOPs on an existing work dir. The re-smoke
+uses `ensemble-pilot-c-smoke-20261210`. That dir is left untouched as the failed run's evidence (the director: no NERSC
+`mv`). `make_pilot_c.py`'s `USED_PW` lists every work dir a pilot-c login has created, and `build()` refuses any mode
+that names one, or both modes sharing one; class WorkDirs tests both, and `red-pw-at-e6ffe2ca.txt` is that class run
+against the package at e6ffe2ca. The submit's `ensemble-pilot-c-20261209` was never created: no submit has run.
 
 ## Gates before a submit
 

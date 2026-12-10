@@ -1,0 +1,32 @@
+class WorkDirs of test_pilot_c.py (lane/pilot-c-smoke-pw-20261210) run against the package at e6ffe2ca727e56cdaa9c8b7f8eeaff9fb55fd7b5 (only test_pilot_c.py copied in)
+EEF
+======================================================================
+ERROR: test_no_mode_names_a_used_work_dir (__main__.WorkDirs.test_no_mode_names_a_used_work_dir)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/pilot-c-pw-red-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 848, in test_no_mode_names_a_used_work_dir
+    self.assertIn("ensemble-pilot-c-smoke-20261209", mpc.USED_PW)
+                                                     ^^^^^^^^^^^
+AttributeError: module 'make_pilot_c' has no attribute 'USED_PW'
+
+======================================================================
+ERROR: test_the_generated_scripts_name_no_used_work_dir (__main__.WorkDirs.test_the_generated_scripts_name_no_used_work_dir)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/pilot-c-pw-red-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 855, in test_the_generated_scripts_name_no_used_work_dir
+    for used in mpc.USED_PW:
+                ^^^^^^^^^^^
+AttributeError: module 'make_pilot_c' has no attribute 'USED_PW'
+
+======================================================================
+FAIL: test_the_generator_refuses_a_used_or_shared_work_dir (__main__.WorkDirs.test_the_generator_refuses_a_used_or_shared_work_dir)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/josephbailey/pilot-c-pw-red-mirror/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/test_pilot_c.py", line 864, in test_the_generator_refuses_a_used_or_shared_work_dir
+    with unittest.mock.patch.object(mpc, attr, value), self.assertRaises(SystemExit) as cm:
+AssertionError: SystemExit not raised
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.013s
+
+FAILED (failures=1, errors=2)
