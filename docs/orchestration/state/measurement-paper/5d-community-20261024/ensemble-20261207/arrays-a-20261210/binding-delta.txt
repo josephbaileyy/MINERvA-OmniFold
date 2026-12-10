@@ -1,0 +1,197 @@
+verify_hash_bindings.py receipt-binding inventory: 205 -> 378, digest af10353b -> 1dc0ad7b (ENSEMBLE §7 item 1 (A)
+array package, class universes, 2026-12-10). PENDING the director's ruling, sought at the PR:head as the pilot's and the
+§8 lateral package's bumps were.
+
+Measured on branch lane/arrays-a-20261210 (base c524ea25) with this package staged. Rows come from receipt_inventory()
+over every live receipt with and without the package's JSON files (binding_delta.py, below; tables/arrays-a-universes.json
+0d4963ac..., plan.json 80a3dfac..., and the 175 attempts/*/ files). Without: 205 / af10353b, the constant before the
+bump. With: 378 / 1dc0ad7b. 173 ADDED, none removed or repointed, all OK: 172 committed universe references the
+members must reproduce (C-BIND; the other 3 of the 175, S1_2p2h_0, S1_Flux_0 and S1_MinosEfficiency_0, are already
+inventoried by the pilot) and pilot-c's submit verdict, the plan's TL basis (plan.json gates.pilot_pass).
+The table also pins RELEASE-MANIFEST.tsv (the frozen roster) and the fence, both already inventoried.
+
+$ python3 binding_delta.py <repo> <package dir>
+without 205 af10353bac7d5bf9325ae4d05e9f99c581510c38588467ce9f9e13efaa0a6390
+with    378 1dc0ad7b75c0e75d31177704f160dd668ff020c98cac086ce3d7a42001c27f00
+constant 205 af10353bac7d5bf9325ae4d05e9f99c581510c38588467ce9f9e13efaa0a6390
+added 173 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt  59a2479f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_2p2h_1.npz  d7efd560  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_2p2h_2.npz  3239150e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_AGKYxF1pi_0.npz  c6b9a812  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_AGKYxF1pi_1.npz  3dffa0f1  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_AhtBY_0.npz  053d6e7f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_AhtBY_1.npz  67fc4ca6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_BhtBY_0.npz  51267dfd  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_BhtBY_1.npz  ff36ddb3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_CCQEPauliSupViaKF_0.npz  2a840ed7  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_CCQEPauliSupViaKF_1.npz  27fe8e1b  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_CV1uBY_0.npz  416c4925  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_CV1uBY_1.npz  823aef3e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_CV2uBY_0.npz  1f74ff73  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_CV2uBY_1.npz  910f25ad  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_EtaNCEL_0.npz  9e52bb2a  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_EtaNCEL_1.npz  0d77cd33  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_1.npz  1c28f397  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_10.npz  85c042d8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_11.npz  feec1d21  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_12.npz  dce7501c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_13.npz  0f2ae59e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_14.npz  45ccba58  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_15.npz  94d682c2  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_16.npz  c07f6972  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_17.npz  ca6865bb  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_18.npz  fd79bc33  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_19.npz  57cae1a3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_2.npz  9add7455  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_20.npz  964d65d4  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_21.npz  8ec54f02  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_22.npz  d89ee054  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_23.npz  c399f4e2  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_24.npz  872c3e8a  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_25.npz  4b9b20e0  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_26.npz  c6971c38  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_27.npz  b66133ef  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_28.npz  2dc81fd8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_29.npz  fb468aea  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_3.npz  afe8a16c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_30.npz  525b109f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_31.npz  78ff1aa7  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_32.npz  34b006ab  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_33.npz  bb9ac458  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_34.npz  10aa8c73  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_35.npz  096a394c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_36.npz  61f4f974  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_37.npz  885fbd22  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_38.npz  ddd14230  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_39.npz  605726d6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_4.npz  62a744ee  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_40.npz  0df3194a  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_41.npz  563db8e6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_42.npz  e4a888f2  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_43.npz  bd5003a5  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_44.npz  4aa9a8e0  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_45.npz  57721a0b  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_46.npz  688879ba  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_47.npz  17764807  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_48.npz  e3c058ae  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_49.npz  07cb9de8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_5.npz  c86dfc55  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_50.npz  18d4a190  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_51.npz  75cd7a03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_52.npz  a4e7dde4  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_53.npz  d6df65c3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_54.npz  36013533  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_55.npz  64b90fc1  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_56.npz  e83c2231  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_57.npz  047a741e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_58.npz  c9b086eb  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_59.npz  edffaa29  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_6.npz  d8f1518c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_60.npz  c7a285f4  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_61.npz  9cc5d618  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_62.npz  dc62bbc6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_63.npz  1a01f3a0  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_64.npz  5ca00f7c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_65.npz  5d2db9b3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_66.npz  5f88aef8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_67.npz  54aa3afa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_68.npz  f9e6dd49  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_69.npz  4cbe04d2  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_7.npz  8ccc4d99  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_70.npz  cd54bc4e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_71.npz  e61ae9a8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_72.npz  7b6d4dfa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_73.npz  4497596f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_74.npz  de2417ef  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_75.npz  43b1f088  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_76.npz  a09b0a17  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_77.npz  ee95a926  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_78.npz  10cf3a2f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_79.npz  a144ddef  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_8.npz  34b7ce48  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_80.npz  053e07a9  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_81.npz  abcfb541  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_82.npz  b9b0049b  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_83.npz  89358895  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_84.npz  dc535929  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_85.npz  7422c822  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_86.npz  b4c2e224  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_87.npz  ea79173a  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_88.npz  5e3277c0  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_89.npz  f8827b78  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_9.npz  4d20d029  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_90.npz  7935b18f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_91.npz  f4cfc3a6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_92.npz  921598c6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_93.npz  36b79f07  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_94.npz  8d557c55  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_95.npz  21a8d8d6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_96.npz  f3aa87fd  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_97.npz  9782061d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_98.npz  d1176588  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Flux_99.npz  7febe30a  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrAbs_N_0.npz  5a7508ea  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrAbs_N_1.npz  b9344efb  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrAbs_pi_0.npz  1beeb63c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrAbs_pi_1.npz  f57a4e9d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrCEx_N_0.npz  85b270e0  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrCEx_N_1.npz  a1f7fd3f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrCEx_pi_0.npz  ed32cd66  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrCEx_pi_1.npz  d0b77c45  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrElas_N_0.npz  5853c293  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrElas_N_1.npz  c943dc23  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrElas_pi_0.npz  46bc7bf7  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrElas_pi_1.npz  93288eec  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrInel_N_0.npz  6663a425  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrInel_N_1.npz  1e2fab43  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrPiProd_N_0.npz  025e7b54  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrPiProd_N_1.npz  37ca6add  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrPiProd_pi_0.npz  c4aa51e9  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_FrPiProd_pi_1.npz  e675ec77  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_GEANT_Neutron_0.npz  80bf94ad  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_GEANT_Neutron_1.npz  28c56bb6  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_GEANT_Pion_0.npz  2972f5a3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_GEANT_Pion_1.npz  e19630cc  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_GEANT_Proton_0.npz  3adbd777  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_GEANT_Proton_1.npz  b426f389  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_HighQ2_0.npz  8fe539c3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_HighQ2_1.npz  33ed7492  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_LowQ2_0.npz  b9c29014  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_LowQ2_1.npz  ca61be85  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MFP_N_0.npz  edae5e5a  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MFP_N_1.npz  ea50733e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MFP_pi_0.npz  9ab9c379  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MFP_pi_1.npz  2ebc6bff  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MaCCQE_0.npz  06a88e48  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MaCCQE_1.npz  a1991566  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MaNCEL_0.npz  5d626cc9  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MaNCEL_1.npz  7ba4b279  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MaRES_0.npz  aa3ed226  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MaRES_1.npz  0bad5079  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MinosEfficiency_1.npz  aa30947b  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MvRES_0.npz  6510a6e7  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_MvRES_1.npz  159cd2e3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_NormDISCC_0.npz  9ee5516b  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_NormDISCC_1.npz  570e0941  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_NormNCRES_0.npz  f2763963  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_NormNCRES_1.npz  856d5ce3  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_RDecBR1gamma_0.npz  3a54b098  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_RDecBR1gamma_1.npz  b1f2503f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Rvn1pi_0.npz  2d35494e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Rvn1pi_1.npz  1d0c26a5  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Rvn2pi_0.npz  ef453a20  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Rvn2pi_1.npz  dd1edd94  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Rvp2pi_0.npz  b99f4c2e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Rvp2pi_1.npz  b280ab8a  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Theta_Delta2Npi_0.npz  84176a03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_Theta_Delta2Npi_1.npz  5f51a14e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_VecFFCCQEshape_0.npz  fcfe549c  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/S1_VecFFCCQEshape_1.npz  2a8bcd89  OK
+mismatches 0
+
+Power test, before the bump (binding_power.py): verify_hash_bindings.main(), unchanged, run with every 64-hex string in
+the package's JSON files flipped in memory (last hex digit) through a patched json.load; no tracked file is written.
+Every tracked path the package pins must then show MISMATCH from a package source, and nothing else may:
+$ python3 binding_power.py <repo> <package dir>
+rc=1 pinned_tracked=178 mismatch_from_package=178 missed=0 extra=0 mismatch_from_elsewhere=0

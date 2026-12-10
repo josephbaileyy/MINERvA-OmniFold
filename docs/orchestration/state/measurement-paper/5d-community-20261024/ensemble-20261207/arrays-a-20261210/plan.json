@@ -1,0 +1,27 @@
+{
+ "classes": {
+  "universes": {
+   "array_max_concurrent": null,
+   "basis": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt",
+    "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
+   },
+   "cap_node_h": null,
+   "first_time_limit": "00:15:00",
+   "members_per_task": 16,
+   "repeat_time_limit": "00:30:00",
+   "reservation_node_h": 20.0,
+   "run_tag": "uni",
+   "scratch_need_kib": null,
+   "time_limit": "01:15:00"
+  }
+ },
+ "gates": {
+  "pilot_pass": {
+   "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-verdict-20261210.txt",
+   "sha256": "59a2479f2ee5c1c94666f5c831b1432a6c26f9e7eb298ee6f03a914bc9c03265"
+  }
+ },
+ "note": "ENSEMBLE \u00a77 item 1 (A), universes. Time limits from pilot-c's measured member steps (basis: max step 799 s; universes 742-778 s): main = 4 waves x 799 s x 1.25 + gates, rounded up; repeat = 1 wave x 799 s x 1.25 + gates, rounded up; first = the table step (18 s) + gates. cap_node_h is set by the director at the GO from the smoke's measured times; the driver refuses while it is null.",
+ "schema": "ensemble-arrays-a-plan/1"
+}
