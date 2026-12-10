@@ -1,0 +1,3 @@
+pass-check: ssh_rc=0 last=PERIOD-STAGE DONE files=3 bytes=1576901832
+STAGE PASS
+meta-check: ssh_rc=0 meta_lines=1 receipt_lines=3: PASS

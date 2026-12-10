@@ -1,0 +1,17 @@
+[b2] start 2026-12-10T15:52:52Z host nid005274 job 62962198 python 3.11.14 pilot True
+[b2] env-sha b98508218de7c50286fa1c08b8d467cb47a0996596ecb4fa235f03c965a375ea (313 conda packages)
+[b2] P11 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 (python 3.11.14) imports numpy 1.26.4, ROOT 6.28/12 for patch-BeamAngleX_1, check
+[b2] P11 /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python (python 3.10.19) imports numpy 2.2.6, uproot 5.6.9 for cexact-BeamAngleX_1
+[b2] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b2] verify-BeamAngleX_1 clean (75.4 s)
+[b2] consume-npz-BeamAngleX_1 clean (4.5 s)
+[b2] consume-bkg-BeamAngleX_1 clean (0.1 s)
+[b2] cnull-BeamAngleX_1 clean (1.1 s)
+[b2] bkg-BeamAngleX_1 clean (1.2 s)
+[b2] patch-BeamAngleX_1 clean (666.0 s)
+[b2] cexact-BeamAngleX_1 clean (415.1 s)
+[b2] check clean (2.3 s)
+[b2] atime: 0 of 36 protected paths would not show a read (their mount's atime mode)
+[b2] protected paths unchanged at the end (36 lstat rows)
+RESULT ok verify-BeamAngleX_1 consume-npz-BeamAngleX_1 consume-bkg-BeamAngleX_1 cnull-BeamAngleX_1 bkg-BeamAngleX_1 patch-BeamAngleX_1 cexact-BeamAngleX_1 check
+[b2] end 2026-12-10T16:12:36Z exit 0
