@@ -1,0 +1,8 @@
+reader: GitHub Copilot CLI 1.0.123 (copilot -p, headless), --model auto
+model (from usage.json modelMetrics): gpt-6-luna
+AI credits: 0.66; premium requests: 1
+start 2026-12-10T12:09:56Z; end 2026-12-10T12:10:56Z (date -u after rc 0)
+packet head: b058bc9e1535cdd242195cf10a97b12e01a282ba (the PR head the diff was taken at)
+named models refused at the probe: gpt-6.1-sol ("Model \"gpt-6.1-sol\" is not available", rc 1); auto then ran
+routing: Copilot first for the second read (the compute-director, 2026-12-10); one read, as the director asked
+packet: prompt.txt = the questions, waves()/launch() excerpt, run 2's fetch #3 sacct rows, the diff merge-base..head

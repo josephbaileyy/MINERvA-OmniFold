@@ -1,0 +1,1 @@
+cd ~/second-reads/latredump-gresnone-20261210 && copilot -p "$(cat prompt.txt)" --model auto --usage-output-file usage.json </dev/null > report.txt 2> copilot.err
