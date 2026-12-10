@@ -518,3 +518,89 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
   ROOT reads another. A swap-and-restore of a directory restores its inode, so no path-snapshot check can see it. It
   needs a writer in josephrb's m3246 CFS tree during the job; the window guard rules out every other job of ours,
   which leaves a hand edit.
+
+## 9. BINDING 2 AMENDMENT 2 (2026-12-10, eav139): C-EXACT on its own interpreter, a pre-flight import probe, the cap tally
+
+> **Amends §5 and §8.4:** the patch is priced at its measured 661.9 s, not ~330 s; the pilot's limit is 01:00:00; every
+> earlier job of binding 2 is charged to the 2.18 node-hour cap before the next one is priced.
+
+### 9.1 Pilot 1 (job 62948219) stopped in C-EXACT
+
+- The connect at M 2e859a6b, root `eav139-b2-pilot`. sacct: FAILED 11:0, ElapsedRaw 759 s on 1 node
+  (`receipts/pilot-fetch-20261210T080522Z/sacct-job.txt`). The submit and fetch receipts are merged into this package
+  from `run/eav139-b2pil-2e859a6b`.
+- The steps before C-EXACT were clean (`steps.json`): verify 71.3 s, consume 4.5 s and 0.1 s, C-NULL 1.1 s at the
+  recorded sha, bkg record 1.2 s, patch 661.9 s (rc 0).
+- C-EXACT exited 1: `ModuleNotFoundError: No module named 'uproot'` (its stderr). root_6_28 has no uproot. The STOP
+  line: `cexact-BeamAngleX_1: exit 1: the outputs are unknown; the namespace is listed in NS-LISTING.json`.
+- `protected-end.json`: complete, `changed` [], 36 rows.
+- The first root stays on pscratch as pilot 1's record. The connect refuses an existing root, so the next pilot runs
+  in a new one, `eav139-b2-pilot2` (`make_config_b2.ROOT_NAMES`; production's root is unchanged).
+
+### 9.2 The director's ruling (2026-12-10) and what implements it
+
+1. **C-EXACT runs under omnifold_py310.** Its step names `python`
+   (`/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python`) and `python_env_prefix`. The login receipt
+   `measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/environment.txt` shows python 3.10.19, numpy 2.2.6 and
+   uproot 5.6.9 there. The driver, the patch and the check stay on root_6_28. Installing uproot into the shared env
+   (option C) is rejected. In the driver:
+   - such a step runs under its own python without the driver's PYTHONPATH;
+   - its python's realpath must sit inside its prefix;
+   - its prefix's conda-meta names join P10's env sha under a `# <prefix>` header line. A config with no such step
+     hashes the same bytes as before.
+2. **P11, the pre-flight import probe.** On the compute node, before step 1, the driver runs each tool interpreter once.
+   It imports the step's `probe_imports` (patch and check: numpy, ROOT; C-EXACT: numpy, uproot) and prints their
+   versions and its realpath. The job refuses (exit 10) in seconds if any of these holds:
+   - an import fails;
+   - the realpath is not the configured python's;
+   - a foreign python is outside its prefix;
+   - the probe prints no record.
+
+   The records go to preflight.json `tool_pythons`, and the driver prints one `[b2] P11` line per interpreter. These
+   records are the real receipt for the next pilot; environment.txt is a login receipt. test_fill_b2's
+   `TestProbeImports` scans each tool's imports, including its import closure, and requires its probe list to cover
+   every third-party module. With the two together, pilot 1 would have refused in seconds: the scan requires uproot
+   in C-EXACT's list, and P11 finds that root_6_28 has none.
+3. **Across the uproot version** (`receipts/realchain-a2-20261210/`): the real chain ran C-EXACT under a local
+   `--copies` venv with numpy 2.2.6 and uproot 5.6.9. Its verdicts and both tuple digests are byte-identical to
+   realchain-20261209, which used uproot 5.6.2 and numpy 2.4.4: the pipeline run gives EQUAL and the control gives
+   DIFFER (`COMPARE-uproot.txt`). Some details:
+   - The stub ROOT files' bytes differ between the two runs, since ROOT writes a timestamp and UUID into each file.
+     So the same digests come from reading different files that hold the same events.
+   - Deviation: the local python is 3.13.7, not 3.10.19.
+   - The verdict is PASS on all five checks, and realchain mutant M4 (C-EXACT's paths not mapped back) is killed.
+4. **Production is priced with the measured patch time** of 661.9 s (§9.4), not §5's ~330 s.
+5. **A fresh pilot root** (§9.1), then the full package: tests, mutants, a second read, hosted green, PR:head, cov2d's
+   fence and a new GO request, pilot first.
+
+### 9.3 The cap tally (2.18 node-h = 7,848 node-s; one exclusive node per job)
+
+| job | node-s | node-h | source |
+|---|---|---|---|
+| pilot 1, 62948219 (STOP in C-EXACT) | 759 | 0.21 | its sacct row: ElapsedRaw 759 × node=1 |
+| **spent** | **759** | **0.21** | |
+| left for pilot 2 and production | 7,089 | 1.97 | |
+
+- In code, `fill_connect_b2.SPENT_RECEIPTS` names each spent job's committed sacct row, and `spent_s()` sums
+  ElapsedRaw × node=. The pilot being priced may not be one of the spent jobs. Production's connect pins those rows
+  in FILES_SHA.
+- Production's wall is LIMIT_S = floor((7,848 − SPENT − pilot 2's ElapsedRaw) / 60) × 60, with the §5 test
+  (ceil(9 / PAR) × pilot elapsed × 1.25 must fit). At PAR 3 the boundary moves from 1,648 s to 1,488 s.
+- The pilot's limit is now 01:00:00 (was 02:00:00), and the pilot fill refuses unless SPENT + 3,600 ≤ 7,848. At
+  02:00:00 a hung pilot 2 would have taken the total to 2.21 node-h, over the cap. At 01:00:00 the worst case is 1.21
+  node-h.
+- Each later job adds its row here and to SPENT_RECEIPTS once its fetch is committed.
+
+### 9.4 Production pricing (an estimate; pilot 2 measures it)
+
+<!-- absence-ok: scoping statements that C-EXACT, the check and nine concurrent drivers have no NERSC time yet (git grep finds no real-omnifile C-EXACT receipt at 6ce8ddfa); this is a projection, and pilot 2 measures them -->
+- **One endpoint's chain on pilot 1:** 740.1 s of measured steps (verify 71.3, consume 4.6, C-NULL 1.1, bkg 1.2,
+  patch 661.9), plus 18.9 s of pre-flight and setup (759 − 740.1). C-EXACT and the check have no NERSC time yet.
+- **PAR from pilot 1's memory:** its batch step's MaxRSS was 23,894,556 K. min(9, floor(0.80 × 487,802 MiB / 23,894,556
+  KiB)) = min(9, 16) = 9, so production would run in one wave. The fill computes PAR from pilot 2's rows, not these.
+- **The estimate, if C-EXACT takes about as long as the patch** (an assumption; unmeasured):
+  - pilot 2 ≈ 759 + 662 ≈ 1,420 s, about 0.39 node-h;
+  - production, one wave of nine concurrent drivers, ≈ the same wall if they do not slow one another on CFS
+    (unmeasured): about 0.39 node-h. Its limit would be 5,640 s, against a need of 1.25 × 1,420 ≈ 1,780 s;
+  - total ≈ 0.21 + 0.39 + 0.39 ≈ 1.0 node-h of the 2.18 cap.
+- **The prod ENV_SHA** now also covers omnifold_py310's conda-meta set: pilot 2 records it and production must match it.
