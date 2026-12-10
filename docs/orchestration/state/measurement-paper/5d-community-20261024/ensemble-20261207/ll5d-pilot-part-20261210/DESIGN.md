@@ -55,6 +55,11 @@ output re-hashes to the committed `tables/SHA256SUMS`: `ll5d-launch.json` `d1bbe
     --out $OUT/product`);
   - make ONE substitution, `--pairs=1:101` → `--pairs=-:-`;
   - the generator asserts the substitution count, and a test re-derives the argv from the TSV line.
+- **It is the central class's capture (the director's R4, 2026-12-10), on three conditions:**
+  - it passes C-BIND;
+  - it writes the production column and side file;
+  - the class verifier passes C-COMPLETE on the central's roster of 1.
+  This follows the §8 laterals precedent. Otherwise the central runs in the (A) array package.
 
 ## Inputs read in place (the director, ruling 1)
 
@@ -170,7 +175,19 @@ declared verified only when all four ingredients exist.
   - It reaches main via LR's own PR. Cite the main sha once it merges.
   - Its tests ran against tier3's grader pin `40112a3e7`. If this package pins a different `v2_f2d_grade` commit,
     LR's two scripts rerun at that pin before the GO.
-- **OPEN:** tier3 names the grader sha and its entry points (next).
+<!-- absence-ok: tier3-design's statement about an older commit's file, attributed to it and not re-measured here -->
+- **The grader pin (tier3-design, 2026-12-10).** `nd-unfolding/v2_f2d_grade.py` at commit
+  `7722f0848e8c3a263ed7b23a673b705fce3d28ba`, file sha256 `ed2a2d1f498a95fc62d40319f52fc935659e52fecd653d9b55e12c2cd2eb250a`
+  (re-hashed by ens-build from `git show`; it is also the file at main `2ffa9a38`). It is NOT `0ff18125`, which
+  ENSEMBLE `:498` cites: tier3 says all three entry points changed after it, and `surrogate_union` did not exist there.
+  - The call order: `lateral_signs(v, delta_ref, rtol=1e-12)`, then `c16_union(c16_fine_map)`, then
+    `surrogate_union(b16, x_raw, s, z, eps, delta, x_T, f, norm)`, then `surrogate_c16_check(ours, reference,
+    rtol=1e-12)`. Every refusal raises `g.Refusal`, a RuntimeError subclass. `surrogate_c16_check` returns only the
+    largest miss, so the receipt carries PASS/FAIL and max_rel and nothing grading-relevant.
+  - It differs from `40112a3e7`, the pin LR's C-LAT tests ran against. So, by the rule above, LR's tests and mutants
+    rerun at `7722f084` before the GO. ens-build measured the four entry points' source segments (by `ast`): each is
+    byte-identical at both commits. The module around them changed (339 insertions, 30 deletions), which is why the
+    rerun is still owed.
 
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
