@@ -10,14 +10,16 @@ derived from a pilot-c file by exact substitutions whose counts it asserts:
   final-members.json has neither. The fifth input root is added (below).
 * ``tables/smoke-final.json`` from final-members.json: m5, m6 and m7g only, m7g moved from wave 3 to wave 2, so the
   smoke is one wave. m7 and m7b run pilot-c's m7 code path, which pilot-c's smoke and submit passed.
-* ``tables/period-members.json`` and ``tables/attempts/mP/argv.json``, ONLY from the committed stage receipt
-  (``period-stage/receipt.txt``, PERIOD-STAGE-SPEC.md). Without that receipt they are not written, and the P modes
-  STOP at login. P's table entry is its own table step (from P's argv), with the fence. P's argv is the child argv
-  that ``fd_ct_period_inputs.run_unfold`` itself builds from the committed ``check_ALL.json`` and the 5B step row
-  (``5b-inputs-steps.tsv:6``), captured by calling the launcher's own code with its process and file effects
-  stubbed (ruling R2). The receipt's paths are then re-pointed to the staged copies, and ``--out`` becomes
-  ``$OUT/product``, as m1's is. Its code digests and input pins come from the staged reference's META row.
-  Every ``*.py`` digest must hash so at the 5B deploy commit.
+* ``tables/period-members.json`` and ``tables/attempts/mP/argv.json``, ONLY from cov2d's stage receipt as HEAD's
+  blob (``P_RECEIPT_REL``, PERIOD-STAGE-SPEC.md), which must hash to ``P_RECEIPT_SHA`` and is bound in the login's
+  SUMS. Without it they are not written, and the P modes STOP at login. P's table entry is its own table step (from
+  P's argv), with the fence; the wrapper's make-table code pins must hold at P's producer. P's argv is the child argv
+  that ``fd_ct_period_inputs.run_unfold`` itself builds, the launcher loaded from the 5B deploy's blob, from HEAD's
+  ``check_ALL.json`` and the 5B step row (``5b-inputs-steps.tsv:6``), with its process and file effects stubbed
+  (ruling R2). The receipt's paths are then re-pointed to the staged copies, and ``--out`` becomes
+  ``$OUT/product``, as m1's is; the result must equal HEAD's B-roster child line (``drafts/B-roster.txt:27``) so
+  re-pointed. Its code digests and input pins come from the staged reference's META row. Every ``*.py`` digest
+  must hash so at the 5B deploy commit.
 * ``check_input_roots_f.py`` from pilot-c's ``check_input_roots.py``: ROOTS gains
   ``ensemble-stage-20261208/inputs-periods``. Every ensemble_data entry of this job carries the five roots.
 * ``login_f.sh`` from pilot-c's ``login_c.sh``:
@@ -40,14 +42,17 @@ derived from a pilot-c file by exact substitutions whose counts it asserts:
     python3 -I -B make_final_c.py [--check]
 """
 import argparse
+import ast
 import copy
 import hashlib
 import importlib.util
 import json
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import types
 from pathlib import Path
 
@@ -79,8 +84,14 @@ STAGED_P = {"lat_npz": f"{PERIODS_ROOT}/lat_ALL.npz", "lat_bkg": f"{PERIODS_ROOT
 STAGED_SHA = {"lat_npz": "6ca02c3d8b09dfd168b5184c03d433a7bd65749f5f6fc4cefecdbed7b6ce052f",
               "lat_bkg": "a52b8069e6b92eddcab003507dde67d1fb84c5cb5d6f4abe4f25680fcf37f1ef",
               "reference": P_REF_SHA}
-P_RECEIPT = HERE / "period-stage/receipt.txt"
-P_RECEIPT_REL = P_RECEIPT.relative_to(REPO).as_posix()   # recorded in P's table (the tests stand in another file)
+#: cov2d's stage receipt (run/period-stage-20261210 @ ab9fc716, merged here; DIR-GO-PERIODSTAGE-20261210). It is read
+#: from HEAD's blob only, must hash to P_RECEIPT_SHA, and is bound in the login's SUMS like every generated file.
+P_RECEIPT_REL = f"{REL}/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt"
+P_RECEIPT_SHA = "e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d"
+LAUNCHER_REL = "nd-unfolding/fd_ct_period_inputs.py"   # loaded from the 5B deploy's blob, not the working tree
+B_ROSTER_REL, B_ROSTER_LINE = f"{ENS.relative_to(REPO).as_posix()}/drafts/B-roster.txt", 27
+ESS_CAPTURE = "nd-unfolding/ess_e/ess_capture.py"      # evw.ess: the wrapper's CODE_SHA for the table step
+TABLE_CODE = ("s5e_trace.py", "s5p_stage1_inspect.py", "xsec_nd.py")   # ensemble_data.py make-table's hash_pin set
 
 MODES = {   # mode: (job prefix, PW, roster, the tables key, QOS, reservation node-h, TL, the smoke kinds a submit needs)
     "submit":   ("enspilotf",   "ensemble-final-20261211",         FINAL_ROSTER, "SUBMIT",  "regular", "2.0", "01:00:00", ("smoke",)),
@@ -187,12 +198,31 @@ def smoke_final():
     return dump(doc)
 
 
+def read_receipt():
+    """The P stage receipt's bytes from HEAD's blob; None if HEAD does not track it. A working-tree copy that HEAD does
+    not track, or that differs from HEAD's blob, refuses (codex-school read 1, finding 4)."""
+    path = REPO / P_RECEIPT_REL
+    tracked = subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", f"HEAD:{P_RECEIPT_REL}"],
+                             capture_output=True).returncode == 0
+    if not tracked:
+        if path.exists():
+            raise SystemExit(f"REFUSED: {P_RECEIPT_REL} exists but HEAD does not track it")
+        return None
+    blob = git_show("HEAD", P_RECEIPT_REL)
+    if not path.is_file() or path.read_bytes() != blob:
+        raise SystemExit(f"REFUSED: {P_RECEIPT_REL} differs from HEAD's blob")
+    return blob
+
+
 def stage_receipt():
     """The committed P stage receipt: {key: row} for the three staged files, and the reference's meta."""
-    if not P_RECEIPT.is_file():
+    blob = read_receipt()
+    if blob is None:
         return None
+    if sha(blob) != P_RECEIPT_SHA:
+        raise SystemExit(f"REFUSED: the P receipt is {sha(blob)}, not the approved {P_RECEIPT_SHA}")
     rows, metas = {}, []
-    for line in P_RECEIPT.read_text().splitlines():
+    for line in blob.decode().splitlines():
         if line.startswith("RECEIPT\t"):
             _, path, size, mtime_ns, digest = line.split("\t")
             if path in rows or not HEX64.fullmatch(digest):
@@ -216,13 +246,22 @@ def launcher_child_argv():
     toks = [t for t in git_show("HEAD", STEP_TSV).decode().splitlines()[STEP_LINE - 1].split("\t")]
     if toks[2:4] != ["fd_ct_period_inputs.py", "unfold"]:
         raise SystemExit(f"REFUSED: {STEP_TSV}:{STEP_LINE} is not an fd_ct_period_inputs.py unfold step")
-    mod = load("fd_ct_period_inputs_capture", ND / "fd_ct_period_inputs.py")
+    tmp = Path(tempfile.mkdtemp(prefix="final-c-launcher-"))
+    try:
+        (tmp / "fd_ct_period_inputs.py").write_bytes(git_show(P_PRODUCER, LAUNCHER_REL))
+        (tmp / "check_ALL.json").write_bytes(git_show("HEAD", CHECK_ALL))
+        return capture_child(load("fd_ct_period_inputs_capture", tmp / "fd_ct_period_inputs.py"), toks, tmp / "check_ALL.json")
+    finally:
+        shutil.rmtree(tmp)
+
+
+def capture_child(mod, toks, check_all):
     a = mod.build_args(toks[3:])
     if (a.period, a.pairs, a.tag) != ("ALL", P_PAIRS, P_TAG):
         raise SystemExit(f"REFUSED: the step is {a.period} {a.pairs} {a.tag}, not ALL {P_PAIRS} {P_TAG}")
     if a.receipt.name != "check_ALL.json":
         raise SystemExit(f"REFUSED: the step's receipt is {a.receipt}")
-    a.receipt = REPO / CHECK_ALL
+    a.receipt = check_all
     seen = []
     mod.fresh = lambda *paths: None
     mod.require = lambda path, want, what: want
@@ -233,7 +272,7 @@ def launcher_child_argv():
     cmd = seen[0]
     if cmd[0] != sys.executable or Path(cmd[1]).name != "s5p_numerics.py":
         raise SystemExit(f"REFUSED: the child is {cmd[:2]}, not this python and s5p_numerics.py")
-    return cmd[2:], json.loads((REPO / CHECK_ALL).read_text()), str(a.out)
+    return cmd[2:], json.loads(check_all.read_text()), str(a.out)
 
 
 def p_argv():
@@ -246,7 +285,36 @@ def p_argv():
         raise SystemExit("REFUSED: check_ALL.json's lat_npz/lat_bkg digests are not the staged ones")
     if sorted(child.count(k) for k in move) != [1, 1, 1]:
         raise SystemExit("REFUSED: the child argv does not name each moved path once")
-    return [move.get(t, t) for t in child]
+    argv = [move.get(t, t) for t in child]
+    if argv != b_roster_argv():
+        raise SystemExit(f"REFUSED: P's argv is not the B-roster's child line ({B_ROSTER_REL}:{B_ROSTER_LINE}) re-pointed")
+    return argv
+
+
+def b_roster_argv():
+    """The independent anchor (codex-school read 1, finding 5): HEAD's B-roster literal child line, its RP/ paths
+    re-pointed to the staged copies and --out to $OUT/product."""
+    line = git_show("HEAD", B_ROSTER_REL).decode().splitlines()[B_ROSTER_LINE - 1]
+    m = re.search(r"\*\*Child:\*\* `([^`]*)`", line)
+    if not m:
+        raise SystemExit(f"REFUSED: {B_ROSTER_REL}:{B_ROSTER_LINE} has no child line")
+    moved = {"RP/dumps/lat_ALL.npz": STAGED_P["lat_npz"], "RP/dumps/lat_ALL_bkg.npz": STAGED_P["lat_bkg"],
+             "RP/unf/ALL": "$OUT/product"}
+    return [moved.get(t, t) for t in shlex.split(m[1])[1:]]
+
+
+def table_code_pins():
+    """ensemble_data's make-table hash-pins TABLE_CODE in the producer clone against evw.ess.CODE_SHA (HEAD's
+    ess_capture.py, the wrapper's): refuse here if P's producer would fail it (codex-school read 1, finding 7)."""
+    tree = ast.parse(git_show("HEAD", ESS_CAPTURE).decode())
+    code = [ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+            and any(getattr(t, "id", None) == "CODE_SHA" for t in n.targets)]
+    if len(code) != 1:
+        raise SystemExit(f"REFUSED: {ESS_CAPTURE} has {len(code)} CODE_SHA assignments")
+    for name in TABLE_CODE:
+        rel = f"nd-unfolding/{name}"
+        if sha(git_show(P_PRODUCER, rel)) != code[0].get(rel):
+            raise SystemExit(f"REFUSED: {rel} at {P_PRODUCER} is not the wrapper's CODE_SHA; P's table step would stop")
 
 
 def code_set(meta):
@@ -266,6 +334,7 @@ def code_set(meta):
 
 def period(staged):
     rows, meta = staged
+    table_code_pins()
     argv = p_argv()
     pins = (argv[argv.index("--expect-npz-sha256") + 1], argv[argv.index("--expect-bkg-sha256") + 1])
     if pins != (meta.get("input_npz_sha256"), meta.get("bkg_dump_sha256")):
@@ -327,7 +396,7 @@ def login_src(tables_doc, sums):
     modes = ('case "$MODE" in\n' + cases +
              f'  *) echo "STOP mode must be one of {"|".join(MODES)}"; exit 2 ;;\n'
              'esac\n'
-             '[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no period-stage/receipt.txt at generation)"; exit 2; }\n')
+             '[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no committed stage receipt at generation)"; exit 2; }\n')
     src = subst((PC / "login_c.sh").read_text(), [
         ("# The COMBINED re-pilot's login step (saul), sent on stdin by connect_c.sh as `bash -s <M> submit|smoke`.\n"
          "# GENERATED by pilot-c-20261209/make_pilot_c.py from pilot-20261208/pilot_login.sh. The modes differ\n",
@@ -443,6 +512,9 @@ def build():
     staged = stage_receipt()
     if staged is not None:
         out[PERIOD], out[P_ARGV] = period(staged)
+    docs = [json.loads(FINAL.read_text())] + [json.loads(out[p]) for p in (CARRIER, SMOKE_FINAL, PERIOD) if p in out]
+    if pc_make.flux_scheduled(*docs):
+        raise SystemExit("REFUSED: a row schedules the flux addendum; this package's login sets FLUX_SCHEDULED=0")
     rel = lambda p: p.relative_to(REPO).as_posix()  # noqa: E731
     final = f"{rel(FINAL)}:{sha(FINAL)}"
     spec = lambda p: f"{rel(p)}:{sha(out[p])}" if p in out else None  # noqa: E731
@@ -456,6 +528,8 @@ def build():
     }
     files = {rel(p): sha(b) for p, b in out.items()}
     files[rel(FINAL)] = sha(FINAL)
+    if staged is not None:
+        files[P_RECEIPT_REL] = P_RECEIPT_SHA     # the login verifies the receipt's blob at M (read 1, finding 4)
     login = login_src(tables_doc, bound_rows(files)).encode()
     fetch = fetch_src().encode()
     out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch)).encode()})

@@ -66,11 +66,16 @@ class WithReceipt:
         self.tmp = tempfile.TemporaryDirectory()
         self.rec = Path(self.tmp.name) / "receipt.txt"
         synthetic_receipt(self.rec)
-        self._old = mf.P_RECEIPT
-        mf.P_RECEIPT = self.rec
+        self._old = (mf.read_receipt, mf.P_RECEIPT_SHA)
+
+        def read():
+            b = self.rec.read_bytes()
+            mf.P_RECEIPT_SHA = hashlib.sha256(b).hexdigest()   # the pin follows the synthetic receipt
+            return b
+        mf.read_receipt = read
 
     def tearDown(self):
-        mf.P_RECEIPT = self._old
+        mf.read_receipt, mf.P_RECEIPT_SHA = self._old
         self.tmp.cleanup()
 
     def written(self, out):
@@ -93,10 +98,12 @@ def tables_of(login, key):
 
 
 class Generator(unittest.TestCase):
-    def test_check_is_ok_and_p_files_absent(self):
+    def test_check_is_ok_and_p_files_follow_the_receipt(self):
+        """Both stage states (read 1, finding 9): P's files exist exactly when HEAD tracks the receipt."""
         r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_final_c.py"), "--check"], capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "final-members: OK"), r.stdout + r.stderr)
-        self.assertFalse(mf.PERIOD.exists() or mf.P_ARGV.exists(), "P's table exists without a committed receipt")
+        staged = mf.read_receipt() is not None
+        self.assertEqual((mf.PERIOD.exists(), mf.P_ARGV.exists()), (staged, staged))
 
     def test_work_dirs_and_prefixes_are_fresh_and_distinct(self):
         pws = [m[1] for m in mf.MODES.values()]
@@ -131,9 +138,17 @@ class Separable(unittest.TestCase):
             self.assertEqual(table["path"], "table/of_inputs_5d.table.npz")
 
     def test_p_modes_stop_without_a_receipt(self):
-        login = mf.LOGIN.read_text()
+        old = mf.read_receipt
+        mf.read_receipt = lambda: None
+        try:
+            out = mf.build()
+        finally:
+            mf.read_receipt = old
+        self.assertNotIn(mf.PERIOD, out)
+        login = out[mf.LOGIN].decode()
         for key in ("SUBMITP", "PONLY", "SMOKEP"):
             self.assertEqual(tables_of(login, key), [], key)
+        self.assertNotIn(mf.P_RECEIPT_REL, login)
         self.assertIn('[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables', login)
 
     def test_smoke_is_one_wave(self):
@@ -141,7 +156,8 @@ class Separable(unittest.TestCase):
         self.assertEqual({a["attempt"]: a["wave"] for a in doc["attempts"]}, {"m5": 2, "m6": 2, "m7g": 2})
 
     def test_carrier_has_no_attempts(self):
-        doc = json.loads(mf.CARRIER.read_text())
+        self.assertEqual(mf.carrier(), mf.CARRIER.read_bytes())
+        doc = json.loads(mf.carrier())
         self.assertEqual(doc["attempts"], [])
         self.assertTrue(doc["table"] and doc["fence"])
 
@@ -175,7 +191,9 @@ class PeriodTables(WithReceipt, unittest.TestCase):
     def test_p_reads_and_reference_are_inside_the_fifth_root(self):
         out = mf.build()
         p = json.loads(out[mf.PERIOD])["attempts"][0]
-        for path in [*p["reads_receipted"], p["reference"]]:
+        ref = p["cmd"][p["cmd"].index("--reference") + 1]            # what the wrapper opens (read 1, finding 10)
+        self.assertEqual(p["cmd"].count("--reference"), 1)
+        for path in [*p["reads_receipted"], p["reference"], ref]:
             self.assertTrue(path.startswith(mf.PERIODS_ROOT + "/"), path)
         self.assertEqual(sorted(p["reads_receipted"]), sorted(mf.STAGED_P.values()))
         self.assertEqual(p["producer_commit"], mf.P_PRODUCER)
@@ -206,6 +224,79 @@ class PeriodTables(WithReceipt, unittest.TestCase):
         shutil.copytree(REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts",
                         root / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts")
         self.assertEqual(rc.main([str(f) for f in files]), 0)
+
+
+class Receipt(unittest.TestCase):
+    """The committed stage receipt (read 1, findings 4, 5, 7, 11)."""
+
+    def test_the_committed_receipt_is_the_approved_blob_and_bound(self):
+        b = mf.read_receipt()
+        self.assertIsNotNone(b, "HEAD tracks no stage receipt")
+        self.assertEqual(hashlib.sha256(b).hexdigest(), mf.P_RECEIPT_SHA)
+        self.assertIn(f"{mf.P_RECEIPT_SHA}  {mf.P_RECEIPT_REL}\n", mf.LOGIN.read_text())
+        self.assertEqual(json.loads(mf.PERIOD.read_text())["receipt"], mf.P_RECEIPT_REL)
+
+    def test_a_receipt_off_the_pin_refuses(self):
+        old = mf.read_receipt
+        mf.read_receipt = lambda: old() + b"\n"
+        try:
+            with self.assertRaises(SystemExit):
+                mf.build()
+        finally:
+            mf.read_receipt = old
+
+    def test_an_argv_off_the_b_roster_refuses(self):
+        old = mf.capture_child
+
+        def perturbed(*a):
+            child, rec, out = old(*a)
+            i = child.index("--estimator-seed")
+            return child[:i + 1] + ["43"] + child[i + 2:], rec, out
+        mf.capture_child = perturbed
+        try:
+            with self.assertRaises(SystemExit):
+                mf.build()
+        finally:
+            mf.capture_child = old
+
+    def test_the_launcher_is_the_deploys_blob_not_the_working_tree(self):
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "fd_ct_period_inputs.py").write_text("raise SystemExit('the working-tree launcher was read')\n")
+            old = mf.ND
+            mf.ND = Path(t)
+            try:
+                out = mf.build()
+            finally:
+                mf.ND = old
+        self.assertEqual(out[mf.P_ARGV], mf.P_ARGV.read_bytes())
+
+    def test_a_table_code_pin_off_the_wrapper_refuses(self):
+        old = mf.git_show
+        want = hashlib.sha256(old(mf.P_PRODUCER, "nd-unfolding/xsec_nd.py")).hexdigest()
+
+        def show(rev, path):
+            b = old(rev, path)
+            return b.replace(want.encode(), b"0" * 64) if path == mf.ESS_CAPTURE else b
+        mf.git_show = show
+        try:
+            with self.assertRaises(SystemExit):
+                mf.build()
+        finally:
+            mf.git_show = old
+
+    def test_a_flux_row_refuses(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as t:      # inside the repo: build() records FINAL's repo path
+            doc = json.loads(mf.FINAL.read_text())
+            doc["attempts"][0]["gate"] = "flux-addendum"
+            q = Path(t) / "final-members.json"
+            q.write_text(json.dumps(doc))
+            old = mf.FINAL
+            mf.FINAL = q
+            try:
+                with self.assertRaises(SystemExit):
+                    mf.build()
+            finally:
+                mf.FINAL = old
 
 
 class InputRoots(unittest.TestCase):

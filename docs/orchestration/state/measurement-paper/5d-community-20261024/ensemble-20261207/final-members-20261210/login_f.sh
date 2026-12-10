@@ -32,10 +32,10 @@ HF=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 # --- TABLES (written by make_final_c.py; its --check fails on any drift)
 TABLES_SUBMIT="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json:1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a"
-TABLES_SUBMITP=""
-TABLES_PONLY=""
+TABLES_SUBMITP="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/final-members.json:1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68"
+TABLES_PONLY="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68"
 TABLES_SMOKE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/smoke-final.json:a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json:736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a"
-TABLES_SMOKEP=""
+TABLES_SMOKEP="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json:fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68"
 # --- end TABLES
 FLUX=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux/flux_integral_universes_MEFHC.root
 FLUX_SHA=5eecae84509ba8ededbe8fdee63508d8e36cd057cc0547a940383f80248580eb
@@ -55,7 +55,7 @@ case "$MODE" in
           TABLES=$TABLES_SMOKEP; QOS=debug; THIS=1.0; TL=00:30:00 ;;
   *) echo "STOP mode must be one of submit|submit-p|p-only|smoke|smoke-p"; exit 2 ;;
 esac
-[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no period-stage/receipt.txt at generation)"; exit 2; }
+[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no committed stage receipt at generation)"; exit 2; }
 DD=$PW/deploy; W=$DD/wrapper
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
 for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done
@@ -88,7 +88,10 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
 a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py
+e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt
+a782092341ce648482a9199c06a0a25d2d610c8c210403ea7f5ec35bc0be3420  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/attempts/mP/argv.json
 736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/carrier-members.json
+fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/period-members.json
 a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/smoke-final.json
 c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py

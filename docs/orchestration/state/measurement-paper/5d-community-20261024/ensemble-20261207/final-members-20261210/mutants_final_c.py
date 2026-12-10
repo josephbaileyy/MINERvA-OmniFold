@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 26
+EXPECTED_TESTS = 32
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 # (label, file, old, new, the test that must fail); file "gen" regenerates after the edit
@@ -47,7 +47,7 @@ MUTATIONS = [
     ("the smoke is two waves", "gen", '            a["wave"] = 2\n', '            a["wave"] = 3\n',
      "Separable.test_smoke_is_one_wave"),
     ("the P modes do not stop without a receipt", "gen",
-     """             '[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no period-stage/receipt.txt at generation)"; exit 2; }\\n')""",
+     """             '[ -n "$TABLES" ] || { echo "STOP mode $MODE has no tables (P is not staged: no committed stage receipt at generation)"; exit 2; }\\n')""",
      "             '')", "Separable.test_p_modes_stop_without_a_receipt"),
     ("submit has no carrier", "gen", '"SUBMIT": f"{final} {spec(CARRIER)}",', '"SUBMIT": f"{final}",',
      "Separable.test_submit_and_smoke_load_without_p"),
@@ -84,6 +84,25 @@ MUTATIONS = [
      'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(login), sha(fetch)).encode()})',
      'out.update({LOGIN: login, FETCH: fetch, LAUNCHER: launcher_src(sha(fetch), sha(fetch)).encode()})',
      "DerivedDiffs.test_launcher_pins_the_login_and_fetch"),
+    # codex-school read 1's fixes
+    ("the receipt's digest is not checked against the pin", "gen", "if sha(blob) != P_RECEIPT_SHA:", "if False:",
+     "Receipt.test_a_receipt_off_the_pin_refuses"),
+    ("the receipt is not bound in the login's SUMS", "gen",
+     "        files[P_RECEIPT_REL] = P_RECEIPT_SHA     # the login verifies the receipt's blob at M (read 1, finding 4)\n",
+     "        pass\n", "Receipt.test_the_committed_receipt_is_the_approved_blob_and_bound"),
+    ("P's argv is not compared with the B-roster", "gen", "    if argv != b_roster_argv():", "    if False:",
+     "Receipt.test_an_argv_off_the_b_roster_refuses"),
+    ("the launcher is read from the working tree", "gen",
+     '(tmp / "fd_ct_period_inputs.py").write_bytes(git_show(P_PRODUCER, LAUNCHER_REL))',
+     '(tmp / "fd_ct_period_inputs.py").write_bytes((ND / "fd_ct_period_inputs.py").read_bytes())',
+     "Receipt.test_the_launcher_is_the_deploys_blob_not_the_working_tree"),
+    ("the table-step code pins are not checked", "gen", "    table_code_pins()\n    argv = p_argv()", "    argv = p_argv()",
+     "Receipt.test_a_table_code_pin_off_the_wrapper_refuses"),
+    ("a flux row is admitted", "gen", "    if pc_make.flux_scheduled(*docs):", "    if False:",
+     "Receipt.test_a_flux_row_refuses"),
+    ("P's wrapper opens a reference outside the fifth root", "gen",
+     '"--reference", STAGED_P["reference"], "--expect-reference-sha256"', '"--reference", "{W}/refs/5b_ALL_b-_j-.npz", "--expect-reference-sha256"',
+     "PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root"),
     ("a bound row is stale", "login_f.sh", "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
      "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
      "DerivedDiffs.test_bound_rows_are_the_files"),
