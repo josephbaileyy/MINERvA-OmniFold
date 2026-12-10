@@ -1,0 +1,20 @@
+You are an independent second reader for a physics analysis (MINERvA, nu_mu CC inclusive). Work ONLY inside this directory; do not open any file outside it. You may run Python (numpy is available; files are .npz/.json/.txt). Do not modify or delete any file here; write scratch files only under ./scratch/.
+
+FILES
+- weights.npz, constants.npz, constants.json: the central per-event (per-row) weights of a five-observable unfolding (truth axes pT, p_parallel ("pz", GeV/c), E_avail, q3, W) and its constants. constants.json has "formula", "edges", "columns", "data_pot", "n_nucleons", "cm2_per_m2", "flux_per_m2_per_POT_by_pt_bin". constants.npz holds the per-fine-cell arrays the formula needs (inspect its keys).
+- data_result_ptpl_2D_minerva_inclusive_6GeV.txt: MINERvA's published 2D cross section (Ruterbories et al., 2021) as a text table, in cm^2/(GeV/c)^2/nucleon, on a 14 pT x 16 p_parallel grid.
+- excerpts.txt: the analysis note's signal definition, the code that collects the 5D truth rows, and the record of the published pT edges (0, 0.075, 0.15, 0.25, 0.325, 0.40, 0.475, 0.55, 0.70, 0.85, 1.00, 1.25, 1.50, 2.50, 4.50; p_parallel edges as in constants.json).
+- ours-per-bin.json: the lane's own result. DO NOT open it until you have finished Task 1's derivation with your own code.
+
+TASK 1 (independent derivation). With your own code, from weights.npz, constants.npz/json and the text table:
+ (a) form each row's contribution in cm^2/nucleon from the committed formula in constants.json (state how you read it);
+ (b) histogram the rows by their TRUTH (pT, p_parallel) onto the PUBLISHED edges (not the fine grid), summing over E_avail, q3 and W, and divide by each bin's area dpT*dp_parallel;
+ (c) for the bins the text table reports, give: count of bins; ours/published - 1 median, median of |.|, max |.| and the bin where it occurs; the counts with |.| <= 2.5%, 5%, 10%; the integral of ours and of published over those bins (sum of density x area) and their ratio;
+ (d) your own controls: does your per-fine-cell histogram reproduce constants.npz's per-cell cross section (if present)? Do the rows you drop (outside any grid, masked) matter, and by how much weight?
+ Then open ours-per-bin.json and compare per bin: max relative difference between your value and "ours", and whether any bin disagrees beyond 1e-9 relative.
+
+TASK 2 (signal definition). From excerpts.txt and the arrays: does the 5D truth sample (the rows) impose ANY condition on the hadronic side (E_avail, q3, W), beyond the axes' histogram ranges, that the published 2D signal definition does not impose? Specifically: (i) the cuts in collect_truth_denom_nd / collect_signal_nd; (ii) the fine-grid ranges of E_avail, q3 and W in constants.json "edges" and how many rows (and what share of total weight) fall outside them, and on which axis; (iii) whether the muon cuts (theta_mu < 20 deg, pT and p_parallel ranges, fiducial volume) match the published definition as quoted in excerpts.txt. Quote the line numbers you rely on.
+
+TASK 3 (shifted edges). The 5D fine grid uses pT edges 0.07/0.33/0.47 where the published grid uses 0.075/0.325/0.475. Say which published bins are affected by a fine cell that straddles a published edge, and whether the per-row approach (each row placed by its own truth pT but carrying its fine cell's completeness) is exact there, and under what assumption.
+
+REPORT (as your FINAL message only; do not write a report file): for each task a verdict line "TASK n: CONFIRMED" or "TASK n: NOT CONFIRMED" or "TASK n: PARTLY", then numbered findings, most important first, each with the numbers or lines that support it. Then list any blocker. Be concise and quantitative. Say plainly what you could not check.
