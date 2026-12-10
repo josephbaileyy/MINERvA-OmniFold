@@ -16,7 +16,7 @@ from pathlib import Path
 
 ND = Path(__file__).resolve().parents[1]
 PROBE, JOB, TESTS = "fs4_t1_prep_probe.py", "sbatch_fs4_t1_prep_probe.sh", "tests/test_fs4_t1_prep_probe.py"
-EXPECTED_TESTS = 16
+EXPECTED_TESTS = 20
 
 MUTANTS = [  # (name, file, old, new, the test that must fail)
     ("the build is not restricted to E1", PROBE, "return build(matrices, out_dir, {T1_SET: E.SETS[T1_SET]})",
@@ -36,6 +36,23 @@ MUTANTS = [  # (name, file, old, new, the test that must fail)
      'ok = any(c["rc"] == 0 and c["record"] is not None and c["record"]["rc"] == 0', "test_a_failed_copy_fails_the_run"),
     ("an existing root is reused", PROBE, "    if a.out.exists() or a.out.is_symlink():\n        print(f\"refusing: {a.out} exists\"",
      "    if False:\n        print(f\"refusing: {a.out} exists\"", "test_an_existing_root_and_zero_copies_refuse"),
+    ("a copy that compared unequal passes", PROBE, 'and (c["record"].get("compare") or {}).get("equal") is True for c in children)',
+     'for c in children)', "test_a_copy_whose_files_differ_from_the_reference_fails_the_run"),
+    ("compare takes any reference INDEX", PROBE, "    if got_index != want_sha256:\n", "    if False:\n",
+     "test_compare_refuses_a_reference_index_not_at_its_pin"),
+    ("the digests are not timed", PROBE, '(s5n_pseudo, "sha256_path", timed(s5n_pseudo.sha256_path, rec, "digest", lambda p, *a, **k: Path(p).name)),',
+     '(s5n_pseudo, "sha256_path", s5n_pseudo.sha256_path),', "test_the_digest_load_and_construction_are_timed"),
+    ("the construction is not timed", PROBE, '(s5n_pseudo, "build_pseudo", timed(s5n_pseudo.build_pseudo, rec, "construction")),',
+     '(s5n_pseudo, "build_pseudo", s5n_pseudo.build_pseudo),', "test_the_digest_load_and_construction_are_timed"),
+    ("the load is not timed", PROBE, '(s5c_unfold, "load_inputs", timed(s5c_unfold.load_inputs, rec, "load"))]',
+     '(s5c_unfold, "load_inputs", s5c_unfold.load_inputs)]', "test_the_digest_load_and_construction_are_timed"),
+    ("the job ignores untracked files", JOB, 'status --porcelain) || st=', 'status --porcelain --untracked-files=no) || st=',
+     "test_an_untracked_file_in_the_deploy"),
+    ("the job reads another background input", JOB, "BKG=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+     "BKG=/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     "test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin"),
+    ("the copies are not told the pinned INDEX sha", JOB, '--compare-index-sha256 "$IDX_SHA256" --', '--compare-index-sha256 "$idx" --',
+     "test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin"),
     ("the job runs outside Slurm", JOB, '[ -n "${SLURM_JOB_ID-}" ] || fail "outside a Slurm job"', ":",
      "test_outside_slurm"),
     ("the job takes any QOS", JOB, "case \"$QOS\" in debug|debug_*) ;;", "case \"$QOS\" in *) ;;",

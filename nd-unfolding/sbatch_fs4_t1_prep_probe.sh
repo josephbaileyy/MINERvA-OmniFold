@@ -14,8 +14,9 @@
 # be new; the edges it builds are used by nothing.
 #   sbatch --job-name=fs4_t1_prepprobe --output=<root>-%j.out sbatch_fs4_t1_prep_probe.sh <deploy> <pin> <root>
 # Refuses (exit 2, before anything is read) unless: inside a Slurm job; Slurm's readback shows QOS debug or debug_*
-# and TimeLimit 00:30:00; the deploy is at <pin> with no modified tracked file; <root> does not exist; the reference
-# INDEX is at its pinned sha256. The probe's own exit is the job's: 0 only if all eight copies built and recorded.
+# and TimeLimit 00:30:00; the deploy is at <pin> with no modified or untracked file; <root> does not exist; the
+# reference INDEX is at its pinned sha256 (each copy re-checks it on the bytes it compares). The probe's own exit is
+# the job's: 0 only if all eight copies built, recorded, and compared equal.
 set -u
 fail() { echo "[fs4p] refusing: $*" >&2; exit 2; }
 [ $# -eq 3 ] || fail "usage: sbatch_fs4_t1_prep_probe.sh <deploy> <pin> <root>"
@@ -33,8 +34,8 @@ case "$QOS" in debug|debug_*) ;; *) fail "QOS is '$QOS', not debug" ;; esac
 [ "$TL" = 00:30:00 ] || fail "TimeLimit is '$TL', not 00:30:00"
 head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null) || fail "the deploy $D is not a git checkout"
 [ "$head_sha" = "$PIN" ] || fail "deploy HEAD=$head_sha, pinned $PIN"
-st=$(git --no-optional-locks -C "$D" status --porcelain --untracked-files=no) || st="(git status failed)"
-[ -z "$st" ] || fail "the deploy has modified tracked files: $st"
+st=$(git --no-optional-locks -C "$D" status --porcelain) || st="(git status failed)"
+[ -z "$st" ] || fail "the deploy has modified tracked or untracked files: $st"
 [ ! -e "$OUT" ] && [ ! -L "$OUT" ] || fail "the root $OUT exists"
 idx=$(sha256sum "$IDX" 2>/dev/null | cut -d' ' -f1)
 [ "$idx" = "$IDX_SHA256" ] || fail "the reference INDEX $IDX is not at $IDX_SHA256 (got '$idx')"
@@ -45,7 +46,8 @@ RATIO="$D/$(python3 -c 'import sys; sys.path.insert(0, "."); import rounding_mec
 echo "[fs4p] job=$SLURM_JOB_ID host=$(hostname) pin=$PIN qos=$QOS start=$(date -u +%FT%TZ) nproc=$(nproc)"
 python3 -c 'import lightgbm, numpy, sys; print("[fs4p] python", sys.version.split()[0], "numpy", numpy.__version__, "lightgbm", lightgbm.__version__)'
 env | grep -E '^(OMP|MKL|OPENBLAS|NUMEXPR)_' | sed 's/^/[fs4p] env /'
-python3 -B fs4_t1_prep_probe.py run --copies "$COPIES" --out "$OUT" --compare-index "$IDX" -- \
+python3 -B fs4_t1_prep_probe.py run --copies "$COPIES" --out "$OUT" --compare-index "$IDX" \
+    --compare-index-sha256 "$IDX_SHA256" -- \
     --npz "$NPZ" --bkg "$BKG" --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f \
     --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 5 \
     --threads 32 --construction pseudo --truth eavail_shape --amplitude 1.0 --eavail-ratio "$RATIO" \

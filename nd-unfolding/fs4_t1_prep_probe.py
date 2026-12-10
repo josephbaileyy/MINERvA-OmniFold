@@ -2,8 +2,10 @@
 """Fix study step (iv), T1: the prep-cost probe (STEP4-T1-INTERFACE-SPEC.md §6 W-T1d; the compute-director's direction
 of 2026-12-10: measure prep's threading on the real set build before the runner is written).
 
-    fs4_t1_prep_probe.py run --copies N --out ROOT [--compare-index INDEX.json] -- <s5p_numerics stability arguments>
-    fs4_t1_prep_probe.py child --edges-out DIR --record FILE [--compare-index INDEX.json] -- <the same arguments>
+    fs4_t1_prep_probe.py run --copies N --out ROOT --compare-index INDEX.json --compare-index-sha256 SHA -- <args>
+    fs4_t1_prep_probe.py child --edges-out DIR --record FILE --compare-index INDEX.json --compare-index-sha256 SHA -- <args>
+
+<args> are s5p_numerics' stability arguments.
 
 ``run`` starts N ``child`` processes at once (the 8 lanes of one node) and waits for all of them. Each child is step
 (iii)'s prep, ``fb_pilot_s.main prep``, unchanged, on the S member's base construction, with two differences, both
@@ -16,9 +18,11 @@ by rebinding names the bound code resolves at call time (no bound file is edited
 
 Each child's record also holds its whole wall and CPU time (``resource.getrusage``), its peak RSS, and the most
 threads it ran (sampled from /proc/self/status on Linux; None elsewhere). CPU / wall near 1 is a single-threaded
-prep. With ``--compare-index``, each built E1 role file's sha256 is compared with that INDEX's (step (iii)'s, at
-pfbs-20261210/edges): equal files mean the measured build is the real one. ``run`` writes ROOT/probe.json: every
-child's record, the node's wall (first start to last end), its CPU count, and the host.
+prep. Each built E1 role file's sha256 is compared with the reference INDEX's (step (iii)'s, at
+pfbs-20261210/edges), read once at its pinned sha256: equal files mean the measured build is the real one, and the run
+passes only if every copy exited 0, recorded, and compared equal. ``run`` writes ROOT/probe.json: every child's
+record, the node's wall (first start to last end), its CPU count, and the host. build_edges's seconds include its
+placements' (they nest): per-role figures are the place calls' sums.
 
 MEASURES: prep seconds per phase and per role, CPU / wall, peak RSS, per node at N concurrent preps. CANNOT
 AUTHORIZE: a T1 run, or a set for one (the probe's edges are written under its own root and used by nothing).
@@ -151,9 +155,15 @@ def instrument(rec: list):
             setattr(m, k, v)
 
 
-def compare(edges: Path, index: Path) -> dict:
-    """Each built E1 role file against the reference INDEX's sha256 for it."""
-    ref = json.loads(Path(index).read_text())["sets"][T1_SET]["roles"]
+def compare(edges: Path, index: Path, want_sha256: str) -> dict:
+    """Each built E1 role file against the reference INDEX's sha256 for it. The INDEX is read once, and its bytes must
+    be at want_sha256 (the job's pin), so the reference compared with is the pinned one."""
+    raw = Path(index).read_bytes()
+    got_index = hashlib.sha256(raw).hexdigest()
+    if got_index != want_sha256:
+        return {"equal": False, "why": f"the reference INDEX is at {got_index}, not {want_sha256}",
+                "reference_index_sha256": got_index}
+    ref = json.loads(raw)["sets"][T1_SET]["roles"]
     built = json.loads((edges / "INDEX.json").read_text())
     if sorted(built["sets"]) != [T1_SET]:
         return {"equal": False, "why": f"built sets {sorted(built['sets'])}, not [{T1_SET}]"}
@@ -162,7 +172,7 @@ def compare(edges: Path, index: Path) -> dict:
         got = sha256_file(edges / v["file"])
         out[r] = {"built": got, "reference": ref[r]["sha256"], "equal": got == ref[r]["sha256"] == v["sha256"]}
     return {"equal": all(v["equal"] for v in out.values()) and sorted(out) == sorted(ref), "roles": out,
-            "reference_index_sha256": sha256_file(Path(index))}
+            "reference_index_sha256": got_index}
 
 
 def child(a, rest: list[str]) -> int:
@@ -174,7 +184,9 @@ def child(a, rest: list[str]) -> int:
     out = {"schema": CHILD_SCHEMA, "rc": rc, "pid": os.getpid(), "start": w0, "end": time.time(),
            "wall_s": round(time.time() - w0, 3), "cpu_s": round(cpu_seconds() - c0, 3),
            "peak_rss_kb": proc_status("VmHWM"), "max_threads": smp.max_threads, "calls": rec,
-           "compare": compare(a.edges_out, a.compare_index) if rc == 0 and a.compare_index else None}
+           "compare": compare(a.edges_out, a.compare_index, a.compare_index_sha256) if rc == 0 else None,
+           "note": "build_edges's seconds include its placements: sum the place calls by role, or take build_edges, "
+                   "never both"}
     out["cpu_over_wall"] = round(out["cpu_s"] / out["wall_s"], 3) if out["wall_s"] > 0 else None
     tmp = a.record.with_name(a.record.name + f".partial-{os.getpid()}")
     tmp.write_text(json.dumps(out, indent=1) + "\n")
@@ -194,9 +206,8 @@ def run(a, rest: list[str], argv0: list[str]) -> int:
     for k in range(a.copies):
         d = a.out / f"copy-{k}"
         d.mkdir()
-        cmd = [*argv0, "child", "--edges-out", str(d / "edges"), "--record", str(d / "record.json")]
-        if a.compare_index:
-            cmd += ["--compare-index", str(a.compare_index)]
+        cmd = [*argv0, "child", "--edges-out", str(d / "edges"), "--record", str(d / "record.json"),
+               "--compare-index", str(a.compare_index), "--compare-index-sha256", a.compare_index_sha256]
         log = open(d / "child.log", "wb")
         procs.append((k, d, time.time(), subprocess.Popen([*cmd, "--", *rest], stdout=log, stderr=subprocess.STDOUT,
                                                           stdin=subprocess.DEVNULL), log))
@@ -209,7 +220,8 @@ def run(a, rest: list[str], argv0: list[str]) -> int:
         except (OSError, ValueError):
             r = None
         children.append({"copy": k, "rc": rc, "spawned": t0, "ended": time.time(), "record": r})
-    ok = all(c["rc"] == 0 and c["record"] is not None and c["record"]["rc"] == 0 for c in children)
+    ok = all(c["rc"] == 0 and c["record"] is not None and c["record"]["rc"] == 0
+             and (c["record"].get("compare") or {}).get("equal") is True for c in children)
     starts = [c["record"]["start"] for c in children if c["record"]]
     ends = [c["record"]["end"] for c in children if c["record"]]
     try:
@@ -230,8 +242,8 @@ def main(argv=None, argv0=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     argv0 = argv0 or [sys.executable, "-B", str(Path(__file__).resolve())]
     if argv[:1] not in (["run"], ["child"]) or "--" not in argv:
-        print("usage: fs4_t1_prep_probe.py run --copies N --out ROOT [--compare-index F] -- <args> | "
-              "child --edges-out DIR --record F [--compare-index F] -- <args>", file=sys.stderr)
+        print("usage: fs4_t1_prep_probe.py run --copies N --out ROOT --compare-index F --compare-index-sha256 S -- <args> | "
+              "child --edges-out DIR --record F --compare-index F --compare-index-sha256 S -- <args>", file=sys.stderr)
         return 2
     cut = argv.index("--")
     ap = argparse.ArgumentParser(prog=f"fs4_t1_prep_probe.py {argv[0]}", allow_abbrev=False)
@@ -241,7 +253,8 @@ def main(argv=None, argv0=None) -> int:
     else:
         ap.add_argument("--edges-out", type=Path, required=True)
         ap.add_argument("--record", type=Path, required=True)
-    ap.add_argument("--compare-index", type=Path, default=None)
+    ap.add_argument("--compare-index", type=Path, required=True, help="the reference INDEX.json (step (iii)'s set)")
+    ap.add_argument("--compare-index-sha256", required=True, help="its pinned sha256")
     a = ap.parse_args(argv[1:cut])
     rest = argv[cut + 1:]
     return run(a, rest, argv0) if argv[0] == "run" else child(a, rest)

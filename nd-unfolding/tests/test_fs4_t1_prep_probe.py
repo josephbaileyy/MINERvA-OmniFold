@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock as um
 from pathlib import Path
 
 import numpy as np
@@ -61,8 +62,17 @@ class T1ProbeBuildsTheRealE1(Tmp):
             a = (self.tmp / "full" / full["sets"]["E1"]["roles"][r]["file"]).read_bytes()
             b = (self.tmp / "one" / one["sets"]["E1"]["roles"][r]["file"]).read_bytes()
             self.assertEqual(a, b, r)
-        cmp = PP.compare(self.tmp / "one", self.tmp / "full" / "INDEX.json")
+        idx = self.tmp / "full" / "INDEX.json"
+        cmp = PP.compare(self.tmp / "one", idx, PP.sha256_file(idx))
         self.assertTrue(cmp["equal"], cmp)
+
+    def test_compare_refuses_a_reference_index_not_at_its_pin(self):
+        e = TS.exp(seed=6)
+        prep(e, self.tmp / "full")
+        prep(e, self.tmp / "one", [])
+        cmp = PP.compare(self.tmp / "one", self.tmp / "full" / "INDEX.json", "0" * 64)
+        self.assertFalse(cmp["equal"])
+        self.assertIn("not " + "0" * 64, cmp["why"])
 
     def test_compare_flags_a_changed_role_file(self):
         e = TS.exp(seed=4)
@@ -70,7 +80,8 @@ class T1ProbeBuildsTheRealE1(Tmp):
         one = prep(e, self.tmp / "one", [])
         f = self.tmp / "one" / one["sets"]["E1"]["roles"]["clf2"]["file"]
         f.write_text(f.read_text() + " ")
-        cmp = PP.compare(self.tmp / "one", self.tmp / "full" / "INDEX.json")
+        idx = self.tmp / "full" / "INDEX.json"
+        cmp = PP.compare(self.tmp / "one", idx, PP.sha256_file(idx))
         self.assertFalse(cmp["equal"])
         self.assertFalse(cmp["roles"]["clf2"]["equal"])
         self.assertTrue(cmp["roles"]["clf1"]["equal"])
@@ -90,6 +101,21 @@ class T2ProbeTimesEachPhaseAndRole(Tmp):
             self.assertGreaterEqual(c["wall_s"], 0.0)
             self.assertGreaterEqual(c["cpu_s"], 0.0)
 
+    def test_the_digest_load_and_construction_are_timed(self):
+        import s5c_unfold
+        calls = []
+        with um.patch.object(P.s5n_pseudo, "sha256_path", lambda p, *a, **k: calls.append("d") or "x"), \
+                um.patch.object(s5c_unfold, "load_inputs", lambda p: calls.append("l") or {}), \
+                um.patch.object(P.s5n_pseudo, "build_pseudo", lambda *a, **k: calls.append("c") or ({}, None, {})):
+            rec: list = []
+            with PP.instrument(rec):
+                P.s5n_pseudo.sha256_path(Path("/x/of_inputs_5d.npz"))
+                s5c_unfold.load_inputs(Path("/x/of_inputs_5d.npz"))
+                P.s5n_pseudo.build_pseudo({}, {}, "t", 1.0, 0, 0, None)
+        self.assertEqual(calls, ["d", "l", "c"])
+        self.assertEqual([(c["phase"], c["key"]) for c in rec],
+                         [("digest", "of_inputs_5d.npz"), ("load", None), ("construction", None)])
+
     def test_the_rebindings_are_restored(self):
         before = (S.prep_rebindings, P.role_matrices, P.s5n_pseudo.sha256_path, P.s5n_pseudo.build_pseudo)
         with PP.instrument([]):
@@ -101,9 +127,12 @@ class T2ProbeTimesEachPhaseAndRole(Tmp):
 STUB = """import json, os, sys, time
 a = sys.argv[1:]
 rec = a[a.index("--record") + 1]
-fail = os.environ.get("PROBE_FAIL_COPY") and rec.endswith("copy-" + os.environ["PROBE_FAIL_COPY"] + "/record.json")
+def hit(var):
+    return bool(os.environ.get(var)) and rec.endswith("copy-" + os.environ[var] + "/record.json")
+fail = hit("PROBE_FAIL_COPY")
 t = time.time(); time.sleep(0.3)
-json.dump({"rc": 1 if fail else 0, "start": t, "end": time.time(), "cpu_over_wall": 0.0}, open(rec, "w"))
+json.dump({"rc": 1 if fail else 0, "start": t, "end": time.time(), "cpu_over_wall": 0.0,
+           "compare": {"equal": not hit("PROBE_UNEQUAL_COPY")}}, open(rec, "w"))
 sys.exit(1 if fail else 0)
 """
 
@@ -115,7 +144,8 @@ class T3RunStartsTheCopiesTogether(Tmp):
         self.stub.write_text(STUB)
 
     def run_probe(self, copies, out):
-        return PP.main(["run", "--copies", str(copies), "--out", str(out), "--", "--x"], argv0=[sys.executable, str(self.stub)])
+        return PP.main(["run", "--copies", str(copies), "--out", str(out), "--compare-index", "/x/INDEX.json",
+                        "--compare-index-sha256", "0" * 64, "--", "--x"], argv0=[sys.executable, str(self.stub)])
 
     def test_n_copies_run_at_once_and_the_summary_holds_each(self):
         out = self.tmp / "root"
@@ -137,6 +167,15 @@ class T3RunStartsTheCopiesTogether(Tmp):
             del os.environ["PROBE_FAIL_COPY"]
         s = json.loads((self.tmp / "root" / "probe.json").read_text())
         self.assertFalse(s["pass"])
+
+    def test_a_copy_whose_files_differ_from_the_reference_fails_the_run(self):
+        import os
+        os.environ["PROBE_UNEQUAL_COPY"] = "1"
+        try:
+            self.assertEqual(self.run_probe(3, self.tmp / "root"), 1)
+        finally:
+            del os.environ["PROBE_UNEQUAL_COPY"]
+        self.assertFalse(json.loads((self.tmp / "root" / "probe.json").read_text())["pass"])
 
     def test_an_existing_root_and_zero_copies_refuse(self):
         (self.tmp / "root").mkdir()
@@ -203,7 +242,11 @@ class T4JobRefusesBeforeReading(Tmp):
 
     def test_a_modified_tracked_file(self):
         (self.d / "a.txt").write_text("b\n")
-        self.assert_refused("modified tracked files")
+        self.assert_refused(" M a.txt")
+
+    def test_an_untracked_file_in_the_deploy(self):
+        (self.d / "sitecustomize.py").write_text("x = 1\n")
+        self.assert_refused("?? sitecustomize.py")
 
     def test_an_existing_root(self):
         (self.tmp / "root").mkdir()
@@ -216,7 +259,11 @@ class T4JobRefusesBeforeReading(Tmp):
 
     def test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin(self):
         text = JOB.read_text()
-        self.assertIn("/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz", text)
+        self.assertIn("NPZ=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz\n", text)
+        self.assertIn("BKG=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz\n", text)
+        self.assertIn("--expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f ", text)
+        self.assertIn("--expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 ", text)
+        self.assertIn('--compare-index-sha256 "$IDX_SHA256"', text)
         self.assertIn("/pscratch/sd/j/josephrb/pfbs-20261210/edges/INDEX.json", text)
         self.assertIn("8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927", text)
         for bad in ("MINERvA-OmniFold/nd-unfolding/of_inputs", "s5c-20260924", "s5p-20260926"):
