@@ -1,0 +1,16 @@
+# HEAD d50ca39e3e8c04c6d593c123bfd8032366c56456
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T08:13:54Z
+# 35600569f9d3987525ec35c4d6a4bec9c6702398dc432ee7868ffabbbda42322  fs4_manifest.py
+# 47fc3be45bb1455d535a91244f20c8fe4dc394391dbd735bd46fe20726b7ca5e  fs4_readout.py
+# e6017faf116b433a7cad6fd01433505c6a2ed4a7c2037021e5d149bd67fab0f1  tests/test_fs4_readout.py
+# 3b776cf8917d7df523bfedbf0416a14efce7102856a11777c2f44f1985353f4f  tests/fs4_readout_mutation.py
+# 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  estimator_stability_analyze.py
+# 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  estimator_stability_probe.py
+# bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+# 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  s5n_pseudo.py
+# 7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  s5p_numerics.py
+# 789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
+# e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
+# command: a compile of the four new files && each parsed as Python 3.9 (no bytecode kept)
+# exit 0
+# clone status: 0 lines
