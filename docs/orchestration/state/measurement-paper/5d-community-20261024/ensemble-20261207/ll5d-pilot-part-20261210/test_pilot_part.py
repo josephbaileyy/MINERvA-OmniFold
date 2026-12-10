@@ -87,6 +87,24 @@ class Generation(unittest.TestCase):
         self.assertEqual(roster, [f"ROSTER={mpp.roster()}"])
         self.assertEqual(sorted(mpp.roster().split(",")), sorted(a["attempt"] for a in doc["attempts"]))
 
+    def test_the_login_and_job_script_guards_are_present(self):
+        """String checks on the shell side (no fake-shell harness here): each guard line the design names."""
+        login, sbatch = self.out["login_part.sh"].decode(), self.out["sbatch_part.sh"].decode()
+        for line in ('[ -e "$SEALED" ] && { echo "STOP $SEALED exists"; exit 2; }',
+                     'mkdir -m 0700 "$SEALED" || stop',
+                     '(cd "$PW/tables/class" && sha256sum -c "$W/$HL/tables/SHA256SUMS") || stop',
+                     '(cd "$PW/tables/part" && sha256sum -c "$W/$HPP/tables/SHA256SUMS") || stop',
+                     '--class-table "$CT" --endpoints "$EP" --sealed "$SEALED/preflight") || stop "the preflight"',
+                     '"$JOB" "$PW" "$M" main "$ROSTER" "$CT" "$EP" $TABLES)',
+                     '"$JOB" "$PW" "$M" repeat "$ROSTER" "$CT" "$EP" $TABLES)'):
+            self.assertEqual(login.count(line), 1, line)
+        self.assertLess(login.index('mkdir -m 0700 "$SEALED"'), login.index("git clone"))
+        self.assertLess(login.index("sha256sum -c \"$W/$HPP/tables/SHA256SUMS\""), login.index("--pass preflight"))
+        for line in ('stop "$s is not <PW>/tables/...:<sha256>"', '[ -d "$PW.sealed" ] && [ ! -L "$PW.sealed" ] || stop',
+                     'PW=$1; M=$2; PASS=$3; ROSTER=$4; CT=$5; EP=$6; shift 6'):
+            self.assertEqual(sbatch.count(line), 1, line)
+        self.assertEqual(sbatch.count('"${T[@]}" "${X[@]}"'), 2)
+
     def test_the_sealed_directory_is_outside_every_fetched_root(self):
         fetch, sbatch = self.out["fetch_part.sh"].decode(), self.out["sbatch_part.sh"].decode()
         self.assertNotIn(".sealed\"", fetch.split("\n# ", 1)[-1].split("[ \"$1\" = fetch ]", 1)[1])
