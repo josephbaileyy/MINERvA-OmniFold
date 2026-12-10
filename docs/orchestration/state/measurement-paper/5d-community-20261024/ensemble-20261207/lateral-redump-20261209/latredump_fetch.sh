@@ -5,7 +5,7 @@
 # reported as such), the job logs, login.log, dump-run.json and each endpoint's dump record, main-run.json,
 # repeat-run.json, c-repeat.json, and per endpoint and pass run.json or STOP.json, ensemble_data.done, SHA256SUMS and
 # the last 80 lines of its stderr. Not under set -u.
-PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210
+PW=/pscratch/sd/j/josephrb/ensemble-latredump-20261210b
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 [ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"

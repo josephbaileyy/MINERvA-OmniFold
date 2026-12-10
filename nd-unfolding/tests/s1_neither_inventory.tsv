@@ -11,6 +11,7 @@ nd-unfolding/HANDOFF_fps_step3/rootenv.sh	LEGACY-COUNTED	in NEITHER at the 208 p
 nd-unfolding/ai1_packed_loop.sh	LEGACY-COUNTED	in NEITHER at the 208 pin (47dfd345, 2026-09-21)
 nd-unfolding/boot5d_packed_loop.sh	LEGACY-COUNTED	in NEITHER at the 208 pin (47dfd345, 2026-09-21)
 nd-unfolding/evloop_bkgaware_packed_loop.sh	LEGACY-COUNTED	in NEITHER at the 208 pin (47dfd345, 2026-09-21)
+nd-unfolding/fs4_p1_launch.sh	OUT-OF-SCOPE	fix study step (iv) P1 read-only probe launcher (STEP4-T0-INTERFACE-SPEC.md section 5) writing $F/p1-probe.json and $F/p1-probe.err locally (fs4_p1_launch.sh:27) and running sha256-pinned fs4_p1_probe.py (:16) on a login node, which opens LIST's 110 paths O_NOATIME and writes nothing on the cluster; no job and no sbatch; names no CANONICAL_ARCHIVE_NAMESPACES entry
 nd-unfolding/merge_active_endpoints.sh	LEGACY-COUNTED	in NEITHER at the 208 pin (47dfd345, 2026-09-21)
 nd-unfolding/pet/check_activator_paths.sh	LEGACY-COUNTED	in NEITHER at the 208 pin (47dfd345, 2026-09-21)
 nd-unfolding/pet/g2_data_root_setup_salloc_env.template.sh	LEGACY-COUNTED	in NEITHER at the 208 pin (47dfd345, 2026-09-21)
