@@ -1,277 +1,278 @@
 rc 1
 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleY_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleY_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleY_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleY_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleX_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleY_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleX_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleY_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleX_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleX_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleX_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleX_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleY_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleX_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleY_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleX_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_MuonResolution_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_MuonResolution_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_MuonResolution_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_MuonResolution_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINERvA_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINERvA_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINERvA_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINERvA_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_MuonResolution_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_MuonResolution_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_MuonResolution_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_MuonResolution_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINERvA_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINERvA_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINERvA_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINERvA_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINOS_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINOS_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINOS_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINOS_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINOS_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='table', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINOS_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINOS_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINOS_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleX_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleX_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleX_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleX_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleX_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleX_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleX_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleX_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleY_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleY_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleY_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleY_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_BeamAngleY_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_BeamAngleY_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_BeamAngleY_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_BeamAngleY_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINERvA_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_MuonResolution_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINERvA_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_MuonResolution_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINERvA_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_MuonResolution_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINERvA_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_MuonResolution_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_MuonResolution_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINERvA_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_MuonResolution_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINERvA_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_MuonResolution_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINERvA_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_MuonResolution_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINERvA_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINOS_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINOS_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINOS_0.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINOS_0.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main', tag='lat_Muon_Energy_MINOS_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main', tag='lat_Muon_Energy_MINOS_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/dump/dumps/lat_Muon_Energy_MINOS_1.npz
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/dump/dumps/lat_Muon_Energy_MINOS_1.npz
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_BeamAngleX_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_BeamAngleX_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/BeamAngleX_0/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/BeamAngleX_0/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_BeamAngleX_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_BeamAngleY_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/BeamAngleX_1/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/BeamAngleY_1/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_BeamAngleY_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_BeamAngleX_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/BeamAngleY_0/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/BeamAngleX_1/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_BeamAngleY_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_BeamAngleY_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/BeamAngleY_1/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/BeamAngleY_0/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_MuonResolution_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_Muon_Energy_MINERvA_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/MuonResolution_0/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/Muon_Energy_MINERvA_1/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_MuonResolution_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_MuonResolution_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/MuonResolution_1/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/MuonResolution_0/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_Muon_Energy_MINERvA_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_MuonResolution_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/Muon_Energy_MINERvA_0/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/MuonResolution_1/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_Muon_Energy_MINERvA_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_Muon_Energy_MINERvA_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/Muon_Energy_MINERvA_1/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/Muon_Energy_MINERvA_0/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_Muon_Energy_MINOS_1')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_Muon_Energy_MINOS_0')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/Muon_Energy_MINOS_1/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/Muon_Energy_MINOS_0/argv.json
 
 
 ======================================================================
-FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/repeat', tag='lat_Muon_Energy_MINOS_0')
+FAIL: test_every_wrapper_argv_passes_the_real_allowed_roots_check (__main__.RealWrapperRoots.test_every_wrapper_argv_passes_the_real_allowed_roots_check) (kind='member', out_root='/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/repeat', tag='lat_Muon_Energy_MINOS_1')
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-sf6xujgk/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
+  File "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-red-n44qzu_c/repo/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/test_latredump.py", line 1116, in test_every_wrapper_argv_passes_the_real_allowed_roots_check
     self.fail(f"the real wrapper stopped (rc {rc}) before its roots check returned: {err.getvalue()}")
-AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-ofykkzic/main/inputs/Muon_Energy_MINOS_0/argv.json
+AssertionError: the real wrapper stopped (rc 8) before its roots check returned: ensemble_data: STOP: a named read lies outside the allowed roots (out-root, wrapper, producer, --input-root): /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/latredump-pqy1obmu/main/inputs/Muon_Energy_MINOS_1/argv.json
 
 
 ----------------------------------------------------------------------
-Ran 1 test in 6.893s
+Ran 1 test in 15.568s
 
 FAILED (failures=30)
 
+RED CONFIRMED: rc 1, 30 failed subtests, 30 roots STOPs
