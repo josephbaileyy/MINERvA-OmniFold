@@ -172,6 +172,33 @@ declared verified only when all four ingredients exist.
     LR's two scripts rerun at that pin before the GO.
 - **OPEN:** tier3 names the grader sha and its entry points (next).
 
+## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
+
+`run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made
+by exact substitution with an asserted count:
+- **S1. The docstring** gets a GENERATED header naming these change classes.
+- **S2. Imports:** insert `ll5d-launch-20261209/` into `sys.path` and import `run_ll5d_launch as rll` (it imports
+  `make_launch_tables` and the FROZEN `run_pilot` itself). Import `ens_ll5d_lat` when C-LAT lands.
+- **S3. `parse()`** gets `--class-table PATH:SHA` (the login's regenerated `ll5d-launch.json`), `--endpoints PATH:SHA`
+  (the regenerated `endpoints.json`) and `--sealed DIR` (the sealed path, outside the fetch).
+- **S4. `preflight()`:** after pilot-c's own checks, two additions.
+  - Call `rll.gates(ns, out_reloc)` WHOLE. `ns` is a Namespace with `table=<class-table spec>`, `wrapper`,
+    `which="debug"`, `set="rerun"`, `producer=<producer-a08982da clone>`, `refs`, `python`.
+    `out_reloc = <pilot root>/reloc`. The record says: "which=debug means exactly no plan (run_ll5d_launch.py:660)".
+  - Re-hash each endpoint side file IN PLACE against `endpoints.json`, and refuse on a mismatch.
+- **S5. The verdict:** an attempt with writer `ll5d_b` passes only if `read_record`'s `ens-stdout` rule passes AND
+  `rll.member_checks(g, ns, member, OUT, <pilot root>)` passes. `member` is the class-table row, by attempt name.
+- **S6. The record** gains:
+  - `ll5d_gates`: `which: "debug"` and its meaning, `n_reads`, and `relocation_verdict` with the sha of its receipt;
+  - `endpoints`: path, sha256 and pass for each of the ten;
+  - each `ll5d_b` attempt's `member_checks` result;
+  - the extra's MaxRSS and wall (from sacct at the fetch).
+  `pass_all` is pilot-c's: every attempt's verdict, so all four.
+- **S7. After the members:** the C-LAT and C-SURR call site (option A'). It waits on tier3's grader sha. The receipt
+  records PASS/FAIL, max-rel and N only. The arrays go to `--sealed`. A max-rel above 1e-12 is NOT `pass_all` false:
+  it is a separate `c_surr.stop` flag, reported to the director as a STOP.
+- **S8. `main()`** catches `rll.Refused` (which is `run_pilot.Refused`) beside its own `Refused`.
+
 ## Sequencing
 
 - The smoke GO waits on the director's `a3_binding` record. LR and the director confirmed on 2026-12-10 that it is
