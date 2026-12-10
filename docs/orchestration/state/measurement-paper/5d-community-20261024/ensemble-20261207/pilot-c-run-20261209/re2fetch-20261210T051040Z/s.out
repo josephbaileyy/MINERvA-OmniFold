@@ -1,0 +1,3287 @@
+host=login05 start=2026-12-10T05:10:43Z
+main job 62944610
+repeat job 62944612
+== sacct 62944610,62944612
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+62944610|enspilotcs_main|COMPLETED|0:0|2026-12-09T20:13:41|2026-12-09T20:35:57|1336|nid002473||billing=128,cpu=128,energy=527844,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62944610.batch|batch|COMPLETED|0:0|2026-12-09T20:13:41|2026-12-09T20:35:57|1336|nid002473|978632K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62944610.extern|extern|COMPLETED|0:0|2026-12-09T20:13:41|2026-12-09T20:35:57|1336|nid002473||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62944610.0|make-table|COMPLETED|0:0|2026-12-09T20:14:18|2026-12-09T20:14:36|18|nid002473|0|cpu=32,mem=56G,node=1
+62944610.1|m7|COMPLETED|0:0|2026-12-09T20:14:37|2026-12-09T20:27:46|789|nid002473|17115396K|cpu=32,mem=56G,node=1
+62944610.2|m1-float32|COMPLETED|0:0|2026-12-09T20:14:37|2026-12-09T20:27:13|756|nid002473|24175552K|cpu=32,mem=56G,node=1
+62944610.3|m6|COMPLETED|0:0|2026-12-09T20:27:47|2026-12-09T20:33:43|356|nid002473|10828004K|cpu=32,mem=56G,node=1
+62944610.4|m5|COMPLETED|0:0|2026-12-09T20:27:47|2026-12-09T20:35:52|485|nid002473|26896496K|cpu=32,mem=56G,node=1
+62944612|enspilotcs_repeat|COMPLETED|0:0|2026-12-09T20:37:46|2026-12-09T21:00:08|1342|nid002336||billing=128,cpu=128,energy=541715,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62944612.batch|batch|COMPLETED|0:0|2026-12-09T20:37:46|2026-12-09T21:00:08|1342|nid002336|1694924K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62944612.extern|extern|COMPLETED|0:0|2026-12-09T20:37:46|2026-12-09T21:00:08|1342|nid002336||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62944612.0|m1-float32|COMPLETED|0:0|2026-12-09T20:38:42|2026-12-09T20:52:42|840|nid002336|24967508K|cpu=32,mem=56G,node=1
+62944612.1|m7|COMPLETED|0:0|2026-12-09T20:38:42|2026-12-09T20:52:17|815|nid002336|17083764K|cpu=32,mem=56G,node=1
+62944612.2|m5|COMPLETED|0:0|2026-12-09T20:52:42|2026-12-09T21:00:06|444|nid002336|26963212K|cpu=32,mem=56G,node=1
+62944612.3|m6|COMPLETED|0:0|2026-12-09T20:52:42|2026-12-09T20:58:38|356|nid002336|11030692K|cpu=32,mem=56G,node=1
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/logs/enspilotcs_main_62944610.out sha256=8cb7c94c580fa06786257de934825195895378c4aa617cfb7a203e4b77802b19 bytes=6118
+host=nid002473 node=nid002473 job=62944610 pass=main start=2026-12-10T04:13:47Z
+wrapper head=66426a732dbca29ceb69644159c53cfccecf0f2b porcelain=[]
+producer 4f5a613f383d3776db0be64eccc05e2d89af4a86 head=4f5a613f383d3776db0be64eccc05e2d89af4a86 porcelain=[]
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[]
+producer ee299e106ca0a79fc5710666a9bcb3a9587f4677 head=ee299e106ca0a79fc5710666a9bcb3a9587f4677 porcelain=[]
+repeat 62944612 ExcNodeList=nid002473
+pyroot ok
+preflight: 4 attempts, 0 deferred, 744 reads checked
+wave 1: m7=rc0 m1-float32=rc0
+wave 2: m5=rc0 m6=rc0
+pilot main: PASS
+run_pilot rc=0
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m1-float32.err
+403744805290ecde27357983b22bafc8d8670471161066475b221a465cfc080d  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m1-float32.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m5.err
+a9aebf60a39bf4ea57d7d96253ab8897ddf8574a9cdeddb01336646896005ffb  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m5.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m6.err
+7e2f614b195d577f9f780103f42ca1207e736c27f9827c33d0187559b9dd95da  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m6.out
+b898c953242b85ba4a12e755c1cc70310490ef45e7ccee27505d594e9b0fca46  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m7.err
+9a773b08b3d9bfcdb4b9555deb98f2384885b531f1d030a30a2d16340d11b932  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs/m7.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs-table/make-table.err
+46668fa2e57d1335463fdd3d83b75f4ca2c9652fe59ac155b55335fa991eee77  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/logs-table/make-table.out
+0e033a862aaaf41fec63408099686a42409fe3804dae8aa568e06d0933cbd80c  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/ensemble_data.done
+d9329f0a05649019f416f9227bf79dc7d1e65e818559426b03d3c78fe75462bb  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/run.json
+7f4d942b42c419c41a781fbdbc6082bc09310763f26e378833666d991042c2bd  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/SHA256SUMS
+5c31a67d4cdad41d751fd435fbaff10928994d9e956c18d530e6561246e07229  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5/ensemble-union/RUN-s5p_nullexp-62944610-1216987.json
+e3509f6bd49cb8ddfc723ee2c47627df3477b550b388f4d3e5c632d09cb6b439  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5/RUN-s5p_nullexp-62944610-1216987.done
+2da707307e90e72784b72e9243ae0f59c32727100684d426c4fdf1ee4014c9ab  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5/RUN-s5p_nullexp-62944610-1216987.SHA256SUMS
+d82f31278c17c8ea6193746d49dc39868eb27622fe1ea49b027085e071b040ea  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6/ensemble-union/RUN-s5n_pseudo-62944610-1216984.json
+5eea9e0018b36dcf4a01147b68479d9590651a416034915d52e750838509d817  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6/RUN-s5n_pseudo-62944610-1216984.done
+61b74fd85be10a694c187f3a43ea00a6ab31c221cd44276105db345b017ab02e  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6/RUN-s5n_pseudo-62944610-1216984.SHA256SUMS
+4f5dd0c3cff97e5b1036a8c5b9eeb1bca282c00c943ab18d84776144ca63a7e8  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.json
+46e18eb984d78d929aa97043cd7bd53e2d361d76c90c50373d516094be70bf01  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.done
+6174dc8d85633460113d3192408a1f148b8af8f607130c94a4b066c14535a362  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.SHA256SUMS
+4c3d449973347df26d29f5d62fb47c9ea1e2764bd2d61e8dcce6881329db9941  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/pilot-run.json
+67e5ae2856ed06bceb5ff50079eeedf61ef1358ea3204a34a2122c890644ffb8  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/product/data_b1_j101.npz
+448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/product/ensemble-columns/data_b1_j101.w.npz
+5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/product/ensemble-union/data_b1_j101.union.npz
+d02c3e63cb8fc79a35a414d197d8d79cdadefd1cdd9fa8a0ccc679922df2778e  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5/cal_GENIE_2_12_10_CV_s1220000.npz
+14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5/ensemble-union/cal_GENIE_2_12_10_CV_s1220000.union.npz
+7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6/ensemble-union/nominal_a0_s800000.union.npz
+e28065173091220cbfe89a9cb45d9c3bdee162faac967a3862a3a1ac3e956a0b  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6/nominal_a0_s800000.npz
+1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz
+47909cf7ca51ac59bcedd3291223c7d0d9086e76769fd7158d8cdd84ae771c54  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/L-5D-PV_e_closure_nuwro.npz
+217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz
+end=2026-12-10T04:35:57Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/logs/enspilotcs_repeat_62944612.out sha256=6ad8f9a1317545dada6102ffc55b7475302eac12b8d750e43af23dd9184a953b bytes=5835
+host=nid002336 node=nid002336 job=62944612 pass=repeat start=2026-12-10T04:37:50Z
+wrapper head=66426a732dbca29ceb69644159c53cfccecf0f2b porcelain=[]
+producer 4f5a613f383d3776db0be64eccc05e2d89af4a86 head=4f5a613f383d3776db0be64eccc05e2d89af4a86 porcelain=[]
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[]
+producer ee299e106ca0a79fc5710666a9bcb3a9587f4677 head=ee299e106ca0a79fc5710666a9bcb3a9587f4677 porcelain=[]
+pyroot ok
+preflight: 4 attempts, 0 deferred, 744 reads checked
+wave 1: m7=rc0 m1-float32=rc0
+wave 2: m5=rc0 m6=rc0
+C-REPEAT PASS
+pilot repeat: PASS
+run_pilot rc=0
+125179e6f1868deaf46b9305d3679ee45b4e7ff4d970b40cbd3c4c79bbb0fe28  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/c-repeat.json
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m1-float32.err
+4edb4008136d9404d7fa4cbadec70de792f3435bf38ee1e6988eada2f7174917  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m1-float32.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m5.err
+af91f6ba41a6ffad7ca85bd66d4d4c6e7c52467ca5363c6605c47c5d4e4b9d76  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m5.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m6.err
+15fabaf28f21ae034c1707ab825eaae8039a4c28544484f6e1fcd23232aeeaa1  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m6.out
+b898c953242b85ba4a12e755c1cc70310490ef45e7ccee27505d594e9b0fca46  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m7.err
+e3ec8868445dd603ebb0480e7b84b6ab99cc487a9ef260654f6ce5bbed67c6d0  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/logs/m7.out
+d42121f93ce3bcdd44806a0378a3ab26c0a330c7195253c72724f4cd43cf8456  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/ensemble_data.done
+99ea6931292bbe4f4764146206f4aa71444eba61c564897aa93e57cd1fcbb1b2  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/run.json
+fc4639113acdf06a6b4518096891b261a01910e94d4c6ea3f197b334db14dc9c  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/SHA256SUMS
+19d38f9f11738c6296684b8b357fac82fbcf7f23e1294ae48475331926ae9180  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5/ensemble-union/RUN-s5p_nullexp-62944612-1088985.json
+d9a9a9b67acd9d0b84717c7a6ee13f23119f94594223b39fe89640d5bc5b859b  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5/RUN-s5p_nullexp-62944612-1088985.done
+89563539fe9f22b15ae2400e2db47ed811f6b29bdef023351c6686913dd27678  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5/RUN-s5p_nullexp-62944612-1088985.SHA256SUMS
+1b9ccf08d4fb90b9708794f0384db4a2a90d7f254e4297b0da6c0fc529f8fc5b  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6/ensemble-union/RUN-s5n_pseudo-62944612-1088984.json
+1ae9c6f78db8d78bbc881d41653d14ceef7561834572b899de291d1fa9d90320  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6/RUN-s5n_pseudo-62944612-1088984.done
+29bb053f13b76910df12625144a4ad4cb377203f2d0d735cad5c5e1aad58bb4d  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6/RUN-s5n_pseudo-62944612-1088984.SHA256SUMS
+e66a05bdf3ab7d35fa8506b1a13c6c967c617a1d98fb5c5f0f6e5914dc5751cb  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.json
+e523119cf0be6544788192f9e103c2b975caf0f0e3e0d0438c54615f06446c82  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.done
+5cc0f216a8b0b092a39120ebe0fefd95ef76616bf262bc70e06cdb0802f5d63b  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.SHA256SUMS
+497199597a2dc962774a1fe96d4c890432841c7cab38f806b69e8c4d91628cd5  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/pilot-run.json
+85c3b8918257761cddedf23135364f95aa7a1c621e6083576f2a76e857725450  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/product/data_b1_j101.npz
+448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/product/ensemble-columns/data_b1_j101.w.npz
+5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/product/ensemble-union/data_b1_j101.union.npz
+268baf1a700681b05d29928de8e38d4d304689ffad04d916b19dcf586a4c7830  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5/cal_GENIE_2_12_10_CV_s1220000.npz
+14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5/ensemble-union/cal_GENIE_2_12_10_CV_s1220000.union.npz
+7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6/ensemble-union/nominal_a0_s800000.union.npz
+e97f22818b89b81ee6e810d8820031e39ef5f6b028f0e947275cfe76a1d5e462  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6/nominal_a0_s800000.npz
+1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz
+0143a366aabab0829d1afcbcad9fa1c3ff5f7d5f841a90927bbb4c331cbdb2b5  /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/L-5D-PV_e_closure_nuwro.npz
+end=2026-12-10T05:00:08Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/logs/env-main.log sha256=a5b59b8e89b8ab230671e2e1ef2f19757ca1ab37a95feaaf5ec03e19fc65b4c2 bytes=468
+/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/logs/env-repeat.log sha256=a5b59b8e89b8ab230671e2e1ef2f19757ca1ab37a95feaaf5ec03e19fc65b4c2 bytes=468
+/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/logs/login.log sha256=c6f7e176f4d470bcbb6357803737d596b46060c20ee66e613717da95577c9602 bytes=5214
+host=login38 start=2026-12-10T04:09:26Z M=66426a732dbca29ceb69644159c53cfccecf0f2b pid=609306
+wrapper porcelain=[] head=66426a732dbca29ceb69644159c53cfccecf0f2b
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/sbatch_pilot.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float64/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m2-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/read-pins.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m3-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m4-float32/relocation.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/lr-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/pilot-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/check_input_roots.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/run_pilot_c.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/sbatch_c.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-lr-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+input roots: 2 ensemble_data entries carry the 4 stage roots; 6 named paths inside
+producers: 4f5a613f383d3776db0be64eccc05e2d89af4a86 abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677
+producer 4f5a613f383d3776db0be64eccc05e2d89af4a86 porcelain=[] head=4f5a613f383d3776db0be64eccc05e2d89af4a86
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+producer ee299e106ca0a79fc5710666a9bcb3a9587f4677 porcelain=[] head=ee299e106ca0a79fc5710666a9bcb3a9587f4677
+preflight: 4 attempts, 0 deferred, 744 reads checked
+references=3
+hsi-get /home/j/josephrb/mnv-at-risk-20261111/f0b.tar rc=0
+ref pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_CV/cal_GENIE_2_12_10_CV_s1220000.npz sha256=152616be4b1ccca809fed68d3622814ee0cdd562ef5691ff5d7e8c00919f23b5 bytes=185035
+ref pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz sha256=f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55 bytes=183934
+ref pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz sha256=fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182 bytes=188455
+main 62944610 (held)
+repeat 62944612 (after 62944610)
+62944610 TimeLimit=00:30:00
+62944612 TimeLimit=00:30:00
+JobId=62944610 JobName=enspilotcs_main Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=None Dependency=(null) TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=62944612 JobName=enspilotcs_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:62944610(unfulfilled) TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+squeue-start rc=0: [JOBID STATE REASON START_TIME;62944610 PENDING None N/A;62944612 PENDING Dependency N/A]
+SUBMITTED mode=smoke main=62944610 repeat=62944612
+end=2026-12-10T04:12:25Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/pilot-run.json sha256=4c3d449973347df26d29f5d62fb47c9ea1e2764bd2d61e8dcce6881329db9941 bytes=10979
+{
+ "attempts": {
+  "m1-float32": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m1-float32",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/data_b1_j101.npz",
+    "--expect-reference-sha256",
+    "95a9f09c44b1fa997242c3fa4740400084fa98ce78ca6e99f38f6970e65fbabf",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   ],
+   "end_utc": "2026-12-10T04:27:46Z",
+   "error": null,
+   "file": "run.json",
+   "member": 1,
+   "node": "nid002473",
+   "rc": 0,
+   "seconds": 789.35,
+   "start_utc": "2026-12-10T04:14:37Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "m5": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m5",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ens_s5p_nullexp.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/refs/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_CV/cal_GENIE_2_12_10_CV_s1220000.npz",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+    "--pseudo-seeds",
+    "1220000:1220000",
+    "--tag",
+    "cal_GENIE_2_12_10_CV",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5"
+   ],
+   "end_utc": "2026-12-10T04:35:52Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-s5p_nullexp-62944610-1216987.json"
+   ],
+   "member": 5,
+   "node": "nid002473",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 485.838,
+   "start_utc": "2026-12-10T04:27:46Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 2
+  },
+  "m6": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m6",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ens_s5n_pseudo.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/refs/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz",
+    "--",
+    "--candidate",
+    "R",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--bkg-mode",
+    "negweight-refined",
+    "--truth",
+    "nominal",
+    "--amplitude",
+    "0.0",
+    "--pseudo-seeds",
+    "800000:800000",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6"
+   ],
+   "end_utc": "2026-12-10T04:35:52Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-s5n_pseudo-62944610-1216984.json"
+   ],
+   "member": 6,
+   "node": "nid002473",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 485.833,
+   "start_utc": "2026-12-10T04:27:46Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 2
+  },
+  "m7": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m7",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ens_pvl_unfold.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/refs/pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz",
+    "--",
+    "--rung",
+    "L-5D-PV",
+    "--arm",
+    "e",
+    "--features",
+    "all",
+    "--ratio",
+    "/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json",
+    "--expect-ratio-sha256",
+    "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+    "--closure",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--estimator-seed",
+    "42",
+    "--threads",
+    "32",
+    "--iters",
+    "5",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/L-5D-PV_e_closure_nuwro.npz"
+   ],
+   "end_utc": "2026-12-10T04:27:46Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.json"
+   ],
+   "member": 7,
+   "node": "nid002473",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 789.365,
+   "start_utc": "2026-12-10T04:14:37Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "hostname": "nid002473",
+ "node": "nid002473",
+ "pass": "main",
+ "pass_all": true,
+ "python": "3.11.14",
+ "schema": "ensemble-pilot-run/1",
+ "slurm_job": "62944610",
+ "table": {
+  "argv": [
+   "srun",
+   "--exact",
+   "-n1",
+   "-c",
+   "32",
+   "--mem",
+   "56G",
+   "--gres=none",
+   "--job-name",
+   "make-table",
+   "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+   "-B",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_numerics",
+   "--argv-json",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+   "--table",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz",
+   "--make-table",
+   "--out-root",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+   "--producer-repo",
+   "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+  ],
+  "path": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz",
+  "rc": 0,
+  "seconds": 18.244,
+  "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+ },
+ "tables": [
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-lr-members.json",
+   "sha256": "1f779951fb8c3959779b7ace3226d0b592c2b9adfc85f80510bcffb81485b930",
+   "table": null
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json",
+   "sha256": "cf2785c9955742e2aa0a4fc0fd49c5e3e82df788bbce43a989059d92937c7993",
+   "table": {
+    "cmd": [
+     "{W}/nd-unfolding/ensemble/ensemble_data.py",
+     "--writer",
+     "s5p_numerics",
+     "--argv-json",
+     "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+     "--table",
+     "{TABLE}",
+     "--make-table",
+     "--out-root",
+     "{ROOT}",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+     "--producer-repo",
+     "{PROD}"
+    ],
+    "path": "table/of_inputs_5d.table.npz",
+    "producer_commit": "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   }
+  }
+ ]
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/pilot-run.json sha256=497199597a2dc962774a1fe96d4c890432841c7cab38f806b69e8c4d91628cd5 bytes=9692
+{
+ "attempts": {
+  "m1-float32": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m1-float32",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/data_b1_j101.npz",
+    "--expect-reference-sha256",
+    "95a9f09c44b1fa997242c3fa4740400084fa98ce78ca6e99f38f6970e65fbabf",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   ],
+   "end_utc": "2026-12-10T04:52:42Z",
+   "error": null,
+   "file": "run.json",
+   "member": 1,
+   "node": "nid002336",
+   "rc": 0,
+   "seconds": 840.719,
+   "start_utc": "2026-12-10T04:38:42Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "m5": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m5",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ens_s5p_nullexp.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/refs/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_CV/cal_GENIE_2_12_10_CV_s1220000.npz",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--config",
+    "R",
+    "--iters",
+    "5",
+    "--threads",
+    "32",
+    "--hypothesis",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+    "--pseudo-seeds",
+    "1220000:1220000",
+    "--tag",
+    "cal_GENIE_2_12_10_CV",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5"
+   ],
+   "end_utc": "2026-12-10T05:00:05Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-s5p_nullexp-62944612-1088985.json"
+   ],
+   "member": 5,
+   "node": "nid002336",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 443.209,
+   "start_utc": "2026-12-10T04:52:42Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 2
+  },
+  "m6": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m6",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ens_s5n_pseudo.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/refs/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz",
+    "--",
+    "--candidate",
+    "R",
+    "--",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--bkg-mode",
+    "negweight-refined",
+    "--truth",
+    "nominal",
+    "--amplitude",
+    "0.0",
+    "--pseudo-seeds",
+    "800000:800000",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6"
+   ],
+   "end_utc": "2026-12-10T05:00:05Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-s5n_pseudo-62944612-1088984.json"
+   ],
+   "member": 6,
+   "node": "nid002336",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 443.205,
+   "start_utc": "2026-12-10T04:52:42Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 2
+  },
+  "m7": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "m7",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/nd-unfolding/ensemble/ens_pvl_unfold.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/refs/pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz",
+    "--",
+    "--rung",
+    "L-5D-PV",
+    "--arm",
+    "e",
+    "--features",
+    "all",
+    "--ratio",
+    "/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json",
+    "--expect-ratio-sha256",
+    "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+    "--closure",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--expect-npz-sha256",
+    "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--expect-bkg-sha256",
+    "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+    "--estimator-seed",
+    "42",
+    "--threads",
+    "32",
+    "--iters",
+    "5",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/L-5D-PV_e_closure_nuwro.npz"
+   ],
+   "end_utc": "2026-12-10T04:52:17Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.json"
+   ],
+   "member": 7,
+   "node": "nid002336",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 815.255,
+   "start_utc": "2026-12-10T04:38:41Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "hostname": "nid002336",
+ "node": "nid002336",
+ "pass": "repeat",
+ "pass_all": true,
+ "python": "3.11.14",
+ "schema": "ensemble-pilot-run/1",
+ "slurm_job": "62944612",
+ "table": {
+  "from": "main pass",
+  "path": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz",
+  "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+ },
+ "tables": [
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-lr-members.json",
+   "sha256": "1f779951fb8c3959779b7ace3226d0b592c2b9adfc85f80510bcffb81485b930",
+   "table": null
+  },
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json",
+   "sha256": "cf2785c9955742e2aa0a4fc0fd49c5e3e82df788bbce43a989059d92937c7993",
+   "table": {
+    "cmd": [
+     "{W}/nd-unfolding/ensemble/ensemble_data.py",
+     "--writer",
+     "s5p_numerics",
+     "--argv-json",
+     "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+     "--table",
+     "{TABLE}",
+     "--make-table",
+     "--out-root",
+     "{ROOT}",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+     "--producer-repo",
+     "{PROD}"
+    ],
+    "path": "table/of_inputs_5d.table.npz",
+    "producer_commit": "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   }
+  }
+ ]
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/c-repeat.json sha256=125179e6f1868deaf46b9305d3679ee45b4e7ff4d970b40cbd3c4c79bbb0fe28 bytes=3174
+{
+ "attempts": {
+  "m1-float32": {
+   "bitwise": {
+    "product/ensemble-columns/data_b1_j101.w.npz": [
+     "448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8",
+     "448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8"
+    ],
+    "product/ensemble-union/data_b1_j101.union.npz": [
+     "5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada",
+     "5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada"
+    ]
+   },
+   "jobs": [
+    "62944610",
+    "62944612"
+   ],
+   "nodes": [
+    "nid002473",
+    "nid002336"
+   ],
+   "pass": true,
+   "products": {
+    "product/data_b1_j101.npz": {
+     "arrays": {
+      "shape": true,
+      "xsec_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  },
+  "m5": {
+   "bitwise": {
+    "ensemble-union/cal_GENIE_2_12_10_CV_s1220000.union.npz": [
+     "14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902",
+     "14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902"
+    ]
+   },
+   "jobs": [
+    "62944610",
+    "62944612"
+   ],
+   "nodes": [
+    "nid002473",
+    "nid002336"
+   ],
+   "pass": true,
+   "products": {
+    "cal_GENIE_2_12_10_CV_s1220000.npz": {
+     "arrays": {
+      "xsec_flat": true,
+      "xtrue_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  },
+  "m6": {
+   "bitwise": {
+    "ensemble-union/nominal_a0_s800000.union.npz": [
+     "7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0",
+     "7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0"
+    ]
+   },
+   "jobs": [
+    "62944610",
+    "62944612"
+   ],
+   "nodes": [
+    "nid002473",
+    "nid002336"
+   ],
+   "pass": true,
+   "products": {
+    "nominal_a0_s800000.npz": {
+     "arrays": {
+      "shape": true,
+      "xsec_flat": true,
+      "xtrue_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  },
+  "m7": {
+   "bitwise": {
+    "ensemble-union/L-5D-PV_e_closure_nuwro.union.npz": [
+     "1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914",
+     "1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914"
+    ]
+   },
+   "jobs": [
+    "62944610",
+    "62944612"
+   ],
+   "nodes": [
+    "nid002473",
+    "nid002336"
+   ],
+   "pass": true,
+   "products": {
+    "L-5D-PV_e_closure_nuwro.npz": {
+     "arrays": {
+      "shape": true,
+      "xsec_flat": true,
+      "xtrue_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  }
+ },
+ "pass": true,
+ "schema": "ensemble-pilot-c-repeat/1"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/run.json sha256=d9329f0a05649019f416f9227bf79dc7d1e65e818559426b03d3c78fe75462bb bytes=9761
+{
+ "code": {
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "controls": {
+  "C-BIND": {
+   "arrays": {
+    "shape": true,
+    "xsec_flat": true
+   },
+   "captured_equals_remade": true,
+   "captured_shape_equals_remade": true,
+   "lateral_pin_changes": {},
+   "members_equal": true,
+   "meta_equal_minus_per_run": true,
+   "pass": true,
+   "per_run_presence_differs": []
+  },
+  "C-ENTRY": {
+   "dtype_uint32": true,
+   "pass": true,
+   "strictly_increasing": true,
+   "unique": true
+  },
+  "C-F": {
+   "cells16_max_rel": 8.480782742736892e-11,
+   "dtype": "float32",
+   "fine_max_rel": 5.733908858829295e-08,
+   "pass": true,
+   "rtol_16": 1e-09,
+   "rtol_fine": 1e-06,
+   "zero_cells_exact": true
+  },
+  "C-FILE": {
+   "pass": true
+  },
+  "C-FLOW": {
+   "fine_index_in_range": true,
+   "n_outside_grid": 2801,
+   "n_rows": 32849103,
+   "n_rows_equal_pass_truth": true,
+   "pass": true,
+   "prior_max_rel": 0.0,
+   "unfolded_max_rel": 0.0,
+   "w_prior_outside": 586.4457859910054,
+   "w_unfolded_outside": 638.4522705078125
+  },
+  "C-FRESH": {
+   "ctime_ns": 1796876790000000000,
+   "mtime_ns": 1796876790000000000,
+   "omnifold_loops": 1,
+   "pass": true,
+   "start_ns": 1796876094152225446,
+   "unfolds": 1
+  },
+  "C-GRID": {
+   "pass": true
+  },
+  "C-IDX": {
+   "n_inside": 32846302,
+   "pass": true
+  },
+  "C-KEY": {
+   "fine_weight_max_rel": 5.733908836624835e-08,
+   "ordered_weights_equal": true,
+   "pass": true,
+   "row_set_equal": true,
+   "rtol": 1e-06
+  },
+  "C-LINK": {
+   "pass": true,
+   "product_identity_sha256": "e6d9434ee87ac5105be3e346ee5b83143d4d41f583da29568faa9715a52c0f6b"
+  },
+  "C-PINS": {
+   "pass": true
+  },
+  "C-READBACK": {
+   "pass": true,
+   "side_file_sha256": "5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada"
+  },
+  "C-REHASH": {
+   "changed": [],
+   "extra": [],
+   "pass": true
+  },
+  "C-ROW": {
+   "pass": true
+  },
+  "C-SELF": {
+   "f_from_rows_max_rel": 8.480771640506646e-11,
+   "pass": true,
+   "rows_in_reported_cells_with_zero_denominator": 249,
+   "rtol": 1e-09
+  },
+  "C-UNION (a)": {
+   "max_rel": 2.0650148258027912e-14,
+   "n_nonzero_fine_cells": 10510,
+   "pass": true,
+   "rtol": 1e-12,
+   "sliver_pairs_max_rel": {
+    "[0.07,0.075)+[0.075,0.15)": 4.773959005888173e-15,
+    "[0.25,0.325)+[0.325,0.33)": 8.104628079763643e-15,
+    "[0.47,0.475)+[0.475,0.55)": 9.103828801926284e-15
+   },
+   "zero_cells_exact": true
+  },
+  "C-UNION (b)": {
+   "max_rel": 7.105427357601002e-15,
+   "pass": true,
+   "rtol": 1e-12
+  }
+ },
+ "data_classes": [
+  "C_stat set A"
+ ],
+ "definition": "135",
+ "dtype": "float32",
+ "hostname": "nid002473",
+ "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+ "lightgbm_version": "4.6.0",
+ "mode": "reproduction",
+ "node": "nid002473",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "numpy_version": "1.26.4",
+ "peak_rss_kib": 24300352,
+ "producer_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--construction",
+  "data",
+  "--pairs=1:101",
+  "--tag",
+  "data",
+  "--threads",
+  "32",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/product"
+ ],
+ "product_identity_sha256": "e6d9434ee87ac5105be3e346ee5b83143d4d41f583da29568faa9715a52c0f6b",
+ "product_sha256": "67e5ae2856ed06bceb5ff50079eeedf61ef1358ea3204a34a2122c890644ffb8",
+ "python_version": "3.11.14",
+ "reads": {
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "reference": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/data_b1_j101.npz",
+ "reference_code_sha256": {
+  "candidate": "R",
+  "candidate_refine_override": {
+   "n_estimators": 400,
+   "num_leaves": 31
+  },
+  "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+  "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "reference_sha256": "95a9f09c44b1fa997242c3fa4740400084fa98ce78ca6e99f38f6970e65fbabf",
+ "relocation": {},
+ "roster": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+ "roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b",
+ "schema": "ensemble-data/1",
+ "seconds_producer": 696.764930420999,
+ "seconds_unfold": 678.886,
+ "seconds_write_column": 0.30828269899939187,
+ "seconds_write_union": 0.004836644002352841,
+ "slurm_job": "62944610",
+ "slurm_step": "2",
+ "stem": "data_b1_j101",
+ "table": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz",
+ "table_sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b",
+ "task_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--construction",
+  "data",
+  "--pairs=1:101",
+  "--tag",
+  "data",
+  "--threads",
+  "32",
+  "--out",
+  "$OUT/product"
+ ],
+ "task_argv_sha256": "eeb5b285956e1072edb12ffd3bdd7e5b7412b37f2243b83c1838edd108c2d321",
+ "verdict": "PASS",
+ "wrapper_code_sha256": {
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+ },
+ "writer": "s5p_numerics"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/ensemble_data.done sha256=0e033a862aaaf41fec63408099686a42409fe3804dae8aa568e06d0933cbd80c bytes=577
+{
+ "products": {
+  "product/data_b1_j101.npz": "67e5ae2856ed06bceb5ff50079eeedf61ef1358ea3204a34a2122c890644ffb8",
+  "product/ensemble-columns/data_b1_j101.w.npz": "448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8",
+  "product/ensemble-union/data_b1_j101.union.npz": "5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada",
+  "run.json": "d9329f0a05649019f416f9227bf79dc7d1e65e818559426b03d3c78fe75462bb"
+ },
+ "schema": "ensemble-data/1",
+ "sha256sums_sha256": "7f4d942b42c419c41a781fbdbc6082bc09310763f26e378833666d991042c2bd",
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m1-float32/SHA256SUMS sha256=7f4d942b42c419c41a781fbdbc6082bc09310763f26e378833666d991042c2bd bytes=388
+67e5ae2856ed06bceb5ff50079eeedf61ef1358ea3204a34a2122c890644ffb8  product/data_b1_j101.npz
+448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8  product/ensemble-columns/data_b1_j101.w.npz
+5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada  product/ensemble-union/data_b1_j101.union.npz
+d9329f0a05649019f416f9227bf79dc7d1e65e818559426b03d3c78fe75462bb  run.json
+
+== TAIL main/logs/m1-float32.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL main/logs/m1-float32.out
+{"out": "data_b1_j101.npz", "rc": 0, "seconds_unfold": 678.886}
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5/ensemble-union/RUN-s5p_nullexp-62944610-1216987.json sha256=5c31a67d4cdad41d751fd435fbaff10928994d9e956c18d530e6561246e07229 bytes=10543
+{
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+     "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "n_files": 9,
+    "pass": true,
+    "reference": "cal_GENIE_2_12_10_CV_s1220000.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "cal_GENIE_2_12_10_CV_s1220000.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "development_flags": [],
+ "hostname": "nid002473",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 12,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_numerics.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_universe.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 13,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_numerics.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_universe.py",
+   "unfold_2d_omnifold_unbinned": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid002473",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86",
+ "refused": null,
+ "role": "null",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "eb1a5b913dff9e35e3237e353dcbea408fe2e755b35185a5b0017f7f6a0afcc6"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16419980,
+     "rows_outside": 1415
+    },
+    "result_union_a": {
+     "max_rel": 2.2426505097428162e-14,
+     "n_nonzero_fine_cells": 10389,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 5.551115123125783e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.4876988529977098e-14,
+      "[0.47,0.475)+[0.475,0.55)": 9.992007221626409e-15
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 6.994405055138486e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16426322,
+     "rows_outside": 1386
+    },
+    "truth_union_a": {
+     "max_rel": 1.84297022087776e-14,
+     "n_nonzero_fine_cells": 10405,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 6.772360450213455e-15,
+      "[0.25,0.325)+[0.325,0.33)": 7.993605777301127e-15,
+      "[0.47,0.475)+[0.475,0.55)": 8.43769498715119e-15
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 5.329070518200751e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 16421395,
+   "n_truth_rows": 16427708,
+   "product": "cal_GENIE_2_12_10_CV_s1220000.npz",
+   "product_identity_sha256": "eb1a5b913dff9e35e3237e353dcbea408fe2e755b35185a5b0017f7f6a0afcc6",
+   "product_sha256": "d02c3e63cb8fc79a35a414d197d8d79cdadefd1cdd9fa8a0ccc679922df2778e",
+   "side": "cal_GENIE_2_12_10_CV_s1220000.union.npz",
+   "side_sha256": "14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902",
+   "stem": "cal_GENIE_2_12_10_CV_s1220000"
+  }
+ ],
+ "slurm_job": "62944610",
+ "verdict": "PASS",
+ "writer": "s5p_nullexp",
+ "writer_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--bank",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--detector-dir",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--threads",
+  "32",
+  "--hypothesis",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+  "--pseudo-seeds",
+  "1220000:1220000",
+  "--tag",
+  "cal_GENIE_2_12_10_CV",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m5"
+ ],
+ "writer_rc": 0
+}
+
+== TAIL main/logs/m5.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL main/logs/m5.out
+{"out": "cal_GENIE_2_12_10_CV_s1220000.npz", "rc": 0, "seconds": 388.559}
+{"ens_s5p_nullexp": "PASS", "writer_rc": 0, "complete": "1/1", "refused": null}
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6/ensemble-union/RUN-s5n_pseudo-62944610-1216984.json sha256=d82f31278c17c8ea6193746d49dc39868eb27622fe1ea49b027085e071b040ea bytes=8718
+{
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "n_files": 8,
+    "pass": true,
+    "reference": "nominal_a0_s800000.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "nominal_a0_s800000.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "hostname": "nid002473",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 8,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5n_pseudo.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 9,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5n_pseudo.py",
+   "unfold_2d_omnifold_unbinned": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid002473",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7",
+ "refused": null,
+ "role": "pseudo",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "c45556fd0f783a5476606f7a9e8569c2e517751127666b10bc446993b5626756"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16426214,
+     "rows_outside": 1370
+    },
+    "result_union_a": {
+     "max_rel": 2.1760371282653068e-14,
+     "n_nonzero_fine_cells": 10385,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 4.6629367034256575e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.0103029524088925e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.0325074129013956e-14
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 4.107825191113079e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16420088,
+     "rows_outside": 1431
+    },
+    "truth_union_a": {
+     "max_rel": 1.887379141862766e-14,
+     "n_nonzero_fine_cells": 10418,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 6.217248937900877e-15,
+      "[0.25,0.325)+[0.325,0.33)": 8.881784197001252e-15,
+      "[0.47,0.475)+[0.475,0.55)": 9.325873406851315e-15
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 5.551115123125783e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 16427584,
+   "n_truth_rows": 16421519,
+   "product": "nominal_a0_s800000.npz",
+   "product_identity_sha256": "c45556fd0f783a5476606f7a9e8569c2e517751127666b10bc446993b5626756",
+   "product_sha256": "e28065173091220cbfe89a9cb45d9c3bdee162faac967a3862a3a1ac3e956a0b",
+   "side": "nominal_a0_s800000.union.npz",
+   "side_sha256": "7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0",
+   "stem": "nominal_a0_s800000"
+  }
+ ],
+ "slurm_job": "62944610",
+ "verdict": "PASS",
+ "writer": "s5n_pseudo",
+ "writer_argv": [
+  "--candidate",
+  "R",
+  "--",
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--bkg-mode",
+  "negweight-refined",
+  "--truth",
+  "nominal",
+  "--amplitude",
+  "0.0",
+  "--pseudo-seeds",
+  "800000:800000",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m6"
+ ],
+ "writer_rc": 0
+}
+
+== TAIL main/logs/m6.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL main/logs/m6.out
+{"out": "nominal_a0_s800000.npz", "rc": 0, "seconds_unfold": 301.169, "refined_over_signed": 1.0000186515898055, "clipped_fraction": 0.0004062197151369269}
+{"ens_s5n_pseudo": "PASS", "writer_rc": 0, "complete": "1/1", "refused": null}
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.json sha256=4f5dd0c3cff97e5b1036a8c5b9eeb1bca282c00c943ab18d84776144ca63a7e8 bytes=9372
+{
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "pvl_lib.py": "2be72153752e4ae9e9b9b25a376e2c661940d8caefc6dfbb12ff403f0bccbe90",
+     "pvl_unfold.py": "59ab0e1154ca287082f6d206d0a344769ef435faef5670b90373312a97636ec1",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "n_files": 11,
+    "pass": true,
+    "reference": "L-5D-PV_e_closure_nuwro.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "L-5D-PV_e_closure_nuwro.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "hostname": "nid002473",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 8,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/omnifold_nn_core.py",
+   "pvl_lib": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_lib.py",
+   "pvl_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_unfold.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_unfold.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5n_pseudo.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 10,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/omnifold_nn_core.py",
+   "pvl_lib": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_lib.py",
+   "pvl_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_unfold.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5n_pseudo.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid002473",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677",
+ "refused": null,
+ "role": "closure",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "c4e2870f1655ca06397cbdbc62a3b0fca3188bc52b5d49812d0f62b7405bd5d3"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "result_union_a": {
+     "max_rel": 3.019806626980426e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 9.992007221626409e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.7430501486614958e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.8207657603852567e-14
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 8.43769498715119e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "truth_union_a": {
+     "max_rel": 2.9531932455029164e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 7.549516567451064e-15,
+      "[0.25,0.325)+[0.325,0.33)": 2.042810365310288e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.9095836023552692e-14
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 7.105427357601002e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 32849103,
+   "n_truth_rows": 32849103,
+   "product": "L-5D-PV_e_closure_nuwro.npz",
+   "product_identity_sha256": "c4e2870f1655ca06397cbdbc62a3b0fca3188bc52b5d49812d0f62b7405bd5d3",
+   "product_sha256": "47909cf7ca51ac59bcedd3291223c7d0d9086e76769fd7158d8cdd84ae771c54",
+   "side": "L-5D-PV_e_closure_nuwro.union.npz",
+   "side_sha256": "1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914",
+   "stem": "L-5D-PV_e_closure_nuwro"
+  }
+ ],
+ "slurm_job": "62944610",
+ "verdict": "PASS",
+ "writer": "pvl_unfold",
+ "writer_argv": [
+  "--rung",
+  "L-5D-PV",
+  "--arm",
+  "e",
+  "--features",
+  "all",
+  "--ratio",
+  "/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json",
+  "--expect-ratio-sha256",
+  "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+  "--closure",
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--estimator-seed",
+  "42",
+  "--threads",
+  "32",
+  "--iters",
+  "5",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/m7/L-5D-PV_e_closure_nuwro.npz"
+ ],
+ "writer_rc": 0
+}
+
+== TAIL main/logs/m7.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL main/logs/m7.out
+{"out": "L-5D-PV_e_closure_nuwro.npz", "rc": 0, "seconds_unfold": 709.293, "completeness_guard": null, "refined_over_signed": null}
+{"ens_pvl_unfold": "PASS", "writer_rc": 0, "complete": "1/1", "refused": null}
+== TAIL main/logs-table/make-table.err
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/run.json sha256=99ea6931292bbe4f4764146206f4aa71444eba61c564897aa93e57cd1fcbb1b2 bytes=9762
+{
+ "code": {
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "controls": {
+  "C-BIND": {
+   "arrays": {
+    "shape": true,
+    "xsec_flat": true
+   },
+   "captured_equals_remade": true,
+   "captured_shape_equals_remade": true,
+   "lateral_pin_changes": {},
+   "members_equal": true,
+   "meta_equal_minus_per_run": true,
+   "pass": true,
+   "per_run_presence_differs": []
+  },
+  "C-ENTRY": {
+   "dtype_uint32": true,
+   "pass": true,
+   "strictly_increasing": true,
+   "unique": true
+  },
+  "C-F": {
+   "cells16_max_rel": 8.480782742736892e-11,
+   "dtype": "float32",
+   "fine_max_rel": 5.733908858829295e-08,
+   "pass": true,
+   "rtol_16": 1e-09,
+   "rtol_fine": 1e-06,
+   "zero_cells_exact": true
+  },
+  "C-FILE": {
+   "pass": true
+  },
+  "C-FLOW": {
+   "fine_index_in_range": true,
+   "n_outside_grid": 2801,
+   "n_rows": 32849103,
+   "n_rows_equal_pass_truth": true,
+   "pass": true,
+   "prior_max_rel": 0.0,
+   "unfolded_max_rel": 0.0,
+   "w_prior_outside": 586.4457859910054,
+   "w_unfolded_outside": 638.4522705078125
+  },
+  "C-FRESH": {
+   "ctime_ns": 1796878320000000000,
+   "mtime_ns": 1796878320000000000,
+   "omnifold_loops": 1,
+   "pass": true,
+   "start_ns": 1796877546087361159,
+   "unfolds": 1
+  },
+  "C-GRID": {
+   "pass": true
+  },
+  "C-IDX": {
+   "n_inside": 32846302,
+   "pass": true
+  },
+  "C-KEY": {
+   "fine_weight_max_rel": 5.733908836624835e-08,
+   "ordered_weights_equal": true,
+   "pass": true,
+   "row_set_equal": true,
+   "rtol": 1e-06
+  },
+  "C-LINK": {
+   "pass": true,
+   "product_identity_sha256": "e6d9434ee87ac5105be3e346ee5b83143d4d41f583da29568faa9715a52c0f6b"
+  },
+  "C-PINS": {
+   "pass": true
+  },
+  "C-READBACK": {
+   "pass": true,
+   "side_file_sha256": "5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada"
+  },
+  "C-REHASH": {
+   "changed": [],
+   "extra": [],
+   "pass": true
+  },
+  "C-ROW": {
+   "pass": true
+  },
+  "C-SELF": {
+   "f_from_rows_max_rel": 8.480771640506646e-11,
+   "pass": true,
+   "rows_in_reported_cells_with_zero_denominator": 249,
+   "rtol": 1e-09
+  },
+  "C-UNION (a)": {
+   "max_rel": 2.0650148258027912e-14,
+   "n_nonzero_fine_cells": 10510,
+   "pass": true,
+   "rtol": 1e-12,
+   "sliver_pairs_max_rel": {
+    "[0.07,0.075)+[0.075,0.15)": 4.773959005888173e-15,
+    "[0.25,0.325)+[0.325,0.33)": 8.104628079763643e-15,
+    "[0.47,0.475)+[0.475,0.55)": 9.103828801926284e-15
+   },
+   "zero_cells_exact": true
+  },
+  "C-UNION (b)": {
+   "max_rel": 7.105427357601002e-15,
+   "pass": true,
+   "rtol": 1e-12
+  }
+ },
+ "data_classes": [
+  "C_stat set A"
+ ],
+ "definition": "135",
+ "dtype": "float32",
+ "hostname": "nid002336",
+ "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+ "lightgbm_version": "4.6.0",
+ "mode": "reproduction",
+ "node": "nid002336",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "numpy_version": "1.26.4",
+ "peak_rss_kib": 24320452,
+ "producer_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--construction",
+  "data",
+  "--pairs=1:101",
+  "--tag",
+  "data",
+  "--threads",
+  "32",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/product"
+ ],
+ "product_identity_sha256": "e6d9434ee87ac5105be3e346ee5b83143d4d41f583da29568faa9715a52c0f6b",
+ "product_sha256": "85c3b8918257761cddedf23135364f95aa7a1c621e6083576f2a76e857725450",
+ "python_version": "3.11.14",
+ "reads": {
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "reference": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/data_b1_j101.npz",
+ "reference_code_sha256": {
+  "candidate": "R",
+  "candidate_refine_override": {
+   "n_estimators": 400,
+   "num_leaves": 31
+  },
+  "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+  "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "reference_sha256": "95a9f09c44b1fa997242c3fa4740400084fa98ce78ca6e99f38f6970e65fbabf",
+ "relocation": {},
+ "roster": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+ "roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b",
+ "schema": "ensemble-data/1",
+ "seconds_producer": 774.8087616179982,
+ "seconds_unfold": 756.88,
+ "seconds_write_column": 0.2912511460017413,
+ "seconds_write_union": 0.005205553999985568,
+ "slurm_job": "62944612",
+ "slurm_step": "0",
+ "stem": "data_b1_j101",
+ "table": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/main/table/of_inputs_5d.table.npz",
+ "table_sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b",
+ "task_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--construction",
+  "data",
+  "--pairs=1:101",
+  "--tag",
+  "data",
+  "--threads",
+  "32",
+  "--out",
+  "$OUT/product"
+ ],
+ "task_argv_sha256": "eeb5b285956e1072edb12ffd3bdd7e5b7412b37f2243b83c1838edd108c2d321",
+ "verdict": "PASS",
+ "wrapper_code_sha256": {
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+ },
+ "writer": "s5p_numerics"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/ensemble_data.done sha256=d42121f93ce3bcdd44806a0378a3ab26c0a330c7195253c72724f4cd43cf8456 bytes=577
+{
+ "products": {
+  "product/data_b1_j101.npz": "85c3b8918257761cddedf23135364f95aa7a1c621e6083576f2a76e857725450",
+  "product/ensemble-columns/data_b1_j101.w.npz": "448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8",
+  "product/ensemble-union/data_b1_j101.union.npz": "5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada",
+  "run.json": "99ea6931292bbe4f4764146206f4aa71444eba61c564897aa93e57cd1fcbb1b2"
+ },
+ "schema": "ensemble-data/1",
+ "sha256sums_sha256": "fc4639113acdf06a6b4518096891b261a01910e94d4c6ea3f197b334db14dc9c",
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m1-float32/SHA256SUMS sha256=fc4639113acdf06a6b4518096891b261a01910e94d4c6ea3f197b334db14dc9c bytes=388
+85c3b8918257761cddedf23135364f95aa7a1c621e6083576f2a76e857725450  product/data_b1_j101.npz
+448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8  product/ensemble-columns/data_b1_j101.w.npz
+5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada  product/ensemble-union/data_b1_j101.union.npz
+99ea6931292bbe4f4764146206f4aa71444eba61c564897aa93e57cd1fcbb1b2  run.json
+
+== TAIL repeat/logs/m1-float32.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL repeat/logs/m1-float32.out
+{"out": "data_b1_j101.npz", "rc": 0, "seconds_unfold": 756.88}
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5/ensemble-union/RUN-s5p_nullexp-62944612-1088985.json sha256=19d38f9f11738c6296684b8b357fac82fbcf7f23e1294ae48475331926ae9180 bytes=10545
+{
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+     "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "n_files": 9,
+    "pass": true,
+    "reference": "cal_GENIE_2_12_10_CV_s1220000.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_s5p_nullexp.py": "c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "cal_GENIE_2_12_10_CV_s1220000.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "development_flags": [],
+ "hostname": "nid002336",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 12,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_numerics.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_universe.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 13,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_numerics.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/s5p_universe.py",
+   "unfold_2d_omnifold_unbinned": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid002336",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86",
+ "refused": null,
+ "role": "null",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "eb1a5b913dff9e35e3237e353dcbea408fe2e755b35185a5b0017f7f6a0afcc6"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16419980,
+     "rows_outside": 1415
+    },
+    "result_union_a": {
+     "max_rel": 2.2426505097428162e-14,
+     "n_nonzero_fine_cells": 10389,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 5.551115123125783e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.4876988529977098e-14,
+      "[0.47,0.475)+[0.475,0.55)": 9.992007221626409e-15
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 6.994405055138486e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16426322,
+     "rows_outside": 1386
+    },
+    "truth_union_a": {
+     "max_rel": 1.84297022087776e-14,
+     "n_nonzero_fine_cells": 10405,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 6.772360450213455e-15,
+      "[0.25,0.325)+[0.325,0.33)": 7.993605777301127e-15,
+      "[0.47,0.475)+[0.475,0.55)": 8.43769498715119e-15
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 5.329070518200751e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 16421395,
+   "n_truth_rows": 16427708,
+   "product": "cal_GENIE_2_12_10_CV_s1220000.npz",
+   "product_identity_sha256": "eb1a5b913dff9e35e3237e353dcbea408fe2e755b35185a5b0017f7f6a0afcc6",
+   "product_sha256": "268baf1a700681b05d29928de8e38d4d304689ffad04d916b19dcf586a4c7830",
+   "side": "cal_GENIE_2_12_10_CV_s1220000.union.npz",
+   "side_sha256": "14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902",
+   "stem": "cal_GENIE_2_12_10_CV_s1220000"
+  }
+ ],
+ "slurm_job": "62944612",
+ "verdict": "PASS",
+ "writer": "s5p_nullexp",
+ "writer_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--bank",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--detector-dir",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--threads",
+  "32",
+  "--hypothesis",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-4f5a613f383d3776db0be64eccc05e2d89af4a86/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json",
+  "--pseudo-seeds",
+  "1220000:1220000",
+  "--tag",
+  "cal_GENIE_2_12_10_CV",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m5"
+ ],
+ "writer_rc": 0
+}
+
+== TAIL repeat/logs/m5.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL repeat/logs/m5.out
+{"out": "cal_GENIE_2_12_10_CV_s1220000.npz", "rc": 0, "seconds": 391.396}
+{"ens_s5p_nullexp": "PASS", "writer_rc": 0, "complete": "1/1", "refused": null}
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6/ensemble-union/RUN-s5n_pseudo-62944612-1088984.json sha256=1b9ccf08d4fb90b9708794f0384db4a2a90d7f254e4297b0da6c0fc529f8fc5b bytes=8720
+{
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "n_files": 8,
+    "pass": true,
+    "reference": "nominal_a0_s800000.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_s5n_pseudo.py": "313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "nominal_a0_s800000.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "hostname": "nid002336",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 8,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5n_pseudo.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 9,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/omnifold_nn_core.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5n_pseudo.py",
+   "unfold_2d_omnifold_unbinned": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid002336",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7",
+ "refused": null,
+ "role": "pseudo",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "c45556fd0f783a5476606f7a9e8569c2e517751127666b10bc446993b5626756"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16426214,
+     "rows_outside": 1370
+    },
+    "result_union_a": {
+     "max_rel": 2.1760371282653068e-14,
+     "n_nonzero_fine_cells": 10385,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 4.6629367034256575e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.0103029524088925e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.0325074129013956e-14
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 4.107825191113079e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 16420088,
+     "rows_outside": 1431
+    },
+    "truth_union_a": {
+     "max_rel": 1.887379141862766e-14,
+     "n_nonzero_fine_cells": 10418,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 6.217248937900877e-15,
+      "[0.25,0.325)+[0.325,0.33)": 8.881784197001252e-15,
+      "[0.47,0.475)+[0.475,0.55)": 9.325873406851315e-15
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 5.551115123125783e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 16427584,
+   "n_truth_rows": 16421519,
+   "product": "nominal_a0_s800000.npz",
+   "product_identity_sha256": "c45556fd0f783a5476606f7a9e8569c2e517751127666b10bc446993b5626756",
+   "product_sha256": "e97f22818b89b81ee6e810d8820031e39ef5f6b028f0e947275cfe76a1d5e462",
+   "side": "nominal_a0_s800000.union.npz",
+   "side_sha256": "7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0",
+   "stem": "nominal_a0_s800000"
+  }
+ ],
+ "slurm_job": "62944612",
+ "verdict": "PASS",
+ "writer": "s5n_pseudo",
+ "writer_argv": [
+  "--candidate",
+  "R",
+  "--",
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--bkg-mode",
+  "negweight-refined",
+  "--truth",
+  "nominal",
+  "--amplitude",
+  "0.0",
+  "--pseudo-seeds",
+  "800000:800000",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m6"
+ ],
+ "writer_rc": 0
+}
+
+== TAIL repeat/logs/m6.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL repeat/logs/m6.out
+{"out": "nominal_a0_s800000.npz", "rc": 0, "seconds_unfold": 302.403, "refined_over_signed": 1.0000186515898055, "clipped_fraction": 0.0004062197151369269}
+{"ens_s5n_pseudo": "PASS", "writer_rc": 0, "complete": "1/1", "refused": null}
+== FILE /pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.json sha256=e66a05bdf3ab7d35fa8506b1a13c6c967c617a1d98fb5c5f0f6e5914dc5751cb bytes=9374
+{
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "pvl_lib.py": "2be72153752e4ae9e9b9b25a376e2c661940d8caefc6dfbb12ff403f0bccbe90",
+     "pvl_unfold.py": "59ab0e1154ca287082f6d206d0a344769ef435faef5670b90373312a97636ec1",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "n_files": 11,
+    "pass": true,
+    "reference": "L-5D-PV_e_closure_nuwro.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "L-5D-PV_e_closure_nuwro.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "hostname": "nid002336",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 8,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/omnifold_nn_core.py",
+   "pvl_lib": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_lib.py",
+   "pvl_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_unfold.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_unfold.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5n_pseudo.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 10,
+  "not_from_producer": {},
+  "origins": {
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/omnifold_nn_core.py",
+   "pvl_lib": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_lib.py",
+   "pvl_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/pv-ladder/pvl_unfold.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/s5n_pseudo.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid002336",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677",
+ "refused": null,
+ "role": "closure",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "c4e2870f1655ca06397cbdbc62a3b0fca3188bc52b5d49812d0f62b7405bd5d3"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "result_union_a": {
+     "max_rel": 3.019806626980426e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 9.992007221626409e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.7430501486614958e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.8207657603852567e-14
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 8.43769498715119e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "truth_union_a": {
+     "max_rel": 2.9531932455029164e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 7.549516567451064e-15,
+      "[0.25,0.325)+[0.325,0.33)": 2.042810365310288e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.9095836023552692e-14
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 7.105427357601002e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 32849103,
+   "n_truth_rows": 32849103,
+   "product": "L-5D-PV_e_closure_nuwro.npz",
+   "product_identity_sha256": "c4e2870f1655ca06397cbdbc62a3b0fca3188bc52b5d49812d0f62b7405bd5d3",
+   "product_sha256": "0143a366aabab0829d1afcbcad9fa1c3ff5f7d5f841a90927bbb4c331cbdb2b5",
+   "side": "L-5D-PV_e_closure_nuwro.union.npz",
+   "side_sha256": "1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914",
+   "stem": "L-5D-PV_e_closure_nuwro"
+  }
+ ],
+ "slurm_job": "62944612",
+ "verdict": "PASS",
+ "writer": "pvl_unfold",
+ "writer_argv": [
+  "--rung",
+  "L-5D-PV",
+  "--arm",
+  "e",
+  "--features",
+  "all",
+  "--ratio",
+  "/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json",
+  "--expect-ratio-sha256",
+  "38e47eb6b6ac63f6657022ae0cc5a2b5eaffc6a2e503735ce7222275771fea6e",
+  "--closure",
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--estimator-seed",
+  "42",
+  "--threads",
+  "32",
+  "--iters",
+  "5",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210/repeat/m7/L-5D-PV_e_closure_nuwro.npz"
+ ],
+ "writer_rc": 0
+}
+
+== TAIL repeat/logs/m7.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL repeat/logs/m7.out
+{"out": "L-5D-PV_e_closure_nuwro.npz", "rc": 0, "seconds_unfold": 716.828, "completeness_guard": null, "refined_over_signed": null}
+{"ens_pvl_unfold": "PASS", "writer_rc": 0, "complete": "1/1", "refused": null}
+== MANIFEST (every file under PW except the deploy)
+e5fc52b09d4a4eac74f9157c2dc891a44ced12334bc268a3a36fad65c5c56908	5094	bound.sha256
+72b627daa32e386bffad9e2b32914609d4166d911c18168c32caa76057761f2a	3778	job/sbatch_c.sh
+8cb7c94c580fa06786257de934825195895378c4aa617cfb7a203e4b77802b19	6118	logs/enspilotcs_main_62944610.out
+6ad8f9a1317545dada6102ffc55b7475302eac12b8d750e43af23dd9184a953b	5835	logs/enspilotcs_repeat_62944612.out
+a5b59b8e89b8ab230671e2e1ef2f19757ca1ab37a95feaaf5ec03e19fc65b4c2	468	logs/env-main.log
+a5b59b8e89b8ab230671e2e1ef2f19757ca1ab37a95feaaf5ec03e19fc65b4c2	468	logs/env-repeat.log
+c6f7e176f4d470bcbb6357803737d596b46060c20ee66e613717da95577c9602	5214	logs/login.log
+2babd35bc9cb67b12433de77f2583e8530f78eaa0086afe8747c258db29dde31	9	main.jobid
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/logs/m1-float32.err
+403744805290ecde27357983b22bafc8d8670471161066475b221a465cfc080d	64	main/logs/m1-float32.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/logs/m5.err
+a9aebf60a39bf4ea57d7d96253ab8897ddf8574a9cdeddb01336646896005ffb	154	main/logs/m5.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/logs/m6.err
+7e2f614b195d577f9f780103f42ca1207e736c27f9827c33d0187559b9dd95da	235	main/logs/m6.out
+b898c953242b85ba4a12e755c1cc70310490ef45e7ccee27505d594e9b0fca46	3385	main/logs/m7.err
+9a773b08b3d9bfcdb4b9555deb98f2384885b531f1d030a30a2d16340d11b932	211	main/logs/m7.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs-table/make-table.err
+46668fa2e57d1335463fdd3d83b75f4ca2c9652fe59ac155b55335fa991eee77	158	main/logs-table/make-table.out
+0e033a862aaaf41fec63408099686a42409fe3804dae8aa568e06d0933cbd80c	577	main/m1-float32/ensemble_data.done
+67e5ae2856ed06bceb5ff50079eeedf61ef1358ea3204a34a2122c890644ffb8	94088	main/m1-float32/product/data_b1_j101.npz
+448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8	131399136	main/m1-float32/product/ensemble-columns/data_b1_j101.w.npz
+5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada	646600	main/m1-float32/product/ensemble-union/data_b1_j101.union.npz
+d9329f0a05649019f416f9227bf79dc7d1e65e818559426b03d3c78fe75462bb	9761	main/m1-float32/run.json
+7f4d942b42c419c41a781fbdbc6082bc09310763f26e378833666d991042c2bd	388	main/m1-float32/SHA256SUMS
+d02c3e63cb8fc79a35a414d197d8d79cdadefd1cdd9fa8a0ccc679922df2778e	185167	main/m5/cal_GENIE_2_12_10_CV_s1220000.npz
+14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902	1287922	main/m5/ensemble-union/cal_GENIE_2_12_10_CV_s1220000.union.npz
+5c31a67d4cdad41d751fd435fbaff10928994d9e956c18d530e6561246e07229	10543	main/m5/ensemble-union/RUN-s5p_nullexp-62944610-1216987.json
+e3509f6bd49cb8ddfc723ee2c47627df3477b550b388f4d3e5c632d09cb6b439	658	main/m5/RUN-s5p_nullexp-62944610-1216987.done
+2da707307e90e72784b72e9243ae0f59c32727100684d426c4fdf1ee4014c9ab	340	main/m5/RUN-s5p_nullexp-62944610-1216987.SHA256SUMS
+7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0	1287870	main/m6/ensemble-union/nominal_a0_s800000.union.npz
+d82f31278c17c8ea6193746d49dc39868eb27622fe1ea49b027085e071b040ea	8718	main/m6/ensemble-union/RUN-s5n_pseudo-62944610-1216984.json
+e28065173091220cbfe89a9cb45d9c3bdee162faac967a3862a3a1ac3e956a0b	183936	main/m6/nominal_a0_s800000.npz
+5eea9e0018b36dcf4a01147b68479d9590651a416034915d52e750838509d817	633	main/m6/RUN-s5n_pseudo-62944610-1216984.done
+61b74fd85be10a694c187f3a43ea00a6ab31c221cd44276105db345b017ab02e	317	main/m6/RUN-s5n_pseudo-62944610-1216984.SHA256SUMS
+1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914	1287890	main/m7/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz
+4f5dd0c3cff97e5b1036a8c5b9eeb1bca282c00c943ab18d84776144ca63a7e8	9372	main/m7/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.json
+47909cf7ca51ac59bcedd3291223c7d0d9086e76769fd7158d8cdd84ae771c54	188461	main/m7/L-5D-PV_e_closure_nuwro.npz
+46e18eb984d78d929aa97043cd7bd53e2d361d76c90c50373d516094be70bf01	715	main/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.done
+6174dc8d85633460113d3192408a1f148b8af8f607130c94a4b066c14535a362	351	main/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944610-1214991.SHA256SUMS
+4c3d449973347df26d29f5d62fb47c9ea1e2764bd2d61e8dcce6881329db9941	10979	main/pilot-run.json
+217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b	1215420643	main/table/of_inputs_5d.table.npz
+fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182	188455	refs/pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz
+f4f236b7a14bfb1c81e23220d3f10347804e87f51017bb041e118eeb319d4a55	183934	refs/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s800000.npz
+152616be4b1ccca809fed68d3622814ee0cdd562ef5691ff5d7e8c00919f23b5	185035	refs/pscratch/sd/j/josephrb/s5p-20260926/runs/prod/cal/GENIE_2_12_10_CV/cal_GENIE_2_12_10_CV_s1220000.npz
+cd942d15d7a6e8753df194003e4d13ad20c8da199f502223ce5b3ee401054a0a	1590736896	refs-tar/0.tar
+125179e6f1868deaf46b9305d3679ee45b4e7ff4d970b40cbd3c4c79bbb0fe28	3174	repeat/c-repeat.json
+f3020b4217510eb84339e98c7eea1f1df08dfadbda4d037a7d5cadcf5915feba	9	repeat.jobid
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	repeat/logs/m1-float32.err
+4edb4008136d9404d7fa4cbadec70de792f3435bf38ee1e6988eada2f7174917	63	repeat/logs/m1-float32.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	repeat/logs/m5.err
+af91f6ba41a6ffad7ca85bd66d4d4c6e7c52467ca5363c6605c47c5d4e4b9d76	154	repeat/logs/m5.out
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	repeat/logs/m6.err
+15fabaf28f21ae034c1707ab825eaae8039a4c28544484f6e1fcd23232aeeaa1	235	repeat/logs/m6.out
+b898c953242b85ba4a12e755c1cc70310490ef45e7ccee27505d594e9b0fca46	3385	repeat/logs/m7.err
+e3ec8868445dd603ebb0480e7b84b6ab99cc487a9ef260654f6ce5bbed67c6d0	211	repeat/logs/m7.out
+d42121f93ce3bcdd44806a0378a3ab26c0a330c7195253c72724f4cd43cf8456	577	repeat/m1-float32/ensemble_data.done
+85c3b8918257761cddedf23135364f95aa7a1c621e6083576f2a76e857725450	94086	repeat/m1-float32/product/data_b1_j101.npz
+448c4cb3564efb25685fa20ba0e8b7b639cc225a02be1e500040d7c31bbd3ba8	131399136	repeat/m1-float32/product/ensemble-columns/data_b1_j101.w.npz
+5947190289900e4947f74c3954b1411faa684fd7bff02ddb793af3afeee32ada	646600	repeat/m1-float32/product/ensemble-union/data_b1_j101.union.npz
+99ea6931292bbe4f4764146206f4aa71444eba61c564897aa93e57cd1fcbb1b2	9762	repeat/m1-float32/run.json
+fc4639113acdf06a6b4518096891b261a01910e94d4c6ea3f197b334db14dc9c	388	repeat/m1-float32/SHA256SUMS
+268baf1a700681b05d29928de8e38d4d304689ffad04d916b19dcf586a4c7830	185166	repeat/m5/cal_GENIE_2_12_10_CV_s1220000.npz
+14a05115b4a0a275d4c9812b8a654d6388c820ef2adb073c9403d49e73dd8902	1287922	repeat/m5/ensemble-union/cal_GENIE_2_12_10_CV_s1220000.union.npz
+19d38f9f11738c6296684b8b357fac82fbcf7f23e1294ae48475331926ae9180	10545	repeat/m5/ensemble-union/RUN-s5p_nullexp-62944612-1088985.json
+d9a9a9b67acd9d0b84717c7a6ee13f23119f94594223b39fe89640d5bc5b859b	658	repeat/m5/RUN-s5p_nullexp-62944612-1088985.done
+89563539fe9f22b15ae2400e2db47ed811f6b29bdef023351c6686913dd27678	340	repeat/m5/RUN-s5p_nullexp-62944612-1088985.SHA256SUMS
+7be6eb1d4b099e55621296f0942b81b9b86dc5edf3bafc6f356d2743a10dc0d0	1287870	repeat/m6/ensemble-union/nominal_a0_s800000.union.npz
+1b9ccf08d4fb90b9708794f0384db4a2a90d7f254e4297b0da6c0fc529f8fc5b	8720	repeat/m6/ensemble-union/RUN-s5n_pseudo-62944612-1088984.json
+e97f22818b89b81ee6e810d8820031e39ef5f6b028f0e947275cfe76a1d5e462	183939	repeat/m6/nominal_a0_s800000.npz
+1ae9c6f78db8d78bbc881d41653d14ceef7561834572b899de291d1fa9d90320	633	repeat/m6/RUN-s5n_pseudo-62944612-1088984.done
+29bb053f13b76910df12625144a4ad4cb377203f2d0d735cad5c5e1aad58bb4d	317	repeat/m6/RUN-s5n_pseudo-62944612-1088984.SHA256SUMS
+1ce1d229ada9feb92c93dd6f8aa7df3335da4c9822dd7c8247f27ad29858f914	1287890	repeat/m7/ensemble-union/L-5D-PV_e_closure_nuwro.union.npz
+e66a05bdf3ab7d35fa8506b1a13c6c967c617a1d98fb5c5f0f6e5914dc5751cb	9374	repeat/m7/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.json
+0143a366aabab0829d1afcbcad9fa1c3ff5f7d5f841a90927bbb4c331cbdb2b5	188458	repeat/m7/L-5D-PV_e_closure_nuwro.npz
+e523119cf0be6544788192f9e103c2b975caf0f0e3e0d0438c54615f06446c82	715	repeat/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.done
+5cc0f216a8b0b092a39120ebe0fefd95ef76616bf262bc70e06cdb0802f5d63b	351	repeat/m7/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-62944612-1086987.SHA256SUMS
+497199597a2dc962774a1fe96d4c890432841c7cab38f806b69e8c4d91628cd5	9692	repeat/pilot-run.json
+end=2026-12-10T05:10:58Z rc=0

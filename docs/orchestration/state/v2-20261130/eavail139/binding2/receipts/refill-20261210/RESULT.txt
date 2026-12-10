@@ -1,0 +1,38 @@
+eavail139 binding 2: the config refill from section 8's committed dump records (eav139, 2026-12-10). No NERSC contact.
+
+SOURCE (the real receipt): section 8's status fetch #2, committed unread by ens-build:
+  commit 13432ee148977575a43fbf6b42148d424c7369f4 on run/latredump-submit-40cd9479
+  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/fetch-20261210T051307Z/s.out
+  sha256 6d5433810961846710e571a733b61145c8c47331065f1652e14b65b2cd216f58 (git show of that path, then shasum)
+  dump job 62943841 COMPLETED 0:0 (sacct block in s.out), one node nid005987, ElapsedRaw 2634; all 10 records verdict PASS.
+
+STEPS (worktree from main 06d25a4737b50eccb0848360e5cfa935fc60b90c via new_wt.sh):
+1. extract_s8_records.py <that s.out> binding2/s8-records: rc 0, 10 records, each sha256 = its == FILE header's
+   (extract-s8-records.txt; its "fetch" field is the private temp copy of the s.out above). Committed a84a393e.
+2. make_config_b2.py pilot|prod <clean worktree at a84a393e> .../binding2/s8-records OUT: rc 0 both
+   (make-config-pilot.txt, make-config-prod.txt). The ten config-*.json replaced; protected-list.txt byte-identical
+   (both phases wrote the same bytes). Committed 01335650.
+3. fill_connect_b2.py fill pilot: eavail139_b2_connect_pilot.sh refilled (it had been filled before AMENDMENT 1:
+   HIST, STAGE_BYTES, driver 2241a8be..., config 31df4efd...). Committed 6e7271ca.
+4. test_closure_b2's allowlist lost its five dump-tree ("hist") entries; the refilled config names no deploy-hist
+   file (the test failed on it). Committed 08fe8835.
+5. The mutant run at 08fe8835 (mutants-run-08fe8835.txt) scored A1_FILL_CHECK_WITHOUT_S8 INVALID: without the guard,
+   check went on into s8_files, whose git rev-parse raises in the runner's git-less copy. test_check_without_s8_refuses
+   now fails on any outcome but the "needs --s8" refusal. Committed e14f6ad5.
+
+AT HEAD e14f6ad5b8a6e2ed04f7b44a6e35d5e7ef36c7e6 (tree clean before and after, run-head.txt; miniconda python 3.12.2,
+nice 19, BLAS threads 1, per-run TMPDIR under DARWIN_USER_TEMP_DIR removed at exit):
+- premise-check.txt: the /pscratch realpath premise holds on the real records. For all 10 endpoints, cmd --out and
+  --out-bkg equal make_config_b2.S8_DUMPS/lat_E.npz and lat_E_bkg.npz (literal /pscratch/sd/j/josephrb prefix), and
+  test_iii's meta npz equals --out. PREMISE PASS. (make_config_b2.s8_records also refuses otherwise, fail-closed.)
+- consume-check.txt: every config carries its record's two outputs_sha256 and names no deploy_hist. CONSUME PASS.
+- fill-check-pilot.txt: fill_connect_b2.py check pilot --s8: REGEN OK (every config and protected-list.txt is the
+  generator's bytes, pilot and prod) and FILL-CHECK OK, connect sha256 29d7b04d...
+- suites: job 120, cexact 20, closure 5, fill 43, refill 14, connect_code 5, connect 57, binding-u1 connect_uc 29: all OK.
+- mutants_eavail139_b2.py: 185/185 killed (mutants-run.txt, mutants-b2.json.txt).
+- not run here: test_sbatch_b2 (needs bash >= 4; Linux).
+
+COST RE-CHECK (§8.4's "about 0.48 node-h" saved = §5's 0.430 for nine scaled by 10/9): section 8's real dump of the
+ten took 2634 s on one node = 0.73 node-h (4 concurrent per wave; sacct steps 62943841.0-.9, 788-887 s each); per-dump
+seconds_dump mean 753.3 s (sum 7533.0 s, 2.09 task-h; §8.4 said 710 s and about 2.0 task-h). Binding 2's own cap is
+unchanged at 2.18 node-h for pilot + production (§5).

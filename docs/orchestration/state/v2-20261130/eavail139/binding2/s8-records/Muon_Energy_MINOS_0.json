@@ -1,0 +1,93 @@
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/inventory/Muon_Energy_MINOS_0.jsonl",
+  "--label",
+  "latredump:Muon_Energy_MINOS_0",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_0.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_0_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T04:57:26Z",
+ "endpoint": "Muon_Energy_MINOS_0",
+ "fence_checked": true,
+ "hostname": "nid005987",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root": "f105f68193cc80d125fe272588d3223e9df57cd2e9f720e0853dbd712f52a87a",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid005987",
+ "outputs_sha256": {
+  "lat_Muon_Energy_MINOS_0.npz": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+  "lat_Muon_Energy_MINOS_0_bkg.npz": "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd"
+ },
+ "seconds_dump": 726.003,
+ "seconds_hash": 91.907,
+ "slurm_job": "62943841",
+ "slurm_step": "9",
+ "source_after": {
+  "atime_ns": 1796877826362365979,
+  "ctime_ns": 1791821803718406384,
+  "ino": 754109635,
+  "mode": "0o440",
+  "mtime_ns": 1784362095000000000,
+  "size": 53841190691
+ },
+ "source_atime_moved": true,
+ "source_before": {
+  "atime_ns": 1792823696988804866,
+  "ctime_ns": 1791821803718406384,
+  "ino": 754109635,
+  "mode": "0o440",
+  "mtime_ns": 1784362095000000000,
+  "size": 53841190691
+ },
+ "start_utc": "2026-12-10T04:43:46Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd",
+   "npz_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+  "pin": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_0.npz",
+   "npz_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 713.5
+  },
+  "new": "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd",
+  "pin": "a2c7ac5ec4bfff29b175f72e100f123be01f4b56028427b961414638b9a99e13",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}

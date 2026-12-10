@@ -1,0 +1,283 @@
+# HEAD 5d208951b677582f35d82389ae7067dda0dd22be
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, nice 19, 2026-12-10T08:57:13Z
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
+# 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
+# 0e4fe14600be299c8803ddb366ee3392b174e92d7ac7e4b039b94cf802cd01fb  tests/fs4_readout_mutation.py
+# 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  estimator_stability_analyze.py
+# 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  estimator_stability_probe.py
+# bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+# 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  s5n_pseudo.py
+# 7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  s5p_numerics.py
+# 789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
+# e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_readout_mutation.py --jobs 1
+unmutated suite: 120 tests OK, none skipped, in the mirrored tree
+KILLED    B is read from meta['config']                              by test_the_b_factor_is_code_sha256_candidate_and_never_config
+KILLED    a product of the other cell is accepted                    by test_a_product_whose_candidate_is_not_its_cells_refuses
+KILLED    the writer schema is not checked                           by test_a_product_of_another_writer_refuses
+KILLED    the name is not checked against the seeds                  by test_a_name_that_disagrees_with_the_seeds_refuses
+KILLED    a new product needs no fs4 block                           by test_a_new_product_needs_the_wrappers_block
+KILLED    fs4.install is not checked                                 by test_a_new_product_needs_the_wrappers_block
+KILLED    the fs4 block's schema is not checked                      by test_a_new_product_needs_the_wrappers_block
+KILLED    install may run any number of times                        by test_a_new_product_needs_the_wrappers_block
+KILLED    install may run more than once                             by test_a_new_product_needs_the_wrappers_block
+KILLED    a bool counts as one install                               by test_a_new_product_needs_the_wrappers_block
+KILLED    fs4.entry is not checked                                   by test_a_new_product_needs_the_wrappers_block
+KILLED    another family's entry passes                              by test_a_new_product_needs_the_wrappers_block
+KILLED    fs4.signal_only is not checked                             by test_a_new_product_needs_the_wrappers_block
+KILLED    an absent signal_only reads as false                       by test_a_new_product_needs_the_wrappers_block
+KILLED    fs4.refine_fits may be anything                            by test_a_new_product_needs_the_wrappers_block
+KILLED    fs4.opened may be anything                                 by test_a_new_product_needs_the_wrappers_block
+KILLED    fs4.opened_roots may be anything                           by test_a_new_product_needs_the_wrappers_block
+KILLED    fs4.code_sha256 may be anything                            by test_a_new_product_needs_the_wrappers_block
+KILLED    a reused product may carry the fs4 block                   by test_a_reused_product_with_the_wrappers_block_refuses
+KILLED    a missing product is a refusal                             by test_a_missing_product_is_incomplete_not_a_refusal
+KILLED    a missing product does not hold the verdict                by test_a_missing_product_is_incomplete_not_a_refusal
+KILLED    a refusal does not stop the manifest                       by test_a_product_whose_candidate_is_not_its_cells_refuses
+KILLED    a refusal reads INCOMPLETE while a product is missing      by test_a_refusal_reads_stop_even_while_a_product_is_missing
+KILLED    only (T0,B0)'s completeness is checked                     by test_a_row_without_a_partner_refuses_in_full
+KILLED    a fallback row in the smoke exempts its family from the witness by test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness
+KILLED    only S fallback rows refuse in the smoke                   by test_a_fallback_row_in_the_smoke_does_not_stand_in_for_a_witness
+KILLED    a full cell may lack a declared row                        by test_a_full_cell_with_a_row_missing_from_the_list_refuses
+KILLED    E_bkg's role is not required                               by test_the_full_list_must_give_t0b0s_nominal_row_the_e_bkg_role
+KILLED    no O_NOATIME: cluster paths are opened anyway              by test_without_o_noatime_nothing_under_pscratch_or_global_is_opened
+KILLED    only /pscratch is fenced                                   by test_without_o_noatime_nothing_under_pscratch_or_global_is_opened
+KILLED    the open drops O_NOATIME                                   by test_the_open_carries_o_noatime_and_o_nofollow_where_the_platform_has_them
+KILLED    the open follows a symlink                                 by test_a_symlinked_product_is_not_followed
+KILLED    a refused open is retried plainly                          by test_a_refused_open_is_not_retried_plainly
+KILLED    finiteness is not measured                                 by test_read_product_hashes_the_bytes_it_parsed
+KILLED    finiteness reads xsec_flat only                            by test_read_product_hashes_the_bytes_it_parsed
+KILLED    finiteness reads the two named arrays only                 by test_read_product_hashes_the_bytes_it_parsed
+KILLED    the sha256 is of something other than the file's bytes     by test_read_product_hashes_the_bytes_it_parsed
+KILLED    a malformed record line is skipped                         by test_the_committed_records_must_name_the_declared_counts
+KILLED    a path listed twice is accepted                            by test_the_committed_records_must_name_the_declared_counts
+KILLED    the records' counts are not checked                        by test_the_committed_records_must_name_the_declared_counts
+KILLED    a C3 pin needs one record only                             by test_a_c3_product_needs_both_committed_records
+KILLED    any sha256 counts as the pin                               by test_a_reused_product_whose_sha256_is_not_its_pin_is_not_credited
+KILLED    credit without the pinned sha256                           by test_a_reused_product_whose_sha256_is_not_its_pin_is_not_credited
+KILLED    credit without matching rows                               by test_a_partner_that_differs_outside_the_cell_factors_refuses
+KILLED    credit with an unequal witness                             by test_an_unequal_witness_sends_its_family_to_the_fallback
+KILLED    credit with one equal witness among several                by test_every_witness_of_a_family_must_be_equal
+KILLED    credit with no witness                                     by test_a_family_with_no_witness_is_not_credited
+KILLED    credit on an incomplete family                             by test_a_reused_product_with_the_wrappers_block_refuses
+KILLED    the smoke credits a family                                 by test_the_smoke_manifest_reads_only_the_witnessed_reused_products_and_credits_nothing
+KILLED    the smoke reads every reused product                       by test_the_smoke_manifest_reads_only_the_witnessed_reused_products_and_credits_nothing
+KILLED    fallback rows do not replace the reused family             by test_fallback_rows_replace_the_reused_family_which_is_then_not_read
+KILLED    a witness may rerun another family's product               by test_a_witness_must_name_a_committed_reused_product_of_its_family_and_name
+KILLED    a witness may rerun another row                            by test_a_witness_must_name_a_committed_reused_product_of_its_family_and_name
+KILLED    the witness compares no array                              by test_an_array_that_differs_in_one_element_fails
+KILLED    the witness compares xsec_flat only                        by test_an_array_that_differs_in_one_element_fails
+KILLED    the witness ignores dtype                                  by test_dtype_shape_sign_of_zero_and_a_missing_array_fail
+KILLED    the witness ignores shape                                  by test_dtype_shape_sign_of_zero_and_a_missing_array_fail
+KILLED    the witness is value-equal, not bitwise                    by test_dtype_shape_sign_of_zero_and_a_missing_array_fail
+KILLED    the witness ignores meta                                   by test_any_other_meta_difference_fails
+KILLED    a key on one side only passes                              by test_any_other_meta_difference_fails
+KILLED    the witness's meta compare is type-blind                   by test_a_meta_value_of_another_type_fails
+KILLED    the pairing is type-blind                                  by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    all of refinement is excluded                              by test_any_other_meta_difference_fails
+KILLED    all of stability_probe is excluded                         by test_any_other_meta_difference_fails
+KILLED    the candidate is excluded with the digests                 by test_the_cell_factors_inside_code_sha256_are_compared
+KILLED    the refine override is excluded with the digests           by test_the_cell_factors_inside_code_sha256_are_compared
+KILLED    code digests fail the witness                              by test_a_code_digest_difference_with_equal_arrays_passes_and_is_recorded
+KILLED    the probe's code digest fails the witness                  by test_a_code_digest_difference_with_equal_arrays_passes_and_is_recorded
+KILLED    a code difference is not recorded                          by test_a_code_digest_difference_with_equal_arrays_passes_and_is_recorded
+KILLED    the fs4 block fails the witness                            by test_run_only_fields_and_the_wrappers_block_do_not_fail_it
+KILLED    slurm_job fails the witness                                by test_run_only_fields_and_the_wrappers_block_do_not_fail_it
+KILLED    slurm_step fails the witness                               by test_run_only_fields_and_the_wrappers_block_do_not_fail_it
+KILLED    seconds_load fails the witness                             by test_run_only_fields_and_the_wrappers_block_do_not_fail_it
+KILLED    seconds_unfold fails the witness                           by test_run_only_fields_and_the_wrappers_block_do_not_fail_it
+KILLED    refinement.seconds fails the witness                       by test_run_only_fields_and_the_wrappers_block_do_not_fail_it
+KILLED    identity without experiment                                by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    identity without split_key                                 by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    identity without pseudo_seed                               by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    identity without jitter_seed                               by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    identity without truth                                     by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    identity without the input npz digest                      by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    identity without the bkg digest                            by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the hypothesis sha256                        by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the alternative                              by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the alternative's sha256                     by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the alternative's kind                       by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the alternative's amplitude                  by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the S truth                                  by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the S amplitude                              by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    truth without the eavail ratio sha256                      by test_the_identity_moves_with_each_of_q3s_fields
+KILLED    the identity holds a cell factor                           by test_the_identity_ignores_cell_factors_and_run_fields
+KILLED    the identity holds a run field                             by test_the_identity_ignores_cell_factors_and_run_fields
+KILLED    a non-finite identity field is hashed                      by test_a_non_finite_identity_field_refuses
+KILLED    two rows may share an identity                             by test_two_rows_with_one_identity_refuse
+KILLED    the determinism pair is not exempt                         by test_identities_are_unique_in_a_cell_except_the_determinism_pair_which_is_equal
+KILLED    the determinism pair may have two identities               by test_a_determinism_pair_with_two_identities_refuses
+KILLED    pairing without row_identity                               by test_pair_mismatch_names_each_paired_field
+KILLED    pairing without inputs                                     by test_pair_mismatch_names_each_paired_field
+KILLED    pairing without truth                                      by test_pair_mismatch_names_each_paired_field
+KILLED    pairing without split                                      by test_pair_mismatch_names_each_paired_field
+KILLED    pairing without pseudo_seed                                by test_pair_mismatch_names_each_paired_field
+KILLED    pairing without jitter_seed                                by test_pair_mismatch_names_each_paired_field
+KILLED    pairing without writer_schema                              by test_pair_mismatch_names_each_paired_field
+KILLED    pairing without settings                                   by test_pair_mismatch_names_each_paired_field
+KILLED    s5p-numerics/1 pairs without iters                         by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-numerics/1 pairs without estimator_seed                by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-numerics/1 pairs without bootstrap_seed                by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-numerics/1 pairs without construction                  by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-numerics/1 pairs without capacity                      by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-numerics/1 pairs without jitter_mode                   by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-numerics/1 pairs without coords                        by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-null-experiment/1 pairs without iters                  by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-null-experiment/1 pairs without estimator_seed         by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-null-experiment/1 pairs without capacity               by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-null-experiment/1 pairs without development            by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-null-experiment/1 pairs without nuisance_draw          by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-null-experiment/1 pairs without detector_bands         by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5p-null-experiment/1 pairs without model_bands            by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without iters                           by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without estimator_seed                  by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without bootstrap_seed                  by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without bkg_mode                        by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without no_background                   by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without prior_matches_truth             by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without permute_seed                    by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    s5n-unfold/1 pairs without data                            by test_every_setting_of_each_writer_is_held_equal_across_the_cells
+KILLED    the split pairs without fixed_split_seed                   by test_a_partner_that_differs_outside_the_cell_factors_refuses
+KILLED    code digests must be equal to pair                         by test_cell_factor_and_code_differences_pair
+KILLED    a mismatched pair does not refuse                          by test_a_partner_that_differs_outside_the_cell_factors_refuses
+KILLED    a row without a partner passes in full                     by test_a_row_without_a_partner_refuses_in_full
+KILLED    list: any column count                                     by test_a_malformed_list_refuses
+KILLED    list: any cell                                             by test_a_malformed_list_refuses
+KILLED    list: any family                                           by test_a_malformed_list_refuses
+KILLED    list: any role                                             by test_a_malformed_list_refuses
+KILLED    list: two roles                                            by test_a_malformed_list_refuses
+KILLED    list: witness twice                                        by test_a_malformed_list_refuses
+KILLED    list: no name                                              by test_a_malformed_list_refuses
+KILLED    list: no task id                                           by test_a_malformed_list_refuses
+KILLED    list: an absolute relpath                                  by test_a_malformed_list_refuses
+KILLED    list: a relpath that climbs                                by test_a_malformed_list_refuses
+KILLED    list: any suffix                                           by test_a_malformed_list_refuses
+KILLED    list: witness and reuses need not agree                    by test_a_malformed_list_refuses
+KILLED    list: a witness in any cell or family                      by test_a_malformed_list_refuses
+KILLED    list: E without its role                                   by test_a_malformed_list_refuses
+KILLED    list: E under any name, or as a witness                    by test_a_malformed_list_refuses
+KILLED    list: E_bkg on any row                                     by test_a_malformed_list_refuses
+KILLED    list: E_bkg on (T0,R)'s own row                            by test_a_malformed_list_refuses
+KILLED    list: a row listed twice                                   by test_a_malformed_list_refuses
+KILLED    list: a path listed twice                                  by test_a_malformed_list_refuses
+KILLED    list: a task id listed twice                               by test_a_malformed_list_refuses
+KILLED    manifest CLI overwrites                                    by test_the_cli_builds_the_full_manifest_and_will_not_overwrite_it
+KILLED    --queue is optional                                        by test_the_cli_needs_the_queue_in_smoke_mode_and_refuses_it_in_full_mode
+KILLED    the queue does not select the rows                         by test_the_cli_takes_the_smokes_rows_from_the_smoke_queue
+KILLED    an empty queue is accepted                                 by test_the_cli_refuses_a_queue_task_with_no_product_line_and_an_empty_queue
+KILLED    a queue task with no product line is accepted              by test_the_cli_refuses_a_queue_task_with_no_product_line_and_an_empty_queue
+KILLED    INCOMPLETE exits 0                                         by test_the_cli_exit_codes_are_3_incomplete_and_4_stop
+KILLED    STOP exits 0                                               by test_the_cli_exit_codes_are_3_incomplete_and_4_stop
+KILLED    a pinned file's sha256 is not checked                      by test_the_cli_stops_when_a_pinned_file_is_not_the_pinned_one
+KILLED    the two files' staged roots need not agree                 by test_the_staged_map_is_built_from_the_two_committed_files
+KILLED    a pinned file the stage did not copy counts                by test_a_relocation_entry_without_a_digest_fails
+KILLED    relocation.json is read without its pin                    by test_each_pinned_file_is_refused_when_its_bytes_change
+KILLED    pins.json is read without its pin                          by test_each_pinned_file_is_refused_when_its_bytes_change
+KILLED    the s5c contract is read without a pin                     by test_each_pinned_file_is_refused_when_its_bytes_change
+KILLED    the H2 definition is read without a pin                    by test_each_pinned_file_is_refused_when_its_bytes_change
+KILLED    the sigma receipt is read without its pin                  by test_each_pinned_file_is_refused_when_its_bytes_change
+KILLED    the diag receipt is read without its pin                   by test_each_pinned_file_is_refused_when_its_bytes_change
+KILLED    FD-STAB's readout is read without its pin                  by test_each_pinned_file_is_refused_when_its_bytes_change
+KILLED    the staged roots are relocation's originals                by test_the_staged_map_is_built_from_the_two_committed_files
+KILLED    set: the supported J are not checked                       by test_a_set_that_is_not_the_erratums_stops
+KILLED    set: s5e's 12 distinct names are not checked               by test_a_set_that_is_not_the_erratums_stops
+KILLED    set: an s5e name may be no functional                      by test_a_set_that_is_not_the_erratums_stops
+KILLED    set: the union's count is not checked                      by test_a_set_that_is_not_the_erratums_stops
+KILLED    set: the union counts J93 twice                            by test_the_set_is_22_and_every_member_resolves_in_the_bound_analyzers_functionals
+KILLED    set: the range ends at J106                                by test_the_set_is_22_and_every_member_resolves_in_the_bound_analyzers_functionals
+KILLED    fits and refinement.ran need not agree                     by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    a fit's parameters are not checked                         by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    a fit's parameters compare type-blind                      by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    only the first fit is checked                              by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    B0's num_leaves is not checked                             by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    R's num_leaves is not checked                              by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    witness reruns are not held to the checks                  by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    every product is held to R's parameters                    by test_the_smoke_passes_on_its_eight_rows_and_on_six
+KILLED    R's parameters are B0's                                    by test_the_refinement_constants_are_the_bound_modules
+KILLED    the writer's classifier record is not checked              by test_the_writers_own_classifier_record_is_checked_too
+KILLED    a background-inclusive product needs no refinement         by test_a_background_inclusive_product_with_no_refinement_stops
+KILLED    the refinement identity does not gate                      by test_the_refinement_parameters_are_checked_on_every_fit_of_every_new_product
+KILLED    E_sig: signal_only is not checked                          by test_the_readout_checks_signal_only_itself
+KILLED    E_sig: the background events are not checked               by test_an_e_sig_that_is_not_signal_only_stops_the_smoke
+KILLED    E_sig: refinement.ran is not checked                       by test_an_e_sig_whose_refinement_ran_stops_the_smoke
+KILLED    E_sig: the template rows are not checked                   by test_an_e_sig_that_is_not_signal_only_stops_the_smoke
+KILLED    E_sig: a value of another type passes                      by test_an_e_sig_that_is_not_signal_only_stops_the_smoke
+KILLED    E_sig: the fields do not gate                              by test_an_e_sig_that_is_not_signal_only_stops_the_smoke
+KILLED    the two E_sig are not compared                             by test_two_e_sig_that_differ_stop_the_smoke
+KILLED    an E_sig in one cell only passes                           by test_an_e_sig_missing_from_one_cell_stops_the_smoke
+KILLED    opened: the roots are not checked                          by test_other_roots_than_the_staged_ones_fail
+KILLED    opened: a closure may record nothing                       by test_a_closure_that_recorded_nothing_fails
+KILLED    opened: an S or C3 row may open staged files               by test_an_s_or_c3_row_that_opened_a_staged_file_fails
+KILLED    opened: E is not a closure family                          by test_the_smoke_passes_on_its_eight_rows_and_on_six
+KILLED    opened: a root is a bare prefix                            by test_a_recorded_path_under_neither_root_fails
+KILLED    opened: a file without a pinned digest passes              by test_a_file_opened_outside_the_map_fails
+KILLED    opened: a staged-unpinned file passes                      by test_a_staged_but_unpinned_file_fails
+KILLED    opened: the check does not gate                            by test_a_file_opened_outside_the_map_fails
+KILLED    smoke: a family needs no witness                           by test_a_family_with_no_witness_stops_the_smoke
+KILLED    smoke: an unequal witness passes                           by test_an_unequal_witness_stops_the_smoke
+KILLED    smoke: a witness of a file that is not the pin passes      by test_a_witness_equal_to_a_file_that_is_not_the_committed_product_stops_the_smoke
+KILLED    the witness's reused file is always called pinned          by test_a_witness_equal_to_a_file_that_is_not_the_committed_product_stops_the_smoke
+KILLED    smoke: a non-finite unfold passes                          by test_a_non_finite_b0_unfold_stops_the_smoke
+KILLED    smoke: no (T0,B0) unfold is needed                         by test_a_smoke_without_a_b0_unfold_stops
+KILLED    smoke: a failed check exits 0                              by test_an_unequal_witness_stops_the_smoke
+KILLED    smoke: a failed check reads PASS                           by test_an_unequal_witness_stops_the_smoke
+KILLED    gate: another manifest's schema or mode passes             by test_the_manifests_own_verdict_stops_or_holds_the_smoke
+KILLED    gate: the mode is not checked                              by test_the_manifests_own_verdict_stops_or_holds_the_smoke
+KILLED    gate: the schema is not checked                            by test_the_manifests_own_verdict_stops_or_holds_the_smoke
+KILLED    gate: INCOMPLETE reads STOP                                by test_the_manifests_own_verdict_stops_or_holds_the_smoke
+KILLED    gate: a STOP manifest is read                              by test_the_manifests_own_verdict_stops_or_holds_the_smoke
+KILLED    the bound reader opens a file the manifest does not name   by test_the_bound_reader_sees_only_the_manifests_files_at_their_digests
+KILLED    the bound reader accepts a changed file                    by test_the_bound_reader_sees_only_the_manifests_files_at_their_digests
+KILLED    numpy.load stays rebound                                   by test_the_bound_reader_sees_only_the_manifests_files_at_their_digests
+KILLED    the bound reader opens plainly                             by test_no_product_is_opened_plainly_by_the_manifest_or_by_t0
+KILLED    a closure is read plainly                                  by test_no_product_is_opened_plainly_by_the_manifest_or_by_t0
+KILLED    a closure changed after the manifest is read               by test_a_closure_changed_after_the_manifest_stops
+KILLED    S products in two directories are read                     by test_the_real_functionals_at_full_size_give_the_same_b_bkg_and_stability
+KILLED    the bound analyzer's refusal is not a Stop                 by test_the_bound_analyzers_own_refusal_stops
+KILLED    an unusable functional is dropped silently                 by test_an_unusable_functional_or_a_closure_without_truth_stops
+KILLED    stability is the ratio, not the residual                   by test_t0_reads_g3b_on_the_credited_control_products
+KILLED    sigma is read as a fraction                                by test_t0_reads_g3b_on_the_credited_control_products
+KILLED    the control is (T0,B0)                                     by test_t0_reads_g3b_on_the_credited_control_products
+KILLED    the sigma receipt's names are not checked                  by test_the_sigma_receipt_must_name_the_analyzers_functionals
+KILLED    G3(b) is not read                                          by test_a_control_that_passes_the_bars_reads_uninformative
+KILLED    (T0,B0) rescues an uninformative control                   by test_a_control_that_passes_the_bars_reads_uninformative
+KILLED    UNINFORMATIVE exits 0                                      by test_a_control_that_passes_the_bars_reads_uninformative
+KILLED    s_control is on the functionals, not the 16 cells          by test_s_control_is_fd_stabs_cell_sd_of_the_t0r_products
+KILLED    s_control is (T0,B0)'s                                     by test_s_control_is_fd_stabs_cell_sd_of_the_t0r_products
+KILLED    G3(b) reads the reused S when the family was rerun         by test_g3b_reads_the_rerun_family_when_s_fell_back
+KILLED    a family that is not credited is read                      by test_a_family_that_is_not_credited_reads_fallback_required_and_nothing_else
+KILLED    a reused product's refinement is not checked               by test_a_reused_product_is_held_to_validity_too
+KILLED    a reused product's finiteness is not checked               by test_a_reused_product_is_held_to_validity_too
+KILLED    a fallback hides another failed check                      by test_a_fallback_with_another_failed_check_reads_invalid
+KILLED    an unequal witness reads INVALID, not the fallback         by test_a_family_that_is_not_credited_reads_fallback_required_and_nothing_else
+KILLED    only (T0,B0)'s determinism pair is compared                by test_the_determinism_pair_is_held_in_the_control_cell_too
+KILLED    an uninformative control hides a failed check              by test_a_failed_check_reads_invalid_even_when_the_control_is_uninformative
+KILLED    the determinism pair is not compared                       by test_validity_failures_read_invalid
+KILLED    a failed validity check does not read INVALID              by test_validity_failures_read_invalid
+KILLED    b_bkg is inverted                                          by test_b_bkg_is_e_bkg_over_e_sig_minus_one_on_all_153_for_both_cells
+KILLED    b_bkg is the ratio                                         by test_b_bkg_is_e_bkg_over_e_sig_minus_one_on_all_153_for_both_cells
+KILLED    b_bkg accepts a zero or non-finite functional              by test_b_bkg_refuses_a_zero_or_non_finite_functional
+KILLED    b_bkg of (T0,B0) uses (T0,R)'s E_bkg                       by test_b_bkg_is_e_bkg_over_e_sig_minus_one_on_all_153_for_both_cells
+KILLED    E_bkg is another closure                                   by test_b_bkg_is_e_bkg_over_e_sig_minus_one_on_all_153_for_both_cells
+KILLED    E_bkg of (T0,R) is not the witness rerun                   by test_e_bkg_of_t0r_is_the_b_witness_rerun_and_of_t0b0_its_nominal_row
+KILLED    the repair ratio is inverted                               by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    the repair's cells are swapped                             by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    the repair is signed                                       by test_a_zero_denominator_reads_none_and_is_named
+KILLED    a zero denominator divides                                 by test_a_zero_denominator_reads_none_and_is_named
+KILLED    a zero denominator is not named                            by test_a_zero_denominator_reads_none_and_is_named
+KILLED    the repair carries a criterion                             by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    the 22 view is s5e's 12                                    by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    the 11 view is the union                                   by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    the 12 view is the 11                                      by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    the unsupported cells are not named                        by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    a view's max is its min                                    by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    a view's median is its mean                                by test_the_repair_is_a_contrast_on_the_erratums_22_with_no_criterion
+KILLED    a closure residual is on xsec alone                        by test_the_closures_for_t1_are_each_cells_own_residuals
+KILLED    readout CLI overwrites                                     by test_the_smoke_cli_passes_and_records_what_it_read
+KILLED    a Stop is not written as a verdict                         by test_the_cli_stops_when_a_pinned_file_is_not_the_pinned_one
+KILLED    the readout CLI exits 0 on a stop                          by test_the_smoke_cli_stops_with_exit_4_and_names_the_failed_check
+KILLED    the readout CLI maps INCOMPLETE to 4                       by test_the_smoke_cli_holds_at_exit_3_on_an_incomplete_manifest
+MUTATION CHECK :: PASS (266 mutations)
+# exit 0
