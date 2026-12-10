@@ -1,0 +1,138 @@
+# HEAD 2336190c87d680dc0793ca2cba7f2f1b7ee16073
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, nice 19, 2026-12-10T12:34:14Z
+# 9f12b94d0bb525bb81fea5098181eded2835d2cf3884dc9c0e40c1461125c8c1  fs4t1_manifest.py
+# 87de3adaba448ce2800fe1909f5f75c843a3da3edde747d6e7e87d2196666b72  fs4t1_readout.py
+# 6ee556fa7964febd190c59dd1a2387ed21b906ee3fdeb4193176668961c2f60d  tests/test_fs4t1_readout.py
+# e34f1873b72dd6a77eaf0d6ba162500e9b74513e1d93f546c8abdcf7e4d3e97d  tests/fs4t1_readout_mutation.py
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
+# 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
+# 72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  fb_pilot_s.py
+# 478316c13b2d902cebbb56e68c3e2762ecc49f57063a545ff87c0fdf9678e464  fb_pilot_probe.py
+# 439e92262c85a86b4aca6b7e368972d2cc0a12bca3c55eb02e5ec019b927965a  fb_pilot_edges.py
+# b55ea40d3691521248813b1702d7c3442aa7564e9956d1a8d211a1522371cd09  fb_pilot_gates.py
+# cc00829eb7baf2e64cbeb9165fd89a3ef232c54fdb7d354c3688542d6e73514a  s5e_analyze_candidate.py
+# 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  estimator_stability_analyze.py
+# 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  estimator_stability_probe.py
+# bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+# 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  s5n_pseudo.py
+# 7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  s5p_numerics.py
+# 789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
+# e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4t1_readout_mutation.py --jobs 1
+unmutated suite: 89 tests OK, none skipped, in the mirrored tree
+KILLED    list: 7 columns accepted                                   by test_a_seven_column_line_refuses
+KILLED    list: the witness may rerun any path                       by test_the_witness_is_only_the_t1r_s_base_rerunning_step3s_base
+KILLED    list: a task listed twice                                  by test_a_duplicate_task_refuses
+KILLED    members: digest not recomputed                             by test_a_member_digest_not_of_its_parts_refuses
+KILLED    members: INDEX sha not compared                            by test_an_index_at_another_sha_refuses
+KILLED    members: role reference not compared                       by test_a_role_reference_that_is_not_the_members_sim_refuses
+KILLED    members: role file sha not compared                        by test_an_edge_file_not_at_its_recorded_sha_refuses
+KILLED    members: a rebuilt INDEX need not name its member          by test_a_rebuilt_index_must_name_its_member_and_hold_e1_at_255_and_0
+KILLED    members: E1 params compared untyped                        by test_a_rebuilt_index_must_name_its_member_and_hold_e1_at_255_and_0
+KILLED    members: a reused set from anywhere                        by test_a_reused_set_must_be_step3s_in_place
+KILLED    members: inputs not checked                                by test_a_row_whose_inputs_are_not_its_member_indexs_refuses
+KILLED    members: two S members allowed                             by test_the_s_family_is_one_member
+KILLED    rows: fs4 member not compared                              by test_the_fs4_block_must_name_the_rows_member_and_chain
+KILLED    rows: fs4 chain not compared                               by test_the_fs4_block_must_name_the_rows_member_and_chain
+KILLED    credit: s5e_trace digest dropped                           by test_a_jitter_code_digest_that_differs_from_fd_stabs_blocks_the_credit
+KILLED    credit: s5p_numerics digest dropped                        by test_a_jitter_code_digest_that_differs_from_fd_stabs_blocks_the_credit
+KILLED    credit: jitter_mode dropped from the jitter definition     by test_a_jitter_mode_or_coords_change_blocks_the_credit_by_the_jitter_check
+KILLED    credit: the jitter comparison dropped                      by test_a_jitter_code_digest_that_differs_from_fd_stabs_blocks_the_credit
+KILLED    credit: product pin not required                           by test_a_product_not_at_its_sums_line_blocks_the_credit
+KILLED    credit: sidecar pin not required                           by test_a_sidecar_not_at_its_sums_line_blocks_the_credit
+KILLED    credit: a missing credited product is a gap                by test_a_missing_credited_product_is_a_failed_credit_not_a_gap
+KILLED    credit: witness arrays not compared                        by test_a_witness_that_differs_in_an_array_blocks_the_credit
+KILLED    credit: gate_seconds not excluded                          by test_the_witness_meta_compare_excludes_only_q2_the_timing_keys_and_fs4
+KILLED    credit: all of pilot_fb excluded                           by test_the_witness_meta_compare_excludes_only_q2_the_timing_keys_and_fs4
+KILLED    credit: in place assumed                                   by test_the_s_set_not_reused_in_place_blocks_the_credit
+KILLED    credit: unpaired credited rows ignored                     by test_a_credited_row_that_does_not_pair_with_t1b0_blocks_the_credit
+KILLED    credit: the fallback may carry the witness                 by test_the_fallback_reads_no_step3_product_and_takes_no_witness
+KILLED    credit: the SUMS file not held to its sha                  by test_the_sums_file_is_held_to_its_sha
+KILLED    credit: the fallback's rows not counted                    by test_the_fallback_reads_no_step3_product_and_takes_no_witness
+KILLED    pairing: a T-pair mismatch passes                          by test_a_t1_row_that_differs_from_t0s_row_refuses
+KILLED    pairing: a T1 pair mismatch passes                         by test_the_t1_cells_rows_must_pair
+KILLED    pairing: a T0 manifest need not be BUILT                   by test_a_t0_manifest_that_is_not_built_refuses
+KILLED    verdict: a missing product reads BUILT                     by test_a_missing_new_product_is_incomplete
+KILLED    G3a: a missing sidecar passes                              by test_a_missing_sidecar_is_premise_failed
+KILLED    G3a: J skipped everywhere                                  by test_j_is_required_on_jittered_products_only
+KILLED    G3a: J required on unjittered products                     by test_j_is_required_on_jittered_products_only
+KILLED    G3a: z not read                                            by test_the_credited_products_are_held_to_the_witnesses_too
+KILLED    G3a: credited products exempt                              by test_the_credited_products_are_held_to_the_witnesses_too
+KILLED    G3a: the sidecar's product not checked                     by test_a_sidecar_that_names_another_product_or_index_or_code
+KILLED    G3a: gate bits not compared                                by test_a_sidecar_that_names_another_product_or_index_or_code
+KILLED    G3a: the INDEX not checked                                 by test_a_sidecar_that_names_another_product_or_index_or_code
+KILLED    G3a: D-STRAD not checked                                   by test_pfb_s_must_carry_z_dstrad_o3_and_the_bound_code
+KILLED    G3a: O3 not checked                                        by test_pfb_s_must_carry_z_dstrad_o3_and_the_bound_code
+KILLED    G3a: the set not checked                                   by test_pfb_s_must_carry_z_dstrad_o3_and_the_bound_code
+KILLED    G3a: refine fits not checked                               by test_another_cells_refinement_parameters_are_invalid
+KILLED    G3a: E_sig equality not checked                            by test_e_sig_must_be_equal_across_the_t1_cells
+KILLED    G3a: determinism not checked                               by test_the_determinism_pair_must_be_bitwise
+KILLED    G3a: sigma not checked                                     by test_a_non_positive_sigma_is_invalid
+KILLED    G3a: stability input not checked                           by test_stability_set_checks_the_declared_input
+KILLED    verdict: a failed credit is read                           by test_a_failed_credit_reads_fallback_required
+KILLED    verdict: T0's informativeness not read                     by test_g3b_comes_from_t0s_readout
+KILLED    verdict: G3(c) not read                                    by test_g3c_fails_when_t1r_jitters_move
+KILLED    verdict: G4(a) FAIL after G4-INVALID                       by test_an_invalid_g4b_does_not_hide_a_g4a_failure
+KILLED    verdict: a T0 readout of another manifest                  by test_a_t0_readout_of_another_manifest_stops
+KILLED    cli: the T0 manifest bytes not checked                     by test_the_readout_refuses_a_t0_manifest_whose_bytes_changed
+KILLED    G4a: s_control from T1                                     by test_g4a_uses_t0s_s_control_and_t1rs_own_cell_sd
+KILLED    G4a: T0's printed closures not compared                    by test_g4a_refuses_t0_closures_that_do_not_give_t0s_printed_numbers
+KILLED    G4a: one truth judged less                                 by test_g4a_fails_when_a_t1r_closure_is_worse
+KILLED    G4b: the sigma tie assumed                                 by test_g4b_reads_invalid_on_a_missing_replica_or_a_sigma_mismatch
+KILLED    G4b: a missing replica is not INVALID                      by test_g4b_reads_invalid_on_a_missing_replica_or_a_sigma_mismatch
+KILLED    G4b: c3 not applied                                        by test_g4b_fails_on_a_biased_family
+KILLED    G4c: the set narrowed to J85..J107                         by test_one_functional_over_the_bound_fails_from_either_source
+KILLED    G4c: the set narrowed to s5e's 12                          by test_one_functional_over_the_bound_fails_from_either_source
+KILLED    G4c: every weakened to a median                            by test_one_functional_over_the_bound_fails_from_either_source
+KILLED    G4c: the bound made strict                                 by test_a_ratio_exactly_at_the_bound_passes
+KILLED    G4c: a zero denominator is infinite                        by test_a_zero_denominator_reads_invalid
+KILLED    G4c: a functional outside the set decides                  by test_a_functional_outside_the_set_decides_nothing
+KILLED    readout: the CLI overwrites its out                        by test_the_readout_refuses_a_t0_manifest_whose_bytes_changed
+KILLED    credit: a missing witness rerun is a failed credit         by test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit
+KILLED    credit: a missing base is a gap                            by test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit
+KILLED    refusal: a SUMS with no INDEX line                         by test_a_sums_without_the_index_line_refuses
+KILLED    refusal: a missing role file passes                        by test_a_missing_role_file_or_an_index_that_is_not_json_refuses
+KILLED    refusal: an INDEX that is not JSON passes                  by test_a_missing_role_file_or_an_index_that_is_not_json_refuses
+KILLED    witness: a sidecar list passes                             by test_a_sidecar_that_is_not_an_object_is_premise_failed
+KILLED    refusal: an absolute relpath                               by test_a_list_line_out_of_the_spec_refuses
+KILLED    refusal: a non-witness may name a rerun                    by test_a_list_line_out_of_the_spec_refuses
+KILLED    refusal: E's name unchecked                                by test_a_list_line_out_of_the_spec_refuses
+KILLED    refusal: E_bkg on any row                                  by test_a_list_line_out_of_the_spec_refuses
+KILLED    refusal: members.json of any schema                        by test_a_members_document_out_of_the_spec_refuses
+KILLED    refusal: a member with three roles                         by test_a_members_document_out_of_the_spec_refuses
+KILLED    refusal: a rebuilt set anywhere                            by test_a_members_document_out_of_the_spec_refuses
+KILLED    refusal: two members share a set                           by test_a_members_document_out_of_the_spec_refuses
+KILLED    refusal: INDEX of any schema                               by test_an_index_out_of_the_policy_refuses
+KILLED    refusal: E1 with three roles                               by test_an_index_out_of_the_policy_refuses
+KILLED    refusal: a role file named anything                        by test_an_index_out_of_the_policy_refuses
+KILLED    refusal: a line's member unknown                           by test_a_row_and_its_member_must_agree_with_members_json
+KILLED    refusal: members.json's row map unchecked                  by test_a_row_and_its_member_must_agree_with_members_json
+KILLED    refusal: members.json's ghost task unchecked               by test_a_row_and_its_member_must_agree_with_members_json
+KILLED    refusal: a line's edges unchecked                          by test_a_row_and_its_member_must_agree_with_members_json
+KILLED    refusal: the fs4 block of any schema                       by test_the_wrapper_block_is_checked_key_by_key
+KILLED    refusal: install_calls 1.0 accepted                        by test_the_wrapper_block_is_checked_key_by_key
+KILLED    refusal: signal_only unchecked                             by test_the_wrapper_block_is_checked_key_by_key
+KILLED    refusal: the block's types unchecked                       by test_the_wrapper_block_is_checked_key_by_key
+KILLED    refusal: a product of any writer                           by test_a_product_is_held_to_its_writer_and_its_name
+KILLED    refusal: a product's name unchecked                        by test_a_product_is_held_to_its_writer_and_its_name
+KILLED    credit: a credited product may carry fs4                   by test_a_credited_product_with_the_wrapper_block_is_a_failed_credit
+KILLED    credit: FD-STAB's product off its pin                      by test_fd_stabs_control_product_must_be_at_its_pin
+KILLED    credit: no witness line passes                             by test_no_witness_line_is_a_failed_credit
+KILLED    credit: the base's pin not required                        by test_a_witness_equal_to_a_base_off_its_pin_is_a_failed_credit
+KILLED    pairing: a T1 row with no T0 row                           by test_a_t1_row_with_no_t0_row_refuses
+KILLED    identity: a clash allowed                                  by test_two_rows_with_one_identity_refuse
+KILLED    identity: the determinism pair unchecked                   by test_the_determinism_pair_must_share_one_identity
+KILLED    list: nominal without the E_bkg role                       by test_b_nominal_must_carry_the_e_bkg_role
+KILLED    readout: an INCOMPLETE manifest read                       by test_the_readout_reads_only_a_built_t1_manifest
+KILLED    readout: a manifest of any schema                          by test_the_readout_reads_only_a_built_t1_manifest
+KILLED    readout: T0 readout of any mode                            by test_the_t0_readout_must_be_a_t0_reading
+KILLED    readout: T0 of any verdict                                 by test_the_t0_readout_must_be_a_t0_reading
+KILLED    witness: an unreadable sidecar passes                      by test_an_unreadable_sidecar_or_a_missing_witness_block_is_premise_failed
+KILLED    witness: no pfb_s passes                                   by test_an_unreadable_sidecar_or_a_missing_witness_block_is_premise_failed
+KILLED    sigma: the receipt's functionals unchecked                 by test_a_sigma_receipt_of_other_functionals_stops
+KILLED    load: an unnamed file read                                 by test_the_rebound_load_reads_only_named_files_at_their_digests
+KILLED    load: a changed file read                                  by test_the_rebound_load_reads_only_named_files_at_their_digests
+KILLED    load: numpy.load not restored                              by test_the_rebound_load_reads_only_named_files_at_their_digests
+MUTATION CHECK :: PASS (113 mutations)
+# exit 0

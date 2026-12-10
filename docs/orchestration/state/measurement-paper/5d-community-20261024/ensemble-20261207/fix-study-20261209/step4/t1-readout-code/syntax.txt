@@ -1,0 +1,24 @@
+# HEAD 2336190c87d680dc0793ca2cba7f2f1b7ee16073
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T12:42:24Z
+# 9f12b94d0bb525bb81fea5098181eded2835d2cf3884dc9c0e40c1461125c8c1  fs4t1_manifest.py
+# 87de3adaba448ce2800fe1909f5f75c843a3da3edde747d6e7e87d2196666b72  fs4t1_readout.py
+# 6ee556fa7964febd190c59dd1a2387ed21b906ee3fdeb4193176668961c2f60d  tests/test_fs4t1_readout.py
+# e34f1873b72dd6a77eaf0d6ba162500e9b74513e1d93f546c8abdcf7e4d3e97d  tests/fs4t1_readout_mutation.py
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
+# 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
+# 72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  fb_pilot_s.py
+# 478316c13b2d902cebbb56e68c3e2762ecc49f57063a545ff87c0fdf9678e464  fb_pilot_probe.py
+# 439e92262c85a86b4aca6b7e368972d2cc0a12bca3c55eb02e5ec019b927965a  fb_pilot_edges.py
+# b55ea40d3691521248813b1702d7c3442aa7564e9956d1a8d211a1522371cd09  fb_pilot_gates.py
+# cc00829eb7baf2e64cbeb9165fd89a3ef232c54fdb7d354c3688542d6e73514a  s5e_analyze_candidate.py
+# 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  estimator_stability_analyze.py
+# 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  estimator_stability_probe.py
+# bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
+# 8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c  s5n_pseudo.py
+# 7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185  s5p_numerics.py
+# 789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
+# e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
+# command: a compile of the four new files && each parsed as Python 3.9 (no bytecode kept)
+# exit 0
+# clone status: 0 lines
