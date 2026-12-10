@@ -1,9 +1,9 @@
-# HEAD d50ca39e3e8c04c6d593c123bfd8032366c56456
-# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T08:13:54Z
-# 35600569f9d3987525ec35c4d6a4bec9c6702398dc432ee7868ffabbbda42322  fs4_manifest.py
-# 47fc3be45bb1455d535a91244f20c8fe4dc394391dbd735bd46fe20726b7ca5e  fs4_readout.py
-# e6017faf116b433a7cad6fd01433505c6a2ed4a7c2037021e5d149bd67fab0f1  tests/test_fs4_readout.py
-# 3b776cf8917d7df523bfedbf0416a14efce7102856a11777c2f44f1985353f4f  tests/fs4_readout_mutation.py
+# HEAD 5d208951b677582f35d82389ae7067dda0dd22be
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T09:02:16Z
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
+# 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
+# 0e4fe14600be299c8803ddb366ee3392b174e92d7ac7e4b039b94cf802cd01fb  tests/fs4_readout_mutation.py
 # 391fdc82d57357433c52c723599aec86a846564a83d09b70378d5c0fb7a3677b  estimator_stability_analyze.py
 # 37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0  estimator_stability_probe.py
 # bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7  s5e_candidate.py
