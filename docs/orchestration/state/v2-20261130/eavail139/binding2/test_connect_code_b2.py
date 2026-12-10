@@ -179,7 +179,9 @@ class LogLineReplay(unittest.TestCase):
                   'jid=12345 LIMIT_S=7200 NAME=eav139_b2pil LOG="$1" OUT="$2"\n' + log_line_block() + '\necho DONE\n')
         p = subprocess.run(["bash", "-c", script, "x", str(log), str(t / "OUT")], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        src, cmd, line = (t / "OUT" / "eav139-log-line.txt").read_text().splitlines()
+        rec = t / "OUT" / "eav139-log-line.txt"
+        self.assertTrue(rec.is_file(), p.stdout)
+        src, cmd, line = rec.read_text().splitlines()
         self.assertEqual((src, line), (f"source: {log}", "12345 7200 eav139_b2pil"))
         self.assertTrue(cmd.startswith("command: "), cmd)
         q = subprocess.run(["bash", "-c", cmd[len("command: "):]], capture_output=True, text=True)

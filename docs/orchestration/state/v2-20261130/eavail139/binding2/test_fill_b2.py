@@ -246,13 +246,18 @@ class TestSpentCharge(Case):
             self.refuses(r, "prod", r.pilot_fetch(), "spent job" if bad is None else None)
 
     def test_the_pilot_limit_fits_the_cap_left_and_the_boundary(self):
-        self.assertLessEqual(SPENT_PILOT1 + 3600, fill.CAP_S)
-        for elapsed, ok in ((fill.CAP_S - 3600, True), (fill.CAP_S - 3600 + 1, False)):
+        lim = int(fill.PHASES["pilot"]["LIMIT_S"])           # the 01:00:00 value itself is pinned by TestPilot
+        self.assertLessEqual(SPENT_PILOT1 + lim, fill.CAP_S)
+        for elapsed, ok in ((fill.CAP_S - lim, True), (fill.CAP_S - lim + 1, False)):
             r = self.rig()
             p = r.bdir / fill.SPENT_RECEIPTS[0]
             p.write_text(p.read_text().replace("|759|", f"|{elapsed}|"))
             if ok:
-                self.assertIn("LIMIT_S=3600", r.build("pilot"))
+                try:
+                    v = r.build("pilot")
+                except SystemExit as e:
+                    self.fail(f"the pilot at the boundary refused: {e.code}")
+                self.assertIn(f"LIMIT_S={lim}", v)
             else:
                 self.refuses(r, "pilot", None, "remaining cap")
 
