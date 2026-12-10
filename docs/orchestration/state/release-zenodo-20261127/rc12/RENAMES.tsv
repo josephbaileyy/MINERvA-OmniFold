@@ -1,0 +1,41 @@
+d3_old	d3_new	symbol	container	old	new
+$Q_R$	$\CrepTwoD$	V_2D	pkg:result-products-2d/result_2d.npz	Q_R	V_2D
+$Q_R$	$\CrepTwoD$	V_2D	pkg:result-products-2d/result_2d.npz	Q_R_systematic	V_2D_systematic
+$Q_R$	$\CrepTwoD$	V_2D	pkg:result-products-2d/result_2d.npz	Q_R_statistical	V_2D_statistical
+$Q_R$	$\CrepTwoD$	V_2D	pkg:result-products-2d/result_2d.npz	Q_R_training_seed	V_2D_training_seed
+$Q_R$	$\CrepTwoD$	V_2D	pkg:result-products-2d/result_2d.npz	Q_R_run_period	V_2D_run_period
+$Q_R$	$\CrepTwoD$	V_2D	pkg:result-products-2d/result_2d.npz	Q_R_without_run_period	V_2D_without_run_period
+$Q_R$	$\CrepTwoD$	V_2D	replay:data/twod/result_2d.npz	Q_R	V_2D
+$Q_R$	$\CrepTwoD$	V_2D	replay:data/twod/result_2d.npz	Q_R_systematic	V_2D_systematic
+$Q_R$	$\CrepTwoD$	V_2D	replay:data/twod/result_2d.npz	Q_R_statistical	V_2D_statistical
+$Q_R$	$\CrepTwoD$	V_2D	replay:data/twod/result_2d.npz	Q_R_training_seed	V_2D_training_seed
+$Q_R$	$\CrepTwoD$	V_2D	replay:data/twod/result_2d.npz	Q_R_run_period	V_2D_run_period
+$Q_R$	$\CrepTwoD$	V_2D	replay:data/twod/result_2d.npz	Q_R_without_run_period	V_2D_without_run_period
+$Q_R$	$\CrepTwoD$	V_2D	file	result-products-2d/Q_R.csv	result-products-2d/V_2D.csv
+$Q_R$	$\CrepTwoD$	V_2D	file	result-products-2d/Q_R_systematic.csv	result-products-2d/V_2D_systematic.csv
+$Q_R$	$\CrepTwoD$	V_2D	file	result-products-2d/Q_R_statistical.csv	result-products-2d/V_2D_statistical.csv
+$Q_R$	$\CrepTwoD$	V_2D	file	result-products-2d/Q_R_training_seed.csv	result-products-2d/V_2D_training_seed.csv
+$Q_R$	$\CrepTwoD$	V_2D	file	result-products-2d/Q_R_run_period.csv	result-products-2d/V_2D_run_period.csv
+$Q_R$	$\CrepTwoD$	V_2D	file	result-products-2d/Q_R_without_run_period.csv	result-products-2d/V_2D_without_run_period.csv
+$C_{\mathrm{rep}}$	$\CrepFiveD$	V_5D	pkg:sixteen-cell/sixteen_cell.npz	C_rep	V_5D
+$C_{\mathrm{rep}}$	$\CrepFiveD$	V_5D	file	sixteen-cell/C_rep.csv	sixteen-cell/V_5D.csv
+``the baseline covariance''	$\CrepFiveDzero$	V_0_5D	-	-	-
+$C_e$	$V_{\mathrm{stat+syst}}$	V_stat_syst	pkg:sixteen-cell/sixteen_cell.npz	C_e	V_stat_syst
+$C_e$	$V_{\mathrm{stat+syst}}$	V_stat_syst	file	sixteen-cell/C_e.csv	sixteen-cell/V_stat_syst.csv
+$C_e^{\mathrm{infl}}$	$V_{\mathrm{stat+syst}}^{\mathrm{infl}}$	V_stat_syst_infl	pkg:sixteen-cell/sixteen_cell.npz	C_e_infl	V_stat_syst_infl
+$C_e^{\mathrm{infl}}$	$V_{\mathrm{stat+syst}}^{\mathrm{infl}}$	V_stat_syst_infl	file	sixteen-cell/C_e_infl.csv	sixteen-cell/V_stat_syst_infl.csv
+$C_{\mathrm{total}}$	$\Csub$	V_stat_syst+V_prior	-	-	-
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	pkg:result-products-2d/result_2d.npz	C_model_fractional	V_prior_fractional
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	pkg:result-products-2d/result_2d.npz	C_model_abs	V_prior_abs
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	replay:data/twod/result_2d.npz	C_model_fractional	V_prior_fractional
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	replay:data/twod/result_2d.npz	C_model_abs	V_prior_abs
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	file	result-products-2d/C_model_fractional.csv	result-products-2d/V_prior_fractional.csv
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	file	result-products-2d/C_model_abs.csv	result-products-2d/V_prior_abs.csv
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	pkg:sixteen-cell/sixteen_cell.npz	C_model	V_prior
+$C_{\mathrm{model}}$	$V_{\mathrm{prior}}$	V_prior	file	sixteen-cell/C_model.csv	sixteen-cell/V_prior.csv
+$C_{\mathrm{resp}}$	$V_{\mathrm{resp}}$	V_resp	pkg:sixteen-cell/sixteen_cell.npz	C_resp	V_resp
+$C_{\mathrm{resp}}$	$V_{\mathrm{resp}}$	V_resp	file	sixteen-cell/C_resp.csv	sixteen-cell/V_resp.csv
+$C_{\mathrm{PL,5D}}$	the five-dimensional $\Crun$	V_run_5D	pkg:sixteen-cell/sixteen_cell.npz	C_PL5D	V_run_5D
+$C_{\mathrm{PL,5D}}$	the five-dimensional $\Crun$	V_run_5D	file	sixteen-cell/C_PL5D.csv	sixteen-cell/V_run_5D.csv
+$C_Z$	$V_Z$	V_Z	-	-	-
+$C_{EW}$	$V_{EW}$	V_EW	pkg:result-products-5d/covariance_eavailW.npz	C_eavailW	V_EW

@@ -1,0 +1,18 @@
+# VM proof, guardfix-20261209 mutants_guard.py (rewrite-helper, 2026-12-10T00:53:50Z)
+# host omnifold-hub; worktree /srv/omnifold/wt/rh-portable at d87d484d6f189de802dbc481ebf375f1adab6745
+# PATH first entry: /home/agent/venv-parity/bin; which python: /home/agent/venv-parity/bin/python; python -V: Python 3.12.16
+# mirror: /home/agent/t/pf/guard-mirror (git ls-files nd-unfolding/*.py 2d-unfolding/*.py + 3 docs inputs, git init; as spot.sh builds it)
+## 1. ORIGINAL (docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/mutants_guard.py, blob 29e790d17c42c6632b287df1eb822dad3822286e): expected to fail on the VM, laptop python hard-coded
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/josephbailey/miniconda3/bin/python3'
+rc=1
+## 2. PORTABLE COPY (docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/portable-20261210/mutants_guard.py, sha256 56703f08ff485acefda8e66e180d049d2e7fcf0b1a76e47f31622b59a63dfde1), probe on PYTHONPATH
+rc=2
+## out.txt written by the copy:
+mirror /home/agent/t/pf/guard-mirror ensemble_data sha256 cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6
+BASELINE rc=1 FAILED (failures=48, errors=2)
+BASELINE FAILED: no mutant run
+## probe log (one line per python process the run started):
+pid=1546051 executable=/home/agent/venv-parity/bin/python prefix=/home/agent/venv-parity argv0=/srv/omnifold/wt/rh-portable/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/guardfix-20261209/portable-20261210/mutants_guard.py
+pid=1546052 executable=/home/agent/venv-parity/bin/python prefix=/home/agent/venv-parity argv0=-m
+## mirror restored: ensemble_data.py sha256 now cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6, at HEAD cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6
