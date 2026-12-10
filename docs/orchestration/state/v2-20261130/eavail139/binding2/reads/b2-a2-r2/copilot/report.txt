@@ -1,0 +1,64 @@
+ ● List directory inputs 3 files found
+
+ ● List directory inputs/evidence 6 files found
+
+ ● List directory inputs/copies 9 files found
+
+ ● Read inputs/evidence/read-1-report.txt 28 lines read
+
+ ● Read inputs/evidence/dispositions.txt 45 lines read
+
+ ● Read inputs/evidence/test-and-mutant-summary.txt 21 lines read
+
+ ● Read inputs/delta.diff 737 lines read
+
+ ● Read inputs/evidence/head.txt 1 line read
+
+ ● Read inputs/evidence/prior-read-head.txt 1 line read
+
+ PY Read inputs/copies/binding2_eavail139_b2_job.py 1172 lines read
+
+ SH Read inputs/copies/binding2_eavail139_b2_connect.template.sh 477 lines read
+
+ MD Read inputs/copies/binding2_EAVAIL139-BINDING-2.section9.md 99 lines read
+
+ PY Read inputs/copies/binding2_fill_connect_b2.py 408 lines read
+
+ PY Read inputs/copies/binding2_test_connect_code_b2.py 192 lines read
+
+ PY Read inputs/copies/binding2_test_fill_b2.py 790 lines read
+
+ SH Read inputs/copies/binding2_eavail139_b2_connect_pilot.sh 483 lines read
+
+ PY Read inputs/copies/binding2_test_eavail139_b2_job.py 1897 lines read
+
+ ● Read inputs/evidence/diffstat.txt 20 lines read
+
+ PY Read inputs/copies/binding2_test_connect_code_b2.py L140:220 (53 lines read)
+
+ PY Read inputs/copies/binding2_mutants_eavail139_b2.py 427 lines read
+
+ / Search ""python"|"probe_imports"|"python_env_prefix"|"root"|eav139-b2-pilot2|pilo… 19 lines found
+
+ / Search "A2_|PROBE|P11|FILES_SHA|probe_imports|read b2-a2-r1|still in progress|run… 23 lines found
+
+ / Search "class TestProbeImports|def reachable_imports|def is_main_guard|test_the_p… 12 lines found
+
+VERDICT: REVISE
+
+| First-read finding | Status | Evidence |
+|---|---|---|
+| MAJOR 1 — P11 and step execution can differ | **PARTLY** | The delta aligns the script path and resolves the foreign interpreter once: `sys.path[0] = sys.argv[1]` and `run_py = os.path.realpath(py)`. But the documented argument-dependent launcher residual remains: a launcher can report the expected interpreter for `-c` and dispatch elsewhere for a script. The disposition discloses this class of residual; its “native launcher” wording is narrower than the code’s actual guarantee. |
+| MAJOR 2 — Reachable lazy imports can escape the inventory | **PARTLY** | The new scanner follows some local calls, but `funcs = {n.name: n for n in tree.body if isinstance(n, ...)}` only records top-level functions, and local-module aliases come only from `ast.Import`. It misses reachable imports through class methods or `from lib import helper`; it also drops an entire `__main__` guard, including an `else` body that runs on import. The stated residuals—computed `getattr` and submodules in `from X import Y`—are not exhaustive. |
+| MAJOR 3 — Foreign Python startup settings survive | **CLOSED** | `SCRUB` now includes `PYTHONPYCACHEPREFIX` and `PYTHONSAFEPATH`; foreign steps retain only `PYTHONNOUSERSITE`: `if not k.startswith("PYTHON") or k == "PYTHONNOUSERSITE"`. P9 rejects configured restoration of scrubbed variables. |
+| MAJOR 4 — Cap inputs differ from connect pins | **CLOSED** | `spent_s` returns each receipt’s hash from the same `data` it parsed; `pilot_par` similarly hashes `raw[n]`, and `build` embeds those supplied hashes rather than rehashing evidence paths. The pilot phase also carries `evidence` returned by `spent_s`. |
+| MAJOR 5 — Invalid accounting inputs can undercharge | **PARTLY** | The delta rejects signed pilot elapsed values, requires a pilot `node=1`, and tracks duplicate JobIDs. However, the node parser still uses `re.search` and charges the first match. A malformed `AllocTRES` containing contradictory entries such as `node=1,node=2` passes the pilot’s `node=1` check and can be charged as one node. |
+| MINOR 1 — Mutant kills overstate test coverage | **PARTLY** | The new scanner test and separate uproot assertion improve isolation, but the evidence says the exact-head full run is still in progress. The prior receipt reports 217/219 killed, with two mutants invalid due to test errors. The disposition’s “FIXED” is premature as a verification claim, though the summary accurately reports the pending rerun. |
+| MINOR 2 — Log receipt uses two reads and prints an unquoted path | **CLOSED** | The template now uses one `grep` result (`hit=$(grep -x -F ...)`), checks that result equals the expected line, and prints the path with `%q`. The new replay test uses a path containing a space. |
+
+**New finding — MAJOR — Import reachability test overclaims its coverage.** In `binding2_test_fill_b2.py`, `reachable_imports` excludes `ClassDef` nodes from closure module-level scanning and maps only `import` aliases, not `from lib import helper` calls. A reachable class method or imported helper could lazily import a missing package; the test would omit it from the required probe list, P11 would pass, and the tool could then fail at runtime. The `__main__` exclusion is correct for the conventional guard’s body, but dropping the whole `If` also skips its import-time `else` branch. Section 9 and the dispositions claim broader call coverage than this implementation provides.
+
+**New finding — MINOR — P11 imports its own `json` before matching script `sys.path`.** `PROBE` begins with `import importlib, json, os, platform, sys`, then replaces `sys.path[0]`. If `tool_cwd` contains a `json.py` but the script directory does not, the probe caches the cwd module before the correction; the real script resolves imports with its script directory first. This leaves a small path-behavior mismatch in the probe.
+
+The new link-retarget test, script-directory-versus-cwd test, and foreign-environment checks exercise their stated controls. The receipt pinning test changes files after parsing and checks the emitted hashes; the log tests cover duplicates, missing lines, and replay with a spaced path. The current evidence does not establish a completed full mutation run at the reviewed head. The filled pilot connect and `FILES_SHA` assembly consistently carry the spent-receipt pins; I found no contradiction there. Section 9’s description of import coverage and the dispositions’ claim that all findings are fixed do contradict the supplied scanner.
+
