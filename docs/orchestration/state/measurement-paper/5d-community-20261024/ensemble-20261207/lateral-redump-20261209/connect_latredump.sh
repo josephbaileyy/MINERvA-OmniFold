@@ -36,8 +36,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/latredump_login.sh
 SF=$HERE/latredump_fetch.sh
-SL_SHA=f6a013d9e600560714cfe1aeb7ec02855c014e6fae55a53cbfc6a12d8fb2af6d
-SF_SHA=f1109558c4927ac27e8423f0d1a379cf4f0b8c44c0597c90e8d72dd7b630e994
+SL_SHA=55e1e5f8650201bc250fa054d61cdee063348a1a4275fbb7248376fd033c7cd0
+SF_SHA=f44cca9d00a23942cc3ae4ada26a00729aaf8071e3d41909fe33886e1df4f7fb
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> [--check-only]"; exit 2; }

@@ -1,0 +1,5 @@
+reader: codex-school (CODEX_HOME=~/.codex-school), model gpt-6.2-sol (codex.log header), reasoning_effort high, sandbox read-only
+packet: package files at abe194e3d1f942482d62f611c693d0f2e9f4d5b3 + nd-unfolding/ensemble/ensemble_common.py (17 files; sums in read1-packet.SHA256SUMS.txt)
+Wed Dec  9 19:49:03 UTC 2026
+rc=0
+Wed Dec  9 19:51:30 UTC 2026

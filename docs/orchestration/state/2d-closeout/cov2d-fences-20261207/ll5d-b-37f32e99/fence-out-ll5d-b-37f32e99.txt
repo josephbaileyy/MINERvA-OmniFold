@@ -1,0 +1,54 @@
+M 37f32e99bdd3b526472479a250dc31033de39362 | prot.txt 9de02274bd834d11 (36)
+0. table regen at COMMIT bd11b594 PRODUCER a08982da: rc 0 | {"tables": "PASS", "members": 5562, "rerun": 1662, "new": 3900, "pins_old": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248", "pins_new": "0ef
+   tables/SHA256SUMS at M: {'ll5d-launch.json': ('d1bbefd99fb5', True), 'rerun-manifest.tsv': ('04cd289e66c4', True)}
+1. absolute paths in the table (+ ref_dir): 25
+    /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar
+    /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar
+    /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/toys.tar
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/clipprep/gate-ar23.clipprep.npz
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/clipprep/gate-g18.clipprep.npz
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/bridged/genie_v3_ar23.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/bridged/genie_v3_g18.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/config-f1.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/f1-prep-SHA256SUMS
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/ratios/L-5D-PV/genie_v3_ar23.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/ratios/L-5D-PV/genie_v3_ar23_sq.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/ratios/L-5D-PV/genie_v3_g18.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/ratios/L-5D-PV/genie_v3_g18_sq.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/ratios/L-5D-PV/ratios.json
+    /pscratch/sd/j/josephrb/ensemble-stage-20261208/prep/ratios/L-5D-PV/tune_v1.json
+    /pscratch/sd/j/josephrb/ll5d-unfolds-r2
+2. P    ll5d_login.sh=/pscratch/sd/j/josephrb
+2. PY   sbatch_ll5d.sh=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+2. PYL  ll5d_fetch.sh=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3; ll5d_login.sh=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+   built: ['/pscratch/sd/j/josephrb/ensemble-debug-ll5d-SET-UTC', '/pscratch/sd/j/josephrb/ensemble-ll5d-SET-UTC', '/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3', '/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3', '/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3']
+   BOUND rows 22; outside the package (.py/.sh): 14
+   ALLOWED ess_capture.py /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz (an unexecuted ess_capture.SHARED default)
+   ALLOWED ess_capture.py /pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz (an unexecuted ess_capture.SHARED default)
+   ALLOWED ess_capture.py /pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz (an unexecuted ess_capture.SHARED default)
+3. NERSC path literals in 24 code files: 8
+   /global/cfs  <- ensemble_data.py, ess_capture.py
+   /global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda  <- setup_salloc_env.sh
+   /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3  <- ll5d_fetch.sh, ll5d_login.sh, sbatch_ll5d.sh
+   /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116  <- make_launch_tables.py
+   /pscratch  <- ensemble_data.py, ess_capture.py, ll5d_login.sh
+   /pscratch/sd/j/josephrb  <- connect_ll5d.sh, ll5d_fetch.sh, ll5d_login.sh
+   /pscratch/sd/j/josephrb/ensemble-stage-20261208  <- make_launch_tables.py
+   /pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape  <- run_pilot.py
+   ancestors: 32; ABOVE a protected path below a user root: none
+4. union at M: 36 paths in 35 files; not in the 36: []
+5. table fence pin docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json: match
+6. package blob modes: {'100644': 39}
+7. atime-named files at M: 330 | naming a candidate: 2
+   docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/mumax/run/node/atime-post.txt : ['/pscratch/sd/j/josephrb/ll5d-unfolds-r2']
+   docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/mumax/run/node/atime-pre.txt : ['/pscratch/sd/j/josephrb/ll5d-unfolds-r2']
+FENCE: CLEAR

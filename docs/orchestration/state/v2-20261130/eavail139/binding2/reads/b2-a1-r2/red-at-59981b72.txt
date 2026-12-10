@@ -1,0 +1,9 @@
+The BLOCKER tests (test_r2_a_*) run against eavail139_b2_job.py as of 59981b72, same method: protected_hits does not
+exist there (added by r1's B1 fix), so two ERROR; the literal-operand test FAILs. The BLOCKER is a gap in r1's fix: red at fe03f854.
+ERROR: test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says (__main__.TestReadA1R2.test_r2_a_driver_operand_relative_to_the_drivers_cwd_refuses_whatever_tool_cwd_says)
+AttributeError: module 'eavail139_b2_job' has no attribute 'protected_hits'
+ERROR: test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit (__main__.TestReadA1R2.test_r2_a_url_with_a_dot_component_and_a_query_is_a_hit)
+AttributeError: module 'eavail139_b2_job' has no attribute 'protected_hits'
+FAIL: test_r2_a_driver_operand_must_be_literal (__main__.TestReadA1R2.test_r2_a_driver_operand_must_be_literal)
+Ran 3 tests in 0.016s
+FAILED (failures=1, errors=2)

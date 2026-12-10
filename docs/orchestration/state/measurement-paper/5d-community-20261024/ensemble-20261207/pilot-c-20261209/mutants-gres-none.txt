@@ -1,0 +1,13 @@
+mirror /Users/josephbailey/pilot-c-gres-mirror base c3373f9d8a76241f90f947c5e2c2e4d60741481b; mutants: 10 of 30 (--only MU,MV,MW,MX,MY,MZ)
+BASELINE rc=0 OK
+MU1 SRUN without --gres=none (the steps take the job's GPUs again): KILLED (rc=1; FAILED (failures=3, errors=1); failed: test_every_inner_pin_is_the_blob_at_head, test_every_step_argv_carries_it, test_run_pilot_c_is_the_pilots_but_for_the_flag_and_the_guard, test_srun_is_the_pilots_plus_gres_none)
+MU2 launch() does not refuse a launcher without --gres=none: KILLED (rc=1; FAILED (failures=2, errors=1); failed: test_a_launcher_without_it_stops_before_any_step, test_every_inner_pin_is_the_blob_at_head, test_run_pilot_c_is_the_pilots_but_for_the_flag_and_the_guard)
+MU3 the job script still runs the pilot's run_pilot.py: KILLED (rc=1; FAILED (failures=2); failed: test_every_inner_pin_is_the_blob_at_head, test_sbatch_c_runs_run_pilot_c)
+MU4 the login copies the pilot's sbatch_pilot.sh: KILLED (rc=1; FAILED (failures=2); failed: test_smoke, test_submit)
+MV the smoke keeps m7 in wave 2: KILLED (rc=1; FAILED (failures=5); failed: test_a_serialized_wave_fails, test_every_inner_pin_is_the_blob_at_head, test_no_pass_job_and_unreadable_input, test_packed_main_and_repeat_pass, test_smoke_waves)
+MW packing: any start spread passes: KILLED (rc=1; FAILED (failures=1); failed: test_a_serialized_wave_fails)
+MX packing: a step holding GPUs passes: KILLED (rc=1; FAILED (failures=1); failed: test_a_step_holding_gpus_fails)
+MY gpu_free: a module-level GPU import is not fatal: KILLED (rc=1; FAILED (failures=1); failed: test_the_finder)
+MZ1 gpu_free: a device= keyword is not judged: KILLED (rc=1; FAILED (failures=1); failed: test_the_finder)
+MZ2 gpu_free: every finding counts as allowed: KILLED (rc=1; FAILED (failures=1); failed: test_passes_at_head_and_fails_without_its_reasons)
+SUMMARY 10/10 killed; mirror restored to c3373f9d8a76241f90f947c5e2c2e4d60741481b clean=True

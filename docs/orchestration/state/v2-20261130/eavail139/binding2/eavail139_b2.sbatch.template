@@ -22,7 +22,7 @@ export TMPDIR=__ROOT__/tmp PYTHONUNBUFFERED=1
 export EAV139_EXPECT_ENV_SHA256=__ENV_SHA__
 mkdir -m 700 "$TMPDIR"
 test -d __ROOT__ && test ! -L __ROOT__ || { echo "[b2] the job root is not a directory"; exit 3; }
-for pair in "__ROOT__/deploy __M__" "__ROOT__/deploy-hist __HIST__"; do
+for pair in "__ROOT__/deploy __M__"; do
   set -- $pair
   test "$(git -C "$1" rev-parse HEAD)" = "$2" || { echo "[b2] $1 is not at $2"; exit 3; }
   st=$(git -C "$1" status --porcelain) || { echo "[b2] git status failed in $1"; exit 3; }
@@ -30,9 +30,9 @@ for pair in "__ROOT__/deploy __M__" "__ROOT__/deploy-hist __HIST__"; do
 done
 cd __ROOT__/deploy || exit 3
 # read b3-p-r1 (ported): the list is the one the connect wrote (its sha is filled into this script), and no index entry
-# of either deploy is assume-unchanged or skip-worktree
+# of the deploy is assume-unchanged or skip-worktree
 test "$(sha256sum < __ROOT__/binding-files.sha256)" = "__FILES_LIST_SHA__  -" || { echo "[b2] binding-files.sha256 is not the connect's list"; exit 3; }
-for d in __ROOT__/deploy __ROOT__/deploy-hist; do
+for d in __ROOT__/deploy; do
   lf=$(git -C "$d" ls-files -v) || { echo "[b2] git ls-files failed in $d"; exit 3; }
   ! printf '%s\n' "$lf" | grep -qv '^H ' || { echo "[b2] the index of $d has an entry not plainly tracked"; exit 3; }
 done

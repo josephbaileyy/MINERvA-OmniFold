@@ -1,0 +1,30 @@
+You are a second-family code reader for a physics analysis repository. This is a READ-ONLY review. Do not modify,
+create or delete any file. Read only files under ./inputs (copies made for you). Your final message is the report.
+
+CONTEXT. This is the ONE DELTA re-read of binding 2 AMENDMENT 1 after your earlier read ("read b2-a1-r1"; its full
+report is inputs/evidence/read-1-report.txt, VERDICT NOT READY: 2 BLOCKER, 4 MAJOR, 1 MINOR). The lane fixed every
+finding; inputs/evidence/dispositions.txt says how and at which commit. The protected-path fence logic (B1/B2) was
+also reviewed by cov2d, the lane that owns protected-file atime (inputs/evidence/cov2d-fence-*.txt; its final message
+says OK). inputs/delta.diff is git diff <your earlier head> <this head> over the binding directory (receipts
+excluded; evidence/prior-read-head.txt, evidence/head.txt). Full copies of the files at this head are in
+inputs/copies/ (binding2_<name>). The design text is binding2_EAVAIL139-BINDING-2.md section 8 (8.1-8.6).
+Test and mutant results at this head: evidence/test-summaries.txt, evidence/mutants-summary.txt.
+
+QUESTIONS. Answer for the DELTA; do not re-litigate what your first read found sound unless the delta changed it.
+(1) For each of your earlier findings (B1, B2, MAJOR 1-4, MINOR): is it closed by the delta? Quote the code that
+    closes it, or say what is still open with a concrete failure scenario.
+(2) Did the delta introduce a new defect? In particular: protected_hits / embeds / globbed (eavail139_b2_job.py) --
+    any word that reaches a protected path and is not a hit, or a false hit on the real plan; the end snapshot
+    (protected-end.json) and its readers (the connect fetch's python3 -c blocks in binding2_eavail139_b2_connect.
+    template.sh, fill_connect_b2.pilot_par); atime_visibility; open_source/close_source; step_consume /
+    drop_if_mine / sha256_ident; step_bkgrec's single fd.
+(3) Tests and mutants added by the delta: does any pass vacuously, patch the code it should exercise, or fail to
+    isolate the control its mutant removes? Are the stated equivalent mutants (mutants_eavail139_b2.py docstring)
+    really equivalent?
+(4) Any statement in section 8 or the dispositions that the inputs contradict (evidence/cfs-mount-record.txt is the
+    CFS mount record section 8.6 cites).
+
+REPORT. Start with one line: VERDICT: READY, VERDICT: REVISE (only MAJOR/MINOR, no BLOCKER), or VERDICT: NOT READY
+(any BLOCKER). Then (1) a table of your earlier findings: CLOSED / PARTLY / OPEN, each with a quote; then each NEW
+finding tagged BLOCKER, MAJOR or MINOR, with file, quoted code and a concrete failure scenario. Say what you checked
+and found sound. Do not invent line numbers.

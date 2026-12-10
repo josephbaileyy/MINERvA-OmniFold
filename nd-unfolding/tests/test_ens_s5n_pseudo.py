@@ -121,6 +121,23 @@ class Wrapper(unittest.TestCase):
     def sides(self, where):
         return sorted(p.name for p in (where / cap.SIDE_DIR).glob("*" + cap.SIDE_SUFFIX))
 
+    def test_origins_after_gets_the_explicit_producer_root(self):
+        """The pilot-c re-smoke (2026-12-10): run() hands origins_after the wrapper's recorded ``_producer_root``,
+        never a root derived from the directories."""
+        mods = make_mods()
+        root = self.root / "the-explicit-producer-root"
+        mods["_producer_dirs"] = [self.root / "pv" / "nested", self.root / "pv"]
+        mods["_producer_root"] = root
+        seen = {}
+
+        def fake(dirs, pinned=None, **kw):
+            seen.update(kw, dirs=list(dirs))
+            return {"pass": True}
+        with mock.patch.object(cap, "origins_after", fake):
+            w.run(argv(self.root / "d" / "one.npz", "--pseudo-seed", "11"), mods, definition="135")
+        self.assertEqual(seen.get("dirs"), mods["_producer_dirs"])
+        self.assertEqual(seen.get("root"), root)
+
     def test_pseudo_seeds(self):
         out = self.root / "assess"
         self.assertEqual(w.run(argv(out, "--truth", "nominal", "--pseudo-seeds", "5:7"), make_mods(), definition="135"), 0)

@@ -1,0 +1,24 @@
+You are a second reader of NEW LAUNCH DRIVERS for an HPC (Slurm, NERSC Perlmutter) job campaign. Read only the files in the current directory. Write nothing and run nothing that writes. Report defects; do not praise.
+
+What they are. `connect_ll5d.sh` is a laptop launcher. It hashes itself against the sha named in the human GO, checks a held window token, AC power and the ssh certificate, scans for a forbidden path component, then sends ONE pinned script over ssh on stdin. That script is `ll5d_login.sh` (modes `debug`/`submit`) or `ll5d_fetch.sh` (mode `fetch`). It was derived from `connect_repilot.sh`, an already-reviewed launcher (included); `test_ll5d_scripts.py` checks they differ only in named lines.
+- `ll5d_login.sh` runs on the login node: queue and account gates, a fresh run directory (PW), a git clone at the merge commit M, bound blobs, a producer worktree, the class table regenerated and checked against committed sums, tape references (`ll5d_refs.py`, reusing `pilot_refs.fetch`), then sbatch of `sbatch_ll5d.sh`.
+- `sbatch_ll5d.sh` is ONE job script for every pass: `debug` (a smoke under QOS debug), `first`, `main` (array) and `repeat` (array, a witness of main element K on another node). It hands over to `run_ll5d_launch.py`, the driver.
+- `fill_ll5d_pins.py` writes the login's BOUND heredoc and the launcher's pins.
+
+The rules these must enforce (the project's director, 2026-12-09; the declaration excerpt is declaration-rev46-s6-smoke.txt):
+R1. The smoke is the SAME job-script bytes as production, under the debug QOS, time limit at most 30 min, in a fresh namespace (an `ensemble-debug-*` PW holding ENS-DEBUG-PW.json), at the SAME merge commit M as the later submit.
+R2. Production never runs the dry run. The environment switch ENS_DRY_RUN is set ONLY by the driver's debug pass, in its own process. The job script refuses it in its environment on every pass, and so does the login (sbatch exports the submitter's environment).
+R3. The submit takes the smoke's receipt as `--debug-receipt PATH:SHA`, not through the plan, because the plan is fixed at M. The driver refuses a receipt whose path, after symlinks, is not `debug/debug-run.json` of a debug PW, or whose bytes do not re-hash to SHA. It requires the receipt to be a PASS of this set, table, producer, code digests and deploy commit (the clean HEAD of the wrapper checkout).
+R4. Every gate fails closed. Every command whose output a gate reads must itself succeed. Any failure after a job id exists cancels every job submitted.
+R5. `squeue --start` output goes into the OUT right after sbatch. Its failure is reported, not a STOP.
+R6. The class table is never used unless it re-generates to the committed tables/SHA256SUMS.
+
+Questions.
+Q1. Can any path submit a job, or pass a gate, while one of R1-R6 is violated? Consider argument injection through M/set/receipt/PW name; word splitting; a PW-name collision; `[[ =~ ]]` with variables; the receipt regex vs the driver's check; `set -u` absence; `exec > >(tee)`; a failing `scontrol`/`squeue` in a gate; time-limit readback on an array (`scontrol show job` of a pending array); `--kill-on-invalid-dep` with `aftercorr`; the per-element `scontrol update JobId=<repeat>_<K>`.
+Q2. Is ENS_DRY_RUN leakage closed on every route into a production pass? Consider the job's environment, the setup script, srun steps, and the driver's own mode_guard.
+Q3. `debug_receipt_bytes` / `debug_gate` in run_ll5d_launch.py: any way to pass a receipt that is not the smoke's at this M (symlink tricks, a relative path, TOCTOU between resolve, is_file, read and hash, a receipt from another set or PW)?
+Q4. ll5d_refs.py: can a reference be accepted with other bytes, or a file outside dest be written (tar member names, symlinks or hardlinks in the tar, duplicate members, `getmembers` order)? Is anything overwritten?
+Q5. ll5d_fetch.sh: is it read-only, and can it print npz content or anything under deploy/?
+Q6. Do the tests in test_ll5d_scripts.py fail on the defects they name? Name any important rule that no test would catch if it were deleted.
+
+Format: a VERDICT line (READY / NOT READY), then numbered findings ranked by severity (BLOCKER / MAJOR / MINOR), each with file:line and a concrete failure scenario, then short answers to Q1-Q6. Be concise.

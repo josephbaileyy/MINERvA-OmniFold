@@ -1,0 +1,7 @@
+# at main 73b94ab7cf763a6009c937c7c7f2ef246c45e995; the script is the 12-07 record's, run unchanged from a copy:
+#   docs/orchestration/state/proj5d-published-20261207/proj5d_published.py sha256 0e63385a41ba9164f5fa2873dee7bfb92eecc5c52be961b4ba8f4539aea9fecf
+cd /Users/josephbailey/ibu-chi-ops/proj5d-r2-20261210 && nice -n 10 /Users/josephbailey/miniconda3/bin/python3 -I proj5d_published.py inputs proj5d-out.json > console.txt 2>&1
+cd /Users/josephbailey/ibu-chi-ops/proj5d-r2-20261210 && OPENBLAS_NUM_THREADS=1 nice -n 10 /Users/josephbailey/miniconda3/bin/python3 -I sentinel_check.py inputs sentinel-out.json proj5d-out.json > sentinel-console.txt 2>&1
+# console.txt is NOT committed here: it is byte-identical (cmp) to ../proj5d-published-20261207/console.txt, sha256 9d89a7ff9c31af8cbaf785e2b0482950302624d2ff47f38fffb5798121cfefca
+# second read: bash -c 'CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox workspace-write -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "$(cat prompt.txt)" </dev/null 2> codex.err'
+# Python 3.12.2, numpy 1.26.4, uproot 5.6.2

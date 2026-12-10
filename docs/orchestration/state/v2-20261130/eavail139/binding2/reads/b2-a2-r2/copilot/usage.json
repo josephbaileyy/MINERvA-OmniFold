@@ -1,0 +1,139 @@
+{
+  "totalPremiumRequestCost": 1,
+  "totalUserRequests": 1,
+  "totalNanoAiu": 3240320000,
+  "aiCreditsStatus": "complete",
+  "tokenDetails": {
+    "input": {
+      "tokenCount": 21
+    },
+    "cache_read": {
+      "tokenCount": 383160
+    },
+    "cache_write": {
+      "tokenCount": 149040
+    },
+    "output": {
+      "tokenCount": 19879
+    }
+  },
+  "totalApiDurationMs": 150706,
+  "sessionStartTime": "2026-12-10T10:37:53.756Z",
+  "codeChanges": {
+    "linesAdded": 0,
+    "linesRemoved": 0,
+    "filesModifiedCount": 0,
+    "filesModified": []
+  },
+  "modelMetrics": {
+    "gpt-6-luna": {
+      "requests": {
+        "count": 7,
+        "cost": 1
+      },
+      "usage": {
+        "inputTokens": 532221,
+        "outputTokens": 19879,
+        "cacheReadTokens": 383160,
+        "cacheWriteTokens": 149040,
+        "reasoningTokens": 17392
+      },
+      "cacheExpiresAt": "2026-12-10T11:09:21.708Z",
+      "totalNanoAiu": 3240320000,
+      "aiCreditsStatus": "complete",
+      "tokenDetails": {
+        "input": {
+          "tokenCount": 21
+        },
+        "cache_read": {
+          "tokenCount": 383160
+        },
+        "cache_write": {
+          "tokenCount": 149040
+        },
+        "output": {
+          "tokenCount": 19879
+        }
+      }
+    }
+  },
+  "agentMetrics": {
+    "main": {
+      "totalApiDurationMs": 150706,
+      "totalNanoAiu": 3240320000,
+      "modelMetrics": {
+        "gpt-6-luna": {
+          "requests": {
+            "count": 7,
+            "cost": 1
+          },
+          "usage": {
+            "inputTokens": 532221,
+            "outputTokens": 19879,
+            "cacheReadTokens": 383160,
+            "cacheWriteTokens": 149040,
+            "reasoningTokens": 17392
+          },
+          "totalNanoAiu": 3240320000,
+          "tokenDetails": {
+            "input": {
+              "tokenCount": 21
+            },
+            "cache_read": {
+              "tokenCount": 383160
+            },
+            "cache_write": {
+              "tokenCount": 149040
+            },
+            "output": {
+              "tokenCount": 19879
+            }
+          }
+        }
+      }
+    }
+  },
+  "providerModelMetrics": [
+    {
+      "provider": {
+        "id": "copilot",
+        "label": "GitHub Copilot",
+        "kind": "copilot"
+      },
+      "modelId": "gpt-6-luna",
+      "metrics": {
+        "requests": {
+          "count": 7,
+          "cost": 1
+        },
+        "usage": {
+          "inputTokens": 532221,
+          "outputTokens": 19879,
+          "cacheReadTokens": 383160,
+          "cacheWriteTokens": 149040,
+          "reasoningTokens": 17392
+        },
+        "totalNanoAiu": 3240320000,
+        "aiCreditsStatus": "complete",
+        "tokenDetails": {
+          "input": {
+            "tokenCount": 21
+          },
+          "cache_read": {
+            "tokenCount": 383160
+          },
+          "cache_write": {
+            "tokenCount": 149040
+          },
+          "output": {
+            "tokenCount": 19879
+          }
+        }
+      },
+      "modelDisplayName": "GPT-6 Luna"
+    }
+  ],
+  "currentModel": "gpt-6-luna",
+  "lastCallInputTokens": 158974,
+  "lastCallOutputTokens": 9608
+}

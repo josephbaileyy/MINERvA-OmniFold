@@ -1,0 +1,14 @@
+head e14f6ad5b8a6e2ed04f7b44a6e35d5e7ef36c7e6
+S8_DUMPS /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps
+OK  BeamAngleX_0 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_0.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_0_bkg.npz
+OK  BeamAngleX_1 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleX_1_bkg.npz
+OK  BeamAngleY_0 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleY_0.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleY_0_bkg.npz
+OK  BeamAngleY_1 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleY_1.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_BeamAngleY_1_bkg.npz
+OK  MuonResolution_0 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_0_bkg.npz
+OK  MuonResolution_1 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_1.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_MuonResolution_1_bkg.npz
+OK  Muon_Energy_MINERvA_0 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz
+OK  Muon_Energy_MINERvA_1 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_1.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_1_bkg.npz
+OK  Muon_Energy_MINOS_0 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_0.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_0_bkg.npz
+OK  Muon_Energy_MINOS_1 /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_1.npz /pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINOS_1_bkg.npz
+PREMISE PASS
+rc=0

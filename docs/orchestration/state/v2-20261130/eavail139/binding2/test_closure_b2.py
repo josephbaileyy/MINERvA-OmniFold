@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Closure scan (read b2-r1, B3): every code file the binding-2 job runs, from both trees (the deploy at M and the dump
-tree c1cba7bf), scanned for protected or out-of-namespace path literals.
+"""Closure scan (read b2-r1, B3): every code file the binding-2 job runs, scanned for protected or out-of-namespace
+path literals. Since binding 2 AMENDMENT 1 the job runs one tree, the deploy at M: it dumps nothing itself (it
+consumes section 8's dumps), so the dump tree c1cba7bf and its deploy-hist clone are gone, and a config whose code
+map names any file outside the deploy fails here.
 
-The code files are exactly the pilot config's `code` map, which make_config_b2.py builds by an AST walk of each
-tree's local import closure. Each line containing one of the 36 protected paths, `baseline_flux`, a NuE-constraint or
+The code files are exactly the pilot config's `code` map, which make_config_b2.py builds by an AST walk of the
+deploy's local import closure. Each line containing one of the 36 protected paths, `baseline_flux`, a NuE-constraint or
 FluxReweighter name, `/global/cfs`, `of_inputs_5d.npz` or `/pscratch/` (comments and docstrings excluded) is reduced to
 (tree, file, enclosing function, pattern) and the multiset must EQUAL the allowlist below. A new hit, or a hit
 moving to module level, fails; so does an allowlisted hit that disappears (the list would then hide a change).
@@ -13,10 +15,8 @@ ALLOWLIST, each with the reason the job never reaches it:
   and its _OF_PY sys.path insert. main() runs only when that module is executed as a script; the job imports it.
 - unfold_nd_omnifold_unbinned.py main(): its own argparse --mcfile / flux defaults. Same reason.
 - unfold_nd_omnifold_unbinned.py <module>: _DATA_ROOT, a string constant, used only by those main() defaults.
-- s5p_input_dumps.py main() (dump tree only): the lateral --mcfile default, a PROTECTED path (under
-  .../2d-unfolding/baseline_flux, entry 7 of the list). This main() DOES run
-  in the dump step, so the default is defused by the driver: step_dump refuses an argv without --mcfile and --cv-npz,
-  and requires every input to be a file this run produced (test_eavail139_b2_job.py: TestDump, TestRead1Fixes).
+The five dump-tree ("hist") entries of the pre-AMENDMENT-1 list, among them s5p_input_dumps.py main()'s PROTECTED
+--mcfile default, left with the dump step; the refill from section 8's records (2026-12-10) removed them.
 """
 import ast
 import json
@@ -28,14 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
-HIST = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
-
 ALLOW = Counter({
-    ("hist", "unfold_2d_omnifold_unbinned.py", "main", "baseline_flux"): 1,
-    ("hist", "unfold_2d_omnifold_unbinned.py", "main", "/pscratch/"): 1,
-    ("hist", "s5p_input_dumps.py", "main", "PROTECTED"): 1,
-    ("hist", "unfold_nd_omnifold_unbinned.py", "<module>", "/pscratch/"): 1,
-    ("hist", "unfold_nd_omnifold_unbinned.py", "main", "baseline_flux"): 2,
     ("M", "unfold_2d_omnifold_unbinned.py", "main", "baseline_flux"): 1,
     ("M", "unfold_2d_omnifold_unbinned.py", "main", "/pscratch/"): 1,
     ("M", "unfold_nd_omnifold_unbinned.py", "<module>", "/pscratch/"): 1,
@@ -76,14 +69,12 @@ def hits():
     pats = prot + ["baseline_flux", "NuEConstraint", "FluxReweighter", "flux_reweighter", "/global/cfs",
                    "of_inputs_5d.npz", "/pscratch/"]
     out = Counter()
+    dep = cfg["deploy"] + "/"
     for k in sorted(cfg["code"]):
-        if "/deploy-hist/" in k:
-            rel, tree = k.split("/deploy-hist/", 1)[1], "hist"
-            text = subprocess.run(["git", "-C", str(WT), "show", f"{HIST}:{rel}"], capture_output=True, text=True,
-                                  check=True).stdout
-        else:
-            rel, tree = k.split("/deploy/", 1)[1], "M"
-            text = (WT / rel).read_text()
+        if not k.startswith(dep):
+            raise AssertionError(f"code file {k!r} is outside the deploy {dep!r} (AMENDMENT 1: one tree)")
+        rel, tree = k[len(dep):], "M"
+        text = (WT / rel).read_text()
         fn, doc = scopes(text)
         for i, line in enumerate(text.splitlines(), 1):
             if line.strip().startswith("#") or i in doc:

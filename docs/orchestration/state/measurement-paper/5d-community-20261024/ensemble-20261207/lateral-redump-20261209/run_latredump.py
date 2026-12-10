@@ -48,7 +48,10 @@ endpoint's step rc 0 and (iv) PASS) before any GPU work (codex read 1, MAJOR 4);
 re-hashed against its record; the ten re-unfolds run again; each pair passes ensemble_common.check_rerun and every column and side file is
 equal bit for bit.
 
-Steps run in waves of LANES as `srun --exact` steps. A failed endpoint is reported, never repaired or retried. Exit 0
+Steps run in waves of LANES as `srun --exact` steps. Every GPU-node step (the main and repeat passes) carries
+--gres=none, and parse() refuses a GPU step launcher without it: a step with no GRES option takes all the job's four
+GPUs (sacct AllocTRES gres/gpu=4), so srun ran run 2's main-pass steps one at a time (job 62951480, 2026-12-10; the
+same defect as pilot-c's smoke 62927881). No step uses a GPU. check_packing.py checks a fetch for it. A failed endpoint is reported, never repaired or retried. Exit 0
 only if every endpoint passed; 2 on a refusal before work; 3 on a failed endpoint.
 """
 from __future__ import annotations
@@ -71,8 +74,10 @@ ENDPOINTS = ("BeamAngleX_0", "BeamAngleX_1", "BeamAngleY_0", "BeamAngleY_1", "Mu
 LANES = 4
 #: the original lateral dumps ran with 16 CPUs and 110G (s5p/queues/s3-cpu.q:2); four lanes fit one CPU node
 SRUN_DUMP = ["srun", "--exact", "-n1", "-c", "64", "--mem", "110G"]
-#: the pilot's production packing, 4 lanes x 32 CPUs on one GPU node (declaration §6)
-SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G"]
+GRES_NONE = "--gres=none"
+#: the pilot's production packing, 4 lanes x 32 CPUs on one GPU node (declaration §6); --gres=none, or each step takes
+#: the job's four GPUs and the lanes run one at a time (62951480)
+SRUN_GPU = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", GRES_NONE]
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 PLACEHOLDER = re.compile(r"\{[A-Z_]+\}")
@@ -539,9 +544,20 @@ def read_dumps(table, ref, dumps, roots):
     return rec, digests
 
 
+def input_roots(a):
+    """The --input-root options ensemble_data's allowed-roots guard needs (177549ab2): a step may read only under its
+    --out-root, the wrapper, the producer, the --table's directory and each --input-root. The dumps each argv names
+    (--npz, --bkg) lie under the dump pass's root, and the repeat's argv.json under the main pass's root, so both are
+    declared here. Main 62943843 stopped on every step without them (2026-12-10)."""
+    roots = [Path(a.dumps).resolve() / "dumps"]
+    if a.which == "repeat":
+        roots.append(Path(a.main_root).resolve() / "inputs")
+    return [arg for r in roots for arg in ("--input-root", str(r))]
+
+
 def wrapper_cmd(a, table, e, argv_json, table_path, root, out=None):
     cmd = [a.python, "-B", str(Path(a.wrapper).resolve() / table["wrapper"]), "--writer", "s5p_numerics",
-           "--argv-json", str(argv_json), "--table", str(table_path)]
+           "--argv-json", str(argv_json), "--table", str(table_path), *input_roots(a)]
     if out is None:
         return cmd + ["--make-table", "--out-root", str(root), "--producer-repo", str(Path(a.producer).resolve())]
     return cmd + ["--reference", str(Path(a.wrapper).resolve() / e["reference"]["path"]),
@@ -750,6 +766,8 @@ def parse(argv):
     for s in (a.srun_dump, a.srun_gpu):
         if not isinstance(s, list) or not all(isinstance(t, str) for t in s):
             ap.error("--srun-*-json must be a JSON list of strings")
+    if a.srun_gpu and GRES_NONE not in a.srun_gpu:
+        ap.error(f"--srun-gpu-json {a.srun_gpu} lacks {GRES_NONE}: each step would take all the job's GPUs (62951480)")
     need = {"preflight": set(), "dump": {"root"}, "dump-one": {"root", "endpoint"}, "main": {"root", "dumps"},
             "repeat": {"root", "dumps", "main_root"}}[a.which]
     for key in ("root", "dumps", "main_root", "endpoint"):

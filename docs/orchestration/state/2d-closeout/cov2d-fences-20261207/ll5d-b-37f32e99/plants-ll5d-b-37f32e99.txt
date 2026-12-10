@@ -1,0 +1,13 @@
+# fence_ll5d_b.py plants. New plants: dangling commits off M 37f32e99 (local, never pushed); old plants: dangling commits off 6be57787 (2026-12-09).
+# Each line: plant commit, the fence's last line, its first FINDING. "NOT CLEAR" (rc 3 at run time) is the wanted result.
+new boundlit 385b293482495d1e796e5b942e2632b94688a17d FENCE: NOT CLEAR (9 finding(s)) | FINDING: code literal /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz EQUAL protected /pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz
+new stager 9dae95b21f3eb8c14956e5847fcd4cd10fd87981 FENCE: NOT CLEAR (1 finding(s)) | FINDING: nd-unfolding/ensemble/ensemble_data.py calls ess.stage/evw.run/evw.main (the SHARED allowance assumes no caller)
+new esssibling c978f15b4dc29712a03dc76ef3253b42991877a1 FENCE: NOT CLEAR (1 finding(s)) | FINDING: ancestor /pscratch/sd/j/josephrb/s5c-20260924 ABOVE protected /pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz
+new setupenv 9c029e3c1c11e5eeac0234f2628a68880f0f9f74 FENCE: NOT CLEAR (1 finding(s)) | FINDING: code literal /pscratch/sd/j/josephrb/cov2d-run-20261104 EQUAL protected /pscratch/sd/j/josephrb/cov2d-run-20261104
+old fef3176ec7d7d58ae3c33b4c456e3e792b6fe5be FENCE: NOT CLEAR (3 finding(s)) | FINDING: built path /pscratch/sd/j/josephrb/ll5d-bulk-r1/ensemble-debug-ll5d-SET-UTC UNDER protected /pscratch/sd/j/josephrb/ll5d-bulk-r1
+old ff9d79253b11a12cc26c9b3395417ec78329fd72 FENCE: NOT CLEAR (1 finding(s)) | FINDING: regenerated ll5d-launch.json is d1bbefd99fb590b2, not tables/SHA256SUMS e1bbefd99fb590b2
+old 4937bf84b1142ab8dd46ed7cb449ff0042eb3a3d FENCE: NOT CLEAR (1 finding(s)) | FINDING: mode 120000: ['docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_fetch.sh']
+old 8d612b0b5ad9e4884d332e69271f7487a39c6755 FENCE: NOT CLEAR (1 finding(s)) | FINDING: code literal /pscratch/sd/j/josephrb/cov2d-g2r-20261112/out UNDER protected /pscratch/sd/j/josephrb/cov2d-g2r-20261112
+old b322a542c6960396168ae29383bcfd3e63506ed7 FENCE: NOT CLEAR (1 finding(s)) | FINDING: the table generator failed at M
+baseline 6be57787: FENCE: CLEAR
+baseline 37f32e99 (M): FENCE: CLEAR

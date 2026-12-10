@@ -1,0 +1,14 @@
+C0 ok: weights.npz 0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6
+rows 32849103; q3 sentinel 1327; W sentinel 1474; both 0; E_avail sentinel 0
+fine_index<0 2801; equal to (q3 or W sentinel): True
+other non-finite or negative truth values: q3<0 & not sentinel 0, W<0 & not sentinel 0, non-finite any 0
+row share 8.527e-05
+[q3 undefined] n=1327 prior-weight share 5.458e-05 unfolded share 4.411e-05
+   pT 5/50/95% [0.0104 0.0428 0.1009]  p|| [11.7007 18.8673 38.2352]  theta_mu deg [0.0368 0.1286 0.2425]  min p|| 10.935
+   E_avail [0. 0. 0.]  the other hadronic axis [1.4109 3.9872 7.8852]
+   share E_avail==0 1.0000; pT<0.15 0.9955; p||>=10 1.0000
+[W undefined] n=1474 prior-weight share 4.915e-05 unfolded share 5.548e-05
+   pT 5/50/95% [1.2586 1.7458 3.112 ]  p|| [ 4.2464  6.1985 19.4854]  theta_mu deg [ 7.3009 15.6431 19.6499]  min p|| 3.154
+   E_avail [0.1071 1.0758 4.6352]  the other hadronic axis [1.3817 2.4555 7.8064]
+   share E_avail==0 0.0027; pT<0.15 0.0000; p||>=10 0.1839
+total sentinel unfolded share 9.959e-05; prior share 1.037e-04

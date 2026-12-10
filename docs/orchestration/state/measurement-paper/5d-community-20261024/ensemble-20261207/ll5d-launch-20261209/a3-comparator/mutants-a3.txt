@@ -1,0 +1,14 @@
+BASELINE PASS
+KILLED X-member-set-loosened [ens_ll5d_b.py, Closure]: FAIL: test_only_the_three_named_nodes_changed_each_by_its_committed_diff (__main__.Closure.test_only_the_three_named_nodes_changed_each_by_its_committed_diff) (node='w.rerun_check_dir')
+KILLED X-member-set-loosened-verdict [ens_ll5d_b.py, Differential]: FAIL: test_the_matrix (__main__.Differential.test_the_matrix) (case='an extra product')
+KILLED X-pins-pair-off [ens_capture.py, Closure]: FAIL: test_only_the_three_named_nodes_changed_each_by_its_committed_diff (__main__.Closure.test_only_the_three_named_nodes_changed_each_by_its_committed_diff) (node='cap.rerun_check')
+KILLED X-pins-pair-off-verdict [ens_capture.py, Differential]: FAIL: test_the_matrix (__main__.Differential.test_the_matrix) (case='saved pins missing')
+KILLED X-presence-dropped [ensemble_common.py, Closure]: FAIL: test_only_the_three_named_nodes_changed_each_by_its_committed_diff (__main__.Closure.test_only_the_three_named_nodes_changed_each_by_its_committed_diff) (node='ec.check_rerun')
+KILLED X-strip-per-run-keeps-a-key [ensemble_common.py, Closure]: FAIL: test_only_the_three_named_nodes_changed_each_by_its_committed_diff (__main__.Closure.test_only_the_three_named_nodes_changed_each_by_its_committed_diff)
+KILLED X-strip-per-run-keeps-a-key-verdict [ensemble_common.py, Differential]: FAIL: test_the_matrix (__main__.Differential.test_the_matrix) (case='per-run values differ')
+KILLED X-arrays-dtype-ignored [ensemble_common.py, Differential]: FAIL: test_the_matrix (__main__.Differential.test_the_matrix) (case='another dtype, equal values')
+KILLED X-per-run-constant [ensemble_common.py, Closure]: FAIL: test_only_the_three_named_nodes_changed_each_by_its_committed_diff (__main__.Closure.test_only_the_three_named_nodes_changed_each_by_its_committed_diff)
+KILLED X-hex-check-loosened [ens_capture.py, Closure]: FAIL: test_only_the_three_named_nodes_changed_each_by_its_committed_diff (__main__.Closure.test_only_the_three_named_nodes_changed_each_by_its_committed_diff)
+KILLED X-route-always-0 [ens_ll5d_b.py, Closure]: FAIL: test_only_the_three_named_nodes_changed_each_by_its_committed_diff (__main__.Closure.test_only_the_three_named_nodes_changed_each_by_its_committed_diff)
+KILLED T-a3-absent [test_a3_comparator.py, Closure]: FAIL: test_a3_objects_are_present (__main__.Closure.test_a3_objects_are_present)
+killed 12 of 12

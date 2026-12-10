@@ -1,0 +1,1 @@
+CODEX_HOME=$HOME/.codex-school2 codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <last.md> "$(cat prompt.txt)" </dev/null

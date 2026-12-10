@@ -1,0 +1,16 @@
+local start 2026-12-10T01:56:03Z token=ACK-COV2D-STATUS-20261210T015552Z ids=62939309,62939311 qos=0
+status host=login28 utc=2026-12-10T01:56:07Z ids=62939309,62939311 qos=0
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+62939309|enspilotcs_main|gpu_ss11|gpu_debug|FAILED|3:0|2026-12-09T17:02:12|2026-12-09T17:03:19|2026-12-09T17:26:38|00:23:19|00:30:00|None
+62939311|enspilotcs_repeat|gpu_ss11|gpu_debug|FAILED|3:0|2026-12-09T17:02:14|2026-12-09T17:28:33|2026-12-09T17:49:33|00:21:00|00:30:00|Dependency
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== end
+connect rc 0; local end 2026-12-10T01:56:09Z
+STATUS OK: /Users/josephbailey/cov2d-ops/scratchpad-20261209/fence-pilot-c/status-20261210T015552Z/status.txt

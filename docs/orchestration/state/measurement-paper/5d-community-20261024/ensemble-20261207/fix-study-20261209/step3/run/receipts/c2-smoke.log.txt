@@ -1,0 +1,129 @@
+connect C2 start 2026-12-10T06:01:08Z token ACK-COV2D-PFBSC2-20261210T060051Z
+cov2d window token ACK-COV2D-PFBSC2-20261210T060051Z
+login22
++@/pscratch/sd/j/josephrb/pfbs-20261209-deploy/nd-unfolding/pfb_s_smoke_prep.sh@ source /pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh
++@/pscratch/sd/j/josephrb/pfbs-20261209-deploy/nd-unfolding/pfb_s_smoke_prep.sh@ local rc=0
+[pfb-smoke] prep rc=0
+{"schema": "pfb-smoke/4", "stage": "/pscratch/sd/j/josephrb/pfbs-20261209-stage", "pin": "2741a8b0556c94ae7ce159655cc903d6acb58ae1", "local_test": false, "index_sha256": "8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927", "post_setup_env": ["ADDR2LINE", "AR", "AS", "BUILD", "CC", "CC_FOR_BUILD", "CFLAGS", "CMAKE_ARGS", "CMAKE_PREFIX_PATH", "CODEX_HOME", "CONDA_BUILD_SYSROOT", "CONDA_DEFAULT_ENV", "CONDA_EXE", "CONDA_PREFIX", "CONDA_PREFIX_1", "CONDA_PROMPT_MODIFIER", "CONDA_PYTHON_EXE", "CONDA_SHLVL", "CONDA_TOOLCHAIN_BUILD", "CONDA_TOOLCHAIN_HOST", "CPP", "CPPFLAGS", "CXX", "CXXFILT", "CXXFLAGS", "CXX_FOR_BUILD", "DEBUG_CFLAGS", "DEBUG_CPPFLAGS", "DEBUG_CXXFLAGS", "DEBUG_FFLAGS", "DEBUG_FORTRANFLAGS", "ELFEDIT", "F77", "F90", "F95", "FC", "FC_FOR_BUILD", "FFLAGS", "FORTRANFLAGS", "GCC", "GCC_AR", "GCC_NM", "GCC_RANLIB", "GFORTRAN", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GPROF", "GSETTINGS_SCHEMA_DIR", "GSETTINGS_SCHEMA_DIR_CONDA_BACKUP", "GXX", "HOME", "HOST", "LC_ALL", "LD", "LDFLAGS", "LOGNAME", "MESON_ARGS", "MINERVA_PREFIX", "NM", "OBJCOPY", "OBJDUMP", "PATH", "PFBCLEAN", "PYTHIA8", "PYTHIA8DATA", "PYTHIA8_DIR", "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE", "RANLIB", "READELF", "ROOTSYS", "SCRATCH", "SIZE", "STRINGS", "STRIP", "TMPDIR", "USER", "XML_CATALOG_FILES", "_CE_CONDA", "_CE_M", "_CONDA_PYTHON_SYSCONFIGDATA_NAME", "build_alias", "host_alias"], "setup_env_sha256": "2c95516f36561ec61cdf9417817c21a2c352fe7777da4297c02738cfc9b36778", "setup_closure_files": 12}
+[pfb-smoke] receipt written: the job requires its own prep to reproduce /pscratch/sd/j/josephrb/pfbs-20261209-stage/smoke-edges/INDEX.json byte for byte
+smoke_rc=0
+total 373
+drwxrwx---   4 josephrb josephrb   4096 Dec  9 22:22 .
+drwx------ 490 josephrb josephrb  73728 Dec  9 22:01 ..
+drwxrwx---   2 josephrb josephrb   4096 Dec  9 22:19 smoke-edges
+-rw-r-----   1 josephrb josephrb 281430 Dec  9 22:01 smoke-env.log
+-rw-r-----   1 josephrb josephrb    153 Dec  9 22:22 smoke.log
+-rw-r-----   1 josephrb josephrb   3688 Dec  9 22:22 smoke-receipt.json
+-rw-r-----   1 josephrb josephrb    107 Dec  9 22:01 smoke-sbatch.txt
+-rw-r-----   1 josephrb josephrb    390 Dec  9 22:01 smoke-setup-env.txt
+drwxrwx---   2 josephrb josephrb   4096 Dec  9 22:01 smoke-unused
+{
+ "schema": "pfb-smoke/4",
+ "stage": "/pscratch/sd/j/josephrb/pfbs-20261209-stage",
+ "pin": "2741a8b0556c94ae7ce159655cc903d6acb58ae1",
+ "local_test": false,
+ "index_sha256": "8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927",
+ "setup_closure": {
+  "/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/etc/conda/activate.d/libxml2_activate.sh": "631478a9cfbd337b86ee1df94497c21821cd561312c94892d156e43f499cf5c4",
+  "/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/etc/conda/deactivate.d/libxml2_deactivate.sh": "ccf5bf20c6344a55e9e1845766a34ab22e9b122bf4ee80c04b0643731a11437e",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/activate-binutils_linux-64.sh": "d85f375fb924f4144f5becd1798a647fe0e27da8b3596ffbce4026a4352a0773",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/activate-gcc_linux-64.sh": "38f63f03d2b541fafaeb30b1dc50e83aa5aaa9caba15f59edb9d2bc9c8ecae9a",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/activate-gfortran_linux-64.sh": "ec34318c90db400fe9d294027fa4d4f74aadb4335979507e083fd49e9ee9451c",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/activate-gxx_linux-64.sh": "b06bda1d994f2c8bebedd0df0b93ace83bff189d875719ec26c255d5325dd31c",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/activate-pythia8.sh": "768c26dc64ec52164ca85718dfaa24b0c2ad37ff353c3bbd91df131bc02e3dd9",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/activate-root.sh": "25353e11856ddf0288c19a3eb0df74701b471665e468f723c38af7395c36290e",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/libglib_activate.sh": "7f972f0bd85732e0d85b15dfee7606127fa6d468db61342e4d59be4339254a16",
+  "/global/u2/j/josephrb/.conda/envs/root_6_28/etc/conda/activate.d/libxml2_activate.sh": "631478a9cfbd337b86ee1df94497c21821cd561312c94892d156e43f499cf5c4",
+  "/pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh": "ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48",
+  "/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda": "8e17db67aea742ac657424a2de13a982fe0070d89ec42dfdc1d88ea1a112bdef"
+ },
+ "post_setup_env": [
+  "ADDR2LINE",
+  "AR",
+  "AS",
+  "BUILD",
+  "CC",
+  "CC_FOR_BUILD",
+  "CFLAGS",
+  "CMAKE_ARGS",
+  "CMAKE_PREFIX_PATH",
+  "CODEX_HOME",
+  "CONDA_BUILD_SYSROOT",
+  "CONDA_DEFAULT_ENV",
+  "CONDA_EXE",
+  "CONDA_PREFIX",
+  "CONDA_PREFIX_1",
+  "CONDA_PROMPT_MODIFIER",
+  "CONDA_PYTHON_EXE",
+  "CONDA_SHLVL",
+  "CONDA_TOOLCHAIN_BUILD",
+  "CONDA_TOOLCHAIN_HOST",
+  "CPP",
+  "CPPFLAGS",
+  "CXX",
+  "CXXFILT",
+  "CXXFLAGS",
+  "CXX_FOR_BUILD",
+  "DEBUG_CFLAGS",
+  "DEBUG_CPPFLAGS",
+  "DEBUG_CXXFLAGS",
+  "DEBUG_FFLAGS",
+  "DEBUG_FORTRANFLAGS",
+  "ELFEDIT",
+  "F77",
+  "F90",
+  "F95",
+  "FC",
+  "FC_FOR_BUILD",
+  "FFLAGS",
+  "FORTRANFLAGS",
+  "GCC",
+  "GCC_AR",
+  "GCC_NM",
+  "GCC_RANLIB",
+  "GFORTRAN",
+  "GIT_CONFIG_GLOBAL",
+  "GIT_CONFIG_NOSYSTEM",
+  "GPROF",
+  "GSETTINGS_SCHEMA_DIR",
+  "GSETTINGS_SCHEMA_DIR_CONDA_BACKUP",
+  "GXX",
+  "HOME",
+  "HOST",
+  "LC_ALL",
+  "LD",
+  "LDFLAGS",
+  "LOGNAME",
+  "MESON_ARGS",
+  "MINERVA_PREFIX",
+  "NM",
+  "OBJCOPY",
+  "OBJDUMP",
+  "PATH",
+  "PFBCLEAN",
+  "PYTHIA8",
+  "PYTHIA8DATA",
+  "PYTHIA8_DIR",
+  "PYTHONDONTWRITEBYTECODE",
+  "PYTHONNOUSERSITE",
+  "RANLIB",
+  "READELF",
+  "ROOTSYS",
+  "SCRATCH",
+  "SIZE",
+  "STRINGS",
+  "STRIP",
+  "TMPDIR",
+  "USER",
+  "XML_CATALOG_FILES",
+  "_CE_CONDA",
+  "_CE_M",
+  "_CONDA_PYTHON_SYSCONFIGDATA_NAME",
+  "build_alias",
+  "host_alias"
+ ],
+ "setup_env_sha256": "2c95516f36561ec61cdf9417817c21a2c352fe7777da4297c02738cfc9b36778",
+ "host": "login22",
+ "utc": "2026-12-10T06:22:14Z"
+}
+ssh rc=0 end 2026-12-10T06:22:14Z

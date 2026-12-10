@@ -605,3 +605,61 @@ ok "$(runr R14j "$H/j-two.sh" 'cpu=0 gpu=0 pscratch=0 cfs=0')" 3 "R14j: two reso
 ok "$(awk -F'\t' '$2 == "TERMINAL" && $4 == "913160:r14_j" { n++ } END { print n + 0 }' "$T/window-ledger.tsv")" 0 "R14j: refused before the sum (no TERMINAL row)"
 ok "$(has_block ACK-COV2D-HARNESS-R14j)" no "R14j: no block left"; rm -f "$T/fenced-jobs.tsv"
 ok "$(lock_present)" no "no lock left after R14"
+
+echo "R15 (rev 11.1, the pilot-c smoke incident): the REAL guard runs under scheduler shims; a registered job PENDING on"
+echo "     afterany is absent from the window listing but listed by -j: the ack CLEARs and its reserve is counted"
+mkdir -p "$H/r15bin"
+cat > "$H/r15bin/sacct" <<S
+#!/bin/bash
+case " \$* " in *" -j "*) cat "$H/r15-j.txt" ;; *) cat "$H/r15-win.txt" ;; esac
+S
+cat > "$H/r15bin/date" <<'S'
+#!/bin/bash
+if [ "$1" = -d ]; then /bin/date -v-14d +%Y-%m-%dT%H:%M:%S; else /bin/date "$@"; fi
+S
+printf '#!/bin/bash\necho stubuser\n' > "$H/r15bin/id"; printf '#!/bin/bash\necho stubhost\n' > "$H/r15bin/hostname"
+printf '#!/bin/bash\nshift; exec "$@"\n' > "$H/r15bin/timeout"
+cat > "$H/r15bin/iris" <<'S'
+#!/bin/bash
+cat <<'Q'
+Project      Charged(user)    Allocated(user)     Charged    Allocated
+---------  ---------------  -----------------  ----------  -----------
+m3246               2640.6            10000.0     19946.9      20000.0
+m3246_g             1331.1            90000.0    161590.8     180000.0
+Q
+S
+cat > "$H/r15bin/showquota" <<'S'
+#!/bin/bash
+cat <<'Q'
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   20.30GiB |    40.00GiB |          50.8% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   16.34TiB |    20.00TiB |          81.7% |      6.16M |      10.00M |          61.6% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+Q
+S
+cat > "$H/r15bin/cfsquota" <<'S'
+#!/bin/bash
+cat <<'Q'
+Project                Usage(GiB) Quota(GiB) Usage(%)       Files  FileQuota Files(%)
+m3246                 93183     102400         90       42155408    75000000          56
+Q
+S
+chmod +x "$H/r15bin/"*
+printf '#!/bin/bash\nPATH="%s:$PATH" exec bash -s "$1" "$2"\n' "$H/r15bin" > "$H/real-guard.sh"
+rm -f "$T/fenced-jobs.tsv"
+fakereg 915002 r15_repeat ACK-COV2D-HARNESS-R15x 'cpu=0 gpu=18000 pscratch=0 cfs=0'
+: > "$H/r15-win.txt"; printf '915002|r15_repeat|PENDING\n' > "$H/r15-j.txt"
+ok "$(runr R15a "$H/real-guard.sh" 'cpu=0 gpu=1 pscratch=0 cfs=0')" 0 "R15a: pending-on-dependency registered job listed only by -j: ack (18000+1 <= 18409.2)"
+ok "$(/usr/bin/grep -c '^sacct exempt: 915002|r15_repeat|PENDING$' "$H/out-R15a.txt")" 1 "R15a: the real guard printed exactly one exempt row for the pair"
+ok "$(has_block ACK-COV2D-HARNESS-R15a)" yes "R15a: block held"; rel ACK-COV2D-HARNESS-R15a >/dev/null
+ok "$(runr R15b "$H/real-guard.sh" 'cpu=0 gpu=500 pscratch=0 cfs=0')" 3 "R15b: the same job's 18000 gpu reserve is counted (18000+500 > 18409.2)"
+ok "$(has_block ACK-COV2D-HARNESS-R15b)" no "R15b: no block left"
+ok "$(/usr/bin/grep -c '^GUARD CLEAR$' "$H/out-R15b.txt")" 1 "R15b: the guard itself CLEARed; the wrapper's sum refused"
+ok "$(/usr/bin/grep -c 'did not parse' "$H/out-R15a.txt" "$H/out-R15b.txt" | awk -F: '{ n += $2 } END { print n + 0 }')" 0 "R15a-b: every balance parsed"
+: > "$H/r15-j.txt"
+ok "$(runr R15c "$H/real-guard.sh" 'cpu=0 gpu=0 pscratch=0 cfs=0')" 3 "R15c: a registered id absent from BOTH queries still refuses"
+ok "$(/usr/bin/grep -c '^sacct no row for registry pair 915002:r15_repeat$' "$H/out-R15c.txt")" 1 "R15c: refused for the missing pair"
+ok "$(has_block ACK-COV2D-HARNESS-R15c)" no "R15c: no block left"; rm -f "$T/fenced-jobs.tsv"
+ok "$(lock_present)" no "no lock left after R15"

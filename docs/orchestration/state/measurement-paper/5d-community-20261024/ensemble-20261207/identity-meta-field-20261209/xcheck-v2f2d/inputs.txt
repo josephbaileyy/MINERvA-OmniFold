@@ -1,0 +1,5 @@
+ensemble_common: this branch's nd-unfolding/ensemble/ensemble_common.py, sha256 d6f3de2b61141ae1ce4bcbc1fa6ffbaecba1632f85a9591f5617a0d524528d0f
+v2_f2d_side: origin/lane/v2-f2d-driver-20261209 at e8c70e109cc7b6f356cdbb346ec52c309641a875, nd-unfolding/v2_f2d_side.py sha256 2540e3bb13cece622a15267829fdcf94d41c0d6397b889973cbf0e7513b6c781 (git show; not copied here)
+its imports v2_f2d_grade.py and s5p_stage1_inspect.py from the same branch head; the rest from this branch's nd-unfolding
+command: python3 -B xcheck.py <this branch>/nd-unfolding/ensemble <dir of the three git-show files> <this branch>/nd-unfolding
+python: /Users/josephbailey/miniconda3/bin/python3 3.12.2 numpy 1.26.4

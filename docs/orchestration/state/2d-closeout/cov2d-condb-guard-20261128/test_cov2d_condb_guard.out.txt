@@ -362,8 +362,8 @@ ok   copy with '1:ptmc_reps 2:ptmc_reps' made
 ok   pins_malformed_'1:ptmc_reps 2:ptmc_reps' (exit 3)
 ok   pins '1:ptmc_reps 2:ptmc_reps': sacct not run
 ok   FAMILIES is the eleven prefixes
-ok   start 2026-11-25T05:04:58 is 1209600s back (>= 172800)
-ok   start 2026-11-25T05:04:58 is at most 14 days back
+ok   start 2026-11-25T12:11:50 is 1209600s back (>= 172800)
+ok   start 2026-11-25T12:11:50 is at most 14 days back
 ok   script's only date -d window is '14 days ago'
 ok   argv has -X
 ok   argv has -n
@@ -410,7 +410,7 @@ ok   r11_reg_two_live prints 'sacct exempt: 62899491|enspilot_main|RUNNING'
 ok   r11_reg_two_live prints 'sacct exempt: 62899492|enspilot_repeat|PENDING'
 ok   r11_reg_two_live prints 'sacct exempt rows: 2'
 ok   r11_reg_two_live prints 'sacct matching rows: 2'
-ok   r11_reg_two_live prints 'guard host=stubhost utc=2026-12-09T13:05:01Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62899491:enspilot_main 62899492:enspilot_repeat'
+ok   r11_reg_two_live prints 'guard host=stubhost utc=2026-12-09T20:11:53Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62899491:enspilot_main 62899492:enspilot_repeat'
 ok   r11_reg_one_of_two (exit 3)
 ok   r11_reg_one_of_two prints 'sacct unended: 62899492|enspilot_repeat|PENDING'
 ok   r11_reg_one_of_two prints 'sacct exempt rows: 1'
@@ -470,5 +470,36 @@ ok   r11_pin_and_reg (exit 0)
 ok   r11_pin_and_reg prints 'sacct exempt rows: 2'
 ok   copy with '99999:enspilot_main' made
 ok   r11_pin_open_name_refuses (exit 3)
+ok   r111_dependency_pending_via_j (exit 0)
+ok   r111_dependency_pending_via_j prints 'sacct exempt: 62927882|enspilotcs_repeat|PENDING'
+ok   r111_dependency_pending_via_j prints 'sacct from -j: 62927882|enspilotcs_repeat|PENDING'
+ok   r111_dependency_pending_via_j prints 'sacct exempt rows: 2'
+ok   r111_dependency_pending_via_j prints 'sacct rows from the -j query only: 1'
+ok   r111_one_exempt_row_main (^sacct exempt: 62927881| x1)
+ok   r111_one_exempt_row_repeat (^sacct exempt: 62927882| x1)
+ok   r111 -j query names exactly the registry ids
+ok   r111_absent_from_both (exit 3)
+ok   r111_absent_from_both prints 'sacct no row for registry pair 62927882:enspilotcs_repeat'
+ok   r111_absent_from_both_empty_j (exit 3)
+ok   r111_j_other_name (exit 3)
+ok   r111_j_unregistered_live (exit 3)
+ok   r111_j_malformed (exit 3)
+ok   r111_j_fails (exit 3)
+ok   r111_j_fails prints 'GUARD REFUSED: sacct -j failed'
+ok   r111_window_row_wins (exit 0)
+ok   r111_window_row_wins prints 'sacct exempt rows: 2'
+ok   r111_window_row_wins prints 'sacct rows from the -j query only: 0'
+ok   r111_j_terminal (exit 0)
+ok   r111_j_terminal prints 'sacct exempt: 62927882|enspilotcs_repeat|COMPLETED'
+ok   r111_no_registry_no_j (exit 0)
+ok   r111 no -j call without a registry
+ok   r111_state_differs (exit 3)
+ok   r111_state_differs prints 'sacct differs between the two queries: 62927882|enspilotcs_repeat|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+ok   r111_name_differs (exit 3)
+ok   r111_name_differs prints 'sacct differs between the two queries: 62927882|other|COMPLETED / 62927882|enspilotcs_repeat|PENDING'
+ok   r111_j_malformed_pairs_present (exit 3)
+ok   r111_j_malformed_pairs_present prints 'sacct malformed: 62927882|enspilotcs_repeat'
+ok   r111_j_extra_name_pair_present (exit 3)
+ok   r111_j_extra_name_pair_present prints 'sacct unended: 62927882|other|PENDING'
 ok   squeue never called
 ALL PASS

@@ -1,0 +1,23 @@
+tarball: minerva-omnifold-article-release-rc12.tar.gz sha256 ce1b58595bd0b49f5b599dcaeb95cae1a2a078cac2184a080f2b8dad2f092fc3
+== /Users/josephbailey/miniconda3/bin/python3 (Python 3.12.2)
+unpack rc=0
+fig_arrays.npz sha256 72394a2b4eff9f14b01903ff97525bcb690c2adee58ccaf573a8d95139b415b8 (cov2d's condition 3)
+venv rc=0
+pip rc=0
+resolved: matplotlib==3.11.2 numpy==1.26.4 scipy==1.15.2 
+SHA256SUMS before rc=0
+verify rc=0 wall=137s
+SHA256SUMS after rc=0
+last line: VERIFY: PASS
+stderr lines:        0
+== /Users/josephbailey/.local/bin/python3.11 (Python 3.11.15)
+unpack rc=0
+fig_arrays.npz sha256 72394a2b4eff9f14b01903ff97525bcb690c2adee58ccaf573a8d95139b415b8 (cov2d's condition 3)
+venv rc=0
+pip rc=0
+resolved: matplotlib==3.11.2 numpy==1.26.4 scipy==1.15.2 
+SHA256SUMS before rc=0
+verify rc=0 wall=109s
+SHA256SUMS after rc=0
+last line: VERIFY: PASS
+stderr lines:        0
