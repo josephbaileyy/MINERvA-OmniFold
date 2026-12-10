@@ -539,9 +539,20 @@ def read_dumps(table, ref, dumps, roots):
     return rec, digests
 
 
+def input_roots(a):
+    """The --input-root options ensemble_data's allowed-roots guard needs (177549ab2): a step may read only under its
+    --out-root, the wrapper, the producer, the --table's directory and each --input-root. The dumps each argv names
+    (--npz, --bkg) lie under the dump pass's root, and the repeat's argv.json under the main pass's root, so both are
+    declared here. Main 62943843 stopped on every step without them (2026-12-10)."""
+    roots = [Path(a.dumps).resolve() / "dumps"]
+    if a.which == "repeat":
+        roots.append(Path(a.main_root).resolve() / "inputs")
+    return [arg for r in roots for arg in ("--input-root", str(r))]
+
+
 def wrapper_cmd(a, table, e, argv_json, table_path, root, out=None):
     cmd = [a.python, "-B", str(Path(a.wrapper).resolve() / table["wrapper"]), "--writer", "s5p_numerics",
-           "--argv-json", str(argv_json), "--table", str(table_path)]
+           "--argv-json", str(argv_json), "--table", str(table_path), *input_roots(a)]
     if out is None:
         return cmd + ["--make-table", "--out-root", str(root), "--producer-repo", str(Path(a.producer).resolve())]
     return cmd + ["--reference", str(Path(a.wrapper).resolve() / e["reference"]["path"]),
