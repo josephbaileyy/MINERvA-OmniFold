@@ -92,6 +92,7 @@ DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if 
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z]+-\d{8}T\d{6}Z")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
 DONE_MARKER = "ensemble_data.done"              # ensemble_data.DONE (its publish_verdict)
+DONE_SCHEMA = "ensemble-data/1"                 # ensemble_data.SCHEMA, the done marker's schema
 SET_FIELDS = ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit", "array_max_concurrent",
               "reservation_node_h", "cap_node_h", "scratch_need_kib", "run_tag", "basis")
 PLAN_GATES = {"pilot_pass"}
@@ -107,6 +108,8 @@ SACCT_FIELDS = ("JobID", "JobName", "Account", "QOS", "TimelimitRaw", "State", "
 DEBUG_QOS = ("debug", "gpu_debug")
 #: the smoke's confirmation of the plan's time limits: pilot-c's longest member step (799 s) x 1.25
 MEMBER_BUDGET_S = 999
+#: how often a wave's steps are polled for their end (a recorded step time is late by at most this, plus the launch)
+POLL_S = 1.0
 
 
 def now() -> str:
@@ -271,7 +274,11 @@ def json_named(cmd: list[str], wrapper: Path) -> list[str]:
     out = []
     for tok in cmd:
         p = Path(str(tok).split("=", 1)[-1])
-        if p.suffix == ".json" and p.is_absolute() and p.resolve().is_relative_to(wrapper) and p.is_file():
+        if p.suffix == ".json" and p.is_absolute():
+            # a JSON argument is a COMMITTED file of the deploy, never another tree's (read 2, #1): checked by path
+            # before it is opened, a regular file with no symlink below the wrapper
+            if not p.is_relative_to(wrapper) or regular(wrapper, p.relative_to(wrapper).as_posix()) is None:
+                raise Refused(f"{tok}: a JSON argument outside the deploy {wrapper}, or not a plain file in it")
             doc = json.loads(p.read_bytes())
             if p.name == "relocation.json":
                 if not (isinstance(doc, dict) and all(isinstance(v, dict) and all(isinstance(x, str) for x in v.values())
@@ -287,7 +294,11 @@ def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path)
     roots = rp.fence_roots(wrapper, table["fence"])
     values = {**rp.BLIND_DUMMIES, "W": wrapper, "PROD": producer}
     n = 0
-    rp.check_blinding("table", rp.fill(table["table"]["cmd"], values), [], wrapper)
+    tcmd = rp.fill(table["table"]["cmd"], values)
+    rp.check_blinding("table", tcmd, [], wrapper)
+    for p in [*tcmd, *json_named(tcmd, wrapper)]:                 # the table step is a read too (read 2, #1)
+        if fence_hit(p, roots):
+            raise Refused(f"the table step: {p} names a cov2d protected path")
     for m in members:
         reads = m.get("reads_receipted") or {}
         cmd = rp.fill(m["cmd"], values)
@@ -311,6 +322,18 @@ def tl_hours(s) -> float:
 
 def check_plan(plan: dict, cls: str, members: list[dict], table_ref: dict, table: dict, wrapper: Path, debug_receipt,
                *, scratch: Path | None = None, slurm: bool = False, plan_sha256: str | None = None) -> dict:
+    s, n_tasks, held, pilot = plan_fields(plan, cls, len(members), wrapper)
+    out = {"pilot_pass": pilot,
+           "debug_run": debug_gate(debug_receipt, wrapper, cls, members, table, table_ref, scratch=scratch,
+                                   slurm=slurm, plan_sha256=plan_sha256)}
+    return {**{k: s[k] for k in SET_FIELDS}, "n_members": len(members), "n_tasks": n_tasks, "held_node_h": held,
+            "gates": out}
+
+
+def plan_fields(plan: dict, cls: str, n_members: int, wrapper: Path) -> tuple[dict, int, float, dict]:
+    """Every plan check but the smoke's receipt, SHARED by the submit's passes and the smoke (read 2 of the package,
+    #8): exact keys, every field bound and of its type and form, the basis committed, the pilot gate, and the cap at
+    full time limits. Returns (the class block, n_tasks, held node-h, the pilot gate's record)."""
     if set(plan.get("gates") or {}) != PLAN_GATES:
         raise Refused(f"the plan's gates are {sorted(plan.get('gates') or {})}, not {sorted(PLAN_GATES)}")
     s = plan_class(plan, cls)
@@ -322,14 +345,11 @@ def check_plan(plan: dict, cls: str, members: list[dict], table_ref: dict, table
             and re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))):
         raise Refused(f"plan class {cls!r}: a field has the wrong type or form")
     committed(wrapper, s["basis"], f"plan class {cls!r} basis")
-    n_tasks = math.ceil(len(members) / s["members_per_task"])
+    pilot = pilot_gate(plan["gates"].get("pilot_pass"), wrapper)
+    n_tasks = math.ceil(n_members / s["members_per_task"])
     held = cap.cap_gate(n_tasks, s["time_limit"], s["repeat_time_limit"], s["first_time_limit"],
                         s["reservation_node_h"], s["cap_node_h"])
-    out = {"pilot_pass": pilot_gate(plan["gates"].get("pilot_pass"), wrapper),
-           "debug_run": debug_gate(debug_receipt, wrapper, cls, members, table, table_ref, scratch=scratch,
-                                   slurm=slurm, plan_sha256=plan_sha256)}
-    return {**{k: s[k] for k in SET_FIELDS}, "n_members": len(members), "n_tasks": n_tasks, "held_node_h": held,
-            "gates": out}
+    return s, n_tasks, held, pilot
 
 
 def plan_class(plan: dict, cls: str) -> dict:
@@ -350,16 +370,12 @@ def debug_plan(wrapper: Path, cls: str, n_members: int) -> dict:
     bound and prices within its cap, so a smoke never runs at an M whose plan could not be submitted (read 1, F3).
     Its gates (the pilot verdict, the smoke's own receipt) are the submit's."""
     path = wrapper / PKG / "plan.json"
+    if regular(wrapper, f"{PKG}/plan.json") is None:
+        raise Refused(f"{path} is not a plain committed file of the deploy")
     plan = json.loads(path.read_bytes())
     if plan.get("schema") != PLAN_SCHEMA:
         raise Refused(f"{path}: schema {plan.get('schema')!r}, not {PLAN_SCHEMA}")
-    s = plan_class(plan, cls)
-    missing = [k for k in SET_FIELDS if s.get(k) is None]
-    if missing:
-        raise Refused(f"UNBOUND: the committed plan's class {cls!r} has null {missing}: no smoke at this M")
-    n_tasks = math.ceil(n_members / s["members_per_task"])
-    held = cap.cap_gate(n_tasks, s["time_limit"], s["repeat_time_limit"], s["first_time_limit"],
-                        s["reservation_node_h"], s["cap_node_h"])
+    _, n_tasks, held, _ = plan_fields(plan, cls, n_members, wrapper)
     return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "n_tasks": n_tasks,
             "held_node_h": held}
 
@@ -547,7 +563,8 @@ def member_checks(member: dict, out: Path) -> dict:
     unlinked file under the attempt whose sha256 is the marker's; ``product/`` holds no other npz; ``run.json`` says
     PASS. The class verifier re-checks all of it from the class manifest."""
     ref = Path(member["reference"]).name
-    res = {"done": False, "exact_product": False, "column": False, "union": False, "run_json": False, "digests": False}
+    res = {"done": False, "exact_product": False, "column": False, "union": False, "listing": False,
+           "sums": False, "run_json": False, "digests": False}
     done = regular(out, DONE_MARKER)
     if done is None:
         res["pass"] = False
@@ -557,21 +574,27 @@ def member_checks(member: dict, out: Path) -> dict:
     except ValueError:
         marker = {}
     prods = marker.get("products") if isinstance(marker, dict) else None
-    res["done"] = isinstance(prods, dict) and marker.get("verdict") == "PASS"
+    res["done"] = (isinstance(prods, dict) and marker.get("schema") == DONE_SCHEMA and marker.get("verdict") == "PASS"
+                   and all(isinstance(v, str) and HEX64.fullmatch(v) for v in prods.values()))
     if res["done"]:
-        npz = sorted(k for k in prods if re.fullmatch(r"product/[^/]+\.npz", k))
-        on_disk = sorted(f"product/{p.name}" for p in (out / "product").glob("*.npz")) if (out / "product").is_dir() else []
-        res["exact_product"] = npz == [f"product/{ref}"] and on_disk == npz
-        res["column"] = len([k for k in prods if re.fullmatch(r"product/ensemble-columns/[^/]+\.npz", k)]) == 1
-        res["union"] = len([k for k in prods if re.fullmatch(r"product/ensemble-union/[^/]+\.npz", k)]) == 1
+        cols = [k for k in prods if re.fullmatch(r"product/ensemble-columns/[^/]+\.npz", k)]
+        unions = [k for k in prods if re.fullmatch(r"product/ensemble-union/[^/]+\.npz", k)]
+        res["exact_product"] = f"product/{ref}" in prods
+        res["column"], res["union"] = len(cols) == 1, len(unions) == 1
+        # the wrapper's C-REHASH publishes exactly these four and nothing else under product/ (ensemble_data, "extra")
+        listed = {f"product/{ref}", *cols, *unions, "run.json"}
+        tree = ({p.relative_to(out).as_posix() for p in (out / "product").rglob("*") if not p.is_dir()}
+                if (out / "product").is_dir() else set())
+        res["listing"] = set(prods) == listed and len(listed) == 4 and tree == listed - {"run.json"}
+        sums = regular(out, "SHA256SUMS")
+        res["sums"] = sums is not None and rp.sha256_file(sums) == marker.get("sha256sums_sha256")
+        files = {k: regular(out, k) for k in prods}
+        res["digests"] = all(f is not None and rp.sha256_file(f) == prods[k] for k, f in files.items())
+        run = files.get("run.json")
         try:
-            res["run_json"] = "run.json" in prods and json.loads((out / "run.json").read_bytes()).get("verdict") == "PASS"
+            res["run_json"] = run is not None and json.loads(run.read_bytes()).get("verdict") == "PASS"
         except (OSError, ValueError, AttributeError):
             res["run_json"] = False
-        named = [k for k in prods if k == "run.json" or k.startswith("product/")]
-        files = {k: regular(out, k) for k in named}
-        res["digests"] = all(f is not None and isinstance(prods[k], str) and rp.sha256_file(f) == prods[k]
-                             for k, f in files.items())
     res["pass"] = all(res.values())
     return res
 
@@ -596,12 +619,19 @@ def run_members(g: dict, a, root: Path, members: list[dict], table_path: Path, r
                                              "argv_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
                                              "start_utc": now()}
             running.append((m, out, proc, files, time.monotonic()))
-        for m, out, proc, files, started in running:
+        ended = {}                    # each step's own end, polled (read 2, #6): no lane's checks delay another's time
+        while len(ended) < len(running):
+            for i, (m, out, proc, files, started) in enumerate(running):
+                if i not in ended and proc.poll() is not None:
+                    ended[i] = (time.monotonic(), now())
+            if len(ended) < len(running):
+                time.sleep(POLL_S)
+        for i, (m, out, proc, files, started) in enumerate(running):
             code = proc.wait()
             for fh in files:
                 fh.close()
             row = record["attempts"][m["name"]]
-            row.update(rc=code, seconds=round(time.monotonic() - started, 3), end_utc=now(),
+            row.update(rc=code, seconds=round(ended[i][0] - started, 3), end_utc=ended[i][1],
                        **rp.read_record(out, attempt(m), logs / m["name"], code))
             row["checks"] = member_checks(m, out)
             if row.get("verdict") == "PASS" and not row["checks"]["pass"]:
@@ -663,10 +693,16 @@ def first_table(a, g: dict, record: dict) -> Path:
 # ---------------------------------------------------------------------------------------------- gates, record
 
 def gates(a) -> dict:
-    table, table_ref = load_named(a.table, TABLE_SCHEMA)
-    if Path(table_ref["path"]) != (a.pw / "tables" / TABLE_NAME).resolve():
-        raise Refused(f"the table {table_ref['path']} is not this PW's tables/{TABLE_NAME} (the login's copy)")
     wrapper = a.wrapper.resolve()
+    # each named file is checked by PATH before a byte of it is read (read 2, r1 6a): the login's copy in this PW,
+    # and the deploy's committed plan; no symlink at or below either base
+    if (regular(a.pw, f"tables/{TABLE_NAME}") is None
+            or Path(str(a.table).rpartition(":")[0]).resolve() != a.pw / "tables" / TABLE_NAME):
+        raise Refused(f"the table {a.table} is not this PW's plain tables/{TABLE_NAME} (the login's copy)")
+    if a.plan is not None and (regular(wrapper, f"{PKG}/plan.json") is None
+                               or Path(str(a.plan).rpartition(":")[0]).resolve() != wrapper / PKG / "plan.json"):
+        raise Refused(f"the plan {a.plan} is not the deploy's plain committed {PKG}/plan.json")
+    table, table_ref = load_named(a.table, TABLE_SCHEMA)
     committed_table(wrapper, table_ref)
     members = check_table(table, a.cls, wrapper)
     check_inputs(members, wrapper)
@@ -677,8 +713,6 @@ def gates(a) -> dict:
         dplan = debug_plan(wrapper, a.cls, len(members))
     else:
         plan, plan_ref = load_named(a.plan, PLAN_SCHEMA)
-        if Path(plan_ref["path"]) != (wrapper / PKG / "plan.json").resolve():
-            raise Refused(f"the plan {plan_ref['path']} is not the deploy's committed {PKG}/plan.json")
         plan_out = check_plan(plan, a.cls, members, table_ref, table, wrapper, a.debug_receipt,
                               scratch=a.pw.parent, slurm=a.which == "preflight", plan_sha256=plan_ref["sha256"])
     return {"table": table, "table_ref": table_ref, "plan": plan_out, "plan_ref": plan_ref, "wrapper": wrapper,

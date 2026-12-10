@@ -94,6 +94,9 @@ TAG=${CLS:0:3}
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
 bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
 [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
+# sbatch exports this environment to the job; the job clears these before its setup script (read 1, #9). Shown here.
+for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
+  [ -z "${!v+x}" ] || echo "login env: $v=[${!v}] (the job unsets it before its setup)"; done
 awk -v t="$DEBUG_TL" 'BEGIN{split(t, a, ":"); exit !(a[1]*3600 + a[2]*60 + a[3] <= 1800)}' \
   || { echo "STOP the debug time limit $DEBUG_TL is above 30 min"; exit 2; }
 TS=$(date -u +%Y%m%dT%H%M%SZ)
@@ -112,7 +115,17 @@ cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT
 mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" "$PW/tables" || stop "mkdir under $PW"
 CLOG=$PW/logs/cancel.txt
-exec > >(tee -a "$PW/logs/login.log") 2>&1
+exec 3>&1                                       # the connection itself, for relayed() below
+exec > >(tee -a "$PW/logs/login.log"; echo "$?" > "$PW/logs/tee.rc") 2>&1
+relayed() {   # at the end: close the tee's input, wait (30 s at most) for its own exit status, and report it straight to
+  # the connection, so every line before it reached the laptop's OUT (read 2, r1 #5; portable, no wait on a pid)
+  exec 1>&3 2>&3
+  local i trc=
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    [ -s "$PW/logs/tee.rc" ] && { trc=$(cat "$PW/logs/tee.rc"); break; }; sleep 1
+  done
+  echo "RELAYED tee_rc=${trc:-none}$([ "$trc" = 0 ] || echo ' (the tee did not end cleanly: login.log or this output may be short)')"
+}
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE class=$CLS pid=$$"
 if [ "$MODE" = debug ]; then
   printf '{"schema": "ensemble-debug-pw/1", "package": "arrays-a", "class": "%s", "M": "%s", "created_utc": "%s"}\n' \
@@ -127,8 +140,8 @@ cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-f770dc9f422e3649bdf81a9739702964290e40b135d55518730ae8e3e1d4ac5c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-7f157a98000097a5878483c550a981b27a6e0eaf131c3f72caa721ec74ab5e14  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
+4d540f26ac5a2bda51835186ed413d80793bb3a3d0ad331543dcc9f0abbac99f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+0a5fbc2633797cecdb18553517452c3974f39d2cf5dfe60b4cac3470ac33dbba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 c5d5e263e7ca8598dbd301d310af4516db70075e34f64ba61989b49291e776fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
@@ -184,17 +197,31 @@ print(d["n_tasks"], d["time_limit"], d["repeat_time_limit"], d["first_time_limit
   read -r NT TL RTL FTL CONC THIS NEED_KIB <<< "$vals"
   echo "plan: tasks=$NT tl=$TL repeat_tl=$RTL first_tl=$FTL concurrent=$CONC held_node_h=$THIS scratch_need_kib=$NEED_KIB"
 else
+  # the plan committed at M must be submittable before a smoke is spent on it (read 2, #8): the driver's own check
+  dp=$(cd "$PW" && "$PYL" -I -B -c 'import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import run_arrays_a as r
+print(json.dumps(r.debug_plan(Path(sys.argv[2]).resolve(), sys.argv[3], r.CLASSES[sys.argv[3]]["n_members"])))' \
+       "$W/$HERE" "$W" "$CLS") || { echo "$dp"; stop "the plan committed at M is not submittable (debug_plan)"; }
+  echo "committed plan: $dp"
   TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB
 fi
 ir=$(iris 2>&1) || stop "iris failed"
 row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
-bal=$(awk 'NF>=5 && $4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ {printf "%.3f", $5-$4}' <<< "$row") \
-  || stop "could not read the m3246_g balance"
-[ -n "$bal" ] || stop "could not read the m3246_g balance"
-echo "balance_node_h=$bal this=$THIS"
-# compared on iris's own fields, unrounded (read 1 of the package, F12: a rounded balance could admit a submit)
-awk -v t="$THIS" 'NF>=5 && $4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ {ok = (t <= ($5 - $4) / 2); n++} END {exit !(n == 1 && ok)}' \
-  <<< "$row" || stop "this submit's $THIS node-h is above half the balance $bal"
+# exactly one m3246_g row; its used and allocated fields plain decimals; compared in exact decimal arithmetic,
+# unrounded (reads 1 and 2: a rounded or float balance could admit or refuse at the boundary)
+bal=$("$PYL" -I -B -c 'import re, sys
+from decimal import Decimal
+rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246_g"]]
+dec = re.compile(r"\d+(\.\d+)?")
+assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
+assert dec.fullmatch(sys.argv[1]), sys.argv[1]
+b = Decimal(rows[0][4]) - Decimal(rows[0][3])
+print(b)
+sys.exit(0 if Decimal(sys.argv[1]) <= b / 2 else 3)' "$THIS" <<< "$ir"); brc=$?
+echo "balance_node_h=$bal this=$THIS rc=$brc"
+[ "$brc" = 0 ] || stop "iris: this submit's $THIS node-h is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
 head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
@@ -242,7 +269,7 @@ if [ "$MODE" = debug ]; then
   scontrol show job "$dbg" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
   echo "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
   echo "end=$(date -u +%FT%TZ)"
-  DONE=1
+  DONE=1; relayed
   exit 0
 fi
 ARR=0-$((NT - 1))%$CONC
@@ -265,14 +292,17 @@ if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 jobcheck "$first" regular "$FTL" "${J}_first_$TAG"
 jobcheck "$main" regular "$TL" "${J}_main_$TAG" "$RANGE" "$CONC"
 jobcheck "$rep" regular "$RTL" "${J}_rep_$TAG" "$RANGE" "$CONC"
-depcheck() {   # depcheck <job id> <type> <on job id>: the read-back names exactly that dependency (read 1, F12)
-  local kv
-  kv=" $(scontrol show job "$1" | tr '\n' ' ') " || stop "scontrol show $1"
-  [[ $kv =~ \ Dependency=$2:$3[_\(\ ] ]] || stop "job $1's dependency is not $2:$3: $(grep -oE ' Dependency=[^ ]*' <<< "$kv")"
+depcheck() {   # depcheck <job id> <type> <on job id>: the WHOLE Dependency field is that one dependency (reads 1, 2)
+  local sj kv dep
+  sj=$(scontrol show job "$1") || stop "scontrol show $1"
+  kv=" ${sj//$'\n'/ } "
+  [[ $kv =~ \ Dependency=([^ ]*)\  ]] || stop "job $1 shows no Dependency field"
+  dep=${BASH_REMATCH[1]}
+  [[ $dep =~ ^$2:$3(_\*)?(\((unfulfilled|fulfilled)\))?$ ]] || stop "job $1's dependency is [$dep], not exactly $2:$3"
 }
 depcheck "$main" afterok "$first"
 depcheck "$rep" aftercorr "$main"
-fk=" $(scontrol show job "$first" | tr '\n' ' ') " || stop "scontrol show $first"
+fk=$(scontrol show job "$first") || stop "scontrol show $first"; fk=" ${fk//$'\n'/ } "
 [[ $fk == *" JobState=PENDING "* && $fk =~ \ Reason=Job(Held|HeldUser)\  ]] || stop "the first job $first is not held"
 scontrol release "$first" || stop "release $first"
 sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?
@@ -285,3 +315,4 @@ for j in "$first" "$main" "$rep"; do
   scontrol show job "$j" | grep -oE "(JobId|ArrayJobId|ArrayTaskId|ArrayTaskThrottle|JobName|JobState|Reason|Dependency|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | sort -u | tr '\n' ' '; echo
 done
 echo "end=$(date -u +%FT%TZ)"
+relayed

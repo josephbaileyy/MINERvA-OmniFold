@@ -40,7 +40,12 @@ if [ -n "$ids" ]; then
   echo "== sacct $ids"
   sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
-show() { echo "== FILE ${1#$PW/} sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
+show() {   # each command's status checked before the header is printed (read 2, #3)
+  local h s
+  h=$(sha256sum < "$1") && h=${h%% *} && [[ $h =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1"; return; }
+  s=$(stat -c %s "$1") && [[ $s =~ ^[0-9]+$ ]] || { fail "stat $1"; return; }
+  echo "== FILE ${1#$PW/} sha256=$h bytes=$s"; cat "$1" || fail "cat $1"; echo
+}
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
          "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
          "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json \
@@ -84,12 +89,15 @@ while IFS=$'\t' read -r root name; do
   done
 done <<< "$tails"
 echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above; hard-linked: listed, not read)"
-# The loop runs in the pipeline's subshell (bash 3.2 has no lastpipe): it exits 3 on any failure, and every stage's
-# status is read from PIPESTATUS.
-find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\t%n\0' | sort -z | {
+# The loop runs in an explicit subshell (so its exit never ends the fetch, lastpipe or not): it exits 3 on any
+# failure, and every stage's status is read from PIPESTATUS. Each record is "size TAB links TAB name": the two numbers
+# are split off by expansion, so the name keeps every byte, tabs included (read 2, #3).
+find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%s\t%n\t%P\0' | sort -z | (
   lrc=0
-  while IFS=$'\t' read -r -d '' rel size links; do
-    [ -n "$rel" ] || continue
+  while IFS= read -r -d '' rec; do
+    size=${rec%%$'\t'*}; rest=${rec#*$'\t'}; links=${rest%%$'\t'*}; rel=${rest#*$'\t'}
+    [[ $size =~ ^[0-9]+$ && $links =~ ^[0-9]+$ && -n $rel ]] || { echo "FETCH-ERROR an unreadable find record"; lrc=3; continue; }
+    [ -f "$PW/$rel" ] && [ ! -L "$PW/$rel" ] || { echo "FETCH-ERROR $rel is no longer a regular file (not read)"; lrc=3; continue; }
     case "$rel" in *$'\n'*) echo "FETCH-ERROR a file name holds a newline (not read)"; lrc=3; continue ;; esac
     if [ "$links" != 1 ]; then
       d=hard-linked-not-read
@@ -105,7 +113,7 @@ find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\t%n\0' | sort -z
     printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
   done
   exit "$lrc"
-}
+)
 ps=("${PIPESTATUS[@]}")
 [ "${ps[0]}" = 0 ] && [ "${ps[1]}" = 0 ] || fail "find/sort rc ${ps[0]} ${ps[1]}"
 [ "${ps[2]}" = 0 ] || fail "the manifest loop reported a failure (rc ${ps[2]})"

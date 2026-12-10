@@ -114,14 +114,23 @@ COMPLETED debug-QOS sacct job of the receipt's PW.
     bound.
   - The pilot gate and the cap gate must pass.
   - The task count and held node-h are computed, never read from the plan.
-  - The debug pass checks the same committed plan, bound and within its cap, so no smoke runs at an M that could not
-    be submitted.
+  - The smoke shares every one of these checks but its own receipt (`plan_fields`). The login runs them on the
+    plan committed at M BEFORE it submits the smoke, and the debug pass runs them again. So no smoke runs at an M that
+    could not be submitted.
 - **Debug receipt:** a PASS of this class, table, producer, code, deploy M and committed plan. Every member step must
-  be under 999 s, the plan's confirmation. At preflight, its sacct job must be a COMPLETED debug-QOS job of the
+  be under 999 s, the plan's confirmation. Each step's time is its own: a wave's steps are polled for their end
+  (every second), so no lane's checks are counted in another's time. At preflight, its sacct job must be a COMPLETED debug-QOS job of the
   receipt's PW.
-- **Member verdict:** rc 0, and the wrapper's `ensemble_data.done` with verdict PASS. Its products must name
-  `run.json` (PASS), exactly `product/<reference name>` (the only product npz on disk), ONE column and ONE union file.
-  Each named file must be regular, unlinked and at the marker's sha256.
+- **Member verdict:** rc 0, and the wrapper's `ensemble_data.done` (schema `ensemble-data/1`, verdict PASS).
+  - Its products must be EXACTLY four: `run.json` (PASS), `product/<reference name>`, one column and one union file.
+  - `product/` must hold those three files and nothing else, as the wrapper's C-REHASH publishes them.
+  - `SHA256SUMS` must be at the marker's `sha256sums_sha256`.
+  - Each file must be regular, unlinked and at the marker's sha256, checked before it is read.
+- **Paths before bytes:** `--table` and `--plan` are checked by path (plain files, no symlink at or below the PW or
+  the deploy) before they are read. A JSON argument of any step, the table step's included, must be a plain committed
+  file of the deploy.
+- **Python environment:** the job clears inherited `PYTHONPATH`, `PYTHONHOME`, `PYTHONSTARTUP`, `PYTHONUSERBASE`,
+  `PYTHONINSPECT` and `PYTHONEXECUTABLE` before its setup script, and logs what the bound setup at M sets.
 
 The launcher refuses an inherited `ENS_DRY_RUN`. It also re-scans every bound package file and the login snapshot for
 a `.tape` path before it connects (exit 6).
@@ -130,8 +139,11 @@ The login reads back, before it releases the first job:
 - each job's name, account, QOS, time limit and ONE node;
 - the arrays' range and throttle;
 - the first job held;
-- `afterok:<first>` and `aftercorr:<main>`.
-It compares the cap with half the iris balance on iris's own fields, unrounded.
+- the WHOLE `Dependency` field: exactly `afterok:<first>` and `aftercorr:<main>`, with only Slurm's
+  (unfulfilled)/(fulfilled) annotation.
+It compares the cap with half the iris balance, which must come from exactly one row of plain decimal fields, in
+exact decimal arithmetic. At its end it waits for its log's tee and prints `RELAYED tee_rc=<rc>` straight to the
+connection, so every line before that line reached the laptop's output.
 
 ## The launch sequence (each step on its own GO)
 
