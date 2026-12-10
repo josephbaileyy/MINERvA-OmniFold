@@ -209,8 +209,12 @@ class Lat(unittest.TestCase):
         x0, x1 = self.w.ends[sa.MINOS]
         ref = self.w.delta16[sa.MINOS]
         u = len(UE[0]) - 1
-        s_union = np.vstack([np.resize(self.w.scale[i], u) for i in (0, 1)])
         lift = (slice(None),) + (None,) * (len(USHAPE) - 1)
+        par = ec.union_to_fine_pt(UE, FE)
+        built = lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, self.w.scale)       # the builder itself
+        self.assertTrue(np.array_equal(built, x1 * self.w.scale[1][par][lift] - x0 * self.w.scale[0][par][lift]))
+        self.assertTrue(lat.check_lat(sa.MINOS, built, UE, FE, U16, ref)["pass"])
+        s_union = np.vstack([np.resize(self.w.scale[i], u) for i in (0, 1)])
         shifted = x1 * s_union[1][lift] - x0 * s_union[0][lift]
         self.assertFalse(lat.check_lat(sa.MINOS, shifted, UE, FE, U16, ref)["pass"])
 
@@ -243,6 +247,43 @@ class Lat(unittest.TestCase):
         far[uidx] += 1e-10 * abs(ref[k]) * vol_f / (vol_u * U16[k, cell])
         self.assertTrue(lat.check_lat(b, near, UE, FE, U16, ref)["pass"])
         self.assertFalse(lat.check_lat(b, far, UE, FE, U16, ref)["pass"])
+
+    def shifted(self, b, k, amount):
+        """Δ_b^∪ with reporting cell k's 16-cell value moved by ``amount`` (one union cell of one of its fine cells)."""
+        d = self.w.delta_u(b).copy()
+        cell = np.flatnonzero(FM == k)[0]
+        idx = np.unravel_index(cell, tuple(len(e) - 1 for e in FE))
+        uidx = (int(np.flatnonzero(ec.union_to_fine_pt(UE, FE) == idx[0])[0]),) + idx[1:]
+        d[uidx] += amount * ec.volume(FE)[idx] / (ec.volume(UE)[uidx] * U16[k, cell])
+        return d
+
+    def test_tolerance_is_1e12_at_the_edge(self):
+        """Half the tolerance passes and twice it fails, and max_rel reports the miss: a 10x looser gate is caught."""
+        b = "BeamAngleX"
+        ref = self.w.delta16[b]
+        k = int(np.argmax(np.abs(ref)))
+        top = float(np.max(np.abs(ref)))
+        self.assertTrue(lat.check_lat(b, self.shifted(b, k, 0.5e-12 * top), UE, FE, U16, ref)["pass"])
+        rec = lat.check_lat(b, self.shifted(b, k, 2e-12 * top), UE, FE, U16, ref)
+        self.assertFalse(rec["pass"])
+        self.assertTrue(1.9e-12 < rec["max_rel"] < 2.1e-12, rec)
+
+    def test_relative_is_max_miss_over_max_reference(self):
+        """The grader's convention: max |ours - ref| / max |ref|. A miss of 0.8e-12 of the LARGEST cell, placed on the
+        smallest nonzero cell, passes; a per-cell or mean-based denominator would fail it."""
+        b = "BeamAngleX"
+        ref = self.w.delta16[b]
+        a = np.abs(ref)
+        self.assertLess(a.mean(), 0.5 * a.max())                      # the premise that makes a mean denominator fail
+        k = int(np.flatnonzero(a == a[a > 0].min())[0])
+        rec = lat.check_lat(b, self.shifted(b, k, 0.8e-12 * a.max()), UE, FE, U16, ref)
+        self.assertTrue(rec["pass"], rec)
+        self.assertTrue(0.7e-12 < rec["max_rel"] < 0.9e-12, rec)
+
+    def test_shapes_must_match(self):
+        b = "BeamAngleX"
+        with self.assertRaises(ec.Refused):
+            lat.check_lat(b, self.w.delta_u(b), UE, FE, U16, self.w.delta16[b][:-1])
 
 
 class Surr(unittest.TestCase):

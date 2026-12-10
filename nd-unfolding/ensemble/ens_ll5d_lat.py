@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""ENSEMBLE (B), ``ll5d_b``'s lateral pieces on the union grid: the Δ_b^∪ builder and C-LAT. DRAFT against
-ENSEMBLE-DECLARATION.md §3.3 (rev 4.2, 94564ffe) and §5; it binds nothing.
+"""ENSEMBLE (B), ``ll5d_b``'s lateral pieces on the union grid: the Δ_b^∪ builder and C-LAT, per
+ENSEMBLE-DECLARATION.md §3.3 (C-LAT, :488-491) and §5 (:592), at revision 4.6 (6fa3a6b2). A binding candidate for the
+LL5D pilot part; the compute-director binds its sha256 into that package's bound code list.
+
+Revision 4.6 changed §3.3's SIGN (ε_b frozen per band, k the first argmax of diag B) and C-SURR's sum check, not C-LAT
+(the change log, :861). The sign stays the grader's, below; this module builds the endpoint-ordered Δ_b^∪ only.
 
 The split with tier3-design (2026-12-08): C-SURR itself (the frozen sign ε_b, the surrogate with transfer AFTER
 projection, the 1e-12 gate) is the grader's, ``v2_f2d_grade.lateral_signs`` / ``surrogate_union`` /
