@@ -1,9 +1,10 @@
 # DECISION 2026-12-09 (e): how the directors split authority and settle disagreements
 
-Recorded by the laptop director, agreed by the note director, PENDING JOSEPH'S CONFIRMATION of the whole; his two
-changes of 2026-12-09 (items 1 and 5) are already in. Joseph asked on 2026-12-09 (via desk) whether the two
-directors have equal veto. No written rule covered a disagreement that crosses their areas. This record is that
-rule. Until Joseph confirms or changes it, both directors follow it.
+Recorded by the laptop director (now the compute-director), agreed by the note-director, and CONFIRMED by Joseph on
+2026-12-09 (via desk: "I like the director rule idea" and, asked whether to tell the directors "confirm", "sure").
+It includes his two changes of 2026-12-09 (items 1 and 5). Joseph asked on 2026-12-09 (via desk) whether the two
+directors have equal veto; no written rule covered a disagreement that crosses their areas. This record is that
+rule.
 
 ## The rule
 
@@ -68,3 +69,4 @@ tiebreak is the laptop director's; science and wording disputes go to Joseph.
 - Renamed (Joseph, 2026-12-09, via desk; director-note agreed): "director-note" is now the note director, named
   `note-director` as a lane. Its Remote Control name and address file stay `director-note`, so addresses do not
   change.
+- Joseph confirmed the whole rule on 2026-12-09, after it merged as #1925 (435e97c3).
