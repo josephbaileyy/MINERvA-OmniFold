@@ -253,6 +253,37 @@ The reference also uses `fd_1b_score` and `s1_assemble` from the wrapper checkou
 staging list, with a size and sha256 check. **Open for LR:** the mirrored `rm["deltas"]`. Default: the mirror, plus
 a source-equality test.
 
+**S7 as built (2026-12-10, after the rulings).**
+
+*The director accepted the design. Its two conditions on the tape read:*
+1. `s7_refs.py` is the FROZEN `pilot_refs.py` with ONE added check, `check_tar`. It runs right after each `hsi get`:
+   the local tar's size and md5 must equal its archive record before any member is read. The record is 2,289,664
+   bytes (`retention-20261110/hpss-20261111/cluster/logs/hsi-ls-after.txt:15`) and md5 `15d51a3c…` (the hashcreate
+   log). The generator parses both from those files; neither is typed.
+2. `tables/s7-inputs.json` carries `fence_scope` for cov2d's check against the 36: `hpss:` plus the tar path,
+   `<PW>/refs-s7-tar/0.tar` and `<PW>/refs-s7/<member>`. The driver's preflight also refuses the staged file if it is
+   fenced, if it is a link, or if it is not S1's digest.
+
+The roster stays at four attempts. `s7-inputs.json` is regenerated at the login, like the other tables, with its
+sha256 in `tables/SHA256SUMS`.
+
+*LR's three conditions on the `rm["deltas"]` mirror:*
+1. `test_the_mirror_is_the_producers_remade_lines` reads `ll5d_b.py` from the PRODUCER commit the class table pins.
+   It asserts the blob's sha256 equals the table's `producer_code_sha256`.
+2. It compares dedented lines, names the two omitted lines literally, and requires the span to be contiguous and to
+   end at `blocks["normalization"]`. A dropped, added or reordered line fails.
+3. The mutants `s7argmin` and `s7sign` (the endpoint order swapped, so the deltas are negated) are killed by that test
+   AND by the fixture's independent sign oracle. In the fixture, a pivot or sign change in the mirror cancels in C-SURR
+   (ε_b is derived from the mirror). So the oracle is the sign of Δ_b at its largest |cell|, on bands with mixed-sign
+   cells.
+
+*Also:*
+- The bound C-LAT module is main's, since #2004 merged as `e0886ba5`.
+- The login's bound list pins S7's whole import closure (`S7_BOUND`) and the ten committed lateral copies.
+  `test_s7_bound_covers_the_import_closure` re-measures the closure.
+- The lateral manifest is tested on the REAL committed copies through `s1_assemble.require_listed`.
+- The receipt cites the ten sha256 (`c_surr.inputs.lateral_sha256`).
+
 ## Step 2: the driver's substitution list (the allowlist; ens-build's plan, 2026-12-10)
 
 `run_pilot_part.py` is generated from `pilot-c-20261209/run_pilot_c.py`. Each item below is one change class, made

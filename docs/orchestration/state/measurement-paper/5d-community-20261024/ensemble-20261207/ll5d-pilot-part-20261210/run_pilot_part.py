@@ -10,8 +10,11 @@ S4 every pass runs rll.gates() WHOLE, with which="debug" (in gates() that value 
 S5 an ll5d_b attempt passes only if rll.member_checks() also passes (exact product, side-file controls, C-RERUN by
    rerun-check, zip members);
 S6 the record carries ll5d_gates, endpoints, sealed and each ll5d_b attempt's checks;
+S7 after the members, in the main pass: C-LAT per lateral band and C-SURR on member 8's toy, by the bound code only
+   (ens_ll5d_lat.py, tier3-design's v2_f2d_grade.py) against fd_1b_score.surrogate as ll5d_b.py:613 calls it; parse()
+   takes --s1-npz (S1's staged assembly, checked in the preflight); a miss above 1e-12 or a refusal sets
+   c_surr.stop (a STOP to the director), never pass_all; the arrays go to --sealed only;
 S8 main() also catches rll.Refused (run_pilot.Refused).
-S7 (C-LAT and C-SURR after the members) is not in this revision: it waits on tier3's grader sha.
 
 pilot-c's own header follows.
 
@@ -66,6 +69,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import socket
@@ -330,6 +334,189 @@ def ll5d_member_checks(a, att, out, root):
         return {"pass": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
+#: ll5d-pilot-part S7 (DESIGN.md "S7"): C-LAT and C-SURR after the members, from the union ingredients, by BOUND code
+#: only: ens_ll5d_lat.py (Δ_b^∪, C-LAT; the director's binding, #2004) and tier3-design's v2_f2d_grade.py (the frozen
+#: sign, the surrogate, the 1e-12 check; commit 7722f084), against fd_1b_score.surrogate called as ll5d_b.py:613 calls
+#: it. No grader logic is written here. A miss above 1e-12, or any refusal, is a STOP to the director (stop = true);
+#: it never moves pass_all. The grading arrays go to --sealed only.
+import importlib  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+LAT_SHA256 = "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60"
+GRADER_SHA256 = "ed2a2d1f498a95fc62d40319f52fc935659e52fecd653d9b55e12c2cd2eb250a"
+DEFINITION = "nd-unfolding/pv-ladder/readouts/h2_definition.json"
+X01 = "docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz"
+LAT_DIR = "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly"
+LAT_SF1 = "docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt"
+LAT_SF1_DIR = "/pscratch/sd/j/josephrb/s5p-20260926/runs/s3/latunf"
+SURR_RTOL = 1e-12
+S7_MODULES = ("ens_ll5d_lat", "v2_f2d_grade", "fd_1b_score", "s1_assemble")
+
+
+def s7_modules(wrapper):
+    """The bound modules from the wrapper checkout. Each must load from that checkout (not an earlier sys.path entry
+    or an already imported copy), and the two bound files must be their bound sha256."""
+    nd = (wrapper / "nd-unfolding").resolve()
+    for d in (nd, nd / "ensemble"):
+        if str(d) not in sys.path:
+            sys.path.insert(0, str(d))
+    mods = {n: importlib.import_module(n) for n in S7_MODULES}
+    for n, m in mods.items():
+        if Path(m.__file__).resolve().parent not in (nd, nd / "ensemble"):
+            raise Refused(f"S7: {n} loaded from {m.__file__}, not the wrapper checkout")
+    for n, want in (("ens_ll5d_lat", LAT_SHA256), ("v2_f2d_grade", GRADER_SHA256)):
+        got = sha256_file(Path(mods[n].__file__))
+        if got != want:
+            raise Refused(f"S7: {n}.py is {got}, not the bound {want}")
+    return mods
+
+
+def s7_preflight(a, wrapper, fence):
+    """Before any job: S1's staged assembly is a regular file outside the fence with S1's digest, and the bound
+    modules load."""
+    m = s7_modules(wrapper)
+    p = Path(os.path.abspath(a.s1_npz))
+    if fenced(p, fence_roots(wrapper, fence)):
+        raise Refused(f"S7: {p} lies under a cov2d protected path")
+    if p.is_symlink() or not p.is_file():
+        raise Refused(f"S7: {p} is not a regular file")
+    got, want = sha256_file(p), m["fd_1b_score"].S1_NPZ_SHA256
+    if got != want:
+        raise Refused(f"S7: {p} is {got}, not S1's {want}")
+    return {"s1_npz": str(p), "sha256": got,
+            "modules": {n: sha256_file(Path(x.__file__)) for n, x in m.items()}}
+
+
+def remade_deltas(s1, X_T, sa):
+    """rm["deltas"], ll5d_b.py:444-449 at the producer (remade() itself needs the block and stat products). The lines
+    are ll5d_b's own, minus the two that fill its blocks and laws; a test compares them with the producer's blob."""
+    deltas = {}
+    for b in sa.LATERAL_BANDS:
+        B = s1["blocks"][f"lat:{b}"]
+        k = int(np.argmax(np.diag(B)))
+        v = B[:, k] / math.sqrt(B[k, k]) if B[k, k] > 0 else np.zeros_like(X_T)   # B = v v^T, v = Delta_b / 2
+        deltas[b] = 2 * v
+    return deltas
+
+
+def lateral_manifest(wrapper, root):
+    """fd_1b_score.lateral_deltas keys its manifest on the ABSOLUTE path, and sf1's manifest lists the producer's
+    pscratch paths. The committed copies under LAT_DIR get a manifest of their own, each with sf1's sha256 for its
+    name; lateral_deltas re-hashes every file against it."""
+    listed = {}
+    for line in (wrapper / LAT_SF1).read_text().splitlines():
+        t = line.split(None, 1)
+        if len(t) == 2 and t[1].strip().startswith(LAT_SF1_DIR + "/"):
+            listed[t[1].strip()[len(LAT_SF1_DIR) + 1:]] = t[0]
+    names = sorted(n for n in listed if re.fullmatch(r"lat_[A-Za-z_]+_[01]_b-_j-\.npz", n))
+    if len(names) != 10:
+        raise Refused(f"S7: sf1's manifest lists {len(names)} lateral endpoint products, not 10")
+    path = root / "lateral-manifest.txt"
+    path.write_text("".join(f"{listed[n]}  {wrapper / LAT_DIR / n}\n" for n in names))
+    return path, {n: listed[n] for n in names}
+
+
+def side_of(product):
+    """ens_capture.side_path: <out>/ensemble-union/<stem>.union.npz."""
+    return product.parent / "ensemble-union" / (product.stem + ".union.npz")
+
+
+def only_product(d, what):
+    got = sorted(p for p in Path(d).glob("*.npz") if not p.is_symlink())
+    if len(got) != 1:
+        raise Refused(f"S7: {what}: {len(got)} products in {d}, not 1")
+    return got[0]
+
+
+def toy_draw(product, bands):
+    """The toy's recorded draw (ll5d_b.toy_errors reads meta["draw"]): s_b and z, as the grader takes them."""
+    with np.load(product, allow_pickle=False) as z:
+        d = json.loads(str(z["meta"]))["draw"]
+    return d, {b: np.array([float(d["lateral_s"][b])]) for b in bands}, np.array([float(d["normalization_z"])])
+
+
+def s7_inputs(m, a, wrapper, root):
+    """The reference side, each by its producer's own function with its own digest checks: S1 (f, the lat: blocks),
+    the definition's 16-cell map and U16, the X01 rescale, and the 16-cell Δ_b from lateral_deltas called whole."""
+    fs, sa = m["fd_1b_score"], m["s1_assemble"]
+    definition, x01 = wrapper / DEFINITION, wrapper / X01
+    s1 = fs.load_s1(a.s1_npz)
+    fm = sa.fine_map(definition)
+    sa.require_sha(a.inputs_npz, sa.INPUT_NPZ_SHA256, "of_inputs_5d.npz")
+    with np.load(a.inputs_npz, allow_pickle=False) as z:
+        flux = np.asarray(z["flux"], float)
+    manifest, lat_shas = lateral_manifest(wrapper, root)
+    delta16 = fs.lateral_deltas(s1, wrapper / LAT_DIR, definition, a.inputs_npz, x01, manifest)
+    return {"s1": s1, "fm": fm, "U16": sa.functional_matrix(fm), "scale": sa.x01_scale(x01, flux), "delta16": delta16,
+            "files": {"s1_npz": str(a.s1_npz), "inputs_npz": str(a.inputs_npz), "definition": str(definition),
+                      "x01": str(x01), "lateral_manifest": str(manifest), "lateral_sha256": lat_shas}}
+
+
+def c_surr(m, ins, endpoints, toy, ct, dc, sealed):
+    """C-LAT per lateral band, then C-SURR on member 8's toy (ENSEMBLE §3.3, §5). Returns the record fragment: per
+    check PASS/FAIL, the max-rel deviation and N. The arrays go to ``sealed`` only."""
+    lat, g, fs, sa = (m[n] for n in S7_MODULES)
+    FE = [np.asarray(g.FINE[k], float) for k in g.AXES]
+    UE = lat.ec.union_edges(FE)
+    if any(not np.array_equal(np.asarray(g.UNION[k], float), e) for k, e in zip(g.AXES, UE)):
+        raise Refused("S7: the grader's union grid is not ensemble_common's")
+    side = {}
+    for r in endpoints:
+        got, _ = lat.ec.read_npz_hashed(Path(r["path"]))
+        if got != r["sha256"]:
+            raise Refused(f"S7: endpoint {r['endpoint']} is {got} at re-read, not {r['sha256']}")
+        side[r["endpoint"]], _ = lat.side_union(Path(r["path"]), FE)
+    du, c_lat = {}, {}
+    for b in sa.LATERAL_BANDS:
+        du[b] = lat.lateral_delta_union(b, side[f"{b}_0"], side[f"{b}_1"], UE, FE,
+                                        ins["scale"] if b == lat.MINOS else None)
+        c_lat[b] = lat.check_lat(b, du[b], UE, FE, ins["U16"], ins["delta16"][b])
+    draw, s, z = toy_draw(toy, sa.LATERAL_BANDS)
+    x_raw_u, _ = lat.side_union(side_of(toy), FE)
+    x_T_u, _ = lat.side_union(side_of(ct), FE)
+    f_u, _ = lat.side_union(side_of(dc), FE)
+    X_T = ins["U16"] @ sa.xs(ct)
+    rm_deltas = remade_deltas(ins["s1"], X_T, sa)
+    eps = g.lateral_signs({b: rm_deltas[b] / 2 for b in sa.LATERAL_BANDS}, ins["delta16"])
+    ours = g.surrogate_union(g.c16_union(ins["fm"]), x_raw_u.ravel()[None, :], s, z, eps,
+                             {b: du[b].ravel() for b in sa.LATERAL_BANDS}, x_T_u.ravel(), f_u.ravel(),
+                             sa.NORM_FRACTION)
+    X_raw = (ins["U16"] @ sa.xs(toy))[None, :]
+    reference = fs.surrogate(X_raw, [draw], rm_deltas, ins["s1"]["f"], X_T)        # as ll5d_b.py:613 calls it
+    max_rel = g.surrogate_c16_check(ours, reference, rtol=math.inf)               # the number; the verdict is below
+    sealed.mkdir(mode=0o700, parents=True, exist_ok=True)
+    np.savez(sealed / "c_surr.npz", ours=ours, reference=reference,
+             **{f"delta16_{b}": ins["delta16"][b] for b in sa.LATERAL_BANDS},
+             **{f"delta_union_{b}": du[b] for b in sa.LATERAL_BANDS})
+    ok = bool(max_rel <= SURR_RTOL)
+    return {"c_lat": {b: {k: r[k] for k in ("pass", "max_rel", "rtol", "vanished")} for b, r in c_lat.items()},
+            "max_rel": max_rel, "N": int(ours.shape[0]), "rtol": SURR_RTOL, "pass": ok, "eps": eps,
+            "stop": not (ok and all(r["pass"] for r in c_lat.values())),
+            "inputs": {**ins["files"], "toy": str(toy), "central_T": str(ct), "data_central": str(dc),
+                       "endpoints": {r["endpoint"]: r["sha256"] for r in endpoints}}}
+
+
+def c_surr_step(a, wrapper, attempts, root, record, mods=None):
+    """S7 in the main pass, after every row is final. It never raises: a refusal is recorded with stop = true."""
+    try:
+        if not all(r.get("verdict") == "PASS" for r in record["attempts"].values()):
+            return {"skipped": "an attempt did not pass", "stop": True, "pass": False}
+        m = mods or s7_modules(wrapper)
+        g, _ = a.ll5d
+        a.inputs_npz = Path(g["table"]["world"]["files"]["--npz"])
+        by = {x.get("member"): x["attempt"] for x in attempts}
+        data = [x["attempt"] for x in attempts if x.get("writer") != rll.WRITER]
+        if len(data) != 1 or 8 not in by or 9 not in by:
+            raise Refused("S7: the roster has no member 8, member 9 and one data central")
+        ins = s7_inputs(m, a, wrapper, root)
+        return c_surr(m, ins, record["endpoints"]["endpoints"], only_product(root / by[8], "member 8"),
+                      only_product(root / by[9], "member 9"), only_product(root / data[0] / "product", "data central"),
+                      a.sealed)
+    except (Exception, SystemExit) as exc:  # noqa: BLE001 (s1_assemble refuses by SystemExit; any S7 failure is a STOP)
+        return {"refused": f"{type(exc).__name__}: {exc}", "stop": True, "pass": False}
+
+
 def launch(cmd, log, srun, python, name):
     if "--gres=none" not in srun:
         # without it the step takes ALL the job's GPUs and the wave's steps wait for one another (62927881)
@@ -485,6 +672,7 @@ def parse(argv):
     ap.add_argument("--class-table", required=True, help="the LL5D class table ll5d-launch.json, PATH:SHA256")
     ap.add_argument("--endpoints", required=True, help="Section 8 run 3's endpoints.json, PATH:SHA256")
     ap.add_argument("--sealed", type=Path, required=True, help="the sealed directory, outside every fetched root")
+    ap.add_argument("--s1-npz", type=Path, required=True, help="S7: S1's staged s1_assembly.npz (s7_refs.py)")
     a = ap.parse_args(argv)
     a.srun = json.loads(a.srun_json)
     if not isinstance(a.srun, list) or not all(isinstance(t, str) for t in a.srun):
@@ -515,6 +703,8 @@ def main(argv=None):
                 _, _, gates_rec, ends = ll5d_gates(a, wrapper, attempts, fence, Path(tmp) / "relocation.json")
             print(f"preflight: ll5d gates PASS ({gates_rec['n_reads']} reads checked), "
                   f"{len(ends['endpoints'])} endpoints re-hashed", flush=True)
+            s7 = s7_preflight(a, wrapper, fence)
+            print(f"preflight: S7 inputs PASS (S1 {s7['sha256']}, {len(s7['modules'])} bound modules)", flush=True)
             return 0
         root = a.root
         if root.exists():
@@ -538,6 +728,7 @@ def main(argv=None):
         g, ns, record["ll5d_gates"], record["endpoints"] = ll5d_gates(a, wrapper, attempts, fence,
                                                                        root / "relocation.json")
         record["sealed"] = str(a.sealed)
+        record["s7_inputs"] = s7_preflight(a, wrapper, fence)
         a.ll5d = (g, ns)
         values = {"W": wrapper, "ROOT": root.resolve(), **({"REF": a.refs.resolve()} if a.refs else {})}
         if a.which == "main":
@@ -570,6 +761,12 @@ def main(argv=None):
                                                            indent=1, sort_keys=True) + "\n")
             ok &= rep_ok
             print(f"C-REPEAT {'PASS' if rep_ok else 'FAIL'}", flush=True)
+        if a.which == "main":
+            record["c_surr"] = c_surr_step(a, wrapper, attempts, root, record)
+            cs = record["c_surr"]
+            print(f"S7: C-LAT/C-SURR {'STOP' if cs['stop'] else 'PASS'} max_rel={cs.get('max_rel')} "
+                  f"{cs.get('refused') or cs.get('skipped') or ''}", file=sys.stderr if cs["stop"] else sys.stdout,
+                  flush=True)
         record["pass_all"] = ok
         (root / "pilot-run.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
         print(f"pilot {a.which}: {'PASS' if ok else 'FAIL'}", flush=True)
