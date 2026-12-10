@@ -1,9 +1,9 @@
-# HEAD 2336190c87d680dc0793ca2cba7f2f1b7ee16073
-# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, nice 19, 2026-12-10T12:34:14Z
-# 9f12b94d0bb525bb81fea5098181eded2835d2cf3884dc9c0e40c1461125c8c1  fs4t1_manifest.py
-# 87de3adaba448ce2800fe1909f5f75c843a3da3edde747d6e7e87d2196666b72  fs4t1_readout.py
-# 6ee556fa7964febd190c59dd1a2387ed21b906ee3fdeb4193176668961c2f60d  tests/test_fs4t1_readout.py
-# e34f1873b72dd6a77eaf0d6ba162500e9b74513e1d93f546c8abdcf7e4d3e97d  tests/fs4t1_readout_mutation.py
+# HEAD 993c33fd6552b11dfb1397b1b37ad9c607dbb531
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, nice 19, 2026-12-10T15:50:06Z
+# 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  fs4t1_manifest.py
+# 4e6cd557be1035dd0613558ef0844fa1d673ae106868e17630eb137af5368131  fs4t1_readout.py
+# 7183db44013ccea85763e20df1113b27a0c658644cf92c361d8c94449aa513ce  tests/test_fs4t1_readout.py
+# 723617355d835c4a187d39545dc3ea58ab117de135fb1d79bf7c2f4643ea43f1  tests/fs4t1_readout_mutation.py
 # 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
 # 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
 # 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
@@ -20,7 +20,7 @@
 # 789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab  s5p_nullexp.py
 # e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
 # command: nice -n 19 python3 -B nd-unfolding/tests/fs4t1_readout_mutation.py --jobs 1
-unmutated suite: 89 tests OK, none skipped, in the mirrored tree
+unmutated suite: 97 tests OK, none skipped, in the mirrored tree
 KILLED    list: 7 columns accepted                                   by test_a_seven_column_line_refuses
 KILLED    list: the witness may rerun any path                       by test_the_witness_is_only_the_t1r_s_base_rerunning_step3s_base
 KILLED    list: a task listed twice                                  by test_a_duplicate_task_refuses
@@ -88,6 +88,36 @@ KILLED    G4c: every weakened to a median                            by test_one
 KILLED    G4c: the bound made strict                                 by test_a_ratio_exactly_at_the_bound_passes
 KILLED    G4c: a zero denominator is infinite                        by test_a_zero_denominator_reads_invalid
 KILLED    G4c: a functional outside the set decides                  by test_a_functional_outside_the_set_decides_nothing
+KILLED    E1: the exception widened to any member                    by test_the_three_role_shape_on_any_other_member_refuses
+KILLED    E1: a member E_sig shares with a closure                   by test_the_three_role_shape_on_any_other_member_refuses
+KILLED    E1: the marker on another member allowed                   by test_the_three_role_shape_on_any_other_member_refuses
+KILLED    E1: a superset marker accepted                             by test_the_e_sig_set_must_record_ref_exactly_as_not_fitted
+KILLED    E1: the marker not required                                by test_the_e_sig_set_must_record_ref_exactly_as_not_fitted
+KILLED    E1: E_sig held to four roles                               by test_the_e_sig_member_holds_the_three_loop_roles_and_the_run_reads
+KILLED    E1: E_sig's roles a subset                                 by test_the_e_sig_set_must_record_ref_exactly_as_not_fitted
+KILLED    gates_t1: not read                                         by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: not read on the witness                          by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: absence passes                                   by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: pass truthy                                      by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: pass unchecked                                   by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: bound unchecked                                  by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: E_sig missing a superset                         by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: E_sig missing unchecked                          by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: E_sig acceptance unchecked                       by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: other rows' missing unchecked                    by test_the_readout_requires_the_t1_gate_record
+KILLED    gates_t1: erratum on other rows allowed                    by test_the_readout_requires_the_t1_gate_record
+KILLED    E1: T0's signal-only witness dropped                       by test_t0s_signal_only_witness_is_rechecked_on_e_sig
+KILLED    block: task_id not compared                                by test_the_fs4_block_is_the_entrys_cell_chain_task_and_edges
+KILLED    block: cell the old T1R form                               by test_the_e_sig_member_holds_the_three_loop_roles_and_the_run_reads
+KILLED    block: edges not resolved and compared                     by test_the_fs4_block_is_the_entrys_cell_chain_task_and_edges
+KILLED    block: relative edges accepted                             by test_the_fs4_block_is_the_entrys_cell_chain_task_and_edges
+KILLED    block: C3 chain s5e_candidate                              by test_the_fs4_block_is_the_entrys_cell_chain_task_and_edges
+KILLED    G4c: a non-finite term passes                              by test_a_non_finite_ratio_reads_invalid
+KILLED    G4c: an overflow passes                                    by test_a_non_finite_ratio_reads_invalid
+KILLED    G4c: non-finite ignored by the reading                     by test_a_non_finite_ratio_reads_invalid
+KILLED    o3: None accepted                                          by test_the_o3_record_is_derived_when_not_given_and_never_none
+KILLED    o3: not derived                                            by test_the_o3_record_is_derived_when_not_given_and_never_none
+KILLED    load: the restore dropped                                  by test_the_rebound_load_reads_only_named_files_at_their_digests
 KILLED    readout: the CLI overwrites its out                        by test_the_readout_refuses_a_t0_manifest_whose_bytes_changed
 KILLED    credit: a missing witness rerun is a failed credit         by test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit
 KILLED    credit: a missing base is a gap                            by test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit
@@ -134,5 +164,5 @@ KILLED    sigma: the receipt's functionals unchecked                 by test_a_s
 KILLED    load: an unnamed file read                                 by test_the_rebound_load_reads_only_named_files_at_their_digests
 KILLED    load: a changed file read                                  by test_the_rebound_load_reads_only_named_files_at_their_digests
 KILLED    load: numpy.load not restored                              by test_the_rebound_load_reads_only_named_files_at_their_digests
-MUTATION CHECK :: PASS (113 mutations)
+MUTATION CHECK :: PASS (143 mutations)
 # exit 0

@@ -1,9 +1,9 @@
-# HEAD 2336190c87d680dc0793ca2cba7f2f1b7ee16073
-# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, coverage Coverage.py, version 7.15.4 with C extension, 2026-12-10T12:32:23Z
-# 9f12b94d0bb525bb81fea5098181eded2835d2cf3884dc9c0e40c1461125c8c1  fs4t1_manifest.py
-# 87de3adaba448ce2800fe1909f5f75c843a3da3edde747d6e7e87d2196666b72  fs4t1_readout.py
-# 6ee556fa7964febd190c59dd1a2387ed21b906ee3fdeb4193176668961c2f60d  tests/test_fs4t1_readout.py
-# e34f1873b72dd6a77eaf0d6ba162500e9b74513e1d93f546c8abdcf7e4d3e97d  tests/fs4t1_readout_mutation.py
+# HEAD 993c33fd6552b11dfb1397b1b37ad9c607dbb531
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, coverage Coverage.py, version 7.15.4 with C extension, 2026-12-10T15:47:45Z
+# 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  fs4t1_manifest.py
+# 4e6cd557be1035dd0613558ef0844fa1d673ae106868e17630eb137af5368131  fs4t1_readout.py
+# 7183db44013ccea85763e20df1113b27a0c658644cf92c361d8c94449aa513ce  tests/test_fs4t1_readout.py
+# 723617355d835c4a187d39545dc3ea58ab117de135fb1d79bf7c2f4643ea43f1  tests/fs4t1_readout_mutation.py
 # 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
 # 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
 # 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
@@ -21,14 +21,14 @@
 # e47f0d8f5677f53fe80f8d9d44b461788e0677992574877922b462d0e25ce37c  s5c_coverage.py
 # command: python3 -B -W ignore -m coverage run --branch --include=<the two modules> -m unittest nd-unfolding/tests/test_fs4t1_readout.py; coverage report -m
 ----------------------------------------------------------------------
-Ran 89 tests in 109.526s
+Ran 97 tests in 139.511s
 
 OK
 # exit 0
 Name                             Stmts   Miss Branch BrPart  Cover   Missing
 ----------------------------------------------------------------------------
-nd-unfolding/fs4t1_manifest.py     436      7    188      3    98%   65, 472, 507-508, 606-607, 620
-nd-unfolding/fs4t1_readout.py      330     22    116      7    93%   59, 176-177, 238, 248, 280-281, 309, 448-449, 462-472, 501
+nd-unfolding/fs4t1_manifest.py     451      7    196      3    98%   70, 496, 531-532, 630-631, 644
+nd-unfolding/fs4t1_readout.py      365     22    142      7    94%   63, 209-210, 271, 281, 313-314, 358, 500-501, 514-524, 553
 ----------------------------------------------------------------------------
-TOTAL                              766     29    304     10    96%
+TOTAL                              816     29    338     10    97%
 # exit 0

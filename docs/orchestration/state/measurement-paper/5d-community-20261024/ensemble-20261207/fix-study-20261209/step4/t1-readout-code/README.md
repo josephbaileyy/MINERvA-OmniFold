@@ -1,14 +1,19 @@
-# Step (iv) T1, W-T1e: the T1 manifest and readout, receipts at 2336190c
+# Step (iv) T1, W-T1e: the T1 manifest and readout, receipts at 993c33fd
 
 **What:** the T1 readout of `../STEP4-T1-INTERFACE-SPEC.md`, in two new modules with their tests and mutation check:
 - `nd-unfolding/fs4t1_manifest.py`: the T1 manifest, the member sets, and step (iii)'s credit (spec §2–§4);
-- `nd-unfolding/fs4t1_readout.py`: C1's G3(a)–(c) and G4(a)–(c) on erratum 1's 22, and the §4.3 contrasts with no
-  criterion. S3 is printed beside E1 under OPTION B.
+- `nd-unfolding/fs4t1_readout.py`: C1's G3(a)–(c) and G4(a)–(c) on declaration erratum 1's 22, and the §4.3 contrasts
+  with no criterion. S3 is printed beside E1 under OPTION B.
+
+It implements the spec's erratum 1 (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-1.md`, E_sig's edge set). "Declaration erratum
+1" is `../../FIX-STUDY-DECLARATION-ERRATUM-1.md`, the 22 functionals of G4(c).
 
 The wrapper, the queue and the runner (W-T1a–d) belong to the tier3-design lane, in their own PR. The nine-column
 `products.tsv` and `members.json` were agreed with that lane on 2026-12-10.
 
-**Status:** delivered for the limitation-resolver's read. It authorizes no compute and reads no gate.
+**Status:** revised after the read of `e89f673b`, and delivered for the limitation-resolver's delta read. That read
+was BLOCK, from the limitation-resolver, ibu-chi's Copilot second read and the compute-director. The section "What the
+read of e89f673b changed" lists the changes. It authorizes no compute and reads no gate.
 
 **By:** the fs4-readout lane, 2026-12-10.
 
@@ -19,12 +24,12 @@ No test here runs an unfold. The products are stand-ins written with the bound w
 
 ## The files
 
-| file | sha256 at 2336190c | what |
+| file | sha256 at 993c33fd | what |
 |---|---|---|
-| `nd-unfolding/fs4t1_manifest.py` | `9f12b94d0bb525bb81fea5098181eded2835d2cf3884dc9c0e40c1461125c8c1` | the T1 manifest |
-| `nd-unfolding/fs4t1_readout.py` | `87de3adaba448ce2800fe1909f5f75c843a3da3edde747d6e7e87d2196666b72` | the T1 readout |
-| `nd-unfolding/tests/test_fs4t1_readout.py` | `6ee556fa7964febd190c59dd1a2387ed21b906ee3fdeb4193176668961c2f60d` | 89 tests |
-| `nd-unfolding/tests/fs4t1_readout_mutation.py` | `e34f1873b72dd6a77eaf0d6ba162500e9b74513e1d93f546c8abdcf7e4d3e97d` | 113 mutants |
+| `nd-unfolding/fs4t1_manifest.py` | `72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6` | the T1 manifest |
+| `nd-unfolding/fs4t1_readout.py` | `4e6cd557be1035dd0613558ef0844fa1d673ae106868e17630eb137af5368131` | the T1 readout |
+| `nd-unfolding/tests/test_fs4t1_readout.py` | `7183db44013ccea85763e20df1113b27a0c658644cf92c361d8c94449aa513ce` | 97 tests |
+| `nd-unfolding/tests/fs4t1_readout_mutation.py` | `723617355d835c4a187d39545dc3ea58ab117de135fb1d79bf7c2f4643ea43f1` | 143 mutants |
 
 ## The two calls
 
@@ -68,12 +73,22 @@ schema and mode, and reads `T0-READ` or `UNINFORMATIVE`. Anything else is `STOP`
 - **The members** come from `members.json` (`fs4-t1-members/1`). Each member's digest is recomputed from its five
   component digests (`sim` per role, and `obs`). Its `INDEX.json` is read at its sha256, and must be PILOT-FB-S's
   (`pfb-edges/1`, `pfb-s-edges/1`) with E1 at max_bin 255 and offset 0.0, each role file at its recorded sha256, and
-  each role's `reference.sha256_float64` equal to the member's `sim`. Every row's inputs (`npz_sha256`, `bkg_sha256`,
+  each role's `reference.sha256_float64` equal to the member's `sim`. **Spec erratum 1:** a member that only E_sig
+  lines use holds exactly the three loop roles (clf1, clf2, reg), with `roles_not_fitted == {"ref": "not fitted:
+  signal-only, n_tmpl 0"}`, and its references are checked on those three. Every other member holds all four roles
+  and no `roles_not_fitted`. Every row's inputs (`npz_sha256`, `bkg_sha256`,
   `pseudo_seed`, and `truth` on S) must equal its member INDEX's `inputs` block. That block is the one the bound
   writer produces (`fb_pilot_s.py`). The S family is one member.
 - **The rows** are T0's rows (`fs4_manifest.make_row`), plus each product's fixed-edge witnesses: `meta["pilot_fb"]`,
   `meta["pfb_s"]` and the sidecar `<product>.pfb.json`. These are recorded here and judged by the readout. A new
-  product carries `meta["fs4"]` of schema `fs4-t1-product/1`.
+  product carries `meta["fs4"]` of schema `fs4-t1-product/1`, as tier3-design's `fs4_t1_entry.py` writes it (read at
+  `250b28ce`):
+  - `cell` is `"T1,R"` or `"T1,B0"`;
+  - `chain` is S `s5p_numerics`, B and E `s5p_nullexp`, C3 `s5n_pseudo`;
+  - `task_id` is the list's;
+  - `member` and `edges_index_sha256` are the member's;
+  - `edges` is the set's directory as an absolute path. It must resolve to the list's `edges` taken against the
+    root.
 - **The pairing:** (T1,B0) with (T1,R) by family and name, and each T1 row with T0's row of the same B factor, from
   T0's committed full manifest. Fields and equality are T0's, typed.
 - **Step (iii)'s credit** (spec §4; the limitation-resolver's rulings A–C):
@@ -107,7 +122,14 @@ schema and mode, and reads `T0-READ` or `UNINFORMATIVE`. Anything else is `STOP`
     - the bound `fb_pilot_probe/edges/gates` code at the deploy;
     - the gate bits equal `pilot_fb.gates_pass`, and G2, G3 and identity pass; J passes on every jittered product;
     - `pfb_s`: schema and variant, z passing, both D-STRAD records, and O3's LightGBM record equal to the bound
-      `fb_pilot_s.o3_check` of the committed O3 receipt.
+      `fb_pilot_s.o3_check` of the committed O3 receipt. A direct call without the record derives it; a record with
+      no LightGBM version stops.
+  - the T1 gate wrapper's `fs4.gates_t1`, on every new and witness product:
+    - `pass` is True, and `bound` equals the product's own gate bits plus z;
+    - on a row that is not E_sig, `missing_roles == []` and `erratum_e1` is None;
+    - on an E_sig row (spec erratum 1), `missing_roles == ["ref"]` exactly and `erratum_e1.accepted` is True. T0's
+      signal-only witness (`signal_only`, no background, no refinement, no template rows) is rechecked on both
+      E_sig rows.
   - A product that fails a witness is listed under `premise_failed`, with the gates it feeds, and reads `INVALID`.
 - **G3(b)** is taken from T0's readout: the control (T0,R) failed FD-STAB's bars.
 - **G3(c)** uses the bound `stability_stats` on (T1,R)'s S family (the base and 51 jitters): 25 disjoint pairs, mean
@@ -119,9 +141,9 @@ schema and mode, and reads `T0-READ` or `UNINFORMATIVE`. Anything else is `STOP`
 - **G4(b)** is s5e's A1 on (T1,R)'s 40: the bound `point` and `c3`, with sigma recomputed by the bound `sigma_from`
   from the 100 replicas. The recomputed `sigma_rel_pct` must equal the pinned assess receipt's bit for bit. A missing
   replica or a mismatch reads G4(b) `INVALID`, not FAIL.
-- **G4(c)** requires every `|b_bkg(T1,R)| / |b_bkg(T1,B0)|` ≤ 0.2 on erratum 1's 22, the 11 supported `J85..J107`
-  together with s5e's 12 worst. A zero denominator reads `INVALID`. Each source set and all 153 functionals are
-  reported beside it.
+- **G4(c)** requires every `|b_bkg(T1,R)| / |b_bkg(T1,B0)|` ≤ 0.2 on declaration erratum 1's 22, the 11 supported
+  `J85..J107` together with s5e's 12 worst. A functional with no finite ratio reads `INVALID`: a zero denominator, a
+  non-finite term, or an overflow. It never passes. Each source set and all 153 functionals are reported beside it.
 - **The contrasts** (§4.3), with no criterion:
   - R's repair at T0 and at T1, and their difference;
   - T's stability gain at B0 and at R;
@@ -134,7 +156,8 @@ schema and mode, and reads `T0-READ` or `UNINFORMATIVE`. Anything else is `STOP`
 ## Choices the read should check
 
 1. **J is required only on jittered products, and recorded on the others.** The spec says "J on every jittered
-   product". A base product's J bit is in the output and decides nothing.
+   product". A base product's J bit decides nothing here. tier3's `gates_t1.pass` already requires J on every
+   product, and this readout requires `gates_t1.pass`.
 2. **T0's manifest and readout are run-time inputs, held by sha256.** T0's full run writes them after this code is
    fixed, so the code cannot pin them. The T1 manifest records the T0 manifest's sha256, and the readout holds both
    files to it.
@@ -148,6 +171,11 @@ schema and mode, and reads `T0-READ` or `UNINFORMATIVE`. Anything else is `STOP`
 6. **The manifest refuses (`STOP`) without step (iii)'s committed run SUMS at its pinned sha256.** The fallback is
    included. The SUMS is read first, because it holds the reused set's INDEX pin. A missing SUMS refuses, and so does
    one with other bytes. The SUMS is on main since #1970 (`f61b55baf887a833a8448c093551c00f121726b0`).
+7. **Erratum E1's scope is a member, not a line.** The three-role set is accepted only for a member that only E_sig
+   lines use. If any closure line shares it, every one of its lines refuses.
+8. **A non-finite G4(c) ratio reads `INVALID`** (the limitation-resolver's wording), by the zero-denominator rule: the
+   director rules. The compute-director wrote "fails G4(c)". Either way it can never pass; if `FAIL` is meant, that is
+   a one-line change.
 
 ## What the first receipts changed
 
@@ -173,32 +201,60 @@ that run them, with one mutant per refusal (46 more mutants). They cover:
 - a SUMS with no INDEX line, a missing role file, an INDEX that is not JSON, and a sidecar that is not an object.
 - the readout CLI's refusal to overwrite its `--out`.
 
-The modules did not change.
+The modules did not change in that round.
 
 The lines still not run, as listed in `coverage.txt`:
-- the import-path lines (manifest 65, readout 59);
+- the import-path lines (manifest 70, readout 63);
 - the CLI paths:
-  - each CLI's error exit (manifest 606–607);
+  - each CLI's error exit (manifest 630–631);
   - the readout's success path, where `run` reads the committed files and the bound modules and needs the deploy's
-    inputs (readout 176–177, 448–449, 462–472);
+    inputs (readout 500–501, 514–524);
   - the `__main__` lines;
+- the bound O3 derivation, `o3_record` (readout 209–210), which the tests mock. Run on the real committed receipt, it
+  gives `{'lightgbm': '4.6.0', …, 'receipt_sha256': '6183da51…'}`, which the new guard accepts;
 - two credit branches, both of which add to `credit.why`:
-  - an FD-STAB control path that is not in FD-STAB's committed SUMS (manifest 472);
-  - a witness product that refuses to load (507–508);
+  - an FD-STAB control path that is not in FD-STAB's committed SUMS (manifest 496);
+  - a witness product that refuses to load (531–532);
 - three internal consistency `Stop`s: the usable functional count, a closure with no truth array, and G4(c)'s set size
-  (readout 238, 248, 309);
-- G4(b)'s check that the replicas read are the K5 list (readout 280–281). It reads `INVALID`, and the fixture cannot
+  (readout 271, 281, 358);
+- G4(b)'s check that the replicas read are the K5 list (readout 313–314). It reads `INVALID`, and the fixture cannot
   make the bound `sigma_from` read another list.
+
+## What the read of e89f673b changed
+
+The read was BLOCK. The limitation-resolver's binding read, ibu-chi's Copilot second read (gpt-6-luna, recorded in
+`second-read-1/`) and the compute-director all found one MAJOR. Required, and done, each with tests and a mutant per
+part:
+1. **Spec erratum 1 was not implemented.** tier3's E_sig set has three roles, so a correct T1 run would have read
+   STOP. It is now implemented in the manifest (the member's INDEX) and in the readout (`gates_t1`), as above.
+2. **tier3's real block, read from its code** (`fs4_t1_entry.py` at `250b28ce`), differed from the fixture's in three
+   values. The code now takes tier3's values, and the fixture writes them:
+   - `cell` was `"T1R"` here, and tier3 writes `"T1,R"`;
+   - `chain` for C3 was `s5e_candidate` here, and tier3 writes `s5n_pseudo`;
+   - `edges` was relative here, and tier3 writes an absolute path.
+   `task_id` is now compared too.
+3. **G4(c):** a NaN or overflowed ratio could read within the bound. It now reads `INVALID`.
+4. **The `numpy.load` restore test was vacuous** (`Rd.np` is numpy). It now holds the saved original. A mutant that
+   drops the restore is killed.
+5. **`t1(o3_want=None)`** compared `pfb_s.o3` with None. It now derives the record, and a non-record stops.
+6. **Naming:** "declaration erratum 1" for the 22, to keep it apart from the spec's errata.
+
+ibu-chi checked two of the reader's BLOCKERs against the code and refuted them as fail-opens:
+- a zero E_sig cannot reach G4(c), because T0's `b_bkg` stops first;
+- the bound `z_witness` cannot pass with a role missing.
+
+The limitation-resolver confirmed that the z check stays as it is. tier3 rebinds `fb_pilot_edges.ROLES` to the loop
+roles for the whole E_sig run, so E_sig's z passes.
 
 ## The receipts
 
-`receipts.sh <head> <source> <out dir>` made them in a clean clone at `2336190c87d680dc0793ca2cba7f2f1b7ee16073`.
+`receipts.sh <head> <source> <out dir>` made them in a clean clone at `993c33fd6552b11dfb1397b1b37ad9c607dbb531`.
 
 | file | environment | result |
 |---|---|---|
-| `tests_laptop.txt` | Python 3.12.2, numpy 1.26.4 (the laptop python; no LightGBM) | 89 tests OK, none skipped |
-| `coverage.txt` | the same, coverage 7.15.4 | `fs4t1_manifest.py`: 436 statements, 7 not run, 188 branches, 3 partial (98%); not run: 65, 472, 507-508, 606-607, 620; `fs4t1_readout.py`: 330 statements, 22 not run, 116 branches, 7 partial (93%); not run: 59, 176-177, 238, 248, 280-281, 309, 448-449, 462-472, 501 |
-| `mutation.txt` | the same, nice 19, one worker, BLAS threads 1 | 113 of 113 killed by their named tests; the unmutated suite first, 89 tests, none skipped |
+| `tests_laptop.txt` | Python 3.12.2, numpy 1.26.4 (the laptop python; no LightGBM) | 97 tests OK, none skipped |
+| `coverage.txt` | the same, coverage 7.15.4 | `fs4t1_manifest.py`: 451 statements, 7 not run, 196 branches, 3 partial (98%); not run: 70, 496, 531-532, 630-631, 644; `fs4t1_readout.py`: 365 statements, 22 not run, 142 branches, 7 partial (94%); not run: 63, 209-210, 271, 281, 313-314, 358, 500-501, 514-524, 553 |
+| `mutation.txt` | the same, nice 19, one worker, BLAS threads 1 | 143 of 143 killed by their named tests; the unmutated suite first, 97 tests, none skipped |
 | `syntax.txt` | the same | the four files compile, and parse as Python 3.9; the clone's status is 0 lines |
 
 The mutation check runs only the named test for each mutant. A mutant counts as a failure of the check, not a kill,

@@ -1,9 +1,9 @@
-# HEAD 2336190c87d680dc0793ca2cba7f2f1b7ee16073
-# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T12:30:47Z
-# 9f12b94d0bb525bb81fea5098181eded2835d2cf3884dc9c0e40c1461125c8c1  fs4t1_manifest.py
-# 87de3adaba448ce2800fe1909f5f75c843a3da3edde747d6e7e87d2196666b72  fs4t1_readout.py
-# 6ee556fa7964febd190c59dd1a2387ed21b906ee3fdeb4193176668961c2f60d  tests/test_fs4t1_readout.py
-# e34f1873b72dd6a77eaf0d6ba162500e9b74513e1d93f546c8abdcf7e4d3e97d  tests/fs4t1_readout_mutation.py
+# HEAD 993c33fd6552b11dfb1397b1b37ad9c607dbb531
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T15:45:50Z
+# 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  fs4t1_manifest.py
+# 4e6cd557be1035dd0613558ef0844fa1d673ae106868e17630eb137af5368131  fs4t1_readout.py
+# 7183db44013ccea85763e20df1113b27a0c658644cf92c361d8c94449aa513ce  tests/test_fs4t1_readout.py
+# 723617355d835c4a187d39545dc3ea58ab117de135fb1d79bf7c2f4643ea43f1  tests/fs4t1_readout_mutation.py
 # 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
 # 992b3cdcb75d242e749c6ea314ac8b5f5e3ca0f2879722030df5923f241f35da  fs4_readout.py
 # 069ab20854d9b82eb0c9ff90f96fd88e20338eb3b37da8ef9c3508fb5cab906e  tests/test_fs4_readout.py
@@ -46,6 +46,14 @@ test_the_rebound_load_reads_only_named_files_at_their_digests (nd-unfolding.test
 test_the_t0_readout_must_be_a_t0_reading (nd-unfolding.tests.test_fs4t1_readout.L11Refusals.test_the_t0_readout_must_be_a_t0_reading) ... ok
 test_the_wrapper_block_is_checked_key_by_key (nd-unfolding.tests.test_fs4t1_readout.L11Refusals.test_the_wrapper_block_is_checked_key_by_key) ... ok
 test_two_rows_with_one_identity_refuse (nd-unfolding.tests.test_fs4t1_readout.L11Refusals.test_two_rows_with_one_identity_refuse) ... ok
+test_a_non_finite_ratio_reads_invalid (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_a_non_finite_ratio_reads_invalid) ... ok
+test_t0s_signal_only_witness_is_rechecked_on_e_sig (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_t0s_signal_only_witness_is_rechecked_on_e_sig) ... ok
+test_the_e_sig_member_holds_the_three_loop_roles_and_the_run_reads (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_the_e_sig_member_holds_the_three_loop_roles_and_the_run_reads) ... ok
+test_the_e_sig_set_must_record_ref_exactly_as_not_fitted (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_the_e_sig_set_must_record_ref_exactly_as_not_fitted) ... ok
+test_the_fs4_block_is_the_entrys_cell_chain_task_and_edges (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_the_fs4_block_is_the_entrys_cell_chain_task_and_edges) ... ok
+test_the_o3_record_is_derived_when_not_given_and_never_none (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_the_o3_record_is_derived_when_not_given_and_never_none) ... ok
+test_the_readout_requires_the_t1_gate_record (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_the_readout_requires_the_t1_gate_record) ... ok
+test_the_three_role_shape_on_any_other_member_refuses (nd-unfolding.tests.test_fs4t1_readout.L12ErratumE1.test_the_three_role_shape_on_any_other_member_refuses) ... ok
 test_a_duplicate_task_refuses (nd-unfolding.tests.test_fs4t1_readout.L1List.test_a_duplicate_task_refuses) ... ok
 test_a_seven_column_line_refuses (nd-unfolding.tests.test_fs4t1_readout.L1List.test_a_seven_column_line_refuses) ... ok
 test_a_t0_cell_or_an_unknown_role_refuses (nd-unfolding.tests.test_fs4t1_readout.L1List.test_a_t0_cell_or_an_unknown_role_refuses) ... ok
@@ -112,7 +120,7 @@ test_the_manifest_cli_writes_and_does_not_overwrite (nd-unfolding.tests.test_fs4
 test_the_readout_refuses_a_t0_manifest_whose_bytes_changed (nd-unfolding.tests.test_fs4t1_readout.L9Cli.test_the_readout_refuses_a_t0_manifest_whose_bytes_changed) ... ok
 
 ----------------------------------------------------------------------
-Ran 89 tests in 94.123s
+Ran 97 tests in 113.845s
 
 OK
 # exit 0
