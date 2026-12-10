@@ -9,6 +9,8 @@ The director's rulings of 2026-12-09, each a test that fails if the rule is skip
   carries the truth) is a STOP, even when the wrapper said PASS;
 - C-RERUN: every rerun member's run path calls ``ens_ll5d_b.py rerun-check`` with the computed pins pair and the
   verified relocation verdict, and a failing rerun-check is a STOP.
+And of 2026-12-10 (GresNone, Packing): every member step's launcher carries --gres=none (by default, by parse()'s and
+launch()'s refusals, and through the job script), and check_packing.py reads a fetch's sacct block and run records.
 """
 import hashlib
 import json
@@ -25,6 +27,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import run_ll5d_launch as rl  # noqa: E402
+import check_packing as cp  # noqa: E402
 
 OLD, NEW, VER = "a" * 64, "b" * 64, "c" * 64
 
@@ -201,7 +204,7 @@ class RunPath(unittest.TestCase):
         self.table = {"ref_dir": "refdir", "rerun_manifest": "rerun-manifest.tsv",
                       "pins_pair": {"old": OLD, "new": NEW}}
         self.g = {"table": self.table, "wrapper": self.w, "relocation_verdict": "PASS"}
-        self.a = SimpleNamespace(python=sys.executable, refs=self.refs, producer=t / "prod", srun=[])
+        self.a = SimpleNamespace(python=sys.executable, refs=self.refs, producer=t / "prod", srun=list(rl.SRUN))
         self.calls = t / "calls.txt"
         self.controls = {}
 
@@ -421,7 +424,7 @@ class DebugPass(unittest.TestCase):
             return SimpleNamespace(wait=lambda: rc), ["fake", name], []
 
         g = {"table": {}, "wrapper": self.t, "members": [m for m in self.MEMBERS if m["set"] == "rerun"]}
-        a = SimpleNamespace(producer=self.t, refs=self.t, srun=[], python=sys.executable)
+        a = SimpleNamespace(producer=self.t, refs=self.t, srun=list(rl.SRUN), python=sys.executable)
         record = {"attempts": {}}
         with mock.patch.dict(os.environ, {}), mock.patch.object(rl.rp, "launch", fake_launch), \
                 mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]):
@@ -796,7 +799,7 @@ class DebugPass(unittest.TestCase):
         root = self.t / "dbg2"
         root.mkdir()
         g = {"table": {}, "wrapper": self.t, "members": [m for m in self.MEMBERS if m["set"] == "rerun"]}
-        a = SimpleNamespace(producer=self.t, refs=self.t, srun=[], python=sys.executable)
+        a = SimpleNamespace(producer=self.t, refs=self.t, srun=list(rl.SRUN), python=sys.executable)
 
         def fake_launch(cmd, log, srun, python, name):
             log.with_suffix(".out").write_text("")
@@ -900,6 +903,231 @@ class DebugPass(unittest.TestCase):
         f.write_text(f.read_text() + " ")
         with self.assertRaisesRegex(rl.Refused, "re-hashes to"):
             self.gate(spec)
+
+
+class GresNone(unittest.TestCase):
+    """A step with no GRES option takes all four of the job's GPUs, so srun runs a wave's steps one at a time
+    (pilot-c's smoke 62927881; §8's run 2, 62951480). run_pilot.SRUN (FROZEN) lacks --gres=none; this driver has its
+    own SRUN and refuses any step launcher without it."""
+
+    def argv(self, srun=None):
+        d = tempfile.gettempdir()
+        return ["--pass", "debug", "--set", "rerun", "--pw", d, "--wrapper", d, "--producer", d, "--refs", d,
+                "--table", f"{d}/t.json:{'0' * 64}", *([] if srun is None else ["--srun-json", json.dumps(srun)])]
+
+    def test_the_default_launcher_is_the_pilots_packing_plus_gres_none(self):
+        self.assertEqual(rl.SRUN, [*rl.rp.SRUN, "--gres=none"])
+        self.assertEqual(rl.SRUN, ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", "--gres=none"])
+        self.assertEqual(rl.parse(self.argv()).srun, rl.SRUN)
+
+    def test_parse_refuses_a_launcher_without_gres_none(self):
+        for srun in ([], list(rl.rp.SRUN), ["srun", "--gres=gpu:1"]):
+            with self.subTest(srun=srun), open(os.devnull, "w") as null, mock.patch("sys.stderr", null):
+                with self.assertRaises(SystemExit) as cm:
+                    rl.parse(self.argv(srun))
+                self.assertEqual(cm.exception.code, 2)
+
+    def test_launch_refuses_a_launcher_without_gres_none_before_any_step(self):
+        calls = []
+        with mock.patch.object(rl.rp, "launch", lambda *a: calls.append(a) or "launched"):
+            for srun in ([], list(rl.rp.SRUN)):
+                with self.subTest(srun=srun), self.assertRaises(rl.Refused):
+                    rl.launch(["x"], Path("log"), srun, "py", "m")
+            self.assertEqual(calls, [])
+            self.assertEqual(rl.launch(["x"], Path("log"), rl.SRUN, "py", "m"), "launched")
+            self.assertEqual(calls, [(["x"], Path("log"), rl.SRUN, "py", "m")])
+
+    def test_both_member_loops_launch_through_the_refusing_launch(self):
+        """run_members and run_debug: a launcher without --gres=none refuses before rp.launch is reached."""
+        src = (HERE / "run_ll5d_launch.py").read_text()
+        self.assertEqual(src.count("rp.launch("), 1)                 # inside launch() only
+        self.assertEqual(src.count("= launch(cmd, logs / m[\"name\"], a.srun, a.python, m[\"name\"])"), 2)
+        t = Path(tempfile.mkdtemp())
+        try:
+            (t / "r").mkdir()
+            a = SimpleNamespace(python=sys.executable, refs=t, producer=t, srun=list(rl.rp.SRUN))
+            m = {"name": "ll5d_g18_stat_1", "set": "rerun", "product": "ll5d_g18_stat_1.npz"}
+            reached = []
+            with mock.patch.object(rl.rp, "launch", lambda *x: reached.append(x)), \
+                    mock.patch.object(rl, "step_cmd", lambda *x, **k: ["true"]):
+                with self.assertRaises(rl.Refused):
+                    rl.run_members({"table": {}, "wrapper": t}, a, t / "r", [m], {"attempts": {}})
+            self.assertEqual(reached, [])
+        finally:
+            import shutil
+            shutil.rmtree(t)
+
+    def test_the_job_script_passes_no_launcher(self):
+        src = (HERE / "sbatch_ll5d.sh").read_text()
+        self.assertNotIn("--srun", src)
+        self.assertEqual(src.count('run_ll5d_launch.py" "${A[@]}"'), 1)
+
+
+SACCT_HEAD = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES"
+
+
+def fetch(jobs, files=()):
+    """jobs: [(job id, name, state, [(step name, start offset s, tres[, elapsed])])]; files: [(rel, doc)]."""
+    import time as _t
+    out = ["== sacct x", SACCT_HEAD]
+    for jid, name, state, steps in jobs:
+        out.append(f"{jid}|{name}|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
+        out.append(f"{jid}.batch|batch|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
+        for k, (step, off, tres, *el) in enumerate(steps):
+            start = _t.strftime("%Y-%m-%dT%H:%M:%S", _t.gmtime(1797000000 + off))
+            out.append(f"{jid}.{k}|{step}|{state}|0:0|{start}|Unknown|{el[0] if el else 600}|nid1||{tres}")
+    for rel, doc in files:
+        raw = json.dumps(doc)
+        out.append(f"== FILE {rel} sha256={'0' * 64} bytes={len(raw)}")
+        out.append(raw)
+        out.append("")
+    return "\n".join(out) + "\n== MANIFEST\n"
+
+
+def members(n):
+    return [f"ll5d_m{i}" for i in range(n)]
+
+
+def packed(names, skew=0):
+    return [(m, 1000 * (i // cp.LANES) + (skew if i % cp.LANES == cp.LANES - 1 else 0), "cpu=32,mem=56G,node=1")
+            for i, m in enumerate(names)]
+
+
+def record(names):
+    return {"members": names, "attempts": {m: {"wave": i // cp.LANES + 1} for i, m in enumerate(names)}}
+
+
+PRE = ("preflight/preflight.json", {"plan_summary": {"members_per_task": 6, "n_members": 10}})
+
+
+class Packing(unittest.TestCase):
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="ll5d-pack-"))
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.d)
+
+    def check(self, text):
+        f = self.d / "s.out"
+        f.write_text(text)
+        out = self.d / "stdout"
+        import contextlib
+        with open(out, "w") as fh, contextlib.redirect_stdout(fh):
+            rc = cp.main([str(f)])
+        return rc, out.read_text()
+
+    def test_binds_to_the_driver(self):
+        self.assertEqual(cp.LANES, rl.rp.LANES)
+
+    def test_a_packed_run_with_its_records_passes(self):
+        t0, t1 = members(6), members(10)[6:]
+        text = fetch([("700_0", "ensll5d_rerun_main", "COMPLETED", packed(t0)),
+                      ("700_1", "ensll5d_rerun_main", "COMPLETED", packed(t1)),
+                      ("700", "ensll5d_rerun_main", "COMPLETED", []),
+                      ("701_0", "ensll5d_rerun_repeat", "COMPLETED", packed(t0[:1])),
+                      ("699", "ensll5ddbg_rerun", "COMPLETED", packed(members(5)))],
+                     [PRE, ("main/task-0/launch-run.json", record(t0)), ("main/task-1/launch-run.json", record(t1)),
+                      ("repeat/task-0/launch-run.json", record(t0[:1])), ("debug/debug-run.json", record(members(5)))])
+        rc, out = self.check(text)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.count("ok   "), 2 + 1 + 1 + 2, out)
+
+    def test_a_step_holding_gpus_fails(self):
+        steps = packed(members(6))
+        steps[2] = (*steps[2][:2], "cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1")
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "RUNNING", steps)], [PRE]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("holds GPUs", out)
+
+    def test_the_tolerance_is_five_seconds(self):
+        for skew, want in ((5, 0), (6, 1)):
+            with self.subTest(skew=skew):
+                names = members(6)
+                rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "COMPLETED", packed(names, skew))],
+                                           [PRE, ("main/task-0/launch-run.json", record(names))]))
+                self.assertEqual(rc, want, out)
+
+    def test_a_serialized_live_task_fails_from_the_preflight_count(self):
+        """No record yet (a start+10 fetch): one step, 542 s old, alone in its wave of four."""
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "RUNNING",
+                                     [("ll5d_m0", 0, "cpu=32,mem=56G,node=1", 542)])], [PRE]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("only 1 of 4 steps started", out)
+
+    def test_a_wave_caught_starting_checks_nothing_but_not_in_an_ended_job(self):
+        steps = packed(members(4)) + [("ll5d_m4", 1000, "cpu=32,mem=56G,node=1", 3)]
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "RUNNING", steps)], [PRE]))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("wave 2: starting (1 of 2", out)
+        names = members(6)
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "FAILED", steps)],
+                                   [PRE, ("main/task-0/launch-run.json", record(names))]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("FAIL", out)
+
+    def test_an_ended_job_needs_its_record_and_every_wave(self):
+        names = members(6)
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "COMPLETED", packed(names))], [PRE]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("holds no run record", out)
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "CANCELLED by 1", packed(names[:4]))],
+                                   [PRE, ("main/task-0/launch-run.json", record(names))]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no step in a job that ended CANCELLED", out)
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "RUNNING", packed(names[:4]))], [PRE]))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("not reached (RUNNING)", out)
+
+    def test_steps_must_be_the_records_waves(self):
+        names = members(6)
+        steps = packed(names)
+        steps[1], steps[4] = (names[4], *steps[1][1:]), (names[1], *steps[4][1:])      # swapped across waves
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "COMPLETED", steps)],
+                                   [PRE, ("main/task-0/launch-run.json", record(names))]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("are not the record's wave", out)
+        steps = packed(names)
+        steps[0], steps[1] = (names[1], *steps[0][1:]), (names[0], *steps[1][1:])      # within one wave: fine
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "COMPLETED", steps)],
+                                   [PRE, ("main/task-0/launch-run.json", record(names))]))
+        self.assertEqual(rc, 0, out)
+        bad = record(names)
+        bad["attempts"][names[4]]["wave"] = 1
+        rc, out = self.check(fetch([("700_0", "ensll5d_rerun_main", "COMPLETED", packed(names))],
+                                   [PRE, ("main/task-0/launch-run.json", bad)]))
+        self.assertEqual(rc, 2, out)
+
+    def test_more_steps_than_members_fails(self):
+        rc, out = self.check(fetch([("700_1", "ensll5d_rerun_main", "RUNNING", packed(members(5)))], [PRE]))
+        self.assertEqual(rc, 1, out)                       # task 1 of 6-per-task over 10 members runs 4
+        self.assertIn("5 steps, 4 members", out)
+
+    def test_a_repeat_task_runs_its_one_witness(self):
+        """C-REPEAT's witness is the task's first member: a repeat task runs one step, whatever main's count is."""
+        rc, out = self.check(fetch([("701_0", "ensll5d_rerun_repeat", "RUNNING", packed(members(1)))], [PRE]))
+        self.assertEqual(rc, 0, out)
+        rc, out = self.check(fetch([("701_0", "ensll5d_rerun_repeat", "RUNNING", packed(members(2)))], [PRE]))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("2 steps, 1 members", out)
+
+    def test_a_live_debug_job_without_its_record_leaves_its_short_wave_open(self):
+        rc, out = self.check(fetch([("699", "ensll5ddbg_new", "RUNNING", packed(members(5)))]))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("wave 2: open (1 steps", out)
+        rc, out = self.check(fetch([("699", "ensll5ddbg_new", "COMPLETED", packed(members(5)))]))
+        self.assertEqual(rc, 1, out)
+
+    def test_nothing_to_check_is_not_a_pass(self):
+        for text in (fetch([("700_[0-1%2]", "ensll5d_rerun_main", "PENDING", [])]),
+                     fetch([("700_0", "ensll5d_rerun_main", "PENDING", [])], [PRE]),
+                     fetch([("9", "other", "COMPLETED", packed(members(4)))]), "== MANIFEST\n",
+                     f"== sacct x\n{SACCT_HEAD}\n"):
+            with self.subTest(text=text[:60]):
+                rc, out = self.check(text)
+                self.assertNotEqual(rc, 0, out)
+                self.assertNotIn("PACKING PASS", out)
 
 
 if __name__ == "__main__":

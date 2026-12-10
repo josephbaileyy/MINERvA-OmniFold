@@ -62,13 +62,43 @@ CANONICAL = HERE.name == "analysis-note" and HERE.parent.name == "docs"
 STATE = HERE.parents[1] / "docs/orchestration/state" if CANONICAL else HERE / ".no-receipts-outside-the-canonical-layout"
 
 
+# Q1b (note-exec, 2026-12-09): the self-test evaluates the same records about a thousand times. Each parse below is
+# cached on the CONTENT it parses (the text or bytes read on this call), never on a path: a plant that rewrites a file
+# or a source string in place is a different key and is parsed afresh. A cached JSON object is shared between callers,
+# who only read it (plants deep-copy first); test_check_sec4_receipts.py checks after a full self-test that every cached
+# object still equals a fresh parse of its key.
+_JSON_CACHE: dict = {}
+
+
+def _json(raw):
+    """json.loads(raw) for a str or bytes, cached on that content."""
+    hit = _JSON_CACHE.get(raw)
+    if hit is None:
+        if len(_JSON_CACHE) >= 1024:
+            _JSON_CACHE.clear()
+        hit = _JSON_CACHE[raw] = json.loads(raw)
+    return hit
+
+
+@functools.lru_cache(maxsize=1024)
+def _ws(s: str) -> str:
+    """re.sub(r"\\s+", " ", s), cached on the string's content."""
+    return re.sub(r"\s+", " ", s)
+
+
+@functools.lru_cache(maxsize=256)
+def _wsj(s: str) -> str:
+    """" ".join(s.split()), cached on the string's content."""
+    return " ".join(s.split())
+
+
 def receipt(rel: str) -> dict:
     """A committed JSON receipt; a `.json.gz` one (the Stage F rebuild commits its budget gzipped) is read by suffix."""
     path = STATE / rel
     if path.suffix == ".gz":
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             return json.load(fh)
-    return json.loads(path.read_text())
+    return _json(path.read_text())
 
 
 # Q_R, the refined 2D covariance adopted with E_R (DECISION-20261024-joseph-adopt-re2-2d-refined.md item 1): RE-2 part C's
@@ -365,11 +395,17 @@ def evw5d_sentinel() -> dict:
 
 def _edges_from_source(src: str) -> dict[str, list[float]]:
     """PT_EDGES and PZ_EDGES as unfold_2d_omnifold_unbinned.py assigns them (read with ast, not imported)."""
+    return {k: list(v) for k, v in _edges_parsed(src)}
+
+
+@functools.lru_cache(maxsize=16)
+def _edges_parsed(src: str) -> tuple[tuple[str, tuple[float, ...]], ...]:
+    """_edges_from_source's parse, cached on the source's content (Q1b)."""
     out = {}
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and getattr(node.targets[0], "id", "") in ("PT_EDGES", "PZ_EDGES"):
-            out[node.targets[0].id] = [float(x) for x in ast.literal_eval(node.value)]
-    return out
+            out[node.targets[0].id] = tuple(float(x) for x in ast.literal_eval(node.value))
+    return tuple(out.items())
 
 
 def evw5d_outside_axes(d: dict, sources: dict[str, str]) -> bool:
@@ -978,9 +1014,19 @@ def oofvc() -> dict:
 
 
 def _fv(sources: dict[str, str], name: str) -> str:
-    """A values_fived16.tex macro's printed value."""
-    m = re.findall(r"\\@namedef\{fv@" + re.escape(name) + r"\}\{([^}]*)\}", sources["values_fived16.tex"])
+    """A values_fived16.tex macro's printed value ("<missing>" unless it is defined exactly once)."""
+    m = _fv_table(sources["values_fived16.tex"]).get(name, ())
     return m[0] if len(m) == 1 else "<missing>"
+
+
+@functools.lru_cache(maxsize=64)
+def _fv_table(t: str) -> dict[str, tuple[str, ...]]:
+    """Every \\@namedef{fv@<name>}{<value>} of one values_fived16.tex content: name -> its values, in file order
+    (Q1b; before, _fv ran one findall over the whole file per lookup, 1.6 million times per self-test)."""
+    out: dict[str, tuple[str, ...]] = {}
+    for k, v in re.findall(r"\\@namedef\{fv@([^}]*)\}\{([^}]*)\}", t):
+        out[k] = out.get(k, ()) + (v,)
+    return out
 
 
 def oofvc_ok(d: dict) -> bool:
@@ -1647,13 +1693,13 @@ THREED_OVERRIDE = None  # the self-test plants altered records here
 def threed() -> dict:
     if THREED_OVERRIDE is not None:
         return THREED_OVERRIDE
-    vt = json.loads((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
-    return {"numbers": json.loads((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
-            "extras": json.loads((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
+    vt = _json((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
+    return {"numbers": _json((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
+            "extras": _json((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
             "report": (STATE / RE1_DIR / "RE1-REPORT-2.md").read_text(),
             "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_text(),
             "vt": {r["id"]: r for r in vt},
-            "partc": json.loads((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
+            "partc": _json((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
 
 
 def _report_row(d: dict, head: str) -> str:
@@ -2089,7 +2135,7 @@ AUDIT2_FILES = {"cov2d": "docs/orchestration/state/measurement-paper/5d-communit
 def audit2() -> dict:
     if AUDIT2_OVERRIDE is not None:
         return AUDIT2_OVERRIDE
-    return {k: " ".join((STATE.parents[2] / v).read_text().split()) for k, v in AUDIT2_FILES.items()}
+    return {k: _wsj((STATE.parents[2] / v).read_text()) for k, v in AUDIT2_FILES.items()}
 
 
 def _a2_has(d: dict, key: str, *phrases: str) -> bool:
@@ -2430,19 +2476,24 @@ def b3w() -> dict:
     if B3W_OVERRIDE is not None:
         return B3W_OVERRIDE
     root = HERE.parents[1]
-    d = {k: re.sub(r"\s+", " ", (root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
+    d = {k: _ws((root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
          for k, p in B3W_FILES.items()}
     for k, (p, sha) in B3W_JSON.items():
         raw = (STATE / p).read_bytes()
-        d[k] = json.loads(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
+        d[k] = _json(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
     d["log"] = threed()["log"]
     return d
 
 
+@functools.lru_cache(maxsize=64)
+def _b3w_values_t(fv: str, lr: str) -> tuple[tuple[str, str], ...]:
+    """The fv@ and lr@ macros of two source texts, in order, cached on the texts' content."""
+    return (tuple(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", fv))
+            + tuple(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", lr)))
+
+
 def _b3w_values(sources: dict[str, str]) -> dict[str, str]:
-    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", sources["values_fived16.tex"]))
-    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", sources["values_landed.tex"]))
-    return v
+    return dict(_b3w_values_t(sources["values_fived16.tex"], sources["values_landed.tex"]))
 
 
 def _b3w_hidden(d: dict) -> bool:
@@ -3044,7 +3095,7 @@ def a4() -> dict:
                                      text=True).stdout if blob == A4_TAG_BLOBS.get(p[4:]) else ""
             else:
                 raw = (root / p).read_text()
-            d[p] = re.sub(r"\s+", " ", raw)
+            d[p] = _ws(raw)
     d["tilt_py"] = (root / "2d-unfolding/uq/closure/closure_truth_reweight.py").read_text()
     d["mv_py"] = (root / "docs/analysis-note/make_values_fived16.py").read_text()
     return d
@@ -3987,12 +4038,14 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # Re-pinned 2026-12-10 (Joseph's own edit of the frozen span, DECISION-20261210-joseph-abstract-sec1-wording.md): three
 # abstract sentences replaced with his wording, and Sec. 1 cites the NuMI beam paper (Adamson:NuMI2016) for the beam.
 # Was sec_intro d6efaf66..., main_note 3048539d...; sec2_datasets.tex unchanged.
+# Re-pinned 2026-12-10 again (Joseph's own edit, DECISION-20261210-joseph-abstract-release-sentence.md): the abstract's
+# release sentence replaced with his wording. Was main_note 4297fcc1...; sec_intro.tex and sec2_datasets.tex unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
     "sec_intro.tex": "a33e99bd65dc4e1a4a4179addac753a8eb0918ff4565b940bd66484ad5fed9fd",
     "sec2_datasets.tex": "f3bc2b9f466fc340fe08acbb5771f5584e64131c4b495d445a1d015550656d44",
-    "main_note.tex": "4297fcc10bb569af2525b99069258e0750531cea8081854cebc1c4b005910cf1",
+    "main_note.tex": "7da12fee4ee563114e891d15c748bfd14ed22b9375abf151ccaef2a2a7aaafb9",
 }
 
 
@@ -4629,6 +4682,11 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-08 (Sec. 4.1 joint sentence, Joseph): sec4_closure.tex prints \lrval{cov2d-ntoys} in place of
 # \lrval{cov2d-ar23-joint} and \lrval{cov2d-g18-joint}; the ar23old and g18old rows gain that site, the ar23 and g18
 # rows lose theirs: 2503 sites, unchanged.
+# Re-pinned 2026-12-09 (Q1, Sec. 5.2's definition-ratio passage, note-exec; director-note's rulings of 2026-12-09):
+# make_values_fived16.py gains three readouts (defratio, ascfig, re1asc) and items.tsv their with-arm rows (D392,
+# LABEL-135) and nopl rows. sec5_xsec.tex prints ascdef-lo, ascdef-hi, ascdef-corr-lo and ascdef-corr-hi once each:
+# defratio owns all four sites, ascfig and re1asc the two corr sites: 2503 + 4 + 2 + 2 = 2511. Six rows are added and
+# no earlier row changes (233 -> 239 rows; was sha256 122738b2). build-report.tsv is unchanged.
 # 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md; laptop director's OK on the regeneration):
 # Table 5 and App. A's deposit-notation subsection left the note, taking 5 appD sites (fived16:with:eav#public,
 # landed:record:re2partc, literal:23, literal:28, literal:37); manifest rebuilt by build_manifest.py, 2503 -> 2498 sites,
@@ -4637,8 +4695,10 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # to the builder's records list), as in the Sec. 4 and Sec. 5 rounds; items.tsv's literal sites 23, 28 and 37 follow their
 # sentences into it. It carries 6 sites: the 5 that left the note plus the earlier deposit-scope paragraph's second
 # q-ncells print (the reworded A.1 paragraph keeps its own): 2498 + 6 = 2504. Was b4ec5112eb07132040a0650859d889b60226b68fd56f834a68612984232dd38b, 2498.
-CPUB_SHA = "239db3d750092d2cac70f36715de68ec56ee16038894cc7ea84ee2ddc475b1c9"
-CPUB_NSITES = 2504
+# 2026-12-10 (Q1 merged with App. A round 1, note-exec): the rebuilt manifest keeps Q1's six rows and
+# 8 sites and App. A round 1's changes: 2504 + 8 = 2512 sites, 239 rows (build_manifest.py --strict). Was 239db3d7, 2504.
+CPUB_SHA = "d6b2bbc60c8178e575a48c8a02b7a869eace3ca44a1164abb7d9eddae36c55af"
+CPUB_NSITES = 2512
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4681,7 +4741,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 239db3d7, App. A round 1 records copy 2026-12-10)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d6b2bbc6, Q1 merged with App. A round 1 2026-12-10)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5121,6 +5181,12 @@ GAP1_CLAIMS = (
 GAP1_VERSIONS = "gap 1: every printed GiBUU and NuWro version is its record's (GiBUU 2019, NuWro 21.09) in every note source"
 
 
+@functools.lru_cache(maxsize=256)
+def _gap1_versions(t: str) -> tuple[tuple[str, str], ...]:
+    """GAP1_VERSION.findall(t), cached on the text's content."""
+    return tuple(GAP1_VERSION.findall(t))
+
+
 def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = gap1()
     out = []
@@ -5130,7 +5196,7 @@ def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
     found: dict[str, set] = {}
     for f in sorted(k for k in sources if k.endswith(".tex")):
-        for g, v in GAP1_VERSION.findall(text(f, sources)):
+        for g, v in _gap1_versions(text(f, sources)):
             found.setdefault(g, set()).add(v)
     good = {g: sorted(v) for g, v in found.items()} == {g: [v] for g, v in GAP1_EXPECT.items()} and _g1_nuwro(d, sources) \
         and _g1_gibuu(d, sources)
@@ -5486,7 +5552,7 @@ def ibub_verified(tune: str) -> dict:
             if ln.split()[1:] == [f"out-{tune}/ibub_{tune}.json"]]  # the fetch recorded it under out-<tune>/
     if len(want) != 1 or hashlib.sha256(raw).hexdigest() != want[0]:
         raise ValueError(f"IBUB readout {tune} is not the recorded file")
-    return json.loads(raw)
+    return _json(raw)
 
 
 def ibub() -> dict:
@@ -5710,6 +5776,79 @@ def _s5r_closest_b(s: dict[str, str]) -> bool:
     return _r11_b(s) and _r11_near(s) and max(z, key=z.get) == "b"
 
 
+# Q1 (note-exec, 2026-12-09; director-note's brief and rulings of 2026-12-09): Sec. 5.2's definition-ratio passage.
+# R = sigma_v1 / sigma_asc per cell (pz < 20 GeV/c) is the EAVAIL139 definition-ratio run's readout; the measured
+# offsets at full precision are the installed fig:ascencio capture's plotted points, which must round to RE-1
+# configuration (e)'s printed log and to the printed 9.2 and 6.0 (S5R-10's sentence). All three files are pinned by
+# their full sha256; the passage by its digest. The values are recomputed here, apart from make_values_fived16.py's
+# defratio_values(), and must equal the printed macros at their printed precision.
+S5R_DEFR_JSON = "v2-20261130/eavail139/defratio-20261208/receipts/fetch-20261209/defratio.json"
+S5R_DEFR_JSON_SHA = "9e1333b7efec0e8b657408eec5e7afc0122677c9877ef2ecd3124795ed1f434d"
+S5R_DEFR_NPZ = ("2d-closeout/stageF/methods/note-figpass-20261119/runs/f4fix/arm1/capture/f4fix/"
+                "ascencio_fullcov_compare_central.pdf.npz")
+S5R_DEFR_NPZ_SHA = "6223f7d8180798d6eddda7bbd284427aba315509df7d66aae4607669d878ca08"
+S5R_DEFR_LOG = "2d-closeout/stageF/methods/re1/run2/f/new/f_redraw4d.log"
+S5R_DEFR_LOG_SHA = "eb13818682542f4868303050a3d1606ac073fde3f8acf2cab68f9bb9b1900ee0"
+S5R_DEFR_PASSAGE = ('On the same simulated events, under MnvTune-v1, our definition of true $E_{\\mathrm{avail}}$ '
+    'gives a prior population $\\fvval{ascdef-lo}\\%$ and $\\fvval{ascdef-hi}\\%$ below that of Ascencio '
+    "et al.'s Eq.~(1)~\\cite{MINERvA:2022incl} in the two cells, unchanged under the choices their "
+    'Eq.~(1) leaves open. Correcting the offsets for these ratios gives $\\fvval{ascdef-corr-lo}\\%$ '
+    'and $\\fvval{ascdef-corr-hi}\\%$.')
+S5R_DEFR_PASSAGE_SHA = "e79f0a0b1cd744846acc9349992f6f2c136e511fdb0570bd5919a6437c0e0731"
+DEFR_OVERRIDE = None  # the self-test plants altered records here: {"json": dict, "pts": dict, "log": str}
+
+
+def _defr_npz_points(raw: bytes) -> dict:
+    """The capture's four plotted points (ours, Ascencio; lower q3 interval first) by member name, y values only."""
+    import io
+    import struct
+    import zipfile
+    out = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        for n in ("i0.xy.npy", "i2.xy.npy", "i5.xy.npy", "i7.xy.npy"):
+            b = z.read(n)
+            hl = struct.unpack("<H", b[8:10])[0]
+            if b[:8] != b"\x93NUMPY\x01\x00" or "'descr': '<f8'" not in b[10:10 + hl].decode("latin1"):
+                return {}
+            x, y = struct.unpack("<2d", b[10 + hl:10 + hl + 16])
+            out[n] = y if x == 0.2 else float("nan")
+    return out
+
+
+def _defr_records() -> dict:
+    if DEFR_OVERRIDE is not None:
+        return DEFR_OVERRIDE
+    raw = {k: (STATE / f).read_bytes() for k, f in (("json", S5R_DEFR_JSON), ("npz", S5R_DEFR_NPZ), ("log", S5R_DEFR_LOG))}
+    want = {"json": S5R_DEFR_JSON_SHA, "npz": S5R_DEFR_NPZ_SHA, "log": S5R_DEFR_LOG_SHA}
+    if any(hashlib.sha256(raw[k]).hexdigest() != want[k] for k in raw):
+        return {}
+    return {"json": json.loads(raw["json"]), "pts": _defr_npz_points(raw["npz"]), "log": raw["log"].decode()}
+
+
+def _s5r_defr(s: dict[str, str]) -> bool:
+    """R < 1 in each cell, the antibaryon and clamp variants equal to R, the passage's digest, the capture's points
+    rounding to the log's row and to the printed offsets, and the four macros within half a printed unit of
+    100 (1 - R) and 100 (m / R - 1)."""
+    d = _defr_records()
+    if not d or hashlib.sha256(S5R_DEFR_PASSAGE.encode()).hexdigest() != S5R_DEFR_PASSAGE_SHA:
+        return False
+    pr = _s5r_one(r"it is \$([0-9.]+)\\%\$ and \$([0-9.]+)\\%\$ higher for", text("sec5_xsec.tex", s))
+    if len(pr) != 2:
+        return False
+    good = True
+    for k, (cell, q, o, a, tag) in enumerate((("q3_0.4_0.6", "0.4,0.6", "i0.xy.npy", "i2.xy.npy", "lo"),
+                                              ("q3_0.6_1.2", "0.6,1.2", "i5.xy.npy", "i7.xy.npy", "hi"))):
+        r = d["json"]["ratios"]["pz_lt_20"][cell]
+        R = r["v1/asc"]["ratio"]
+        m = d["pts"][o] / d["pts"][a]
+        row = f"[cmp] [{q}) GeV  [0.0,0.4) GeV   {d['pts'][o]:.3e}   {d['pts'][a]:.3e}   {m:.3f}     {100 * (m - 1):+.1f}%"
+        good &= (R < 1 and r["v1/asc_anti"]["ratio"] == R == r["v1/asc_clamp"]["ratio"] and d["log"].count(row) == 1
+                 and _s5r_printed((pr[k],), (100 * (m - 1),))
+                 and _s5r_printed((_fv(s, f"ascdef-{tag}"),), (100 * (1 - R),))
+                 and _s5r_printed((_fv(s, f"ascdef-corr-{tag}"),), (100 * (m / R - 1),)))
+    return bool(good)
+
+
 # (label, sentence in sec5_xsec.tex, fact(sources)); the families' own loaders are called inside the facts
 S5R_CLAIMS = (
     ("S5R-1 Sec. 5.1: our three low-pT edges differ from Ref. [7]'s (the edge sentence's three, all below 0.6 GeV/c)",
@@ -5805,6 +5944,9 @@ S5R_CLAIMS = (
     ("S5R-27 Sec. 5.3: all three miss R08 and R14, and only those, by more than twice the per-cell uncertainty (R7-S1b)",
      "and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a "
      "test.", lambda s: _r7_twice()),
+    ("S5R-31 Sec. 5.2: the definitions move each cell's prior population by 0.07% and 0.7%, unchanged by Eq. (1)'s open "
+     "choices (defratio.json); the offsets corrected for R are 9.3% and 6.7% (fig:ascencio capture = RE-1 (e) log)",
+     S5R_DEFR_PASSAGE, _s5r_defr),
 )
 
 # (label, pattern in sec5_xsec.tex or records_noteapp_statmethods.tex, values from the record); each printed value must
@@ -6664,7 +6806,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 239db3d7, App. A round 1 records copy 2026-12-10)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d6b2bbc6, Q1 merged with App. A round 1 2026-12-10)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -7105,7 +7247,17 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-28", S5, "assumed independent or fully correlated", "assumed independent or partly correlated"),
               ("S5R-29", S5, "only if the results are nearly independent:", "only if the results are strongly correlated:"),
               ("S5R-30", S5, "so they are not independent.", "so they are independent."),
-              ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"))
+              ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"),
+              ("S5R-31", S5, "\\fvval{ascdef-hi}\\%$ below that of Ascencio", "\\fvval{ascdef-hi}\\%$ above that of Ascencio"),
+              ("S5R-31", S5, "in the two cells, unchanged under the choices", "in the two cells, changed under the choices"),
+              ("S5R-31", S5, "the choices their Eq.~(1) leaves open", "the choices Eq.~(1) leaves open"),
+              ("S5R-31", S5, "gives $\\fvval{ascdef-corr-lo}\\%$ and $\\fvval{ascdef-corr-hi}\\%$.",
+               "gives $\\fvval{ascdef-corr-hi}\\%$ and $\\fvval{ascdef-corr-lo}\\%$."),
+              ("S5R-31", S5, "it is $9.2\\%$ and $6.0\\%$ higher", "it is $9.3\\%$ and $6.0\\%$ higher"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-corr-hi}{6.7}", "{fv@ascdef-corr-hi}{6.8}"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-corr-lo}{9.3}", "{fv@ascdef-corr-lo}{9.2}"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-lo}{0.07}", "{fv@ascdef-lo}{0.08}"),
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-hi}{0.7}", "{fv@ascdef-hi}{0.6}"))
     labs = {r[0].split(" ")[0]: r[0] for r in sec5r_claims(base)}
     for key, f, old_s, new_s in plants:
         if base[f].count(old_s) != 1:
@@ -7146,6 +7298,44 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  S5R receipt: {old_s} -> {new_s}")
         else:
             caught += 1; print(f"  caught      S5R receipt: {old_s} -> {new_s}")
+    global DEFR_OVERRIDE
+    rec = _defr_records()
+    lab31 = labs["S5R-31"]
+    if not rec or not dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[lab31]:
+        ok = False; print("  NOT FOUND   S5R-31 records (or the committed passage fails)")
+        rec = {"json": {}, "pts": {}, "log": ""}
+
+    def _clamp(d):
+        d["json"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"]["v1/asc_clamp"]["ratio"] = 0.999
+    def _r_hi(d):
+        d["json"]["ratios"]["pz_lt_20"]["q3_0.6_1.2"]["v1/asc"]["ratio"] = 0.9921
+    def _r_lo(d):
+        for v in ("v1/asc", "v1/asc_anti", "v1/asc_clamp"):
+            d["json"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"][v]["ratio"] = 0.9989
+    def _pt(d):
+        d["pts"]["i5.xy.npy"] = 1.4421e-38
+    def _log(d):
+        d["log"] = d["log"].replace("1.438e-38   1.357e-38   1.060     +6.0%", "1.442e-38   1.357e-38   1.063     +6.3%")
+    def _r_above(d):
+        for v in ("v1/asc", "v1/asc_anti", "v1/asc_clamp"):
+            d["json"]["ratios"]["pz_lt_20"]["q3_0.4_0.6"][v]["ratio"] = 1.000658
+    for what, plant in (("a clamp variant whose R differs", _clamp), ("upper-cell R 0.9921 (0.8 and 6.8)", _r_hi),
+                        ("lower-cell R 0.9989 (0.1 and 9.4)", _r_lo), ("a capture point at the K3 product's 1.442e-38", _pt),
+                        ("RE-1's log with the K3 product's upper row", _log), ("lower-cell R above 1", _r_above)):
+        t2 = json.loads(json.dumps(rec))
+        try:
+            plant(t2)
+        except (KeyError, TypeError):
+            ok = False; print(f"  NOT FOUND   S5R-31 receipt mutation {what}"); continue
+        try:
+            DEFR_OVERRIDE = t2
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[lab31]
+        finally:
+            DEFR_OVERRIDE = None
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R-31 receipt: {what}")
+        else:
+            caught += 1; print(f"  caught      S5R-31 receipt: {what}")
     return caught, ok
 
 
