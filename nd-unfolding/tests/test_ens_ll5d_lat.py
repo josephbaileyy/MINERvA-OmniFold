@@ -167,6 +167,8 @@ class Producer(unittest.TestCase):
     def test_constants_are_the_producers(self):
         self.assertEqual(lat.MINOS, sa.MINOS)
         self.assertEqual(lat.LAT_RTOL, 1e-12)
+        self.assertEqual(lat.N_CELLS, 16)
+        self.assertEqual(U16.shape[0], lat.N_CELLS)
         self.assertEqual(tuple(len(e) - 1 for e in UE), g.shape_of(g.UNION))
         for k, a in enumerate(s1.AXES):                      # the wrapper's union grid is the grader's, axis by axis
             self.assertTrue(np.array_equal(UE[k], np.asarray(g.UNION[a], float)), a)
@@ -224,6 +226,8 @@ class Lat(unittest.TestCase):
             lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, None)
         with self.assertRaises(ec.Refused):
             lat.lateral_delta_union("BeamAngleY", x0, x1, UE, FE, self.w.scale)
+        with self.assertRaises(ec.Refused):                           # one factor too many: indexes without error
+            lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, np.hstack([self.w.scale, self.w.scale[:, :1]]))
         with self.assertRaises(ec.Refused):
             lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, self.w.scale[:, :-1])
 
@@ -282,8 +286,12 @@ class Lat(unittest.TestCase):
 
     def test_shapes_must_match(self):
         b = "BeamAngleX"
+        with self.assertRaises(ec.Refused):                           # would broadcast against 16 cells
+            lat.check_lat(b, self.w.delta_u(b), UE, FE, U16, self.w.delta16[b][:1])
         with self.assertRaises(ec.Refused):
             lat.check_lat(b, self.w.delta_u(b), UE, FE, U16, self.w.delta16[b][:-1])
+        with self.assertRaises(ec.Refused):                           # empty: would pass vacuously
+            lat.check_lat(b, self.w.delta_u(b), UE, FE, U16[:0], np.zeros(0))
 
 
 class Surr(unittest.TestCase):
@@ -363,6 +371,16 @@ class SideFiles(unittest.TestCase):
             lat.side_union(p, FE)
         with self.assertRaises(ec.Refused):
             lat.side_union(self.write("d.npz", np.zeros(USHAPE[:-1])), FE)
+
+    def test_missing_members_refused(self):
+        """A side file without union_xsec or one union_edges_k is a controlled refusal, not a KeyError."""
+        for drop in ("union_xsec", f"union_edges_{len(UE) - 1}", "meta"):
+            p = self.write(f"m-{drop}.npz", np.zeros(USHAPE))
+            _, side = ec.read_npz_hashed(p)
+            arr = {k: v for k, v in side.items() if k != drop}
+            np.savez(p, **arr)
+            with self.assertRaises(ec.Refused, msg=drop):
+                lat.side_union(p, FE)
 
 
 if __name__ == "__main__":

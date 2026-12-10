@@ -3,7 +3,8 @@ ENSEMBLE-DECLARATION.md §3.3 and §5).
 
 The test inserts its own ``../ensemble`` first on sys.path, so each mutant runs in a temporary copy of the tree:
 ``nd-unfolding/ensemble/`` (with the one mutated file) and ``nd-unfolding/tests/test_ens_ll5d_lat.py``. LR_REPO points
-the test's grader snapshot at this checkout. Each mutation must make its NAMED test fail, not merely some test. Exit 0
+the test's grader snapshot at this checkout. Each mutation must make its NAMED test fail, not merely some test. A kill is
+reported as FAIL (an assertion) or ERROR (an exception the test did not expect); both count. Exit 0
 only if every mutation is killed by its named test and the unmutated copy runs all EXPECTED_TESTS and passes.
 
     python3 -B nd-unfolding/tests/ens_ll5d_lat_mutation.py
@@ -22,7 +23,7 @@ ND = Path(__file__).resolve().parents[1]
 REPO = ND.parent
 TEST = "test_ens_ll5d_lat.py"
 MOD = "ens_ll5d_lat.py"
-EXPECTED_TESTS = 16  # a run that stops early can exit 0 with fewer: refuse it
+EXPECTED_TESTS = 17  # a run that stops early can exit 0 with fewer: refuse it
 
 # (label, old, new, the test that must fail)
 MUTATIONS = [
@@ -48,7 +49,7 @@ MUTATIONS = [
      "Lat.test_tolerance_is_1e12_at_the_edge"),
     ("C-LAT constant 1e-11", "LAT_RTOL = 1e-12", "LAT_RTOL = 1e-11", "Producer.test_constants_are_the_producers"),
     ("relative to the mean |ref|, not the max",
-     "scale = float(np.max(np.abs(ref))) if ref.size else 0.0", "scale = float(np.mean(np.abs(ref))) if ref.size else 0.0",
+     "scale = float(np.max(np.abs(ref)))", "scale = float(np.mean(np.abs(ref)))",
      "Lat.test_relative_is_max_miss_over_max_reference"),
     ("relative per cell, not max over max", "rel = miss / scale",
      "rel = float(np.max(np.abs(ours - ref) / np.where(ref == 0, 1.0, np.abs(ref))))",
@@ -56,7 +57,13 @@ MUTATIONS = [
     ("a vanished band passes any miss",
      'rel, ok = (0.0 if miss == 0.0 else float("inf")), miss == 0.0',
      'rel, ok = (0.0 if miss == 0.0 else float("inf")), True', "Surr.test_vanished_band"),
-    ("C-LAT shapes unchecked", "if ours.shape != ref.shape:", "if False:", "Lat.test_shapes_must_match"),
+    ("C-LAT shapes unchecked", "if ours.shape != (N_CELLS,) or ref.shape != (N_CELLS,):", "if False:",
+     "Lat.test_shapes_must_match"),
+    ("C-LAT shapes only equal, not 16 (empty passes vacuously)",
+     "if ours.shape != (N_CELLS,) or ref.shape != (N_CELLS,):", "if ours.shape != ref.shape and ref.size > 1:",
+     "Lat.test_shapes_must_match"),
+    ("side file: members unchecked (KeyError, not Refused)", "    if missing:\n", "    if False:\n",
+     "SideFiles.test_missing_members_refused"),
     ("side file: union-edge digest unchecked", 'if meta.get("union_edges_sha256") != ec.edges_sha256(ue):', "if False:",
      "SideFiles.test_other_edges_refused"),
     ("side file: fine-edge digest unchecked", 'if meta.get("fine_edges_sha256") != ec.edges_sha256(fe):', "if False:",
@@ -105,9 +112,10 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as t:
             r = run(tree(Path(t), old, new), name)
             dead = r.returncode != 0 and re.search(r"^Ran 1 test", r.stderr, re.M) is not None
+            how = "FAIL" if re.search(r"^FAILED \(failures=1\)", r.stderr, re.M) else "ERROR"
         killed += dead
         ok &= dead
-        print(f"{'KILLED  ' if dead else 'SURVIVED'} {label}  [{name}]")
+        print(f"{'KILLED  ' if dead else 'SURVIVED'} {how if dead else '':5} {label}  [{name}]")
     print(f"MUTANTS {killed}/{len(MUTATIONS)} killed by their named tests")
     return 0 if ok else 1
 
