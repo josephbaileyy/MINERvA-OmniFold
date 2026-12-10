@@ -72,7 +72,9 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            # the director (2026-12-09): the test Rig itself, so dropping its temp-dir cleanup must be caught
            "rig": ("test_eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            # the director (2026-12-10): the config refill from section 8's fetch, cut and refilled end to end
-           "refill": ("extract_s8_records.py", "test_refill_b2.py")}
+           "refill": ("extract_s8_records.py", "test_refill_b2.py"),
+           # section 8's run 2 moved to a new PW (2026-12-10): binding 2 must keep reading run 1's dumps
+           "makerefill": ("make_config_b2.py", "test_refill_b2.py")}
 SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -320,6 +322,7 @@ MUTANTS = [
     ('refill', 'RF_OTHER_ENDPOINT_ACCEPTED', '        if e not in mk.ENDPOINTS or path != f"{RECORDS}{e}.json":\n', '        if False:\n', 'test_a_record_for_another_endpoint_refuses'),
     ('refill', 'RF_FETCH_ERROR_IGNORED', '        if line.startswith(b"FETCH-ERROR") and RECORDS.encode() in line:\n', '        if False:\n', 'test_a_fetch_error_on_a_record_refuses'),
     ('refill', 'RF_WRITES_BEFORE_THE_CUT', '    try:\n        got = cut(data)\n', '    os.mkdir(outdir)\n    try:\n        got = cut(data)\n', 'test_a_missing_endpoint_refuses'),
+    ('makerefill', 'A2_S8_DUMPS_FOLLOWS_RUN_2', 'ensemble-latredump-20261209/dump/dumps', 'ensemble-latredump-20261210/dump/dumps', 'test_section_8s_dump_directory_is_make_config_b2s'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 

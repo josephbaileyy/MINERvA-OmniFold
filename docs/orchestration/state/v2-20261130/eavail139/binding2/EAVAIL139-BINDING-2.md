@@ -621,3 +621,13 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
     (unmeasured): about 0.39 node-h. Its limit would be 5,640 s, against a need of 1.25 × 1,420 ≈ 1,780 s;
   - total ≈ 0.21 + 0.39 + 0.39 ≈ 1.0 node-h of the 2.18 cap.
 - **The prod ENV_SHA** now also covers omnifold_py310's conda-meta set: pilot 2 records it and production must match it.
+
+### 9.5 Section 8's run 2 is in a new PW; binding 2 keeps run 1's dumps
+
+Main's 0607b3c90 moved section 8's login and fetch to `PW=…/ensemble-latredump-20261210` for its run 2 (the
+director's option A). Its README says the run-1 PW is left untouched because binding 2 reads its dumps, and the
+ens-build hold still applies to it. `make_config_b2.S8_DUMPS` stays at run 1's `…/ensemble-latredump-20261209/dump/dumps`.
+The committed `s8-records/` are run 1's dump job, 62943841. test_refill_b2 had compared S8_DUMPS with section 8's
+CURRENT login, and it went red after the merge. It now reads the login and fetch at run 1's submit M, which the README
+names (`40cd9479`), and checks that each committed record's dumper wrote into S8_DUMPS. A new mutant target,
+`makerefill`, has one mutant, `A2_S8_DUMPS_FOLLOWS_RUN_2`, which points S8_DUMPS at run 2's PW. It is killed.
