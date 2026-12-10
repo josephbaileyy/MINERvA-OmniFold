@@ -1,0 +1,4 @@
+# fs2 fetch of job 62941560, one ssh inside cov2d window ACK-COV2D-FS2FETCH-20261210T024801Z (director FETCH GO), ended 2026-12-10T02:48:23Z; ssh rc 0
+# remote command, exactly:
+tar -C /pscratch/sd/j/josephrb/fs2-debug-20261210 -cf - log read/fs2-read.json logs/fs2_div_62941560.out; echo "tar_rc=$?" 1>&2; sacct -j 62941560 -X -n -P -o JobID,JobName,State,ExitCode,Start,End,Elapsed,Timelimit,QOS 1>&2
+# tar sha256 d79cfe6c2aafa3e70d06cc47e355efd8eaf79a4bdf3ffef38a83956e296ee4d4, 153600 bytes; logs/fs2_div_62941560.out renamed .out.txt and log/**/*.log renamed *.log.txt (*.out and *.log are gitignored); log/SHA256SUMS and READ-SHA256SUMS name the original files

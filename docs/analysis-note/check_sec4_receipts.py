@@ -533,11 +533,12 @@ def evw2d_same_rows(d: dict, sources: dict[str, str]) -> bool:
 def evw2d_deposited(d: dict, sources: dict[str, str]) -> bool:
     """The upload manifest (#1417) lists result_2d.npz as current, and its tie to E_R says the file's 205 central values
     equal references.npz's er bit for bit, through the config and references this run used (evw2d_refs). The deposit
-    is RC11 since 2026-11-29 (Joseph, "rc11"); RC11 carries RC10's result_2d.npz byte for byte, at the same sha256."""
+    is RC12 since 2026-12-09 (the note's symbols as names): RC12's result_2d.npz is RC11's (RC10's) with its keys
+    renamed and every array's bytes unchanged (rc12/check-rc12.log), so its sha256 differs and x is the same."""
     u, m = d["upload"], d["ref_meta"]
     return (evw2d_refs(d) and evw2d_exact(d, "C-EXACT-ER")
-            and "| `package-rc11/result-products-2d/result_2d.npz` | "
-                "`9ab08a9f7d57c786f422f7f03bb7810625c243d804d588ad504bb5b77eaa2e47` | 2,696,218 | current |" in u
+            and "| `package-rc12/result-products-2d/result_2d.npz` | "
+                "`a0c5ef39a507f352381c2fe61252c1e07ba1d4a59cc3b4bf6b7ac8287cd1c701` | 2,696,230 | current |" in u
             and f"`2d-unfolding/evw2d/config.json` (sha256 `{d['config_sha256']}`) pins `references.npz` at "
                 f"`{d['ref_sha256']}`;" in u
             and f"records its `er` vector as `hXSec2D` from `xsec.root` `{m['er']['sha256']}`" in u
@@ -1836,7 +1837,7 @@ AUDIT1_FILES = {"manifest": "docs/orchestration/state/release-zenodo-20261127/UP
                 "h2code": "nd-unfolding/pv-ladder/h2_definition.py",
                 "h2decl": "docs/orchestration/state/measurement-scoping/pv-ladder/H2-DEFINITION-DECLARATION.md",
                 "genie": "3d-unfolding/genie/setup_genie.sh"}
-RC11_3D = "package-rc11/result-products-3d-projections/"
+RC12_3D = "package-rc12/result-products-3d-projections/"
 
 
 def audit1() -> dict:
@@ -1846,13 +1847,13 @@ def audit1() -> dict:
 
 
 def _a1_release(d: dict) -> bool:
-    """Table 5's Released cell: the RC11 package holds the three 1D projections of the refined 3D result and no other
+    """Table 5's Released cell: the RC12 package holds the three 1D projections of the refined 3D result and no other
     3D or 4D product, the three-axis grid is not deposited, and nothing has been uploaded ("release package")."""
     m = d["manifest"]
-    rows = re.findall(r"^\| `" + re.escape(RC11_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
-    paths = re.findall(r"`(package-rc11/[^`]+)`", m)
+    rows = re.findall(r"^\| `" + re.escape(RC12_3D) + r"([^`]+)` \|[^\n]*`xsec_3d_p3\.root` `c16b622b`", m, re.M)
+    paths = re.findall(r"`(package-rc12/[^`]+)`", m)
     return (sorted(rows) == ["dsigma_dEavail.csv", "dsigma_dpT.csv", "dsigma_dppar.csv", "projections_3d.npz"]
-            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC11_3D))
+            and not any(re.search(r"4d|3d(?!-projections)", p, re.I) for p in paths if not p.startswith(RC12_3D))
             and "the three-axis grid is not deposited" in m and "Local only: nothing was uploaded" in m)
 
 
@@ -1894,7 +1895,7 @@ AUDIT1_CLAIMS = (
     # Gap 3 (2026-12-07, Ben's "avoid large tables"): the table became the prose paragraphs at sec:result-uses; the
     # rows bind the same facts in the prose.
     ("audit 1 item 1: sec:result-uses, 3D/4D released: the three 1D projections in the release package, no full 3D or 4D "
-     "(UPLOAD-MANIFEST.md:3, :24, :146-151)", "sec3_strategy.tex",
+     "(UPLOAD-MANIFEST.md:3, :24, :150-155)", "sec3_strategy.tex",
      "The 3D and 4D unfoldings support normalization and projection checks. They are shown as central values in figures. "
      "The release package includes the three one-dimensional projections of the 3D result. The full 3D and 4D results "
      "are not included.", lambda d, s: _a1_release(d)),
@@ -2272,7 +2273,6 @@ _B3_OOFVC_BKG = ("Doing the same brings IBU closer still but moves our result fu
                  "explain the difference.")
 _B3_CT4 = "the joint regions built from the uninflated covariance cover the truth in only"  # Sec. 4 rewrite 2026-12-08
 _B3_CT = "This test asks whether the reported intervals contain the truth when the simulated truth is a held-out GENIE v3 tune"
-_B3_REPLAY = "The replay package~\\cite{ReleaseCandidate2026} in the Zenodo deposit~\\cite{ZenodoDeposit2026} contains"
 
 
 def _b3_ptmc_k10(d: dict) -> bool:
@@ -2332,12 +2332,10 @@ BATCH3_CLAIMS = (
      lambda s: (_r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-nflagged}")
                 and _r12_follows(s, _R12_TUNES_HEAD, "\\lrval{cov2d-ar23-joint}")
                 and _b3_follows(s, "sec:coverage-tunes", "sec4_closure.tex", "\\lrval{cov2d-ntoys}"))),
-    ("batch 3: the AI disclosure points to the replay appendix by label, not a hard-coded number (app:release heads the "
-     "replay-package paragraph)", "main_note.tex",
-     "For the scope and limits of result replay, see Appendix~\\ref{app:release}.",
-     lambda s: _b3_follows(s, "app:release", "appD_reproducibility.tex", _B3_REPLAY)),
 )
 
+# The AI disclosure's replay-appendix pointer row (batch 3 "AI") was retired on 2026-12-09: Joseph had the sentence
+# removed ("doesn't really feel like a ai-disclosure fact"), so no pointer is left to bind. Its absent-twin below stays.
 # The hard-coded pointer the label replaced (no section number is a hard pin; Joseph, 2026-12-02, item 7).
 BATCH3_ABSENT = (
     ("batch 3: the hard-coded 'see Appendix D.1' stays out (a \\ref resolves it)", "main_note.tex", "see Appendix D.1"),
@@ -2895,9 +2893,9 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("docs/orchestration/state/release-zenodo-20261127/rc11/README.md", 22, "Figs. 1-4 are named as the package's own output files."),
     ),
     "B4-7": (
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 28, 'the release commit for the README\'s "[fixed release commit]"'),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 32, 'the release commit for the README\'s "[fixed release commit]"'),
         ("docs/analysis-note/appD_reproducibility.tex", 59, "% Cite the repository tag or commit once it exists."),
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 111, "## F. Input-file identities"),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 115, "## F. Input-file identities"),
     ),
     "B4-8": (
         ("nd-unfolding/unbinned_gof.py", 13, "on a train split and measure its accuracy on a held-out test split."),
@@ -2926,7 +2924,7 @@ A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' 
         ("docs/orchestration/RUNBOOK-20260807-gbdt-closeout.md", 95, "two-universe spot check at 1 iter / `hist`"),
     ),
     "B4-16": (
-        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 109, "Its 2D check covers 18 printed values, and against main none differ."),
+        ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 113, "Its 2D check covers 18 printed values, and against main none differ."),
         ("docs/orchestration/state/release-zenodo-20261127/UPLOAD-MANIFEST.md", 21, "RC10's 2D check recomputes all 18 printed 2D values"),
     ),
     "B4-17": (
@@ -3064,12 +3062,8 @@ AUDIT4_CLAIMS = (
      "maximum shifts of \\fvval{ens1-median} and \\fvval{ens1-max}. It worsens closure for the GiBUU "
      "$E_{\\mathrm{avail}}$ shape and was therefore not adopted.",
      lambda d, s: _a4_pins(d, "B4-2") and _a4_ens1(d, s)),
-    ("B4-3 appD_reproducibility: OUTCOME-20261109-ens1-stab-pass-bias-worse.md:31; "
-     "OUTCOME-20261109-ens1-stab-pass-bias-worse.md:38; make_values_fived16.py:263",
-     "appD_reproducibility.tex",
-     "Prespecified rounding tolerances and a prespecified rule that closure bias be no worse at all 17"
-     " truths. The averaged fit failed that rule at the GiBUU $E_{\\mathrm{avail}}$ shape.",
-     lambda d, s: _a4_pins(d, "B4-3") and _a4_gibuu(d)),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B4-3 no longer print. The records keep each claim.
     ("B4-4 sec3_strategy: bkg_negweight_state.md:608; bkg_negweight_state.md:631; "
      "unfold_2d_omnifold_unbinned.py:2220",
      "records_r11_trim.tex",
@@ -3085,8 +3079,8 @@ AUDIT4_CLAIMS = (
      "appD_reproducibility.tex",
      "It regenerates the package's $(E_{\\mathrm{avail}},W)$ excess-map figure.",
      lambda d, s: _a4_pins(d, "B4-6")),
-    ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:28; appD_reproducibility.tex:59; "
-     "UPLOAD-MANIFEST.md:111",
+    ("B4-7 appD_reproducibility: UPLOAD-MANIFEST.md:32; appD_reproducibility.tex:59; "
+     "UPLOAD-MANIFEST.md:115",
      "appD_reproducibility.tex",
      "The deposit's manifests record the input digests for replay and the five-axis products.",
      lambda d, s: _a4_pins(d, "B4-7")),
@@ -3121,31 +3115,22 @@ AUDIT4_CLAIMS = (
      "two-dimensional unfolding driver on the five-dimensional input file for one run period, with one"
      " unfolding iteration and the scikit-learn histogram-based learner.",
      lambda d, s: _a4_pins(d, "B4-13")),
-    ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:109; UPLOAD-MANIFEST.md:21",
+    ("B4-16 appD_reproducibility: UPLOAD-MANIFEST.md:113; UPLOAD-MANIFEST.md:21",
      "appD_reproducibility.tex",
      "It also recomputes 18 of the two-dimensional benchmark values of Sec.~\\ref{sec:part-2d} for the "
      "\\estTwoD{}, from the deposited central values and covariance and the values and covariance of "
      "Ref.~\\cite{MINERvA:2021owq}.",
      lambda d, s: _a4_pins(d, "B4-16")),
-    ("B4-17 appD_reproducibility: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:63; "
-     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:75; ledger.md:42; "
-     "DECISION-20261025-joseph-r18-history-to-note.md:51",
-     "appD_reproducibility.tex",
-     "The low-capacity recovery test used development seeds. The refined-estimator tests at three "
-     "withheld truth shapes used separate assessment seeds that later entered estimator development.",
-     lambda d, s: _a4_pins(d, "B4-17")),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B4-17 no longer print. The records keep each claim.
     ("B4-18 sec2_datasets: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
      "EAVAIL_DEFINITION.md:131",
      "records_r11_trim.tex",
      "Using the charged-pion mass instead shifts the \\resSixteen{} (Sec.~\\ref{sec:fived16}) by at most"
      " \\fvval{eav-cellmax} standard deviations in any cell, to first order without retraining.",
      lambda d, s: _a4_pins(d, "B4-18")),
-    ("B4-18 appD_reproducibility: records_r04_higherdim.tex:56; records_r04_higherdim.tex:56; "
-     "EAVAIL_DEFINITION.md:131",
-     "appD_reproducibility.tex",
-     "The charged-pion mass would shift the sixteen cells by at most \\fvval{eav-cellmax} standard "
-     "deviations, to first order without retraining.",
-     lambda d, s: _a4_pins(d, "B4-18")),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B4-18 no longer print. The records keep each claim.
     ("B4-19 sec2_datasets: M4-DEFINITIONS.md:24",
      "sec2_datasets.tex",
      "p_T\\le\\SI{4.5}{GeV/c} .",
@@ -3321,14 +3306,8 @@ AUDIT5_CLAIMS = (
      "sixteen-cell estimator passes nominal closure with a pooled pull width of 1.02. The overall "
      "assessment fails on numerical stability on data.",
      lambda d, s: _a4_pins(d, "B5-1b") and _a5_assess(d) and _a5_pull(d)),
-    ("B5-2 appD_reproducibility: OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:77; "
-     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:81; "
-     "OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md:87; KNOWN_ISSUES.md:65",
-     "appD_reproducibility.tex",
-     "The refined estimator passed its prespecified nominal closure criterion and failed its "
-     "prespecified numerical-stability criterion on data. No prespecified criterion governed the "
-     "choices in this row, so they are descriptive.",
-     lambda d, s: _a4_pins(d, "B5-2") and _a5_assess(d)),
+    # Retired 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md): Table 5 became a short
+    # paragraph of post-comparison changes, so its rows for B5-2 no longer print. The records keep each claim.
     ("B5-3 sec3_strategy: RE1-REPORT-2.md:141; RE1-REPORT-2.md:149; RE1-REPORT-2.md:176",
      "records_r11_trim.tex",
      "Here $\\sigma_{\\mathrm{stat}}$ is from the purity-based statistical covariance and sets the "
@@ -4601,8 +4580,16 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # Re-pinned 2026-12-08 (Sec. 4.1 joint sentence, Joseph): sec4_closure.tex prints \lrval{cov2d-ntoys} in place of
 # \lrval{cov2d-ar23-joint} and \lrval{cov2d-g18-joint}; the ar23old and g18old rows gain that site, the ar23 and g18
 # rows lose theirs: 2503 sites, unchanged.
-CPUB_SHA = "122738b2ee480e054f5c470e25739a9dc097372e883fe04fad0d23037a5c776f"
-CPUB_NSITES = 2503
+# 2026-12-10 (Joseph, App. A round 1; DECISION-20261210-joseph-appA-round1.md; laptop director's OK on the regeneration):
+# Table 5 and App. A's deposit-notation subsection left the note, taking 5 appD sites (fived16:with:eav#public,
+# landed:record:re2partc, literal:23, literal:28, literal:37); manifest rebuilt by build_manifest.py, 2503 -> 2498 sites,
+# nothing added. Was 122738b2ee480e05..., 2503.
+# 2026-12-10 (App. A round 1, records copy): the replaced App. A wording is kept verbatim in records_r14_appA.tex (added
+# to the builder's records list), as in the Sec. 4 and Sec. 5 rounds; items.tsv's literal sites 23, 28 and 37 follow their
+# sentences into it. It carries 6 sites: the 5 that left the note plus the earlier deposit-scope paragraph's second
+# q-ncells print (the reworded A.1 paragraph keeps its own): 2498 + 6 = 2504. Was b4ec5112eb07132040a0650859d889b60226b68fd56f834a68612984232dd38b, 2498.
+CPUB_SHA = "239db3d750092d2cac70f36715de68ec56ee16038894cc7ea84ee2ddc475b1c9"
+CPUB_NSITES = 2504
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4645,7 +4632,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 122738b2, Sec. 4.1 joint sentence 2026-12-08)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 239db3d7, App. A round 1 records copy 2026-12-10)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -5001,10 +4988,11 @@ def _g1_nuwro_ch(d: dict, s: dict[str, str]) -> bool:
 
 
 def _g1_flux(d: dict, s: dict[str, str]) -> bool:
-    """The generation flux omitted hadron-production weights and stopped at 50 GeV (appD_reproducibility.tex:130;
-    run_gevgen.sh:41, setup_nuwro.sh:15)."""
-    return ("Correct GENIE and NuWro predictions for a generation flux that omitted hadron-production weights, stopped at "
-            "\\SI{50}{GeV}" in text("appD_reproducibility.tex", s) and "-e 0,50 \\" in d["gevgen"]
+    """The generation flux omitted hadron-production weights and stopped at 50 GeV (records_r11_trim.tex; run_gevgen.sh:41,
+    setup_nuwro.sh:15). 2026-12-10 (App. A round 1): Table 5's flux row was removed from the note, so the record's own
+    sentence is what is bound."""
+    return ("The GENIE and NuWro samples were generated with a flux that omitted hadron-production weights and stopped at "
+            "\\SI{50}{GeV}" in text("records_r11_trim.tex", s) and "-e 0,50 \\" in d["gevgen"]
             and "range-restricted to [0.5,50] GeV" in d["nuwro_setup"])
 
 
@@ -5070,7 +5058,7 @@ GAP1_CLAIMS = (
     ("gap 1: the generation flux without hadron-production weights, to 50 GeV (appD:130; run_gevgen.sh:41)",
      "records_r11_trim.tex",
      "The GENIE and NuWro samples were generated with a flux that omitted hadron-production weights and stopped at "
-     "\\SI{50}{GeV}, and their predictions are corrected for it (Appendix~\\ref{app:choices-after-results}).", _g1_flux),
+     "\\SI{50}{GeV}, and their predictions are corrected for it.", _g1_flux),
     ("gap 1: all five predictions enter the joint tests (records r07:370)", "records_r11_trim.tex",
      "All five are compared with the sixteen cells, GiBUU in the eight cells its sample covers, and enter the calibrated "
      "joint tests "
@@ -6158,31 +6146,28 @@ def _n12_self_test(base: dict[str, str]) -> tuple[int, bool]:
 _A4_MUT = (  # (row index in AUDIT4_CLAIMS, old, new): one meaning change per bound sentence
     (0, "(p_\\parallel/5)^{0.1}", "(p_\\parallel/5)^{0.2}"),
     (1, "with mean median and maximum shifts", "with median and maximum shifts"),
-    (2, "no worse at all 17 truths", "no worse at all 16 truths"),
-    (3, "large excursions in the lowest $p_\\parallel$ bin", "large excursions in the highest $p_\\parallel$ bin"),
-    (4, "nontrivial irreducible backgrounds", "nontrivial reducible backgrounds"),
-    (5, "the package's $(E_{\\mathrm{avail}},W)$ excess-map figure", "the note's $(E_{\\mathrm{avail}},W)$ excess-map figure"),
-    (6, "The deposit's manifests record the input digests", "The deposit's manifests omit the input digests"),
-    (7, "the OmniFold weights were not cross-fitted", "the OmniFold weights were cross-fitted"),
-    (8, "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.", "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 41 bins."),
-    (9, "This closure is not a coverage test.", "This closure is a coverage test."),
-    (10, "the unbinned learner can respond to background", "the unbinned learner removes background"),
-    (11, "follow this identity depends on the estimator.", "follow this identity is the same for any estimator."),
-    (12, "with one unfolding iteration and the scikit-learn", "with five unfolding iterations and the scikit-learn"),
-    (13, "It also recomputes 18 of the two-dimensional", "It also recomputes 81 of the two-dimensional"),
-    (14, "The low-capacity recovery test used development seeds.", "The low-capacity recovery test used assessment seeds."),
-    (15, "standard deviations in any cell, to first order without retraining.", "standard deviations in any cell, with retraining."),
-    (16, "standard deviations, to first order without retraining.", "standard deviations, after retraining."),
-    (17, "p_T\\le\\SI{4.5}{GeV/c}", "p_T\\le\\SI{5.4}{GeV/c}"),
-    (18, "with more than one dead upstream discriminator pair", "with more than two dead upstream discriminator pairs"),
-    (19, "weight the flux universes equally.", "weight the flux universes by the constraints."),
-    (20, "raised by an absolute mean difference above", "raised by a mean difference above"),
-    (21, "with $w_X=e_X\\sum_Y e_Y^2/(1-\\sum_Y e_Y^2)$", "with $w_X=e_X$"),
-    (22, "below the fine grid are not measured.", "below the fine grid are measured."),
-    (23, "both test versions used below give equal weight to the 100", "both test versions used below apply the constraint weights to the 100"),
-    (24, "of their own uncertainty, in which the flux variations count equally;",
+    (2, "large excursions in the lowest $p_\\parallel$ bin", "large excursions in the highest $p_\\parallel$ bin"),
+    (3, "nontrivial irreducible backgrounds", "nontrivial reducible backgrounds"),
+    (4, "the package's $(E_{\\mathrm{avail}},W)$ excess-map figure", "the note's $(E_{\\mathrm{avail}},W)$ excess-map figure"),
+    (5, "The deposit's manifests record the input digests", "The deposit's manifests omit the input digests"),
+    (6, "the OmniFold weights were not cross-fitted", "the OmniFold weights were cross-fitted"),
+    (7, "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 14 bins.", "Differences exceed $1\\sigma_{\\mathrm{stat}}$ in 41 bins."),
+    (8, "This closure is not a coverage test.", "This closure is a coverage test."),
+    (9, "the unbinned learner can respond to background", "the unbinned learner removes background"),
+    (10, "follow this identity depends on the estimator.", "follow this identity is the same for any estimator."),
+    (11, "with one unfolding iteration and the scikit-learn", "with five unfolding iterations and the scikit-learn"),
+    (12, "It also recomputes 18 of the two-dimensional", "It also recomputes 81 of the two-dimensional"),
+    (13, "standard deviations in any cell, to first order without retraining.", "standard deviations in any cell, with retraining."),
+    (14, "p_T\\le\\SI{4.5}{GeV/c}", "p_T\\le\\SI{5.4}{GeV/c}"),
+    (15, "with more than one dead upstream discriminator pair", "with more than two dead upstream discriminator pairs"),
+    (16, "weight the flux universes equally.", "weight the flux universes by the constraints."),
+    (17, "raised by an absolute mean difference above", "raised by a mean difference above"),
+    (18, "with $w_X=e_X\\sum_Y e_Y^2/(1-\\sum_Y e_Y^2)$", "with $w_X=e_X$"),
+    (19, "below the fine grid are not measured.", "below the fine grid are measured."),
+    (20, "both test versions used below give equal weight to the 100", "both test versions used below apply the constraint weights to the 100"),
+    (21, "of their own uncertainty, in which the flux variations count equally;",
      "of their own uncertainty, in which the flux variations carry the constraint weights;"),
-    (25, "of their own uncertainty, in which the flux variations count equally.",
+    (22, "of their own uncertainty, in which the flux variations count equally.",
      "of their own uncertainty, in which the flux variations carry the constraint weights."),
 )
 
@@ -6204,7 +6189,7 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
         else:
             ok = False; print(f"  NOT CAUGHT  audit 4: {what}")
 
-    muts = list(_A4_MUT) + [(22, None, None)]  # the printed kappa macro changed (values_inference.tex)
+    muts = list(_A4_MUT) + [(19, None, None)]  # the printed kappa macro changed (values_inference.tex)
     for i, old, new in muts:
         if old is None:
             f, old, new = "values_inference.tex", "\\newcommand{\\jtMoneKappa}{2}", "\\newcommand{\\jtMoneKappa}{3}"
@@ -6232,17 +6217,12 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
          lambda d: d.__setitem__("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md",
                                  d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].replace("0.7586 (0.0723)", "0.7686 (0.0723)")),
          (1,)),
-        ("B4-3: the failed truth A7_gibuu",
-         lambda d: d.__setitem__("docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md",
-                                 d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"].replace(
-                                     '`worse = ["stage0c_gibuu"]`', '`worse = ["A7_gibuu"]`')),
-         (2,)),
         ("B4-15: the calibration's kappa 3",
          lambda d: d.__setitem__("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md",
                                  d["docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md"].replace("(kappa = 2;", "(kappa = 3;")),
-         (22,)),
+         (19,)),
         ("B4-4/B4-13: the evidence tag's file has another blob",
-         lambda d: d.__setitem__("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", ""), (3, 12)),
+         lambda d: d.__setitem__("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", ""), (2, 11)),
     ]
     for what, plant, idx in plants:
         d = copy.deepcopy(rec)
@@ -6264,8 +6244,7 @@ _A5_MUT = (  # (row index in AUDIT5_CLAIMS, old, new)
     (0, "The overall assessment failed on numerical stability on data", "The overall assessment passed on numerical stability on data"),
     (1, "The overall assessment fails on numerical stability on data.", "The overall assessment passes on numerical stability on data."),
     (1, "passes nominal closure with a pooled pull width of 1.02.", "passes nominal closure with a pooled pull width of 1.20."),
-    (2, "and failed its prespecified numerical-stability criterion on data.", "and passed its prespecified numerical-stability criterion on data."),
-    (3, "sets the per-bin threshold of the flag rule set in advance.", "sets both thresholds of the flag rule set in advance."),
+    (2, "sets the per-bin threshold of the flag rule set in advance.", "sets both thresholds of the flag rule set in advance."),
 )
 
 
@@ -6300,10 +6279,10 @@ def _audit5_self_test(base: dict[str, str]) -> tuple[int, bool]:
                (lambda k: lambda d: d.__setitem__(A4_PINS[k][0][0], d[A4_PINS[k][0][0]].replace(
                    re.sub(r"\s+", " ", A4_PINS[k][0][2]), "")))(k),
                tuple(j for j, r in enumerate(AUDIT5_CLAIMS) if r[0].startswith(k + " ")))
-              for k in ("B5-1", "B5-2", "B5-3")]
-    plants += [("s5e: the assessment verdict A_PASS", lambda d: d[A].__setitem__("verdict", "A_PASS"), (0, 1, 2)),
+              for k in ("B5-1", "B5-3")]  # B5-2 retired 2026-12-10 (App. A round 1)
+    plants += [("s5e: the assessment verdict A_PASS", lambda d: d[A].__setitem__("verdict", "A_PASS"), (0, 1)),
                ("s5e: the pooled pull width 1.03", lambda d: d[A]["A2"].__setitem__("pooled_pull_sd", 1.03), (1,)),
-               ("s5e: B0 passes K1 on the same seeds", lambda d: d[K]["K1"]["B0_criterion"].__setitem__("pass", True), (0, 1, 2))]
+               ("s5e: B0 passes K1 on the same seeds", lambda d: d[K]["K1"]["B0_criterion"].__setitem__("pass", True), (0, 1))]
     for what, plant, idx in plants:
         d = copy.deepcopy(rec)
         plant(d)
@@ -6636,7 +6615,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 122738b2, Sec. 4.1 joint sentence 2026-12-08)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 239db3d7, App. A round 1 records copy 2026-12-10)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -6875,7 +6854,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
     import copy
     global AUDIT2_OVERRIDE, OOFVC_OVERRIDE, PTMC_OVERRIDE
     caught, ok = 0, True
-    lab = {k: BATCH3_CLAIMS[i][0] for i, k in enumerate(("N3", "N1", "C1a", "C1b", "A41", "B310", "AI"))}
+    lab = {k: BATCH3_CLAIMS[i][0] for i, k in enumerate(("N3", "N1", "C1a", "C1b", "A41", "B310"))}
 
     def failing(trial) -> set[str]:
         return {r[0] for r in evaluate(trial) if not r[1]}
@@ -6908,9 +6887,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("A41", "records_noteapp_statmethods.tex", "each use an ensemble of pseudo-experiments at held-out tunes.", "each use an ensemble of pseudo-experiments at the nominal tune."),
             ("A41", "records_noteapp_statmethods.tex", "The muon cross-section test of Section~\\ref{sec:coverage-tunes}", "The muon cross-section test of Section~\\ref{sec:results-benchmarks}"),
             ("B310", "records_r12_sec4.tex", "gives the per-bin and joint results for the muon cross section.", "gives the per-bin results for the muon cross section."),
-            ("B310", "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin"),
-            ("AI", "main_note.tex", "see Appendix~\\ref{app:release}.", "see Appendix~\\ref{app:result-package}."),
-            ("AI", "main_note.tex", "For the scope and limits of result replay,", "For the full result replay,")):
+            ("B310", "records_r12_sec4.tex", "Section~\\ref{sec:coverage-tunes} gives the per-bin", "Section~\\ref{sec:results-benchmarks} gives the per-bin")):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3 mutation {old!r}"); continue
@@ -6920,8 +6897,7 @@ def _batch3_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "\\label{app:closure-interval-diagnostics} \\subsection{Planted}", ("N3",)),
             ("C.1's label renamed", "records_noteapp_supplementary.tex", "\\label{app:additional-2d-comparisons}", "\\label{app:planted}", ("N1",)),
             ("a subsubsection between Sec. 3.3's label and its results", "sec4_closure.tex", "\\label{sec:coverage-tunes}",
-             "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310")),
-            ("app:release removed", "appD_reproducibility.tex", "\\label{app:release}", "", ("AI",))):
+             "\\label{sec:coverage-tunes} \\subsubsection{Planted}", ("A41", "B310"))):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3 plant {what}"); continue
@@ -7597,8 +7573,8 @@ def self_test() -> int:
             caught += 1; print(f"  caught      EVW2D planted: {what}")
     ctl = lambda d, k: d["run"]["controls"][k]
     plant2("controls verdict FAIL", lambda d: d["run"].__setitem__("controls_verdict", "FAIL"))
-    plant2("upload manifest: result_2d.npz stale", lambda d: d.__setitem__("upload", d["upload"].replace("| 2,696,218 | current |", "| 2,696,218 | **STALE** |")))
-    plant2("upload manifest: another result_2d.npz", lambda d: d.__setitem__("upload", d["upload"].replace("`9ab08a9f7d57c786", "`0ab08a9f7d57c786")))
+    plant2("upload manifest: result_2d.npz stale", lambda d: d.__setitem__("upload", d["upload"].replace("| 2,696,230 | current |", "| 2,696,230 | **STALE** |")))
+    plant2("upload manifest: another result_2d.npz", lambda d: d.__setitem__("upload", d["upload"].replace("`a0c5ef39a507f352", "`00c5ef39a507f352")))
     plant2("upload manifest: x not equal to er", lambda d: d.__setitem__("upload", d["upload"].replace("**bit for bit**: yes", "**bit for bit**: no")))
     plant2("upload manifest: er from another xsec.root", lambda d: d.__setitem__("upload", d["upload"].replace("from `xsec.root` `a5c13fc3", "from `xsec.root` `05c13fc3")))
     plant2("upload manifest: config pins other references", lambda d: d.__setitem__("upload", d["upload"].replace("pins `references.npz` at `1b214582", "pins `references.npz` at `0b214582")))
@@ -8181,12 +8157,12 @@ def self_test() -> int:
     def _a1(key, old, new):
         return lambda d: d.__setitem__(key, d[key].replace(old, new))
     for what, edit in (
-            ("a 4D product in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
-                                                  "| `package-rc11/result-products-4d/xsec_4d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
-            ("the full 3D grid in the package", _a1("manifest", "| `package-rc11/result-products-5d/masks_5d.npz` |",
-                                                     "| `package-rc11/result-products-3d/xsec_3d.npz` | x |\n| `package-rc11/result-products-5d/masks_5d.npz` |")),
-            ("a projection missing", _a1("manifest", "| `package-rc11/result-products-3d-projections/dsigma_dpT.csv` |",
-                                         "| `package-rc11/result-products-3d-projections-old/dsigma_dpT.csv` |")),
+            ("a 4D product in the package", _a1("manifest", "| `package-rc12/result-products-5d/masks_5d.npz` |",
+                                                  "| `package-rc12/result-products-4d/xsec_4d.npz` | x |\n| `package-rc12/result-products-5d/masks_5d.npz` |")),
+            ("the full 3D grid in the package", _a1("manifest", "| `package-rc12/result-products-5d/masks_5d.npz` |",
+                                                     "| `package-rc12/result-products-3d/xsec_3d.npz` | x |\n| `package-rc12/result-products-5d/masks_5d.npz` |")),
+            ("a projection missing", _a1("manifest", "| `package-rc12/result-products-3d-projections/dsigma_dpT.csv` |",
+                                         "| `package-rc12/result-products-3d-projections-old/dsigma_dpT.csv` |")),
             ("the projections from another 3D product",
              lambda d: d.__setitem__("manifest", re.sub(r"(dsigma_dppar\.csv` \|[^\n]*?)`xsec_3d_p3\.root` `c16b622b`",
                                                         r"\1`xsec_3d_p3.root` `00000000`", d["manifest"]))),

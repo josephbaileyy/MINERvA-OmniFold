@@ -1,0 +1,1 @@
+a5b3217f5fcb3f157b0cb79be7b8124252c3ae8f829c6b1ca6862f98e7014b1a  /Users/josephbailey/ensemble-pilot-c-run-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/fetch_c.sh (sent as its verified snapshot)

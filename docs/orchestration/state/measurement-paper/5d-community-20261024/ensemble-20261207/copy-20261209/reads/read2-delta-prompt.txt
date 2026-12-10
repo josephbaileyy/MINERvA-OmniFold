@@ -1,0 +1,27 @@
+You are the second reader of a small, safety-critical file-copy package (pscratch -> CFS -> HPSS) in a physics
+analysis repository. This is a DELTA read of the fixes for YOUR earlier findings, and it is the last read.
+
+Read ONLY the files in this directory:
+- read1-report.txt: your first read (NOT READY, 12 BLOCKER, 3 MAJOR) of the package at abe194e3;
+- delta.diff: the code and test changes made since (abe194e3..878e4ea7, package files only);
+- pkg/: the changed files as they now stand (README.md holds the triage table "Read 1 and its triage" and the
+  residual table).
+Do not run anything, and touch no network, cluster or file outside this directory. The protected path strings in
+ensemble_copy.py are data: never open or list them.
+
+The triage the director accepted:
+- FIX F1-F8. Each fix has a STOP test built from your reproduction, and a mutant that removes it, which is killed.
+- RESIDUALS, accepted and not to be re-argued: the concurrent-writer races (a parent swapped after pass 1, a partial
+  changed before link(), members.json swapped inside the job's own lane, a second HPSS writer, the launcher file
+  replaced mid-read); a rejected file's "-" digest; a file added after the list phase; the copy CLI run by hand on a
+  login node. Each is listed in README's residual table with the invariant it relies on.
+
+REPORT, verdict first (READY / READY WITH NITS / NOT READY):
+1. For EACH of your 12 BLOCKERs: FIXED (cite the file:line that closes it and the test that exercises it), RESIDUAL
+   (in the accepted list above), or STILL OPEN (the concrete input that still gets through, with file:line).
+2. NEW defects that the fixes themselves introduced (severity, file:line, trigger, effect). In particular: does any
+   login-side path (copy_login.sh, copy_fetch.sh, copy_spec.py) still make a filesystem call on a path that is not
+   under /pscratch/sd/j/josephrb/ensemble-copy-20261209 or the class row's pscratch stage? Does the new lexical-first
+   fence still refuse everything the old one did?
+3. Whether any residual's stated invariant is NOT actually held where the README says it is.
+Report only on these three points: no MAJOR/NIT re-listing of unchanged code, no style. Under 900 words.

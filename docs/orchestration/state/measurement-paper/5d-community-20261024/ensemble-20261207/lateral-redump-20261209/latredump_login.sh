@@ -19,7 +19,7 @@
 M=$1; MODE=$2
 J=enslat
 P=/pscratch/sd/j/josephrb
-PW=$P/ensemble-latredump-20261209
+PW=$P/ensemble-latredump-20261210
 DD=$PW/deploy; W=$DD/wrapper
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209
@@ -81,17 +81,17 @@ st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-p
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
-c655d0c0b6f80fa3cda3362742beaa8d8c0bea2cdfe1f30c0fe2d8c1abf79446  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
+03bf2a2947d7eade7d7926ef183f5e959f11b1f563b468c51492679219fd97c0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py
 dcedb4f6741c71c1b4a7bacba477a8d5318bc897e8dd2cf1bd20e57f9e206830  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh
 1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json
-26167070a07ef151d2474d837c39d1418092c2b096c57982b5c2c0a06bbe16bd  nd-unfolding/ensemble/ens_capture.py
-99e98a74c11c01b12798ae6fa31dbb8f259c62608303c1152000185d1045da35  nd-unfolding/ensemble/ens_ll5d_b.py
+fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5  nd-unfolding/ensemble/ens_capture.py
+5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
 4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py
-006560550e1356b390724b6f58361e24a624d7f6ded5d3cc64aeebb10664b5e9  nd-unfolding/ensemble/ens_pvl_unfold.py
-5751f8f8a050a141dea3aa62e6dd2c929cd3f20045822a29c4194985ac440a20  nd-unfolding/ensemble/ens_s5n_pseudo.py
-9510372c193eb44cbd8ea5640e8dc9dcdc71fcce42a805dc3fde8b9514685fc8  nd-unfolding/ensemble/ens_s5p_nullexp.py
-cc3585b494ec88ec8890c4fca22b1fb805cc352cc66b9f012cf451d4ee53cf89  nd-unfolding/ensemble/ensemble_common.py
-75b3d3294b018816813c0ef8f83438b6fda100a74a68750d9ea5d3275179cef0  nd-unfolding/ensemble/ensemble_data.py
+4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b  nd-unfolding/ensemble/ens_pvl_unfold.py
+313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255  nd-unfolding/ensemble/ens_s5n_pseudo.py
+c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
+6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
+cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
 4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da  nd-unfolding/ess_e/ess_capture.py
 f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990  nd-unfolding/evw5d/evw5d.py

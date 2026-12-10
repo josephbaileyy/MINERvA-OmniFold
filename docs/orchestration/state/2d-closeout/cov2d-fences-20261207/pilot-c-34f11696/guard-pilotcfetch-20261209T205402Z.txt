@@ -1,0 +1,8 @@
+local start 2026-12-09T20:54:02Z
+guard host=login38 utc=2026-12-09T20:54:07Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-11-25T12:54:07 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 99
+sacct exempt rows: 0
+resource cpu=52.9 gpu=18069.9 pscratch_gib=2611.2 cfs_gib=9107.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-09T20:54:09Z

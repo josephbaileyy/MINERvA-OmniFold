@@ -1,0 +1,24 @@
+eavail139 binding 2 PRE-GO item 3: mutants of realchain_b2.py. Each is a one-replacement copy outside the repo, run
+through realchain_b2.sh with REALCHAIN_RUNNER, at M = 92ce60cc107d7ecfe1389c88783a9f7332cdf700. A mutant is KILLED when the verdict is FAIL
+with its targeted check false. An earlier M2 (the native dump made at 135 MeV) was refused while the inputs were
+built (eavail_pion_mass refuses 139.57 -> 135), so it never reached the comparator; the M2 below replaced it.
+
+M1_CV_TRUTH_CHANGED: the CV stand-in's truth E_avail is scaled too: C-EXACT must say DIFFER and the driver must STOP
+  old: RECO = ("sim", "sim_pz", "sim_eavail", "sim_q3", "sim_W")
+  new: RECO = ("sim", "sim_pz", "sim_eavail", "sim_q3", "sim_W", "MC_eavail")
+  realchain_b2.py rc=1; verdict FAIL; checks {"driver_rc_0": false, "cexact_EQUAL": false, "patched_v2_equals_native_v2": true, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": true}
+  targeted check cexact_EQUAL: False -> KILLED
+
+M2_COMPARED_TO_THE_135_DUMP: the patched v2 npz is compared with the 135 MeV dump: the comparator must fail
+  old: dict(np.load(gen / "native_v2.npz", allow_pickle=True))
+  new: dict(np.load(lat, allow_pickle=True))
+  realchain_b2.py rc=1; verdict FAIL; checks {"driver_rc_0": true, "cexact_EQUAL": true, "patched_v2_equals_native_v2": false, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": true}
+  targeted check patched_v2_equals_native_v2: False -> KILLED
+
+M3_CVOMNI_NOT_MAPPED_BACK: the CV omnifile path is not mapped back: the config comparison must show an undeclared difference
+  old: back = [(str(cv_omni), m_const("CVOMNI", repo)), 
+  new: back = [
+  realchain_b2.py rc=1; verdict FAIL; checks {"driver_rc_0": true, "cexact_EQUAL": true, "patched_v2_equals_native_v2": true, "control_cexact_DIFFER_rc3": true, "config_equals_production_but_declared_fields": false}
+  targeted check config_equals_production_but_declared_fields: False -> KILLED
+
+3 of 3 killed

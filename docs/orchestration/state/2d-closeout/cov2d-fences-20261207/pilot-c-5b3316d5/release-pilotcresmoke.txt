@@ -1,0 +1,8 @@
+token=ACK-COV2D-PILOTCRESMOKE-20261210T005941Z
+lane=ibu-chi-pilot-c-resmoke
+issued_utc=2026-12-10T00:59:42Z
+launch_by_utc=2026-12-10T01:59:41Z
+reserve=cpu=0 gpu=1 pscratch=50 cfs=0
+fence=37cc3ffbbac1f8661fc70b74429e570add41ea519f791a50804a5641e7c901eb
+REGISTERED: 62939309:enspilotcs_main 62939311:enspilotcs_repeat (fence 37cc3ffbbac1f8661fc70b74429e570add41ea519f791a50804a5641e7c901eb, out b734fefa913cec54fa5e5add4624f80ddbc889f5:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/resmoke-20261210T010011Z/s.out, reserve 'cpu=0 gpu=1 pscratch=50 cfs=0')
+RELEASED 2026-12-10T01:04:42Z: token ACK-COV2D-PILOTCRESMOKE-20261210T005941Z

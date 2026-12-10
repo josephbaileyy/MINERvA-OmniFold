@@ -90,6 +90,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/verify_hash_bindings.py
 
+      # director 2026-12-10: #1905, #1907 and #1917 moved blobs that ACTIVE launch logins pin and went green here; the
+      # logins then failed closed ("bound blobs differ"). login-pins.txt lists the ACTIVE packages and the FROZEN ones.
+      - name: Active launch logins pin the blobs at HEAD (check_login_pins.py)
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_login_pins.py
+
+      - name: Login-pin check self-test (test_check_login_pins.py)
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/test_check_login_pins.py
+
       - name: Registry citations and labels (check_registry.py)
         if: ${{ !cancelled() }}
         run: python3 tools/registry/check_registry.py
@@ -218,6 +228,13 @@ jobs:
       - name: "note: cited sections resolve by label, self-test (test_check_frozen_numbers.py)"
         if: ${{ !cancelled() }}
         run: python3 -m pytest -rA -q -p no:cacheprovider docs/analysis-note/test_check_frozen_numbers.py
+
+      # The v1-copy eligibility gate decides whether a note/v1 copy may run the reduced v1 gate instead of full gates
+      # (director, 2026-12-10: a gate that decides what gets checked must be versioned and tested). One pytest test per
+      # case and per mutant; it builds throwaway git repos and needs no LaTeX.
+      - name: "tools: v1-copy eligibility gate tests (test_v1_copy_eligible.py)"
+        if: ${{ !cancelled() }}
+        run: python3 -m pytest -rA -q -p no:cacheprovider tools/test_v1_copy_eligible.py
 
       # build_all.sh's own harness: the real script, run in a sandbox with fake latexmk and pdftotext and stubbed
       # checkers, in both directions (a stale or unbuilt PDF, a failing checker or generator, an unresolved reference

@@ -1,0 +1,6 @@
+[1] make_figs.py fd138d371cb5cd1e..., installed Fig. 7 2d599deacca87a8a..., subset 1c5072b3f2f55303...; matplotlib 3.11.2, numpy 1.26.4
+[2] printed text of the rebuilt Fig. 7 equals the installed one's: 167 tokens (e.g. 0 1.1 1.4 1.8 2.2 3 ...)
+[3] rendered at 200 dpi in grey, the two are identical pixel for pixel (680 x 1080)
+[4] rebuilt fig2_joint_localization.pdf df4861de64b02055c8c8c1549b678e517f66d287d83fa067084e22c7c56057f9: differs in bytes from the installed paper_fig2_joint.pdf
+    fig3_generator_context.pdf 4508da33d09c5ad9927e30223ffa700d14566dfe6041c7609f31dbc0a90d53af (not in the note)
+FIG7 FROM SUBSET: PASS

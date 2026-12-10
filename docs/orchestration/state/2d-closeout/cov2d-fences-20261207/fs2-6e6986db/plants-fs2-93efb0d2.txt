@@ -1,0 +1,16 @@
+base rc-line: RESULT: CLEAR
+equal rc-line: RESULT: REFUSED
+under rc-line: RESULT: REFUSED
+above rc-line: RESULT: REFUSED
+above2 rc-line: RESULT: REFUSED
+basename rc-line: RESULT: REFUSED
+basename2 rc-line: RESULT: REFUSED
+short rc-line: RESULT: REFUSED
+quoted rc-line: RESULT: REFUSED
+cfs rc-line: RESULT: REFUSED
+varform rc-line: RESULT: REFUSED
+varbrace rc-line: RESULT: REFUSED
+nostaged rc-line: RESULT: REFUSED
+varstaged rc-line: RESULT: CLEAR
+missing rc-line: REFUSED: cannot read HEAD:missing.sh
+nofiles rc-line: REFUSED: usage

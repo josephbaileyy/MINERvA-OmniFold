@@ -1,0 +1,46 @@
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/mutation/mutants_fixes.py	2026-12-10 00:50:23.646675699 +0000
++++ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/mutation/portable-20261210/mutants_fixes.py	2026-12-10 00:51:16.847398049 +0000
+@@ -1,6 +1,10 @@
++# Portable copy (rewrite-helper, 2026-12-10). Paths come from the environment, nothing else changed:
++#   VF_P2_FETCH  the fetched V_F p2 inputs (required)
++#   MUT_WT       the worktree under test (default: ~/s2r-wt, as before)
++# Laptop example (today's values): VF_P2_FETCH=/Users/josephbailey/vf-p2-fetch-20261126 (MUT_WT unset: ~/s2r-wt)
+ import subprocess, shutil, sys, os, hashlib
+ from pathlib import Path
+-W = Path.home() / "s2r-wt"
++W = Path(os.environ["MUT_WT"]) if os.environ.get("MUT_WT") else Path.home() / "s2r-wt"
+ F = W / "nd-unfolding/fd_vf_p2.py"
+ V = W / "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/readings/vf_readings.py"
+ MUT = [
+@@ -31,7 +35,7 @@
+  (V, 'and o["table"][at]["grade"]["flagged"] and v["table"][at]["grade"]["flagged"])', ')', "q3 premise without the level check"),
+  (V, 'return a >= 1.0 and 0.999 < b < 1.0', 'return True', "QD premise always holds"),
+ ]
+-env = dict(os.environ, VF_P2_FETCH="/Users/josephbailey/vf-p2-fetch-20261126")
++env = dict(os.environ, VF_P2_FETCH=os.environ["VF_P2_FETCH"])
+ res = []
+ for path, old, new, label in MUT:
+     src = path.read_bytes(); txt = src.decode()
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/mutation/mutants_fixes_round3.py	2026-12-10 00:50:23.646675699 +0000
++++ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/p2/mutation/portable-20261210/mutants_fixes_round3.py	2026-12-10 00:51:16.847398049 +0000
+@@ -1,6 +1,10 @@
++# Portable copy (rewrite-helper, 2026-12-10). Paths come from the environment, nothing else changed:
++#   VF_P2_FETCH  the fetched V_F p2 inputs (required)
++#   MUT_WT       the worktree under test (default: ~/s2r-wt, as before)
++# Laptop example (today's values): VF_P2_FETCH=/Users/josephbailey/vf-p2-fetch-20261126 (MUT_WT unset: ~/s2r-wt)
+ import subprocess, shutil, sys, os, hashlib
+ from pathlib import Path
+-W = Path.home() / "s2r-wt"
++W = Path(os.environ["MUT_WT"]) if os.environ.get("MUT_WT") else Path.home() / "s2r-wt"
+ F = W / "nd-unfolding/fd_vf_p2.py"
+ V = W / "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-vf/readings/vf_readings.py"
+ MUT = [
+@@ -11,7 +15,7 @@
+  (V, 'r"unchanged|units|what)$")', 'r"unchanged|units|what|.*)$")', "descriptive matches all"),
+  (V, '["T0", "T1", "T2"], ', '', "T scale missing"),
+ ]
+-env = dict(os.environ, VF_P2_FETCH="/Users/josephbailey/vf-p2-fetch-20261126")
++env = dict(os.environ, VF_P2_FETCH=os.environ["VF_P2_FETCH"])
+ res = []
+ for path, old, new, label in MUT:
+     src = path.read_bytes(); txt = src.decode()

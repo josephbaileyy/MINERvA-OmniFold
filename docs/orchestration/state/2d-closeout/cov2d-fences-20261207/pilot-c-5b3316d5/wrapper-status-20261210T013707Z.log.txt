@@ -1,0 +1,13 @@
+lock block written 2026-12-10T01:37:10Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-STATUS-20261210T013707Z-50076
+  lane=cov2d-pilotc-resmoke-status
+  issued_utc=2026-12-10T01:37:10Z
+  launch_by_utc=2026-12-10T02:07:07Z
+  reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+  fence=37cc3ffbbac1f8661fc70b74429e570add41ea519f791a50804a5641e7c901eb
+busy marker: absent
+registry pairs: 62939309:enspilotcs_main 62939311:enspilotcs_repeat
+local start 2026-12-10T01:37:10Z
+ssh rc 255; local end 2026-12-10T01:37:18Z
+WINDOW GUARD NOT CLEAR (rc 255, guard utc ''); no ack
+lock block removed (PENDING-ACK-COV2D-STATUS-20261210T013707Z-50076)

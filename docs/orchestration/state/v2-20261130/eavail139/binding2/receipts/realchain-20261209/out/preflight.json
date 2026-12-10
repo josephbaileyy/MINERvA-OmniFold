@@ -1,0 +1,43 @@
+{
+ "utc": "2026-12-09T22:30:33Z",
+ "host": "nid-realchain-local",
+ "job": "realchain-local",
+ "runtime": {
+  "python": "3.13.7",
+  "numpy": "2.4.4",
+  "zlib_runtime": "1.2.12",
+  "zlib_compiled": "1.2.12"
+ },
+ "env_sha256": "f96a35000b78ece4522af28612592e7370e80f275f65e66b7a93237bb9b4877a",
+ "env_packages": 17,
+ "python_env": {
+  "PYTHONDONTWRITEBYTECODE": "1",
+  "PYTHONNOUSERSITE": "1"
+ },
+ "protected_lstat": [
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/held.npz",
+   "exists": true,
+   "type": "file",
+   "dev": 16777239,
+   "ino": 35,
+   "size": 25,
+   "mtime_ns": 1796855433249583122,
+   "atime_ns": 1796855433249478747,
+   "ctime_ns": 1796855433249583122,
+   "nlink": 1
+  },
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/area",
+   "exists": true,
+   "type": "dir",
+   "dev": 16777239,
+   "ino": 36,
+   "size": 64,
+   "mtime_ns": 1796855433249653831,
+   "atime_ns": 1796855433249653831,
+   "ctime_ns": 1796855433249670748,
+   "nlink": 2
+  }
+ ]
+}

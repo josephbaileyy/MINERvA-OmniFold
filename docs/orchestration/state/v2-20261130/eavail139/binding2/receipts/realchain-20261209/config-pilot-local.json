@@ -1,0 +1,191 @@
+{
+ "cfs_dir": "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs",
+ "code": {
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "compute_host_prefix": "nid",
+ "deploy": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy",
+ "endpoint": "BeamAngleX_1",
+ "env": {
+  "MKL_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1",
+  "PYTHONDONTWRITEBYTECODE": "1"
+ },
+ "env_prefix": "/Users/josephbailey/eav139-realchain-run/mnt/root/env",
+ "ns": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1",
+ "out": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out",
+ "pilot": true,
+ "protected": [
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/held.npz",
+  "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/area"
+ ],
+ "protected_list_file": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
+ "protected_list_sha256": "f70fdc67f7861aebd581d59934d34f7e063abb1c7ac68a138a53bced8b48cfec",
+ "pscratch_root": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps",
+ "python": "/Users/josephbailey/eav139-chain-venv/bin/python3",
+ "python_version": "3.13.7",
+ "records": {
+  "active": "docs/orchestration/state/2d-closeout/stageB/diagnostics/copy/SHA256SUMS.active.src",
+  "c_null": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv",
+  "cv_omnifile": [
+   "docs/orchestration/state/eavail-switch-pricing-20261031/step0/eavail_step0.py",
+   "measurement-paper/phase1/mp2/mp2_s1_dump.py"
+  ],
+  "s8": {
+   "(local) /Users/josephbailey/eav139-realchain-run/mnt/root/gen/BeamAngleX_1.json": "63100036e88e6f997d4d3dcd437d0251e364a80ba1246cd7b8ced437c5ea7cf0"
+  }
+ },
+ "root_opener": "ROOT TFile.Open (no O_NOATIME; the file must be unprotected, refuse_protected's inputs)",
+ "s8_dump_dir": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8",
+ "schema": "eavail139-b2/1",
+ "steps": [
+  {
+   "argv": [],
+   "kind": "verify",
+   "name": "verify-BeamAngleX_1",
+   "sha256": "80201577c49cc301e1227888c53c7378b07b310c535b4a95527ea01696d41ae5",
+   "src": "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root"
+  },
+  {
+   "argv": [],
+   "dst": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+   "kind": "consume",
+   "name": "consume-npz-BeamAngleX_1",
+   "outputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz"
+   ],
+   "role": "npz",
+   "sha256": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+   "src": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1.npz"
+  },
+  {
+   "argv": [],
+   "dst": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
+   "kind": "consume",
+   "name": "consume-bkg-BeamAngleX_1",
+   "outputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz"
+   ],
+   "role": "bkg",
+   "sha256": "0019d95fddf69e8e919f249a7a7959a0de1d97db140d2aab230a88929742bb29",
+   "src": "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1_bkg.npz"
+  },
+  {
+   "argv": [],
+   "expect_sha256": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+   "kind": "cnull",
+   "name": "cnull-BeamAngleX_1",
+   "npz": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz"
+  },
+  {
+   "argv": [],
+   "bkg": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
+   "kind": "bkgrec",
+   "name": "bkg-BeamAngleX_1",
+   "npz": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+   "out_json": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.arrays.json",
+   "outputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.arrays.json"
+   ]
+  },
+  {
+   "argv": [
+    "npz",
+    "--dump",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+    "--omnifile",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "--rows",
+    "current",
+    "--out",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+    "--protected-list",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt",
+    "--pins",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json"
+   ],
+   "exempt_root_inputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root"
+   ],
+   "inputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root"
+   ],
+   "kind": "tool",
+   "name": "patch-BeamAngleX_1",
+   "out_field": "out_sha256",
+   "outputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
+   ],
+   "pins": {
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1.npz": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0"
+   },
+   "pins_file": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/pins-patch-BeamAngleX_1.json",
+   "receipt": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz.eavail139.json",
+   "tool": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding"
+  },
+  {
+   "argv": [
+    "--lateral",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "--cv",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/nd/runEventLoopOmniFold_5D_MEFHC.root",
+    "--cv-sha256",
+    "c47602687e102e0d859b9162033315b0dcb265c7a0ce25d3bbb4c9eea8bd80aa",
+    "--out",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/cexact-BeamAngleX_1.json"
+   ],
+   "inputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/nd/runEventLoopOmniFold_5D_MEFHC.root"
+   ],
+   "kind": "tool",
+   "name": "cexact-BeamAngleX_1",
+   "receipt": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/cexact-BeamAngleX_1.json",
+   "require_verdict": "EQUAL",
+   "tool": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py",
+   "tool_cwd": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2"
+  },
+  {
+   "argv": [
+    "check",
+    "--target-mev",
+    "139.57",
+    "--pins",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/pins-check.json",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
+   ],
+   "consumes": [
+    {
+     "field": "out",
+     "out": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+     "step": "patch-BeamAngleX_1"
+    }
+   ],
+   "inputs": [
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz"
+   ],
+   "kind": "tool",
+   "name": "check",
+   "pins": {
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz": {
+     "field": "out_sha256",
+     "from_step": "patch-BeamAngleX_1"
+    }
+   },
+   "pins_file": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/BeamAngleX_1/out/pins-check.json",
+   "tool": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding/eavail139_patch.py",
+   "tool_cwd": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/nd-unfolding"
+  }
+ ]
+}

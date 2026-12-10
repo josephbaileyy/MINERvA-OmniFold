@@ -1,0 +1,87 @@
+{
+ "atime_changed": [],
+ "code_sha256": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+ "cv": "/Users/josephbailey/eav139-realchain-run/mnt/root/nd/runEventLoopOmniFold_5D_MEFHC.root",
+ "cv_digest": {
+  "mc_signal_reco": {
+   "rows": 320,
+   "sha256": "6b2b3b96ed8c84ad365e8bba0c7d59e86df3dd64bd2b7d350caccd3cf25b4e0f"
+  },
+  "mc_truth_denom": {
+   "rows": 284,
+   "sha256": "f438919e23c4f1a9e5ef95d2e0fe87a9edec1a33ce639141ef454e75b9c25234"
+  }
+ },
+ "cv_sha256": "c47602687e102e0d859b9162033315b0dcb265c7a0ce25d3bbb4c9eea8bd80aa",
+ "identity": "tuple identity",
+ "lateral": "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+ "lateral_digest": {
+  "mc_signal_reco": {
+   "rows": 320,
+   "sha256": "6b2b3b96ed8c84ad365e8bba0c7d59e86df3dd64bd2b7d350caccd3cf25b4e0f"
+  },
+  "mc_truth_denom": {
+   "rows": 284,
+   "sha256": "f438919e23c4f1a9e5ef95d2e0fe87a9edec1a33ce639141ef454e75b9c25234"
+  }
+ },
+ "mode": "cexact",
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1793404800000000000,
+    "ctime_ns": 1796855430837436092,
+    "dev": 16777239,
+    "ino": 30,
+    "mtime_ns": 1793404800000000000,
+    "size": 81123
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793404800000000000,
+    "ctime_ns": 1796855430837436092,
+    "dev": 16777239,
+    "ino": 30,
+    "mtime_ns": 1793404800000000000,
+    "size": 81123
+   },
+   "opener": "O_NOATIME fileobj + uproot",
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/nd/runEventLoopOmniFold_5D_MEFHC.root",
+   "sha256": "c47602687e102e0d859b9162033315b0dcb265c7a0ce25d3bbb4c9eea8bd80aa"
+  },
+  {
+   "after": {
+    "atime_ns": 1793404800000000000,
+    "ctime_ns": 1796855430837407009,
+    "dev": 16777239,
+    "ino": 29,
+    "mtime_ns": 1793404800000000000,
+    "size": 81013
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1793404800000000000,
+    "ctime_ns": 1796855430837407009,
+    "dev": 16777239,
+    "ino": 29,
+    "mtime_ns": 1793404800000000000,
+    "size": 81013
+   },
+   "opener": "O_NOATIME fileobj + uproot",
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+   "sha256": null
+  }
+ ],
+ "schema": "eavail139-cexact/1",
+ "seconds": 0.1,
+ "tuple": [
+  "MC",
+  "MC_pz",
+  "MC_eavail",
+  "MC_q3",
+  "MC_W",
+  "MC_npip",
+  "w_truth"
+ ],
+ "verdict": "EQUAL"
+}

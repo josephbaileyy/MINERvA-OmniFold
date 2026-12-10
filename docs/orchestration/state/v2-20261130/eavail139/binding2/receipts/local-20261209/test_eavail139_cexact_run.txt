@@ -1,0 +1,30 @@
+head db86a00c420f816ce9c800eccc8a036568375ca7
+Python 3.12.2
+test_column_order_matters (__main__.TestDigest.test_column_order_matters) ... ok
+test_empty_refused (__main__.TestDigest.test_empty_refused) ... ok
+test_g10_nan_payloads_at_different_rows (__main__.TestDigest.test_g10_nan_payloads_at_different_rows) ... ok
+test_multiplicity_matters (__main__.TestDigest.test_multiplicity_matters) ... ok
+test_nan_payloads_and_negative_zero_canonical (__main__.TestDigest.test_nan_payloads_and_negative_zero_canonical) ... ok
+test_one_value_changes_digest (__main__.TestDigest.test_one_value_changes_digest) ... ok
+test_permutation_invariant (__main__.TestDigest.test_permutation_invariant) ... ok
+test_wrong_width_refused (__main__.TestDigest.test_wrong_width_refused) ... ok
+test_bad_pin_refused (__main__.TestMain.test_bad_pin_refused) ... ok
+test_existing_receipt_refused (__main__.TestMain.test_existing_receipt_refused) ... ok
+test_no_noatime_refuses_without_fallback (__main__.TestMain.test_no_noatime_refuses_without_fallback) ... ok
+test_event_key_branch_refuses (__main__.TestTreeReader.test_event_key_branch_refuses) ... ok
+test_m9_huge_integer_refused (__main__.TestTreeReader.test_m9_huge_integer_refused) ... ok
+test_m9_int64_minimum_refused (__main__.TestTreeReader.test_m9_int64_minimum_refused) ... ok
+test_m9_non_scalar_branch_refused (__main__.TestTreeReader.test_m9_non_scalar_branch_refused) ... ok
+test_m9_the_largest_exact_integer_passes (__main__.TestTreeReader.test_m9_the_largest_exact_integer_passes) ... ok
+test_m9_uint64_near_2_64_refused (__main__.TestTreeReader.test_m9_uint64_near_2_64_refused)
+read b2-r2: 2**64-2 and 2**64-1 wrapped to -2/-1 through an int64 cast and passed; both round to 2**64 ... ok
+test_missing_branch_refuses (__main__.TestTreeReader.test_missing_branch_refuses)
+a missing branch is a Refused (a receipt-less exit 2), never an exception escaping the reader ... ok
+test_missing_tree_refuses (__main__.TestTreeReader.test_missing_tree_refuses) ... ok
+test_reads_the_tuple (__main__.TestTreeReader.test_reads_the_tuple) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.006s
+
+OK
+rc=0

@@ -216,6 +216,11 @@ ENSEMBLE_PILOT_LR_TOKENS = ("cal_GENIE_2_12_10_CV_s1220000.npz", "nominal_a0_s80
 #: ".union.npz" (C-REPEAT's bitwise pattern, not rewritten) and member 7's note's sibling "L-5D-PV_e_nuwro.npz". Both
 #: are cluster products under a pilot $PW, not deliverables. Pinned at the table's bytes only.
 ENSEMBLE_FINAL_LR_TOKENS = ("L-5D-PV_e_nuwro.npz", ".union.npz")
+#: 2026-12-09, the pilot-c --gres=none fix (ibu-chi; submitted for the director's approval with its shas, on the reason
+#: of the final-members ruling above): make_pilot_c.py's pilot-c-20261209/tables/smoke-lr-members.json is the pilot's
+#: tables/lr-members.json with m7 moved to wave 1, so it carries the same two bare tokens (".union.npz", C-REPEAT's
+#: bitwise pattern; "L-5D-PV_e_nuwro.npz", member 7's note's sibling). Cluster products under a pilot $PW, not
+#: deliverables. Pinned at the table's bytes only.
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -227,6 +232,10 @@ EXEMPT_BARE = frozenset({
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/tables/"
      "final-members.json", "1bcae8add003afb0840f095a27251bcef9951334749876ddd0730a6fcc78ef97", tok)
+    for tok in ENSEMBLE_FINAL_LR_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/"
+     "smoke-lr-members.json", "1f779951fb8c3959779b7ace3226d0b592c2b9adfc85f80510bcffb81485b930", tok)
     for tok in ENSEMBLE_FINAL_LR_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/fd/center2d-v2-20261128/run/center2d.json",

@@ -1,0 +1,7 @@
+[1] D.3 at bddd2bec: 11 pairs; RENAMES.tsv: 11 pairs, 40 rows; RENAMES.tsv sha256 58d519c1b7c77e6a32d12feea9e7679d05540b84cd4fd94b4026cb986a8efe2a; check_rc12.py sha256 ea721938d5dfe5c956ee3c9db216cc2fe4359829d94c1318508623ef25d1d28d; rc12_names.py sha256 e8ba716693c75f52a9f74c67fa4705f039a9080be8ceecbad68e0a4ca2169b4c; build_rc12_replay.py sha256 77dc2b4ebdfb01ab458c40e3d7257a87a18b1182c79de30ad2946f48f4fbcdee
+[2] SHA256SUMS: RC11 38 files, RC12 38 files; RC12 SHA256SUMS 21f3cfad0bf275ef563f308f69c35404c4619b93854eaac5e692f7402b17b628
+[3] files: 32 byte-identical to RC11's (14 of them renamed); npz with renamed keys: 3; unaccounted: 0
+[4] arrays: 23 renamed keys in 4 npz; 38 members byte-identical to RC11's
+[5] replay: 39 members; changed ['README.md', 'SHA256SUMS', 'code/figs/make_figs.py', 'code/twod_numbers.py', 'code/verify_rc.py', 'data/twod/result_2d.npz', 'expected/values.tex']; added ['code/figs/check_subset.py', 'data/figs/fig_arrays_fig2fig3.npz']
+[6] old symbol names among RC12's files and npz keys: 0
+CHECK RC12: PASS
