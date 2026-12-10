@@ -1,0 +1,2 @@
+77ccd8abfc3e590763c75504d96796d7e646bf748377a630a4fd90f79348202a  /private/tmp/claude-501/s/789461435156/scratchpad/r2-fetch-62950872/fetch.tar
+renamed .log/.out/.err -> +.txt (gitignore)
