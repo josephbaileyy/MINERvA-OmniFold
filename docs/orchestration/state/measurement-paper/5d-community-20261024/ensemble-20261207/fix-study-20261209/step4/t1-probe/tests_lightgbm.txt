@@ -1,9 +1,9 @@
-# HEAD a4f557bf0207666750b5d9f685b3dbab9e7d2030
-# clean clone, Python 3.12.2, numpy 2.2.6, lightgbm 4.6.0 (/private/tmp/claude-501/s/144307886304/scratchpad/pfbs-venv/bin/python3), 2026-12-10T11:49:56Z
+# HEAD f6b6f17dfebe1af4e1fffa8c0beb51d29605fcba
+# clean clone, Python 3.12.2, numpy 2.2.6, lightgbm 4.6.0 (/private/tmp/claude-501/s/144307886304/scratchpad/pfbs-venv/bin/python3), 2026-12-10T12:28:40Z
 # 08a02491925516fb6df6ff3e4d2de225a3c02893b8d8e864e45dc3d019cc2bb6  fs4_t1_prep_probe.py
 # 0a7897fe1d5e5d5572ce238fda8c8757b9bb13d3225f7b73e25e7a0b7085a686  sbatch_fs4_t1_prep_probe.sh
-# 4d0da8cb36df17f37d65d65445aefa5b8a6c9f89d5815bec2589ac5898aca35e  tests/test_fs4_t1_prep_probe.py
-# d07e1016680ba81cb5dc633c4f68ded82eb4e2221eb067285d1763cca81a9e3b  tests/fs4_t1_prep_probe_mutation.py
+# 379f7c3fe4126f45a3eccbde4637378b4b87c853b0e46058f1205eafeb034e3f  tests/test_fs4_t1_prep_probe.py
+# 236089434b2fea92ad1b540d82995097b58d446d0fa517caa14d483379588e32  tests/fs4_t1_prep_probe_mutation.py
 # 7e42a859fbba7236ec9e4d130bd3357a4ac65afd57ad35ee95b0d56ecada9068  tests/s1_neither_inventory.tsv
 # 56f22cdf653438d1b70d34dee284a902e9a155dbbbee7785e8eaa0183cf337bb  tests/test_uq_remediation.py
 # command: python3 -B -W ignore nd-unfolding/tests/test_fs4_t1_prep_probe.py -v
@@ -15,7 +15,7 @@ test_the_digest_load_and_construction_are_timed (__main__.T2ProbeTimesEachPhaseA
 test_the_rebindings_are_restored (__main__.T2ProbeTimesEachPhaseAndRole.test_the_rebindings_are_restored) ... ok
 test_a_copy_whose_files_differ_from_the_reference_fails_the_run (__main__.T3RunStartsTheCopiesTogether.test_a_copy_whose_files_differ_from_the_reference_fails_the_run) ... ok
 test_a_failed_copy_fails_the_run (__main__.T3RunStartsTheCopiesTogether.test_a_failed_copy_fails_the_run) ... ok
-test_an_existing_root_and_zero_copies_refuse (__main__.T3RunStartsTheCopiesTogether.test_an_existing_root_and_zero_copies_refuse) ... refusing: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmptxx3jtxs/root exists
+test_an_existing_root_and_zero_copies_refuse (__main__.T3RunStartsTheCopiesTogether.test_an_existing_root_and_zero_copies_refuse) ... refusing: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjf50m55z/root exists
 refusing: --copies must be at least 1
 ok
 test_n_copies_run_at_once_and_the_summary_holds_each (__main__.T3RunStartsTheCopiesTogether.test_n_copies_run_at_once_and_the_summary_holds_each) ... ok
@@ -31,10 +31,10 @@ test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin (__mai
 test_the_reference_index_not_at_its_sha (__main__.T4JobRefusesBeforeReading.test_the_reference_index_not_at_its_sha) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 3.447s
+Ran 20 tests in 3.742s
 
 OK
 {"pass": false, "copies": 3, "node_wall_s": 0.315, "cpu_over_wall": [0.0, 0.0, 0.0]}
 {"pass": false, "copies": 3, "node_wall_s": 0.313, "cpu_over_wall": [0.0, 0.0, 0.0]}
-{"pass": true, "copies": 4, "node_wall_s": 0.318, "cpu_over_wall": [0.0, 0.0, 0.0, 0.0]}
+{"pass": true, "copies": 4, "node_wall_s": 0.311, "cpu_over_wall": [0.0, 0.0, 0.0, 0.0]}
 # exit 0

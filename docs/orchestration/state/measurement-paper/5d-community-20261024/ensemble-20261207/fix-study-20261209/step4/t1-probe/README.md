@@ -40,7 +40,7 @@ nothing.
   start+10 status, then the fetch of `probe.json`, the children's records and the `.out`) is committed to its run
   branch before C1.
 
-## Receipts (clean clone at `a4f557bf`, `receipts.sh`)
+## Receipts (clean clone at `f6b6f17d`, `receipts.sh`)
 
 | file | result |
 |---|---|
@@ -48,6 +48,7 @@ nothing.
 | `tests_laptop.txt` | 20 tests OK |
 | `mutation.txt` | `MUTATION CHECK :: PASS (25 mutations)` |
 | `tests_s1_inventory.txt` | 237 OK (2 skipped). `sbatch_fs4_t1_prep_probe.sh` is classified OUT-OF-SCOPE; OUT-OF-SCOPE goes 127 → 128, NEITHER 335 → 336 |
+| `tests_t0_paths.txt` | 11 OK: T0's path test (STEP4-T0 test 3) over every step (iv) file, these included. At `a4f557bf` two mutants and one assertion named original paths literally; `f6b6f17d` builds them at run time from the bound records |
 | `syntax.txt` | `bash -n` on the job; 3 files parsed at the 3.9 grammar; clone status 0 lines |
 | `pycache.txt` | 0 `__pycache__` directories |
 
