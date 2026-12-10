@@ -1,0 +1,16 @@
+baseline rc=0
+KILLED rc=1 within-stage order
+KILLED rc=1 G0 (b) dropped
+KILLED rc=1 G0 (a) dropped
+KILLED rc=1 jitters read after a failed G0
+KILLED rc=1 trace hashes unchecked
+KILLED rc=1 declared structure read in bin space
+KILLED rc=1 scoring not read
+KILLED rc=1 A1 primary reading reverted to declared
+KILLED rc=1 J not enforced
+KILLED rc=1 pair check loosened
+KILLED rc=1 partition reused for a different matrix
+KILLED rc=1 the submit script reads a protected original
+KILLED rc=1 the job names an ancestor of a protected path
+13/13 killed
+rc=0
