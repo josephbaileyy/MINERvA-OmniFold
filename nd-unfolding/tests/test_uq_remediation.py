@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 128}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 129}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3798,7 +3798,9 @@ class SubstitutionFenceS1(unittest.TestCase):
         # 335 -> 336 on 2026-12-10: fix study step (iv)'s T0 job (STEP4-T0-INTERFACE-SPEC.md, AMENDMENT-1) added the
         # derived job sbatch_fs4_t0.sh, reviewed and OUT-OF-SCOPE like its bound parent sbatch_fd_stab.sh
         # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 127 -> 128.
-        self.assertEqual(len(neither), 336,
+        # 336 -> 337 on 2026-12-10: fix study step (iv)'s P1 read-only probe launcher (STEP4-T0-INTERFACE-SPEC.md section 5) added fs4_p1_launch.sh, reviewed and OUT-OF-SCOPE
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 128 -> 129.
+        self.assertEqual(len(neither), 337,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3849,12 +3851,14 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      sbatch_pfb_s_rerun.sh (step3/rerun/README.md; row in tests/s1_neither_inventory.tsv)
         #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: fix study step (iv)'s derived T0 job sbatch_fs4_t0.sh
         #                      (STEP4-T0-INTERFACE-SPEC.md, AMENDMENT-1; row in tests/s1_neither_inventory.tsv)
-        #     = 356
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: fs4_p1_launch.sh
+        #                      (fix study step (iv)'s P1 read-only probe launcher (STEP4-T0-INTERFACE-SPEC.md section 5); row in tests/s1_neither_inventory.tsv)
+        #     = 357
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 6
+        CLASSIFIED_AFTER_A4C = 7
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,
