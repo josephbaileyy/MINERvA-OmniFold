@@ -328,12 +328,12 @@ exec {sys.executable} "$@"''')
         self.assertEqual(len(sb), 2)
         self.assertIn("-A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:30:00", sb[0])
         self.assertIn("-J enspilotcs_main", sb[0])
-        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-smoke-20261209/job/sbatch_c.sh", sb[0])
+        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh", sb[0])
         self.assertIn(" main m1-float32,m5,m6,m7 ", sb[0])
         self.assertIn(f"{REL}/tables/smoke-members.json:", sb[0])
         self.assertIn(f"{REL}/tables/smoke-lr-members.json:", sb[0])         # m7 in wave 1
         self.assertNotIn(f"{mpc.PREL}/tables/lr-members.json", sb[0])
-        job = (self.d / "ps/ensemble-pilot-c-smoke-20261209/job/sbatch_c.sh").read_text()
+        job = (self.d / "ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh").read_text()
         self.assertEqual(job, (HERE / "sbatch_c.sh").read_text())
         self.assertNotRegex(r.stdout, r"(?m)^flux [0-9a-f]{64}$")      # member 3 is not in the smoke
         self.assertFalse((self.d / "ps/ensemble-pilot-c-20261209").exists())
@@ -838,6 +838,32 @@ class WrapperDelta(unittest.TestCase):
         for member in ("'m1-float32': 0", "'m5': 0", "'m6': 0", "'m7-closure': 0", "'m7-data': 0"):
             self.assertIn(member, text)
         self.assertIn("numeric arrays: all bit-identical", text)
+
+
+class WorkDirs(unittest.TestCase):
+    """The login STOPs on an existing PW, and smoke 62927881 created ensemble-pilot-c-smoke-20261209: no mode may name a
+    used work dir again (the director, 2026-12-10)."""
+
+    def test_no_mode_names_a_used_work_dir(self):
+        self.assertIn("ensemble-pilot-c-smoke-20261209", mpc.USED_PW)
+        self.assertNotIn(mpc.PW_SMOKE, mpc.USED_PW)
+        self.assertNotIn(mpc.PW_SUBMIT, mpc.USED_PW)
+        self.assertNotEqual(mpc.PW_SMOKE, mpc.PW_SUBMIT)
+
+    def test_the_generated_scripts_name_no_used_work_dir(self):
+        login, fetch = (HERE / "login_c.sh").read_text(), (HERE / "fetch_c.sh").read_text()
+        for used in mpc.USED_PW:
+            self.assertNotIn(used, login)
+            self.assertNotIn(used, fetch)
+        self.assertIn(f"  smoke)  J=enspilotcs; PW=$P/{mpc.PW_SMOKE}; ", login)
+        self.assertIn(f"  smoke)  PW=/pscratch/sd/j/josephrb/{mpc.PW_SMOKE} ;;", fetch)
+
+    def test_the_generator_refuses_a_used_or_shared_work_dir(self):
+        for attr, value in (("PW_SMOKE", "ensemble-pilot-c-smoke-20261209"), ("PW_SUBMIT", "ensemble-pilot-c-smoke-20261209"),
+                            ("PW_SMOKE", mpc.PW_SUBMIT)):
+            with unittest.mock.patch.object(mpc, attr, value), self.assertRaises(SystemExit) as cm:
+                mpc.build()
+            self.assertIn("REFUSED: work dir", str(cm.exception))
 
 
 class Shell(unittest.TestCase):
