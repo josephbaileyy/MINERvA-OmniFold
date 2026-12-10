@@ -1,4 +1,4 @@
-# Read 4 (closure) of the §7 (A) array package: dispositions (ibu-chi, 2026-12-11)
+# Read 4 (closure) of the §7 (A) array package: dispositions (ibu-chi, 2026-12-10)
 
 **The read**
 - Reader: codex-school, gpt-6.2-sol, reasoning high, read-only sandbox (`reader-header.txt`); 152,553 tokens.
