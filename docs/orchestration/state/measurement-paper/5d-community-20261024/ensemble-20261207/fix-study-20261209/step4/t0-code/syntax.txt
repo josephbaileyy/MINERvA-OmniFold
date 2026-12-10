@@ -1,0 +1,12 @@
+# HEAD ac981b797f571d670d742c99af93b4a76625c9cc
+# clean clone, bash GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26), 2026-12-10T08:57:19Z
+# 7ab4e5a98b3c2a99edea486be2642407b560fcaf4348fa6d04a902371d15ae58  fs4_t0_entry.py
+# 62d07eb1b57b7bb76b97981519458ef21723920f72c46fe903462aebe9db3d8e  fs4_t0_queue.py
+# be07aa58dadf8f9f70be9fee07509093f68c0c9987541a5865f623a6253b7096  sbatch_fs4_t0.sh
+# 8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df  sbatch_fd_stab.sh
+# 469ba9434bf11e22166e78a87138c134b785640f3c511fea9652392c13ffccb9  tests/test_fs4_t0.py
+# 2081c98bbd95b4006e4e32ffdcab3970a37e3c3d811da581d0b1eaa52fc6724d  tests/fs4_t0_derived.py
+# 61c9cbe8577d1c4b81a014100fee9ad17fd7934f897b776098716bd8391d3737  tests/fs4_t0_mutation.py
+# command: bash -n on the job && the Python files parsed at the 3.9 grammar
+# exit 0
+# clone status: 0 lines
