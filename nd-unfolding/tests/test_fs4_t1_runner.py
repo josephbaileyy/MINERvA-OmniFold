@@ -1,0 +1,684 @@
+"""Tests of step (iv) T1's runner and queue (STEP4-T1-INTERFACE-SPEC.md §6 W-T1d; T1 erratum E2 and the
+compute-director's conditions on it): sbatch_fs4_t1.sh, its derivation table tests/fs4_t1_derived.py, and
+fs4_t1_queue.py. tests/fs4_t1_runner_mutation.py plants, for each test, a defect the named test must catch.
+
+T1Derived: the job is T0's bound job at its sha256 with only the table's rows changed, and every row's classes are
+E2's (a hunk outside them fails). T2Queue: the committed queue sums, the counts, the shards, the rows and the
+readout's lists. T3Job: the job run locally on a stand-in deploy (the real gate; stand-ins for srun, scontrol, the
+entry and fs4-readout's two scripts), prep, the run jobs and the readout job, and each refusal E2 names.
+Run: python3 -B nd-unfolding/tests/test_fs4_t1_runner.py
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ND = Path(__file__).resolve().parents[1]
+REPO = ND.parent
+sys.path.insert(0, str(ND))
+sys.path.insert(0, str(ND / "tests"))
+import estimator_stability_probe as esp  # noqa: E402
+import fs4_t0_queue as Q0  # noqa: E402
+import fs4_t1_derived as DV  # noqa: E402
+import fs4_t1_queue as Q  # noqa: E402
+
+for _m in (Q, DV):
+    if not Path(_m.__file__).resolve().is_relative_to(ND.resolve()):
+        raise SystemExit(f"{_m.__name__} was imported from {_m.__file__}, not this tree's {ND}")
+ROOT = Q.ROOT
+
+
+def rows_of(path: Path) -> list[list[str]]:
+    return [l.split("\t") for l in path.read_text().splitlines() if l and not l.startswith("#")]
+
+
+def opt(cols, name):
+    return cols[cols.index(name) + 1]
+
+
+# ------------------------------------------------------------------------------------------- 1. the derivation
+class T1Derived(unittest.TestCase):
+    def test_the_job_is_its_bound_parent_with_only_the_tables_lines_changed(self):
+        parent = (ND / DV.PARENT).read_bytes()
+        self.assertEqual(esp.sha256_path(ND / DV.PARENT), DV.PARENT_SHA256, "the parent is #1975's bound job")
+        self.assertEqual((ND / DV.DERIVED).read_text(), DV.derive(parent.decode(), DV.SBATCH_T1))
+
+    def test_every_changed_line_is_in_an_allowlisted_class(self):
+        self.assertEqual(DV.problems((ND / DV.PARENT).read_text(), DV.SBATCH_T1), [])
+        self.assertEqual(set(DV.CLS), set(DV.SBATCH_T1), "every row has its classes")
+
+    def test_a_hunk_outside_the_classes_is_refused(self):
+        parent = (ND / DV.PARENT).read_text()
+        rogue = {**DV.SBATCH_T1, 28: (("tuning",), "tokens", [("# NOT set -u", "")])}
+        self.assertTrue(any("not all allowlisted" in p for p in DV.problems(parent, rogue)))
+        code_as_docs = {**DV.SBATCH_T1, 28: (("docs",), "tokens", [("set -o pipefail", "set -eo pipefail")])}
+        self.assertTrue(any("docs row changes code" in p for p in DV.problems(parent, code_as_docs)))
+        docs_into_code = {**DV.SBATCH_T1, 24: (("docs",), "lines", ["exit 0"])}
+        self.assertTrue(any("docs row changes code" in p for p in DV.problems(parent, docs_into_code)))
+        self.assertTrue(any("not all allowlisted" in p for p in DV.problems(parent, {5: ((), "lines", ["x"])})))
+        planted = (ND / DV.DERIVED).read_text().replace("set -o pipefail   # NOT set -u", "set -o pipefail", 1)
+        self.assertNotEqual(planted, DV.derive(parent, DV.SBATCH_T1), "an unlisted change breaks the replay")
+
+    def test_the_lanes_are_the_parents_pipeline_byte_for_byte(self):
+        def lanes(text):
+            lines = text.split("\n")
+            start = lines.index("IFS= read -r -d '' LANES <<'EOF'") + 1
+            return lines[start:lines.index("EOF", start)]
+        job = lanes((ND / DV.DERIVED).read_text())
+        self.assertEqual(job, lanes((ND / DV.PARENT).read_text()))
+        self.assertGreater(len(job), 10)
+        self.assertIn('estimator_stability_probe.py" gate --task "$id"', "\n".join(job), "the bound gate")
+
+    def test_the_header_is_debug_8_nodes_30_minutes(self):
+        head = [l for l in (ND / DV.DERIVED).read_text().splitlines() if l.startswith("#SBATCH")]
+        for want in ("#SBATCH --qos=debug", "#SBATCH --nodes=8", "#SBATCH --time=00:30:00", "#SBATCH --exclusive"):
+            self.assertIn(want, head)
+        self.assertFalse(any("regular" in l for l in head))
+
+    def test_the_names_are_t1s(self):
+        job = (ND / DV.DERIVED).read_text()
+        for name in ("fs4_t1_queue.sha256", "fs4t1_manifest.py", "fs4t1_readout.py", "fs4_t1_entry.py members",
+                     "fs4_t1_queue.py list", "fs4t1_*"):
+            self.assertIn(name, job)
+        for t0 in ("fs4_t0_queue.sha256", "fs4_manifest.py", "fs4_readout.py", "fs4_t0_entry.py", "log-smoke",
+                   "truth-control"):
+            self.assertNotIn(t0, job)
+
+
+# ------------------------------------------------------------------------------------------------- 2. the queue
+class T2Queue(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = Path(cls.tmp.name) / "q"
+        cls.q = Q.build(REPO, ROOT)
+        cls.summary = Q.write(cls.q, cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root(self):
+        self.assertEqual((ND / Q.SUMS).read_text(), Q0.sums(self.out, self.summary["files"]))
+
+    def test_the_counts(self):
+        s = self.summary
+        self.assertEqual((s["prep"], s["run"], s["fallback"], s["products"]), (60, 202, 20, 222))
+        self.assertEqual(s["jobs"], [64, 64, 64, 10])
+        self.assertEqual(s["nodes"], {"prep": 8, "jobs": [8, 8, 8, 2], "fallback": 3})
+
+    def test_the_node_shards_are_disjoint_and_their_union_is_the_job(self):
+        jobs = [f"job-{k}" for k in range(len(self.q["jobs"]))] + ["job-fallback", "prep"]
+        for j in jobs:
+            whole = (self.out / f"{j}.tsv").read_text().splitlines()
+            parts, k = [], 0
+            while (self.out / f"{j}-node-{k}.tsv").exists():
+                part = (self.out / f"{j}-node-{k}.tsv").read_text().splitlines()
+                self.assertTrue(1 <= len(part) <= Q.LANES, (j, k))
+                parts += part
+                k += 1
+            self.assertEqual(parts, whole, j)
+            self.assertLessEqual(len(whole), Q.MAX_JOB, j)
+        run = (self.out / "run.tsv").read_text().splitlines()
+        self.assertEqual(sum(((self.out / f"job-{k}.tsv").read_text().splitlines()
+                              for k in range(len(self.q["jobs"]))), []), run)
+
+    def test_every_row_enters_through_the_t1_entry(self):
+        prep = rows_of(self.out / "prep.tsv")
+        keys = [c[0] for c in prep]
+        for c in prep:
+            self.assertEqual(c[1:5] + [opt(c, "--root"), opt(c, "--key")], ["1", "fs4_t1_entry.py", "prep", "--root",
+                                                                             ROOT, c[0]])
+            self.assertEqual("--reuse-step3" in c, c[0] == "S", c[0])
+            self.assertIn("--candidate", c, "the bound gate reads the row's candidate")
+        run = rows_of(self.out / "run.tsv") + rows_of(self.out / "job-fallback.tsv")
+        for c in run:
+            self.assertEqual(c[1:5] + [opt(c, "--root"), opt(c, "--task-id")], ["1", "fs4_t1_entry.py", "run", "--root",
+                                                                                ROOT, c[0]])
+            self.assertIn("--candidate", c)
+        rows = json.loads((self.out / "rows.json").read_text())
+        self.assertEqual(sorted(rows), sorted(c[0] for c in run))
+        self.assertLessEqual(set(rows.values()), set(keys))
+
+    def test_the_products_and_their_roles(self):
+        p = rows_of(self.out / "products.tsv")
+        self.assertEqual(len(p), 222)
+        self.assertTrue(all(len(c) == 7 for c in p))
+        w = [c for c in p if c[3] == "witness"]
+        self.assertEqual([c[:3] + [c[6]] for c in w],
+                         [["T1R", "S", "base", f"{Q.STEP3_ROOT}/runs/E1/pfb_E1_b-_j-.npz"]])
+        self.assertEqual([c[6] for c in p if c[3] != "witness"], [""] * 221, "only the witness names a reuse")
+        self.assertEqual(sorted((c[0], c[2]) for c in p if c[3] == "E_bkg"), [("T1B0", "nominal"), ("T1R", "nominal")])
+        self.assertEqual(sorted((c[0], c[1], c[2]) for c in p if c[3] == "E_sig"),
+                         [("T1B0", "E", "E_sig"), ("T1R", "E", "E_sig")])
+        self.assertEqual(sorted(c[4] for c in p), sorted(c[0] for c in rows_of(self.out / "run.tsv")
+                                                         + rows_of(self.out / "job-fallback.tsv")))
+
+    def test_the_readouts_lists(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for n in ("products.tsv", "run.tsv"):
+                shutil.copy(self.out / n, root / n)
+            rows = json.loads((self.out / "rows.json").read_text())
+            members = {k: {"edges": f"sets/{k}" if k != "S" else Q.STEP3_ROOT + "/edges"} for k in set(rows.values())}
+            doc = {"members": {f"{k:0>64}"[:64]: v for k, v in members.items()},
+                   "rows": {t: f"{k:0>64}"[:64] for t, k in rows.items()}}
+            (root / "members.json").write_text(json.dumps(doc))
+            main = [l.split("\t") for l in Q.product_list(root, "main").splitlines()]
+            fb = [l.split("\t") for l in Q.product_list(root, "fallback").splitlines()]
+            self.assertEqual((len(main), len(fb)), (202, 222))
+            self.assertTrue(all(len(c) == 9 for c in main + fb))
+            self.assertEqual([c[2] for c in main if c[3] == "witness"], ["base"])
+            self.assertFalse([c for c in main if c[:2] == ["T1R", "S"] and c[2] in [f"j{j}" for j in range(1, 21)]],
+                             "the 21 are credited in main, not listed")
+            self.assertEqual([c for c in fb if c[3] == "witness" or c[6]], [], "the 222 line has no witness")
+            self.assertEqual(sorted(c[2] for c in fb if c[:2] == ["T1R", "S"]),
+                             sorted(["base"] + [f"j{j}" for j in range(1, 52)]))
+            for c in main + fb:
+                self.assertEqual(c[7:], [doc["rows"][c[4]], doc["members"][doc["rows"][c[4]]]["edges"]], c[4])
+            with self.assertRaises(Q.Refusal):
+                Q.product_list(root, "other")
+            doc["rows"].pop("fs4_T1B0_E_sig")
+            (root / "members.json").write_text(json.dumps(doc))
+            with self.assertRaises(Q.Refusal):
+                Q.product_list(root, "main")
+
+
+# -------------------------------------------------------------------------------------------------- 3. the job
+STUB_ENTRY = r'''import hashlib, json, os, pathlib, sys, time
+a = sys.argv[1:]
+root = pathlib.Path(a[a.index("--root") + 1])
+line = " ".join(a)
+if os.environ.get("FS4_FAIL") and os.environ["FS4_FAIL"] in line:
+    sys.exit(1)
+if a[0] == "prep":
+    key = a[a.index("--key") + 1]
+    if "--reuse-step3" not in a:
+        d = root / "sets" / key
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "INDEX.json").write_text(json.dumps({"key": key}))
+    (root / "prep").mkdir(exist_ok=True)
+    (root / "prep" / (key + ".json")).write_text(json.dumps({"key": key, "argv": a}))
+elif a[0] == "members":
+    rc = int(os.environ.get("FS4_MEMBERS_RC", "0"))
+    if rc:
+        sys.exit(rc)
+    rows = json.loads(pathlib.Path(a[a.index("--rows") + 1]).read_text())
+    dig = {k: hashlib.sha256(k.encode()).hexdigest() for k in set(rows.values())}
+    doc = {"schema": "fs4-t1-members/1", "members": {dig[k]: {"edges": "sets/" + k} for k in dig},
+           "rows": {t: dig[k] for t, k in rows.items()}}
+    (root / "members.json").write_text(json.dumps(doc))
+elif a[0] == "run":
+    tid = a[a.index("--task-id") + 1]
+    json.loads((root / "members.json").read_text())["rows"][tid]
+    rel = next(l.split("\t")[5] for l in (root / "products.tsv").read_text().splitlines() if l.split("\t")[4] == tid)
+    if tid not in os.environ.get("FS4_NO_PRODUCT", ""):
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"argv": a, "cpus": os.environ.get("SLURM_CPUS_PER_TASK")}))
+else:
+    sys.exit(9)
+'''
+STUB_READ = r'''import os, pathlib, sys
+a = sys.argv[1:]
+need = {"fs4t1_manifest.py": (["build"], ["--root", "--products", "--members", "--t0-manifest"]),
+        "fs4t1_readout.py": (["t1"], ["--manifest", "--t0-readout"])}[pathlib.Path(__file__).name]
+if a[:1] != need[0] or any(not pathlib.Path(a[a.index(o) + 1]).exists() for o in need[1]):
+    sys.exit(5)
+pathlib.Path(a[a.index("--out") + 1]).write_text(" ".join(a))
+sys.exit(int(os.environ.get("FS4_" + pathlib.Path(__file__).stem.upper() + "_RC", "0")))
+'''
+
+
+class T3Job(unittest.TestCase):
+    """sbatch_fs4_t1.sh run locally on a stand-in deploy, through the chain prep -> run jobs -> readout. The chain is
+    run once (setUpClass); each test starts from a copy of the root at one of its stages, at the same path."""
+    CAPS = {"prep": 2.4, "run": 2.4, "readout": 0.3}
+    STEP = "11"  # STEP_LEFT for the chain: step (iv)'s node-hours left
+    ELAPSED = 600  # every stand-in job's sacct ElapsedRaw: 600 s x its nodes
+
+    @classmethod
+    def setUpClass(cls):
+        if not shutil.which("git") or not shutil.which("bash"):
+            raise unittest.SkipTest("needs git and bash")
+        cls.tmp = tempfile.TemporaryDirectory()
+        r = cls.r = Path(cls.tmp.name)
+        cls.D, cls.OUT, cls.T0OUT = r / "deploy", r / "out", r / "t0"
+        nd = cls.D / "nd-unfolding"
+        nd.mkdir(parents=True)
+        (nd / "estimator_stability_probe.py").write_text(
+            f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport estimator_stability_probe as p\n"
+            "sys.exit(p.main(sys.argv[1:]))\n")
+        (nd / "fs4_t1_queue.py").write_text(
+            f"import sys\nsys.path.insert(0, {str(ND)!r})\nimport fs4_t1_queue as q\nsys.exit(q.main(sys.argv[1:]))\n")
+        (nd / "fs4_t1_entry.py").write_text(STUB_ENTRY)
+        for name in ("fs4t1_manifest.py", "fs4t1_readout.py"):
+            (nd / name).write_text(STUB_READ)
+        (nd / "s5c_coverage.py").write_text("")
+        (nd / "s1_assemble.py").write_text("")
+        (cls.D / "setup_salloc_env.sh").write_text(f"export PYTHONPATH={str(r / 'mods')!r}\n")
+        (r / "mods").mkdir()
+        for m in ("lightgbm", "scipy"):
+            (r / "mods" / f"{m}.py").write_text("")
+        b = r / "bin"
+        b.mkdir()
+        stubs = {
+            "fake_time": '#!/bin/bash\nshift 3\nexec "$@"\n',
+            "sha256sum": '#!/bin/bash\nexec shasum -a 256 "$@"\n',
+            "scontrol": '#!/bin/bash\n[ "$1 $2" = "show job" ] || exit 1\n'
+                        'echo "JobId=$3 JobName=$SLURM_JOB_NAME QOS=${FS4_QOS:-debug} TimeLimit=${FS4_TL:-00:30:00}"\n',
+            # records its argv; exports SLURM_CPUS_PER_TASK as srun -c does; runs the step here
+            "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" > "$f"\nc=""\n'
+                    'while [ "${1#--}" != "$1" ]; do\n  case "$1" in --cpus-per-task=*) c="${1#*=}";; esac; shift\ndone\n'
+                    'export SLURM_CPUS_PER_TASK="$c"\nexec "$@"\n',
+            "nproc": '#!/bin/bash\necho 16\n',
+            # the accounting readback: exactly `-j <id> -X -n -P -o State,ElapsedRaw,NNodes`, else rc 1; prints the
+            # row job_ recorded for the id. FS4_SACCT_FAIL: rc 1, no row. FS4_SACCT_RC1: the row, then rc 1.
+            # FS4_SACCT_STATE: that state. FS4_SACCT_TWICE: the row twice. FS4_SACCT_LAG=N (counts in
+            # FS4_SACCT_LAG_DIR): each id reads RUNNING N times first, as accounting does just after a job ends.
+            "sacct": '#!/bin/bash\n[ -z "$FS4_SACCT_FAIL" ] || exit 1\n'
+                     '[ "$1 $3 $4 $5 $6 $7" = "-j -X -n -P -o State,ElapsedRaw,NNodes" ] && [ "$#" -eq 7 ] || exit 1\n'
+                     'r=$(cat "$FS4_SACCT_DIR/$2") || exit 1\ns="${FS4_SACCT_STATE:-${r%%|*}}"\n'
+                     'if [ -n "$FS4_SACCT_LAG" ]; then c="$FS4_SACCT_LAG_DIR/$2"; k=$(cat "$c" 2>/dev/null || echo 0)\n'
+                     '  echo $((k + 1)) > "$c"; [ "$k" -ge "$FS4_SACCT_LAG" ] || s=RUNNING; fi\n'
+                     'echo "$s|${r#*|}"\n[ -z "$FS4_SACCT_TWICE" ] || echo "$s|${r#*|}"\n[ -z "$FS4_SACCT_RC1" ] || exit 1\n',
+            "sleep": '#!/bin/bash\nexit 0\n',  # the guard's re-reads of sacct, without the wait
+        }
+        for name, text in stubs.items():
+            (b / name).write_text(text)
+            (b / name).chmod(0o755)
+        summary = Q.write(Q.build(REPO, str(cls.OUT)), cls.OUT)
+        (nd / Q.SUMS).write_text(Q0.sums(cls.OUT, summary["files"]))
+        g = ["git", "-C", str(cls.D), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q", str(cls.D)], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-q", "-m", "x"], check=True)
+        cls.pin = subprocess.run(["git", "-C", str(cls.D), "rev-parse", "HEAD"], capture_output=True,
+                                 text=True).stdout.strip()
+        (cls.T0OUT / "read").mkdir(parents=True)
+        for n in ("fs4-manifest-full.json", "fs4-readout-full.json"):
+            (cls.T0OUT / "read" / n).write_text(json.dumps({"t0": n}))
+        cls.t0_shas = [esp.sha256_path(cls.T0OUT / "read" / n) for n in ("fs4-manifest-full.json",
+                                                                          "fs4-readout-full.json")]
+        (r / "sacct").mkdir()
+        cls.env0 = {**os.environ, "STAB_TIME_BIN": str(b / "fake_time"), "PATH": f"{b}:{os.environ['PATH']}",
+                    "FS4_SACCT_DIR": str(r / "sacct")}
+        cls.tpl = {}
+        cls.tpl["empty"] = cls.snapshot("empty")
+        cls.chain = {"prep": cls.job_(cls, "prep", 8)}
+        cls.tpl["prep"] = cls.snapshot("prep")
+        for k, n in enumerate((8, 8, 8, 2)):
+            cls.chain[f"run-{k}"] = cls.job_(cls, "run", n, str(k), cap=f"{0.3 * n:g}")  # 0.3 per node
+        cls.tpl["run"] = cls.snapshot("run")
+
+    @classmethod
+    def snapshot(cls, name):
+        dst = cls.r / f"tpl-{name}"
+        shutil.copytree(cls.OUT, dst, symlinks=True)
+        return dst
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.env = dict(self.env0)
+        self.at("empty")
+
+    def at(self, stage):
+        shutil.rmtree(self.OUT)
+        shutil.copytree(self.tpl[stage], self.OUT, symlinks=True)
+
+    @staticmethod
+    def job_(self, mode, nodes, arg=None, cap=None, qos=None, tl=None, name=None, t0=None, env=None, step=None):
+        """One job: a fresh job id, and afterwards the sacct row of an ended job of ``nodes`` x ELAPSED s."""
+        script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t1.sh"))  # the harness's mutant
+        jid = str(100 + len(list(self.r.glob("srun-*"))))
+        srun = self.r / f"srun-{mode}-{arg}-{jid}"
+        srun.mkdir()
+        e = {**(env if env is not None else self.env0), "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": jid,
+             "SLURM_JOB_NAME": name or f"fs4t1_{mode}", "FS4_QOS": qos or "debug", "FS4_TL": tl or "00:30:00",
+             "FS4_SRUN_LOG": str(srun)}
+        extra = [] if arg is None else [arg]
+        if mode == "readout":
+            extra += t0 if t0 is not None else [str(self.T0OUT), *self.t0_shas]
+        p = subprocess.run(["bash", script, mode, str(self.D), self.pin, str(self.OUT),
+                            str(self.CAPS[mode] if cap is None else cap), self.STEP if step is None else step] + extra,
+                           capture_output=True, text=True, env=e, timeout=900)
+        p.srun = [f.read_text().split("\x1f")[:-1] for f in sorted(srun.iterdir())]
+        p.jid = jid
+        (self.r / "sacct" / jid).write_text(f"COMPLETED|{self.ELAPSED}|{nodes}")
+        return p
+
+    def job(self, *a, **kw):
+        return self.job_(self, *a, env=self.env, **kw)
+
+    def refused(self, p, log):
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertFalse((self.OUT / log).exists(), "a refusal at start leaves no trace")
+
+    def ids(self, name):
+        return [c[0] for c in rows_of(self.OUT / name)]
+
+    # ---------------------------------------------------------------------------------------- the whole chain
+    def test_prep_then_every_run_job_then_the_readout(self):
+        for k, p in self.chain.items():
+            self.assertEqual(p.returncode, 0, f"{k}: {p.stderr[-2000:]}")
+        self.at("run")
+        P = self.OUT / "log-prep"
+        done = json.loads((P / "DONE").read_text())
+        self.assertEqual((done["tasks"], done["ended"], done["mode"]), (60, 60, "prep"))
+        self.assertEqual(done["members_sha256"], esp.sha256_path(self.OUT / "members.json"))
+        self.assertEqual(done["sums_sha256"], esp.sha256_path(P / "SHA256SUMS"))
+        for k in range(8):
+            self.assertEqual(sorted(x.stem for x in (P / f"node-{k}").glob("*.end")),
+                             sorted(self.ids(f"prep-node-{k}.tsv")), f"prep node {k} ran its shard")
+        self.assertEqual(sorted(f.name for f in (self.OUT / "charge").iterdir()),
+                         sorted(p.jid for p in self.chain.values()), "every job is in the charge ledger")
+        steps = [c for c in self.chain["prep"].srun if "bash" in c]
+        self.assertEqual(sorted(int(c[5].split("=")[1]) for c in steps), list(range(8)), "one lane step per node")
+        self.assertEqual({c[-1] for c in steps}, {"0.3"}, "each node's gate cap is CAP_LEFT/8")
+        self.assertIn("cap_node=0.3", self.chain["prep"].stdout)
+        prep_sums = (P / "SHA256SUMS").read_text()
+        self.assertNotIn("sets/S/", prep_sums, "S's set is reused in place, not built")
+        self.assertEqual(prep_sums.count("prep/"), 60)
+        for k, n in enumerate((8, 8, 8, 2)):
+            J = self.OUT / f"log-run-{k}"
+            d = json.loads((J / "DONE").read_text())
+            want = self.ids(f"job-{k}.tsv")
+            self.assertEqual((d["tasks"], d["run"], d["members_sha256"]), (len(want), str(k), done["members_sha256"]))
+            self.assertEqual(sorted(x.stem for x in J.glob("node-*/*.end")), sorted(want), f"run job {k}")
+            self.assertEqual(len(list(J.glob("node-*"))), n)
+            self.assertFalse((J / "READOUT").exists(), "no run job writes READOUT")
+            rel = {c[4]: c[5] for c in rows_of(self.OUT / "products.tsv")}
+            self.assertEqual(sorted(l.split()[1] for l in (J / "SHA256SUMS").read_text().splitlines()),
+                             sorted(rel[t] for t in want), f"run job {k}'s SHA256SUMS is its own rows' products")
+        self.assertFalse(list(self.OUT.glob("read*")), "nothing is read before the readout job")
+        p = self.job("readout", 1, "main")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        R = self.OUT / "log-readout-main"
+        self.assertEqual((R / "READOUT").read_text().strip(), "0")
+        self.assertEqual([c for c in p.srun if "bash" in c], [], "the readout job runs no lanes")
+        lst = (self.OUT / "read" / "products-main.tsv").read_text().splitlines()
+        self.assertEqual(len(lst), 202)
+        man = (self.OUT / "read" / "fs4t1-manifest-main.json").read_text().split(" ")
+        self.assertEqual([opt(man, o) for o in ("--products", "--members", "--t0-manifest")],
+                         [str(self.OUT / "read/products-main.tsv"), str(self.OUT / "members.json"),
+                          str(self.T0OUT / "read/fs4-manifest-full.json")])
+        rd = (self.OUT / "read" / "fs4t1-readout-main.json").read_text().split(" ")
+        self.assertEqual(rd[0], "t1")
+        self.assertEqual(opt(rd, "--t0-readout"), str(self.T0OUT / "read/fs4-readout-full.json"))
+        f = self.job("run", 3, "fallback", cap=0.9)
+        self.assertEqual(f.returncode, 0, f.stderr)
+        self.assertEqual(json.loads((self.OUT / "log-run-fallback" / "DONE").read_text())["tasks"], 20)
+        p = self.job("readout", 1, "fallback")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(len((self.OUT / "read" / "products-fallback.tsv").read_text().splitlines()), 222)
+        cpus = {json.loads(x.read_text())["cpus"] for x in (self.OUT / "runs").rglob("*.npz")}
+        self.assertEqual(cpus, {None}, "the lanes unset srun's SLURM_CPUS_PER_TASK")
+
+    # -------------------------------------------------------------------------------- a run job needs prep's
+    def test_a_run_job_refuses_without_preps_done(self):
+        p = self.job("run", 2, "3", cap=0.6)
+        self.refused(p, "log-run-3")
+        self.assertIn("no DONE receipt from prep", p.stderr)
+
+    def test_a_run_job_refuses_after_a_prep_stop_or_failure(self):
+        for f in ("STOP", "FAILED"):
+            with self.subTest(f=f):
+                self.at("prep")
+                (self.OUT / "log-prep" / f).write_text("planted")
+                self.refused(self.job("run", 2, "3", cap=0.6), "log-run-3")
+
+    def test_a_run_job_refuses_members_json_off_its_sha(self):
+        self.at("prep")
+        m = self.OUT / "members.json"
+        m.write_text(m.read_text().replace("sets/", "sets//", 1))
+        p = self.job("run", 2, "3", cap=0.6)
+        self.refused(p, "log-run-3")
+        self.assertIn("members.json", p.stderr)
+        self.at("prep")
+        (self.OUT / "members.json").unlink()
+        self.refused(self.job("run", 2, "3", cap=0.6), "log-run-3")
+
+    def test_a_run_job_refuses_if_a_prep_task_never_ended(self):
+        self.at("prep")
+        next((self.OUT / "log-prep" / "node-5").glob("*.end")).unlink()
+        p = self.job("run", 2, "3", cap=0.6)
+        self.refused(p, "log-run-3")
+        self.assertIn("never ended", p.stderr)
+
+    def test_a_run_job_refuses_a_prep_done_that_does_not_count_its_tasks(self):
+        self.at("prep")
+        d = self.OUT / "log-prep" / "DONE"
+        d.write_text(d.read_text().replace('"tasks": 60,', '"tasks": 59,'))
+        self.refused(self.job("run", 2, "3", cap=0.6), "log-run-3")
+
+    def test_a_run_job_holds_at_most_64_rows(self):
+        self.at("prep")
+        big = (self.OUT / "job-0.tsv").read_text() + (self.OUT / "job-3.tsv").read_text().splitlines(True)[0]
+        p = self.with_extra_job(big)
+        self.assertEqual(p.returncode, 2, p.stderr)
+        self.assertIn("at most 64 rows", p.stderr)
+
+    def with_extra_job(self, text):
+        """Run job 9 holding ``text``, its queue files committed to a second deploy's sums."""
+        rows = text.splitlines(True)
+        (self.OUT / "job-9.tsv").write_text(text)
+        for i in range(0, len(rows), 8):
+            (self.OUT / f"job-9-node-{i // 8}.tsv").write_text("".join(rows[i:i + 8]))
+        D2 = self.r / f"deploy2-{len(list(self.r.glob('deploy2-*')))}"
+        shutil.copytree(self.D, D2, symlinks=True)
+        names = sorted(p.name for p in self.OUT.iterdir() if p.is_file() and p.suffix in (".tsv", ".json")
+                       and p.name != "members.json")
+        (D2 / "nd-unfolding" / Q.SUMS).write_text(Q0.sums(self.OUT, names))
+        g = ["git", "-C", str(D2), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(g + ["commit", "-qam", "y"], check=True)
+        pin = subprocess.run(["git", "-C", str(D2), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t1.sh"))
+        e = {**self.env, "SLURM_JOB_NUM_NODES": str(-(-len(rows) // 8)), "SLURM_JOB_ID": "99",
+             "SLURM_JOB_NAME": "fs4t1_run", "FS4_SRUN_LOG": str(self.r)}
+        return subprocess.run(["bash", script, "run", str(D2), pin, str(self.OUT), "2.4", self.STEP, "9"],
+                              capture_output=True,
+                              text=True, env=e, timeout=900)
+
+    # ------------------------------------------- serial: earlier jobs' measured charge + its own bound fit STEP_LEFT
+    # Every stand-in job is charged 600 s x its nodes: prep 8/6, run jobs 0-2 8/6 each, run job 3 2/6 node-h.
+    def test_prep_refuses_unless_its_own_bound_fits_step_left(self):
+        p = self.job("prep", 8, step="3.99")  # 8 x 0:30 = 4.0
+        self.refused(p, "log-prep")
+        self.assertIn("STOP to the compute-director", p.stderr)
+        self.at("empty")
+        self.assertEqual(self.job("prep", 8, step="4.0").returncode, 0)
+
+    def test_a_run_job_adds_the_charge_before_it_to_its_own_bound(self):
+        for step, rc in (("5.33", 2), ("5.34", 0)):  # prep's 4800 s + run job 0's 8 x 0:30 = 19200 s = 5.333 node-h
+            with self.subTest(step=step):
+                self.at("prep")
+                p = self.job("run", 8, "0", cap=2.4, step=step)
+                self.assertEqual(p.returncode, rc, p.stderr[-2000:])
+                self.assertEqual((self.OUT / "log-run-0").exists(), rc == 0)
+
+    def test_the_readout_sums_every_earlier_jobs_charge(self):
+        for step, rc in (("6.16", 2), ("6.17", 0)):  # prep + run jobs 0-3 = 17/3 node-h, + 1 x 0:30
+            with self.subTest(step=step):
+                self.at("run")
+                p = self.job("readout", 1, "main", step=step)
+                self.assertEqual(p.returncode, rc, p.stderr[-2000:])
+
+    def test_a_job_refused_at_start_is_charged_to_the_next(self):
+        for step, rc in (("6.66", 2), ("6.67", 0)):  # prep, the refused attempt (8 x 600 s each), + 8 x 0:30
+            with self.subTest(step=step):
+                self.at("prep")
+                self.refused(self.job("run", 8, "0", cap=2.4, qos="regular"), "log-run-0")
+                p = self.job("run", 8, "0", cap=2.4, step=step)
+                self.assertEqual(p.returncode, rc, p.stderr[-2000:])
+
+    def test_accounting_lag_is_read_again_not_refused(self):
+        self.at("prep")
+        lag = self.r / f"lag-{len(list(self.r.glob('lag-*')))}"
+        lag.mkdir()
+        self.env.update(FS4_SACCT_LAG="3", FS4_SACCT_LAG_DIR=str(lag))
+        p = self.job("run", 8, "0", cap=2.4)
+        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        self.assertEqual(sorted((f.name, f.read_text().strip()) for f in lag.iterdir()),
+                         [(self.ids_in_ledger()[0], "4")], "prep's row was read until it showed an ended state")
+
+    def ids_in_ledger(self):
+        return sorted(f.name for f in (self.OUT / "charge").iterdir())
+
+    def test_the_charge_guard_fails_closed(self):
+        for case, env in (("sacct fails", {"FS4_SACCT_FAIL": "1"}), ("a row, then rc 1", {"FS4_SACCT_RC1": "1"}),
+                          ("two rows", {"FS4_SACCT_TWICE": "1"}), ("a job still running", {"FS4_SACCT_STATE": "RUNNING"}),
+                          ("a ledger entry that is not a job id", None)):
+            with self.subTest(case=case):
+                self.at("prep")
+                if env is None:
+                    (self.OUT / "charge" / "x1").write_text("")
+                else:
+                    self.env.update(env)
+                self.refused(self.job("run", 8, "0", cap=2.4), "log-run-0")
+                self.env = dict(self.env0)
+        self.at("prep")
+        self.assertEqual(self.job("run", 8, "0", cap=2.4).returncode, 0, "the same job runs when sacct answers")
+
+    def test_step_left_is_a_positive_decimal(self):
+        for step in ("", "0", "1e9", "-3", "11 "):
+            with self.subTest(step=step):
+                self.refused(self.job("prep", 8, step=step), "log-prep")
+
+    # ------------------------------------------------------------------------------------- the job's own limits
+    def test_the_node_count_is_the_shard_files(self):
+        self.at("prep")
+        self.refused(self.job("run", 8, "3", cap=0.6), "log-run-3")
+        self.at("empty")
+        self.refused(self.job("prep", 1, cap=0.3), "log-prep")
+
+    def test_the_run_and_readout_arguments(self):
+        self.at("prep")
+        for arg in ("x", "", "4;", "-1"):
+            with self.subTest(arg=arg):
+                self.refused(self.job("run", 2, arg, cap=0.6), f"log-run-{arg}")
+        for arg in ("fallback-node-0", "3-node-1"):  # queue files that exist and are not a run job
+            with self.subTest(arg=arg):
+                self.refused(self.job("run", 0, arg, cap=0.6), f"log-run-{arg}")
+        self.refused(self.job("smoke", 1, cap=0.3), "log-smoke")
+        self.at("run")
+        self.refused(self.job("readout", 1, "other"), "log-readout-other")
+
+    def test_the_job_must_be_in_the_fs4t1_family(self):
+        p = self.job("prep", 8, name="fs4_t0_full")
+        self.refused(p, "log-prep")
+        self.assertIn("fs4t1_", p.stderr)
+
+    def test_qos_and_timelimit_are_debug_and_0_30(self):
+        self.refused(self.job("prep", 8, qos="regular_1"), "log-prep")
+        self.refused(self.job("prep", 8, tl="01:00:00"), "log-prep")
+        self.assertEqual(self.job("prep", 8, qos="debug_preempt").returncode, 0, "debug_* is debug")
+
+    def test_a_cap_that_does_not_fit_the_mode_reserve_refuses(self):
+        self.refused(self.job("prep", 8, cap=3.4), "log-prep")  # 1530 s per node > 1800 - 300
+        self.at("run")
+        self.refused(self.job("readout", 1, "main", cap=0.35), "log-readout-main")  # 1260 s > 1800 - 600
+
+    def test_queue_files_other_than_the_committed_sums_refuse(self):
+        self.at("prep")
+        f = self.OUT / "job-3-node-1.tsv"
+        f.write_text(f.read_text().replace("--install\tB0", "--install\tR", 1))
+        self.refused(self.job("run", 2, "3", cap=0.6), "log-run-3")
+
+    # ----------------------------------------------------------------------------------- prep's own failures
+    def test_a_failed_members_compose_fails_prep(self):
+        self.env["FS4_MEMBERS_RC"] = "3"
+        p = self.job("prep", 8)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertTrue((self.OUT / "log-prep" / "FAILED").read_text().startswith("members rc=3"))
+        self.assertFalse((self.OUT / "log-prep" / "DONE").exists())
+
+    def test_a_missing_product_fails_its_run_job(self):
+        self.at("prep")
+        self.env["FS4_NO_PRODUCT"] = self.ids("job-3.tsv")[4]
+        p = self.job("run", 2, "3", cap=0.6)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertTrue((self.OUT / "log-run-3" / "FAILED").read_text().startswith("SHA256SUMS"))
+        self.assertFalse((self.OUT / "log-run-3" / "DONE").exists())
+
+    # ------------------------------------------------------------------------------------------- the readout
+    def test_the_readout_refuses_without_every_run_jobs_done(self):
+        self.at("run")
+        (self.OUT / "log-run-2" / "DONE").unlink()
+        p = self.job("readout", 1, "main")
+        self.refused(p, "log-readout-main")
+        self.assertIn("run job 2", p.stderr)
+        self.at("run")
+        self.refused(self.job("readout", 1, "fallback"), "log-readout-fallback")  # the fallback job never ran
+
+    def test_the_readout_refuses_a_run_job_stop_or_failure(self):
+        for f in ("STOP", "FAILED", "node-1/STOP"):
+            with self.subTest(f=f):
+                self.at("run")
+                (self.OUT / "log-run-1" / f).write_text("planted")
+                self.refused(self.job("readout", 1, "main"), "log-readout-main")
+
+    def test_the_readout_refuses_a_changed_product(self):
+        self.at("run")
+        rel = (self.OUT / "log-run-0" / "SHA256SUMS").read_text().splitlines()[3].split()[1]
+        (self.OUT / rel).write_text("changed")
+        self.refused(self.job("readout", 1, "main"), "log-readout-main")
+
+    def test_the_readout_refuses_sums_other_than_the_done_records(self):
+        self.at("run")
+        s = self.OUT / "log-run-0" / "SHA256SUMS"
+        rel = s.read_text().splitlines()[3].split()[1]
+        (self.OUT / rel).write_text("changed")
+        s.write_text(subprocess.run(["shasum", "-a", "256", *[l.split()[1] for l in s.read_text().splitlines()]],
+                                    cwd=self.OUT, capture_output=True, text=True, check=True).stdout)
+        p = self.job("readout", 1, "main")
+        self.refused(p, "log-readout-main")
+        self.assertIn("SHA256SUMS its DONE records", p.stderr)
+
+    def test_the_readout_refuses_a_run_done_at_another_members_sha(self):
+        self.at("run")
+        d = self.OUT / "log-run-3" / "DONE"
+        doc = json.loads(d.read_text())
+        d.write_text(d.read_text().replace(doc["members_sha256"], "0" * 64))
+        self.refused(self.job("readout", 1, "main"), "log-readout-main")
+
+    def test_the_readout_refuses_a_run_done_that_does_not_count_its_tasks(self):
+        self.at("run")
+        d = self.OUT / "log-run-3" / "DONE"
+        d.write_text(d.read_text().replace('"tasks": 10,', '"tasks": 9,'))
+        self.refused(self.job("readout", 1, "main"), "log-readout-main")
+
+    def test_the_readout_refuses_changed_prep_files(self):
+        self.at("run")
+        (self.OUT / "sets" / "B_nominal" / "INDEX.json").write_text("{}")
+        p = self.job("readout", 1, "main")
+        self.refused(p, "log-readout-main")
+        self.assertIn("prep's files", p.stderr)
+        s = self.OUT / "log-prep" / "SHA256SUMS"  # the sums rewritten to the changed file: not the ones DONE records
+        s.write_text(subprocess.run(["shasum", "-a", "256", *[l.split()[1] for l in s.read_text().splitlines()]],
+                                    cwd=self.OUT, capture_output=True, text=True, check=True).stdout)
+        self.refused(self.job("readout", 1, "main"), "log-readout-main")
+
+    def test_the_readout_refuses_t0s_files_off_their_sha(self):
+        self.at("run")
+        for t0 in ([str(self.T0OUT), "0" * 64, self.t0_shas[1]], [str(self.T0OUT), self.t0_shas[0], "0" * 64],
+                   [str(self.T0OUT), self.t0_shas[0]], [str(self.r / "nowhere"), *self.t0_shas]):
+            with self.subTest(t0=t0[1:]):
+                self.refused(self.job("readout", 1, "main", t0=t0), "log-readout-main")
+
+    def test_a_failed_readout_fails_the_job(self):
+        self.at("run")
+        self.env["FS4_FS4T1_MANIFEST_RC"] = "3"
+        p = self.job("readout", 1, "main")
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertEqual((self.OUT / "log-readout-main" / "READOUT").read_text().strip(), "3")
+
+
+if __name__ == "__main__":
+    unittest.main()

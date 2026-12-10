@@ -1,0 +1,21 @@
+# HEAD 8d8e1ec07dfb2d040fd2edcc26656abb6a0523f1
+# clean clone, bash GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26), 2026-12-10T16:42:20Z
+# 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  fs4_t1_entry.py
+# 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  fs4_t1_members.py
+# b3c6eac0b68c43548ea6f286029db4fa3eba1f7ac286adb13908e2cb81b9a386  fs4_t1_queue.py
+# 235538a3aa9cbbaeb9c2d11ba083af61198be8a044773597e3a1287d2f47c5d9  fs4_t1_queue.sha256
+# 9b693374bbe00f30e1a4e8e4adb48f520f6a8b000fd1c94015e02857ba503833  sbatch_fs4_t1.sh
+# 71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  sbatch_fs4_t0.sh
+# 6278468ba090c3217df3e3729c332dff3cc9d6c1d78fd17a6721cbe0c0a695d0  tests/fs4_t1_derived.py
+# 89e415cd7c7e2c53b78090d3a655ac63bb036bda9cc57559205f8dfe46614573  tests/test_fs4_t1_entry.py
+# f333fc4f9891ed2af8e5eb6b10c86a33588e74cf9a9682aee63bcde11fac4d2d  tests/fs4_t1_entry_mutation.py
+# e2ef0e46432ad085b91628eddd31490e8f68407f3c567fc5e0129f8731b44b85  tests/test_fs4_t1_members.py
+# 8f3bacea21b2cfb1a4402ff621c8471873dc785c2e42e2a084de1b92b960805e  tests/fs4_t1_members_mutation.py
+# 076d734b9bfb5af0f31c8f849051277ecffc498e1589a33ec954178fda4782db  tests/test_fs4_t1_runner.py
+# 5848857b21f98e2ee2724a166349717c35ae577a2b152fb6d4f79efd46c5411e  tests/fs4_t1_runner_mutation.py
+# 1045b3a78f6a532710381276ce3bd3d0c239abb8a91f707d70563b22907a877a  tests/s1_neither_inventory.tsv
+# f1da1b22afd9db830bf483b3d4c05cb3d1c01848a5bd3c3292a5cca87af66020  tests/test_uq_remediation.py
+# command: bash -n on the job && the Python files parsed at the 3.9 grammar
+parsed 10 files at 3.9
+# exit 0
+# clone status: 0 lines

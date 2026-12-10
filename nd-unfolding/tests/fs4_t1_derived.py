@@ -1,0 +1,306 @@
+"""The step (iv) T1 job, sbatch_fs4_t1.sh: T0's bound job, sbatch_fs4_t0.sh (sha256 PARENT_SHA256, as bound in #1975
+and run by T0's smoke, job 62955291), with only the lines listed here changed (STEP4-T1-INTERFACE-SPEC.md §6 W-T1d;
+T1 erratum E2 and the compute-director's conditions on it). tests/test_fs4_t1_runner.py rebuilds the job from the
+parent at that sha256 and this table, requires the result to equal the file byte for byte, and requires every row's
+classes to be among ALLOWED: a hunk outside these classes fails the test.
+
+An entry is {parent line number (1-based): (classes, kind, change)}. A change is ("tokens", [(old, new), ...]): every
+old token occurs in that line and is replaced; or ("lines", [line, ...]): the parent line is replaced by these lines
+(an insertion repeats the parent line; [] deletes it). A row whose only class is "docs" may change comment lines only.
+"""
+import fs4_t0_derived as DV
+
+PARENT = "sbatch_fs4_t0.sh"
+PARENT_SHA256 = "71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e"  # #1975's, the smoke's deploy pin
+DERIVED = "sbatch_fs4_t1.sh"
+
+# E2's five classes, the compute-director's readout job, and the comments that describe them.
+ALLOWED = {
+    "qos-time-nodes": "E2 class 1: debug, 0:30, and the node count (the shard files', checked against Slurm's)",
+    "shard": "E2 class 2: the run job's shard, job-<K>-node-<k>.tsv, at most 64 rows; its own products' SHA256SUMS",
+    "prep-mode": "E2 class 3: the prep mode (member preps, the serial members compose, its DONE with members.json's "
+                 "sha256) in place of T0's smoke and full modes and the smoke's truth control; every run job refuses "
+                 "without prep's DONE and members.json at its sha256",
+    "root-family": "E2 class 4: the root (the GO's <OUT>) and the job family fs4t1_, checked against SLURM_JOB_NAME",
+    "names": "E2 class 5: fs4_t1_entry.py, fs4t1_manifest.py, fs4t1_readout.py and fs4_t1_queue.sha256",
+    "readout-job": "the compute-director's condition on E2: a separate 1-node readout job (afterok on every run job) "
+                   "that refuses unless prep's DONE, members.json and every run job's DONE are present and sha-matched; "
+                   "no run job writes READOUT",
+    "charge-guard": "the compute-director's serial ruling: each job records its id in the root's charge ledger before "
+                    "any refusal, then refuses unless sacct's measured charge of every other job in the ledger plus its "
+                    "own nodes x TimeLimit fits the node-hours step (iv) had left before the root's first job (STEP_LEFT)",
+    "docs": "the header comment and comments naming the above (comment lines only)",
+}
+
+CLS = {
+    5: ("qos-time-nodes",),
+    **{i: ("docs",) for i in range(10, 21)}, 24: ("docs",), 78: ("docs",),
+    29: ("prep-mode", "shard", "readout-job"),
+    30: ("shard", "readout-job", "charge-guard"),
+    39: ("prep-mode", "shard", "readout-job"),
+    **{i: ("prep-mode",) for i in (40, 41, 42)},
+    45: ("qos-time-nodes", "root-family", "shard", "readout-job"),
+    46: ("shard",),
+    47: ("shard",),
+    **{i: ("shard", "prep-mode") for i in range(48, 54)},
+    55: ("names",), 56: ("names",),
+    65: ("prep-mode", "shard", "readout-job"),
+    67: ("prep-mode", "readout-job"),
+    **{i: ("prep-mode",) for i in range(68, 76)},
+    **{i: ("prep-mode",) for i in range(88, 99)},
+    76: ("charge-guard",),
+    101: ("readout-job", "names"),
+    123: ("shard",),
+    131: ("prep-mode", "shard"),
+    139: ("prep-mode",),
+    142: ("prep-mode", "readout-job"),
+    143: ("readout-job",),
+    **{i: ("readout-job",) for i in range(144, 153)},
+}
+
+SBATCH_T1 = {
+    5: (CLS[5], "lines", [
+        '#SBATCH --nodes=8',
+    ]),
+    10: (CLS[10], "lines", [
+        "# Fix study step (iv), the T1 cells (STEP4-T1-INTERFACE-SPEC.md §6 W-T1d; T1 errata E1, E2): T0's job,",
+        '# sbatch_fs4_t0.sh, with only the lines in tests/fs4_t1_derived.py changed. One unfold, or one member prep, per row.',
+        "# Every mode is debug, 0:30, on as many nodes as its shard files (8 rows per node; the GO's --nodes says so).",
+        "#   prep:    the member preps of prep.tsv (S's set reused in place), prep-node-<k>.tsv on node k's 8 lanes, then the",
+        '#            serial members compose (fs4_t1_entry.py members) writes members.json; DONE records its sha256.',
+        "#   run:     the run job its seventh argument names (0, 1, ... or fallback): job-<K>-node-<k>.tsv on node k's 8 lanes,",
+        "#            at most 64 rows. Refuses without prep's DONE and members.json at the sha256 that DONE records.",
+        "#            A run job's SHA256SUMS lists its own rows' products (products.tsv); no run job writes READOUT.",
+        '#   readout: one node, submitted with --dependency=afterok on every run job of its set (seventh argument: main = run',
+        "#            jobs 0, 1, ...; fallback = those and the fallback job). Refuses unless prep's DONE, members.json at its",
+        "#            sha256 and every run job's DONE are present and sha-matched (DONE's SHA256SUMS sha256, then every",
+        "#            product), with no STOP or FAILED, and T0's manifest and readout (eighth argument: T0's root) at the",
+        "#            sha256 the ninth and tenth give. Then the set's list, fs4-readout's T1 manifest and readout run;",
+        '#            READOUT holds their rc.',
+        "# Every mode refuses unless the job is in the fs4t1_ family, Slurm's readback shows debug and 0:30, the per-node cap",
+        "# fits that limit less the time already spent and the mode's reserve (at start and at T0), and the queue files are",
+        "# fs4_t1_queue.sha256's. A readout rc other than 0 fails the readout job.",
+        "# Serial (the compute-director's ruling): each job is afterok on the one before. Every job first records its id in",
+        '# <OUT>/charge/, before any refusal; it then refuses unless the charge sacct measured for every other job recorded',
+        "# there plus its own nodes x TimeLimit fits the node-hours step (iv) had left before the root's first job (sixth",
+        '# argument, the same for every job under the root). A refusal there is a STOP to the compute-director, not a row trim.',
+    ]),
+    11: (CLS[11], "lines", []),
+    12: (CLS[12], "lines", []),
+    13: (CLS[13], "lines", []),
+    14: (CLS[14], "lines", []),
+    15: (CLS[15], "lines", []),
+    16: (CLS[16], "lines", []),
+    17: (CLS[17], "lines", []),
+    18: (CLS[18], "lines", []),
+    19: (CLS[19], "lines", []),
+    20: (CLS[20], "lines", []),
+    24: (CLS[24], "tokens", [("the full run refuses without the smoke's", "the run jobs and the readout refuse without prep's")]),
+    29: (CLS[29], "tokens", [('smoke|full', 'prep|run|readout')]),
+    30: (CLS[30], "lines", [
+        'STEP_LEFT="$6"   # the node-hours step (iv) had left before this root\'s first job: one value for every job under it',
+        'ARG="$7"   # run: the run job (0, 1, ... or fallback); readout: its set (main or fallback), then T0\'s root and',
+        'T0OUT="$8"; T0M_SHA="$9"; T0R_SHA="${10}"   # the sha256 of its read/fs4-manifest-full.json and read/fs4-readout-full.json',
+        '[[ $STEP_LEFT =~ ^[0-9]+(\\.[0-9]+)?$ ]] && awk -v s="$STEP_LEFT" \'BEGIN { exit !(s > 0) }\' || { echo "[stab] refusing: STEP_LEFT ${STEP_LEFT:-none} is not a positive decimal" >&2; exit 2; }',
+        '[[ $SLURM_JOB_ID =~ ^[0-9]+$ ]] || { echo "[stab] refusing: the job id ${SLURM_JOB_ID:-none} is not a number" >&2; exit 2; }',
+        '# The charge ledger: this job is recorded before any refusal, so a job refused at start is charged to the next.',
+        '[ -d "$OUT" ] && mkdir -p "$OUT/charge" && : > "$OUT/charge/$SLURM_JOB_ID" || { echo "[stab] refusing: cannot record job $SLURM_JOB_ID in ${OUT:-none}/charge" >&2; exit 2; }',
+    ]),
+    39: (CLS[39], "lines", [
+        '    prep)    SH="prep"; L="$OUT/log-prep"; RESERVE_S=300 ;;',
+        '    run)     [[ $ARG =~ ^([0-9]+|fallback)$ ]] || { echo "[stab] refusing: the run job is 0, 1, ... or fallback, not ${ARG:-none}" >&2; exit 2; }',
+        '             SH="job-$ARG"; L="$OUT/log-run-$ARG"; RESERVE_S=300 ;;',
+        '    readout) [ "$ARG" = main ] || [ "$ARG" = fallback ] || { echo "[stab] refusing: the readout\'s set is main or fallback, not ${ARG:-none}" >&2; exit 2; }',
+        '             SH=""; L="$OUT/log-readout-$ARG"; RESERVE_S=600 ;;',
+    ]),
+    40: (CLS[40], "lines", []),
+    41: (CLS[41], "lines", []),
+    42: (CLS[42], "lines", []),
+    45: (CLS[45], "lines", [
+        'P=8; QOS_WANT=debug; TL_WANT=00:30:00',
+        'case "$SLURM_JOB_NAME" in fs4t1_*) ;; *) echo "[stab] refusing: the job name ${SLURM_JOB_NAME:-none} is not in the fs4t1_ family" >&2; exit 2 ;; esac',
+        'if [ "$MODE" = readout ]; then',
+        '    Q="$OUT/run.tsv"; NODES=1',
+        'else',
+        '    Q="$OUT/$SH.tsv"; NODES=0',
+        '    while [ -s "$OUT/$SH-node-$NODES.tsv" ]; do NODES=$((NODES + 1)); done',
+        'fi',
+        '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }',
+    ]),
+    46: (CLS[46], "tokens", [('$MODE runs on $NODES nodes', '$MODE $ARG runs on $NODES nodes')]),
+    47: (CLS[47], "lines", [
+        '[ "$MODE" != run ] || [ "$(grep -vc \'^#\' "$Q")" -le 64 ] || { echo "[stab] refusing: a run job holds at most 64 rows" >&2; exit 2; }',
+    ]),
+    48: (CLS[48], "lines", []),
+    49: (CLS[49], "lines", []),
+    50: (CLS[50], "lines", []),
+    51: (CLS[51], "lines", []),
+    52: (CLS[52], "lines", []),
+    53: (CLS[53], "lines", []),
+    55: (CLS[55], "tokens", [('fs4_t0_queue.sha256', 'fs4_t1_queue.sha256')]),
+    56: (CLS[56], "tokens", [('fs4_t0_queue.sha256', 'fs4_t1_queue.sha256')]),
+    65: (CLS[65], "lines", []),
+    67: (CLS[67], "lines", [
+        'if [ "$MODE" != prep ]; then  # checked before anything is written, so a refusal leaves no trace',
+        '    [ -s "$OUT/log-prep/DONE" ] && [ ! -e "$OUT/log-prep/STOP" ] && [ ! -e "$OUT/log-prep/FAILED" ] || { echo "[stab] refusing: no DONE receipt from prep" >&2; exit 2; }',
+        '    n_s=$(grep -vc \'^#\' "$OUT/prep.tsv")',
+        '    grep -q "\\"tasks\\": $n_s," "$OUT/log-prep/DONE" || { echo "[stab] refusing: prep\'s DONE does not count prep.tsv\'s $n_s tasks" >&2; exit 2; }',
+        '    MEMBERS_SHA=$(sed -n \'s/.*"members_sha256": "\\([0-9a-f]\\{64\\}\\)".*/\\1/p\' "$OUT/log-prep/DONE")',
+        '    [ -n "$MEMBERS_SHA" ] && [ "$(sha256sum "$OUT/members.json" 2>/dev/null | cut -d \' \' -f1)" = "$MEMBERS_SHA" ] || { echo "[stab] refusing: members.json is not at the sha256 prep\'s DONE records" >&2; exit 2; }',
+        '    for id in $(grep -v \'^#\' "$OUT/prep.tsv" | cut -f1); do',
+        '        compgen -G "$OUT/log-prep/node-*/$id.end" > /dev/null || { echo "[stab] refusing: prep task $id never ended" >&2; exit 2; }',
+        '    done',
+        'fi',
+        'if [ "$MODE" = readout ]; then  # E2: every run job of the set ended with its DONE, and its products are unchanged',
+        '    grep -q "\\"sums_sha256\\": \\"$(sha256sum "$OUT/log-prep/SHA256SUMS" 2>/dev/null | cut -d \' \' -f1)\\"" "$OUT/log-prep/DONE" && ( cd "$OUT" && sha256sum -c log-prep/SHA256SUMS ) > /dev/null 2>&1 || { echo "[stab] refusing: prep\'s files are not the SHA256SUMS its DONE records" >&2; exit 2; }',
+        '    JOBS=""; k=0; while [ -s "$OUT/job-$k.tsv" ]; do JOBS="$JOBS $k"; k=$((k + 1)); done',
+        '    [ "$ARG" = fallback ] && JOBS="$JOBS fallback"',
+        '    [ -n "$JOBS" ] || { echo "[stab] refusing: no run job" >&2; exit 2; }',
+        '    for f in "fs4-manifest-full.json $T0M_SHA" "fs4-readout-full.json $T0R_SHA"; do',
+        '        set -- $f; [ -n "$2" ] && [ "$(sha256sum "$T0OUT/read/$1" 2>/dev/null | cut -d \' \' -f1)" = "$2" ] || { echo "[stab] refusing: T0\'s read/$1 under ${T0OUT:-none} is not at the sha256 ${2:-none}" >&2; exit 2; }',
+        '    done',
+        '    for K in $JOBS; do',
+        '        J="$OUT/log-run-$K"; n_k=$(grep -vc \'^#\' "$OUT/job-$K.tsv")',
+        '        [ -s "$J/DONE" ] || { echo "[stab] refusing: no DONE receipt from run job $K" >&2; exit 2; }',
+        '        for s in "$J/STOP" "$J/FAILED" "$J"/node-*/STOP; do [ ! -e "$s" ] || { echo "[stab] refusing: run job $K left $s" >&2; exit 2; }; done',
+        '        grep -q "\\"tasks\\": $n_k," "$J/DONE" && grep -q "\\"members_sha256\\": \\"$MEMBERS_SHA\\"" "$J/DONE" || { echo "[stab] refusing: run job $K\'s DONE does not count its $n_k tasks at members.json\'s sha256" >&2; exit 2; }',
+        '        grep -q "\\"sums_sha256\\": \\"$(sha256sum "$J/SHA256SUMS" 2>/dev/null | cut -d \' \' -f1)\\"" "$J/DONE" && ( cd "$OUT" && sha256sum -c "$J/SHA256SUMS" ) > /dev/null 2>&1 || { echo "[stab] refusing: run job $K\'s products are not the SHA256SUMS its DONE records" >&2; exit 2; }',
+        '    done',
+        'fi',
+    ]),
+    68: (CLS[68], "lines", []),
+    69: (CLS[69], "lines", []),
+    70: (CLS[70], "lines", []),
+    71: (CLS[71], "lines", []),
+    72: (CLS[72], "lines", []),
+    73: (CLS[73], "lines", []),
+    74: (CLS[74], "lines", []),
+    75: (CLS[75], "lines", []),
+    76: (CLS[76], "lines", [
+        "# Serial charge: sacct's measured ElapsedRaw x NNodes for every other job in the ledger, ended jobs only, read until",
+        '# accounting shows it ended (12 reads, 10 s apart). Fails closed: a sacct failure, or no single ended row, refuses.',
+        "ENDED='^(COMPLETED|FAILED|TIMEOUT|CANCELLED[^|]*|NODE_FAIL|OUT_OF_MEMORY|PREEMPTED|BOOT_FAIL|DEADLINE)[|][0-9]+[|][0-9]+$'",
+        'CHARGED_S=0',
+        'for f in "$OUT"/charge/*; do',
+        '    id=${f##*/}',
+        '    [ "$id" != "$SLURM_JOB_ID" ] || continue',
+        '    [[ $id =~ ^[0-9]+$ ]] || { echo "[stab] refusing: $f is not a job id" >&2; exit 2; }',
+        '    tries=0',
+        '    while :; do',
+        '        row=$(sacct -j "$id" -X -n -P -o State,ElapsedRaw,NNodes 2>/dev/null); src=$?',
+        '        [ "$src" -eq 0 ] && [[ $row =~ $ENDED ]] && break',
+        '        tries=$((tries + 1))',
+        '        [ "$tries" -lt 12 ] || { echo "[stab] refusing: sacct gives job $id no single ended row (rc=$src: ${row:-none})" >&2; exit 2; }',
+        '        sleep 10',
+        '    done',
+        '    IFS=\'|\' read -r _ e n <<< "$row"',
+        '    CHARGED_S=$((CHARGED_S + 10#$e * 10#$n))',
+        'done',
+        'awk -v c="$CHARGED_S" -v n="$NODES" -v t="$TL_S" -v s="$STEP_LEFT" \'BEGIN { exit !(c + n * t <= s * 3600) }\' || { echo "[stab] refusing: STOP to the compute-director: $CHARGED_S node-s charged + $NODES x $TL is more than the $STEP_LEFT node-h step (iv) had left" >&2; exit 2; }',
+        'mkdir -p "$L/tasks"',
+    ]),
+    78: (CLS[78], "tokens", [("the smoke's to establish (FD-STAB §11)", "prep's to establish, as the T0 smoke's (FD-STAB §11)")]),
+    88: (CLS[88], "lines", []),
+    89: (CLS[89], "lines", []),
+    90: (CLS[90], "lines", []),
+    91: (CLS[91], "lines", []),
+    92: (CLS[92], "lines", []),
+    93: (CLS[93], "lines", []),
+    94: (CLS[94], "lines", []),
+    95: (CLS[95], "lines", []),
+    96: (CLS[96], "lines", []),
+    97: (CLS[97], "lines", []),
+    98: (CLS[98], "lines", []),
+    101: (CLS[101], "lines", [
+        'echo "[stab] mode=$MODE job=$SLURM_JOB_ID host=$(hostname) pin=$PIN nodes=$NODES lanes=$P cap_left=$CAP_LEFT cap_node=$CAP_NODE start=$(date -u +%FT%TZ)"',
+        'if [ "$MODE" = readout ]; then',
+        "    # E2 (the compute-director's ruling): fs4-readout's T1 manifest and readout (W-T1e) on the set's products, in this",
+        '    # separate job after every run job (afterok); their rc is READOUT. No lanes, no gate: TimeLimit bounds the charge.',
+        '    R="$OUT/read"; mkdir -p "$R"',
+        '    ( cd "$D" && python3 nd-unfolding/fs4_t1_queue.py list --root "$OUT" --set "$ARG" --out "$R/products-$ARG.tsv" && \\',
+        '        python3 nd-unfolding/fs4t1_manifest.py build --root "$OUT" --products "$R/products-$ARG.tsv" \\',
+        '        --members "$OUT/members.json" --t0-manifest "$T0OUT/read/fs4-manifest-full.json" --repo . \\',
+        '        --out "$R/fs4t1-manifest-$ARG.json" && python3 nd-unfolding/fs4t1_readout.py t1 \\',
+        '        --manifest "$R/fs4t1-manifest-$ARG.json" --t0-readout "$T0OUT/read/fs4-readout-full.json" --repo . \\',
+        '        --out "$R/fs4t1-readout-$ARG.json" ) > "$L/readout.log" 2>&1',
+        '    echo "$?" > "$L/READOUT"',
+        '    echo "[stab] done; readout rc=$(cat "$L/READOUT")"',
+        '    [ "$(cat "$L/READOUT")" = 0 ] || exit 1',
+        '    exit 0',
+        'fi',
+    ]),
+    123: (CLS[123], "lines", [
+        '    S="$OUT/$SH-node-$k.tsv"',
+    ]),
+    131: (CLS[131], "lines", [
+        'sums_rc=0',
+        'if [ "$MODE" = prep ]; then',
+        '    ( cd "$OUT" && find sets prep -type f -print0 | sort -z | xargs -0 sha256sum ) > "$L/SHA256SUMS" || sums_rc=$?',
+        "else  # this job's own rows' products (products.tsv): every run job writes under the one root",
+        '    ( cd "$OUT" && awk -F \'\\t\' \'NR == FNR { if ($1 !~ /^#/) ids[$1]; next } ($5 in ids) { print $6 }\' "$Q" products.tsv | sort | xargs sha256sum ) > "$L/SHA256SUMS" || sums_rc=$?',
+        '    [ "$(grep -c . "$L/SHA256SUMS")" -eq "$(grep -vc \'^#\' "$Q")" ] || [ "$sums_rc" -ne 0 ] || sums_rc=1',
+        'fi',
+    ]),
+    139: (CLS[139], "tokens", [(' "$OUT"/log-smoke/node-*/"$id.end"', '')]),
+    142: (CLS[142], "lines", [
+        'if [ "$MODE" = prep ]; then  # E2 term 1: the serial members compose, from every prep receipt and rows.json',
+        '    ( cd "$D" && python3 nd-unfolding/fs4_t1_entry.py members --root "$OUT" --rows "$OUT/rows.json" ) > "$L/members.log" 2>&1',
+        '    m=$?',
+        '    [ "$m" -eq 0 ] && [ -s "$OUT/members.json" ] || { echo "members rc=$m" > "$L/FAILED"; echo "[stab] STOP: the members compose failed (rc=$m)" >&2; exit 1; }',
+        '    MEMBERS_SHA=$(sha256sum "$OUT/members.json" | cut -d \' \' -f1)',
+        'fi',
+        'SUMS_SHA=$(sha256sum "$L/SHA256SUMS" | cut -d \' \' -f1)',
+        'echo "{\\"mode\\": \\"$MODE\\", \\"tasks\\": $n_q, \\"ended\\": $n_end, \\"rc\\": 0, \\"job\\": \\"$SLURM_JOB_ID\\", \\"run\\": \\"$ARG\\", \\"members_sha256\\": \\"$MEMBERS_SHA\\", \\"sums_sha256\\": \\"$SUMS_SHA\\"}" > "$L/DONE"',
+    ]),
+    143: (CLS[143], "lines", [
+        'echo "[stab] done; $(cat "$L/DONE")"',
+    ]),
+    144: (CLS[144], "lines", []),
+    145: (CLS[145], "lines", []),
+    146: (CLS[146], "lines", []),
+    147: (CLS[147], "lines", []),
+    148: (CLS[148], "lines", []),
+    149: (CLS[149], "lines", []),
+    150: (CLS[150], "lines", []),
+    151: (CLS[151], "lines", []),
+    152: (CLS[152], "lines", []),
+}
+
+
+def problems(parent_text: str, table: dict, allowed=ALLOWED) -> list[str]:
+    """Rows outside the allowlist: a class not in ``allowed``, a row with no class, or a "docs"-only row that changes a
+    line that is not a comment, or puts in one."""
+    lines = parent_text.split("\n")
+    out = []
+    for i, (classes, kind, arg) in sorted(table.items()):
+        if not classes or any(c not in allowed for c in classes):
+            out.append(f"line {i}: classes {classes!r} are not all allowlisted")
+        if tuple(classes) == ("docs",):
+            new = [arg_new for _, arg_new in arg] if kind == "tokens" else list(arg)
+            if not lines[i - 1].startswith("#") or any(not l.startswith("#") for l in (DV.derive(
+                    lines[i - 1], {1: (kind, arg)}).split("\n") if kind == "tokens" else new)):
+                out.append(f"line {i}: a docs row changes code")
+    return out
+
+
+def derive(parent_text: str, table: dict) -> str:
+    """The derived file's text: the parent with exactly the table's lines changed (fs4_t0_derived.derive's rules)."""
+    return DV.derive(parent_text, {i: (kind, arg) for i, (_, kind, arg) in table.items()})
+
+
+if __name__ == "__main__":
+    import hashlib
+    import sys
+    from pathlib import Path
+    nd = Path(__file__).resolve().parents[1]
+    parent = (nd / PARENT).read_bytes()
+    if hashlib.sha256(parent).hexdigest() != PARENT_SHA256:
+        sys.exit(f"{PARENT} is not the bound parent {PARENT_SHA256[:12]}...")
+    bad = problems(parent.decode(), SBATCH_T1)
+    if bad:
+        sys.exit("\n".join(bad))
+    text = derive(parent.decode(), SBATCH_T1)
+    if sys.argv[1:] == ["--write"]:
+        (nd / DERIVED).write_text(text)
+    else:
+        sys.stdout.write(text)
