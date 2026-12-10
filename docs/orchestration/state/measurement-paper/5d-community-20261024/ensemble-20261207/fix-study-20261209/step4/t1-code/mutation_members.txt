@@ -1,0 +1,43 @@
+# HEAD 4b9d2284b2e2177649db6deccf6f799938da8abe
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, nice 19, BLAS threads 1, 2026-12-10T13:22:31Z
+# 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  fs4_t1_entry.py
+# 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  fs4_t1_members.py
+# b3c6eac0b68c43548ea6f286029db4fa3eba1f7ac286adb13908e2cb81b9a386  fs4_t1_queue.py
+# 235538a3aa9cbbaeb9c2d11ba083af61198be8a044773597e3a1287d2f47c5d9  fs4_t1_queue.sha256
+# df8416d385f16ed4a0adfaf3121c59635740e7c2113f63c389453fa37fc00d6d  sbatch_fs4_t1.sh
+# 71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  sbatch_fs4_t0.sh
+# 2900486b9b1ddef33ee4108cfe9d6abc33d93b7209899438e448585c8ac0b86a  tests/fs4_t1_derived.py
+# 89e415cd7c7e2c53b78090d3a655ac63bb036bda9cc57559205f8dfe46614573  tests/test_fs4_t1_entry.py
+# f333fc4f9891ed2af8e5eb6b10c86a33588e74cf9a9682aee63bcde11fac4d2d  tests/fs4_t1_entry_mutation.py
+# e2ef0e46432ad085b91628eddd31490e8f68407f3c567fc5e0129f8731b44b85  tests/test_fs4_t1_members.py
+# 8f3bacea21b2cfb1a4402ff621c8471873dc785c2e42e2a084de1b92b960805e  tests/fs4_t1_members_mutation.py
+# b3eaeac004ba5d8bb1267d5fc029636c16144dd7082ae9e7f1acb2c9a7a8761b  tests/test_fs4_t1_runner.py
+# a546e6c0211291f42cb2656d960e065371643cb029ac8b3276bcb27b249785ca  tests/fs4_t1_runner_mutation.py
+# 1045b3a78f6a532710381276ce3bd3d0c239abb8a91f707d70563b22907a877a  tests/s1_neither_inventory.tsv
+# f1da1b22afd9db830bf483b3d4c05cb3d1c01848a5bd3c3292a5cca87af66020  tests/test_uq_remediation.py
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_members_mutation.py
+KILLED    sim hashes the whole fit, not its simulation rows by test_sim_is_each_roles_index_reference_digest_and_obs_the_counted_observed_rows
+KILLED    sim hashes float32 bytes                         by test_sim_is_each_roles_index_reference_digest_and_obs_the_counted_observed_rows
+KILLED    obs hashes the whole ref fit                     by test_sim_is_each_roles_index_reference_digest_and_obs_the_counted_observed_rows
+KILLED    the digest is not key-sorted                     by test_the_digest_is_the_agreed_json_form
+KILLED    the digest omits obs                             by test_a_changed_simulation_row_or_counted_observed_row_is_another_member
+KILLED    the role set is not checked                      by test_the_wrong_roles_a_misshapen_mask_and_trailing_observed_rows_refuse
+KILLED    the mask shape is not checked                    by test_the_wrong_roles_a_misshapen_mask_and_trailing_observed_rows_refuse
+KILLED    observed rows need not lead                      by test_the_wrong_roles_a_misshapen_mask_and_trailing_observed_rows_refuse
+KILLED    reuse takes any INDEX sha                        by test_an_index_not_at_its_pin_or_unreadable_refuses
+KILLED    reuse ignores the policy                         by test_another_policy_or_another_roles_digest_refuses
+KILLED    reuse ignores a role's digest                    by test_another_policy_or_another_roles_digest_refuses
+KILLED    reuse ignores the pseudo seed                    by test_another_rows_inputs_refuse
+KILLED    reuse takes a missing E1                         by test_an_index_without_e1_refuses
+KILLED    compose takes one member's two sets              by test_one_member_with_two_different_sets_refuses
+KILLED    compose ignores roles                            by test_one_member_with_two_different_sets_refuses
+KILLED    compose takes a duplicate key                    by test_a_duplicate_key_a_foreign_receipt_and_a_forged_member_refuse
+KILLED    compose trusts a receipt's member                by test_a_duplicate_key_a_foreign_receipt_and_a_forged_member_refuse
+KILLED    compose serves the last key's set                by test_rows_map_to_members_and_two_keys_of_one_member_share_its_first_set
+KILLED    compose drops a row without a receipt            by test_a_row_whose_key_has_no_receipt_refuses
+KILLED    resolve takes any INDEX                          by test_an_unlisted_row_a_missing_member_a_missing_set_and_a_changed_index_refuse
+KILLED    resolve takes any schema                         by test_an_unlisted_row_a_missing_member_a_missing_set_and_a_changed_index_refuse
+KILLED    resolve reads a relative set from the cwd        by test_a_built_set_resolves_under_the_root_and_a_reused_one_at_its_absolute_dir
+KILLED    role_files trusts the INDEX                      by test_role_files_hash_the_files_the_index_names
+MUTATION CHECK :: PASS (23 mutations)
+# exit 0

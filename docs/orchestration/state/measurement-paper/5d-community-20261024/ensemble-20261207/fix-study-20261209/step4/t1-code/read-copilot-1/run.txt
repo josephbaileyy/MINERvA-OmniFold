@@ -1,0 +1,13 @@
+# GitHub Copilot CLI 1.0.124., headless, read-only packet ~/second-reads/fs4-t1-runner-20261210/in (copies of the package's runner files at 4b9d2284 + the bound gate excerpt), cwd = the packet
+# command: copilot -p "$(cat prompt.txt)" --model auto --usage-output-file usage.json </dev/null > report.txt
+# start 2026-12-10T13:21:09Z end 2026-12-10T13:22:45Z rc 0
+# model (usage.json modelMetrics): gpt-6-luna ; totalNanoAiu 1754445500 ; premium requests 1
+# packet files sha256:
+#   d6d16beb388d9c5cc4911737ee7e026f7670ce5be01e3dfef8b750511ee104b2  estimator_stability_probe_gate_excerpt_500-590.py
+#   2900486b9b1ddef33ee4108cfe9d6abc33d93b7209899438e448585c8ac0b86a  fs4_t1_derived.py
+#   b3c6eac0b68c43548ea6f286029db4fa3eba1f7ac286adb13908e2cb81b9a386  fs4_t1_queue.py
+#   bc07c3f365d9e0db8b19d788169ea74312a439f05e7ff5aa53623850da7c2ffd  prompt.txt
+#   71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  sbatch_fs4_t0.sh
+#   df8416d385f16ed4a0adfaf3121c59635740e7c2113f63c389453fa37fc00d6d  sbatch_fs4_t1.sh
+#   bed016b912905c34539a2c006d0dfa9963879e36402be395d109b542a3353ee7  t0_to_t1.diff
+#   b3eaeac004ba5d8bb1267d5fc029636c16144dd7082ae9e7f1acb2c9a7a8761b  test_fs4_t1_runner.py

@@ -1,0 +1,39 @@
+ ● List directory . 8 files found
+
+ PY Read test_fs4_t1_runner.py too large, not read
+
+ SH Read sbatch_fs4_t1.sh 186 lines read
+
+ SH Read sbatch_fs4_t0.sh 152 lines read
+
+ PY Read fs4_t1_derived.py 270 lines read
+
+ PY Read estimator_stability_probe_gate_excerpt_500-590.py 89 lines read
+
+ ● Read t0_to_t1.diff 234 lines read
+
+ PY Read fs4_t1_queue.py 252 lines read
+
+ / Search "^ALLOWED|^CLS|^SBATCH_T1|"docs"|problems\(|def problems|def derive|PARENT… 15 lines found
+
+ / Search "^def |product_list|want =|CREDITED|fallback|witness|len\(out\)|run =|prod… 36 lines found
+
+ / Search "^def test_|^class T3Job|^class |derive|allowlist|sha256|prep|readout|REA… 138 lines found
+
+ / Search "^|" (sbatch_fs4_t1.sh) 186 lines found
+
+ PY Read test_fs4_t1_runner.py L403:610 (195 lines read)
+
+ PY Read test_fs4_t1_runner.py L1:195 (195 lines read)
+
+ PY Read test_fs4_t1_runner.py L195:410 (216 lines read)
+
+ PY Read fs4_t1_derived.py L1:270 (270 lines read)
+
+ / Search "def problems|def job_|SLURM_JOB_NUM_NODES|def test_the_header|def test_ev… 28 lines found
+
+- **MAJOR — `fs4_t1_derived.py:18-29,234-248`; `test_fs4_t1_runner.py:50-65`.** The allowlist checks that a row’s labels are allowed, not that its replacement is within those labels’ scope. For example, unrelated code added to the existing `readout-job` replacement at line 101 would still pass if the derived job matches the edited table. **Smallest fix:** independently pin or assert the permitted replacement content for each class, rather than trusting the table’s labels alone.
+- **MAJOR — `sbatch_fs4_t1.sh:5,55-62`; `test_fs4_t1_runner.py:76-79,322-329`.** A default `sbatch` submission requests eight nodes, but readout requires one; it refuses unless the submitter overrides the header. The local test bypasses this by injecting `SLURM_JOB_NUM_NODES=1`, and does not verify `--dependency=afterok` for every run job. **Smallest fix:** test the actual readout submission arguments, including `--nodes=1` and dependencies on all run jobs.
+
+**Nothing found:** (a) fail-open refusal paths; (c) cross-run SHA256SUMS races; (d) stand-ins masking a behavior their tests claim to verify; (e) the main/fallback product-list row counts or witness/credit handling.
+

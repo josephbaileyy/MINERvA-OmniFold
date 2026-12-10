@@ -1,0 +1,44 @@
+# HEAD 4b9d2284b2e2177649db6deccf6f799938da8abe
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, nice 19, BLAS threads 1, 2026-12-10T13:22:08Z
+# 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  fs4_t1_entry.py
+# 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  fs4_t1_members.py
+# b3c6eac0b68c43548ea6f286029db4fa3eba1f7ac286adb13908e2cb81b9a386  fs4_t1_queue.py
+# 235538a3aa9cbbaeb9c2d11ba083af61198be8a044773597e3a1287d2f47c5d9  fs4_t1_queue.sha256
+# df8416d385f16ed4a0adfaf3121c59635740e7c2113f63c389453fa37fc00d6d  sbatch_fs4_t1.sh
+# 71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  sbatch_fs4_t0.sh
+# 2900486b9b1ddef33ee4108cfe9d6abc33d93b7209899438e448585c8ac0b86a  tests/fs4_t1_derived.py
+# 89e415cd7c7e2c53b78090d3a655ac63bb036bda9cc57559205f8dfe46614573  tests/test_fs4_t1_entry.py
+# f333fc4f9891ed2af8e5eb6b10c86a33588e74cf9a9682aee63bcde11fac4d2d  tests/fs4_t1_entry_mutation.py
+# e2ef0e46432ad085b91628eddd31490e8f68407f3c567fc5e0129f8731b44b85  tests/test_fs4_t1_members.py
+# 8f3bacea21b2cfb1a4402ff621c8471873dc785c2e42e2a084de1b92b960805e  tests/fs4_t1_members_mutation.py
+# b3eaeac004ba5d8bb1267d5fc029636c16144dd7082ae9e7f1acb2c9a7a8761b  tests/test_fs4_t1_runner.py
+# a546e6c0211291f42cb2656d960e065371643cb029ac8b3276bcb27b249785ca  tests/fs4_t1_runner_mutation.py
+# 1045b3a78f6a532710381276ce3bd3d0c239abb8a91f707d70563b22907a877a  tests/s1_neither_inventory.tsv
+# f1da1b22afd9db830bf483b3d4c05cb3d1c01848a5bd3c3292a5cca87af66020  tests/test_uq_remediation.py
+# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_entry_mutation.py
+KILLED    the closure chain's capture is skipped           by test_each_chain_trains_every_role_on_its_members_forced_bounds
+KILLED    the C3 chain's capture is skipped                by test_each_chain_trains_every_role_on_its_members_forced_bounds
+KILLED    prep builds every set, not E1 alone              by test_a_built_index_carries_its_member_and_e_sigs_has_no_ref
+KILLED    the product keeps T0's schema                    by test_the_product_block_is_t0s_plus_the_t1_keys
+KILLED    the digest is taken over the jittered rows       by test_a_jittered_row_reuses_its_bases_set_and_no_row_builds
+KILLED    a row's base is not checked against its member   by test_a_row_whose_base_is_another_member_refuses
+KILLED    each key keeps its own set                       by test_two_keys_with_one_digest_share_one_set_and_unequal_digests_get_two
+KILLED    a set without its member is used                 by test_a_members_file_pointing_a_member_at_another_members_set_refuses
+KILLED    step (iii)'s set is reused unchecked             by test_a_step_iii_set_at_another_sha_or_input_is_rebuilt_here
+KILLED    reuse is allowed off the S chain                 by test_prep_refuses_an_existing_key_and_reuse_off_the_s_chain
+KILLED    prep overwrites an existing key                  by test_prep_refuses_an_existing_key_and_reuse_off_the_s_chain
+KILLED    W1 is not composed (R everywhere)                by test_b0s_refinement_parameters_and_the_fixed_edges_on_every_fit
+KILLED    the E_sig exception is widened to any row        by test_a_row_that_is_not_e_sig_missing_ref_fails
+KILLED    a set without ref is taken on any row            by test_a_row_that_is_not_e_sig_missing_ref_fails
+KILLED    a superset check in place of the exact list      by test_an_e_sig_row_missing_another_role_fails
+KILLED    the signal-only witness is dropped               by test_a_failed_signal_only_witness_is_refused
+KILLED    T0's signal_only flag is not read                by test_a_failed_signal_only_witness_is_refused
+KILLED    E_sig keeps four roles                           by test_every_prep_and_row_ran
+KILLED    E_sig's roles are the loop roles only at prep (the z witness sees four) by test_the_z_witness_sees_the_three_loop_roles_on_e_sig
+KILLED    the pairs are widened to any                     by test_e1_takes_the_base_and_jitters_1_to_51_one_per_invocation
+KILLED    the bound rules are skipped on a widened pair    by test_every_other_rule_is_the_bound_checks_on_a_base_copy
+KILLED    a closure or C3 row may hold several experiments by test_a_closure_or_c3_row_of_more_than_one_experiment_refuses
+KILLED    O3 is not checked                                by test_another_lightgbm_refuses
+EXEMPT    the write's member check (defensive)             reached only if no role_matrices call preceded the write; every chain's capture makes one, and a mismatch refuses at that call (killed above)
+MUTATION CHECK :: PASS (24 mutations)
+# exit 0

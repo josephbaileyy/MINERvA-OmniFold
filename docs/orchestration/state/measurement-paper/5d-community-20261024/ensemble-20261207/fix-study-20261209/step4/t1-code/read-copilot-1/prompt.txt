@@ -1,0 +1,17 @@
+You are a second reader of one Slurm batch job and its tests. Read ONLY the files in the current directory; do not open any other path, run nothing that touches the network, and modify nothing.
+
+THE CHANGE. sbatch_fs4_t1.sh is derived from a bound, already-reviewed job, sbatch_fs4_t0.sh, by the table in fs4_t1_derived.py (t0_to_t1.diff is the plain diff). test_fs4_t1_runner.py tests it (T3Job runs it locally with stand-ins for srun, scontrol, the entry and the readout scripts; the gate is the real one, excerpted in estimator_stability_probe_gate_excerpt_500-590.py). fs4_t1_queue.py writes the queue files the job reads and `list`, the readout's product list.
+
+THE RULES IT MUST MEET (the spec's erratum E2 and the director's conditions):
+1. The job may differ from its parent only in these classes: debug QOS / 0:30 / node count; the run job's shard (at most 64 rows); a new prep mode (member preps, then a serial `members` compose writing members.json, then prep's own DONE); the root and the job family fs4t1_; the entry / manifest / readout / queue-sums names; a separate readout job; comments. A test must fail on any change outside them.
+2. Every run job must refuse (before writing anything) without prep's DONE and without members.json at the sha256 prep's DONE records.
+3. The readout is a separate 1-node job submitted with --dependency=afterok on every run job. It must refuse unless prep's DONE, members.json at its sha256 and every run job's DONE are present AND sha-matched, with no STOP or FAILED; it keeps the time reserve and fails (nonzero exit) on a readout rc other than 0. No run job may write READOUT.
+
+WHAT TO LOOK FOR, in order of importance:
+(a) any way a run job or the readout proceeds when a rule above says it must refuse: fail-open shell (a pipe or `||` that swallows a failure, an empty variable that makes a test pass, a glob that matches nothing, word splitting, `set --` side effects, macOS-vs-Linux tool differences such as xargs with empty input or sha256sum -c on an empty file);
+(b) a way the allowlist test passes while the job changed outside the classes (for example a row classed "docs" that alters code, or a class that is too wide for what its rows do);
+(c) races between concurrent run jobs sharing one root (each run job's SHA256SUMS must list only its own rows' products);
+(d) a test that cannot fail for the defect its name claims (its stand-in hides the behaviour);
+(e) anything in the readout's list (fs4_t1_queue.product_list) that could hand the manifest a wrong row set for main (202 rows, step (iii)'s 21 credited and not listed, one witness) or fallback (222 rows, no witness).
+
+Report each finding as: SEVERITY (BLOCKER / MAJOR / MINOR), file:line, the concrete failure scenario (inputs or state -> wrong result), and the smallest fix. Say plainly when you found nothing in a category. Do not restate the code; do not praise it.

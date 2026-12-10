@@ -112,6 +112,29 @@ run jobs 0.3 per node (2.4 at 8 nodes, 0.6 at 2, 0.9 at 3); readout 0.3 (reserve
   `pfb_s.z.missing_roles == []`, that the fits' roles are {clf1, clf2, reg}, and that `z.pass` and
   `gates_t1.bound.z` hold. The mutant that keeps the rebind at prep only is killed by it.
 
+## The sbatch lines the chain plan must carry (the second read's MAJOR 2)
+
+The job's header is debug, 8 nodes, 0:30. Each job's node count, dependency and family are set on its sbatch line,
+in T0's F1 form (`/usr/bin/env -i HOME=... PATH=/usr/bin:/bin sbatch ... --output="$ROOT/%x_%j.out"`). Each line is
+read back with `scontrol show job` (JobId, JobName, QOS, NumNodes, TimeLimit, **Dependency**). Any other value means
+scancel and STOP to the compute-director. The job itself also refuses a node count other than its shard files' count.
+
+| job | sbatch options (after `--qos=debug --time=00:30:00`) | arguments after `sbatch_fs4_t1.sh` | readback |
+|---|---|---|---|
+| prep | `--nodes=8 --job-name=fs4t1_prep` | `prep "$D" "$M" "$ROOT" 2.4` | NumNodes 8 |
+| run K = 0, 1, 2 | `--nodes=8 --job-name=fs4t1_run<K> --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 2.4 K` | NumNodes 8, Dependency afterok:<prep> |
+| run 3 | `--nodes=2 --job-name=fs4t1_run3 --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 0.6 3` | NumNodes 2 |
+| readout main | `--nodes=1 --job-name=fs4t1_readout_main --dependency=afterok:<run0>:<run1>:<run2>:<run3>` | `readout "$D" "$M" "$ROOT" 0.3 main "$T0OUT" <T0 manifest sha256> <T0 readout sha256>` | NumNodes 1, Dependency lists all four run jobs |
+| run fallback | `--nodes=3 --job-name=fs4t1_runfallback --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 0.9 fallback` | NumNodes 3 |
+| readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<run0>:...:<run3>:<runfallback>` | `readout ... 0.3 fallback ...` | NumNodes 1, all five |
+
+**debug's limits** (spec §6: 2 running, 5 submitted per user). prep, the four run jobs and the readout are 6, so the
+plan cannot submit them all at once.
+- It submits prep and run jobs 0–3 (5 jobs).
+- It submits the readout once a run job has ended. Then 4 are queued, and every run job id is still known to the
+  scheduler.
+- With open point 1's serial order, each run job is afterok on the one before, and the count stays within 5.
+
 ## Open points for the binding read
 
 1. **The TimeLimit bound exceeds the cap's remainder** (17.5 node-h for the main line, against about 11). The gate
@@ -123,6 +146,32 @@ run jobs 0.3 per node (2.4 at 8 nodes, 0.6 at 2, 0.9 at 3); readout 0.3 (reserve
 3. **The smoke's truth control goes with the smoke mode** (class `prep-mode`). T1 has no truth-control row.
 4. **The cap refusal's message** still says "the readout reserve" in every mode: it is a parent line, left unchanged.
 
-## Receipts
+## The second read
 
-(At the package's head, from a clean clone: see `receipts.sh`.)
+One read: Copilot CLI 1.0.124, model `gpt-6-luna` (from its usage record), 1.75 AI credits. It read the runner, its
+parent, the table, the tests, the queue and the bound gate's excerpt at `4b9d2284`. The prompt, the report and the
+run record are in `read-copilot-1/`. It found 2 MAJOR and 0 MINOR, and nothing in (a) fail-open refusals,
+(c) cross-job SHA256SUMS races, (d) masking stand-ins, or (e) the readout's lists.
+- **MAJOR 1:** the classes check labels, not each row's content. **No code change.** This is the design the
+  limitation-resolver ruled ("your derivation table plus the byte-replay does this, if the parent is pinned by sha").
+  The test guarantees that nothing outside the table changed, and that docs-only rows change comments only. Whether
+  each row's content is within its class is the binding read's to judge, row by row. The table is short (67 rows).
+- **MAJOR 2:** the readout's `--nodes=1` and `--dependency=afterok` are on the sbatch line, not in the job, and no
+  test sees them. **Fixed in the docs:** the section above freezes the exact sbatch options, arguments and readback
+  fields per job for the chain plan. The plan is checked against it, and the job refuses a wrong node count on its
+  own.
+
+## Receipts (clean clone at `4b9d2284`, `receipts.sh`)
+
+| file | result |
+|---|---|
+| `tests_lightgbm.txt` | 83 tests OK (entry 28, members 19, runner 36), LightGBM 4.6.0 |
+| `tests_laptop.txt` | 83 tests OK, 1 skipped (the real-LightGBM class, which needs lightgbm 4.6.0) |
+| `mutation_entry.txt` | `MUTATION CHECK :: PASS (24 mutations)`: 23 killed by their named tests, 1 exempt with its reason |
+| `mutation_members.txt` | `MUTATION CHECK :: PASS (23 mutations)` |
+| `mutation_runner.txt` | `MUTATION CHECK :: PASS (48 mutations)` |
+| `queue.txt` | the generator at the GO's root reproduces the committed `fs4_t1_queue.sha256` |
+| `tests_s1_inventory.txt` | 237 OK (2 skipped). `sbatch_fs4_t1.sh` is OUT-OF-SCOPE: OUT-OF-SCOPE 129 → 130, NEITHER 337 → 338, total 358, `CLASSIFIED_AFTER_A4C` 8 |
+| `tests_t0_paths.txt` | 11 OK: T0's path test over every step (iv) file, these included |
+| `syntax.txt` | `bash -n` on the job; 10 files parsed at the 3.9 grammar; clone status 0 lines |
+| `pycache.txt` | 0 `__pycache__` directories |
