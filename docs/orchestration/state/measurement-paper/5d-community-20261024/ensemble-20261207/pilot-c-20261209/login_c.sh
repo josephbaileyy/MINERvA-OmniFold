@@ -41,7 +41,7 @@ stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo
 case "$MODE" in
   submit) J=enspilotc; PW=$P/ensemble-pilot-c-20261209; ROSTER=m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7
           TABLES=$TABLES_SUBMIT; FLUX_SCHEDULED=$FLUX_SUBMIT; QOS=regular; THIS=3.0; TL=01:30:00 ;;
-  smoke)  J=enspilotcs; PW=$P/ensemble-pilot-c-smoke-20261210; ROSTER=m1-float32,m5,m6,m7
+  smoke)  J=enspilotcs; PW=$P/ensemble-pilot-c-resmoke-20261210; ROSTER=m1-float32,m5,m6,m7
           TABLES=$TABLES_SMOKE; FLUX_SCHEDULED=$FLUX_SMOKE; QOS=debug; THIS=1.0; TL=00:30:00 ;;
   *) echo "STOP mode must be submit or smoke"; exit 2 ;;
 esac

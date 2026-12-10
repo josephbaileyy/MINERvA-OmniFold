@@ -328,12 +328,12 @@ exec {sys.executable} "$@"''')
         self.assertEqual(len(sb), 2)
         self.assertIn("-A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:30:00", sb[0])
         self.assertIn("-J enspilotcs_main", sb[0])
-        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh", sb[0])
+        self.assertIn(f"{self.d}/ps/{mpc.PW_SMOKE}/job/sbatch_c.sh", sb[0])
         self.assertIn(" main m1-float32,m5,m6,m7 ", sb[0])
         self.assertIn(f"{REL}/tables/smoke-members.json:", sb[0])
         self.assertIn(f"{REL}/tables/smoke-lr-members.json:", sb[0])         # m7 in wave 1
         self.assertNotIn(f"{mpc.PREL}/tables/lr-members.json", sb[0])
-        job = (self.d / "ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh").read_text()
+        job = (self.d / "ps" / mpc.PW_SMOKE / "job/sbatch_c.sh").read_text()
         self.assertEqual(job, (HERE / "sbatch_c.sh").read_text())
         self.assertNotRegex(r.stdout, r"(?m)^flux [0-9a-f]{64}$")      # member 3 is not in the smoke
         self.assertFalse((self.d / "ps/ensemble-pilot-c-20261209").exists())
@@ -846,8 +846,12 @@ class WorkDirs(unittest.TestCase):
 
     def test_no_mode_names_a_used_work_dir(self):
         self.assertIn("ensemble-pilot-c-smoke-20261209", mpc.USED_PW)
+        self.assertIn("ensemble-pilot-c-smoke-20261210", mpc.USED_PW)     # re-smoke 62939309
         self.assertNotIn(mpc.PW_SMOKE, mpc.USED_PW)
         self.assertNotIn(mpc.PW_SUBMIT, mpc.USED_PW)
+        for used in mpc.USED_PW:                     # nor contains one: a substring gate (cov2d's) would trip on it
+            self.assertNotIn(used, mpc.PW_SMOKE)
+            self.assertNotIn(used, mpc.PW_SUBMIT)
         self.assertNotEqual(mpc.PW_SMOKE, mpc.PW_SUBMIT)
 
     def test_the_generated_scripts_name_no_used_work_dir(self):
