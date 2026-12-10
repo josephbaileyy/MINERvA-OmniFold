@@ -8,10 +8,10 @@
 # (an ACTIVE entry's login counts as listed), so a new package cannot escape the check by omission. Exact repo paths;
 # a directory entry ends in "/".
 
-ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/connect_latredump.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh
 
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/ §8 lateral redump, run 3 PASS at M 153429a9 (62963094/62963095/62963096, the director 2026-12-10): history
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/ pilot-c, run at smoke-pass M 66426a73 (submit 62947820/62947821 PASS, the director 2026-12-10): history
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/ the first ENSEMBLE pilot, run at M ac0f44df: history (the director, 2026-12-10)
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/ LR's m5-m7 re-pilot: history (the director, 2026-12-10)
