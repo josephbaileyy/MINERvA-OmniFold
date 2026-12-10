@@ -1,0 +1,23 @@
+lock block written 2026-12-10T01:55:53Z: /Users/josephbailey/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-STATUS-20261210T015552Z-52179
+  lane=cov2d-pilotc-resmoke-status
+  issued_utc=2026-12-10T01:55:53Z
+  launch_by_utc=2026-12-10T02:25:52Z
+  reserve=cpu=0 gpu=0 pscratch=0 cfs=0
+  fence=37cc3ffbbac1f8661fc70b74429e570add41ea519f791a50804a5641e7c901eb
+busy marker: absent
+registry pairs: 62939309:enspilotcs_main 62939311:enspilotcs_repeat
+local start 2026-12-10T01:55:53Z
+guard host=login35 utc=2026-12-10T01:56:01Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=62939309:enspilotcs_main 62939311:enspilotcs_repeat
+sacct -X -n -P -u josephrb -S 2026-11-25T17:56:01 -E now -o JobID,JobName,State 2>&1
+sacct -X -n -P -j 62939309,62939311 -o JobID,JobName,State 2>&1
+sacct exempt: 62939309|enspilotcs_main|FAILED
+sacct exempt: 62939311|enspilotcs_repeat|FAILED
+sacct matching rows: 89
+sacct exempt rows: 2
+sacct rows from the -j query only: 0
+resource cpu=52.5 gpu=18024.4 pscratch_gib=2601.0 cfs_gib=9031.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-10T01:56:03Z
+sum cpu=0.00 gpu=0.00 pscratch=0.00 cfs=0.00 (held 0, registry 0) vs balance cpu=52.5 gpu=18024.4 pscratch=2601.0 cfs=9031.0
+WINDOW HELD: token ACK-COV2D-STATUS-20261210T015552Z lane cov2d-pilotc-resmoke-status launch_by 2026-12-10T02:25:52Z reserve 'cpu=0 gpu=0 pscratch=0 cfs=0' fence 37cc3ffbbac1f8661fc70b74429e570add41ea519f791a50804a5641e7c901eb; release at END: cov2d-window-release.sh ACK-COV2D-STATUS-20261210T015552Z
