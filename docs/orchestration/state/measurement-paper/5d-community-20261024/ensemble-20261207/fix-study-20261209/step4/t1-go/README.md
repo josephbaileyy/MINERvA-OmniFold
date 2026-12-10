@@ -52,7 +52,7 @@ completed, and sent, after T0's smoke passes.
   Any inequality blocks the credit. The readout records the compared fields per `j`, so "shown" is an artifact, not
   a pass bit.
 
-### T1 spec erratum E1: E_sig's edge set (the limitation-resolver's ruling, accepted by the compute-director before any T1 product existed)
+### T1 spec erratum E1: E_sig's edge set (now `../STEP4-T1-INTERFACE-SPEC-ERRATUM-1.md`) (the limitation-resolver's ruling, accepted by the compute-director before any T1 product existed)
 
 - **The gap.** E_sig is the signal-only closure (T0 W2): no background and no refinement, so its base construction
   has n_tmpl = 0. Step (iii)'s placement rule cannot build the ref role, because `fb_pilot_s.place_s` raises
@@ -74,6 +74,16 @@ completed, and sent, after T0's smoke passes.
 - **Also accepted, with no erratum:** the T1 S rows j21–j51 fall outside PILOT-FB's E1 pair list (base + 1–20).
   W-T1a widens only the pair check, to base + 1–51, with a test, a "widened to any" mutant, and a test that j21–j51
   use the same jitter definition as 1–20. Every other RS1 rule stays bound.
+
+### T1 spec erratum E2: the runner's parent and the readout's home (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-2.md`)
+
+- **The parent.** The T1 runner derives from `sbatch_fs4_t0.sh` (bound in #1975, proven by smoke 62955291), not
+  `sbatch_pfb_s.sh`. It has five allowlisted change classes, enforced by a diff test against the parent's bound sha,
+  with a mutant that plants an unlisted change.
+- **Prep** is its own mode with its own DONE. Every run job refuses without it and without `members.json` at its sha.
+- **The readout** is a SEPARATE 1-node debug job, submitted with `--dependency=afterok` on every run job. It refuses
+  unless every shard's DONE is present and sha-matched. This is the compute-director's ruling.
+- **Price:** the readout job's time is a T1 price item.
 
 ### Prep
 
