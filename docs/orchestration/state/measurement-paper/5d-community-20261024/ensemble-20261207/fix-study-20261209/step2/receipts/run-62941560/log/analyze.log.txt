@@ -1,0 +1,1 @@
+{"G0": "HOLDS", "G1": "INPUT-CROSSING-FIRST", "G1_declared": "INPUT-CROSSING-FIRST"}

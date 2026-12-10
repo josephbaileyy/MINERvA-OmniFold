@@ -20,7 +20,7 @@ Each is derived by exact substitutions whose counts it asserts:
 
 | mode | roster | QOS, TL | jobs | PW under `/pscratch/sd/j/josephrb/` |
 |---|---|---|---|---|
-| `smoke` | m1-float32, m5, m6, m7: the table step and one member per wrapper kind | debug, 0:30 | `enspilotcs_main` (held, then released), `enspilotcs_repeat` (afterany) | `ensemble-pilot-c-smoke-20261210` |
+| `smoke` | m1-float32, m5, m6, m7: the table step and one member per wrapper kind | debug, 0:30 | `enspilotcs_main` (held, then released), `enspilotcs_repeat` (afterany) | `ensemble-pilot-c-resmoke-20261210` |
 | `submit` | m1-float32, m1-float64, m2-float32, m3-float32, m4-float32, m5, m6, m7 | regular, 1:30 | `enspilotc_main`, `enspilotc_repeat` | `ensemble-pilot-c-20261209` |
 
 The smoke has a repeat job too. `sbatch_pilot.sh`'s main pass STOPs without `repeat.jobid` (it excludes its own node
@@ -123,6 +123,9 @@ uses `ensemble-pilot-c-smoke-20261210`. That dir is left untouched as the failed
 that names one, or both modes sharing one; class WorkDirs tests both, and `red-pw-at-e6ffe2ca.txt` is that class run
 against the package at e6ffe2ca. The submit's `ensemble-pilot-c-20261209` was never created: no submit has run.
 
+The re-smoke 62939309/62939311 then created `ensemble-pilot-c-smoke-20261210`; it joins `USED_PW`, and the next re-smoke
+uses `ensemble-pilot-c-resmoke-20261210`.
+
 ## Gates before a submit
 
 1. This package is merged. M is that merge commit, pasted from `git rev-parse`, never typed.
@@ -181,13 +184,25 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
   pilot's driver or job script, keeps m7 in wave 2, or disables one rule of `check_packing.py` or `gpu_free.py`.
 - `wrapper-delta.txt` (`wrapper_delta_check.py OLD NEW`, the director's check after #1905/#1907/#1917 moved 7 bound
   wrapper blobs): every member's wrapper (m1-float32 via test_ensemble_data's World, m5, m6, m7 closure and data via
-  the stand-in writers of nd-unfolding/tests) runs at the first M (34f11696) and at this branch, into the same out
-  path. All 106 numeric arrays in 23 npz files are bit-identical. The meta only gains keys (`normalization`,
+  the stand-in writers of nd-unfolding/tests) runs at OLD and at this branch, into the same out path. The committed
+  record is OLD = 5b3316d5 (the re-smoke's M) after #1952: all 106 numeric arrays in 23 npz files bit-identical,
+  only `code_sha256` changes, plus ORIGINS (below). Its first version (OLD = the first M 34f11696, before #1905/#1907/
+  #1917; in git history at 6c9a81d7) found the same 106 arrays bit-identical. The meta only gains keys (`normalization`,
   `input_npz_sha256`), and `code_sha256` changes. Each side file's `product_identity_sha256` that changed is
   re-derived from its product in both trees. It changed because the NEW fixtures' stand-in products record
   `input_npz_sha256` in their meta, as the real writers do (s5p_nullexp.py:349 @4f5a613f, s5n_pseudo.py:415
   @abdc88c5, pvl_unfold.py:194 @ee299e10), and the capture now requires it. m1's fixture is unchanged, and so is
   its identity. Class WrapperDelta tests the comparison and the record; `mutants-wrapper-delta.txt`: W1-W6 killed.
+- ORIGINS (`wrapper_delta_check.py --origins TREE`, also run by the full check): re-smoke 62939309/62939311 FAILED
+  only on m7. Its after-run origins check (`ens_capture.py` `origins_after`) derived the producer root from the first
+  producer dir, which for ens_pvl_unfold is `nd-unfolding/pv-ladder`, and refused "not its own git top level"
+  (receipts/pilot-c-smoke-20261209, `resmoke-verdict-20261210.txt`). The stand-in worlds never reach that path. The
+  check runs each producer_first wrapper's REAL `load_modules` on a stub producer checkout with the producer's layout
+  and evaluates the wrapper's own `module_origins_after` expression, with an untracked-file control.
+  `origins-red-at-5b3316d5.txt`: FAIL on ens_pvl_unfold only, at the re-smoke's M. ens-build's #1952 (explicit
+  producer root, M 40cd9479) turns it green: `wrapper-delta.txt` is now OLD 5b3316d5 vs this branch, delta PASS
+  (106 numeric arrays bit-identical, only code_sha256 changes) and ORIGINS PASS. Class Origins tests the verdict
+  and the record; `mutants-origins.txt`: O1-O6 killed. The fix is ens-build's (the director, 2026-12-10).
 - `mutants-pilot-c.txt`: MA–MT on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
   the HEAD-pin test fails. MH is the pilot's own `step()` gate, and ML–MR restore each defect read 1 found.
 - `red-at-291c100c.txt`: the fix's tests run against the read's head: the new STOP tests fail there.

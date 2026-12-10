@@ -9,7 +9,7 @@
 [ "$1" = fetch ] || { echo "STOP mode must be fetch"; exit 2; }
 case "$2" in
   submit) PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-20261209 ;;
-  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-smoke-20261210 ;;
+  smoke)  PW=/pscratch/sd/j/josephrb/ensemble-pilot-c-resmoke-20261210 ;;
   *) echo "STOP the kind must be submit or smoke"; exit 2 ;;
 esac
 [ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }
