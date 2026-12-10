@@ -1,0 +1,7 @@
+connect C4 start 2026-12-10T06:26:15Z token ACK-COV2D-PFBSC4-20261210T062600Z
+cov2d window token ACK-COV2D-PFBSC4-20261210T062600Z
+Submitted batch job 62947303
+sbatch_rc=0
+JobId=62947303 JobName=pfbs_run
+62947303|pfbs_run|PENDING|Resources|N/A|regular_1|50:00
+ssh rc=0 end 2026-12-10T06:26:21Z
