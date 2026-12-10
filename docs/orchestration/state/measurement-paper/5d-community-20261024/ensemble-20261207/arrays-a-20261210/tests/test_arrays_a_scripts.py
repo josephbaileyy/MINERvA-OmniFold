@@ -80,6 +80,23 @@ class Pins(unittest.TestCase):
         self.assertEqual(sorted(f for f in set(ra.code_files(REPO)) - set(rows)
                                 if not Path(f).name.startswith("test_")), [])
 
+    def test_no_bound_package_file_or_the_login_trips_the_launchers_tape_scan(self):
+        """FINDING F6 BLOCKER (9e168906): the launcher greps every bound package file and the login with its TAPE_RE
+        and refuses on a hit, so a message reading "... root's .tape (the ...)" in the driver stops every launch.
+        The launcher's own regex, run by grep -E as it runs it."""
+        c = (PKG_DIR / "connect_arrays_a.sh").read_text()
+        tape_re = re.search(r"^TAPE_RE='([^']*)'$", c, flags=re.M)[1]
+        files = [rel for rel in bound_rows() if "/ensemble-20261207/arrays-a-20261210/" in rel]
+        self.assertGreater(len(files), 5)
+        hits = {}
+        for rel in [*files, f"{PKG}/login_arrays_a.sh"]:
+            r = subprocess.run(["grep", "-nE", tape_re, str(REPO / rel)], capture_output=True, text=True,
+                               stdin=subprocess.DEVNULL)
+            self.assertIn(r.returncode, (0, 1), rel)
+            if r.returncode == 0:
+                hits[rel] = r.stdout[:300]
+        self.assertEqual(hits, {})
+
     def test_the_launcher_pins_the_login_and_the_fetch(self):
         c = (PKG_DIR / "connect_arrays_a.sh").read_text()
         self.assertIn(f"SL_SHA={sha((PKG_DIR / 'login_arrays_a.sh').read_bytes())}\n", c)
@@ -122,8 +139,9 @@ class JobScript(unittest.TestCase):
 case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "$2" | sed s/producer-//; fi ;; status) ;; esac''')
         fake_bin(self.d, "scontrol", f'echo "scontrol $*" >> {self.log}; [ "$1" = show ] && echo "JobId=$3 ExcNodeList=nid1"; exit 0')
         fake_bin(self.d, "hostname", "echo nid1")
-        fake_bin(self.d, "python3", f'''if [ "$1" = -c ]; then case "$2" in *ROOT*) exit ${{T_ROOTRC:-0}} ;;
-  *sitecustomize*) [ -n "${{T_HOOKS:-}}" ] && echo "$T_HOOKS"; exit ${{T_HOOKRC:-0}} ;; esac
+        fake_bin(self.d, "python3", f'''if [ "$1" = -I ] && [ "$2" = -c ]; then case "$3" in
+  *sitecustomize*) echo "hooks-probe" >> {self.log}; [ -n "${{T_HOOKS:-}}" ] && echo "$T_HOOKS"; exit ${{T_HOOKRC:-0}} ;; esac; fi
+if [ "$1" = -c ]; then case "$2" in *ROOT*) echo "root-probe" >> {self.log}; exit ${{T_ROOTRC:-0}} ;; esac
   echo "${{T_PYV:-3.11}}"; exit ${{T_PYRC:-0}}; fi
 echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log}
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do echo "drv $v=${{!v-unset}}" >> {self.log}; done
@@ -285,8 +303,8 @@ exit ${{T_DRV:-0}}''')
     def test_a_startup_hook_from_outside_the_environment_stops(self):
         """a799b536 (read 3, #8): any sitecustomize/usercustomize outside sys.prefix, or a user-site .pth import line,
         stops before the driver; so does a hook check that did not run."""
-        for env, why in (({"T_HOOKS": "sitecustomize=/home/u/sitecustomize.py"}, "a Python startup hook from outside"),
-                         ({"T_HOOKS": "evil.pth: import os"}, "a Python startup hook from outside"),
+        for env, why in (({"T_HOOKS": "sitecustomize=/home/u/sitecustomize.py"}, "a Python startup hook or user-site .pth outside"),
+                         ({"T_HOOKS": "evil.pth: import os"}, "a Python startup hook or user-site .pth outside"),
                          ({"T_HOOKRC": "1"}, "the startup-hook check did not run")):
             with self.subTest(env=env):
                 r = self.go(self.prod_pw, *self.prod_args("first"), **env)
@@ -298,17 +316,38 @@ exit ${{T_DRV:-0}}''')
         """The check's own Python, run for real: a sitecustomize on PYTHONPATH outside the prefix is reported, the
         interpreter's own environment is not."""
         src = (PKG_DIR / "sbatch_arrays_a.sh").read_text()
-        code = src[src.index("hooks=$(python3 -c '") + len("hooks=$(python3 -c '"):src.index("') || stop \"the startup-hook check")]
+        code = src[src.index("hooks=$(python3 -I -c '") + len("hooks=$(python3 -I -c '"):src.index("') || stop \"the startup-hook check")]
         hook = self.d / "hooks"
         hook.mkdir()
         (hook / "sitecustomize.py").write_text("")
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
-        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+        home = self.d / "home"                                   # a user site of our own (HOME is not a PYTHON* var)
+        home.mkdir()
+        env["HOME"] = str(home)
+        run = lambda **e: subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True,
+                                         env={**env, **e})
+        r = run()
         self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
-        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                           env={**env, "PYTHONPATH": str(hook)})
+        # -I drops PYTHONPATH from sys.path: only the probe's own read of it finds the hook (9e168906)
+        r = run(PYTHONPATH=str(hook))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout, f"sitecustomize={hook / 'sitecustomize.py'}\n")
+        us = subprocess.run([sys.executable, "-I", "-c", "import site; print(site.getusersitepackages())"],
+                            capture_output=True, text=True, env=env, check=True).stdout.strip()
+        self.assertTrue(us.startswith(str(home)), us)
+        Path(us).mkdir(parents=True)
+        (Path(us) / "usercustomize.py").write_text("")
+        (Path(us) / "plain.pth").write_text("/some/dir\n")          # ANY .pth stops now, not only an import line
+        r = run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, f"usercustomize={us}/usercustomize.py\nuser-site plain.pth\n")
+
+    def test_the_hook_probe_runs_first(self):
+        """9e168906: the startup-hook probe runs before the version and ROOT probes (a hook would run inside them)."""
+        r = self.go(self.prod_pw, *self.prod_args("first"))
+        self.assertEqual(r.returncode, 0, r.stdout[-400:])
+        log = self.log.read_text().splitlines()
+        self.assertLess(log.index("hooks-probe"), log.index("root-probe"))
 
     def test_the_environment_is_the_logins_interpreter_by_running_it(self):
         other = self.d / "other"

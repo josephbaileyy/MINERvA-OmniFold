@@ -252,6 +252,27 @@ class CommittedTable(Base):
         (self.t / "ref/m.npz").write_bytes(b"npy")
         self.refuses(ra.check_inputs, [m], self.t)
 
+    def test_an_input_or_reference_reached_by_a_link_refuses_before_it_is_read(self):
+        """9e168906 (read 4, #1): each input and the reference is a plain committed file of the deploy, checked by path
+        before hashing: a link to the right bytes refuses."""
+        a = put(self.t, "in/argv.json", b"{}")
+        r = put(self.t, "ref/m.npz", b"npz")
+        m = {"name": "m", "inputs_sha256": {a["path"]: a["sha256"]}, "reference": r["path"],
+             "reference_sha256": r["sha256"]}
+        ra.check_inputs([m], self.t)
+        for rel, data in (("in/argv.json", b"{}"), ("ref/m.npz", b"npz")):
+            with self.subTest(rel=rel):
+                put(self.t, "real/" + rel, data)
+                (self.t / rel).unlink()
+                (self.t / rel).symlink_to(self.t / "real" / rel)
+                self.refuses(ra.check_inputs, [m], self.t)
+                (self.t / rel).unlink()
+                put(self.t, rel, data)
+        put(self.t, "real/in/argv.json", b"{}")
+        (self.t / "in").rename(self.t / "in-real")
+        (self.t / "in").symlink_to(self.t / "in-real")                # a link in a parent directory
+        self.refuses(ra.check_inputs, [m], self.t, contains="not a plain committed file")
+
     def test_the_producer_clone_is_one_commit(self):
         f = put(self.t, "prod/x.py", b"x")
         g = put(self.t, "prod/y.py", b"y")
@@ -1135,6 +1156,36 @@ class Reads(Base):
         self.refuses(self.check, self.member(reads_receipted={path: {**row, "mtime_ns": row["mtime_ns"] + 1}}))
         with self.assertRaises((ra.Refused, OSError)):          # OSError is a STOP (rc 2) by the contract
             self.check(self.member(reads_receipted={str(self.t / "missing"): row}))
+
+    def test_the_blinding_rule_covers_every_scanned_string(self):
+        """9e168906 (read 4, #1): names_tape runs on every scanned string: a decoded JSON string, a read pin, a
+        receipted read, for the table step and each member; a link spelling of the tape is resolved."""
+        tape = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape/x"
+        f = self.json_member("argv-tape.json", {"in": tape})
+        g = self.json_member("argv-tape-eq.json", [f"--in={tape}"])
+        for what, m in (("a JSON string", self.member(cmd=["{W}/e.py", f"--argv-json={f}"])),
+                        ("a JSON --opt=value", self.member(cmd=["{W}/e.py", str(g)])),
+                        ("a read pin", self.member(read_pins={tape: "0" * 64})),
+                        ("a receipted read", self.member(reads_receipted={tape: {"size": 1, "mtime_ns": 1}}))):
+            with self.subTest(what=what):
+                self.refuses(self.check, m, contains=".tape")
+        link = self.t / "tl"
+        link.symlink_to(ra.rp.TAPE)                                  # need not exist: realpath follows the link text
+        self.refuses(self.check, self.member(read_pins={str(link / "y"): "0" * 64}), contains=".tape")
+        self.table["table"]["cmd"].append(str(f))
+        self.refuses(self.check, self.member(), contains=".tape")       # the frozen check_blinding sees it first
+
+    def test_an_equals_form_option_does_not_hide_the_next_token(self):
+        """9e168906 (read 4, #1): --argv-json=v consumes no next token, so a following *.json is still named."""
+        ok = self.json_member("a.json", {"n": 1})
+        outside = self.t.parent / f"{self.t.name}-r.json"
+        outside.write_text("{}")
+        self.addCleanup(outside.unlink)
+        for nxt in (str(outside), f"--roster={outside}"):
+            with self.subTest(nxt=nxt[:10]):
+                self.refuses(self.check, self.member(cmd=["{W}/e.py", f"--argv-json={ok}", nxt]),
+                             contains="not an absolute plain file of the deploy")
+        self.assertEqual(self.check(self.member(cmd=["{W}/e.py", "--argv-json", str(ok)])), 1)
 
     def test_the_blinding_rule_covers_the_table_step_and_members(self):
         tape = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape/x"

@@ -176,10 +176,18 @@ class Production(unittest.TestCase):
                 else:
                     self.assertFail(w.text(), f"301_2 wave 1: starts spread {late} s")
 
-    def test_a_task_outside_the_plan_with_steps_fails(self):
+    def test_a_task_outside_the_plan_is_unreadable(self):
+        """9e168906 (read 4): roster_slice refuses an index past the plan, never an empty slice."""
+        for jid in ("301_11", "302_11"):
+            with self.subTest(jid=jid):
+                w = World()
+                w.rows += job_rows(jid, f"ensarra_{'main' if jid[2] == '1' else 'rep'}_{TAG}", NAMES[:1])
+                self.assertRaisesRegex(cp.Unreadable, "outside the plan's 0..10", cp.check, w.text())
+
+    def test_more_steps_than_the_records_members_fails(self):
         w = World()
-        w.rows += job_rows("301_11", f"ensarra_main_{TAG}", NAMES[:1])
-        self.assertFail(w.text(), "301_11: 1 steps, 0 members")
+        w.rows.append(row("301_5.16", NAMES[0], start=T0 + timedelta(seconds=400)))
+        self.assertFail(w.text(), "301_5: 17 steps, 16 members")
 
     def test_a_wave_started_while_the_previous_one_runs_fails(self):
         w = World()
@@ -189,6 +197,18 @@ class Production(unittest.TestCase):
         rows = [row("301_0.2", mem[2], "RUNNING", T0, "Unknown", 300) if r.startswith("301_0.2|") else r for r in rows]
         w.rows = [r for r in w.rows if not r.startswith("301_0")] + rows
         self.assertFail(w.text(), "301_0 wave 2: started while a step of the previous wave has no End")
+
+    def test_an_unknown_start_does_not_hide_an_early_one(self):
+        """9e168906 (read 4): the overlap check takes the earliest PARSEABLE start of a wave, an Unknown beside it."""
+        w = World()
+        del w.files["main/task-0/arrays-run.json"]
+        mem = slice_of(0, "main")
+        rows = job_rows("301_0", f"ensarra_main_{TAG}", mem[:8], state="RUNNING")
+        rows = [row("301_0.4", mem[4], "RUNNING", T0 + timedelta(seconds=30), "Unknown", 1) if r.startswith("301_0.4|")
+                else row("301_0.5", mem[5], "PENDING", "Unknown", "Unknown", 0) if r.startswith("301_0.5|")
+                else r for r in rows]
+        w.rows = [r for r in w.rows if not r.startswith("301_0")] + rows
+        self.assertFail(w.text(), "301_0 wave 2: starts")
 
     def test_overlapping_waves_fail(self):
         w = World()
