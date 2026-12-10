@@ -3,12 +3,13 @@
 # EAVAIL139-BINDING-2.md. Each runs on its own GO, after a separate, unpiped cert check and a fresh cov2d ack, and is
 # submitted LAST in its ON block (the director, 2026-12-04).
 #   submit OUT M   local gates; the cert; the fence (no job of ours pending or running; no unlogged eav139_ job);
-#                  showquota; every configured pscratch input canonical on login (the CFS sources are NOT touched from
-#                  login: the job opens them by literal path on compute, V1 AMENDMENT 1); sbatch --test-only; a NEW
-#                  job root (mkdir, never -p) with one namespace per endpoint; the deploy clones at M and at c1cba7bf;
-#                  every binding and code file checked by sha256 on the remote; one compute job, logged in EAV139_LOG.
-#   fetch JID OUT M  the job's sacct row; its stdout and stderr; per endpoint, a tar of out/'s small files and the
-#                  stage receipts (no *.npz payloads, no symlinks); every [STOP] line printed verbatim.
+#                  showquota; every configured pscratch input canonical on login, the ENSEMBLE section 8 dumps among
+#                  them (the CFS sources are NOT touched from login: the job reads them IN PLACE by literal path on
+#                  compute, binding 2 AMENDMENT 1); sbatch --test-only; a NEW job root (mkdir, never -p) with one
+#                  namespace per endpoint; the deploy clone at M; every binding and code file checked by sha256 on the
+#                  remote; one compute job, logged in EAV139_LOG.
+#   fetch JID OUT M  the job's sacct row; its stdout and stderr; per endpoint, a tar of out/'s small files (no *.npz
+#                  payloads, no symlinks); every [STOP] line printed verbatim.
 # Nothing outside the new job root is written on NERSC.
 # Exit codes: 0 OK; 2 usage; 3 a local gate (incl. power, D1); 4 the cert; 5 the fence; 6 a connect; 7 a remote or local check;
 #             8 fetch: the job STOPped (its lines are printed and saved in OUT/STOP-LINES.txt).
@@ -31,7 +32,6 @@ D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the scrip
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding2
 PHASE=pilot
-HIST=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
 ROOT=/pscratch/sd/j/josephrb/eav139-b2-pilot
 NAME=eav139_b2pil
 LIMIT=02:00:00
@@ -39,17 +39,17 @@ LIMIT_S=7200
 PAR=1
 # M15: the conda package set the job must have ('none' for the pilot, which records it; the pilot's sha for prod)
 ENV_SHA=none
-STAGE_BYTES=53845919075
-KEEP_BYTES=4674175571
-# read b3-p-r1 (ported): the two deploy clones the submission writes (deploy at M, deploy-hist at the dump tree)
-DEPLOY_BYTES=4003082748
+KEEP_BYTES=3125732408
+# read b3-p-r1 (ported): the deploy clone the submission writes (at M); AMENDMENT 1 has no dump tree to clone
+DEPLOY_BYTES=2001541374
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="2241a8be39a8e503e0b27c6eebf6a37b840ce135f429f723139e4e84b6ed19f8 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+FILES_SHA="90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
-6318132ae54ca4b1c6c019f0bed3184564fe53eefeee80715dd4f9c1dfc7207b docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
+fb793f1a6b4f5544f278ae9a902751ce8ea1235a6f82ac0f58bcb9f6bbcda79c docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
-31df4efd30bd6bdb40dcef36e3ecd3edf208eb9e1425cdeb5ff5c4f683dca613 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json"
+37a159871d21d9c5deb90c4be1b3f578e77db68e123f458b585ba2d3aeedd911 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json
+ebd7ab7b5ee6df799014e6f69b274974e53cdab5e6b2234761308639a396ac62 docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records/BeamAngleX_1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -73,7 +73,6 @@ st=$(git -C "$D" status --porcelain) || refuse 3 "git status failed"
 [ -z "$st" ] || refuse 3 "the local checkout is dirty: ${st:0:200}"
 git -C "$D" fetch -q origin || refuse 3 "git fetch origin"
 git -C "$D" merge-base --is-ancestor "$M" origin/main || refuse 3 "M is not on origin/main"
-git -C "$D" cat-file -e "$HIST^{commit}" || refuse 3 "the dump tree $HIST is not in the local repository"
 LOG=${EAV139_LOG:?EAV139_LOG (the submission log) is required}
 ACK=${EAV139_COV2D_ACK-}
 [[ "$ACK" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_COV2D_ACK (the cov2d ack id for this connect) is required"
@@ -148,7 +147,7 @@ done
 [ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
 { echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
-{ printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "hist $HIST"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
+{ printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
 
 EPS=$(cd "$R" && python3 -I -B -c '
@@ -190,13 +189,12 @@ sys.exit("unlogged eav139_ jobs: %s" % bad[:3] if bad else 0)' "$OUT/sacct.txt" 
   echo "fence clear at $(date -u +%T)Z"
   "${SSH[@]}" "$HOST" 'showquota' < /dev/null > "$OUT/showquota.txt" 2>&1 || refuse 6 "showquota failed"
   # the pscratch rule (the director, 2026-12-04): total usage stays <= 90% of quota. G2 (read b2-r1, Grok): every
-  # endpoint KEEPS its copies and outputs after it finishes (KEEP_BYTES each, all N of them), and only a running one
-  # holds its staged omnifile (STAGE_BYTES; deleted after its C-EXACT). So
-  #   PAR_OK = floor((0.90 * quota - used - pad - N * KEEP_BYTES) / STAGE_BYTES)
-  # PAR is capped at PAR_OK; PAR_OK < 1 refuses (no override), and so does a cap that adds a wave (read b2-r4).
-  # quota is taken one printed unit LOWER than shown (read b3-p-r2, ported).
+  # endpoint KEEPS its consumed dumps and outputs after it finishes (KEEP_BYTES each, all N of them). AMENDMENT 1
+  # stages nothing (the CFS omnifiles are read in place), so PAR is NOT capped by the quota: the whole job must fit,
+  #   ROOM = 0.90 * quota - used - pad - N * KEEP_BYTES - DEPLOY_BYTES >= 0,
+  # else STOP and report, no override. quota is taken one printed unit LOWER than shown (read b3-p-r2, ported).
   python3 -I -B -c '
-import math, re, sys
+import re, sys
 U = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
 row = [l for l in open(sys.argv[1]).read().splitlines() if re.match(r"^\|\s*pscratch\s*\|", l)]
 if len(row) != 1:
@@ -205,30 +203,29 @@ c = [x.strip() for x in row[0].strip("|").split("|")]
 mu, mq = re.fullmatch(r"([\d.]+)\s*(\w+)", c[1]), re.fullmatch(r"([\d.]+)\s*(\w+)", c[2])
 if not (mu and mq and mu[2] in U and mq[2] in U):
     sys.exit("cannot read the pscratch row %r" % row[0])
-used, quota, stage, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2]), int(sys.argv[3])
+used, quota, par = float(mu[1]) * U[mu[2]], float(mq[1]) * U[mq[2]], int(sys.argv[2])
 qdec = len(mq[1].split(".")[1]) if "." in mq[1] else 0  # read b3-p-r2 (ported): the printed quota may have rounded UP
 quota -= 10 ** -qdec * U[mq[2]]
-keep, n, deploy = int(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7])
+keep, n, deploy = int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
 dec = len(mu[1].split(".")[1]) if "." in mu[1] else 0     # read b3-p-r1 (ported): one unit of the PRINTED precision
 pad = 10 ** -dec * U[mu[2]]      # B5 (read b2-r1): one display unit of the showquota rounding, and growth before the job runs
-par_ok = math.floor((0.90 * quota - used - pad - n * keep - deploy) / stage)
-print("pscratch used %.1f%%; %d endpoint(s) keep %d bytes each; headroom to 90%%: %d concurrent stage(s) of %d bytes; PAR %d -> %d" % (100 * used / quota, n, keep, max(par_ok, 0), stage, par, min(par, par_ok)), flush=True)
-if par_ok < 1:
-    sys.exit("headroom to 90%% is under one endpoint (%.1f%% used): STOP and report, no override" % (100 * used / quota))
-if math.ceil(n / min(par, par_ok)) > math.ceil(n / par):     # read b2-r4: the wall was priced for ceil(N / PAR) waves
-    sys.exit("the quota caps PAR %d -> %d: %d waves, but the wall was priced for %d: STOP and report, no override"
-             % (par, par_ok, math.ceil(n / par_ok), math.ceil(n / par)))
-open(sys.argv[4], "w").write(str(min(par, par_ok)) + "\n")' "$OUT/showquota.txt" "$STAGE_BYTES" "$PAR" "$OUT/par.txt" "$KEEP_BYTES" "$(echo $CONFIGS | wc -w)" "$DEPLOY_BYTES" \
+room = 0.90 * quota - used - pad - n * keep - deploy
+print("pscratch used %.1f%%; %d endpoint(s) keep %d bytes each, deploy %d; room left under 90%%: %d bytes; PAR %d (no stage)" % (100 * used / quota, n, keep, deploy, room, par), flush=True)
+if room < 0:
+    sys.exit("the job does not fit under 90%% of the quota (%.1f%% used): STOP and report, no override" % (100 * used / quota))
+open(sys.argv[3], "w").write(str(par) + "\n")' "$OUT/showquota.txt" "$PAR" "$OUT/par.txt" "$KEEP_BYTES" "$(echo $CONFIGS | wc -w)" "$DEPLOY_BYTES" \
       > "$OUT/quota.txt" 2>&1 || refuse 7 "quota: $(tail -1 "$OUT/quota.txt")"
   PAR=$(cat "$OUT/par.txt") && [[ "$PAR" =~ ^[1-9]$ ]] || refuse 7 "the capped PAR '$PAR'"
   echo "$(cat "$OUT/quota.txt")"
-  # pscratch inputs only: every CFS source is excluded here and opened by literal path on compute (AMENDMENT 1)
+  # pscratch inputs only: every CFS source is excluded here and read in place by literal path on compute; the
+  # section 8 dumps (consume steps' src) are pscratch inputs and are checked here (binding 2 AMENDMENT 1)
   PATHS=$(cd "$R" && python3 -I -B -c '
 import json, sys
 ps = {"/pscratch/sd/j/josephrb"}
 for f in sys.argv[1:]:
     c = json.load(open(f))
-    ps |= {p for s in c["steps"] for p in s.get("inputs", []) if p.startswith("/pscratch/") and not p.startswith(c["ns"] + "/")}
+    ps |= {p for s in c["steps"] for p in s.get("inputs", []) + ([s["src"]] if s.get("kind") == "consume" else [])
+           if p.startswith("/pscratch/") and not p.startswith(c["ns"] + "/")}
 bad = [p for p in ps if not p.startswith("/pscratch/") or any(c in ("", ".", "..") for c in p[1:].split("/"))]
 sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) \
       || refuse 3 "the path list"
@@ -237,31 +234,58 @@ sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" "
   printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { print $1 "  " $2 }' > "$OUT/binding-files.sha256" || refuse 3 "binding-files.sha256"
   FL_SHA=$(shasum -a 256 < "$OUT/binding-files.sha256") || refuse 3 "the list's sha256"; FL_SHA=${FL_SHA%% *}
   sed -e "s|__FILES_LIST_SHA__|$FL_SHA|g" -e "s|__NAME__|$NAME|g" -e "s|__LIMIT__|$LIMIT|g" -e "s|__ROOT__|$ROOT|g" -e "s|__M__|$M|g" \
-      -e "s|__HIST__|$HIST|g" -e "s|__B__|$B|g" -e "s|__PAR__|$PAR|g" -e "s|__CONFIGS__|$CONFIGS|g" \
+      -e "s|__B__|$B|g" -e "s|__PAR__|$PAR|g" -e "s|__CONFIGS__|$CONFIGS|g" \
       -e "s|__PYTHON__|$PYTHON|g" -e "s|__ENV_SHA__|$ENV_SHA|g" "$SBT" > "$OUT/$NAME.sbatch" || refuse 3 "the job script"
   ! grep -q '__[A-Z_]*__' "$OUT/$NAME.sbatch" || refuse 3 "an unfilled placeholder in the job script"
   SB_SHA=$(shasum -a 256 "$OUT/$NAME.sbatch") || refuse 3 "the job script's sha256"; SB_SHA=${SB_SHA%% *}
   "${SSH[@]}" "$HOST" "${RB[*]} \"sbatch --test-only\"" < "$OUT/$NAME.sbatch" > "$OUT/test-only.txt" 2>&1 \
       || refuse 6 "sbatch --test-only refused the job script; see test-only.txt"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; test ! -e $ROOT; mkdir -m 700 $ROOT; test ! -L $ROOT; \
-      for e in $EPS; do mkdir -m 700 $ROOT/\\\$e $ROOT/\\\$e/out $ROOT/\\\$e/stage; done; \
+      for e in $EPS; do mkdir -m 700 $ROOT/\\\$e $ROOT/\\\$e/out; done; \
       git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git $ROOT/deploy; \
       git -C $ROOT/deploy -c advice.detachedHead=false checkout -q $M; \
-      test \\\"\\\$(git -C $ROOT/deploy rev-parse HEAD)\\\" = $M; st=\\\$(git -C $ROOT/deploy status --porcelain); test -z \\\"\\\$st\\\"; \
-      git clone -q --no-checkout $ROOT/deploy $ROOT/deploy-hist; \
-      git -C $ROOT/deploy-hist -c advice.detachedHead=false checkout -q $HIST; \
-      test \\\"\\\$(git -C $ROOT/deploy-hist rev-parse HEAD)\\\" = $HIST; st=\\\$(git -C $ROOT/deploy-hist status --porcelain); test -z \\\"\\\$st\\\"\"" \
-      < /dev/null > "$OUT/deploy.txt" 2>&1 || refuse 6 "the job root or a deploy clone failed; see deploy.txt"
+      test \\\"\\\$(git -C $ROOT/deploy rev-parse HEAD)\\\" = $M; st=\\\$(git -C $ROOT/deploy status --porcelain); test -z \\\"\\\$st\\\"\"" \
+      < /dev/null > "$OUT/deploy.txt" 2>&1 || refuse 6 "the job root or the deploy clone failed; see deploy.txt"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; test -d $ROOT && test ! -L $ROOT; cat > $ROOT/$NAME.sbatch\"" \
       < "$OUT/$NAME.sbatch" > "$OUT/put-sbatch.txt" 2>&1 || refuse 6 "writing the job script failed; see put-sbatch.txt"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -eC; cat > $ROOT/binding-files.sha256\"" \
       < "$OUT/binding-files.sha256" > "$OUT/put-files.txt" 2>&1 || refuse 6 "writing binding-files.sha256 failed"
+  # read b2-a1-r2 (B1 PARTLY): the login sha256sum below reads every code path, so each must be a literal file under
+  # ROOT/deploy (our fresh clone) and unrelated to every protected path, checked here on the laptop first.
+  # cov2d (fence review of the read-2 delta, 2026-12-09): sha256sum follows a symlink at any component, and git tracks
+  # symlinks, so every path it reads in the clone (the binding files and the code list) must be a regular blob in M
+  # (mode 100644 or 100755) in the laptop checkout at M; a path below a symlinked directory is not in the tree at all
   CODE=$(cd "$R" && python3 -I -B -c '
-import json, sys
+import json, subprocess, sys
+root, pl, repo, m, files = sys.argv[1:6]
+prot = [x.split("#", 1)[0].strip() for x in open(pl)]
+prot = [x for x in prot if x]
 code = {}
-for f in sys.argv[1:]:
+for f in sys.argv[6:]:
     c = json.load(open(f)); code.update(c["code"])
-print(" ".join(sorted(code)))' $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the code list"
+dep = root + "/deploy/"
+rel = lambda p, q: p == q or p.startswith(q.rstrip("/") + "/") or q.startswith(p.rstrip("/") + "/")
+bad = [p for p in code if not p.startswith(dep) or any(x in ("", ".", "..") for x in p[len(dep):].split("/"))
+       or any(ch in p for ch in "*?[ \t\n;|&$`\x22\x27\x5c") or any(rel(p, q) for q in prot)]
+if bad or not code:
+    sys.exit("code path(s) not literal files under ROOT/deploy, or related to a protected path: %r" % bad)
+bind = [l.split(" ", 1)[1] if " " in l else l for l in files.splitlines() if l.strip()]     # every line is checked
+unsafe = [p for p in bind if any(ch in p for ch in "*?[ \t\n;|&$`\x22\x27\x5c") or any(x in ("", ".", "..") for x in p.split("/"))]
+if unsafe:
+    sys.exit("binding path(s) the login sha256sum reads hold a shell or glob character or an empty, . or .. part: %r" % unsafe)
+reads = bind + [p[len(dep):] for p in code]
+notreg = []
+for p in reads:
+    got = subprocess.run(["git", "--literal-pathspecs", "-C", repo, "ls-tree", "--full-tree", "-r", "-z", m, "--", p],
+                         capture_output=True, check=True).stdout.split(b"\0")
+    got = [x for x in got if x]
+    meta, _, name = got[0].partition(b"\t") if len(got) == 1 else (b"", b"", b"")
+    if name != p.encode() or meta.split(b" ")[:2] not in ([b"100644", b"blob"], [b"100755", b"blob"]):
+        notreg.append(p)
+if notreg or not reads:
+    sys.exit("path(s) the login sha256sum reads are not regular files in M (a symlink at or above them?): %r" % notreg)
+print(" ".join(sorted(code)))' "$ROOT" "$B/protected-list.txt" "$R" "$M" "$FILES_SHA" \
+      $(for c in $CONFIGS; do echo "$B/$c"; done)) || refuse 3 "the code list"
   "${SSH[@]}" "$HOST" "${RB[*]} \"set -e; cd $ROOT/deploy; sha256sum $(printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { printf "%s ", $2 }') $CODE $ROOT/$NAME.sbatch\"" \
       < /dev/null > "$OUT/remote-sha.txt" 2>&1 || refuse 6 "the remote sha256 failed; see remote-sha.txt"
   (cd "$R" && python3 -I -B -c '
@@ -323,13 +347,13 @@ fetch)
   if [ -s "$OUT/STOP-LINES.txt" ]; then
     echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
   fi
-  # small files only: each endpoint's out/ regular files except *.npz, its stage receipts, and the driver logs
+  # small files only: each endpoint's out/ regular files except *.npz, and the driver logs
   # M8/M11 (read b2-r2): only the roster's endpoints, each level checked not a link; every collection step's status
   # kept (exit 9). A driver log that exists must be a regular file; one that a STOP kept from starting may be absent
   # (read b2-r4 BLOCKER: the incident receipts must stay fetchable); a clean fetch requires every log below.
   "${SSH[@]}" "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; cd $ROOT || exit 1; : > $ROOT/fetch-list-$JID || exit 9; \
       for c in $CONFIGS; do f=driver-\\\${c%.json}.log; test ! -L \\\$f || exit 9; test -e \\\$f || continue; test -f \\\$f || exit 9; printf '%s\\\\0' ./\\\$f >> $ROOT/fetch-list-$JID || exit 9; done; \
-      for e in $EPS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out \\\$e/stage; do test -d \\\$d && test ! -L \\\$d || exit 9; \
+      for e in $EPS; do test -d \\\$e && test ! -L \\\$e || exit 9; for d in \\\$e/out; do test -d \\\$d && test ! -L \\\$d || exit 9; \
         find ./\\\$d -maxdepth 1 -type f ! -name '*.npz' ! -name '*.root' ! -name '*-partial' -print0 >> $ROOT/fetch-list-$JID || exit 9; done; done; \
       tar --null -T $ROOT/fetch-list-$JID -cf -; trc=\\\$?; rm -f $ROOT/fetch-list-$JID; exit \\\$trc\"" \
       < /dev/null > "$OUT/out.tar" 2> "$OUT/tar.err" || refuse 6 "the tar failed; see tar.err"
@@ -372,11 +396,8 @@ sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $
     e=$(cd "$R" && python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["endpoint"])' "$B/$c") || refuse 3 "endpoint of $c"
     [ "$(grep -c "^RESULT ok .*  <${c%.json}>\$" "$OUT/job.out")" = 1 ] || refuse 7 "no single RESULT ok line for $c"
     [ -f "$OUT/out/driver-${c%.json}.log" ] || refuse 7 "the fetch lacks driver-${c%.json}.log"
-    for f in SHA256SUMS steps.json preflight.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json; do
+    for f in SHA256SUMS steps.json preflight.json protected-end.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json; do
       [ -f "$OUT/out/$e/out/$f" ] || refuse 7 "the fetch lacks $e/out/$f"
-    done
-    for f in of_inputs_5d.npz.eavail139.json runEventLoopMC_MEFHC.root.eavail139.json; do
-      [ -f "$OUT/out/$e/stage/$f" ] || refuse 7 "the fetch lacks $e/stage/$f"
     done
     # G9 (read b2-r1, Grok): only the omitted payloads (*.npz, *.root) may be missing; every other listed file must
     # be present and verify
@@ -399,7 +420,7 @@ for line in open("SHA256SUMS").read().splitlines():
 # N2 (read b2-r2): "SUMS OK" needs every required receipt listed AND verified (so never on an empty manifest)
 bad += ["unverified " + n for n in sys.argv[1:] if n not in ok]
 print("\n".join(bad) or "SUMS OK (%d verified)" % len(ok))
-sys.exit(1 if bad else 0)' preflight.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json \
+sys.exit(1 if bad else 0)' preflight.json protected-end.json "lat_${e}_v2.npz.eavail139.json" "cexact-$e.json" "lat_${e}_bkg.arrays.json" pins-check.json \
         > "../../../sums-check-$e.txt" 2>&1) \
         || refuse 7 "SHA256SUMS of $e does not verify locally"
     # read b3-p-r1: the endpoint's evidence (ported from binding 3) agrees with itself and with this job
@@ -415,6 +436,13 @@ for line in open(os.path.join(d, "SHA256SUMS")).read().splitlines():
 pf = json.load(open(os.path.join(d, "preflight.json")))
 if not isinstance(pf, dict) or pf.get("job") != jid:
     bad.append("preflight.json job %r is not %s" % (pf.get("job") if isinstance(pf, dict) else pf, jid))
+# cov2d re-check (i): the end-of-job lstat of every protected path by the driver is a record; its absence, or any
+# change, refuses (exit 15 already covers a change the driver saw; this covers a record that says nothing)
+pe = json.load(open(os.path.join(d, "protected-end.json")))
+if not (isinstance(pe, dict) and pe.get("complete") is True and pe.get("changed") == []
+        and [x.get("path") for x in pe.get("before") or []] == c["protected"]
+        and pe.get("after") == pe.get("before")):          # read b2-a1-r2: the rows themselves, not only the paths
+    bad.append("protected-end.json is not a complete, unchanged record of the protected paths of the config")
 for st in c["steps"]:
     if not st.get("receipt") or os.path.dirname(st["receipt"]) != c["out"]:
         continue
