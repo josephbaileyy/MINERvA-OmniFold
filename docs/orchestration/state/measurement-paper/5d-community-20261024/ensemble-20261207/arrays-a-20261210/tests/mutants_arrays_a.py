@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Mutants of the §7 (A) array driver (run_arrays_a.py) and its cap gate (cap_arrays_a.py), run on a COPY, never the
+live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [NAME ...]
+
+The copy is ``git archive REV`` of the package, run_pilot's package, the frozen roster (RELEASE-MANIFEST.tsv), the
+pilot-c verdict and the s1 references, into a fresh temporary directory, in the repository's layout (the tests re-read
+the real table there). REV defaults to HEAD; the working tree's uncommitted edits are NOT in the copy.
+
+BASELINE: both test files run on the unmutated copy; the FAIL/ERROR lines they print are the baseline (at 66732ff3 the
+five subtests of findings F1-F3 fail by design). Each mutant is an exact one-occurrence substitution; it is KILLED only
+if a test file prints a FAIL/ERROR line the baseline did not, or does not reach its "Ran N tests" line. A pattern that
+does not occur exactly once is INVALID (a mutant that cannot be applied is never scored killed).
+"""
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210"
+COPY_PATHS = [
+    PKG,
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/"
+    "submit-verdict-20261210.txt",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly",
+]
+TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py")
+D, C = "run_arrays_a.py", "cap_arrays_a.py"
+
+MUTANTS = {
+    # --- the cap gate (eav139's file)
+    "C-held-no-first": ("held = tl_hours(tl_first) + n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))",
+                        "held = n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))", C),
+    "C-held-no-repeat": ("held = tl_hours(tl_first) + n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))",
+                         "held = tl_hours(tl_first) + n_tasks * tl_hours(tl_main)", C),
+    "C-held-one-task": ("held = tl_hours(tl_first) + n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))",
+                        "held = tl_hours(tl_first) + (tl_hours(tl_main) + tl_hours(tl_repeat))", C),
+    "C-reservation-unchecked": ("    if held > res + 1e-9:", "    if False:", C),
+    "C-cap-unchecked": ("    if held > cap + 1e-9:", "    if False:", C),
+    "C-cap-slack-1e-3": ("held > cap + 1e-9", "held > cap + 1e-3", C),
+    "C-iris-unchecked": ("if iris_balance is not None and held >", "if False and held >", C),
+    "C-iris-full-balance": ("/ 2 + 1e-9", "+ 1e-9", C),
+    "C-tl-any-digits": ('TL = re.compile(r"(\\d{1,2}):([0-5]\\d):([0-5]\\d)")', 'TL = re.compile(r"(\\d+):(\\d+):(\\d+)")', C),
+    "C-tl-prefix-match": ("m = TL.fullmatch(str(s))", "m = TL.match(str(s))", C),
+    "C-tl-zero-ok": ("    if h <= 0:", "    if h < 0:", C),
+    "C-ntasks-bool-ok": ("isinstance(n_tasks, bool) or ", "", C),
+    "C-ntasks-zero-ok": ("n_tasks < 1", "n_tasks < 0", C),
+    "C-positive-nan-ok": ("not math.isfinite(x) or ", "", C),
+    "C-positive-zero-ok": ("or x <= 0:", "or x < 0:", C),
+    "C-positive-bool-ok": ("if isinstance(x, bool) or not isinstance(x, (int, float))", "if not isinstance(x, (int, float))", C),
+    # --- the committed table and its roster
+    "T-sums-unchecked": ('    if len(want) != 1 or table_ref["sha256"] != want[0]:', "    if False:", D),
+    "T-sums-first-line": ('if len(want) != 1 or table_ref["sha256"] != want[0]:', 'if table_ref["sha256"] != want[0]:', D),
+    "T-load-unhashed": ('    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f"{path} is not {digest}")',
+                        '    if False:\n        raise Refused(f"{path} is not {digest}")', D),
+    "T-load-schema-any": ('    if doc.get("schema") != schema:', "    if False:", D),
+    "T-class-any": ('if table.get("class") != cls or table.get("writer") != spec["writer"]:', "if False:", D),
+    "T-count-any": ('or len(members) != spec["n_members"]:', ":", D),
+    "T-repeat-ok": ("if len(set(names)) != len(names) or not all(", "if not all(", D),
+    "T-unsafe-name-ok": ('re.fullmatch(r"[A-Za-z0-9_.+-]+", n)', 're.fullmatch(r".+", n)', D),
+    "T-roster-any": ("    if got != roster:", "    if False:", D),
+    "T-member-producer-any": ('        if m.get("producer_commit") != table["producer_commit"] or m.get("writer") != spec["writer"]:',
+                              "        if False:", D),
+    "T-producer-hex-any": ('    if not rp.HEX40.fullmatch(str(table.get("producer_commit"))):', "    if False:", D),
+    "T-cmd-any": ('if not (isinstance(m.get("cmd"), list) and m["cmd"] and all(isinstance(t, str) for t in m["cmd"])):',
+                  "if False:", D),
+    "T-reference-name-any": ("""if f"{m['name']}.npz" != Path(m["reference"]).name:""", "if False:", D),
+    "T-table-path-any": ('TABLE_REL = re.compile(r"table/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*")', 'TABLE_REL = re.compile(r"table/.*")', D),
+    "T-committed-unhashed": ("""    if hashlib.sha256(raw).hexdigest() != ref["sha256"]:""", "    if False:", D),
+    "T-committed-absolute-ok": ('    if p.is_absolute() or ".." in p.parts:', "    if False:", D),
+    "T-committed-unbound-ok": ('if not (isinstance(ref, dict) and isinstance(ref.get("path"), str) and HEX64.fullmatch(str(ref.get("sha256")))):',
+                               'if not isinstance(ref, dict):', D),
+    # --- inputs, producer, reads
+    "I-inputs-unchecked": ("""raise Refused(f"{m['name']}: {rel} in the wrapper checkout is not {digest}")""", "pass", D),
+    "I-reference-unchecked": ('        if rp.sha256_file(wrapper / m["reference"]) != m["reference_sha256"]:', "        if False:", D),
+    "P-two-digests-ok": ("if seen.setdefault(rel, digest) != digest:", "if seen.setdefault(rel, digest) != digest and False:", D),
+    "P-no-pins-ok": ('    if not seen:\n        raise Refused("no member pins', '    if False:\n        raise Refused("no member pins', D),
+    "P-clone-unchecked": ("        if rp.sha256_file(producer / rel) != digest:", "        if False:", D),
+    "R-fence-off": ("            if rp.fenced(p, roots):", "            if False:", D),
+    "R-pins-unchecked": ('*(m.get("read_pins") or {}), ', "", D),
+    "R-cmd-unchecked": ('t.startswith("/") and not', "False and not", D),
+    "R-lstat-off": ('            if (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):', "            if False:", D),
+    "R-mtime-unchecked": ('(st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"])', 'st.st_size != row["size"]', D),
+    "R-blind-table-off": ('    rp.check_blinding("table", rp.fill(table["table"]["cmd"], values), [], wrapper)', "    pass", D),
+    "R-blind-member-off": ('        rp.check_blinding(m["name"], cmd, list(reads), wrapper)', "        pass", D),
+    # --- the plan and its gates
+    "PL-gates-any": ('    if set(plan.get("gates") or {}) != PLAN_GATES:', "    if False:", D),
+    "PL-null-ok": ("    missing = [k for k in SET_FIELDS if s.get(k) is None]", "    missing = []", D),
+    "PL-mpt-any": ('isinstance(s["members_per_task"], int) and 1 <= s["members_per_task"]', "True", D),
+    "PL-amc-any": ('isinstance(s["array_max_concurrent"], int) and s["array_max_concurrent"] >= 1', "True", D),
+    "PL-kib-any": ('isinstance(s["scratch_need_kib"], int) and s["scratch_need_kib"] > 0', "True", D),
+    "PL-tag-any": ('re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))', "True", D),
+    "PL-basis-unchecked": ('    committed(wrapper, s["basis"], f"plan class {cls!r} basis")\n', "", D),
+    "PL-cap-unwired": ('    held = cap.cap_gate(n_tasks,', '    held = 19.5 or cap.cap_gate(n_tasks,', D),
+    "PL-ntasks-floor": ('n_tasks = math.ceil(len(members) / s["members_per_task"])', 'n_tasks = len(members) // s["members_per_task"]', D),
+    "PL-pilot-unwired": ('"pilot_pass": pilot_gate(plan["gates"].get("pilot_pass"), wrapper),',
+                         '"pilot_pass": {"pass": True, "path": "basis.txt"},', D),
+    "PL-debug-unwired": ('"debug_run": debug_gate(debug_receipt, wrapper,', '"debug_run": {"pass": True} or debug_gate(debug_receipt, wrapper,', D),
+    "PV-words-any": ("    if not all(w in first for w in PILOT_PASS_WORDS):", "    if False:", D),
+    "PV-any-line": ('    first = text.splitlines()[0] if text else ""', "    first = text", D),
+    "GT-receipt-not-passed": ("check_plan(plan, a.cls, members, table_ref, table, wrapper, a.debug_receipt,",
+                              "check_plan(plan, a.cls, members, table_ref, table, wrapper, None,", D),
+    "GT-sacct-every-pass": ('slurm=a.which == "preflight")', "slurm=True)", D),
+    "GT-sacct-no-pass": ('slurm=a.which == "preflight")', "slurm=False)", D),
+    "GT-table-not-committed": ("    committed_table(wrapper, table_ref)\n", "", D),
+    # --- the debug receipt and its Slurm job
+    "G-schema-unchecked": ('"schema": d.get("schema") == DEBUG_RECEIPT,', '"schema": True,', D),
+    "G-class-unchecked": ('"class": d.get("class") == cls,', '"class": True,', D),
+    "G-pass-all-unchecked": ('"pass_all": d.get("pass_all") is True,', '"pass_all": True,', D),
+    "G-table-unchecked": ('"table": (d.get("table") or {}).get("sha256") == table_ref["sha256"],', '"table": True,', D),
+    "G-producer-unchecked": ('"producer": d.get("producer_commit") == table["producer_commit"],', '"producer": True,', D),
+    "G-code-unchecked": ('"code": d.get("code") == code_digests(wrapper),', '"code": True,', D),
+    "G-deploy-unchecked": ('"deploy": d.get("deploy_commit") == deploy_head(wrapper),', '"deploy": True,', D),
+    "G-table-step-unchecked": ('"table_step": (d.get("table_step") or {}).get("rc") == 0,', '"table_step": True,', D),
+    "G-members-set-any": ('"members": set(rows) == want and all(', '"members": set(rows) >= want and all(', D),
+    "G-members-rc-any": ('r.get("rc") == 0 and r.get("verdict") == "PASS"', 'r.get("verdict") == "PASS"', D),
+    "G-members-verdict-any": ('r.get("rc") == 0 and r.get("verdict") == "PASS"', 'r.get("rc") == 0', D),
+    "A-receipt-any-dir": ('real.parent.name == "debug"\n            and is_debug_pw(real.parent.parent)', 'real.parent.name == "debug"', D),
+    "A-receipt-any-name": ('real.name == "debug-run.json" and ', "", D),
+    "A-receipt-symlink-unresolved": ("    real = Path(path).resolve(strict=True)", "    real = Path(path)", D),
+    "A-receipt-symlink-ok": ("    if not (real == Path(path) and real.name", "    if not (real.name", D),
+    "A-receipt-not-rehashed": ('    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f"--debug-receipt',
+                               '    if False:\n        raise Refused(f"--debug-receipt', D),
+    "A-receipt-relative-ok": (" or not Path(path).is_absolute():", ":", D),
+    "A-receipt-class-any": ('not (pw.name.startswith(f"ensemble-debug-arraysa-{cls}-")', "not (True", D),
+    "A-receipt-scratch-any": ("and scratch is not None and pw.parent == Path(scratch).resolve())", ")", D),
+    "B2-no-sacct": ('    if slurm:\n        out["job"] = debug_job_gate(', '    if False:\n        out["job"] = debug_job_gate(', D),
+    "B2-rows-any": ("    if len(rows) != 1 or len(rows[0]) != len(SACCT_FIELDS):", "    if not rows:", D),
+    "B2-jobid-any": ('"JobID": row["JobID"] == jid,', '"JobID": True,', D),
+    "B2-jobname-any": ('"JobName": row["JobName"] == job_names(cls)["debug"],', '"JobName": True,', D),
+    "B2-account-any": ('"Account": row["Account"] == "m3246_g",', '"Account": True,', D),
+    "B2-qos-any": ('"QOS": row["QOS"] in DEBUG_QOS,', '"QOS": True,', D),
+    "B2-tl-any": ('0 < int(row["TimelimitRaw"]) <= 30', '0 < int(row["TimelimitRaw"])', D),
+    "B2-state-any": ('"State": row["State"] == "COMPLETED",', '"State": True,', D),
+    "B2-exit-any": ('"ExitCode": row["ExitCode"] == "0:0",', '"ExitCode": True,', D),
+    "B2-node-any": ('"NodeList": bool(d.get("node")) and row["NodeList"] == d.get("node"),', '"NodeList": True,', D),
+    "B2-receipt-job-any": ('str(d.get("slurm_job")) != jid or', "False or", D),
+    "B2-array-ok": (' or d.get("array_job") not in (None, ""):', ":", D),
+    "B2-jobid-form-any": ('if not re.fullmatch(r"\\d+", jid) or ', "if ", D),
+    "B2-job-copy-any": ('if job.is_symlink() or rp.sha256_file(job) != rp.sha256_file(wrapper / PKG / "sbatch_arrays_a.sh"):',
+                        "if False:", D),
+    "D2-submitline-any": ('"SubmitLine": smoke_submit_line_ok(row["SubmitLine"], pw, d, cls)}', '"SubmitLine": True}', D),
+    "D2-submitline-tail-any": (" and toks[-len(tail):] == tail and", " and", D),
+    "D2-submitline-qos-any": (' and ("-q", "debug") in pairs\n', "\n", D),
+    "D2-submitline-name-any": ('\n            and ("-J", job_names(cls)["debug"]) in pairs)', ")", D),
+    "D2-submitline-not-sbatch": ('toks[:1] == ["sbatch"] and ', "", D),
+    # --- the PW kinds and the dry-run switch
+    "M-env-not-refused": ("    if DRY_ENV in os.environ:\n        raise", "    if False:\n        raise", D),
+    "M-debug-pw-not-checked": ("        if not is_debug_pw(a.pw):", "        if False:", D),
+    "M-production-takes-debug-pw": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():', "    if False:", D),
+    "M-production-name-only": (' or (a.pw / DEBUG_MARKER).exists():\n        raise Refused(f"{a.pw} is a debug PW', ':\n        raise Refused(f"{a.pw} is a debug PW', D),
+    "M-production-marker-only": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():',
+                                 "    if (a.pw / DEBUG_MARKER).exists():", D),
+    "W-name-only": ("    if not (DEBUG_PW.fullmatch(pw.name) and m.is_file() and not m.is_symlink()):\n        return False",
+                    "    if not DEBUG_PW.fullmatch(pw.name):\n        return False\n    return True", D),
+    "W-marker-symlink-ok": (" and m.is_file() and not m.is_symlink()):", " and m.is_file()):", D),
+    "W-marker-schema-any": ('return json.loads(m.read_text()).get("schema") == "ensemble-debug-pw/1"', "return True", D),
+    "W-pattern-search": ("if not (DEBUG_PW.fullmatch(pw.name)", "if not (DEBUG_PW.match(pw.name)", D),
+    # --- parse
+    "A-plan-optional": ('    if (a.plan is None) != (a.which == "debug"):', "    if False:", D),
+    "A-receipt-optional": ('    if (a.debug_receipt is None) != (a.which == "debug"):', "    if False:", D),
+    "A-task-anywhere": ('    if a.which in ("preflight", "first", "debug") and a.task is not None:', "    if False:", D),
+    "A-array-id-signed": ("        if not env.isdigit():", '        if not env.lstrip("-").isdigit():', D),
+    "A-abbrev": ("ap = argparse.ArgumentParser(allow_abbrev=False)", "ap = argparse.ArgumentParser()", D),
+    # --- tasks, members, the step launcher
+    "K-bound-any": ("    if not (isinstance(k, int) and 0 <= k and k * n < len(members)):", "    if False:", D),
+    "K-negative-ok": ("isinstance(k, int) and 0 <= k and k * n", "isinstance(k, int) and k * n", D),
+    "MC-exact-any": ('"exact_product": npz == [Path(member["reference"]).name],', '"exact_product": bool(npz),', D),
+    "MC-column-many": ('len(list(prod.glob("ensemble-columns/*.npz"))) == 1', 'len(list(prod.glob("ensemble-columns/*.npz"))) >= 1', D),
+    "MC-union-any": ('len(list(prod.glob("ensemble-union/*.npz"))) >= 1', "True", D),
+    "RM-checks-ignored": ('            if row.get("verdict") == "PASS" and not row["checks"]["pass"]:', "            if False:", D),
+    "RM-rc-ignored": ('ok &= code == 0 and row.get("verdict") == "PASS"', 'ok &= row.get("verdict") == "PASS"', D),
+    "RM-waves-skip": ("    for w0 in range(0, len(members), rp.LANES):", "    for w0 in range(0, len(members), 2 * rp.LANES):", D),
+    "GN1-default-lacks-gres-none": ("SRUN = [*rp.SRUN, GRES_NONE]", "SRUN = [*rp.SRUN]", D),
+    "GN2-launch-no-refusal": ('    if GRES_NONE not in srun:\n        raise Refused(f"{name}', '    if False:\n        raise Refused(f"{name}', D),
+    "GN3-parse-no-refusal": ("    if GRES_NONE not in a.srun:\n        ap.error", "    if False:\n        ap.error", D),
+    "GN4-members-bypass-launch": ('            proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])',
+                                  '            proc, argv, files = rp.launch(cmd, logs / m["name"], a.srun, a.python, m["name"])', D),
+    # --- the chain and the witness
+    "CH-preflight-pass-any": ('    if not (pre.get("pass") == "preflight" and pre.get("pass_all") is True', '    if not (pre.get("pass_all") is True', D),
+    "CH-preflight-table-any": ('and pre.get("pass_all") is True and pre.get("table") == g["table_ref"]', 'and pre.get("pass_all") is True', D),
+    "CH-preflight-receipt-any": ('and (theirs.get("path"), theirs.get("sha256")) == (mine.get("path"), mine.get("sha256"))', "and True", D),
+    "CH-preflight-job-any": ('and isinstance(theirs.get("job"), dict) and theirs["job"].get("pass") is True):', "):", D),
+    "CH-first-preflight-any": ('and first.get("preflight") == record["preflight"] and HEX64', "and HEX64", D),
+    "CH-first-plan-any": ('and first.get("plan") == g["plan_ref"]\n', "\n", D),
+    "CH-table-not-rehashed": ('    if rp.sha256_file(path) != ts["sha256"]:', "    if False:", D),
+    "WT-none-node": (' or not record.get("node") or main_rec', " or main_rec", D),
+    "WT-same-node": ('main_rec["node"] == record["node"]', "False", D),
+}
+
+
+def failures(text: str) -> set:
+    return {l for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
+
+
+def run_tests(pkg: Path) -> tuple[set, bool, str]:
+    fails, ran, out = set(), True, ""
+    for t in TESTS:
+        r = subprocess.run([sys.executable, "-B", t], cwd=pkg, capture_output=True, text=True, timeout=900,
+                           stdin=subprocess.DEVNULL)
+        text = r.stdout + r.stderr
+        fails |= {f"{t}: {l}" for l in failures(text)}
+        ran &= bool(re.search(r"^Ran \d+ tests? in", text, re.M))
+        out += text
+    return fails, ran, out
+
+
+def main(argv: list[str]) -> int:
+    rev = "HEAD"
+    if argv[:1] == ["--rev"]:
+        rev, argv = argv[1], argv[2:]
+    only = set(argv)
+    if only - set(MUTANTS):
+        sys.exit(f"unknown mutants: {sorted(only - set(MUTANTS))}")
+    repo = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=Path(__file__).resolve().parent,
+                               capture_output=True, text=True, check=True).stdout.strip())
+    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", rev], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    with tempfile.TemporaryDirectory(prefix="arraysa-mut-") as tmp:
+        tar = Path(tmp) / "copy.tar"
+        subprocess.run(["git", "-C", str(repo), "archive", "-o", str(tar), sha, *COPY_PATHS], check=True)
+        copy = Path(tmp) / "repo"
+        with tarfile.open(tar) as tf:
+            tf.extractall(copy, filter="data")
+        pkg = copy / PKG
+        base, ran, text = run_tests(pkg)
+        if not ran:
+            print(text[-3000:])
+            sys.exit(f"BASELINE did not run at {sha}: no mutant is meaningful")
+        out = [f"rev {sha}", f"BASELINE ran; {len(base)} baseline FAIL/ERROR line(s):", *sorted(f"  {l}" for l in base)]
+        for name, (old, new, fname) in MUTANTS.items():
+            if only and name not in only:
+                continue
+            f = pkg / fname
+            orig = f.read_text()
+            n = orig.count(old)
+            if n != 1:
+                out.append(f"INVALID {name} [{fname}]: pattern occurs {n} times")
+                continue
+            try:
+                f.write_text(orig.replace(old, new))
+                try:
+                    fails, ran, _ = run_tests(pkg)
+                except subprocess.TimeoutExpired:
+                    fails, ran = {"TIMEOUT"}, False
+            finally:
+                f.write_text(orig)
+            new_fails = sorted(fails - base)
+            killed = bool(new_fails) or not ran
+            why = new_fails[0] if new_fails else ("the tests did not run to their end" if not ran else "no new failure")
+            out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{fname}]: {why}")
+        print("\n".join(out))
+        total = len(only) if only else len(MUTANTS)
+        killed = sum(l.startswith("KILLED") for l in out)
+        print(f"killed {killed} of {total}")
+        return 0 if killed == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

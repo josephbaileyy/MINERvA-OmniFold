@@ -771,7 +771,7 @@ class Members(Base):
         return [{"name": f"S1_M_{i}", "writer": "s5p_universe", "reference": f"x/S1_M_{i}.npz",
                  "repeat": {"record": "run.json"}, "cmd": ["{W}/e.py", "--out", "{OUT}"]} for i in range(n)]
 
-    def run_them(self, members, behave=None):
+    def run_them(self, members, behave=None, srun=None):
         root = self.t / "root"
         root.mkdir()
         launched = []
@@ -794,7 +794,7 @@ class Members(Base):
 
         record = {"attempts": {}}
         g = {"wrapper": self.t}
-        a = SimpleNamespace(producer=self.t, srun=list(ra.SRUN), python="py")
+        a = SimpleNamespace(producer=self.t, srun=list(ra.SRUN) if srun is None else srun, python="py")
         with mock.patch.object(ra.rp, "launch", fake), mock.patch("builtins.print"):
             ok = ra.run_members(g, a, root, members, self.t / "table.npz", record)
         return ok, record, launched
@@ -810,6 +810,13 @@ class Members(Base):
         for r in record["attempts"].values():
             self.assertEqual(r["argv_sha256"], sha(json.dumps(r["argv"]).encode()))
             self.assertEqual((r["rc"], r["verdict"]), (0, "PASS"))
+
+    def test_a_launcher_without_gres_none_refuses_before_any_member_runs(self):
+        ms = self.members(5)
+        launched = []
+        with mock.patch.object(ra.rp, "launch", side_effect=lambda *x: launched.append(x)):
+            self.refuses(self.run_them, ms, srun=list(ra.rp.SRUN))
+        self.assertEqual(launched, [])
 
     def test_each_failure_shape_is_a_stop_of_that_member_only(self):
         shapes = {"rc 1": (1, "PASS", None), "run.json STOP": (0, "STOP", None), "no run.json": (0, None, None),
