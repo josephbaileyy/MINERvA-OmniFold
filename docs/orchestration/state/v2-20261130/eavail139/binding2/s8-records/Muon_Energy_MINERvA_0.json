@@ -1,0 +1,93 @@
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/inventory/Muon_Energy_MINERvA_0.jsonl",
+  "--label",
+  "latredump:Muon_Energy_MINERvA_0",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T04:43:36Z",
+ "endpoint": "Muon_Energy_MINERvA_0",
+ "fence_checked": true,
+ "hostname": "nid005987",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root": "533037d27e0b5e38d778c935b7a44f5e30e0a1afb81870c8b063303859986bfe",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid005987",
+ "outputs_sha256": {
+  "lat_Muon_Energy_MINERvA_0.npz": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "lat_Muon_Energy_MINERvA_0_bkg.npz": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76"
+ },
+ "seconds_dump": 789.211,
+ "seconds_hash": 85.134,
+ "slurm_job": "62943841",
+ "slurm_step": "5",
+ "source_after": {
+  "atime_ns": 1796876938237025675,
+  "ctime_ns": 1791821803718377214,
+  "ino": 761215319,
+  "mode": "0o440",
+  "mtime_ns": 1784361989000000000,
+  "size": 53845254183
+ },
+ "source_atime_moved": true,
+ "source_before": {
+  "atime_ns": 1792823696980006012,
+  "ctime_ns": 1791821803718377214,
+  "ino": 761215319,
+  "mode": "0o440",
+  "mtime_ns": 1784361989000000000,
+  "size": 53845254183
+ },
+ "start_utc": "2026-12-10T04:28:58Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76",
+   "npz_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "pin": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261209/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+   "npz_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 767.5
+  },
+  "new": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76",
+  "pin": "a528fe2c11e6e826354f5a59b23ba37cc0a9e31f89041b9e123c9cc0aee08e56",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
