@@ -631,3 +631,45 @@ The committed `s8-records/` are run 1's dump job, 62943841. test_refill_b2 had c
 CURRENT login, and it went red after the merge. It now reads the login and fetch at run 1's submit M, which the README
 names (`40cd9479`), and checks that each committed record's dumper wrote into S8_DUMPS. A new mutant target,
 `makerefill`, has one mutant, `A2_S8_DUMPS_FOLLOWS_RUN_2`, which points S8_DUMPS at run 2's PW. It is killed.
+
+### 9.6 Pilot 2 (job 62962198) passed; production is priced from it (2026-12-10)
+
+- **The run.** Connect at M 8f36f0aa, root `eav139-b2-pilot2`, under the director's GO DIR-GO-EAV139B2PIL2-20261210.
+  sacct: COMPLETED 0:0, ElapsedRaw 1,202 s on 1 node, batch MaxRSS 23,958,448 K
+  (`receipts/pilot2-fetch-20261210T161657Z/sacct-job.txt`, `sacct-steps.txt`). job.out has a single `RESULT ok` line for
+  the pilot config, and STOP-LINES.txt is empty.
+- **Steps** (`steps.json`, seconds): verify 75.4, consume 4.5 and 0.1, C-NULL 1.1, bkg record 1.2, patch 666.0,
+  C-EXACT 415.1, check 2.3. C-EXACT took 415 s, under the ≈662 s that §9.4 assumed.
+- **C-EXACT: EQUAL** (`cexact-BeamAngleX_1.json`, exit 0, the declaration's §4 pass). Both trees, `mc_signal_reco` and
+  `mc_truth_denom`, hold 32,849,103 rows whose tuple digests are the same in the CV and the BeamAngleX_1 lateral omnifile.
+  `atime_changed` is []. The check exited 0. `protected-end.json`: complete, `changed` [].
+- **P11 at the start+10 fetch** (`receipts/pilot2-fetch10-20261210T160344Z/`, rc 7 on the RUNNING job, as the GO
+  allowed): C-EXACT ran under `/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python`, python 3.10.19,
+  with numpy 2.2.6 and uproot 5.6.9. The patch and the check ran under root_6_28 (python 3.11.14, numpy 1.26.4, ROOT
+  6.28/12). The executable's realpath is under `/global/u2/…`, and P11's realpath-in-prefix check passed.
+- **The cap (§9.3, the director's ruling of 2026-12-10).** Pilot 2 is production's PRICING pilot. It is charged once,
+  through the pilot term of LIMIT_S = floor((CAP_S − SPENT − pilot elapsed)/60)×60, from its committed sacct row,
+  which the prod connect pins. SPENT_RECEIPTS stays pilot 1 only; `spent_s` still refuses a pricing pilot that is also
+  listed as spent. Pilot 2's row joins SPENT_RECEIPTS only for jobs after production. §9.3's rule "each later job
+  adds its row" is clarified to: each later job except the pricing pilot of the job being priced.
+
+| job | node-s | node-h |
+|---|---|---|
+| pilot 1, 62948219 (STOP in C-EXACT) | 759 | 0.21 |
+| pilot 2, 62962198 (PASS; the pricing pilot) | 1,202 | 0.33 |
+| **charged** | **1,961** | **0.545** |
+| left for production | 5,887 | 1.635 |
+
+<!-- absence-ok: scoping statements that nine concurrent drivers on CFS have no measured wall yet; this is a projection from pilot 2's single-driver run, and production's end report measures it (condition 2) -->
+- **Production's price** (the fill computes it from pilot 2's rows): PAR = min(9, floor(0.80 × 487,802 MiB /
+  23,958,448 KiB)) = min(9, 16) = 9, one wave. LIMIT_S = floor((7,848 − 759 − 1,202)/60)×60 = 5,880 s (01:38:00);
+  it needs ceil(9/9) × 1,202 × 1.25 ≈ 1,503 s. The worst case is 7,841 of 7,848 node-s, a 7 s margin. Expected, if
+  nine concurrent drivers do not slow one another on CFS (unmeasured): ≈1,202 s, or ≈0.88 node-h in total.
+- **The cap gate fails closed (the director's condition 1).** `fill_connect_b2.cap_gate` refuses unless LIMIT_S is a
+  positive whole number of minutes and SPENT + pilot elapsed + LIMIT_S ≤ CAP_S. It runs in `pilot_par` and again on the
+  value the anchors write, and prod never fills the template's unpriced 06:00:00. Tests: TestCapGate. These include
+  pilot 2's real fetch giving PAR 9 and LIMIT_S 5,880 with the 7 s margin, and a priced LIMIT_S one minute past the cap
+  being REFUSED at fill time. Mutants are A3_* (fill target).
+- **Concurrency (the director's condition 2).** PAR 9 on CFS is unmeasured. Production's end report records each
+  driver's wall time (its driver log and steps.json, all nine), so the ≈0.88 node-h estimate can be checked against
+  the actual.

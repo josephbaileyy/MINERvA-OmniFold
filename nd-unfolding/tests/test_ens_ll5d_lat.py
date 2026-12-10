@@ -167,6 +167,8 @@ class Producer(unittest.TestCase):
     def test_constants_are_the_producers(self):
         self.assertEqual(lat.MINOS, sa.MINOS)
         self.assertEqual(lat.LAT_RTOL, 1e-12)
+        self.assertEqual(lat.N_CELLS, 16)
+        self.assertEqual(U16.shape[0], lat.N_CELLS)
         self.assertEqual(tuple(len(e) - 1 for e in UE), g.shape_of(g.UNION))
         for k, a in enumerate(s1.AXES):                      # the wrapper's union grid is the grader's, axis by axis
             self.assertTrue(np.array_equal(UE[k], np.asarray(g.UNION[a], float)), a)
@@ -209,8 +211,12 @@ class Lat(unittest.TestCase):
         x0, x1 = self.w.ends[sa.MINOS]
         ref = self.w.delta16[sa.MINOS]
         u = len(UE[0]) - 1
-        s_union = np.vstack([np.resize(self.w.scale[i], u) for i in (0, 1)])
         lift = (slice(None),) + (None,) * (len(USHAPE) - 1)
+        par = ec.union_to_fine_pt(UE, FE)
+        built = lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, self.w.scale)       # the builder itself
+        self.assertTrue(np.array_equal(built, x1 * self.w.scale[1][par][lift] - x0 * self.w.scale[0][par][lift]))
+        self.assertTrue(lat.check_lat(sa.MINOS, built, UE, FE, U16, ref)["pass"])
+        s_union = np.vstack([np.resize(self.w.scale[i], u) for i in (0, 1)])
         shifted = x1 * s_union[1][lift] - x0 * s_union[0][lift]
         self.assertFalse(lat.check_lat(sa.MINOS, shifted, UE, FE, U16, ref)["pass"])
 
@@ -220,6 +226,8 @@ class Lat(unittest.TestCase):
             lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, None)
         with self.assertRaises(ec.Refused):
             lat.lateral_delta_union("BeamAngleY", x0, x1, UE, FE, self.w.scale)
+        with self.assertRaises(ec.Refused):                           # one factor too many: indexes without error
+            lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, np.hstack([self.w.scale, self.w.scale[:, :1]]))
         with self.assertRaises(ec.Refused):
             lat.lateral_delta_union(sa.MINOS, x0, x1, UE, FE, self.w.scale[:, :-1])
 
@@ -243,6 +251,47 @@ class Lat(unittest.TestCase):
         far[uidx] += 1e-10 * abs(ref[k]) * vol_f / (vol_u * U16[k, cell])
         self.assertTrue(lat.check_lat(b, near, UE, FE, U16, ref)["pass"])
         self.assertFalse(lat.check_lat(b, far, UE, FE, U16, ref)["pass"])
+
+    def shifted(self, b, k, amount):
+        """Δ_b^∪ with reporting cell k's 16-cell value moved by ``amount`` (one union cell of one of its fine cells)."""
+        d = self.w.delta_u(b).copy()
+        cell = np.flatnonzero(FM == k)[0]
+        idx = np.unravel_index(cell, tuple(len(e) - 1 for e in FE))
+        uidx = (int(np.flatnonzero(ec.union_to_fine_pt(UE, FE) == idx[0])[0]),) + idx[1:]
+        d[uidx] += amount * ec.volume(FE)[idx] / (ec.volume(UE)[uidx] * U16[k, cell])
+        return d
+
+    def test_tolerance_is_1e12_at_the_edge(self):
+        """Half the tolerance passes and twice it fails, and max_rel reports the miss: a 10x looser gate is caught."""
+        b = "BeamAngleX"
+        ref = self.w.delta16[b]
+        k = int(np.argmax(np.abs(ref)))
+        top = float(np.max(np.abs(ref)))
+        self.assertTrue(lat.check_lat(b, self.shifted(b, k, 0.5e-12 * top), UE, FE, U16, ref)["pass"])
+        rec = lat.check_lat(b, self.shifted(b, k, 2e-12 * top), UE, FE, U16, ref)
+        self.assertFalse(rec["pass"])
+        self.assertTrue(1.9e-12 < rec["max_rel"] < 2.1e-12, rec)
+
+    def test_relative_is_max_miss_over_max_reference(self):
+        """The grader's convention: max |ours - ref| / max |ref|. A miss of 0.8e-12 of the LARGEST cell, placed on the
+        smallest nonzero cell, passes; a per-cell or mean-based denominator would fail it."""
+        b = "BeamAngleX"
+        ref = self.w.delta16[b]
+        a = np.abs(ref)
+        self.assertLess(a.mean(), 0.5 * a.max())                      # the premise that makes a mean denominator fail
+        k = int(np.flatnonzero(a == a[a > 0].min())[0])
+        rec = lat.check_lat(b, self.shifted(b, k, 0.8e-12 * a.max()), UE, FE, U16, ref)
+        self.assertTrue(rec["pass"], rec)
+        self.assertTrue(0.7e-12 < rec["max_rel"] < 0.9e-12, rec)
+
+    def test_shapes_must_match(self):
+        b = "BeamAngleX"
+        with self.assertRaises(ec.Refused):                           # would broadcast against 16 cells
+            lat.check_lat(b, self.w.delta_u(b), UE, FE, U16, self.w.delta16[b][:1])
+        with self.assertRaises(ec.Refused):
+            lat.check_lat(b, self.w.delta_u(b), UE, FE, U16, self.w.delta16[b][:-1])
+        with self.assertRaises(ec.Refused):                           # empty: would pass vacuously
+            lat.check_lat(b, self.w.delta_u(b), UE, FE, U16[:0], np.zeros(0))
 
 
 class Surr(unittest.TestCase):
@@ -322,6 +371,16 @@ class SideFiles(unittest.TestCase):
             lat.side_union(p, FE)
         with self.assertRaises(ec.Refused):
             lat.side_union(self.write("d.npz", np.zeros(USHAPE[:-1])), FE)
+
+    def test_missing_members_refused(self):
+        """A side file without union_xsec or one union_edges_k is a controlled refusal, not a KeyError."""
+        for drop in ("union_xsec", f"union_edges_{len(UE) - 1}", "meta"):
+            p = self.write(f"m-{drop}.npz", np.zeros(USHAPE))
+            _, side = ec.read_npz_hashed(p)
+            arr = {k: v for k, v in side.items() if k != drop}
+            np.savez(p, **arr)
+            with self.assertRaises(ec.Refused, msg=drop):
+                lat.side_union(p, FE)
 
 
 if __name__ == "__main__":

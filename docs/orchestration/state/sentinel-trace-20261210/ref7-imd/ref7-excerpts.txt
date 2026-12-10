@@ -1,0 +1,56 @@
+Excerpts of arXiv:2106.16210v4 source (Ref. [7], MINERvA:2021owq), fetched 2026-12-10 from https://arxiv.org/e-print/2106.16210v4
+e-print sha256 90f9d421235f6f9ed3838705623bed67c4f890a36a65462e8f67a74570b7cbc5
+main.tex sha256 ce96450ee0b2d4c6a04cf872b0ecbe334b1e68f00097fa8e06c6f1ce1d159168
+anc/README sha256 715fd56e53d61bf07565dac4195b1f7d71d2f6453ea014f19144d1965a6ffe2a
+Same source as register-prd-study (its notes cite main.tex:272,291,331,376,382 with these texts; v4).
+
+main.tex:69
+\title{Measurement of inclusive charged-current $\nu_\mu$ cross sections as a function of muon kinematics at $<E_\nu>\sim6~GeV$ on hydrocarbon }
+
+main.tex:272
+MINERvA presents a new analysis of inclusive charged-current neutrino interactions on a hydrocarbon target. We report single and double-differential cross sections in muon transverse and longitudinal momentum. These measurements are compared to neutrino interaction generator predictions from GENIE, NuWro, GiBUU, and NEUT. In addition, comparisons against models with different treatments of multi-nucleon correlations, nuclear effects, resonant pion production, and deep inelastic scattering are presented. The data recorded corresponds to $10.61\times10^{20}$ protons on target with a peak neutrino energy of approximately 6~GeV. The higher energy and larger statistics of these data extend the kinematic range for model testing beyond previous MINERvA inclusive charged-current measurements. The results are not well modeled by several generator predictions using a variety of input models. 
+
+main.tex:316
+Neutrino interactions are simulated using the GENIE neutrino event generator~\cite{Andreopoulos:2009rq} version 2.12.6. Quasi-elastic (1p1h) interactions are simulated using the Llewellyn-Smith formalism~\cite{LlewellynSmith:1971zm} with the vector form factors modeled using the BBBA05 model~\cite{Bradford:2006yz}. The axial vector form factor uses the dipole form with an axial mass of $M_A=0.99$ GeV/c$^2$. Resonance production is simulated using the Rein-Sehgal model~\cite{Rein:1980wg} with an axial mass of $M_A^{RES}=1.12$ GeV/c$^2$. 
+
+main.tex:322
+energy and three momentum transfer based on fits to \minerva~ data~\cite{Rodrigues:2015hik} in a lower energy beam configuration. Integrated over all phase space, the rate of 2p2h is increased by 50\% over the nominal prediction. Based on fits done in Ref.~\cite{Rodrigues:2016xjj}, we decrease the non-resonant pion production by 43\% and reduce the uncertainty compared to the base GENIE model uncertainties. This modified version of the simulation is referred to as \tune.
+
+main.tex:328
+A sample of neutrino charged-current interactions is extracted by requiring the track identified as being from a muon to be matched between \minerva~and MINOS, and to be negatively charged. In addition, the reconstructed interaction vertex must be within a specified fiducial volume. To avoid model dependence introduced by correcting for kinematic regions without acceptance, we only report results for charged-current cross section where the muon angle with respect to the neutrino direction is less than $20^{\circ}$, the muon \pt~is less than 4.5 GeV, and the muon \pz~is between 1.5 GeV and 60 GeV. 
+
+main.tex:330
+Using these criteria, a sample of 4,105,696 interactions was selected. The simulation predicts an average selection efficiency of 64\% in the \pt-\pz~phase space, where the efficiency loss is due to the \minerva-MINOS geometric acceptance. After all selection cuts, the sample in muon transverse and longitudinal momentum space is shown in Fig. \ref{fig:selectedSample}, decomposed into predicted components. Events are labeled by categories within GENIE except for events given a DIS label. To explore how contributions from DIS events rely on the validity of the neutrino-quark scattering model with different ``depth" of the inelasticity,
+
+main.tex:331
+DIS is divided into two categories. ``True DIS" events are those events where the invariant mass of the hadronic system, $W$, is greater than 2.0 GeV/$c^2$ and $Q^{2}$ greater than 1.0 GeV$^{2}$/c$^{4}$. ``Soft DIS" represents the remainder of the GENIE DIS events. While the cut defining the ‘True DIS’ regime is defined by $Q^2$ and hadronic invariant mass $W$ values, and could therefore be used for model comparisons, the ‘Soft DIS’ definition is not.    The modeling of inelastic events below the ‘True DIS’ region can vary widely across generators, in terms of the kinematic coverage of the resonance model and handling of non-resonant contributions in the resonance region \cite{SajjadAthar:2020nvy}.    No two generators handle these aspects in exactly the same way, so the ‘Soft DIS’ label here is relevant only to GENIE simulations. A final category is ``other CC", which contains CC events not belonging to the other categories, such as coherent charged pion production. 
+
+main.tex:339
+The background category contains charged-current events from other neutrino flavors and anti-muon type neutrinos as well as neutral-current interactions. A total of 8655 (0.2\%) background events are predicted. Backgrounds at \pz~less than 2.5 GeV and \pt~less than 0.4~GeV are primarily from neutral-current interactions where a pion was reconstructed as a muon in MINOS. These backgrounds have a maximum contribution of 10 percent of the predicted event rate at these low \pz~and \pt, and are typically much smaller. Backgrounds at high \pt~are mostly anti-neutrino contamination due to muon charge misidentification which accounts for about one percent of the sample in the highest \pt~bin. 
+
+main.tex:343
+The predicted background contributions are subtracted from the sample. Detector resolution effects (see Figs. \ref{fig:ptmig} and \ref{fig:pzmig}) are then removed using the D'Agostini unfolding method~\cite{D'Agostini:1994zf,DAgostini:2010xxxxx}, via the implementation in RooUnfold~\cite{Adye:2011gm}. To understand the necessary regularization strength, 10 different model predictions as pseudodata
+
+Greps over main.tex (case-insensitive), match counts:
+  'inverse': 0
+  'muon decay': 0
+  'IMD': 0
+  'electron': 3
+  'nu-e': 0
+  'lepton scattering': 0
+Greps over anc/README: signal 0, background 0, inverse 0, electron 0
+
+The 3 'electron' matches, in context:
+main.tex:314
+A GEANT4-based simulation of the NuMI beamline is used to predict the neutrino flux. To improve the prediction, the simulation is reweighted as a function of pion kinematics to correct for differences between the GEANT4~\cite{Agostinelli:2002hh}\footnote{The MINERvA beam simulation uses GEANT4 version 4.9.2.p3 with the FTFP BERT physics list.} prediction and hadron production measurements of 158~GeV protons on carbon from the NA49 experiment~\cite{Alt:2006fr} and other relevant hadron production measurements. A description of this procedure is found in Ref.~\cite{Aliaga:2016oaz}. In addition, an \textit{in situ} measurement of neutrino scattering off atomic electrons is used, as described in Ref.~\cite{Valencia:2019mkf}, to constrain the flux prediction.
+
+main.tex:324
+The response of the \minerva~detector is simulated using GEANT4~\cite{Agostinelli:2002hh} version 4.9.3.p6 with the QGSP\_BERT physics list. The optical and electronics performance is also simulated. Through-going muons are used to set the absolute energy scale of minimum ionizing energy depositions by requiring the average and RMS of energy deposits match between data and simulation as a function of time. A full description is found in Ref.~\cite{Aliaga:2013uqz}. Measurements using a charged particle test beam~\cite{Aliaga:2015aqe} and a scaled-down version of the \minerva~detector set the absolute energy response to charged hadrons. The effects of accidental activity are simulated by overlaying hits in both \minerva~and MINOS from data corresponding to random beam spills appropriate to the time periods in the simulation. 
+
+main.tex:376
+The uncertainties from individual sources are evaluated by re-extracting the cross section using modified simulations.  The size of each modification is related to the uncertainty in each source. Flux uncertainty, a typical leading uncertainty in neutrino cross section measurements, is below 4\% for almost all the phase space because of the flux constraint that comes from a measurement of neutrino-electron scattering in the same beam~\cite{Valencia:2019mkf}. The normalization uncertainty of 1.4\% corresponds to the  uncertainty in the number of target nucleons and is based on material assays and weight measurements of production-quality scintillator planes.  
+
+
+Added after read r1 (finding 3):
+main.tex:362
+The efficiency-corrected distribution is then divided by the integral of the flux with neutrino energies between 0 and 100~GeV averaged over the fiducial volume, which is $6.32\times10^{-8}\pm 3.9\%$ per cm$^2$ per proton on target, and the number of nucleons in the fiducial volume, $3.23\times10^{30}\pm 1.4\%$, with a mass fraction of 88.51\% carbon, 8.18\% hydrogen, 2.5\% oxygen, 0.47\% titanium, 0.2\% chlorine, 0.07\% aluminum, and 0.07\% silicon.

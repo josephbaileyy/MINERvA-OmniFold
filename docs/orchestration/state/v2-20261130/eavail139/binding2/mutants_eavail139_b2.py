@@ -323,6 +323,12 @@ MUTANTS = [
     ('refill', 'RF_FETCH_ERROR_IGNORED', '        if line.startswith(b"FETCH-ERROR") and RECORDS.encode() in line:\n', '        if False:\n', 'test_a_fetch_error_on_a_record_refuses'),
     ('refill', 'RF_WRITES_BEFORE_THE_CUT', '    try:\n        got = cut(data)\n', '    os.mkdir(outdir)\n    try:\n        got = cut(data)\n', 'test_a_missing_endpoint_refuses'),
     ('makerefill', 'A2_S8_DUMPS_FOLLOWS_RUN_2', 'ensemble-latredump-20261209/dump/dumps', 'ensemble-latredump-20261210/dump/dumps', 'test_section_8s_dump_directory_is_make_config_b2s'),
+    # the director (2026-12-10, prod pricing): the cap gate fails closed at fill time
+    ('fill', 'A3_CAP_GATE_COMPARISON_OFF', '    if total > CAP_S:\n', '    if False:\n', 'test_a_limit_past_the_cap_is_refused'),
+    ('fill', 'A3_CAP_GATE_MINUTES_OFF', 'limit_s > 0 and limit_s % 60 == 0', 'limit_s > 0', 'test_a_limit_that_is_not_whole_minutes_refuses'),
+    ('fill', 'A3_CAP_GATE_NOT_AT_THE_ANCHORS', '        cap_gate(pp["spent_s"], pp["elapsed"], limit_s)          # again at the value the anchors write\n', '', 'test_the_fill_refuses_a_priced_limit_past_the_cap'),
+    ('fill', 'A3_UNPRICED_PROD_FILLS_THE_DEFAULT', '    if phase == "prod" and limit_s is None:', '    if False:', 'test_prod_never_fills_the_unpriced_default'),
+    ('fill', 'A3_PROD_LIMIT_ONE_MINUTE_OVER', '    limit_s = (CAP_S - spent - elapsed) // 60 * 60', '    limit_s = (CAP_S - spent - elapsed) // 60 * 60 + 60', 'test_the_real_pilot_2_prices_prod_inside_the_cap'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 
