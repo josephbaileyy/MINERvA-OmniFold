@@ -68,8 +68,9 @@ def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
         raise ec.Refused("s5e_trace imports another s5n_pseudo module object")
     mods = {"writer": pvl_unfold, "pvl_lib": pvl_lib, "s5n_pseudo": s5n_pseudo, "s5c_unfold": s5c_unfold,
             "omnifold_nn_core": omnifold_nn_core, "s5e_trace": s5e_trace, "flat_index": s5e_trace.flat_index}
-    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
+    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned, root=dirs.root)
     mods["_producer_dirs"] = dirs
+    mods["_producer_root"] = dirs.root
     return mods
 
 
@@ -113,7 +114,8 @@ def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, produc
                   complete=cap.complete(out.parent, [out.name], {out.name: a.closure}, definition,
                                         written=c.written, mode=mode, before=before, normalization=norm, writer=WRITER))
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
-        record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code())
+        record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code(),
+                                                          root=mods.get("_producer_root"))
     record["inputs_after"] = mode.recheck_inputs()  # C-INPUT again after the writer's own opens (delta read)
     rec_name = f"RUN-{WRITER}-{out.stem}-{os.environ.get('SLURM_JOB_ID', 'local')}-{os.getpid()}.json"
     ok = (refused is None and rc == 0 and record["complete"]["pass"]

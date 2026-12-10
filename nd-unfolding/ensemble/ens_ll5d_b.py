@@ -173,8 +173,9 @@ def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
         raise ec.Refused("s5p_numerics / s5e_trace import another s5e_trace / s5n_pseudo module object")
     mods = {"ll5d_b": ll5d_b, "ll5d": ll5d, "mc": fd_1b_mc, "s5c_unfold": s5c_unfold, "s5n_pseudo": s5n_pseudo,
             "s5p_numerics": s5p_numerics, "s5e_trace": s5e_trace, "flat_index": s5e_trace.flat_index}
-    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
+    mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned, root=dirs.root)
     mods["_producer_dirs"] = dirs
+    mods["_producer_root"] = dirs.root
     return mods
 
 
@@ -220,7 +221,8 @@ def run(argv: list[str], reference_argv: list[str] | None, mods: dict, code_refs
     record["complete"] = cap.complete(out, names, {n: a.role in XTRUE_ROLES for n in names}, definition,
                                       written=c.written, mode=mode, before=before, normalization=norm, writer=WRITER)
     if "_producer_dirs" in mods:                    # lazy imports inside the writer: checked again after it ran
-        record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code())
+        record["module_origins_after"] = cap.origins_after(mods["_producer_dirs"], mode.pinned_code(),
+                                                          root=mods.get("_producer_root"))
     record["inputs_after"] = mode.recheck_inputs()  # C-INPUT again after the writer's own opens (delta read)
     if a.role == "stat" and a.truth != "data":       # never reopens a product complete() failed (delta read)
         if not record["complete"]["pass"]:

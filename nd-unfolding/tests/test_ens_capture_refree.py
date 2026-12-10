@@ -678,6 +678,7 @@ class FreeB(unittest.TestCase):
         mode = cap.RunMode(opts, [], writer=w.WRITER, role="pseudo")
         mods = self.mods()
         mods["_producer_dirs"] = dirs
+        mods["_producer_root"] = dirs.root
         real = mods["s5e_candidate"].main
 
         def shadow(argv):
@@ -775,18 +776,18 @@ class FreeB(unittest.TestCase):
             return m
         sha = ec.sha256_file(nd / "lrshadow_mod.py")
         m = load(nd / "lrshadow_mod.py")
-        self.assertTrue(cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": sha})["tracked"]["pass"])
+        self.assertTrue(cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": sha}, root=repo)["tracked"]["pass"])
         with self.assertRaisesRegex(ec.Refused, "not the guard's pinned"):
-            cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": "c" * 64})
+            cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": "c" * 64}, root=repo)
         (pv / "lrshadow_mod.py").write_text("X = 1\n")          # an untracked shadow, earlier on the path
         m = load(pv / "lrshadow_mod.py")
         with self.assertRaisesRegex(ec.Refused, "not a tracked file"):
-            cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": sha})
+            cap.check_module_origins([pv, nd], {"m": m}, pinned={"lrshadow_mod.py": sha}, root=repo)
         (pv / "lrshadow_mod.py").unlink()
         (nd / "lrshadow_mod.py").write_text("X = 2\n")           # tracked, changed in the work tree
         m = load(nd / "lrshadow_mod.py")
         with self.assertRaisesRegex(ec.Refused, "not a tracked file"):
-            cap.check_module_origins([pv, nd], {"m": m})
+            cap.check_module_origins([pv, nd], {"m": m}, root=repo)
 
 
 class World:

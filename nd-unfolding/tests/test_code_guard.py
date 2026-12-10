@@ -183,7 +183,7 @@ class ProducerRepo(unittest.TestCase):
         dirs = cap.producer_first(self.root / "prod", ("nd-unfolding",))
         self.assertEqual(dirs, [(self.root / "prod" / d).resolve() for d in ("nd-unfolding", "2d-unfolding")])
         import lrprod_beta
-        rec = cap.check_module_origins(dirs, {"beta": lrprod_beta})
+        rec = cap.check_module_origins(dirs, {"beta": lrprod_beta}, root=dirs.root)
         self.assertTrue(rec["pass"])
         self.assertEqual(rec["n_modules"], 2)
 
@@ -246,9 +246,9 @@ class ProducerRepo(unittest.TestCase):
         """The writer's own lazy imports: the scan and the module check run again after it (origins_after)."""
         dirs = cap.producer_first(self.root / "prod", ("nd-unfolding",))
         import lrprod_beta  # noqa: F401
-        self.assertTrue(cap.origins_after(dirs)["pass"])
+        self.assertTrue(cap.origins_after(dirs, root=dirs.root)["pass"])
         (self.root / "prod" / "2d-unfolding" / "lrprod_late.py").write_text("RAN = True\n")
-        after = cap.origins_after(dirs)
+        after = cap.origins_after(dirs, root=dirs.root)
         self.assertFalse(after["pass"])
         self.assertIn("untracked", after["error"])
         self.assertIsNotNone(sys.pycache_prefix)          # no bytecode is read from the checkout's __pycache__
@@ -265,13 +265,111 @@ class ProducerRepo(unittest.TestCase):
         git(nested, "commit", "-q", "-m", "foreign")
         dirs = [(self.root / "prod" / d).resolve() for d in ("nd-unfolding", "2d-unfolding")]
         rec = {"origins": {"lrprod_nested": str(nested / "lrprod_nested.py")}}
-        got = cap.tracked_origins(dirs, rec)
+        got = cap.tracked_origins(dirs, rec, root=self.root / "prod")
         self.assertFalse(got["pass"])
         self.assertIn("not the producer's", got["not_tracked_or_pinned"]["lrprod_nested"])
 
     def test_missing_producer_dir_refused(self):
         with self.assertRaises(ec.Refused):
             cap.producer_first(self.root / "prod", ("nd-unfolding/pv-ladder",))
+
+
+class ProducerRootTwoDirs(unittest.TestCase):
+    """The pilot-c re-smoke (2026-12-10): ens_pvl_unfold's producer directories are ("nd-unfolding/pv-ladder",
+    "nd-unfolding"), so a root derived as ``Path(dirs[0]).parent`` is ``<repo>/nd-unfolding``, which is not a git top
+    level, and origins_after FAILED m7's run (rc 9) after a clean writer. The root is now the explicit
+    --producer-repo, recorded by producer_first as ``dirs.root`` and stored by every wrapper as
+    ``mods["_producer_root"]``. These tests call the code at its pre-fix signature where it has no root, so they are
+    RED at 5b3316d5 for the bug itself, not for a signature."""
+
+    # Stand-ins for every module the four wrappers' load_modules import, with the module-object links each
+    # wrapper's identity checks require (ens_pvl_unfold.py, ens_ll5d_b.py, ens_s5n_pseudo.py, ens_s5p_nullexp.py).
+    STUBS = {
+        "nd-unfolding/omnifold_nn_core.py": "ONC = 1\n",
+        "nd-unfolding/ll5d.py": "LL5D = 1\n",
+        "nd-unfolding/s5c_unfold.py": "S5C = 1\n",
+        "nd-unfolding/s5n_pseudo.py": "import s5c_unfold\n",
+        "nd-unfolding/s5e_trace.py": "import s5n_pseudo\n\n\ndef flat_index(*a):\n    return a\n",
+        "nd-unfolding/s5e_candidate.py": "import s5n_pseudo\n",
+        "nd-unfolding/s5p_numerics.py": "import s5c_unfold\nimport s5e_trace\n",
+        "nd-unfolding/s5p_nullexp.py": "import s5c_unfold\nimport s5n_pseudo\nimport s5p_numerics\n",
+        "nd-unfolding/ll5d_b.py": "import s5n_pseudo\n",
+        "nd-unfolding/fd_1b_mc.py": "import s5n_pseudo\n",
+        "nd-unfolding/pv-ladder/pvl_lib.py": "L = 1\n",
+        "nd-unfolding/pv-ladder/pvl_unfold.py": ("import omnifold_nn_core as onc\nimport pvl_lib as L\n"
+                                                 "import s5c_unfold\n\n\ndef main(argv):\n    return 0\n"),
+    }
+    WRAPPERS = {"ens_pvl_unfold": ("nd-unfolding/pv-ladder", "nd-unfolding"), "ens_ll5d_b": ("nd-unfolding",),
+                "ens_s5n_pseudo": ("nd-unfolding",), "ens_s5p_nullexp": ("nd-unfolding",)}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.saved_path, self.saved_mods = list(sys.path), dict(sys.modules)
+        self.saved_prefix = sys.pycache_prefix
+        self.prod = self.root / "prod"
+        for rel, body in self.STUBS.items():
+            (self.prod / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.prod / rel).write_text(body)
+        git(self.root, "init", "-q", str(self.prod))
+        git(self.prod, "add", "-A")
+        git(self.prod, "commit", "-q", "-m", "producer")
+        for name in [m for m in sys.modules if m in {Path(r).stem for r in self.STUBS}]:
+            del sys.modules[name]                        # the stubs, never a real module of the same name
+
+    def tearDown(self):
+        sys.path[:] = self.saved_path
+        for k in set(sys.modules) - set(self.saved_mods):
+            del sys.modules[k]
+        sys.modules.update(self.saved_mods)
+        self.tmp.cleanup()
+
+    @staticmethod
+    def after(dirs, root):
+        return cap.origins_after(dirs, None, **({"root": root} if root is not None else {}))
+
+    def test_each_wrappers_load_records_the_explicit_root_and_origins_after_passes(self):
+        import importlib
+        for name, subdirs in self.WRAPPERS.items():
+            with self.subTest(wrapper=name):
+                mods = importlib.import_module(name).load_modules(self.prod)
+                self.assertEqual(list(mods["_producer_dirs"]), [(self.prod / d).resolve() for d in subdirs])
+                rec = self.after(mods["_producer_dirs"], mods.get("_producer_root"))
+                self.assertNotIn("error", rec)           # pvl at 5b3316d5: "... prod/nd-unfolding is not its own git top level"
+                self.assertTrue(rec["pass"], rec)
+                self.assertEqual(Path(mods.get("_producer_root", "")).resolve(), self.prod.resolve())
+
+    def test_the_two_dir_shape_still_fails_on_an_untracked_module(self):
+        dirs = cap.producer_first(self.prod, ("nd-unfolding/pv-ladder", "nd-unfolding"))
+        import pvl_unfold  # noqa: F401
+        (self.prod / "nd-unfolding" / "pv-ladder" / "lrprod_late.py").write_text("RAN = True\n")
+        rec = self.after(dirs, getattr(dirs, "root", None))
+        self.assertFalse(rec["pass"])
+        self.assertIn("untracked", rec.get("error", ""))
+
+    def test_origins_after_without_an_explicit_root_fails_and_never_derives_one(self):
+        dirs = cap.producer_first(self.prod, ("nd-unfolding",))
+        rec = cap.origins_after(list(dirs), None, root=None)
+        self.assertFalse(rec["pass"])
+        self.assertIn("no explicit producer root", rec["error"])
+
+    def test_check_loaded_refuses_producer_dirs_without_a_root(self):
+        dirs = cap.producer_first(self.prod, ("nd-unfolding",))
+        fake = mock.Mock(pinned_code=lambda: {})
+        with self.assertRaisesRegex(ec.Refused, "no explicit _producer_root"):
+            cap.RunMode.check_loaded(fake, {"_producer_dirs": dirs})
+        import s5c_unfold
+        rec = cap.RunMode.check_loaded(fake, {"_producer_dirs": dirs, "_producer_root": dirs.root, "s": s5c_unfold})
+        self.assertTrue(rec["pass"])
+
+    def test_tracked_origins_takes_the_given_root_not_a_parent_of_the_dirs(self):
+        dirs = cap.producer_first(self.prod, ("nd-unfolding/pv-ladder", "nd-unfolding"))
+        import pvl_lib  # noqa: F401
+        rec = cap.module_origins(dirs, {})
+        self.assertTrue(cap.tracked_origins(dirs, rec, root=self.prod)["pass"])
+        got = cap.tracked_origins(dirs, rec, root=self.prod / "nd-unfolding")
+        self.assertFalse(got["pass"])
+        self.assertIn("not the producer's", " ".join(got["not_tracked_or_pinned"].values()))
 
 
 if __name__ == "__main__":
