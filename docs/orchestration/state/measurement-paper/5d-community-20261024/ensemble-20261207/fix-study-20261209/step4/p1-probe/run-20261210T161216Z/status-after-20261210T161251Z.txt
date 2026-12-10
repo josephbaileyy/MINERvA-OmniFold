@@ -1,0 +1,14 @@
+local start 2026-12-10T16:12:59Z token=ACK-COV2D-STATUS-20261210T161251Z ids=62962198 qos=0
+status host=login39 utc=2026-12-10T16:13:03Z ids=62962198 qos=0
+== sacct
+JobID|JobName|Partition|QOS|State|ExitCode|Submit|Start|End|Elapsed|Timelimit|Reason
+62962198|eav139_b2pil|regular_milan_ss11|regular_1|COMPLETED|0:0|2026-12-10T07:48:31|2026-12-10T07:52:37|2026-12-10T08:12:39|00:20:02|01:00:00|None
+== rc 0
+== squeue --me
+JOBID|NAME|PARTITION|QOS|STATE|REASON|START_TIME|TIME|TIME_LIMIT
+== rc 0
+== squeue --start --me
+JOBID|NAME|STATE|REASON|START_TIME
+== rc 0
+== end
+connect rc 0; local end 2026-12-10T16:13:03Z
