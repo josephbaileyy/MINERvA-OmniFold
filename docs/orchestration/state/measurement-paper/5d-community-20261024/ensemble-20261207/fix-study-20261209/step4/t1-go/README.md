@@ -52,6 +52,18 @@ completed, and sent, after T0's smoke passes.
   Any inequality blocks the credit. The readout records the compared fields per `j`, so "shown" is an artifact, not
   a pass bit.
 
+## Reads for cov2d's fence (collected as the code lands)
+
+- **G4(b)'s absolute sigma** (W-T1e, fs4-readout): exactly
+  `/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/dev/sigma/boot_b{1..100}.npz`, 100 files.
+  - Each is read once, O_NOATIME, by the bound `s5e_analyze_candidate.sigma_from(boot_dir, U, 1, 100)` through a
+    rebound `np.load`. No other path under that root is opened.
+  - The list is fixed by the pinned amendment 3's `development.K5.bootstrap_seeds` = [1, 100].
+  - The readout does this read, not the manifest. A missing file makes G4(b) INVALID, which goes to the
+    compute-director. The tie is a bit-exact recompute of all 153 `sigma_rel_pct` against the pinned assess_receipt,
+    and the readout records each file's sha256.
+- **The S member's edge set** (W-T1b): `/pscratch/sd/j/josephrb/pfbs-20261210/edges/`, read-only, in place (ruling B).
+
 ## Still to come
 
 - The W-T1a–e packages, each with the limitation-resolver's binding read, and ibu-chi's second read (Copilot CLI).
