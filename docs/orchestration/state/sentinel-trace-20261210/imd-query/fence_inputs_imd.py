@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = str(Path(__file__).resolve().parents[4])
+REPO = str(Path(__file__).resolve().parents[5])
 PKG = "docs/orchestration/state/sentinel-trace-20261210/imd-query"
 S1 = "/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1"
 PLAYLISTS = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P")
