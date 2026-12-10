@@ -243,9 +243,11 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
 def check_inputs(members: list[dict], wrapper: Path) -> None:
     for m in members:
         for rel, digest in sorted(m.get("inputs_sha256", {}).items()):
+            if regular(wrapper, rel) is None:            # by path before a byte is read (read 4, #1)
+                raise Refused(f"{m['name']}: {rel} is not a plain committed file of the deploy")
             if rp.sha256_file(wrapper / rel) != digest:
                 raise Refused(f"{m['name']}: {rel} in the wrapper checkout is not {digest}")
-        if rp.sha256_file(wrapper / m["reference"]) != m["reference_sha256"]:
+        if regular(wrapper, m["reference"]) is None or rp.sha256_file(wrapper / m["reference"]) != m["reference_sha256"]:
             raise Refused(f"{m['name']}: its reference in W is not {m['reference_sha256']}")
 
 
@@ -299,7 +301,8 @@ def json_named(cmd: list[str], wrapper: Path) -> list[str]:
             if not eq and i + 1 >= len(cmd):
                 raise Refused(f"{tok} has no value")
             named.append(val if eq else cmd[i + 1])
-            taken.add(i + 1)
+            if not eq:
+                taken.add(i + 1)                 # only a separate value consumes the next token (read 4, #1)
         elif i not in taken and tok.split("=", 1)[-1].endswith(".json"):
             named.append(tok.split("=", 1)[-1])
     for v in named:
@@ -327,6 +330,8 @@ def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path)
     tjson = json_named(tcmd, wrapper)            # paths checked BEFORE the frozen blinding check opens a byte (read 3)
     rp.check_blinding("table", tcmd, [], wrapper)
     for p in [*tcmd, *tjson]:                                     # the table step is a read too (read 2, #1)
+        if rp.names_tape(p):                     # every decoded string, whatever file it came from (read 4, #1)
+            raise Refused(f"the table step: {p} names the staged root's .tape (the blinding rule)")
         if fence_hit(p, roots):
             raise Refused(f"the table step: {p} names a cov2d protected path")
     for m in members:
@@ -338,6 +343,8 @@ def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path)
         if not isinstance(pins, dict):                   # never read as absent: that would drop pins from the scan
             raise Refused(f"{m['name']}: read_pins is a {type(pins).__name__}, not a map")
         for p in [*reads, *pins, *cmd, *mjson]:
+            if rp.names_tape(p):
+                raise Refused(f"{m['name']}: {p} names the staged root's .tape (the blinding rule)")
             if fence_hit(p, roots):
                 raise Refused(f"{m['name']}: {p} names a cov2d protected path")
         for p, row in sorted(reads.items()):
@@ -754,10 +761,11 @@ def gates(a) -> dict:
     wrapper = a.wrapper.resolve()
     # the code is THIS PW's own deploy, never another PW's (read 3, #7): the login clones M into <PW>/deploy/wrapper
     # and the producer into <PW>/deploy/producer-<commit>; both compared RESOLVED, so a link elsewhere is refused
-    deploy = a.pw / "deploy"
+    deploy = a.pw.resolve() / "deploy"
     if wrapper != deploy / "wrapper":
         raise Refused(f"--wrapper {a.wrapper} is not this PW's own {deploy}/wrapper")
-    if a.producer.parent != deploy or not a.producer.name.startswith("producer-"):
+    producer = a.producer.resolve()
+    if producer.parent != deploy or not producer.name.startswith("producer-"):
         raise Refused(f"--producer {a.producer} is not this PW's own {deploy}/producer-<commit>")
     # each named file is checked by PATH before a byte of it is read (read 2, r1 6a): the login's copy in this PW,
     # and the deploy's committed plan; no symlink at or below either base
@@ -768,7 +776,7 @@ def gates(a) -> dict:
                                or Path(str(a.plan).rpartition(":")[0]).resolve() != wrapper / PKG / "plan.json"):
         raise Refused(f"the plan {a.plan} is not the deploy's plain committed {PKG}/plan.json")
     table, table_ref = load_named(a.table, TABLE_SCHEMA)
-    if a.producer.name != f"producer-{table.get('producer_commit')}":
+    if producer.name != f"producer-{table.get('producer_commit')}":
         raise Refused(f"--producer {a.producer} is not this PW's producer-{table.get('producer_commit')}")
     committed_table(wrapper, table_ref)
     members = check_table(table, a.cls, wrapper)

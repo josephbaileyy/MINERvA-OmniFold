@@ -115,8 +115,10 @@ def bound_names():
 def roster_slice(job_id, kind, files):
     """The names a production task must run, in launch order, from the committed roster (read 3, #5): main task K
     runs names[K*n:(K+1)*n], its repeat that slice's first member."""
-    n, _, _ = bound_plan(files)
+    n, _, tasks = bound_plan(files)
     k = int(job_id.split("_", 1)[1])
+    if not 0 <= k < tasks:                                 # never an empty slice for an index past the plan (read 4)
+        raise Unreadable(f"{kind} task {job_id}: task {k} is outside the plan's 0..{tasks - 1}")
     names = bound_names()[1][k * n:(k + 1) * n]
     return names[:1] if kind == "repeat" else names
 
@@ -267,10 +269,13 @@ def check(text):
                 continue
             # every observed start is checked against the previous wave BEFORE a live partial wave is allowed
             # (read 3, #5)
-            try:
-                early = min(datetime.fromisoformat(r["Start"]) for r in group)
-            except ValueError:
-                early = None
+            parsed = []                                     # every parseable start, even beside an Unknown (read 4)
+            for r in group:
+                try:
+                    parsed.append(datetime.fromisoformat(r["Start"]))
+                except ValueError:
+                    pass
+            early = min(parsed) if parsed else None
             if early is not None and prev_end == "unknown":
                 ok = False
                 lines.append(f"FAIL {label}: started while a step of the previous wave has no End (still running?)")
