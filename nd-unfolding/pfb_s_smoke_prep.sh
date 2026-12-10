@@ -150,8 +150,8 @@ src=$?
 [ "$src" -eq 0 ] || no "setup_salloc_env.sh returned $src (97: it exported a denied variable)"
 [ "$GUARD" = "$D|$PIN|$STAGE|$LOCAL" ] || no "setup_salloc_env.sh changed the smoke's own variables"
 setup_env_text >> "$STAGE/smoke-setup-env.txt"
-NPZ=/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz
-BKG=/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz
+NPZ=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz
+BKG=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz
 RATIO="$D/$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import rounding_mechanism_probe as r; print(r.STABILITY["ratio"])' "$D/nd-unfolding")"
 ( cd "$D" && python3 nd-unfolding/fb_pilot_s.py prep --edges-out "$STAGE/smoke-edges" -- \
     --npz "$NPZ" --bkg "$BKG" --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f \
