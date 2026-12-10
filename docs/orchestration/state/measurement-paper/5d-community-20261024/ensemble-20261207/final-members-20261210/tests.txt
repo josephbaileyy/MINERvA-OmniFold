@@ -1,11 +1,12 @@
-# HEAD a618ee2d523adc582ee2c4da4a365c6ee6bbf976, clean tree
+# HEAD 02feadc869d98366f7aaa64c12d0cfe153b40c5f, clean tree
 test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
 test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
 test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
 test_launcher_pins_the_login_and_fetch (__main__.DerivedDiffs.test_launcher_pins_the_login_and_fetch) ... ok
 test_node_code_is_pilot_cs (__main__.DerivedDiffs.test_node_code_is_pilot_cs) ... ok
 test_only_allowlisted_lines_differ (__main__.DerivedDiffs.test_only_allowlisted_lines_differ) ... ok
-test_check_is_ok_and_p_files_absent (__main__.Generator.test_check_is_ok_and_p_files_absent) ... ok
+test_check_is_ok_and_p_files_follow_the_receipt (__main__.Generator.test_check_is_ok_and_p_files_follow_the_receipt)
+Both stage states (read 1, finding 9): P's files exist exactly when HEAD tracks the receipt. ... ok
 test_rosters_are_the_directors (__main__.Generator.test_rosters_are_the_directors) ... ok
 test_work_dirs_and_prefixes_are_fresh_and_distinct (__main__.Generator.test_work_dirs_and_prefixes_are_fresh_and_distinct) ... ok
 test_carrier_carries_the_five (__main__.InputRoots.test_carrier_carries_the_five) ... ok
@@ -20,6 +21,12 @@ Independent anchor: the B-roster's literal child line (drafts/B-roster.txt:27), 
 test_p_reads_and_reference_are_inside_the_fifth_root (__main__.PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root) ... ok
 test_table_producer_is_deployed (__main__.Producers.test_table_producer_is_deployed)
 The guard: a table entry's producer is deployed even when no attempt runs at it. In these rosters m6 runs ... ok
+test_a_flux_row_refuses (__main__.Receipt.test_a_flux_row_refuses) ... ok
+test_a_receipt_off_the_pin_refuses (__main__.Receipt.test_a_receipt_off_the_pin_refuses) ... ok
+test_a_table_code_pin_off_the_wrapper_refuses (__main__.Receipt.test_a_table_code_pin_off_the_wrapper_refuses) ... ok
+test_an_argv_off_the_b_roster_refuses (__main__.Receipt.test_an_argv_off_the_b_roster_refuses) ... ok
+test_the_committed_receipt_is_the_approved_blob_and_bound (__main__.Receipt.test_the_committed_receipt_is_the_approved_blob_and_bound) ... ok
+test_the_launcher_is_the_deploys_blob_not_the_working_tree (__main__.Receipt.test_the_launcher_is_the_deploys_blob_not_the_working_tree) ... ok
 test_carrier_has_no_attempts (__main__.Separable.test_carrier_has_no_attempts) ... ok
 test_p_modes_stop_without_a_receipt (__main__.Separable.test_p_modes_stop_without_a_receipt) ... ok
 test_smoke_is_one_wave (__main__.Separable.test_smoke_is_one_wave) ... ok
@@ -29,7 +36,7 @@ test_each_submit_needs_its_smokes (__main__.SmokeGate.test_each_submit_needs_its
 test_smokes_need_no_pass (__main__.SmokeGate.test_smokes_need_no_pass) ... ok
 
 ----------------------------------------------------------------------
-Ran 26 tests in 7.309s
+Ran 32 tests in 8.938s
 
 OK
 input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside

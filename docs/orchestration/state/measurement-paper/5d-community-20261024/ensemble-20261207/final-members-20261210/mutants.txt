@@ -1,5 +1,5 @@
-# HEAD a618ee2d523adc582ee2c4da4a365c6ee6bbf976, clean tree (the harness mutates in place and restores; RESTORED line below)
-BASELINE PASS: rc=0, ran 26 of 26
+# HEAD 02feadc869d98366f7aaa64c12d0cfe153b40c5f, clean tree (the harness mutates in place and restores; RESTORED line below)
+BASELINE PASS: rc=0, ran 32 of 32
 KILLED   FAIL  the carrier lacks the fifth root  [InputRoots.test_carrier_carries_the_five]
 KILLED   FAIL  the derived root check keeps pilot-c's four roots  [InputRoots.test_five_roots_refuse_pilot_cs_four]
 KILLED   FAIL  the login calls pilot-c's four-root check  [DerivedDiffs.test_node_code_is_pilot_cs]
@@ -7,13 +7,13 @@ KILLED   FAIL  the table producers are not deployed  [Producers.test_table_produ
 KILLED   FAIL  submit-p needs only the smoke  [SmokeGate.test_each_submit_needs_its_smokes]
 KILLED   FAIL  p-only needs no smoke  [SmokeGate.test_each_submit_needs_its_smokes]
 KILLED   FAIL  a smoke-pass line need not be whole  [SmokeGate.test_another_m_or_uncommitted_refuses]
-KILLED   FAIL  the carrier keeps pilot-c's attempts  [Separable.test_carrier_has_no_attempts]
+KILLED   FAIL  the carrier keeps pilot-c's attempts (generation refused)  [Separable.test_carrier_has_no_attempts]
 KILLED   FAIL  the smoke is two waves  [Separable.test_smoke_is_one_wave]
 KILLED   FAIL  the P modes do not stop without a receipt  [Separable.test_p_modes_stop_without_a_receipt]
 KILLED   ERROR submit has no carrier  [Separable.test_submit_and_smoke_load_without_p]
 KILLED   ERROR p-only carries two table entries  [PeriodTables.test_every_roster_loads]
-KILLED   FAIL  P's --out is not re-pointed  [PeriodTables.test_p_argv_is_the_launchers_child]
-KILLED   FAIL  P's background is staged under another name  [PeriodTables.test_p_argv_is_the_launchers_child]
+KILLED   ERROR P's --out is not re-pointed (generation refused)  [PeriodTables.test_p_argv_is_the_launchers_child]
+KILLED   FAIL  P's background is staged under another name (generation refused)  [PeriodTables.test_p_argv_is_the_launchers_child]
 KILLED   FAIL  C-PINS against the meta is not checked  [PeriodTables.test_input_pins_off_the_meta_refuse]
 KILLED   FAIL  P's code digests are not checked at the deploy  [PeriodTables.test_code_digest_off_the_deploy_refuses]
 KILLED   FAIL  a staged digest off the spec is accepted  [PeriodTables.test_a_staged_digest_off_the_spec_refuses]
@@ -23,7 +23,14 @@ KILLED   FAIL  a smoke runs on regular QOS  [Generator.test_rosters_are_the_dire
 KILLED   FAIL  the fetch forgets a kind  [DerivedDiffs.test_fetch_and_login_know_every_mode]
 KILLED   FAIL  an unlisted change in the launcher  [DerivedDiffs.test_only_allowlisted_lines_differ]
 KILLED   FAIL  the launcher pins the fetch as the login  [DerivedDiffs.test_launcher_pins_the_login_and_fetch]
+KILLED   FAIL  the receipt's digest is not checked against the pin  [Receipt.test_a_receipt_off_the_pin_refuses]
+KILLED   FAIL  the receipt is not bound in the login's SUMS  [Receipt.test_the_committed_receipt_is_the_approved_blob_and_bound]
+KILLED   FAIL  P's argv is not compared with the B-roster  [Receipt.test_an_argv_off_the_b_roster_refuses]
+KILLED   ERROR the launcher is read from the working tree  [Receipt.test_the_launcher_is_the_deploys_blob_not_the_working_tree]
+KILLED   FAIL  the table-step code pins are not checked  [Receipt.test_a_table_code_pin_off_the_wrapper_refuses]
+KILLED   FAIL  a flux row is admitted  [Receipt.test_a_flux_row_refuses]
+KILLED   FAIL  P's wrapper opens a reference outside the fifth root  [PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root]
 KILLED   FAIL  a bound row is stale  [DerivedDiffs.test_bound_rows_are_the_files]
-MUTANTS 24/24 killed by their named tests
+MUTANTS 31/31 killed by their named tests
 RESTORED OK; make_final_c --check: final-members: OK
 rc=0
