@@ -1,0 +1,7 @@
+# fs2_div cancel of 62939335 (director GO 2026-12-10); one connect; cert valid to 2026-12-10T13:00:29 PT; curl status active
+# laptop start 2026-12-10T01:05:53Z
+1 squeue: 62939335 fs2_div PENDING
+2 scancel rc=0
+3 sacct: 62939335|fs2_div|CANCELLED by 112498
+RESULT: CANCELLED
+# ssh rc=0; laptop end 2026-12-10T01:06:06Z

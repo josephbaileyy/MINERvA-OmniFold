@@ -1,0 +1,21 @@
+M 6e6986db697054f408f834b3ad869fef9e2bbe71
+file docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step2/connect/fs2_launch.sh blob 5171505326d7099f93cb7ae7791fbdccf67201a8
+file docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step2/connect/fs2_submit.sh blob d1419142af5c4f4d51c1e99296cfcea07c449f49
+file setup_salloc_env.sh blob b4a9c3f6bb766d8488cbab98878cbac1262cc1bb
+file nd-unfolding/fs_divergence_probe.py blob 52a29ae543d67976f8e63d2339b700ab5a5d25b5
+file nd-unfolding/fs_divergence_analyze.py blob 70e28c102a4831e284883b4c4b159b0d4bdcfb7f
+file nd-unfolding/sbatch_fs2.sh blob d5baf234cbba929568aa44211b5e88119159af20
+file nd-unfolding/rounding_mechanism_probe.py blob 8465d84f08e99ad12f2c4fb3afca2ea7efbe485b
+ALLOWED nd-unfolding/rounding_mechanism_probe.py:239 (reviewed non-read)
+file nd-unfolding/s5p_numerics.py blob fa4781edab2447793156fc92ec71aacbba2470cd
+file nd-unfolding/s5n_pseudo.py blob 1a1898fe6b5a2c6b66d7b77d4d1f02e1fbb81f59
+file nd-unfolding/s5e_trace.py blob 21ba1cc953c49d0a754cbf40b4ef0036a881ce58
+file nd-unfolding/s5c_unfold.py blob e21c033b779fc604fa6cda72f1fc71d7f58b1e9c
+file nd-unfolding/omnifold_nn_core.py blob 7e60ee2b262d686a7c96c18bb936b762c2835a20
+file nd-unfolding/estimator_stability_probe.py blob 25179f9f704e61a920c9d0005283b4fcd357d825
+file nd-unfolding/fb_pilot_gates.py blob 592e66601ad3742e2e38a4627406cf680d075089
+file nd-unfolding/s5e_candidate.py blob 62753383ec7dacb8d895b545cfe133e8857bf690
+file 2d-unfolding/unfold_2d_omnifold_unbinned.py blob 1a0c4a99ddf0ef715c02e48c605ddc03fb2c0647
+ALLOWED 2d-unfolding/unfold_2d_omnifold_unbinned.py:1385 (reviewed non-read)
+files scanned: 16; staged inputs named: 2/2
+RESULT: CLEAR
