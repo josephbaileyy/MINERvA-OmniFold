@@ -81,7 +81,8 @@ if [ -n "${PYTHONPATH+x}" ]; then
   cl=; IFS=: read -r -a pp <<< "$PYTHONPATH"
   for e in "${pp[@]}"; do [ -n "$e" ] && cl=${cl:+$cl:}$e; done
   [ "$cl" = "$PYTHONPATH" ] || echo "PYTHONPATH [$PYTHONPATH]: empty elements dropped -> [$cl]"
-  if [ -n "$cl" ]; then export PYTHONPATH=$cl; else unset PYTHONPATH; fi
+  # a plain assignment keeps the variable's own export attribute: an unexported one stays unexported (read 6)
+  if [ -n "$cl" ]; then PYTHONPATH=$cl; else unset PYTHONPATH; fi
 fi
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
   [ -z "${!v+x}" ] || echo "after the setup at M: $v=[${!v}]"

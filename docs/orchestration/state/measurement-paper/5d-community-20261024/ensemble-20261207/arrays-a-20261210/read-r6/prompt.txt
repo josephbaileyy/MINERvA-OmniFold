@@ -1,0 +1,24 @@
+You are the independent second reader of a launch package for a physics analysis on NERSC (Perlmutter, Slurm). This is a CLOSURE read, the sixth. Read ONLY the files in this directory (in/). Do not run anything that writes, submits or connects; you may run python and bash on copies to inspect behavior. Give your report ONLY as your final message (do not write a report file).
+
+CONTEXT:
+- pkg/read-r1/ to pkg/read-r5/: five earlier reads (report.txt, prompt.txt, DISPOSITIONS.md each). All five were BLOCK, with narrowing findings; reads 4 and 5 were closure reads with the scope below. pkg/read-r1/prompt.txt describes what the package does and the rules it must keep.
+- pkg/read-r5/DISPOSITIONS.md: the author's answer to every read-5 item. Two items are RECORDED for the director's ruling, each with a recommendation; judge only whether each recorded reason is accurate.
+- delta.diff: the whole code change since read 3 (9e168906..HEAD; it includes a merge of the main branch, whose only change to this package's inputs is a re-pin of nd-unfolding/ensemble/ens_ll5d_lat.py, and the package's addition to docs/orchestration/login-pins.txt).
+- pkg/: the package as it now stands. ref/ and pilot/: spec excerpts, verifier and wrapper excerpts, the fence, the frozen pilot runner.
+- Environment facts: the login and the jobs run on Perlmutter, whose bash is 5.x. The author's local tests ran under macOS bash 3.2, so the scripts are written to work on both. The setup scripts the job sources are built on NERSC and are not in this packet. The run directory (PW) is created fresh by the login and written only by this run's own jobs.
+
+SCOPE (keep to it):
+1. For each row of pkg/read-r5/DISPOSITIONS.md: CLOSED, OPEN (the concrete input that still gets through) or, for RECORDED items, RECORDED-OK / RECORDED-NOT-OK (why).
+2. New defects ONLY in the lines delta.diff changes. Report one only if it meets one of these bars:
+   (a) a wrong or incomplete run can PASS a gate;
+   (b) a CORRECT real run would be refused, judged against the real wrapper output layout (ref/), pilot-c's run and the real table;
+   (c) a script behaves differently under Perlmutter's bash 5 than intended;
+   (d) the launcher's own gates (pkg/connect_arrays_a.sh) would refuse the package as committed: run its static checks against the files.
+   Do not report further hardening against hand-constructed contents of the run's own directory unless it meets (a).
+
+FINAL MESSAGE FORMAT (plain text):
+VERDICT: BLOCK | FIX-BEFORE-SUBMIT | READY
+Then:
+- "status": one line per row of read-r5/DISPOSITIONS.md.
+- Numbered new findings, each with: severity (BLOCKER/MAJOR/MINOR), the bar it meets (a/b/c), file:line, the concrete failure, and the fix. Quote the lines you rely on.
+- Last, say what you did not check.

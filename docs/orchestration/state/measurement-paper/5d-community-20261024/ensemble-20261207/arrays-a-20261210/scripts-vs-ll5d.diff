@@ -55,7 +55,7 @@
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=fb07b624d2b6a1b9515f7e0afa560416535379ec44cf9a7d7548f5519f51021e
++SL_SHA=79eab6f950beddc027fb7a19652771ab5f0d9f93ab5cd1551bfeb4b6e5a48e09
 +SF_SHA=e3581eaceff8c6f580776685008caf1e7d15c4e3ca92a5f860213c517d2a14c0
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -320,7 +320,7 @@
 +06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
 +59e8facf0a38ab08fe8a5a3aabb16f9cdca5b3d936828b10ef489cd9fe4dee44  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-+4c9db9e1d6da0888d1a1d35f0a617d13a90b7edb20ed74509c53055e04c4c57e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
++3d9f283ae5d619e20f998af2783ea18e18262d4b81e927a2ebc590c08a43a983  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +c5d5e263e7ca8598dbd301d310af4516db70075e34f64ba61989b49291e776fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 +7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
@@ -762,7 +762,7 @@
  unset MINERVA_PREFIX CONDA_PREFIX
  : > "$SLOG" || stop "environment did not activate (cannot write the setup log $SLOG)"
  source "$W/setup_salloc_env.sh" > "$SLOG" 2>&1 || stop "environment did not activate (the setup script returned $?)"
-@@ -70,18 +74,50 @@
+@@ -70,18 +74,51 @@
  [ -n "${MINERVA_PREFIX:-}" ] && [ "$mp" = "$wmp" ] && [ -n "${CONDA_PREFIX:-}" ] && [ "$cp_" = "$wcp" ] \
    || stop "environment did not activate (the setup script did not run to its end: MINERVA_PREFIX=[${MINERVA_PREFIX:-}], CONDA_PREFIX=[${CONDA_PREFIX:-}])"
  [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after the environment's setup script"
@@ -773,7 +773,8 @@
 +  cl=; IFS=: read -r -a pp <<< "$PYTHONPATH"
 +  for e in "${pp[@]}"; do [ -n "$e" ] && cl=${cl:+$cl:}$e; done
 +  [ "$cl" = "$PYTHONPATH" ] || echo "PYTHONPATH [$PYTHONPATH]: empty elements dropped -> [$cl]"
-+  if [ -n "$cl" ]; then export PYTHONPATH=$cl; else unset PYTHONPATH; fi
++  # a plain assignment keeps the variable's own export attribute: an unexported one stays unexported (read 6)
++  if [ -n "$cl" ]; then PYTHONPATH=$cl; else unset PYTHONPATH; fi
 +fi
 +for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
 +  [ -z "${!v+x}" ] || echo "after the setup at M: $v=[${!v}]"
