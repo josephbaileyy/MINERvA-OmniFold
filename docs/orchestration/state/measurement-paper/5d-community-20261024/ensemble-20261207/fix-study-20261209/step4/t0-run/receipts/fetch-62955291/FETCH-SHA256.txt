@@ -1,0 +1,1 @@
+cd1728e8ef9968bb2a23b20a392049ac09bb1e0f084c00d32c6b86ef0df1cd3c  /Users/josephbailey/cov2d-ops/wt-fs4-receipts/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-run/receipts/fetch-62955291/fetch.tar
