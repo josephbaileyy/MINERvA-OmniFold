@@ -1,0 +1,13 @@
+head e14f6ad5b8a6e2ed04f7b44a6e35d5e7ef36c7e6
+OK  config-pilot-BeamAngleX_1.json BeamAngleX_1 2 / 2 no-deploy_hist
+OK  config-prod-BeamAngleX_0.json BeamAngleX_0 2 / 2 no-deploy_hist
+OK  config-prod-BeamAngleY_0.json BeamAngleY_0 2 / 2 no-deploy_hist
+OK  config-prod-BeamAngleY_1.json BeamAngleY_1 2 / 2 no-deploy_hist
+OK  config-prod-MuonResolution_0.json MuonResolution_0 2 / 2 no-deploy_hist
+OK  config-prod-MuonResolution_1.json MuonResolution_1 2 / 2 no-deploy_hist
+OK  config-prod-Muon_Energy_MINERvA_0.json Muon_Energy_MINERvA_0 2 / 2 no-deploy_hist
+OK  config-prod-Muon_Energy_MINERvA_1.json Muon_Energy_MINERvA_1 2 / 2 no-deploy_hist
+OK  config-prod-Muon_Energy_MINOS_0.json Muon_Energy_MINOS_0 2 / 2 no-deploy_hist
+OK  config-prod-Muon_Energy_MINOS_1.json Muon_Energy_MINOS_1 2 / 2 no-deploy_hist
+CONSUME PASS
+rc=0

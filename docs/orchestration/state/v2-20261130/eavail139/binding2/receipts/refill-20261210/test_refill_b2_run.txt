@@ -1,0 +1,82 @@
+head e14f6ad5b8a6e2ed04f7b44a6e35d5e7ef36c7e6
+Python 3.12.2
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
+  for line in open(os.path.join(repo, LATUNF)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_a_block_without_its_closing_newline_refuses (__main__.TestExtract.test_a_block_without_its_closing_newline_refuses) ... ok
+test_a_body_other_than_its_printed_sha_refuses (__main__.TestExtract.test_a_body_other_than_its_printed_sha_refuses) ... ok
+test_a_duplicate_record_refuses (__main__.TestExtract.test_a_duplicate_record_refuses) ... ok
+test_a_fetch_error_on_a_record_refuses (__main__.TestExtract.test_a_fetch_error_on_a_record_refuses) ... ok
+test_a_missing_endpoint_refuses (__main__.TestExtract.test_a_missing_endpoint_refuses) ... ok
+test_a_record_for_another_endpoint_refuses (__main__.TestExtract.test_a_record_for_another_endpoint_refuses) ... ok
+test_an_unread_record_refuses (__main__.TestExtract.test_an_unread_record_refuses) ... ok
+test_ten_records_cut_byte_exact_among_other_blocks (__main__.TestExtract.test_ten_records_cut_byte_exact_among_other_blocks) ... ok
+test_every_block_of_the_committed_pilot_fetch_cuts_byte_exact (__main__.TestRealFetchFormat.test_every_block_of_the_committed_pilot_fetch_cuts_byte_exact) ... ok
+test_a_cut_record_that_fails_the_bind_time_c_null_refuses_the_refill (__main__.TestRefill.test_a_cut_record_that_fails_the_bind_time_c_null_refuses_the_refill) ... /Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/eavail139_patch.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/unfold_nd_omnifold_unbinned.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/xsec_nd.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/2d-unfolding/unfold_2d_omnifold_unbinned.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/seed_offset_policy.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/flux_universe.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/eavail_pion_mass.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_cut_records_refill_ten_configs_the_driver_loads (__main__.TestRefill.test_the_cut_records_refill_ten_configs_the_driver_loads) ... /Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/eavail139_patch.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/unfold_nd_omnifold_unbinned.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/xsec_nd.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/2d-unfolding/unfold_2d_omnifold_unbinned.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/seed_offset_policy.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/flux_universe.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:87: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/nd-unfolding/eavail_pion_mass.py' mode='r' encoding='UTF-8'>
+  tree = ast.parse(open(os.path.join(repo, rel)).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/v2-20261130/eavail139/binding2/make_config_b2.py:118: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/josephbailey/wt-eav139-refill2/docs/orchestration/state/s5p/s3-latunfold-tasks.tsv' mode='r' encoding='UTF-8'>
+  for line in open(os.path.join(repo, LATUNF)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_every_field_the_refill_reads_is_one_section_8_writes (__main__.TestSection8Shape.test_every_field_the_refill_reads_is_one_section_8_writes) ... ok
+test_section_8s_dump_directory_is_make_config_b2s (__main__.TestSection8Shape.test_section_8s_dump_directory_is_make_config_b2s) ... ok
+test_the_table_names_the_outputs_and_pins_the_refill_expects (__main__.TestSection8Shape.test_the_table_names_the_outputs_and_pins_the_refill_expects) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.385s
+
+OK
+rc=0

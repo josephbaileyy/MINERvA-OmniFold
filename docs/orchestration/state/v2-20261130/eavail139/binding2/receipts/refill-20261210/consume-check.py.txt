@@ -1,0 +1,12 @@
+import json, glob
+bad = 0
+for f in sorted(glob.glob("config-*.json")):
+    c = json.load(open(f)); e = c["endpoint"]
+    want = set(json.load(open(f"s8-records/{e}.json"))["outputs_sha256"].values())
+    s = json.dumps(c); found = {h for h in want if h in s}
+    dh = "deploy_hist" in c or "deploy-hist" in s
+    ok = found == want and not dh
+    bad += not ok
+    print("OK " if ok else "BAD", f, e, len(found), "/", len(want), "deploy_hist" if dh else "no-deploy_hist")
+print("CONSUME", "PASS" if not bad else "FAIL")
+raise SystemExit(1 if bad else 0)

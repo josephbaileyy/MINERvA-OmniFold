@@ -1,0 +1,17 @@
+{
+ "fetch": "/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/eavrf.u7Rz/s.out",
+ "fetch_sha256": "6d5433810961846710e571a733b61145c8c47331065f1652e14b65b2cd216f58",
+ "outdir": "binding2/s8-records",
+ "records_sha256": {
+  "BeamAngleX_0": "f400362ba9941572984846eb216729c5563cf6439eaf0b49bee68cda81ff95e6",
+  "BeamAngleX_1": "ebd7ab7b5ee6df799014e6f69b274974e53cdab5e6b2234761308639a396ac62",
+  "BeamAngleY_0": "69650d308124548b6859bc851ef2a0370292721794f4f76d455fc84a025f4f54",
+  "BeamAngleY_1": "f94292e0afa9253520444adac6321c0ebe79e6fa65947ae936446b82a3e3ef52",
+  "MuonResolution_0": "7cdf1863774bf1dfbec8285d24bdc7b0afd8ebd41b02c26c3e35eccb3b0bc783",
+  "MuonResolution_1": "329dd519ef66cbc3f9711d564bcab7ec59a6168186ea089e90a988d693d798ec",
+  "Muon_Energy_MINERvA_0": "82bce5b67e801175d988919c2c7614099b138aa7f49fd62f11144b6561de9190",
+  "Muon_Energy_MINERvA_1": "90c4445a3aada6a48056da031d8646b91c31167537bb19f836962e61766c67ee",
+  "Muon_Energy_MINOS_0": "fe4aa93c5dd6387882d33f91789dcd0432091ec95cc08ad10262888bafbe47c9",
+  "Muon_Energy_MINOS_1": "37e62c162c4b97b3906c1f5de8efaef6c56392cdc88037936f118adc18809bd9"
+ }
+}
