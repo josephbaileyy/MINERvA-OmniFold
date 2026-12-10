@@ -1,0 +1,58 @@
+# fs2 resubmit, job 62941560, at M 6e6986db697054f408f834b3ad869fef9e2bbe71, inside cov2d window ACK-COV2D-FS2DEBUG-20261210T021537Z
+# laptop launch: bash fs2_launch.sh 28d1c478628fd6e175fe83a34043076a97518dbd2b1c4211fc01f105ec000385 6e6986db697054f408f834b3ad869fef9e2bbe71 ACK-COV2D-FS2DEBUG-20261210T021537Z
+# launch: 2026-12-10T02:16:02Z
+# launch: perlmutter status: {"name":"perlmutter","full_name":"Perlmutter","description":"System is active","system_type":"compute","notes":[],"status":"active","updated_at":"2026-12-08T15:14:00"}
+# launch: ssh rc=0
+# launch: 2026-12-10T02:18:07Z
+# read-back (one connect, cov2d-accepted), remote command exactly:
+#   cat /pscratch/sd/j/josephrb/fs2-debug-20261210/logs/connect.log /pscratch/sd/j/josephrb/fs2-debug-20261210/logs/fs2.jobid; squeue --me -n fs2_div -o '%i|%j|%T|%r|%S'
+node login03 nproc=244 loadavg 49.01 49.08 54.13
+2026-12-10T02:16:07Z
+connect script sha256 28d1c478628fd6e175fe83a34043076a97518dbd2b1c4211fc01f105ec000385
+cov2d window token ACK-COV2D-FS2DEBUG-20261210T021537Z
+== COV2D fence
+FENCE: no cov2d-* job queued or running
+== iris
+Project      Charged(user)    Allocated(user)     Charged    Allocated
+---------  ---------------  -----------------  ----------  -----------
+m3246               2640.8            10000.0     19947.5      20000.0
+balance_node_h=52.5 half=26.2 price=0.34
+== stat, then the sha256 of each input, read O_NOATIME (system python3 -I)
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz size=1548438020 mtime=2026-12-08 01:48:24.000000000 -0800 atime=2026-12-09 17:42:22.000000000 -0800
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz size=16017201 mtime=2026-12-08 01:48:25.000000000 -0800 atime=2026-12-09 17:41:42.000000000 -0800
+/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz size=184432 mtime=2026-11-07 16:14:56.000000000 -0800 atime=2026-11-07 19:13:26.000000000 -0800
+sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz atime=2026-12-09 17:42:22.000000000 -0800 (after)
+sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz
+/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz atime=2026-12-09 17:41:42.000000000 -0800 (after)
+sha256 fd9f4b353915916a4af97e9594ce0c6507ebc9698c31519a5488a0eb635af7b8 /pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz
+/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0/rs1_A0_b-_j-.npz atime=2026-11-07 19:13:26.000000000 -0800 (after)
+== the clone
+deploy at 6e6986db697054f408f834b3ad869fef9e2bbe71; porcelain --ignored lines: 0
+M 6e6986db697054f408f834b3ad869fef9e2bbe71 is on origin/main (6e6986db697054f408f834b3ad869fef9e2bbe71)
+blobs: 13 checked, 0 mismatches; declaration 1ac714959105b9faca4d8d9f270648f3187bd1e5603ee3e9cd7cf175d754880f
+== the queue
+{"tasks": 5, "unfolds": 5}
+queue.tsv 3d703489299604305c9cac6b818825b8ad48d237280f81590a0bcb404af60a2d
+== the analysis entry point under the deploy's environment (an import check, no read)
+usage: fs_divergence_analyze.py [-h] --runs RUNS [--rs1-source RS1_SOURCE]
+                                --rs1-base RS1_BASE --rs1-base-sha256
+                                RS1_BASE_SHA256 [--threads THREADS] --out OUT
+== the environment
+python 3.11.14 lightgbm 4.6.0 scipy 1.16.3 numpy 1.26.4
+== the smoke: sbatch --test-only (no job)
+test-only rc=0
+sbatch: Job 62941559 to start at 2026-12-09T18:21:53 a using 256 processors on nodes nid005007 in partition regular_milan_ss11
+2026-12-10T02:17:53Z
+sbatch rc=0
+Submitted batch job 62941560
+fs2 job 62941560
+JobId=62941560 JobName=fs2_div
+scontrol TimeLimit=00:20:00 (declared 00:20:00) QOS=debug (declared debug)
+62941560 fs2_div PENDING 0:00 20:00 1 debug m3246
+deploy porcelain --ignored after: 0
+fs2 submit rc=0
+2026-12-10T02:18:07Z
+62941560
+JOBID|NAME|STATE|REASON|START_TIME
+62941560|fs2_div|PENDING|Priority|N/A
