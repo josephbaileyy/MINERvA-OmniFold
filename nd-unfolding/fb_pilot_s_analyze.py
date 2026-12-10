@@ -22,7 +22,7 @@ root; a status recording a refusal before the root was created has no outcome. E
 its meta (slurm_job); a product of another job means the root was not this job's alone, which is RUN REFUSED.
 
 G4, re-verified here (one gate, two checks; the connect is the first): RS1's A0 copies against RS1's committed
-runs-SHA256SUMS, the sigma receipt copy against its pin, of_inputs_5d.npz and bkg_dump.npz against RS1's declared
+runs-SHA256SUMS, the sigma receipt copy against its pin, the staged of_inputs_5d.npz and bkg_dump.npz against RS1's declared
 digests (read with O_NOATIME where the platform has it), and the deploy at its pinned commit, clean.
 
 Each remedy product's sidecar must name that product by sha256, its set and seed, the run's edges INDEX.json and the
@@ -69,8 +69,8 @@ RS1_READ = FD / "rounding-stability-20261106/receipts/full-a1/read/rs1_read.json
 CONTRACT = _REPO / "docs/orchestration/state/s5c/contract.json"
 H2_DEFINITION = _ND / "pv-ladder/readouts/h2_definition.json"
 SIGMA_NAME = "assess_receipt.json"
-NPZ = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz"
-BKG = "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz"
+NPZ = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz"
+BKG = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz"
 CODE_FILES = ("fb_pilot_probe.py", "fb_pilot_edges.py", "fb_pilot_gates.py")
 SCHEMA = "pilot-fb-analysis/3"
 SEEDS = tuple(range(1, 21))

@@ -20,6 +20,26 @@ PROBE = ("fb_pilot_probe.py", "fb_pilot_s.py")
 ANALYZE = ("fb_pilot_analyze.py", "fb_pilot_s_analyze.py")
 SBATCH = ("sbatch_pfb.sh", "sbatch_pfb_s.sh")
 SMOKE = ("pfb_smoke_prep.sh", "pfb_s_smoke_prep.sh")
+# Erratum 3 (STEP3-INTERFACE-SPEC-ERRATUM-3.md, in #1955; the compute-director, 2026-12-10): the inputs are read from
+# the ensemble stage's copies, never cov2d's protected originals; the sha256 pins are unchanged.
+# The originals are read from the bound parent's own lines (sbatch_pfb.sh :196-197), not retyped here: this file holds
+# no copy of a protected path.
+
+
+def _parent_inputs() -> tuple:
+    from pathlib import Path
+    lines = (Path(__file__).resolve().parents[1] / "sbatch_pfb.sh").read_text().split("\n")
+    npz, bkg = lines[195], lines[196]
+    if not (npz.startswith("NPZ=/") and bkg.startswith("BKG=/")):
+        raise ValueError("sbatch_pfb.sh :196-197 are not its NPZ= and BKG= lines")
+    return npz[len("NPZ="):], bkg[len("BKG="):]
+
+
+ORIGINAL_NPZ, ORIGINAL_BKG = _parent_inputs()
+STAGED_NPZ = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz"
+STAGED_BKG = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz"
+NPZ_IN = (ORIGINAL_NPZ, STAGED_NPZ)
+BKG_IN = (ORIGINAL_BKG, STAGED_BKG)
 FAM = ("pfb_", FAMILY)
 
 SBATCH_S = {
@@ -44,6 +64,8 @@ SBATCH_S = {
     189: ("tokens", [ANALYZE]),
     205: ("tokens", [PROBE]),
     225: ("tokens", [PROBE]),
+    196: ("tokens", [NPZ_IN]),
+    197: ("tokens", [BKG_IN]),
     258: ("tokens", [ANALYZE]),
 }
 
@@ -54,6 +76,8 @@ SMOKE_S = {
     23: ("tokens", [SMOKE, ROOT]),
     25: ("tokens", [SBATCH, ROOT]),
     97: ("tokens", [ROOT]),
+    153: ("tokens", [NPZ_IN]),
+    154: ("tokens", [BKG_IN]),
     156: ("tokens", [PROBE]),
     164: ("tokens", [ANALYZE]),
 }
@@ -62,6 +86,9 @@ VARIANT_LINE = 'VARIANT = "pfb-s-edges/1"  # fb_pilot_s.VARIANT: an S root\'s IN
 ANALYZE_S = {
     2: ("lines", ['"""PILOT-FB-S: fb_pilot_analyze.py\'s §5 analysis for a pfb-s-edges/1 run root (fix study step (iii)), derived',
                   'from fb_pilot_analyze.py (tests/fb_pilot_s_derived.py). Numpy only (plus RS1\'s bound analyzer).']),
+    24: ("tokens", [("of_inputs_5d.npz and bkg_dump.npz", "the staged of_inputs_5d.npz and bkg_dump.npz")]),
+    71: ("tokens", [NPZ_IN]),
+    72: ("tokens", [BKG_IN]),
     80: ("tokens", [ROOT]),
     81: ("tokens", [ROOT]),
     87: ("lines", ['GATES = ("J", "G2", "G3", "identity")', VARIANT_LINE]),

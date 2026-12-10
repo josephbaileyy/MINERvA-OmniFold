@@ -617,6 +617,33 @@ class T12CopyDerived(unittest.TestCase):
                 self.assertNotIn("error", rec, rec)
                 self.assertEqual(rec["clear"], clear, rows)
 
+    def test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies(self):
+        """Erratum 3: the S files read the ensemble stage's copies of the two inputs, never cov2d's protected
+        originals; the sha256 pins are the parents'."""
+        s_files = ("fb_pilot_s.py", *DV.DERIVED)
+        # the originals, from the bound parents' own lines (none retyped): the full paths and their spellings below
+        # the user's pscratch root
+        parents = {(A.NPZ, A.BKG), (DV.ORIGINAL_NPZ, DV.ORIGINAL_BKG)}
+        self.assertEqual(len(parents), 1, "the bound analysis and the bound job name the same originals")
+        forbidden = [x for p in (A.NPZ, A.BKG) for x in (p, str(Path(p).relative_to("/pscratch/sd/j/josephrb")))]
+        self.assertTrue(all(len(x) > 20 for x in forbidden))
+        self.assertEqual(sorted(p.name for p in ND.glob("fb_pilot_s*.py")) + sorted(p.name for p in ND.glob("pfb_s_*")),
+                         sorted(f for f in s_files if f.startswith("fb_pilot_s")) + sorted(f for f in s_files if f.startswith("pfb_s_")),
+                         "every S file is checked")
+        for f in s_files:
+            t = (ND / f).read_text()
+            for orig in forbidden:
+                self.assertNotIn(orig, t, f"{f} names cov2d's original {orig}")
+        npz_sha = "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+        bkg_sha = "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+        for f in ("sbatch_pfb_s.sh", "pfb_s_smoke_prep.sh"):
+            t = (ND / f).read_text()
+            self.assertIn(f"NPZ={DV.STAGED_NPZ}\nBKG={DV.STAGED_BKG}\n", t, f)
+            self.assertIn(f"--expect-npz-sha256 {npz_sha}", t, f)
+            self.assertIn(f"--expect-bkg-sha256 {bkg_sha}", t, f)
+        self.assertEqual((SA.NPZ, SA.BKG), (DV.STAGED_NPZ, DV.STAGED_BKG))
+        self.assertEqual(SA.g4_failing.__defaults__[1:3], (DV.STAGED_NPZ, DV.STAGED_BKG))
+
     def test_the_copy_launcher_pins_and_sends_the_derived_remote(self):
         launch, remote = ND / "pfb_s_copy_launch.sh", ND / "pfb_s_copy_remote.py"
         text = launch.read_text()

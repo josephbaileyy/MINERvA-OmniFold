@@ -24,8 +24,10 @@ FILES = ("fb_pilot_s.py", "fb_pilot_s_analyze.py", "sbatch_pfb_s.sh", "pfb_s_smo
          "pfb_s_copy_remote.py", "pfb_s_copy_launch.sh")
 S_, SA, SB, SM, ED, CR, CL = FILES
 T = "test_fb_pilot_s"
+sys.path.insert(0, str(HERE))
+import fb_pilot_s_derived as DV  # noqa: E402  (the paths of erratum 3's mutants, none retyped)
 COPIED_TESTS = (f"{T}.py", "fb_pilot_s_derived.py", "fb_pilot_s_mutation.py")
-EXPECTED_TESTS = 28
+EXPECTED_TESTS = 29
 MUTATIONS = [
     # 1. the identity
     ("place_s drops E2's offset", S_, "        t = (i + offset) / (n + 1) * N\n", "        t = i / (n + 1) * N\n",
@@ -132,6 +134,12 @@ MUTATIONS = [
     ("the S launcher skips the capture check", CL,
      '[ "$got" = "$SHA" ] || { echo "STOP: the captured copy script is not the approved one (sha256 $got)"; exit 8; }\n', "",
      "test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines"),
+    # 12b. erratum 3: the inputs are the ensemble stage's copies (one mutant per derived file, and the pins)
+    ("the S job reads cov2d's original npz", SB, f"NPZ={DV.STAGED_NPZ}\n", f"NPZ={DV.ORIGINAL_NPZ}\n", "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
+    ("the S smoke reads cov2d's original bkg", SM, f"BKG={DV.STAGED_BKG}\n", f"BKG={DV.ORIGINAL_BKG}\n", "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
+    ("the S analysis checks cov2d's original npz", SA, f'NPZ = "{DV.STAGED_NPZ}"', f'NPZ = "{DV.ORIGINAL_NPZ}"', "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
+    ("the S job's npz pin is changed", SB, "--expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f\n",
+     "--expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649e\n", "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
     # 9. the bound files
     ("a bound file is edited", ED, "K = float(np.float32(1e-35))", "K = float(np.float32(1e-35))  # edited", "test_every_bound_file_is_at_its_bound_sha256"),
     # 10. O3
