@@ -43,7 +43,10 @@ THE FIRST PASS (A3 §5): every pinned file of the new pins exists, regular, with
 and the six GEANT ``tdw`` files are hashed through O_NOATIME against the pin and the new manifest; one call of the
 producer's ``ll5d.load_world`` on the staged argv (it writes nothing); no access time moved.
 
-A MEMBER is one srun step (``run_pilot.SRUN``, 4 lanes x 32 CPUs; waves of ``run_pilot.LANES``) of
+A MEMBER is one srun step (``SRUN``: ``run_pilot.SRUN``'s 4 lanes x 32 CPUs plus ``--gres=none``; waves of
+``run_pilot.LANES``; ``launch()`` refuses a step launcher without ``--gres=none``: a step with no GRES option takes all
+four of the job's GPUs, so srun runs a wave's steps one at a time, as in pilot-c's smoke 62927881 and §8's run 2,
+62951480; no member uses a GPU, ``gpu-free-ll5d.txt``) of
 ``ll5d_step.py`` (cv.npz re-hashed, then exec of ``ens_ll5d_b.py run --definition 135 --producer-repo PROD
 --code-reference <its reference> [--stat-reference-argv F] -- unfold <WORLD> --truth --role --items --out
 --threads 32 [--clip-prep ...]``), into a new empty ``--out``. Truth, role and item are parsed from the product name.
@@ -130,6 +133,9 @@ PILOT_MEMBERS = {8, 9}                   # ENSEMBLE §6: ll5d_b's toy and centra
 HEX64 = re.compile(r"[0-9a-f]{64}")
 TL = re.compile(r"(\d{1,2}):([0-5]\d):([0-5]\d)")
 Refused = rp.Refused
+GRES_NONE = "--gres=none"
+#: the pilot's production packing (run_pilot.SRUN, which is FROZEN and lacks it) plus --gres=none (the director, 2026-12-10)
+SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", GRES_NONE]
 
 
 def now() -> str:
@@ -408,6 +414,14 @@ def mode_guard(a) -> None:
         raise Refused(f"{a.pw} is a debug PW: production never writes there")
 
 
+def launch(cmd, log, srun, python, name):
+    """run_pilot.launch, refused unless the step launcher carries --gres=none (an empty launcher included: the node
+    never runs a member outside srun)."""
+    if GRES_NONE not in srun:
+        raise Refused(f"{name}: the step launcher {srun} lacks {GRES_NONE}: the step would take all the job's GPUs")
+    return rp.launch(cmd, log, srun, python, name)
+
+
 def debug_members(members: list[dict]) -> list[dict]:
     """The FIRST member of each role of the set, in table order."""
     seen, out = set(), []
@@ -446,7 +460,7 @@ def run_debug(g: dict, a, root: Path, record: dict) -> bool:
             stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
             cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref, dry=True)
             out.mkdir(mode=0o700)
-            proc, argv, files = rp.launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
+            proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "argv_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
                                              "start_utc": now()}
@@ -756,7 +770,7 @@ def run_members(g: dict, a, root: Path, members: list[dict], record: dict) -> bo
             stat_ref = stat_reference(g["table"], g["wrapper"], m, root) if m["set"] == "new" else None
             cmd = step_cmd(g["table"], g["wrapper"], a.producer, a.refs, m, out, stat_ref)
             out.mkdir(mode=0o700)
-            proc, argv, files = rp.launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
+            proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
             record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
                                              "start_utc": now()}
             running.append((m, out, proc, files, time.monotonic()))
@@ -812,12 +826,14 @@ def parse(argv):
     ap.add_argument("--debug-receipt", default=None, help="ABSOLUTE-PATH:SHA256 of the debug pass's receipt "
                     "(every pass but debug)")
     ap.add_argument("--task", type=int, default=None)
-    ap.add_argument("--srun-json", default=json.dumps(rp.SRUN))
+    ap.add_argument("--srun-json", default=json.dumps(SRUN))
     ap.add_argument("--python", default=sys.executable)
     a = ap.parse_args(argv)
     a.srun = json.loads(a.srun_json)
     if not isinstance(a.srun, list) or not all(isinstance(t, str) for t in a.srun):
         ap.error("--srun-json must be a JSON list of strings")
+    if GRES_NONE not in a.srun:
+        ap.error(f"--srun-json {a.srun} lacks {GRES_NONE}: each step would take all the job's GPUs")
     if a.which in ("main", "repeat") and a.task is None:
         env = os.environ.get("SLURM_ARRAY_TASK_ID", "")
         if not env.isdigit():
