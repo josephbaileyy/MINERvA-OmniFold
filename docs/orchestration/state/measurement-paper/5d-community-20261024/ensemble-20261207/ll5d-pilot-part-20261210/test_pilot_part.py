@@ -11,6 +11,7 @@ import ast
 import hashlib
 import importlib.util
 import inspect
+import io
 import json
 import os
 import subprocess
@@ -648,15 +649,24 @@ class S7Bound(unittest.TestCase):
                 with self.assertRaises(refs.Refused):
                     refs.check_tar(tar, {**good, **bad})
             spec = t / "s7.json"
-            spec.write_text(json.dumps({"attempts": [{"attempt": "s7", "reference_tape": {**good, "tar_md5": "f" * 32}}]}))
-            hsi = t / "hsi"
-            hsi.write_text(f"#!/bin/sh\nset -- $2\ncp {tar} \"$1\"\n")
+            hsi = t / "hsi"                         # hsi -q "get <local> : <tar>": copy the tar to <local>
+            hsi.write_text(f"#!/bin/sh\nset -- $2\n[ \"$1\" = get ] && [ \"$3\" = : ] || exit 9\ncp {tar} \"$2\"\n")
             hsi.chmod(0o755)
-            with mock.patch("sys.stderr"), mock.patch("sys.stdout"):
-                rc = refs.main(["--tables", f"{spec}:{sha(spec.read_bytes())}", "--dest", str(t / "dest"),
-                                "--work", str(t / "work"), "--hsi", str(hsi)])
-            self.assertEqual(rc, 2)
-            self.assertEqual(list((t / "dest").rglob("*.npz")), [])           # refused before any member was read
+            for md5, want_rc in ((good["tar_md5"], 0), ("f" * 32, 2)):
+                spec.write_text(json.dumps({"attempts": [{"attempt": "s7", "reference_tape": {**good, "tar_md5": md5}}]}))
+                dest, work = t / f"dest-{want_rc}", t / f"work-{want_rc}"
+                err = io.StringIO()
+                with mock.patch("sys.stderr", err), mock.patch("sys.stdout"):
+                    rc = refs.main(["--tables", f"{spec}:{sha(spec.read_bytes())}", "--dest", str(dest), "--work",
+                                    str(work), "--hsi", str(hsi)])
+                self.assertEqual(rc, want_rc, err.getvalue())
+                self.assertTrue((work / "0.tar").is_file())                  # the fake hsi did fetch the tar
+                got = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
+                if want_rc:
+                    self.assertIn("md5 " + good["tar_md5"] + "; its archive record", err.getvalue())
+                    self.assertEqual(got, [])                                # refused before any member was read
+                else:
+                    self.assertEqual(got, ["pscratch/s1.npz"])
 
     def test_the_preflight_refuses_a_fenced_a_linked_or_a_wrong_s1(self):
         """The module origin check has its own test; here the wrapper is a temporary dir holding only the fence."""
