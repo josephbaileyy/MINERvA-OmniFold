@@ -1,0 +1,17 @@
+connect C1 start 2026-12-10T05:57:10Z token ACK-COV2D-PFBSC1-20261210T055654Z
+cov2d window token ACK-COV2D-PFBSC1-20261210T055654Z
+login27
+porcelain_ignored=0
+ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
+fc13560691759bf5c8088fcaecf9dd620751020fa8d0ded7d8173003d74cffa0  nd-unfolding/sbatch_pfb_s.sh
+c5ecb66b08c1a669f996cfb8dcf98009cda031c083a3363262a54eef3319e967  nd-unfolding/pfb_s_smoke_prep.sh
+47b72e400a9ff2323ded0b5a0007dfcaf18056a3a71fe49e50016e4dd0ec8a4f  nd-unfolding/fb_pilot_s_analyze.py
+686006bbaf09a2f332f6f5a3fa14e9db0719cb8811af72ccdddc4f30d9351568  nd-unfolding/pfb_s_copy_remote.py
+d94edf6e6e41d874b35db20e8b93b04004726a3aa2a63453f0ec7480e85b44f5  nd-unfolding/pfb_s_copy_launch.sh
+72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  nd-unfolding/fb_pilot_s.py
+439e92262c85a86b4aca6b7e368972d2cc0a12bca3c55eb02e5ec019b927965a  nd-unfolding/fb_pilot_edges.py
+b55ea40d3691521248813b1702d7c3442aa7564e9956d1a8d211a1522371cd09  nd-unfolding/fb_pilot_gates.py
+478316c13b2d902cebbb56e68c3e2762ecc49f57063a545ff87c0fdf9678e464  nd-unfolding/fb_pilot_probe.py
+4e1f92b8c3ea056a6f28b66548a1c1dfe75b4893c63d1f40efbaf98230db4b2d  nd-unfolding/fb_pilot_analyze.py
+1.2G	/pscratch/sd/j/josephrb/pfbs-20261209-deploy
+ssh rc=0 end 2026-12-10T05:58:58Z
