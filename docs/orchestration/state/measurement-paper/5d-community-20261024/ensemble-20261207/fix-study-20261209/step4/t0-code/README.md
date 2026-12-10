@@ -124,13 +124,13 @@ Each fix has a test and a mutant that removes it, killed by that test.
 
 | file | what it shows |
 |---|---|
-| `tests_lightgbm.txt` | the 43 tests OK under Python 3.12.2, numpy 2.2.6, lightgbm 4.6.0 |
-| `tests_laptop.txt` | the 43 tests OK under Python 3.12.2, numpy 1.26.4, no lightgbm |
-| `mutation.txt` | the unmutated suite OK in the mirror; 43 of 43 mutants killed by their named tests; `MUTATION CHECK :: PASS` |
+| `tests_lightgbm.txt` | the 63 tests OK under Python 3.12.2, numpy 2.2.6, lightgbm 4.6.0 |
+| `tests_laptop.txt` | the 63 tests OK under Python 3.12.2, numpy 1.26.4, no lightgbm |
+| `tests_s1_inventory.txt` | `tests/test_uq_remediation.py` (the S1 inventory) OK: 237 tests, 2 skipped |
+| `mutation.txt` | the unmutated suite OK in the mirror (63 tests); 69 of 69 mutants killed by their named tests; `MUTATION CHECK :: PASS` |
 | `syntax.txt` | `bash -n` on the job and each Python file parsed at the 3.9 grammar, exit 0; the clone left clean |
-| `queue.txt` | the generator at the real stage root: 117 rows, smoke 8, shard sets 8 (14,14,14,14,13,13,13,14) and 1 (109); each output's sha256 |
+| `queue.txt` | the generator at the GO root: 117 rows, smoke 8, shard sets 8 (14,14,14,14,13,13,13,14) and 1 (109); each output's sha256, and all 13 OK against `nd-unfolding/fs4_t0_queue.sha256` |
 | `pycache.txt` | no `__pycache__` in the clone after the direct test runs |
 
-All six are at code head `ac981b79`. An earlier run at `8d645815` found 4 mutants surviving: the three W2 mutants'
-refusals escaped the class fixture, and the stale-token test was also met by the "unchanged" check. `ac981b79` fixes
-the tests only.
+All seven are at code head `e349ae16`, the fix round. The earlier set, at `ac981b79` (43 tests, 43/43 mutants), is in
+this file's history; the run before it, at `8d645815`, found 4 mutants surviving by test attribution.
