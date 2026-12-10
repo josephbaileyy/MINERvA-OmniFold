@@ -222,15 +222,15 @@ It found 4 MAJOR and 2 MINOR. All are fixed in the ledger form above.
 - Also found here, not by the read: accounting lag right after a job ends. It is now read again (12 × 10 s), with
   a test and a mutant.
 
-## Receipts (clean clone at `4b9d2284`, `receipts.sh`)
+## Receipts (clean clone at `8d8e1ec0`, `receipts.sh`)
 
 | file | result |
 |---|---|
-| `tests_lightgbm.txt` | 83 tests OK (entry 28, members 19, runner 36), LightGBM 4.6.0 |
-| `tests_laptop.txt` | 83 tests OK, 1 skipped (the real-LightGBM class, which needs lightgbm 4.6.0) |
+| `tests_lightgbm.txt` | 90 tests OK (entry 28, members 19, runner 43), LightGBM 4.6.0 |
+| `tests_laptop.txt` | 90 tests OK, 1 skipped (the real-LightGBM class, which needs lightgbm 4.6.0) |
 | `mutation_entry.txt` | `MUTATION CHECK :: PASS (24 mutations)`: 23 killed by their named tests, 1 exempt with its reason |
 | `mutation_members.txt` | `MUTATION CHECK :: PASS (23 mutations)` |
-| `mutation_runner.txt` | `MUTATION CHECK :: PASS (48 mutations)` |
+| `mutation_runner.txt` | `MUTATION CHECK :: PASS (60 mutations)`: the unmutated suite 43 OK in the mirror, none skipped; the charge guard's 12 included |
 | `queue.txt` | the generator at the GO's root reproduces the committed `fs4_t1_queue.sha256` |
 | `tests_s1_inventory.txt` | 237 OK (2 skipped). `sbatch_fs4_t1.sh` is OUT-OF-SCOPE: OUT-OF-SCOPE 129 → 130, NEITHER 337 → 338, total 358, `CLASSIFIED_AFTER_A4C` 8 |
 | `tests_t0_paths.txt` | 11 OK: T0's path test over every step (iv) file, these included |

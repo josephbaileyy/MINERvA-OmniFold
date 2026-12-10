@@ -1,18 +1,18 @@
-# HEAD 4b9d2284b2e2177649db6deccf6f799938da8abe
-# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T13:21:58Z
+# HEAD 8d8e1ec07dfb2d040fd2edcc26656abb6a0523f1
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T16:24:53Z
 # 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  fs4_t1_entry.py
 # 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  fs4_t1_members.py
 # b3c6eac0b68c43548ea6f286029db4fa3eba1f7ac286adb13908e2cb81b9a386  fs4_t1_queue.py
 # 235538a3aa9cbbaeb9c2d11ba083af61198be8a044773597e3a1287d2f47c5d9  fs4_t1_queue.sha256
-# df8416d385f16ed4a0adfaf3121c59635740e7c2113f63c389453fa37fc00d6d  sbatch_fs4_t1.sh
+# 9b693374bbe00f30e1a4e8e4adb48f520f6a8b000fd1c94015e02857ba503833  sbatch_fs4_t1.sh
 # 71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  sbatch_fs4_t0.sh
-# 2900486b9b1ddef33ee4108cfe9d6abc33d93b7209899438e448585c8ac0b86a  tests/fs4_t1_derived.py
+# 6278468ba090c3217df3e3729c332dff3cc9d6c1d78fd17a6721cbe0c0a695d0  tests/fs4_t1_derived.py
 # 89e415cd7c7e2c53b78090d3a655ac63bb036bda9cc57559205f8dfe46614573  tests/test_fs4_t1_entry.py
 # f333fc4f9891ed2af8e5eb6b10c86a33588e74cf9a9682aee63bcde11fac4d2d  tests/fs4_t1_entry_mutation.py
 # e2ef0e46432ad085b91628eddd31490e8f68407f3c567fc5e0129f8731b44b85  tests/test_fs4_t1_members.py
 # 8f3bacea21b2cfb1a4402ff621c8471873dc785c2e42e2a084de1b92b960805e  tests/fs4_t1_members_mutation.py
-# b3eaeac004ba5d8bb1267d5fc029636c16144dd7082ae9e7f1acb2c9a7a8761b  tests/test_fs4_t1_runner.py
-# a546e6c0211291f42cb2656d960e065371643cb029ac8b3276bcb27b249785ca  tests/fs4_t1_runner_mutation.py
+# 076d734b9bfb5af0f31c8f849051277ecffc498e1589a33ec954178fda4782db  tests/test_fs4_t1_runner.py
+# 5848857b21f98e2ee2724a166349717c35ae577a2b152fb6d4f79efd46c5411e  tests/fs4_t1_runner_mutation.py
 # 1045b3a78f6a532710381276ce3bd3d0c239abb8a91f707d70563b22907a877a  tests/s1_neither_inventory.tsv
 # f1da1b22afd9db830bf483b3d4c05cb3d1c01848a5bd3c3292a5cca87af66020  tests/test_uq_remediation.py
 # command: python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_uq_remediation.py
@@ -442,8 +442,8 @@ Both directions. A floor below every conceivable value is an unexercised guard; 
 test_asymmetric_interpolation_endpoints_and_pair (nd-unfolding.tests.test_uq_remediation.UnifiedThrowTests.test_asymmetric_interpolation_endpoints_and_pair) ... ok
 test_fixed_seed_null_throws_zero (nd-unfolding.tests.test_uq_remediation.UnifiedThrowTests.test_fixed_seed_null_throws_zero) ... ok
 test_guarded_ratio_policy_is_explicit (nd-unfolding.tests.test_uq_remediation.UnifiedThrowTests.test_guarded_ratio_policy_is_explicit) ... [FAIL] cannot run: the archived products are not readable from here.
-   MISSING  --boot-dir /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpbjs5m4w9/nope (bootstrap replicas; expected 100)
-   MISSING  --throw-glob /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpbjs5m4w9/nope/*.npz (throw slabs; expected 160 throw ids)
+   MISSING  --boot-dir /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjyn13anu/nope (bootstrap replicas; expected 100)
+   MISSING  --throw-glob /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpjyn13anu/nope/*.npz (throw slabs; expected 160 throw ids)
   These are scratch-side products and none is tracked, so this is a fact about WHERE this ran and NOT evidence about the archive. Re-run where the products live; a clean-looking zero is deliberately not returned.
 [combine] reported bins = 2 of 2 (predicate x_cv > 0; 0 genuinely zero, 0 negative)
 [combine] 3 throws from 2 slabs
@@ -524,19 +524,19 @@ test_guarded_ratio_policy_is_explicit (nd-unfolding.tests.test_uq_remediation.Un
   per-bin sigma ratio unified/block: median=1.162
   (throws and block endpoints share one estimator seed; the joint covariance is mean-centered and its mean shift is reported separately. ratio>>1 => the unfolding combines bands NONLINEARLY and the block-sum underestimates; ratio~1 => block-sum is a good approximation.)
 [stage0] VERDICT: DISTINCT
-[stage0]   a: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpa5wsoatc/mii/member_k000000
-[stage0]   b: offset    1200  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpa5wsoatc/mii/member_k001200
+[stage0]   a: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf7o4owwx/mii/member_k000000
+[stage0]   b: offset    1200  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf7o4owwx/mii/member_k001200
 [stage0]   replicas: 1 / 1 found, 1 shared, 1 differing
 [stage0]   r1    est 42->1242 differs changed 64/64 of support (100.00%) [grid 64] max|d| 1.000000e+00 = 1.000e+00 of peak median rel on support 1.000e+00 e31bedb0d9a84d33->b6d5153c04182eb7
 [stage0] VERDICT: IDENTICAL
-[stage0]   a: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpa5wsoatc/mii/member_k000000
-[stage0]   b: offset    2400  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpa5wsoatc/mii/member_k002400
+[stage0]   a: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf7o4owwx/mii/member_k000000
+[stage0]   b: offset    2400  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf7o4owwx/mii/member_k002400
 [stage0]   replicas: 1 / 1 found, 1 shared, 0 differing
 [stage0]   r1    est 42->2442 IDENTICAL changed 0/64 of support (0.00%) [grid 64] max|d| 0.000000e+00 = 0.000e+00 of peak median rel on support 0.000e+00 e31bedb0d9a84d33->e31bedb0d9a84d33
 [stage0]   WHY: all 1 shared replicas are BIT-IDENTICAL across offsets 0 and 2400, with the data draw held fixed and the estimator seeds confirmed to differ by the offset delta. THIS IS A REAL NEGATIVE RESULT: the estimator seed does not move C_stat, so M(ii) is not measurable this way.
 [stage0] VERDICT: INCOMPARABLE
-[stage0]   a: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpa5wsoatc/mii/member_k000000
-[stage0]   b: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpa5wsoatc/mii/member_k000000
+[stage0]   a: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf7o4owwx/mii/member_k000000
+[stage0]   b: offset       0  /var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpf7o4owwx/mii/member_k000000
 [stage0]   WHY: both offsets are 0 -- comparing a member to itself. A null here is about the comparison, not about the seed.
 [ratio][WARN] ratio contains 1/2 non-finite or non-positive values; replacing with neutral ratio 1
 ok
@@ -549,7 +549,7 @@ test_unified_bank_rejects_missing_endpoints (nd-unfolding.tests.test_uq_remediat
 test_unified_bank_requires_exactly_100_flux_universes (nd-unfolding.tests.test_uq_remediation.UnifiedThrowTests.test_unified_bank_requires_exactly_100_flux_universes) ... ok
 
 ----------------------------------------------------------------------
-Ran 237 tests in 9.301s
+Ran 237 tests in 7.245s
 
 OK (skipped=2)
 [combine] reported bins = 2 of 2 (predicate x_cv > 0; 0 genuinely zero, 0 negative)

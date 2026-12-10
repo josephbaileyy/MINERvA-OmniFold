@@ -1,18 +1,18 @@
-# HEAD 4b9d2284b2e2177649db6deccf6f799938da8abe
-# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm (/Users/josephbailey/miniconda3/bin/python3), 2026-12-10T13:21:24Z
+# HEAD 8d8e1ec07dfb2d040fd2edcc26656abb6a0523f1
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm (/Users/josephbailey/miniconda3/bin/python3), 2026-12-10T16:24:01Z
 # 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  fs4_t1_entry.py
 # 0999ef93c4106879d94da16b60faecbfb762cbba951534fc87d3d5d43679f13f  fs4_t1_members.py
 # b3c6eac0b68c43548ea6f286029db4fa3eba1f7ac286adb13908e2cb81b9a386  fs4_t1_queue.py
 # 235538a3aa9cbbaeb9c2d11ba083af61198be8a044773597e3a1287d2f47c5d9  fs4_t1_queue.sha256
-# df8416d385f16ed4a0adfaf3121c59635740e7c2113f63c389453fa37fc00d6d  sbatch_fs4_t1.sh
+# 9b693374bbe00f30e1a4e8e4adb48f520f6a8b000fd1c94015e02857ba503833  sbatch_fs4_t1.sh
 # 71be2c4f20608b89aebff80d81fb2e9d4a437cbfa98362020e2d500f35bc854e  sbatch_fs4_t0.sh
-# 2900486b9b1ddef33ee4108cfe9d6abc33d93b7209899438e448585c8ac0b86a  tests/fs4_t1_derived.py
+# 6278468ba090c3217df3e3729c332dff3cc9d6c1d78fd17a6721cbe0c0a695d0  tests/fs4_t1_derived.py
 # 89e415cd7c7e2c53b78090d3a655ac63bb036bda9cc57559205f8dfe46614573  tests/test_fs4_t1_entry.py
 # f333fc4f9891ed2af8e5eb6b10c86a33588e74cf9a9682aee63bcde11fac4d2d  tests/fs4_t1_entry_mutation.py
 # e2ef0e46432ad085b91628eddd31490e8f68407f3c567fc5e0129f8731b44b85  tests/test_fs4_t1_members.py
 # 8f3bacea21b2cfb1a4402ff621c8471873dc785c2e42e2a084de1b92b960805e  tests/fs4_t1_members_mutation.py
-# b3eaeac004ba5d8bb1267d5fc029636c16144dd7082ae9e7f1acb2c9a7a8761b  tests/test_fs4_t1_runner.py
-# a546e6c0211291f42cb2656d960e065371643cb029ac8b3276bcb27b249785ca  tests/fs4_t1_runner_mutation.py
+# 076d734b9bfb5af0f31c8f849051277ecffc498e1589a33ec954178fda4782db  tests/test_fs4_t1_runner.py
+# 5848857b21f98e2ee2724a166349717c35ae577a2b152fb6d4f79efd46c5411e  tests/fs4_t1_runner_mutation.py
 # 1045b3a78f6a532710381276ce3bd3d0c239abb8a91f707d70563b22907a877a  tests/s1_neither_inventory.tsv
 # f1da1b22afd9db830bf483b3d4c05cb3d1c01848a5bd3c3292a5cca87af66020  tests/test_uq_remediation.py
 # command: python3 -B -W ignore -m unittest -v test_fs4_t1_entry test_fs4_t1_members test_fs4_t1_runner (in nd-unfolding/tests)
@@ -79,16 +79,22 @@ test_the_readouts_lists (test_fs4_t1_runner.T2Queue.test_the_readouts_lists) ...
 test_a_cap_that_does_not_fit_the_mode_reserve_refuses (test_fs4_t1_runner.T3Job.test_a_cap_that_does_not_fit_the_mode_reserve_refuses) ... ok
 test_a_failed_members_compose_fails_prep (test_fs4_t1_runner.T3Job.test_a_failed_members_compose_fails_prep) ... ok
 test_a_failed_readout_fails_the_job (test_fs4_t1_runner.T3Job.test_a_failed_readout_fails_the_job) ... ok
+test_a_job_refused_at_start_is_charged_to_the_next (test_fs4_t1_runner.T3Job.test_a_job_refused_at_start_is_charged_to_the_next) ... ok
 test_a_missing_product_fails_its_run_job (test_fs4_t1_runner.T3Job.test_a_missing_product_fails_its_run_job) ... ok
+test_a_run_job_adds_the_charge_before_it_to_its_own_bound (test_fs4_t1_runner.T3Job.test_a_run_job_adds_the_charge_before_it_to_its_own_bound) ... ok
 test_a_run_job_holds_at_most_64_rows (test_fs4_t1_runner.T3Job.test_a_run_job_holds_at_most_64_rows) ... ok
 test_a_run_job_refuses_a_prep_done_that_does_not_count_its_tasks (test_fs4_t1_runner.T3Job.test_a_run_job_refuses_a_prep_done_that_does_not_count_its_tasks) ... ok
 test_a_run_job_refuses_after_a_prep_stop_or_failure (test_fs4_t1_runner.T3Job.test_a_run_job_refuses_after_a_prep_stop_or_failure) ... ok
 test_a_run_job_refuses_if_a_prep_task_never_ended (test_fs4_t1_runner.T3Job.test_a_run_job_refuses_if_a_prep_task_never_ended) ... ok
 test_a_run_job_refuses_members_json_off_its_sha (test_fs4_t1_runner.T3Job.test_a_run_job_refuses_members_json_off_its_sha) ... ok
 test_a_run_job_refuses_without_preps_done (test_fs4_t1_runner.T3Job.test_a_run_job_refuses_without_preps_done) ... ok
+test_accounting_lag_is_read_again_not_refused (test_fs4_t1_runner.T3Job.test_accounting_lag_is_read_again_not_refused) ... ok
+test_prep_refuses_unless_its_own_bound_fits_step_left (test_fs4_t1_runner.T3Job.test_prep_refuses_unless_its_own_bound_fits_step_left) ... ok
 test_prep_then_every_run_job_then_the_readout (test_fs4_t1_runner.T3Job.test_prep_then_every_run_job_then_the_readout) ... ok
 test_qos_and_timelimit_are_debug_and_0_30 (test_fs4_t1_runner.T3Job.test_qos_and_timelimit_are_debug_and_0_30) ... ok
 test_queue_files_other_than_the_committed_sums_refuse (test_fs4_t1_runner.T3Job.test_queue_files_other_than_the_committed_sums_refuse) ... ok
+test_step_left_is_a_positive_decimal (test_fs4_t1_runner.T3Job.test_step_left_is_a_positive_decimal) ... ok
+test_the_charge_guard_fails_closed (test_fs4_t1_runner.T3Job.test_the_charge_guard_fails_closed) ... ok
 test_the_job_must_be_in_the_fs4t1_family (test_fs4_t1_runner.T3Job.test_the_job_must_be_in_the_fs4t1_family) ... ok
 test_the_node_count_is_the_shard_files (test_fs4_t1_runner.T3Job.test_the_node_count_is_the_shard_files) ... ok
 test_the_readout_refuses_a_changed_product (test_fs4_t1_runner.T3Job.test_the_readout_refuses_a_changed_product) ... ok
@@ -99,10 +105,11 @@ test_the_readout_refuses_changed_prep_files (test_fs4_t1_runner.T3Job.test_the_r
 test_the_readout_refuses_sums_other_than_the_done_records (test_fs4_t1_runner.T3Job.test_the_readout_refuses_sums_other_than_the_done_records) ... ok
 test_the_readout_refuses_t0s_files_off_their_sha (test_fs4_t1_runner.T3Job.test_the_readout_refuses_t0s_files_off_their_sha) ... ok
 test_the_readout_refuses_without_every_run_jobs_done (test_fs4_t1_runner.T3Job.test_the_readout_refuses_without_every_run_jobs_done) ... ok
+test_the_readout_sums_every_earlier_jobs_charge (test_fs4_t1_runner.T3Job.test_the_readout_sums_every_earlier_jobs_charge) ... ok
 test_the_run_and_readout_arguments (test_fs4_t1_runner.T3Job.test_the_run_and_readout_arguments) ... ok
 
 ----------------------------------------------------------------------
-Ran 83 tests in 33.747s
+Ran 90 tests in 50.727s
 
 OK (skipped=1)
 # exit 0
