@@ -88,6 +88,15 @@ the merge commit M. The queue files are `fs4_t0_queue.sha256`'s: 15 files, gener
     range for the 8 rows of the new classes, whose times the smoke measures. Then the readout.
   - Total: about 600–700 s per node, so 0.33–0.39 node-h on 2 nodes.
   - Ceilings: the gate's 0.5 node-h, and the TimeLimit's 2 × 0.5 = 1.0 node-h.
+- **The smoke's own gate clears its cap on the prior.** The bound gate's `project()` (`estimator_stability_probe.py:513`),
+  run on the committed `smoke-2-0.tsv` and `smoke-2-1.tsv` at the first round's eighth launch (seven tasks running,
+  none ended), prices every row at its prior: UNIT_S = 657 s (no row is B2, so no ASSUMED_FACTOR applies). Each node
+  projects 0.1826 node-h, one round, against its cap of 0.25 node-h. The margin is 243 s.
+  - T0 is stamped before the srun steps, so step creation and the barrier (at most BARRIER_S = 120 s) count in the
+    gate's elapsed time. The last first-round gate clears if it launches within 243 s of T0. The barrier alone uses at
+    most 120 s.
+  - The same computation on the 8 full shards gives 0.3652 node-h per node against 0.5, a margin of 485 s. That equals
+    fs4-readout's prior of 0.365248, computed independently.
 
 **The repricing gate, between the smoke's GO and the full run's (ruling C):**
 

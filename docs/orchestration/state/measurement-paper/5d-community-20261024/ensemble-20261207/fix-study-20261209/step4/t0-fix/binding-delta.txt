@@ -1,5 +1,6 @@
 verify_hash_bindings.py receipt-binding inventory: 205 -> 210, digest af10353b -> 870a29e5 (the step (iv) T0 fix after
-job 62963719, 2026-12-10). PENDING the director's ruling, sought at the PR:head as earlier bumps were.
+job 62963719, 2026-12-10). RULED: ACCEPTED by the director (2026-12-10T21:49:35Z): additions only (cov2d's stage s.out and
+the 4 F-null JSONs the map pins), nothing removed or repointed, each power-tested.
 
 Measured on branch lane/step4-t0-fix-20261210 at 34a28fd1b00979cbecbf8d69f56aff91c438de33 (main 20a9f87a plus cov2d's run/fs4-stage-nullsF-20261210),
 working tree with this package added. Rows come from receipt_inventory() over every live receipt, with and without
