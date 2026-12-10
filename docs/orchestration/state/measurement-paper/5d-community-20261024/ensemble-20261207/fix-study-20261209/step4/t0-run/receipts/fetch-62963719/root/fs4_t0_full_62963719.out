@@ -1,0 +1,44 @@
+[stab] mode=full job=62963719 host=nid006245 pin=ce85acbeb54ba9b50c19e9befcc021a39101cbaf nodes=8 lanes=8 cap_left=4.2 cap_node=0.525 start=2026-12-10T17:11:28Z
+xargs: bash: exited with status 255; aborting
+xargs: bash: exited with status 255; aborting
+xargs: bash: exited with status 255; aborting
+xargs: bash: exited with status 255; aborting
+xargs: bash: exited with status 255; aborting
+xargs: bash: exited with status 255; aborting
+srun: error: nid006245: task 0: Exited with exit code 124
+srun: Terminating StepId=62963719.11
+srun: error: nid006246: task 0: Exited with exit code 124
+srun: Terminating StepId=62963719.8
+srun: Job 62963719 step creation still disabled, retrying (Requested nodes are busy)
+srun: Job 62963719 step creation still disabled, retrying (Requested nodes are busy)
+srun: Job 62963719 step creation still disabled, retrying (Requested nodes are busy)
+srun: error: nid006248: task 0: Exited with exit code 124
+srun: Terminating StepId=62963719.12
+srun: error: nid006249: task 0: Exited with exit code 124
+srun: Terminating StepId=62963719.13
+srun: Job 62963719 step creation still disabled, retrying (Requested nodes are busy)
+srun: Job 62963719 step creation still disabled, retrying (Requested nodes are busy)
+srun: Step created for StepId=62963719.15
+xargs: bash: exited with status 255; aborting
+xargs: bash: exited with status 255; aborting
+srun: error: nid006293: task 0: Exited with exit code 124
+srun: Terminating StepId=62963719.15
+[stab] queue rc=124 end=2026-12-10T17:27:31Z
+[stab] STOP: {
+ "reason": "projected 0.63 node-h exceeds the cap's remainder 0.525: stopped before this launch; reprice to the director",
+ "task": "fs4_T0B0_B_A7_mnvtune",
+ "charged_node_h": 0.2664763649966982,
+ "projected_node_h": 0.6317243649966982,
+ "per_unfold_s": {
+  "control/stability": 657.4464,
+  "control/closure": 657.4464,
+  "B2/stability": 1314.8928,
+  "B2/closure": 1314.8928,
+  "B3a/stability": 657.4464,
+  "B3a/closure": 657.4464,
+  "B3b/stability": 657.4464,
+  "B3b/closure": 657.4464
+ },
+ "measured": [],
+ "b2_over_control": null
+}

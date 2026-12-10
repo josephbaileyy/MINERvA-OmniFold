@@ -1,0 +1,18 @@
+{
+ "reason": "projected 0.63 node-h exceeds the cap's remainder 0.525: stopped before this launch; reprice to the director",
+ "task": "fs4_T0B0_B_A7_mnvtune",
+ "charged_node_h": 0.2664763649966982,
+ "projected_node_h": 0.6317243649966982,
+ "per_unfold_s": {
+  "control/stability": 657.4464,
+  "control/closure": 657.4464,
+  "B2/stability": 1314.8928,
+  "B2/closure": 1314.8928,
+  "B3a/stability": 657.4464,
+  "B3a/closure": 657.4464,
+  "B3b/stability": 657.4464,
+  "B3b/closure": 657.4464
+ },
+ "measured": [],
+ "b2_over_control": null
+}
