@@ -3944,12 +3944,14 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # Re-pinned 2026-12-10 (Joseph's own edit of the frozen span, DECISION-20261210-joseph-abstract-sec1-wording.md): three
 # abstract sentences replaced with his wording, and Sec. 1 cites the NuMI beam paper (Adamson:NuMI2016) for the beam.
 # Was sec_intro d6efaf66..., main_note 3048539d...; sec2_datasets.tex unchanged.
+# Re-pinned 2026-12-10 again (Joseph's own edit, DECISION-20261210-joseph-abstract-release-sentence.md): the abstract's
+# release sentence replaced with his wording. Was main_note 4297fcc1...; sec_intro.tex and sec2_datasets.tex unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
     "sec_intro.tex": "a33e99bd65dc4e1a4a4179addac753a8eb0918ff4565b940bd66484ad5fed9fd",
     "sec2_datasets.tex": "f3bc2b9f466fc340fe08acbb5771f5584e64131c4b495d445a1d015550656d44",
-    "main_note.tex": "4297fcc10bb569af2525b99069258e0750531cea8081854cebc1c4b005910cf1",
+    "main_note.tex": "7da12fee4ee563114e891d15c748bfd14ed22b9375abf151ccaef2a2a7aaafb9",
 }
 
 
