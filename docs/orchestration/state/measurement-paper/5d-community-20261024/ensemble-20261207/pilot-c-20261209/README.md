@@ -184,8 +184,10 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
   pilot's driver or job script, keeps m7 in wave 2, or disables one rule of `check_packing.py` or `gpu_free.py`.
 - `wrapper-delta.txt` (`wrapper_delta_check.py OLD NEW`, the director's check after #1905/#1907/#1917 moved 7 bound
   wrapper blobs): every member's wrapper (m1-float32 via test_ensemble_data's World, m5, m6, m7 closure and data via
-  the stand-in writers of nd-unfolding/tests) runs at the first M (34f11696) and at this branch, into the same out
-  path. All 106 numeric arrays in 23 npz files are bit-identical. The meta only gains keys (`normalization`,
+  the stand-in writers of nd-unfolding/tests) runs at OLD and at this branch, into the same out path. The committed
+  record is OLD = 5b3316d5 (the re-smoke's M) after #1952: all 106 numeric arrays in 23 npz files bit-identical,
+  only `code_sha256` changes, plus ORIGINS (below). Its first version (OLD = the first M 34f11696, before #1905/#1907/
+  #1917; in git history at 6c9a81d7) found the same 106 arrays bit-identical. The meta only gains keys (`normalization`,
   `input_npz_sha256`), and `code_sha256` changes. Each side file's `product_identity_sha256` that changed is
   re-derived from its product in both trees. It changed because the NEW fixtures' stand-in products record
   `input_npz_sha256` in their meta, as the real writers do (s5p_nullexp.py:349 @4f5a613f, s5n_pseudo.py:415
@@ -197,7 +199,9 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
   (receipts/pilot-c-smoke-20261209, `resmoke-verdict-20261210.txt`). The stand-in worlds never reach that path. The
   check runs each producer_first wrapper's REAL `load_modules` on a stub producer checkout with the producer's layout
   and evaluates the wrapper's own `module_origins_after` expression, with an untracked-file control.
-  `origins-red-at-5b3316d5.txt`: FAIL on ens_pvl_unfold only, at the re-smoke's M. Class Origins tests the verdict
+  `origins-red-at-5b3316d5.txt`: FAIL on ens_pvl_unfold only, at the re-smoke's M. ens-build's #1952 (explicit
+  producer root, M 40cd9479) turns it green: `wrapper-delta.txt` is now OLD 5b3316d5 vs this branch, delta PASS
+  (106 numeric arrays bit-identical, only code_sha256 changes) and ORIGINS PASS. Class Origins tests the verdict
   and the record; `mutants-origins.txt`: O1-O6 killed. The fix is ens-build's (the director, 2026-12-10).
 - `mutants-pilot-c.txt`: MA–MT on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
   the HEAD-pin test fails. MH is the pilot's own `step()` gate, and ML–MR restore each defect read 1 found.

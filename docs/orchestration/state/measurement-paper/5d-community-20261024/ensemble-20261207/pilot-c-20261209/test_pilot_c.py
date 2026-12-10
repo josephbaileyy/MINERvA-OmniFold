@@ -832,9 +832,14 @@ class WrapperDelta(unittest.TestCase):
     def test_the_committed_record(self):
         text = (HERE / "wrapper-delta.txt").read_text()
         first, last = text.splitlines()[0], text.strip().splitlines()[-1]
-        self.assertTrue(first.startswith("wrapper_delta_check: old 34f1169642d2256caec2bdeae45eac28e6b22088 new "),
+        # the last wrapper code that ran on NERSC (re-smoke 62939309) against this package's merge of #1952's fix
+        self.assertTrue(first.startswith("wrapper_delta_check: old 5b3316d546bdb71bc08b827c3324cf249e11523a new "),
                         first)
-        self.assertEqual(last, "WRAPPER-DELTA PASS: numeric outputs unchanged, meta only added (0 failures)")
+        self.assertEqual(last, "WRAPPER-CHECK PASS")
+        self.assertIn("\nWRAPPER-DELTA PASS: numeric outputs unchanged, meta only added (0 failures)\n", text)
+        self.assertIn("\nORIGINS PASS (0 failures)\n", text)
+        self.assertIn("ok   ORIGINS ens_pvl_unfold: dirs ['nd-unfolding/pv-ladder', 'nd-unfolding', '2d-unfolding']; "
+                      "after {'pass': True, ", text)
         for member in ("'m1-float32': 0", "'m5': 0", "'m6': 0", "'m7-closure': 0", "'m7-data': 0"):
             self.assertIn(member, text)
         self.assertIn("numeric arrays: all bit-identical", text)
@@ -924,6 +929,11 @@ class Origins(unittest.TestCase):
             r = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True)
             self.assertEqual(r.stdout, "")
             self.assertTrue((root / "nd-unfolding/pv-ladder/pvl_unfold.py").is_file())
+
+    def test_origins_pass_at_head(self):
+        """The live check: every producer_first wrapper at HEAD passes its own after-run origins check (#1952)."""
+        bad, lines = wdc.origins(REPO)
+        self.assertEqual(bad, 0, "\n".join(lines))
 
     def test_the_red_record_at_5b3316d5(self):
         text = (HERE / "origins-red-at-5b3316d5.txt").read_text()
