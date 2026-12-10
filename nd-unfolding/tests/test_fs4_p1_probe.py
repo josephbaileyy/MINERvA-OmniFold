@@ -32,6 +32,8 @@ M = REPO / "docs/orchestration/state/measurement-paper"
 FD_SUMS = M / "5d-community-20261024/fd/receipts-stab-a1r/full/SHA256SUMS"
 FD_QUEUE = M / "5d-community-20261024/fd/receipts-stab-a1r/connect/queue.tsv"
 S5E_INV = M / "5d-design-20261023/stage0/INVENTORY.sha256"
+# The R family's second pin list (STEP4-T0 spec section 9, P5: credit only if both lists agree)
+S5E_F0B = M / "5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b"
 RELOC = M / "5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json"
 PROBE, LAUNCH, BOUND_LAUNCH = ND / "fs4_p1_probe.py", ND / "fs4_p1_launch.sh", ND / "pfb_copy_launch.sh"
 
@@ -90,6 +92,13 @@ class T1List(unittest.TestCase):
             if re.fullmatch(r"/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s8000[0-3]\d\.npz", p):
                 want.append(("C3", p, h))
         self.assertEqual([tuple(r) for r in P.LIST], want)
+        f0b = {}
+        for ln in S5E_F0B.read_text().splitlines():
+            h, p = ln.split("  ", 1)
+            f0b.setdefault(p, set()).add(h)
+        c3 = [(p, h) for f, p, h in P.LIST if f == "C3"]
+        self.assertEqual([(p, f0b.get(p)) for p, _ in c3], [(p, {h}) for p, h in c3],
+                         "each C3 pin is also the HPSS f0b manifest's, and only that")
         self.assertEqual(len(P.LIST), 110)
         self.assertEqual({f: sum(r[0] == f for r in P.LIST) for f in ("S", "B", "C3")}, {"S": 52, "B": 18, "C3": 40})
         P.check_list(P.LIST)
