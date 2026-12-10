@@ -1,0 +1,2724 @@
+host=login09 start=2026-12-10T11:31:08Z
+dump job 62951478
+main job 62951480
+repeat job 62951483
+== sacct 62951478,62951480,62951483
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+62951478|enslat_dump|COMPLETED|0:0|2026-12-10T01:50:00|2026-12-10T02:43:37|3217|nid004179||billing=256,cpu=256,energy=985932,mem=487802M,node=1
+62951478.batch|batch|COMPLETED|0:0|2026-12-10T01:50:00|2026-12-10T02:43:37|3217|nid004179|1779652K|cpu=256,mem=487802M,node=1
+62951478.extern|extern|COMPLETED|0:0|2026-12-10T01:50:00|2026-12-10T02:43:40|3220|nid004179||billing=256,cpu=256,mem=487802M,node=1
+62951478.0|BeamAngleX_0|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:04:01|824|nid004179|17943156K|cpu=64,mem=110G,node=1
+62951478.1|BeamAngleY_0|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:03:29|792|nid004179|17955240K|cpu=64,mem=110G,node=1
+62951478.2|BeamAngleY_1|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:03:47|810|nid004179|17964832K|cpu=64,mem=110G,node=1
+62951478.3|BeamAngleX_1|COMPLETED|0:0|2026-12-10T01:50:17|2026-12-10T02:03:15|778|nid004179|19330528K|cpu=64,mem=110G,node=1
+62951478.4|MuonResolution_1|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:18:47|886|nid004179|17950448K|cpu=64,mem=110G,node=1
+62951478.5|MuonResolution_0|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:17:57|836|nid004179|17952508K|cpu=64,mem=110G,node=1
+62951478.6|Muon_Energy_MINERvA_0|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:18:33|872|nid004179|17946004K|cpu=64,mem=110G,node=1
+62951478.7|Muon_Energy_MINERvA_1|COMPLETED|0:0|2026-12-10T02:04:01|2026-12-10T02:18:18|857|nid004179|17944780K|cpu=64,mem=110G,node=1
+62951478.8|Muon_Energy_MINOS_0|COMPLETED|0:0|2026-12-10T02:18:48|2026-12-10T02:34:50|962|nid004179|19296212K|cpu=64,mem=110G,node=1
+62951478.9|Muon_Energy_MINOS_1|COMPLETED|0:0|2026-12-10T02:18:48|2026-12-10T02:42:40|1432|nid004179|17955024K|cpu=64,mem=110G,node=1
+62951480|enslat_main|RUNNING|0:0|2026-12-10T03:18:30|Unknown|758|nid001221||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62951480.batch|batch|RUNNING|0:0|2026-12-10T03:18:30|Unknown|758|nid001221||cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62951480.extern|extern|RUNNING|0:0|2026-12-10T03:18:30|Unknown|758|nid001221||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+62951480.0|table-BeamAngleY_0|COMPLETED|0:0|2026-12-10T03:19:10|2026-12-10T03:19:27|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.1|table-BeamAngleX_0|COMPLETED|0:0|2026-12-10T03:19:27|2026-12-10T03:19:44|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.2|table-BeamAngleX_1|COMPLETED|0:0|2026-12-10T03:19:44|2026-12-10T03:20:01|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.3|table-BeamAngleY_1|COMPLETED|0:0|2026-12-10T03:20:01|2026-12-10T03:20:17|16|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.4|table-MuonResolution_1|COMPLETED|0:0|2026-12-10T03:20:17|2026-12-10T03:20:34|17|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.5|table-Muon_Energy_MINERvA_0|COMPLETED|0:0|2026-12-10T03:20:34|2026-12-10T03:20:50|16|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.6|table-MuonResolution_0|COMPLETED|0:0|2026-12-10T03:20:50|2026-12-10T03:21:07|17|nid001221|512K|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.7|table-Muon_Energy_MINERvA_1|COMPLETED|0:0|2026-12-10T03:21:07|2026-12-10T03:21:24|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.8|table-Muon_Energy_MINOS_0|COMPLETED|0:0|2026-12-10T03:21:24|2026-12-10T03:21:41|17|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.9|table-Muon_Energy_MINOS_1|COMPLETED|0:0|2026-12-10T03:21:41|2026-12-10T03:21:57|16|nid001221|0|cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951480.10|BeamAngleX_0|RUNNING|0:0|2026-12-10T03:22:06|Unknown|542|nid001221||cpu=32,gres/gpu:a100=4,gres/gpu=4,mem=56G,node=1
+62951483|enslat_repeat|PENDING|0:0|Unknown|Unknown|0|None assigned||
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/logs/enslat_dump_62951478.out sha256=e2d35f4d374e29a652f6cb157e673b3e9992d871b017ea2a04a1d5e683f8da08 bytes=13064
+host=nid004179 node=nid004179 job=62951478 pass=dump start=2026-12-10T09:50:01Z
+wrapper head=041f54dfc94de5007b6ea955b3c974712c48dcd9 porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+pyroot ok
+preflight: 10 endpoints, 350 paths fenced
+wave 1: BeamAngleX_0=rc0 BeamAngleX_1=rc0 BeamAngleY_0=rc0 BeamAngleY_1=rc0
+wave 2: MuonResolution_0=rc0 MuonResolution_1=rc0 Muon_Energy_MINERvA_0=rc0 Muon_Energy_MINERvA_1=rc0
+wave 3: Muon_Energy_MINOS_0=rc0 Muon_Energy_MINOS_1=rc0
+dump: PASS
+run_latredump rc=0
+0fd0f3674af584e726d7ff502ad1a264a76d65c16f68536ac68d3266600e7b7c  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dump-run.json
+d45ae7e4d055124e7c8016d7753498720b3759ed8f9e71d2b2bbba5287fdeb53  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_0.jsonl
+844614736dd109beb8bd25e5aa08892e265c00a72c4ede44c3ae25349ff86160  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_1.jsonl
+0c8bfa633e7797a554aa7129a2404125947c4e3c6e39bc1db6590b719c90fe17  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_0.jsonl
+3d99c4f282b82a6d69cf490df7234877934be374b726246ba9aac7b7e3a2efe6  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_1.jsonl
+0fd8474180a6ef6b55725b75711b3af606481bad151fc9eb21422bf1b3108be5  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_0.jsonl
+46e9d3930915bee69cb82f4b9d6eaa7cecffab4efe957de917d521b5503c8294  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_1.jsonl
+b718694758233e35ad0ab73e1ba19bb079253b15a7182be97fc46b1810c81013  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_0.jsonl
+ed0d80511897fd1dae280253d93d3f555a4e00daf38bbd740e4981f3726eae02  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_1.jsonl
+b18f3bc698e2af22586faca4578ab101d6b494d6fd5a6a4ee84618499f21315c  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_0.jsonl
+d3f27f83e4f9b3fbb15c2d8dd4ef0e6912090872230a3326aa370c2703245e49  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_1.jsonl
+cd5534a17678efbfbc4ae250baaca2bde229797a0f21a4c15e4a304a8479d649  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleX_0.dumper.err
+b36c1b9e7f03a4dbcea5103a6b90462480f67ebba30d60d6696615b40bd4b320  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleX_0.dumper.out
+f21e1aa97d4dd4ecb2174100445f562b9a3a70e4a1b3a456064a0e325853a95b  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleX_1.dumper.err
+2c8f941ef30147ce0b32c5c1ad56e1ee0aef5fbdbeb3ee007248dc67f43a6bab  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleX_1.dumper.out
+7e8648e5dbcd466eb6568a71d86248ad2b82069a9c09ff6a4a148b5852e198b7  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleY_0.dumper.err
+20a4c3a64539871d530c2619bcf5b4a297f15ff82e42cb53b386acd3cc2da6cc  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleY_0.dumper.out
+f56657abf6587065f90502906be4c76848f8ebc60e766838610f0b50a2d0bc01  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleY_1.dumper.err
+0f3ca3c95d98463a1f1ad9ce6a22e33e4850b71bc5b18423b7b167e51dcde7be  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/BeamAngleY_1.dumper.out
+c0ab7057c1490c5853753ff67cc80f43b40b9d36c15897a8b06ab621fa19b423  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINERvA_0.dumper.err
+97a2b5e34f1bb95bf36d74e07753a8f5cc0a95beebd6fbf0250bbd8db2b4fa77  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINERvA_0.dumper.out
+20414d4f4babf13c056527d526398b66bae6655c19e3d76123dd2b72d8479db4  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINERvA_1.dumper.err
+ab4f8a585c75223a4b5aa081c1be229db40f82d339c8fad697ccfe3998fe48f2  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINERvA_1.dumper.out
+5302daedbbcf7c74c1b654afe24e2e032d4f822e92e5d85f1bd8ae55d0944010  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINOS_0.dumper.err
+d932a8b9c0858c16c347fa0be262b452f1f5a0c2f1fec940eb9171f8e6c74565  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINOS_0.dumper.out
+b8dc0ea17658386ff7692bdfa80542350c8ed1d6924b46becaa75899c02b05b1  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINOS_1.dumper.err
+093a47257a2a03897d4a0c678e37bf75e063cccbc6bb22d7ef60d1ba0b316348  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/Muon_Energy_MINOS_1.dumper.out
+7e8d3ce6f4d29d7fbfddab7158b80359b39aa1d279baf56ea079227f3e79d333  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/MuonResolution_0.dumper.err
+e2333d7cb29d04300b83225728b3963c09b00be0ff802b899ffd1f15e68f1499  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/MuonResolution_0.dumper.out
+462d242d93558ed8e6d540f10061a2e88a7d9ff982a0354fbd9c3670fc038479  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/MuonResolution_1.dumper.err
+fbd573cfb14e730db6c07019a6de2f74b41135c9200f097749e6d48e02529281  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/logs/MuonResolution_1.dumper.out
+69ad29e6fa7e118ca42677d9967560614d2ae8a0493d93851253982ef4ea1b19  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleX_0.json
+86b6fd7e16b3bb40fb8e4e629f9a24dfd8408ab223529d5890ae5fe0daabca69  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleX_1.json
+abf8e8fc119a79dcbf24d9935d3ebfc5a07e63976cafcaaae21ad7d3795fb8f4  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleY_0.json
+b8218d4a2e7976a388740d49869bcda8be6ada65e2e82fdaec03e6001fae5460  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleY_1.json
+08d70fa345b7bc7b9b7a8a25e94af79462588b15e8a8707cacdd94c1e90577b9  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINERvA_0.json
+a6778992d949ecb99c00a3274880d2bdfc6a4f5263d6cb6052e5087e3cd0373b  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINERvA_1.json
+626b70b7724f469407d81d9e46d8457f8af12a1f2257a18489c99918d28e476b  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINOS_0.json
+eddbfb6dedd4d97d5074b039d3d24ba03e18b7807d82100e6a4b9913f172d6d4  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINOS_1.json
+b17b0d78bba1762370a67a8604b48cd439a702217198af95f110f077e53771f1  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/MuonResolution_0.json
+9015e4365a66ab491da01c7c3b8620449f88d945865a0681da2f44c4f01e0584  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/MuonResolution_1.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleX_0.err
+34b230d4797dab843f7f49681b365fccad012de5b0e3fe7b96146f5a60d01ea6  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleX_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleX_1.err
+69951b236fac36f2ae90033dc02a35d52fcd03fb71d0e3d7d457179fe7a8a643  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleX_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleY_0.err
+9100e94cbeeef93c3cff9eb1b8cc7e9fefd4a0de1a1d6c7ad53c2ebe5bb4d009  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleY_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleY_1.err
+43b91099e57caa7a6cff52da77f77ae237e79f2d2493f8f76b630ba9e6c21c6f  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/BeamAngleY_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINERvA_0.err
+cab2085da7deae3b0574174e8a956679189e5018c70ea339739fdf936d6817d4  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINERvA_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINERvA_1.err
+831063678cb3e7753f6647b663a45c6c0b263ed8b6378e5d937178235052ca16  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINERvA_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINOS_0.err
+da239239e7f7adb0a87465cd45726382d7a0661480ab53955d82da5d1b41631b  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINOS_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINOS_1.err
+06a84cfbf4c33a7f620a1eaec49ac76221543bc3d5cbebd142e866acace5e638  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/Muon_Energy_MINOS_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/MuonResolution_0.err
+d892de046bc9e6e995aeecf0df5649d59261c882dfbd489f3679487f39750a87  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/MuonResolution_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/MuonResolution_1.err
+0a1aefd8a4a28e3b07d2cd3ca42ed0b212c3976ea96cce6fd741edb7b95a40db  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/steps/MuonResolution_1.out
+ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0_bkg.npz
+40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0.npz
+cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1_bkg.npz
+41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1.npz
+b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0_bkg.npz
+13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0.npz
+e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1_bkg.npz
+25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1.npz
+f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz
+928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0.npz
+bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1_bkg.npz
+61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1.npz
+56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0_bkg.npz
+a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0.npz
+009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1_bkg.npz
+5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1.npz
+6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0_bkg.npz
+1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0.npz
+92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1_bkg.npz
+9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e  /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1.npz
+end=2026-12-10T10:43:36Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/logs/enslat_main_62951480.out sha256=b609e90b79a7eea57fa0b86079fa801f11a21680e12a1a4c655a2ffbfbfeef3a bytes=630
+host=nid001221 node=nid001221 job=62951480 pass=main start=2026-12-10T11:18:37Z
+wrapper head=041f54dfc94de5007b6ea955b3c974712c48dcd9 porcelain=[]
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+repeat 62951483 ExcNodeList=nid001221
+preflight: 10 endpoints, 350 paths fenced
+wave 1: table-BeamAngleX_0=rc0 table-BeamAngleX_1=rc0 table-BeamAngleY_0=rc0 table-BeamAngleY_1=rc0
+wave 2: table-MuonResolution_0=rc0 table-MuonResolution_1=rc0 table-Muon_Energy_MINERvA_0=rc0 table-Muon_Energy_MINERvA_1=rc0
+wave 3: table-Muon_Energy_MINOS_0=rc0 table-Muon_Energy_MINOS_1=rc0
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/logs/env-dump.log sha256=39ab53beda42c459d3dd0f6112f78fbf3f96821b0af202786e563ba1468a756a bytes=444
+/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/logs/env-main.log sha256=39ab53beda42c459d3dd0f6112f78fbf3f96821b0af202786e563ba1468a756a bytes=444
+/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/logs/login.log sha256=2bde8edb3ede93129f9a9a8fe060e13fc44dc9b694da60927a3f72a0fc59839a bytes=2096
+host=login13 start=2026-12-10T09:28:53Z M=041f54dfc94de5007b6ea955b3c974712c48dcd9 pid=151569
+wrapper porcelain=[] head=041f54dfc94de5007b6ea955b3c974712c48dcd9
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[] head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+preflight: 10 endpoints, 350 paths fenced
+dump 62951478 (held)
+main 62951480 (after 62951478)
+repeat 62951483 (after 62951480)
+62951478 TimeLimit=01:15:00
+62951480 TimeLimit=01:30:00
+62951483 TimeLimit=01:30:00
+JobId=62951478 JobName=enslat_dump Account=m3246 QOS=regular_1 JobState=PENDING Reason=None Dependency=(null) TimeLimit=01:15:00 Partition=regular_milan_ss11 NumNodes=1-1 OverSubscribe=NO 
+JobId=62951480 JobName=enslat_main Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62951478(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=62951483 JobName=enslat_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62951480(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+SUBMITTED dump=62951478 main=62951480 repeat=62951483
+end=2026-12-10T09:30:32Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dump-run.json sha256=0fd0f3674af584e726d7ff502ad1a264a76d65c16f68536ac68d3266600e7b7c bytes=58110
+{
+ "end_utc": "2026-12-10T10:42:40Z",
+ "endpoints": {
+  "BeamAngleX_0": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_0.jsonl",
+    "--label",
+    "latredump:BeamAngleX_0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:04:01Z",
+   "endpoint": "BeamAngleX_0",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root": "38b9fc307eabd864cd0fd663679b51fb2e6d064672410af6b3cf8b0a7e161ed5",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_BeamAngleX_0.npz": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+    "lat_BeamAngleX_0_bkg.npz": "ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc"
+   },
+   "seconds_dump": 740.1,
+   "seconds_hash": 80.664,
+   "slurm_job": "62951478",
+   "slurm_step": "0",
+   "source_after": {
+    "atime_ns": 1796876087363395599,
+    "ctime_ns": 1791821803718126420,
+    "ino": 759636316,
+    "mode": "0o440",
+    "mtime_ns": 1784361874000000000,
+    "size": 53845911012
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876087363395599,
+    "ctime_ns": 1791821803718126420,
+    "ino": 759636316,
+    "mode": "0o440",
+    "mtime_ns": 1784361874000000000,
+    "size": 53845911012
+   },
+   "start_utc": "2026-12-10T09:50:18Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "BeamAngleX_0",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "BeamAngleX_0"
+    ],
+    "end_utc": "2026-12-10T10:04:01Z",
+    "rc": 0,
+    "seconds": 823.626,
+    "start_utc": "2026-12-10T09:50:17Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc",
+     "npz_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+    "pin": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0.npz",
+     "npz_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 733.6
+    },
+    "new": "ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc",
+    "pin": "345bc0802aebfb953e7905ed6d0ce1ebc6f4bdec7d6d5d0c0529f62b79b2db7a",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "BeamAngleX_1": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_1.jsonl",
+    "--label",
+    "latredump:BeamAngleX_1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:03:15Z",
+   "endpoint": "BeamAngleX_1",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root": "0e0491a624c2d64c6fa3fde271940f0cfa9acb2d08b72cdf1e21e1c15903c3f2",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_BeamAngleX_1.npz": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+    "lat_BeamAngleX_1_bkg.npz": "cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a"
+   },
+   "seconds_dump": 695.543,
+   "seconds_hash": 79.416,
+   "slurm_job": "62951478",
+   "slurm_step": "3",
+   "source_after": {
+    "atime_ns": 1796876087363264206,
+    "ctime_ns": 1791821803719148446,
+    "ino": 759636417,
+    "mode": "0o440",
+    "mtime_ns": 1784361872000000000,
+    "size": 53844600453
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876087363264206,
+    "ctime_ns": 1791821803719148446,
+    "ino": 759636417,
+    "mode": "0o440",
+    "mtime_ns": 1784361872000000000,
+    "size": 53844600453
+   },
+   "start_utc": "2026-12-10T09:50:18Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "BeamAngleX_1",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "BeamAngleX_1"
+    ],
+    "end_utc": "2026-12-10T10:04:01Z",
+    "rc": 0,
+    "seconds": 823.616,
+    "start_utc": "2026-12-10T09:50:17Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a",
+     "npz_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+    "pin": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1.npz",
+     "npz_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 687.4
+    },
+    "new": "cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a",
+    "pin": "e4e508bf7cbb8aad62f8f5d40b0e4b419a3aef0031dd27db8c5b98948121bfec",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "BeamAngleY_0": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_0.jsonl",
+    "--label",
+    "latredump:BeamAngleY_0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:03:29Z",
+   "endpoint": "BeamAngleY_0",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root": "058746fdb29aa2cc0e3db82e7be42648cd7ce43b8603e96e444111546949ecf6",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_BeamAngleY_0.npz": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+    "lat_BeamAngleY_0_bkg.npz": "b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581"
+   },
+   "seconds_dump": 708.272,
+   "seconds_hash": 80.917,
+   "slurm_job": "62951478",
+   "slurm_step": "1",
+   "source_after": {
+    "atime_ns": 1796876087363681667,
+    "ctime_ns": 1791821803718468955,
+    "ino": 759899819,
+    "mode": "0o440",
+    "mtime_ns": 1784361874000000000,
+    "size": 53845291390
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876087363681667,
+    "ctime_ns": 1791821803718468955,
+    "ino": 759899819,
+    "mode": "0o440",
+    "mtime_ns": 1784361874000000000,
+    "size": 53845291390
+   },
+   "start_utc": "2026-12-10T09:50:18Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "BeamAngleY_0",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "BeamAngleY_0"
+    ],
+    "end_utc": "2026-12-10T10:04:01Z",
+    "rc": 0,
+    "seconds": 823.589,
+    "start_utc": "2026-12-10T09:50:17Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581",
+     "npz_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+    "pin": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0.npz",
+     "npz_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 701.4
+    },
+    "new": "b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581",
+    "pin": "57cee69a7f85b8be7b378caf7578e04a51ad92a399deb6e49aa8af8dccef8e99",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "BeamAngleY_1": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_1.jsonl",
+    "--label",
+    "latredump:BeamAngleY_1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:03:47Z",
+   "endpoint": "BeamAngleY_1",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root": "3bca6a458336c7b4b2250ccbcdc8ca0ac26d416ac4604114f5dfffe0fece2b0e",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_BeamAngleY_1.npz": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+    "lat_BeamAngleY_1_bkg.npz": "e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601"
+   },
+   "seconds_dump": 727.011,
+   "seconds_hash": 80.405,
+   "slurm_job": "62951478",
+   "slurm_step": "2",
+   "source_after": {
+    "atime_ns": 1796876087363837596,
+    "ctime_ns": 1791821803680522591,
+    "ino": 759899963,
+    "mode": "0o440",
+    "mtime_ns": 1784361873000000000,
+    "size": 53845371537
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876087363837596,
+    "ctime_ns": 1791821803680522591,
+    "ino": 759899963,
+    "mode": "0o440",
+    "mtime_ns": 1784361873000000000,
+    "size": 53845371537
+   },
+   "start_utc": "2026-12-10T09:50:18Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "BeamAngleY_1",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "BeamAngleY_1"
+    ],
+    "end_utc": "2026-12-10T10:04:01Z",
+    "rc": 0,
+    "seconds": 823.578,
+    "start_utc": "2026-12-10T09:50:17Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601",
+     "npz_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+    "pin": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1.npz",
+     "npz_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 720.1
+    },
+    "new": "e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601",
+    "pin": "cf3e5ac036fba9e2ed221a7a51086b24f87c29aaa5ac4c1e9fb6820392f6a017",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "MuonResolution_0": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_0.jsonl",
+    "--label",
+    "latredump:MuonResolution_0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:17:57Z",
+   "endpoint": "MuonResolution_0",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root": "839ab9c51bdc69b13e340d5fdc8fd21968bfcc7a62deeb3db529d5f2fc4a6d5d",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_MuonResolution_0.npz": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+    "lat_MuonResolution_0_bkg.npz": "6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537"
+   },
+   "seconds_dump": 743.046,
+   "seconds_hash": 84.238,
+   "slurm_job": "62951478",
+   "slurm_step": "5",
+   "source_after": {
+    "atime_ns": 1796876938247350838,
+    "ctime_ns": 1791821803690949437,
+    "ino": 760688686,
+    "mode": "0o440",
+    "mtime_ns": 1784361986000000000,
+    "size": 53845199952
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876938247350838,
+    "ctime_ns": 1791821803690949437,
+    "ino": 760688686,
+    "mode": "0o440",
+    "mtime_ns": 1784361986000000000,
+    "size": 53845199952
+   },
+   "start_utc": "2026-12-10T10:04:01Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "MuonResolution_0",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "MuonResolution_0"
+    ],
+    "end_utc": "2026-12-10T10:17:57Z",
+    "rc": 0,
+    "seconds": 836.55,
+    "start_utc": "2026-12-10T10:04:01Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537",
+     "npz_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+    "pin": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0.npz",
+     "npz_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 712.0
+    },
+    "new": "6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537",
+    "pin": "26c7d205ba71b15714041c7b502d4086f0919927553017e49d2717b7c93b5138",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "MuonResolution_1": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_1.jsonl",
+    "--label",
+    "latredump:MuonResolution_1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:18:47Z",
+   "endpoint": "MuonResolution_1",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root": "3330800629d536a94d37d91941089620ca90af228c64f43b4ed633a97550644f",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_MuonResolution_1.npz": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+    "lat_MuonResolution_1_bkg.npz": "92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9"
+   },
+   "seconds_dump": 786.954,
+   "seconds_hash": 90.098,
+   "slurm_job": "62951478",
+   "slurm_step": "4",
+   "source_after": {
+    "atime_ns": 1796876938237034047,
+    "ctime_ns": 1791821803718434485,
+    "ino": 760688828,
+    "mode": "0o440",
+    "mtime_ns": 1784361990000000000,
+    "size": 53845210317
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876938237034047,
+    "ctime_ns": 1791821803718434485,
+    "ino": 760688828,
+    "mode": "0o440",
+    "mtime_ns": 1784361990000000000,
+    "size": 53845210317
+   },
+   "start_utc": "2026-12-10T10:04:01Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "MuonResolution_1",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "MuonResolution_1"
+    ],
+    "end_utc": "2026-12-10T10:18:47Z",
+    "rc": 0,
+    "seconds": 886.783,
+    "start_utc": "2026-12-10T10:04:01Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9",
+     "npz_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+    "pin": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1.npz",
+     "npz_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 758.3
+    },
+    "new": "92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9",
+    "pin": "e7529b1df66b87c1d4d32568f2cf5cbe20223183e65bf156f3b3724d4153a584",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "Muon_Energy_MINERvA_0": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_0.jsonl",
+    "--label",
+    "latredump:Muon_Energy_MINERvA_0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:18:33Z",
+   "endpoint": "Muon_Energy_MINERvA_0",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root": "533037d27e0b5e38d778c935b7a44f5e30e0a1afb81870c8b063303859986bfe",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_Muon_Energy_MINERvA_0.npz": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+    "lat_Muon_Energy_MINERvA_0_bkg.npz": "f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c"
+   },
+   "seconds_dump": 778.368,
+   "seconds_hash": 85.358,
+   "slurm_job": "62951478",
+   "slurm_step": "6",
+   "source_after": {
+    "atime_ns": 1796876938237025675,
+    "ctime_ns": 1791821803718377214,
+    "ino": 761215319,
+    "mode": "0o440",
+    "mtime_ns": 1784361989000000000,
+    "size": 53845254183
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876938237025675,
+    "ctime_ns": 1791821803718377214,
+    "ino": 761215319,
+    "mode": "0o440",
+    "mtime_ns": 1784361989000000000,
+    "size": 53845254183
+   },
+   "start_utc": "2026-12-10T10:04:01Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "Muon_Energy_MINERvA_0",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "Muon_Energy_MINERvA_0"
+    ],
+    "end_utc": "2026-12-10T10:18:47Z",
+    "rc": 0,
+    "seconds": 886.776,
+    "start_utc": "2026-12-10T10:04:01Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c",
+     "npz_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+    "pin": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+     "npz_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 749.3
+    },
+    "new": "f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c",
+    "pin": "a528fe2c11e6e826354f5a59b23ba37cc0a9e31f89041b9e123c9cc0aee08e56",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "Muon_Energy_MINERvA_1": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_1.jsonl",
+    "--label",
+    "latredump:Muon_Energy_MINERvA_1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:18:18Z",
+   "endpoint": "Muon_Energy_MINERvA_1",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root": "90a1d7b78d6deed51499e11ae735f09438dbf3d85c4a463c18fae441b6668ab2",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_Muon_Energy_MINERvA_1.npz": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+    "lat_Muon_Energy_MINERvA_1_bkg.npz": "bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f"
+   },
+   "seconds_dump": 762.49,
+   "seconds_hash": 85.476,
+   "slurm_job": "62951478",
+   "slurm_step": "7",
+   "source_after": {
+    "atime_ns": 1796876938237140055,
+    "ctime_ns": 1791821803719177346,
+    "ino": 762005127,
+    "mode": "0o440",
+    "mtime_ns": 1784361987000000000,
+    "size": 53845155381
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796876938237140055,
+    "ctime_ns": 1791821803719177346,
+    "ino": 762005127,
+    "mode": "0o440",
+    "mtime_ns": 1784361987000000000,
+    "size": 53845155381
+   },
+   "start_utc": "2026-12-10T10:04:01Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "Muon_Energy_MINERvA_1",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "Muon_Energy_MINERvA_1"
+    ],
+    "end_utc": "2026-12-10T10:18:47Z",
+    "rc": 0,
+    "seconds": 886.768,
+    "start_utc": "2026-12-10T10:04:01Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f",
+     "npz_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+    "pin": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1.npz",
+     "npz_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 733.5
+    },
+    "new": "bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f",
+    "pin": "f88462418e1c6cc4fe063b7bd32b7afc0c41f55bed360124e47ab5c881a06a48",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "Muon_Energy_MINOS_0": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_0.jsonl",
+    "--label",
+    "latredump:Muon_Energy_MINOS_0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:34:49Z",
+   "endpoint": "Muon_Energy_MINOS_0",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root": "f105f68193cc80d125fe272588d3223e9df57cd2e9f720e0853dbd712f52a87a",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_Muon_Energy_MINOS_0.npz": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+    "lat_Muon_Energy_MINOS_0_bkg.npz": "56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3"
+   },
+   "seconds_dump": 872.235,
+   "seconds_hash": 78.314,
+   "slurm_job": "62951478",
+   "slurm_step": "8",
+   "source_after": {
+    "atime_ns": 1796877826362365979,
+    "ctime_ns": 1791821803718406384,
+    "ino": 754109635,
+    "mode": "0o440",
+    "mtime_ns": 1784362095000000000,
+    "size": 53841190691
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796877826362365979,
+    "ctime_ns": 1791821803718406384,
+    "ino": 754109635,
+    "mode": "0o440",
+    "mtime_ns": 1784362095000000000,
+    "size": 53841190691
+   },
+   "start_utc": "2026-12-10T10:18:51Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "Muon_Energy_MINOS_0",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "Muon_Energy_MINOS_0"
+    ],
+    "end_utc": "2026-12-10T10:34:49Z",
+    "rc": 0,
+    "seconds": 961.94,
+    "start_utc": "2026-12-10T10:18:48Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3",
+     "npz_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+    "pin": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0.npz",
+     "npz_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 780.7
+    },
+    "new": "56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3",
+    "pin": "a2c7ac5ec4bfff29b175f72e100f123be01f4b56028427b961414638b9a99e13",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  },
+  "Muon_Energy_MINOS_1": {
+   "cmd": [
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+    "--expect-root",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+    "--inventory",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_1.jsonl",
+    "--label",
+    "latredump:Muon_Energy_MINOS_1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+    "--cv-npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--mcfile",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1.npz",
+    "--out-bkg",
+    "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1_bkg.npz"
+   ],
+   "dumper_rc": 0,
+   "end_utc": "2026-12-10T10:42:40Z",
+   "endpoint": "Muon_Energy_MINOS_1",
+   "fence_checked": true,
+   "hostname": "nid004179",
+   "input_sha256": {
+    "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root": "f2e67fd6c986f0a7d45eb894c1640c7d8fb48af83dbce37122d6946ae4aedfa0",
+    "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+   },
+   "node": "nid004179",
+   "outputs_sha256": {
+    "lat_Muon_Energy_MINOS_1.npz": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+    "lat_Muon_Energy_MINOS_1_bkg.npz": "009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007"
+   },
+   "seconds_dump": 1179.265,
+   "seconds_hash": 242.22,
+   "slurm_job": "62951478",
+   "slurm_step": "9",
+   "source_after": {
+    "atime_ns": 1796877826349603389,
+    "ctime_ns": 1791821803718846121,
+    "ino": 754899478,
+    "mode": "0o440",
+    "mtime_ns": 1784362095000000000,
+    "size": 53845919075
+   },
+   "source_atime_moved": false,
+   "source_before": {
+    "atime_ns": 1796877826349603389,
+    "ctime_ns": 1791821803718846121,
+    "ino": 754899478,
+    "mode": "0o440",
+    "mtime_ns": 1784362095000000000,
+    "size": 53845919075
+   },
+   "start_utc": "2026-12-10T10:18:51Z",
+   "step": {
+    "argv": [
+     "srun",
+     "--exact",
+     "-n1",
+     "-c",
+     "64",
+     "--mem",
+     "110G",
+     "--job-name",
+     "Muon_Energy_MINOS_1",
+     "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+     "-I",
+     "-B",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py",
+     "--pass",
+     "dump-one",
+     "--wrapper",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper",
+     "--producer",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+     "--table",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json:1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959",
+     "--root",
+     "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump",
+     "--endpoint",
+     "Muon_Energy_MINOS_1"
+    ],
+    "end_utc": "2026-12-10T10:42:40Z",
+    "rc": 0,
+    "seconds": 1432.726,
+    "start_utc": "2026-12-10T10:18:48Z"
+   },
+   "test_i": {
+    "dumper_rc": 0,
+    "pass": true,
+    "printed": {
+     "bkg_sha256": "009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007",
+     "npz_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c"
+    }
+   },
+   "test_ii": {
+    "equal": true,
+    "new": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+    "pin": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+    "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+   },
+   "test_iii": {
+    "equal": false,
+    "meta": {
+     "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+     "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+     "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1.npz",
+     "npz_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+     "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+     "schema": "s5p-lateral-bkg-dump/1",
+     "seconds": 1094.9
+    },
+    "new": "009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007",
+    "pin": "8f97859f2cda0e2bab79deb64674f2b5b7460e927cc5cea53bd28bd01b0837d0",
+    "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+   },
+   "verdict": "PASS"
+  }
+ },
+ "hostname": "nid004179",
+ "node": "nid004179",
+ "pass": "dump",
+ "pass_all": true,
+ "producer_commit": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+ "python": "3.11.14",
+ "schema": "ensemble-latredump-run/1",
+ "slurm_job": "62951478",
+ "start_utc": "2026-12-10T09:50:17Z",
+ "summary": {
+  "BeamAngleX_0": {
+   "equal": false,
+   "pass": true
+  },
+  "BeamAngleX_1": {
+   "equal": false,
+   "pass": true
+  },
+  "BeamAngleY_0": {
+   "equal": false,
+   "pass": true
+  },
+  "BeamAngleY_1": {
+   "equal": false,
+   "pass": true
+  },
+  "MuonResolution_0": {
+   "equal": false,
+   "pass": true
+  },
+  "MuonResolution_1": {
+   "equal": false,
+   "pass": true
+  },
+  "Muon_Energy_MINERvA_0": {
+   "equal": false,
+   "pass": true
+  },
+  "Muon_Energy_MINERvA_1": {
+   "equal": false,
+   "pass": true
+  },
+  "Muon_Energy_MINOS_0": {
+   "equal": false,
+   "pass": true
+  },
+  "Muon_Energy_MINOS_1": {
+   "equal": false,
+   "pass": true
+  }
+ },
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json",
+  "sha256": "1bbb5fc0297a1d0d207dd6e7cb6c04746600b5dfb05a13f4b19f9eab86dce959"
+ }
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleX_0.json sha256=69ad29e6fa7e118ca42677d9967560614d2ae8a0493d93851253982ef4ea1b19 bytes=4182
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_0.jsonl",
+  "--label",
+  "latredump:BeamAngleX_0",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:04:01Z",
+ "endpoint": "BeamAngleX_0",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root": "38b9fc307eabd864cd0fd663679b51fb2e6d064672410af6b3cf8b0a7e161ed5",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_BeamAngleX_0.npz": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+  "lat_BeamAngleX_0_bkg.npz": "ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc"
+ },
+ "seconds_dump": 740.1,
+ "seconds_hash": 80.664,
+ "slurm_job": "62951478",
+ "slurm_step": "0",
+ "source_after": {
+  "atime_ns": 1796876087363395599,
+  "ctime_ns": 1791821803718126420,
+  "ino": 759636316,
+  "mode": "0o440",
+  "mtime_ns": 1784361874000000000,
+  "size": 53845911012
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876087363395599,
+  "ctime_ns": 1791821803718126420,
+  "ino": 759636316,
+  "mode": "0o440",
+  "mtime_ns": 1784361874000000000,
+  "size": 53845911012
+ },
+ "start_utc": "2026-12-10T09:50:18Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc",
+   "npz_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+  "pin": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_0.npz",
+   "npz_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_0.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 733.6
+  },
+  "new": "ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc",
+  "pin": "345bc0802aebfb953e7905ed6d0ce1ebc6f4bdec7d6d5d0c0529f62b79b2db7a",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleX_1.json sha256=86b6fd7e16b3bb40fb8e4e629f9a24dfd8408ab223529d5890ae5fe0daabca69 bytes=4184
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_1.jsonl",
+  "--label",
+  "latredump:BeamAngleX_1",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:03:15Z",
+ "endpoint": "BeamAngleX_1",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root": "0e0491a624c2d64c6fa3fde271940f0cfa9acb2d08b72cdf1e21e1c15903c3f2",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_BeamAngleX_1.npz": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "lat_BeamAngleX_1_bkg.npz": "cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a"
+ },
+ "seconds_dump": 695.543,
+ "seconds_hash": 79.416,
+ "slurm_job": "62951478",
+ "slurm_step": "3",
+ "source_after": {
+  "atime_ns": 1796876087363264206,
+  "ctime_ns": 1791821803719148446,
+  "ino": 759636417,
+  "mode": "0o440",
+  "mtime_ns": 1784361872000000000,
+  "size": 53844600453
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876087363264206,
+  "ctime_ns": 1791821803719148446,
+  "ino": 759636417,
+  "mode": "0o440",
+  "mtime_ns": 1784361872000000000,
+  "size": 53844600453
+ },
+ "start_utc": "2026-12-10T09:50:18Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a",
+   "npz_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "pin": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleX_1.npz",
+   "npz_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 687.4
+  },
+  "new": "cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a",
+  "pin": "e4e508bf7cbb8aad62f8f5d40b0e4b419a3aef0031dd27db8c5b98948121bfec",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleY_0.json sha256=abf8e8fc119a79dcbf24d9935d3ebfc5a07e63976cafcaaae21ad7d3795fb8f4 bytes=4184
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_0.jsonl",
+  "--label",
+  "latredump:BeamAngleY_0",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:03:29Z",
+ "endpoint": "BeamAngleY_0",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root": "058746fdb29aa2cc0e3db82e7be42648cd7ce43b8603e96e444111546949ecf6",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_BeamAngleY_0.npz": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+  "lat_BeamAngleY_0_bkg.npz": "b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581"
+ },
+ "seconds_dump": 708.272,
+ "seconds_hash": 80.917,
+ "slurm_job": "62951478",
+ "slurm_step": "1",
+ "source_after": {
+  "atime_ns": 1796876087363681667,
+  "ctime_ns": 1791821803718468955,
+  "ino": 759899819,
+  "mode": "0o440",
+  "mtime_ns": 1784361874000000000,
+  "size": 53845291390
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876087363681667,
+  "ctime_ns": 1791821803718468955,
+  "ino": 759899819,
+  "mode": "0o440",
+  "mtime_ns": 1784361874000000000,
+  "size": 53845291390
+ },
+ "start_utc": "2026-12-10T09:50:18Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581",
+   "npz_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+  "pin": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_0.npz",
+   "npz_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_0.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 701.4
+  },
+  "new": "b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581",
+  "pin": "57cee69a7f85b8be7b378caf7578e04a51ad92a399deb6e49aa8af8dccef8e99",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/BeamAngleY_1.json sha256=b8218d4a2e7976a388740d49869bcda8be6ada65e2e82fdaec03e6001fae5460 bytes=4184
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_1.jsonl",
+  "--label",
+  "latredump:BeamAngleY_1",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:03:47Z",
+ "endpoint": "BeamAngleY_1",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root": "3bca6a458336c7b4b2250ccbcdc8ca0ac26d416ac4604114f5dfffe0fece2b0e",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_BeamAngleY_1.npz": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+  "lat_BeamAngleY_1_bkg.npz": "e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601"
+ },
+ "seconds_dump": 727.011,
+ "seconds_hash": 80.405,
+ "slurm_job": "62951478",
+ "slurm_step": "2",
+ "source_after": {
+  "atime_ns": 1796876087363837596,
+  "ctime_ns": 1791821803680522591,
+  "ino": 759899963,
+  "mode": "0o440",
+  "mtime_ns": 1784361873000000000,
+  "size": 53845371537
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876087363837596,
+  "ctime_ns": 1791821803680522591,
+  "ino": 759899963,
+  "mode": "0o440",
+  "mtime_ns": 1784361873000000000,
+  "size": 53845371537
+ },
+ "start_utc": "2026-12-10T09:50:18Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601",
+   "npz_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+  "pin": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_BeamAngleY_1.npz",
+   "npz_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleY_1.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 720.1
+  },
+  "new": "e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601",
+  "pin": "cf3e5ac036fba9e2ed221a7a51086b24f87c29aaa5ac4c1e9fb6820392f6a017",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINERvA_0.json sha256=08d70fa345b7bc7b9b7a8a25e94af79462588b15e8a8707cacdd94c1e90577b9 bytes=4283
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_0.jsonl",
+  "--label",
+  "latredump:Muon_Energy_MINERvA_0",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:18:33Z",
+ "endpoint": "Muon_Energy_MINERvA_0",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root": "533037d27e0b5e38d778c935b7a44f5e30e0a1afb81870c8b063303859986bfe",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_Muon_Energy_MINERvA_0.npz": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "lat_Muon_Energy_MINERvA_0_bkg.npz": "f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c"
+ },
+ "seconds_dump": 778.368,
+ "seconds_hash": 85.358,
+ "slurm_job": "62951478",
+ "slurm_step": "6",
+ "source_after": {
+  "atime_ns": 1796876938237025675,
+  "ctime_ns": 1791821803718377214,
+  "ino": 761215319,
+  "mode": "0o440",
+  "mtime_ns": 1784361989000000000,
+  "size": 53845254183
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876938237025675,
+  "ctime_ns": 1791821803718377214,
+  "ino": 761215319,
+  "mode": "0o440",
+  "mtime_ns": 1784361989000000000,
+  "size": 53845254183
+ },
+ "start_utc": "2026-12-10T10:04:01Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c",
+   "npz_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "pin": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_0.npz",
+   "npz_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_0.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 749.3
+  },
+  "new": "f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c",
+  "pin": "a528fe2c11e6e826354f5a59b23ba37cc0a9e31f89041b9e123c9cc0aee08e56",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINERvA_1.json sha256=a6778992d949ecb99c00a3274880d2bdfc6a4f5263d6cb6052e5087e3cd0373b bytes=4282
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_1.jsonl",
+  "--label",
+  "latredump:Muon_Energy_MINERvA_1",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:18:18Z",
+ "endpoint": "Muon_Energy_MINERvA_1",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root": "90a1d7b78d6deed51499e11ae735f09438dbf3d85c4a463c18fae441b6668ab2",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_Muon_Energy_MINERvA_1.npz": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+  "lat_Muon_Energy_MINERvA_1_bkg.npz": "bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f"
+ },
+ "seconds_dump": 762.49,
+ "seconds_hash": 85.476,
+ "slurm_job": "62951478",
+ "slurm_step": "7",
+ "source_after": {
+  "atime_ns": 1796876938237140055,
+  "ctime_ns": 1791821803719177346,
+  "ino": 762005127,
+  "mode": "0o440",
+  "mtime_ns": 1784361987000000000,
+  "size": 53845155381
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876938237140055,
+  "ctime_ns": 1791821803719177346,
+  "ino": 762005127,
+  "mode": "0o440",
+  "mtime_ns": 1784361987000000000,
+  "size": 53845155381
+ },
+ "start_utc": "2026-12-10T10:04:01Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f",
+   "npz_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+  "pin": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINERvA_1.npz",
+   "npz_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 733.5
+  },
+  "new": "bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f",
+  "pin": "f88462418e1c6cc4fe063b7bd32b7afc0c41f55bed360124e47ab5c881a06a48",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINOS_0.json sha256=626b70b7724f469407d81d9e46d8457f8af12a1f2257a18489c99918d28e476b bytes=4261
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_0.jsonl",
+  "--label",
+  "latredump:Muon_Energy_MINOS_0",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:34:49Z",
+ "endpoint": "Muon_Energy_MINOS_0",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root": "f105f68193cc80d125fe272588d3223e9df57cd2e9f720e0853dbd712f52a87a",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_Muon_Energy_MINOS_0.npz": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+  "lat_Muon_Energy_MINOS_0_bkg.npz": "56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3"
+ },
+ "seconds_dump": 872.235,
+ "seconds_hash": 78.314,
+ "slurm_job": "62951478",
+ "slurm_step": "8",
+ "source_after": {
+  "atime_ns": 1796877826362365979,
+  "ctime_ns": 1791821803718406384,
+  "ino": 754109635,
+  "mode": "0o440",
+  "mtime_ns": 1784362095000000000,
+  "size": 53841190691
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796877826362365979,
+  "ctime_ns": 1791821803718406384,
+  "ino": 754109635,
+  "mode": "0o440",
+  "mtime_ns": 1784362095000000000,
+  "size": 53841190691
+ },
+ "start_utc": "2026-12-10T10:18:51Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3",
+   "npz_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+  "pin": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_0.npz",
+   "npz_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 780.7
+  },
+  "new": "56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3",
+  "pin": "a2c7ac5ec4bfff29b175f72e100f123be01f4b56028427b961414638b9a99e13",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/Muon_Energy_MINOS_1.json sha256=eddbfb6dedd4d97d5074b039d3d24ba03e18b7807d82100e6a4b9913f172d6d4 bytes=4263
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_1.jsonl",
+  "--label",
+  "latredump:Muon_Energy_MINOS_1",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:42:40Z",
+ "endpoint": "Muon_Energy_MINOS_1",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root": "f2e67fd6c986f0a7d45eb894c1640c7d8fb48af83dbce37122d6946ae4aedfa0",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_Muon_Energy_MINOS_1.npz": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+  "lat_Muon_Energy_MINOS_1_bkg.npz": "009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007"
+ },
+ "seconds_dump": 1179.265,
+ "seconds_hash": 242.22,
+ "slurm_job": "62951478",
+ "slurm_step": "9",
+ "source_after": {
+  "atime_ns": 1796877826349603389,
+  "ctime_ns": 1791821803718846121,
+  "ino": 754899478,
+  "mode": "0o440",
+  "mtime_ns": 1784362095000000000,
+  "size": 53845919075
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796877826349603389,
+  "ctime_ns": 1791821803718846121,
+  "ino": 754899478,
+  "mode": "0o440",
+  "mtime_ns": 1784362095000000000,
+  "size": 53845919075
+ },
+ "start_utc": "2026-12-10T10:18:51Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007",
+   "npz_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+  "pin": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_Muon_Energy_MINOS_1.npz",
+   "npz_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_1.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 1094.9
+  },
+  "new": "009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007",
+  "pin": "8f97859f2cda0e2bab79deb64674f2b5b7460e927cc5cea53bd28bd01b0837d0",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/MuonResolution_0.json sha256=b17b0d78bba1762370a67a8604b48cd439a702217198af95f110f077e53771f1 bytes=4228
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_0.jsonl",
+  "--label",
+  "latredump:MuonResolution_0",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:17:57Z",
+ "endpoint": "MuonResolution_0",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root": "839ab9c51bdc69b13e340d5fdc8fd21968bfcc7a62deeb3db529d5f2fc4a6d5d",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_MuonResolution_0.npz": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "lat_MuonResolution_0_bkg.npz": "6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537"
+ },
+ "seconds_dump": 743.046,
+ "seconds_hash": 84.238,
+ "slurm_job": "62951478",
+ "slurm_step": "5",
+ "source_after": {
+  "atime_ns": 1796876938247350838,
+  "ctime_ns": 1791821803690949437,
+  "ino": 760688686,
+  "mode": "0o440",
+  "mtime_ns": 1784361986000000000,
+  "size": 53845199952
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876938247350838,
+  "ctime_ns": 1791821803690949437,
+  "ino": 760688686,
+  "mode": "0o440",
+  "mtime_ns": 1784361986000000000,
+  "size": 53845199952
+ },
+ "start_utc": "2026-12-10T10:04:01Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537",
+   "npz_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "pin": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_0.npz",
+   "npz_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_0.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 712.0
+  },
+  "new": "6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537",
+  "pin": "26c7d205ba71b15714041c7b502d4086f0919927553017e49d2717b7c93b5138",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/records/MuonResolution_1.json sha256=9015e4365a66ab491da01c7c3b8620449f88d945865a0681da2f44c4f01e0584 bytes=4228
+{
+ "cmd": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/mnv_guarded_run.py",
+  "--expect-root",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+  "--inventory",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_1.jsonl",
+  "--label",
+  "latredump:MuonResolution_1",
+  "--",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f/nd-unfolding/s5p_input_dumps.py",
+  "lateral",
+  "--omnifile",
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+  "--cv-npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--mcfile",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1.npz",
+  "--out-bkg",
+  "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1_bkg.npz"
+ ],
+ "dumper_rc": 0,
+ "end_utc": "2026-12-10T10:18:47Z",
+ "endpoint": "MuonResolution_1",
+ "fence_checked": true,
+ "hostname": "nid004179",
+ "input_sha256": {
+  "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root": "3330800629d536a94d37d91941089620ca90af228c64f43b4ed633a97550644f",
+  "/global/cfs/cdirs/m3246/josephrb/minerva-shutdown-stage/fig_products/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root": "d40aea69235cdc98644e1bb3e622e579d6b81904c004c83fe50465079989f316",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "node": "nid004179",
+ "outputs_sha256": {
+  "lat_MuonResolution_1.npz": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+  "lat_MuonResolution_1_bkg.npz": "92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9"
+ },
+ "seconds_dump": 786.954,
+ "seconds_hash": 90.098,
+ "slurm_job": "62951478",
+ "slurm_step": "4",
+ "source_after": {
+  "atime_ns": 1796876938237034047,
+  "ctime_ns": 1791821803718434485,
+  "ino": 760688828,
+  "mode": "0o440",
+  "mtime_ns": 1784361990000000000,
+  "size": 53845210317
+ },
+ "source_atime_moved": false,
+ "source_before": {
+  "atime_ns": 1796876938237034047,
+  "ctime_ns": 1791821803718434485,
+  "ino": 760688828,
+  "mode": "0o440",
+  "mtime_ns": 1784361990000000000,
+  "size": 53845210317
+ },
+ "start_utc": "2026-12-10T10:04:01Z",
+ "test_i": {
+  "dumper_rc": 0,
+  "pass": true,
+  "printed": {
+   "bkg_sha256": "92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9",
+   "npz_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e"
+  }
+ },
+ "test_ii": {
+  "equal": true,
+  "new": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+  "pin": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+  "rule": "measured and reported, not presupposed (\u00a78 (ii))"
+ },
+ "test_iii": {
+  "equal": false,
+  "meta": {
+   "code_sha256": "8ea98b26300db7016b862d4aba9a4c5af78471c00868b501bdab82705195c3a3",
+   "cv_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "npz": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/dumps/lat_MuonResolution_1.npz",
+   "npz_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+   "omnifile": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_MuonResolution_1.root",
+   "schema": "s5p-lateral-bkg-dump/1",
+   "seconds": 758.3
+  },
+  "new": "92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9",
+  "pin": "e7529b1df66b87c1d4d32568f2cf5cbe20223183e65bf156f3b3724d4153a584",
+  "rule": "expected to differ; bound by (iv) (\u00a78 (iii))"
+ },
+ "verdict": "PASS"
+}
+
+== TAIL dump/logs/BeamAngleX_0.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_0.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/BeamAngleX_1.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleX_1.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/BeamAngleY_0.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_0.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/BeamAngleY_1.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/BeamAngleY_1.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/Muon_Energy_MINERvA_0.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_0.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/Muon_Energy_MINERvA_1.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINERvA_1.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/Muon_Energy_MINOS_0.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_0.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/Muon_Energy_MINOS_1.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/Muon_Energy_MINOS_1.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/MuonResolution_0.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_0.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/logs/MuonResolution_1.dumper.err
+[oi136] inventory: checked=206 repo_origin_count=4 outside_expect_root=0 verdict=REPOSITORY-ORIGINS-INSPECTED -> /pscratch/sd/j/josephrb/ensemble-latredump-20261210/dump/inventory/MuonResolution_1.jsonl
+[oi136-inv] LOADED-CHECKOUT INVENTORY -- a RECEIPT, not a gate. It reports and never refuses; the run's verdict is decided above this line.
+[oi136-inv] modules loaded from inside a checkout: 5   distinct checkout roots: 1
+[oi136-inv] MNV_REPO resolution=ABSENT  value=None
+[oi136-inv]   every reader DERIVES its own root from its own __file__, so there is no single value to report and the inventory above is the only evidence of where modules came from
+[oi136-inv]   [expect-root,this-guard] /pscratch/sd/j/josephrb/ensemble-latredump-20261210/deploy/producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f  (5) __main__, flux_universe, unfold_2d_omnifold_unbinned, unfold_nd_omnifold_unbinned, xsec_nd
+[oi136-inv] SCOPE -- THIS INTERPRETER ONLY. Covered Python children write separate records with their own pid and depth; they never appear in this process's module list. Anything imported after this emission is not counted. Read it as 'AT LEAST these trees', never as 'only these trees'.
+== TAIL dump/steps/BeamAngleX_0.err
+== TAIL dump/steps/BeamAngleX_1.err
+== TAIL dump/steps/BeamAngleY_0.err
+== TAIL dump/steps/BeamAngleY_1.err
+== TAIL dump/steps/Muon_Energy_MINERvA_0.err
+== TAIL dump/steps/Muon_Energy_MINERvA_1.err
+== TAIL dump/steps/Muon_Energy_MINOS_0.err
+== TAIL dump/steps/Muon_Energy_MINOS_1.err
+== TAIL dump/steps/MuonResolution_0.err
+== TAIL dump/steps/MuonResolution_1.err
+== TAIL main/logs/BeamAngleX_0.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+== TAIL main/logs/BeamAngleX_0.out
+== TAIL main/logs/table-BeamAngleX_0.err
+srun: Step created for StepId=62951480.1
+== TAIL main/logs/table-BeamAngleX_1.err
+srun: Step created for StepId=62951480.2
+== TAIL main/logs/table-BeamAngleY_0.err
+== TAIL main/logs/table-BeamAngleY_1.err
+srun: Step created for StepId=62951480.3
+== TAIL main/logs/table-Muon_Energy_MINERvA_0.err
+srun: Step created for StepId=62951480.5
+== TAIL main/logs/table-Muon_Energy_MINERvA_1.err
+srun: Step created for StepId=62951480.7
+== TAIL main/logs/table-Muon_Energy_MINOS_0.err
+== TAIL main/logs/table-Muon_Energy_MINOS_1.err
+srun: Step created for StepId=62951480.9
+== TAIL main/logs/table-MuonResolution_0.err
+srun: Step created for StepId=62951480.6
+== TAIL main/logs/table-MuonResolution_1.err
+== MANIFEST (every file under PW except the deploy)
+070d5ed43eda6055aa66ff371b99d272fba235a5bb670d528e1227a350da7309	1803	bound.sha256
+0fd0f3674af584e726d7ff502ad1a264a76d65c16f68536ac68d3266600e7b7c	58110	dump/dump-run.json
+ba6c64b16af22471df9953e4ebb43d021e504eace0eb61be83b5faba643e13dc	28512838	dump/dumps/lat_BeamAngleX_0_bkg.npz
+40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a	1548318169	dump/dumps/lat_BeamAngleX_0.npz
+cb3eb166f89fb83ab77cedcba70a5259384f058922fe8a4f42c37ffe94495f3a	28481275	dump/dumps/lat_BeamAngleX_1_bkg.npz
+41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad	1548304868	dump/dumps/lat_BeamAngleX_1.npz
+b5b91155a84529cc1927045364505b54b4bc1365b1cbc9d109398d292df62581	28500827	dump/dumps/lat_BeamAngleY_0_bkg.npz
+13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f	1548315201	dump/dumps/lat_BeamAngleY_0.npz
+e3eea639ab2e9c1d156337104eff8412f1503d88351eb0b14410b276ed895601	28494315	dump/dumps/lat_BeamAngleY_1_bkg.npz
+25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0	1548299761	dump/dumps/lat_BeamAngleY_1.npz
+f513c1eb6cf3ad1ed7d7d843f17f3904b96b4ce7eafc355191d7d3f1faef840c	28271154	dump/dumps/lat_Muon_Energy_MINERvA_0_bkg.npz
+928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6	1548244368	dump/dumps/lat_Muon_Energy_MINERvA_0.npz
+bf0a36bc2cdae764e68be08ac8aad7e243b9c7f3eb1c656291f755d42594f32f	28738348	dump/dumps/lat_Muon_Energy_MINERvA_1_bkg.npz
+61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f	1548334388	dump/dumps/lat_Muon_Energy_MINERvA_1.npz
+56e45337bcda3628e658d78859b34ffddb59bf7b0071710127cd7e2257a50cc3	28462515	dump/dumps/lat_Muon_Energy_MINOS_0_bkg.npz
+a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189	1546158993	dump/dumps/lat_Muon_Energy_MINOS_0.npz
+009634d653e5685a3d4643f578f19b3abdeff8d24623d923d647ec4caa7d5007	28521442	dump/dumps/lat_Muon_Energy_MINOS_1_bkg.npz
+5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c	1548895361	dump/dumps/lat_Muon_Energy_MINOS_1.npz
+6d3e19e8800812be8f7eca1ae8f770d3ea3578c18ccaf109744cd7ee3f804537	28482968	dump/dumps/lat_MuonResolution_0_bkg.npz
+1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151	1548302680	dump/dumps/lat_MuonResolution_0.npz
+92d751c311587ecda4c1fd037f5e5aaf4c34b019a8894383d02c095948c549d9	28504334	dump/dumps/lat_MuonResolution_1_bkg.npz
+9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e	1548318140	dump/dumps/lat_MuonResolution_1.npz
+d45ae7e4d055124e7c8016d7753498720b3759ed8f9e71d2b2bbba5287fdeb53	8900	dump/inventory/BeamAngleX_0.jsonl
+844614736dd109beb8bd25e5aa08892e265c00a72c4ede44c3ae25349ff86160	8900	dump/inventory/BeamAngleX_1.jsonl
+0c8bfa633e7797a554aa7129a2404125947c4e3c6e39bc1db6590b719c90fe17	8900	dump/inventory/BeamAngleY_0.jsonl
+3d99c4f282b82a6d69cf490df7234877934be374b726246ba9aac7b7e3a2efe6	8900	dump/inventory/BeamAngleY_1.jsonl
+0fd8474180a6ef6b55725b75711b3af606481bad151fc9eb21422bf1b3108be5	8909	dump/inventory/Muon_Energy_MINERvA_0.jsonl
+46e9d3930915bee69cb82f4b9d6eaa7cecffab4efe957de917d521b5503c8294	8909	dump/inventory/Muon_Energy_MINERvA_1.jsonl
+b718694758233e35ad0ab73e1ba19bb079253b15a7182be97fc46b1810c81013	8907	dump/inventory/Muon_Energy_MINOS_0.jsonl
+ed0d80511897fd1dae280253d93d3f555a4e00daf38bbd740e4981f3726eae02	8907	dump/inventory/Muon_Energy_MINOS_1.jsonl
+b18f3bc698e2af22586faca4578ab101d6b494d6fd5a6a4ee84618499f21315c	8904	dump/inventory/MuonResolution_0.jsonl
+d3f27f83e4f9b3fbb15c2d8dd4ef0e6912090872230a3326aa370c2703245e49	8904	dump/inventory/MuonResolution_1.jsonl
+94bbbb01958811e8b16881ab52323478a9bb1e9f0cc0594f596fdcde276112b7	9	dump.jobid
+cd5534a17678efbfbc4ae250baaca2bde229797a0f21a4c15e4a304a8479d649	1185	dump/logs/BeamAngleX_0.dumper.err
+b36c1b9e7f03a4dbcea5103a6b90462480f67ebba30d60d6696615b40bd4b320	414	dump/logs/BeamAngleX_0.dumper.out
+f21e1aa97d4dd4ecb2174100445f562b9a3a70e4a1b3a456064a0e325853a95b	1185	dump/logs/BeamAngleX_1.dumper.err
+2c8f941ef30147ce0b32c5c1ad56e1ee0aef5fbdbeb3ee007248dc67f43a6bab	414	dump/logs/BeamAngleX_1.dumper.out
+7e8648e5dbcd466eb6568a71d86248ad2b82069a9c09ff6a4a148b5852e198b7	1185	dump/logs/BeamAngleY_0.dumper.err
+20a4c3a64539871d530c2619bcf5b4a297f15ff82e42cb53b386acd3cc2da6cc	414	dump/logs/BeamAngleY_0.dumper.out
+f56657abf6587065f90502906be4c76848f8ebc60e766838610f0b50a2d0bc01	1185	dump/logs/BeamAngleY_1.dumper.err
+0f3ca3c95d98463a1f1ad9ce6a22e33e4850b71bc5b18423b7b167e51dcde7be	414	dump/logs/BeamAngleY_1.dumper.out
+c0ab7057c1490c5853753ff67cc80f43b40b9d36c15897a8b06ab621fa19b423	1194	dump/logs/Muon_Energy_MINERvA_0.dumper.err
+97a2b5e34f1bb95bf36d74e07753a8f5cc0a95beebd6fbf0250bbd8db2b4fa77	423	dump/logs/Muon_Energy_MINERvA_0.dumper.out
+20414d4f4babf13c056527d526398b66bae6655c19e3d76123dd2b72d8479db4	1194	dump/logs/Muon_Energy_MINERvA_1.dumper.err
+ab4f8a585c75223a4b5aa081c1be229db40f82d339c8fad697ccfe3998fe48f2	423	dump/logs/Muon_Energy_MINERvA_1.dumper.out
+5302daedbbcf7c74c1b654afe24e2e032d4f822e92e5d85f1bd8ae55d0944010	1192	dump/logs/Muon_Energy_MINOS_0.dumper.err
+d932a8b9c0858c16c347fa0be262b452f1f5a0c2f1fec940eb9171f8e6c74565	421	dump/logs/Muon_Energy_MINOS_0.dumper.out
+b8dc0ea17658386ff7692bdfa80542350c8ed1d6924b46becaa75899c02b05b1	1192	dump/logs/Muon_Energy_MINOS_1.dumper.err
+093a47257a2a03897d4a0c678e37bf75e063cccbc6bb22d7ef60d1ba0b316348	422	dump/logs/Muon_Energy_MINOS_1.dumper.out
+7e8d3ce6f4d29d7fbfddab7158b80359b39aa1d279baf56ea079227f3e79d333	1189	dump/logs/MuonResolution_0.dumper.err
+e2333d7cb29d04300b83225728b3963c09b00be0ff802b899ffd1f15e68f1499	418	dump/logs/MuonResolution_0.dumper.out
+462d242d93558ed8e6d540f10061a2e88a7d9ff982a0354fbd9c3670fc038479	1189	dump/logs/MuonResolution_1.dumper.err
+fbd573cfb14e730db6c07019a6de2f74b41135c9200f097749e6d48e02529281	418	dump/logs/MuonResolution_1.dumper.out
+69ad29e6fa7e118ca42677d9967560614d2ae8a0493d93851253982ef4ea1b19	4182	dump/records/BeamAngleX_0.json
+86b6fd7e16b3bb40fb8e4e629f9a24dfd8408ab223529d5890ae5fe0daabca69	4184	dump/records/BeamAngleX_1.json
+abf8e8fc119a79dcbf24d9935d3ebfc5a07e63976cafcaaae21ad7d3795fb8f4	4184	dump/records/BeamAngleY_0.json
+b8218d4a2e7976a388740d49869bcda8be6ada65e2e82fdaec03e6001fae5460	4184	dump/records/BeamAngleY_1.json
+08d70fa345b7bc7b9b7a8a25e94af79462588b15e8a8707cacdd94c1e90577b9	4283	dump/records/Muon_Energy_MINERvA_0.json
+a6778992d949ecb99c00a3274880d2bdfc6a4f5263d6cb6052e5087e3cd0373b	4282	dump/records/Muon_Energy_MINERvA_1.json
+626b70b7724f469407d81d9e46d8457f8af12a1f2257a18489c99918d28e476b	4261	dump/records/Muon_Energy_MINOS_0.json
+eddbfb6dedd4d97d5074b039d3d24ba03e18b7807d82100e6a4b9913f172d6d4	4263	dump/records/Muon_Energy_MINOS_1.json
+b17b0d78bba1762370a67a8604b48cd439a702217198af95f110f077e53771f1	4228	dump/records/MuonResolution_0.json
+9015e4365a66ab491da01c7c3b8620449f88d945865a0681da2f44c4f01e0584	4228	dump/records/MuonResolution_1.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleX_0.err
+34b230d4797dab843f7f49681b365fccad012de5b0e3fe7b96146f5a60d01ea6	48	dump/steps/BeamAngleX_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleX_1.err
+69951b236fac36f2ae90033dc02a35d52fcd03fb71d0e3d7d457179fe7a8a643	48	dump/steps/BeamAngleX_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleY_0.err
+9100e94cbeeef93c3cff9eb1b8cc7e9fefd4a0de1a1d6c7ad53c2ebe5bb4d009	48	dump/steps/BeamAngleY_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/BeamAngleY_1.err
+43b91099e57caa7a6cff52da77f77ae237e79f2d2493f8f76b630ba9e6c21c6f	48	dump/steps/BeamAngleY_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/Muon_Energy_MINERvA_0.err
+cab2085da7deae3b0574174e8a956679189e5018c70ea339739fdf936d6817d4	57	dump/steps/Muon_Energy_MINERvA_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/Muon_Energy_MINERvA_1.err
+831063678cb3e7753f6647b663a45c6c0b263ed8b6378e5d937178235052ca16	57	dump/steps/Muon_Energy_MINERvA_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/Muon_Energy_MINOS_0.err
+da239239e7f7adb0a87465cd45726382d7a0661480ab53955d82da5d1b41631b	55	dump/steps/Muon_Energy_MINOS_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/Muon_Energy_MINOS_1.err
+06a84cfbf4c33a7f620a1eaec49ac76221543bc3d5cbebd142e866acace5e638	55	dump/steps/Muon_Energy_MINOS_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/MuonResolution_0.err
+d892de046bc9e6e995aeecf0df5649d59261c882dfbd489f3679487f39750a87	52	dump/steps/MuonResolution_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	dump/steps/MuonResolution_1.err
+0a1aefd8a4a28e3b07d2cd3ca42ed0b212c3976ea96cce6fd741edb7b95a40db	52	dump/steps/MuonResolution_1.out
+dcedb4f6741c71c1b4a7bacba477a8d5318bc897e8dd2cf1bd20e57f9e206830	4588	job/sbatch_latredump.sh
+e2d35f4d374e29a652f6cb157e673b3e9992d871b017ea2a04a1d5e683f8da08	13064	logs/enslat_dump_62951478.out
+b609e90b79a7eea57fa0b86079fa801f11a21680e12a1a4c655a2ffbfbfeef3a	630	logs/enslat_main_62951480.out
+39ab53beda42c459d3dd0f6112f78fbf3f96821b0af202786e563ba1468a756a	444	logs/env-dump.log
+39ab53beda42c459d3dd0f6112f78fbf3f96821b0af202786e563ba1468a756a	444	logs/env-main.log
+2bde8edb3ede93129f9a9a8fe060e13fc44dc9b694da60927a3f72a0fc59839a	2096	logs/login.log
+b6a660da751f2fa73254f6f3ed29c7e779cdfebc114c33f2197a51904bd0d1d5	549	main/inputs/BeamAngleX_0/argv.json
+cec479fd5cc3c644f425a73dbb0d083148a8f0592008d7b3d27f8512880608d8	549	main/inputs/BeamAngleX_1/argv.json
+1f74062b6f9830ab1e5671e2aae76a8286747628e0ee95bb1dd2b056e74847b5	549	main/inputs/BeamAngleY_0/argv.json
+b6ffb3a59301ceb8c0c592bb37872b6ae36460df5d057af7c33305d0423ad2ea	549	main/inputs/BeamAngleY_1/argv.json
+83adf244d30127189fdfe39060dffe5beb8751a7027d85341f3d0a0afe03aa22	576	main/inputs/Muon_Energy_MINERvA_0/argv.json
+11c40bc3dd63cf6080dde51f2125b413f57f42f4ac6325af05e8b87578809be5	576	main/inputs/Muon_Energy_MINERvA_1/argv.json
+f928601391e8711ee3a79dcdc279538b570e4a19b92a867b595c6d8bb53ad9c4	570	main/inputs/Muon_Energy_MINOS_0/argv.json
+45c7c87509ffe7d33052f6da7fac69919e5e1f753975e2cb75cc6bc320c05e9f	570	main/inputs/Muon_Energy_MINOS_1/argv.json
+b9e363a8c421edb8bc4d872b065b0d84910652297e8503dcc6d481ee8af38c7b	561	main/inputs/MuonResolution_0/argv.json
+79a1793182283b03a5b4df86ce5974a9a7d16229d796434b81a98db14662c7c7	561	main/inputs/MuonResolution_1/argv.json
+add79bd3443c6186f9ef8ee6e4da7878f3050d842c0e41b06699c0776c0e8a55	9	main.jobid
+c24c0d5fb423c328f6a10a25757d12e0406cf64eca7e20ce36eaa921fa885ed6	2708	main/logs/BeamAngleX_0.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs/BeamAngleX_0.out
+76b2bd6766eade7e628fa4357e90f4b967126c8feca6d54b8e5c84cc98659202	346	main/logs/BeamAngleX_1.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs/BeamAngleX_1.out
+df29d6b62553f1ae2ca4e00169fcc536836be9706ce8d04dc0e27333b2979ee6	346	main/logs/BeamAngleY_0.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs/BeamAngleY_0.out
+df29d6b62553f1ae2ca4e00169fcc536836be9706ce8d04dc0e27333b2979ee6	346	main/logs/BeamAngleY_1.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs/BeamAngleY_1.out
+66e5bf0ea5660ce24285ad4ebd58001b4f385a3e41e3a1d6419203bcab8175ea	41	main/logs/table-BeamAngleX_0.err
+732263212c484ff6d86f365aa423d1c3801d50a4d13811148033fadadcfb62a0	156	main/logs/table-BeamAngleX_0.out
+86e751137374294ae096c858c451c9640ee57cd956abbe31dda08c1d98e30631	41	main/logs/table-BeamAngleX_1.err
+3136cc4d76eb39e6b1a447b53e63dcee55f514b5f24dca7d3af312009f73fb40	156	main/logs/table-BeamAngleX_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs/table-BeamAngleY_0.err
+ae7db9f0b72c09571be6958d0e82c8ab44f05c31ef2a42707c332073c8da0bcf	156	main/logs/table-BeamAngleY_0.out
+94566b710c606d643798b8c02937e08febf350da9e53be5f4f91baf04adf57be	41	main/logs/table-BeamAngleY_1.err
+b349261494990b521f9c021f7d10c3c86ac71f52a05206513fc522f88592bf51	156	main/logs/table-BeamAngleY_1.out
+a5467bb53690e5f99526eb0fcd2872d35304b69efa69000a12f87db2a31e2c33	41	main/logs/table-Muon_Energy_MINERvA_0.err
+e7d1067f2e917f052f712d731db1c3d4e438273df168ce7db6b7dfcbe6ef576a	165	main/logs/table-Muon_Energy_MINERvA_0.out
+e4a350d18833fe2f45d81562550778b3f3fedeef39d598e9ecf157df833e310f	41	main/logs/table-Muon_Energy_MINERvA_1.err
+2f500e38073fa4cf37944b92bd1be1008afc9da75ca095c36e81181e1ad4567d	165	main/logs/table-Muon_Energy_MINERvA_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs/table-Muon_Energy_MINOS_0.err
+9e6861348ac8aaefcc0a4189842f8b17af02f621739e613f3744f1403124a6ef	163	main/logs/table-Muon_Energy_MINOS_0.out
+b5748d3d74d78896927e43a2d9080c007531677b7e5ebac723f454f058d1d94c	41	main/logs/table-Muon_Energy_MINOS_1.err
+acc78afbc4d32d6c986413b11ac8f562686ea55d8d3b517a2fed43d5243c017e	163	main/logs/table-Muon_Energy_MINOS_1.out
+62fb83f60d22602ce1cbb16485717a3f594d7009a9e3f81d959a3658bd2fd914	41	main/logs/table-MuonResolution_0.err
+49e284c0fb8b977b88e0fc51f662352069cebd9072f6723fdacdcce6631db341	160	main/logs/table-MuonResolution_0.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs/table-MuonResolution_1.err
+6c539771024bf1b102686c31ef063030076478b21aeb41a9a493788260c205d8	160	main/logs/table-MuonResolution_1.out
+b8f390d4281a502671e007d16a42a7166d764647bcc4f4949c462f0c331006f1	1215317006	main/table/lat_BeamAngleX_0.table.npz
+2f4b87aef2172323ab08d0d125965c696616b0209e7534977541b4cd9aadf228	1215317006	main/table/lat_BeamAngleX_1.table.npz
+2a9dd168e269d27afa572499ba343e90a534388ecee90a0c24cbda7a5de18139	1215317006	main/table/lat_BeamAngleY_0.table.npz
+b1c43111b5cdd4c6846177a7643ae023fb43d4eef2596ceddd114a59280b2d6e	1215317006	main/table/lat_BeamAngleY_1.table.npz
+3c0a2aba1ddf04505cd21433cdbbce2bc3b758e1d5794567a7f70fa157c3ebe5	1215317006	main/table/lat_Muon_Energy_MINERvA_0.table.npz
+2f2121fe2be859840533123289631ff3d5cbf8679ef18c5eccc03ae8aa795fb9	1215317006	main/table/lat_Muon_Energy_MINERvA_1.table.npz
+652b44286f7b44d4bd5914d919c34be9a3d07675d4b50e7f861727c9491d5fe5	1215317006	main/table/lat_Muon_Energy_MINOS_0.table.npz
+51393ca1524c2e83b667a308ab9cead9dcd76ff6525c68e8f2a86ae89d15fb64	1215317006	main/table/lat_Muon_Energy_MINOS_1.table.npz
+7c4e63fd9ab525beeba72aa02179b43537b0cd7ec198f453fe0e37971d04a870	1215317006	main/table/lat_MuonResolution_0.table.npz
+bd48ea38ce6fa837b700e57e86f9feca6bf696919241420ac00f4d8596d34be0	1215317006	main/table/lat_MuonResolution_1.table.npz
+b42ebd3280bf1ca73e9138945179d0edca84d59a9c69f318b22a131651d5254b	9	repeat.jobid
+end=2026-12-10T11:33:23Z rc=0
