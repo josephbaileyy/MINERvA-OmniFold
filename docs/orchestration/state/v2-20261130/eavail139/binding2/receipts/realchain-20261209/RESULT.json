@@ -1,0 +1,254 @@
+{
+ "schema": "eavail139-b2-realchain/1",
+ "M": "92ce60cc107d7ecfe1389c88783a9f7332cdf700",
+ "endpoint": "BeamAngleX_1",
+ "utc_end": "2026-12-09T22:30:35Z",
+ "seconds": 8.6,
+ "verdict": "PASS",
+ "checks": {
+  "driver_rc_0": true,
+  "cexact_EQUAL": true,
+  "patched_v2_equals_native_v2": true,
+  "control_cexact_DIFFER_rc3": true,
+  "config_equals_production_but_declared_fields": true
+ },
+ "driver_rc": 0,
+ "cexact_verdict": "EQUAL",
+ "patched_vs_native_first_diff": null,
+ "control": {
+  "argv": [
+   "/Users/josephbailey/eav139-chain-venv/bin/python3",
+   "-B",
+   "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py",
+   "--lateral",
+   "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/omni_v2.root",
+   "--cv",
+   "/Users/josephbailey/eav139-realchain-run/mnt/root/nd/runEventLoopOmniFold_5D_MEFHC.root",
+   "--cv-sha256",
+   "c47602687e102e0d859b9162033315b0dcb265c7a0ce25d3bbb4c9eea8bd80aa",
+   "--out",
+   "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/cexact-control.json"
+  ],
+  "rc": 3,
+  "stdout_tail": "{\"verdict\": \"DIFFER\", \"out\": \"/Users/josephbailey/eav139-realchain-run/mnt/root/gen/cexact-control.json\", \"atime_changed\": [], \"cv_digest\": {\"mc_signal_reco\": {\"rows\": 320, \"sha256\": \"6b2b3b96ed8c84ad365e8bba0c7d59e86df3dd64bd2b7d350caccd3cf25b4e0f\"}, \"mc_truth_denom\": {\"rows\": 284, \"sha256\": \"f438919e23c4f1a9e5ef95d2e0fe87a9edec1a33ce639141ef454e75b9c25234\"}}, \"lateral_digest\": {\"mc_signal_reco\": {\"rows\": 320, \"sha256\": \"81fcfd2f616ec7a18119047220995af8dd757623caab6b580d8f0549ad699dc3\"}, \"mc_truth_denom\": {\"rows\": 284, \"sha256\": \"b2ddd08fb60b3c535d5a1d276e77da94e2093995d8d134931019ac8e0fd87a7c\"}}}\n",
+  "stderr_tail": ""
+ },
+ "interpreter": {
+  "python": "/Users/josephbailey/eav139-chain-venv/bin/python3",
+  "version": "3.13.7",
+  "numpy": "2.4.4",
+  "uproot": "5.6.2",
+  "ROOT": "6.36.000",
+  "O_NOATIME": 0
+ },
+ "mount": {
+  "point": "/Users/josephbailey/eav139-realchain-run/mnt",
+  "options": [
+   "apfs",
+   "local",
+   "nodev",
+   "nosuid",
+   "journaled",
+   "noowners",
+   "noatime",
+   "nobrowse",
+   "mounted by josephbailey"
+  ]
+ },
+ "config_vs_production": {
+  "how": "make_cfg from a fresh make_config_b2 (production constants, cov2d's 36 paths) on the same records; local paths mapped back, every 64-hex string blanked; the multiset difference of leaf lines",
+  "differences": [
+   "/protected[0] = <a protected path>",
+   "/protected[0] = <a protected path>",
+   "/protected[10] = <a protected path>",
+   "/protected[11] = <a protected path>",
+   "/protected[12] = <a protected path>",
+   "/protected[13] = <a protected path>",
+   "/protected[14] = <a protected path>",
+   "/protected[15] = <a protected path>",
+   "/protected[16] = <a protected path>",
+   "/protected[17] = <a protected path>",
+   "/protected[18] = <a protected path>",
+   "/protected[19] = <a protected path>",
+   "/protected[1] = <a protected path>",
+   "/protected[1] = <a protected path>",
+   "/protected[20] = <a protected path>",
+   "/protected[21] = <a protected path>",
+   "/protected[22] = <a protected path>",
+   "/protected[23] = <a protected path>",
+   "/protected[24] = <a protected path>",
+   "/protected[25] = <a protected path>",
+   "/protected[26] = <a protected path>",
+   "/protected[27] = <a protected path>",
+   "/protected[28] = <a protected path>",
+   "/protected[29] = <a protected path>",
+   "/protected[2] = <a protected path>",
+   "/protected[30] = <a protected path>",
+   "/protected[31] = <a protected path>",
+   "/protected[32] = <a protected path>",
+   "/protected[33] = <a protected path>",
+   "/protected[34] = <a protected path>",
+   "/protected[35] = <a protected path>",
+   "/protected[3] = <a protected path>",
+   "/protected[4] = <a protected path>",
+   "/protected[5] = <a protected path>",
+   "/protected[6] = <a protected path>",
+   "/protected[7] = <a protected path>",
+   "/protected[8] = <a protected path>",
+   "/protected[9] = <a protected path>",
+   "/python_version = \"3.11.14\"",
+   "/python_version = \"3.13.7\""
+  ],
+  "undeclared_differences": [],
+  "committed_configs_predating_amendment_1": [
+   "config-pilot-BeamAngleX_1.json",
+   "config-prod-BeamAngleX_0.json",
+   "config-prod-BeamAngleY_0.json",
+   "config-prod-BeamAngleY_1.json",
+   "config-prod-MuonResolution_0.json",
+   "config-prod-MuonResolution_1.json",
+   "config-prod-Muon_Energy_MINERvA_0.json",
+   "config-prod-Muon_Energy_MINERvA_1.json",
+   "config-prod-Muon_Energy_MINOS_0.json",
+   "config-prod-Muon_Energy_MINOS_1.json"
+  ]
+ },
+ "inputs_sha256": {
+  "cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root": "80201577c49cc301e1227888c53c7378b07b310c535b4a95527ea01696d41ae5",
+  "nd/runEventLoopOmniFold_5D_MEFHC.root": "c47602687e102e0d859b9162033315b0dcb265c7a0ce25d3bbb4c9eea8bd80aa",
+  "gen/omni_v2.root": "34cb57d37a5f903c78d08bdfd818f117b6e2e209ab2929952914a5722c45c710",
+  "gen/mc.root": "1d5cf43a5546782a0f14d2a2bd796d864a0c78e639ee7747f5a43f1839d41ff8",
+  "gen/cv.npz": "76d423104de6f5a19b10834bfc1f8c441c90d427ff002345eb1e5e69cb7f2b39",
+  "s8/lat_BeamAngleX_1.npz": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+  "s8/lat_BeamAngleX_1_bkg.npz": "0019d95fddf69e8e919f249a7a7959a0de1d97db140d2aab230a88929742bb29",
+  "gen/native_v2.npz": "7148b9b48df3173b9183c4138744104ada35f33b3466a5f9cda91aadd3fa63dc"
+ },
+ "out_sha256": {
+  "out/SHA256SUMS": "98be3c9e53750932fcf9f7cb4e5620cd1e478714c103446accc22eb7ff9e4f53",
+  "out/cexact-BeamAngleX_1.json": "000e2b8850420cfc3347480f4fae82b26e631c739106386b4e2f8b23d2bd1ee9",
+  "out/cexact-BeamAngleX_1.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "out/cexact-BeamAngleX_1.stdout.txt": "b223213a7393d6ad8e256ab29c4bbe36a3a1809a11f5672d4d87ee1741ff258f",
+  "out/check.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "out/check.stdout.txt": "8e98546eb8d8ad51b646567c106e84af46232cca2c716dba842dad8aae13deb7",
+  "out/lat_BeamAngleX_1.npz": "08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0",
+  "out/lat_BeamAngleX_1_bkg.arrays.json": "78f21bfbe032f4ae4363561262d7cc89ddf98b2668298333bdb154762e7f9337",
+  "out/lat_BeamAngleX_1_bkg.npz": "0019d95fddf69e8e919f249a7a7959a0de1d97db140d2aab230a88929742bb29",
+  "out/lat_BeamAngleX_1_v2.npz": "2b1b0f487dee18c9fa13cc5abcebf0bb8d162061cab58a000758a9f62924fe5d",
+  "out/lat_BeamAngleX_1_v2.npz.eavail139.json": "680884009b519398eeae3948fe1e808f5f94f8d1ad83a1f3cc7c334177de935c",
+  "out/patch-BeamAngleX_1.stderr.txt": "d2976d59973e73ab950bd5e4e99bae6f9ab8a2fb8d43d03e2ebe7f1b9df1ff37",
+  "out/patch-BeamAngleX_1.stdout.txt": "cf89df61ede71e5f12a41eaf06c827730cc72a823e5b10c78a69d1e2a947569f",
+  "out/pins-check.json": "49b5405c4eb4b7d111f4133e39e76698575c816bb667628b0146f5fbeda518d4",
+  "out/pins-patch-BeamAngleX_1.json": "072b234b1e179ed41fa9c81027a0f01521f4c16e47e700a77848d751ac7bb7c7",
+  "out/preflight.json": "ffef4723bedc3d39c912649a86c12a20416db1ce8a9b43819b87fbd97d92d517",
+  "out/protected-end.json": "3108deeafbac6a2fdd1c49e3de20aa7f412a190e8af02d7e8f61f365a442f7ab",
+  "out/steps.json": "24c5dd3a95f181e2c6734b31e8b536b9bb731c7b5ac3de547b3bf0ffaa13014a"
+ },
+ "code_sha256": {
+  "2d-unfolding/unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+  "docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py": "90304c851087da8f7b63a906c0956c797bee52ddb19c896229e4d5c26892e6cc",
+  "docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "nd-unfolding/eavail139_patch.py": "5b15ddd06742fbd6e5bf8190e43251d1601ba5c8c315d0a7e442123a5e2441a7",
+  "nd-unfolding/eavail_pion_mass.py": "f151eb9dcf286e4ce0bd2d514f2e6b367591d6515445ab6f4930b20850af8c85",
+  "nd-unfolding/flux_universe.py": "75cb60531ea87f0738d26842183babbe16c3bdab9817548326492e7e675bd28c",
+  "nd-unfolding/seed_offset_policy.py": "2161e7ca3c5bbacdac69b6b59456c8a5d5fba2e4b9c3047a531d6467f01b6d22",
+  "nd-unfolding/unfold_nd_omnifold_unbinned.py": "c5ab5ca49e9b766140f26891a33b5665099daee33816f3a0247a23869a884267",
+  "nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "input_steps": {
+  "stub": {
+   "argv": [
+    "/Users/josephbailey/eav139-chain-venv/bin/python3",
+    "-B",
+    "/Users/josephbailey/wt-eav139-realchain/nd-unfolding/tests/eavail139_stub.py",
+    "make_pair",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen",
+    "--seed",
+    "7"
+   ],
+   "rc": 0,
+   "stdout_tail": "",
+   "stderr_tail": ""
+  },
+  "cv": {
+   "argv": [
+    "/Users/josephbailey/eav139-chain-venv/bin/python3",
+    "-B",
+    "/Users/josephbailey/wt-eav139-realchain/docs/orchestration/state/v2-20261130/eavail139/binding2/realchain_b2.py",
+    "--make-cv",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/nd/runEventLoopOmniFold_5D_MEFHC.root",
+    "/Users/josephbailey/wt-eav139-realchain"
+   ],
+   "rc": 0,
+   "stdout_tail": "",
+   "stderr_tail": ""
+  },
+  "cv_npz": {
+   "argv": [
+    "/Users/josephbailey/eav139-chain-venv/bin/python3",
+    "-B",
+    "/Users/josephbailey/wt-eav139-realchain/nd-unfolding/nn_dump_inputs.py",
+    "--omnifile",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/nd/runEventLoopOmniFold_5D_MEFHC.root",
+    "--mcfile",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/mc.root",
+    "--axes",
+    "eavail,q3,W",
+    "--out",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/cv.npz"
+   ],
+   "rc": 0,
+   "stdout_tail": "[INFO] signal: kept=309 dropped_phase=7 bad_weight=2 excluded_nonfinite_truth_support=2\n[OK] wrote /Users/josephbailey/eav139-realchain-run/mnt/root/gen/cv.npz: MCgen(309, 5) measured(150, 5) pass_truth=282 pass_reco=236\n",
+   "stderr_tail": "Error in <TTree::SetBranchAddress>: unknown branch -> sim_background_pass\n"
+  },
+  "s8_dump": {
+   "argv": [
+    "/Users/josephbailey/eav139-chain-venv/bin/python3",
+    "-B",
+    "/Users/josephbailey/wt-eav139-realchain/nd-unfolding/s5p_input_dumps.py",
+    "lateral",
+    "--omnifile",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/cfs/runEventLoopOmniFold_5D_MEFHC_active_BeamAngleX_1.root",
+    "--cv-npz",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/cv.npz",
+    "--mcfile",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/mc.root",
+    "--out",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1.npz",
+    "--out-bkg",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1_bkg.npz"
+   ],
+   "rc": 0,
+   "stdout_tail": "[INFO] signal: kept=309 dropped_phase=7 bad_weight=2 excluded_nonfinite_truth_support=2\n{\"npz\": \"/Users/josephbailey/eav139-realchain-run/mnt/root/s8/lat_BeamAngleX_1.npz\", \"npz_sha256\": \"08ba81fae2984b843eea3f919ff649844e51ea1cf3fe879adcb794292b3ee8b0\", \"bkg_sha256\": \"0019d95fddf69e8e919f249a7a7959a0de1d97db140d2aab230a88929742bb29\", \"mc_rows\": 309, \"bkg_rows\": 0, \"seconds\": 0.2}\n",
+   "stderr_tail": "Error in <TTree::SetBranchAddress>: unknown branch -> sim_background_pass\n"
+  },
+  "native_v2": {
+   "argv": [
+    "/Users/josephbailey/eav139-chain-venv/bin/python3",
+    "-B",
+    "/Users/josephbailey/wt-eav139-realchain/nd-unfolding/nn_dump_inputs.py",
+    "--omnifile",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/omni_v2.root",
+    "--mcfile",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/mc.root",
+    "--axes",
+    "eavail,q3,W",
+    "--eavail-pion-mass-mev",
+    "139.57",
+    "--out",
+    "/Users/josephbailey/eav139-realchain-run/mnt/root/gen/native_v2.npz"
+   ],
+   "rc": 0,
+   "stdout_tail": "[INFO] signal: kept=309 dropped_phase=7 bad_weight=2 excluded_nonfinite_truth_support=2\n[OK] wrote /Users/josephbailey/eav139-realchain-run/mnt/root/gen/native_v2.npz: MCgen(309, 5) measured(150, 5) pass_truth=282 pass_reco=237\n",
+   "stderr_tail": "Error in <TTree::SetBranchAddress>: unknown branch -> sim_background_pass\n"
+  }
+ },
+ "deviations": [
+  "inputs: stub omnifiles (nd-unfolding/tests/eavail139_stub.py make_pair, seed 7); CV = the lateral stub with reco branches x1.02 and rows permuted (truth unchanged)",
+  "O_NOATIME: macOS has none; a .pth sets os.O_NOATIME = 0 and ROOT is on a noatime mount",
+  "protected: 2 local stand-ins replace cov2d's 36 NERSC paths",
+  "driver: main() in-process with SLURM_JOB_ID=realchain-local, host nid-realchain-local",
+  "config: python_version is this interpreter's; env_prefix/conda-meta is a pip-list stand-in",
+  "section 8's record: written here in its schema, not committed; the bind-time record checks are not tested"
+ ]
+}

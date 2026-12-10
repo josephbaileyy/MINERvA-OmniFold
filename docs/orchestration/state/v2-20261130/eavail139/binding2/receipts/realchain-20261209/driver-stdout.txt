@@ -1,0 +1,15 @@
+[b2] start 2026-12-09T22:30:33Z host nid-realchain-local job realchain-local python 3.13.7 pilot True
+[b2] env-sha f96a35000b78ece4522af28612592e7370e80f275f65e66b7a93237bb9b4877a (17 conda packages)
+[b2] pre-flight passed: 2 protected paths lstat'ed, none a symlink
+[b2] verify-BeamAngleX_1 clean (0.0 s)
+[b2] consume-npz-BeamAngleX_1 clean (0.0 s)
+[b2] consume-bkg-BeamAngleX_1 clean (0.0 s)
+[b2] cnull-BeamAngleX_1 clean (0.0 s)
+[b2] bkg-BeamAngleX_1 clean (0.0 s)
+[b2] patch-BeamAngleX_1 clean (0.8 s)
+[b2] cexact-BeamAngleX_1 clean (0.2 s)
+[b2] check clean (0.1 s)
+[b2] atime: 2 of 2 protected paths would not show a read (their mount's atime mode)
+[b2] protected paths unchanged at the end (2 lstat rows)
+RESULT ok verify-BeamAngleX_1 consume-npz-BeamAngleX_1 consume-bkg-BeamAngleX_1 cnull-BeamAngleX_1 bkg-BeamAngleX_1 patch-BeamAngleX_1 cexact-BeamAngleX_1 check
+[b2] end 2026-12-09T22:30:34Z exit 0
