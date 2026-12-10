@@ -1,0 +1,1 @@
+bc6420a712f5792605495ef5da4e296767e79b98dcee25d3e4a57de07f22a5cd  /Users/josephbailey/ensemble-pilot-c-resmoke-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/login_c.sh (sent as its verified snapshot)
