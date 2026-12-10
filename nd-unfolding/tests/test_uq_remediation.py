@@ -3777,7 +3777,7 @@ class SubstitutionFenceS1(unittest.TestCase):
                          "inventory rows no longer in NEITHER (removed, renamed, hooked or fenced): update "
                          "tests/s1_neither_inventory.tsv")
         self.assertEqual(collections.Counter(inventory.values()),
-                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 125}),
+                         collections.Counter({"LEGACY-COUNTED": 208, "OUT-OF-SCOPE": 126}),
                          "the inventory's composition moved: review the change, then re-pin it with its cause")
         # 340 -> 330 on 2026-12-01: Lane A round 4 (family A4c, DECISION-20261201-lane-a4-compaction.md) moved the
         # 10 OUT-OF-SCOPE launchers under pet/runtime_runs/20260910 and pet/source_audit_runs/20260910* to the
@@ -3789,7 +3789,10 @@ class SubstitutionFenceS1(unittest.TestCase):
         # 331 -> 333 on 2026-12-09: fix study step (iii) (STEP3-INTERFACE-SPEC.md, the compute-director's ruling (b))
         # added two derived launchers, sbatch_pfb_s.sh and pfb_s_smoke_prep.sh, each reviewed and OUT-OF-SCOPE like
         # its bound parent (rows in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 123 -> 125.
-        self.assertEqual(len(neither), 333,
+        # 333 -> 334 on 2026-12-10: fix study step (iii)'s stage copy (STEP3-INTERFACE-SPEC-ERRATUM-2.md) added the
+        # derived launcher pfb_s_copy_launch.sh, reviewed and OUT-OF-SCOPE like its bound parent pfb_copy_launch.sh
+        # (row in tests/s1_neither_inventory.tsv): OUT-OF-SCOPE 125 -> 126.
+        self.assertEqual(len(neither), 334,
                          "if this moved, a launcher was added or removed and needs classifying as "
                          "hooked, fenced, or explicitly out of scope. The reviewed compaction moved "
                          "47 unreferenced launchers to the evidence tag; exact inventory sha256 "
@@ -3834,12 +3837,14 @@ class SubstitutionFenceS1(unittest.TestCase):
         #                      in tests/s1_neither_inventory.tsv
         #     + 2            = classified OUT-OF-SCOPE on 2026-12-09: fix study step (iii)'s derived launchers
         #                      sbatch_pfb_s.sh and pfb_s_smoke_prep.sh (rows in tests/s1_neither_inventory.tsv)
-        #     = 353
+        #     + 1            = classified OUT-OF-SCOPE on 2026-12-10: fix study step (iii)'s derived copy launcher
+        #                      pfb_s_copy_launch.sh (STEP3-INTERFACE-SPEC-ERRATUM-2.md; row in tests/s1_neither_inventory.tsv)
+        #     = 354
         REVIEWED_LAUNCHER_FAMILY = 216
         UNEXPLAINED_EXCESS = 12
         CLASSIFIED_SINCE = 132
         REMOVED_WITH_A4C = 10
-        CLASSIFIED_AFTER_A4C = 3
+        CLASSIFIED_AFTER_A4C = 4
         self.assertEqual(len(hooked) + len(fenced) + len(both) + len(neither),
                          REVIEWED_LAUNCHER_FAMILY + UNEXPLAINED_EXCESS + CLASSIFIED_SINCE - REMOVED_WITH_A4C
                          + CLASSIFIED_AFTER_A4C,
