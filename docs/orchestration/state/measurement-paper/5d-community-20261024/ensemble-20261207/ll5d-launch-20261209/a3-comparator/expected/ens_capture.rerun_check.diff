@@ -1,0 +1,17 @@
+--- af09d830a:nd-unfolding/ensemble/ens_capture.py:rerun_check
++++ HEAD:nd-unfolding/ensemble/ens_capture.py:rerun_check
+@@ -14,7 +14,7 @@
+     s_sha, s_arr = ec.read_npz_hashed(saved)
+     if s_sha != saved_sha256:
+         raise ec.Refused(f"{Path(saved).name}: sha256 {s_sha} is not the manifest's {saved_sha256}")
+-    _, r_arr = ec.read_npz_hashed(remade)
++    r_sha, r_arr = ec.read_npz_hashed(remade)
+     r_meta, s_meta = json.loads(str(r_arr["meta"])), json.loads(str(s_arr["meta"]))
+     paths = {}
+     if path_fields:
+@@ -39,4 +39,5 @@
+     out["a3"] = a3
+     out["pass"] = bool(out["pass"] and all(v["pass"] for v in paths.values()) and all(v["pass"] for v in a3.values()))
+     out["saved_sha256"] = s_sha
++    out["remade_sha256"] = r_sha                      # the validation's C-RERUN evidence binds its product (LR)
+     return out
