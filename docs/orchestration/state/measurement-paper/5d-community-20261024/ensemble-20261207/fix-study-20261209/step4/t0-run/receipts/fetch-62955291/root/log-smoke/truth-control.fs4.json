@@ -1,0 +1,17 @@
+{
+ "schema": "fs4-t0-audit/1",
+ "entry": "probe-truth-control",
+ "rc": 0,
+ "opened": [
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz"
+ ],
+ "forbidden": [],
+ "opened_roots": {
+  "bank": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+  "detector_dir": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector"
+ },
+ "code_sha256": {
+  "fs4_t0_entry.py": "75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af",
+  "relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e"
+ }
+}

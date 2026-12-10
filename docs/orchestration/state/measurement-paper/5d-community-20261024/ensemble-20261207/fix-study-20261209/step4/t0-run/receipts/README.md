@@ -41,6 +41,22 @@ Each `cN-*/` directory holds:
 | C2 queue + pre-check | ACK-COV2D-FS4C2-20261210T114121Z | 11:41:27–11:41:41Z, login02 | 0 | yes: queue_rc=0; sums_rc=0 (13 OK); pins_rc=0 (npz, bkg, F0b) |
 | C3 sbatch | ACK-COV2D-FS4C3-20261210T114157Z | 11:42:03–11:42:10Z | 0 | yes: job 62955291; JobName fs4_t0_smoke; QOS debug; TimeLimit 00:30:00; NumNodes 1-1 (per the ruling); PENDING (Priority) |
 
+## After the smoke
+
+- **Status check:** sacct at 11:54:07Z, window ACK-COV2D-STATUS-20261210T115407Z. Job 62955291 fs4_t0_smoke
+  COMPLETED 0:0, from Start 11:42:26Z to End 11:52:07Z, elapsed 00:09:41 of 00:30:00. sacct gives PST; +8 h gives UTC.
+- **Fetch:** `fetch-62955291/`, window ACK-COV2D-FS4FETCH-20261210T115543Z, zero reserve, on FENCE_OUT 381ec6ea.
+  - **Driver:** `fs4_fetch.sh`, sha256 `7d6ab90567c656b24b63084b7eba1543f9b442ab2a2d8305e7c2a5bcce79b25c`. The
+    compute-director approved it before it ran.
+  - **The call:** one ssh, 11:55:48–11:55:51Z on login34, ssh rc 0. The remote side was read-only: it listed and
+    tarred the plan's AFTER-THE-SMOKE list, regular files only.
+  - **What is committed:** `command.txt`, `preflight.txt`, `rc.txt`, `fetch-stderr.txt` (the log and listing),
+    `tar-list.txt`, `FETCH-SHA256.txt` and `root/` (the unpacked members). The tar itself is not committed; its sha
+    is `cd1728e8ef9968bb2a23b20a392049ac09bb1e0f084c00d32c6b86ef0df1cd3c`.
+  - **The director's two post-run checks, both PASS, run by command before anything was read:**
+    - `fetch-stderr.txt` holds exactly one `tar_rc=` line, and it is `tar_rc=0`;
+    - "== fetch 27 files" equals the 27 lines of `tar-list.txt`.
+
 ## Also here: the §8 run-2 cancel (not part of the smoke)
 
 `../../../../lateral-redump-20261209/run2-cancel-20261210T113827Z/` holds the receipt for
