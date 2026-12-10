@@ -97,6 +97,7 @@ B_ROSTER_LINE_SHA = "a50090625523d7a47cb5ffcf3a06cbdb095e504fe17958267d589faed06
 META_PARAMS = {"--config": "config", "--iters": "iters", "--construction": "construction",
                "--estimator-seed": "estimator_seed", "--threads": "threads"}
 PRESUB = HERE / "check_presubmit_f.py"
+SMOKE_CHECK = HERE / "check_smoke_receipt_f.py"
 ESS_CAPTURE = "nd-unfolding/ess_e/ess_capture.py"      # evw.ess: the wrapper's CODE_SHA for the table step
 TABLE_CODE = ("s5e_trace.py", "s5p_stage1_inspect.py", "xsec_nd.py")   # ensemble_data.py make-table's hash_pin set
 
@@ -434,7 +435,7 @@ def login_src(tables_doc, sums):
     src = subst(src, [
         ('[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n',
          '[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n'
-         '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP submit has run: P goes by p-only"; exit 2; }\n', 1),
+         '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP $P/' + SUBMIT_PW + ' exists: submit was launched; run p-only, or regenerate with fresh work dirs"; exit 2; }\n', 1),
         ('  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n',
          '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n'
          '"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is not its own real directory or file"\n', 1),
@@ -481,47 +482,35 @@ fi
 
 
 def smoke_gate():
-    """A submit's smoke gate, machine-checked (the director's ruling on read 1, finding 2): for each smoke kind the
-    mode needs, ONE line "<kind> PASS M=<M> RECEIPT=<repo path> SHA256=<sha256>" in HEAD's smoke-pass.txt; the cited
-    receipt (the smoke's committed fetch s.out) must be HEAD's blob with that sha256 and show, for that kind's PW, both
-    passes at wrapper head M, "pilot main: PASS", "pilot repeat: PASS", "C-REPEAT PASS", two "run_pilot rc=0", and
-    no FAIL verdict. Checked on the laptop, where HEAD carries the receipt; the login clones M, which predates it."""
+    """A submit's smoke gate, machine-checked (the director's ruling on read 1, finding 2; delta read 2, finding 1): for
+    each smoke kind the mode needs, check_smoke_receipt_f.py (pinned here by sha256) checks HEAD's smoke-pass.txt line
+    and binds the cited fetch receipt to that kind's two jobs at M. On the laptop, where HEAD carries the receipt; the
+    login clones M, which predates it."""
     need = "".join(f"  {mode}) NEED=\"{' '.join(kinds)}\" ;;\n" for mode, (*_r, kinds) in MODES.items() if kinds)
-    kpw = "".join(f"      {mode}) KPW={pw} ;;\n" for mode, (_, pw, *_r) in MODES.items() if mode.startswith("smoke"))
-    return ('case "$MODE" in\n' + need + '  *) NEED= ;;\nesac\n' + SMOKE_GATE_BODY.replace("@KPW@\n", kpw))
+    kinds = "".join(f"      {mode}) KJ={j}; KPW=/pscratch/sd/j/josephrb/{pw}; KROSTER={','.join(roster)} ;;\n"
+                    for mode, (j, pw, roster, *_r) in MODES.items() if mode.startswith("smoke"))
+    return ('case "$MODE" in\n' + need + '  *) NEED= ;;\nesac\n'
+            + SMOKE_GATE_BODY.replace("@SC_SHA@", sha(SMOKE_CHECK)).replace("@KINDS@\n", kinds))
 
 
 SMOKE_GATE_BODY = r"""if [ -n "$NEED" ]; then
-  # read 1 B2 (pilot-c), machine-checked: each smoke kind's committed line cites its committed fetch receipt
+  # read 1 B2 (pilot-c), machine-checked: each kind's committed line cites its committed fetch receipt, bound to its jobs
   "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }
   dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }
   [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
   top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: git toplevel"; exit 8; }
   sprel=$("$GIT" -C "$HERE" ls-files --full-name -- smoke-pass.txt) || { echo "REFUSED: smoke-pass.txt path"; exit 8; }
-  sp=$("$GIT" -C "$top" cat-file blob "HEAD:$sprel") || { echo "REFUSED: cannot read HEAD's smoke-pass.txt"; exit 8; }
+  SC=$HERE/check_smoke_receipt_f.py
+  sc=$(shasum -a 256 "$SC") || { echo "REFUSED: cannot hash $SC"; exit 8; }
+  [ "${sc%% *}" = @SC_SHA@ ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
   for k in $NEED; do
     case "$k" in
-@KPW@
+@KINDS@
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
-    line=$(printf '%s\n' "$sp" | /usr/bin/grep -E -- "^$k PASS M=$M RECEIPT=[^ ]+ SHA256=[0-9a-f]{64}\$") || { echo "REFUSED: smoke-pass.txt has no line [$k PASS M=$M RECEIPT=<path> SHA256=<sha256>]"; exit 8; }
-    [ "$(printf '%s\n' "$line" | /usr/bin/wc -l | /usr/bin/tr -d ' ')" = 1 ] || { echo "REFUSED: smoke-pass.txt has more than one [$k PASS M=$M] line"; exit 8; }
-    rp=${line#* RECEIPT=}; rp=${rp%% SHA256=*}; want=${line##* SHA256=}
-    "$GIT" -C "$top" cat-file -e "HEAD:$rp" 2> /dev/null || { echo "REFUSED: $k's receipt $rp is not a blob of HEAD"; exit 8; }
-    got=$("$GIT" -C "$top" cat-file blob "HEAD:$rp" | shasum -a 256) || { echo "REFUSED: cannot hash $k's receipt"; exit 8; }
-    [ "${got%% *}" = "$want" ] || { echo "REFUSED: $k's receipt $rp is ${got%% *} at HEAD, not $want"; exit 8; }
-    rec=$("$GIT" -C "$top" cat-file blob "HEAD:$rp") || { echo "REFUSED: cannot read $k's receipt"; exit 8; }
-    n=$(printf '%s\n' "$rec" | /usr/bin/grep -cFx -- "wrapper head=$M porcelain=[]") || n=0
-    [ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt shows $n passes at wrapper head $M, not 2"; exit 8; }
-    printf '%s\n' "$rec" | /usr/bin/grep -Fq -- "== FILE /pscratch/sd/j/josephrb/$KPW/logs/" || { echo "REFUSED: $k's receipt is not from $KPW"; exit 8; }
-    for v in "pilot main: PASS" "pilot repeat: PASS" "C-REPEAT PASS"; do
-      printf '%s\n' "$rec" | /usr/bin/grep -Fxq -- "$v" || { echo "REFUSED: $k's receipt has no [$v]"; exit 8; }
-    done
-    n=$(printf '%s\n' "$rec" | /usr/bin/grep -cFx -- "run_pilot rc=0") || n=0
-    [ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt has $n [run_pilot rc=0] lines, not 2"; exit 8; }
-    if printf '%s\n' "$rec" | /usr/bin/grep -Eq -- "^(pilot (main|repeat): FAIL|C-REPEAT FAIL)"; then echo "REFUSED: $k's receipt has a FAIL verdict"; exit 8; fi
+    /usr/bin/python3 -I -B "$SC" "$top" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
   done
-  echo "smoke: [$NEED] passed at this M (receipts cited in smoke-pass.txt verified at HEAD)"
+  echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at HEAD)"
 fi
 """
 

@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_f.sh
 SF=$HERE/fetch_f.sh
-SL_SHA=171d4e44dfc8be26383e9111a40fad8f4f56f70761d356d5ace5c2c184fa7449
+SL_SHA=445bf36b5e92f1979a5fcbb77af71e2a1e97b633f35b7722796f335b9b260682
 SF_SHA=16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -153,37 +153,24 @@ case "$MODE" in
   *) NEED= ;;
 esac
 if [ -n "$NEED" ]; then
-  # read 1 B2 (pilot-c), machine-checked: each smoke kind's committed line cites its committed fetch receipt
+  # read 1 B2 (pilot-c), machine-checked: each kind's committed line cites its committed fetch receipt, bound to its jobs
   "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }
   dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }
   [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
   top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: git toplevel"; exit 8; }
   sprel=$("$GIT" -C "$HERE" ls-files --full-name -- smoke-pass.txt) || { echo "REFUSED: smoke-pass.txt path"; exit 8; }
-  sp=$("$GIT" -C "$top" cat-file blob "HEAD:$sprel") || { echo "REFUSED: cannot read HEAD's smoke-pass.txt"; exit 8; }
+  SC=$HERE/check_smoke_receipt_f.py
+  sc=$(shasum -a 256 "$SC") || { echo "REFUSED: cannot hash $SC"; exit 8; }
+  [ "${sc%% *}" = 8c5d484835516cad4d6d70de15302feb137ae632fc4b2d0cfd421422eaeb4cf7 ] || { echo "REFUSED: $SC is ${sc%% *}, not the pinned one"; exit 8; }
   for k in $NEED; do
     case "$k" in
-      smoke) KPW=ensemble-final-smoke-20261211 ;;
-      smoke-p) KPW=ensemble-final-smoke-p-20261211 ;;
+      smoke) KJ=enspilotfs; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-20261211; KROSTER=m5,m6,m7g ;;
+      smoke-p) KJ=enspilotfsp; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211; KROSTER=mP ;;
       *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
     esac
-    line=$(printf '%s\n' "$sp" | /usr/bin/grep -E -- "^$k PASS M=$M RECEIPT=[^ ]+ SHA256=[0-9a-f]{64}\$") || { echo "REFUSED: smoke-pass.txt has no line [$k PASS M=$M RECEIPT=<path> SHA256=<sha256>]"; exit 8; }
-    [ "$(printf '%s\n' "$line" | /usr/bin/wc -l | /usr/bin/tr -d ' ')" = 1 ] || { echo "REFUSED: smoke-pass.txt has more than one [$k PASS M=$M] line"; exit 8; }
-    rp=${line#* RECEIPT=}; rp=${rp%% SHA256=*}; want=${line##* SHA256=}
-    "$GIT" -C "$top" cat-file -e "HEAD:$rp" 2> /dev/null || { echo "REFUSED: $k's receipt $rp is not a blob of HEAD"; exit 8; }
-    got=$("$GIT" -C "$top" cat-file blob "HEAD:$rp" | shasum -a 256) || { echo "REFUSED: cannot hash $k's receipt"; exit 8; }
-    [ "${got%% *}" = "$want" ] || { echo "REFUSED: $k's receipt $rp is ${got%% *} at HEAD, not $want"; exit 8; }
-    rec=$("$GIT" -C "$top" cat-file blob "HEAD:$rp") || { echo "REFUSED: cannot read $k's receipt"; exit 8; }
-    n=$(printf '%s\n' "$rec" | /usr/bin/grep -cFx -- "wrapper head=$M porcelain=[]") || n=0
-    [ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt shows $n passes at wrapper head $M, not 2"; exit 8; }
-    printf '%s\n' "$rec" | /usr/bin/grep -Fq -- "== FILE /pscratch/sd/j/josephrb/$KPW/logs/" || { echo "REFUSED: $k's receipt is not from $KPW"; exit 8; }
-    for v in "pilot main: PASS" "pilot repeat: PASS" "C-REPEAT PASS"; do
-      printf '%s\n' "$rec" | /usr/bin/grep -Fxq -- "$v" || { echo "REFUSED: $k's receipt has no [$v]"; exit 8; }
-    done
-    n=$(printf '%s\n' "$rec" | /usr/bin/grep -cFx -- "run_pilot rc=0") || n=0
-    [ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt has $n [run_pilot rc=0] lines, not 2"; exit 8; }
-    if printf '%s\n' "$rec" | /usr/bin/grep -Eq -- "^(pilot (main|repeat): FAIL|C-REPEAT FAIL)"; then echo "REFUSED: $k's receipt has a FAIL verdict"; exit 8; fi
+    /usr/bin/python3 -I -B "$SC" "$top" "$sprel" "$k" "$M" "$KJ" "$KPW" "$KROSTER" || { echo "REFUSED: the $k smoke's receipt"; exit 8; }
   done
-  echo "smoke: [$NEED] passed at this M (receipts cited in smoke-pass.txt verified at HEAD)"
+  echo "smoke: [$NEED] passed at this M (receipts bound to their jobs at HEAD)"
 fi
 echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, $power, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }

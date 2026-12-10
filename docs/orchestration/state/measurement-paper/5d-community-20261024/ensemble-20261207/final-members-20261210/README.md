@@ -31,7 +31,8 @@ s5p_numerics and s5p_universe (R1).
 | `tables/smoke-final.json` | `final-members.json` | m5, m6 and m7g only, with m7g moved to wave 2, so the smoke is one wave |
 | `tables/period-members.json`, `tables/attempts/mP/argv.json` | generated only from the committed `period-stage/receipt.txt` | P's attempt and its own table step (below) |
 | `check_input_roots_f.py` | pilot-c `check_input_roots.py` | ROOTS gains `ensemble-stage-20261208/inputs-periods` |
-| `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` is a directory and every read of a scheduled attempt a regular file, each its own real path (no link) |
+| `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` is a directory, and every read of a scheduled attempt a regular file that is not itself a link |
+| `check_smoke_receipt_f.py` | new (hand-written, pinned by sha256 in the launcher) | a submit's smoke gate, per kind: binds the cited fetch receipt to that kind's two jobs at M (Gates) |
 | `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does); `submit-p`'s STOP once `submit` has run; the `check_presubmit_f.py` call after the preflight |
 | `fetch_f.sh` | pilot-c `fetch_c.sh` | the kinds' PWs |
 | `connect_f.sh` | pilot-c `connect_c.sh` | the modes; the smoke gate, now machine-checked against each smoke's committed fetch receipt (below); the blinding scan's table dirs; `OUTROOT=/Users/josephbailey/lr-data/ensemble-final`, where the launcher writes its evidence |
@@ -104,30 +105,41 @@ Measured basis, pilot-c's submit (job 62947820, sacct): m5 458 s, m6 367 s, m7 7
 
 These are pilot-c's, unchanged, in the order its README gives, with these changes:
 - the five-root input check at login;
-- **the smoke gate, machine-checked** (the director's ruling on read 1, finding 2). For each smoke kind a submit
-  needs, HEAD's `smoke-pass.txt` must hold exactly ONE line
-  `<kind> PASS M=<M> RECEIPT=<repo path of the smoke's fetch s.out> SHA256=<its sha256>`. The cited receipt must be
-  a blob of HEAD with that sha256; the working tree does not count. It must show, for that kind's PW: both passes at
-  wrapper head M (`wrapper head=<M> porcelain=[]` twice), `pilot main: PASS`, `pilot repeat: PASS`, `C-REPEAT PASS`,
-  two `run_pilot rc=0`, and no FAIL verdict. The launcher checks this on the laptop, where HEAD carries the receipt.
-  The login clones M, which predates the smoke and so cannot carry its receipt;
+- **the smoke gate, machine-checked** (the director's ruling on read 1, finding 2; delta read 2, finding 1). For
+  each smoke kind a submit needs, the launcher runs `check_smoke_receipt_f.py`, pinned by sha256, on ONE commit
+  (HEAD, resolved once; the working tree is not read). HEAD's `smoke-pass.txt` must hold exactly one line
+  `<kind> PASS M=<M> RECEIPT=<repo path of the smoke's fetch s.out> SHA256=<its sha256>`, and the cited receipt
+  must be a blob with that sha256. Inside it, each verdict must sit in its own job's record:
+  - two distinct job ids, main and repeat;
+  - each id's `sacct` row is `<id>|<kind's prefix>_<pass>|COMPLETED|0:0|`;
+  - each id has one log section `<kind's PW>/logs/<prefix>_<pass>_<id>.out`. Its content must re-hash to the
+    recorded sha256 and size, open with that job's `job=<id> pass=<pass>` line, carry `wrapper head=<M>`, and run
+    exactly the kind's roster at rc0. It must carry `pilot <pass>: PASS` and `run_pilot rc=0`, and no FAIL; the
+    repeat's log also carries `C-REPEAT PASS`;
+  - the fetch's last line is `end=… rc=0`, and it printed no `FETCH-ERROR`.
+
+  Positive control on real data: pilot-c's re-smoke 2 fetch (`pilot-c-run-20261209/re2fetch-20261210T051040Z/s.out`)
+  passes with pilot-c's prefix, PW, roster and M, and refuses with a short roster. The check cannot tell a genuine
+  fetch from a consistent fabrication; a human commits the receipt, as the ruling provides. The check runs on the
+  laptop, where HEAD carries the receipt. The login clones M, which predates the smoke;
 - the P modes' STOP without a receipt, and `submit-p`'s STOP once `submit` has run;
 - `check_presubmit_f.py` after the preflight (delta read 1, findings 3 and 4). The runner only `lstat`s unreceipted
-  reads and fences the declared path. So the login also requires every read of a scheduled attempt to be a regular
-  file with no link on its path: m7g's `genie_mec.json` (§6's `stat` before the submit), m5's `rho-genie_cv-F.npz`,
-  and the rest. It also requires every declared `--input-root` to exist with no link. The staging receipts record
-  no links. The wrappers check each file's sha256 at run time.
+  reads, so a dangling or redirecting link at the leaf passed it. The login also requires every read of a scheduled
+  attempt to be a regular file that is not itself a link: m7g's `genie_mec.json` (§6's `stat` before the submit),
+  m5's `rho-genie_cv-F.npz`, and the rest. It also requires every declared `--input-root` to be a directory.
+  Ancestor directories may be alias spellings, which the wrapper accepts (delta read 2, finding 2). The wrappers
+  resolve, fence and hash what they open.
 
 ## Evidence (this directory)
 
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 43 tests, OK |
-| `mutants.txt` | baseline 43 of 43; **47 of 47** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 46 tests, OK |
+| `mutants.txt` | baseline 46 of 46; **54 of 54** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
-These ran at the commit that added the delta-read fixes, on a clean tree (named in each file). The tests call git, so
+These ran at the commit that added the delta-read-2 fixes, on a clean tree (named in each file). The tests call git, so
 they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
 (`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
 
@@ -185,20 +197,42 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `17d3ffa884ccfc087feffc12032cb7f5ee0ef9307c414dd795e4520e16029ef1` |
-| `test_final_c.py` | `8faef8dc0d93ac77c65ac33078ef9d55c74331d922284d9be73081b235e16876` |
-| `mutants_final_c.py` | `f08b93426675ff46277a214c4f65440649f90c3e516ffc4a3d25da44a9c6e231` |
+| `make_final_c.py` | `64b6ae68231404299d39d728ed94996e7d89f127a86e597a3f83ff00c36701fd` |
+| `test_final_c.py` | `e84ede71c651901205efb395fbb84295ef16d1f5ed2d0ccfe15e1419adaa2a6b` |
+| `mutants_final_c.py` | `f824b4177e177b2999f8346b42e2c19da0750b2051221424e15c87f4e2142011` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
-| `check_presubmit_f.py` | `f5ffe224eb11e4f497d8069c6fc429a8d6aa5d60e1194a3917a8fa093454feae` |
-| `login_f.sh` | `171d4e44dfc8be26383e9111a40fad8f4f56f70761d356d5ace5c2c184fa7449` |
+| `check_presubmit_f.py` | `66f0a06f0c444c003f39861824a4a7b76926b1c4ab3651769b833bcc01f29c05` |
+| `check_smoke_receipt_f.py` | `8c5d484835516cad4d6d70de15302feb137ae632fc4b2d0cfd421422eaeb4cf7` |
+| `login_f.sh` | `445bf36b5e92f1979a5fcbb77af71e2a1e97b633f35b7722796f335b9b260682` |
 | `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
-| `connect_f.sh` (the launcher the GO names) | `95f168e03a7b77d711ef09e4792c23915d29d9115b4296f5ba8b41b02ebf445f` |
+| `connect_f.sh` (the launcher the GO names) | `6b2ea0069bcbf1a1dba19f2dca918da717c92bc7a31af7d8d87c3e8116bc5bdc` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
 | `tables/attempts/mP/argv.json` | `a782092341ce648482a9199c06a0a25d2d610c8c210403ea7f5ec35bc0be3420` |
 | `PERIOD-STAGE-SPEC.md` | `44ac9a21b74fe01681287580e51918ef00cd0c9c10e6f49c39767957725f85a9` |
 | `period-stage-20261210/run-20261210T223530Z/RECEIPT.txt` (cov2d's) | `e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d` |
+
+## Delta read 2 (codex-school, gpt-6.2-sol, high, over `f58b6d70..92ae87eb`): BLOCK; what changed
+
+The implementer's restatement. Seven findings:
+
+- **Fixed:**
+  - (1, BLOCKER) The smoke gate grepped across the whole receipt, so loose verdict lines, a repeat at another M,
+    or one blob serving both kinds could pass. `check_smoke_receipt_f.py` now binds each verdict to its job (Gates).
+    Every way the reader got past the gate is now a refusal case in
+    `SmokeGate.test_the_receipt_binds_each_verdict_to_its_job`. The parser passes pilot-c's real receipt.
+  - (2) The presubmit's realpath equality could refuse alias spellings, which the wrapper accepts. Now only the leaf
+    must not be a link, and roots must be directories.
+  - (4) `submit-p`'s STOP said "submit has run" when only its PW existed. It now says exactly that, and names
+    p-only or a regeneration. Refusing on the PW stays deliberate: it costs no compute, and the director names the
+    mode in each GO.
+- **Not changed** (the reader judged (5) to (7) deferrable):
+  - (3) The carrier declares the fifth root. It exists, and the presubmit stops before any allocation if it ever
+    does not.
+  - (5) The argv re-read: as for delta read 1 (2).
+  - (6) Pre-stage coverage.
+  - (7) Flux by label.
 
 ## Commands (laptop, from this directory, on the director's GO for the launcher's sha and the mode)
 

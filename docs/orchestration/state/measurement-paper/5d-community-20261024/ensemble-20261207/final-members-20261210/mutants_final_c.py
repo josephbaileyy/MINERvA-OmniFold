@@ -18,10 +18,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 43
+EXPECTED_TESTS = 46
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
-# (label, file, old, new, the test that must fail); file "gen" regenerates after the edit
+SC = "check_smoke_receipt_f.py"
+# (label, file, old, new, the test that must fail); file "gen" (or a pinned checker) regenerates after the edit
 MUTATIONS = [
     ("the carrier lacks the fifth root", "gen",
      'return cmd[:i] + ["--input-root", PERIODS_ROOT] + cmd[i:]', "return cmd",
@@ -40,29 +41,36 @@ MUTATIONS = [
      "SmokeGate.test_each_submit_needs_its_smokes"),
     ("p-only needs no smoke", "gen", '"2.0", "01:00:00", ("smoke-p",)),', '"2.0", "01:00:00", ()),',
      "SmokeGate.test_each_submit_needs_its_smokes"),
-    # the director's ruling on read 1 (2): the smoke gate cites and checks the committed fetch receipt
-    ("a smoke-pass line of another M is accepted", "gen", '"^$k PASS M=$M RECEIPT=', '"^$k PASS M=[0-9a-f]{40} RECEIPT=',
+    # the director's ruling on read 1 (2), and delta read 2 (1): the pinned receipt checker binds each verdict to its job
+    ("the gate does not check the checker's pin", "gen", '  [ "${sc%% *}" = @SC_SHA@ ] ||', "  true ||",
+     "SmokeGate.test_a_checker_off_its_pin_refuses"),
+    ("two lines for one kind are accepted", SC, "if len(mine) != 1 or len(lines) != 1:", "if len(lines) < 1:",
      "SmokeGate.test_another_m_or_uncommitted_refuses"),
-    ("two lines for one kind are accepted", "gen",
-     """    [ "$(printf '%s\\n' "$line" | /usr/bin/wc -l | /usr/bin/tr -d ' ')" = 1 ] ||""", "    true ||",
-     "SmokeGate.test_another_m_or_uncommitted_refuses"),
-    ("a receipt off the cited sha is accepted", "gen", '    [ "${got%% *}" = "$want" ] ||', "    true ||",
+    ("the receipt is read from the working tree", SC, 'blob = git(top, "cat-file", "blob", f"{head}:{rp}")',
+     'blob = open(f"{top}/{rp}", "rb").read()', "SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head"),
+    ("a receipt off the cited sha is accepted", SC, "if hashlib.sha256(blob).hexdigest() != want:", "if False:",
      "SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head"),
-    ("the receipt is read from the working tree, not HEAD", "gen",
-     """    "$GIT" -C "$top" cat-file -e "HEAD:$rp" 2> /dev/null || { echo "REFUSED: $k's receipt $rp is not a blob of HEAD"; exit 8; }
-    got=$("$GIT" -C "$top" cat-file blob "HEAD:$rp" | shasum -a 256)""",
-     """    got=$(shasum -a 256 < "$top/$rp")""",
-     "SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head"),
-    ("a FAIL verdict is accepted", "gen",
-     """    if printf '%s\\n' "$rec" | /usr/bin/grep -Eq -- "^(pilot (main|repeat): FAIL|C-REPEAT FAIL)"; then""",
-     "    if false; then", "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
-    ("passes at another M are accepted", "gen", '/usr/bin/grep -cFx -- "wrapper head=$M porcelain=[]"',
-     '/usr/bin/grep -c -- "^wrapper head=[0-9a-f]* porcelain=\\[\\]$"', "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
-    ("another kind's receipt is accepted", "gen",
-     """    printf '%s\\n' "$rec" | /usr/bin/grep -Fq -- "== FILE /pscratch/sd/j/josephrb/$KPW/logs/" ||""", "    true ||",
-     "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
-    ("one run_pilot rc=0 suffices", "gen", """[ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt has $n [run_pilot""",
-     """[ "$n" -ge 1 ] || { echo "REFUSED: $k's receipt has $n [run_pilot""", "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
+    ("a FETCH-ERROR is accepted", SC, 'if "FETCH-ERROR" in text:', "if False:",
+     "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("the fetch's rc is not checked", SC, 'if not re.fullmatch(r"end=\\S+ rc=0", text.rstrip(', 'if False and not re.fullmatch(r"end=\\S+ rc=0", text.rstrip(',
+     "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("one job id may serve both passes", SC, ' or ids["main"] == ids["repeat"]:', ":",
+     "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("the sacct row is not checked", SC, 'if not re.search(rf"^{jid}\\|{re.escape(prefix)}_{p}\\|COMPLETED\\|0:0\\|", text, flags=re.M):',
+     "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a log section's sha and size are not checked", SC, "if hashlib.sha256(content).hexdigest() != h or len(content) != int(n):",
+     "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a log need not open with its own job", SC, 'if not log_lines or not re.match(rf"host=\\S+ node=\\S+ job={jid} pass={p} ", log_lines[0]):',
+     "if not log_lines:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a log need not be at M", SC, 'for want_line in (f"wrapper head={m} porcelain=[]", ', 'for want_line in (',
+     "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("C-REPEAT may sit in the main log", SC, '*(["C-REPEAT PASS"] if p == "repeat" else [])', '*([] if p == "repeat" else [])',
+     "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("a FAIL or nonzero rc in a log is accepted", SC,
+     'if any(re.match(r"(pilot (main|repeat)|C-REPEAT): FAIL|C-REPEAT FAIL|run_pilot rc=(?!0$)", x) for x in log_lines):',
+     "if False:", "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
+    ("the waves need not be the roster", SC, 'if got != sorted(roster.split(",")) or any(', "if any(",
+     "SmokeGate.test_the_receipt_binds_each_verdict_to_its_job"),
     ("the carrier keeps pilot-c's attempts", "gen", '    doc["attempts"] = []\n', "\n",
      "Separable.test_carrier_has_no_attempts"),
     ("the smoke is two waves", "gen", '            a["wave"] = 2\n', '            a["wave"] = 3\n',
@@ -132,11 +140,12 @@ MUTATIONS = [
     ("P's producer parameters are not checked against META", "gen", "    for flag, key in META_PARAMS.items():",
      "    for flag, key in {}.items():", "PeriodTables.test_a_producer_parameter_off_the_meta_refuses"),
     ("a linked read passes the presubmit", "check_presubmit_f.py",
-     "ok = stat.S_ISREG(os.stat(path).st_mode) and os.path.realpath(path) == path",
+     "ok = stat.S_ISREG(os.lstat(path).st_mode) and stat.S_ISREG(os.stat(path).st_mode)",
      "ok = stat.S_ISREG(os.stat(path).st_mode)", "Presubmit.test_links_missing_and_non_files_refuse"),
-    ("a missing root passes the presubmit", "check_presubmit_f.py",
-     "if not (os.path.isdir(root) and os.path.realpath(root) == root):", "if False:",
+    ("a missing root passes the presubmit", "check_presubmit_f.py", "if not os.path.isdir(root):", "if False:",
      "Presubmit.test_links_missing_and_non_files_refuse"),
+    ("an alias root is refused", "check_presubmit_f.py", "if not os.path.isdir(root):",
+     "if not os.path.isdir(root) or os.path.realpath(root) != root:", "Presubmit.test_alias_spellings_of_ancestors_pass"),
     ("the presubmit counts unscheduled attempts", "check_presubmit_f.py",
      'if a["attempt"] in names and not a.get("deferred")]', 'if not a.get("deferred")]',
      "Presubmit.test_only_the_scheduled_roster"),
@@ -200,7 +209,7 @@ def main():
                     mutated = src.replace(old, new)
                 path.write_text(mutated)
                 note = ""
-                if where == "gen":
+                if where in ("gen", "check_smoke_receipt_f.py", "check_presubmit_f.py"):   # the scripts pin their shas
                     g = run(GEN)
                     note = "" if g.returncode == 0 else " (generation refused)"
                 t = run(TEST, name)
