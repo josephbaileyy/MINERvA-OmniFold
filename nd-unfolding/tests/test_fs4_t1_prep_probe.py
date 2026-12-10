@@ -302,8 +302,14 @@ class T5JobGetsPastTheSetup(Tmp):
         return r.returncode, r.stdout, r.stderr
 
     def test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back(self):
-        rc, out, err = self.run_block('export X_HOME=$FS4P_NEVER_SET/x\n')
+        rc, out, err = self.run_block('echo STUB-STDERR >&2\nexport X_HOME=$FS4P_NEVER_SET/x\n')
         self.assertEqual((rc, out), (0, "PAST\nSET-U-ON\n"), err)
+        lines = err.splitlines()
+        self.assertIn("[fs4p] set -u source check: rc=1", lines)  # the evidence line, in the job's .out
+        self.assertTrue(any(l.startswith("[fs4p] set -u source check: ") and "FS4P_NEVER_SET: unbound variable" in l
+                            for l in lines), err)
+        self.assertIn("STUB-STDERR", lines)  # the real source's own stderr is kept, unprefixed
+        self.assertEqual(lines[-1], "[fs4p] setup sourced", err)
         rc, out, err = self.run_block("false\n")  # a setup that fails still refuses through fail()
         self.assertEqual(rc, 2, out)
         self.assertIn("setup_salloc_env.sh failed", err)
@@ -317,6 +323,10 @@ class T5JobGetsPastTheSetup(Tmp):
         self.assertEqual((rc, out), (1, ""), err)
         rc, out, err = self.run_block(text)
         self.assertEqual((rc, out), (0, "PAST\nSET-U-ON\n"), err)
+        lines = err.splitlines()
+        self.assertIn("[fs4p] set -u source check: rc=1", lines)
+        self.assertTrue(any(l.startswith("[fs4p] set -u source check: ") and "SCRATCH: unbound variable" in l
+                            for l in lines), err)  # the real bytes trip set -u at SCRATCH (their line 23)
 
 
 if __name__ == "__main__":

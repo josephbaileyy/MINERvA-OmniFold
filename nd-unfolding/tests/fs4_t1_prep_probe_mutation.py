@@ -94,6 +94,11 @@ MUTANTS = [  # (name, file, old, new, the test that must fail)
     ("set -u is not restored after the source", JOB, '|| fail "setup_salloc_env.sh failed"\nset -u\n',
      '|| fail "setup_salloc_env.sh failed"\n',
      "test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back"),
+    ("the set -u source check is not run", JOB, 'chk=$( ( set -u; source "$D/setup_salloc_env.sh" ) 2>&1 > /dev/null ); chk_rc=$?',
+     'chk=; chk_rc=1', "test_the_real_setup_bytes_get_past_the_source"),
+    ("the setup's stderr is discarded", JOB, 'source "$D/setup_salloc_env.sh" > /dev/null || fail',
+     'source "$D/setup_salloc_env.sh" > /dev/null 2>&1 || fail',
+     "test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back"),
     ("a failed setup is not refused", JOB, '|| fail "setup_salloc_env.sh failed"\nset -u\n', '|| :\nset -u\n',
      "test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back"),
 ]
