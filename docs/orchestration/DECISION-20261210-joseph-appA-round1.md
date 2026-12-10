@@ -54,3 +54,12 @@ The C-PUBLISH manifest edit is under the laptop director's OK of the same day.
 - C-PUBLISH: `items.tsv` drops the three App. A literal sites; `build_manifest.py` rebuilds `manifest.tsv` with exactly
   5 App. A sites fewer (fived16:with:eav#public, landed:record:re2partc, literal:23, literal:28, literal:37),
   2503 -> 2498, nothing added and no other column changed; `CPUB_SHA` and `CPUB_NSITES` re-pinned.
+- Records copy (added after the first gate run, 2026-12-10): that gate failed `limitations_export.py --check` with four
+  REVIEW rows (n08, n24, q29, q30) whose quotes lived only in the removed table. As in the Sec. 4 and Sec. 5 rounds, the
+  replaced App. A wording (the earlier deposit-scope paragraph, the deposit-notation subsection, and the choices table
+  with its introduction) is now kept verbatim from `f49573a2` in `records_r14_appA.tex`, appended at the end of
+  `main_records.tex`; only label lines and a page break are dropped, except the table's own labels. All 89 limitation
+  rows are located again (records 84). C-PUBLISH: `records_r14_appA` joins the builder's records list and literal sites
+  23, 28 and 37 follow their sentences into it, so the five sites return as records sites, plus the earlier
+  deposit-scope paragraph's own q-ncells print: 2498 -> 2504 (sha256 239db3d7...). The bullet above describes the note
+  side only.

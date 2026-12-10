@@ -20,11 +20,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ND = HERE.parent
 REPO = ND.parent
-FILES = ("fb_pilot_s.py", "fb_pilot_s_analyze.py", "sbatch_pfb_s.sh", "pfb_s_smoke_prep.sh", "fb_pilot_edges.py")
-S_, SA, SB, SM, ED = FILES
+FILES = ("fb_pilot_s.py", "fb_pilot_s_analyze.py", "sbatch_pfb_s.sh", "pfb_s_smoke_prep.sh", "fb_pilot_edges.py",
+         "pfb_s_copy_remote.py", "pfb_s_copy_launch.sh")
+S_, SA, SB, SM, ED, CR, CL = FILES
 T = "test_fb_pilot_s"
+sys.path.insert(0, str(HERE))
+import fb_pilot_s_derived as DV  # noqa: E402  (the paths of erratum 3's mutants, none retyped)
 COPIED_TESTS = (f"{T}.py", "fb_pilot_s_derived.py", "fb_pilot_s_mutation.py")
-EXPECTED_TESTS = 25
+EXPECTED_TESTS = 29
 MUTATIONS = [
     # 1. the identity
     ("place_s drops E2's offset", S_, "        t = (i + offset) / (n + 1) * N\n", "        t = i / (n + 1) * N\n",
@@ -108,6 +111,35 @@ MUTATIONS = [
     ("the S job keeps PILOT-FB's family", SB, 'in pfbs_*) ;;', 'in pfb_*) ;;', "test_the_s_root_and_family_are_separate_from_pilot_fbs"),
     ("the S analysis keeps PILOT-FB's root", SA, 'ROOT_DECLARED = "/pscratch/sd/j/josephrb/pfbs-20261209"',
      'ROOT_DECLARED = "/pscratch/sd/j/josephrb/pfb-20261117"', "test_the_s_root_and_family_are_separate_from_pilot_fbs"),
+    # 12. the derived stage copy (erratum 2): each allowed change reverted, and a line outside the allowlist per file
+    ("the S copy keeps PILOT-FB's stage", CR, '"/pscratch/sd/j/josephrb/pfbs-20261209-stage"',
+     '"/pscratch/sd/j/josephrb/pfb-20261117-stage"', "test_the_copy_stage_is_the_s_stage_and_binds_only_the_s_smoke"),
+    ("the S copy's fence lacks pfbs_", CR, "|pfb_|pfbs_|", "|pfb_|", "test_the_copy_fence_holds_pfbs_beside_every_parent_family"),
+    ("the S copy's fence drops pfb_ for pfbs_", CR, "|pfb_|pfbs_|", "|pfbs_|",
+     "test_the_copy_fence_holds_pfbs_beside_every_parent_family"),
+    ("the S copy's usage names the parent", CR, 'usage: pfb_s_copy_remote.py <deploy>', 'usage: pfb_copy_remote.py <deploy>',
+     "test_the_copy_stage_is_the_s_stage_and_binds_only_the_s_smoke"),
+    ("the S launcher pins the parent's sha", CL, "SHA=686006bbaf09a2f332f6f5a3fa14e9db0719cb8811af72ccdddc4f30d9351568",
+     "SHA=6e38baa49a13c41a9370fe3db048e26fe0a5e382c78aca898e95d1ebb2c6faba",
+     "test_the_copy_launcher_pins_and_sends_the_derived_remote"),
+    ("the S launcher reads the parent remote", CL, 'S="$HERE/pfb_s_copy_remote.py"', 'S="$HERE/pfb_copy_remote.py"',
+     "test_the_copy_launcher_pins_and_sends_the_derived_remote"),
+    ("the S launcher's usage names the parent", CL, "# Usage: bash pfb_s_copy_launch.sh ", "# Usage: bash pfb_copy_launch.sh ",
+     "test_the_copy_launcher_pins_and_sends_the_derived_remote"),
+    ("the S copy calls RUNNING terminal", CR, '"COMPLETED", "FAILED", "CANCELLED",', '"COMPLETED", "FAILED", "CANCELLED", "RUNNING",',
+     "test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines"),
+    ("the S copy reads another A0 source", CR, 'A0_DIR_DECLARED = "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0"',
+     'A0_DIR_DECLARED = "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A1"', "test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines"),
+    ("the S launcher's hop skips host keys", CL, "-o StrictHostKeyChecking=yes", "-o StrictHostKeyChecking=no", "test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines"),
+    ("the S launcher skips the capture check", CL,
+     '[ "$got" = "$SHA" ] || { echo "STOP: the captured copy script is not the approved one (sha256 $got)"; exit 8; }\n', "",
+     "test_each_derived_file_is_its_parent_with_only_the_allowlisted_lines"),
+    # 12b. erratum 3: the inputs are the ensemble stage's copies (one mutant per derived file, and the pins)
+    ("the S job reads cov2d's original npz", SB, f"NPZ={DV.STAGED_NPZ}\n", f"NPZ={DV.ORIGINAL_NPZ}\n", "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
+    ("the S smoke reads cov2d's original bkg", SM, f"BKG={DV.STAGED_BKG}\n", f"BKG={DV.ORIGINAL_BKG}\n", "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
+    ("the S analysis checks cov2d's original npz", SA, f'NPZ = "{DV.STAGED_NPZ}"', f'NPZ = "{DV.ORIGINAL_NPZ}"', "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
+    ("the S job's npz pin is changed", SB, "--expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f\n",
+     "--expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649e\n", "test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies"),
     # 9. the bound files
     ("a bound file is edited", ED, "K = float(np.float32(1e-35))", "K = float(np.float32(1e-35))  # edited", "test_every_bound_file_is_at_its_bound_sha256"),
     # 10. O3

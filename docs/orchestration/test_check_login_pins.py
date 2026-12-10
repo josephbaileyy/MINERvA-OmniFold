@@ -1,0 +1,301 @@
+"""Tests of check_login_pins.py: fixture repositories for each rule, and the real repository at HEAD.
+
+    python3 docs/orchestration/test_check_login_pins.py
+
+LOGIN_PINS_REPO names the real repository (default: the one holding this file), so a mutant mirror can test it.
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import check_login_pins as clp  # noqa: E402
+
+REPO = Path(os.environ.get("LOGIN_PINS_REPO", HERE.parents[1]))
+PKG = "pkg/launch-a"
+LIST = "docs/orchestration/login-pins.txt"
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def git(root, *args, inp=None):
+    p = subprocess.run(["git", "-C", str(root), *args], capture_output=True, input=inp)
+    if p.returncode:
+        raise AssertionError("git %s: %s" % (args, p.stderr.decode()))
+    return p.stdout.decode()
+
+
+class Fixture(unittest.TestCase):
+    """A repository with one ACTIVE package: a connect, a login pinning three blobs (two share a basename) and a
+    fetch, plus a FROZEN directory."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="lp-")
+        self.root = Path(self.tmp.name)
+        git(self.root, "init", "-q")
+        git(self.root, "config", "user.name", "t")
+        git(self.root, "config", "user.email", "t@invalid")
+        self.files = {
+            "lib/a/x.py": b"print('a')\n",
+            "lib/b/x.py": b"print('b')\n",
+            "lib/run.py": b"print('run')\n",
+            PKG + "/fetch.sh": b"#!/bin/bash\necho fetch\n",
+            "old/frozen_login.sh": b"cat > x <<'SUMS'\n" + b"0" * 64 + b"  lib/gone.py\nSUMS\n",
+        }
+        self.pins = ["lib/a/x.py", "lib/b/x.py", "lib/run.py"]
+        self.list_lines = ["ACTIVE %s/connect.sh" % PKG, "FROZEN old/ history"]
+        self.write_all()
+        self.commit()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def login(self, pins=None, lines=None):
+        lines = lines if lines is not None else ["%s  %s" % (sha(self.files[p]), p) for p in (pins or self.pins)]
+        return ("#!/bin/bash\ncat > \"$PW/bound.sha256\" <<'SUMS'\n" + "".join(l + "\n" for l in lines)
+                + "SUMS\nsha256sum -c \"$PW/bound.sha256\"\n").encode()
+
+    def connect(self, sl=None, sf=None):
+        sl = sl or sha(self.files[PKG + "/login.sh"])
+        sf = sf or sha(self.files[PKG + "/fetch.sh"])
+        return ("#!/bin/bash\nHERE=$(dirname \"$0\")\nSL=$HERE/login.sh\nSF=$HERE/fetch.sh\nSL_SHA=%s\nSF_SHA=%s\n"
+                % (sl, sf)).encode()
+
+    def write_all(self, login=None, connect=None):
+        """Write every file. A new login is kept until replaced; the connect is re-pinned to the current login and
+        fetch unless one is given."""
+        if login is not None or PKG + "/login.sh" not in self.files:
+            self.files[PKG + "/login.sh"] = login if login is not None else self.login()
+        self.files[PKG + "/connect.sh"] = connect if connect is not None else self.connect()
+        self.files[LIST] = ("\n".join(["# test list"] + self.list_lines) + "\n").encode()
+        for p, b in self.files.items():
+            f = self.root / p
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b)
+
+    def commit(self, msg="c"):
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", msg, "--allow-empty")
+        return git(self.root, "rev-parse", "HEAD").strip()
+
+    def edit(self, path, data):
+        self.files[path] = data
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_bytes(data)
+
+    def check(self, rev="HEAD"):
+        return clp.run(self.root, rev, LIST)
+
+    def assertFails(self, needle, rev="HEAD"):
+        fails, _ = self.check(rev)
+        self.assertTrue(any(needle in f for f in fails), "no %r in %s" % (needle, fails))
+        return fails
+
+
+class Rules(Fixture):
+    def test_the_clean_fixture_passes(self):
+        fails, report = self.check()
+        self.assertEqual(fails, [])
+        self.assertEqual(report, ["ACTIVE %s/connect.sh: login %s/login.sh, 3 pins" % (PKG, PKG)])
+
+    def test_a_moved_pinned_blob_fails_naming_its_exact_path(self):
+        self.edit("lib/run.py", b"print('moved')\n")
+        self.commit()
+        fails = self.assertFails("STALE lib/run.py")
+        self.assertEqual(len(fails), 1, fails)
+
+    def test_same_basename_in_two_directories_is_two_blobs(self):
+        self.edit("lib/b/x.py", b"print('b moved')\n")
+        self.commit()
+        fails = self.assertFails("STALE lib/b/x.py")
+        self.assertFalse(any("lib/a/x.py" in f for f in fails), fails)
+
+    def test_same_basename_pins_swapped_between_directories_fail(self):
+        a, b = sha(self.files["lib/a/x.py"]), sha(self.files["lib/b/x.py"])
+        self.write_all(login=self.login(lines=["%s  lib/a/x.py" % b, "%s  lib/b/x.py" % a,
+                                               "%s  lib/run.py" % sha(self.files["lib/run.py"])]))
+        self.commit()
+        self.assertFails("STALE lib/a/x.py")
+        self.assertFails("STALE lib/b/x.py")
+
+    def test_a_stale_login_pin_in_the_connect_fails(self):
+        self.write_all(login=self.login() + b"# edited\n", connect=self.connect(sl=sha(self.login())))
+        self.commit()
+        self.assertFails("STALE SL_SHA")
+
+    def test_a_stale_fetch_pin_in_the_connect_fails(self):
+        self.edit(PKG + "/fetch.sh", b"#!/bin/bash\necho edited\n")
+        self.commit()
+        self.assertFails("STALE SF_SHA")
+
+    def test_a_connect_without_exactly_one_sl_pin_fails(self):
+        self.write_all(connect=self.connect() + b"SL_SHA=" + b"1" * 64 + b"\n")
+        self.commit()
+        self.assertFails("needs exactly one SL=")
+
+    def test_a_pin_of_an_absent_path_fails(self):
+        self.write_all(login=self.login(lines=["%s  lib/none.py" % ("2" * 64)]))
+        self.commit()
+        self.assertFails("pins lib/none.py, which is not a blob")
+
+    def test_a_pin_of_a_symlink_fails(self):
+        os.symlink("run.py", self.root / "lib/link.py")
+        self.write_all(login=self.login(lines=["%s  lib/link.py" % sha(b"run.py")]))
+        self.commit()
+        self.assertFails("pins lib/link.py, which is not a blob")
+
+    def test_a_login_without_a_sums_block_fails(self):
+        self.write_all(login=b"#!/bin/bash\necho nothing pinned\n")
+        self.commit()
+        self.assertFails("no SUMS block")
+
+    def test_an_empty_sums_block_fails(self):
+        self.write_all(login=self.login(lines=[]))
+        self.commit()
+        self.assertFails("an empty SUMS block")
+
+    def test_an_unclosed_sums_block_fails(self):
+        self.write_all(login=self.login()[:-len(b"SUMS\nsha256sum -c \"$PW/bound.sha256\"\n")])
+        self.commit()
+        self.assertFails("never closed")
+
+    def test_a_malformed_pin_line_fails(self):
+        self.write_all(login=self.login(lines=["%s lib/run.py" % sha(self.files["lib/run.py"])]))
+        self.commit()
+        self.assertFails("not '<sha256>  <repo path>'")
+
+    def test_a_path_pinned_twice_fails(self):
+        line = "%s  lib/run.py" % sha(self.files["lib/run.py"])
+        self.write_all(login=self.login(lines=[line, line]))
+        self.commit()
+        self.assertFails("lib/run.py is pinned twice")
+
+
+class Coverage(Fixture):
+    def test_an_unlisted_connect_script_fails(self):
+        self.edit("pkg/launch-b/connect.sh", b"SL=$HERE/l.sh\nSL_SHA=" + b"3" * 64 + b"\n")
+        self.commit()
+        self.assertFails("pkg/launch-b/connect.sh: a connect script (SL_SHA=) that login-pins.txt does not list")
+
+    def test_an_unlisted_script_with_a_sums_block_fails(self):
+        self.edit("pkg/launch-b/login.sh", self.login())
+        self.commit()
+        self.assertFails("pkg/launch-b/login.sh: holds a SUMS block")
+
+    def test_a_frozen_directory_covers_its_scripts(self):
+        fails, _ = self.check()
+        self.assertFalse(any("old/" in f for f in fails), fails)
+        self.list_lines = ["ACTIVE %s/connect.sh" % PKG]
+        self.write_all()
+        self.commit()
+        self.assertFails("old/frozen_login.sh: holds a SUMS block")
+
+    def test_a_frozen_file_entry_covers_only_that_file(self):
+        self.list_lines = ["ACTIVE %s/connect.sh" % PKG, "FROZEN old/frozen_login.sh history"]
+        self.edit("old/frozen_login.sh.d/other.sh", self.login())
+        self.write_all()
+        self.commit()
+        fails = self.assertFails("old/frozen_login.sh.d/other.sh: holds a SUMS block")
+        self.assertFalse(any(f.startswith("old/frozen_login.sh:") for f in fails), fails)
+
+    def test_an_active_entry_that_is_not_a_blob_fails(self):
+        self.list_lines.append("ACTIVE pkg/none/connect.sh")
+        self.write_all()
+        self.commit()
+        self.assertFails("ACTIVE pkg/none/connect.sh is not a blob")
+
+    def test_a_frozen_entry_that_does_not_exist_fails(self):
+        self.list_lines += ["FROZEN gone/ removed", "FROZEN gone.sh removed"]
+        self.write_all()
+        self.commit()
+        self.assertFails("FROZEN gone/ holds nothing")
+        self.assertFails("FROZEN gone.sh is not at")
+
+    def test_a_path_listed_twice_fails(self):
+        self.list_lines.append("FROZEN old/ again")
+        self.write_all()
+        self.commit()
+        self.assertFails("old/ is listed twice")
+
+    def test_a_malformed_list_line_fails(self):
+        self.list_lines.append("FROZEN old/x.sh")
+        self.write_all()
+        self.commit()
+        self.assertFails("not 'ACTIVE <connect>' or 'FROZEN <path> <reason>'")
+
+    def test_a_missing_list_fails(self):
+        fails, _ = clp.run(self.root, "HEAD", "docs/none.txt")
+        self.assertTrue(any("docs/none.txt: not a blob" in f for f in fails), fails)
+
+
+class Revisions(Fixture):
+    def test_the_check_reads_the_commit_not_the_working_tree(self):
+        self.edit("lib/run.py", b"print('uncommitted')\n")
+        self.assertEqual(self.check()[0], [])
+        good = git(self.root, "rev-parse", "HEAD").strip()
+        self.commit()
+        self.assertFails("STALE lib/run.py")
+        self.assertEqual(self.check(good)[0], [])
+
+    def test_main_exits_1_on_a_defect_and_0_when_clean(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(clp.main(["--root", str(self.root), "--list", LIST]), 0)
+        self.assertIn("LOGIN-PINS: OK (1 active package(s))", out.getvalue())
+        self.edit("lib/a/x.py", b"print('a moved')\n")
+        self.commit()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(clp.main(["--root", str(self.root), "--list", LIST]), 1)
+        self.assertIn("FAIL %s/login.sh: STALE lib/a/x.py" % PKG, out.getvalue())
+
+
+@unittest.skipUnless((REPO / LIST).exists(), "not in the repository")
+class RealRepository(unittest.TestCase):
+    def test_every_active_package_is_current_at_head(self):
+        fails, report = clp.run(REPO, "HEAD", LIST)
+        self.assertEqual(fails, [])
+        self.assertGreaterEqual(len(report), 4)
+
+    def test_moving_one_pinned_blob_in_a_synthetic_commit_fails(self):
+        """The director's mutant on real inputs: a commit (never checked out, no ref) whose tree is HEAD's with one
+        pinned blob of each ACTIVE login moved; the check must name each one."""
+        repo = clp.Repo(REPO, "HEAD")
+        self.addCleanup(repo.close)
+        fails = []
+        active, _frozen = clp.read_list(repo, LIST, fails)
+        self.assertEqual(fails, [])
+        targets = []
+        for connect in active:
+            text = repo.blob(connect).decode()
+            login = os.path.join(os.path.dirname(connect), clp.assigned(text, "SL")[0][len("$HERE/"):])
+            first = clp.sums_blocks(repo.blob(login).decode())[0][0]
+            targets.append((login, first.split("  ", 1)[1]))
+        with tempfile.TemporaryDirectory(prefix="lpi-") as d:
+            env = dict(os.environ, GIT_INDEX_FILE=os.path.join(d, "index"))
+            run = lambda *a, inp=None: subprocess.run(["git", "-C", str(REPO), *a], env=env, input=inp,  # noqa: E731
+                                                      capture_output=True, check=True).stdout.decode().strip()
+            run("read-tree", "HEAD")
+            for _, path in targets:
+                oid = run("hash-object", "-w", "--stdin", inp=repo.blob(path) + b"\n# moved\n")
+                run("update-index", "--cacheinfo", "100644,%s,%s" % (oid, path))
+            tree = run("write-tree")
+            rev = run("commit-tree", tree, "-p", "HEAD", "-m", "login-pins mutant: moved pinned blobs")
+        fails, _ = clp.run(REPO, rev, LIST)
+        for login, path in targets:
+            self.assertTrue(any(f.startswith("%s: STALE %s " % (login, path)) for f in fails), (login, path, fails))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -126,6 +126,13 @@ against the package at e6ffe2ca. The submit's `ensemble-pilot-c-20261209` was ne
 The re-smoke 62939309/62939311 then created `ensemble-pilot-c-smoke-20261210`; it joins `USED_PW`, and the next re-smoke
 uses `ensemble-pilot-c-resmoke-20261210`.
 
+Re-smoke 2 (62944610 main, 62944612 repeat, M 66426a73, after #1952 and #1957) PASSED: both jobs COMPLETED 0:0 in
+1336/1342 s of 1800, every member rc 0 PASS in both passes, `module_origins_after` passes on all 6 wrapper records
+(m7 included), C-REPEAT bit-identical across two nodes, `check_packing.py` PACKING PASS, 0.744 GPU node-h. Verdict:
+receipts/pilot-c-smoke-20261209 @ ca91685d (`resmoke2-verdict-20261210.txt`); the director ruled PASS on 2026-12-10, and
+`smoke-pass.txt` names that M. It created `ensemble-pilot-c-resmoke-20261210`: another smoke would first add it to
+`USED_PW` and pick a new name (a change to `login_c.sh`, so a new M and a new smoke-pass).
+
 ## Gates before a submit
 
 1. This package is merged. M is that merge commit, pasted from `git rev-parse`, never typed.
