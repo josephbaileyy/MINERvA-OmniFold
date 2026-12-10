@@ -1,0 +1,26 @@
+# HEAD f6b6f17dfebe1af4e1fffa8c0beb51d29605fcba
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm, 2026-12-10T12:29:00Z
+# 08a02491925516fb6df6ff3e4d2de225a3c02893b8d8e864e45dc3d019cc2bb6  fs4_t1_prep_probe.py
+# 0a7897fe1d5e5d5572ce238fda8c8757b9bb13d3225f7b73e25e7a0b7085a686  sbatch_fs4_t1_prep_probe.sh
+# 379f7c3fe4126f45a3eccbde4637378b4b87c853b0e46058f1205eafeb034e3f  tests/test_fs4_t1_prep_probe.py
+# 236089434b2fea92ad1b540d82995097b58d446d0fa517caa14d483379588e32  tests/fs4_t1_prep_probe_mutation.py
+# 7e42a859fbba7236ec9e4d130bd3357a4ac65afd57ad35ee95b0d56ecada9068  tests/s1_neither_inventory.tsv
+# 56f22cdf653438d1b70d34dee284a902e9a155dbbbee7785e8eaa0183cf337bb  tests/test_uq_remediation.py
+# command: (cd nd-unfolding/tests && python3 -B -W ignore -m unittest -v test_fs4_t0.T3Paths)
+test_every_generated_row_names_the_staged_paths (test_fs4_t0.T3Paths.test_every_generated_row_names_the_staged_paths) ... ok
+test_no_step4_file_or_generated_queue_names_an_original (test_fs4_t0.T3Paths.test_no_step4_file_or_generated_queue_names_an_original) ... ok
+test_the_audit_hook_refuses_an_open_under_an_original_root (test_fs4_t0.T3Paths.test_the_audit_hook_refuses_an_open_under_an_original_root) ... ok
+test_the_entry_refuses_an_original_input_or_bank (test_fs4_t0.T3Paths.test_the_entry_refuses_an_original_input_or_bank) ... ok
+test_the_forbidden_list_fails_closed (test_fs4_t0.T3Paths.test_the_forbidden_list_fails_closed) ... ok
+test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents (test_fs4_t0.T3Paths.test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents) ... ok
+test_the_forbidden_strings_are_built_from_the_bound_files (test_fs4_t0.T3Paths.test_the_forbidden_strings_are_built_from_the_bound_files) ... ok
+test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root (test_fs4_t0.T3Paths.test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root) ... ok
+test_the_hook_refuses_a_symlink_into_an_original_root (test_fs4_t0.T3Paths.test_the_hook_refuses_a_symlink_into_an_original_root) ... ok
+test_the_truth_control_refuses_an_original (test_fs4_t0.T3Paths.test_the_truth_control_refuses_an_original) ... ok
+test_the_truth_control_runs_under_the_audit_hook (test_fs4_t0.T3Paths.test_the_truth_control_runs_under_the_audit_hook) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.102s
+
+OK
+# exit 0
