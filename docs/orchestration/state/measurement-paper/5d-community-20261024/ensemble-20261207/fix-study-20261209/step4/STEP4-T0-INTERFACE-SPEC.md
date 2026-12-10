@@ -1,7 +1,7 @@
 # Fix study, step (iv), the T0 cells: STEP4-T0, the interface spec for the code lane (DRAFT)
 
-**By:** drafted by the tier3-design lane. The limitation-resolver lane owns it: it edits, accepts or rejects this
-draft (the compute-director's ruling, 2026-12-10). This spec authorizes no compute and binds no code. No step (iv)
+**By:** drafted by the tier3-design lane. The limitation-resolver lane owns it (the compute-director's ruling,
+2026-12-10) and has ruled on P5 and Q1–Q7 in §9, which supersedes §7's defaults where they differ. This spec authorizes no compute and binds no code. No step (iv)
 code is written until the limitation-resolver accepts it. The code is then bound by the compute-director and runs
 under its own GO.
 
@@ -52,16 +52,16 @@ Each family is defined by committed queue rows. Step (iv)'s rows reuse those arg
 
 | cell | S | B | C3 | E | new unfolds |
 |---|---|---|---|---|---:|
-| **(T0, R)**: version 2's base, every candidate's control | reused: FD-STAB's 52 control products | reused: FD-STAB's 18 control products | reused: s5e's 40 R products | new: `E_bkg^R`, `E_sig^R` | 2 + 3 reuse witnesses = **5** |
-| **(T0, B0)**: configuration (d) | new | new | new | new: `E_bkg^B0`, `E_sig^B0` | 52 + 18 + 40 + 2 = **112** |
+| **(T0, R)**: version 2's base, every candidate's control | reused: FD-STAB's 52 control products | reused: FD-STAB's 18 control products | reused: s5e's 40 R products | `E_bkg^R` is the B witness (§9 Q1); new: `E_sig^R` | 1 + 3 reuse witnesses = **4** |
+| **(T0, B0)**: configuration (d) | new | new | new | `E_bkg^B0` is the new B `nominal` row (§9 Q1); new: `E_sig^B0` | 52 + 18 + 40 + 1 = **111** |
 
-**Total: 117 new unfolds.** The fallback, if a reused family fails §4.2's checks, adds that family's rerun: S + B
-+70, C3 +40, so +110 at most, for 227.
+**Total: 115 new unfolds** (§9 Q1). The fallback, if a reused family fails §4.2's checks, adds that family's rerun: S + B
++70, C3 +40, so +110 at most, for 225.
 
 The reused products' pins:
 - **FD-STAB control:** 70 lines under `runs/control/` in `fd/receipts-stab-a1r/full/SHA256SUMS` (52 under
   `stability/`, 18 under `closure/`). Their root is `/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/`.
-- **s5e R:** 40 lines in `5d-design-20261023/stage0/INVENTORY.sha256`, for
+- **s5e R:** 40 lines in `docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256`, for
   `/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/nominal/nominal_a0_s8000{00..39}.npz`
   (`s800000` = `f4f236b7…`).
 
@@ -178,7 +178,7 @@ source row's. A test compares every generated row with its source row, column by
   - `refinement.n_template_rows == 0`.
 
 **W3, the job and its queue.**
-- **The queue:** one queue of 117 rows. The first 6 are the smoke (§5): one wave, before the rest.
+- **The queue:** one queue of 115 rows. The first 6 are the smoke (§5): one wave, before the rest.
 - **The runner:** `sbatch_fd_stab.sh` runs any script a queue row names (`python3 nd-unfolding/${cols[2]}`), and its
   gate reads every row's `--candidate` (`estimator_stability_probe.read_queue`). So a derived copy is the proposed
   form, with step (iii)'s allowlisted-diff test. The gate prices rows whose candidate it does not know at `UNIT_S`.
@@ -239,7 +239,8 @@ source row's. A test compares every generated row with its source row, column by
    from the bound files and the bank roots from `relocation.json`'s `bank[0]` / `detector_dir[0]`, with no literal
    copy. Mutants: one row's `--npz` reverted to the original; one closure's `--bank` reverted.
 4. **The queue:**
-   - 117 unfolds: S 52 + 52, B 18 + 18, C3 40, E 4, witnesses 3; the smoke's 6 rows are §5's;
+   - 115 unfolds: (T0,B0) S 52, B 18, C3 40, `E_sig^B0` 1; (T0,R) `E_sig^R` 1 and the 3 witnesses (B's is `E_bkg^R`);
+     the smoke's 6 rows are §5's;
    - every row equals its source row outside §2.3's columns.
 
    Mutants: a seed changed; a hypothesis changed; a row dropped.
@@ -287,10 +288,10 @@ submitted.
 
 ## 6. Price
 
-- **Machine:** 117 × 0.022828 = **2.67 CPU node-h at unit**, 3.07 at §8's +15%. On 3 nodes × 8 lanes this is about
+- **Machine:** 115 × 0.022828 = **2.63 CPU node-h at unit**, 3.02 at §8's +15%. On 3 nodes × 8 lanes this is about
   5 waves of 657 s, so about 0.9 h of wall time at unit.
   - The smoke: 6 unfolds, 0.14 at unit, one wave.
-  - The fallback: 227 unfolds, 5.18 at unit, 5.96 at +15%.
+  - The fallback: 225 unfolds, 5.14 at unit, 5.91 at +15%.
   - All of this is inside §8's step (iv) cap of 12.
 - **Lane-hours (estimates):**
   - W1–W5 with tests, mutants and receipts: 8–10 lane-h (tier3-design). The basis is step (iii)'s code, 7–8 h,
@@ -324,3 +325,76 @@ submitted.
 - any data read;
 - any bound file;
 - the note.
+
+## 9. The owner's rulings (limitation-resolver, 2026-12-10)
+
+These supersede §7's defaults where they differ. **Accepted** with the changes below. Code may start once this
+commit's PR is merged.
+
+**P5 = Q5: yes, with a second record.** s5e's `stage0/INVENTORY.sha256` counts as the R family's committed SHA256SUMS
+for §4.2's first condition.
+- An independent committed record names the same 40 products:
+  `docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b`
+  (2026-11-10).
+- The two agree on all 40 sha256s (checked at `origin/main` `2741a8b0`).
+- W4 credits an R product only if its sha256 equals **both** records.
+- **The limitation:** both records were made after the products (2026-09-25); they pin the bytes from 2026-10-23
+  on. The bitwise rerun witness of `s800000` (P2) is what ties those bytes to the bound code, as §4.2 intends.
+- **For P1's fallback:** the retention manifest means the 40 are also archived on HPSS. The declaration's fallback
+  is a rerun (§4.2), and that stays the default. A restore instead is the compute-director's call.
+
+**Q1: credit, not own rows: 115 new.**
+- `E_bkg^R` *is* the B-family witness rerun: the same argv as `stab_control_closure_nominal`, apart from `--tag`
+  and `--out`.
+- `E_bkg^B0` *is* the new (T0,B0) B `nominal` row.
+- Running each twice would put two products with one row identity (Q3) into a cell, so pairing could not choose
+  between them. Determinism is already tested by the witnesses.
+- The manifest records the `E_bkg` role on those rows. §1, §3 W3, §4 test 4 and §6 are updated to 115.
+
+**Q2: what "equals it bitwise" compares.**
+- Every array in the npz other than `meta`, byte for byte, with dtype and shape.
+- `meta`'s input digests, seeds, truth, split and experiment fields, compared equal.
+- **Excluded, as a closed list:** output paths, `slurm_job`, `slurm_step`, host names, timings, and
+  `code_sha256`. Any other `meta` difference fails.
+- `code_sha256` is recorded side by side, not compared. The witness's claim is that the bound code reproduces the
+  bytes. s5e's products were written on 2026-09-25, and some writer modules may have changed since, so an equal
+  array set under unequal code digests *is* that evidence. A test must show both outcomes:
+  - a code-digest difference with equal arrays passes, and is recorded;
+  - a one-element array difference fails.
+
+**Q3: the row identity, as the draft's default, with two additions.**
+- Add the input digests (npz and bkg) and, for closures, the hypothesis and alternative sha256.
+- Exclude every cell-factor field: the candidate, the B0/R install, and code digests.
+- A test requires row identities to be unique within a cell.
+
+**Q4: re-analysis, as the draft's default.** The bound analyzer is re-run on the credited (T0,R) products. Once the
+witnesses show the bound code reproduces them, that is "re-measured at the bound code". If the S witness fails, G3(b)
+reads the rerun family's products.
+
+**Q6: a derived `sbatch_fd_stab.sh`, but the truth control stays.**
+- The dry run's truth control (FD-STAB ADDENDUM-A1 §2) checks `closure_nuwro`'s truth definition, and the (T0,B0)
+  B family reruns `closure_nuwro`. So it is **not** dropped.
+- The derived runner's two modes become:
+  - `smoke`: the truth control, then §5's 6 rows;
+  - `full`: refuses without the smoke's DONE receipt.
+- The smoke's readout PASS and the compute-director's GO come between the two submits.
+- **The B2-ratio rule:** the queue has no B2 rows, so it must be vacuous. A test shows the gate admits the B0 rows
+  under it unchanged, rather than the rule being edited out.
+- The allowed changes, under step (iii)'s allowlisted-diff pattern: the mode names, the queue file names, the root
+  and family names, and the full mode's dry-receipt check reading the smoke's receipt.
+
+**Q7: b_bkg on every one of the bound analyzer's 153 functionals.** These are
+`estimator_stability_analyze.functionals`, s5e's reported functionals: EW*, J* and `total_integrated`. Nothing about
+which cells are "worst" is coded at T0; the readout reports all 153.
+- **A DECLARATION CONFLICT, for the compute-director; not resolved in code.** §4.3 and G4(c) name "KNOWN_ISSUES
+  75's worst cells J85–J107". In KNOWN_ISSUES 75, "J85–J107, t ≈ 14" is the earlier s5n status's set of joint
+  cells with the residual background bias.
+- The ">80% in every worst cell" that G4(c) makes a bound is s5e's measurement, on s5e's committed worst-cell list:
+  `docs/orchestration/state/s5e/diag/diag_receipt.json`, `refcap_effect_on_b0_worst_cells`. That list has 12
+  functionals: `total_integrated`, EW33, EW40, J161, EW15, EW9, J80, EW21, EW22, J93, EW16, EW10.
+- The two sets overlap only in J93, and "J85–J107" does not say whether it is a 23-cell range.
+- At T0 the repair is a contrast with no criterion, so this run does not wait on the ruling. **G4(c) at T1 does.**
+  Until the compute-director rules, the T0 readout prints R's repair on both sets.
+
+**The new root and family**, for the compute-director to fix in the GO: proposed `/pscratch/sd/j/josephrb/fs4-20261210`
+and family `fs4_`.
