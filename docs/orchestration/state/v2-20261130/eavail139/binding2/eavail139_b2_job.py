@@ -854,7 +854,8 @@ def run_step(cfg, s, produced, log):
 
 
 # B3 (read b2-r2): no startup hook, user site or foreign search path reaches a child Python
-SCRUB = ("PYTHONSTARTUP", "PYTHONHOME", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE", "PYTHONPLATLIBDIR")
+SCRUB = ("PYTHONSTARTUP", "PYTHONHOME", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE", "PYTHONPLATLIBDIR",
+         "PYTHONPYCACHEPREFIX", "PYTHONSAFEPATH")      # read b2-a2-r1: a bytecode cache elsewhere; the script-dir path
 
 
 def env_prefix(cfg):
@@ -878,8 +879,11 @@ def cfg_env(cfg):
 # and P11 imports them on the compute node before step 1, so a missing module refuses in seconds, writing nothing.
 PROBE = r'''
 import importlib, json, os, platform, sys
+if sys.path[:1] != [""]:
+    sys.exit("P11 probe: sys.path[0] is %r, not the -c working directory" % (sys.path[:1],))
+sys.path[0] = sys.argv[1]           # read b2-a2-r1: the tool's script directory, as script mode puts first
 got = {}
-for m in sys.argv[1:]:
+for m in sys.argv[2:]:
     mod = importlib.import_module(m)
     v = getattr(mod, "__version__", None)
     if v is None and m == "ROOT":
@@ -891,14 +895,18 @@ MODNAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*")
 
 
 def tool_python(cfg, s):
-    return s.get("python", cfg["python"])
+    """A foreign step runs the interpreter P11 resolved and probed (read b2-a2-r1: not its path, which may move)."""
+    if "python" in s:
+        return cfg.get("_p11_resolved", {}).get(s["name"], s["python"])
+    return cfg["python"]
 
 
 def tool_env(cfg, s):
-    """A step with its own interpreter gets no PYTHONPATH: no search path of the driver's env reaches a foreign env."""
+    """A step with its own interpreter gets no PYTHON* variable but PYTHONNOUSERSITE (read b2-a2-r1): no search path,
+    cache or startup setting of the driver's env reaches a foreign env."""
     env = cfg_env(cfg)
     if "python" in s:
-        env.pop("PYTHONPATH", None)
+        env = {k: v for k, v in env.items() if not k.startswith("PYTHON") or k == "PYTHONNOUSERSITE"}
     return env
 
 
@@ -914,17 +922,21 @@ def probe_tools(cfg):
     for s in cfg["steps"]:
         if s.get("kind") != "tool":
             continue
-        key = (tool_python(cfg, s), s.get("python_env_prefix"), s["tool_cwd"], "python" in s)
+        key = (s.get("python", cfg["python"]), s.get("python_env_prefix"), s["tool_cwd"], "python" in s,
+               os.path.dirname(os.path.realpath(s["tool"])))
         g = groups.setdefault(key, {"steps": [], "imports": []})
         g["steps"].append(s["name"])
         g["imports"] += [m for m in s["probe_imports"] if m not in g["imports"]]
     rows = []
-    for (py, prefix, cwd, foreign), g in groups.items():
-        if foreign and not under(os.path.realpath(py), os.path.realpath(prefix)):
+    resolved = {}
+    for (py, prefix, cwd, foreign, sdir), g in groups.items():
+        run_py = os.path.realpath(py) if foreign else py        # resolved ONCE: the step runs this same file
+        if foreign and not under(run_py, os.path.realpath(prefix)):
             raise Refused(PREFLIGHT, f"P11 {g['steps']}: python {py} is not inside its env {prefix}")
         try:
-            p = subprocess.run([py, "-B", "-c", PROBE] + g["imports"], cwd=cwd, env=tool_env(cfg, {"python": py} if
-                               foreign else {}), capture_output=True, text=True, timeout=600)
+            p = subprocess.run([run_py, "-B", "-c", PROBE, sdir] + g["imports"], cwd=cwd,
+                               env=tool_env(cfg, {"python": py} if foreign else {}), capture_output=True, text=True,
+                               timeout=300)
         except (OSError, subprocess.SubprocessError) as e:
             raise Refused(PREFLIGHT, f"P11 {g['steps']}: {py} could not run the import probe: {e}") from None
         if p.returncode != 0:
@@ -934,13 +946,16 @@ def probe_tools(cfg):
             got = json.loads(p.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
             raise Refused(PREFLIGHT, f"P11 {g['steps']}: {py}'s import probe printed no record") from None
-        if not isinstance(got, dict) or got.get("executable") != os.path.realpath(py):
+        if not isinstance(got, dict) or got.get("executable") != os.path.realpath(run_py):
             raise Refused(PREFLIGHT, f"P11 {g['steps']}: the probe ran {got.get('executable') if isinstance(got, dict) else got!r}, "
-                                     f"not {os.path.realpath(py)}")
+                                     f"not {os.path.realpath(run_py)}")
         if not isinstance(got.get("modules"), dict) or sorted(got["modules"]) != sorted(g["imports"]):
             raise Refused(PREFLIGHT, f"P11 {g['steps']}: the probe reports {got.get('modules')!r}, not {g['imports']}")
-        rows.append({"python": py, "env_prefix": prefix, "cwd": cwd, "steps": g["steps"],
-                     "python_version": got.get("python"), "modules": got["modules"]})
+        rows.append({"python": py, "env_prefix": prefix, "cwd": cwd, "script_dir": sdir, "executable": run_py,
+                     "steps": g["steps"], "python_version": got.get("python"), "modules": got["modules"]})
+        if foreign:
+            resolved.update({n: run_py for n in g["steps"]})
+    cfg["_p11_resolved"] = resolved
     return rows
 
 

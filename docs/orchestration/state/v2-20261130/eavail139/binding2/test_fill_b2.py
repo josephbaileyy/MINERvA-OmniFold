@@ -7,6 +7,7 @@ path ends in the binding path, and adds a synthetic pilot fetch built in the sha
 binding 2 AMENDMENT 1: the committed configs predate it, so the configs are those make_config_b2.make_cfg writes from
 this checkout's records with synthetic section 8 records (b2_fixture.py), written into the temporary repository.
 """
+import ast
 import hashlib
 import json
 import math
@@ -254,6 +255,65 @@ class TestSpentCharge(Case):
                 self.assertIn("LIMIT_S=3600", r.build("pilot"))
             else:
                 self.refuses(r, "pilot", None, "remaining cap")
+
+    def test_the_pins_are_the_bytes_that_were_priced(self):
+        """read b2-a2-r1: a file changed after the fill parsed it must not be what the connect pins"""
+        for phase in ("pilot", "prod"):
+            r = self.rig()
+            out = r.pilot_fetch() if phase == "prod" else None
+            sp = r.bdir / fill.SPENT_RECEIPTS[0]
+            sj = r.bdir / out / "sacct-job.txt" if out else None
+            before = {sp: hashlib.sha256(sp.read_bytes()).hexdigest()}
+            if sj:
+                before[sj] = hashlib.sha256(sj.read_bytes()).hexdigest()
+            orig_spent, orig_par = fill.spent_s, fill.pilot_par
+
+            def swap_after(fn):
+                def w(*a, **kw):
+                    res = fn(*a, **kw)
+                    for f in before:
+                        f.write_text(f.read_text() + "# changed after the read\n")
+                    return res
+                return w
+            if phase == "pilot":
+                fill.spent_s = swap_after(orig_spent)
+            else:
+                fill.pilot_par = swap_after(orig_par)
+            try:
+                v = r.build(phase, out)
+            finally:
+                fill.spent_s, fill.pilot_par = orig_spent, orig_par
+            for f, h in before.items():
+                self.assertIn(f"{h} {B}/{f.relative_to(r.bdir)}", v, (phase, f))
+
+    def test_a_signed_pilot_elapsed_refuses(self):
+        r = self.rig()
+        self.refuses(r, "prod", r.pilot_fetch(elapsed=-1200), "ElapsedRaw")
+
+    def test_a_pilot_not_on_one_node_refuses(self):
+        r = self.rig()
+        out = r.pilot_fetch()
+        p = r.bdir / out / "sacct-job.txt"
+        p.write_text(p.read_text().replace(",node=1|", ",node=2|"))
+        self.refuses(r, "prod", out, "not node=1")
+
+    def test_one_job_in_two_spent_receipts_is_refused(self):
+        r = self.rig()
+        second = "receipts/pilot-fetch-copy/sacct-job.txt"
+        (r.bdir / second).parent.mkdir(parents=True)
+        shutil.copy2(r.bdir / fill.SPENT_RECEIPTS[0], r.bdir / second)
+        orig = list(fill.SPENT_RECEIPTS)
+        fill.SPENT_RECEIPTS[:] = orig + [second]
+        try:
+            self.refuses(r, "prod", r.pilot_fetch(), "charged twice")
+        finally:
+            fill.SPENT_RECEIPTS[:] = orig
+
+    def test_the_pilot_connect_pins_the_spent_receipt(self):
+        r = self.rig()
+        v = r.build("pilot")
+        want = hashlib.sha256((r.bdir / fill.SPENT_RECEIPTS[0]).read_bytes()).hexdigest()
+        self.assertIn(f"{want} {B}/{fill.SPENT_RECEIPTS[0]}", v)
 
     def test_the_prod_connect_pins_the_spent_receipt(self):
         r = self.rig()
@@ -594,51 +654,118 @@ class TestRegen(unittest.TestCase):
 
 
 
+def is_main_guard(n):
+    """`if __name__ == "__main__":` -- it does not run when the module is imported"""
+    return (isinstance(n, ast.If) and isinstance(n.test, ast.Compare) and isinstance(n.test.left, ast.Name)
+            and n.test.left.id == "__name__" and len(n.test.comparators) == 1
+            and isinstance(n.test.comparators[0], ast.Constant) and n.test.comparators[0].value == "__main__")
+
+
+def reachable_imports(wt, rel, files):
+    """Third-party candidates: (module, file, function) for every import the tool can reach. Seeds: the tool file at
+    every level, and each closure file's module-level code (imports run it). Edges: a bare name that is a function of
+    the same file, and alias.attr where alias names a local module."""
+    local = {f.rsplit("/", 1)[-1][:-3]: f for f in files}
+    info = {}
+    for f in files:
+        tree = ast.parse(open(os.path.join(wt, f)).read())
+        funcs = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        info[f] = (tree, funcs)
+
+    def aliases(node):
+        out = {}
+        for ch in ast.walk(node):
+            if isinstance(ch, ast.Import):
+                for a in ch.names:
+                    if a.name in local:
+                        out[a.asname or a.name] = local[a.name]
+        return out
+
+    def refs(f, node, al):
+        names, attrs = set(), set()
+        for ch in ast.walk(node):
+            if isinstance(ch, ast.Name):
+                names.add(ch.id)
+            elif isinstance(ch, ast.Attribute) and isinstance(ch.value, ast.Name) and ch.value.id in al:
+                attrs.add((al[ch.value.id], ch.attr))
+        return {(f, n) for n in names if n in info[f][1]} | {(m, a) for m, a in attrs if a in info[m][1]}
+
+    def imports(node):
+        got = []
+        for ch in ast.walk(node):
+            if isinstance(ch, ast.Import):
+                got += [a.name for a in ch.names]
+            elif isinstance(ch, ast.ImportFrom) and ch.level == 0 and ch.module:
+                got.append(ch.module)
+        return got
+
+    found, todo, seen = [], [], set()
+    tree, _ = info[rel]
+    al = aliases(tree)
+    found += [(m, rel, "*") for m in imports(tree)]
+    todo += list(refs(rel, tree, al))
+    for f in files:
+        if f == rel:
+            continue
+        t, funcs = info[f]
+        top = [n for n in t.body if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+               and not is_main_guard(n)]
+        mod = ast.Module(body=top, type_ignores=[])
+        found += [(m, f, "<module>") for m in imports(mod)]
+        todo += list(refs(f, mod, aliases(t)))
+    while todo:
+        f, fn = todo.pop()
+        if (f, fn) in seen:
+            continue
+        seen.add((f, fn))
+        node = info[f][1][fn]
+        found += [(m, f, fn) for m in imports(node)]
+        todo += list(refs(f, node, aliases(info[f][0])))
+    return found, seen
+
+
 class TestProbeImports(unittest.TestCase):
     """AMENDMENT 2 (the director, 2026-12-10): pilot 62948219 STOPped because C-EXACT's function-level `import uproot`
-    was never matched to its interpreter. Each tool's P11 probe list must hold every third-party module the tool file
-    imports at ANY level, and every one its local closure imports at module level (so importing the tool pulls it in).
-    Function-level imports inside library modules (unfold_2d's sklearn, xgboost, lightgbm, omnifold) are left out: the
-    tools call none of those functions (cov2d's fence at 2e859a6b, item 2)."""
+    was never matched to its interpreter. Each tool's P11 probe list must hold, by its full dotted name, every
+    third-party module the tool can REACH (read b2-a2-r1): every import in the tool file; every import in a closure
+    file's module-level code (an `if __name__ == "__main__":` block excluded: it does not run on import); and every
+    import inside a closure function the tool can call, followed through bare names and module.attr references.
+    Unreachable lazy imports (unfold_2d's sklearn/xgboost/lightgbm in _make_bkg_classifier, omnifold in the
+    libraries' main) need no probe; a new reachable one fails this test. Not followed: getattr by a computed name."""
     TOOLS = {"patch": "nd-unfolding/eavail139_patch.py", "cexact": f"{mk.BINDING}/eavail139_cexact.py"}
 
     @staticmethod
-    def imports(path, module_level_only):
-        import ast
-        tree = ast.parse(open(path).read())
-        found = set()
-
-        def walk(node, in_def):
-            for ch in ast.iter_child_nodes(node):
-                deeper = in_def or isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
-                if isinstance(ch, ast.Import) and not (module_level_only and in_def):
-                    found.update(a.name.split(".")[0] for a in ch.names)
-                elif isinstance(ch, ast.ImportFrom) and ch.level == 0 and ch.module and not (module_level_only and in_def):
-                    found.add(ch.module.split(".")[0])
-                walk(ch, deeper)
-        walk(tree, False)
-        return found
+    def third(found, files):
+        local = {f.rsplit("/", 1)[-1][:-3] for f in files}
+        return {m for m, _, _ in found
+                if m.split(".")[0] not in sys.stdlib_module_names and m.split(".")[0] not in local and m != "__future__"}
 
     def test_each_tools_probe_list_holds_the_modules_it_imports(self):
-        third = lambda ms, local: {m for m in ms if m not in sys.stdlib_module_names and m not in local
-                                   and m != "__future__"}
         self.assertEqual(sorted(mk.PROBE), sorted(self.TOOLS))
         for key, rel in self.TOOLS.items():
             files = mk.closure(WT, [rel])
-            local = {f.rsplit("/", 1)[-1][:-3] for f in files}
-            need = third(self.imports(os.path.join(WT, rel), False), local)
-            for f in files:
-                need |= third(self.imports(os.path.join(WT, f), True), local)
+            found, _ = reachable_imports(WT, rel, files)
+            need = self.third(found, files)
             self.assertTrue(need, key)
             self.assertLessEqual(need, set(mk.PROBE[key]), f"{key}: {sorted(need - set(mk.PROBE[key]))} not probed")
+
+    def test_c_exacts_list_holds_uproot(self):
         self.assertIn("uproot", mk.PROBE["cexact"])             # the module whose absence stopped pilot 62948219
 
-    def test_the_guard_sees_a_function_level_import(self):
+    def test_the_guard_follows_calls_into_a_library_and_skips_what_is_unreachable(self):
         with tempfile.TemporaryDirectory() as td:
-            f = Path(td) / "t.py"
-            f.write_text("import os\ndef g():\n    import uproot\n    from numpy import x\n")
-            self.assertEqual(self.imports(str(f), False), {"os", "uproot", "numpy"})
-            self.assertEqual(self.imports(str(f), True), {"os"})
+            d = Path(td)
+            (d / "tool.py").write_text("import os\nimport lib as L\ndef g():\n    import uproot\n    L.used()\n")
+            (d / "lib.py").write_text(
+                "import numpy\n"
+                "def used():\n    helper()\n"
+                "def helper():\n    from scipy.special import erf\n"
+                "def unused():\n    import sklearn\n"
+                "def main():\n    import omnifold\n"
+                "if __name__ == '__main__':\n    main()\n")
+            found, seen = reachable_imports(td, "tool.py", ["tool.py", "lib.py"])
+            self.assertEqual(self.third(found, ["tool.py", "lib.py"]), {"uproot", "numpy", "scipy.special"})
+            self.assertEqual(seen, {("lib.py", "used"), ("lib.py", "helper")})   # the tool file is read whole
 
 
 class TestFreshPilotRoot(unittest.TestCase):

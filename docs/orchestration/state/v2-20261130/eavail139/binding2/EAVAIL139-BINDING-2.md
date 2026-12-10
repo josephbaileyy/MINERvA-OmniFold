@@ -544,13 +544,19 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
    `measurement-paper/5d-community-20261024/fd/gencmp-e/c-r/environment.txt` shows python 3.10.19, numpy 2.2.6 and
    uproot 5.6.9 there. The driver, the patch and the check stay on root_6_28. Installing uproot into the shared env
    (option C) is rejected. In the driver:
-   - such a step runs under its own python without the driver's PYTHONPATH;
-   - its python's realpath must sit inside its prefix;
+   - such a step runs under its own python with no PYTHON* variable except PYTHONNOUSERSITE=1 (read b2-a2-r1: no
+     search path, bytecode cache or startup setting of the driver's env reaches it); every step also loses
+     PYTHONPYCACHEPREFIX and PYTHONSAFEPATH;
+   - its python's realpath must sit inside its prefix. P11 resolves that realpath ONCE, and the step runs the file P11
+     probed, so a link moved after the probe cannot change the interpreter. Residual: a native launcher written into
+     our own env that behaves differently for `-c` and for a script; it needs a writer in our home env;
    - its prefix's conda-meta names join P10's env sha under a `# <prefix>` header line. A config with no such step
      hashes the same bytes as before.
 2. **P11, the pre-flight import probe.** On the compute node, before step 1, the driver runs each tool interpreter once.
-   It imports the step's `probe_imports` (patch and check: numpy, ROOT; C-EXACT: numpy, uproot) and prints their
-   versions and its realpath. The job refuses (exit 10) in seconds if any of these holds:
+   It imports the step's `probe_imports` (patch and check: numpy, ROOT; C-EXACT: numpy, uproot) with the tool
+   script's own directory first on sys.path, as script mode has it, and in the tool's cwd and env. It prints their
+   versions and its realpath. A missing module refuses the job (exit 10) in seconds; a hung import is bounded at
+   300 s per interpreter group. The job refuses if any of these holds:
    - an import fails;
    - the realpath is not the configured python's;
    - a foreign python is outside its prefix;
@@ -558,15 +564,21 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
 
    The records go to preflight.json `tool_pythons`, and the driver prints one `[b2] P11` line per interpreter. These
    records are the real receipt for the next pilot; environment.txt is a login receipt. test_fill_b2's
-   `TestProbeImports` scans each tool's imports, including its import closure, and requires its probe list to cover
-   every third-party module. With the two together, pilot 1 would have refused in seconds: the scan requires uproot
-   in C-EXACT's list, and P11 finds that root_6_28 has none.
+   `TestProbeImports` requires each tool's probe list to hold, by its full dotted name, every third-party module
+   the tool can reach (read b2-a2-r1): every import in the tool file, in a closure module's import-time code, and in
+   any closure function the tool can call (followed through bare names and module.attr). The unreachable lazy
+   imports (sklearn, xgboost and lightgbm in unfold_2d's `_make_bkg_classifier`; omnifold in the libraries' `main`)
+   need no probe, and a new reachable one fails the test. A call by a computed getattr name is not followed, and P11
+   imports packages, not each name a `from X import Y` takes. With the test and P11 together, pilot 1 would have
+   refused in seconds: the test requires uproot in C-EXACT's list, and P11 finds that root_6_28 has none.
 3. **Across the uproot version** (`receipts/realchain-a2-20261210/`): the real chain ran C-EXACT under a local
    `--copies` venv with numpy 2.2.6 and uproot 5.6.9. Its verdicts and both tuple digests are byte-identical to
    realchain-20261209, which used uproot 5.6.2 and numpy 2.4.4: the pipeline run gives EQUAL and the control gives
    DIFFER (`COMPARE-uproot.txt`). Some details:
-   - The stub ROOT files' bytes differ between the two runs, since ROOT writes a timestamp and UUID into each file.
-     So the same digests come from reading different files that hold the same events.
+   - numpy changed with uproot (2.4.4 to 2.2.6, the NERSC pair), so the receipt shows the digests unchanged across
+     the pair, not uproot alone.
+   - The stub ROOT files' bytes differ between the two runs (each run writes new files), so the same digests come
+     from reading different files that hold the same events. Which header fields differ was not checked.
    - Deviation: the local python is 3.13.7, not 3.10.19.
    - The verdict is PASS on all five checks, and realchain mutant M4 (C-EXACT's paths not mapped back) is killed.
 4. **Production is priced with the measured patch time** of 661.9 s (§9.4), not §5's ~330 s.
@@ -582,8 +594,10 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
 | left for pilot 2 and production | 7,089 | 1.97 | |
 
 - In code, `fill_connect_b2.SPENT_RECEIPTS` names each spent job's committed sacct row, and `spent_s()` sums
-  ElapsedRaw × node=. The pilot being priced may not be one of the spent jobs. Production's connect pins those rows
-  in FILES_SHA.
+  ElapsedRaw × node=. A job is charged once (a repeated JobID refuses), and the pilot being priced may not be one of
+  the spent jobs. Both phases' connects pin those rows in FILES_SHA, as the bytes the fill parsed: each evidence file
+  is read once, and its pin is the sha of those bytes (read b2-a2-r1). The pilot's ElapsedRaw must be digits and its
+  AllocTRES node=1.
 - Production's wall is LIMIT_S = floor((7,848 − SPENT − pilot 2's ElapsedRaw) / 60) × 60, with the §5 test
   (ceil(9 / PAR) × pilot elapsed × 1.25 must fit). At PAR 3 the boundary moves from 1,648 s to 1,488 s.
 - The pilot's limit is now 01:00:00 (was 02:00:00), and the pilot fill refuses unless SPENT + 3,600 ≤ 7,848. At

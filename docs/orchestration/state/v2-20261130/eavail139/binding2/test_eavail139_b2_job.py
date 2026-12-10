@@ -1051,6 +1051,72 @@ class TestAmendment2(unittest.TestCase):
         self.assertNotIn("PYTHONPATH", own["env"])
         self.assertEqual(drv["env"].get("PYTHONPATH"), str(inside))
 
+    def test_p11_imports_from_the_tools_directory_not_the_working_directory(self):
+        """read b2-a2-r1: script mode puts the script's directory first, not the cwd; the probe must do the same"""
+        r = Rig()
+        wd = r.root / "wd"
+        wd.mkdir()
+        (wd / "b2x_cwd_only.py").write_text("")
+        rc, out = said(lambda: r.run([self.tool(r, tool_cwd=str(wd), probe_imports=["json", "b2x_cwd_only"])]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("b2x_cwd_only", out)
+        r2 = Rig()
+        (r2.tool.parent / "b2x_by_the_script.py").write_text("")
+        wd2 = r2.root / "wd"
+        wd2.mkdir()
+        rc, out = said(lambda: r2.run([self.tool(r2, tool_cwd=str(wd2), probe_imports=["json", "b2x_by_the_script"])]))
+        self.assertEqual(rc, 0, out + r2.stop())
+
+    def test_a_foreign_step_gets_no_python_variable_but_nousersite(self):
+        """read b2-a2-r1: PYTHONPYCACHEPREFIX (and any PYTHON* setting) never reaches a foreign env; the driver's own
+        steps lose the scrubbed ones only"""
+        r = Rig()
+        py, prefix = r.foreign_env()
+        cache = r.root / "pyc"
+        cache.mkdir()
+        set_ = {"PYTHONPYCACHEPREFIX": str(cache), "PYTHONWARNINGS": "ignore", "PYTHONSAFEPATH": "1"}
+        os.environ.update(set_)
+        try:
+            rc = r.run([self.tool(r, "own", python=py, python_env_prefix=prefix), self.tool(r, "drv")])
+        finally:
+            for k in set_:
+                del os.environ[k]
+        self.assertEqual(rc, 0, r.stop())
+        own = json.loads((r.ns / "out" / "own.stdout.txt").read_text())["env"]
+        drv = json.loads((r.ns / "out" / "drv.stdout.txt").read_text())["env"]
+        self.assertEqual(own, {"PYTHONNOUSERSITE": "1"})
+        self.assertNotIn("PYTHONPYCACHEPREFIX", drv)
+        self.assertNotIn("PYTHONSAFEPATH", drv)
+        self.assertEqual(drv.get("PYTHONWARNINGS"), "ignore")
+
+    def test_the_step_runs_the_interpreter_p11_resolved_even_if_its_link_moves(self):
+        """read b2-a2-r1: bin/python is a link; retargeted after P11 it must not change what the step runs"""
+        r = Rig()
+        py, prefix = r.foreign_env()
+        real = Path(prefix) / "bin" / "python-real"
+        os.rename(py, real)
+        os.symlink("python-real", py)
+        orig = job.subprocess.run
+        calls = []
+
+        def run(argv, *a, **kw):
+            calls.append(list(argv))
+            res = orig(argv, *a, **kw)
+            if "-c" in argv and os.path.islink(py):              # right after the probe: move the link elsewhere
+                os.unlink(py)
+                os.symlink(os.path.realpath(sys.executable), py)
+            return res
+        job.subprocess.run = run
+        try:
+            rc = r.run([self.tool(r, "own", python=py, python_env_prefix=prefix)])
+        finally:
+            job.subprocess.run = orig
+        self.assertEqual(rc, 0, r.stop())
+        own = json.loads((r.ns / "out" / "own.stdout.txt").read_text())
+        self.assertEqual(own["executable"], str(real))
+        self.assertTrue(any(c[0] == str(real) and "-c" in c for c in calls), calls)
+        self.assertTrue(any(c[0] == str(real) and str(r.tool) in c for c in calls), calls)
+
     def test_p11_a_python_outside_its_env_refuses(self):
         r = Rig()
         _, prefix = r.foreign_env()

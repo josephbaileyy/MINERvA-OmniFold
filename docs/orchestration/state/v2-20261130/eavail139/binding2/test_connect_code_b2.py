@@ -165,5 +165,26 @@ class LogLineReceipt(unittest.TestCase):
             self.assertFalse((self.out / "eav139-log-line.txt").exists(), text)
 
 
+class LogLineReplay(unittest.TestCase):
+    """read b2-a2-r1 (MINOR): the recorded command replays as printed, also for a log path with a space."""
+
+    def test_the_recorded_command_replays_for_a_log_path_with_a_space(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        t = Path(td.name)
+        (t / "OUT").mkdir()
+        log = t / "EAV 139 LOG"
+        log.write_text("912345 7200 eav139_b2pil\n12345 7200 eav139_b2pil\n")
+        script = ('refuse() { echo "REFUSED: $2"; exit "$1"; }\n'
+                  'jid=12345 LIMIT_S=7200 NAME=eav139_b2pil LOG="$1" OUT="$2"\n' + log_line_block() + '\necho DONE\n')
+        p = subprocess.run(["bash", "-c", script, "x", str(log), str(t / "OUT")], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        src, cmd, line = (t / "OUT" / "eav139-log-line.txt").read_text().splitlines()
+        self.assertEqual((src, line), (f"source: {log}", "12345 7200 eav139_b2pil"))
+        self.assertTrue(cmd.startswith("command: "), cmd)
+        q = subprocess.run(["bash", "-c", cmd[len("command: "):]], capture_output=True, text=True)
+        self.assertEqual((q.returncode, q.stdout), (0, line + "\n"), q.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

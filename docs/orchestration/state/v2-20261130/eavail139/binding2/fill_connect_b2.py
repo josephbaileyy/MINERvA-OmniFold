@@ -98,12 +98,18 @@ def pilot_par(bdir, pilot_out):
             "out/BeamAngleX_1/out/preflight.json", "out/BeamAngleX_1/out/protected-end.json",
             "out/BeamAngleX_1/out/SHA256SUMS",
             "out/driver-config-pilot-BeamAngleX_1.log"]
+    raw = {}                                   # read b2-a2-r1: each evidence file is read ONCE; its pin is these bytes
     for n in need:
         if not os.path.isfile(os.path.join(d, n)):
             sys.exit(f"REFUSED: the pilot fetch lacks {n}")
-    if open(os.path.join(d, "STOP-LINES.txt")).read().strip():
+        with open(os.path.join(d, n), "rb") as f:
+            raw[n] = f.read()
+
+    def text(n):
+        return raw[n].decode()
+    if text("STOP-LINES.txt").strip():
         sys.exit("REFUSED: the pilot STOPped (STOP-LINES.txt is not empty)")
-    rows = [l.split("|") for l in open(os.path.join(d, "sacct-job.txt")).read().splitlines() if l.strip()]
+    rows = [l.split("|") for l in text("sacct-job.txt").splitlines() if l.strip()]
     if not (len(rows) == 1 and len(rows[0]) == 9 and rows[0][1] == "eav139_b2pil" and rows[0][2] == "COMPLETED"
             and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1") and rows[0][7] == "m3246"):
         sys.exit(f"REFUSED: the pilot's sacct row is not one COMPLETED 0:0 eav139_b2pil m3246 row: {rows[:2]}")
@@ -111,33 +117,34 @@ def pilot_par(bdir, pilot_out):
     if not m:
         sys.exit(f"REFUSED: no mem= in the pilot's AllocTRES {rows[0][5]!r}")
     mem = mem_bytes(m.group(1))
+    if not re.search(r"(?:^|,)node=1(?:,|$)", rows[0][5]):     # read b2-a2-r1: the pilot is priced as ONE node
+        sys.exit(f"REFUSED: the pilot's AllocTRES {rows[0][5]!r} is not node=1")
     jid = rows[0][0]
     if not re.fullmatch(r"\d+", jid):
         sys.exit(f"REFUSED: the pilot's JobID {jid!r}")
-    steps = [r.split("|") for r in open(os.path.join(d, "sacct-steps.txt")).read().splitlines() if r.strip()]
+    steps = [r.split("|") for r in text("sacct-steps.txt").splitlines() if r.strip()]
     if not steps or any(not (x[0] == jid or x[0].startswith(jid + ".")) for x in steps):    # B4/M17: one job's rows
         sys.exit(f"REFUSED: sacct-steps.txt rows are not all job {jid}'s: {[x[0] for x in steps][:4]}")
     rss = [mem_bytes(x[1]) for x in steps if len(x) >= 2 and x[1].strip()]
     if not rss:
         sys.exit("REFUSED: no MaxRSS in the pilot's sacct-steps.txt")
-    pf = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/preflight.json")))
-    start = [l for l in open(os.path.join(d, "out/driver-config-pilot-BeamAngleX_1.log")).read().splitlines()
+    pf = json.loads(raw["out/BeamAngleX_1/out/preflight.json"])
+    start = [l for l in text("out/driver-config-pilot-BeamAngleX_1.log").splitlines()
              if l.startswith("[b2] start ")]
     if pf.get("job") != jid or len(start) != 1 or f" job {jid} " not in start[0] + " ":
         sys.exit(f"REFUSED: preflight.json's job {pf.get('job')!r} or the driver log's start line is not job {jid}")
     env_sha = pf.get("env_sha256")
     if not (isinstance(env_sha, str) and re.fullmatch(r"[0-9a-f]{64}", env_sha)):
         sys.exit(f"REFUSED: the pilot's preflight.json has no env_sha256 ({env_sha!r})")
-    try:
-        elapsed = int(rows[0][4])
-    except ValueError:
+    if not re.fullmatch(r"\d+", rows[0][4]):                    # read b2-a2-r1: digits only (no sign)
         sys.exit(f"REFUSED: the pilot's ElapsedRaw {rows[0][4]!r}")
+    elapsed = int(rows[0][4])
     cfg = json.load(open(os.path.join(bdir, "config-pilot-BeamAngleX_1.json")))
     want = [x["expect_sha256"] for x in cfg["steps"] if x["kind"] == "cnull"]
     # cov2d re-check (i); read b2-a1-r2: listed and verified in the endpoint's SHA256SUMS, and the rows themselves equal
-    pe_raw = open(os.path.join(d, "out/BeamAngleX_1/out/protected-end.json"), "rb").read()
+    pe_raw = raw["out/BeamAngleX_1/out/protected-end.json"]
     sums = {}
-    for line in open(os.path.join(d, "out/BeamAngleX_1/out/SHA256SUMS")).read().splitlines():
+    for line in text("out/BeamAngleX_1/out/SHA256SUMS").splitlines():
         want_sha, _, name = line.partition("  ")
         sums[name] = want_sha
     if sums.get("protected-end.json") != hashlib.sha256(pe_raw).hexdigest():
@@ -147,34 +154,37 @@ def pilot_par(bdir, pilot_out):
             and [x.get("path") for x in pe.get("before") or []] == cfg["protected"]
             and pe.get("after") == pe.get("before")):
         sys.exit("REFUSED: the pilot's protected-end.json is not a complete, unchanged record of its protected paths")
-    log = json.load(open(os.path.join(d, "out/BeamAngleX_1/out/steps.json")))
+    log = json.loads(raw["out/BeamAngleX_1/out/steps.json"])
     got = [x for x in log if x.get("kind") == "cnull"]
     if not (len(want) == 1 and len(got) == 1 and got[0].get("sha256") == want[0] == got[0].get("expect")):
         sys.exit("REFUSED: the pilot's steps.json does not show a clean C-NULL at the recorded sha")
-    res = [l for l in open(os.path.join(d, "job.out")).read().splitlines()
+    res = [l for l in text("job.out").splitlines()
            if l.startswith("RESULT ok ") and l.endswith("  <config-pilot-BeamAngleX_1>")]
     if len(res) != 1:
         sys.exit("REFUSED: the pilot's job.out has no single RESULT ok line for its config")
     par = min(9, math.floor(0.80 * mem / max(rss)))
     if par < 1:
         sys.exit(f"REFUSED: PAR {par} < 1 (MEM_node {mem:.0f} B, RSS_pilot {max(rss):.0f} B)")
-    spent = spent_s(bdir, jid)                                  # AMENDMENT 2: earlier jobs on the same cap
+    spent, spent_pins = spent_s(bdir, jid)                      # AMENDMENT 2: earlier jobs on the same cap
     limit_s = (CAP_S - spent - elapsed) // 60 * 60             # M17: the prod wall inside the 2.18 node-hour cap
     want = math.ceil(9 / par) * elapsed * 1.25
     if limit_s <= 0 or want > limit_s:
         sys.exit(f"REFUSED: prod needs ~{want:.0f} s at PAR {par} (pilot {elapsed} s) but only {limit_s} s remain "
                  f"under the {CAP_S} s cap ({spent} node-s already spent)")
     return {"par": par, "env_sha": env_sha, "limit_s": limit_s, "spent_s": spent,
-            "evidence": [f"{pilot_out}/{n}" for n in need] + SPENT_RECEIPTS}
+            "evidence": [(f"{pilot_out}/{n}", hashlib.sha256(raw[n]).hexdigest()) for n in need] + spent_pins}
 
 
 def spent_s(bdir, pilot_jid):
-    """AMENDMENT 2: the node-seconds of each SPENT_RECEIPTS job (ElapsedRaw x AllocTRES node=), summed."""
-    total = 0
+    """AMENDMENT 2: the node-seconds of each SPENT_RECEIPTS job (ElapsedRaw x AllocTRES node=), summed, and each
+    receipt's (path, sha256) of the bytes parsed (read b2-a2-r1: the connect pins what was priced)."""
+    total, pins, seen = 0, [], set()
     for rel in SPENT_RECEIPTS:
         try:
-            rows = [l.split("|") for l in open(os.path.join(bdir, rel)).read().splitlines() if l.strip()]
-        except OSError as e:
+            with open(os.path.join(bdir, rel), "rb") as f:
+                data = f.read()
+            rows = [l.split("|") for l in data.decode().splitlines() if l.strip()]
+        except (OSError, UnicodeDecodeError) as e:
             sys.exit(f"REFUSED: the spent job's receipt {rel}: {e}")
         if not (len(rows) == 1 and len(rows[0]) >= 6 and re.fullmatch(r"\d+", rows[0][0])
                 and re.fullmatch(r"\d+", rows[0][4])):
@@ -184,8 +194,12 @@ def spent_s(bdir, pilot_jid):
             sys.exit(f"REFUSED: no node= in {rel}'s AllocTRES {rows[0][5]!r}")
         if rows[0][0] == pilot_jid:
             sys.exit(f"REFUSED: the pilot job {pilot_jid} is already charged as spent in {rel}")
+        if rows[0][0] in seen:                                  # read b2-a2-r1: one job is charged once
+            sys.exit(f"REFUSED: job {rows[0][0]} is charged twice in SPENT_RECEIPTS ({rel})")
+        seen.add(rows[0][0])
         total += int(rows[0][4]) * int(m.group(1))
-    return total
+        pins.append((rel, hashlib.sha256(data).hexdigest()))
+    return total, pins
 
 
 def check_configs(bdir, phase, configs, parsed=None):
@@ -329,7 +343,8 @@ def build(phase, bdir, pilot_out):
         if pilot_out is not None:
             sys.exit("REFUSED: --pilot-out is for prod only")
         par = 1
-        spent = spent_s(bdir, None)                             # AMENDMENT 2: the pilot's wall fits the cap left
+        spent, evidence = spent_s(bdir, None)                   # AMENDMENT 2: the pilot's wall fits the cap left;
+        #                                                         its connect pins the spent rows it was priced on
         if spent + int(PHASES["pilot"]["LIMIT_S"]) > CAP_S:
             sys.exit(f"REFUSED: the pilot's limit {PHASES['pilot']['LIMIT_S']} s does not fit the remaining cap "
                      f"({CAP_S} s less {spent} node-s spent)")
@@ -338,8 +353,8 @@ def build(phase, bdir, pilot_out):
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
         pp = pilot_par(bdir, pilot_out)
         par, evidence, env_sha, limit_s = pp["par"], pp["evidence"], pp["env_sha"], pp["limit_s"]
-    files = [(f"{B}/{n}", hashlib.sha256(raw[n]).hexdigest() if n in raw else sha256(os.path.join(bdir, n)))
-             for n in FIXED + configs + evidence] + s8_files(bdir, configs, parsed)
+    files = ([(f"{B}/{n}", hashlib.sha256(raw[n]).hexdigest() if n in raw else sha256(os.path.join(bdir, n)))
+              for n in FIXED + configs] + [(f"{B}/{n}", h) for n, h in evidence] + s8_files(bdir, configs, parsed))
     tmpl = open(os.path.join(bdir, "eavail139_b2_connect.template.sh")).read().split("\n")
     amap = anchors(phase, configs, files, par, env_sha, limit_s)
     hits = {a: [i for i, l in enumerate(tmpl) if l == a] for a in amap}
