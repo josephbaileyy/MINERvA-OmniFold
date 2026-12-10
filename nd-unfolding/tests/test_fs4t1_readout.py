@@ -1054,6 +1054,12 @@ class L9Cli(Base):
         doc = json.loads(out.read_text())
         self.assertEqual((rc, doc["verdict"]), (4, "STOP"))
         self.assertIn("not the file the T1 manifest paired with", doc["why"])
+        before = out.read_bytes()
+        with redirect_stdout(buf), redirect_stderr(buf):
+            rc2 = Rd.main(["t1", "--manifest", str(mp), "--t0-readout", str(f.base / "t0-readout.json"), "--repo", str(REPO),
+                           "--out", str(out)])
+        self.assertEqual((rc2, out.read_bytes()), (4, before))
+        self.assertIn(f"refusing to overwrite {out}", buf.getvalue())
 
 
 

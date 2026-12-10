@@ -209,6 +209,8 @@ MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
     ("G4c: a functional outside the set decides", RD, '    union = ratio_view(by_name, sets["union"])\n',
      "    union = ratio_view(by_name, names)\n", "test_a_functional_outside_the_set_decides_nothing"),
     # the fail-closed branches (coverage of 331dc610)
+    ('readout: the CLI overwrites its out', RD, '    if a.out.exists():\n',
+     '    if False:\n', 'test_the_readout_refuses_a_t0_manifest_whose_bytes_changed'),
     ('credit: a missing witness rerun is a failed credit', MF, '                (missing.append(str(exc)) if M.norm(str(exc)) == new_path else why.append(f"witness: missing ({exc})"))\n',
      '                why.append(f"witness: missing ({exc})")\n', 'test_a_missing_witness_rerun_is_a_gap_and_a_missing_base_a_failed_credit'),
     ('credit: a missing base is a gap', MF, '                (missing.append(str(exc)) if M.norm(str(exc)) == new_path else why.append(f"witness: missing ({exc})"))\n',
