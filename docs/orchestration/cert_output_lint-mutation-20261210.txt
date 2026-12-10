@@ -1,0 +1,10 @@
+# HEAD before this commit 2741a8b0556c94ae7ce159655cc903d6acb58ae1; Python 3.12.2; harness: copies the lint and its test, runs --self-test and the test file
+# cert_output_lint mutation, 6 mutants, on a copy
+BASELINE PASS
+KILLED  both markers -> either marker
+KILLED  exempt ignores a changed blob
+KILLED  check never refuses
+KILLED  staged scan drops added files
+KILLED  exempt count unpinned
+KILLED  one marker dropped
+MUTATION CHECK :: PASS (6/6 killed)
