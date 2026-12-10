@@ -1,0 +1,29 @@
+You are a second reader for a code package in a physics analysis repository. Read ONLY the files in this directory
+(the packet). Do not open any path outside it, do not use the network, and do not write any file. Your whole report
+is your final message.
+
+The package: step (iv) "T0" code, items W1-W3 of spec/STEP4-T0-INTERFACE-SPEC.md as amended by
+spec/STEP4-T0-INTERFACE-SPEC-AMENDMENT-1.md. PR-BODY.md describes it; code.diff is the full nd-unfolding diff at
+HEAD.txt. New files are in code/nd-unfolding/. The bound (frozen, unedited) files that the new code rebinds or derives
+from are in bound/nd-unfolding/. Receipts (test, mutation, syntax, queue runs from a clean clone) are in receipts/.
+Two inputs are deliberately NOT in the packet because they name protected paths: relocation.json (pinned by sha256 in
+fs4_t0_entry.py) and FD-STAB's connect/queue.tsv (pinned likewise); treat their contents as what the code reads.
+
+Check, citing file:line for each finding:
+1. W1: does --install B0 reach every bound runner's install exactly once before the write, under all three entries
+   (probe stability, probe closure, s5e_candidate)? Can any row run with the wrong install, or write with none?
+2. W2: is no_background forced ONLY in s5p_nullexp's expectation branch, and does the write refuse otherwise?
+3. The witnesses / meta["fs4"] and the audit hook: can a forbidden open, listing or chdir slip past? Is any forbidden
+   string built in a way that could be empty or wrong (fail-open)?
+4. The queue (fs4_t0_queue.py): does each row equal its source row with only the spec's columns changed? Are the
+   smoke, the shard sets (8 and 1) and products.tsv consistent and disjoint/complete as claimed?
+5. The derived job sbatch_fs4_t0.sh vs bound/nd-unfolding/sbatch_fd_stab.sh: does it differ ONLY on the lines
+   tests/fs4_t0_derived.py lists? Are the lanes byte for byte the parent's? Check srun usage, the per-node cap,
+   SLURM_CPUS_PER_TASK, the smoke->full prerequisites (DONE, READOUT rc 0, every smoke task ended), the node-count
+   refusals, rc aggregation across nodes, STOP handling, and any path where a failure exits 0 (fail-open).
+6. Tests and mutation: does each test check behaviour (not wording)? Any mutant that would survive yet break the
+   job? Any exemption that hides a real gap?
+
+Classify each finding BLOCKER (wrong product, wrong install, fail-open refusal, or compute/charge outside the
+spec), MAJOR, or MINOR. Say plainly if you find none of a class. End with a one-line verdict:
+"VERDICT: BLOCKERS n, MAJOR n, MINOR n". Record at the top which model you are.

@@ -1,0 +1,27 @@
+pilot-c RE-SMOKE 2 VERDICT (ibu-chi's reading; the PASS ruling is the director's): PASS (2026-12-10). Jobs 62944610 (main),
+62944612 (repeat) at M 66426a732dbca29ceb69644159c53cfccecf0f2b (#1952 producer-root fix, #1957 re-pin).
+Evidence: re2fetch-20261210T051040Z/s.out (this branch), read after its unread commit c77c5909.
+
+Rule (stated in the GO request): PASS only if, in BOTH passes, the table step, wave 1 and wave 2 complete within 30 min,
+C-REPEAT passes, and check_packing.py exits 0.
+
+- Timing (sacct, PST): main 20:13:41-20:35:57 (ElapsedRaw 1336 s), repeat 20:37:46-21:00:08 (1342 s): both within 0:30
+  (limit 1800 s). Both COMPLETED 0:0. GPU use 2678 s = 0.744 node-h (reserve <= 1.0).
+- Table step (main 62944610.0 make-table) COMPLETED 0:0 in 18 s; the repeat reads main's table (pilot-run.json argv).
+- Waves: main wave 1 m7 789 s, m1-float32 756 s; wave 2 m6 356 s, m5 485 s. Repeat wave 1 m1-float32 840 s, m7 815 s;
+  wave 2 m5 444 s, m6 356 s. All steps COMPLETED 0:0, each cpu=32,mem=56G (no GPU in the step TRES).
+- Members: every member rc 0, verdict PASS, in both passes ("wave 1: m7=rc0 m1-float32=rc0", "wave 2: m5=rc0 m6=rc0",
+  "pilot main: PASS", "pilot repeat: PASS", "run_pilot rc=0" twice).
+- Origins: all 6 wrapper RUN records (3 wrappers x 2 passes) have module_origins pass True and module_origins_after
+  pass True, error None; ens_pvl_unfold (m7) included: the re-smoke 1 failure is gone. No "Refused" anywhere in s.out.
+- C-REPEAT PASS (repeat log; c-repeat.json 125179e6...): m1-float32 (2 files), m5, m6, m7 (1 file each) bit-identical
+  across passes, on different nodes (nid002473 / nid002336).
+- Wrapper head 66426a73... porcelain=[] in both passes; the 3 producer checkouts at their pinned heads, porcelain=[].
+- Packing: PACKING PASS, check_packing.py rc 0 (below).
+== check_packing.py re2fetch-20261210T051040Z/s.out tables/smoke-members.json tables/smoke-lr-members.json (at M 66426a73)
+ok   enspilotcs_main wave 1: starts spread 0 s (tolerance 5 s): m1-float32 2026-12-09T20:14:37, m7 2026-12-09T20:14:37
+ok   enspilotcs_main wave 2: starts spread 0 s (tolerance 5 s): m5 2026-12-09T20:27:47, m6 2026-12-09T20:27:47
+ok   enspilotcs_repeat wave 1: starts spread 0 s (tolerance 5 s): m1-float32 2026-12-09T20:38:42, m7 2026-12-09T20:38:42
+ok   enspilotcs_repeat wave 2: starts spread 0 s (tolerance 5 s): m5 2026-12-09T20:52:42, m6 2026-12-09T20:52:42
+PACKING PASS
+rc=0
