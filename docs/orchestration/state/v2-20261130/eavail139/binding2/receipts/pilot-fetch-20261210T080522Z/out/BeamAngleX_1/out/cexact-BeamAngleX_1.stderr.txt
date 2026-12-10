@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py", line 175, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py", line 153, in main
+    cv = digest_file(a.cv, want_sha=a.cv_sha256)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/eav139-b2-pilot/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py", line 121, in digest_file
+    import uproot
+ModuleNotFoundError: No module named 'uproot'

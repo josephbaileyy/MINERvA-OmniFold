@@ -72,7 +72,9 @@ TARGETS = {"job": ("eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            # the director (2026-12-09): the test Rig itself, so dropping its temp-dir cleanup must be caught
            "rig": ("test_eavail139_b2_job.py", "test_eavail139_b2_job.py"),
            # the director (2026-12-10): the config refill from section 8's fetch, cut and refilled end to end
-           "refill": ("extract_s8_records.py", "test_refill_b2.py")}
+           "refill": ("extract_s8_records.py", "test_refill_b2.py"),
+           # section 8's run 2 moved to a new PW (2026-12-10): binding 2 must keep reading run 1's dumps
+           "makerefill": ("make_config_b2.py", "test_refill_b2.py")}
 SUPPORT = ["eavail139_b2_connect.template.sh", "eavail139_b2.sbatch.template", "protected-list.txt", "b2_fixture.py"]
 # test_fill_b2.py's fixture reads this checkout's committed records (read-only); the copy has no git
 SRC_REPO = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -271,6 +273,48 @@ MUTANTS = [
     ('connect', 'R2C_SYMLINK_MODE_ACCEPTED', '([b"100644", b"blob"], [b"100755", b"blob"])', '([b"100644", b"blob"], [b"100755", b"blob"], [b"120000", b"blob"])', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
     ('connect', 'R2C_TREE_NAME_UNCOMPARED', 'if name != p.encode() or meta', 'if meta', 'test_every_path_the_login_sha256sum_reads_is_a_regular_blob_in_m'),
     ('connect', 'R2C_CODE_PROTECTED_UNCHECKED', ' or any(rel(p, q) for q in prot)]', ']', 'test_the_code_list_is_literal_files_under_deploy_unrelated_to_protected'),
+    # cov2d's release (2026-12-10): the submit's log-line receipt, run from the template text
+    # AMENDMENT 2 (the director, 2026-12-10): C-EXACT's own interpreter, the P11 import probe, the fresh pilot root
+    ('job', 'A2_P11_PROBE_SKIPPED', '        probes = probe_tools(cfg)\n', '        probes = []\n', 'test_p11_a_module_the_interpreter_lacks_refuses_before_any_step'),
+    ('job', 'A2_STEP_PYTHON_IGNORED', 'run_proc(cfg, s, [tool_python(cfg, s), "-B"', 'run_proc(cfg, s, [cfg["python"], "-B"', 'test_a_step_with_its_own_python_runs_under_it_without_the_drivers_pythonpath'),
+    ('job', 'A2_FOREIGN_PYTHONPATH_KEPT', '    if "python" in s:\n        env = {k: v for k, v in env.items() if not k.startswith("PYTHON") or k == "PYTHONNOUSERSITE"}\n    return env', '    return env', 'test_a_step_with_its_own_python_runs_under_it_without_the_drivers_pythonpath'),
+    # read b2-a2-r1 fixes
+    ('job', 'A2_FOREIGN_STARTUP_VARS_KEPT', '        env = {k: v for k, v in env.items() if not k.startswith("PYTHON") or k == "PYTHONNOUSERSITE"}', '        env.pop("PYTHONPATH", None)', 'test_a_foreign_step_gets_no_python_variable_but_nousersite'),
+    ('job', 'A2_PYCACHEPREFIX_NOT_SCRUBBED', '         "PYTHONPYCACHEPREFIX", "PYTHONSAFEPATH")', '         )', 'test_a_foreign_step_gets_no_python_variable_but_nousersite'),
+    ('job', 'A2_PROBE_IMPORTS_BEFORE_PATH', 'import sys\nif sys.path[:1] != [""]:', 'import importlib, json, os, platform, sys\nif sys.path[:1] != [""]:', 'test_p11_imports_its_own_modules_only_after_the_path_is_the_scripts'),
+    ('job', 'A2_PROBE_SCRIPT_DIR_IGNORED', 'sys.path[0] = sys.argv[1]           #', 'sys.argv[1]           #', 'test_p11_imports_from_the_tools_directory_not_the_working_directory'),
+    ('job', 'A2_STEP_RUNS_UNRESOLVED_PYTHON', '        return cfg.get("_p11_resolved", {}).get(s["name"], s["python"])', '        return s["python"]', 'test_the_step_runs_the_interpreter_p11_resolved_even_if_its_link_moves'),
+    ('job', 'A2_PROBE_UNRESOLVED', '        run_py = os.path.realpath(py) if foreign else py', '        run_py = py', 'test_the_step_runs_the_interpreter_p11_resolved_even_if_its_link_moves'),
+    ('job', 'A2_FOREIGN_PREFIX_UNCHECKED', '        if foreign and not under(run_py, os.path.realpath(prefix)):', '        if False:', 'test_p11_a_python_outside_its_env_refuses'),
+    ('job', 'A2_PROBE_EXECUTABLE_UNCHECKED', 'if not isinstance(got, dict) or got.get("executable") != os.path.realpath(run_py):', 'if not isinstance(got, dict):', 'test_p11_an_interpreter_that_runs_another_python_refuses'),
+    ('job', 'A2_FOREIGN_ENV_NOT_IN_SHA', '    for prefix in foreign_prefixes(cfg):\n', '    for prefix in []:\n', 'test_p10_a_foreign_env_joins_the_package_set'),
+    ('job', 'A2_PROBE_IMPORTS_UNVALIDATED', '            if not (isinstance(pi, list) and pi and all(', '            if False and (isinstance(pi, list) and pi and all(', 'test_the_config_names_interpreters_on_tool_steps_only'),
+    ('job', 'A2_NONTOOL_INTERPRETER_ACCEPTED', '        elif "python" in s or "python_env_prefix" in s or "probe_imports" in s:', '        elif False:', 'test_the_config_names_interpreters_on_tool_steps_only'),
+    ('job', 'A2_PROBE_RECORD_DROPPED', '"tool_pythons": probes,', '"tool_pythons": [],', 'test_p11_records_each_interpreter_and_its_modules'),
+    ('make', 'A2_CEXACT_PROBE_WITHOUT_UPROOT', '"cexact": ["numpy", "uproot"]}', '"cexact": ["numpy"]}', 'test_each_tools_probe_list_holds_the_modules_it_imports'),
+    ('make', 'A2_PATCH_PROBE_WITHOUT_ROOT', 'PROBE = {"patch": ["numpy", "ROOT"],', 'PROBE = {"patch": ["numpy"],', 'test_each_tools_probe_list_holds_the_modules_it_imports'),
+    ('make', 'A2_PILOT_REUSES_THE_FIRST_ROOT', 'ROOT_NAMES = {"pilot": "eav139-b2-pilot2",', 'ROOT_NAMES = {"pilot": "eav139-b2-pilot",', 'test_the_pilot_root_is_new_and_the_fill_uses_it'),
+    ('makejob', 'A2_CEXACT_ON_THE_DRIVERS_PYTHON', '         "python": CX_PYTHON, "python_env_prefix": CX_ENV_PREFIX, "probe_imports": list(PROBE["cexact"]),', '         "probe_imports": list(PROBE["cexact"]),', 'test_the_generated_plan_runs_clean_through_its_check_step'),
+    ('fill', 'A2_SPENT_NOT_CHARGED', '    limit_s = (CAP_S - spent - elapsed) // 60 * 60', '    limit_s = (CAP_S - elapsed) // 60 * 60', 'test_the_spent_node_seconds_lower_the_prod_wall'),
+    ('fill', 'A2_SPENT_NODES_IGNORED', '        total += int(rows[0][4]) * int(nodes[0])', '        total += int(rows[0][4])', 'test_a_spent_job_on_two_nodes_is_charged_twice_its_elapsed'),
+    ('fill', 'A2_PILOT_ALSO_SPENT_ACCEPTED', '        if rows[0][0] == pilot_jid:', '        if False:', 'test_the_pilot_being_priced_cannot_be_a_spent_job'),
+    ('fill', 'A2_SPENT_RECEIPT_NOT_PINNED', 'for n in need] + spent_pins}', 'for n in need]}', 'test_the_prod_connect_pins_the_spent_receipt'),
+    ('fill', 'A2_EVIDENCE_REHASHED', '[(f"{B}/{n}", h) for n, h in evidence]', '[(f"{B}/{n}", sha256(os.path.join(bdir, n))) for n, h in evidence]', 'test_the_pins_are_the_bytes_that_were_priced'),
+    ('fill', 'A2_PILOT_ELAPSED_SIGN_OK', 'if not re.fullmatch(r"\\d+", rows[0][4]):                    #', 'if not re.fullmatch(r"-?\\d+", rows[0][4]):                    #', 'test_a_signed_pilot_elapsed_refuses'),
+    ('fill', 'A2_PILOT_NODES_UNCHECKED', '    if re.findall(r"(?:^|,)node=(\\d+)(?=,|$)", rows[0][5]) != ["1"]:', '    if False:', 'test_a_pilot_not_on_one_node_refuses'),
+    ('fill', 'A2_PILOT_FIRST_NODE_ONLY', '    if re.findall(r"(?:^|,)node=(\\d+)(?=,|$)", rows[0][5]) != ["1"]:', '    if re.findall(r"(?:^|,)node=(\\d+)(?=,|$)", rows[0][5])[:1] != ["1"]:', 'test_a_contradictory_node_count_refuses'),
+    ('fill', 'A2_SPENT_FIRST_NODE_ONLY', '        if len(nodes) != 1 or int(nodes[0]) < 1:', '        if not nodes or int(nodes[0]) < 1:', 'test_a_contradictory_node_count_refuses'),
+    ('fill', 'A2_SPENT_DUPLICATE_OK', '        if rows[0][0] in seen:', '        if False:', 'test_one_job_in_two_spent_receipts_is_refused'),
+    ('fill', 'A2_PILOT_SPENT_NOT_PINNED', '        spent, evidence = spent_s(bdir, None)', '        spent, _ = spent_s(bdir, None)', 'test_the_pilot_connect_pins_the_spent_receipt'),
+    ('fill', 'A2_SPENT_ROW_UNCHECKED', '        if not (len(rows) == 1 and len(rows[0]) >= 6 and', '        if False and (len(rows) == 1 and len(rows[0]) >= 6 and', 'test_a_spent_receipt_that_is_missing_or_unreadable_refuses'),
+    ('fill', 'A2_PILOT_LIMIT_UNCAPPED', '        if spent + int(PHASES["pilot"]["LIMIT_S"]) > CAP_S:', '        if False:', 'test_the_pilot_limit_fits_the_cap_left_and_the_boundary'),
+    # a pilot limit back at 02:00:00 is refused by the cap guard itself (every pilot build exits), so this mutant moves
+    # the limit to one that fits the cap: the 01:00:00 pin must catch it
+    ('fill', 'A2_PILOT_LIMIT_CHANGED', '"LIMIT": "01:00:00", "LIMIT_S": "3600"}', '"LIMIT": "01:30:00", "LIMIT_S": "5400"}', 'test_the_pilot_fills_with_env_sha_none'),
+    ('connect', 'R5L_LOG_PATH_UNQUOTED', '"command: grep -x -F -- \'%s\' %q\\n"', '"command: grep -x -F -- \'%s\' %s\\n"', 'test_the_recorded_command_replays_for_a_log_path_with_a_space'),
+    ('connect', 'R5L_LOG_LINE_NOT_WRITTEN', '      > "$OUT/eav139-log-line.txt" || refuse 7', '      > /dev/null || refuse 7', 'test_the_receipt_holds_the_logs_one_line_with_its_source_and_command'),
+    ('connect', 'R5L_LINE_COUNT_UNCHECKED', '  [ "$hit" = "$ll" ] || refuse 7', '  true || refuse 7', 'test_a_line_missing_from_the_log_or_there_twice_refuses'),
+    ('connect', 'R5L_SUBSTRING_MATCH', 'hit=$(grep -x -F -- "$ll"', 'hit=$(grep -F -- "$ll"', 'test_the_receipt_holds_the_logs_one_line_with_its_source_and_command'),
     ('refill', 'RF_SHA_UNCHECKED', '        if hashlib.sha256(body).hexdigest() != digest:\n', '        if False:\n', 'test_a_body_other_than_its_printed_sha_refuses'),
     ('refill', 'RF_CLOSING_NEWLINE_UNCHECKED', ' or data[h.end() + n:h.end() + n + 1] != b"\\n"', '', 'test_a_block_without_its_closing_newline_refuses'),
     ('refill', 'RF_MISSING_ENDPOINT_ACCEPTED', '    if missing:\n', '    if False:\n', 'test_a_missing_endpoint_refuses'),
@@ -278,6 +322,7 @@ MUTANTS = [
     ('refill', 'RF_OTHER_ENDPOINT_ACCEPTED', '        if e not in mk.ENDPOINTS or path != f"{RECORDS}{e}.json":\n', '        if False:\n', 'test_a_record_for_another_endpoint_refuses'),
     ('refill', 'RF_FETCH_ERROR_IGNORED', '        if line.startswith(b"FETCH-ERROR") and RECORDS.encode() in line:\n', '        if False:\n', 'test_a_fetch_error_on_a_record_refuses'),
     ('refill', 'RF_WRITES_BEFORE_THE_CUT', '    try:\n        got = cut(data)\n', '    os.mkdir(outdir)\n    try:\n        got = cut(data)\n', 'test_a_missing_endpoint_refuses'),
+    ('makerefill', 'A2_S8_DUMPS_FOLLOWS_RUN_2', 'ensemble-latredump-20261209/dump/dumps', 'ensemble-latredump-20261210/dump/dumps', 'test_section_8s_dump_directory_is_make_config_b2s'),
     ('job', 'R1_B2_EXEMPT_UNREAD_ACCEPTED', '    miss = [p for p in exempt if p not in seen]', '    miss = []', 'test_b2_an_exempt_input_the_receipt_never_reads_stops'),
 ]
 
