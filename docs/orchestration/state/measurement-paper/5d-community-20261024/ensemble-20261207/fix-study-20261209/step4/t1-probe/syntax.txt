@@ -1,0 +1,12 @@
+# HEAD 33adeed046086efc08205a662813c5b6063e858f
+# clean clone, bash GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26), 2026-12-10T11:37:44Z
+# ad8eb3bc2073e93f96534cd75df45bd0b820c65c6d9007d2745b237b517c2be4  fs4_t1_prep_probe.py
+# 9e0b355fce5bfacfb2e27a6b352d873e23e3fda294d79ce62c141887d7ed1f2a  sbatch_fs4_t1_prep_probe.sh
+# 41f9e23a4ed676d5d5423c878cc150c05451e943bd63209ab22d8b075c8f3527  tests/test_fs4_t1_prep_probe.py
+# 45fd6288848610013f05d894fd7eaa4497718a96c89f1dddac152498a9430c75  tests/fs4_t1_prep_probe_mutation.py
+# 7e42a859fbba7236ec9e4d130bd3357a4ac65afd57ad35ee95b0d56ecada9068  tests/s1_neither_inventory.tsv
+# 56f22cdf653438d1b70d34dee284a902e9a155dbbbee7785e8eaa0183cf337bb  tests/test_uq_remediation.py
+# command: bash -n on the job && the Python files parsed at the 3.9 grammar
+parsed 3 files at 3.9
+# exit 0
+# clone status: 0 lines
