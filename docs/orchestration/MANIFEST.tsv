@@ -774,6 +774,9 @@ docs/orchestration/agentctl.py	tracked	MACHINE	script			generated		exact-path-on
 docs/orchestration/audit_gates_that_cannot_fail.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/audit_validator_tolerance_units.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/campaignctl.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/cert_output_lint-mutation-20261210.txt	tracked	ARCHIVAL	artifact		20261210	terminal		exact-path-only	yes
+docs/orchestration/cert_output_lint.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/cert_output_lint_mutation.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/check_login_pins.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/compare_m1_m6.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/contracts/CONTRACT-20260908-pm-root-inspection.json	tracked	MACHINE	machine-data		20260908	generated		exact-path-only	no
@@ -38074,6 +38077,7 @@ docs/orchestration/state_receipt_names.py	tracked	MACHINE	script			generated		ex
 docs/orchestration/test_agent_session_notify.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_agentctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_campaignctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
+docs/orchestration/test_cert_output_lint.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_check_login_pins.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_compare_m1_m6.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_dashboard_collector.py	tracked	MACHINE	test-script			generated		exact-path-only	no
