@@ -1,0 +1,37 @@
+Traceback (most recent call last):
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/fs4_t0_entry.py", line 382, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/fs4_t0_entry.py", line 375, in main
+    return run(argv, _ND.parent)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/fs4_t0_entry.py", line 357, in run
+    rc = estimator_stability_probe.main(rest)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/estimator_stability_probe.py", line 748, in main
+    return s5p_nullexp.main(rest)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/s5p_nullexp.py", line 299, in main
+    r_h = s5p_truths.hypothesis_weight(inputs["MCgen"], inputs["edges"], inputs["w_truth"], hyp, 1.0)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/s5p_truths.py", line 265, in hypothesis_weight
+    return fine_weight(gen, edges, w_truth, ratio, amplitude)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/s5p_truths.py", line 250, in fine_weight
+    rho = load_fine_rho(ratio)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/s5p_truths.py", line 240, in load_fine_rho
+    if sha256(path) != ratio["rho_npz"]["sha256"]:
+       ^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/s5p_truths.py", line 49, in sha256
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/pathlib.py", line 1050, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pscratch/sd/j/josephrb/fs4-20261210-deploy/nd-unfolding/fs4_t0_entry.py", line 170, in hook
+    raise PermissionError(f"fs4: {event} of an original path is refused")
+PermissionError: fs4: open of an original path is refused
