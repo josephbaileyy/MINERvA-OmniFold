@@ -4,6 +4,7 @@
     fs4_t0_entry.py --install {B0,R} [--signal-only] -- estimator_stability_probe.py --candidate control \
         {stability,closure} -- <runner args>
     fs4_t0_entry.py --install {B0,R} -- s5e_candidate.py --candidate {B0,R} -- <s5n_pseudo args>
+    fs4_t0_entry.py --audit-only <record.json> -- estimator_stability_probe.py truth-control <args>
 
 No bound file is edited. For one invocation this module rebinds names the bound code resolves at call time:
 
@@ -21,8 +22,11 @@ No bound file is edited. For one invocation this module rebinds names the bound 
   ``signal_only``, and every file opened under the staged bank and detector roots (a Python audit hook on ``open``).
 * **The roots** (cov2d, §2.2). The parsed ``--npz``/``--bkg`` must be the staged inputs and ``--bank``/
   ``--detector-dir`` the staged roots, all read from ``relocation.json`` (pinned below). The audit hook refuses any
-  open or listing under an original root (``relocation.json``'s originals and the detector dump's parent) or of the
-  original inputs (the FD-STAB queue's own lines): those strings are built here, never written here.
+  open, listing or chdir at or under an original root (``relocation.json``'s originals and the detector dump's parent)
+  or under an original input or its directory (the FD-STAB queue's own lines), as named or with symlinks resolved; a
+  listing by an unreadable descriptor refuses. Those strings are built here, never written here, and the list fails
+  closed (each input named once, every entry absolute).
+* **The truth control** runs under ``--audit-only``: the same hook, no rebinding, and a record of what it opened.
 
 The audit hook sees what Python opens (``open``, ``os.open``, ``np.load``); a file a C library opens itself is not
 seen. The bank and detector universes are read by numpy.
@@ -73,33 +77,139 @@ def _pinned(repo: Path, rel: str, sha: str) -> Path:
     return p
 
 
+def forbidden(rel: dict, queue_text: str) -> list[str]:
+    """The original paths no row may touch: relocation's two original roots and the detector dump's parent, and each
+    original input the FD-STAB queue names with its parent directory. Fails closed: each input must be named, by
+    exactly one absolute path, and every entry must be an absolute path below the filesystem root."""
+    out = [rel["bank"][0], rel["detector_dir"][0], os.path.dirname(rel["detector_dir"][0].rstrip("/"))]
+    for opt in ("--npz", "--bkg"):
+        vals = set()
+        for line in queue_text.splitlines():
+            cols = line.split("\t")
+            if opt in cols:
+                vals.add(cols[cols.index(opt) + 1])
+        if len(vals) != 1:
+            raise Refusal(f"the FD-STAB queue names {len(vals)} original {opt} paths, not 1")
+        v = vals.pop()
+        out += [v, os.path.dirname(v.rstrip("/"))]
+    out = sorted({f.rstrip("/") for f in out})
+    bad = [f for f in out if not os.path.isabs(f) or os.path.normpath(f) != f or f.count("/") < 2]
+    if bad:
+        raise Refusal(f"a forbidden root is not an absolute path below /: {bad}")
+    return out
+
+
 def roots(repo: Path) -> dict:
     """The staged paths a row must name and the original paths no row may touch, from the bound records."""
     rel = json.loads(_pinned(repo, RELOCATION, RELOCATION_SHA256).read_text())
     stage = rel["stage_root"].rstrip("/")
-    forbid = [rel["bank"][0], rel["detector_dir"][0], os.path.dirname(rel["detector_dir"][0].rstrip("/"))]
-    for line in _pinned(repo, FDSTAB_QUEUE, FDSTAB_QUEUE_SHA256).read_text().splitlines():
-        cols = line.split("\t")
-        for opt in ("--npz", "--bkg"):
-            if opt in cols:
-                forbid.append(cols[cols.index(opt) + 1])
+    forbid = forbidden(rel, _pinned(repo, FDSTAB_QUEUE, FDSTAB_QUEUE_SHA256).read_text())
     return {"npz": f"{stage}/{STAGED_INPUTS['npz']}", "bkg": f"{stage}/{STAGED_INPUTS['bkg']}",
             "bank": rel["bank"][1].rstrip("/"), "detector_dir": rel["detector_dir"][1].rstrip("/"),
-            "forbid": sorted({f.rstrip("/") for f in forbid})}
+            "forbid": forbid}
 
 
 def under(path: str, root: str) -> bool:
     return path == root or path.startswith(root + "/")
 
 
-def _abs(arg) -> str | None:
-    if isinstance(arg, int):
+def fd_path(fd: int) -> str | None:
+    """The path an open descriptor names (Linux /proc, or macOS F_GETPATH); None if it cannot be read."""
+    try:
+        return os.readlink(f"/proc/self/fd/{fd}")
+    except OSError:
+        pass
+    try:
+        import fcntl
+        return os.fsdecode(fcntl.fcntl(fd, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0"))
+    except (ImportError, AttributeError, OSError):
         return None
+
+
+def _abs(arg, event: str) -> str | None:
+    """The absolute path an audited call names; None when there is none to check. A listing or chdir by a descriptor
+    that cannot be resolved refuses (fail closed); an ``open`` of a descriptor re-wraps a file already opened by name."""
+    if arg is None and event != "open":
+        return os.getcwd()  # os.listdir() / os.scandir() with no argument list the working directory
+    if isinstance(arg, int):
+        if event == "open":
+            return None
+        p = fd_path(arg)
+        if p is None:
+            raise PermissionError(f"fs4: {event} of descriptor {arg}, whose path cannot be read, is refused")
+        return os.path.normpath(p)
     try:
         p = os.fsdecode(os.fspath(arg))
     except TypeError:
         return None
     return os.path.normpath(p if os.path.isabs(p) else os.path.join(os.getcwd(), p))
+
+
+def touches(p: str, forbid: list[str]) -> bool:
+    """Whether a path, as named or with its symlinks resolved, is at or under a forbidden root (also resolved)."""
+    names = {p, os.path.realpath(p)}
+    return any(under(n, f) or under(n, os.path.realpath(f)) for n in names for f in forbid)
+
+
+def audit_hook(staged: dict, st: dict):
+    """The audit hook: refuses any open, listing or chdir at or under an original root, and records into st["opened"]
+    every file opened under the staged bank and detector roots. It acts while st["live"] holds (default true): the
+    entry clears it when its runner returns, since an audit hook cannot be removed and a test process outlives it."""
+    def hook(event, args):
+        if event not in PATH_EVENTS or not args or not st.get("live", True):
+            return
+        try:
+            p = _abs(args[PATH_EVENTS[event]], event)
+        except PermissionError:
+            st["forbidden"].append([event, repr(args[PATH_EVENTS[event]])])
+            raise
+        if p is None:
+            return
+        if touches(p, staged["forbid"]):
+            st["forbidden"].append([event, p])
+            raise PermissionError(f"fs4: {event} of an original path is refused")
+        if event == "open" and (under(p, staged["bank"]) or under(p, staged["detector_dir"])):
+            st["opened"].add(p)
+    return hook
+
+
+def signal_only_problems(builds: int, meta: dict) -> list[str]:
+    """Why a signal-only closure's product may not be written: each failed condition, by name."""
+    exp, ref = meta.get("experiment", {}), meta.get("refinement", {})
+    out = []
+    if builds != 1:
+        out.append(f"built {builds} times, not once")
+    if exp.get("pseudo_background_events") != 0.0:
+        out.append("background events are not 0")
+    if ref.get("ran") is not False:
+        out.append("the refinement ran")
+    if ref.get("n_template_rows") != 0:
+        out.append("the refinement has template rows")
+    return out
+
+
+def audit_only(argv: list[str], repo: Path) -> int:
+    """``--audit-only <record.json> -- estimator_stability_probe.py truth-control <args>``: the bound truth control
+    (ADDENDUM-A1 §2) under the same audit hook as the rows, with no rebinding. The record lists every file it opened
+    under the staged roots, and any refused access; a refused access exits 2."""
+    if len(argv) < 5 or argv[2] != "--" or argv[3] != PROBE or argv[4] != "truth-control":
+        raise Refusal("usage: fs4_t0_entry.py --audit-only <record.json> -- estimator_stability_probe.py truth-control ...")
+    record, rest = Path(argv[1]), argv[4:]
+    staged = roots(repo)
+    st = {"opened": set(), "forbidden": []}
+    here = sha256_path(Path(__file__).resolve())
+    sys.addaudithook(audit_hook(staged, st))  # cannot be removed; one truth control per process
+    rc = "raised"
+    try:
+        import estimator_stability_probe
+        rc = estimator_stability_probe.main(rest)
+    finally:
+        st["live"] = False
+        record.write_text(json.dumps({
+            "schema": "fs4-t0-audit/1", "entry": "probe-truth-control", "rc": rc, "opened": sorted(st["opened"]),
+            "forbidden": st["forbidden"], "opened_roots": {"bank": staged["bank"], "detector_dir": staged["detector_dir"]},
+            "code_sha256": {"fs4_t0_entry.py": here, "relocation.json": RELOCATION_SHA256}}, indent=1) + "\n")
+    return 2 if st["forbidden"] else rc
 
 
 def parse(argv: list[str]) -> tuple[str, bool, str, list[str]]:
@@ -161,17 +271,7 @@ def run(argv: list[str], repo: Path) -> int:
     here = sha256_path(Path(__file__).resolve())
     st = {"install_calls": 0, "builds": 0, "parsed": 0, "writes": 0, "opened": set(), "forbidden": [], "fits": []}
 
-    def hook(event, args):
-        if event not in PATH_EVENTS or not args:
-            return
-        p = _abs(args[PATH_EVENTS[event]])
-        if p is None:
-            return
-        if any(under(p, f) for f in staged["forbid"]):
-            st["forbidden"].append([event, p])
-            raise PermissionError(f"fs4: {event} of an original path is refused")
-        if event == "open" and (under(p, staged["bank"]) or under(p, staged["detector_dir"])):
-            st["opened"].add(p)
+    hook = audit_hook(staged, st)
 
     orig_install = s5e_candidate.install
     expected_arg = "R" if entry == PROBE else install
@@ -218,10 +318,9 @@ def run(argv: list[str], repo: Path) -> int:
             why = f"an original path was touched: {st['forbidden']}"
         elif "fs4" in meta:
             why = "the product already carries an fs4 block"
-        elif signal_only and (st["builds"] != 1 or meta.get("experiment", {}).get("pseudo_background_events") != 0.0
-                              or meta.get("refinement", {}).get("ran") is not False
-                              or meta.get("refinement", {}).get("n_template_rows") != 0):
-            why = "the signal-only closure must build once with no background events and no refinement"
+        elif signal_only and signal_only_problems(st["builds"], meta):
+            why = ("the signal-only closure must build once with no background events and no refinement: "
+                   + "; ".join(signal_only_problems(st["builds"], meta)))
         if why:
             raise RuntimeError(f"fs4: refusing to write: {why}")
         block = {"schema": SCHEMA, "install": install, "install_calls": st["install_calls"],
@@ -259,6 +358,7 @@ def run(argv: list[str], repo: Path) -> int:
         else:
             rc = s5e_candidate.main(rest)
     finally:
+        st["live"] = False
         for m, k, v in saved:
             setattr(m, k, v)
     if rc == 0 and st["writes"] != 1:
@@ -270,6 +370,8 @@ def run(argv: list[str], repo: Path) -> int:
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
+        if argv[:1] == ["--audit-only"]:
+            return audit_only(argv, _ND.parent)
         return run(argv, _ND.parent)
     except Refusal as exc:
         print(f"refusing: {exc}", file=sys.stderr)

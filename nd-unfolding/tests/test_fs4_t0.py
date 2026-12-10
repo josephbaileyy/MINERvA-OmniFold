@@ -241,7 +241,12 @@ class T1Install(Runs):
         d, st = self.d, self.st
         saved = probe.main
 
-        def writes_without_install(rest):
+        def writes_without_install(rest):  # a checked parse first: the install is the only guard left to refuse
+            import argparse
+            ap = argparse.ArgumentParser()
+            ap.add_argument("--npz")
+            ap.add_argument("--bkg")
+            ap.parse_args(["--npz", st["npz"], "--bkg", st["bkg"]])
             return s5n_pseudo.write_product(d / "noinstall" / "x.npz", {"x": np.zeros(1)}, {})
 
         probe.main = writes_without_install
@@ -341,6 +346,17 @@ class T2SignalOnly(Runs):
         with self.assertRaisesRegex(RuntimeError, "expectation branch only"):
             self.fake_closure(body)
 
+    def test_each_signal_only_condition_refuses_alone(self):
+        good = {"experiment": {"pseudo_background_events": 0.0}, "refinement": {"ran": False, "n_template_rows": 0}}
+        self.assertEqual(E.signal_only_problems(1, good), [])
+        cases = {"builds": (2, good),
+                 "background": (1, {**good, "experiment": {"pseudo_background_events": 1.0}}),
+                 "ran": (1, {**good, "refinement": {"ran": True, "n_template_rows": 0}}),
+                 "template rows": (1, {**good, "refinement": {"ran": False, "n_template_rows": 2}})}
+        for case, (builds, meta) in cases.items():
+            with self.subTest(case=case):
+                self.assertEqual(len(E.signal_only_problems(builds, meta)), 1, case)
+
     def test_a_signal_only_product_with_background_refuses(self):
         def body():
             return s5n_pseudo.write_product(self.d / "fake" / "x.npz", {"x": np.zeros(1)},
@@ -413,6 +429,90 @@ class T3Paths(unittest.TestCase):
                     self.assertEqual(cols[cols.index("--bank") + 1], st["bank"])
                     self.assertEqual(cols[cols.index("--detector-dir") + 1], st["detector_dir"])
 
+    def test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents(self):
+        rel = json.loads((REPO / E.RELOCATION).read_text())
+        text = (REPO / E.FDSTAB_QUEUE).read_text()
+        det = rel["detector_dir"][0].rstrip("/")
+        want = {rel["bank"][0].rstrip("/"), det, os.path.dirname(det)}
+        for o in ("npz", "bkg"):
+            vals = set(re.findall(rf"\t--{o}\t([^\t\n]+)", text))
+            self.assertEqual(len(vals), 1, o)
+            v = vals.pop()
+            want |= {v, os.path.dirname(v)}
+        self.assertEqual(set(E.roots(REPO)["forbid"]), want)
+
+    def test_the_forbidden_list_fails_closed(self):
+        rel = {"bank": ["/a/b/bank", "/s/bank"], "detector_dir": ["/a/c/det", "/s/det"]}
+        ok = "x\t1\tp.py\t--npz\t/a/n/x.npz\t--bkg\t/a/k/y.npz\n"
+        self.assertIn("/a/n", E.forbidden(rel, ok))
+        for case, text in (("no --bkg", "x\t1\tp.py\t--npz\t/a/n/x.npz\n"),
+                           ("two --npz", ok + "y\t1\tp.py\t--npz\t/a/m/x.npz\t--bkg\t/a/k/y.npz\n"),
+                           ("relative", "x\t1\tp.py\t--npz\tn/x.npz\t--bkg\t/a/k/y.npz\n")):
+            with self.subTest(case=case), self.assertRaises(E.Refusal):
+                E.forbidden(rel, text)
+
+    def hook_tree(self, name):
+        d = Path(self.tmp.name) / name
+        (d / "orig").mkdir(parents=True)
+        (d / "ok").mkdir()
+        (d / "orig" / "x").write_text("x")
+        st = {"opened": set(), "forbidden": []}
+        staged = {"forbid": [str(d / "orig")], "bank": str(d / "ok"), "detector_dir": str(d / "ok")}
+        return d, st, E.audit_hook(staged, st)
+
+    def test_the_hook_refuses_a_symlink_into_an_original_root(self):
+        d, st, hook = self.hook_tree("hs")
+        (d / "link").symlink_to(d / "orig")
+        with self.assertRaises(PermissionError):
+            hook("open", (str(d / "link" / "x"), "r", 0))
+        hook("open", (str(d / "ok" / "y"), "r", 0))
+        self.assertEqual(st["opened"], {str(d / "ok" / "y")})
+
+    def test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root(self):
+        d, st, hook = self.hook_tree("hd")
+        for name, refused in (("orig", True), ("ok", False)):
+            fd = os.open(d / name, os.O_RDONLY)
+            try:
+                if refused:
+                    with self.assertRaises(PermissionError):
+                        hook("os.listdir", (fd,))
+                else:
+                    hook("os.listdir", (fd,))
+            finally:
+                os.close(fd)
+
+    def audited_truth_control(self, name, body):
+        d = Path(self.tmp.name)
+        st = write_fixture(d / name)
+        import estimator_stability_probe as probe
+        pm, seen = probe.main, {}
+
+        def tc(rest):
+            seen["rest"] = rest
+            return body(st, d / name)
+        probe.main = tc
+        try:
+            with standins(st):
+                rc = E.main(["--audit-only", str(d / f"{name}.json"), "--", "estimator_stability_probe.py",
+                             "truth-control", "--queue", "q.tsv"])
+        finally:
+            probe.main = pm
+        return st, rc, seen, json.loads((d / f"{name}.json").read_text())
+
+    def test_the_truth_control_runs_under_the_audit_hook(self):
+        st, rc, seen, rec = self.audited_truth_control("ta", lambda st, d: np.load(st["bank"] + "/cv.npz") and 0)
+        self.assertEqual((rc, seen["rest"], rec["forbidden"]), (0, ["truth-control", "--queue", "q.tsv"], []))
+        self.assertIn(st["bank"] + "/cv.npz", rec["opened"])
+
+    def test_the_truth_control_refuses_an_original(self):
+        def body(st, d):
+            np.load(str(d / "orig" / "x.npy"))
+            return 0
+        with self.assertRaises(PermissionError):
+            self.audited_truth_control("tb", body)
+        rec = json.loads((Path(self.tmp.name) / "tb.json").read_text())
+        self.assertTrue(rec["forbidden"])
+
     def test_the_entry_refuses_an_original_input_or_bank(self):
         d = Path(self.tmp.name)
         st = write_fixture(d / "fx")
@@ -467,6 +567,10 @@ class T4Queue(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+
+    def test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root(self):
+        self.assertEqual(ROOT, Q.ROOT)
+        self.assertEqual((ND / Q.SUMS).read_text(), Q.sums(self.q, self.summary["files"]))
 
     def test_the_counts(self):
         """117 unfolds: (T0,B0) S 52, B 18, C3 40, E_sig 1; (T0,R) E_sig 1 and 5 witnesses (B's is E_bkg^R)."""
@@ -675,6 +779,10 @@ class T8Job(unittest.TestCase):
             "sys.exit(p.main(sys.argv[1:]))\n")
         (nd / "fs4_t0_entry.py").write_text(
             "import os, sys, json, time, hashlib, pathlib\n"
+            "if sys.argv[1] == '--audit-only':\n"  # the truth control: record the audit, run the stand-in probe
+            "    pathlib.Path(sys.argv[2]).write_text(json.dumps({'argv': sys.argv[1:]}))\n"
+            "    time.sleep(float(os.environ.get('FS4_TC_SLEEP', '0')))\n"
+            "    os.execv(sys.executable, [sys.executable, 'nd-unfolding/estimator_stability_probe.py'] + sys.argv[5:])\n"
             "line = ' '.join(sys.argv)\n"
             "if os.environ.get('FS4_FAIL') and os.environ['FS4_FAIL'] in line: sys.exit(1)\n"
             "time.sleep(0.2)\n"
@@ -699,7 +807,12 @@ class T8Job(unittest.TestCase):
         b.mkdir()
         stubs = {
             "fake_time": '#!/bin/bash\nshift 3\nexec "$@"\n',
-            "sha256sum": '#!/bin/bash\nexec shasum -a 256 "$@"\n',
+            "sha256sum": '#!/bin/bash\n[ -n "$FS4_SHA_FAIL" ] && [ "$1" != -c ] && exit 1\nexec shasum -a 256 "$@"\n',
+            # Slurm's readback: the QOS and TimeLimit the test sets
+            "scontrol": '#!/bin/bash\n[ "$1 $2" = "show job" ] || exit 1\n'
+                        'echo "JobId=$3 JobName=fs4_t0 QOS=${FS4_QOS:-debug} TimeLimit=${FS4_TL:-00:30:00} NumNodes=1"\n',
+            "git": '#!/bin/bash\n[ -n "$FS4_GIT_STATUS_FAIL" ] && [ "$3" = status ] && exit 128\n'
+                   f'exec {shutil.which("git")} "$@"\n',
             # the stand-in srun: records each call in its own file (8 run at once), records its options, exports SLURM_CPUS_PER_TASK as srun -c does, runs the step
             "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" | tr "\\n" " " > "$f"\nc=""\nwhile [ "${1#--}" != "$1" ]; do\n'
                     '  case "$1" in --cpus-per-task=*) c="${1#*=}";; esac; shift\ndone\n'
@@ -710,13 +823,14 @@ class T8Job(unittest.TestCase):
         for name, text in stubs.items():
             (b / name).write_text(text)
             (b / name).chmod(0o755)
+        summary = Q.write(Q.build(REPO, str(self.OUT)), self.OUT)  # the deploy's committed sums are made at this root
+        (nd / Q.SUMS).write_text(Q.sums(self.OUT, summary["files"]))
         g = ["git", "-C", str(self.D), "-c", "user.name=t", "-c", "user.email=t@t"]
         subprocess.run(["git", "init", "-q", str(self.D)], check=True)
         subprocess.run(g + ["add", "-A"], check=True)
         subprocess.run(g + ["commit", "-q", "-m", "x"], check=True)
         self.pin = subprocess.run(["git", "-C", str(self.D), "rev-parse", "HEAD"], capture_output=True,
                                   text=True).stdout.strip()
-        Q.write(Q.build(REPO, str(self.OUT)), self.OUT)
         self.F0B = r / "f0b.npz"
         self.F0B.write_text("stand-in")
         self.env = {**os.environ, "STAB_TIME_BIN": str(b / "fake_time"), "PATH": f"{b}:{os.environ['PATH']}",
@@ -726,10 +840,19 @@ class T8Job(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def job(self, mode, nodes, cap=12.0):
+    # The GO's values: smoke debug 0:30 (the header); full regular 0:45 at 8 nodes, a longer limit at 1. Each cap fits
+    # its TimeLimit less the readout reserve (300 s smoke, 600 s full).
+    CAPS = {("smoke", 1): 0.35, ("full", 8): 4.0, ("full", 1): 3.0}
+    LIMITS = {("smoke", 1): ("debug", "00:30:00"), ("full", 8): ("regular", "00:45:00"), ("full", 1): ("regular", "03:30:00")}
+
+    def job(self, mode, nodes, cap=None, qos=None, tl=None, want=None):
         script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t0.sh"))  # the harness's mutant
-        extra = [str(self.F0B)] if mode == "smoke" else []
-        env = {**self.env, "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": "1"}
+        key = ("smoke", 1) if mode == "smoke" else (mode, nodes)  # a smoke is debug 0:30 at any node count
+        go_qos, go_tl = self.LIMITS.get(key, ("regular", "00:45:00"))
+        cap = self.CAPS.get(key, 4.0) if cap is None else cap
+        extra = [str(self.F0B)] if mode == "smoke" else list(want or (go_qos, go_tl))
+        env = {**self.env, "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": "1",
+               "FS4_QOS": qos or {"debug": "debug", "regular": "regular_1"}[go_qos], "FS4_TL": tl or go_tl}
         return subprocess.run(["bash", script, mode, str(self.D), self.pin, str(self.OUT), str(cap)] + extra,
                               capture_output=True, text=True, env=env, timeout=900)
 
@@ -746,6 +869,9 @@ class T8Job(unittest.TestCase):
         self.assertEqual((L / "READOUT").read_text().strip(), "0")
         tc = json.loads((L / "truth-control.json").read_text())["argv"]
         self.assertEqual(tc[tc.index("--queue") + 1], str(self.OUT / "truth-control.tsv"))
+        audit = json.loads((L / "truth-control.fs4.json").read_text())["argv"]
+        self.assertEqual(audit[:4], ["--audit-only", str(L / "truth-control.fs4.json"), "--", "estimator_stability_probe.py"],
+                         "the truth control runs under the entry's audit")
         p = self.job("full", 8)
         self.assertEqual(p.returncode, 0, p.stderr)
         F = self.OUT / "log-full"
@@ -759,21 +885,21 @@ class T8Job(unittest.TestCase):
         self.assertEqual(len(calls), 2 * (1 + 8), "a CPU check and a lane step per node, smoke then full")
         steps = [c for c in calls if "bash" in c]
         self.assertEqual([c[c.index("bash") + 4:] for c in steps if "log-smoke" in c[-2]],
-                         [[str(self.OUT / "smoke.tsv"), str(self.OUT / "log-smoke/node-0"), "12"]])
+                         [[str(self.OUT / "smoke.tsv"), str(self.OUT / "log-smoke/node-0"), "0.35"]])
         rel = sorted(int(c[5].split("=")[1]) for c in steps)
         self.assertEqual(rel, [0] + list(range(8)), "one lane step per node, smoke then full")
         for c in calls:
             self.assertEqual(c[:5], ["--nodes=1", "--ntasks=1", "--cpus-per-task=16", "--cpu-bind=none", "--exclusive"])
         self.assertEqual(sorted(c[c.index("bash") + 5] for c in steps if "log-full" in c[c.index("bash") + 5]),
                          sorted(str(self.OUT / f"log-full/node-{k}") for k in range(8)))
-        self.assertEqual({c[-1] for c in steps if "log-full" in c[-2]}, {"1.5"}, "each node's gate cap is CAP_LEFT/8")
+        self.assertEqual({c[-1] for c in steps if "log-full" in c[-2]}, {"0.5"}, "each node's gate cap is CAP_LEFT/8")
         cpus = {json.loads(p.read_text())["cpus"] for p in (self.OUT / "runs").rglob("*.npz")}
         self.assertEqual(cpus, {None}, "the lanes unset srun's SLURM_CPUS_PER_TASK")
-        self.assertIn("cap_node=1.5", p.stdout)
+        self.assertIn("cap_node=0.5", p.stdout)
 
     def test_full_refuses_without_the_smokes_readout_rc_0(self):
         self.env["FS4_READOUT_RC"] = "4"
-        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual(self.job("smoke", 1).returncode, 1, "a failed readout fails the job")
         self.assertEqual((self.OUT / "log-smoke" / "READOUT").read_text().strip(), "4")
         f = self.job("full", 8)
         self.assertEqual(f.returncode, 2)
@@ -784,6 +910,11 @@ class T8Job(unittest.TestCase):
         f = self.job("full", 8)
         self.assertEqual(f.returncode, 2)
         self.assertIn("DONE", f.stderr)
+
+    def test_full_refuses_after_a_smoke_stop(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        (self.OUT / "log-smoke" / "STOP").write_text("planted")
+        self.refused_before_any_log(self.job("full", 8), "full")
 
     def test_full_refuses_if_a_smoke_task_never_ended(self):
         self.assertEqual(self.job("smoke", 1).returncode, 0)
@@ -809,7 +940,7 @@ class T8Job(unittest.TestCase):
         self.assertEqual(sorted(x.stem for x in (F / "node-0").glob("*.end")), sorted(rest))
         self.assertEqual(sorted(x.name for x in F.glob("node-*")), ["node-0"])
         self.assertEqual(json.loads((F / "DONE").read_text())["ended"], 117)
-        self.assertIn("cap_node=12", p.stdout)
+        self.assertIn("cap_node=3", p.stdout)
 
     def test_a_step_that_does_not_see_the_whole_node_refuses(self):
         self.env["FS4_NPROC_OFF"] = "1"
@@ -833,6 +964,72 @@ class T8Job(unittest.TestCase):
         self.assertEqual(p.returncode, 1, p.stderr)
         self.assertTrue((self.OUT / "log-full" / "FAILED").read_text().startswith("rc="), "the failed lane's rc")
         self.assertFalse((self.OUT / "log-full" / "DONE").exists())
+
+    def refused_before_any_log(self, p, mode="smoke"):
+        self.assertEqual(p.returncode, 2, p.stderr)
+        self.assertFalse((self.OUT / f"log-{mode}").exists(), "a refusal at start leaves no trace")
+
+    def test_the_smoke_refuses_a_qos_other_than_debug(self):
+        self.refused_before_any_log(self.job("smoke", 1, qos="regular_1"))
+        self.assertEqual(self.job("smoke", 1, qos="debug_preempt").returncode, 0, "debug_* is debug")
+
+    def test_the_smoke_refuses_a_timelimit_other_than_0_30(self):
+        self.refused_before_any_log(self.job("smoke", 1, tl="03:00:00"))
+
+    def test_the_full_run_refuses_a_qos_or_timelimit_other_than_the_gos(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.refused_before_any_log(self.job("full", 8, tl="01:00:00"), "full")
+        self.refused_before_any_log(self.job("full", 8, qos="debug"), "full")
+        self.refused_before_any_log(self.job("full", 8, want=["regular"]), "full")
+        self.assertEqual(self.job("full", 8, tl="01:00:00", want=["regular", "01:00:00"]).returncode, 0,
+                         "the GO's 1:00 at 8 nodes runs")
+
+    def test_a_cap_that_does_not_fit_the_timelimit_refuses(self):
+        self.refused_before_any_log(self.job("smoke", 1, cap=0.45))  # 1620 s > 1800 - 300
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.refused_before_any_log(self.job("full", 8, cap=5.0), "full")  # 2250 s per node > 2700 - 600
+
+    def test_the_cap_is_checked_again_at_t0(self):
+        self.env["FS4_TC_SLEEP"] = "8"  # the truth control's time counts: 1494 s fits at start, not 8 s later
+        p = self.job("smoke", 1, cap=1494 / 3600)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertIn("at T0", (self.OUT / "log-smoke" / "STOP").read_text())
+        self.assertEqual(list((self.OUT / "log-smoke").glob("node-*/*.start")), [])
+
+    def test_a_cap_left_that_is_not_a_positive_decimal_refuses(self):
+        for v in ("nan", "inf", "-1", "0", "1e3", "abc", ".5"):
+            with self.subTest(v=v):
+                self.refused_before_any_log(self.job("smoke", 1, cap=v))
+
+    def test_a_failed_git_status_is_a_dirty_deploy(self):
+        self.env["FS4_GIT_STATUS_FAIL"] = "1"
+        self.refused_before_any_log(self.job("smoke", 1))
+
+    def test_queue_files_other_than_the_committed_sums_refuse(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        shard = self.OUT / "shard-8-3.tsv"
+        text = shard.read_text()
+        self.assertIn("--install\tB0", text)
+        shard.write_text(text.replace("--install\tB0", "--install\tR", 1))
+        self.refused_before_any_log(self.job("full", 8), "full")
+
+    def test_the_full_run_refuses_without_smoke_tsv(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        (self.OUT / "smoke.tsv").unlink()
+        self.refused_before_any_log(self.job("full", 8), "full")
+
+    def test_the_full_run_refuses_a_smoke_done_that_does_not_count_its_tasks(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        done = self.OUT / "log-smoke" / "DONE"
+        done.write_text(done.read_text().replace('"tasks": 8,', '"tasks": 7,'))
+        self.refused_before_any_log(self.job("full", 8), "full")
+
+    def test_a_failed_products_sha256sums_fails_the_run(self):
+        self.env["FS4_SHA_FAIL"] = "1"
+        p = self.job("smoke", 1)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertTrue((self.OUT / "log-smoke" / "FAILED").read_text().startswith("SHA256SUMS"))
+        self.assertFalse((self.OUT / "log-smoke" / "DONE").exists())
 
     def test_a_gate_stop_on_one_node_stops_the_run(self):
         self.assertEqual(self.job("smoke", 1).returncode, 0)

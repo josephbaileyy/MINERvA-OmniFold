@@ -14,6 +14,7 @@ own PR. This code authorizes no compute. The compute-director binds it and GOs e
 |---|---|
 | `nd-unfolding/fs4_t0_entry.py` | the entry point of every new row (W1, W2, the witnesses) |
 | `nd-unfolding/fs4_t0_queue.py` | the queue generator (W3): `queue.tsv`, `smoke.tsv`, `truth-control.tsv`, `shard-8-0..7.tsv`, `shard-1-0.tsv`, `products.tsv` |
+| `nd-unfolding/fs4_t0_queue.sha256` | those 13 files' sha256s, made at the GO root `/pscratch/sd/j/josephrb/fs4-20261210`; the job reads only files that match it |
 | `nd-unfolding/sbatch_fs4_t0.sh` | the job (W3): `sbatch_fd_stab.sh` with only `tests/fs4_t0_derived.py`'s lines changed |
 | `nd-unfolding/tests/fs4_t0_derived.py` | that table, and the derivation the test replays byte for byte |
 | `nd-unfolding/tests/test_fs4_t0.py` | spec §4 tests 1–4, 7 and 8 |
@@ -44,8 +45,17 @@ own PR. This code authorizes no compute. The compute-director binds it and GOs e
 | `opened`, `opened_roots` | every file opened under the staged bank and detector roots (an audit hook) |
 | `entry`, `code_sha256` | the entry kind, and this module's and `relocation.json`'s digests |
 
-The hook refuses any open or listing under an original root. Every forbidden string is built at run time from
-`relocation.json` and the FD-STAB queue's own lines, both pinned by sha256; no file here has a literal copy.
+The hook refuses any open, listing or chdir at or under an original root: relocation's two original roots and the
+detector dump's parent, and each original input with its directory. It checks each path as named and with symlinks
+resolved, and resolves a listing by descriptor (an unreadable descriptor refuses). Every forbidden string is built at
+run time from `relocation.json` and the FD-STAB queue's own lines, both pinned by sha256; the builder fails closed
+(each input named by exactly one absolute path). No file here has a literal copy.
+
+The truth control runs through `fs4_t0_entry.py --audit-only`: the same hook, with no rebinding, and a record of what
+it opened (`log-smoke/truth-control.fs4.json`).
+
+**The (T0,R) witnesses** run through `fs4_t0_entry.py --install R` like every new row. Under R the install is the
+bound one, so W1 changes nothing for them; the entry gives them the audit block every new product carries.
 
 ### W3: the queue
 
@@ -62,7 +72,8 @@ There are **117 one-unfold rows**: (T0,B0) S 52, B 18, C3 40 and E_sig 1, plus (
 
 - **The smoke:** the header default, debug QOS, 1 node, 0:30. The truth control runs first, on the bound
   closure_nuwro line at the staged paths, then the 8 rows.
-- **The full run:** `--qos=regular --nodes=8 --time=0:45`, set at submit. This is the compute-director's ruling of
+- **The full run:** `--qos=regular --nodes=8 --time=0:45`, set at submit, with `regular 00:45:00` as the job's
+  sixth and seventh arguments. This is the compute-director's ruling of
   2026-12-10, since on job 62947303's ratios the full run projects to 27.1 min, over debug's 25-min margin. It
   refuses without the smoke's DONE and without READOUT rc 0, and accepts 8 nodes or 1 and nothing else.
 - **The 1-node fallback** is this job at `--nodes=1` on `shard-1-0`. It is the one-node runner that AMENDMENT-1's
@@ -70,6 +81,18 @@ There are **117 one-unfold rows**: (T0,B0) S 52, B 18, C3 40 and E_sig 1, plus (
   requires its own dry mode's `dry.tsv` and `log-dry`.
 - **The lanes:** the bound xargs/gate pipeline, byte for byte, in one `srun` step per node, with that node's shard,
   its log and a cap of CAP_LEFT/n.
+- **The job's own limits** (LR's read). Before anything is written, the job refuses unless:
+  - `CAP_LEFT` is a positive decimal;
+  - the queue files in OUT match `fs4_t0_queue.sha256`;
+  - Slurm's readback (`scontrol show job`) shows the mode's QOS (smoke `debug` or `debug_*`; full the GO's, the
+    sixth argument, or `<qos>_*`) and TimeLimit (smoke `00:30:00`; full the GO's, the seventh argument);
+  - CAP_LEFT/n × 3600 fits TimeLimit less the time already spent and a readout reserve (300 s smoke, 600 s full;
+    no measured basis yet, and the smoke's readout log times it).
+
+  The cap check runs again at T0, after the truth control, and STOPs there if it no longer fits.
+- **Fail-closed checks the parent lacks:** a failed `git status` counts as a dirty deploy; a failed products
+  SHA256SUMS fails the run.
+- **A readout rc other than 0 fails the job** (sacct reads FAILED). The full run still refuses without READOUT = 0.
 - **Threads:** the lanes unset `SLURM_CPUS_PER_TASK`. A C3 row, which names no `--threads`, then gets
   s5n_pseudo's default of 32, as in s5e's own 32-CPU steps.
 - **The CPU check:** each node's step must see the batch step's `nproc`.
@@ -88,6 +111,12 @@ The smoke on Perlmutter settles each of these.
    `--no-nuisance` opens only `cv.npz`. The 32 staged-unpinned files are listed by the bound globs, never opened.
 3. **Grouping does not change bytes.** One unfold per row reproduces a product made inside a committed group:
    the smoke's j4 and s800004 witnesses.
+
+## The two reads of `ebc8c111` and their dispositions
+
+LR (CHANGES REQUESTED, bound by the director) and a codex-school second read (gpt-6.2-sol, packet-only: 6 BLOCKERS,
+3 MAJOR, 2 MINOR) are disposed of in `DISPOSITIONS.txt`; the second read's records are in `read-codex-school-1/`.
+Each fix has a test and a mutant that removes it, killed by that test.
 
 ## Receipts
 

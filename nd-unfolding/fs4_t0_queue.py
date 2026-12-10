@@ -2,7 +2,7 @@
 """Fix study step (iv), the T0 cells: the queue, its smoke, its per-node shards and the product list
 (STEP4-T0-INTERFACE-SPEC.md §1, §2.3, §3 W3, §9 Q1/Q6; AMENDMENT-1 §A).
 
-    fs4_t0_queue.py --root <fs4 root> --out <dir>
+    fs4_t0_queue.py --root <fs4 root> --out <dir> [--sums <file>]
 
 Every row is ONE unfold (AMENDMENT-1 §A(1)): the committed S rows' pairs and C3 rows' pseudo-seeds are split one per
 row. Otherwise a row is its committed source row with only §2.3's columns changed: the staged ``--npz``/``--bkg``, the
@@ -20,6 +20,10 @@ Writes, under <dir>:
   longest-first assignment (AMENDMENT-1 §A(2)). The full run uses n = 8 (the compute-director's ruling of 2026-12-10:
   regular QOS, 0:45); n = 1 is the coded fallback, the derived job at one node;
 * ``products.tsv``: one line per product (cell, family, name, role, task id, path under the root, reused path).
+
+``--sums`` also writes a sha256sum list of those files. The committed list, ``fs4_t0_queue.sha256``, is made at
+``ROOT``, the root the GO names. The job checks the files it reads against it before anything runs, and a test
+requires it to equal this generator's output at ``ROOT``. A GO at another root regenerates it.
 """
 from __future__ import annotations
 
@@ -212,6 +216,10 @@ def build(repo: Path, root: str) -> dict:
             "truth_control": tc, "reused_sha256": reused}
 
 
+ROOT = "/pscratch/sd/j/josephrb/fs4-20261210"  # the GO's root (spec §9); fs4_t0_queue.sha256 is made at it
+SUMS = "fs4_t0_queue.sha256"
+
+
 def tsv(lines) -> str:
     return "".join("\t".join(l) + "\n" for l in lines)
 
@@ -226,17 +234,26 @@ def write(q: dict, out: Path) -> dict:
         for k, ids in enumerate(sets):
             (out / f"shard-{n}-{k}.tsv").write_text(tsv(rows[i]["cols"] for i in ids))
     (out / "products.tsv").write_text(tsv(q["products"]))
-    return {"rows": len(q["order"]), "smoke": len(q["smoke"]), "shards": {n: [len(s) for s in v] for n, v in q["shards"].items()},
+    return {"files": sorted(p.name for p in out.glob("*.tsv")),"rows": len(q["order"]), "smoke": len(q["smoke"]), "shards": {n: [len(s) for s in v] for n, v in q["shards"].items()},
             "products": len(q["products"]), "out": str(out)}
+
+
+def sums(out: Path, names: list[str]) -> str:
+    """sha256sum's format: one "<sha256>  <name>" line per file, in name order."""
+    return "".join(f"{entry.sha256_path(out / n)}  {n}\n" for n in sorted(names))
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
     ap.add_argument("--root", required=True, help="the fs4 root the compute-director names")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--sums", type=Path, default=None, help="also write a sha256sum list of the written files here")
     a = ap.parse_args(argv)
     try:
-        print(json.dumps(write(build(_ND.parent, a.root), a.out)))
+        summary = write(build(_ND.parent, a.root), a.out)
+        if a.sums is not None:
+            a.sums.write_text(sums(a.out, summary["files"]))
+        print(json.dumps(summary))
     except (Refusal, entry.Refusal) as exc:
         print(f"refusing: {exc}", file=sys.stderr)
         return 2

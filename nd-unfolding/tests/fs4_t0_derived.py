@@ -14,7 +14,16 @@ The changes, each a row below:
 * the lanes: the bound xargs pipeline, byte for byte, run by one ``srun`` step per node on that node's shard, log and
   per-node cap (CAP_LEFT / nodes); the lanes unset SLURM_CPUS_PER_TASK, so a row without ``--threads`` (C3) gets
   s5n_pseudo's default 32, as in the bound one-node job and in s5e's own 32-CPU steps;
-* the end checks read every node's log; then fs4-readout's manifest and readout run, and READOUT holds their rc.
+* the end checks read every node's log; then fs4-readout's manifest and readout run, READOUT holds their rc, and a
+  readout rc other than 0 fails the job (so sacct reads FAILED);
+* the job's own limits (LR's read of #1975): CAP_LEFT must be a positive decimal; Slurm's readback (scontrol) must
+  show the mode's QOS (``debug`` / ``debug_*`` for the smoke, the GO's for the full run) and TimeLimit (0:30 for the
+  smoke, the GO's for the full run); the per-node cap must fit TimeLimit less the elapsed time and a declared readout
+  reserve (300 s smoke, 600 s full), checked at start and again at T0, after the truth control;
+* the queue files the job reads must be the committed ``fs4_t0_queue.sha256`` (made at the GO's root);
+* fail closed where the parent does not: a failed ``git status`` counts as a dirty deploy, and a failed products
+  SHA256SUMS fails the run;
+* the truth control runs through ``fs4_t0_entry.py --audit-only``: the rows' audit hook, with a record of its opens.
 
 An entry is {parent line number (1-based): change}. A change is ("tokens", [(old, new), ...]): every old token occurs
 in that line and is replaced; or ("lines", [line, ...]): the parent line is replaced by these lines (an insertion
@@ -35,6 +44,10 @@ SBATCH_T0 = {
         "#   full:  n = 8 nodes (the GO's --qos=regular --nodes=8 --time=0:45) or the one-node fallback n = 1. Each node",
         "#          runs its own shard-<n>-<k>.tsv (the rows outside the smoke) on 8 lanes, in one srun step, under the",
         "#          bound gate at a per-node cap of CAP_LEFT/n. Refuses without the smoke's DONE and its readout's rc 0.",
+        "#          Its sixth and seventh arguments are the GO's QOS and TimeLimit, read back from Slurm before anything runs.",
+        "# Both modes refuse unless Slurm's readback shows the mode's QOS and TimeLimit, the per-node cap fits that limit less",
+        "# the time already spent and a readout reserve (at start and at T0), and the queue files are fs4_t0_queue.sha256's.",
+        "# A readout rc other than 0 fails the job.",
     ]),
     10: ("lines", []),
     11: ("lines", []),
@@ -47,9 +60,19 @@ SBATCH_T0 = {
                     ("the full run refuses without the", "the full run refuses without the smoke's")]),
     18: ("tokens", [("# dry run's (a failed task", "# (a failed task")]),
     22: ("tokens", [("dry|full", "smoke|full")]),
-    30: ("tokens", [("dry)  Q=\"$OUT/dry.tsv\"; P=8", "smoke) Q=\"$OUT/smoke.tsv\"; P=8; NODES=1")]),
+    23: ("lines", [
+        'F0B="$6"   # smoke: the pinned F0b closure product; full: $6 and $7 are the GO\'s QOS and TimeLimit',
+        '[[ $CAP_LEFT =~ ^[0-9]+(\\.[0-9]+)?$ ]] && awk -v c="$CAP_LEFT" \'BEGIN { exit !(c > 0) }\' || { echo "[stab] '
+        'refusing: CAP_LEFT $CAP_LEFT is not a positive decimal" >&2; exit 2; }',
+    ]),
+    25: ("lines", [
+        'st=$(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null) || st="(git status failed)"',
+        'dirty=$(printf \'%s\' "$st" | grep -c .)',
+    ]),
+    30: ("tokens", [("dry)  Q=\"$OUT/dry.tsv\"; P=8",
+                     "smoke) Q=\"$OUT/smoke.tsv\"; P=8; NODES=1; QOS_WANT=debug; TL_WANT=00:30:00; RESERVE_S=300")]),
     31: ("tokens", [("the dry run needs", "the smoke needs")]),
-    32: ("lines", ['    full)  Q="$OUT/queue.tsv"; P=8; NODES="$SLURM_JOB_NUM_NODES"',
+    32: ("lines", ['    full)  Q="$OUT/queue.tsv"; P=8; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6"; TL_WANT="$7"; RESERVE_S=600',
                    '           [ "$NODES" = 8 ] || [ "$NODES" = 1 ] || { echo "[stab] refusing: the full run is 8 nodes '
                    'or the 1-node fallback, not ${NODES:-none}" >&2; exit 2; } ;;']),
     35: ("lines", [
@@ -64,10 +87,28 @@ SBATCH_T0 = {
         '    [ -s "$OUT/truth-control.tsv" ] || { echo "[stab] refusing: no $OUT/truth-control.tsv" >&2; exit 2; }',
         'fi',
         'CAP_NODE=$(awk -v c="$CAP_LEFT" -v n="$NODES" \'BEGIN { print c / n }\')',
+        'SUMS="$D/nd-unfolding/fs4_t0_queue.sha256"',
+        '[ -s "$SUMS" ] && ( cd "$OUT" && sha256sum -c "$SUMS" ) > /dev/null 2>&1 || { echo "[stab] refusing: the queue '
+        'files in $OUT are not fs4_t0_queue.sha256\'s" >&2; exit 2; }',
+        'JOBINFO=$(scontrol show job "$SLURM_JOB_ID" 2>/dev/null) || { echo "[stab] refusing: no scontrol readback of '
+        'job ${SLURM_JOB_ID:-none}" >&2; exit 2; }',
+        'QOS=$(printf \'%s\\n\' "$JOBINFO" | tr \' \' \'\\n\' | sed -n \'s/^QOS=//p\')',
+        'TL=$(printf \'%s\\n\' "$JOBINFO" | tr \' \' \'\\n\' | sed -n \'s/^TimeLimit=//p\')',
+        'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*) ;; *) echo "[stab] refusing: QOS ${QOS:-none}, not $QOS_WANT" >&2; exit 2 ;; esac',
+        '[ "$TL" = "$TL_WANT" ] || { echo "[stab] refusing: TimeLimit ${TL:-none}, not $TL_WANT" >&2; exit 2; }',
+        'TL_S=$(awk -v t="$TL" \'BEGIN { d = 0; i = index(t, "-"); if (i) { d = substr(t, 1, i - 1); t = substr(t, i + 1) }; '
+        'if (split(t, a, ":") != 3) exit 1; print d * 86400 + a[1] * 3600 + a[2] * 60 + a[3] }\') || { echo "[stab] '
+        'refusing: TimeLimit $TL is not [D-]HH:MM:SS" >&2; exit 2; }',
+        'fits() { awk -v c="$CAP_NODE" -v tl="$TL_S" -v e="$SECONDS" -v r="$RESERVE_S" \'BEGIN { exit !(c * 3600 <= tl - e - r) }\'; }',
+        'fits || { echo "[stab] refusing: the per-node cap $CAP_NODE node-h does not fit TimeLimit $TL less ${SECONDS} s '
+        'spent and the ${RESERVE_S} s readout reserve" >&2; exit 2; }',
     ]),
     39: ("lines", [
         '    [ -s "$OUT/log-smoke/DONE" ] && [ ! -e "$OUT/log-smoke/STOP" ] || { echo "[stab] refusing: no DONE receipt '
         'from the smoke" >&2; exit 2; }',
+        '    n_s=$(grep -vc \'^#\' "$OUT/smoke.tsv")',
+        '    grep -q "\\"tasks\\": $n_s," "$OUT/log-smoke/DONE" || { echo "[stab] refusing: the smoke\'s DONE does not '
+        'count smoke.tsv\'s $n_s tasks" >&2; exit 2; }',
         '    [ "$(cat "$OUT/log-smoke/READOUT" 2>/dev/null)" = 0 ] || { echo "[stab] refusing: the smoke\'s readout did '
         'not pass (log-smoke/READOUT)" >&2; exit 2; }',
     ]),
@@ -92,7 +133,15 @@ SBATCH_T0 = {
     ]),
     51: ("tokens", [('"$MODE" = dry', '"$MODE" = smoke')]),
     53: ("tokens", [("charged to the dry run", "charged to the smoke")]),
-    54: ("tokens", [('--queue "$Q"', '--queue "$OUT/truth-control.tsv"')]),
+    54: ("tokens", [("python3 nd-unfolding/estimator_stability_probe.py truth-control",
+                     'python3 nd-unfolding/fs4_t0_entry.py --audit-only "$L/truth-control.fs4.json" -- '
+                     "estimator_stability_probe.py truth-control"),
+                    ('--queue "$Q"', '--queue "$OUT/truth-control.tsv"')]),
+    62: ("lines", [
+        'T0=$(python3 -c "import time; print(time.time())")  # the same clock and resolution as the gate\'s starts and ends',
+        'fits || { echo "the per-node cap $CAP_NODE node-h no longer fits TimeLimit $TL at T0 (${SECONDS} s spent, '
+        '${RESERVE_S} s reserve)" > "$L/STOP"; echo "[stab] STOP: $(cat "$L/STOP")" >&2; exit 1; }',
+    ]),
     63: ("tokens", [("lanes=$P cap_left=$CAP_LEFT", "nodes=$NODES lanes=$P cap_left=$CAP_LEFT cap_node=$CAP_NODE")]),
     65: ("lines", ["export D T0 TIME_BIN P"]),
     66: ("lines", [
@@ -113,7 +162,14 @@ SBATCH_T0 = {
         'done',
     ]),
     79: ("lines", ['rc=0; for p in "${pids[@]}"; do wait "$p"; r=$?; [ "$r" -eq 0 ] || rc=$r; done']),
+    82: ("lines", ['sums_rc=0; ( cd "$OUT" && find runs -type f -name \'*.npz\' -print0 | sort -z | xargs -0 sha256sum ) '
+                   '> "$L/SHA256SUMS" || sums_rc=$?']),
     83: ("lines", ['for s in "$L/STOP" "$L"/node-*/STOP; do [ -e "$s" ] && { echo "[stab] STOP: $(cat "$s")" >&2; exit 1; }; done']),
+    84: ("lines", [
+        '[ "$rc" -eq 0 ] || { echo "rc=$rc" > "$L/FAILED"; echo "[stab] STOP: a task failed (rc=$rc)" >&2; exit 1; }',
+        '[ "$sums_rc" -eq 0 ] || { echo "SHA256SUMS rc=$sums_rc" > "$L/FAILED"; echo "[stab] STOP: the products\' '
+        'SHA256SUMS failed (rc=$sums_rc)" >&2; exit 1; }',
+    ]),
     88: ("lines", [
         'for id in $(grep -v \'^#\' "$Q" | cut -f1); do',
         '    for f in "$L"/node-*/"$id.end" "$OUT"/log-smoke/node-*/"$id.end"; do [ -e "$f" ] && { n_end=$((n_end + 1)); break; }; done',
@@ -129,6 +185,7 @@ SBATCH_T0 = {
         '    --manifest "$R/fs4-manifest-$MODE.json" --repo . --out "$R/fs4-readout-$MODE.json" ) > "$L/readout.log" 2>&1',
         'echo "$?" > "$L/READOUT"',
         'echo "[stab] done; readout rc=$(cat "$L/READOUT")"',
+        '[ "$(cat "$L/READOUT")" = 0 ] || exit 1',
     ]),
 }
 

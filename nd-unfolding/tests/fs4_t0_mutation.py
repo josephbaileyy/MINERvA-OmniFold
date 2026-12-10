@@ -6,10 +6,13 @@ must make the NAMED test fail. The run is on a mirror tree outside the live one:
 and of its tests is a copy (a symlink would resolve back to the live tree, and the bound modules put their own
 resolved directory on sys.path), the subdirectories and the rest of the repo are symlinks, and no __pycache__ is
 mirrored. Exit 0 only if the unmutated suite passes in the mirror with the expected test count (none skipped), every
-test is named by a mutation or listed in EXEMPT with its reason, and every mutation is killed by its named test.
+test is named by a mutation or listed in EXEMPT with its reason, and every mutation is killed by its named test. Each
+mutant runs only its named test (unittest -k); an ``--only`` that matches no mutation fails.
 
     nice -n 19 python3 -B nd-unfolding/tests/fs4_t0_mutation.py [--only LABEL] [--jobs 1]
 """
+from __future__ import annotations
+
 import argparse
 import re
 import shutil
@@ -23,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 ND = HERE.parent
 REPO = ND.parent
 T = "test_fs4_t0"
-EXPECTED_TESTS = 43
+EXPECTED_TESTS = 63
 EN, QU, JOB, PARENT, DER = "fs4_t0_entry.py", "fs4_t0_queue.py", "sbatch_fs4_t0.sh", "sbatch_fd_stab.sh", \
     "tests/fs4_t0_derived.py"
 # Tests with no mutant here, and why
@@ -35,6 +38,12 @@ EXEMPT = {
     "test_the_forbidden_strings_are_built_from_the_bound_files": "a check of the test's own helper",
     "test_the_globs_list_but_do_not_open_the_unpinned_kinds":
         "a property of the bound closure runner under --no-nuisance (s5p_nullexp:304-306), not of step (iv) code",
+    "test_full_refuses_without_the_smoke":
+        "two guards refuse a missing smoke DONE (its existence check and its task count); 'full ignores a smoke STOP' "
+        "and 'the smoke DONE's task count is not read' mutate each",
+    "test_the_full_run_refuses_without_smoke_tsv":
+        "two independent guards refuse it (the committed queue sums and the smoke DONE's task count); each has its "
+        "own mutant below, so no single mutant reaches this test",
 }
 MUTATIONS = [
     # 1. the B0 install
@@ -60,8 +69,16 @@ MUTATIONS = [
      '            if s5n_pseudo.np.random.default_rng is not s5p_nullexp.ExpectationRNG:\n'
      '                raise RuntimeError("fs4: the signal-only closure is the expectation branch only")\n', "",
      "test_signal_only_outside_the_expectation_branch_refuses"),
-    ("the signal-only write check is skipped", EN, '        elif signal_only and (st["builds"] != 1', '        elif False and (st["builds"] != 1',
-     "test_a_signal_only_product_with_background_refuses"),
+    ("the signal-only write check is skipped", EN, '        elif signal_only and signal_only_problems(st["builds"], meta):',
+     '        elif False:', "test_a_signal_only_product_with_background_refuses"),
+    ("the signal-only check ignores the build count", EN, "    if builds != 1:\n", "    if False:\n",
+     "test_each_signal_only_condition_refuses_alone"),
+    ("the signal-only check ignores background events", EN, '    if exp.get("pseudo_background_events") != 0.0:\n',
+     "    if False:\n", "test_each_signal_only_condition_refuses_alone"),
+    ("the signal-only check ignores the refinement", EN, '    if ref.get("ran") is not False:\n', "    if False:\n",
+     "test_each_signal_only_condition_refuses_alone"),
+    ("the signal-only check ignores template rows", EN, '    if ref.get("n_template_rows") != 0:\n', "    if False:\n",
+     "test_each_signal_only_condition_refuses_alone"),
     # 3. the paths
     ("a row's --npz reverted to the original", QU,
      '    argv = set_opt(set_opt(argv, "--npz", staged["npz"]), "--bkg", staged["bkg"])\n',
@@ -77,6 +94,22 @@ MUTATIONS = [
     ("the entry does not check the parsed bank", EN,
      '        if v is not None and str(v).rstrip("/") != staged[key]:\n', '        if False:\n',
      "test_the_entry_refuses_an_original_input_or_bank"),
+    ("the inputs' directories are not forbidden", EN, '        out += [v, os.path.dirname(v.rstrip("/"))]\n',
+     "        out += [v]\n", "test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents"),
+    ("the forbid list takes a missing input", EN, "        if len(vals) != 1:\n", "        if len(vals) > 1:\n",
+     "test_the_forbidden_list_fails_closed"),
+    ("the forbid list takes a relative path", EN,
+     '    bad = [f for f in out if not os.path.isabs(f) or os.path.normpath(f) != f or f.count("/") < 2]\n',
+     "    bad = []\n", "test_the_forbidden_list_fails_closed"),
+    ("the hook ignores symlinks", EN, "    names = {p, os.path.realpath(p)}\n", "    names = {p}\n",
+     "test_the_hook_refuses_a_symlink_into_an_original_root"),
+    ("the hook skips descriptors", EN, '    if isinstance(arg, int):\n        if event == "open":\n',
+     '    if isinstance(arg, int):\n        if True:\n', "test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root"),
+    ("the truth control runs without the hook", EN,
+     "    sys.addaudithook(audit_hook(staged, st))  # cannot be removed; one truth control per process\n", "",
+     "test_the_truth_control_refuses_an_original"),
+    ("the truth control's record drops its opens", EN, '"rc": rc, "opened": sorted(st["opened"]),',
+     '"rc": rc, "opened": [],', "test_the_truth_control_runs_under_the_audit_hook"),
     ("the audit hook only records an original open", EN,
      '            raise PermissionError(f"fs4: {event} of an original path is refused")\n', "",
      "test_the_audit_hook_refuses_an_open_under_an_original_root"),
@@ -120,6 +153,38 @@ MUTATIONS = [
      "test_the_node_count_must_be_the_modes"),
     ("the fallback's shard set dropped", QU, "NODE_SETS = (8, 1)", "NODE_SETS = (8,)",
      "test_the_one_node_fallback_runs_every_other_row_on_node_0"),
+    ("the smoke's B0 row installs R in smoke.tsv only", QU,
+     '    (out / "smoke.tsv").write_text(tsv(rows[i]["cols"] for i in q["smoke"]))\n',
+     '    (out / "smoke.tsv").write_text(tsv([c if c != "B0" else "R" for c in rows[i]["cols"]] for i in q["smoke"]))\n',
+     "test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root"),
+    # 8b. the job's own limits and fail-closed checks (LR's read of #1975 and the second read)
+    ("the time directive reverted", JOB, "#SBATCH --time=00:30:00\n", "#SBATCH --time=01:00:00\n",
+     "test_the_header_is_the_smokes_debug_1_node_30_minutes"),
+    ("the per-node cap is not divided by n", JOB, "'BEGIN { print c / n }'", "'BEGIN { print c }'", "test_smoke_then_full"),
+    ("the smoke takes any QOS", JOB, 'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*) ;;', 'case "$QOS" in *) ;;',
+     "test_the_smoke_refuses_a_qos_other_than_debug"),
+    ("the TimeLimit is not compared", JOB, '[ "$TL" = "$TL_WANT" ] || {', '[ -n "$TL" ] || {',
+     "test_the_smoke_refuses_a_timelimit_other_than_0_30"),
+    ("the full run's limits fixed in the job", JOB, 'QOS_WANT="$6"; TL_WANT="$7"; RESERVE_S=600',
+     'QOS_WANT=regular; TL_WANT=00:45:00; RESERVE_S=600', "test_the_full_run_refuses_a_qos_or_timelimit_other_than_the_gos"),
+    ("a cap that outruns the TimeLimit starts", JOB, 'fits || { echo "[stab] refusing: the per-node cap', 'true || { echo "[stab] refusing: the per-node cap',
+     "test_a_cap_that_does_not_fit_the_timelimit_refuses"),
+    ("the cap is not checked at T0", JOB, 'fits || { echo "the per-node cap $CAP_NODE node-h no longer fits',
+     'true || { echo "the per-node cap $CAP_NODE node-h no longer fits', "test_the_cap_is_checked_again_at_t0"),
+    ("CAP_LEFT is not validated", JOB, '[[ $CAP_LEFT =~ ^[0-9]+(\\.[0-9]+)?$ ]] && awk -v c="$CAP_LEFT" \'BEGIN { exit !(c > 0) }\' ||',
+     "true ||", "test_a_cap_left_that_is_not_a_positive_decimal_refuses"),
+    ("a failed git status reads clean", JOB, '|| st="(git status failed)"', '|| st=""', "test_a_failed_git_status_is_a_dirty_deploy"),
+    ("the queue files are not checked", JOB, '[ -s "$SUMS" ] && ( cd "$OUT" && sha256sum -c "$SUMS" ) > /dev/null 2>&1 ||',
+     "true ||", "test_queue_files_other_than_the_committed_sums_refuse"),
+    ("the smoke DONE's task count is not read", JOB, '    grep -q "\\"tasks\\": $n_s," "$OUT/log-smoke/DONE" ||',
+     "    true ||", "test_the_full_run_refuses_a_smoke_done_that_does_not_count_its_tasks"),
+    ("a failed products SHA256SUMS passes", JOB, '[ "$sums_rc" -eq 0 ] || {', 'true || {',
+     "test_a_failed_products_sha256sums_fails_the_run"),
+    ("a failed readout exits 0", JOB, '[ "$(cat "$L/READOUT")" = 0 ] || exit 1\n', "true\n",
+     "test_full_refuses_without_the_smokes_readout_rc_0"),
+    ("the truth control runs outside the audit", JOB,
+     'python3 nd-unfolding/fs4_t0_entry.py --audit-only "$L/truth-control.fs4.json" -- estimator_stability_probe.py truth-control',
+     "python3 nd-unfolding/estimator_stability_probe.py truth-control", "test_smoke_then_full"),
     ("the bound parent edited", PARENT, "set -o pipefail   # NOT set -u\n", "set -o pipefail   # NOT set -u \n",
      "test_the_bound_parent_is_unchanged"),
     ("the table accepts a stale token", DER,
@@ -130,9 +195,8 @@ MUTATIONS = [
     ("full ignores the smoke's readout", JOB,
      '    [ "$(cat "$OUT/log-smoke/READOUT" 2>/dev/null)" = 0 ] || { echo "[stab] refusing: the smoke\'s readout did not pass (log-smoke/READOUT)" >&2; exit 2; }\n',
      "", "test_full_refuses_without_the_smokes_readout_rc_0"),
-    ("full ignores the smoke's DONE", JOB,
-     '    [ -s "$OUT/log-smoke/DONE" ] && [ ! -e "$OUT/log-smoke/STOP" ] || { echo "[stab] refusing: no DONE receipt from the smoke" >&2; exit 2; }\n',
-     "", "test_full_refuses_without_the_smoke"),
+    ("full ignores a smoke STOP", JOB, '    [ -s "$OUT/log-smoke/DONE" ] && [ ! -e "$OUT/log-smoke/STOP" ] || {',
+     '    [ -s "$OUT/log-smoke/DONE" ] && true || {', "test_full_refuses_after_a_smoke_stop"),
     ("full ignores a smoke task's end", JOB,
      '        [ -e "$OUT/log-smoke/node-0/$id.end" ] || { echo "[stab] refusing: smoke task $id never ended" >&2; exit 2; }\n',
      "        true\n", "test_full_refuses_if_a_smoke_task_never_ended"),
@@ -174,10 +238,12 @@ def mirror(root: Path) -> Path:
     return nd
 
 
-def run_suite(nd: Path) -> tuple:
+def run_suite(nd: Path, test: str | None = None) -> tuple:
+    """The suite in the mirror; with ``test``, only that test (unittest -k): a mutant's verdict is its named test's."""
     env = {"PYTHONDONTWRITEBYTECODE": "1", "PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin",
            "HOME": str(nd.parent)}
-    p = subprocess.run([sys.executable, "-B", "-W", "ignore", "-m", "unittest", f"nd-unfolding/tests/{T}.py"],
+    cmd = [sys.executable, "-B", "-W", "ignore", "-m", "unittest", f"nd-unfolding/tests/{T}.py"]
+    p = subprocess.run(cmd + (["-k", test] if test else []),
                        cwd=nd.parent, capture_output=True, text=True, timeout=1800, env=env)
     return p.returncode, p.stdout + p.stderr
 
@@ -191,6 +257,10 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=None)
     ap.add_argument("--jobs", type=int, default=1)
     a = ap.parse_args(argv)
+    todo = [m for m in MUTATIONS if not a.only or a.only in m[0]]
+    if not todo:
+        print(f"MUTATION CHECK :: FAIL (no mutation matches --only {a.only!r})")
+        return 1
     with tempfile.TemporaryDirectory() as d:
         rc, out = run_suite(mirror(Path(d)))
     ran = re.search(r"^Ran (\d+) tests?", out, re.M)
@@ -204,7 +274,6 @@ def main(argv=None) -> int:
     if unmutated or stale:
         print(f"TESTS WITH NO MUTANT: {unmutated}; NAMES OF NO TEST: {stale}")
         return 1
-    todo = [m for m in MUTATIONS if not a.only or a.only in m[0]]
     ok = True
 
     def one(m):
@@ -215,7 +284,7 @@ def main(argv=None) -> int:
         with tempfile.TemporaryDirectory() as d:
             nd = mirror(Path(d))
             (nd / fname).write_text(src.replace(old, new))
-            _, out = run_suite(nd)
+            _, out = run_suite(nd, test)
         return label, test, failing(out), ""
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
