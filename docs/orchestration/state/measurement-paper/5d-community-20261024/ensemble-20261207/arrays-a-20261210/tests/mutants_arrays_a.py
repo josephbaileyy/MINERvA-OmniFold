@@ -38,6 +38,9 @@ SCRIPTS = "tests/test_arrays_a_scripts.py"
 #: a script mutant runs only the test class that drives that script: every changed pinned script fails Pins (and a changed
 #: login/fetch fails the launcher's own pins), which would score it killed for no behavioural reason
 SCRIPT_CLASSES = {SB: ("JobScript",), LG: ("Login",), CN: ("Launcher",), FT: ("Fetch",)}
+#: the packing check and the class-manifest hook: each runs only its own test file
+CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
+FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]]}
 
 MUTANTS = {
     # --- the cap gate (eav139's file)
@@ -228,6 +231,59 @@ MUTANTS = {
     "MC-done-verdict-off": ('and marker.get("verdict") == "PASS"\n', "and True\n", D),
     "MC-done-hex-off": ("\n                   and all(isinstance(v, str) and HEX64.fullmatch(v) for v in prods.values()))",
                         ")", D),
+    # --- check_packing_arrays_a (its own tests only)
+    "CK-gpu-off": ('            if "gres/gpu" in r["AllocTRES"]:', "            if False:", CK),
+    "CK-step-any-suffix": (r'rf"{re.escape(job)}\.\d+"', r'rf"{re.escape(job)}\..+"', CK),
+    "CK-table-among-ok": ("        if any(r[\"JobName\"] == TABLE_STEP for r in steps):", "        if False:", CK),
+    "CK-table-first-not-required": ('        elif kind == "debug" and state not in LIVE:', "        elif False:", CK),
+    "CK-spread-off": ("            good = spread <= TOL_S", "            good = True", CK),
+    "CK-spread-strict": ("            good = spread <= TOL_S", "            good = spread < TOL_S", CK),
+    "CK-tol-wider": ("TOL_S = 5", "TOL_S = 6", CK),
+    "CK-lanes": ("LANES = 4 ", "LANES = 5 ", CK),
+    "CK-overlap-off": ("            if early is not None and prev_end is not None and early < prev_end:", "            if False:", CK),
+    "CK-prev-unknown-off": ('            if early is not None and prev_end == "unknown":', "            if False:", CK),
+    "CK-young-any": ('        return 0 <= int(row.get("ElapsedRaw", "")) <= TOL_S', "        return True", CK),
+    "CK-young-strict": ('int(row.get("ElapsedRaw", "")) <= TOL_S', 'int(row.get("ElapsedRaw", "")) < TOL_S', CK),
+    "CK-bracket-any-state": ('        if any(r["State"] != "PENDING" for r in brackets) or', "        if False or", CK),
+    "CK-bracket-outside-plan": (" or not pending <= set(range(n_tasks)):", ":", CK),
+    "CK-pending-first-only": ("out |= set(range(int(a), int(b or a) + 1))", "out |= {int(a)}", CK),
+    "CK-missing-task-ok": ("                    ok = False\n                    lines.append(f\"FAIL {kind} {a_id}_{k}: the plan's task",
+                           "                    lines.append(f\"FAIL {kind} {a_id}_{k}: the plan's task", CK),
+    "CK-missing-array-ok": ("            if isinstance(n_tasks, int):\n                ok = False",
+                            "            if False:\n                ok = False", CK),
+    "CK-record-not-required": ("        if not live and rec is None:", "        if False:", CK),
+    "CK-extra-steps-ok": ("        if count is not None and len(steps) > count:", "        if False:", CK),
+    "CK-wave-names-off": ("                if not set(got) <= want or len(set(got)) != len(got):", "                if False:", CK),
+    "CK-record-waves-off": ("        if waves != want:", "        if False:", CK),
+    "CK-slice-off": ("        elif names != roster_slice(job_id, kind, files):", "        elif False:", CK),
+    "CK-repeat-whole-slice": ('    return names[:1] if kind == "repeat" else names', "    return names", CK),
+    "CK-debug-names-off": ("            if set(names) != DEBUG_NAMES.get(tag, set()) or len(names) != len(set(names)):",
+                           "            if False:", CK),
+    "CK-debug-dup-ok": (" or len(names) != len(set(names)):\n                raise Unreadable(f\"{path}: the smoke ran",
+                        ":\n                raise Unreadable(f\"{path}: the smoke ran", CK),
+    "CK-preflight-summary-off": ("    if pre is not None and (", "    if False and (", CK),
+    "CK-not-checked-off": ("    if ok and not checked:", "    if False:", CK),
+    "CK-rc-fail-0": ("    return 0 if ok else 1", "    return 0", CK),
+    # --- class_manifest_arrays_a (its own tests only; lines ibu-chi's F5 fix does not touch: re-checked at each merge)
+    "CM-debug-pw-ok": ('        if name.startswith("ensemble-debug-") or (pw / "ENS-DEBUG-PW.json").exists():', "        if False:", CM),
+    "CM-debug-marker-ok": (' or (pw / "ENS-DEBUG-PW.json").exists():', ":", CM),
+    "CM-load-symlink-ok": ("    if path.is_symlink() or not path.is_file():", "    if not path.is_file():", CM),
+    "CM-one-many-ok": ("    if len(hits) != 1:", "    if not hits:", CM),
+    "CM-identity-off": ("    if got != want:", "    if False:", CM),
+    "CM-slice-off": ("        if rec.get(\"members\") != roster[k * per:(k + 1) * per]:", "        if False:", CM),
+    "CM-kin-hash-off": (' or sha256(kpath) != ts["sha256"]:', ":", CM),
+    "CM-kin-symlink-ok": ("    if kpath.is_symlink() or not kpath.is_file()", "    if not kpath.is_file()", CM),
+    "CM-first-pass-off": ('first.get("pass_all") is True and ', "", CM),
+    "CM-bound-hash-off": ('\n                and sha256(Path(ref["path"])) == ref["sha256"]):', "):", CM),
+    "CM-preflight-class-any": (' or pre.get("class") != cls:', ":", CM),
+    "CM-repeat-missing-ok": ("        if not rep_path.exists():\n            raise Refused(",
+                             "        if not rep_path.exists():\n            continue\n            raise Refused(", CM),
+    "CM-witness-any": (" and wit == [first]", "", CM),
+    "CM-repeat-pass-all-off": (' and rep.get("pass_all") is True', "", CM),
+    "CM-missing-task-refused": ("            continue                                   # a missing task",
+                                "            raise Refused('x')                         # a missing task", CM),
+    "CM-tab-ok": ('        if any("\\t" in str(r[c]) or "\\n" in str(r[c]) for c in columns):', "        if False:", CM),
+    "CM-out-overwrite": ('with path.open("x", encoding="ascii")', 'with path.open("w", encoding="ascii")', CM),
     # --- a799b536 (read 3)
     "R-pins-unchecked": ("for p in [*reads, *pins, *cmd, *mjson]:", "for p in [*reads, *cmd, *mjson]:", D),
     "R-cmd-unchecked": ("for p in [*reads, *pins, *cmd, *mjson]:", "for p in [*reads, *pins, *mjson]:", D),
@@ -424,7 +480,7 @@ def main(argv: list[str]) -> int:
         # an index, so the scripts tests' `git ls-files` sees the copy (no commit: nothing is written to the real repo)
         subprocess.run(["git", "init", "-q", str(copy)], check=True)
         subprocess.run(["git", "-C", str(copy), "add", "-A"], check=True)
-        selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}}
+        selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}, **FILE_TESTS}
         bases = {}
         for f, sel in selections.items():
             bases[f], ran, text = run_tests(pkg, sel)
@@ -434,7 +490,7 @@ def main(argv: list[str]) -> int:
         out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
                *sorted(f"  {l}" for b in bases.values() for l in b)]
         for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
-            sel_key = fname if fname in SCRIPT_CLASSES else None
+            sel_key = fname if fname in selections else None
             base = bases[sel_key]
             if only and name not in only and name not in CONTROLS:
                 continue

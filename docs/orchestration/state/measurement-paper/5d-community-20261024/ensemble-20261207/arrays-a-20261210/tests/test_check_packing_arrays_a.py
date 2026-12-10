@@ -1,0 +1,390 @@
+"""check_packing_arrays_a against synthetic fetches built from the COMMITTED plan and roster (eav139, 2026-12-10).
+
+A fetch here is what fetch_arrays_a.sh prints: an ``== sacct`` block (the columns it asks sacct for) and ``== FILE``
+blocks of the run records. The production world is the real plan: 175 members, 16 per task, 11 main tasks and 11
+repeat tasks, each member a step named for it, LANES at a time.
+
+    python3 -B tests/test_check_packing_arrays_a.py
+"""
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+
+PKG_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PKG_DIR))
+sys.path.insert(0, str(PKG_DIR.parent / "pilot-20261208"))
+
+import check_packing_arrays_a as cp  # noqa: E402
+import run_arrays_a as ra  # noqa: E402
+import run_pilot as rp  # noqa: E402
+
+HEAD = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES"
+T0 = datetime(2026, 12, 11, 1, 0, 0)
+CPU = "billing=128,cpu=128,mem=228G,node=1"
+GPU = "billing=128,cpu=128,gres/gpu=4,mem=228G,node=1"
+PLAN = json.loads((PKG_DIR / "plan.json").read_text())["classes"]["universes"]
+NAMES = [m["name"] for m in json.loads((PKG_DIR / "tables" / "arrays-a-universes.json").read_text())["members"]]
+N, TOTAL = PLAN["members_per_task"], len(NAMES)
+TASKS = -(-TOTAL // N)
+TAG = PLAN["run_tag"]
+
+
+def ts(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def row(jid, name, state="COMPLETED", start=T0, end=None, elapsed=90, tres=CPU):
+    end = end if end is not None else start + timedelta(seconds=elapsed)
+    s = start if isinstance(start, str) else ts(start)
+    e = end if isinstance(end, str) else ts(end)
+    return f"{jid}|{name}|{state}|0:0|{s}|{e}|{elapsed}|nid001|1K|{tres}"
+
+
+def job_rows(jid, jobname, members, *, state="COMPLETED", start=T0, gap=100, spread=0, step_tres=CPU,
+             table_step=False):
+    """A job row, its batch step (which holds the job's GPUs, and is never a member step), and the members' numbered
+    steps, LANES at a time; wave w starts at start + w*gap, its i-th step i*spread seconds later."""
+    out = [row(jid, jobname, state, start, elapsed=gap * len(members), tres=GPU),
+           row(f"{jid}.batch", "batch", state, start, elapsed=gap * len(members), tres=GPU)]
+    sid = 0
+    if table_step:
+        out.append(row(f"{jid}.0", cp.TABLE_STEP, "COMPLETED", start - timedelta(seconds=60), elapsed=30))
+        sid = 1
+    for i, n in enumerate(members):
+        w, lane = divmod(i, cp.LANES)
+        out.append(row(f"{jid}.{sid + i}", n, "COMPLETED", start + timedelta(seconds=w * gap + lane * spread),
+                       elapsed=90, tres=step_tres))
+    return out
+
+
+def record(members):
+    return {"members": list(members), "attempts": {n: {"wave": i // cp.LANES + 1} for i, n in enumerate(members)}}
+
+
+def file_block(rel, data):
+    raw = json.dumps(data).encode()
+    return f"== FILE {rel} sha256={hashlib.sha256(raw).hexdigest()} bytes={len(raw)}\n{raw.decode()}\n"
+
+
+def slice_of(k, kind):
+    names = NAMES[k * N:(k + 1) * N]
+    return names[:1] if kind == "repeat" else names
+
+
+class World:
+    """A production fetch: first job 300, main array 301, repeat array 302, every task ended with its record."""
+
+    def __init__(self):
+        self.rows = [row("300", f"ensarra_first_{TAG}", tres=GPU), row("301", f"ensarra_main_{TAG}", tres=GPU),
+                     row("302", f"ensarra_rep_{TAG}", tres=GPU)]
+        self.files = {"preflight/preflight.json": {"plan_summary": {"members_per_task": N, "n_members": TOTAL,
+                                                                    "n_tasks": TASKS}}}
+        for k in range(TASKS):
+            for a, kind, short in (("301", "main", "main"), ("302", "repeat", "rep")):
+                mem = slice_of(k, kind)
+                self.rows += job_rows(f"{a}_{k}", f"ensarra_{short}_{TAG}", mem)
+                self.files[f"{kind}/task-{k}/arrays-run.json"] = record(mem)
+
+    def drop_task(self, jid):
+        self.rows = [r for r in self.rows if not (r.startswith(f"{jid}|") or r.startswith(f"{jid}."))]
+        kind = "main" if jid.startswith("301") else "repeat"
+        self.files.pop(f"{kind}/task-{jid.split('_')[1]}/arrays-run.json", None)
+
+    def text(self):
+        return (f"main job 301\n== sacct 300,301,302\n{HEAD}\n" + "\n".join(self.rows) + "\n"
+                + "".join(file_block(k, v) for k, v in self.files.items()))
+
+
+def debug_world(members=None, *, state="COMPLETED", table_step=True, rec=True, **kw):
+    members = list(ra.DEBUG_MEMBERS["universes"]) if members is None else members
+    rows = job_rows("201", f"ensarradbg_{TAG}", members, state=state, table_step=table_step, **kw)
+    files = {"debug/debug-run.json": record(members)} if rec else {}
+    return (f"== sacct 201\n{HEAD}\n" + "\n".join(rows) + "\n"
+            + "".join(file_block(k, v) for k, v in files.items()))
+
+
+class Binding(unittest.TestCase):
+    def test_the_checker_constants_are_the_drivers(self):
+        self.assertEqual(cp.LANES, rp.LANES)
+        self.assertEqual(cp.DEBUG_NAMES, {TAG: set(ra.DEBUG_MEMBERS["universes"])})
+        self.assertEqual(set(cp.KIND), {"main", "rep"})
+        jn = ra.job_names("universes")
+        for k in ("debug", "main", "repeat"):
+            self.assertTrue(cp.JOB.fullmatch(jn[k]), jn[k])
+        self.assertIsNone(cp.JOB.fullmatch(jn["first"]))        # the first job launches no member
+
+    def test_the_bound_plan_is_the_committed_plan_and_roster(self):
+        self.assertEqual(cp.bound_names(), (N, NAMES))
+        self.assertEqual(cp.bound_plan({}), (16, 175, 11))
+        self.assertEqual([len(slice_of(k, "main")) for k in range(TASKS)], [16] * 10 + [15])
+
+
+class Production(unittest.TestCase):
+    def go(self, text):
+        return cp.check(text)
+
+    def assertPass(self, text, checked=None):
+        ok, lines, n = self.go(text)
+        self.assertTrue(ok, "\n".join(x for x in lines if x.startswith("FAIL")))
+        if checked is not None:
+            self.assertEqual(n, checked)
+        return lines
+
+    def assertFail(self, text, why):
+        ok, lines, _ = self.go(text)
+        self.assertFalse(ok)
+        fails = [x for x in lines if x.startswith("FAIL")]
+        self.assertTrue(any(why in x for x in fails), "\n".join(fails) or "\n".join(lines))
+
+    def test_a_clean_production_fetch_passes_every_wave(self):
+        # main: 10 tasks of 4 waves, task 10 of 15 members = 4 waves; repeat: 11 one-member waves
+        self.assertPass(World().text(), checked=TASKS * 4 + TASKS)
+
+    def test_the_batch_step_holds_gpus_and_is_no_member_step(self):
+        w = World()
+        self.assertTrue(any(".batch|" in r and "gres/gpu" in r for r in w.rows))
+        self.assertPass(w.text())
+
+    def test_a_member_step_holding_gpus_fails(self):
+        w = World()
+        w.rows = [r.replace(CPU, GPU) if r.startswith("301_3.5|") else r for r in w.rows]
+        self.assertFail(w.text(), "301_3.5")
+
+    def test_a_wave_started_apart_fails(self):
+        w = World()
+        w.rows = [r for r in w.rows if not r.startswith("301_2")] + job_rows(
+            "301_2", f"ensarra_main_{TAG}", slice_of(2, "main"), spread=cp.TOL_S // 2 + 1)
+        self.assertFail(w.text(), "wave 1: starts spread")
+        w = World()                                           # exactly TOL_S apart is together
+        w.rows = [r for r in w.rows if not r.startswith("301_2")] + job_rows(
+            "301_2", f"ensarra_main_{TAG}", slice_of(2, "main"), spread=0)
+        self.assertPass(w.text())
+
+    def test_a_wave_spread_of_exactly_tol_s_is_together(self):
+        for late, passes in ((cp.TOL_S, True), (cp.TOL_S + 1, False)):
+            with self.subTest(late=late):
+                w = World()
+                w.rows = [row("301_2.3", r.split("|")[1], start=T0 + timedelta(seconds=late)) if r.startswith("301_2.3|")
+                          else r for r in w.rows]
+                if passes:
+                    self.assertPass(w.text())
+                else:
+                    self.assertFail(w.text(), f"301_2 wave 1: starts spread {late} s")
+
+    def test_a_task_outside_the_plan_with_steps_fails(self):
+        w = World()
+        w.rows += job_rows("301_11", f"ensarra_main_{TAG}", NAMES[:1])
+        self.assertFail(w.text(), "301_11: 1 steps, 0 members")
+
+    def test_a_wave_started_while_the_previous_one_runs_fails(self):
+        w = World()
+        del w.files["main/task-0/arrays-run.json"]
+        mem = slice_of(0, "main")
+        rows = job_rows("301_0", f"ensarra_main_{TAG}", mem[:8], state="RUNNING")
+        rows = [row("301_0.2", mem[2], "RUNNING", T0, "Unknown", 300) if r.startswith("301_0.2|") else r for r in rows]
+        w.rows = [r for r in w.rows if not r.startswith("301_0")] + rows
+        self.assertFail(w.text(), "301_0 wave 2: started while a step of the previous wave has no End")
+
+    def test_overlapping_waves_fail(self):
+        w = World()
+        w.rows = [r for r in w.rows if not r.startswith("301_4")] + job_rows(
+            "301_4", f"ensarra_main_{TAG}", slice_of(4, "main"), gap=60)          # 90-s steps every 60 s
+        self.assertFail(w.text(), "before the previous wave ended")
+
+    def test_a_missing_task_fails_and_a_pending_one_is_excused(self):
+        w = World()
+        w.drop_task("301_7")
+        self.assertFail(w.text(), "301_7: the plan's task is not in the accounting")
+        w.rows.append(row("301_[7]", f"ensarra_main_{TAG}", "PENDING", "Unknown", "Unknown", 0))
+        lines = self.assertPass(w.text())
+        self.assertIn("--   main 301_7: not in the accounting yet (the array has pending tasks)", lines)
+
+    def test_a_grouped_row_excuses_only_pending_tasks_of_the_plan(self):
+        w = World()
+        for k in (5, 6, 7, 9):
+            w.drop_task(f"301_{k}")
+        w.rows.append(row("301_[5-7,9%11]", f"ensarra_main_{TAG}", "PENDING", "Unknown", "Unknown", 0))
+        self.assertPass(w.text())
+        for bad, why in (("301_[5-7,9,11%11]", "are not PENDING rows of tasks 0..10"),   # a task outside the plan
+                         ("301_[5-7]", "301_9: the plan's task is not in the accounting")):
+            with self.subTest(bad=bad):
+                v = World()
+                for k in (5, 6, 7, 9):
+                    v.drop_task(f"301_{k}")
+                v.rows.append(row(bad, f"ensarra_main_{TAG}", "PENDING", "Unknown", "Unknown", 0))
+                self.assertFail(v.text(), why)
+        v = World()
+        v.drop_task("301_5")
+        v.rows.append(row("301_[5]", f"ensarra_main_{TAG}", "RUNNING", "Unknown", "Unknown", 0))
+        self.assertFail(v.text(), "are not PENDING rows")
+
+    def test_pending_ids_expand_exactly(self):
+        self.assertEqual(cp.pending_ids("301_[1-3,5%11]"), {1, 2, 3, 5})
+        self.assertEqual(cp.pending_ids("301_[10]"), {10})
+        for bad in ("301_[1-3", "301_1-3", "301_[a]", "_[1]"):
+            with self.subTest(bad=bad):
+                self.assertRaises(cp.Unreadable, cp.pending_ids, bad)
+
+    def test_a_missing_array_of_a_production_fetch_fails(self):
+        w = World()
+        w.rows = [r for r in w.rows if not r.startswith("302")]
+        w.files = {k: v for k, v in w.files.items() if not k.startswith("repeat/")}
+        self.assertFail(w.text(), "the repeat array is not in the sacct block")
+
+    def test_a_record_not_its_roster_slice_is_unreadable(self):
+        for what, members in (("the next slice", slice_of(4, "main")),
+                              ("one dropped", slice_of(3, "main")[:-1]),
+                              ("reordered", slice_of(3, "main")[::-1])):
+            with self.subTest(what=what):
+                w = World()
+                w.files["main/task-3/arrays-run.json"] = record(members)
+                self.assertRaisesRegex(cp.Unreadable, "roster's slice", cp.check, w.text())
+        w = World()
+        w.files["repeat/task-3/arrays-run.json"] = record(slice_of(3, "main")[1:2])
+        self.assertRaisesRegex(cp.Unreadable, "roster's slice", cp.check, w.text())
+
+    def test_a_record_whose_waves_are_not_lanes_at_a_time_is_unreadable(self):
+        w = World()
+        rec = record(slice_of(1, "main"))
+        rec["attempts"][slice_of(1, "main")[4]]["wave"] = 1
+        w.files["main/task-1/arrays-run.json"] = rec
+        self.assertRaisesRegex(cp.Unreadable, "at a time", cp.check, w.text())
+
+    def test_steps_of_another_wave_fail(self):
+        w = World()
+        mem = slice_of(6, "main")
+        swapped = [mem[4], *mem[1:4], mem[0], *mem[5:]]                 # wave 1 and 2 trade a member
+        w.rows = [r for r in w.rows if not r.startswith("301_6")] + job_rows("301_6", f"ensarra_main_{TAG}", swapped)
+        self.assertFail(w.text(), "are not the record's wave")
+
+    def test_an_ended_task_without_its_record_fails(self):
+        w = World()
+        del w.files["main/task-8/arrays-run.json"]
+        self.assertFail(w.text(), "301_8: ended COMPLETED and the fetch holds no run record")
+
+    def test_a_missing_wave_fails_in_an_ended_job_and_is_not_reached_in_a_live_one(self):
+        w = World()
+        w.rows = [r for r in w.rows if not r.startswith("301_0.15|")]  # the last step of wave 4
+        self.assertFail(w.text(), "301_0 wave 4: only 3 of 4")
+        w = World()                                           # a lost step in wave 1 shifts the later waves' members
+        w.rows = [r for r in w.rows if not r.startswith("301_0.1|")]
+        self.assertFail(w.text(), "301_0 wave 1: steps")
+        w = World()
+        mem = slice_of(0, "main")
+        w.rows = [r for r in w.rows if not r.startswith("301_0")] + job_rows("301_0", f"ensarra_main_{TAG}", mem[:8],
+                                                                            state="COMPLETED")
+        self.assertFail(w.text(), "301_0 wave 3: no step in a job that ended COMPLETED")
+        w = World()
+        del w.files["main/task-0/arrays-run.json"]
+        live = job_rows("301_0", f"ensarra_main_{TAG}", mem[:8], state="RUNNING")
+        live = [r.replace("|COMPLETED|", "|RUNNING|", 1) if r.startswith("301_0.") and r.split("|")[0] in
+                ("301_0.4", "301_0.5", "301_0.6", "301_0.7") else r for r in live]
+        w.rows = [r for r in w.rows if not r.startswith("301_0")] + live
+        lines = self.assertPass(w.text())
+        self.assertIn(f"--   ensarra_main_{TAG} 301_0 wave 3: not reached (RUNNING)", lines)
+
+    def test_a_live_partial_wave_is_starting_only_while_young(self):
+        mem = slice_of(0, "main")
+        for elapsed, passes in ((cp.TOL_S, True), (cp.TOL_S + 1, False)):
+            with self.subTest(elapsed=elapsed):
+                w = World()
+                del w.files["main/task-0/arrays-run.json"]
+                rows = job_rows("301_0", f"ensarra_main_{TAG}", mem[:6], state="RUNNING")
+                rows = [row(r.split("|")[0], r.split("|")[1], "RUNNING", T0 + timedelta(seconds=100), "Unknown",
+                            elapsed) if r.split("|")[0] in ("301_0.4", "301_0.5") else r for r in rows]
+                w.rows = [r for r in w.rows if not r.startswith("301_0")] + rows
+                if passes:
+                    self.assertIn(f"--   ensarra_main_{TAG} 301_0 wave 2: starting (2 of 4, each <= {cp.TOL_S} s old)",
+                                  self.assertPass(w.text()))
+                else:
+                    self.assertFail(w.text(), "301_0 wave 2: only 2 of 4")
+
+    def test_a_preflight_summary_not_the_committed_plan_is_unreadable(self):
+        for summ in ({"members_per_task": 15, "n_members": TOTAL, "n_tasks": TASKS},
+                     {"members_per_task": N, "n_members": 174, "n_tasks": TASKS},
+                     {"members_per_task": N, "n_members": TOTAL, "n_tasks": 12}):
+            with self.subTest(summ=summ):
+                w = World()
+                w.files["preflight/preflight.json"] = {"plan_summary": summ}
+                self.assertRaisesRegex(cp.Unreadable, "not the committed plan", cp.check, w.text())
+
+
+class Debug(unittest.TestCase):
+    def test_a_clean_smoke_passes(self):
+        ok, lines, n = cp.check(debug_world())
+        self.assertTrue(ok, lines)
+        self.assertEqual(n, 1)
+
+    def test_the_table_step_holding_gpus_fails(self):
+        text = debug_world().replace(f"{cp.TABLE_STEP}|COMPLETED|0:0", f"{cp.TABLE_STEP}|COMPLETED|0:0", 1)
+        text = "\n".join(r.replace(CPU, GPU) if r.startswith("201.0|") else r for r in text.split("\n"))
+        ok, lines, _ = cp.check(text)
+        self.assertFalse(ok)
+        self.assertTrue(any("201.0 (make-table) holds GPUs" in x for x in lines), lines)
+
+    def test_a_table_step_among_the_member_steps_fails(self):
+        mem = list(ra.DEBUG_MEMBERS["universes"])
+        text = debug_world()
+        text = text.replace(f"201.4|{mem[3]}|", f"201.4|{cp.TABLE_STEP}|")
+        ok, lines, _ = cp.check(text)
+        self.assertFalse(ok)
+        self.assertTrue(any(f"a {cp.TABLE_STEP} step among the member steps" in x for x in lines), lines)
+
+    def test_an_ended_smoke_without_its_table_step_first_fails(self):
+        ok, lines, _ = cp.check(debug_world(table_step=False))
+        self.assertFalse(ok)
+        self.assertTrue(any("its first step is not the table step" in x for x in lines), lines)
+
+    def test_a_smoke_of_other_members_is_unreadable(self):
+        other = [*list(ra.DEBUG_MEMBERS["universes"])[:3], NAMES[100]]
+        self.assertRaisesRegex(cp.Unreadable, "the smoke ran", cp.check, debug_world(other))
+        twice = [*list(ra.DEBUG_MEMBERS["universes"]), ra.DEBUG_MEMBERS["universes"][0]]
+        self.assertRaises(cp.Unreadable, cp.check, debug_world(twice))
+
+    def test_an_ended_smoke_without_a_record_fails(self):
+        ok, lines, _ = cp.check(debug_world(rec=False))
+        self.assertFalse(ok)
+        self.assertTrue(any("holds no run record" in x for x in lines), lines)
+
+
+class Main(unittest.TestCase):
+    def run_main(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "fetch.out"
+            p.write_text(text)
+            return subprocess.run([sys.executable, "-I", "-B", str(PKG_DIR / "check_packing_arrays_a.py"), str(p)],
+                                  capture_output=True, text=True, stdin=subprocess.DEVNULL)
+
+    def test_the_exit_codes(self):
+        r = self.run_main(World().text())
+        self.assertEqual((r.returncode, r.stdout.splitlines()[-1]), (0, "PACKING PASS"), r.stdout[-500:])
+        w = World()
+        w.rows = [x.replace(CPU, GPU) if x.startswith("301_3.5|") else x for x in w.rows]
+        r = self.run_main(w.text())
+        self.assertEqual((r.returncode, r.stdout.splitlines()[-1]), (1, "PACKING FAIL"))
+        r = self.run_main("no sacct here\n")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("UNREADABLE", r.stdout)
+        r = self.run_main(f"== sacct 201\n{HEAD}\n" + row("201", f"ensarradbg_{TAG}", "PENDING", "Unknown", "Unknown", 0)
+                          + "\n")
+        self.assertEqual(r.returncode, 2, r.stdout[-500:])                 # a pending smoke: nothing checked
+        self.assertIn("PACKING NOT CHECKED", r.stdout)
+        # NIT (sent to ibu-chi 12-10): arrays whose every task is still pending ("A_[0-10%11]" rows) leave no member
+        # job, and that is reported as a FAIL (rc 1), not "no wave could be checked" (rc 2) as the docstring says.
+        # It fails closed; flip to 2 if the checker changes.
+        w = World()
+        w.rows = w.rows[:3] + [row("301_[0-10%11]", f"ensarra_main_{TAG}", "PENDING", "Unknown", "Unknown", 0),
+                               row("302_[0-10%11]", f"ensarra_rep_{TAG}", "PENDING", "Unknown", "Unknown", 0)]
+        w.files = {"preflight/preflight.json": w.files["preflight/preflight.json"]}
+        r = self.run_main(w.text())
+        self.assertEqual(r.returncode, 1, r.stdout[-500:])
+        self.assertIn("no arrays-a member job", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
