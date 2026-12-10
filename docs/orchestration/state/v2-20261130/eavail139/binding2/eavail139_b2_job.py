@@ -878,10 +878,11 @@ def cfg_env(cfg):
 # own conda env "python_env_prefix"); EVERY tool step names the modules its interpreter must import ("probe_imports"),
 # and P11 imports them on the compute node before step 1, so a missing module refuses in seconds, writing nothing.
 PROBE = r'''
-import importlib, json, os, platform, sys
+import sys
 if sys.path[:1] != [""]:
     sys.exit("P11 probe: sys.path[0] is %r, not the -c working directory" % (sys.path[:1],))
 sys.path[0] = sys.argv[1]           # read b2-a2-r1: the tool's script directory, as script mode puts first
+import importlib, json, os, platform  # read b2-a2-r2: imported only after the path is the script's
 got = {}
 for m in sys.argv[2:]:
     mod = importlib.import_module(m)

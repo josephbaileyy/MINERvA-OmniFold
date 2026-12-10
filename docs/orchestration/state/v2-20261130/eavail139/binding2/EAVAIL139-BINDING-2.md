@@ -548,8 +548,9 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
      search path, bytecode cache or startup setting of the driver's env reaches it); every step also loses
      PYTHONPYCACHEPREFIX and PYTHONSAFEPATH;
    - its python's realpath must sit inside its prefix. P11 resolves that realpath ONCE, and the step runs the file P11
-     probed, so a link moved after the probe cannot change the interpreter. Residual: a native launcher written into
-     our own env that behaves differently for `-c` and for a script; it needs a writer in our home env;
+     probed, so a link moved after the probe cannot change the interpreter. Residual: the file at that path may be any
+     executable that reports the expected interpreter for `-c` and runs another one for a script; P11 checks only
+     the probe process's report. Placing one needs a writer in our home env;
    - its prefix's conda-meta names join P10's env sha under a `# <prefix>` header line. A config with no such step
      hashes the same bytes as before.
 2. **P11, the pre-flight import probe.** On the compute node, before step 1, the driver runs each tool interpreter once.
@@ -565,8 +566,10 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
    The records go to preflight.json `tool_pythons`, and the driver prints one `[b2] P11` line per interpreter. These
    records are the real receipt for the next pilot; environment.txt is a login receipt. test_fill_b2's
    `TestProbeImports` requires each tool's probe list to hold, by its full dotted name, every third-party module
-   the tool can reach (read b2-a2-r1): every import in the tool file, in a closure module's import-time code, and in
-   any closure function the tool can call (followed through bare names and module.attr). The unreachable lazy
+   the tool can reach (read b2-a2-r1, r2): every import in the tool file; in a closure module's import-time code
+   (class bodies, decorators and defaults included; a `__main__` guard's body excluded, its else kept); and in any
+   closure def or class the tool can reach, followed through bare names, `from <local> import <def>` names and
+   module.attr (a reached class is walked whole). The unreachable lazy
    imports (sklearn, xgboost and lightgbm in unfold_2d's `_make_bkg_classifier`; omnifold in the libraries' `main`)
    need no probe, and a new reachable one fails the test. A call by a computed getattr name is not followed, and P11
    imports packages, not each name a `from X import Y` takes. With the test and P11 together, pilot 1 would have
@@ -597,7 +600,7 @@ for `/global/cfs/cdirs/m3246/josephrb/…`.
   ElapsedRaw × node=. A job is charged once (a repeated JobID refuses), and the pilot being priced may not be one of
   the spent jobs. Both phases' connects pin those rows in FILES_SHA, as the bytes the fill parsed: each evidence file
   is read once, and its pin is the sha of those bytes (read b2-a2-r1). The pilot's ElapsedRaw must be digits and its
-  AllocTRES node=1.
+  AllocTRES must hold exactly one node= entry, node=1; a spent row must hold exactly one node= entry (read b2-a2-r2).
 - Production's wall is LIMIT_S = floor((7,848 − SPENT − pilot 2's ElapsedRaw) / 60) × 60, with the §5 test
   (ceil(9 / PAR) × pilot elapsed × 1.25 must fit). At PAR 3 the boundary moves from 1,648 s to 1,488 s.
 - The pilot's limit is now 01:00:00 (was 02:00:00), and the pilot fill refuses unless SPENT + 3,600 ≤ 7,848. At

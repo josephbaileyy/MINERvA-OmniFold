@@ -117,7 +117,7 @@ def pilot_par(bdir, pilot_out):
     if not m:
         sys.exit(f"REFUSED: no mem= in the pilot's AllocTRES {rows[0][5]!r}")
     mem = mem_bytes(m.group(1))
-    if not re.search(r"(?:^|,)node=1(?:,|$)", rows[0][5]):     # read b2-a2-r1: the pilot is priced as ONE node
+    if re.findall(r"(?:^|,)node=(\d+)(?=,|$)", rows[0][5]) != ["1"]:   # read b2-a2-r1/r2: ONE node= entry, 1
         sys.exit(f"REFUSED: the pilot's AllocTRES {rows[0][5]!r} is not node=1")
     jid = rows[0][0]
     if not re.fullmatch(r"\d+", jid):
@@ -189,15 +189,15 @@ def spent_s(bdir, pilot_jid):
         if not (len(rows) == 1 and len(rows[0]) >= 6 and re.fullmatch(r"\d+", rows[0][0])
                 and re.fullmatch(r"\d+", rows[0][4])):
             sys.exit(f"REFUSED: {rel} is not one sacct job row with a JobID and an ElapsedRaw")
-        m = re.search(r"(?:^|,)node=(\d+)(?:,|$)", rows[0][5])
-        if not m or int(m.group(1)) < 1:
-            sys.exit(f"REFUSED: no node= in {rel}'s AllocTRES {rows[0][5]!r}")
+        nodes = re.findall(r"(?:^|,)node=(\d+)(?=,|$)", rows[0][5])     # read b2-a2-r2: exactly one node= entry
+        if len(nodes) != 1 or int(nodes[0]) < 1:
+            sys.exit(f"REFUSED: no single node= in {rel}'s AllocTRES {rows[0][5]!r}")
         if rows[0][0] == pilot_jid:
             sys.exit(f"REFUSED: the pilot job {pilot_jid} is already charged as spent in {rel}")
         if rows[0][0] in seen:                                  # read b2-a2-r1: one job is charged once
             sys.exit(f"REFUSED: job {rows[0][0]} is charged twice in SPENT_RECEIPTS ({rel})")
         seen.add(rows[0][0])
-        total += int(rows[0][4]) * int(m.group(1))
+        total += int(rows[0][4]) * int(nodes[0])
         pins.append((rel, hashlib.sha256(data).hexdigest()))
     return total, pins
 

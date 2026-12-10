@@ -1067,6 +1067,15 @@ class TestAmendment2(unittest.TestCase):
         rc, out = said(lambda: r2.run([self.tool(r2, tool_cwd=str(wd2), probe_imports=["json", "b2x_by_the_script"])]))
         self.assertEqual(rc, 0, out + r2.stop())
 
+    def test_p11_imports_its_own_modules_only_after_the_path_is_the_scripts(self):
+        """read b2-a2-r2: a json.py in the cwd (not by the script) must not be what the probe imports"""
+        r = Rig()
+        wd = r.root / "wd"
+        wd.mkdir()
+        (wd / "json.py").write_text("raise ImportError('the cwd json.py was imported')\n")
+        rc, out = said(lambda: r.run([self.tool(r, tool_cwd=str(wd), probe_imports=["json"])]))
+        self.assertEqual(rc, 0, out + r.stop())
+
     def test_a_foreign_step_gets_no_python_variable_but_nousersite(self):
         """read b2-a2-r1: PYTHONPYCACHEPREFIX (and any PYTHON* setting) never reaches a foreign env; the driver's own
         steps lose the scrubbed ones only"""

@@ -302,6 +302,18 @@ class TestSpentCharge(Case):
         p.write_text(p.read_text().replace(",node=1|", ",node=2|"))
         self.refuses(r, "prod", out, "not node=1")
 
+    def test_a_contradictory_node_count_refuses(self):
+        """read b2-a2-r2: node=1,node=2 is not one node, for the pilot or for a spent job"""
+        r = self.rig()
+        out = r.pilot_fetch()
+        p = r.bdir / out / "sacct-job.txt"
+        p.write_text(p.read_text().replace(",node=1|", ",node=1,node=2|"))
+        self.refuses(r, "prod", out, "not node=1")
+        r = self.rig()
+        p = r.bdir / fill.SPENT_RECEIPTS[0]
+        p.write_text(p.read_text().replace(",node=1|", ",node=1,node=2|"))
+        self.refuses(r, "prod", r.pilot_fetch(), "no single node=")
+
     def test_one_job_in_two_spent_receipts_is_refused(self):
         r = self.rig()
         second = "receipts/pilot-fetch-copy/sacct-job.txt"
@@ -660,81 +672,113 @@ class TestRegen(unittest.TestCase):
 
 
 def is_main_guard(n):
-    """`if __name__ == "__main__":` -- it does not run when the module is imported"""
+    """`if __name__ == "__main__":` -- its body does not run when the module is imported (its else branch does)"""
     return (isinstance(n, ast.If) and isinstance(n.test, ast.Compare) and isinstance(n.test.left, ast.Name)
             and n.test.left.id == "__name__" and len(n.test.comparators) == 1
             and isinstance(n.test.comparators[0], ast.Constant) and n.test.comparators[0].value == "__main__")
 
 
+DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+
+
+def import_time(tree):
+    """What runs when the module is imported: every top-level statement but a def's or class's body (a class's own
+    statements that are not defs DO run), a __main__ guard's body excluded (its else kept); plus each def's and
+    class's decorators, argument defaults and bases (read b2-a2-r2)."""
+    out = []
+
+    def stmts(body):
+        for n in body:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                out.extend(n.decorator_list + n.args.defaults + [d for d in n.args.kw_defaults if d is not None])
+            elif isinstance(n, ast.ClassDef):
+                out.extend(n.decorator_list + n.bases + n.keywords)
+                stmts(n.body)
+            elif is_main_guard(n):
+                stmts(n.orelse)
+            else:
+                out.append(n)
+    stmts(tree.body)
+    return out
+
+
 def reachable_imports(wt, rel, files):
-    """Third-party candidates: (module, file, function) for every import the tool can reach. Seeds: the tool file at
-    every level, and each closure file's module-level code (imports run it). Edges: a bare name that is a function of
-    the same file, and alias.attr where alias names a local module."""
+    """Third-party candidates: (module, file, def) for every import the tool can reach. Seeds: the tool file at every
+    level, and each closure file's import-time code. Edges: a bare name that is a top-level def or class of the same
+    file; a name bound by `from <local module> import <def>`; and alias.attr where alias names a local module. A
+    reached class is walked whole (every method). Not followed: a getattr by a computed name."""
     local = {f.rsplit("/", 1)[-1][:-3]: f for f in files}
     info = {}
     for f in files:
         tree = ast.parse(open(os.path.join(wt, f)).read())
-        funcs = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-        info[f] = (tree, funcs)
+        info[f] = (tree, {n.name: n for n in tree.body if isinstance(n, DEFS)})
 
     def aliases(node):
-        out = {}
+        mods, names = {}, {}
         for ch in ast.walk(node):
             if isinstance(ch, ast.Import):
                 for a in ch.names:
                     if a.name in local:
-                        out[a.asname or a.name] = local[a.name]
-        return out
+                        mods[a.asname or a.name] = local[a.name]
+            elif isinstance(ch, ast.ImportFrom) and ch.level == 0 and ch.module in local:
+                for a in ch.names:
+                    names[a.asname or a.name] = (local[ch.module], a.name)
+        return mods, names
 
-    def refs(f, node, al):
-        names, attrs = set(), set()
-        for ch in ast.walk(node):
-            if isinstance(ch, ast.Name):
-                names.add(ch.id)
-            elif isinstance(ch, ast.Attribute) and isinstance(ch.value, ast.Name) and ch.value.id in al:
-                attrs.add((al[ch.value.id], ch.attr))
-        return {(f, n) for n in names if n in info[f][1]} | {(m, a) for m, a in attrs if a in info[m][1]}
+    def refs(f, nodes, al):
+        mods, names = al
+        got = set()
+        for node in nodes:
+            for ch in ast.walk(node):
+                if isinstance(ch, ast.Name):
+                    if ch.id in info[f][1]:
+                        got.add((f, ch.id))
+                    if ch.id in names and names[ch.id][1] in info[names[ch.id][0]][1]:
+                        got.add(names[ch.id])
+                elif isinstance(ch, ast.Attribute) and isinstance(ch.value, ast.Name) and ch.value.id in mods:
+                    if ch.attr in info[mods[ch.value.id]][1]:
+                        got.add((mods[ch.value.id], ch.attr))
+        return got
 
-    def imports(node):
+    def imports(nodes):
         got = []
-        for ch in ast.walk(node):
-            if isinstance(ch, ast.Import):
-                got += [a.name for a in ch.names]
-            elif isinstance(ch, ast.ImportFrom) and ch.level == 0 and ch.module:
-                got.append(ch.module)
+        for node in nodes:
+            for ch in ast.walk(node):
+                if isinstance(ch, ast.Import):
+                    got += [a.name for a in ch.names]
+                elif isinstance(ch, ast.ImportFrom) and ch.level == 0 and ch.module:
+                    got.append(ch.module)
         return got
 
     found, todo, seen = [], [], set()
     tree, _ = info[rel]
-    al = aliases(tree)
-    found += [(m, rel, "*") for m in imports(tree)]
-    todo += list(refs(rel, tree, al))
+    found += [(m, rel, "*") for m in imports([tree])]
+    todo += list(refs(rel, [tree], aliases(tree)))
     for f in files:
         if f == rel:
             continue
-        t, funcs = info[f]
-        top = [n for n in t.body if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-               and not is_main_guard(n)]
-        mod = ast.Module(body=top, type_ignores=[])
-        found += [(m, f, "<module>") for m in imports(mod)]
-        todo += list(refs(f, mod, aliases(t)))
+        t, _ = info[f]
+        seed = import_time(t)
+        found += [(m, f, "<import>") for m in imports(seed)]
+        todo += list(refs(f, seed, aliases(t)))
     while todo:
         f, fn = todo.pop()
         if (f, fn) in seen:
             continue
         seen.add((f, fn))
         node = info[f][1][fn]
-        found += [(m, f, fn) for m in imports(node)]
-        todo += list(refs(f, node, aliases(info[f][0])))
+        found += [(m, f, fn) for m in imports([node])]
+        todo += list(refs(f, [node], aliases(info[f][0])))
     return found, seen
 
 
 class TestProbeImports(unittest.TestCase):
     """AMENDMENT 2 (the director, 2026-12-10): pilot 62948219 STOPped because C-EXACT's function-level `import uproot`
     was never matched to its interpreter. Each tool's P11 probe list must hold, by its full dotted name, every
-    third-party module the tool can REACH (read b2-a2-r1): every import in the tool file; every import in a closure
-    file's module-level code (an `if __name__ == "__main__":` block excluded: it does not run on import); and every
-    import inside a closure function the tool can call, followed through bare names and module.attr references.
+    third-party module the tool can REACH (read b2-a2-r1, r2): every import in the tool file; every import in a
+    closure file's import-time code (a `__main__` guard's body excluded, its else kept; class bodies, decorators and
+    defaults included); and every import inside a closure def or class the tool can reach, followed through bare
+    names, `from <local> import <def>` names and module.attr references (a reached class is walked whole).
     Unreachable lazy imports (unfold_2d's sklearn/xgboost/lightgbm in _make_bkg_classifier, omnifold in the
     libraries' main) need no probe; a new reachable one fails this test. Not followed: getattr by a computed name."""
     TOOLS = {"patch": "nd-unfolding/eavail139_patch.py", "cexact": f"{mk.BINDING}/eavail139_cexact.py"}
@@ -760,17 +804,22 @@ class TestProbeImports(unittest.TestCase):
     def test_the_guard_follows_calls_into_a_library_and_skips_what_is_unreachable(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
-            (d / "tool.py").write_text("import os\nimport lib as L\ndef g():\n    import uproot\n    L.used()\n")
+            (d / "tool.py").write_text("import os\nimport lib as L\nfrom lib import other as o\n"
+                                       "def g():\n    import uproot\n    L.used()\n    o()\n    L.K().m()\n")
             (d / "lib.py").write_text(
                 "import numpy\n"
                 "def used():\n    helper()\n"
                 "def helper():\n    from scipy.special import erf\n"
+                "def other():\n    import pandas\n"
+                "class K:\n    import yaml\n    def m(self):\n        import h5py\n"
                 "def unused():\n    import sklearn\n"
                 "def main():\n    import omnifold\n"
-                "if __name__ == '__main__':\n    main()\n")
+                "if __name__ == '__main__':\n    main()\nelse:\n    import torch\n")
             found, seen = reachable_imports(td, "tool.py", ["tool.py", "lib.py"])
-            self.assertEqual(self.third(found, ["tool.py", "lib.py"]), {"uproot", "numpy", "scipy.special"})
-            self.assertEqual(seen, {("lib.py", "used"), ("lib.py", "helper")})   # the tool file is read whole
+            self.assertEqual(self.third(found, ["tool.py", "lib.py"]),
+                             {"uproot", "numpy", "scipy.special", "pandas", "yaml", "h5py", "torch"})
+            self.assertEqual(seen, {("lib.py", "used"), ("lib.py", "helper"), ("lib.py", "other"),
+                                    ("lib.py", "K")})                      # the tool file is read whole
 
 
 class TestFreshPilotRoot(unittest.TestCase):
