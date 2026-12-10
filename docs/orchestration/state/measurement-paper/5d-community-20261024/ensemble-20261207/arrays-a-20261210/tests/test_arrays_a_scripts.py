@@ -122,7 +122,8 @@ class JobScript(unittest.TestCase):
 case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "$2" | sed s/producer-//; fi ;; status) ;; esac''')
         fake_bin(self.d, "scontrol", f'echo "scontrol $*" >> {self.log}; [ "$1" = show ] && echo "JobId=$3 ExcNodeList=nid1"; exit 0')
         fake_bin(self.d, "hostname", "echo nid1")
-        fake_bin(self.d, "python3", f'''if [ "$1" = -c ]; then case "$2" in *ROOT*) exit ${{T_ROOTRC:-0}} ;; esac
+        fake_bin(self.d, "python3", f'''if [ "$1" = -c ]; then case "$2" in *ROOT*) exit ${{T_ROOTRC:-0}} ;;
+  *sitecustomize*) [ -n "${{T_HOOKS:-}}" ] && echo "$T_HOOKS"; exit ${{T_HOOKRC:-0}} ;; esac
   echo "${{T_PYV:-3.11}}"; exit ${{T_PYRC:-0}}; fi
 echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log}
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do echo "drv $v=${{!v-unset}}" >> {self.log}; done
@@ -281,6 +282,34 @@ exit ${{T_DRV:-0}}''')
                 self.assertIn(why, r.stdout)
         self.assertEqual(self.driver_calls(), [])
 
+    def test_a_startup_hook_from_outside_the_environment_stops(self):
+        """a799b536 (read 3, #8): any sitecustomize/usercustomize outside sys.prefix, or a user-site .pth import line,
+        stops before the driver; so does a hook check that did not run."""
+        for env, why in (({"T_HOOKS": "sitecustomize=/home/u/sitecustomize.py"}, "a Python startup hook from outside"),
+                         ({"T_HOOKS": "evil.pth: import os"}, "a Python startup hook from outside"),
+                         ({"T_HOOKRC": "1"}, "the startup-hook check did not run")):
+            with self.subTest(env=env):
+                r = self.go(self.prod_pw, *self.prod_args("first"), **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(why, r.stdout)
+        self.assertEqual(self.driver_calls(), [])
+
+    def test_the_hook_check_finds_what_it_says(self):
+        """The check's own Python, run for real: a sitecustomize on PYTHONPATH outside the prefix is reported, the
+        interpreter's own environment is not."""
+        src = (PKG_DIR / "sbatch_arrays_a.sh").read_text()
+        code = src[src.index("hooks=$(python3 -c '") + len("hooks=$(python3 -c '"):src.index("') || stop \"the startup-hook check")]
+        hook = self.d / "hooks"
+        hook.mkdir()
+        (hook / "sitecustomize.py").write_text("")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                           env={**env, "PYTHONPATH": str(hook)})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, f"sitecustomize={hook / 'sitecustomize.py'}\n")
+
     def test_the_environment_is_the_logins_interpreter_by_running_it(self):
         other = self.d / "other"
         other.mkdir()
@@ -437,7 +466,9 @@ exec {sys.executable} "$@"''')
         self.assertIn("squeue -j 201 --start -o %i %T %r %S", self.calls())
         self.assertEqual((pw / "debug.jobid").read_text(), "201\n")
         self.assertEqual((pw / "logs" / "tee.rc").read_text(), "0\n")            # the tee drained (97cc04d2)
-        self.assertEqual(r.stdout.rstrip().splitlines()[-1], "RELAYED tee_rc=0")
+        tail = r.stdout.rstrip().splitlines()[-2:]                               # a799b536: published LAST
+        self.assertEqual(tail, ["RELAYED tee_rc=0", f"SUBMITTED debug=201 PW={pw} receipt={pw}/debug/debug-run.json"])
+        self.assertEqual((pw / "logs/login.log").read_text().rstrip().splitlines()[-1], tail[1])
         # the two halves agree: the driver's sacct gate takes exactly this submit line for this PW, M and table
         d = {"deploy_commit": M, "table": {"sha256": tsha}}
         self.assertTrue(ra.smoke_submit_line_ok(sb, pw, d, CLS))
@@ -661,20 +692,32 @@ exec {sys.executable} "$@"''')
                 [pw] = self.pws(f"ensemble-arraysa-{CLS}-")
                 self.assertIn("CANCEL FAILED", (pw / "logs/cancel.txt").read_text())
 
-    def test_a_TERM_after_SUBMITTED_leaves_the_jobs(self):
+    def test_a_TERM_before_SUBMITTED_is_published_cancels_even_after_the_release(self):
+        """a799b536 (r1 #5): SUBMITTED is published LAST, after the read-backs; a TERM during them (the jobs released,
+        DONE not set) cancels every job."""
         p = subprocess.Popen(["bash", str(self.script), M, "submit", CLS, self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOWDIAG="1"), start_new_session=True,
                              stdin=subprocess.DEVNULL)
         deadline = time.monotonic() + 60
         while not re.search(r"scontrol release 101\n(.*\n)*scontrol show job 101\n", self.calls()):
-            self.assertLess(time.monotonic(), deadline, "the diagnostics never started")
+            self.assertLess(time.monotonic(), deadline, "the read-backs never started")
             time.sleep(0.05)
         os.killpg(p.pid, signal.SIGTERM)
         self.assertEqual(p.wait(timeout=60), 2)
+        out = p.stdout.read().decode()
         p.stdout.close()
+        self.assertIn("scancel 101 102 103", self.calls())
+        self.assertNotIn("SUBMITTED first=", out)
+
+    def test_a_tee_that_did_not_end_cleanly_is_rc_4_and_leaves_the_jobs(self):
+        """a799b536: after SUBMITTED the submit stands; a tee status other than 0 is rc 4, nothing cancelled."""
+        fake_bin(self.d, "tee", '/usr/bin/tee "$@"; exit 1')
+        r = self.go(M, "submit", CLS, self.receipt())
+        self.assertEqual(r.returncode, 4, r.stdout[-400:])
+        self.assertIn("RELAYED tee_rc=1", r.stdout)
+        self.assertIn("SUBMITTED first=101 main=102 repeat=103", r.stdout)
         self.assertNotIn("scancel", self.calls())
-        [pw] = self.pws(f"ensemble-arraysa-{CLS}-")
-        self.assertIn("AFTER SUBMITTED: ids=[101 102 103] stay queued", (pw / "logs/cancel.txt").read_text())
+        self.assertIn("scontrol release 101", self.calls())
 
     def test_a_dead_log_before_SUBMITTED_cancels_everything(self):
         p = subprocess.Popen(["bash", str(self.script), M, "submit", CLS, self.receipt()], stdout=subprocess.PIPE,
@@ -746,7 +789,8 @@ exec {sys.executable} "$@"''')
             "main on a longer id": ({}, ("102", "s/afterok:101/afterok:1011/"), "STOP job 102's dependency"),
             "main afterany": ({}, ("102", "s/afterok:/afterany:/"), "STOP job 102's dependency"),
             "main with none": ({}, ("102", "s/Dependency=[^ ]*/Dependency=(null)/"), "STOP job 102's dependency"),
-            "main with no field": ({}, ("102", "s/ Dependency=[^ ]*//"), "STOP job 102 shows no Dependency field"),
+            "main with no field": ({}, ("102", "s/ Dependency=[^ ]*//"), "STOP job 102 shows"),
+            "main with two fields": ({}, ("102", "s/$/ Dependency=afterok:101/"), "STOP job 102 shows not exactly one"),
             # 97cc04d2 (read 2): the WHOLE field is that one dependency
             "main with a second dependency": ({}, ("102", "s/Dependency=[^ ]*/Dependency=afterok:101(unfulfilled),afterany:5/"),
                                               "STOP job 102's dependency"),

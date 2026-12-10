@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""Tests of the class verifier hook, class_manifest_arrays_a.py (local; no NERSC).
+Run: python3 -B tests/test_class_manifest_arrays_a.py [-v]
+
+A fake production PW (preflight, main and repeat records, members' attempts as ensemble_data.publish_verdict leaves
+them) goes through the hook; its two TSVs are then parsed by the verifier's OWN readers
+(ensemble_class_verify.manifest_rows / repeats_rows, class (A)), so the hook and the verifier are held to one format.
+Every refusal is exit 2 with nothing written; a crash (a traceback, exit 1) is a failure, not a refusal.
+"""
+import contextlib
+import copy
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PKG_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PKG_DIR))
+sys.path.insert(0, str(PKG_DIR / "tests"))
+import class_manifest_arrays_a as cm  # noqa: E402
+from test_run_arrays_a import member_files, write_member  # noqa: E402
+
+sys.path.insert(0, str(cm.VERIFIER.parent))
+import ensemble_class_verify as ecv  # noqa: E402
+
+CLS = "universes"
+NAMES = [f"S1_Flux_{i}" for i in range(5)]           # 5 members, 2 per task -> tasks of 2, 2, 1
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+class Hook(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name).resolve()
+        self.n = 0
+        self.pw = self.t / f"ensemble-arraysa-{CLS}-20261211T010000Z"
+        self.table = {"class": CLS, "table": {"path": "table/kin.npz", "cmd": []},
+                      "members": [{"name": n, "reference": f"refs/{n}.npz", "reference_sha256": sha(n.encode())}
+                                  for n in NAMES]}
+        self.plan = {"schema": "x", "classes": {CLS: {"members_per_task": 2}}, "gates": {}, "note": ""}
+        self.build()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    # ------------------------------------------------------------------------------------------------ the world
+    def ref(self, name, doc):
+        raw = json.dumps(doc).encode()
+        p = self.t / name
+        p.write_bytes(raw)
+        return {"path": str(p), "sha256": sha(raw)}
+
+    def record(self, which, k, members, **over):
+        rec = {"pass": which, "task": k, "class": CLS, "table": self.pre["table"], "plan": self.pre["plan"],
+               "preflight": {"pass": True, "job": "201"},
+               "kinematics_table": {"path": str(self.pw / "first" / "table" / "kin.npz"), "sha256": sha(b"KIN")},
+               "members": members,
+               "pass_all": True}
+        if which == "repeat":
+            rec["c_repeat"] = {"pass": True}
+        rec.update(over)
+        return rec
+
+    def write(self, rel, doc):
+        p = self.pw / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(doc))
+
+    def build(self, tasks=None):
+        self.pre = {"pass": "preflight", "pass_all": True, "class": CLS,
+                    "table": self.ref("table.json", self.table), "plan": self.ref("plan.json", self.plan),
+                    "gates": {"debug_run": {"pass": True, "job": {"pass": True, "job": "201"}}}}
+        self.write("preflight/preflight.json", self.pre)
+        # a799b536 (read 3, #6): the identity comes from the preflight's debug job and the first step's record and
+        # kinematics table
+        self.first = {"pass": "first", "pass_all": True, "table": self.pre["table"], "plan": self.pre["plan"],
+                      "preflight": {"pass": True, "job": "201"}, "table_step": {"rc": 0, "sha256": sha(b"KIN")}}
+        self.write("first/arrays-run.json", self.first)
+        (self.pw / "first" / "table").mkdir(parents=True, exist_ok=True)
+        (self.pw / "first" / "table" / "kin.npz").write_bytes(b"KIN")
+        self.tasks = [NAMES[i:i + 2] for i in range(0, len(NAMES), 2)] if tasks is None else tasks
+        for k, ms in enumerate(self.tasks):
+            self.write(f"main/task-{k}/arrays-run.json", self.record("main", k, ms))
+            for m in ms:
+                write_member(self.pw / f"main/task-{k}/{m}", member_files(m))
+            self.write(f"repeat/task-{k}/arrays-run.json", self.record("repeat", k, [ms[0]]))
+            write_member(self.pw / f"repeat/task-{k}/{ms[0]}", member_files(ms[0]))
+
+    def run_hook(self, pw=None):
+        self.n += 1
+        out = self.t / f"out{self.n}"
+        so, se = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+            rc = cm.main(["--pw", str(pw or self.pw), "--class", CLS, "--out", str(out)])
+        return rc, out, so.getvalue(), se.getvalue()
+
+    def refused(self, contains=None, pw=None):
+        try:
+            rc, out, so, se = self.run_hook(pw)
+        except Exception as e:                       # a crash is not a refusal
+            self.fail(f"the hook crashed instead of refusing: {e!r}")
+        self.assertEqual(rc, 2, so + se)
+        self.assertTrue(se.startswith("STOP: "), se)
+        if contains:
+            self.assertIn(contains, se)
+        self.assertEqual(sorted(out.glob("*.tsv")) if out.exists() else [], [])
+
+    def parsed(self, out):
+        rows = ecv.manifest_rows((out / "class-manifest.tsv").read_bytes(), "A")
+        reps = ecv.repeats_rows((out / "class-repeats.tsv").read_bytes(), "A", rows)
+        return rows, reps
+
+    # ------------------------------------------------------------------------------------------------ the tests
+    def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual(sorted(rows), sorted(f"{n}.npz" for n in NAMES))
+        self.assertEqual(len(reps), 3)                          # one witness per main task
+        for k, ms in enumerate(self.tasks):
+            for m in ms:
+                r = rows[f"{m}.npz"]
+                att = self.pw / f"main/task-{k}/{m}"
+                self.assertEqual(r["attempt"], f"main/task-{k}/{m}")
+                self.assertEqual(r["done_sha256"], sha((att / cm.DONE).read_bytes()))
+                self.assertEqual(r["product_sha256"], sha((att / f"product/{m}.npz").read_bytes()))
+                self.assertEqual(r["side_sha256"], sha((att / "product/ensemble-union/u.npz").read_bytes()))
+                self.assertEqual(r["column_sha256"], sha((att / "product/ensemble-columns/c.npz").read_bytes()))
+                self.assertEqual(r["reference_sha256"], sha(m.encode()))
+                self.assertEqual((r["rejected"], r["rerun_sha256"]), ([], "-"))
+            [w] = [x for x in reps if x["attempt"] == f"repeat/task-{k}/{ms[0]}"]
+            self.assertEqual(w["member"], f"{ms[0]}.npz")
+        # the printed command names exactly the files written, at their sha256
+        info = json.loads(so.splitlines()[0])
+        self.assertEqual(info["manifest"], f"{out / 'class-manifest.tsv'}:{sha((out / 'class-manifest.tsv').read_bytes())}")
+        self.assertEqual((info["members"], info["witnesses"]), (5, 3))
+        cmd = so.splitlines()[1].split()
+        self.assertEqual(cmd[cmd.index("--root") + 1], str(self.pw))
+        self.assertEqual(cmd[cmd.index("--expect-repeats-sha256") + 1], sha((out / "class-repeats.tsv").read_bytes()))
+
+    def test_the_task_count_comes_from_the_table_and_plan_not_a_summary(self):
+        """97cc04d2 (read 2, #7): n_tasks = ceil(members / members_per_task) of the re-hashed table and plan; a
+        record beyond them is never read, and a plan_summary in the preflight is ignored."""
+        self.write("main/task-3/arrays-run.json", {"pass": "main", "task": 3})       # beyond ceil(5/2) = 3
+        pre = json.loads((self.pw / "preflight/preflight.json").read_text())
+        pre["plan_summary"] = {"n_tasks": 1, "members_per_task": 5}
+        self.write("preflight/preflight.json", pre)
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        self.assertEqual(len(self.parsed(out)[0]), 5)
+
+    def test_a_missing_main_task_is_left_out(self):
+        for p in sorted((self.pw / "main" / "task-1").rglob("*"), reverse=True):
+            p.rmdir() if p.is_dir() else p.unlink()
+        (self.pw / "main" / "task-1").rmdir()
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual(sorted(rows), sorted(f"{n}.npz" for n in NAMES[:2] + NAMES[4:]))
+        self.assertEqual(len(reps), 2)
+
+    def test_a_debug_pw_refuses(self):
+        dbg = self.t / f"ensemble-debug-arraysa-{CLS}-20261211T010000Z"
+        self.pw.rename(dbg)
+        self.refused("debug PW", pw=dbg)
+        dbg.rename(self.pw)
+        (self.pw / "ENS-DEBUG-PW.json").write_text("{}")
+        self.refused("debug PW")
+
+    def test_the_preflight_must_pass_on_this_class(self):
+        for over in ({"pass": "main"}, {"pass_all": False}, {"pass_all": 1}, {"class": "seeds"}):
+            with self.subTest(over=over):
+                self.write("preflight/preflight.json", {**self.pre, **over})
+                self.refused("preflight")
+        self.write("preflight/preflight.json", self.pre)
+        (self.pw / "preflight/preflight.json").unlink()
+        (self.pw / "preflight/preflight.json").symlink_to(self.t / "table.json")
+        self.refused()
+
+    def test_the_table_and_plan_are_rehashed(self):
+        for what in ("table", "plan"):
+            for bad in ({**self.pre[what], "sha256": "0" * 64}, {**self.pre[what], "sha256": "x"}, None, "p",
+                        {"path": str(self.t / "missing.json"), "sha256": "0" * 64}):
+                with self.subTest(what=what, bad=bad):
+                    self.write("preflight/preflight.json", {**self.pre, what: bad})
+                    self.refused()
+        self.write("preflight/preflight.json", self.pre)
+        for i, plan in enumerate(({**self.plan, "classes": {CLS: {"members_per_task": 0}}},
+                                  {**self.plan, "classes": {CLS: {"members_per_task": True}}},
+                                  {**self.plan, "classes": {CLS: {"members_per_task": 2.0}}},
+                                  {**self.plan, "classes": {"seeds": {"members_per_task": 2}}})):
+            with self.subTest(plan=plan["classes"]):
+                self.write("preflight/preflight.json", {**self.pre, "plan": self.ref(f"plan{i}.json", plan)})
+                self.refused("members_per_task")
+        for i, table in enumerate(({**self.table, "class": "seeds"}, {**self.table, "members": {}}, [])):
+            with self.subTest(table=str(table)[:40]):
+                self.write("preflight/preflight.json", {**self.pre, "table": self.ref(f"table{i}.json", table)})
+                self.refused()
+
+    def test_a_main_record_of_another_task_pass_or_identity_refuses(self):
+        cases = {"another task": dict(task=2), "another pass": dict(**{"pass": "repeat"}),
+                 "another class": dict(**{"class": "seeds"}),
+                 "another table": dict(table={**self.pre["table"], "sha256": "f" * 64}),
+                 "another plan": dict(plan={**self.pre["plan"], "sha256": "f" * 64}),
+                 "a failed preflight": dict(preflight={"pass": False, "job": "201"}),
+                 "another preflight job": dict(preflight={"pass": True, "job": "202"}),
+                 "an extra preflight field": dict(preflight={"pass": True, "job": "201", "x": 1}),
+                 "a preflight without its job": dict(preflight={"pass": True}),
+                 "no kinematics table": dict(kinematics_table=None),
+                 "a kinematics table without a sha": dict(kinematics_table={"path": "k"}),
+                 "another kinematics table": dict(kinematics_table={"path": "k2", "sha256": "d" * 64}),
+                 "the kinematics table at another sha": dict(kinematics_table={
+                     "path": str(self.pw / "first" / "table" / "kin.npz"), "sha256": "d" * 64}),
+                 "no class": dict(**{"class": None})}
+        for what, over in cases.items():
+            with self.subTest(what=what):
+                self.write("main/task-1/arrays-run.json", self.record("main", 1, self.tasks[1], **over))
+                self.refused()
+        self.write("main/task-1/arrays-run.json", self.record("main", 1, self.tasks[1]))
+        self.assertEqual(self.run_hook()[0], 0)
+
+    def test_the_identity_is_the_pws_own_first_step(self):
+        """a799b536 (read 3, #6): want_identity -- the preflight's passing debug job, first/arrays-run.json a PASS on
+        the preflight's table, plan and job, and the kinematics table re-hashed at <pw>/first/<table.path>."""
+        for over in ({"gates": {}}, {"gates": {"debug_run": {"job": {"pass": False, "job": "201"}}}},
+                     {"gates": {"debug_run": {"job": {"pass": True, "job": ""}}}},
+                     {"gates": {"debug_run": {"job": {"pass": True, "job": 201}}}}):
+            with self.subTest(pre=over):
+                self.write("preflight/preflight.json", {**self.pre, **over})
+                self.refused("debug sacct job")
+        self.write("preflight/preflight.json", self.pre)
+        for over in ({"pass_all": False}, {"table": {**self.pre["table"], "sha256": "f" * 64}},
+                     {"plan": None}, {"preflight": {"pass": True, "job": "202"}}, {"table_step": {"rc": 0}},
+                     {"table_step": {"sha256": "x"}}):
+            with self.subTest(first=over):
+                self.write("first/arrays-run.json", {**self.first, **over})
+                self.refused("first step")
+        self.write("first/arrays-run.json", self.first)
+        kin = self.pw / "first" / "table" / "kin.npz"
+        kin.write_bytes(b"OTHER")
+        self.refused("kinematics")
+        kin.unlink()
+        self.refused("kinematics")
+        (self.t / "kin.npz").write_bytes(b"KIN")
+        kin.symlink_to(self.t / "kin.npz")
+        self.refused("kinematics")
+        kin.unlink()
+        kin.write_bytes(b"KIN")
+        (self.pw / "first" / "arrays-run.json").unlink()
+        self.refused()
+
+    def test_each_task_runs_exactly_its_roster_slice(self):
+        """a799b536 (read 3, #6): main task k's members are roster[k*per:(k+1)*per], in order."""
+        for members in (list(reversed(self.tasks[1])), self.tasks[1][:1], [*self.tasks[1], NAMES[4]]):
+            with self.subTest(members=members):
+                self.write("main/task-1/arrays-run.json", self.record("main", 1, members))
+                self.refused("slice")
+
+    def test_a_record_names_only_plain_unique_roster_members(self):
+        for members in (["S1_Flux_9"], ["../x"], ["S1_Flux_2", "S1_Flux_2"], [self.tasks[0][0]], [5], ["a\tb"]):
+            with self.subTest(members=members):
+                self.write("main/task-1/arrays-run.json", self.record("main", 1, members))
+                self.refused()
+
+    def test_each_attempt_has_exactly_one_product_side_and_column(self):
+        att = self.pw / "main/task-0" / NAMES[0]
+        good = (att / cm.DONE).read_text()
+        marker = json.loads(good)
+        prods = marker["products"]
+        col = "product/ensemble-columns/c.npz"
+        cases = {"no product": {k: v for k, v in prods.items() if k != f"product/{NAMES[0]}.npz"},
+                 "another product only": {**{k: v for k, v in prods.items() if k != f"product/{NAMES[0]}.npz"},
+                                          "product/S1_Flux_9.npz": "a" * 64},
+                 "two columns": {**prods, "product/ensemble-columns/d.npz": "a" * 64},
+                 "no column": {k: v for k, v in prods.items() if k != col},
+                 "two side files": {**prods, "product/ensemble-union/v.npz": "a" * 64},
+                 "no side file": {k: v for k, v in prods.items() if "union" not in k},
+                 "a digest not hex": {**prods, col: "X" * 64},
+                 "a digest not a string": {**prods, col: 1},
+                 "a side name with a tab": {**{k: v for k, v in prods.items() if "union" not in k},
+                                            "product/ensemble-union/a\tb.npz": "a" * 64}}
+        for what, p in cases.items():
+            with self.subTest(what=what):
+                (att / cm.DONE).write_text(json.dumps({**marker, "products": p}))
+                self.refused()
+        for bad in ([], "x", {**marker, "products": []}):
+            with self.subTest(marker=str(bad)[:30]):
+                (att / cm.DONE).write_text(json.dumps(bad))
+                self.refused()
+        (att / cm.DONE).unlink()
+        self.refused()
+        (self.t / "marker").write_text(good)
+        (att / cm.DONE).symlink_to(self.t / "marker")
+        self.refused()
+
+    def test_every_main_task_needs_its_passing_c_repeat(self):
+        first = self.tasks[2][0]
+        cases = {"another task": dict(task=1), "another pass": dict(**{"pass": "main"}),
+                 "another witness": dict(members=["S1_Flux_3"]), "two witnesses": dict(members=[first, first]),
+                 "no witness": dict(members=[]), "not pass_all": dict(pass_all=False),
+                 "a failed C-REPEAT": dict(c_repeat={"pass": False}), "no C-REPEAT": dict(c_repeat=None),
+                 "pass_all 1": dict(pass_all=1),
+                 "another table": dict(table={**self.pre["table"], "sha256": "f" * 64}),
+                 "another kinematics table": dict(kinematics_table={"path": "k2", "sha256": "d" * 64})}
+        for what, over in cases.items():
+            with self.subTest(what=what):
+                wit = over.pop("members", [first])
+                self.write("repeat/task-2/arrays-run.json", self.record("repeat", 2, wit, **over))
+                self.refused()
+        (self.pw / "repeat/task-2/arrays-run.json").unlink()
+        self.refused("C-REPEAT")
+
+    def test_a_field_of_another_type_refuses_not_crashes(self):
+        """FINDING F5 MINOR (97cc04d2; a799b536 too): the hook reads ``(rep.get("c_repeat") or {}).get("pass")`` and
+        ``((plan.get("classes") or {}).get(cls) or {}).get(...)``; a truthy non-dict raises AttributeError, outside
+        main()'s STOP set (Refused, OSError, ValueError, KeyError, TypeError): a traceback, exit 1, not STOP exit 2."""
+        first = self.tasks[2][0]
+        with self.subTest(c_repeat=["pass"]):
+            self.write("repeat/task-2/arrays-run.json", self.record("repeat", 2, [first], c_repeat=["pass"]))
+            self.refused()
+        self.write("repeat/task-2/arrays-run.json", self.record("repeat", 2, [first]))
+        for i, plan in enumerate(({**self.plan, "classes": ["x"]}, {**self.plan, "classes": {CLS: "x"}}, ["x"])):
+            with self.subTest(plan=str(plan)[:40]):
+                self.write("preflight/preflight.json", {**self.pre, "plan": self.ref(f"tplan{i}.json", plan)})
+                self.refused()
+        # a799b536's want_identity: the table's "table" entry read the same way
+        table = {**self.table, "table": "table/kin.npz"}
+        self.write("preflight/preflight.json", {**self.pre, "table": self.ref("ttable.json", table)})
+        self.refused()
+
+    def test_an_existing_output_refuses(self):
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0)
+        before = (out / "class-manifest.tsv").read_bytes()
+        so, se = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+            self.assertEqual(cm.main(["--pw", str(self.pw), "--class", CLS, "--out", str(out)]), 2)
+        self.assertEqual((out / "class-manifest.tsv").read_bytes(), before)
+
+    def test_the_verifier_and_the_hook_agree_on_the_formats(self):
+        self.assertEqual((cm.MANIFEST_SCHEMA, cm.REPEATS_SCHEMA), (ecv.MANIFEST_SCHEMA, ecv.REPEATS_SCHEMA))
+        self.assertEqual((cm.MANIFEST_COLUMNS, cm.REPEATS_COLUMNS), (ecv.MANIFEST_COLUMNS, ecv.REPEATS_COLUMNS))
+        self.assertEqual(cm.VERIFIER.name, "ensemble_class_verify.py")
+        self.assertTrue(cm.VERIFIER.is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

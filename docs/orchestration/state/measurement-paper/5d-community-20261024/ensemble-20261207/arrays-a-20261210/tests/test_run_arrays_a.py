@@ -16,6 +16,7 @@ import json
 import math
 import os
 import sys
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -198,6 +199,43 @@ class CommittedTable(Base):
                 edit(t)
                 self.refuses(ra.check_table, t, CLS, REPO)
 
+    def test_each_roster_gate_fires_on_its_own_edit(self):
+        """The layered roster checks, each named by the refusal it gives (a later gate would also refuse most of these
+        edits; the first one must be the gate that owns the defect)."""
+        table, _ = real_table()
+        names = [m["name"] for m in table["members"]]
+        def swap(t):
+            t["members"][0]["name"], t["members"][1]["name"] = t["members"][1]["name"], t["members"][0]["name"]
+        def every_producer(t, v):
+            t["producer_commit"] = v
+            for m in t["members"]:
+                m["producer_commit"] = v
+        edits = {
+            "a member added": (lambda t: t["members"].append(copy.deepcopy(t["members"][0])), "members, not 175"),
+            "a repeated name": (lambda t: t["members"][1].__setitem__("name", names[0]), "repeated or unsafe"),
+            "an unsafe name": (lambda t: t["members"][0].__setitem__("name", "S1 Flux 0"), "repeated or unsafe"),
+            "two names swapped": (swap, "its reference is"),
+            "a new safe name": (lambda t: t["members"][0].__setitem__("name", "S1_Flux_9999"), "its reference is"),
+            "a producer not hex": (lambda t: every_producer(t, "g" * 40), "not 40-hex"),
+        }
+        for what, (edit, why) in edits.items():
+            with self.subTest(what=what):
+                t = copy.deepcopy(table)
+                edit(t)
+                self.refuses(ra.check_table, t, CLS, REPO, contains=why)
+
+    def test_a_committed_ref_of_another_shape_refuses_not_crashes(self):
+        good = put(self.t, "x.txt", b"x")
+        self.assertEqual(ra.committed(self.t, good, "x"), b"x")
+        for ref in (None, [], "x.txt", {"path": 5, "sha256": good["sha256"]}, {"path": "x.txt"},
+                    {"path": "x.txt", "sha256": "abc"}, {"path": "x.txt", "sha256": good["sha256"].upper()},
+                    {"path": str(self.t / "x.txt"), "sha256": good["sha256"]},
+                    {"path": "../x.txt", "sha256": good["sha256"]}, {"path": "missing.txt", "sha256": "0" * 64}):
+            with self.subTest(ref=ref):
+                self.assertRaises((ra.Refused, OSError), ra.committed, self.t, ref, "x")
+                if not (isinstance(ref, dict) and ref.get("path") == "missing.txt"):
+                    self.refuses(ra.committed, self.t, ref, "x")
+
     def test_the_real_inputs_and_references_rehash(self):
         table, _ = real_table()
         ra.check_inputs(table["members"], REPO)
@@ -318,9 +356,19 @@ class Tasks(Base):
         o = world()                                                  # any unnamed file under product/
         (o / "product" / "ensemble-union" / "README").write_bytes(b"s")
         cases["an unnamed file deep in product/"] = (o, "listing")
-        o = world()
+        o = world()                                                  # the marker's digest kept: the CONTENT differs
         (o / "SHA256SUMS").write_bytes(b"changed\n")
         cases["a changed SHA256SUMS"] = (o, "sums")
+        o = world()                                                  # the content right: the marker's DIGEST differs
+        mk = json.loads((o / ra.DONE_MARKER).read_text())
+        (o / ra.DONE_MARKER).write_text(json.dumps({**mk, "sha256sums_sha256": "0" * 64}))
+        cases["the marker naming another SHA256SUMS"] = (o, "sums")
+        o = world()                                                  # SHA256SUMS consistent with the marker, wrong list
+        raw = (o / "SHA256SUMS").read_bytes() + b"0" * 64 + b"  extra\n"
+        (o / "SHA256SUMS").write_bytes(raw)
+        (o / ra.DONE_MARKER).write_text(json.dumps({**json.loads((o / ra.DONE_MARKER).read_text()),
+                                                    "sha256sums_sha256": sha(raw)}))
+        cases["a SHA256SUMS listing more"] = (o, "sums")
         o = world()
         (self.t / f"sums{self.n}").write_bytes((o / "SHA256SUMS").read_bytes())
         (o / "SHA256SUMS").unlink()
@@ -547,7 +595,7 @@ class Parse(Base):
 class Plan(Base):
     def setUp(self):
         super().setUp()
-        self.basis = put(self.t, "basis.txt", b"pilot-c REAL SUBMIT VERDICT: PASS by the stated rule\n")
+        self.basis = put(self.t, "basis.txt", b"pilot-c REAL SUBMIT VERDICT (the test's reading): PASS by the stated rule (2026-12-10).\n")
         self.members = [{"name": f"m{i}"} for i in range(N_MEMBERS)]
 
     def plan(self, **over):
@@ -603,6 +651,19 @@ class Plan(Base):
             with self.subTest(field=k, value=bad):
                 self.refuses(self.check, self.plan(**{k: bad}))
 
+    def test_the_plan_schema_note_and_exact_held(self):
+        """a799b536 (read 3): the plan's schema and a string note; the held node-h exact at 3 decimals."""
+        plan = self.plan()
+        plan["schema"] = "ensemble-arrays-a-plan/0"
+        self.refuses(self.check, plan, contains="wrong type or form")
+        plan = self.plan()
+        plan["note"] = None
+        self.refuses(self.check, plan, contains="wrong type or form")
+        room = dict(cap_node_h=20.0, reservation_node_h=20.0)
+        self.refuses(self.check, self.plan(first_time_limit="00:15:01", **room), contains="exact")
+        self.refuses(self.check, self.plan(time_limit="01:15:01", **room), contains="exact")
+        self.assertEqual(self.check(self.plan(first_time_limit="00:15:36", **room))["held_node_h"], 19.51)  # 36 s
+
     def test_a_boolean_is_not_a_count(self):
         """FINDING F1 (66732ff3): check_plan's isinstance(x, int) admits True as 1 for members_per_task,
         array_max_concurrent and scratch_need_kib (cap_gate refuses a bool n_tasks; the plan check should too)."""
@@ -627,7 +688,12 @@ class Plan(Base):
         self.assertTrue(ra.pilot_gate(ref, REPO)["pass"])
         self.refuses(ra.pilot_gate, {**ref, "sha256": "0" * 64}, REPO)
         for i, text in enumerate((b"pilot-c REAL SUBMIT VERDICT: STOP\n", b"PASS by the stated rule\n", b"",
-                                  b"x\npilot-c REAL SUBMIT VERDICT: PASS by the stated rule\n")):
+                                  b"x\npilot-c REAL SUBMIT VERDICT: PASS by the stated rule\n",
+                                  # a799b536 (read 3, #9): line 1 is exactly the affirmative verdict
+                                  b"pilot-c REAL SUBMIT VERDICT: PASS by the stated rule\n",
+                                  b"pilot-c REAL SUBMIT VERDICT (x): PASS by the stated rule (2026-12-10). not\n",
+                                  b"pilot-c REAL SUBMIT VERDICT (x): NOT PASS by the stated rule (2026-12-10).\n",
+                                  b"pilot-c REAL SUBMIT VERDICT (x): PASS by the stated rule (12/10/2026).\n")):
             with self.subTest(text=text[:30]):
                 self.refuses(ra.pilot_gate, put(self.t, f"v{i}.txt", text), self.t)
 
@@ -646,19 +712,29 @@ class Plan(Base):
         plan["gates"]["pilot_pass"] = put(self.t, "stop.txt", b"pilot-c REAL SUBMIT VERDICT: STOP\n")
         self.refuses(self.check, plan)
 
-    def gates_world(self, table_path=None, plan_path=None):
+    @property
+    def W(self):
+        return self.t / "ps" / "pw" / "deploy" / "wrapper"
+
+    @property
+    def P(self):
+        return self.t / "ps" / "pw" / "deploy" / f"producer-{'p' * 40}"
+
+    def gates_world(self, table_path=None, plan_path=None, wrapper=None, producer=None):
         """ra.gates with every check but the path bindings mocked; returns (call, seen)."""
         seen = []
+        self.P.mkdir(parents=True, exist_ok=True)
         pw = self.t / "ps" / "pw"
-        for f in (pw / "tables" / ra.TABLE_NAME, self.t / ra.PKG / "plan.json"):
+        for f in (pw / "tables" / ra.TABLE_NAME, self.W / ra.PKG / "plan.json"):
             if not f.exists() and not f.parent.is_symlink():
                 f.parent.mkdir(parents=True, exist_ok=True)
                 f.write_text("{}")
         tp = table_path or pw / "tables" / ra.TABLE_NAME
-        pp = plan_path or self.t / ra.PKG / "plan.json"
+        pp = plan_path or self.W / ra.PKG / "plan.json"
 
         def load(spec, schema):
-            return ({"members": []}, {"path": str(tp), "sha256": "t" * 64}) if schema == ra.TABLE_SCHEMA else \
+            return ({"members": [], "producer_commit": "p" * 40}, {"path": str(tp), "sha256": "t" * 64}) \
+                if schema == ra.TABLE_SCHEMA else \
                 ({}, {"path": str(pp), "sha256": "p" * 64})
         patches = [mock.patch.object(ra, "load_named", load),
                    mock.patch.object(ra, "committed_table", lambda *x: seen.append("TABLE")),
@@ -674,7 +750,8 @@ class Plan(Base):
                 p.start()
             try:
                 return ra.gates(SimpleNamespace(table=f"{tp}:{'t' * 64}", plan=f"{pp}:{'p' * 64}" if which != "debug"
-                                                else None, which=which, cls=CLS, wrapper=self.t, producer=self.t,
+                                                else None, which=which, cls=CLS, wrapper=wrapper or self.W,
+                                                producer=producer or self.P,
                                                 debug_receipt=receipt, pw=pw))
             finally:
                 for p in patches:
@@ -691,7 +768,7 @@ class Plan(Base):
         self.assertEqual(seen, [x for w in ("preflight", "first", "main", "repeat")
                                 for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight",
                                                              "plan_sha256": "p" * 64}))]
-                         + ["TABLE", ("DEBUG_PLAN", (self.t, CLS, 0))])
+                         + ["TABLE", ("DEBUG_PLAN", (self.W, CLS, 0))])
 
     def test_gates_take_only_the_pws_table_and_the_deploys_plan(self):
         """5821e766: --table must be <pw>/tables/<TABLE_NAME> (the login's copy); off the debug pass --plan must be
@@ -704,7 +781,7 @@ class Plan(Base):
                     self.refuses(call, which, contains="table")
                     self.assertEqual(seen, [])
         for which in ("preflight", "first", "main", "repeat"):
-            for pp in (self.t / "plan.json", self.t / ra.PKG / "plan2.json", self.t / "x" / ra.PKG / "plan.json"):
+            for pp in (self.t / "plan.json", self.W / ra.PKG / "plan2.json", self.t / "x" / ra.PKG / "plan.json"):
                 with self.subTest(which=which, plan=str(pp)):
                     call, seen = self.gates_world(plan_path=pp)
                     self.refuses(call, which, contains="plan")
@@ -723,7 +800,7 @@ class Plan(Base):
                 self.assertEqual(seen, [])
         tab.unlink()
         tab.write_text("{}")
-        plan = self.t / ra.PKG / "plan.json"
+        plan = self.W / ra.PKG / "plan.json"
         plan.unlink()
         plan.symlink_to(self.t / "elsewhere.json")
         call, seen = self.gates_world()
@@ -739,6 +816,43 @@ class Plan(Base):
         call, seen = self.gates_world()
         self.refuses(call, "debug", contains="table")
         self.assertEqual(seen, [])
+
+    def test_gates_take_only_this_pws_own_deploy(self):
+        """a799b536 (read 3, #7): --wrapper resolves to <pw>/deploy/wrapper; --producer is <pw>/deploy/producer-<the
+        table's producer commit>; both before any read."""
+        other = self.t / "ps" / "pw2" / "deploy"
+        (other / "wrapper").mkdir(parents=True)
+        (other / f"producer-{'p' * 40}").mkdir()
+        cases = {"another PW's wrapper": dict(wrapper=other / "wrapper"),
+                 "another PW's producer": dict(producer=other / f"producer-{'p' * 40}"),
+                 "a producer of another commit": dict(producer=self.P.parent / f"producer-{'q' * 40}"),
+                 "a producer not so named": dict(producer=self.P.parent / ("x" * 40)),
+                 "the wrapper as producer": dict(producer=self.W)}
+        for what, kw in cases.items():
+            for which in ("debug", "main"):
+                with self.subTest(what=what, which=which):
+                    call, seen = self.gates_world(**kw)
+                    self.refuses(call, which)
+                    self.assertEqual(seen, [])
+        link = self.t / "ps" / "pw" / "deploy" / "wlink"
+        call, _ = self.gates_world()
+        link.symlink_to(other / "wrapper")
+        call, seen = self.gates_world(wrapper=link)
+        self.refuses(call, "debug", contains="wrapper")
+        call, seen = self.gates_world()
+        self.assertIsNotNone(call("debug", receipt=None))
+
+    def test_a_symlinked_producer_of_this_pw_refuses(self):
+        """NIT (a799b536): the comment says wrapper AND producer are compared RESOLVED, but --producer is compared by
+        its parent and name only: <pw>/deploy/producer-<c> may be a link to another tree's clone (check_producer then
+        re-hashes the pinned files through it, so only the comment's claim is at stake)."""
+        call, _ = self.gates_world()
+        elsewhere = self.t / "other-clone"
+        elsewhere.mkdir()
+        self.P.rmdir()
+        self.P.symlink_to(elsewhere)
+        call, seen = self.gates_world()
+        self.refuses(call, "debug", contains="producer")
 
     def test_the_plan_has_exactly_its_keys_and_the_class_exactly_its_fields(self):
         """5821e766 (read 1, F3): an extra class field (n_tasks, held_node_h) could shadow a computed value."""
@@ -851,6 +965,26 @@ class Reads(Base):
         self.refuses(self.check, self.member(cmd=["{W}/e.py", "--in", p]), contains="protected")
         self.refuses(self.check, self.member(cmd=["{W}/e.py", "--in", str(self.prot / "p7")]), contains="protected")
 
+    def test_read_pins_of_another_type_refuse(self):
+        """a799b536 (F4 follow-up): a non-map read_pins is refused, never read as absent (that would drop pins)."""
+        for pins in ([str(self.prot / "p7")], "x", 5):
+            with self.subTest(pins=pins):
+                self.refuses(self.check, self.member(read_pins=pins), contains="not a map")
+
+    def test_a_protected_receipted_read_refuses_before_it_is_stat(self):
+        p = str(self.prot / "p7" / "x.npz")                           # never stat: it does not exist here
+        self.refuses(self.check, self.member(reads_receipted={p: {"size": 1, "mtime_ns": 1}}), contains="protected")
+
+    def test_a_protected_path_spelled_another_way_refuses(self):
+        """fence_hit normalizes a path token and its --opt=value value: '..', '.', '//' spellings of a protected path
+        are hits though the root's text does not appear in them."""
+        for spelled in (f"{self.t}/inputs/../prot/p7/x.npz", f"{self.t}/prot/./p7/x.npz", f"{self.t}/prot//p7",
+                        f"{self.t}/inputs/../prot/p7"):
+            for tok in (spelled, f"--in={spelled}"):
+                with self.subTest(tok=tok[-40:]):
+                    self.assertTrue(ra.fence_hit(tok, self.roots))
+                    self.refuses(self.check, self.member(cmd=["{W}/e.py", tok]), contains="protected")
+
     def test_a_protected_path_as_an_option_value_refuses(self):
         """FINDING F2 (66732ff3): check_reads tests only tokens that START with '/', so '--in=<protected path>' is
         never fence-checked (the cov2d substring rule binding 2 adopted, 2026-12-09, refuses it)."""
@@ -893,6 +1027,8 @@ class Reads(Base):
             for tok in (str(f), f"--argv-json={f}"):
                 with self.subTest(doc=doc, tok=tok[:12]):
                     self.refuses(self.check, self.member(cmd=["{W}/e.py", tok]), contains="protected")
+        g = self.json_member("cfg.json", {"in": p})                 # any other --opt=<x>.json takes its value
+        self.refuses(self.check, self.member(cmd=["{W}/e.py", f"--config={g}"]), contains="protected")
         clean = self.json_member("clean.json", {"in": "/elsewhere/x", "n": 1})
         self.assertEqual(self.check(self.member(cmd=["{W}/e.py", str(clean)])), 1)
 
@@ -913,9 +1049,30 @@ class Reads(Base):
                     str(w / "missing.json"), str(w / ".." / "outside.json"), str(inside)):
             with self.subTest(tok=tok[-24:]):
                 self.refuses(ra.json_named, [tok], w)
-        self.assertEqual(ra.json_named(["rel/x.json", str(w / "d" / "x.json")], w), [])
+        self.assertEqual(ra.json_named([str(w / "d" / "x.json")], w), [])
+        self.refuses(ra.json_named, ["rel/x.json"], w)               # a799b536: absolute only
         self.json_member("argv.txt", None, raw=p.encode())
-        self.assertEqual(ra.json_named([str(w / "argv.txt")], w), [])
+        self.assertEqual(ra.json_named([str(w / "argv.txt")], w), [])    # not a .json token, no JSON option
+
+    def test_every_json_options_value_is_read_in_either_form(self):
+        """a799b536 (read 3, #1): every value of --argv-json, --relocation and --read-pins, as `--opt v` or `--opt=v`,
+        whatever its suffix; a value is not counted twice; a JSON object with a repeated key refuses."""
+        p = str(self.prot / "p3" / "x.npz")
+        w = self.t / "w"
+        f = self.json_member("argv.txt", {"in": p})                      # no .json suffix: read as an option's value
+        for opt in ra.JSON_OPTS:
+            for toks in ([opt, str(f)], [f"{opt}={f}"]):
+                with self.subTest(toks=toks):
+                    self.assertIn(p, ra.json_named(toks, w))
+        clean = self.json_member("c.json", {"in": "/x"})
+        self.assertEqual(ra.json_named(["--argv-json", str(clean)], w).count("/x"), 1)   # once, not twice
+        for opt in ra.JSON_OPTS:
+            with self.subTest(dangling=opt):
+                self.refuses(ra.json_named, ["e.py", opt], w)
+        dup = self.json_member("dup.json", None, raw=b'{"in": "/x", "in": "' + p.encode() + b'"}')
+        self.refuses(ra.json_named, [str(dup)], w)
+        deep = self.json_member("deep.json", None, raw=b'{"a": {"k": 1, "k": 2}}')
+        self.refuses(ra.json_named, ["--read-pins", str(deep)], w)
 
     def test_a_relocation_maps_keys_are_excepted_and_its_values_tested(self):
         p = str(self.prot / "p3" / "x.npz")
@@ -1144,6 +1301,33 @@ class DebugReceipt(Base):
         for bad in (f"debug/debug-run.json:{digest}", path, f"{path}:{digest[:-1]}", f"{path}:{'0' * 64}"):
             with self.subTest(spec=bad[-16:]):
                 self.refuses(self.gate, bad)
+
+    def test_the_receipts_pw_is_a_marked_debug_pw_of_this_class_reached_without_links(self):
+        good = self.receipt()
+        pw = Path(good.rsplit(":", 1)[0]).parent.parent
+        raw = (pw / "debug" / "debug-run.json").read_bytes()
+        # another class's debug PW (the pattern takes any [a-z]+ class)
+        other = self.t / "ps" / "ensemble-debug-arraysa-seeds-20261210T120000Z"
+        shutil.copytree(pw, other)
+        self.refuses(self.gate, f"{other}/debug/debug-run.json:{sha(raw)}", contains="ensemble-debug-arraysa-universes")
+        # a debug-named PW with no marker
+        bare = self.t / "ps" / f"ensemble-debug-arraysa-{CLS}-20261210T130000Z"
+        shutil.copytree(pw, bare)
+        (bare / ra.DEBUG_MARKER).unlink()
+        self.refuses(self.gate, f"{bare}/debug/debug-run.json:{sha(raw)}")
+        # the PW directory itself a link to a real debug PW elsewhere
+        real = self.t / "elsewhere" / f"ensemble-debug-arraysa-{CLS}-20261210T140000Z"
+        shutil.copytree(pw, real)
+        link = self.t / "ps" / f"ensemble-debug-arraysa-{CLS}-20261210T140000Z"
+        link.symlink_to(real)
+        self.refuses(self.gate, f"{link}/debug/debug-run.json:{sha(raw)}", contains="symlink")
+
+    def test_the_receipts_job_is_the_pws_debug_jobid_in_digits(self):
+        for i, (jid, claim, rowid) in enumerate((("201", "999", "201"), ("abc", "abc", "abc"), ("2 01", "2 01", "2 01")),
+                                                start=30):
+            with self.subTest(jobid=jid, claim=claim):
+                ref = self.receipt(n=i, jobid=jid, slurm_job=claim)
+                self.refuses(self.gate, ref, rows=self.row(JobID=rowid), slurm=True, contains="debug.jobid")
 
     def test_a_hand_written_receipt_with_no_slurm_job_refuses(self):
         ref = self.receipt()
