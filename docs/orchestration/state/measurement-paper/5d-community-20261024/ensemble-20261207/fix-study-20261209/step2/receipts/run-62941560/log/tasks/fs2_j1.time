@@ -1,0 +1,23 @@
+	Command being timed: "python3 nd-unfolding/fs_divergence_probe.py run --workdir /pscratch/sd/j/josephrb/fs2-debug-20261210/runs/tmp/fs2_j1 -- --npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz --bkg /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 5 --threads 32 --construction pseudo --truth eavail_shape --amplitude 1.0 --eavail-ratio docs/orchestration/state/s5n/eavail-ratio-gibuu-over-genie.json --pseudo-seed 990000 --pairs=-:1 --tag fs2 --out /pscratch/sd/j/josephrb/fs2-debug-20261210/runs/fs2_j1"
+	User time (seconds): 7217.05
+	System time (seconds): 57.84
+	Percent of CPU this job got: 1121%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 10:48.41
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 32661660
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 372
+	Minor (reclaiming a frame) page faults: 7601059
+	Voluntary context switches: 204556
+	Involuntary context switches: 53017
+	Swaps: 0
+	File system inputs: 1236992
+	File system outputs: 10872616
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
