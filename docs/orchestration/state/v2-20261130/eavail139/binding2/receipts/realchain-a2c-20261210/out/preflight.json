@@ -1,0 +1,76 @@
+{
+ "utc": "2026-12-10T10:47:04Z",
+ "host": "nid-realchain-local",
+ "job": "realchain-local",
+ "runtime": {
+  "python": "3.13.7",
+  "numpy": "2.4.4",
+  "zlib_runtime": "1.2.12",
+  "zlib_compiled": "1.2.12"
+ },
+ "env_sha256": "47b7aced15581f0a360c6b3d54fd69a61f3d468c98b9d2ac9420896112667d9c",
+ "env_packages": 26,
+ "python_env": {
+  "PYTHONDONTWRITEBYTECODE": "1",
+  "PYTHONNOUSERSITE": "1"
+ },
+ "tool_pythons": [
+  {
+   "python": "/Users/josephbailey/eav139-chain-venv/bin/python3",
+   "env_prefix": null,
+   "cwd": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot2/deploy/nd-unfolding",
+   "script_dir": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot2/deploy/nd-unfolding",
+   "executable": "/Users/josephbailey/eav139-chain-venv/bin/python3",
+   "steps": [
+    "patch-BeamAngleX_1",
+    "check"
+   ],
+   "python_version": "3.13.7",
+   "modules": {
+    "numpy": "2.4.4",
+    "ROOT": "6.36.000"
+   }
+  },
+  {
+   "python": "/Users/josephbailey/eav139-cx-venv/bin/python",
+   "env_prefix": "/Users/josephbailey/eav139-cx-venv",
+   "cwd": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2",
+   "script_dir": "/Users/josephbailey/eav139-realchain-run/mnt/root/ps/eav139-b2-pilot2/deploy/docs/orchestration/state/v2-20261130/eavail139/binding2",
+   "executable": "/Users/josephbailey/eav139-cx-venv/bin/python",
+   "steps": [
+    "cexact-BeamAngleX_1"
+   ],
+   "python_version": "3.13.7",
+   "modules": {
+    "numpy": "2.2.6",
+    "uproot": "5.6.9"
+   }
+  }
+ ],
+ "protected_lstat": [
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/held.npz",
+   "exists": true,
+   "type": "file",
+   "dev": 16777239,
+   "ino": 35,
+   "size": 25,
+   "mtime_ns": 1796899623877134360,
+   "atime_ns": 1796899623877028443,
+   "ctime_ns": 1796899623877134360,
+   "nlink": 1
+  },
+  {
+   "path": "/Users/josephbailey/eav139-realchain-run/mnt/root/prot/area",
+   "exists": true,
+   "type": "dir",
+   "dev": 16777239,
+   "ino": 36,
+   "size": 64,
+   "mtime_ns": 1796899623877209777,
+   "atime_ns": 1796899623877209777,
+   "ctime_ns": 1796899623877225736,
+   "nlink": 2
+  }
+ ]
+}

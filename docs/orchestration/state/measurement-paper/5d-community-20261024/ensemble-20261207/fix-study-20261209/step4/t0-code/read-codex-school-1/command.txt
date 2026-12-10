@@ -1,0 +1,1 @@
+bash -c "CODEX_HOME=$HOME/.codex-school /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md \"$(cat <packet>/PROMPT.md)\" </dev/null > codex.out 2> codex.err"
