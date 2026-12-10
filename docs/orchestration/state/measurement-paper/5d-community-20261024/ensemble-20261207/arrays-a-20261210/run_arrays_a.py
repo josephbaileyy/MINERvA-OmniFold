@@ -85,7 +85,8 @@ PLAN_SCHEMA = "ensemble-arrays-a-plan/1"
 RUN_SCHEMA = "ensemble-arrays-a-run/1"
 DEBUG_RECEIPT = "ensemble-arrays-a-debug/1"
 CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_ensemble": "universes"}}
-#: one member of each argv shape (make_arrays_a_tables.py): read-pins, --weights-dir, the two plain bank kinds
+#: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
+#: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0")}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z]+-\d{8}T\d{6}Z")
@@ -236,6 +237,16 @@ def check_producer(members: list[dict], producer: Path) -> None:
             raise Refused(f"{rel} at the producer clone is not {digest}")
 
 
+def fence_hit(tok, roots: list[str]) -> bool:
+    """A token names a protected path: itself or its ``--option=value`` value, normalized, lies under a root; or a root
+    appears anywhere in it followed by ``/`` or its end (cov2d's 2026-12-09 rule: a protected path embedded in a word).
+    Every token is tested; no dummy is exempt (none of ``run_pilot.BLIND_DUMMIES`` is a protected root)."""
+    tok = str(tok)
+    if any(v.startswith("/") and rp.fenced(v, roots) for v in {tok, tok.split("=", 1)[-1]}):
+        return True
+    return any(re.search(re.escape(r) + r"(/|$)", tok) for r in roots)
+
+
 def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path) -> int:
     roots = rp.fence_roots(wrapper, table["fence"])
     values = {**rp.BLIND_DUMMIES, "W": wrapper, "PROD": producer}
@@ -245,10 +256,9 @@ def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path)
         reads = m.get("reads_receipted") or {}
         cmd = rp.fill(m["cmd"], values)
         rp.check_blinding(m["name"], cmd, list(reads), wrapper)
-        for p in [*reads, *(m.get("read_pins") or {}), *(t for t in cmd if t.startswith("/") and not
-                                                          t.startswith(tuple(rp.BLIND_DUMMIES.values())))]:
-            if rp.fenced(p, roots):
-                raise Refused(f"{m['name']}: {p} lies under a cov2d protected path")
+        for p in [*reads, *(m.get("read_pins") or {}), *cmd]:
+            if fence_hit(p, roots):
+                raise Refused(f"{m['name']}: {p} names a cov2d protected path")
         for p, row in sorted(reads.items()):
             st = os.lstat(p)
             if (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):
@@ -273,9 +283,8 @@ def check_plan(plan: dict, cls: str, members: list[dict], table_ref: dict, table
     missing = [k for k in SET_FIELDS if s.get(k) is None]
     if missing:
         raise Refused(f"UNBOUND: plan class {cls!r} has null {missing}")
-    if not (isinstance(s["members_per_task"], int) and 1 <= s["members_per_task"]
-            and isinstance(s["array_max_concurrent"], int) and s["array_max_concurrent"] >= 1
-            and isinstance(s["scratch_need_kib"], int) and s["scratch_need_kib"] > 0
+    ints = ("members_per_task", "array_max_concurrent", "scratch_need_kib")
+    if not (all(isinstance(s[k], int) and not isinstance(s[k], bool) and s[k] >= 1 for k in ints)
             and re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))):
         raise Refused(f"plan class {cls!r}: a field has the wrong type or form")
     committed(wrapper, s["basis"], f"plan class {cls!r} basis")

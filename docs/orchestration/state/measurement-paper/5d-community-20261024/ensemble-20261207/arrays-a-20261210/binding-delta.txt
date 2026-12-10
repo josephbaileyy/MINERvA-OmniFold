@@ -4,7 +4,7 @@ array package, class universes, 2026-12-10). PENDING the director's ruling, soug
 
 Measured on branch lane/arrays-a-20261210 (base c524ea25) with this package staged. Rows come from receipt_inventory()
 over every live receipt with and without the package's JSON files (binding_delta.py, below; tables/arrays-a-universes.json
-0d4963ac..., plan.json 80a3dfac..., and the 175 attempts/*/ files). Without: 205 / af10353b, the constant before the
+0d4963ac..., plan.json 80a3dfac... (the skeleton's; 107cdb3e... once its three fields were filled, the inventory unchanged: re-run below), and the 175 attempts/*/ files). Without: 205 / af10353b, the constant before the
 bump. With: 378 / 1dc0ad7b. 173 ADDED, none removed or repointed, all OK: 172 committed universe references the
 members must reproduce (C-BIND; the other 3 of the 175, S1_2p2h_0, S1_Flux_0 and S1_MinosEfficiency_0, are already
 inventoried by the pilot) and pilot-c's submit verdict, the plan's TL basis (plan.json gates.pilot_pass).
