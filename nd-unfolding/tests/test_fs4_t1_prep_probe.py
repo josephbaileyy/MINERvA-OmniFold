@@ -17,6 +17,7 @@ import fb_pilot_probe as P  # noqa: E402
 import fb_pilot_s as S  # noqa: E402
 import fs4_t1_prep_probe as PP  # noqa: E402
 import test_fb_pilot_s as TS  # noqa: E402
+import test_fs4_t0 as T0T  # noqa: E402
 
 
 def prep(e, out: Path, rec=None):
@@ -266,7 +267,7 @@ class T4JobRefusesBeforeReading(Tmp):
         self.assertIn('--compare-index-sha256 "$IDX_SHA256"', text)
         self.assertIn("/pscratch/sd/j/josephrb/pfbs-20261210/edges/INDEX.json", text)
         self.assertIn("8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927", text)
-        for bad in ("MINERvA-OmniFold/nd-unfolding/of_inputs", "s5c-20260924", "s5p-20260926"):
+        for bad in T0T.forbidden_strings():  # the originals, built from the bound records (no literal copy here)
             self.assertNotIn(bad, text)
         self.assertEqual(self.sp.run(["bash", "-n", str(JOB)]).returncode, 0)
 

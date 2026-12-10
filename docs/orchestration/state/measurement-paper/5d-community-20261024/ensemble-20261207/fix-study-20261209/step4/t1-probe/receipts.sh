@@ -1,6 +1,7 @@
 #!/bin/bash
 # Fix study step (iv) T1 prep-cost probe receipts at a committed head, in a clean clone: the probe's tests under a
-# venv with LightGBM 4.6.0 and under the laptop python, its mutation check, the S1 inventory test, and the syntax
+# venv with LightGBM 4.6.0 and under the laptop python, its mutation check, the S1 inventory test, T0's path test
+# (STEP4-T0 test 3, over every step (iv) file), and the syntax
 # checks (bash -n on the job; the Python files parsed at the 3.9 grammar).
 #   receipts.sh <head sha> <source repo or worktree> <venv python with LightGBM 4.6.0> <out dir>
 HEADSHA=${1:?head}; SRC=${2:?source}; V=${3:?venv python}; O=${4:?out dir}
@@ -32,6 +33,8 @@ for pair in "lightgbm:$V" "laptop:$PY"; do
 done
 { hdr "$(ver "$PY")"; echo "# command: python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_uq_remediation.py"
   "$PY" -B -W ignore -m unittest -v nd-unfolding/tests/test_uq_remediation.py 2>&1; echo "# exit $?"; } > "$O/tests_s1_inventory.txt"
+{ hdr "$(ver "$PY")"; echo "# command: (cd nd-unfolding/tests && python3 -B -W ignore -m unittest -v test_fs4_t0.T3Paths)"
+  (cd nd-unfolding/tests && "$PY" -B -W ignore -m unittest -v test_fs4_t0.T3Paths 2>&1); echo "# exit $?"; } > "$O/tests_t0_paths.txt"
 { hdr "$(ver "$PY"), nice 19, BLAS threads 1"; echo "# command: nice -n 19 python3 -B nd-unfolding/tests/fs4_t1_prep_probe_mutation.py"
   nice -n 19 "$PY" -B nd-unfolding/tests/fs4_t1_prep_probe_mutation.py 2>&1; echo "# exit $?"; } > "$O/mutation.txt"
 { hdr "bash $(bash --version | head -1)"

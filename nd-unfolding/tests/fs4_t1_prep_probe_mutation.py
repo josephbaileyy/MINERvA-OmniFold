@@ -8,6 +8,7 @@ baseline (no mutant) must pass first.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,22 @@ from pathlib import Path
 ND = Path(__file__).resolve().parents[1]
 PROBE, JOB, TESTS = "fs4_t1_prep_probe.py", "sbatch_fs4_t1_prep_probe.sh", "tests/test_fs4_t1_prep_probe.py"
 EXPECTED_TESTS = 20
+
+
+def originals() -> tuple[str, str]:
+    """An original npz and bkg (the FD-STAB queue's), built from the bound records at run time: no step (iv) file
+    names an original (STEP4-T0 test 3), so the two "reads an original" mutants cannot write one literally."""
+    sys.path.insert(0, str(ND))
+    import fs4_t0_entry as T0
+    f = T0.forbidden(json.loads((ND.parent / T0.RELOCATION).read_text()), (ND.parent / T0.FDSTAB_QUEUE).read_text())
+    npz = [p for p in f if p.endswith("/of_inputs_5d.npz")]
+    bkg = [p for p in f if p.endswith("/bkg_dump.npz")]
+    if len(npz) != 1 or len(bkg) != 1:
+        raise SystemExit(f"MUTATION CHECK :: FAIL (the originals are not one npz and one bkg: {npz} {bkg})")
+    return npz[0], bkg[0]
+
+
+ORIG_NPZ, ORIG_BKG = originals()
 
 MUTANTS = [  # (name, file, old, new, the test that must fail)
     ("the build is not restricted to E1", PROBE, "return build(matrices, out_dir, {T1_SET: E.SETS[T1_SET]})",
@@ -49,7 +66,7 @@ MUTANTS = [  # (name, file, old, new, the test that must fail)
     ("the job ignores untracked files", JOB, 'status --porcelain) || st=', 'status --porcelain --untracked-files=no) || st=',
      "test_an_untracked_file_in_the_deploy"),
     ("the job reads another background input", JOB, "BKG=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
-     "BKG=/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz",
+     f"BKG={ORIG_BKG}",
      "test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin"),
     ("the copies are not told the pinned INDEX sha", JOB, '--compare-index-sha256 "$IDX_SHA256" --', '--compare-index-sha256 "$idx" --',
      "test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin"),
@@ -68,7 +85,7 @@ MUTANTS = [  # (name, file, old, new, the test that must fail)
     ("the job takes any reference INDEX", JOB, '[ "$idx" = "$IDX_SHA256" ] || fail', ': || fail',
      "test_the_reference_index_not_at_its_sha"),
     ("the job reads an original input", JOB, "NPZ=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
-     "NPZ=/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
+     f"NPZ={ORIG_NPZ}",
      "test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin"),
 ]
 EXEMPT = {  # mutant name: why no test kills it
