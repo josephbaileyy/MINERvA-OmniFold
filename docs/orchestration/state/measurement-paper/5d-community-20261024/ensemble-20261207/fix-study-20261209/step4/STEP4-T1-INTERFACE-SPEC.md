@@ -11,8 +11,8 @@ bound by the compute-director and runs under its own GO.
   - §3.5 (the witnesses on every T1 fit);
   - §4 (cells, pairing and reuse, readings);
   - §8 (price).
-- `../FIX-STUDY-DECLARATION-ERRATUM-1.md` (G4(c) binds on 34 functionals; the compute-director's ruling of
-  2026-12-10). It is restated in §5 below in case this spec merges first.
+- `../FIX-STUDY-DECLARATION-ERRATUM-1.md` (G4(c) binds on 22 functionals; the compute-director's ruling of
+  2026-12-10, as corrected the same day). It is restated in §5 below.
 - `STEP4-T0-INTERFACE-SPEC.md` and its §9 rulings. T1 reuses its inputs, rows, manifest, witness equality (Q2), row
   identity (Q3), staged paths (§2.1–2.2) and readout code. Only what differs is written here.
 - Step (iii)'s code at `2741a8b0`: `fb_pilot_s.py` and the bound PILOT-FB files. T1 uses step (iii)'s install. It is
@@ -120,12 +120,13 @@ If any fails, the 21 are rerun. That is the 222 line.
 **G4 (per §1.3):**
 - (a) (T1,R) is no worse than (T0,R) at all 17 F0b truths, by FD-STAB §5.2's floor, with `s_control` from (T0,R);
 - (b) C3 (s5e A1) on (T1,R)'s 40.
-- **(c) THE REPAIR, AS AMENDED BY ERRATUM 1:** in **every one of 34 functionals**, |b_bkg(T1,R)| / |b_bkg(T1,B0)| ≤ 0.2.
+- **(c) THE REPAIR, AS AMENDED BY ERRATUM 1:** in **every one of 22 functionals**, |b_bkg(T1,R)| / |b_bkg(T1,B0)| ≤ 0.2.
   - b_bkg = X(`E_bkg`)/X(`E_sig`) − 1 per functional.
-  - The 34 are the union of J85..J107 inclusive (23) and s5e's committed worst list
-    (`state/s5e/diag/diag_receipt.json`, `refcap_effect_on_b0_worst_cells`, 12). J93 is in both.
+  - The 22 are the union of the 11 SUPPORTED cells of J85..J107 (J85, J88, J89, J90, J91, J93, J94, J97, J98, J106,
+    J107) and s5e's committed worst list (`state/s5e/diag/diag_receipt.json`, `D7.refcap_effect_on_b0_worst_cells`,
+    12). J93 is in both. J86, J87, J92, J95, J96 and J99–J105 are not supported cells, so they have no functional.
   - A zero denominator reads INVALID.
-  - The set is the committed constant T0's readout defines, with its 34-member test. The readout also reports each
+  - The set is the committed constant T0's readout defines, with its 22-member resolvability test. The readout also reports each
     set separately.
 
 **Contrasts, with no criterion** (§4.3): R's repair at T0 and at T1 and their difference; T's stability gain at B0
@@ -172,7 +173,7 @@ and at R; each T1 base's shift from its T0 base, in pseudo-σ.
 3. **The step (iii) credit:** credited only if the SUMS, the manifest row and the bitwise witness all hold. A
    jitter-definition mismatch blocks it. Mutant: the jitter field dropped from the row comparison.
 4. **(T1,B0):** B0's refinement parameters and fixed edges, on every fit. Mutant: W1 not composed.
-5. **G4(c)'s set:** 34 members, each resolving in `estimator_stability_analyze.functionals`, every one required.
+5. **G4(c)'s set:** 22 members, each resolving in `estimator_stability_analyze.functionals`, every one required.
    Mutants: the set narrowed to either source; "every" weakened to a median.
 6. **The runner** (derived): the allowlisted diff, and the debug QOS readback (`QOS` or `QOS_*`, TimeLimit equal).
    Mutants: one allowed change reverted, and one line outside the list.
