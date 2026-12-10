@@ -1,4 +1,4 @@
-# HEAD 12e757146f4bada1bf47ba61f431ceea5dff6633, clean tree
+# HEAD f873f2aa855cb3067caec2c9d6ae47cab2c0df9c, clean tree
 test_bash_parses (__main__.DerivedDiffs.test_bash_parses) ... ok
 test_bound_rows_are_the_files (__main__.DerivedDiffs.test_bound_rows_are_the_files) ... ok
 test_fetch_and_login_know_every_mode (__main__.DerivedDiffs.test_fetch_and_login_know_every_mode) ... ok
@@ -20,6 +20,8 @@ test_input_pins_off_the_meta_refuse (__main__.PeriodTables.test_input_pins_off_t
 test_p_argv_is_the_launchers_child (__main__.PeriodTables.test_p_argv_is_the_launchers_child)
 Independent anchor: the B-roster's literal child line (drafts/B-roster.txt:27), RP/... re-pointed. ... ok
 test_p_reads_and_reference_are_inside_the_fifth_root (__main__.PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root) ... ok
+test_alias_spellings_of_ancestors_pass (__main__.Presubmit.test_alias_spellings_of_ancestors_pass)
+Delta read 2, finding 2: the wrapper accepts an alias spelling of a root; only the leaf may not be a link. ... ok
 test_links_missing_and_non_files_refuse (__main__.Presubmit.test_links_missing_and_non_files_refuse) ... ok
 test_only_the_scheduled_roster (__main__.Presubmit.test_only_the_scheduled_roster) ... ok
 test_real_files_and_roots_pass (__main__.Presubmit.test_real_files_and_roots_pass) ... ok
@@ -41,20 +43,24 @@ test_carrier_has_no_attempts (__main__.Separable.test_carrier_has_no_attempts) .
 test_p_modes_stop_without_a_receipt (__main__.Separable.test_p_modes_stop_without_a_receipt) ... ok
 test_smoke_is_one_wave (__main__.Separable.test_smoke_is_one_wave) ... ok
 test_submit_and_smoke_load_without_p (__main__.Separable.test_submit_and_smoke_load_without_p) ... ok
+test_a_checker_off_its_pin_refuses (__main__.SmokeGate.test_a_checker_off_its_pin_refuses) ... ok
 test_another_m_or_uncommitted_refuses (__main__.SmokeGate.test_another_m_or_uncommitted_refuses) ... ok
 test_each_submit_needs_its_smokes (__main__.SmokeGate.test_each_submit_needs_its_smokes) ... ok
 test_smokes_need_no_pass (__main__.SmokeGate.test_smokes_need_no_pass) ... ok
+test_the_checker_passes_pilot_cs_real_smoke_receipt (__main__.SmokeGate.test_the_checker_passes_pilot_cs_real_smoke_receipt)
+Positive control on real data: pilot-c's re-smoke 2 fetch (PASS by the director's ruling). ... ok
+test_the_receipt_binds_each_verdict_to_its_job (__main__.SmokeGate.test_the_receipt_binds_each_verdict_to_its_job)
+Delta read 2, finding 1: each verdict in its own job's log, in that kind's work dir, at M. ... ok
 test_the_receipt_must_be_the_cited_blob_of_head (__main__.SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head) ... ok
-test_the_receipt_must_show_both_passes_at_m (__main__.SmokeGate.test_the_receipt_must_show_both_passes_at_m) ... ok
 test_submit_p_after_submit_refuses (__main__.SubmitPAfterSubmit.test_submit_p_after_submit_refuses) ... ok
 
 ----------------------------------------------------------------------
-Ran 43 tests in 15.951s
+Ran 46 tests in 20.765s
 
 OK
 input roots: 1 ensemble_data entries carry the 5 stage roots; 2 named paths inside
 REFUSED: input roots: pilot-members.json: the table step: --input-root is ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux'], not the stage roots ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods']
 input roots: 3 ensemble_data entries carry the 5 stage roots; 8 named paths inside
-REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2qc09c52/root/gone.json: not a regular file, or not its own real path
+REFUSED: m7g: read /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmpq_b4xvro/root/gone.json: not a regular file, or a link
 presubmit: REFUSED (1 tables, roster m7g)
 rc=0
