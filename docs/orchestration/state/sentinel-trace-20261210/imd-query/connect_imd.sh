@@ -28,7 +28,7 @@ SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/imd-snap
 HOST_L=saul.nersc.gov
 # --- end of the block
 READER=$HERE/imd_remote.py
-READER_SHA=0a2050256b6fda5c9fb26e9ea7c1a0b21c099450d9947cc935e7fd295dec69e4
+READER_SHA=fecfa0444379dda9a4d87d37c49141c6abb7225ac80d00bce8865c4a14cea014
 WALL=1800
 PY=/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python
 RCMD="env -i PATH=/usr/bin:/bin HOME=/global/homes/j/josephrb OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 nice -n 19 ionice -c 3 $PY -I -B -"

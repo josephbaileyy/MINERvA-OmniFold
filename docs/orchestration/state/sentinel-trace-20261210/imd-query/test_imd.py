@@ -90,7 +90,7 @@ def make_dumps(root, nper=40, seed=7):
 
 class Synthetic(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="imdt", dir=os.environ.get("TMPDIR")))
+        self.tmp = Path(tempfile.mkdtemp(prefix="imdt", dir=os.environ.get("TMPDIR"))).resolve()   # /var -> /private/var
         self.s1 = self.tmp / "s1"
         self.s1.mkdir()
         self.pins, self.row_pins, self.truth, n = make_dumps(self.s1)
@@ -166,6 +166,11 @@ class Synthetic(unittest.TestCase):
         f = self.s1 / "s1_1D.npz"
         real = self.tmp / "real_1D.npz"
         f.rename(real); f.symlink_to(real)
+        self.refused(3, "a symlink in the path")
+
+    def test_Q1_not_regular(self):
+        f = self.s1 / "s1_1D.npz"
+        f.unlink(); f.mkdir()
         self.refused(3, "not a regular file")
 
     def test_Q1_missing(self):
@@ -300,7 +305,8 @@ class Synthetic(unittest.TestCase):
             shutil.rmtree(out)
         out.mkdir()
         (out / "s.out").write_text(json.dumps(res, sort_keys=True, separators=(",", ":")) + "\n")
-        (out / "s.err").write_text("1A done\n" + R.DONE + "\n")
+        raw = (out / "s.out").read_bytes()
+        (out / "s.err").write_text(f"1A done\njson bytes {len(raw)} sha256 {hashlib.sha256(raw).hexdigest()}\n" + R.DONE + "\n")
         (out / "s-rc.txt").write_text("0\n")
         (out / "script-sha256.txt").write_text(f"{V.READER_SHA}  imd_remote.py (sent as its verified snapshot)\n")
         return out
@@ -329,14 +335,42 @@ class Synthetic(unittest.TestCase):
         rule = [ln for ln in V.readout(res) if ln.startswith("  IMD rule")]
         self.assertTrue(rule[0].startswith("  IMD rule (README 4): 23 of 24 rows"), rule)
 
+    def redigest(self, o, text):
+        (o / "s.out").write_text(text)
+        raw = text.encode()
+        lines = (o / "s.err").read_text().splitlines()
+        lines[-2] = f"json bytes {len(raw)} sha256 {hashlib.sha256(raw).hexdigest()}"
+        (o / "s.err").write_text("\n".join(lines) + "\n")
+
+    def test_imd_rule_null_energy_not_counted(self):
+        def null(r):                          # row 2's mu energy null, its nu_e carrying the total: a sum that
+            d = r["populations"]["q3_undefined"]  # skipped the null would still balance, so the rule must refuse it
+            a = d["fs_offsets"][2]
+            d["fs_E"][a + 1] += d["fs_E"][a]
+            d["fs_E"][a] = None
+        res = V.verify(self.make_out(null))
+        lines = V.readout(res)
+        rule = [ln for ln in lines if ln.startswith("  IMD rule")]
+        self.assertTrue(rule[0].startswith("  IMD rule (README 4): 23 of 24 rows"), rule)
+        self.assertIn("  R5 rows with a null FS energy or E_nu (not counted by the rule): 1", lines)
+
+    def test_Q1_symlinked_parent(self):
+        real = self.tmp / "real_s1"
+        self.s1.rename(real)
+        self.s1.symlink_to(real)
+        self.refused(3, "a symlink in the path")
+
     def test_verify_refusals(self):
         cases = [
             ("V1", lambda o: (o / "s-rc.txt").write_text("1\n")),
             ("V1", lambda o: (o / "s.err").write_text("1A done\n")),
+            ("V1", lambda o: (o / "s.err").write_text((o / "s.err").read_text().replace(R.DONE, "IMD-DONE q3=1327 W=1473"))),
             ("V2", lambda o: (o / "script-sha256.txt").write_text("abc  x\n")),
-            ("V3", lambda o: (o / "s.out").write_text((o / "s.out").read_text().replace(
+            ("V1", lambda o: (o / "s.out").write_text((o / "s.out").read_text().replace(
+                '"mc_incoming":[14', '"mc_incoming":[12'))),
+            ("V3", lambda o: self.redigest(o, (o / "s.out").read_text().replace(
                 '"nonfinite_output_values":0', '"nonfinite_output_values":NaN'))),
-            ("V3", lambda o: (o / "s.out").write_text((o / "s.out").read_text() + "{}\n")),
+            ("V3", lambda o: self.redigest(o, (o / "s.out").read_text() + "{}\n")),
         ]
         for tag, fn in cases:
             out = self.make_out()

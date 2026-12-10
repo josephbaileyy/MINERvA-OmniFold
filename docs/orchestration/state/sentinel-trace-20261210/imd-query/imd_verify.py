@@ -4,7 +4,7 @@ Usage: python3 -I -B imd_verify.py OUT_DIR
   OUT_DIR is connect_imd.sh's OUT: s.out (the JSON), s.err, s-rc.txt, script-sha256.txt.
 
 Verify (any failure: exit 7, "VERIFY REFUSED: ..."):
-  V1 s-rc.txt is 0 and the last line of s.err is imd_remote.DONE;
+  V1 s-rc.txt is 0, the last line of s.err is imd_remote.DONE, and the line before it gives s.out's byte count and sha256;
   V2 script-sha256.txt names the reader whose sha256 the connect pins (READER_SHA, held equal by a test);
   V3 s.out is one JSON document with no NaN or Infinity, schema imd-query/1, controls Q0-Q4 literally true;
   V4 every input's sha256, bytes and path are S1_PINS's, and its atime and identity are unchanged;
@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import imd_remote as R  # noqa: E402
 
-READER_SHA = "0a2050256b6fda5c9fb26e9ea7c1a0b21c099450d9947cc935e7fd295dec69e4"
+READER_SHA = "fecfa0444379dda9a4d87d37c49141c6abb7225ac80d00bce8865c4a14cea014"
 M_MU, M_E = 105.6583755, 0.51099895            # MeV, PDG 2024 (as ../imd-threshold.txt)
 E_TH = (M_MU ** 2 - M_E ** 2) / (2 * M_E)       # MeV; 10923.1 (../imd-threshold.txt prints 10.9231 GeV)
 NUCLEAR = 10 ** 9                                # |pdg| >= 1e9: nuclei and GENIE pseudo-particles
@@ -51,7 +51,11 @@ def verify(out):
     ss = (out / "script-sha256.txt").read_text().split()
     if not ss or ss[0] != READER_SHA:
         raise Bad(f"V2: script-sha256.txt names {ss[:1]}, not {READER_SHA}")
-    text = (out / "s.out").read_text()
+    raw = (out / "s.out").read_bytes()
+    want = f"json bytes {len(raw)} sha256 {hashlib.sha256(raw).hexdigest()}"
+    if len(err) < 2 or err[-2] != want:
+        raise Bad(f"V1: the reader's digest line {err[-2] if len(err) > 1 else None!r} is not s.out's {want!r}")
+    text = raw.decode()
     if text.count("\n") != 1 or not text.endswith("\n"):
         raise Bad("V3: s.out is not exactly one line")
     res = json.loads(text, parse_constant=reject_constant)
@@ -121,11 +125,13 @@ def readout(res):
         lines.append(f"  R3 mc_incomingE MeV min {np.nanmin(enu):.3f} median {np.nanmedian(enu):.3f}; "
                      f"share >= E_th - {TOL_MEV} MeV ({E_TH:.3f}): {np.mean(enu >= E_TH - TOL_MEV):.4f}")
         if pop == "q3_undefined":
-            sfs = np.asarray([sum(x for x in d["fs_E"][off[i]:off[i + 1]] if x is not None) for i in range(n)])
+            sfs = np.asarray([math.nan if any(x is None for x in d["fs_E"][off[i]:off[i + 1]])
+                              else sum(d["fs_E"][off[i]:off[i + 1]]) for i in range(n)])
             resid = enu + M_E - sfs
+            lines.append(f"  R5 rows with a null FS energy or E_nu (not counted by the rule): {int(np.isnan(resid).sum())}")
             lines.append(f"  R5 |E_nu + m_e - sum E_FS| MeV: max {np.nanmax(np.abs(resid)):.4g}, "
                          f"median {np.nanmedian(np.abs(resid)):.4g}")
-            rule = [(lt == (12, 13)) and inc == 14 and e >= E_TH - TOL_MEV and abs(r) < TOL_MEV
+            rule = [(lt == (12, 13)) and inc == 14 and e >= E_TH - TOL_MEV and bool(abs(r) < TOL_MEV)
                     for lt, inc, e, r in zip(light, d["mc_incoming"], enu, resid)]
             lines.append(f"  IMD rule (README 4): {sum(rule)} of {n} rows satisfy all four parts "
                          f"(FS {{nu_e, mu-}} = (12, 13) without nuclear codes; mc_incoming 14; E_nu >= E_th - 1 MeV; "

@@ -8,7 +8,7 @@ from the interpreter's own files.
 
 Controls (any failure: exit 3 and no JSON; the stderr names the control):
   Q0  O_NOATIME exists on this platform (only the tests pass allow_atime=True; the remote command line cannot).
-  Q1  each dump: a regular file, not a symlink, owned by this uid, its size and sha256 equal to S1_PINS (from
+  Q1  each dump: its realpath is its path (no symlink anywhere in it), a regular file, owned by this uid, its size and sha256 equal to S1_PINS (from
       s1_receipt.json and s1_npz_sha256.txt); (dev, inode, size, mtime) the same at lstat, after open, and after load.
   Q2  each dump's n_rows and mcgen_row0 equal to S1_PINS; the pins contiguous and summing to 32,849,103.
   Q3  the rows with non-finite g2_MC_q3 and those with non-finite g2_MC_W are disjoint, and their global row indices
@@ -134,6 +134,8 @@ def clean(a, counter):
 
 def read_one(p, path, pins, allow_atime, parts, census, log):
     sha, nbytes, nrows, row0 = pins[p]
+    if os.path.realpath(path) != path:
+        raise Refused(f"Q1: {path} resolves to {os.path.realpath(path)} (a symlink in the path)")
     st0 = os.lstat(path)
     if not stat.S_ISREG(st0.st_mode):
         raise Refused(f"Q1: {path} is not a regular file (or is a symlink)")

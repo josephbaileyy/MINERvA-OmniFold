@@ -79,7 +79,7 @@ The reader (`imd_remote.py`) exits 3 with no JSON on any failure, and names the 
 | | control | pass rule |
 |---|---|---|
 | Q0 | O_NOATIME | exists on the platform. Only the tests pass `allow_atime` |
-| Q1 | each dump | regular, not a symlink, owned by the uid; size and sha256 equal to `S1_PINS` (the receipt's bytes and `s1_npz_sha256.txt`, held equal by a test); (dev, inode, size, mtime) unchanged across lstat, open and load |
+| Q1 | each dump | its realpath equals its path (no symlink in any component); regular, owned by the uid; size and sha256 equal to `S1_PINS` (the receipt's bytes and `s1_npz_sha256.txt`, held equal by a test); (dev, inode, size, mtime) unchanged across lstat, open and load |
 | Q2 | rows | each dump's `n_rows`/`mcgen_row0` equal to the pins; the pins contiguous and summing to 32,849,103; the `mc_intType` census sums to the same |
 | Q3 | the selection | non-finite `g2_MC_q3` and non-finite `g2_MC_W` disjoint. Their sorted global rows and float32 (pT, p∥) reproduce `ROW_PINS`, which is [`pins.txt`](pins.txt) from `imd_pins.py` on the EVW5D central `weights.npz` (`0fceefcd…`): q3 1,327 `d8482094…`/`d812c221…`, W 1,474 `248da768…`/`3971e940…`. `g2_MC`, `g2_MC_pz` and `g2_MC_eavail` are finite on every row |
 | Q4 | particles | `fs_offsets` start at 0, never decrease and end at the particle count; at every selected row they equal `mc_nFSPart` |
@@ -89,7 +89,8 @@ A non-finite output value (for example `mc_Q2`) is written as `null` and counted
 refused.
 
 The laptop verifier (`imd_verify.py OUT`) exits 7 on any failure:
-- V1: rc 0 and the last stderr line `IMD-DONE q3=1327 W=1474`.
+- V1: rc 0, the last stderr line `IMD-DONE q3=1327 W=1474`, and the line before it giving s.out's exact byte count
+  and sha256.
 - V2: the sent reader is `READER_SHA`.
 - V3: a single JSON line, with no NaN or Infinity, the schema, and Q0–Q4 literally `true`.
 - V4: the inputs are the pins' paths, sha256 values and sizes, with atimes unchanged.
@@ -106,7 +107,8 @@ The laptop verifier (`imd_verify.py OUT`) exits 7 on any failure:
   E_th − 1 MeV. E_th = (m_μ² − m_e²)/(2 m_e) = 10,923.1 MeV ([`../imd-threshold.txt`](../imd-threshold.txt); a test
   holds the two equal).
 - **R4:** per population, the censuses of `mc_targetNucleon` and `mc_targetZ`.
-- **R5 (q3 rows):** |E_ν + m_e − Σ E_FS|, the energy balance for a target electron at rest.
+- **R5 (q3 rows):** |E_ν + m_e − Σ E_FS|, the energy balance for a target electron at rest. A row with a null
+  (non-finite) FS energy or E_ν has no balance: it is counted separately and does not meet the rule.
 - **The IMD rule** counts the q3 rows that meet all four parts:
   - the final state, without nuclear codes, is exactly {ν_e, μ⁻} = (12, 13);
   - `mc_incoming` is 14;
@@ -164,7 +166,7 @@ cov2d runs its own fence; this is its input.
 | `test_connect_imd.py` | the connect on a private copy: a stub ssh, a stub pmset, a temporary window lock, real ssh-keygen certificates |
 | `mutants_imd.py` | mutants of the reader, verifier and connect, run on a detached worktree copy with a baseline |
 | `fence_inputs_imd.py`, `fence-inputs.txt` | the lane's fence pre-check |
-| `receipts/` | the suites, mutants and fence output at the package commit |
+| `receipts/` | the suites, mutants and fence output at the package commit; `read-r1/`, the second read (Copilot CLI, gpt-6-luna) with its dispositions |
 
 ```
 # pins (local, read-only)
