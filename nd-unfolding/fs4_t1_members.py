@@ -156,7 +156,10 @@ def compose(receipts: list[dict], rows: dict[str, str]) -> dict:
 def resolve(members_path: Path, task_id: str) -> tuple[str, dict, Path]:
     """(member, entry, edges dir) of one row, or a refusal: the row is listed, its member's set exists, and the set's
     INDEX is at the sha256 members.json records."""
-    doc = json.loads(Path(members_path).read_text())
+    try:
+        doc = json.loads(Path(members_path).read_text())
+    except (OSError, ValueError) as exc:
+        raise Refusal(f"{members_path} is not readable: {exc}") from None
     if doc.get("schema") != SCHEMA:
         raise Refusal(f"{members_path} is not a {SCHEMA} file")
     member = doc["rows"].get(task_id)
