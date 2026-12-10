@@ -73,3 +73,14 @@ The choice is the director's.
 
 Copilot CLI, `--model auto`, which ran `mai-code-2-flash` (from `read-r1/usage.json`; 0.86 AI credits, 1 premium
 request). Verdict AGREE-WITH-CHANGES. `read-r1/report.txt` is the report, `read-r1/DISPOSITIONS.md` the answers.
+
+## DIRECTOR RULING 2026-12-10T20:51:58Z
+
+The director accepted the verdict after spot-checking `ref7-excerpts.txt` at 6a7dee83 (main.tex:339, :331). Ruled for v2:
+- **The 1,327 q3-undefined rows (IMD, `mc_intType` 6): option (a′).** They are excluded from the cell integrals,
+  because q3 is undefined. An IMD readout term is restored in the pT/p∥ comparison with Ref. [7], because Ref. [7]'s
+  definitions count IMD as signal.
+- **The 1,474 W-undefined rows: option (a).** Excluded, with the App. A.1 disclosure.
+- **This is an INFERENCE from Ref. [7]'s definitions.** Ref. [7] never names IMD, and whether its simulation generates
+  IMD is unshown.
+- **Asking MINERvA** would be outside contact, so it is Joseph's to choose. Default: not asked.
