@@ -44,11 +44,11 @@ KEEP_BYTES=3125732408
 DEPLOY_BYTES=2001541374
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="4e86580b38377608faba21914a05b0400318add0717fe15cb93feca48757aa4b docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+FILES_SHA="a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
 fb793f1a6b4f5544f278ae9a902751ce8ea1235a6f82ac0f58bcb9f6bbcda79c docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
-0ac64318eb030c284d5379469e8104cfdc4f5a619e37bd0a3e2efad5394b51c1 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json
+13d5b593acf7e0a264337ba14f407a0f68331e9d736fee0408f566a2efd4e6ac docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json
 4fc1a639c1198943052f2a7d9affee63b2a1f780f2de64e7e40c9f181d0a220b docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot-fetch-20261210T080522Z/sacct-job.txt
 ebd7ab7b5ee6df799014e6f69b274974e53cdab5e6b2234761308639a396ac62 docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records/BeamAngleX_1.json"
 HOST=saul.nersc.gov
