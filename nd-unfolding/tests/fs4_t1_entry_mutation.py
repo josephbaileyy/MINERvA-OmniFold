@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from fs4_t1_prep_probe_mutation import ND, copy_tree  # noqa: E402
 
 ENTRY, MEMBERS, TESTS = "fs4_t1_entry.py", "fs4_t1_members.py", "test_fs4_t1_entry"
-EXPECTED_TESTS = 27
+EXPECTED_TESTS = 28
 EVERY = "test_every_prep_and_row_ran"
 CHAINS = "test_each_chain_trains_every_role_on_its_members_forced_bounds"
 
@@ -66,6 +66,10 @@ MUTANTS = [  # (name, file, old, new, the test that must fail)
     ("T0's signal_only flag is not read", ENTRY, '    if fs4.get("signal_only") is not True:', "    if False:",
      "test_a_failed_signal_only_witness_is_refused"),
     ("E_sig keeps four roles", ENTRY, '        if self.r["esig"]:\n            names.append((E, "ROLES", M.LOOP_ROLES))', "", EVERY),
+    ("E_sig's roles are the loop roles only at prep (the z witness sees four)", ENTRY,
+     '        if self.r["esig"]:\n            names.append((E, "ROLES", M.LOOP_ROLES))',
+     '        if self.r["esig"] and self.mode == "prep":\n            names.append((E, "ROLES", M.LOOP_ROLES))',
+     "test_the_z_witness_sees_the_three_loop_roles_on_e_sig"),
     # the pair widening
     ("the pairs are widened to any", ENTRY,
      "        if len(pairs) != 1 or pairs[0] not in set(P.s5p_numerics.parse_pairs(\",\".join(S_PAIRS))):",

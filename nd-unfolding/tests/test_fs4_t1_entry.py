@@ -310,6 +310,18 @@ class TErratumE1(Runs):
             g = self.one(k)[0]["fs4"]["gates_t1"]
             self.assertEqual((g["missing_roles"], g["erratum_e1"]), ([], None), k)
 
+    def test_the_z_witness_sees_the_three_loop_roles_on_e_sig(self):
+        # fb_pilot_s.z_witness reads fb_pilot_edges.ROLES at write time; the layer holds it at the loop roles on E_sig
+        for k in ("Esig_R", "Esig_B0"):
+            meta = self.one(k)[0]
+            z = meta["pfb_s"]["z"]
+            self.assertEqual(z["missing_roles"], [], k)
+            self.assertEqual({f["role"] for f in z["fits"]}, set(M.LOOP_ROLES), k)
+            self.assertTrue(z["pass"], f"{k}: {z}")
+            self.assertTrue(meta["fs4"]["gates_t1"]["bound"]["z"], k)
+        z = self.one("B_R")[0]["pfb_s"]["z"]
+        self.assertEqual(({f["role"] for f in z["fits"]}, z["pass"]), (set(M.ROLES), True), "a closure fits all four")
+
     def test_a_row_that_is_not_e_sig_missing_ref_fails(self):
         self.assertTrue(T1.esig_problems(NOT_ESIG, ["ref"], OK_META))
         self.assertFalse(T1.gates_t1(NOT_ESIG, set(M.LOOP_ROLES), {**OK_META, "pilot_fb": {"gates_pass": {
