@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Mutation check of the step (iv) T1 manifest and readout tests (tests/test_fs4t1_readout.py), in the pattern of
+tests/fs4_readout_mutation.py.
+
+Each mutation plants one defect in a copy of one file and must make the NAMED test fail. The run is on a mirror tree
+outside the live one: the mutated files and the test files are copies, everything else is a symlink. Exit 0 only if
+
+* the unmutated suite passes in the mirror with the expected test count, none skipped;
+* every mutation's anchor occurs exactly once, and the mutated file still compiles (else the mutant is INVALID);
+* every mutation is killed by its named test, which is the only test run for it.
+
+    OMP_NUM_THREADS=1 nice -n 19 python3 -B nd-unfolding/tests/fs4t1_readout_mutation.py [--only LABEL] [--jobs 1]
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ND = HERE.parent
+REPO = ND.parent
+MF, RD = "fs4t1_manifest.py", "fs4t1_readout.py"
+FILES = (MF, RD)
+T = "test_fs4t1_readout"
+COPIED_TESTS = (f"{T}.py", "test_fs4_readout.py", "fs4t1_readout_mutation.py")
+EXPECTED_TESTS = 66
+
+MUTATIONS = [  # (label, file, anchor, replacement, the test that must fail)
+    # the list
+    ("list: 7 columns accepted", MF, "        if len(cols) != 9:\n", "        if len(cols) < 7:\n",
+     "test_a_seven_column_line_refuses"),
+    ("list: the witness may rerun any path", MF,
+     ' or reuses != f"{STEP3_ROOT}/{step3_rel(None)}"):', "):", "test_the_witness_is_only_the_t1r_s_base_rerunning_step3s_base"),
+    ("list: a task listed twice", MF, "        if key in seen_key or rel in seen_rel or task_id in seen_task:\n",
+     "        if key in seen_key or rel in seen_rel:\n", "test_a_duplicate_task_refuses"),
+    # the members
+    ("members: digest not recomputed", MF, "        if member_digest(sim, obs) != digest:\n", "        if False:\n",
+     "test_a_member_digest_not_of_its_parts_refuses"),
+    ("members: INDEX sha not compared", MF, '        if sha != e.get("index_sha256"):\n', "        if False:\n",
+     "test_an_index_at_another_sha_refuses"),
+    ("members: role reference not compared", MF,
+     '        if (v.get("reference") or {}).get("sha256_float64") != entry["sim"].get(r):\n', "        if False:\n",
+     "test_a_role_reference_that_is_not_the_members_sim_refuses"),
+    ("members: role file sha not compared", MF, '        if got != v.get("sha256"):\n', "        if False:\n",
+     "test_an_edge_file_not_at_its_recorded_sha_refuses"),
+    ("members: a rebuilt INDEX need not name its member", MF,
+     '    if not reused and index.get("member") != digest:\n', "    if False:\n",
+     "test_a_rebuilt_index_must_name_its_member_and_hold_e1_at_255_and_0"),
+    ("members: E1 params compared untyped", MF, "        if not M.same(s.get(k), want):\n", "        if s.get(k) != want:\n",
+     "test_a_rebuilt_index_must_name_its_member_and_hold_e1_at_255_and_0"),
+    ("members: a reused set from anywhere", MF, '        if reused and (e.get("reused_from") != STEP3_EDGES or ',
+     "        if reused and (False or ", "test_a_reused_set_must_be_step3s_in_place"),
+    ("members: inputs not checked", MF,
+     "        bad = sorted(k for k, v in got.items() if not M.same(idx.get(k), v))\n", "        bad = []\n",
+     "test_a_row_whose_inputs_are_not_its_member_indexs_refuses"),
+    ("members: two S members allowed", MF, "    if len(s_members) > 1:\n", "    if len(s_members) > 2:\n",
+     "test_the_s_family_is_one_member"),
+    ("rows: fs4 member not compared", MF, '            "member": line["member"], "edges": line["edges"],',
+     '            "edges": line["edges"],', "test_the_fs4_block_must_name_the_rows_member_and_chain"),
+    ("rows: fs4 chain not compared", MF, '    want = {"install": B, "entry": M.ENTRY_OF[family], "cell": cell, "chain": CHAIN_OF[family],',
+     '    want = {"install": B, "entry": M.ENTRY_OF[family], "cell": cell,',
+     "test_the_fs4_block_must_name_the_rows_member_and_chain"),
+    # §7 test 3: the credit
+    ("credit: s5e_trace digest dropped", MF, '"row_identity", "code_sha256.s5e_trace.py",', '"row_identity",',
+     "test_a_jitter_code_digest_that_differs_from_fd_stabs_blocks_the_credit"),
+    ("credit: s5p_numerics digest dropped", MF, '                 "code_sha256.s5p_numerics.py")', ")",
+     "test_a_jitter_code_digest_that_differs_from_fd_stabs_blocks_the_credit"),
+    ("credit: jitter_mode dropped from the jitter definition", MF,
+     'JITTER_FIELDS = ("jitter_seed", "jitter_mode", "coords",', 'JITTER_FIELDS = ("jitter_seed", "coords",',
+     "test_a_jitter_mode_or_coords_change_blocks_the_credit_by_the_jitter_check"),
+    ("credit: the jitter comparison dropped", MF,
+     '        jitter_bad = sorted(n for n, v in per_seed.items() if "sha256" in v and not v.get("jitter_definition", {}).get("equal"))\n',
+     "        jitter_bad = []\n", "test_a_jitter_code_digest_that_differs_from_fd_stabs_blocks_the_credit"),
+    ("credit: product pin not required", MF,
+     '        unpinned = sorted(n for n, v in per_seed.items() if not v.get("pinned") or not v.get("sidecar_pinned"))\n',
+     '        unpinned = sorted(n for n, v in per_seed.items() if not v.get("sidecar_pinned"))\n',
+     "test_a_product_not_at_its_sums_line_blocks_the_credit"),
+    ("credit: sidecar pin not required", MF,
+     '        unpinned = sorted(n for n, v in per_seed.items() if not v.get("pinned") or not v.get("sidecar_pinned"))\n',
+     '        unpinned = sorted(n for n, v in per_seed.items() if not v.get("pinned"))\n',
+     "test_a_sidecar_not_at_its_sums_line_blocks_the_credit"),
+    ("credit: a missing credited product is a gap", MF,
+     '                why.append(f"{name}: missing ({exc})")\n', "                missing.append(str(exc))\n",
+     "test_a_missing_credited_product_is_a_failed_credit_not_a_gap"),
+    ("credit: witness arrays not compared", MF,
+     '    arrays_differ = [n for n in names if new["arrays"].get(n) != old["arrays"].get(n)]\n', "    arrays_differ = []\n",
+     "test_a_witness_that_differs_in_an_array_blocks_the_credit"),
+    ("credit: gate_seconds not excluded", MF, 'EXCLUDED = M.EXCLUDED + (("pilot_fb", "gate_seconds"),)\n',
+     "EXCLUDED = M.EXCLUDED\n", "test_the_witness_meta_compare_excludes_only_q2_the_timing_keys_and_fs4"),
+    ("credit: all of pilot_fb excluded", MF, 'EXCLUDED = M.EXCLUDED + (("pilot_fb", "gate_seconds"),)\n',
+     'EXCLUDED = M.EXCLUDED + (("pilot_fb",),)\n', "test_the_witness_meta_compare_excludes_only_q2_the_timing_keys_and_fs4"),
+    ("credit: in place assumed", MF,
+     '        in_place = bool(s_member) and s_member.get("reused_from") == STEP3_EDGES and s_member.get("index_sha256") == index_pin\n',
+     "        in_place = True\n", "test_the_s_set_not_reused_in_place_blocks_the_credit"),
+    ("credit: unpaired credited rows ignored", MF, "        if unpaired:\n", "        if False:\n",
+     "test_a_credited_row_that_does_not_pair_with_t1b0_blocks_the_credit"),
+    ("credit: the fallback may carry the witness", MF, "        if wit_lines:\n", "        if False:\n",
+     "test_the_fallback_reads_no_step3_product_and_takes_no_witness"),
+    ("credit: the SUMS file not held to its sha", MF,
+     "    if M.sha256_bytes(p.read_bytes()) != STEP3_SUMS_SHA256:\n", "    if False:\n",
+     "test_the_sums_file_is_held_to_its_sha"),
+    ("credit: the fallback's rows not counted", MF, '                if (cell, fam) == ("T1R", "S") and credit.get("why"):\n',
+     '                if (cell, fam) == ("T1R", "S"):\n', "test_the_fallback_reads_no_step3_product_and_takes_no_witness"),
+    # pairing and the verdict
+    ("pairing: a T-pair mismatch passes", MF, "        elif differ:\n", "        elif False:\n",
+     "test_a_t1_row_that_differs_from_t0s_row_refuses"),
+    ("pairing: a T1 pair mismatch passes", MF, '        if differ and partner["origin"] != "credited":\n',
+     "        if False:\n", "test_the_t1_cells_rows_must_pair"),
+    ("pairing: a T0 manifest need not be BUILT", MF, ' or t0_manifest.get("verdict") != "BUILT":', ":",
+     "test_a_t0_manifest_that_is_not_built_refuses"),
+    ("verdict: a missing product reads BUILT", MF,
+     '    verdict = "STOP" if refusals else "INCOMPLETE" if missing else "BUILT"\n',
+     '    verdict = "STOP" if refusals else "BUILT"\n', "test_a_missing_new_product_is_incomplete"),
+    # G3(a): the witnesses
+    ("G3a: a missing sidecar passes", RD, '    if side is None:\n        return ["no gate sidecar"]\n',
+     "    if side is None:\n        return []\n", "test_a_missing_sidecar_is_premise_failed"),
+    ("G3a: J skipped everywhere", RD, '        if g == "J" and seed is None:\n', '        if g == "J":\n',
+     "test_j_is_required_on_jittered_products_only"),
+    ("G3a: J required on unjittered products", RD, '        if g == "J" and seed is None:\n', "        if False:\n",
+     "test_j_is_required_on_jittered_products_only"),
+    ("G3a: z not read", RD, '    if pfs.get("z_pass") is not True:\n', "    if False:\n",
+     "test_the_credited_products_are_held_to_the_witnesses_too"),
+    ("G3a: credited products exempt", RD,
+     "    for r in man[\"rows\"]:\n        bad = fixed_edge_problems(",
+     "    for r in [x for x in man[\"rows\"] if x[\"origin\"] != \"credited\"]:\n        bad = fixed_edge_problems(",
+     "test_the_credited_products_are_held_to_the_witnesses_too"),
+    ("G3a: the sidecar's product not checked", RD,
+     '    if side.get("product") != os.path.basename(r["path"]) or side.get("product_sha256") != r["sha256"]:\n',
+     "    if False:\n", "test_a_sidecar_that_names_another_product_or_index_or_code"),
+    ("G3a: gate bits not compared", RD, '    if side.get("gates") != pfb.get("gates_pass"):\n', "    if False:\n",
+     "test_a_sidecar_that_names_another_product_or_index_or_code"),
+    ("G3a: the INDEX not checked", RD,
+     '    if index_sha is None or side.get("edges_index_sha256") != index_sha or pfb.get("edges_index_sha256") != index_sha:\n',
+     "    if False:\n", "test_a_sidecar_that_names_another_product_or_index_or_code"),
+    ("G3a: D-STRAD not checked", RD, '    if pfs.get("d_strad") != ["potential", "realized"]:\n', "    if False:\n",
+     "test_pfb_s_must_carry_z_dstrad_o3_and_the_bound_code"),
+    ("G3a: O3 not checked", RD, '    if pfs.get("o3") != o3_want:\n', "    if False:\n",
+     "test_pfb_s_must_carry_z_dstrad_o3_and_the_bound_code"),
+    ("G3a: the set not checked", RD,
+     '        if blk.get("set") != T.EDGE_SET or not M.same(blk.get("jitter_seed"), seed):\n',
+     '        if not M.same(blk.get("jitter_seed"), seed):\n', "test_pfb_s_must_carry_z_dstrad_o3_and_the_bound_code"),
+    ("G3a: refine fits not checked", RD,
+     '        u = dict(r, origin="new" if r["origin"] in ("new", "witness") else "reused")\n',
+     '        u = dict(r, origin="reused")\n', "test_another_cells_refinement_parameters_are_invalid"),
+    ("G3a: E_sig equality not checked", RD, '        "esig_equal": [] if None not in esig and esig[0]["arrays"] == esig[1]["arrays"] else\n',
+     '        "esig_equal": [] if True else\n', "test_e_sig_must_be_equal_across_the_t1_cells"),
+    ("G3a: determinism not checked", RD,
+     '        "determinism_pair": [f"{c}: the closures {M.DETERMINISM_PAIR} are not bitwise equal" for c, ok in det.items() if not ok],\n',
+     '        "determinism_pair": [],\n', "test_the_determinism_pair_must_be_bitwise"),
+    ("G3a: sigma not checked", RD,
+     "    bad_sigma = [names[i] for i in np.flatnonzero(~(np.isfinite(sigma) & (sigma > 0)))]\n", "    bad_sigma = []\n",
+     "test_a_non_positive_sigma_is_invalid"),
+    ("G3a: stability input not checked", RD, '                "pseudo", probe.STABILITY_TRUTH["truth"], probe.STABILITY_TRUTH["ratio_sha256"], probe.STABILITY_PSEUDO_SEED):\n            raise Stop',
+     '                "pseudo", probe.STABILITY_TRUTH["truth"], probe.STABILITY_TRUTH["ratio_sha256"], probe.STABILITY_PSEUDO_SEED) and False:\n            raise Stop',
+     "test_stability_set_checks_the_declared_input"),
+    # the verdict order and the gates
+    ("verdict: a failed credit is read", RD, '    if credit.get("source") == "step3" and not credit.get("credited"):\n',
+     "    if False:\n", "test_a_failed_credit_reads_fallback_required"),
+    ("verdict: T0's informativeness not read", RD, '    elif not g3b["informative"]:\n', "    elif False:\n",
+     "test_g3b_comes_from_t0s_readout"),
+    ("verdict: G3(c) not read", RD, '    elif g3c["reading"] == "FAIL":\n', "    elif False:\n",
+     "test_g3c_fails_when_t1r_jitters_move"),
+    ("verdict: G4(a) FAIL after G4-INVALID", RD, '    elif a["reading"] == "FAIL":\n        verdict = "G4-FAIL-A"\n',
+     '    elif False:\n        verdict = "G4-FAIL-A"\n', "test_an_invalid_g4b_does_not_hide_a_g4a_failure"),
+    ("verdict: a T0 readout of another manifest", RD,
+     '    if (t0r.get("manifest") or {}).get("sha256") != (man.get("t0_manifest") or {}).get("sha256") or not man.get("t0_manifest", {}).get("sha256"):\n',
+     "    if False:\n", "test_a_t0_readout_of_another_manifest_stops"),
+    ("cli: the T0 manifest bytes not checked", RD,
+     '        if M.sha256_bytes(raw_t0m) != (man.get("t0_manifest") or {}).get("sha256"):\n', "        if False:\n",
+     "test_the_readout_refuses_a_t0_manifest_whose_bytes_changed"),
+    # G4
+    ("G4a: s_control from T1", RD, '    a = g4a(esa, t1c, sd["T1R"], t0c, t0r["s_control"]["T0R"],',
+     '    a = g4a(esa, t1c, sd["T1R"], t0c, sd["T1R"],', "test_g4a_uses_t0s_s_control_and_t1rs_own_cell_sd"),
+    ("G4a: T0's printed closures not compared", RD, '        if t0_printed.get(name) != {"rms": rms, "max": mx}:\n',
+     "        if False:\n", "test_g4a_refuses_t0_closures_that_do_not_give_t0s_printed_numbers"),
+    ("G4a: one truth judged less", RD, '    judged = [t for t, *_ in esa.probe.CLOSURES if t != M.DETERMINISM_PAIR[1]]\n',
+     '    judged = [t for t, *_ in esa.probe.CLOSURES if t not in (M.DETERMINISM_PAIR[1], "A7_gibuu")]\n',
+     "test_g4a_fails_when_a_t1r_closure_is_worse"),
+    ("G4b: the sigma tie assumed", RD,
+     '    tie = np.array_equal(np.array(rel_pct, float), np.array(sigma_receipt["sigma_rel_pct"], float))\n',
+     "    tie = True\n", "test_g4b_reads_invalid_on_a_missing_replica_or_a_sigma_mismatch"),
+    ("G4b: a missing replica is not INVALID", RD, "    except M.Missing as exc:\n        out.update(sigma_files=record",
+     "    except ZeroDivisionError as exc:\n        out.update(sigma_files=record",
+     "test_g4b_reads_invalid_on_a_missing_replica_or_a_sigma_mismatch"),
+    ("G4b: c3 not applied", RD, '    out.update(reading="PASS" if c["pass"] else "FAIL",', '    out.update(reading="PASS",',
+     "test_g4b_fails_on_a_biased_family"),
+    # §7 test 5: G4(c)'s set
+    ("G4c: the set narrowed to J85..J107", RD, '    union = ratio_view(by_name, sets["union"])\n',
+     '    union = ratio_view(by_name, sets["J85_J107_supported"])\n',
+     "test_one_functional_over_the_bound_fails_from_either_source"),
+    ("G4c: the set narrowed to s5e's 12", RD, '    union = ratio_view(by_name, sets["union"])\n',
+     '    union = ratio_view(by_name, sets["s5e_worst"])\n', "test_one_functional_over_the_bound_fails_from_either_source"),
+    ("G4c: every weakened to a median", RD,
+     '    reading = "INVALID" if union["zero_denominator"] else "FAIL" if union["over_bound"] else "PASS"\n',
+     '    reading = "INVALID" if union["zero_denominator"] else "FAIL" if np.median([v for v in union["ratio"] if v is not None]) > REPAIR_BOUND else "PASS"\n',
+     "test_one_functional_over_the_bound_fails_from_either_source"),
+    ("G4c: the bound made strict", RD,
+     '"over_bound": [n for n in subset if by_name[n] is not None and by_name[n] > REPAIR_BOUND]}',
+     '"over_bound": [n for n in subset if by_name[n] is not None and by_name[n] >= REPAIR_BOUND]}',
+     "test_a_ratio_exactly_at_the_bound_passes"),
+    ("G4c: a zero denominator is infinite", RD,
+     '    by_name = dict(zip(names, [None if d == 0 else float(n / d) for n, d in zip(num, den)]))\n',
+     '    by_name = dict(zip(names, [float("inf") if d == 0 else float(n / d) for n, d in zip(num, den)]))\n',
+     "test_a_zero_denominator_reads_invalid"),
+    ("G4c: a functional outside the set decides", RD, '    union = ratio_view(by_name, sets["union"])\n',
+     "    union = ratio_view(by_name, names)\n", "test_a_functional_outside_the_set_decides_nothing"),
+]
+
+
+def mirror(root: Path) -> Path:
+    repo = root / "repo"
+    repo.mkdir()
+    for e in REPO.iterdir():
+        if e.name != "nd-unfolding":
+            (repo / e.name).symlink_to(e)
+    nd = repo / "nd-unfolding"
+    nd.mkdir()
+    for e in ND.iterdir():
+        if e.name in FILES or e.name == "tests":
+            continue
+        if e.suffix == ".py" and e.is_file() and not e.is_symlink():
+            (nd / e.name).write_bytes(e.read_bytes())  # a copy, so the mirror's modules import the mirror's files
+        else:
+            (nd / e.name).symlink_to(e)
+    for f in FILES:
+        (nd / f).write_bytes((ND / f).read_bytes())
+    tests = nd / "tests"
+    tests.mkdir()
+    for e in HERE.iterdir():
+        if e.name in COPIED_TESTS:
+            (tests / e.name).write_bytes(e.read_bytes())
+        elif e.name != "__pycache__":
+            (tests / e.name).symlink_to(e)
+    return nd
+
+
+def run_suite(nd: Path, only=None):
+    env = {"PYTHONDONTWRITEBYTECODE": "1", "PATH": "/usr/bin:/bin", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
+           "OPENBLAS_NUM_THREADS": "1"}
+    if os.environ.get("TMPDIR"):
+        env["TMPDIR"] = os.environ["TMPDIR"]
+    cmd = [sys.executable, "-B", "-W", "ignore", "-m", "unittest", f"nd-unfolding/tests/{T}.py"]
+    if only:
+        cmd += ["-k", only]
+    p = subprocess.run(cmd, cwd=nd.parent, capture_output=True, text=True, timeout=3600, env=env)
+    return p.returncode, p.stdout + p.stderr
+
+
+def failing(out: str) -> set:
+    return set(re.findall(r"^(?:FAIL|ERROR): (\w+)", out, re.M))
+
+
+def test_names() -> set:
+    return set(re.findall(r"^    def (test_\w+)\(", (HERE / f"{T}.py").read_text(), re.M))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default=None)
+    ap.add_argument("--jobs", type=int, default=1)
+    a = ap.parse_args(argv)
+    labels = [m[0] for m in MUTATIONS]
+    names = test_names()
+    unknown = sorted({m[4] for m in MUTATIONS} - names)
+    prefixes = sorted(m[4] for m in MUTATIONS if any(n != m[4] and m[4] in n for n in names))
+    if len(set(labels)) != len(labels) or unknown or prefixes:
+        print(f"THE TABLE: a label is repeated, or named tests do not exist {unknown} or select more than one {prefixes}")
+        return 1
+    with tempfile.TemporaryDirectory() as d:
+        rc, out = run_suite(mirror(Path(d)))
+    ran = re.search(r"^Ran (\d+) tests?", out, re.M)
+    if rc != 0 or not ran or int(ran.group(1)) != EXPECTED_TESTS or "skipped" in out:
+        print(f"UNMUTATED SUITE: rc {rc}, ran {ran.group(1) if ran else '?'} of {EXPECTED_TESTS} expected tests\n" + out[-3000:])
+        return 1
+    print(f"unmutated suite: {ran.group(1)} tests OK, none skipped, in the mirrored tree", flush=True)
+    todo = [m for m in MUTATIONS if not a.only or a.only in m[0]]
+    ok = True
+
+    def one(m):
+        label, fname, old, new, test = m
+        src = (ND / fname).read_text()
+        if src.count(old) != 1:
+            return label, test, None, f"NOT APPLIED: anchor occurs {src.count(old)} times"
+        mutated = src.replace(old, new)
+        try:
+            compile(mutated, fname, "exec")
+        except SyntaxError as exc:
+            return label, test, None, f"INVALID: the mutated file does not compile ({exc.msg}, line {exc.lineno})"
+        with tempfile.TemporaryDirectory() as d:
+            nd = mirror(Path(d))
+            (nd / fname).write_text(mutated)
+            _, out = run_suite(nd, only=test)
+        ran = re.search(r"^Ran (\d+) tests?", out, re.M)
+        if not ran or int(ran.group(1)) != 1 or "_FailedTest" in out or "setUpModule" in out:
+            return label, test, None, "INVALID: the named test did not run alone (import or fixture failure)\n" + out[-600:]
+        return label, test, failing(out), ""
+
+    with ThreadPoolExecutor(max_workers=a.jobs) as ex:
+        for label, test, fails, why in ex.map(one, todo):
+            if fails is None:
+                print(f"MUTATION {why}  [{label}]", flush=True)
+                ok = False
+                continue
+            killed = test in fails
+            ok &= killed
+            print(f"{'KILLED' if killed else 'SURVIVED':8s}  {label:58s} by {test}"
+                  + ("" if killed else f"  (failing: {sorted(fails)})"), flush=True)
+    print("MUTATION CHECK ::", "PASS" if ok else "FAIL", f"({len(todo)} mutations)")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
