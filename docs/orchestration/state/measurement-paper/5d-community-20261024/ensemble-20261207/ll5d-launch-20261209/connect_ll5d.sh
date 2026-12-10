@@ -1,0 +1,166 @@
+#!/bin/bash
+# The ll5d_b launch package's laptop launcher: ONE attached connect to saul per call. Derived from
+# repilot-lr-20261209/connect_repilot.sh (whose gates, snapshot and step it carries unchanged): only the modes, the
+# scripts sent and their pins, the OUT root, the blinding scan's rows and the cert reads differ (test_ll5d_scripts.Pins
+# checks the whole file against the committed launcher-vs-repilot.diff).
+#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <rerun|new> [--check-only]
+#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new> <receipt> [--check-only]
+#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> [--check-only]
+# debug sends ll5d_login.sh as `bash -s <M> debug <set>` (the debug-QOS smoke in a fresh debug PW); submit sends it as
+# `bash -s <M> submit <set> <receipt>` (receipt = <debug PW>/debug/debug-run.json:<sha256>, the smoke's, named in the
+# submit GO after its OUT is committed on main); fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
+# records, logs, sacct, a manifest; no npz). Each script goes on stdin as the private snapshot whose bytes were hashed
+# against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO
+# for THIS file's sha and that mode (and its M, set and receipt), inside cov2d's held window.
+# BLINDING (the director's binding rule, 2026-12-08): no job may read anything under the staged root's .tape. Before
+# a debug or submit connects, every file the login snapshot binds under this package (bound.sha256 rows under
+# ll5d-launch-20261209/) is hashed against its bound digest in this checkout and scanned, with the snapshot itself,
+# for a ".tape" path component; a hit, a digest mismatch, no bound package rows, or a scan that cannot run refuses
+# (exit 6). The driver refuses the same at use (run_pilot.check_blinding), on the regenerated table's every command
+# and read.
+# OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+# remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
+set -u
+set -o noclobber
+HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+SELF=$HERE/$(basename "$0")
+# --- environment-bound constants (the test rewrites only this block)
+SSH=/usr/bin/ssh
+PMSET=pmset
+LOCK=/Users/josephbailey/.cov2d/window.lock
+CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+KEY=/Users/josephbailey/.ssh/nersc
+NUSER=josephrb
+OUTROOT=/Users/josephbailey/lr-data/ensemble-ll5d
+CAFF="/usr/bin/caffeinate -is"
+PERL=/usr/bin/perl
+STAT=/usr/bin/stat
+SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap
+HOST_L=saul.nersc.gov
+REPOROOT=$HERE/../../../../../../..
+# --- end of the block
+SL=$HERE/ll5d_login.sh
+SF=$HERE/ll5d_fetch.sh
+SL_SHA=5578b05096ae0a2b14b238a2d0add6311e506a0a7f16af6b67579da3ee839e4e
+SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
+GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
+PS=/pscratch/sd/j/josephrb
+case "$MODE" in
+  debug)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> debug <M> <set> [--check-only]"; exit 2; }
+          M=$4; SET=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
+          [[ "$SET" =~ ^(rerun|new)$ ]] || { echo "REFUSED: set must be rerun or new"; exit 2; }
+          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET" ;;
+  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [--check-only]"; exit 2; }
+          M=$4; SET=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
+          [[ "$SET" =~ ^(rerun|new)$ ]] || { echo "REFUSED: set must be rerun or new"; exit 2; }
+          [[ "$REC" =~ ^$PS/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
+            || { echo "REFUSED: the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; }
+          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC" ;;
+  fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
+          PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
+          [[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an ll5d PW name"; exit 2; }
+          RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
+  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
+esac
+[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
+l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
+[ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+SNAPDIR=
+trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.sh"; rmdir -- "$SNAPDIR"; }' EXIT
+trap 'exit 130' INT TERM HUP
+ME=$(/usr/bin/id -u) || { echo "REFUSED: id -u"; exit 3; }
+safe_dir() {   # safe_dir <absolute path>: prints the first component that fails; rc 1 then
+  local p=$1 cur=/ part st parts=()
+  [[ "$p" == /* ]] || { echo "$p"; return 1; }
+  IFS=/ read -r -a parts <<< "${p#/}"
+  for part in "" ${parts[@]+"${parts[@]}"}; do
+    case "$part" in .|..) echo "$p"; return 1 ;; esac
+    [ -n "$part" ] && cur=${cur%/}/$part
+    [ -d "$cur" ] && [ ! -L "$cur" ] || { echo "$cur"; return 1; }
+    st=$("$STAT" -f '%u %Mp%Lp' "$cur") || { echo "$cur"; return 1; }
+    [[ "$st" =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] || { echo "$cur"; return 1; }
+    { [ "${BASH_REMATCH[1]}" = 0 ] || [ "${BASH_REMATCH[1]}" = "$ME" ]; } || { echo "$cur"; return 1; }
+    [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }
+  done
+}
+bad=$(safe_dir "${SNAPROOT%/*}") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+[ -e "$SNAPROOT" ] || [ -L "$SNAPROOT" ] || /bin/mkdir -m 0700 "$SNAPROOT" || { echo "REFUSED: cannot create $SNAPROOT"; exit 3; }
+bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/ens.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
+SNAP=$SNAPDIR/s.sh
+snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
+  local s
+  cat -- "$1" > "$2" || { echo "REFUSED: cannot copy $1"; return 3; }
+  s=$(shasum -a 256 "$2") || { echo "REFUSED: cannot hash the snapshot of $1"; return 3; }
+  [ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is ${s%% *}, not the pinned $3"; return 3; }
+}
+snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3
+[ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
+case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
+# The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
+# own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
+certleft() {   # seconds left on CERT, or -1: every command it reads must succeed (#1916 read 1, MAJOR 4)
+  local out end e now
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  end=$(sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p' <<< "$out") || { echo -1; return; }
+  [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) && now=$(date -u +%s) || { echo -1; return; }
+  [[ "$e" =~ ^[0-9]+$ && "$now" =~ ^[0-9]+$ ]] || { echo -1; return; }
+  echo $(( e - now ))
+}
+left=$(certleft)
+[[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
+TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
+if [ "$MODE" != fetch ]; then
+  ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
+  rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
+                       on && index($2, "/ensemble-20261207/ll5d-launch-20261209/")' "$SNAP") || { echo "REFUSED: blinding: awk failed"; exit 6; }
+  [ -n "$rows" ] || { echo "REFUSED: blinding: the login snapshot binds no package files"; exit 6; }
+  nt=0
+  while read -r want rel; do
+    s=$(shasum -a 256 "$ROOT/$rel") || { echo "REFUSED: blinding: cannot hash $rel"; exit 6; }
+    [ "${s%% *}" = "$want" ] || { echo "REFUSED: blinding: $rel is ${s%% *}, not the bound $want"; exit 6; }
+    hit=$(/usr/bin/grep -nE "$TAPE_RE" "$ROOT/$rel"); rc=$?
+    [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
+    nt=$((nt + 1))
+  done <<< "$rows"
+  hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
+  [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the login snapshot names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
+  echo "blinding: $nt bound package files and the login snapshot name no .tape path"
+fi
+echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
+[ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
+TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
+mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
+echo "OUT=$OUT"
+printf 's %s %s\n' "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt"
+printf '%s  %s (sent as its verified snapshot)\n' "$PIN" "$SCRIPT" > "$OUT/script-sha256.txt"
+printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
+echo "token $TOKEN" > "$OUT/window.txt"
+echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
+step() {   # step <x> <host> <remote command> <script> <local wall s>
+  local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
+  lft=$(certleft)
+  if ! [[ "$lft" =~ ^-?[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then
+    echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
+  fi
+  echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
+  $CAFF "$PERL" -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \
+    -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
+    -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
+    -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
+    < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
+  rc=$?
+  echo "$rc" > "$OUT/$x-rc.txt"
+  echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
+  echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
+  return "$rc"
+}
+step s "$HOST_L" "$RCMD" "$SNAP" "$WALL" || exit $?
+echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
+exit 0
