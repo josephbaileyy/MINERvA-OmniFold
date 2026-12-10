@@ -44,11 +44,12 @@ KEEP_BYTES=3125732408
 DEPLOY_BYTES=2001541374
 CONFIGS="config-pilot-BeamAngleX_1.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
-FILES_SHA="430fed10ce2f427c6eae228fac69087ab1d160e3dd90dd2a29ef2713947673fd docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
+FILES_SHA="4e86580b38377608faba21914a05b0400318add0717fe15cb93feca48757aa4b docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_job.py
 4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1 docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_cexact.py
 fb793f1a6b4f5544f278ae9a902751ce8ea1235a6f82ac0f58bcb9f6bbcda79c docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding2/protected-list.txt
-0fd4390d513d653751057ffeeb65b1666434ff58b2c8fb7507bbcb6e023bcc7e docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json
+0ac64318eb030c284d5379469e8104cfdc4f5a619e37bd0a3e2efad5394b51c1 docs/orchestration/state/v2-20261130/eavail139/binding2/config-pilot-BeamAngleX_1.json
+4fc1a639c1198943052f2a7d9affee63b2a1f780f2de64e7e40c9f181d0a220b docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot-fetch-20261210T080522Z/sacct-job.txt
 ebd7ab7b5ee6df799014e6f69b274974e53cdab5e6b2234761308639a396ac62 docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records/BeamAngleX_1.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
@@ -334,10 +335,12 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
   echo "$jid" > "$OUT/jobid.txt"
   # >>> log-line receipt (cov2d's release, 2026-12-10: one committed line naming the job id AND name, copied from the
-  # log, with its source and command): exactly one whole-line match, or refuse; the job is already logged above
+  # log, with its source and command): exactly one whole-line match, or refuse; the job is already logged above.
+  # ONE read of the log (read b2-a2-r1): the line written is the match that was counted; the printed command replays.
   ll="$jid $LIMIT_S $NAME"
-  n=$(grep -c -x -F -- "$ll" "$LOG") && [ "$n" = 1 ] || refuse 7 "job $jid is logged, but '$ll' is in the log $n times, not once"
-  { printf 'source: %s\n' "$LOG"; printf "command: grep -x -F -- '%s' %s\n" "$ll" "$LOG"; grep -x -F -- "$ll" "$LOG"; } \
+  hit=$(grep -x -F -- "$ll" "$LOG") || refuse 7 "job $jid is logged, but '$ll' is not in the log"
+  [ "$hit" = "$ll" ] || refuse 7 "job $jid is logged, but '$ll' is in the log more than once"
+  { printf 'source: %s\n' "$LOG"; printf "command: grep -x -F -- '%s' %q\n" "$ll" "$LOG"; printf '%s\n' "$hit"; } \
       > "$OUT/eav139-log-line.txt" || refuse 7 "job $jid is logged, but eav139-log-line.txt could not be written"
   # <<< log-line receipt
   ;;
