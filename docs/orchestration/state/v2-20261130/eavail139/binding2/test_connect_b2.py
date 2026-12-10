@@ -418,12 +418,12 @@ class TestSubmit(RigCase):
         r = self.make()
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
-        self.assertEqual(r.sublog.read_text(), f"12345 7200 {NAME}\n")
+        self.assertEqual(r.sublog.read_text(), f"12345 3600 {NAME}\n")
         self.assertEqual((r.t / "OUT" / "jobid.txt").read_text().strip(), "12345")
         # cov2d's release (2026-12-10): one committed line naming the id AND name, copied from the log
         self.assertEqual((r.t / "OUT" / "eav139-log-line.txt").read_text().splitlines(),
-                         [f"source: {r.sublog}", f"command: grep -x -F -- '12345 7200 {NAME}' {r.sublog}",
-                          f"12345 7200 {NAME}"])
+                         [f"source: {r.sublog}", f"command: grep -x -F -- '12345 3600 {NAME}' {r.sublog}",
+                          f"12345 3600 {NAME}"])
         calls = r.calls()
         self.assertTrue(any("sbatch --parsable" in c for c in calls))
         self.assertFalse(any("/global/cfs" in c for c in calls), "a login call touched a CFS path")
@@ -518,23 +518,24 @@ class TestSubmit(RigCase):
                     self.assertIn("does not fit under 90%", out)
 
     def test_cpu_balance_gate_with_both_recorded_iris_reads(self):
-        """the director, 2026-12-05: held = 7200 s x 1 node = 2.00 node-h; 11-24 leaves 630.4 and 12-05 86.4"""
+        """the director, 2026-12-05: held = LIMIT_S x 1 node (AMENDMENT 2: 3600 s = 1.00 node-h); 11-24 leaves 630.4
+        and 12-05 86.4"""
         for text, left in ((IRIS_1124, "630.4"), (IRIS_1205, "86.4")):
             r = self.make({"iris": text})
             rc, out = r.run("submit", str(r.t / "OUT"), r.m)
             self.assertEqual(rc, 0, out)
             got = (r.t / "OUT" / "cpu-balance.txt").read_text()
-            self.assertIn(f"remaining {left} node-h; this job holds 2.00", got)
+            self.assertIn(f"remaining {left} node-h; this job holds 1.00", got)
             calls = r.calls()
             self.assertLess(max(i for i, c in enumerate(calls) if c.endswith("timeout 120 iris")),
                             min(i for i, c in enumerate(calls) if "sbatch --parsable" in c))
 
     def test_cpu_balance_boundary_and_refusals_make_no_sbatch(self):
-        """2.00 held fits exactly at 22.0 remaining (20000 - 19978.0) and not at 21.9"""
-        r = self.make({"iris": iris_charged(19978.0)})
+        """1.00 held (AMENDMENT 2) fits exactly at 21.0 remaining (20000 - 19979.0) and not at 20.9"""
+        r = self.make({"iris": iris_charged(19979.0)})
         rc, out = r.run("submit", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 0, out)
-        bad = [({"iris": iris_charged(19978.1)}, "no override"),
+        bad = [({"iris": iris_charged(19979.1)}, "no override"),
                ({"iris": IRIS_1205.replace(M3246_1205, "")}, "no single parseable m3246 row"),
                ({"iris": IRIS_1205.replace(M3246_1205, M3246_1205.replace("19913.6", "  n/a  "))}, "no single parseable"),
                ({"iris": IRIS_1205 + M3246_1205 + "\n"}, "no single parseable m3246 row"),
@@ -697,7 +698,7 @@ class TestExempt(RigCase):
 class TestFetch(RigCase):
     def rig(self, **kw):
         r = self.make()
-        r.sublog.write_text(f"12345 7200 {NAME}\n")
+        r.sublog.write_text(f"12345 3600 {NAME}\n")
         r.scen.write_text(json.dumps(good_fetch_scenario(r, **kw)))
         return r
 

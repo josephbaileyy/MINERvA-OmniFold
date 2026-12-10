@@ -52,8 +52,11 @@ class Rig:
         lu.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(WT) / mk.LATUNF, lu)
         subprocess.run(["git", "-C", str(self.repo), "add", "--", S8REL], check=True)
+        for rel in fill.SPENT_RECEIPTS:                  # AMENDMENT 2: the earlier jobs' committed sacct rows
+            (self.bdir / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(WT) / B / rel, self.bdir / rel)
 
-    def pilot_fetch(self, name="pilot-fetch", jid=JID, elapsed=1500, maxrss="100G", step_jid=None, pf_job=None,
+    def pilot_fetch(self, name="pilot-fetch", jid=JID, elapsed=1200, maxrss="100G", step_jid=None, pf_job=None,
                     start_job=None, env_sha=ENV_SHA, drop=None, pend=None, sums=None):
         d = self.bdir / name
         (d / "out" / "BeamAngleX_1" / "out").mkdir(parents=True)
@@ -115,7 +118,7 @@ class TestPilot(Case):
     def test_the_pilot_fills_with_env_sha_none(self):
         r = self.rig()
         v = lines(r.build("pilot"))
-        self.assertEqual((v["ENV_SHA"], v["LIMIT"], v["PAR"]), ("none", "02:00:00", "1"))
+        self.assertEqual((v["ENV_SHA"], v["LIMIT"], v["PAR"]), ("none", "01:00:00", "1"))
 
     def test_the_pilot_refuses_a_pilot_out(self):
         r = self.rig()
@@ -127,12 +130,12 @@ class TestProd(Case):
         r = self.rig()
         v = lines(r.build("prod", r.pilot_fetch()))
         par = min(9, math.floor(0.80 * 487802 * 2**20 / (100 * 2**30)))
-        limit = (fill.CAP_S - 1500) // 60 * 60
+        limit = (fill.CAP_S - SPENT_PILOT1 - 1200) // 60 * 60
         self.assertEqual(v["PAR"], str(par))
         self.assertEqual(v["ENV_SHA"], ENV_SHA)
         self.assertEqual(v["LIMIT_S"], str(limit))
         self.assertEqual(v["LIMIT"], f"{limit // 3600:02d}:{limit % 3600 // 60:02d}:00")
-        self.assertLessEqual(1500 + int(v["LIMIT_S"]), fill.CAP_S)                       # inside the cap
+        self.assertLessEqual(SPENT_PILOT1 + 1200 + int(v["LIMIT_S"]), fill.CAP_S)        # inside the cap
 
     def test_prod_needs_a_pilot_out(self):
         r = self.rig()
@@ -187,10 +190,76 @@ class TestProd(Case):
         self.refuses(r, "prod", r.pilot_fetch(elapsed=3000), "remain under")
 
     def test_m17_the_boundary(self):
-        """ceil(9/PAR) * elapsed * 1.25 <= floor((CAP_S - elapsed)/60)*60, PAR 3: elapsed 1648 fits, 1649 does not"""
+        """ceil(9/PAR) * elapsed * 1.25 <= floor((CAP_S - SPENT - elapsed)/60)*60, PAR 3, SPENT 759 (pilot 1):
+        elapsed 1488 fits, 1489 does not (without the charge the boundary was 1648)"""
         r = self.rig()
-        r.build("prod", r.pilot_fetch(name="a", elapsed=1648))
-        self.refuses(r, "prod", r.pilot_fetch(name="b", elapsed=1649), "remain under")
+        r.build("prod", r.pilot_fetch(name="a", elapsed=1488))
+        self.refuses(r, "prod", r.pilot_fetch(name="b", elapsed=1489), "remain under")
+
+
+# pilot 1 (job 62948219): its committed sacct row's ElapsedRaw x node=, read here with csv, apart from the fill's parser
+def _spent_pilot1():
+    import csv
+    with open(Path(WT) / B / "receipts/pilot-fetch-20261210T080522Z/sacct-job.txt", newline="") as f:
+        (row,) = [r for r in csv.reader(f, delimiter="|") if r]
+    tres = dict(kv.split("=", 1) for kv in row[5].split(","))
+    return row[0], int(row[4]) * int(tres["node"])
+
+
+PILOT1_JID, SPENT_PILOT1 = _spent_pilot1()
+
+
+class TestSpentCharge(Case):
+    """AMENDMENT 2: pilot 1's node-seconds are charged to the 2.18 node-hour cap before production is priced."""
+
+    def test_pilot_1_is_the_charged_job(self):
+        self.assertEqual(fill.SPENT_RECEIPTS, ["receipts/pilot-fetch-20261210T080522Z/sacct-job.txt"])
+        self.assertEqual((PILOT1_JID, SPENT_PILOT1), ("62948219", 759))      # the committed row: 759 s on 1 node
+
+    def test_the_spent_node_seconds_lower_the_prod_wall(self):
+        r = self.rig()
+        v = lines(r.build("prod", r.pilot_fetch()))
+        self.assertEqual(v["LIMIT_S"], str((fill.CAP_S - 759 - 1200) // 60 * 60))
+
+    def test_a_spent_job_on_two_nodes_is_charged_twice_its_elapsed(self):
+        r = self.rig()
+        p = r.bdir / fill.SPENT_RECEIPTS[0]
+        p.write_text(p.read_text().replace(",node=1|", ",node=2|"))
+        v = lines(r.build("prod", r.pilot_fetch()))
+        self.assertEqual(v["LIMIT_S"], str((fill.CAP_S - 2 * 759 - 1200) // 60 * 60))
+
+    def test_the_pilot_being_priced_cannot_be_a_spent_job(self):
+        r = self.rig()
+        self.refuses(r, "prod", r.pilot_fetch(jid=PILOT1_JID), "already charged")
+
+    def test_a_spent_receipt_that_is_missing_or_unreadable_refuses(self):
+        for bad in (None, "", "62948219|eav139_b2pil|FAILED|11:0|759|billing=256,cpu=256|regular_1|m3246|\n",
+                    "62948219|eav139_b2pil|FAILED|11:0|x|billing=256,node=1|regular_1|m3246|\n",
+                    "a|b\n", "62948219|eav139_b2pil|FAILED|11:0|759|node=1|r|m|\n62948219|e|F|1|759|node=1|r|m|\n"):
+            r = self.rig()
+            p = r.bdir / fill.SPENT_RECEIPTS[0]
+            if bad is None:
+                p.unlink()
+            else:
+                p.write_text(bad)
+            self.refuses(r, "prod", r.pilot_fetch(), "spent job" if bad is None else None)
+
+    def test_the_pilot_limit_fits_the_cap_left_and_the_boundary(self):
+        self.assertLessEqual(SPENT_PILOT1 + 3600, fill.CAP_S)
+        for elapsed, ok in ((fill.CAP_S - 3600, True), (fill.CAP_S - 3600 + 1, False)):
+            r = self.rig()
+            p = r.bdir / fill.SPENT_RECEIPTS[0]
+            p.write_text(p.read_text().replace("|759|", f"|{elapsed}|"))
+            if ok:
+                self.assertIn("LIMIT_S=3600", r.build("pilot"))
+            else:
+                self.refuses(r, "pilot", None, "remaining cap")
+
+    def test_the_prod_connect_pins_the_spent_receipt(self):
+        r = self.rig()
+        v = r.build("prod", r.pilot_fetch())
+        want = hashlib.sha256((r.bdir / fill.SPENT_RECEIPTS[0]).read_bytes()).hexdigest()
+        self.assertIn(f"{want} {B}/{fill.SPENT_RECEIPTS[0]}", v)
 
 
 class TestRoster(Case):

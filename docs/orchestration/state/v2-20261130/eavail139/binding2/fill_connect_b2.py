@@ -32,7 +32,10 @@ Read b2-r2 additions:
 - B4: the pilot evidence is ONE job's: the sacct row's JobID, every sacct-steps row (JobID or JobID.<step>), the driver
   log's start line and preflight.json's "job" must all name the same job id.
 - M17: the MaxRSS rows are that job's; prod's wall is priced from the pilot's ElapsedRaw within the 2.18 node-hour cap:
-  LIMIT_S = floor((CAP_S - pilot elapsed) / 60) * 60, refused unless ceil(9 / PAR) * pilot elapsed * 1.25 fits in it.
+  LIMIT_S = floor((CAP_S - SPENT - pilot elapsed) / 60) * 60, refused unless ceil(9 / PAR) * pilot elapsed * 1.25 fits
+  in it. SPENT (AMENDMENT 2) is the node-seconds of binding 2's earlier jobs on the same cap, each ElapsedRaw x node=
+  from its committed sacct row (SPENT_RECEIPTS); the pilot being priced may not be one of them. The pilot's own
+  limit (one node) must fit too: SPENT + pilot LIMIT_S <= CAP_S, or the pilot fill refuses.
 - M15: ENV_SHA is 'none' for the pilot and the pilot's preflight env_sha256 for prod (the job refuses any other set).
 - M18: the configs are exactly the roster's endpoints (make_config_b2.ENDPOINTS: the pilot, or the other nine), each
   named config-<phase>-<endpoint>.json, with its schema, pilot flag, endpoint, namespace, env prefix and protected-list
@@ -49,7 +52,7 @@ import tempfile
 
 B = "docs/orchestration/state/v2-20261130/eavail139/binding2"
 PHASES = {
-    "pilot": {"NAME": "eav139_b2pil", "LIMIT": "02:00:00", "LIMIT_S": "7200"},
+    "pilot": {"NAME": "eav139_b2pil", "LIMIT": "01:00:00", "LIMIT_S": "3600"},   # AMENDMENT 2: was 02:00:00
     "prod": {"NAME": "eav139_b2prd", "LIMIT": "06:00:00", "LIMIT_S": "21600"},
 }
 # G2 (read b2-r1) and the director's 2026-12-04 rule that both be MEASURED sizes with their source lines. binding 2
@@ -64,6 +67,8 @@ KEEP_BYTES = str(1576830768 + 1548357412 + (1565020160 - 1548458731 - 16017201))
 FIXED = ["eavail139_b2_job.py", "eavail139_cexact.py", "eavail139_b2.sbatch.template", "protected-list.txt"]
 CAP_S = int(2.18 * 3600)              # the declaration's cap, 2.18 node-hours, for pilot + prod (one exclusive node each)
 P_BASE = "/pscratch/sd/j/josephrb/"          # each phase's root name is make_config_b2.ROOT_NAMES's
+# AMENDMENT 2: binding 2's earlier jobs, charged to the same cap by their committed sacct rows (relative to BINDING_DIR)
+SPENT_RECEIPTS = ["receipts/pilot-fetch-20261210T080522Z/sacct-job.txt"]     # pilot 1, job 62948219 (STOP in C-EXACT)
 
 
 def sha256(p):
@@ -153,12 +158,34 @@ def pilot_par(bdir, pilot_out):
     par = min(9, math.floor(0.80 * mem / max(rss)))
     if par < 1:
         sys.exit(f"REFUSED: PAR {par} < 1 (MEM_node {mem:.0f} B, RSS_pilot {max(rss):.0f} B)")
-    limit_s = (CAP_S - elapsed) // 60 * 60                     # M17: the prod wall inside the 2.18 node-hour cap
+    spent = spent_s(bdir, jid)                                  # AMENDMENT 2: earlier jobs on the same cap
+    limit_s = (CAP_S - spent - elapsed) // 60 * 60             # M17: the prod wall inside the 2.18 node-hour cap
     want = math.ceil(9 / par) * elapsed * 1.25
     if limit_s <= 0 or want > limit_s:
         sys.exit(f"REFUSED: prod needs ~{want:.0f} s at PAR {par} (pilot {elapsed} s) but only {limit_s} s remain "
-                 f"under the {CAP_S} s cap")
-    return {"par": par, "env_sha": env_sha, "limit_s": limit_s, "evidence": [f"{pilot_out}/{n}" for n in need]}
+                 f"under the {CAP_S} s cap ({spent} node-s already spent)")
+    return {"par": par, "env_sha": env_sha, "limit_s": limit_s, "spent_s": spent,
+            "evidence": [f"{pilot_out}/{n}" for n in need] + SPENT_RECEIPTS}
+
+
+def spent_s(bdir, pilot_jid):
+    """AMENDMENT 2: the node-seconds of each SPENT_RECEIPTS job (ElapsedRaw x AllocTRES node=), summed."""
+    total = 0
+    for rel in SPENT_RECEIPTS:
+        try:
+            rows = [l.split("|") for l in open(os.path.join(bdir, rel)).read().splitlines() if l.strip()]
+        except OSError as e:
+            sys.exit(f"REFUSED: the spent job's receipt {rel}: {e}")
+        if not (len(rows) == 1 and len(rows[0]) >= 6 and re.fullmatch(r"\d+", rows[0][0])
+                and re.fullmatch(r"\d+", rows[0][4])):
+            sys.exit(f"REFUSED: {rel} is not one sacct job row with a JobID and an ElapsedRaw")
+        m = re.search(r"(?:^|,)node=(\d+)(?:,|$)", rows[0][5])
+        if not m or int(m.group(1)) < 1:
+            sys.exit(f"REFUSED: no node= in {rel}'s AllocTRES {rows[0][5]!r}")
+        if rows[0][0] == pilot_jid:
+            sys.exit(f"REFUSED: the pilot job {pilot_jid} is already charged as spent in {rel}")
+        total += int(rows[0][4]) * int(m.group(1))
+    return total
 
 
 def check_configs(bdir, phase, configs, parsed=None):
@@ -302,6 +329,10 @@ def build(phase, bdir, pilot_out):
         if pilot_out is not None:
             sys.exit("REFUSED: --pilot-out is for prod only")
         par = 1
+        spent = spent_s(bdir, None)                             # AMENDMENT 2: the pilot's wall fits the cap left
+        if spent + int(PHASES["pilot"]["LIMIT_S"]) > CAP_S:
+            sys.exit(f"REFUSED: the pilot's limit {PHASES['pilot']['LIMIT_S']} s does not fit the remaining cap "
+                     f"({CAP_S} s less {spent} node-s spent)")
     else:
         if pilot_out is None:
             sys.exit("REFUSED: prod needs --pilot-out DIR (the committed pilot fetch); PAR is computed from it")
