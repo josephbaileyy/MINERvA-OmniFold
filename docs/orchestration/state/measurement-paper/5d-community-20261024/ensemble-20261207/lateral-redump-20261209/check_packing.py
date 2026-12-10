@@ -9,8 +9,11 @@ a fetch's sacct block and the table, and in every §8 job (JobName enslat_dump, 
 * the steps are grouped as run_latredump.py launches them: the table's endpoints in order, LANES at a time, as the
   dump steps (enslat_dump), the kinematics-table steps ``table-<endpoint>`` and then the member steps (enslat_main),
   or the member steps (enslat_repeat);
-* a wave is either absent or complete: a wave with only some of its steps is a FAIL, and a wave no step of which
-  exists is a FAIL in a job that COMPLETED (in a running or failed job it is reported as not reached);
+* a wave is either absent or complete. A wave with only some of its steps is a FAIL, except in a live job when every
+  step it has is at most TOL_S seconds old (ElapsedRaw): waves() starts its lanes one after another, so a fetch can
+  land between them; that wave is reported as starting and checks nothing. A wave no step of which exists is
+  reported as not reached in a live job, and is a FAIL in any job that has ended (COMPLETED, FAILED, CANCELLED,
+  TIMEOUT, ...: Copilot's read, 2026-12-10, MAJOR 2), so a failed or cancelled pass never prints PACKING PASS;
 * the Start times of one complete wave's steps lie within TOL_S seconds of one another.
 
     python3 -I -B check_packing.py FETCH_S_OUT TABLE.json
@@ -28,6 +31,8 @@ TOL_S = 5
 LANES = 4                                   # run_latredump.LANES (the test binds the two)
 JOBS = {"enslat_dump": ("",), "enslat_main": ("table-", ""), "enslat_repeat": ("",)}
 PENDING = ("PENDING",)
+#: states of a job whose next wave may still begin
+LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 
 
 class Unreadable(Exception):
@@ -53,6 +58,14 @@ def sacct_rows(text):
     if not rows:
         raise Unreadable("the sacct block has no rows")
     return rows
+
+
+def young(row):
+    """A step at most TOL_S seconds old by its ElapsedRaw; a missing or unreadable value is never young."""
+    try:
+        return 0 <= int(row.get("ElapsedRaw", "")) <= TOL_S
+    except ValueError:
+        return False
 
 
 def endpoints(table):
@@ -93,13 +106,17 @@ def check(text, names):
                 label = f"{name} {'table ' if prefix else ''}wave {w}"
                 present = [m for m in members if m in steps]
                 if not present:
-                    if state == "COMPLETED":
+                    if state not in LIVE:
                         ok = False
-                        lines.append(f"FAIL {label}: no step in a COMPLETED job")
+                        lines.append(f"FAIL {label}: no step in a job that ended {state}")
                     else:
                         lines.append(f"--   {label}: not reached ({state})")
                     continue
                 if len(present) != len(members):
+                    if state in LIVE and all(young(steps[m]) for m in present):
+                        lines.append(f"--   {label}: starting ({', '.join(present)} of {', '.join(members)}, "
+                                     f"each <= {TOL_S} s old)")
+                        continue
                     ok = False
                     lines.append(f"FAIL {label}: only {', '.join(present)} of {', '.join(members)} started")
                     continue

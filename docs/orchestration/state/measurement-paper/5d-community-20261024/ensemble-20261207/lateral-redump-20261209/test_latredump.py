@@ -1165,6 +1165,16 @@ class GpuSteps(unittest.TestCase):
         self.assertIn("lacks --gres=none", r.stderr)
         self.assertFalse((self.d / "main").exists())
 
+    def test_the_job_script_runs_the_driver_with_its_default_launchers(self):
+        """Copilot's read (2026-12-10), MAJOR 1: an empty --srun-gpu-json (the tests' no-op launcher) passes parse().
+        The node never gets one: the bound job script calls the driver three times, once per pass, with no launcher
+        option, so every pass runs with SRUN_DUMP or SRUN_GPU."""
+        src = (HERE / "sbatch_latredump.sh").read_text()
+        calls = re.findall(r'python3 -I -B "\$W/\$RUN" --pass (\w+)((?:[^\n]|\\\n)*)', src)
+        self.assertEqual([c[0] for c in calls], ["dump", "main", "repeat"])
+        self.assertNotIn("--srun", src)
+        self.assertNotIn("srun", "".join(c[1] for c in calls))
+
     def test_every_main_and_repeat_step_runs_under_gres_none(self):
         self.assertEqual(self.w.dump().returncode, 0)
         gpu = json.dumps([sys.executable, str(self.srun), "--exact", "--gres=none"])
@@ -1189,13 +1199,14 @@ SACCT_HEAD = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|
 
 
 def sacct(jobs):
-    """jobs: [(id, name, state, [(step name, start, tres)])] -> a fetch's '== sacct' block."""
+    """jobs: [(id, name, state, [(step name, start, tres[, elapsed s])])] -> a fetch's '== sacct' block (a step's
+    ElapsedRaw is 600 unless given)."""
     out = ["== sacct x", SACCT_HEAD]
     for jid, name, state, steps in jobs:
         out.append(f"{jid}|{name}|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
         out.append(f"{jid}.batch|batch|{state}|0:0|2026-12-10T03:00:00|Unknown|1|nid1||cpu=128,gres/gpu=4")
-        for k, (step, start, tres) in enumerate(steps):
-            out.append(f"{jid}.{k}|{step}|{state}|0:0|{start}|Unknown|1|nid1||{tres}")
+        for k, (step, start, tres, *elapsed) in enumerate(steps):
+            out.append(f"{jid}.{k}|{step}|{state}|0:0|{start}|Unknown|{elapsed[0] if elapsed else 600}|nid1||{tres}")
     return "\n".join(out) + "\n== FILE x\n"
 
 
@@ -1275,20 +1286,48 @@ class Packing(unittest.TestCase):
     def test_the_serialized_run_2_fails(self):
         """The shape of fetch 5481c4bf: tables 17 s apart, one member running alone."""
         steps = [(f"table-{e}", f"2026-12-10T03:{19 + k // 4:02d}:{(k * 17) % 60:02d}", "cpu=32,gres/gpu=4")
-                 for k, e in enumerate(rl.ENDPOINTS)] + [("BeamAngleX_0", "2026-12-10T03:22:06", "cpu=32,gres/gpu=4")]
+                 for k, e in enumerate(rl.ENDPOINTS)] + [("BeamAngleX_0", "2026-12-10T03:22:06", "cpu=32,gres/gpu=4", 542)]
         rc, out = self.check([("1", "enslat_dump", "COMPLETED", packed([""])), ("2", "enslat_main", "RUNNING", steps)])
         self.assertEqual(rc, 1, out)
         self.assertIn("holds GPUs", out)
         self.assertIn("FAIL enslat_main wave 1: only BeamAngleX_0", out)
 
-    def test_a_missing_wave_fails_only_in_a_completed_job(self):
+    def test_a_missing_wave_fails_in_every_ended_job(self):
+        """Copilot's read (2026-12-10), MAJOR 2: a FAILED or CANCELLED pass with one packed wave printed PASS."""
         steps = packed(["table-", ""])[:-2]                       # member wave 3 never ran
-        rc, out = self.check(self.whole(steps))
-        self.assertEqual(rc, 1, out)
-        self.assertIn("no step in a COMPLETED job", out)
-        rc, out = self.check([("2", "enslat_main", "RUNNING", steps)])
+        for state in ("COMPLETED", "FAILED", "CANCELLED by 112498", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL"):
+            with self.subTest(state=state):
+                rc, out = self.check([("2", "enslat_main", state, steps)])
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"no step in a job that ended {state.split()[0]}", out)
+        for state in ("RUNNING", "COMPLETING"):
+            with self.subTest(state=state):
+                rc, out = self.check([("2", "enslat_main", state, steps)])
+                self.assertEqual(rc, 0, out)
+                self.assertIn(f"not reached ({state})", out)
+
+    def test_a_wave_caught_starting_checks_nothing(self):
+        """Copilot's read, MINOR 3: waves() starts its lanes one after another, so a fetch can land between them."""
+        rows = packed(["table-", ""])
+        first = rows[:11]                                         # the three table waves (10) and member wave 1's first step
+        for elapsed, state, want in ((0, "RUNNING", 0), (5, "RUNNING", 0), (6, "RUNNING", 1), (3, "FAILED", 1),
+                                     ("", "RUNNING", 1)):
+            with self.subTest(elapsed=elapsed, state=state):
+                steps = first[:-1] + [(*first[-1][:3], elapsed)]
+                rc, out = self.check([("2", "enslat_main", state, steps)])
+                self.assertEqual(rc, want, out)
+                if want == 0:
+                    self.assertIn("enslat_main wave 1: starting (BeamAngleX_0 of", out)
+        # an ended job: a young partial wave is a FAIL even when it is the only fault (every other wave complete)
+        last = [r for r in rows if r[0] != "Muon_Energy_MINOS_1"]
+        last[-1] = (*last[-1][:3], 3)
+        for state in ("COMPLETED", "FAILED", "CANCELLED by 112498"):
+            with self.subTest(ended=state):
+                rc, out = self.check([("2", "enslat_main", state, last)])
+                self.assertEqual(rc, 1, out)
+                self.assertIn("FAIL enslat_main wave 3: only Muon_Energy_MINOS_0 of", out)
+        rc, out = self.check([("2", "enslat_main", "RUNNING", last)])
         self.assertEqual(rc, 0, out)
-        self.assertIn("not reached (RUNNING)", out)
 
     def test_a_foreign_step_fails(self):
         steps = packed([""]) + [("table-BeamAngleX_0", "2026-12-10T03:00:00", "cpu=32")]

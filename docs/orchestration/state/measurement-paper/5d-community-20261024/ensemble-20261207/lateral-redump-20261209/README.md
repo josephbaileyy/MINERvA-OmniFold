@@ -68,9 +68,9 @@ A failed endpoint is reported, never repaired or retried. Exit 0 means all passe
 | `latredump_fetch.sh` | the login fetch. It is read-only: job ids, sacct, logs, the run records, `c-repeat.json`, per-endpoint records, and a manifest. No npz |
 | `connect_latredump.sh` | the laptop launcher: `pilot-20261208/connect_pilot.sh` with names-only changes (a test enforces the diff) |
 | `fill_pins.py` | fills, or `--check`s, the table pin, the producer and the bound blobs in the login script, and the two script digests in the launcher |
-| `test_latredump.py`, `mutants_latredump.py` | the tests (81), and the mutants each of which they must kill (136 at this head: the 118 of the 96-run's set, the delta read and cov2d's two reviews; IR1–IR4 and the rest of the --input-root fix; P1–P2 and K1–K10 for the --gres=none fix; `--only` runs a subset) |
+| `test_latredump.py`, `mutants_latredump.py` | the tests (83), and the mutants each of which they must kill (141 at this head: the 118 of the 96-run's set, the delta read and cov2d's two reviews; IR1–IR4 and the rest of the --input-root fix; P1–P2, K1–K14 and J12 for the --gres=none fix; `--only` runs a subset) |
 | `check_packing.py` | the fetch's packing check: no step of an `enslat_*` job holds `gres/gpu`, and each wave's steps start within 5 s (run 2's section below) |
-| `gresfix-20261210/` | the --gres=none fix's receipts: `red-at-main.txt`, `packing-run2.txt`, `gpu_free_latredump.py` and `gpu-free-latredump.txt` |
+| `gresfix-20261210/` | the --gres=none fix's receipts: `red-at-main.txt`, `packing-run2.txt`, `gpu_free_latredump.py`, `gpu-free-latredump.txt` and `read-copilot-1/` |
 | `mutants-latredump.txt` | run 1, at `40d20ecf` (35 tests): baseline PASS, 62 of 81 killed, 19 survived. Each line names the tests that failed |
 | `mutants-latredump-survivors.txt` | the 19 survivors re-run at `37f8b34a` (41 tests), after the tests were strengthened: baseline PASS, 19 of 19 killed. The full 96-mutant run at the final head is GO from the director (one process, nice 19, load < 12) |
 | `mutants-latredump-final.txt` | the full 81-mutant run at `c36758aa` (41 tests), BEFORE read 1's fixes: baseline PASS, 81 of 81 killed. Superseded by the 96-mutant run below |
@@ -371,7 +371,7 @@ A FAIL at any fetch is a STOP to the director. On run 2's fetches (`gresfix-2026
 - #2 gives PASS (the dump's three waves);
 - #3 gives FAIL: 11 steps hold GPUs, the table waves spread 51, 50 and 17 s, and member wave 1 is partial.
 
-**Tests.** The new tests are `GpuSteps` (3) and `Packing` (10).
+**Tests.** The new tests are `GpuSteps` (4, with read 1's) and `Packing` (11).
 - `GpuSteps` covers: the default launcher; the refusal; and that every main and repeat step runs under `--gres=none`, logged by a fake srun.
 - `Packing` uses synthetic sacct blocks: a packed run; a step holding GPUs; the 5 s boundary; a partial wave; run 2's serialized shape; a missing wave; a foreign step; nothing to check.
 - RED at the pre-fix driver: 5 failures in `GpuSteps` (`gresfix-20261210/red-at-main.txt`).
@@ -387,3 +387,13 @@ A FAIL at any fetch is a STOP to the director. On run 2's fetches (`gresfix-2026
 | dump | 01:15:00 = 4500 s | unchanged; run 2 measured 3217 s (waves 824, 886, 1432 s) | 3217 s (71 %) | — |
 
 The reserve is the same as run 2's: CPU 1.25 node-h, GPU 3 node-h (2 jobs × 1.5 h TL), pscratch 43 GB, CFS 0.
+
+### Read 1 of the --gres=none fix (Copilot, `gresfix-20261210/read-copilot-1/`: NOT READY), and what changed
+
+The reader was the Copilot CLI with `--model auto`, which ran gpt-6-luna (0.66 AI credits, 1 premium request). The packet was taken at `b058bc9e`.
+
+- **MAJOR 1: an empty `--srun-gpu-json '[]'` passes `parse()`.** `[]` is the tests' no-op launcher, and it runs the step without srun. It cannot reach the node: the bound job script calls the driver once per pass with no launcher option. Fix: `test_the_job_script_runs_the_driver_with_its_default_launchers` pins this, and mutant J12 (the job script empties the GPU launcher) checks the test kills it.
+- **MAJOR 2: a FAILED or CANCELLED job with one packed wave printed PACKING PASS.** Fixed: a wave with no step is a FAIL in any job that has ended. Only a live job (RUNNING, COMPLETING, …) reports it as not reached. Covered by test `test_a_missing_wave_fails_in_every_ended_job` and mutants K4 and K14.
+- **MINOR 3: a fetch can land between two lanes of one wave.** `waves()` starts its lanes one after another, so a fetch can see only some of a wave's steps. Fixed: in a live job, a partial wave whose steps are each at most 5 s old (ElapsedRaw) is reported as starting and checks nothing; anything older is still a FAIL. Run 2's lone BeamAngleX_0, 542 s old, stays a FAIL. Covered by test `test_a_wave_caught_starting_checks_nothing` and mutants K11–K13.
+- The reader confirmed that the main and repeat passes share the default launcher, that the dump launcher is separate, and that `Unknown` starts and the batch and extern rows are handled.
+- Mutants P1–P2, K1–K14 and J12: run 2 (`mutants-latredump-gres-run2.txt`, 17): baseline PASS, 16 killed, K12 SURVIVED, because the ended-job case also had missing waves, so it failed for another reason. The test gained an ended job whose only fault is a young partial wave; run 3 (`mutants-latredump-gres-run3.txt`: K11–K13) killed all 3. `mutants-latredump-gres-run1.txt` is the 12-mutant run before this read.

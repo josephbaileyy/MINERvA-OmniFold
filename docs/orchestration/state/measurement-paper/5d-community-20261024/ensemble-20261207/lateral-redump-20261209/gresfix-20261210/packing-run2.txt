@@ -1,4 +1,4 @@
-# check_packing.py on run 2's fetches (from origin/run/latredump2-submit-041f54df), 2026-12-10T12:02:56Z
+# check_packing.py on run 2's fetches (from origin/run/latredump2-submit-041f54df), 2026-12-10T12:12:36Z
 ## run2-fetch-20261210T110251Z/s.out at 5481c4bf4baa677bfe539008d7468181f9d4c4a5
 ok   enslat_dump wave 1: starts spread 0 s (tolerance 5 s): BeamAngleX_0 2026-12-10T01:50:17, BeamAngleX_1 2026-12-10T01:50:17, BeamAngleY_0 2026-12-10T01:50:17, BeamAngleY_1 2026-12-10T01:50:17
 ok   enslat_dump wave 2: starts spread 0 s (tolerance 5 s): MuonResolution_0 2026-12-10T02:04:01, MuonResolution_1 2026-12-10T02:04:01, Muon_Energy_MINERvA_0 2026-12-10T02:04:01, Muon_Energy_MINERvA_1 2026-12-10T02:04:01
