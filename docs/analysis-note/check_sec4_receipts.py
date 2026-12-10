@@ -3937,12 +3937,15 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # blob d93b7767, sec2_datasets blob 94fead50), and removed his notes from Sec. 1. The frozen span is now ALL of
 # sec_intro.tex (which must hold no marker) plus sec2_datasets.tex from its start through the marker line;
 # RECORD-20261209-ben-marker-moved-to-sec2. main_note.tex is unchanged.
+# Re-pinned 2026-12-10 (Joseph's own edit of the frozen span, DECISION-20261210-joseph-abstract-sec1-wording.md): three
+# abstract sentences replaced with his wording, and Sec. 1 cites the NuMI beam paper (Adamson:NuMI2016) for the beam.
+# Was sec_intro d6efaf66..., main_note 3048539d...; sec2_datasets.tex unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
-    "sec_intro.tex": "d6efaf66bbeb35a4575f7df83b8b81217c61f728bf70dd63c527e37bce80ca75",
+    "sec_intro.tex": "a33e99bd65dc4e1a4a4179addac753a8eb0918ff4565b940bd66484ad5fed9fd",
     "sec2_datasets.tex": "f3bc2b9f466fc340fe08acbb5771f5584e64131c4b495d445a1d015550656d44",
-    "main_note.tex": "3048539dbad510f5b52e51d124fe1f243c306023385f594c4d46a77ef3cbe494",
+    "main_note.tex": "4297fcc10bb569af2525b99069258e0750531cea8081854cebc1c4b005910cf1",
 }
 
 
