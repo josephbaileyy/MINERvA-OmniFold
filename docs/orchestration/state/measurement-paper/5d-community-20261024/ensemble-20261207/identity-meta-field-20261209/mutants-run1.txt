@@ -1,0 +1,6 @@
+BASELINE-PASS BASELINE-ensemble_data: OK
+KILLED I1-tag-is-the-field-name: FAIL: test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag (__main__.DataTests.test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag) FAILED (failures=1)
+KILLED I2-loop-excludes-only-meta: FAIL: test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag (__main__.DataTests.test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag) FAILED (failures=1)
+KILLED I3-meta-read-only-from-meta: FAIL: test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag (__main__.DataTests.test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag) FAILED (failures=1)
+KILLED I4-link-ignores-meta_field: ERROR: test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag (__main__.DataTests.test_a_meta_json_product_hashes_its_parsed_meta_under_the_same_tag) FAILED (errors=1)
+DONE

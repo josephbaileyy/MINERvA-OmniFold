@@ -1,0 +1,236 @@
+gpu_free: wrapper 87b435804a269f47c7ca7a803ec2a2dfbae5d060; producer commits 4231b14de5ea693e92cb31b1358a816b5c2f6625 4f5a613f383d3776db0be64eccc05e2d89af4a86 abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677
+patterns: torch|cupy|tensorflow|\bjax\b|xgboost|numba|cuda|\bgpu|device_type|\bdevice\s*=|tree_method
+GPU-capable packages: catboost cudf cuml cupy jax jaxlib keras numba pycuda tensorflow torch triton xgboost
+== wrapper at 87b435804a269f47c7ca7a803ec2a2dfbae5d060: 11 files
+  file nd-unfolding/ensemble/ens_capture.py
+  file nd-unfolding/ensemble/ens_ll5d_b.py
+  file nd-unfolding/ensemble/ens_ll5d_lat.py
+  file nd-unfolding/ensemble/ens_pvl_unfold.py
+  file nd-unfolding/ensemble/ens_s5n_pseudo.py
+  file nd-unfolding/ensemble/ens_s5p_nullexp.py
+  file nd-unfolding/ensemble/ensemble_common.py
+  file nd-unfolding/ensemble/ensemble_data.py
+  file nd-unfolding/ensemble/overlay_check.py
+  file nd-unfolding/ess_e/ess_capture.py
+  file nd-unfolding/evw5d/evw5d.py
+  third-party imports: ens_capture ensemble_common ensemble_data evw5d fd_1b_mc lightgbm ll5d ll5d_b numpy omnifold_nn_core pvl_lib pvl_unfold s5c_unfold s5e_candidate s5e_trace s5n_pseudo s5p_nullexp s5p_numerics s5p_stage1_inspect xsec_nd
+== producer 4231b14de5ea at 4231b14de5ea693e92cb31b1358a816b5c2f6625: 48 files
+  file nd-unfolding/adopt_unified_5d.py
+  file nd-unfolding/bootstrap_nd.py
+  file nd-unfolding/compare_unified_throw.py
+  file nd-unfolding/ess_e/ess_capture.py
+  file nd-unfolding/fd_1b_c2.py
+  file nd-unfolding/fd_1b_diag.py
+  file nd-unfolding/fd_1b_inv.py
+  file nd-unfolding/fd_1b_mc.py
+  file nd-unfolding/fd_1b_null.py
+  file nd-unfolding/fd_1b_score.py
+  file nd-unfolding/fd_1b_tasks.py
+  file nd-unfolding/fd_1b_toys.py
+  file nd-unfolding/fd_f1_tasks.py
+  file nd-unfolding/flux_universe.py
+  file nd-unfolding/ll5d.py
+  file nd-unfolding/ll5d_b.py
+  file nd-unfolding/mnv_guarded_run.py
+  file nd-unfolding/mnv_source_manifest.py
+  file nd-unfolding/omnifold_nn_core.py
+  file nd-unfolding/p4_lib.py
+  file nd-unfolding/project_cov_nd.py
+  file nd-unfolding/pv-ladder/pvl_lib.py
+  file nd-unfolding/pv-ladder/pvl_unfold.py
+  file nd-unfolding/s1_assemble.py
+  file nd-unfolding/s5c_coverage.py
+  file nd-unfolding/s5c_pseudo.py
+  file nd-unfolding/s5c_samplesize.py
+  file nd-unfolding/s5c_unfold.py
+  file nd-unfolding/s5e_candidate.py
+  file nd-unfolding/s5e_deform.py
+  file nd-unfolding/s5e_trace.py
+  file nd-unfolding/s5n_pseudo.py
+  file nd-unfolding/s5p_nullexp.py
+  file nd-unfolding/s5p_numerics.py
+  file nd-unfolding/s5p_stage1_inspect.py
+  file nd-unfolding/s5p_truths.py
+  file nd-unfolding/s5p_universe.py
+  file nd-unfolding/seed_offset_policy.py
+  file nd-unfolding/seedscan_split.py
+  file nd-unfolding/sweep_bank_5d.py
+  file nd-unfolding/unfold_nd_omnifold_unbinned.py
+  file nd-unfolding/unified_throw_cov.py
+  file nd-unfolding/uq_math.py
+  file nd-unfolding/xsec_nd.py
+  file nd-unfolding/z_contract.py
+  file nd-unfolding/z_precursor.py
+  file nd-unfolding/z_precursor_admission.py
+  file nd-unfolding/z_receipt.py
+  third-party imports: ROOT clip_probe2 cov2d lightgbm numpy omnifold r5_meter scipy tensorflow unfold_2d_omnifold_unbinned
+  finding nd-unfolding/omnifold_nn_core.py:41 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:42 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:75 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:76 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:94 in KerasMLP.fit: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/seedscan_split.py:64 in main: kind=<non-constant>  => ALLOWED: in seedscan_split.main(), the script's own CLI (--kind, default "lgbm"); no table command and no wrapper file names it (git grep at HEAD); the closure includes it only because it over-includes by name
+  text-only mentions (not judged) nd-unfolding/fd_1b_tasks.py: 2 lines
+  text-only mentions (not judged) nd-unfolding/mnv_guarded_run.py: 8 lines
+  text-only mentions (not judged) nd-unfolding/omnifold_nn_core.py: 7 lines
+  text-only mentions (not judged) nd-unfolding/s5e_trace.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/s5n_pseudo.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/unfold_nd_omnifold_unbinned.py: 2 lines
+  text-only mentions (not judged) nd-unfolding/z_precursor_admission.py: 8 lines
+== producer 4f5a613f383d at 4f5a613f383d3776db0be64eccc05e2d89af4a86: 33 files
+  file nd-unfolding/adopt_unified_5d.py
+  file nd-unfolding/bootstrap_nd.py
+  file nd-unfolding/compare_unified_throw.py
+  file nd-unfolding/flux_universe.py
+  file nd-unfolding/mnv_guarded_run.py
+  file nd-unfolding/mnv_source_manifest.py
+  file nd-unfolding/omnifold_nn_core.py
+  file nd-unfolding/p4_lib.py
+  file nd-unfolding/project_cov_nd.py
+  file nd-unfolding/s5c_coverage.py
+  file nd-unfolding/s5c_pseudo.py
+  file nd-unfolding/s5c_samplesize.py
+  file nd-unfolding/s5c_unfold.py
+  file nd-unfolding/s5e_candidate.py
+  file nd-unfolding/s5e_deform.py
+  file nd-unfolding/s5e_trace.py
+  file nd-unfolding/s5n_pseudo.py
+  file nd-unfolding/s5p_nullexp.py
+  file nd-unfolding/s5p_numerics.py
+  file nd-unfolding/s5p_stage1_inspect.py
+  file nd-unfolding/s5p_truths.py
+  file nd-unfolding/s5p_universe.py
+  file nd-unfolding/seed_offset_policy.py
+  file nd-unfolding/seedscan_split.py
+  file nd-unfolding/sweep_bank_5d.py
+  file nd-unfolding/unfold_nd_omnifold_unbinned.py
+  file nd-unfolding/unified_throw_cov.py
+  file nd-unfolding/uq_math.py
+  file nd-unfolding/xsec_nd.py
+  file nd-unfolding/z_contract.py
+  file nd-unfolding/z_precursor.py
+  file nd-unfolding/z_precursor_admission.py
+  file nd-unfolding/z_receipt.py
+  third-party imports: ROOT lightgbm numpy omnifold r5_meter scipy tensorflow unfold_2d_omnifold_unbinned
+  finding nd-unfolding/omnifold_nn_core.py:41 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:42 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:75 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:76 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:94 in KerasMLP.fit: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/seedscan_split.py:64 in main: kind=<non-constant>  => ALLOWED: in seedscan_split.main(), the script's own CLI (--kind, default "lgbm"); no table command and no wrapper file names it (git grep at HEAD); the closure includes it only because it over-includes by name
+  text-only mentions (not judged) nd-unfolding/mnv_guarded_run.py: 8 lines
+  text-only mentions (not judged) nd-unfolding/omnifold_nn_core.py: 7 lines
+  text-only mentions (not judged) nd-unfolding/s5e_trace.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/s5n_pseudo.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/unfold_nd_omnifold_unbinned.py: 2 lines
+  text-only mentions (not judged) nd-unfolding/z_precursor_admission.py: 8 lines
+== producer abdc88c52b90 at abdc88c52b909cfc1eb658ae97bd9defc8f640e7: 30 files
+  file nd-unfolding/adopt_unified_5d.py
+  file nd-unfolding/bootstrap_nd.py
+  file nd-unfolding/compare_unified_throw.py
+  file nd-unfolding/flux_universe.py
+  file nd-unfolding/mnv_guarded_run.py
+  file nd-unfolding/mnv_source_manifest.py
+  file nd-unfolding/omnifold_nn_core.py
+  file nd-unfolding/p4_lib.py
+  file nd-unfolding/project_cov_nd.py
+  file nd-unfolding/s5c_coverage.py
+  file nd-unfolding/s5c_pseudo.py
+  file nd-unfolding/s5c_samplesize.py
+  file nd-unfolding/s5c_unfold.py
+  file nd-unfolding/s5e_candidate.py
+  file nd-unfolding/s5e_deform.py
+  file nd-unfolding/s5e_trace.py
+  file nd-unfolding/s5n_pseudo.py
+  file nd-unfolding/s5p_numerics.py
+  file nd-unfolding/s5p_stage1_inspect.py
+  file nd-unfolding/seed_offset_policy.py
+  file nd-unfolding/seedscan_split.py
+  file nd-unfolding/sweep_bank_5d.py
+  file nd-unfolding/unfold_nd_omnifold_unbinned.py
+  file nd-unfolding/unified_throw_cov.py
+  file nd-unfolding/uq_math.py
+  file nd-unfolding/xsec_nd.py
+  file nd-unfolding/z_contract.py
+  file nd-unfolding/z_precursor.py
+  file nd-unfolding/z_precursor_admission.py
+  file nd-unfolding/z_receipt.py
+  third-party imports: ROOT lightgbm numpy omnifold r5_meter scipy tensorflow unfold_2d_omnifold_unbinned
+  finding nd-unfolding/omnifold_nn_core.py:41 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:42 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:75 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:76 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:94 in KerasMLP.fit: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/seedscan_split.py:64 in main: kind=<non-constant>  => ALLOWED: in seedscan_split.main(), the script's own CLI (--kind, default "lgbm"); no table command and no wrapper file names it (git grep at HEAD); the closure includes it only because it over-includes by name
+  text-only mentions (not judged) nd-unfolding/mnv_guarded_run.py: 8 lines
+  text-only mentions (not judged) nd-unfolding/omnifold_nn_core.py: 7 lines
+  text-only mentions (not judged) nd-unfolding/s5e_trace.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/s5n_pseudo.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/unfold_nd_omnifold_unbinned.py: 2 lines
+  text-only mentions (not judged) nd-unfolding/z_precursor_admission.py: 8 lines
+== producer ee299e106ca0 at ee299e106ca0a79fc5710666a9bcb3a9587f4677: 35 files
+  file nd-unfolding/adopt_unified_5d.py
+  file nd-unfolding/bootstrap_nd.py
+  file nd-unfolding/compare_unified_throw.py
+  file nd-unfolding/flux_universe.py
+  file nd-unfolding/mnv_guarded_run.py
+  file nd-unfolding/mnv_source_manifest.py
+  file nd-unfolding/omnifold_nn_core.py
+  file nd-unfolding/p4_lib.py
+  file nd-unfolding/project_cov_nd.py
+  file nd-unfolding/pv-ladder/pvl_lib.py
+  file nd-unfolding/pv-ladder/pvl_unfold.py
+  file nd-unfolding/s5c_coverage.py
+  file nd-unfolding/s5c_pseudo.py
+  file nd-unfolding/s5c_samplesize.py
+  file nd-unfolding/s5c_unfold.py
+  file nd-unfolding/s5e_candidate.py
+  file nd-unfolding/s5e_deform.py
+  file nd-unfolding/s5e_trace.py
+  file nd-unfolding/s5n_pseudo.py
+  file nd-unfolding/s5p_nullexp.py
+  file nd-unfolding/s5p_numerics.py
+  file nd-unfolding/s5p_stage1_inspect.py
+  file nd-unfolding/s5p_truths.py
+  file nd-unfolding/s5p_universe.py
+  file nd-unfolding/seed_offset_policy.py
+  file nd-unfolding/seedscan_split.py
+  file nd-unfolding/sweep_bank_5d.py
+  file nd-unfolding/unfold_nd_omnifold_unbinned.py
+  file nd-unfolding/unified_throw_cov.py
+  file nd-unfolding/uq_math.py
+  file nd-unfolding/xsec_nd.py
+  file nd-unfolding/z_contract.py
+  file nd-unfolding/z_precursor.py
+  file nd-unfolding/z_precursor_admission.py
+  file nd-unfolding/z_receipt.py
+  third-party imports: ROOT lightgbm numpy omnifold r5_meter scipy tensorflow unfold_2d_omnifold_unbinned
+  finding nd-unfolding/omnifold_nn_core.py:41 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:42 in _build_mlp: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:75 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:76 in KerasMLP._compile: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/omnifold_nn_core.py:94 in KerasMLP.fit: import tensorflow  => ALLOWED: the Keras MLP is built only for kind == "nn" (omnifold_nn_core.make_estimators); every call in the closure passes kind="lgbm" or estimator="lgbm" (pvl_unfold.py:60, s5c_unfold.py:126, s5e_trace.py:417, s5n_pseudo.py:272: no kind/estimator finding below), and the members' stderr shows LGBMClassifier/LGBMRegressor only (smoke 62927881)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1018 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: estimator=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it) (--estimator, default "lgbm")
+  finding nd-unfolding/unfold_nd_omnifold_unbinned.py:1049 in main: device=<non-constant>  => ALLOWED: in unfold_nd_omnifold_unbinned.main(), the script's own CLI (--device, default "cpu"); the members import its functions and never run it as a script (no table command and no wrapper file names it)
+  finding nd-unfolding/seedscan_split.py:64 in main: kind=<non-constant>  => ALLOWED: in seedscan_split.main(), the script's own CLI (--kind, default "lgbm"); no table command and no wrapper file names it (git grep at HEAD); the closure includes it only because it over-includes by name
+  text-only mentions (not judged) nd-unfolding/mnv_guarded_run.py: 8 lines
+  text-only mentions (not judged) nd-unfolding/omnifold_nn_core.py: 7 lines
+  text-only mentions (not judged) nd-unfolding/s5e_trace.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/s5n_pseudo.py: 1 lines
+  text-only mentions (not judged) nd-unfolding/unfold_nd_omnifold_unbinned.py: 2 lines
+  text-only mentions (not judged) nd-unfolding/z_precursor_admission.py: 8 lines
+GPU-FREE PASS (0 unallowed findings)

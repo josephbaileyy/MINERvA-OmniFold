@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Tests for fill_connect_b2.py's prod gate (reads b2-r1 B4/M17 and b2-r2 B4/M15/M17/M18): the pilot evidence is one
 job's, PAR and the prod wall come from it within the 2.18 node-hour cap, ENV_SHA is the pilot's, and the configs are
-exactly the roster's. Each case copies the binding directory's committed files into a temporary directory whose path
-ends in the binding path, and adds a synthetic pilot fetch built in the shapes the connect's fetch writes.
+exactly the roster's. Each case copies the binding directory's committed files into a temporary git repository whose
+path ends in the binding path, and adds a synthetic pilot fetch built in the shapes the connect's fetch writes.
+
+binding 2 AMENDMENT 1: the committed configs predate it, so the configs are those make_config_b2.make_cfg writes from
+this checkout's records with synthetic section 8 records (b2_fixture.py), written into the temporary repository.
 """
+import hashlib
 import json
 import math
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,24 +21,40 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fill_connect_b2 as fill  # noqa: E402
+import make_config_b2 as mk  # noqa: E402
 
 B = fill.B
 ENV_SHA = "e" * 64
 JID = "62600001"
 
 
+import b2_fixture  # noqa: E402
+
+S8REL = b2_fixture.S8REL
+# the checkout the fixture reads its committed records from; mutants_eavail139_b2.py runs this file in a temporary
+# copy (no git) and names the checkout in B2_SRC_REPO, read-only
+WT = os.environ.get("B2_SRC_REPO") or subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"],
+                                                     capture_output=True, text=True, check=True).stdout.strip()
+
+
 class Rig:
     def __init__(self):
         self._td = tempfile.TemporaryDirectory(prefix="b2-fill-")
-        self.bdir = Path(self._td.name) / B
+        self.repo = Path(self._td.name)
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        self.bdir = self.repo / B
         self.bdir.mkdir(parents=True)
         for f in fill.FIXED + ["eavail139_b2_connect.template.sh", "make_config_b2.py"]:
             shutil.copy2(HERE / f, self.bdir / f)
-        for f in HERE.glob("config-*.json"):
-            shutil.copy2(f, self.bdir / f.name)
+        b2_fixture.write_configs(WT, str(self.repo), str(self.bdir))      # AMENDMENT 1's configs (module docstring)
+        # the fill validates each embedded section 8 record (read b2-a1-r1): it needs the latunf pins and tracked records
+        lu = self.repo / mk.LATUNF
+        lu.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path(WT) / mk.LATUNF, lu)
+        subprocess.run(["git", "-C", str(self.repo), "add", "--", S8REL], check=True)
 
     def pilot_fetch(self, name="pilot-fetch", jid=JID, elapsed=1500, maxrss="100G", step_jid=None, pf_job=None,
-                    start_job=None, env_sha=ENV_SHA, drop=None):
+                    start_job=None, env_sha=ENV_SHA, drop=None, pend=None, sums=None):
         d = self.bdir / name
         (d / "out" / "BeamAngleX_1" / "out").mkdir(parents=True)
         cfg = json.loads((self.bdir / "config-pilot-BeamAngleX_1.json").read_text())
@@ -46,9 +68,16 @@ class Rig:
             "out/BeamAngleX_1/out/steps.json": json.dumps([{"step": "cnull-BeamAngleX_1", "kind": "cnull",
                                                             "sha256": want, "expect": want}]),
             "out/BeamAngleX_1/out/preflight.json": json.dumps({"job": pf_job or jid, "env_sha256": env_sha}),
+            "out/BeamAngleX_1/out/protected-end.json": json.dumps(
+                pend(cfg["protected"]) if pend else
+                {"complete": True, "changed": [], "before": [{"path": q, "atime_ns": 1} for q in cfg["protected"]],
+                 "after": [{"path": q, "atime_ns": 1} for q in cfg["protected"]]}),
             "out/driver-config-pilot-BeamAngleX_1.log":
                 f"[b2] start 2026-12-05T01:00:00Z host nid001 job {start_job or jid} python 3.11.14 pilot True\n",
         }
+        pe = files["out/BeamAngleX_1/out/protected-end.json"]
+        files["out/BeamAngleX_1/out/SHA256SUMS"] = (sums if sums is not None else
+                                                    f"{hashlib.sha256(pe.encode()).hexdigest()}  protected-end.json\n")
         for rel, text in files.items():
             if rel != drop:
                 (d / rel).write_text(text)
@@ -126,6 +155,28 @@ class TestProd(Case):
             r = self.rig()
             self.refuses(r, "prod", r.pilot_fetch(drop=drop), "lacks")
 
+    def test_a_pilot_without_a_clean_protected_end_record_refuses(self):
+        """cov2d's re-check (i): the pilot's end snapshot must be present, complete, unchanged, and cover exactly the
+        config's protected paths; its absence is a refusal, never a pass"""
+        r = self.rig()
+        self.refuses(r, "prod", r.pilot_fetch(drop="out/BeamAngleX_1/out/protected-end.json"), "lacks")
+        r = self.rig()
+        self.refuses(r, "prod", r.pilot_fetch(drop="out/BeamAngleX_1/out/SHA256SUMS"), "lacks")
+        for sums in ("", "0" * 64 + "  protected-end.json\n"):          # read b2-a1-r2: unlisted, or another sha
+            r = self.rig()
+            self.refuses(r, "prod", r.pilot_fetch(sums=sums), "not listed at its sha")
+        rows = lambda ps: [{"path": q} for q in ps]
+        for pend in (lambda ps: {"complete": True, "changed": [],               # read b2-a1-r2: contradictory rows
+                                 "before": [dict(x, atime_ns=1) for x in rows(ps)],
+                                 "after": [dict(x, atime_ns=2) for x in rows(ps)]},lambda ps: {"complete": True, "changed": [[ps[0], ["atime_ns"]]], "before": rows(ps), "after": rows(ps)},
+                     lambda ps: {"changed": [], "before": rows(ps), "after": rows(ps)},
+                     lambda ps: {"complete": True, "changed": [], "before": rows(ps[1:]), "after": rows(ps[1:])},
+                     lambda ps: {"complete": True, "changed": [], "before": rows(ps), "after": rows(ps[:-1])},
+                     lambda ps: {"complete": True, "before": rows(ps), "after": rows(ps)},
+                     lambda ps: [1]):
+            r = self.rig()
+            self.refuses(r, "prod", r.pilot_fetch(pend=pend), "protected-end.json")
+
     def test_m15_a_pilot_without_an_env_sha_refuses(self):
         for bad in (None, "none", "x" * 64):
             r = self.rig()
@@ -160,7 +211,9 @@ class TestRoster(Case):
 
     def test_m18_a_config_with_another_field_refuses(self):
         for k, v in (("env_prefix", "/elsewhere"), ("ns", "/pscratch/sd/j/josephrb/x"), ("pilot", True),
-                     ("endpoint", "BeamAngleY_1"), ("protected_list_sha256", "0" * 64)):
+                     ("endpoint", "BeamAngleY_1"), ("protected_list_sha256", "0" * 64),
+                     ("stage_dir", "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/stage"),
+                     ("s8_dump_dir", "/pscratch/sd/j/josephrb/elsewhere")):
             r = self.rig()
             p = r.bdir / "config-prod-BeamAngleY_0.json"
             c = json.loads(p.read_text()); c[k] = v; p.write_text(json.dumps(c))
@@ -170,6 +223,259 @@ class TestRoster(Case):
         r = self.rig()
         shutil.copy2(r.bdir / "config-pilot-BeamAngleX_1.json", r.bdir / "config-pilot-BeamAngleX_0.json")
         self.refuses(r, "pilot", None)
+
+
+class TestAmendment1(Case):
+    """binding 2 AMENDMENT 1: no stage term, one deploy clone, and the section 8 records pinned in FILES_SHA"""
+
+    def test_keep_bytes_and_no_stage_anchor(self):
+        r = self.rig()
+        text = r.build("pilot")
+        v = lines(text)
+        self.assertEqual(v["KEEP_BYTES"], "3125732408")
+        self.assertNotIn("STAGE_BYTES", v)
+        self.assertNotIn("HIST", v)
+        self.assertNotIn("deploy-hist", text)
+        self.assertEqual(int(v["DEPLOY_BYTES"]), fill.deploy_bytes())
+
+    def test_the_s8_record_is_in_files_sha(self):
+        r = self.rig()
+        rel = f"{S8REL}/BeamAngleX_1.json"
+        want = hashlib.sha256((r.repo / rel).read_bytes()).hexdigest()
+        self.assertIn(f"\n{want} {rel}", r.build("pilot"))
+
+    def test_the_fill_reads_each_config_once(self):
+        """read b2-a1-r2: the bytes pinned in FILES_SHA are the bytes validated: no second open of a config in which
+        it could be replaced"""
+        import builtins
+        r = self.rig()
+        opened, real = [], builtins.open
+
+        def counting(f, *a, **k):
+            opened.append(os.path.basename(str(f)))
+            return real(f, *a, **k)
+        fill.open = counting                                   # module globals shadow the builtin
+        try:
+            text = r.build("pilot")
+        finally:
+            del fill.open
+        self.assertEqual(opened.count("config-pilot-BeamAngleX_1.json"), 1, opened)
+        raw = (r.bdir / "config-pilot-BeamAngleX_1.json").read_bytes()
+        self.assertIn(hashlib.sha256(raw).hexdigest(), text)
+
+    def s8_files(self, r):
+        """fill.s8_files on the rig's configs: its rows, or the refusal (a crash is a failure, never an ERROR)"""
+        names = sorted(x.name for x in r.bdir.glob("config-*.json"))
+        try:
+            return fill.s8_files(str(r.bdir), names), None
+        except SystemExit as e:
+            return None, str(e.code)
+        except Exception as e:
+            self.fail(f"s8_files crashed instead of refusing: {e!r}")
+
+    def test_an_s8_record_not_at_its_pinned_sha_refuses(self):
+        """the pre-GO item 4 (2026-12-09): the record's bytes change and its meaning does not (re-serialised), so the
+        record-pin check alone refuses; s8_files returns no rows"""
+        r = self.rig()
+        p = r.repo / S8REL / "BeamAngleX_1.json"
+        p.write_text(json.dumps(json.loads(p.read_text()), indent=3, sort_keys=True) + "\n")
+        rows, why = self.s8_files(r)
+        self.assertIsNone(rows, "s8_files accepted a record whose bytes are not the pinned ones")
+        self.assertTrue(why.startswith("REFUSED"), why)
+        self.refuses(r, "pilot", None, "record pin")
+
+    def test_a_missing_s8_record_refuses_and_does_not_crash(self):
+        r = self.rig()
+        (r.repo / S8REL / "BeamAngleX_1.json").unlink()
+        rows, why = self.s8_files(r)
+        self.assertIsNone(rows)
+        self.assertIn("not a tracked regular file", why)
+
+    def test_a_record_file_named_for_no_endpoint_holding_this_endpoints_bytes_refuses(self):
+        """the pre-GO item 4 (2026-12-09): a byte copy of BeamAngleX_1's record under another name, pinned at its sha;
+        every other check reads BeamAngleX_1.json itself and passes, so only the name check refuses"""
+        r = self.rig()
+        src = r.repo / S8REL / "BeamAngleX_1.json"
+        cp = r.repo / S8REL / "elsewhere.json"
+        cp.write_bytes(src.read_bytes())
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text())
+        c["records"]["s8"] = {f"{S8REL}/elsewhere.json": hashlib.sha256(cp.read_bytes()).hexdigest()}
+        p.write_text(json.dumps(c))
+        rows, why = self.s8_files(r)
+        self.assertIsNone(rows, f"s8_files accepted a record not named for its endpoint: {rows}")
+        self.assertIn("is not endpoint BeamAngleX_1's", why)
+
+    def test_a_config_naming_no_s8_record_refuses(self):
+        r = self.rig()
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text()); c["records"].pop("s8"); p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "no single section 8 record")
+
+    def test_the_generated_plan_names_no_protected_path_in_any_form(self):
+        """read b2-a1-r1 B1: the driver's pre-flight scan (every string of every step, relative words resolved against
+        tool_cwd; code keys; env values) finds nothing in the generated configs, against the real 36-path list"""
+        import eavail139_b2_job as job
+        r = self.rig()
+        names = sorted(x.name for x in r.bdir.glob("config-*.json"))
+        self.assertEqual(len(names), 10)
+        for n in names:
+            c = json.loads((r.bdir / n).read_text())
+            self.assertEqual(len(c["protected"]), 36, n)
+            self.assertEqual(job.protected_hits(c, list(c["code"]) + list(job.strings_in(c.get("env", {})))), [], n)
+            for s in c["steps"]:
+                self.assertEqual(job.protected_hits(c, list(job.strings_in(s)), s.get("tool_cwd")), [], (n, s["name"]))
+            i = {s["name"]: k for k, s in enumerate(c["steps"])}
+            for s in c["steps"]:
+                for x in s.get("exempt_root_inputs", []):
+                    v = [k for k, w in enumerate(c["steps"]) if w.get("kind") == "verify" and w.get("src") == x]
+                    self.assertTrue(v and v[0] < i[s["name"]], (n, s["name"]))
+                    self.assertTrue(s.get("receipt"), (n, s["name"]))
+
+    def test_a_config_repointed_at_another_endpoints_record_refuses(self):
+        """read b2-a1-r1 MAJOR: the fill validated only a record's name and digest"""
+        r = self.rig()
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text())
+        rel = f"{S8REL}/BeamAngleY_0.json"
+        c["records"]["s8"] = {rel: hashlib.sha256((r.repo / rel).read_bytes()).hexdigest()}
+        p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "is not endpoint BeamAngleX_1's")
+
+    def test_a_config_whose_consume_sha_is_not_its_records_refuses(self):
+        r = self.rig()
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text())
+        [x for x in c["steps"] if x.get("kind") == "consume" and x["role"] == "bkg"][0]["sha256"] = "0" * 64
+        p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "are not section 8's record")
+
+    def test_an_embedded_record_failing_the_bind_time_cnull_refuses(self):
+        r = self.rig()
+        q = r.repo / S8REL / "BeamAngleX_1.json"
+        rec = json.loads(q.read_text()); rec["test_ii"]["equal"] = False
+        q.write_text(json.dumps(rec)); subprocess.run(["git", "-C", str(r.repo), "add", "--", str(q)], check=True)
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text()); c["records"]["s8"] = {f"{S8REL}/BeamAngleX_1.json": hashlib.sha256(q.read_bytes()).hexdigest()}
+        p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "BIND-TIME C-NULL fails")
+
+    def test_a_config_naming_two_s8_records_refuses(self):
+        r = self.rig()
+        p = r.bdir / "config-pilot-BeamAngleX_1.json"
+        c = json.loads(p.read_text()); c["records"]["s8"]["s8rec/BeamAngleY_0.json"] = "0" * 64; p.write_text(json.dumps(c))
+        self.refuses(r, "pilot", None, "no single section 8 record")
+
+
+class TestS8Records(unittest.TestCase):
+    """make_config_b2.s8_records, the BIND-TIME C-NULL: each endpoint's committed section 8 record must show the dump
+    passed, its signal npz equal to the latunf pin, and both outputs written into S8_DUMPS"""
+    EPS = ["BeamAngleX_1", "MuonResolution_0"]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.ref = mk.records(WT)[1]
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory(prefix="b2-s8rec-")
+        self.repo = Path(self._td.name)
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        (self.repo / S8REL).mkdir()
+        for e in self.EPS:
+            self.write(e, self.good(e))
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def good(self, e):
+        return b2_fixture.s8_record(e, self.ref[e], hashlib.sha256(f"bkg-{e}".encode()).hexdigest())
+
+    def write(self, e, rec, add=True):
+        p = self.repo / S8REL / f"{e}.json"
+        p.write_text(json.dumps(rec) if not isinstance(rec, str) else rec)
+        if add:
+            subprocess.run(["git", "-C", str(self.repo), "add", "--", str(p)], check=True)
+
+    def bind(self, rel_dir=S8REL):
+        return mk.s8_records(str(self.repo), rel_dir, self.EPS, self.ref)
+
+    def refuses(self, why, rel_dir=S8REL):
+        with self.assertRaises(SystemExit) as cm:
+            self.bind(rel_dir)
+        self.assertIn(why, str(cm.exception.code))
+
+    def variant(self, why, change):
+        e = self.EPS[0]
+        rec = self.good(e)
+        change(rec)
+        self.write(e, rec)
+        self.refuses(why)
+        self.write(e, self.good(e))
+
+    def test_good_records_bind(self):
+        got = self.bind()
+        for e in self.EPS:
+            rel = f"{S8REL}/{e}.json"
+            self.assertEqual(got[e], (self.ref[e], hashlib.sha256(f"bkg-{e}".encode()).hexdigest(), rel,
+                                      hashlib.sha256((self.repo / rel).read_bytes()).hexdigest()))
+
+    def test_an_untracked_record_refuses(self):
+        self.write(self.EPS[1], self.good(self.EPS[1]), add=False)
+        subprocess.run(["git", "-C", str(self.repo), "rm", "-q", "--cached", "--", f"{S8REL}/{self.EPS[1]}.json"],
+                       check=True)
+        self.refuses("not a tracked regular file")
+
+    def test_a_symlinked_or_missing_record_refuses(self):
+        p = self.repo / S8REL / f"{self.EPS[1]}.json"
+        q = self.repo / "elsewhere.json"
+        q.write_bytes(p.read_bytes())
+        p.unlink(); p.symlink_to(q)
+        self.refuses("not a tracked regular file")
+        p.unlink()
+        self.refuses("not a tracked regular file")
+
+    def test_a_record_that_is_not_json_refuses(self):
+        self.write(self.EPS[0], "{not json")
+        self.refuses("is not JSON")
+
+    def test_a_non_relative_records_dir_refuses(self):
+        self.refuses("REPO-relative", rel_dir=str(self.repo / S8REL))
+        self.refuses("REPO-relative", rel_dir=f"x/../{S8REL}")
+
+    def test_outputs_must_be_exactly_the_two_names_with_sha256s(self):
+        e = self.EPS[0]
+        self.variant("outputs_sha256 is not exactly", lambda r: r["outputs_sha256"].update({"extra.npz": "0" * 64}))
+        self.variant("outputs_sha256 is not exactly", lambda r: r["outputs_sha256"].pop(f"lat_{e}_bkg.npz"))
+        self.variant("outputs_sha256 is not exactly", lambda r: r["outputs_sha256"].update({f"lat_{e}_bkg.npz": "X"}))
+        self.variant("outputs_sha256 is not exactly", lambda r: r.pop("outputs_sha256"))
+
+    def test_a_failed_or_foreign_record_refuses(self):
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r.update(verdict="FAIL"))
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r.update(endpoint=self.EPS[1]))
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r["test_i"].update({"pass": False}))
+        self.variant("not BeamAngleX_1, PASS, true", lambda r: r["test_i"].update({"pass": "true"}))
+
+    def test_the_bind_time_cnull(self):
+        other = "a" * 64
+        e = self.EPS[0]
+
+        def all_other(r):                                    # self-consistent, but not the latunf pin
+            r["test_ii"].update(new=other, pin=other)
+            r["outputs_sha256"][f"lat_{e}.npz"] = other
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["test_ii"].update(equal=False))
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["test_ii"].update(new=other))
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["test_ii"].update(pin=other))
+        self.variant("BIND-TIME C-NULL fails", lambda r: r["outputs_sha256"].update({f"lat_{e}.npz": other}))
+        self.variant("BIND-TIME C-NULL fails", all_other)
+
+    def test_the_dumper_wrote_into_s8_dumps(self):
+        e = self.EPS[0]
+        out, bkg = f"{mk.S8_DUMPS}/lat_{e}.npz", f"{mk.S8_DUMPS}/lat_{e}_bkg.npz"
+        self.variant("are not", lambda r: r.update(cmd=["x", "--out", "/elsewhere/lat.npz", "--out-bkg", bkg]))
+        self.variant("are not", lambda r: r.update(cmd=["x", "--out", out]))
+        self.variant("are not", lambda r: r.update(cmd=["x", "--out", "/elsewhere/lat.npz", "--out", out,
+                                                        "--out-bkg", bkg]))
+        self.variant("are not", lambda r: r.pop("cmd"))
 
 
 class TestRegen(unittest.TestCase):
@@ -203,10 +509,12 @@ class TestRegen(unittest.TestCase):
         (self.b / "protected-list.txt").write_text("/q\n")
         self.assertIn("protected-list.txt is not the generated bytes", fill.regen_compare(str(self.b), self.gens))
 
-    def test_check_without_hist_refuses(self):
+    def test_check_without_s8_refuses(self):
         with self.assertRaises(SystemExit) as e:
             fill.main(["check", "pilot", str(HERE)])
-        self.assertIn("needs --hist", str(e.exception))
+        self.assertIn("needs --s8", str(e.exception))
+        with self.assertRaises(SystemExit) as e:                 # the retired option is refused, not ignored
+            fill.main(["check", "pilot", str(HERE), "--hist", "/x"])
 
 
 if __name__ == "__main__":

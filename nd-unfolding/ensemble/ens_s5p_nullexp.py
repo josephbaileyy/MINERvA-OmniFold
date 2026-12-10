@@ -76,8 +76,10 @@ def load_modules(producer_repo: Path, pinned: dict | None = None) -> dict:
     for name, mod in (("s5n_pseudo", s5n_pseudo), ("s5p_numerics", s5p_numerics), ("s5p_nullexp", s5p_nullexp)):
         if mod.s5c_unfold is not s5c_unfold:
             raise ec.Refused(f"{name}'s s5c_unfold is another module object")
+    if s5p_numerics.s5e_trace is not s5e_trace or s5e_trace.s5n_pseudo is not s5n_pseudo:
+        raise ec.Refused("s5p_numerics / s5e_trace import another s5e_trace / s5n_pseudo module object")
     mods = {"writer": s5p_nullexp, "s5n_pseudo": s5n_pseudo, "s5c_unfold": s5c_unfold, "s5p_numerics": s5p_numerics,
-            "flat_index": s5e_trace.flat_index}
+            "s5e_trace": s5e_trace, "flat_index": s5e_trace.flat_index}
     mods["_module_origins"] = cap.check_module_origins(dirs, mods, pinned=pinned)
     mods["_producer_dirs"] = dirs
     return mods
@@ -94,6 +96,7 @@ def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, produc
     a = parse_writer_argv(argv)
     out = Path(a.out)
     cap.require_new_out(out)
+    dry = cap.dry_run_switch(out)
     role = "expectation" if "--expectation" in a.flags else "null"
     mode = mode or cap.RunMode({"definition": definition}, code_refs, writer=WRITER, role=role)
     extra = {"ens_s5p_nullexp.py": Path(__file__).resolve()}
@@ -105,21 +108,18 @@ def run(argv: list[str], mods: dict, code_refs: list[Path] | None = None, produc
                           "alternative.sha256": a.alternative})
     norm = cap.normalization(a.npz, mode)      # the --npz's data_pot, n_nucleons, flux: read once
     c = cap.UnionCapture(mods["s5c_unfold"], mods["s5n_pseudo"], mods["flat_index"], WRITER, extra,
-                         definition=definition, side_meta_extra=mode.side_meta_extra(), normalization=norm)
+                         definition=definition, side_meta_extra=mode.side_meta_extra(), normalization=norm,
+                         dry_run=dry, s5e_trace=mods.get("s5e_trace"))
     record = {"schema": "ensemble-run/1", "writer": WRITER, "writer_argv": argv, "development_flags": a.flags,
               "definition": definition, "producer_repo": str(producer_repo) if producer_repo else None,
               "module_origins": mods.get("_module_origins"),
               "slurm_job": os.environ.get("SLURM_JOB_ID"), **cap.attempt_node(), "code_sha256": cap.code_digests(c.extra_code), "code_guard": guard,
               **mode.record(), "input_check": inputs, "normalization": norm}
     before = cap.npz_listing(out)          # complete() fails a new npz it does not expect
-    rc, refused = None, None
-    try:
-        with c.installed():
-            rc = mods["writer"].main(argv)
-    except SystemExit as exc:      # a writer's argparse error or sys.exit: recorded, never escapes the record
-        refused = f"SystemExit({exc.code})"
-    except Exception as exc:
-        refused = f"{type(exc).__name__}: {exc}"
+    rc, refused, step = cap.call_writer(c, mods["writer"].main, argv)
+    if dry:                                       # ENS_DRY_RUN: nothing after the stop runs, nothing is written
+        return cap.dry_run_end("ens_s5p_nullexp", WRITER, mode.role, a.names[0], argv, producer_repo,
+                               record["code_sha256"], rc, refused, step, RC_STOP)
     record.update(writer_rc=rc, refused=refused, side_files=c.written,
                   complete=cap.complete(out, a.names, {n: True for n in a.names}, definition, written=c.written,
                                         mode=mode, before=before, normalization=norm, writer=WRITER))
@@ -171,6 +171,7 @@ def main(argv=None) -> int:
             print(f"{exc}\nrun {cap.RUN_USAGE} -- <s5p_nullexp argv>", file=sys.stderr)
             return 2
         try:
+            cap.dry_run_switch(Path(parse_writer_argv(wargv).out))      # before any producer import
             mode = run_mode(opts, refs, wargv)
             preflight(wargv, mode, opts["producer_repo"])
             mods = load_modules(opts["producer_repo"], pinned=mode.pinned_code())
