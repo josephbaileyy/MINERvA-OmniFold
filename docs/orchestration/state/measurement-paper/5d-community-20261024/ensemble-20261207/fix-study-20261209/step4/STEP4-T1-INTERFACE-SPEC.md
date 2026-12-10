@@ -27,7 +27,7 @@ code.
 |---|---|
 | **OPTION A** or **OPTION B** | **runs**: C1 continues to G3 |
 | **OPTION C** or **OPTION D** | **runs**: C1 continues to G3. C2 opens in parallel (its own spec, the backup arm; out of scope here) |
-| **NO OPTION STATEMENT**, **NOT A REMEDY**, **NOT AN OPTION AS DECLARED**, **INFEASIBLE** | **does not run**: C1 stops. (T1,B0) has no consumer without C1; the no-criterion T-contrasts are not run alone, unless the compute-director rules otherwise |
+| **NO OPTION STATEMENT**, **NOT A REMEDY**, **NOT AN OPTION AS DECLARED**, **INFEASIBLE** | **does not run**: C1 stops. (T1,B0) has no consumer without C1; the no-criterion T-contrasts are not run alone. The outcome goes to the compute-director as a readout, and it rules on what is next (CONFIRMED 2026-12-10, before G2 read) |
 | **INPUTS CHANGED**, **RUN REFUSED**, **INCOMPLETE**, **NOT REPRODUCED**, **JITTER NOT APPLIED**, **PREMISE FAILED (G2, G3, identity)**, **INVALID** | **held**: the compute-director rules (one rerun of (iii), or the end of C1) |
 <!-- absence-ok: a conditional routing rule (T1 is not submitted on these G2 readings), not a claim that a result does not exist -->
 
@@ -44,8 +44,9 @@ code.
 
 **The edge policy is E1's**: `fb_pilot_edges.SETS["E1"]`, `max_bin` 255, `offset` 0.0. This is the PILOT-FB-S arm
 that carries the jitters. E2 and E3 are S3's policy variants. Under OPTION B or D (POLICY-SENSITIVE) the policy is
-still E1, and S3's sensitivity is reported beside the reading. **This choice must be confirmed by the
-compute-director before G2 reads**, so that it cannot be chosen after the result.
+still E1, and S3's sensitivity is reported beside the reading, as a contrast only. **CONFIRMED by the
+compute-director on 2026-12-10, before G2 read** (step (iii)'s job 62947303 had not started), so it was not chosen
+after the result.
 
 **Placement and witnesses are step (iii)'s, unchanged:**
 - `fb_pilot_s.place_s` (B_k and N from each role's simulation rows);
