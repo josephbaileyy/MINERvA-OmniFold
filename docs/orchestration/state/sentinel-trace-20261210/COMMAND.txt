@@ -1,0 +1,4 @@
+# local, read-only; inputs: the EVW5D central weights.npz (sha256 0fceefcdcfcd5c48070453707b55f40e55787909f98481dadcdc82dd0897aba6, pinned in the script)
+cd /Users/josephbailey/ibu-chi-ops/proj5d-r2-20261210 && OPENBLAS_NUM_THREADS=1 nice -n 10 /Users/josephbailey/miniconda3/bin/python3 -I sentinel_populations.py inputs > populations-console.txt 2>&1
+# imd-threshold.txt: python3 -I -c with m_mu = 105.6583755 MeV, m_e = 0.51099895 MeV; E_th = (m_mu^2 - m_e^2)/(2 m_e), E_mu = E_th + m_e, p_mu = sqrt(E_mu^2 - m_mu^2)
+# Python 3.12.2, numpy 1.26.4
