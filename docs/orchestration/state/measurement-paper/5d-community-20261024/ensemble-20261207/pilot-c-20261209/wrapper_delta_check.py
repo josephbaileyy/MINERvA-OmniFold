@@ -22,8 +22,18 @@ Then compares:
 The stand-in writers are fixtures, not the producers: the producers' numerics are pinned by producer commit and do not
 change with the wrapper. What this checks is what the wrapper does to them: capture, union side files, columns, meta.
 
-    python3 -I -B wrapper_delta_check.py OLD_TREE NEW_TREE      # exit 0 = numeric outputs unchanged, 1 = changed
+ORIGINS (added after re-smoke 62939309, where m7's after-run origins check refused on pvl's two-directory producer
+layout, ens_capture.py origins_after): every wrapper that calls ``cap.producer_first`` (found by AST in the tree; the
+set must be exactly WRAPPERS) runs its REAL ``load_modules`` against a stub producer git checkout with the producer's
+layout (STUBS), then evaluates its OWN ``record["module_origins_after"] = ...`` expression, taken from its source, in a
+fresh ``python3 -I``. PASS for a wrapper: the expression returns pass true, and the same expression returns pass false
+once an untracked .py sits in the first producer directory (the control: the check is not vacuous). The stand-in
+worlds above never reach this path (their mods carry no ``_producer_dirs``).
+
+    python3 -I -B wrapper_delta_check.py OLD_TREE NEW_TREE      # exit 0 = numeric outputs unchanged and ORIGINS pass
+    python3 -I -B wrapper_delta_check.py --origins TREE         # the ORIGINS part alone, on one tree
 """
+import ast
 import json
 import shutil
 import subprocess
@@ -115,6 +125,120 @@ print(json.dumps({"rcs": rcs, "files": files, "records": records, "links": links
 '''
 
 
+#: the wrappers that load a producer checkout through cap.producer_first (the tree must have exactly these)
+WRAPPERS = ("ens_ll5d_b", "ens_pvl_unfold", "ens_s5n_pseudo", "ens_s5p_nullexp")
+#: a stub producer checkout: the producer's directory layout, and modules whose imports satisfy every wrapper's
+#: load_modules identity checks (pvl_unfold.onc/L/s5c_unfold, s5e_trace.s5n_pseudo, ...)
+STUBS = {
+    "nd-unfolding/omnifold_nn_core.py": "",
+    "nd-unfolding/s5c_unfold.py": "",
+    "nd-unfolding/s5n_pseudo.py": "import s5c_unfold\n",
+    "nd-unfolding/s5e_trace.py": "import s5n_pseudo\n\n\ndef flat_index(*args, **kwargs):\n    return None\n",
+    "nd-unfolding/s5p_numerics.py": "import s5c_unfold\nimport s5e_trace\n",
+    "nd-unfolding/s5p_nullexp.py": "import s5c_unfold\nimport s5n_pseudo\nimport s5p_numerics\n",
+    "nd-unfolding/s5e_candidate.py": "import s5n_pseudo\n",
+    "nd-unfolding/fd_1b_mc.py": "import s5n_pseudo\n",
+    "nd-unfolding/ll5d.py": "",
+    "nd-unfolding/ll5d_b.py": "import s5n_pseudo\n",
+    "nd-unfolding/pv-ladder/pvl_lib.py": "",
+    "nd-unfolding/pv-ladder/pvl_unfold.py": "import omnifold_nn_core as onc\nimport pvl_lib as L\nimport s5c_unfold\n",
+    "2d-unfolding/lr_stub.py": "",
+}
+
+ORIGINS_DRIVER = r"""
+import ast, importlib, json, sys
+from pathlib import Path
+tree, stub, name = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+sys.path.insert(0, str(tree / "nd-unfolding/ensemble"))
+out = {"wrapper": name}
+try:
+    w = importlib.import_module(name)
+    calls = [ast.unparse(n.value) for n in ast.walk(ast.parse(Path(w.__file__).read_text()))
+             if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Subscript)
+             and isinstance(n.targets[0].slice, ast.Constant) and n.targets[0].slice.value == "module_origins_after"]
+    out["call"] = calls
+    if len(calls) != 1:
+        raise RuntimeError(f"{len(calls)} module_origins_after assignments, not 1")
+    mods = w.load_modules(stub, pinned=None)
+    out["dirs"] = [Path(d).relative_to(stub).as_posix() for d in mods["_producer_dirs"]]
+
+    class Mode:
+        def pinned_code(self):
+            return None
+    ns = {"cap": w.cap, "mods": mods, "mode": Mode(), "producer_repo": stub, "Path": Path}
+    expr = compile(ast.parse(calls[0], mode="eval"), "<module_origins_after>", "eval")
+    rec = eval(expr, ns)
+    out["after"] = {"pass": rec.get("pass"), "error": rec.get("error")}
+    probe = Path(mods["_producer_dirs"][0]) / "wdc_untracked_probe.py"
+    probe.write_text("X = 1\n")
+    try:
+        rec = eval(expr, ns)
+    finally:
+        probe.unlink()
+    out["control"] = {"pass": rec.get("pass"), "error": rec.get("error")}
+except Exception as exc:
+    out["error"] = f"{type(exc).__name__}: {exc}"
+print(json.dumps(out))
+"""
+
+
+def wrappers_in(tree):
+    """The ensemble modules that call producer_first, by AST."""
+    found = set()
+    for f in sorted((Path(tree) / "nd-unfolding/ensemble").glob("ens_*.py")):
+        for n in ast.walk(ast.parse(f.read_text())):
+            if isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", None)) == "producer_first":
+                found.add(f.stem)
+    return found
+
+
+def make_stub(root):
+    root = Path(root)
+    for rel, text in STUBS.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
+    git = ["git", "-C", str(root), "-c", "user.name=wdc", "-c", "user.email=wdc@invalid", "-c", "core.hooksPath=/dev/null"]
+    for cmd in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "stub producer"]):
+        r = subprocess.run(git + cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit(f"REFUSED: the stub producer checkout: git {cmd[0]}: {r.stderr.strip()}")
+
+
+def origins_verdict(found, results):
+    """(failures, lines) from the wrappers found by AST and each wrapper's driver result."""
+    lines, bad = [], 0
+    if set(found) != set(WRAPPERS):
+        bad += 1
+        lines.append(f"FAIL ORIGINS: the wrappers calling producer_first are {sorted(found)}, not {list(WRAPPERS)}")
+    for name in WRAPPERS:
+        r = results.get(name) or {"error": "no result"}
+        after, control = r.get("after") or {}, r.get("control") or {}
+        ok = "error" not in r and after.get("pass") is True and control.get("pass") is False
+        bad += not ok
+        lines.append(f"{'ok  ' if ok else 'FAIL'} ORIGINS {name}: dirs {r.get('dirs')}; after {after or '-'}; "
+                     f"control (untracked probe) {control or '-'}" + (f"; error {r['error']}" if "error" in r else ""))
+    lines.append(f"ORIGINS {'PASS' if bad == 0 else 'FAIL'} ({bad} failures)")
+    return bad, lines
+
+
+def origins(tree):
+    tree = Path(tree).resolve()
+    stub = Path(tempfile.mkdtemp(prefix="wdc-prod-")).resolve()      # /var is /private/var on macOS
+    try:
+        make_stub(stub)
+        results = {}
+        for name in WRAPPERS:
+            r = subprocess.run([sys.executable, "-I", "-B", "-c", ORIGINS_DRIVER, str(tree), str(stub), name],
+                               capture_output=True, text=True, cwd=stub, timeout=600)
+            try:
+                results[name] = json.loads(r.stdout.strip().splitlines()[-1])
+            except (IndexError, ValueError):
+                results[name] = {"error": f"driver rc {r.returncode}: {r.stderr.strip()[-500:]}"}
+        return origins_verdict(wrappers_in(tree), results)
+    finally:
+        shutil.rmtree(stub)
+
+
 def run(tree, out):
     if out.exists():
         shutil.rmtree(out)
@@ -195,8 +319,15 @@ def compare(old, new):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 2 and argv[0] == "--origins":
+        tree = Path(argv[1]).resolve()
+        head = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        bad, lines = origins(tree)
+        print(f"wrapper_delta_check --origins: tree {head}")
+        print("\n".join(lines))
+        return 0 if bad == 0 else 1
     if len(argv) != 2:
-        print("usage: wrapper_delta_check.py OLD_TREE NEW_TREE", file=sys.stderr)
+        print("usage: wrapper_delta_check.py OLD_TREE NEW_TREE | --origins TREE", file=sys.stderr)
         return 2
     old_tree, new_tree = (Path(x).resolve() for x in argv)
     heads = [subprocess.run(["git", "-C", str(t), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -207,9 +338,11 @@ def main(argv=None):
     finally:
         shutil.rmtree(out.parent)
     bad, lines = compare(old, new)
+    obad, olines = origins(new_tree)
     print(f"wrapper_delta_check: old {heads[0]} new {heads[1]}")
-    print("\n".join(lines))
-    return 0 if bad == 0 else 1
+    print("\n".join(lines + olines))
+    print(f"WRAPPER-CHECK {'PASS' if bad + obad == 0 else 'FAIL'}")
+    return 0 if bad + obad == 0 else 1
 
 
 if __name__ == "__main__":

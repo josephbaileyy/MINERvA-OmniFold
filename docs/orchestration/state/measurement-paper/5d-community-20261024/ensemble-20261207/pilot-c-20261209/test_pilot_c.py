@@ -328,12 +328,12 @@ exec {sys.executable} "$@"''')
         self.assertEqual(len(sb), 2)
         self.assertIn("-A m3246_g -q debug -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t 00:30:00", sb[0])
         self.assertIn("-J enspilotcs_main", sb[0])
-        self.assertIn(f"{self.d}/ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh", sb[0])
+        self.assertIn(f"{self.d}/ps/{mpc.PW_SMOKE}/job/sbatch_c.sh", sb[0])
         self.assertIn(" main m1-float32,m5,m6,m7 ", sb[0])
         self.assertIn(f"{REL}/tables/smoke-members.json:", sb[0])
         self.assertIn(f"{REL}/tables/smoke-lr-members.json:", sb[0])         # m7 in wave 1
         self.assertNotIn(f"{mpc.PREL}/tables/lr-members.json", sb[0])
-        job = (self.d / "ps/ensemble-pilot-c-smoke-20261210/job/sbatch_c.sh").read_text()
+        job = (self.d / "ps" / mpc.PW_SMOKE / "job/sbatch_c.sh").read_text()
         self.assertEqual(job, (HERE / "sbatch_c.sh").read_text())
         self.assertNotRegex(r.stdout, r"(?m)^flux [0-9a-f]{64}$")      # member 3 is not in the smoke
         self.assertFalse((self.d / "ps/ensemble-pilot-c-20261209").exists())
@@ -832,9 +832,14 @@ class WrapperDelta(unittest.TestCase):
     def test_the_committed_record(self):
         text = (HERE / "wrapper-delta.txt").read_text()
         first, last = text.splitlines()[0], text.strip().splitlines()[-1]
-        self.assertTrue(first.startswith("wrapper_delta_check: old 34f1169642d2256caec2bdeae45eac28e6b22088 new "),
+        # the last wrapper code that ran on NERSC (re-smoke 62939309) against this package's merge of #1952's fix
+        self.assertTrue(first.startswith("wrapper_delta_check: old 5b3316d546bdb71bc08b827c3324cf249e11523a new "),
                         first)
-        self.assertEqual(last, "WRAPPER-DELTA PASS: numeric outputs unchanged, meta only added (0 failures)")
+        self.assertEqual(last, "WRAPPER-CHECK PASS")
+        self.assertIn("\nWRAPPER-DELTA PASS: numeric outputs unchanged, meta only added (0 failures)\n", text)
+        self.assertIn("\nORIGINS PASS (0 failures)\n", text)
+        self.assertIn("ok   ORIGINS ens_pvl_unfold: dirs ['nd-unfolding/pv-ladder', 'nd-unfolding', '2d-unfolding']; "
+                      "after {'pass': True, ", text)
         for member in ("'m1-float32': 0", "'m5': 0", "'m6': 0", "'m7-closure': 0", "'m7-data': 0"):
             self.assertIn(member, text)
         self.assertIn("numeric arrays: all bit-identical", text)
@@ -846,8 +851,12 @@ class WorkDirs(unittest.TestCase):
 
     def test_no_mode_names_a_used_work_dir(self):
         self.assertIn("ensemble-pilot-c-smoke-20261209", mpc.USED_PW)
+        self.assertIn("ensemble-pilot-c-smoke-20261210", mpc.USED_PW)     # re-smoke 62939309
         self.assertNotIn(mpc.PW_SMOKE, mpc.USED_PW)
         self.assertNotIn(mpc.PW_SUBMIT, mpc.USED_PW)
+        for used in mpc.USED_PW:                     # nor contains one: a substring gate (cov2d's) would trip on it
+            self.assertNotIn(used, mpc.PW_SMOKE)
+            self.assertNotIn(used, mpc.PW_SUBMIT)
         self.assertNotEqual(mpc.PW_SMOKE, mpc.PW_SUBMIT)
 
     def test_the_generated_scripts_name_no_used_work_dir(self):
@@ -864,6 +873,77 @@ class WorkDirs(unittest.TestCase):
             with unittest.mock.patch.object(mpc, attr, value), self.assertRaises(SystemExit) as cm:
                 mpc.build()
             self.assertIn("REFUSED: work dir", str(cm.exception))
+
+
+class Origins(unittest.TestCase):
+    """Re-smoke 62939309: m7's after-run origins check refused on pvl's two-directory producer layout. wrapper_delta_check
+    now runs every producer_first wrapper's own after-run expression on a stub checkout (the director, 2026-12-10)."""
+
+    @staticmethod
+    def results(**over):
+        good = {"dirs": ["nd-unfolding", "2d-unfolding"], "after": {"pass": True, "error": None},
+                "control": {"pass": False, "error": "Refused: producer tree: untracked"}}
+        r = {name: copy.deepcopy(good) for name in wdc.WRAPPERS}
+        r.update(over)
+        return r
+
+    def test_all_pass(self):
+        bad, lines = wdc.origins_verdict(set(wdc.WRAPPERS), self.results())
+        self.assertEqual(bad, 0, lines)
+        self.assertEqual(lines[-1], "ORIGINS PASS (0 failures)")
+
+    def test_a_refusing_after_check_fails(self):
+        r = self.results(ens_pvl_unfold={"dirs": ["nd-unfolding/pv-ladder", "nd-unfolding"],
+                                         "after": {"pass": False, "error": "Refused: not its own git top level"},
+                                         "control": {"pass": False}})
+        bad, lines = wdc.origins_verdict(set(wdc.WRAPPERS), r)
+        self.assertEqual(bad, 1)
+        self.assertTrue(any(l.startswith("FAIL ORIGINS ens_pvl_unfold") for l in lines), lines)
+
+    def test_a_vacuous_check_fails(self):
+        r = self.results()
+        r["ens_s5n_pseudo"]["control"] = {"pass": True, "error": None}       # the untracked probe went unnoticed
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS), r)[0], 1)
+
+    def test_an_error_or_a_missing_result_fails(self):
+        r = self.results()
+        r["ens_ll5d_b"]["error"] = "NameError: name 'producer_root' is not defined"
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS), r)[0], 1)
+        r = self.results()
+        del r["ens_s5p_nullexp"]
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS), r)[0], 1)
+
+    def test_the_wrapper_set_must_be_exact(self):
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS) | {"ens_new"}, self.results())[0], 1)
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS) - {"ens_ll5d_b"}, self.results())[0], 1)
+
+    def test_the_tree_has_exactly_these_wrappers(self):
+        self.assertEqual(wdc.wrappers_in(REPO), set(wdc.WRAPPERS))
+
+    def test_the_stub_is_a_committed_checkout_with_the_pvl_layout(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            wdc.make_stub(root)
+            r = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True)
+            self.assertEqual(set(r.stdout.split()), set(wdc.STUBS))
+            r = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True)
+            self.assertEqual(r.stdout, "")
+            self.assertTrue((root / "nd-unfolding/pv-ladder/pvl_unfold.py").is_file())
+
+    def test_origins_pass_at_head(self):
+        """The live check: every producer_first wrapper at HEAD passes its own after-run origins check (#1952)."""
+        bad, lines = wdc.origins(REPO)
+        self.assertEqual(bad, 0, "\n".join(lines))
+
+    def test_the_red_record_at_5b3316d5(self):
+        text = (HERE / "origins-red-at-5b3316d5.txt").read_text()
+        self.assertTrue(text.startswith("wrapper_delta_check --origins: tree 5b3316d546bdb71bc08b827c3324cf249e11523a\n"))
+        self.assertIn("FAIL ORIGINS ens_pvl_unfold: dirs ['nd-unfolding/pv-ladder', 'nd-unfolding', '2d-unfolding']",
+                      text)
+        self.assertIn("is not its own git top level", text)
+        for name in ("ens_ll5d_b", "ens_s5n_pseudo", "ens_s5p_nullexp"):
+            self.assertIn(f"ok   ORIGINS {name}: ", text)
+        self.assertEqual(text.strip().splitlines()[-1], "ORIGINS FAIL (1 failures)")
 
 
 class Shell(unittest.TestCase):

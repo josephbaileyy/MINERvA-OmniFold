@@ -41,7 +41,7 @@ stop() { echo "STOP $*"; [ "${#JOBS[@]}" -gt 0 ] && { scancel "${JOBS[@]}"; echo
 case "$MODE" in
   submit) J=enspilotc; PW=$P/ensemble-pilot-c-20261209; ROSTER=m1-float32,m1-float64,m2-float32,m3-float32,m4-float32,m5,m6,m7
           TABLES=$TABLES_SUBMIT; FLUX_SCHEDULED=$FLUX_SUBMIT; QOS=regular; THIS=3.0; TL=01:30:00 ;;
-  smoke)  J=enspilotcs; PW=$P/ensemble-pilot-c-smoke-20261210; ROSTER=m1-float32,m5,m6,m7
+  smoke)  J=enspilotcs; PW=$P/ensemble-pilot-c-resmoke-20261210; ROSTER=m1-float32,m5,m6,m7
           TABLES=$TABLES_SMOKE; FLUX_SCHEDULED=$FLUX_SMOKE; QOS=debug; THIS=1.0; TL=00:30:00 ;;
   *) echo "STOP mode must be submit or smoke"; exit 2 ;;
 esac
@@ -96,12 +96,12 @@ c7e735e2d00a348f2b20935df9249b891f1813a5e8e82a89bd29b57b26eab4bd  docs/orchestra
 1ba17edad993c4f2f5006c476dd048d001500b208fcef3f5649aad1af08e12af  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json
 1f779951fb8c3959779b7ace3226d0b592c2b9adfc85f80510bcffb81485b930  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-lr-members.json
 cf2785c9955742e2aa0a4fc0fd49c5e3e82df788bbce43a989059d92937c7993  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/smoke-members.json
-4c03a4510d9b347b8a88f076a9693461018434cc225f9cfc3846e74767aaf7b5  nd-unfolding/ensemble/ens_capture.py
-220cdd8e16b5f7cf25a2077e10d1f1ff8e072eb7c56f67dbd539db4356e553b1  nd-unfolding/ensemble/ens_ll5d_b.py
+fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5  nd-unfolding/ensemble/ens_capture.py
+5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
 4b9748877d13c21dc4750ad0f33c031fbdf335c71bfb2f7e3d6286648c9e1f83  nd-unfolding/ensemble/ens_ll5d_lat.py
-cfc6f2acca32b5c898748536e7f4b08836c8cc2ad98189b3d9bd2b8362a4efdb  nd-unfolding/ensemble/ens_pvl_unfold.py
-bd6c81501a6afc3558d504ed1da2993b05c4bd3dec7fc2276eaa951d7b9eb13f  nd-unfolding/ensemble/ens_s5n_pseudo.py
-25d11c21828427e6bfbe20a9cd88b13c8bdf705f3ecbebeadd77197ac7c1b825  nd-unfolding/ensemble/ens_s5p_nullexp.py
+4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b  nd-unfolding/ensemble/ens_pvl_unfold.py
+313e8dcdfc43cbfc8f0cd8a3f7ffec37fd4620319d4f73ade4856cb4e392d255  nd-unfolding/ensemble/ens_s5n_pseudo.py
+c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
 5152658a3a9e478affc64e751b37935f9bd4a2dd0b631794ebb110bcc0c3a22c  nd-unfolding/ensemble/overlay_check.py
