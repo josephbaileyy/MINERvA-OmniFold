@@ -1,0 +1,20 @@
+HEAD 48d1870fb9753f332c91202660265c0b70e153f2
+test_bad_token (__main__.Connect.test_bad_token) ... ok
+test_check_only_makes_no_connect (__main__.Connect.test_check_only_makes_no_connect) ... ok
+test_happy_path (__main__.Connect.test_happy_path) ... ok
+test_low_battery (__main__.Connect.test_low_battery) ... ok
+test_no_window (__main__.Connect.test_no_window) ... ok
+test_reader_changed (__main__.Connect.test_reader_changed) ... ok
+test_remote_rc_propagates (__main__.Connect.test_remote_rc_propagates) ... ok
+test_rest_of_file_is_unchanged (__main__.Connect.test_rest_of_file_is_unchanged) ... ok
+test_short_cert (__main__.Connect.test_short_cert) ... ok
+test_unreadable_cert (__main__.Connect.test_unreadable_cert) ... ok
+test_usage (__main__.Connect.test_usage) ... ok
+test_window_other_token (__main__.Connect.test_window_other_token) ... ok
+test_wrong_go_sha (__main__.Connect.test_wrong_go_sha) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 1.782s
+
+OK
+rc=0

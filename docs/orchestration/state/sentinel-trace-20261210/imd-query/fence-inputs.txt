@@ -1,0 +1,27 @@
+M 48d1870fb9753f332c91202660265c0b70e153f2
+protected list /Users/josephbailey/cov2d-ops/scratchpad-20261206/fence-pg-r19/prot.txt: 36 paths, sha256 9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847
+READS (14):
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1A.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1B.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1C.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1D.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1E.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1F.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1G.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1L.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1M.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1N.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1O.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_1P.npz
+   /pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1
+   /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python
+READS vs the protected list: none
+NERSC path literals in the reader and connect at M (4): ['/global/homes/j/josephrb', '/global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python', '/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1', '/pscratch/sd/j/josephrb/measurement-paper/phase1/mp2/s1/s1_<pl>.npz']
+literals that are neither a READS entry nor an ancestor of one: none
+literals vs the protected list: none
+cov2d_protected_paths union at M: 37 paths in 35 files; not in the protected list: 1
+READS vs the union: none
+atime-named files at M: 330; naming a READS path: 3
+   docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/submit-20261208/atime-list.txt: 13 path(s)
+   docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/submit-20261208/atime-received.txt: 13 path(s)
+   docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/receipts/submit-20261208/atime.txt: 13 path(s)
