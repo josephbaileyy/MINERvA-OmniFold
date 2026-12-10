@@ -24,9 +24,10 @@
 # Every mode refuses unless the job is in the fs4t1_ family, Slurm's readback shows debug and 0:30, the per-node cap
 # fits that limit less the time already spent and the mode's reserve (at start and at T0), and the queue files are
 # fs4_t1_queue.sha256's. A readout rc other than 0 fails the readout job.
-# Serial (the compute-director's ruling): each job is afterok on the one before, and refuses at start unless the
-# charge sacct measured for every earlier job under <OUT> (each log's JOB) plus its own nodes x TimeLimit fits the
-# node-hours step (iv) has left (sixth argument). A refusal there is a STOP to the compute-director, not a row trim.
+# Serial (the compute-director's ruling): each job is afterok on the one before. Every job first records its id in
+# <OUT>/charge/, before any refusal; it then refuses unless the charge sacct measured for every other job recorded
+# there plus its own nodes x TimeLimit fits the node-hours step (iv) had left before the root's first job (sixth
+# argument, the same for every job under the root). A refusal there is a STOP to the compute-director, not a row trim.
 # Every task starts only through `estimator_stability_probe.py gate`: the node's node-hours charged so far plus the projected
 # remainder of its shard must stay within CAP_LEFT/nodes, and B2 within 2x the control's per-unfold time. A refused gate
 # or a failed task exits 255, so xargs starts nothing further; Slurm's --time bounds the charge whatever happens.
@@ -36,11 +37,13 @@
 # STOP for a reprice, only an addendum the director binds may continue it (declaration §7). Runs only from a clean deploy at <pin>.
 set -o pipefail   # NOT set -u
 MODE="${1:?prep|run|readout}"; D="${2:?deploy}"; PIN="${3:?pin}"; OUT="${4:?out}"; CAP_LEFT="${5:?node-hours left under the cap}"
-STEP_LEFT="$6"   # the node-hours step (iv) has left before this chain's first job (the GO measures it by sacct)
+STEP_LEFT="$6"   # the node-hours step (iv) had left before this root's first job: one value for every job under it
 ARG="$7"   # run: the run job (0, 1, ... or fallback); readout: its set (main or fallback), then T0's root and
 T0OUT="$8"; T0M_SHA="$9"; T0R_SHA="${10}"   # the sha256 of its read/fs4-manifest-full.json and read/fs4-readout-full.json
 [[ $STEP_LEFT =~ ^[0-9]+(\.[0-9]+)?$ ]] && awk -v s="$STEP_LEFT" 'BEGIN { exit !(s > 0) }' || { echo "[stab] refusing: STEP_LEFT ${STEP_LEFT:-none} is not a positive decimal" >&2; exit 2; }
 [[ $SLURM_JOB_ID =~ ^[0-9]+$ ]] || { echo "[stab] refusing: the job id ${SLURM_JOB_ID:-none} is not a number" >&2; exit 2; }
+# The charge ledger: this job is recorded before any refusal, so a job refused at start is charged to the next.
+[ -d "$OUT" ] && mkdir -p "$OUT/charge" && : > "$OUT/charge/$SLURM_JOB_ID" || { echo "[stab] refusing: cannot record job $SLURM_JOB_ID in ${OUT:-none}/charge" >&2; exit 2; }
 [[ $CAP_LEFT =~ ^[0-9]+(\.[0-9]+)?$ ]] && awk -v c="$CAP_LEFT" 'BEGIN { exit !(c > 0) }' || { echo "[stab] refusing: CAP_LEFT $CAP_LEFT is not a positive decimal" >&2; exit 2; }
 head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null)
 st=$(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null) || st="(git status failed)"
@@ -105,20 +108,27 @@ if [ "$MODE" = readout ]; then  # E2: every run job of the set ended with its DO
         grep -q "\"sums_sha256\": \"$(sha256sum "$J/SHA256SUMS" 2>/dev/null | cut -d ' ' -f1)\"" "$J/DONE" && ( cd "$OUT" && sha256sum -c "$J/SHA256SUMS" ) > /dev/null 2>&1 || { echo "[stab] refusing: run job $K's products are not the SHA256SUMS its DONE records" >&2; exit 2; }
     done
 fi
-# Serial charge: every earlier job under <OUT> left its id in its log's JOB; sacct gives each one's measured charge
-# (ElapsedRaw x NNodes, ended jobs only). Fails closed: a log with no id, or no ended sacct row, refuses.
-CHARGED=0
-for j in "$OUT"/log-*; do
-    [ -d "$j" ] || continue
-    id=$(cat "$j/JOB" 2>/dev/null)
-    [[ $id =~ ^[0-9]+$ ]] || { echo "[stab] refusing: $j holds no job id" >&2; exit 2; }
-    row=$(sacct -j "$id" -X -n -P -o State,ElapsedRaw,NNodes 2>/dev/null | head -1)
-    [[ $row =~ ^(COMPLETED|FAILED|TIMEOUT|CANCELLED[^|]*|NODE_FAIL|OUT_OF_MEMORY|PREEMPTED|BOOT_FAIL|DEADLINE)[|][0-9]+[|][0-9]+$ ]] || { echo "[stab] refusing: sacct gives job $id no ended charge (${row:-none})" >&2; exit 2; }
-    CHARGED=$(awk -v c="$CHARGED" -v r="$row" 'BEGIN { split(r, a, "|"); print c + a[2] * a[3] / 3600 }')
+# Serial charge: sacct's measured ElapsedRaw x NNodes for every other job in the ledger, ended jobs only, read until
+# accounting shows it ended (12 reads, 10 s apart). Fails closed: a sacct failure, or no single ended row, refuses.
+ENDED='^(COMPLETED|FAILED|TIMEOUT|CANCELLED[^|]*|NODE_FAIL|OUT_OF_MEMORY|PREEMPTED|BOOT_FAIL|DEADLINE)[|][0-9]+[|][0-9]+$'
+CHARGED_S=0
+for f in "$OUT"/charge/*; do
+    id=${f##*/}
+    [ "$id" != "$SLURM_JOB_ID" ] || continue
+    [[ $id =~ ^[0-9]+$ ]] || { echo "[stab] refusing: $f is not a job id" >&2; exit 2; }
+    tries=0
+    while :; do
+        row=$(sacct -j "$id" -X -n -P -o State,ElapsedRaw,NNodes 2>/dev/null); src=$?
+        [ "$src" -eq 0 ] && [[ $row =~ $ENDED ]] && break
+        tries=$((tries + 1))
+        [ "$tries" -lt 12 ] || { echo "[stab] refusing: sacct gives job $id no single ended row (rc=$src: ${row:-none})" >&2; exit 2; }
+        sleep 10
+    done
+    IFS='|' read -r _ e n <<< "$row"
+    CHARGED_S=$((CHARGED_S + 10#$e * 10#$n))
 done
-awk -v c="$CHARGED" -v n="$NODES" -v t="$TL_S" -v s="$STEP_LEFT" 'BEGIN { exit !(c + n * t / 3600 <= s) }' || { echo "[stab] refusing: STOP to the compute-director: $CHARGED node-h charged + $NODES x $TL = more than the $STEP_LEFT node-h step (iv) has left" >&2; exit 2; }
+awk -v c="$CHARGED_S" -v n="$NODES" -v t="$TL_S" -v s="$STEP_LEFT" 'BEGIN { exit !(c + n * t <= s * 3600) }' || { echo "[stab] refusing: STOP to the compute-director: $CHARGED_S node-s charged + $NODES x $TL is more than the $STEP_LEFT node-h step (iv) had left" >&2; exit 2; }
 mkdir -p "$L/tasks"
-echo "$SLURM_JOB_ID" > "$L/JOB"
 source "$D/setup_salloc_env.sh" > "$L/env.log" 2>&1
 # The environment is prep's to establish, as the T0 smoke's (FD-STAB §11): it must import what the production unfold imports.
 python3 -c "import lightgbm, scipy, numpy" >> "$L/env.log" 2>&1 || { echo "[stab] refusing: the environment lacks lightgbm/scipy" >&2; exit 7; }

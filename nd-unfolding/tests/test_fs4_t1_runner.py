@@ -276,10 +276,17 @@ class T3Job(unittest.TestCase):
                     'while [ "${1#--}" != "$1" ]; do\n  case "$1" in --cpus-per-task=*) c="${1#*=}";; esac; shift\ndone\n'
                     'export SLURM_CPUS_PER_TASK="$c"\nexec "$@"\n',
             "nproc": '#!/bin/bash\necho 16\n',
-            # the accounting readback: -j <id> prints the row job_ recorded for it (State|ElapsedRaw|NNodes);
-            # FS4_SACCT_FAIL makes it fail, FS4_SACCT_STATE overrides the state
-            "sacct": '#!/bin/bash\n[ -z "$FS4_SACCT_FAIL" ] || exit 1\n[ "$1" = -j ] || exit 1\n'
-                     'r=$(cat "$FS4_SACCT_DIR/$2") || exit 1\necho "${FS4_SACCT_STATE:-${r%%|*}}|${r#*|}"\n',
+            # the accounting readback: exactly `-j <id> -X -n -P -o State,ElapsedRaw,NNodes`, else rc 1; prints the
+            # row job_ recorded for the id. FS4_SACCT_FAIL: rc 1, no row. FS4_SACCT_RC1: the row, then rc 1.
+            # FS4_SACCT_STATE: that state. FS4_SACCT_TWICE: the row twice. FS4_SACCT_LAG=N (counts in
+            # FS4_SACCT_LAG_DIR): each id reads RUNNING N times first, as accounting does just after a job ends.
+            "sacct": '#!/bin/bash\n[ -z "$FS4_SACCT_FAIL" ] || exit 1\n'
+                     '[ "$1 $3 $4 $5 $6 $7" = "-j -X -n -P -o State,ElapsedRaw,NNodes" ] && [ "$#" -eq 7 ] || exit 1\n'
+                     'r=$(cat "$FS4_SACCT_DIR/$2") || exit 1\ns="${FS4_SACCT_STATE:-${r%%|*}}"\n'
+                     'if [ -n "$FS4_SACCT_LAG" ]; then c="$FS4_SACCT_LAG_DIR/$2"; k=$(cat "$c" 2>/dev/null || echo 0)\n'
+                     '  echo $((k + 1)) > "$c"; [ "$k" -ge "$FS4_SACCT_LAG" ] || s=RUNNING; fi\n'
+                     'echo "$s|${r#*|}"\n[ -z "$FS4_SACCT_TWICE" ] || echo "$s|${r#*|}"\n[ -z "$FS4_SACCT_RC1" ] || exit 1\n',
+            "sleep": '#!/bin/bash\nexit 0\n',  # the guard's re-reads of sacct, without the wait
         }
         for name, text in stubs.items():
             (b / name).write_text(text)
@@ -370,9 +377,8 @@ class T3Job(unittest.TestCase):
         for k in range(8):
             self.assertEqual(sorted(x.stem for x in (P / f"node-{k}").glob("*.end")),
                              sorted(self.ids(f"prep-node-{k}.tsv")), f"prep node {k} ran its shard")
-        self.assertEqual({j.name: (j / "JOB").read_text().strip() for j in self.OUT.glob("log-*")},
-                         {("log-prep" if k == "prep" else f"log-{k}"): p.jid for k, p in self.chain.items()},
-                         "every job records its own id in its log's JOB")
+        self.assertEqual(sorted(f.name for f in (self.OUT / "charge").iterdir()),
+                         sorted(p.jid for p in self.chain.values()), "every job is in the charge ledger")
         steps = [c for c in self.chain["prep"].srun if "bash" in c]
         self.assertEqual(sorted(int(c[5].split("=")[1]) for c in steps), list(range(8)), "one lane step per node")
         self.assertEqual({c[-1] for c in steps}, {"0.3"}, "each node's gate cap is CAP_LEFT/8")
@@ -486,10 +492,11 @@ class T3Job(unittest.TestCase):
         p = self.job("prep", 8, step="3.99")  # 8 x 0:30 = 4.0
         self.refused(p, "log-prep")
         self.assertIn("STOP to the compute-director", p.stderr)
+        self.at("empty")
         self.assertEqual(self.job("prep", 8, step="4.0").returncode, 0)
 
     def test_a_run_job_adds_the_charge_before_it_to_its_own_bound(self):
-        for step, rc in (("5.33", 2), ("5.34", 0)):  # prep's 1.333 + run job 0's 8 x 0:30
+        for step, rc in (("5.33", 2), ("5.34", 0)):  # prep's 4800 s + run job 0's 8 x 0:30 = 19200 s = 5.333 node-h
             with self.subTest(step=step):
                 self.at("prep")
                 p = self.job("run", 8, "0", cap=2.4, step=step)
@@ -503,18 +510,38 @@ class T3Job(unittest.TestCase):
                 p = self.job("readout", 1, "main", step=step)
                 self.assertEqual(p.returncode, rc, p.stderr[-2000:])
 
+    def test_a_job_refused_at_start_is_charged_to_the_next(self):
+        for step, rc in (("6.66", 2), ("6.67", 0)):  # prep, the refused attempt (8 x 600 s each), + 8 x 0:30
+            with self.subTest(step=step):
+                self.at("prep")
+                self.refused(self.job("run", 8, "0", cap=2.4, qos="regular"), "log-run-0")
+                p = self.job("run", 8, "0", cap=2.4, step=step)
+                self.assertEqual(p.returncode, rc, p.stderr[-2000:])
+
+    def test_accounting_lag_is_read_again_not_refused(self):
+        self.at("prep")
+        lag = self.r / f"lag-{len(list(self.r.glob('lag-*')))}"
+        lag.mkdir()
+        self.env.update(FS4_SACCT_LAG="3", FS4_SACCT_LAG_DIR=str(lag))
+        p = self.job("run", 8, "0", cap=2.4)
+        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        self.assertEqual(sorted((f.name, f.read_text().strip()) for f in lag.iterdir()),
+                         [(self.ids_in_ledger()[0], "4")], "prep's row was read until it showed an ended state")
+
+    def ids_in_ledger(self):
+        return sorted(f.name for f in (self.OUT / "charge").iterdir())
+
     def test_the_charge_guard_fails_closed(self):
-        for case in ("sacct fails", "a job still running", "a log with no job id"):
+        for case, env in (("sacct fails", {"FS4_SACCT_FAIL": "1"}), ("a row, then rc 1", {"FS4_SACCT_RC1": "1"}),
+                          ("two rows", {"FS4_SACCT_TWICE": "1"}), ("a job still running", {"FS4_SACCT_STATE": "RUNNING"}),
+                          ("a ledger entry that is not a job id", None)):
             with self.subTest(case=case):
                 self.at("prep")
-                if case == "sacct fails":
-                    self.env["FS4_SACCT_FAIL"] = "1"
-                elif case == "a job still running":
-                    self.env["FS4_SACCT_STATE"] = "RUNNING"
+                if env is None:
+                    (self.OUT / "charge" / "x1").write_text("")
                 else:
-                    (self.OUT / "log-prep" / "JOB").unlink()
-                p = self.job("run", 8, "0", cap=2.4)
-                self.refused(p, "log-run-0")
+                    self.env.update(env)
+                self.refused(self.job("run", 8, "0", cap=2.4), "log-run-0")
                 self.env = dict(self.env0)
         self.at("prep")
         self.assertEqual(self.job("run", 8, "0", cap=2.4).returncode, 0, "the same job runs when sacct answers")

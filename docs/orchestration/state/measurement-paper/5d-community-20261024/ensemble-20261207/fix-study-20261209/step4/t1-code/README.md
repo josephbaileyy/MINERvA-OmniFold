@@ -40,19 +40,26 @@ dependency is in the chain plan's sbatch line and its readback, not in the job.
 stops the chain only on a failure, so each job also refuses at its start unless the measured charge so far plus its
 own bound fits what step (iv) has left:
 
-- `STEP_LEFT` (sixth argument, a positive decimal) is the node-hours step (iv) has left before the chain's first job.
-  The GO measures it by sacct: 15 − (iii)'s 1.4 − every step (iv) job charged so far (T0 smoke and full, the probes).
-- Each job writes its Slurm id to its log's `JOB` as soon as the log exists.
-- At start, before anything is written, the job reads every `log-*/JOB` under the root, takes each job's
-  `State|ElapsedRaw|NNodes` from `sacct -j <id> -X -n -P`, and sums ElapsedRaw × NNodes / 3600. It then refuses
-  unless that sum plus its own nodes × TimeLimit (8 × 0.5 = 4.0 node-h for an 8-node job) is at most STEP_LEFT.
-- It fails closed: a log with no numeric `JOB`, a sacct failure, or a row whose state is not an ended state
-  (COMPLETED, FAILED, TIMEOUT, CANCELLED…, NODE_FAIL, OUT_OF_MEMORY, PREEMPTED, BOOT_FAIL, DEADLINE) refuses.
-- The refusal reads "STOP to the compute-director". It is a STOP and a reprice, never a row trim.
+- `STEP_LEFT` (sixth argument, a positive decimal) is the node-hours step (iv) had left before the root's first job
+  (prep). The GO measures it once by sacct: 15 − (iii)'s 1.4 − every step (iv) job charged before prep (T0 smoke and
+  full, the probes). **Every job under the root gets that same value, the fallback's included.** The guard subtracts
+  the root's own jobs itself, so a re-measured value would count them twice.
+- **The charge ledger.** Each job's first write, before any refusal other than a missing argument or a malformed STEP_LEFT or job id, is an
+  empty file `<ROOT>/charge/<its Slurm id>`. A job refused at start is then still charged to the next one.
+- At start, before its log exists, the job reads every other id in the ledger. For each it reads
+  `sacct -j <id> -X -n -P -o State,ElapsedRaw,NNodes` without a pipe, and accepts the answer only if sacct's rc is 0
+  and its output is exactly one row in an ended state (COMPLETED, FAILED, TIMEOUT, CANCELLED…, NODE_FAIL,
+  OUT_OF_MEMORY, PREEMPTED, BOOT_FAIL, DEADLINE). Accounting can still show a job RUNNING just after it ends, so an
+  answer it does not accept is read again: up to 12 reads, 10 s apart (at most 110 s of the job's own time), and
+  then the job refuses.
+- It sums ElapsedRaw × NNodes in integer node-seconds. It refuses ("STOP to the compute-director") unless that sum
+  plus its own nodes × TimeLimit is at most STEP_LEFT × 3600. That is 8 × 1800 s = 4.0 node-h for an 8-node job.
+- It fails closed: a sacct failure, an rc other than 0, two rows, a state that has not ended after 12 reads, or a
+  ledger entry that is not a job id all refuse. The refusal is a STOP and a reprice, never a row trim.
 
-So the whole chain's charge is at most STEP_LEFT, plus at most one start-time refusal. A job refused at start leaves no
-log, so it is not in the sum, but it charges only the seconds to refuse, and its refusal stops the `afterok` chain.
-Any resubmission is a new GO with STEP_LEFT measured again.
+So the root's whole charge is at most STEP_LEFT. The one exception is the last refused attempt, whose few seconds are
+recorded in the ledger but not yet charged to a later job. A refusal stops the `afterok` chain. Any resubmission
+under the same root passes the same STEP_LEFT, and the ledger charges every earlier attempt.
 <!-- absence-ok: describes the guard's refusals (a log with no job id), not a claim that a result does not exist -->
 
 **The allowlist, in code.** `test_fs4_t1_runner.T1Derived` rebuilds the job from the parent, read at its sha256, and
@@ -67,7 +74,7 @@ in `ALLOWED`:
 | `root-family` | E2 class 4: the job family `fs4t1_` (SLURM_JOB_NAME); the root is the GO's `<ROOT>` argument |
 | `names` | E2 class 5: `fs4_t1_entry.py`, `fs4t1_manifest.py`, `fs4t1_readout.py`, `fs4_t1_queue.sha256` |
 | `readout-job` | the compute-director's condition: the separate readout job and its refusals |
-| `charge-guard` | the compute-director's serial ruling: the STEP_LEFT argument, the `JOB` record and the start-time guard above |
+| `charge-guard` | the compute-director's serial ruling: the STEP_LEFT argument, the charge ledger and the start-time guard above |
 | `docs` | comments describing the above. A row whose only class is `docs` may change comment lines only, and the test enforces it |
 
 A row outside the classes, a docs row that changes code, or any unlisted change to the job fails the test, and each
@@ -157,8 +164,9 @@ scancel and STOP to the compute-director. The job itself also refuses a node cou
 | run fallback | `--nodes=3 --job-name=fs4t1_runfallback` (a later GO, after the main readout is read) | `run "$D" "$M" "$ROOT" 0.9 "$STEP" fallback` | NumNodes 3 |
 | readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<runfallback>` | `readout "$D" "$M" "$ROOT" 0.3 "$STEP" fallback ...` | NumNodes 1, Dependency afterok:<runfallback> |
 
-`$STEP` is the one STEP_LEFT for the whole chain, measured before prep is submitted. The guard subtracts every
-earlier job's measured charge itself, so the same value is passed to every job. The fallback's GO measures it again.
+`$STEP` is the one STEP_LEFT for the root, measured before prep is submitted. The guard subtracts every job in the
+root's ledger itself, so the same value goes to every job, the fallback's included. A re-measured value would count
+the root's jobs twice.
 The readout job checks every run job's DONE itself, so its single dependency on run 3 suffices: run 3 can start
 only after runs 0–2 have succeeded.
 
@@ -174,8 +182,9 @@ plan cannot submit them all at once.
    **Resolved by the compute-director's serial ruling.** Each job is afterok on the one before, and the charge guard
    (above) refuses any job whose measured charge before it plus its own TimeLimit bound would pass STEP_LEFT. Tests:
    `test_prep_refuses_unless_its_own_bound_fits_step_left`, `test_a_run_job_adds_the_charge_before_it_to_its_own_bound`,
-   `test_the_readout_sums_every_earlier_jobs_charge`, `test_the_charge_guard_fails_closed`,
-   `test_step_left_is_a_positive_decimal`, with 9 mutants.
+   `test_the_readout_sums_every_earlier_jobs_charge`, `test_a_job_refused_at_start_is_charged_to_the_next`,
+   `test_accounting_lag_is_read_again_not_refused`, `test_the_charge_guard_fails_closed`,
+   `test_step_left_is_a_positive_decimal`, with 12 mutants.
 2. **The `docs` class.** E2 lists five classes and no class for comments. The table's comment rows are classed
    `docs`, and the test holds them to comment lines only.
 3. **The smoke's truth control goes with the smoke mode** (class `prep-mode`). T1 has no truth-control row.
@@ -195,6 +204,23 @@ run record are in `read-copilot-1/`. It found 2 MAJOR and 0 MINOR, and nothing i
   test sees them. **Fixed in the docs:** the section above freezes the exact sbatch options, arguments and readback
   fields per job for the chain plan. The plan is checked against it, and the job refuses a wrong node count on its
   own.
+
+**The delta read of the charge guard.** Copilot CLI, model `gpt-6-luna` (from its usage record), 1.87 AI credits,
+on the guard's first form (commit `02f8676c`). The prompt, the report and the run record are in `read-copilot-2/`.
+It found 4 MAJOR and 2 MINOR. All are fixed in the ledger form above.
+- **MAJOR:** sacct's rc was not checked, and `| head -1` kept only the first row. **Fixed:** there is no pipe, rc 0
+  and exactly one ended row are required, and tests and mutants cover a row followed by rc 1 and two rows.
+- **MAJOR:** a job refused at start left no record, so its charge was never counted. **Fixed:** the charge ledger is
+  written before any refusal, and `test_a_job_refused_at_start_is_charged_to_the_next` covers it.
+- **MAJOR (b):** a re-measured STEP_LEFT for the fallback would count the main line twice. **Fixed:** STEP_LEFT is
+  one value per root, measured before prep.
+- **MAJOR (d):** the README claimed what the code did not do (summing every row; failing closed on a sacct
+  failure). **Fixed** with the code.
+- **MINOR:** awk's 6-digit print rounded the running sum. **Fixed:** the sum is in integer node-seconds.
+- **MINOR (c):** the sacct stand-in did not check its flags and could not produce rc 1 after a row, two rows, or
+  lag. **Fixed:** the stand-in requires the exact argv, and has switches for each case.
+- Also found here, not by the read: accounting lag right after a job ends. It is now read again (12 × 10 s), with
+  a test and a mutant.
 
 ## Receipts (clean clone at `4b9d2284`, `receipts.sh`)
 
