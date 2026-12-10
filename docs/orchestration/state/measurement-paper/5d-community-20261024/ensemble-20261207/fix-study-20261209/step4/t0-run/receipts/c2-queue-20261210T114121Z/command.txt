@@ -1,0 +1,10 @@
+set -u; echo "cov2d window token ACK-COV2D-FS4C2-20261210T114121Z"; hostname; [ -z "${SLURM_JOB_ID-}" ] || { echo "STOP: inside a job"; exit 3; }; OUT=/pscratch/sd/j/josephrb/fs4-20261210; D=$OUT-deploy; [ ! -e "$OUT" ] || { echo "STOP: $OUT exists"; exit 3; }; /usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin /bin/bash --noprofile --norc -c 'source "$1/setup_salloc_env.sh" > /dev/null 2>&1 && cd "$1" && python3 -c "import lightgbm, scipy, numpy" && python3 -B nd-unfolding/fs4_t0_queue.py --root "$2" --out "$2"' _ "$D" "$OUT"; echo "queue_rc=$?"; ( cd "$OUT" && sha256sum -c "$D/nd-unfolding/fs4_t0_queue.sha256" ); echo "sums_rc=$?"; /usr/bin/python3 -I -c 'import hashlib, os, sys
+a = sys.argv[1:]
+for p, w in zip(a[::2], a[1::2]):
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NOATIME); h = hashlib.sha256()
+    while True:
+        b = os.read(fd, 1 << 24)
+        if not b: break
+        h.update(b)
+    os.close(fd); g = h.hexdigest(); print(g, p, "ok" if g == w else "MISMATCH")
+    if g != w: sys.exit(4)' /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182; echo "pins_rc=$?"; ls -la "$OUT"
