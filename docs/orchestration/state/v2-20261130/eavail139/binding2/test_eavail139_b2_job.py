@@ -1074,8 +1074,8 @@ class TestAmendment2(unittest.TestCase):
         names = sorted(os.listdir(r.root / "env" / "conda-meta"))
         more = sorted(os.listdir(Path(prefix) / "conda-meta"))
         want = hashlib.sha256(("\n".join(names) + "\n" + f"# {prefix}\n" + "\n".join(more) + "\n").encode()).hexdigest()
-        self.assertEqual((pf["env_sha256"], pf["env_packages"]), (want, len(names) + len(more)))
-        self.assertNotEqual(pf["env_sha256"], r.env_sha())        # the foreign env changes the set; prod must match it
+        self.assertEqual((pf.get("env_sha256"), pf.get("env_packages")), (want, len(names) + len(more)))
+        self.assertNotEqual(pf.get("env_sha256"), r.env_sha())        # the foreign env changes the set; prod must match it
 
     def test_the_config_names_interpreters_on_tool_steps_only(self):
         r = Rig()

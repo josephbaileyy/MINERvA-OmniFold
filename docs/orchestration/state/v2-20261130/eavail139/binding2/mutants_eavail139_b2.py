@@ -292,7 +292,9 @@ MUTANTS = [
     ('fill', 'A2_SPENT_RECEIPT_NOT_PINNED', '"evidence": [f"{pilot_out}/{n}" for n in need] + SPENT_RECEIPTS}', '"evidence": [f"{pilot_out}/{n}" for n in need]}', 'test_the_prod_connect_pins_the_spent_receipt'),
     ('fill', 'A2_SPENT_ROW_UNCHECKED', '        if not (len(rows) == 1 and len(rows[0]) >= 6 and', '        if False and (len(rows) == 1 and len(rows[0]) >= 6 and', 'test_a_spent_receipt_that_is_missing_or_unreadable_refuses'),
     ('fill', 'A2_PILOT_LIMIT_UNCAPPED', '        if spent + int(PHASES["pilot"]["LIMIT_S"]) > CAP_S:', '        if False:', 'test_the_pilot_limit_fits_the_cap_left_and_the_boundary'),
-    ('fill', 'A2_PILOT_LIMIT_BACK_TO_2H', '"LIMIT": "01:00:00", "LIMIT_S": "3600"}', '"LIMIT": "02:00:00", "LIMIT_S": "7200"}', 'test_the_pilot_fills_with_env_sha_none'),
+    # a pilot limit back at 02:00:00 is refused by the cap guard itself (every pilot build exits), so this mutant moves
+    # the limit to one that fits the cap: the 01:00:00 pin must catch it
+    ('fill', 'A2_PILOT_LIMIT_CHANGED', '"LIMIT": "01:00:00", "LIMIT_S": "3600"}', '"LIMIT": "01:30:00", "LIMIT_S": "5400"}', 'test_the_pilot_fills_with_env_sha_none'),
     ('connect', 'R5L_LOG_LINE_NOT_WRITTEN', '      > "$OUT/eav139-log-line.txt" || refuse 7', '      > /dev/null || refuse 7', 'test_the_receipt_holds_the_logs_one_line_with_its_source_and_command'),
     ('connect', 'R5L_LINE_COUNT_UNCHECKED', '"$LOG") && [ "$n" = 1 ] || refuse 7', '"$LOG") && true || refuse 7', 'test_a_line_missing_from_the_log_or_there_twice_refuses'),
     ('connect', 'R5L_SUBSTRING_MATCH', 'n=$(grep -c -x -F -- "$ll"', 'n=$(grep -c -F -- "$ll"', 'test_the_receipt_holds_the_logs_one_line_with_its_source_and_command'),
