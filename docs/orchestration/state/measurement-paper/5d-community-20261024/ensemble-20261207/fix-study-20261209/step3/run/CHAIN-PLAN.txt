@@ -1,0 +1,20 @@
+# PILOT-FB-S (fix study step (iii)) full chain at M=2741a8b0556c94ae7ce159655cc903d6acb58ae1. Four connects, each in its
+# own cov2d window, in this order; any non-zero rc or STOP line = STOP, no retry, report to cov2d + director.
+# <TOKEN> = that window's cov2d token. Before each: unpiped ssh-keygen -L cert check + curl of NERSC status.
+# Every ssh: ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov '<REMOTE>' < /dev/null > <local file> 2>&1
+
+## C1 DEPLOY (reserve cpu=0 gpu=0 pscratch=2G cfs=0). Writes only the deploy dir.
+set -u; echo "cov2d window token <TOKEN>"; hostname; D=/pscratch/sd/j/josephrb/pfbs-20261209-deploy; M=2741a8b0556c94ae7ce159655cc903d6acb58ae1; for p in /pscratch/sd/j/josephrb/pfbs-20261209 /pscratch/sd/j/josephrb/pfbs-20261209-stage "$D"; do [ ! -e "$p" ] || { echo "STOP: $p exists"; exit 3; }; done; git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git "$D" || { echo "STOP: clone"; exit 3; }; git -C "$D" -c advice.detachedHead=false checkout -q "$M" || { echo "STOP: checkout"; exit 3; }; [ "$(git -C "$D" rev-parse HEAD)" = "$M" ] || { echo "STOP: HEAD"; exit 9; }; git -C "$D" merge-base --is-ancestor "$M" origin/main || { echo "STOP: not on origin/main"; exit 9; }; echo "porcelain_ignored=$(git -C "$D" --no-optional-locks status --porcelain --ignored | wc -l)"; ( cd "$D" && sha256sum setup_salloc_env.sh nd-unfolding/sbatch_pfb_s.sh nd-unfolding/pfb_s_smoke_prep.sh nd-unfolding/fb_pilot_s_analyze.py nd-unfolding/pfb_s_copy_remote.py nd-unfolding/pfb_s_copy_launch.sh nd-unfolding/fb_pilot_s.py nd-unfolding/fb_pilot_edges.py nd-unfolding/fb_pilot_gates.py nd-unfolding/fb_pilot_probe.py nd-unfolding/fb_pilot_analyze.py ); du -sh "$D"
+
+## C2 LOGIN SMOKE (reserve cpu=0 gpu=0 pscratch=1G cfs=0; 0 node-h, no submission). Creates only the stage.
+echo "cov2d window token <TOKEN>"; hostname; [ -z "${SLURM_JOB_ID-}" ] && /usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin /bin/bash --noprofile --norc /pscratch/sd/j/josephrb/pfbs-20261209-deploy/nd-unfolding/pfb_s_smoke_prep.sh /pscratch/sd/j/josephrb/pfbs-20261209-deploy 2741a8b0556c94ae7ce159655cc903d6acb58ae1 /pscratch/sd/j/josephrb/pfbs-20261209-stage; echo "smoke_rc=$?"; ls -la /pscratch/sd/j/josephrb/pfbs-20261209-stage; cat /pscratch/sd/j/josephrb/pfbs-20261209-stage/smoke-receipt.json
+## PASS = smoke_rc=0 and smoke-receipt.json present. Anything else (incl. 6 INFEASIBLE, 4 digest, 8 NIL) = STOP.
+
+## C3 COPY-CONNECT (reserve cpu=0 gpu=0 pscratch=1G cfs=0). Run on the laptop, from the worktree at M; the launcher makes
+## its own one ssh (saul, then the login node), copies RS1's 21 A0 products + the sigma receipt into the stage, verifies.
+cd /Users/josephbailey/lr-wt-pfbsrun && bash nd-unfolding/pfb_s_copy_launch.sh <new empty scratch dir> <loginNN = C2's hostname> /pscratch/sd/j/josephrb/pfbs-20261209-deploy
+## PASS = "ssh rc=0" and "verify rc=0".
+
+## C4 SBATCH (reserve cpu=0.9 node-h, regular, 1 node exclusive, --time=0:50:00 from the script; release --register).
+echo "cov2d window token <TOKEN>"; out=$(/usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin sbatch /pscratch/sd/j/josephrb/pfbs-20261209-deploy/nd-unfolding/sbatch_pfb_s.sh /pscratch/sd/j/josephrb/pfbs-20261209-deploy 2741a8b0556c94ae7ce159655cc903d6acb58ae1 /pscratch/sd/j/josephrb/pfbs-20261209-stage /pscratch/sd/j/josephrb/pfbs-20261209 2>&1); rc=$?; echo "$out"; echo "sbatch_rc=$rc"; id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p'); [ -n "$id" ] && { scontrol show job "$id" | head -1; squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l'; }
+## Then ONE message to cov2d: job id + pushed COMMIT:PATH of the "JobId=<id> JobName=pfbs_run" line; cov2d releases --register.
