@@ -1,0 +1,13 @@
+cov2d window token ACK-COV2D-T1PROBEC2-20261210T170408Z
+login28
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927 /pscratch/sd/j/josephrb/pfbs-20261210/edges/INDEX.json ok
+Submitted batch job 62964340
+sbatch_rc=0
+JobId=62964340
+JobName=fs4_t1_prepprobe
+QOS=debug
+TimeLimit=00:30:00
+NumNodes=1-1
+62964340|fs4_t1_prepprobe|PENDING|Priority|N/A|debug|30:00|1
