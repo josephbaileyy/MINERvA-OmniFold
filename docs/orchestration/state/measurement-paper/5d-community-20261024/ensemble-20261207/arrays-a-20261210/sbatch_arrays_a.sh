@@ -25,6 +25,12 @@ PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3     # the login's 
 stop() { echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2; }
 echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID array=$SLURM_ARRAY_JOB_ID task=$SLURM_ARRAY_TASK_ID pass=$PASS class=$CLS start=$(date -u +%FT%TZ)"
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job's environment (this class has no dry run)"
+# no inherited interpreter startup or search path reaches a member (read 1, #9): cleared before the setup script, so
+# only what the bound setup at M sets remains (and is logged after it)
+for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
+  [ -z "${!v+x}" ] || echo "inherited $v=[${!v}]: unset before the setup"
+  unset "$v"
+done
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
 case "$CLS" in universes) ;; *) stop "class must be universes" ;; esac
 case "$PASS" in
@@ -68,6 +74,9 @@ cp_=$(readlink -f "${CONDA_PREFIX:-/nonexistent-}"); wcp=$(readlink -f "${PY%/bi
 [ -n "${MINERVA_PREFIX:-}" ] && [ "$mp" = "$wmp" ] && [ -n "${CONDA_PREFIX:-}" ] && [ "$cp_" = "$wcp" ] \
   || stop "environment did not activate (the setup script did not run to its end: MINERVA_PREFIX=[${MINERVA_PREFIX:-}], CONDA_PREFIX=[${CONDA_PREFIX:-}])"
 [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after the environment's setup script"
+for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
+  [ -z "${!v+x}" ] || echo "after the setup at M: $v=[${!v}]"
+done
 p3=$(command -v python3) && p3=$(readlink -f "$p3") && want=$(readlink -f "$PY") \
   || stop "environment did not activate (no python3, or $PY does not resolve)"
 [ -n "$p3" ] && [ "$p3" = "$want" ] || stop "environment did not activate (python3 is [$p3], not $PY = [$want])"

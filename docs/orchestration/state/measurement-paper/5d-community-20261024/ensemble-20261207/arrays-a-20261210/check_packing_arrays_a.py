@@ -91,14 +91,37 @@ def young(row):
         return False
 
 
+def bound_plan(files):
+    """(members_per_task, n_members, n_tasks) from the COMMITTED plan and table beside this checker (read 2, #4: never
+    from the driver's own summary), and the fetched preflight.json's plan_summary must agree with them."""
+    here = Path(__file__).resolve().parent
+    s = json.loads((here / "plan.json").read_bytes())["classes"]["universes"]
+    n, total = s["members_per_task"], len(json.loads((here / "tables" / "arrays-a-universes.json").read_bytes())["members"])
+    if not (isinstance(n, int) and not isinstance(n, bool) and n >= 1 and total >= 1):
+        raise Unreadable(f"the committed plan's members_per_task {n!r} / the table's {total} members")
+    tasks = -(-total // n)
+    pre = (files.get("preflight/preflight.json") or {}).get("plan_summary")
+    if pre is not None and (pre.get("members_per_task"), pre.get("n_members"), pre.get("n_tasks")) != (n, total, tasks):
+        raise Unreadable(f"the fetched preflight's plan summary {pre} is not the committed plan's ({n}, {total}, {tasks})")
+    return n, total, tasks
+
+
+def pending_ids(job_id):
+    """The task indices a pending "A_[1-3,5%11]" row stands for, expanded exactly (read 2, #4)."""
+    m = re.fullmatch(r"\d+_\[([0-9,\-]+)(%\d+)?\]", job_id)
+    if not m:
+        raise Unreadable(f"a pending array row {job_id!r} not of the form A_[i-j,k%n]")
+    out = set()
+    for part in m[1].split(","):
+        a, _, b = part.partition("-")
+        out |= set(range(int(a), int(b or a) + 1))
+    return out
+
+
 def plan_count(job_id, kind, files):
-    """The member count the bound plan gives this array task (read 1 of the package, F11), from the fetched
-    preflight.json: main task K runs min(n, N - K*n), a repeat task one. A production task without it is unreadable."""
-    pre = (files.get("preflight/preflight.json") or {}).get("plan_summary") or {}
-    n, total, tasks = pre.get("members_per_task"), pre.get("n_members"), pre.get("n_tasks")
-    if not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (n, total, tasks)):
-        raise Unreadable(f"{kind} task {job_id}: the fetch holds no preflight.json plan summary (members_per_task, "
-                         "n_members, n_tasks)")
+    """The member count the bound plan gives this array task (read 1 of the package, F11; read 2, #4): main task K
+    runs min(n, N - K*n), a repeat task one."""
+    n, total, tasks = bound_plan(files)
     k = int(job_id.split("_", 1)[1])
     if not 0 <= k < tasks:
         raise Unreadable(f"{kind} task {job_id}: task {k} is outside the plan's 0..{tasks - 1}")
@@ -144,8 +167,8 @@ def check(text):
             jobs[r["JobID"]] = (r, kind)
     lines, ok, checked = [], True, 0
     # every array task the plan names is in the accounting, or still pending as part of a "A_[..]" row (F11)
-    pre = (files.get("preflight/preflight.json") or {}).get("plan_summary") or {}
-    n_tasks = pre.get("n_tasks")
+    production = any(re.fullmatch(r"ensarra_(main|rep|first)_[a-z0-9]{1,16}", r["JobName"]) for r in rows)
+    n_tasks = bound_plan(files)[2] if production else None
     for kind, short in (("main", "main"), ("repeat", "rep")):
         arr = {r["JobID"].split("_", 1)[0] for r in rows
                if re.fullmatch(rf"ensarra_{short}_[a-z0-9]{{1,16}}", r["JobName"]) and re.fullmatch(r"\d+(_.*)?", r["JobID"])}
@@ -159,10 +182,10 @@ def check(text):
             lines.append(f"FAIL {kind}: arrays {sorted(arr)} with plan n_tasks {n_tasks!r} (one array, a preflight)")
             continue
         a_id = arr.pop()
-        pending = any(re.fullmatch(rf"{a_id}_\[.*\]", r["JobID"]) for r in rows)
+        pending = set().union(*[pending_ids(r["JobID"]) for r in rows if r["JobID"].startswith(f"{a_id}_[")])
         for k in range(n_tasks):
             if f"{a_id}_{k}" not in jobs:
-                if pending:
+                if k in pending:
                     lines.append(f"--   {kind} {a_id}_{k}: not in the accounting yet (the array has pending tasks)")
                 else:
                     ok = False
@@ -240,14 +263,17 @@ def check(text):
                 continue
             spread = (max(starts) - min(starts)).total_seconds()
             good = spread <= TOL_S
-            if prev_end is not None and min(starts) < prev_end:
+            if prev_end == "unknown":
+                good = False                                # read 2, #4: an End-less step must not hide an overlap
+                lines.append(f"FAIL {label}: started while a step of the previous wave has no End (still running?)")
+            elif prev_end is not None and min(starts) < prev_end:
                 good = False
                 lines.append(f"FAIL {label}: starts {min(starts).isoformat()} before the previous wave ended "
                              f"{prev_end.isoformat()} (waves overlap)")
             try:
                 prev_end = max(datetime.fromisoformat(r["End"]) for r in group)
             except ValueError:
-                prev_end = None                             # a step still running: no later wave can be judged on it
+                prev_end = "unknown"
             ok &= good
             checked += 1
             lines.append(f"{'ok  ' if good else 'FAIL'} {label}: starts spread {spread:.0f} s (tolerance {TOL_S} s): "
