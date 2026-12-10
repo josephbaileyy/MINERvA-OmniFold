@@ -91,22 +91,43 @@ should):
   step (iii)'s erratum 3.
 - A test enforces it, building the forbidden strings from the bound files' own lines, with no new literal copy.
 
-### 2.2 The closures' other inputs: a premise to clear first (P6)
+### 2.2 The closures' other inputs: the staged bank and detector dir (P6, settled by cov2d)
 
-The B and E rows also read, per FD-STAB's committed argv:
-- `--bank`: `bank_sweep_5d_bkgaware`, a directory **in the same directory as the original npz**, i.e. under that
-  original's root;
-- `--detector-dir`: `/pscratch/sd/j/josephrb/s5p-20260926/bank_detector`;
-- `closure_nuwro`'s `--alternative`: a ratio at `/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json`.
+The B and E rows also read, per FD-STAB's committed argv, a `--bank`, a `--detector-dir` and, for `closure_nuwro`,
+an `--alternative` on pscratch. The other hypotheses and alternatives are committed files.
 
-The other hypotheses and alternatives are committed files.
+**cov2d's answer** (2026-12-10). These are path checks against its 36 protected paths (`prot.txt` `9de02274`),
+measured at `2741a8b0`; they are not a fence verdict on any package:
 
-The first of these is the problem. If cov2d's fence refuses a job that names a protected original's root, as step
-(ii)'s README states, the B and E rows cannot run as FD-STAB ran them. They would need a staged copy of the bank (and
-maybe the detector dir), with a copy step like step (iii)'s copy pair. That adds code and a NERSC step that §8 does
-not price.
+| path FD-STAB's argv names | cov2d |
+|---|---|
+| `--bank` `bank_sweep_5d_bkgaware` (the original bank) | **REFUSE**: it is itself one of the 36 |
+| `--detector-dir` `s5p-20260926/bank_detector` (the original) | **REFUSE**: one of the 36. A path under it refuses too, and so does a job naming its parent `s5p-20260926` |
+| `--alternative` `/pscratch/sd/j/josephrb/pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json` | CLEAR |
+| the reused roots `fd-stab-a1r-20261104/runs/control/` and `s5e-20260925/runs/cand/assess/nominal/` | CLEAR: no protected path under `fd-stab`, `s5e-20260925` or `pv-ladder` |
+| the staged `ensemble-stage-20261208/inputs/` | CLEAR, under step (ii)'s condition |
 
-P6 (§5) must be settled by cov2d's fence before the code binds, not at the connect.
+**No new copy is needed.** The ensemble stage already holds staged copies of both trees:
+- `/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank`;
+- `/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector`.
+
+Their per-file map is `../../ll5d-package/newpins-20261208/relocation.json` (sha256 `b66bc9c2…`; 701 files; `bank` and
+`detector_dir` give each tree's original → staged root). Each file's digest is in `pins.json` beside it (`0eff51c0…`).
+The relocation records 32 staged files as unpinned (`n_staged_unpinned`).
+
+The rules, from cov2d:
+- **The roots:** every new B and E row names the staged roots (§2.3). Neither original root may appear in any
+  executed argv, script literal or default. A provenance field naming them is allowed if no code reads it.
+- **(i) Every opened file is pinned:** every file a closure opens under either root must be a `relocation.json`
+  entry, with its digest equal to `pins.json`. A file the stage did not copy means a new stage, under its own GO and
+  window, made the same way (digest-pinned, O_NOATIME).
+- **(ii) No discovery in the originals:** the job does not walk or glob the original directories.
+  - `s5p_nullexp` does glob `--bank`, at `:75` (`*_bkgw.npy`) and `:304` (`Flux_*_wr.npy`). With `--bank` at the
+    staged root, these globs list the staged tree, never an original, so (ii) holds by construction.
+  - They do list whatever the stage holds, though, so (i) cannot be settled by reading the code. §4 test 8 and the
+    smoke witness it.
+- **At compute time:** cov2d fences the committed package as usual (a script scan, `$VAR` expansion, basenames and
+  plants). Each connect gets its own window, and the sbatch window registers the job.
 
 ### 2.3 The columns a new row may change
 
@@ -118,7 +139,7 @@ Against its committed source row, a new row may change only these:
   - the probe rows go through W1;
   - the C3 rows take `--candidate B0` in place of `R`;
 - for `E_sig`, the entry point W2;
-- `--bank` / `--detector-dir`, only if P6 requires staged copies.
+- `--bank` and `--detector-dir`: always the staged roots (§2.2).
 
 Seeds, truths, hypotheses, alternatives, `--iters 5`, `--threads 32`, `--config R` (§3, W1) and the pins are the
 source row's. A test compares every generated row with its source row, column by column.
@@ -213,9 +234,10 @@ source row's. A test compares every generated row with its source row, column by
    - `E_bkg` is built exactly as B's `nominal` row.
 
    Mutant: W2 drops `no_background`.
-3. **The paths:** no step (iv) code file, connect file or generated queue names either original, its root or an
-   ancestor. The forbidden strings are read from the bound files, with no literal copy. Mutant: one row's `--npz`
-   reverted to the original.
+3. **The paths:** no step (iv) code file, connect file or generated queue names either input original, its root
+   or an ancestor, nor the original bank or detector root, nor a path under either, nor the detector's parent directory. The input originals are read
+   from the bound files and the bank roots from `relocation.json`'s `bank[0]` / `detector_dir[0]`, with no literal
+   copy. Mutants: one row's `--npz` reverted to the original; one closure's `--bank` reverted.
 4. **The queue:**
    - 117 unfolds: S 52 + 52, B 18 + 18, C3 40, E 4, witnesses 3; the smoke's 6 rows are §5's;
    - every row equals its source row outside §2.3's columns.
@@ -229,7 +251,13 @@ source row's. A test compares every generated row with its source row, column by
    One mutant each.
 6. **The witness equality** (Q2's definition): an array differing in one element fails; a run-only meta field (job
    id, path) differing passes. Mutant: the comparison skips one array.
-7. **The runner** (if W3 is a derived copy): step (iii)'s allowlisted-diff test, byte for byte against
+7. **The opened-file witness** (cov2d's (i)). The closure entry points install a Python audit hook (`open`
+   events). It records every file opened under the staged bank and detector roots into the product's `meta`. The
+   readout checks each one against `relocation.json` and `pins.json`.
+   - A fixture test: a file opened outside the map fails.
+   - The smoke: its two closures (`E_bkg^R`, `E_sig^*`) are the real check.
+   - Mutant: the readout skips the map check.
+8. **The runner** (if W3 is a derived copy): step (iii)'s allowlisted-diff test, byte for byte against
    `sbatch_fd_stab.sh`. Mutants: one per allowed change reverted, and one outside the list.
 
 The receipts follow step (iii)'s pattern: `receipts.sh` from a clean clone at the code commit, the tests under the
@@ -237,7 +265,7 @@ LightGBM 4.6.0 venv and the laptop python, the mutation harness, and the syntax 
 
 ## 5. Premises, and how each is settled before the 111
 
-The compute-director's rulings of 2026-12-10 settle P1–P4. P5 and P6 are open.
+The compute-director's rulings of 2026-12-10 settle P1–P4, and cov2d's answer settles P6 except its (i). P5 is open.
 
 | # | premise (today it rests on code reading or synthetic fixtures only) | settled by |
 |---|---|---|
@@ -246,15 +274,15 @@ The compute-director's rulings of 2026-12-10 settle P1–P4. P5 and P6 are open.
 | P3 | the B0 refinement on FD-STAB's stability input runs, finite, with B0's parameters. FD-STAB's tests use stand-in estimators (FD-STAB §8), and this draft read no real (d) product on this input. The registry lists (d)/family-N receipts under `fd/` and `s5e/` that it did not read (`whatis.py "B0 refinement stability"` @ `cdb3026e`) <!-- absence-ok: what this draft read, not a claim that no (d) product exists on this input --> | **the smoke:** one real (T0,B0) S `j1` unfold |
 | P4 | `E_sig^B0` = `E_sig^R` (§1) | **the smoke:** both, compared array for array; a real signal-only closure |
 | P5 | s5e's `stage0/INVENTORY.sha256` counts as "its family's committed SHA256SUMS" (§4.2; declaration O4) | **the limitation-resolver's call** |
-| P6 | the closures' `--bank`, `--detector-dir` and pv-ladder ratio (§2.2), and the reused roots `fd-stab-a1r-20261104/` and `s5e-20260925/`, clear cov2d's path fence | **cov2d's fence over the step's paths, before binding** (step (ii)'s condition (b) pattern). If refused: staged copies and a copy step, priced and specified as an erratum |
+| P6 | the closures' other inputs and the reused roots clear cov2d's path fence | **settled by cov2d, 2026-12-10 (§2.2):** the original bank and detector dir REFUSE; the staged copies `ensemble-stage-20261208/{bank,bank_detector}` are the route, with no new copy; the pv-ladder ratio and the reused roots CLEAR. **What remains open: cov2d's (i)**, that every opened file is a pinned relocation entry. It is witnessed by test 7 and the smoke's closures. A file outside the map means a new stage under its own GO |
 
 **The smoke** is 6 unfolds:
 - the 3 witnesses;
 - `E_sig^R` and `E_sig^B0`;
 - the B0 S `j1`.
 
-It **PASSES** when each witness is equal, the two `E_sig` are equal, and the B0 unfold is finite with B0's
-parameters on every refinement fit. Otherwise it **STOPS**: the compute-director rules, and the 111 are not
+It **PASSES** when each witness is equal, the two `E_sig` are equal, the B0 unfold is finite with B0's
+parameters on every refinement fit, and every file each closure opened is a pinned `relocation.json` entry (test 7). Otherwise it **STOPS**: the compute-director rules, and the 111 are not
 submitted.
 
 ## 6. Price
@@ -271,10 +299,11 @@ submitted.
   - The code's binding read: about 1 h.
 - **Gates:**
   - P1's probe: its own GO and window, about 1 h with the connect.
-  - P6's fence: cov2d's turnaround.
+  - cov2d's fence and windows at compute time (§2.2).
   - A hosted CI run per head.
 - **Waiting:** the CPU-regular queue has no figure on record (§8).
-- **If P6 requires staged copies:** add a copy step of unknown size, priced in its erratum.
+- **P6:** no copy step (cov2d, §2.2). Only a file outside `relocation.json`, found by the witness, would add one,
+  as its own stage.
 
 ## 7. Questions for the limitation-resolver
 
