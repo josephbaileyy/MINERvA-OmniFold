@@ -641,7 +641,7 @@ CONNECT = (ND.parent / "docs/orchestration/state/measurement-paper/5d-community-
 PROTECTED = ("/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz",
              "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz")
 PROTECTED_ROOTS = ("/pscratch/sd/j/josephrb/MINERvA-OmniFold", "/pscratch/sd/j/josephrb/s5c-20260924")
-ALLOWED = ("/pscratch/sd/j/josephrb/fs2-20261209", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+ALLOWED = ("/pscratch/sd/j/josephrb/fs2-debug-20261210", "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
            "/pscratch/sd/j/josephrb/rs1-a1-20261107/runs/A0")
 PATH_TOKEN = re.compile(r"(?<![\w:/.$])/[\w.*?\[\]-]+(?:/[\w.*?\[\]-]*)*")
 
@@ -683,6 +683,44 @@ class Paths(unittest.TestCase):
             a = types.SimpleNamespace(npz=Path(v["NPZ"]), bkg=Path(v["BKG"]), runs=Path(v["NEW"]) / "runs",
                                       expect_npz_sha256=v["NPZ_SHA"], expect_bkg_sha256=v["BKG_SHA"])
             self.check_text(f"{f} queue", "\n".join(fdp.task_lines(a)))
+
+    def test_the_submit_script_asks_for_debug_and_checks_it(self):
+        """The director's debug-QOS fallback (2026-12-10): both sbatch calls carry --qos=$QOS with QOS=debug, and the
+        post-submit check cancels unless scontrol reads QOS or QOS_<suffix> beside the TimeLimit."""
+        for f in (CONNECT / "fs2_submit.sh", CONNECT / "fs2_submit.template.sh"):
+            text = f.read_text()
+            self.assertEqual(re.findall(r"^QOS=(\S+)$", text, re.M), ["debug"], f)
+            calls = [ln for ln in text.splitlines() if ln.lstrip().startswith("sbatch ")]
+            self.assertEqual(len(calls), 2, f)
+            for ln in calls:
+                self.assertIn("--time=$TLIMIT --qos=$QOS ", ln, f)
+            self.assertIn('case "$qos" in "$QOS"|"$QOS"_*) qos_ok=1 ;; *) qos_ok=0 ;; esac', text, f)
+            self.assertIn('if [ "$tl" != "$TLIMIT" ] || [ "$qos_ok" != 1 ]; then', text, f)
+
+    def test_the_launch_refuses_without_a_window_token(self):
+        """cov2d's rule (2026-12-10): no sbatch outside a held window. The launcher refuses a missing or malformed token
+        before any network step (here the submit sha is wrong too, so nothing could connect even if the check fell)."""
+        import subprocess
+        for args in ([], ["ACK-COV2D-"], ["ack-cov2d-x"], ["ACK-COV2D-x;id"], ["ACK-COV2D-" + "a" * 81]):
+            r = subprocess.run(["bash", str(CONNECT / "fs2_launch.sh"), "0" * 64, "a" * 40, *args],
+                               capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 2, args)
+            self.assertNotIn("perlmutter status", r.stdout, args)
+            # the token check itself refused, not the later sha check (a real sha here could reach the network)
+            self.assertIn("refusing: the token", r.stderr, args)
+            self.assertNotIn("refusing: fs2_submit.sh is", r.stderr, args)
+        r = subprocess.run(["bash", str(CONNECT / "fs2_launch.sh"), "0" * 64, "a" * 40, "ACK-COV2D-FS2-20261210T010000Z"],
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("refusing: fs2_submit.sh is", r.stderr)  # a good token reaches the sha check, which refuses
+
+    def test_the_submit_script_requires_the_token_and_logs_the_jobid_line(self):
+        for f in (CONNECT / "fs2_submit.sh", CONNECT / "fs2_submit.template.sh"):
+            text = f.read_text()
+            self.assertIn('[[ $TOKEN =~ ^ACK-COV2D-[A-Za-z0-9-]{1,80}$ ]] || { rm -f -- "$SELF"; exit 9; }', text, f)
+            self.assertLess(text.index("[[ $TOKEN =~"), text.index('mkdir "$NEW"'), f)
+            self.assertIn('echo "cov2d window token $TOKEN"', text, f)
+            self.assertIn('scontrol show job "$job" | head -1', text, f)
 
     def test_the_check_refuses_each_kind(self):
         for bad in (PROTECTED[0], "/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/other.npz",

@@ -16,14 +16,20 @@
 #   the environment pre-check: python, lightgbm, scipy and numpy must be RS1's recorded versions (G0 (a) reads RS1's
 #     base bitwise, so a changed environment is a STOP here, at 0 node-h, not a NOT REPRODUCED after the job);
 #   the smoke: sbatch --test-only with the real entry point and arguments (no job);
-#   one sbatch: sbatch_fs2.sh, --time=TLIMIT; scontrol's TimeLimit must read TLIMIT, or the job is cancelled at once.
+#   one sbatch: sbatch_fs2.sh, --time=TLIMIT --qos=QOS (the command line overrides the script's #SBATCH --qos=regular;
+#     the director's debug-QOS fallback, 2026-12-10: debug allows 0.5 h on Perlmutter CPU); scontrol's TimeLimit and
+#     QOS must read TLIMIT and QOS, or the job is cancelled at once.
+# $3 is cov2d's window token: the submit runs only inside a window cov2d holds (cov2d's rule, 2026-12-10), so the
+# token must be present and well formed, and it is written to the log for cov2d's release --register.
 # Writes only under the NEW root (refused if it exists). RS1's root and the staged inputs are read, never written.
 # No set -u.
 SELF=$1
 PIN=$2
-NEW=/pscratch/sd/j/josephrb/fs2-20261209
+TOKEN=$3
+NEW=/pscratch/sd/j/josephrb/fs2-debug-20261210
 PRICE=0.34
 TLIMIT=00:20:00
+QOS=debug
 JOB=fs2_div
 STAGE=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs
 NPZ=$STAGE/of_inputs_5d.npz
@@ -40,6 +46,7 @@ bail() { rm -f -- "$SELF"; exit 9; }
 [ -n "$SELF" ] && [ -f "$SELF" ] || exit 9
 case "$PIN" in *[!0-9a-f]*|"") rm -f -- "$SELF"; exit 9 ;; esac
 [ "${#PIN}" -eq 40 ] || { rm -f -- "$SELF"; exit 9; }
+[[ $TOKEN =~ ^ACK-COV2D-[A-Za-z0-9-]{1,80}$ ]] || { rm -f -- "$SELF"; exit 9; }
 [ ! -e "$NEW" ] || bail
 [ -z "$(squeue --me -h -n "$JOB" -o %i)" ] || bail
 mkdir "$NEW" && mkdir "$NEW/logs" || bail
@@ -49,6 +56,7 @@ finish() { echo "fs2 submit rc=$1"; date -u +%FT%TZ; echo "$1" > "$NEW/logs/conn
 echo "node $(hostname) nproc=$(nproc) loadavg $(cut -d' ' -f1-3 /proc/loadavg)"
 date -u +%FT%TZ
 echo "connect script sha256 $(sha256sum "$SELF" | cut -d' ' -f1)"
+echo "cov2d window token $TOKEN"
 cp "$SELF" "$NEW/logs/fs2_submit.sh"
 
 echo "== COV2D fence"
@@ -131,23 +139,28 @@ echo "$envline"
 
 echo "== the smoke: sbatch --test-only (no job)"
 cd "$NEW" || finish 9
-sbatch --test-only --time=$TLIMIT --job-name=$JOB --output="$NEW/logs/%x_%j.out" \
+sbatch --test-only --time=$TLIMIT --qos=$QOS --job-name=$JOB --output="$NEW/logs/%x_%j.out" \
   "$NEW/deploy/nd-unfolding/sbatch_fs2.sh" "$NEW/deploy" "$PIN" "$NEW" "$RS1" "$RS1_SHA" > "$NEW/logs/test-only.out" 2>&1
 trc=$?; echo "test-only rc=$trc"; cat "$NEW/logs/test-only.out"
 [ $trc = 0 ] || { echo "STOP at the smoke"; finish 8; }
 
 date -u +%FT%TZ
-sbatch --time=$TLIMIT --job-name=$JOB --output="$NEW/logs/%x_%j.out" \
+sbatch --time=$TLIMIT --qos=$QOS --job-name=$JOB --output="$NEW/logs/%x_%j.out" \
   "$NEW/deploy/nd-unfolding/sbatch_fs2.sh" "$NEW/deploy" "$PIN" "$NEW" "$RS1" "$RS1_SHA" > "$NEW/logs/submit.out" 2>&1
 rc=$?; echo "sbatch rc=$rc"; cat "$NEW/logs/submit.out"
 [ $rc = 0 ] || { echo "STOP at sbatch"; finish $rc; }
 job=$(sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p' "$NEW/logs/submit.out")
 [ -n "$job" ] || { echo "STOP: no job id"; finish 9; }
 echo "fs2 job $job"; echo "$job" > "$NEW/logs/fs2.jobid"
+scontrol show job "$job" | head -1   # "JobId=<id> JobName=fs2_div": the line cov2d's release --register cites
 tl=$(scontrol show job "$job" | sed -n 's/.*TimeLimit=\([^ ]*\).*/\1/p' | head -1)
-echo "scontrol TimeLimit=$tl (declared $TLIMIT)"
-if [ "$tl" != "$TLIMIT" ]; then
-  scancel "$job"; echo "STOP: TimeLimit $tl is not $TLIMIT; job $job cancelled (rc $?)"; sleep 5
+qos=$(scontrol show job "$job" | sed -n 's/.*QOS=\([^ ]*\).*/\1/p' | head -1)
+echo "scontrol TimeLimit=$tl (declared $TLIMIT) QOS=$qos (declared $QOS)"
+# Perlmutter maps a requested QOS to a site name with a suffix (regular -> regular_1, seen on job 62939335), so the
+# check accepts QOS itself or QOS_<suffix>, and nothing else.
+case "$qos" in "$QOS"|"$QOS"_*) qos_ok=1 ;; *) qos_ok=0 ;; esac
+if [ "$tl" != "$TLIMIT" ] || [ "$qos_ok" != 1 ]; then
+  scancel "$job"; echo "STOP: TimeLimit $tl / QOS $qos is not $TLIMIT / $QOS; job $job cancelled (rc $?)"; sleep 5
   sacct -j "$job" -X -n -P -o JobID,State,Elapsed; finish 6
 fi
 sleep 5
