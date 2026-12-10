@@ -80,21 +80,23 @@ the merge commit M. The queue files are `fs4_t0_queue.sha256`'s: 15 files, gener
 
 **Smoke:** `sbatch_fs4_t0.sh smoke`, debug, `--nodes=2`, 0:30, 16 rows, one round per node.
 
-- CAP_LEFT 0.5 (proposed): 0.25 node-h per node, 900 s.
-- The fit: 900 + 300 (readout reserve) + SECONDS(T0) ≤ 1800, so SECONDS(T0) ≤ 600.
+- CAP_LEFT 0.60: 0.30 node-h per node, 1080 s (the director's ruling, 2026-12-10, over the 0.5 first proposed: the gate
+  is a runaway guard, and 0.25 per node left about 2 min after the barrier).
+- The fit: 1080 + 300 (readout reserve) + SECONDS(T0) ≤ 1800, so SECONDS(T0) ≤ 420.
   - Smoke 62955291 reached T0 at 77 s, truth control included. This one adds 2 check steps and the barrier.
 - Expected charge, from smoke 62955291:
   - Per node: about 100 s to T0, plus one round. Its 8 unfolds took 381–498 s (mean 429); this price takes the same
     range for the 8 rows of the new classes, whose times the smoke measures. Then the readout.
   - Total: about 600–700 s per node, so 0.33–0.39 node-h on 2 nodes.
-  - Ceilings: the gate's 0.5 node-h, and the TimeLimit's 2 × 0.5 = 1.0 node-h.
+  - Ceilings: the gate's 0.60 node-h, and the TimeLimit's 2 × 0.5 = 1.0 node-h.
 - **The smoke's own gate clears its cap on the prior.** The bound gate's `project()` (`estimator_stability_probe.py:513`),
   run on the committed `smoke-2-0.tsv` and `smoke-2-1.tsv` at the first round's eighth launch (seven tasks running,
   none ended), prices every row at its prior: UNIT_S = 657 s (no row is B2, so no ASSUMED_FACTOR applies). Each node
-  projects 0.1826 node-h, one round, against its cap of 0.25 node-h. The margin is 243 s.
+  projects 0.1826 node-h, one round, against its cap of 0.30 node-h. The margin is 423 s.
   - T0 is stamped before the srun steps, so step creation and the barrier (at most BARRIER_S = 120 s) count in the
-    gate's elapsed time. The last first-round gate clears if it launches within 243 s of T0. The barrier alone uses at
-    most 120 s.
+    gate's elapsed time. The last first-round gate clears if it launches within 423 s of T0. That leaves about 300 s
+    after the barrier's 120 s at most. At the first proposal's 0.25 per node, the margin was 243 s, about 2 min after
+    the barrier.
   - The same computation on the 8 full shards gives 0.3652 node-h per node against 0.5, a margin of 485 s. That equals
     fs4-readout's prior of 0.365248, computed independently.
 
@@ -126,7 +128,7 @@ The reference figures, before the smoke:
 **Budget:**
 - Step (iv)'s cap is 30 CPU node-h (the director, 2026-12-10), subject to cov2d's balance.
 - Debited so far, by receipt: (iii) 1.4, smoke 62955291 0.161, and 62963719 2.22.
-- This smoke plus full: at most 0.5 + 4.0 by their gates, 1.0 + 6.0 by their TimeLimits.
+- This smoke plus full: at most 0.60 + 4.0 by their gates, 1.0 + 6.0 by their TimeLimits.
 
 **The GOs: separate, recommended.** Smoke GO, then the repricing check above (a commit on this lane), then the
 full run's GO. A chained GO would have to automate that check on the cluster, which is new code with no read.

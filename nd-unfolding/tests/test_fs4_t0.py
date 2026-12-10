@@ -1010,9 +1010,10 @@ class T8Job(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    # The GO's values: smoke debug 0:30 at 2 nodes (the header); full regular 0:45 at 8 nodes, a longer limit at 1.
+    # The GO's values: smoke debug 0:30 at 2 nodes (the header), CAP_LEFT 0.60 (the director, 2026-12-10); full regular
+    # 0:45 at 8 nodes, a longer limit at 1.
     # Each per-node cap fits its TimeLimit less the readout reserve (300 s smoke, 600 s full).
-    CAPS = {("smoke", 2): 0.5, ("full", 8): 4.0, ("full", 1): 3.0}
+    CAPS = {("smoke", 2): 0.6, ("full", 8): 4.0, ("full", 1): 3.0}
     LIMITS = {("smoke", 2): ("debug", "00:30:00"), ("full", 8): ("regular", "00:45:00"), ("full", 1): ("regular", "03:30:00")}
 
     def job(self, mode, nodes, cap=None, qos=None, tl=None, want=None):
@@ -1066,7 +1067,7 @@ class T8Job(unittest.TestCase):
         self.assertEqual(len(calls), 2 * 2 + 2 * 8, "a host and CPU check and a lane step per node, smoke then full")
         steps = self.lane_steps(calls)
         self.assertEqual(sorted(c[c.index("bash") + 4:] for c in steps if "log-smoke" in c[-4]),
-                         [[str(self.OUT / f"smoke-2-{k}.tsv"), str(self.OUT / f"log-smoke/node-{k}"), "0.25", str(k), f"nid{k}"]
+                         [[str(self.OUT / f"smoke-2-{k}.tsv"), str(self.OUT / f"log-smoke/node-{k}"), "0.3", str(k), f"nid{k}"]
                           for k in range(2)])
         self.assertEqual(sorted(c[c.index("bash") + 4:] for c in steps if "log-full" in c[-4]),
                          sorted([str(self.OUT / f"shard-8-{k}.tsv"), str(self.OUT / f"log-full/node-{k}"), "0.5", str(k), f"nid{k}"]
