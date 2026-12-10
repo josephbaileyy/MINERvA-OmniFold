@@ -1,0 +1,1 @@
+57d2a02bfb08902101abedf51fd4f593b9eaa53fac05de660d97886f9e79ddfd  /Users/josephbailey/ensemble-pilot-c-resmoke2-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/connect_c.sh

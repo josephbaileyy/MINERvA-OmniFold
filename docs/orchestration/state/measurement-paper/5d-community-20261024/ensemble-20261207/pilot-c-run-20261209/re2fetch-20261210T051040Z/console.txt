@@ -1,0 +1,3 @@
+gates passed: launcher 57d2a02bfb08902101abedf51fd4f593b9eaa53fac05de660d97886f9e79ddfd, mode fetch, script 1fcfc5c66ce449efa7970ea3d1168087b1bb629860bc1b27cc0bc2339484485a, token ACK-COV2D-PILOTCRESMOKE2FETCH-20261210T051025Z, AC, cert 56989s
+OUT=/Users/josephbailey/ibu-chi-data/ensemble-pilot-c/fetch-20261210T051040Z
+step s ssh_rc=0 (output not shown: commit OUT first)
