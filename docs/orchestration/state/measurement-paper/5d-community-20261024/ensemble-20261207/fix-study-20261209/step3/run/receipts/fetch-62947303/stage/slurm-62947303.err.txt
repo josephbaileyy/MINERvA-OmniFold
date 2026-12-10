@@ -1,0 +1,2 @@
++@/var/spool/slurmd/job62947303/slurm_script@ source /pscratch/sd/j/josephrb/pfbs-20261209-deploy/setup_salloc_env.sh
++@/var/spool/slurmd/job62947303/slurm_script@ local rc=0
