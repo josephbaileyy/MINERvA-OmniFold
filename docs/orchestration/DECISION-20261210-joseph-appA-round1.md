@@ -1,0 +1,46 @@
+# DECISION 2026-12-10: App. A round 1 (Joseph): post-comparison changes listed without status labels; the deposit-notation subsection removed
+
+Decided by Joseph in the note director's session on 2026-12-10, after the note director's draft and two independent
+fidelity reads. Recorded by the note director (director-note), whose area under DECISION-20261209e is the note's text.
+The C-PUBLISH manifest edit is under the laptop director's OK of the same day.
+
+## Why
+
+- Ben's two red "Overall" notes in the Overleaf text he imported on 2026-12-06 (Overleaf `9a7efa4`; removed again in
+  his `ba326d1`) ask to avoid large tables that summarize results in text ("natural language ... for everything else")
+  and say "less is more" for this first version. App. A's Table 5 (analysis choices made after results were seen) was
+  the note's only text table.
+- Joseph, asked whether the status labels are needed: "I mean from a scientific perspective is it really that
+  necessary to call these things descriptive", then "yes maybe we should say the changes we made after comparison but
+  I don't think it makes our claim descriptive", then on the short draft "let's try that".
+- Joseph on the deposit-notation subsection after RC12 (#1949) renamed the deposit's arrays to the note's symbols:
+  "I mean do we even need D3 anymore? that stuff feels pretty intuitive".
+
+## The decision
+
+1. **App. A's "Choices made after results were seen"** is a short paragraph list of the changes made after a
+   comparison with data or with a published result: the LightGBM switch and the 2D rebuild (Ref. [7]); the
+   run-period terms; the joint generator tests' design, the bounded extension of the pseudo-experiment cap, the common
+   definitions and carbon-to-hydrocarbon conversion, and the checks run after the joint decisions. Every fact is a
+   Table 5 fact at `fb3d46cc`; the joint-test wording is in plain words from `records_r07_statistics.tex` and the
+   `JointTestRecovery2026` entry.
+2. **No result is labeled descriptive or prespecified** in the note. The term occurred only in App. A.
+3. **Simulation-only and development rows leave the note** (the coverage attribution, the purity-result and
+   refined-estimator choices, the missed-event weights, the ratio-step cells, the unscaled prior term, the weight-key
+   repair, the flux correction, the single fit, the 135 MeV definition check, the region-merging rule). The records
+   keep each claim where it already lives.
+4. **The deposit-notation subsection is removed.** Its V_EW usage warnings move into A.1's deposit-contents paragraph,
+   with all its labels; one clause there says deposited arrays are named after the note's symbols (the laptop
+   director asked that the naming stay findable). The seed sentence and the circular pointers (Sec. 3 <-> the
+   subsection) go.
+5. **Also in this round:** Sec. 5's high-available-energy ratio prints 1.31 (Fig. 7's [3,100) GeV, W < 1.1 GeV cell;
+   the release log's 22.64-30.58% at W < 1.1 GeV); the replay is RC12 in both bibliographies.
+
+## Consequences in the checks
+
+- `check_sec4_receipts.py`: the App. A rows of B4-3, B4-17, B4-18 and B5-2 are retired (comments in place), with their
+  meaning mutations and the B4-3 failed-truth plant; later index-based mutations and plants are renumbered. The
+  gap 1 flux row now binds the records' own sentence (`records_r11_trim.tex`), whose pointer to App. A is dropped.
+- C-PUBLISH: `items.tsv` drops the three App. A literal sites; `build_manifest.py` rebuilds `manifest.tsv` with exactly
+  5 App. A sites fewer (fived16:with:eav#public, landed:record:re2partc, literal:23, literal:28, literal:37),
+  2503 -> 2498, nothing added and no other column changed; `CPUB_SHA` and `CPUB_NSITES` re-pinned.
