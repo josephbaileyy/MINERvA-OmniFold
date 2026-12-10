@@ -2,9 +2,10 @@
 """Fix study step (iv), the T1 cells: the T1 readout, C1's G3 and G4 (W-T1e, part 2).
 
 Spec: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/
-STEP4-T1-INTERFACE-SPEC.md (§1, §4, §5, §7 tests 3 and 5); declaration FIX-STUDY-DECLARATION.md §1.3 (G3, G4), §3.5,
-§4.3, and its erratum 1 (G4(c) on 22 functionals). G2 read OPTION B (step (iii)'s rerun, job 62950872), so the edge
-policy is E1 and S3's policy sensitivity is printed beside the reading as a contrast only.
+STEP4-T1-INTERFACE-SPEC.md (§1, §4, §5, §7 tests 3 and 5) and its erratum 1 (E_sig's edge set); declaration
+FIX-STUDY-DECLARATION.md §1.3 (G3, G4), §3.5, §4.3, and the declaration's erratum 1 (G4(c) on 22 functionals). G2 read
+OPTION B (step (iii)'s rerun, job 62950872), so the edge policy is E1 and S3's policy sensitivity is printed beside the
+reading as a contrast only.
 
     fs4t1_readout.py t1 --manifest <fs4t1-manifest.json> --t0-readout <fs4-readout-full.json> --repo . --out J
 
@@ -17,7 +18,9 @@ across them; the determinism pair bitwise in each cell; and §3.5's fixed-edge w
 ones included: its gate sidecar names it by sha256, its set (E1), seed, member INDEX sha256 and the bound
 fb_pilot_* code, and its gate bits equal meta["pilot_fb"].gates_pass; G2, G3 and identity pass, and J passes on
 every jittered product; meta["pfb_s"] is the pfb-s-edges/1 witness with z passing, both D-STRAD records and O3's
-LightGBM record. A product that fails a witness is PREMISE FAILED, and its gate reads INVALID.
+LightGBM record; and on every new and witness product, the T1 gate wrapper's ``fs4.gates_t1`` passes with the
+product's own gate bits, no role missing, except on E_sig, where exactly ref is and erratum E1's acceptance is recorded
+(spec erratum 1). A product that fails a witness is PREMISE FAILED, and its gate reads INVALID.
 
 G3(b): T0's readout: the control (T0,R) failed FD-STAB's bars (``g3b.informative``).
 G3(c): FD-STAB's statistic on (T1,R)'s S family (base + 51 jitters), by the bound ``stability_stats``: 25 disjoint
@@ -28,7 +31,8 @@ re-read from T0's manifest rows and must give T0's printed RMS and MAX exactly.
 G4(b): s5e's A1 on (T1,R)'s 40: the bound s5e_analyze_candidate.point and c3, with s5e's K5 sigma recomputed by its
 bound sigma_from from the 100 replicas; the recomputed sigma_rel_pct must equal the pinned assess receipt's bit for
 bit (LR's conditions of 2026-12-10). A missing replica or a mismatch reads G4(b) INVALID, not FAIL.
-G4(c): on erratum 1's 22 functionals, EVERY |b_bkg(T1,R)| / |b_bkg(T1,B0)| <= 0.2; a zero denominator reads INVALID.
+G4(c): on declaration erratum 1's 22 functionals, EVERY |b_bkg(T1,R)| / |b_bkg(T1,B0)| <= 0.2; a functional with no
+finite ratio (a zero denominator, a non-finite term, an overflow) reads INVALID.
 Each source set (11 and 12) and all 153 are reported beside it.
 
 CONTRASTS, no criterion (§4.3): R's repair at T0 and at T1 and their difference; T's stability gain at B0 and at R;
@@ -168,6 +172,35 @@ def fixed_edge_problems(r: dict, index_sha: str | None, code: dict, o3_want) -> 
         out.append(f"O3: pfb_s.o3 {pfs.get('o3')} is not the bound LightGBM record")
     if pfs.get("code_sha256") != {"fb_pilot_s.py": code["fb_pilot_s.py"]}:
         out.append("pfb_s names fb_pilot_s code other than the deploy's")
+    if r["origin"] != "credited":
+        out += gates_t1_problems(r)
+    return out
+
+
+def gates_t1_problems(r: dict) -> list:
+    """The T1 gate wrapper's record on a new or witness product (fs4_t1_entry.gates_t1; T1 erratum E1). It passes; its
+    bound gates are the product's own; no role is missing, except on an E_sig row, where exactly ref is, and the
+    erratum's acceptance is recorded. T0's signal-only witness is rechecked by ``validity`` (T0's esig_problems)."""
+    g = (r.get("fs4") or {}).get("gates_t1")
+    if not isinstance(g, dict):
+        return ["no fs4.gates_t1 (the T1 gate wrapper's record)"]
+    out = []
+    if g.get("pass") is not True:
+        out.append(f"fs4.gates_t1 does not pass ({g.get('pass')!r})")
+    want_bound = {**((r.get("pilot_fb") or {}).get("gates_pass") or {}), "z": (r.get("pfb_s") or {}).get("z_pass")}
+    if g.get("bound") != want_bound:
+        out.append(f"fs4.gates_t1.bound {g.get('bound')} is not the product's gates {want_bound}")
+    erratum = g.get("erratum_e1")
+    if r["role"] == "E_sig":
+        if g.get("missing_roles") != ["ref"]:
+            out.append(f"an E_sig row's missing roles are {g.get('missing_roles')!r}, not exactly ['ref'] (erratum E1)")
+        if not isinstance(erratum, dict) or erratum.get("accepted") is not True:
+            out.append("an E_sig row's erratum E1 acceptance is not recorded")
+    else:
+        if g.get("missing_roles") != []:
+            out.append(f"missing roles {g.get('missing_roles')!r} on a row that is not E_sig (erratum E1 is E_sig's only)")
+        if erratum is not None:
+            out.append("an erratum E1 record on a row that is not E_sig")
     return out
 
 
@@ -294,23 +327,39 @@ def g4b(sac, rows: list, U, allowed: dict, crit: dict, sigma_receipt: dict, sigm
     return out
 
 
-def ratio_view(by_name: dict, subset: list) -> dict:
+def ratio_of(n: float, d: float) -> tuple:
+    """(|b_bkg(T1,R)| / |b_bkg(T1,B0)|, None) at one functional, or (None, why there is no finite ratio)."""
+    if not (np.isfinite(n) and np.isfinite(d)):
+        return None, "non-finite"
+    if d == 0:
+        return None, "zero denominator"
+    with np.errstate(over="ignore", under="ignore"):
+        q = n / d
+    return (float(q), None) if np.isfinite(q) else (None, "non-finite")
+
+
+def ratio_view(by_name: dict, subset: list, why: dict) -> dict:
     vals = [by_name[n] for n in subset]
     good = [v for v in vals if v is not None]
-    return {"names": list(subset), "ratio": vals, "n": len(subset), "zero_denominator": [n for n in subset if by_name[n] is None],
+    return {"names": list(subset), "ratio": vals, "n": len(subset),
+            "zero_denominator": [n for n in subset if why[n] == "zero denominator"],
+            "non_finite": [n for n in subset if why[n] == "non-finite"],
             "max": max(good) if good else None, "over_bound": [n for n in subset if by_name[n] is not None and by_name[n] > REPAIR_BOUND]}
 
 
 def g4c(names: list, b_r, b_b0, sets: dict) -> dict:
-    num, den = np.abs(b_r), np.abs(b_b0)
-    by_name = dict(zip(names, [None if d == 0 else float(n / d) for n, d in zip(num, den)]))
-    union = ratio_view(by_name, sets["union"])
+    """Declaration erratum 1's 22. A functional with no finite ratio (a zero or non-finite term, or an overflow) reads
+    INVALID: it is never within the bound."""
+    by_name, why = {}, {}
+    for name, n, d in zip(names, np.abs(np.asarray(b_r, float)), np.abs(np.asarray(b_b0, float))):
+        by_name[name], why[name] = ratio_of(n, d)
+    union = ratio_view(by_name, sets["union"], why)
     if len(sets["union"]) != R.N_UNION:
-        raise Stop("G4(c)'s set is not erratum 1's 22")
-    reading = "INVALID" if union["zero_denominator"] else "FAIL" if union["over_bound"] else "PASS"
+        raise Stop("G4(c)'s set is not declaration erratum 1's 22")
+    reading = "INVALID" if union["zero_denominator"] or union["non_finite"] else "FAIL" if union["over_bound"] else "PASS"
     return {"reading": reading, "bound": REPAIR_BOUND, "rule": "EVERY one of the 22 at most the bound",
-            "union_22": union, "J85_J107_supported_11": ratio_view(by_name, sets["J85_J107_supported"]),
-            "s5e_worst_12": ratio_view(by_name, sets["s5e_worst"]), "all_153_no_criterion": ratio_view(by_name, names),
+            "union_22": union, "J85_J107_supported_11": ratio_view(by_name, sets["J85_J107_supported"], why),
+            "s5e_worst_12": ratio_view(by_name, sets["s5e_worst"], why), "all_153_no_criterion": ratio_view(by_name, names, why),
             "cells_in_85_107_with_no_functional": sets["no_functional"], "by_name": by_name}
 
 
@@ -333,7 +382,7 @@ def premises(man: dict, t0r: dict) -> list:
 
 def t1(man: dict, t0r: dict, t0_manifest: dict, staged: dict, repo: Path, esa, sac, contract: dict, sigma_receipt: dict,
        h2_definition: str, diag: dict, amendment: dict, step3_read: dict, sigma_dir: str = SIGMA_DIR,
-       code: dict | None = None, o3_want=None) -> dict:
+       code: dict | None = None, o3_want: dict | None = None) -> dict:
     if man.get("schema") != T.SCHEMA:
         return {"verdict": "STOP", "rc": RC_STOP, "why": "not an fs4-t1-manifest/1 document"}
     if man.get("verdict") == "INCOMPLETE":
@@ -344,6 +393,9 @@ def t1(man: dict, t0r: dict, t0_manifest: dict, staged: dict, repo: Path, esa, s
     if bad:
         return {"verdict": "STOP", "rc": RC_STOP, "why": bad}
     code = code or bound_code(repo)
+    o3_want = o3_want if o3_want is not None else o3_record(repo)
+    if not isinstance(o3_want, dict) or not o3_want.get("lightgbm"):
+        raise Stop(f"the bound O3 record {o3_want!r} is not a LightGBM record")
     val = validity(man, staged, code, o3_want)
     checks = val["checks"]
     failed = sorted(k for k, c in checks.items() if not c["pass"])

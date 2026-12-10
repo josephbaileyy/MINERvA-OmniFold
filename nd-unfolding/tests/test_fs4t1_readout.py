@@ -50,13 +50,20 @@ h = T0T.h
 # step (iii)'s root is named by absolute path inside the products (the reused set's edges): one fixed link per process,
 # re-pointed at each test's private copy, keeps those strings equal across copies.
 STEP3_LINK = Path(tempfile.gettempdir()) / f"fs4t1-step3-{os.getpid()}"
+# the T1 root as the entry's resolve() names it inside meta["fs4"]["edges"]: absolute, here through a second link that
+# is re-pointed the same way (the manifest compares the two by their resolved paths)
+ROOT_LINK = Path(tempfile.gettempdir()) / f"fs4t1-root-{os.getpid()}"
+
+
+def point(link: Path, real: Path) -> Path:
+    if link.is_symlink():
+        link.unlink()
+    link.symlink_to(real, target_is_directory=True)
+    return link
 
 
 def point_step3(real: Path) -> Path:
-    if STEP3_LINK.is_symlink():
-        STEP3_LINK.unlink()
-    STEP3_LINK.symlink_to(real, target_is_directory=True)
-    return STEP3_LINK
+    return point(STEP3_LINK, real)
 
 
 # ------------------------------------------------------------------------------------------------ the members
@@ -91,7 +98,7 @@ def write_set(d: Path, key: str, reused: bool) -> str:
     d.mkdir(parents=True, exist_ok=True)
     sim, _ = member_parts(key)
     roles = {}
-    for r in ROLES4:
+    for r in (T.LOOP_ROLES if key == "E" else ROLES4):
         body = json.dumps({"edges": [[0.0, 1.0]] * 5, "member": key, "role": r}).encode()
         (d / f"E1_{r}.json").write_bytes(body)
         roles[r] = {"file": f"E1_{r}.json", "sha256": M.sha256_bytes(body), "features": [],
@@ -101,7 +108,9 @@ def write_set(d: Path, key: str, reused: bool) -> str:
                       "E2": {"max_bin": 255, "offset": 0.5, "roles": {}}},
              "inputs": member_inputs(key)}
     if not reused:
-        index["member"] = member_digest(key)
+        index.update(member=member_digest(key), sim=sim, obs=member_parts(key)[1])
+    if key == "E":  # spec erratum 1: E_sig's ref role has no reference population
+        index["roles_not_fitted"] = {"ref": T.ESIG_REF}
     data = json.dumps(index).encode()
     (d / "INDEX.json").write_bytes(data)
     return M.sha256_bytes(data)
@@ -124,14 +133,25 @@ def pfb_s(seed):
             "code_sha256": {"fb_pilot_s.py": CODE["fb_pilot_s.py"]}}
 
 
-def fs4_t1(cell, B, family, key, edges, index_sha, signal_only=False):
+def gates_t1(seed, signal_only):
+    """fs4_t1_entry.gates_t1's record: the bound gates, the roles missing from the four, erratum E1's acceptance."""
+    erratum = {"rule": "T1 erratum E1", "problems": [], "ref": T.ESIG_REF, "accepted": True} if signal_only else None
+    return {"bound": {**gates(seed), "z": True}, "missing_roles": ["ref"] if signal_only else [], "erratum_e1": erratum,
+            "pass": True}
+
+
+def task_of(cell, family, name, witness=False):
+    return f"fs4t1_{cell}_{family}_{name}" + ("_w" if witness else "")
+
+
+def fs4_t1(cell, B, family, key, edges, index_sha, signal_only=False, task_id=None, seed=None):
     entry = M.ENTRY_OF[family]
     return {"schema": T.PRODUCT_SCHEMA, "install": B, "install_calls": 1, "entry": entry, "signal_only": signal_only,
             "refine_fits": [] if signal_only else [{**T0T.REFINE[B], "random_state": 45}],
             "opened": [T0T.PINNED[0], T0T.PINNED[1]] if family in ("B", "E") else [],
             "opened_roots": {"bank": T0T.BANK, "detector_dir": T0T.DET}, "code_sha256": {"fs4_t0_entry.py": h("entry")},
-            "cell": cell, "chain": T.CHAIN_OF[family], "member": member_digest(key), "edges": edges,
-            "edges_index_sha256": index_sha}
+            "cell": f"T1,{B}", "chain": T.CHAIN_OF[family], "task_id": task_id, "member": member_digest(key),
+            "edges": edges, "edges_index_sha256": index_sha, "gates_t1": gates_t1(seed, signal_only)}
 
 
 def save_with_sidecar(path: Path, arrays: dict, meta: dict, sidecar=True) -> None:
@@ -197,6 +217,8 @@ def build_template():
 
     (base / "step3").mkdir()
     step3, t1 = point_step3(base / "step3"), base / "t1"
+    t1.mkdir()
+    root_link = point(ROOT_LINK, t1)
     s3_index = write_set(step3 / "edges", "S", reused=True)
     for seed in T.CREDIT_SEEDS:
         save_with_sidecar(step3 / T.step3_rel(seed), s_arrays("R", seed), step3_meta(seed, s3_index))
@@ -207,6 +229,9 @@ def build_template():
 
     def edges_of(key):
         return str(step3 / "edges") if key == "S" else f"edges/{key}"
+
+    def block_edges(key):  # as the entry writes it: the set's directory, absolute
+        return str(step3 / "edges") if key == "S" else f"{root_link}/edges/{key}"
 
     def put(cell, family, name, witness=False):
         B = T.CELLS[cell][1]
@@ -223,11 +248,13 @@ def build_template():
             arrays = {"xsec_flat": c3_t1_array(B, seed), "shape": np.array([T0T.NCELL]), "xtrue_flat": X0.copy()}
             meta = T0T.c3_meta(B, seed)
         seed = meta.get("jitter_seed")
-        meta.update(slurm_job="63000001", fs4=fs4_t1(cell, B, family, key, edges_of(key), index[key], family == "E"),
+        meta.update(slurm_job="63000001", fs4=fs4_t1(cell, B, family, key, block_edges(key), index[key], family == "E",
+                                                     task_of(cell, family, name), seed),
                     pilot_fb=pilot_fb(seed, index[key]), pfb_s=pfb_s(seed))
         if witness:  # step (iii)'s base, rerun at the T1 code: other run fields and timings
             meta = step3_meta(None, index["S"])
-            meta.update(slurm_job="63000002", seconds_unfold=377.5, fs4=fs4_t1(cell, B, family, key, edges_of(key), index[key]))
+            meta.update(slurm_job="63000002", seconds_unfold=377.5,
+                        fs4=fs4_t1(cell, B, family, key, block_edges(key), index[key], False, task_of(cell, family, name, True)))
             meta["refinement"]["seconds"] = 9.5
             meta["pilot_fb"]["gate_seconds"] = 160.0
         save_with_sidecar(t1 / t1_rel(cell, family, name, witness), arrays, meta)
@@ -278,8 +305,9 @@ def tearDownModule():
     for fn, a in _CLEAN.calls:
         fn(*a)
     T0T.tearDownModule()
-    if STEP3_LINK.is_symlink():
-        STEP3_LINK.unlink()
+    for link in (STEP3_LINK, ROOT_LINK):
+        if link.is_symlink():
+            link.unlink()
 
 
 class Fx:
@@ -292,6 +320,7 @@ class Fx:
         shutil.copytree(_T, self.base, copy_function=T0T.link_products)
         self.t1, self.repo = self.base / "t1", self.base / "repo"
         self.step3 = point_step3(self.base / "step3")
+        point(ROOT_LINK, self.t1)
         self.members = json.loads((self.t1 / "members-all.json").read_text())
         self.t0m = json.loads((self.base / "t0-manifest.json").read_text())
         self.t0r = json.loads((self.base / "t0-readout.json").read_text())
@@ -336,7 +365,7 @@ class Fx:
             d = member_digest(key)
             edges = self.members["members"][d]["edges"]
             role = "witness" if w else "E_bkg" if (family, name) == ("B", "nominal") else "E_sig" if family == "E" else ""
-            task = f"fs4t1_{cell}_{family}_{name}" + ("_w" if w else "")
+            task = task_of(cell, family, name, w)
             reuses = f"{self.step3}/{T.step3_rel(None)}" if w else ""
             out.append("\t".join([cell, family, name, role, task, t1_rel(cell, family, name, w), reuses, d, edges]))
 
@@ -378,13 +407,13 @@ class Fx:
             return T.build(self.t1, products, self.members_file(prod, members_edit), self.t0m, self.repo,
                            fd_root=str(self.base / "fd"))
 
-    def readout(self, man=None, t0r=None, receipt=None, sigma_dir=None, **kw) -> dict:
+    def readout(self, man=None, t0r=None, receipt=None, sigma_dir=None, o3=O3, **kw) -> dict:
         man = man if man is not None else self.manifest(**kw)
         man.setdefault("t0_manifest", {"sha256": self.t0r["manifest"]["sha256"]})
         with mock.patch.object(esa, "functionals", lambda contract: (T0T.U_SMALL, list(T0T.NAMES))), \
                 mock.patch.object(esa, "cell_matrix", lambda h2: T0T.M16_SMALL):
             return Rd.t1(man, t0r or self.t0r, self.t0m, T0T.staged(), REPO, esa, sac, {}, receipt or self.receipt, "h2",
-                         DIAG, AMENDMENT, STEP3_READ, sigma_dir=str(sigma_dir or self.base / "sigma"), code=CODE, o3_want=O3)
+                         DIAG, AMENDMENT, STEP3_READ, sigma_dir=str(sigma_dir or self.base / "sigma"), code=CODE, o3_want=o3)
 
 
 def row(man, cell, family, name, origin=None):
@@ -639,10 +668,11 @@ class L3Credit(Base):
             for name in JIT_NAMES:
                 if cell == "T1R" and name in CREDIT:
                     continue
-                f.change(f.new(cell, "S", name), meta=lambda m: (m["fs4"].update(edges="edges/S", edges_index_sha256=sha),
+                f.change(f.new(cell, "S", name), meta=lambda m: (m["fs4"].update(edges=f"{ROOT_LINK}/edges/S", edges_index_sha256=sha),
                                                                  m["pilot_fb"].update(edges_index_sha256=sha)))
         f.change(f.new("T1R", "S", "base", witness=True),
-                 meta=lambda m: (m["fs4"].update(edges="edges/S", edges_index_sha256=sha), m["pilot_fb"].update(edges_index_sha256=sha)))
+                 meta=lambda m: (m["fs4"].update(edges=f"{ROOT_LINK}/edges/S", edges_index_sha256=sha),
+                                 m["pilot_fb"].update(edges_index_sha256=sha)))
 
         def edit(doc):
             doc["members"][d].update(edges="edges/S", index_sha256=sha, reused_from=None)
@@ -922,7 +952,9 @@ class L7Witnesses(Base):
         f.change(f.new("T1R", "S", "j33"), meta=lambda m: m["pilot_fb"]["gates_pass"].update(J=False))
         self.premise(f, "gate J did not pass", "T1R/S/j33", "G3(c)")
         g = self.fx()
-        g.change(g.new("T1R", "B", "A7_gibuu"), meta=lambda m: m["pilot_fb"]["gates_pass"].update(J=False))
+        # the bound J bit off on a closure, its gate record kept consistent: J alone decides nothing there
+        g.change(g.new("T1R", "B", "A7_gibuu"), meta=lambda m: (m["pilot_fb"]["gates_pass"].update(J=False),
+                                                                m["fs4"]["gates_t1"]["bound"].update(J=False)))
         self.assertEqual(g.readout()["verdict"], "G4-PASS")
 
     def test_the_credited_products_are_held_to_the_witnesses_too(self):
@@ -1316,8 +1348,9 @@ class L11Refusals(Base):
         p = f.t1 / "x.npz"
         np.savez(p, a=np.arange(3))
         sha = M.sha256_bytes(p.read_bytes())
-        rec = {}
+        rec, orig = {}, np.load
         with Rd.recorded_load({M.norm(p): sha}, rec):
+            self.assertIsNot(np.load, orig)
             self.assertEqual(np.load(p)["a"].tolist(), [0, 1, 2])
         self.assertEqual(rec, {M.norm(p): sha})
         with self.assertRaisesRegex(Rd.Stop, "which this readout does not name"):
@@ -1326,7 +1359,153 @@ class L11Refusals(Base):
         with self.assertRaisesRegex(Rd.Stop, "changed after the manifest was built"):
             with Rd.recorded_load({M.norm(p): "0" * 64}, {}):
                 np.load(p)
-        self.assertIs(np.load, Rd.np.load)
+        self.assertIs(np.load, orig)
+
+
+
+# ----------------------------------------------------------------- spec erratum 1 (E_sig's set) and tier3's block
+def premise_problems(test, f, label):
+    out = f.readout()
+    test.assertEqual((out["verdict"], out["rc"]), ("INVALID", 4), out.get("why"))
+    test.assertIn(label, out["premise_failed"])
+    return out["premise_failed"][label]["problems"]
+
+
+class L12ErratumE1(Base):
+    def edit_index(self, f, key, edit):
+        p = f.t1 / "edges" / key / "INDEX.json"
+        idx = json.loads(p.read_text())
+        edit(idx)
+        p.unlink()
+        p.write_text(json.dumps(idx))
+        sha = M.sha256_bytes(p.read_bytes())
+        d = member_digest(key)
+        return f.manifest(members_edit=lambda doc: doc["members"][d].update(index_sha256=sha))
+
+    def test_the_e_sig_member_holds_the_three_loop_roles_and_the_run_reads(self):
+        f = self.fx()
+        idx = json.loads((f.t1 / "edges" / "E" / "INDEX.json").read_text())
+        self.assertEqual((sorted(idx["sets"]["E1"]["roles"]), idx["roles_not_fitted"]), (sorted(T.LOOP_ROLES), {"ref": T.ESIG_REF}))
+        man = f.manifest()
+        self.built(man)
+        for cell in T.CELLS:
+            self.assertEqual(row(man, cell, "E", "E_sig")["fs4"]["gates_t1"]["missing_roles"], ["ref"])
+        self.assertEqual(f.readout(man=man)["verdict"], "G4-PASS")
+
+    def test_the_three_role_shape_on_any_other_member_refuses(self):
+        def three(i):
+            i["sets"]["E1"]["roles"].pop("ref")
+            i["roles_not_fitted"] = {"ref": T.ESIG_REF}
+        man = self.edit_index(self.fx(), "B-A7_gibuu", three)
+        has(self, man["refusals"], "on a member that is not E_sig's alone")
+        has(self, man["refusals"], "E1 lists roles ['clf1', 'clf2', 'reg'], not ['clf1', 'clf2', 'ref', 'reg']")
+        # E_sig's member shared with a closure line is not E_sig's alone
+        f = self.fx()
+        lines = f.lines()
+        i = next(k for k, ln in enumerate(lines) if ln.startswith("T1B0\tB\tA7_gibuu\t"))
+        cols = lines[i].split("\t")
+        cols[7], cols[8] = member_digest("E"), "edges/E"
+        lines[i] = "\t".join(cols)
+        man = L11Refusals.build_lines(self, f, lines)
+        has(self, man["refusals"], "on a member that is not E_sig's alone")
+
+    def test_the_e_sig_set_must_record_ref_exactly_as_not_fitted(self):
+        for edit, want in ((lambda i: i.pop("roles_not_fitted"), "E_sig's set records roles_not_fitted None"),
+                           (lambda i: i.update(roles_not_fitted={"ref": "skipped"}), "E_sig's set records roles_not_fitted {'ref': 'skipped'}"),
+                           (lambda i: i.update(roles_not_fitted={"ref": T.ESIG_REF, "reg": T.ESIG_REF}), "E_sig's set records roles_not_fitted"),
+                           (lambda i: i["sets"]["E1"]["roles"].pop("reg"), "E1 lists roles ['clf1', 'clf2'], not ['clf1', 'clf2', 'reg']")):
+            has(self, self.edit_index(self.fx(), "E", edit)["refusals"], want)
+        # all four roles on E_sig (no marker) is not erratum E1's set either
+        f = self.fx()
+        man = self.edit_index(f, "E", lambda i: (i.pop("roles_not_fitted"),
+                                                 i["sets"]["E1"]["roles"].update(ref=dict(i["sets"]["E1"]["roles"]["clf1"]))))
+        has(self, man["refusals"], "E1 lists roles ['clf1', 'clf2', 'ref', 'reg'], not ['clf1', 'clf2', 'reg']")
+
+    def test_the_readout_requires_the_t1_gate_record(self):
+        for target, edit, want in (
+                (("T1R", "B", "A7_gibuu"), lambda g: g.clear(), "fs4.gates_t1 does not pass (None)"),
+                (("T1R", "B", "A7_gibuu"), lambda g: g.pop("pass"), "fs4.gates_t1 does not pass (None)"),
+                (("T1R", "B", "A7_gibuu"), lambda g: g.update({"pass": False}), "fs4.gates_t1 does not pass (False)"),
+                (("T1R", "B", "A7_gibuu"), lambda g: g.update({"pass": 1}), "fs4.gates_t1 does not pass (1)"),
+                (("T1R", "C3", "s800002"), lambda g: g["bound"].update(z=False), "is not the product's gates"),
+                (("T1R", "B", "A7_gibuu"), lambda g: g.update(missing_roles=["ref"]), "on a row that is not E_sig"),
+                (("T1R", "B", "A7_gibuu"), lambda g: g.update(erratum_e1={"accepted": True}), "an erratum E1 record on a row that is not E_sig"),
+                (("T1B0", "S", "base"), lambda g: g.update(missing_roles=["ref"], erratum_e1={"accepted": True}), "on a row that is not E_sig"),
+                (("T1B0", "E", "E_sig"), lambda g: g.update(missing_roles=["ref", "reg"]), "not exactly ['ref'] (erratum E1)"),
+                (("T1B0", "E", "E_sig"), lambda g: g.update(missing_roles=[]), "not exactly ['ref'] (erratum E1)"),
+                (("T1B0", "E", "E_sig"), lambda g: g.update(erratum_e1=None), "erratum E1 acceptance is not recorded"),
+                (("T1B0", "E", "E_sig"), lambda g: g["erratum_e1"].update(accepted=False), "erratum E1 acceptance is not recorded")):
+            f = self.fx()
+            f.change(f.new(*target), meta=lambda m, e=edit: e(m["fs4"]["gates_t1"]))
+            label = "/".join(target)
+            has(self, premise_problems(self, f, label), want)
+        f = self.fx()
+        f.change(f.new("T1R", "B", "A7_gibuu"), meta=lambda m: m["fs4"].pop("gates_t1"))
+        has(self, premise_problems(self, f, "T1R/B/A7_gibuu"), "no fs4.gates_t1")
+        f = self.fx()
+        f.change(f.new("T1R", "S", "base", witness=True), meta=lambda m: m["fs4"]["gates_t1"].update({"pass": False}))
+        has(self, premise_problems(self, f, "T1R/S/base(witness)"), "fs4.gates_t1 does not pass (False)")
+
+    def test_t0s_signal_only_witness_is_rechecked_on_e_sig(self):
+        # (pseudo_background_events is in the row identity: a change there refuses as an unpaired row first)
+        for edit in (lambda m: m["refinement"].update(ran=True), lambda m: m["refinement"].update(n_template_rows=3),
+                     lambda m: m["fs4"].update(signal_only=1)):
+            f = self.fx()
+            f.change(f.new("T1R", "E", "E_sig"), meta=edit)
+            man = f.manifest()
+            if man["verdict"] != "BUILT":  # signal_only typed: the block check refuses first
+                has(self, man["refusals"], "signal_only is 1 on a row of role 'E_sig'")
+                continue
+            out = f.readout(man=man)
+            self.assertEqual(out["verdict"], "INVALID")
+            self.assertFalse(out["checks"]["esig_fields"]["pass"], out["checks"]["esig_fields"])
+
+    def test_the_fs4_block_is_the_entrys_cell_chain_task_and_edges(self):
+        for target, edit, want in ((("T1B0", "C3", "s800007"), lambda b: b.update(chain="s5e_candidate"), "['chain']"),
+                                   (("T1B0", "B", "A7_gibuu"), lambda b: b.update(cell="T1B0"), "['cell']"),
+                                   (("T1R", "B", "A7_gibuu"), lambda b: b.update(cell="T1,B0"), "['cell']"),
+                                   (("T1R", "B", "A7_gibuu"), lambda b: b.update(task_id="fs4t1_T1R_B_A7_nuwro"), "['task_id']"),
+                                   (("T1R", "B", "A7_gibuu"), lambda b: b.update(edges="edges/B-A7_gibuu"), "the fs4 block's edges"),
+                                   (("T1R", "B", "A7_gibuu"), lambda b: b.update(edges=f"{ROOT_LINK}/edges/B-A7_nuwro"), "the fs4 block's edges"),
+                                   (("T1R", "B", "A7_gibuu"), lambda b: b.update(edges=None), "the fs4 block's edges")):
+            f = self.fx()
+            f.change(f.new(*target), meta=lambda m, e=edit: e(m["fs4"]))
+            has(self, f.manifest()["refusals"], want)
+        # a relative path refuses even where it would resolve to the set from the working directory
+        f = self.fx()
+        rel = os.path.relpath(f.t1 / "edges" / "B-A7_gibuu")
+        self.assertEqual(os.path.realpath(rel), os.path.realpath(f.t1 / "edges" / "B-A7_gibuu"))
+        f.change(f.new("T1R", "B", "A7_gibuu"), meta=lambda m: m["fs4"].update(edges=rel))
+        has(self, f.manifest()["refusals"], "the fs4 block's edges")
+        self.assertEqual(T.CHAIN_OF, {"S": "s5p_numerics", "B": "s5p_nullexp", "E": "s5p_nullexp", "C3": "s5n_pseudo"})
+
+    def test_a_non_finite_ratio_reads_invalid(self):
+        f = self.fx()
+        out = f.readout()
+        names = out["functional_names"]
+        b_r0, b_b00 = np.array(out["b_bkg"]["T1R"]), np.array(out["b_bkg"]["T1B0"])
+        for name, r_val, b0_val in (("J89", np.nan, 0.5), ("J89", 0.001, np.inf), ("J89", np.inf, np.inf),
+                                    ("J89", 1e300, 1e-300)):
+            b_r, b_b0 = b_r0.copy(), b_b00.copy()
+            b_r[names.index(name)], b_b0[names.index(name)] = r_val, b0_val
+            with mock.patch.object(R, "b_bkg", side_effect=[b_r, b_b0]):
+                got = f.readout()
+            c = got["g4"]["c"]
+            self.assertEqual((got["verdict"], c["reading"], c["union_22"]["non_finite"], c["union_22"]["zero_denominator"]),
+                             ("G4-INVALID", "INVALID", [name], []), (r_val, b0_val))
+
+    def test_the_o3_record_is_derived_when_not_given_and_never_none(self):
+        f = self.fx()
+        man = f.manifest()
+        with mock.patch.object(Rd, "o3_record", return_value=O3) as o3:
+            self.assertEqual(f.readout(man=json.loads(json.dumps(man)), o3=None)["verdict"], "G4-PASS")
+        self.assertEqual(o3.call_count, 1)
+        for bad in ({}, {"lightgbm": None}, "4.6.0"):
+            with self.assertRaisesRegex(Rd.Stop, "is not a LightGBM record"):
+                f.readout(man=json.loads(json.dumps(man)), o3=bad)
+        with mock.patch.object(Rd, "o3_record", return_value=None):
+            with self.assertRaisesRegex(Rd.Stop, "is not a LightGBM record"):
+                f.readout(man=json.loads(json.dumps(man)), o3=None)
 
 
 class L10Paths(Base):

@@ -11,7 +11,9 @@ STEP4-T0-INTERFACE-SPEC.md §9 rulings (Q2, Q3) are reused through fs4_manifest.
 ONE ROW PER PRODUCT of the two T1 cells, from the product's own meta, as T0's rows are (fs4_manifest.make_row's
 fields): the cell's B factor from ``code_sha256.candidate`` only, the writer schema, the input digests, truth, split,
 seeds, settings and the row identity (Q3). Each new product carries the wrapper's block ``meta["fs4"]`` of schema
-fs4-t1-product/1 (T0's keys, plus cell, chain, member, edges and edges_index_sha256), and each row also records its
+fs4-t1-product/1, as fs4_t1_entry.py writes it: T0's keys, plus cell ("T1,R" / "T1,B0"), chain (fs4_t1_entry.CHAINS),
+task_id, member, edges (the set's directory, absolute; compared with the list's, resolved against the root),
+edges_index_sha256 and gates_t1 (read by the readout). Each row also records its
 fixed-edge witnesses for the readout's G3(a): ``meta["pilot_fb"]``, ``meta["pfb_s"]`` and the gate sidecar
 ``<product>.pfb.json`` (read here, never trusted here).
 
@@ -23,7 +25,9 @@ THE MEMBERS (spec §2) are members.json (schema fs4-t1-members/1): per digest, i
 sha256, ``reused_from`` and the five component digests ``sim`` (one per role) and ``obs``. The digest is recomputed
 here from those five: sha256 of the canonical JSON {"sim": ..., "obs": ...}. Each set's INDEX.json is read at its
 sha256, is PILOT-FB-S's (pfb-edges/1, variant pfb-s-edges/1), holds E1 at max_bin 255 and offset 0.0 with each role
-file at its recorded sha256, and each role's ``reference.sha256_float64`` is the member's ``sim`` digest. A rebuilt
+file at its recorded sha256, and each role's ``reference.sha256_float64`` is the member's ``sim`` digest. Spec erratum 1
+(E1): the member only E_sig lines use holds the three loop roles (clf1, clf2, reg), exactly, with
+``roles_not_fitted == {"ref": ESIG_REF}``; every other member holds all four and no ``roles_not_fitted``. A rebuilt
 set's INDEX names its member; a reused set is step (iii)'s, in place, at its committed pin. Every row's inputs
 (npz, bkg, pseudo seed) are its member INDEX's.
 
@@ -56,6 +60,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -72,11 +77,13 @@ CELLS = {"T1R": ("T1", "R"), "T1B0": ("T1", "B0")}
 T0_OF = {"T1R": "T0R", "T1B0": "T0B0"}  # the T0 cell of the same B factor
 FAMILIES = M.FAMILIES
 ROLES = ("", "E_bkg", "E_sig", "witness")
-CHAIN_OF = {"S": "s5p_numerics", "B": "s5p_nullexp", "E": "s5p_nullexp", "C3": "s5e_candidate"}
+CHAIN_OF = {"S": "s5p_numerics", "B": "s5p_nullexp", "E": "s5p_nullexp", "C3": "s5n_pseudo"}  # fs4_t1_entry.CHAINS
 EDGE_SET = "E1"  # the T1 policy (spec §1): fb_pilot_edges.SETS["E1"]
 EDGE_SET_PARAMS = {"max_bin": 255, "offset": 0.0}
 INDEX_SCHEMA, INDEX_VARIANT = "pfb-edges/1", "pfb-s-edges/1"
 EDGE_ROLES = ("clf1", "reg", "clf2", "ref")
+LOOP_ROLES = ("clf1", "clf2", "reg")  # T1 erratum E1: E_sig's set (no reference population for ref)
+ESIG_REF = "not fitted: signal-only, n_tmpl 0"  # fs4_t1_members.ESIG_REF
 N_ROWS = {"S": 52, "B": 18, "C3": 40, "E": 1}
 RC_INCOMPLETE, RC_STOP = M.RC_INCOMPLETE, M.RC_STOP
 
@@ -168,8 +175,10 @@ def edges_dir(root, edges: str) -> str:
     return M.norm(edges if edges.startswith("/") else Path(root) / edges)
 
 
-def index_problems(index: dict, digest: str, entry: dict, reused: bool, edir: str) -> list:
-    """One member's INDEX.json against the member record: the T1 policy's set, its files, its references."""
+def index_problems(index: dict, digest: str, entry: dict, reused: bool, edir: str, esig: bool = False) -> list:
+    """One member's INDEX.json against the member record: the T1 policy's set, its files, its references. ``esig``:
+    the member only E_sig lines use (T1 erratum E1): its set holds the three loop roles, exactly, and records ref as
+    not fitted; every other member holds all four roles and records nothing as not fitted."""
     out = []
     if index.get("schema") != INDEX_SCHEMA or index.get("variant") != INDEX_VARIANT:
         out.append(f"INDEX schema/variant {index.get('schema')!r}/{index.get('variant')!r}, not {INDEX_SCHEMA}/{INDEX_VARIANT}")
@@ -181,10 +190,16 @@ def index_problems(index: dict, digest: str, entry: dict, reused: bool, edir: st
     for k, want in EDGE_SET_PARAMS.items():
         if not M.same(s.get(k), want):
             out.append(f"{EDGE_SET}'s {k} is {s.get(k)!r}, not {want!r}")
-    roles = s.get("roles") or {}
-    if sorted(roles) != sorted(EDGE_ROLES):
-        return out + [f"{EDGE_SET} lists roles {sorted(roles)}, not {sorted(EDGE_ROLES)}"]
-    for r in EDGE_ROLES:
+    roles, want_roles = s.get("roles") or {}, LOOP_ROLES if esig else EDGE_ROLES
+    not_fitted = index.get("roles_not_fitted")
+    if esig and not_fitted != {"ref": ESIG_REF}:
+        out.append(f"E_sig's set records roles_not_fitted {not_fitted!r}, not {{'ref': {ESIG_REF!r}}} (erratum E1)")
+    if not esig and not_fitted is not None:
+        out.append(f"roles_not_fitted {not_fitted!r} on a member that is not E_sig's alone (erratum E1)")
+    if sorted(roles) != sorted(want_roles):
+        return out + [f"{EDGE_SET} lists roles {sorted(roles)}, not {sorted(want_roles)}"
+                      + (" (erratum E1: E_sig's three loop roles)" if esig else "")]
+    for r in want_roles:
         v = roles[r]
         if v.get("file") != f"{EDGE_SET}_{r}.json":
             out.append(f"{EDGE_SET}/{r} names the file {v.get('file')!r}")
@@ -201,8 +216,8 @@ def index_problems(index: dict, digest: str, entry: dict, reused: bool, edir: st
     return out
 
 
-def read_members(path, root, step3_pin: str) -> tuple:
-    """(members, row map, refusals, index inputs per digest)."""
+def read_members(path, root, step3_pin: str, esig_members: frozenset = frozenset()) -> tuple:
+    """(members, row map, refusals, index inputs per digest). ``esig_members``: the digests only E_sig lines use."""
     _, doc = read_json(path)
     if not isinstance(doc, dict) or doc.get("schema") != MEMBERS_SCHEMA:
         raise Refusal(f"{path}: not a {MEMBERS_SCHEMA} document")
@@ -244,7 +259,7 @@ def read_members(path, root, step3_pin: str) -> tuple:
             continue
         if sha != e.get("index_sha256"):
             refusals.append(f"{tag}: INDEX.json is not at the sha256 members.json records")
-        refusals += [f"{tag}: {p}" for p in index_problems(index, digest, e, reused, edir)]
+        refusals += [f"{tag}: {p}" for p in index_problems(index, digest, e, reused, edir, digest in esig_members)]
         inputs[digest] = index.get("inputs") or {}
     return members, rows, refusals, inputs
 
@@ -254,11 +269,15 @@ def check_fs4(block, cell: str, B: str, family: str, role: str, line: dict, inde
     """The wrapper's block on a new T1 product (fs4-t1-product/1, agreed with tier3-design)."""
     if not isinstance(block, dict) or block.get("schema") != PRODUCT_SCHEMA:
         raise Refusal(f"no meta['fs4'] block of schema {PRODUCT_SCHEMA}")
-    want = {"install": B, "entry": M.ENTRY_OF[family], "cell": cell, "chain": CHAIN_OF[family],
-            "member": line["member"], "edges": line["edges"], "edges_index_sha256": index_sha}
+    want = {"install": B, "entry": M.ENTRY_OF[family], "cell": f"T1,{B}", "chain": CHAIN_OF[family],
+            "task_id": line["task_id"], "member": line["member"], "edges_index_sha256": index_sha}
     bad = sorted(k for k, v in want.items() if not M.same(block.get(k), v))
     if bad:
         raise Refusal(f"the fs4 block's {bad} are not this row's {dict((k, want[k]) for k in bad)}")
+    edges = block.get("edges")  # fs4_t1_entry: str() of the set's directory, resolved (absolute)
+    if not isinstance(edges, str) or not edges.startswith("/") or \
+            os.path.realpath(edges) != os.path.realpath(line["edges_dir"]):
+        raise Refusal(f"the fs4 block's edges {edges!r} are not this row's set {line['edges_dir']}")
     if type(block.get("install_calls")) is not int or block.get("install_calls") != 1:
         raise Refusal(f"the bound install ran {block.get('install_calls')!r} times, not once")
     if block.get("signal_only") is not (role == "E_sig"):
@@ -384,7 +403,11 @@ def build(root, products: list, members_path, t0_manifest: dict, repo, fd_root=N
         raise Refusal(f"{STEP3_SUMS} has no edges/INDEX.json line")
     if t0_manifest.get("schema") != M.SCHEMA or t0_manifest.get("mode") != "full" or t0_manifest.get("verdict") != "BUILT":
         raise Refusal("the T0 manifest is not a BUILT full fs4-t0-manifest/1")
-    members, member_rows, refusals, inputs = read_members(members_path, root, index_pin)
+    by_member = {}
+    for p in products:
+        by_member.setdefault(p["member"], set()).add(p["role"])
+    esig_members = frozenset(m for m, roles in by_member.items() if roles == {"E_sig"})
+    members, member_rows, refusals, inputs = read_members(members_path, root, index_pin, esig_members)
     missing, rows, loaded = [], [], {}
 
     def product(path):
@@ -416,7 +439,8 @@ def build(root, products: list, members_path, t0_manifest: dict, repo, fd_root=N
         path = M.norm(Path(root) / line["relpath"])
         try:
             r = make_row(line["cell"], line["family"], line["name"], line["role"], product(path),
-                         "witness" if line["witness"] else "new", line, members[line["member"]]["index_sha256"],
+                         "witness" if line["witness"] else "new", {**line, "edges_dir": edges_dir(root, line["edges"])},
+                         members[line["member"]]["index_sha256"],
                          line["task_id"])
         except Missing as exc:
             missing.append(str(exc))
