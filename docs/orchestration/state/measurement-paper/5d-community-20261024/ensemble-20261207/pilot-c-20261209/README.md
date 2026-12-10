@@ -195,7 +195,7 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
   check runs each producer_first wrapper's REAL `load_modules` on a stub producer checkout with the producer's layout
   and evaluates the wrapper's own `module_origins_after` expression, with an untracked-file control.
   `origins-red-at-5b3316d5.txt`: FAIL on ens_pvl_unfold only, at the re-smoke's M. Class Origins tests the verdict
-  and the record. The fix is ens-build's (the director, 2026-12-10).
+  and the record; `mutants-origins.txt`: O1-O6 killed. The fix is ens-build's (the director, 2026-12-10).
 - `mutants-pilot-c.txt`: MA–MT on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
   the HEAD-pin test fails. MH is the pilot's own `step()` gate, and ML–MR restore each defect read 1 found.
 - `red-at-291c100c.txt`: the fix's tests run against the read's head: the new STOP tests fail there.
