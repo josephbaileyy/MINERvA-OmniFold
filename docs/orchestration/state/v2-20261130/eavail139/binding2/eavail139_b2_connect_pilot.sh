@@ -34,8 +34,8 @@ B=docs/orchestration/state/v2-20261130/eavail139/binding2
 PHASE=pilot
 ROOT=/pscratch/sd/j/josephrb/eav139-b2-pilot2
 NAME=eav139_b2pil
-LIMIT=02:00:00
-LIMIT_S=7200
+LIMIT=01:00:00
+LIMIT_S=3600
 PAR=1
 # M15: the conda package set the job must have ('none' for the pilot, which records it; the pilot's sha for prod)
 ENV_SHA=none
