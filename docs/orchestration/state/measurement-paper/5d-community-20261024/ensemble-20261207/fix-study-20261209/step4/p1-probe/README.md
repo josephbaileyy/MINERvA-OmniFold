@@ -1,4 +1,4 @@
-# Fix study step (iv), P1: the read-only probe of the 110 reused products (draft package, receipts at 7b09c214)
+# Fix study step (iv), P1: the read-only probe of the 110 reused products (receipts at 7b09c214)
 
 **What:** `../STEP4-T0-INTERFACE-SPEC.md` §5 settles premise P1 by a read-only NERSC probe of its own. The (T0,R)
 cell's reused products must still be on pscratch at their pinned sha256:
@@ -7,10 +7,9 @@ cell's reused products must still be on pscratch at their pinned sha256:
 
 This package is that probe: `nd-unfolding/fs4_p1_probe.py`, run from the laptop by `nd-unfolding/fs4_p1_launch.sh`.
 
-**Status:** a draft, on the compute-director's pull-forward ruling of 2026-12-10. The spec is in #1962, and its
-link here resolves once #1962 merges. The probe binds only after the limitation-resolver accepts the spec. It
-connects only after cov2d fences the committed package and under its own GO and cov2d window. Nothing here
-authorizes compute or a connect.
+**Status:** ready for review, built on the compute-director's pull-forward ruling of 2026-12-10. The spec, #1962,
+is merged. The probe connects only after cov2d fences the committed package, and only under its own GO and cov2d
+window. Nothing here authorizes compute or a connect.
 
 **By:** the tier3-design lane, 2026-12-10.
 
@@ -71,7 +70,7 @@ path from argv or the environment.
 | `nd-unfolding/tests/test_fs4_p1_probe.py` | `2984b9e0…` | 23 tests |
 | `nd-unfolding/tests/fs4_p1_mutation.py` | `45f5dc46…` | 31 mutants |
 | `nd-unfolding/tests/s1_neither_inventory.tsv` | `5eb48c04…` | the launcher's row: OUT-OF-SCOPE |
-| `nd-unfolding/tests/test_uq_remediation.py` | `86fb2cbb…` | S1 ratchet: OUT-OF-SCOPE 127, NEITHER 335, total 355 (`CLASSIFIED_AFTER_A4C` = 5) |
+| `nd-unfolding/tests/test_uq_remediation.py` | `86fb2cbb…` | S1 ratchet at 7b09c214: OUT-OF-SCOPE 127, NEITHER 335, total 355 (`CLASSIFIED_AFTER_A4C` = 5). Re-bumped over main since: 129, 337, 357, 7 at `8d311990` |
 
 **The tests,** each with at least one mutant that it kills:
 1. `LIST` equals the committed lists. No protected path or its directory appears in the probe or the launcher; the
@@ -129,7 +128,7 @@ changed".
 
 ## Before it runs (not in this package)
 
-1. The limitation-resolver accepts the spec (#1962).
+1. The spec (#1962) is merged: done.
 2. cov2d fences the committed package at the merge commit.
 3. The compute-director's GO names the login node and a cov2d window.
 4. The run: `bash nd-unfolding/fs4_p1_launch.sh <new empty dir> <loginNN>`, from the deploy at the merge commit. A
