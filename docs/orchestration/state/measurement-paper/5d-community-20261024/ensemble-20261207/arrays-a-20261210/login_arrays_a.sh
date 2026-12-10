@@ -127,7 +127,7 @@ cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-b38e482182c7181d358e32a5d9d67a360a94c6be458f1ccc91e1ac954a00f472  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+f770dc9f422e3649bdf81a9739702964290e40b135d55518730ae8e3e1d4ac5c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 7f157a98000097a5878483c550a981b27a6e0eaf131c3f72caa721ec74ab5e14  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 c5d5e263e7ca8598dbd301d310af4516db70075e34f64ba61989b49291e776fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
@@ -188,10 +188,13 @@ else
 fi
 ir=$(iris 2>&1) || stop "iris failed"
 row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
-bal=$(awk 'NF>=5 {printf "%.1f", $5-$4}' <<< "$row") || stop "could not read the m3246_g balance"
+bal=$(awk 'NF>=5 && $4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ {printf "%.3f", $5-$4}' <<< "$row") \
+  || stop "could not read the m3246_g balance"
 [ -n "$bal" ] || stop "could not read the m3246_g balance"
 echo "balance_node_h=$bal this=$THIS"
-awk -v b="$bal" -v t="$THIS" 'BEGIN{exit !(t <= b/2)}' || stop "this submit's $THIS node-h is above half the balance $bal"
+# compared on iris's own fields, unrounded (read 1 of the package, F12: a rounded balance could admit a submit)
+awk -v t="$THIS" 'NF>=5 && $4 ~ /^[0-9.]+$/ && $5 ~ /^[0-9.]+$/ {ok = (t <= ($5 - $4) / 2); n++} END {exit !(n == 1 && ok)}' \
+  <<< "$row" || stop "this submit's $THIS node-h is above half the balance $bal"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
 head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
@@ -213,6 +216,7 @@ jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> 
   [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
   [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
   [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
+  [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
   if [ "$#" -eq 4 ]; then
     [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
     return 0
@@ -261,6 +265,15 @@ if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 jobcheck "$first" regular "$FTL" "${J}_first_$TAG"
 jobcheck "$main" regular "$TL" "${J}_main_$TAG" "$RANGE" "$CONC"
 jobcheck "$rep" regular "$RTL" "${J}_rep_$TAG" "$RANGE" "$CONC"
+depcheck() {   # depcheck <job id> <type> <on job id>: the read-back names exactly that dependency (read 1, F12)
+  local kv
+  kv=" $(scontrol show job "$1" | tr '\n' ' ') " || stop "scontrol show $1"
+  [[ $kv =~ \ Dependency=$2:$3[_\(\ ] ]] || stop "job $1's dependency is not $2:$3: $(grep -oE ' Dependency=[^ ]*' <<< "$kv")"
+}
+depcheck "$main" afterok "$first"
+depcheck "$rep" aftercorr "$main"
+fk=" $(scontrol show job "$first" | tr '\n' ' ') " || stop "scontrol show $first"
+[[ $fk == *" JobState=PENDING "* && $fk =~ \ Reason=Job(Held|HeldUser)\  ]] || stop "the first job $first is not held"
 scontrol release "$first" || stop "release $first"
 sqs=$(squeue -j "$first,$main,$rep" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"

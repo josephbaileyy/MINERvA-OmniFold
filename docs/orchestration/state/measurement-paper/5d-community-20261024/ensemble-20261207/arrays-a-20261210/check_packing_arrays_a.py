@@ -18,7 +18,10 @@ launched before the members: it is checked for GPUs like every step and then set
 * a wave is absent or complete. A partial wave is a FAIL, except in a live job when every step it has is at most TOL_S
   seconds old (waves() starts its lanes one after another): reported as starting. A missing wave is not reached in a
   live job and a FAIL in an ended one; an ended job must have its run record;
-* the Start times of one complete wave lie within TOL_S seconds of one another.
+* the Start times of one complete wave lie within TOL_S seconds of one another, and a wave starts only after the
+  previous wave's last step ended;
+* (read 1 of the package, F11) a record's member count is the bound plan's for that task (the fetched preflight.json),
+  a smoke ran exactly DEBUG_NAMES, and every array task the plan names is in the accounting (or still pending).
 
 A live debug job with no record yet has no member count: its last, short wave is reported as open (decided at the
 end-of-job fetch, where the record is required).
@@ -39,6 +42,8 @@ LANES = 4                                   # run_pilot.LANES (the test binds th
 JOB = re.compile(r"ensarra(?:dbg_(?P<dtag>[a-z0-9]{1,16})|_(?P<pass>main|rep)_(?P<tag>[a-z0-9]{1,16}))")
 KIND = {"main": "main", "rep": "repeat"}
 TABLE_STEP = "make-table"                   # run_arrays_a.table_step's step name (the debug job's first step)
+#: run_arrays_a.DEBUG_MEMBERS (the test binds the two): a smoke's record must run exactly these
+DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"}}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 
 
@@ -51,7 +56,7 @@ def sacct_rows(text):
     if not m:
         raise Unreadable("no '== sacct' block with a JobID| header")
     head = m[1].split("|")
-    for col in ("JobID", "JobName", "State", "Start", "ElapsedRaw", "AllocTRES"):
+    for col in ("JobID", "JobName", "State", "Start", "End", "ElapsedRaw", "AllocTRES"):
         if col not in head:
             raise Unreadable(f"the sacct header has no {col} column")
     rows = []
@@ -86,7 +91,21 @@ def young(row):
         return False
 
 
-def expected(job_id, kind, files):
+def plan_count(job_id, kind, files):
+    """The member count the bound plan gives this array task (read 1 of the package, F11), from the fetched
+    preflight.json: main task K runs min(n, N - K*n), a repeat task one. A production task without it is unreadable."""
+    pre = (files.get("preflight/preflight.json") or {}).get("plan_summary") or {}
+    n, total, tasks = pre.get("members_per_task"), pre.get("n_members"), pre.get("n_tasks")
+    if not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in (n, total, tasks)):
+        raise Unreadable(f"{kind} task {job_id}: the fetch holds no preflight.json plan summary (members_per_task, "
+                         "n_members, n_tasks)")
+    k = int(job_id.split("_", 1)[1])
+    if not 0 <= k < tasks:
+        raise Unreadable(f"{kind} task {job_id}: task {k} is outside the plan's 0..{tasks - 1}")
+    return 1 if kind == "repeat" else min(n, total - k * n)
+
+
+def expected(job_id, kind, files, tag=None):
     """(member names in launch order or None, member count or None, the record's path or None)."""
     if kind == "debug":
         recs = [(p, d) for p, d in files.items() if p == "debug/debug-run.json"]
@@ -102,16 +121,15 @@ def expected(job_id, kind, files):
         want = {n: i // LANES + 1 for i, n in enumerate(names)}
         if waves != want:
             raise Unreadable(f"{path}: its attempts' waves {waves} are not its members {LANES} at a time")
+        if kind == "debug":
+            if set(names) != DEBUG_NAMES.get(tag, set()) or len(names) != len(set(names)):
+                raise Unreadable(f"{path}: the smoke ran {names}, not {sorted(DEBUG_NAMES.get(tag, set()))}")
+        elif len(names) != plan_count(job_id, kind, files):
+            raise Unreadable(f"{path}: {len(names)} members, the plan's {plan_count(job_id, kind, files)}")
         return names, len(names), path
     if kind == "debug":
         return None, None, None
-    pre = files.get("preflight/preflight.json", {}).get("plan_summary") or {}
-    n, total = pre.get("members_per_task"), pre.get("n_members")
-    if not (isinstance(n, int) and n >= 1 and isinstance(total, int) and total >= 1):
-        return None, None, None
-    k = int(job_id.split("_", 1)[1])
-    count = 1 if kind == "repeat" else max(0, min(n, total - k * n))
-    return None, count, None
+    return None, plan_count(job_id, kind, files), None
 
 
 def check(text):
@@ -125,6 +143,30 @@ def check(text):
                 continue                                    # an array's summary row; its tasks are A_K rows
             jobs[r["JobID"]] = (r, kind)
     lines, ok, checked = [], True, 0
+    # every array task the plan names is in the accounting, or still pending as part of a "A_[..]" row (F11)
+    pre = (files.get("preflight/preflight.json") or {}).get("plan_summary") or {}
+    n_tasks = pre.get("n_tasks")
+    for kind, short in (("main", "main"), ("repeat", "rep")):
+        arr = {r["JobID"].split("_", 1)[0] for r in rows
+               if re.fullmatch(rf"ensarra_{short}_[a-z0-9]{{1,16}}", r["JobName"]) and re.fullmatch(r"\d+(_.*)?", r["JobID"])}
+        if not arr:
+            if isinstance(n_tasks, int):
+                ok = False
+                lines.append(f"FAIL the {kind} array is not in the sacct block of a production fetch")
+            continue
+        if len(arr) != 1 or not isinstance(n_tasks, int):
+            ok = False
+            lines.append(f"FAIL {kind}: arrays {sorted(arr)} with plan n_tasks {n_tasks!r} (one array, a preflight)")
+            continue
+        a_id = arr.pop()
+        pending = any(re.fullmatch(rf"{a_id}_\[.*\]", r["JobID"]) for r in rows)
+        for k in range(n_tasks):
+            if f"{a_id}_{k}" not in jobs:
+                if pending:
+                    lines.append(f"--   {kind} {a_id}_{k}: not in the accounting yet (the array has pending tasks)")
+                else:
+                    ok = False
+                    lines.append(f"FAIL {kind} {a_id}_{k}: the plan's task is not in the accounting")
     if not jobs:
         return False, ["FAIL: no arrays-a member job (ensarradbg_*, ensarra_main_*, ensarra_rep_*) in the sacct block"], 0
     for job, (row, kind) in sorted(jobs.items()):
@@ -148,7 +190,8 @@ def check(text):
         if any(r["JobName"] == TABLE_STEP for r in steps):
             ok = False
             lines.append(f"FAIL {name} {job}: a {TABLE_STEP} step among the member steps")
-        names, count, rec = expected(job, kind, files)
+        m = JOB.fullmatch(name)
+        names, count, rec = expected(job, kind, files, m["dtag"] if m else None)
         live = state in LIVE
         if not live and rec is None:
             ok = False
@@ -157,6 +200,7 @@ def check(text):
             ok = False
             lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
         n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
+        prev_end = None                                     # the previous complete wave's last End (F11)
         for w in range(n_waves):
             group = steps[w * LANES:(w + 1) * LANES]
             size = min(LANES, count - w * LANES) if count is not None else None
@@ -196,6 +240,14 @@ def check(text):
                 continue
             spread = (max(starts) - min(starts)).total_seconds()
             good = spread <= TOL_S
+            if prev_end is not None and min(starts) < prev_end:
+                good = False
+                lines.append(f"FAIL {label}: starts {min(starts).isoformat()} before the previous wave ended "
+                             f"{prev_end.isoformat()} (waves overlap)")
+            try:
+                prev_end = max(datetime.fromisoformat(r["End"]) for r in group)
+            except ValueError:
+                prev_end = None                             # a step still running: no later wave can be judged on it
             ok &= good
             checked += 1
             lines.append(f"{'ok  ' if good else 'FAIL'} {label}: starts spread {spread:.0f} s (tolerance {TOL_S} s): "
