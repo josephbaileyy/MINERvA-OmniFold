@@ -1,0 +1,25 @@
+# HEAD 29f9d24c9359b284fe6ac292a647024beb2e6af7
+# clean clone, bash GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26), 2026-12-10T03:52:57Z
+# 72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  fb_pilot_s.py
+# add28b22693df4771954332dbb421f5fd5ea58203c5a98e2886feacf83808de7  fb_pilot_s_analyze.py
+# 5f848905644b17092df7bd77d1341355b2d560b7b81e65d8ae3cc3d373fe050d  sbatch_pfb_s.sh
+# bbc4ecec42211c2485bbefb80af264e7067f7c6b8e5d499abe83ea04917257ba  pfb_s_smoke_prep.sh
+# 686006bbaf09a2f332f6f5a3fa14e9db0719cb8811af72ccdddc4f30d9351568  pfb_s_copy_remote.py
+# d94edf6e6e41d874b35db20e8b93b04004726a3aa2a63453f0ec7480e85b44f5  pfb_s_copy_launch.sh
+# ca5b7bced1cfe0e290c81a8cdf234f63e92c9eb366d6579ea9fff5d3cfdab940  tests/test_fb_pilot_s.py
+# b4a9ee80a08f909139631057c36b1fee830e6732e73ac2164054b3c2b3174046  tests/fb_pilot_s_derived.py
+# 644319e012b917b0ff1da964070cadeebbc7fe6800421386152adabb1a533d53  tests/fb_pilot_s_mutation.py
+# 439e92262c85a86b4aca6b7e368972d2cc0a12bca3c55eb02e5ec019b927965a  fb_pilot_edges.py
+# b55ea40d3691521248813b1702d7c3442aa7564e9956d1a8d211a1522371cd09  fb_pilot_gates.py
+# 478316c13b2d902cebbb56e68c3e2762ecc49f57063a545ff87c0fdf9678e464  fb_pilot_probe.py
+# 4e1f92b8c3ea056a6f28b66548a1c1dfe75b4893c63d1f40efbaf98230db4b2d  fb_pilot_analyze.py
+# 5407e3f90ca3755a464346e7e6fd0f200025164dc10b1f97822720e2e25ad168  sbatch_pfb.sh
+# 307109fee38eab867bc4dd0dd33f0e02198f2b838069d9ff38ff6791bdfd833f  pfb_smoke_prep.sh
+# a2acdd75b886bfcfe86b6868a82ac1fb0220548527d5c1d1493e05001fa8add6  tests/test_fb_pilot.py
+# 3f09d061b5a7476e8793fb2b936f40b5693e7237ea88e99d544f9e6a53942add  tests/fb_pilot_mutation.py
+# 6e38baa49a13c41a9370fe3db048e26fe0a5e382c78aca898e95d1ebb2c6faba  pfb_copy_remote.py
+# 72563b2114742a3dff82c46201012172c24bee4c559f5fdc389deff652dffa90  pfb_copy_launch.sh
+# ca28f61756db58d87aed9dd843eeee6a4def19f5b6e34fdf8e942f826d54f623  tests/test_pfb_copy.py
+# command: bash -n on the three derived scripts && a compile of the new Python && the copy remote parsed as Python 3.6 (no bytecode kept)
+# exit 0
+# clone status: 0 lines
