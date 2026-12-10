@@ -1,0 +1,54 @@
+# FIX STUDY STEP (iv) T1 PREP-COST PROBE (the compute-director's direction of 2026-12-10: measure prep's threading on
+# the real set build before the runner) at M=ef5181c02f2c5125ec882bdeb137db39508e6936, main's merge of #1982.
+# The GO request (tier3-design, 2026-12-10). Package: step4/t1-probe/README.md (this directory).
+# Three connects, each in its own cov2d window, in this order. Any non-zero rc or STOP line = STOP, no retry; report to
+# cov2d and the director. <TOKEN> = that window's cov2d token. Before each: an unpiped ssh-keygen -L cert check and a
+# curl of NERSC's status. Every ssh:
+#   ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov '<REMOTE>' < /dev/null > <local file> 2>&1
+# Roots: OUT=/pscratch/sd/j/josephrb/fs4-t1probe-20261210 (new; the job refuses if it exists, so C1 does not make it),
+# D=$OUT-deploy (new). The job's .out goes beside the root: $OUT-<jobid>.out.
+# Read, never written: /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/{of_inputs_5d.npz,bkg_dump.npz} (spec
+# §2.1), /pscratch/sd/j/josephrb/pfbs-20261210/edges/INDEX.json and its E1 files (step (iii)'s set, the comparison
+# reference, at INDEX sha256 8c9e81f5...), the deploy, and the stability ratio the deploy's rounding_mechanism_probe names.
+# Writes only under $OUT (probe.json, copy-<k>/{record.json,child.log,edges/}; prep-unused/) and $OUT-<jobid>.out.
+# Never deploy into /pscratch/sd/j/josephrb/MINERvA-OmniFold.
+# Job family: fs4_ (cov2d's notice; LR, eav139, ens-build and ibu-chi re-acked it for T0 full). Job name: fs4_t1_prepprobe.
+# Cost: 1 debug node, --time=00:30:00 from the header, so at most 0.5 node-h; expected 0.2-0.25 (README "Cost").
+# Step (iv)'s ledger: T1's STEP_LEFT (measured once before T1's prep) subtracts this job's MEASURED sacct charge.
+
+## C1 DEPLOY (reserve cpu=0 gpu=0 pscratch=2G cfs=0). Writes only the deploy dir.
+set -u; echo "cov2d window token <TOKEN>"; hostname; OUT=/pscratch/sd/j/josephrb/fs4-t1probe-20261210; D=$OUT-deploy; M=ef5181c02f2c5125ec882bdeb137db39508e6936; for p in "$OUT" "$D"; do [ ! -e "$p" ] || { echo "STOP: $p exists"; exit 3; }; done; git clone -q https://github.com/josephbaileyy/MINERvA-OmniFold.git "$D" || { echo "STOP: clone"; exit 3; }; git -C "$D" -c advice.detachedHead=false checkout -q "$M" || { echo "STOP: checkout"; exit 3; }; [ "$(git -C "$D" rev-parse HEAD)" = "$M" ] || { echo "STOP: HEAD"; exit 9; }; git -C "$D" merge-base --is-ancestor "$M" origin/main || { echo "STOP: not on origin/main"; exit 9; }; echo "porcelain_ignored=$(git -C "$D" --no-optional-locks status --porcelain --ignored | wc -l)"; ( cd "$D" && sha256sum setup_salloc_env.sh nd-unfolding/sbatch_fs4_t1_prep_probe.sh nd-unfolding/fs4_t1_prep_probe.py nd-unfolding/fb_pilot_edges.py nd-unfolding/fb_pilot_probe.py nd-unfolding/fb_pilot_s.py nd-unfolding/rounding_mechanism_probe.py ); du -sh "$D"
+## PASS = porcelain_ignored=0 and each sha256 equal to the blob at M below (git show M:<file> | sha256sum):
+##   ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
+##   0a7897fe1d5e5d5572ce238fda8c8757b9bb13d3225f7b73e25e7a0b7085a686  nd-unfolding/sbatch_fs4_t1_prep_probe.sh
+##   08a02491925516fb6df6ff3e4d2de225a3c02893b8d8e864e45dc3d019cc2bb6  nd-unfolding/fs4_t1_prep_probe.py
+##   439e92262c85a86b4aca6b7e368972d2cc0a12bca3c55eb02e5ec019b927965a  nd-unfolding/fb_pilot_edges.py
+##   478316c13b2d902cebbb56e68c3e2762ecc49f57063a545ff87c0fdf9678e464  nd-unfolding/fb_pilot_probe.py
+##   72fafe733e2e2f5a40497ebead904f19b671b1291efb0f4d0fc5fe0b4fa7b6b5  nd-unfolding/fb_pilot_s.py
+##   b2e6785837470d8ea815061e39df071e007a48459eb6b178d84e86ec03bde471  nd-unfolding/rounding_mechanism_probe.py
+
+## C2 PRE-CHECK + SBATCH (reserve cpu=0.5 node-h: debug, 1 node exclusive, --time=00:30:00 from the header; release --register).
+set -u; echo "cov2d window token <TOKEN>"; hostname; [ -z "${SLURM_JOB_ID-}" ] || { echo "STOP: inside a job"; exit 3; }; OUT=/pscratch/sd/j/josephrb/fs4-t1probe-20261210; D=$OUT-deploy; M=ef5181c02f2c5125ec882bdeb137db39508e6936; [ ! -e "$OUT" ] || { echo "STOP: $OUT exists"; exit 3; }; [ "$(git -C "$D" rev-parse HEAD)" = "$M" ] || { echo "STOP: deploy HEAD"; exit 9; }; /usr/bin/python3 -I -c 'import hashlib, os, sys
+a = sys.argv[1:]
+for p, w in zip(a[::2], a[1::2]):
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NOATIME); h = hashlib.sha256()
+    while True:
+        b = os.read(fd, 1 << 24)
+        if not b: break
+        h.update(b)
+    os.close(fd); g = h.hexdigest(); print(g, p, "ok" if g == w else "MISMATCH")
+    if g != w: sys.exit(4)' /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/pfbs-20261210/edges/INDEX.json 8c9e81f5e40be6d3d08e92bd3d222c1d2b07d5957b8ef4b8c52cab68ce659927 || { echo "STOP: input pins"; exit 4; }; out=$(/usr/bin/env -i HOME=/global/homes/j/josephrb PATH=/usr/bin:/bin sbatch --job-name=fs4_t1_prepprobe --output="$OUT-%j.out" "$D/nd-unfolding/sbatch_fs4_t1_prep_probe.sh" "$D" "$M" "$OUT" 2>&1); rc=$?; echo "$out"; echo "sbatch_rc=$rc"; id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p'); [ -n "$id" ] && { scontrol show job "$id" | tr ' ' '\n' | grep -E '^(JobId|JobName|QOS|NumNodes|TimeLimit)='; squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'; }
+## PASS = the 3 pins ok, sbatch_rc=0, and the readback JobName=fs4_t1_prepprobe, QOS=debug or debug_*, NumNodes=1 or
+## 1-1, TimeLimit=00:30:00. Any other value: scancel the job at once and STOP. The job reads back QOS and TimeLimit
+## itself and refuses otherwise; it also refuses an existing root, a deploy not at M or with any modified or untracked
+## file, and the reference INDEX off its sha256 (each copy re-checks it on the bytes it compares). Then ONE message to
+## cov2d: the job id and the pushed COMMIT:PATH of the "JobId=<id> JobName=fs4_t1_prepprobe" line; cov2d releases
+## --register. A status check is scheduled at start + 10 min (squeue/sacct, and a listing of $OUT).
+
+## C3 FETCH (after the job ends; reserve cpu=0 gpu=0 pscratch=0 cfs=0; reads only, no compute). Writes only on the laptop.
+## Fetch $OUT/probe.json, $OUT/copy-*/record.json, $OUT/copy-*/child.log and $OUT-<jobid>.out (not the built edges),
+## plus `sacct -j <jobid> -X -n -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NNodes,MaxRSS` and the
+## .batch step's MaxRSS. Commit them unread under step4/t1-probe/receipts/run-<jobid>/ on this branch with a
+## SHA256SUMS.txt. PASS = the job's exit 0 (every copy built, recorded and compared equal). The readout to LR: per set
+## and by role, the seconds each phase took (digests, npz load, construction, role matrices, build), wall and CPU,
+## and the peak RSS. They replace the GO's 609 s upper bound for T1's prep (59 x 609 s / 8 lanes = 1.25 node-h).
