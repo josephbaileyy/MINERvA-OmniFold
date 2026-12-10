@@ -1,0 +1,954 @@
+#!/usr/bin/env python3
+"""Tests of the §7 (A) array package's shell side (local; no NERSC): the job script, the login, the launcher, the
+fetch, the pins and the whole-file diff against ll5d-launch. Run: python3 -B tests/test_arrays_a_scripts.py [-v]
+
+Ported from ll5d-launch-20261209/test_ll5d_scripts.py onto ibu-chi's scripts at 6decb706 (scripts-vs-ll5d.diff is the
+whole difference). Each script runs under bash with fake Slurm, git, iris, lfs, ssh and interpreters; a test asserts
+the exit code, the calls the fakes record, the files written and the STOP that fired (a STOP's text names its gate).
+Added beyond the port: the login's real debug sbatch line passes the driver's smoke_submit_line_ok (the two halves of
+the smoke's binding agree), and the cancel names reach no other lane's job name in the repository.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+PKG_DIR = Path(__file__).resolve().parent.parent
+REPO = PKG_DIR.parents[6]
+sys.path.insert(0, str(PKG_DIR))
+import fill_arrays_a_pins as fill  # noqa: E402
+import run_arrays_a as ra  # noqa: E402
+
+PKG = PKG_DIR.relative_to(REPO).as_posix()
+LL5D = PKG_DIR.parent / "ll5d-launch-20261209"
+M = "c" * 40
+CLS = "universes"
+TN = f"arrays-a-{CLS}.json"
+PRODUCER = json.loads((PKG_DIR / "tables" / TN).read_text())["producer_commit"]
+TS_RE = r"[0-9]{8}T[0-9]{6}Z"
+NAMES = ("ensarra_first_uni", "ensarra_main_uni", "ensarra_rep_uni")
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def fake_bin(d: Path, name: str, body: str) -> None:
+    (d / "bin").mkdir(exist_ok=True)
+    p = d / "bin" / name
+    p.write_text("#!/bin/bash\n" + body + "\n")
+    p.chmod(0o755)
+
+
+def bound_rows() -> dict:
+    text = (PKG_DIR / "login_arrays_a.sh").read_text()
+    return dict(reversed(l.split("  ", 1)) for l in
+                text[text.index(fill.BEGIN) + len(fill.BEGIN):text.index(fill.END)].splitlines())
+
+
+# --------------------------------------------------------------------------------------------------- the pins
+
+class Pins(unittest.TestCase):
+    def test_fill_check_is_clean(self):
+        r = subprocess.run([sys.executable, "-B", str(PKG_DIR / "fill_arrays_a_pins.py"), "--check"],
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_the_bound_block_is_the_files_and_covers_the_job(self):
+        rows = bound_rows()
+        for rel in (f"{PKG}/sbatch_arrays_a.sh", f"{PKG}/run_arrays_a.py", f"{PKG}/cap_arrays_a.py",
+                    f"{PKG}/make_arrays_a_tables.py", f"{PKG}/plan.json", f"{PKG}/tables/SHA256SUMS", f"{PKG}/tables/{TN}",
+                    ra.PILOT_REL, "nd-unfolding/ensemble/ensemble_data.py", "nd-unfolding/ensemble/ensemble_common.py",
+                    "setup_salloc_env.sh"):
+            self.assertIn(rel, rows)
+        for rel, digest in rows.items():
+            self.assertEqual(sha((REPO / rel).read_bytes()), digest, rel)
+        # every file the driver hashes as its code (code_files) is bound, so the smoke and the submit run the same
+        # code; NIT sent to ibu-chi (6decb706): code_files() also hashes nd-unfolding/ensemble/test_*.py, which the
+        # BOUND block leaves out (harmless: the smoke and the submit read the same clone at M)
+        self.assertEqual(sorted(f for f in set(ra.code_files(REPO)) - set(rows)
+                                if not Path(f).name.startswith("test_")), [])
+
+    def test_the_launcher_pins_the_login_and_the_fetch(self):
+        c = (PKG_DIR / "connect_arrays_a.sh").read_text()
+        self.assertIn(f"SL_SHA={sha((PKG_DIR / 'login_arrays_a.sh').read_bytes())}\n", c)
+        self.assertIn(f"SF_SHA={sha((PKG_DIR / 'fetch_arrays_a.sh').read_bytes())}\n", c)
+
+    def test_the_login_names_the_tables_producer(self):
+        text = (PKG_DIR / "login_arrays_a.sh").read_text()
+        self.assertEqual(re.findall(r"^PRODUCER=([0-9a-f]{40}) ", text, flags=re.M), [PRODUCER])
+
+    def test_the_diff_against_ll5d_is_the_committed_one(self):
+        """scripts-vs-ll5d.diff (README "Regenerating") is regenerated here, whole files, and must be byte-equal."""
+        out = b""
+        for a, b in (("connect_ll5d.sh", "connect_arrays_a.sh"), ("ll5d_login.sh", "login_arrays_a.sh"),
+                     ("ll5d_fetch.sh", "fetch_arrays_a.sh"), ("sbatch_ll5d.sh", "sbatch_arrays_a.sh"),
+                     ("check_packing.py", "check_packing_arrays_a.py")):
+            r = subprocess.run(["diff", "-u", "--label", f"ll5d-launch-20261209/{a}", "--label",
+                                f"arrays-a-20261210/{b}", f"ll5d-launch-20261209/{a}", f"arrays-a-20261210/{b}"],
+                               cwd=PKG_DIR.parent, capture_output=True, stdin=subprocess.DEVNULL)
+            self.assertEqual(r.returncode, 1, a)                 # 1 = they differ; 2 = trouble
+            out += r.stdout
+        self.assertEqual(out, (PKG_DIR / "scripts-vs-ll5d.diff").read_bytes())
+
+
+# ------------------------------------------------------------------------------------------------ the job script
+
+class JobScript(unittest.TestCase):
+    """sbatch_arrays_a.sh with a fake deploy, git, scontrol and analysis python."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="arraysa-job-")).resolve()
+        self.log = self.d / "calls.log"
+        self.prod_pw = self.make_pw(f"ensemble-arraysa-{CLS}-20261210T120000Z")
+        self.dbg_pw = self.make_pw(f"ensemble-debug-arraysa-{CLS}-20261210T120000Z", marker=True)
+        src = (PKG_DIR / "sbatch_arrays_a.sh").read_text()
+        old = "PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 "
+        self.assertEqual(src.count(old), 1)
+        self.job = self.d / "sbatch_arrays_a.sh"
+        self.job.write_text(src.replace(old, f"PY={self.d}/bin/python3 ", 1))
+        fake_bin(self.d, "git", f'''echo "git $*" >> {self.log}
+case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "$2" | sed s/producer-//; fi ;; status) ;; esac''')
+        fake_bin(self.d, "scontrol", f'echo "scontrol $*" >> {self.log}; [ "$1" = show ] && echo "JobId=$3 ExcNodeList=nid1"; exit 0')
+        fake_bin(self.d, "hostname", "echo nid1")
+        fake_bin(self.d, "python3", f'''if [ "$1" = -c ]; then case "$2" in *ROOT*) exit ${{T_ROOTRC:-0}} ;; esac
+  echo "${{T_PYV:-3.11}}"; exit ${{T_PYRC:-0}}; fi
+echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log}; exit ${{T_DRV:-0}}''')
+
+    def make_pw(self, name, marker=False):
+        pw = self.d / name
+        w = pw / "deploy" / "wrapper"
+        (pw / "deploy" / f"producer-{PRODUCER}").mkdir(parents=True)
+        w.mkdir(parents=True)
+        (pw / "logs").mkdir()
+        (w / "MINERvA101" / "opt").mkdir(parents=True)
+        (w / "setup_salloc_env.sh").write_text('[ -n "${T_SETUP_DRY:-}" ] && export ENS_DRY_RUN=1\n'
+                                               '[ -n "${T_SETUP_SHORT:-}" ] && return 0\n'
+                                               '[ -n "${T_SETUP_RC:-}" ] && return "$T_SETUP_RC"\n'
+                                               f'export CONDA_PREFIX={self.d}\n'
+                                               'export MINERVA_PREFIX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)'
+                                               '/MINERvA101/opt"\n')
+        (pw / "bound.sha256").write_text(f"{sha((w / 'setup_salloc_env.sh').read_bytes())}  setup_salloc_env.sh\n")
+        (pw / "repeat.jobid").write_text("777\n")
+        if marker:
+            (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        return pw
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def go(self, pw, *args, **env):
+        e = {k: v for k, v in os.environ.items() if k != "ENS_DRY_RUN"}
+        e.update(PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", SLURMD_NODENAME="nid1", SLURM_JOB_ID="55")
+        e.update(env)
+        return subprocess.run(["bash", str(self.job), str(pw), *args], capture_output=True, text=True,
+                              env=e, timeout=60, stdin=subprocess.DEVNULL)
+
+    def calls(self):
+        return self.log.read_text() if self.log.exists() else ""
+
+    def driver_calls(self):
+        return [l for l in self.calls().splitlines() if l.startswith("driver")]
+
+    def prod_args(self, which):
+        return (M, CLS, which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64)
+
+    def test_refuses_ENS_DRY_RUN_on_every_pass_before_anything_runs(self):
+        for v in ("1", "", "0"):
+            for pw, args in ((self.dbg_pw, (M, CLS, "debug", "T:" + "1" * 64)),
+                             *((self.prod_pw, self.prod_args(p)) for p in ("first", "main", "repeat"))):
+                with self.subTest(v=v, which=args[2]):
+                    r = self.go(pw, *args, ENS_DRY_RUN=v, SLURM_ARRAY_TASK_ID="0")
+                    self.assertEqual(r.returncode, 2)
+                    self.assertIn("STOP ENS_DRY_RUN is set in the job's environment", r.stdout)
+                    self.assertEqual(self.calls(), "")             # no git, no scontrol, no driver
+
+    def test_refuses_ENS_DRY_RUN_set_by_the_setup_script(self):
+        r = self.go(self.dbg_pw, M, CLS, "debug", "T:" + "1" * 64, T_SETUP_DRY="1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP ENS_DRY_RUN is set after the environment's setup script", r.stdout)
+        self.assertEqual(self.driver_calls(), [])
+
+    def test_the_debug_pass_runs_the_driver_without_plan_or_receipt(self):
+        r = self.go(self.dbg_pw, M, CLS, "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        want = (f"driver -I -B {self.dbg_pw}/deploy/wrapper/{PKG}/run_arrays_a.py --pass debug --class {CLS} "
+                f"--pw {self.dbg_pw} --wrapper {self.dbg_pw}/deploy/wrapper --producer "
+                f"{self.dbg_pw}/deploy/producer-{PRODUCER} --table T:{'1' * 64}")
+        self.assertEqual(self.driver_calls(), [want])
+        self.assertIn("dry=unset", self.calls())
+        # the driver parses that argv (a usage error would be the smoke's first failure)
+        a = ra.parse(want.split()[4:])
+        self.assertEqual((a.which, a.cls, a.plan, a.debug_receipt), ("debug", CLS, None, None))
+
+    def test_a_production_pass_passes_plan_and_receipt(self):
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(self.prod_pw, *self.prod_args(which), SLURM_ARRAY_TASK_ID="3")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertTrue(drv.endswith(f"--table T:{'1' * 64} --plan P:{'2' * 64} --debug-receipt R:{'3' * 64}"),
+                                drv)
+                self.assertIn(f"--pass {which} --class {CLS} ", drv)
+                self.assertNotIn("--task", drv)                    # the driver reads SLURM_ARRAY_TASK_ID itself
+                with unittest.mock.patch.dict(os.environ, {"SLURM_ARRAY_TASK_ID": "3"}):
+                    a = ra.parse(drv.split()[4:])
+                self.assertEqual(a.task, 3 if which != "first" else None)
+
+    def test_the_driver_rc_is_the_job_rc(self):
+        for rc in ("0", "2", "3"):
+            with self.subTest(rc=rc):
+                self.assertEqual(self.go(self.prod_pw, *self.prod_args("first"), T_DRV=rc).returncode, int(rc))
+
+    def test_the_main_pass_excludes_its_node_from_the_same_repeat_element(self):
+        r = self.go(self.prod_pw, *self.prod_args("main"), SLURM_ARRAY_TASK_ID="4")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("scontrol update JobId=777_4 ExcNodeList=nid1", self.calls())
+        r = self.go(self.prod_pw, *self.prod_args("main"))          # not an array element
+        self.assertEqual(r.returncode, 2)
+        (self.prod_pw / "repeat.jobid").unlink()
+        self.log.unlink()
+        r = self.go(self.prod_pw, *self.prod_args("main"), SLURM_ARRAY_TASK_ID="4")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP no repeat array id", r.stdout)
+        self.assertEqual(self.driver_calls(), [])
+
+    def test_refusals(self):
+        cases = {
+            "M": (self.prod_pw, ("abc", CLS, "first", "T:x", "P:x", "R:x")),
+            "class": (self.prod_pw, (M, "seeds", "first", "T:x", "P:x", "R:x")),
+            "pass": (self.prod_pw, (M, CLS, "preflight", "T:x", "P:x", "R:x")),
+            "debug with a plan": (self.dbg_pw, (M, CLS, "debug", "T:x", "P:x")),
+            "production without the receipt": (self.prod_pw, (M, CLS, "first", "T:x", "P:x")),
+            "production with one argument more": (self.prod_pw, (*self.prod_args("first"), "X")),
+            "debug in a production PW": (self.prod_pw, (M, CLS, "debug", "T:x")),
+            "production in a debug PW": (self.dbg_pw, self.prod_args("first")),
+        }
+        for what, (pw, args) in cases.items():
+            with self.subTest(what=what):
+                r = self.go(pw, *args)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertEqual(self.driver_calls(), [])
+        (self.dbg_pw / "ENS-DEBUG-PW.json").unlink()                # the name alone is not a debug PW
+        self.assertEqual(self.go(self.dbg_pw, M, CLS, "debug", "T:x").returncode, 2)
+        marked = self.make_pw(f"ensemble-arraysa-{CLS}-20261210T120001Z", marker=True)
+        self.assertEqual(self.go(marked, *self.prod_args("first")).returncode, 2)
+        linked = self.make_pw(f"ensemble-debug-arraysa-{CLS}-20261210T120002Z")
+        (self.d / "m.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        (linked / "ENS-DEBUG-PW.json").symlink_to(self.d / "m.json")  # a symlinked marker is not a marker
+        self.assertEqual(self.go(linked, M, CLS, "debug", "T:x").returncode, 2)
+        self.assertEqual(self.driver_calls(), [])
+
+    def test_the_deploy_gates(self):
+        (self.prod_pw / "deploy/wrapper/setup_salloc_env.sh").write_text("changed\n")
+        self.assertIn("STOP bound blobs differ", self.go(self.prod_pw, *self.prod_args("first")).stdout)
+        (self.dbg_pw / f"deploy/producer-{'e' * 40}").mkdir()
+        self.assertIn("not exactly one producer worktree", self.go(self.dbg_pw, M, CLS, "debug", "T:x").stdout)
+        pw = self.make_pw(f"ensemble-arraysa-{CLS}-20261210T120003Z")
+        for env, why in (({"T_PYV": "3.9"}, "(python 3.9, not 3.11)"), ({"T_ROOTRC": "1"}, "PyROOT does not import")):
+            with self.subTest(env=env):
+                r = self.go(pw, *self.prod_args("first"), **env)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn(why, r.stdout)
+        self.assertEqual(self.driver_calls(), [])
+
+    def test_the_environment_is_the_logins_interpreter_by_running_it(self):
+        other = self.d / "other"
+        other.mkdir()
+        fake_bin(other, "python3", "echo 3.11")
+        r = self.go(self.prod_pw, *self.prod_args("first"), PATH=f"{other}/bin:{self.d}/bin:/usr/bin:/bin:/sbin")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn(f"(python3 is [{other}/bin/python3]", r.stdout)
+        for env in ({"T_PYRC": "1"}, {"T_PYV": "Python 3.11.7"}):
+            self.assertEqual(self.go(self.prod_pw, *self.prod_args("first"), **env).returncode, 2)
+        self.assertEqual(self.driver_calls(), [])
+
+    def test_the_setup_script_must_run_to_its_end(self):
+        w = self.prod_pw / "deploy" / "wrapper"
+        inherited = dict(MINERVA_PREFIX=f"{w}/MINERvA101/opt", CONDA_PREFIX=str(self.d))
+        for what, env in {"stopped early": dict(T_SETUP_SHORT="1"),
+                          "stopped early, the values inherited": dict(T_SETUP_SHORT="1", **inherited),
+                          "returned 3": dict(T_SETUP_RC="3", **inherited)}.items():
+            with self.subTest(what=what):
+                r = self.go(self.prod_pw, *self.prod_args("first"), **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("STOP environment did not activate", r.stdout)
+        shutil.rmtree(self.prod_pw / "logs")
+        (self.prod_pw / "logs").write_text("not a directory\n")
+        r = self.go(self.prod_pw, *self.prod_args("first"), **inherited)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual(self.driver_calls(), [])
+
+
+# ----------------------------------------------------------------------------------------------------- the login
+
+class Login(unittest.TestCase):
+    """login_arrays_a.sh with fake git, Slurm, iris, lfs and interpreter; the class table is the committed one."""
+
+    PLAN = json.loads((PKG_DIR / "plan.json").read_text())["classes"][CLS]
+    PF = {"preflight": "PASS", "n_tasks": 11, "held_node_h": 19.5, "time_limit": PLAN["time_limit"],
+          "repeat_time_limit": PLAN["repeat_time_limit"], "first_time_limit": PLAN["first_time_limit"],
+          "array_max_concurrent": 4, "scratch_need_kib": 1000}
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="arraysa-login-")).resolve()
+        src = (PKG_DIR / "login_arrays_a.sh").read_text()
+        for old, new in (("P=/pscratch/sd/j/josephrb\n", f"P={self.d}/ps\n"),
+                         ("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={self.d}/bin/fakepy")):
+            self.assertEqual(src.count(old), 1)
+            src = src.replace(old, new)
+        self.script = self.d / "login.sh"
+        self.script.write_text(src)
+        (self.d / "ps").mkdir()
+        log = self.log = self.d / "calls.log"
+        fake_bin(self.d, "git", f'''echo "git $*" >> {log}
+if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}")) | (cd "$4" && tar xf -); exit 0; fi
+dir=$2; shift 2
+case "$1" in
+  checkout) echo "$4" > "$dir/.head" ;;
+  rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
+  status) ;;
+  worktree) mkdir -p "$5" ;;
+esac''')
+        fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
+case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{T_RESID_STATE:-PENDING}}"; exit 0 ;; esac
+case "$*" in *--start*) echo "1 PENDING Priority 2026-12-11T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
+[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
+        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
+        fake_bin(self.d, "iris", 'echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
+        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
+        fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
+id=; case "$*" in *_first_*) id=101;; *_main_*) id=102;; *_rep_*) id=103;; *dbg_*) id=201;; esac
+[ -n "${{T_REPFAIL:-}}" ] && [ "$id" = 103 ] && exit 1
+name=; q=; tl=; arr=
+while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; --array=*) arr=${{1#--array=}} ;; esac; shift; done
+rec="JobId=$id JobName=$name Account=m3246_g QOS=gpu_$q JobState=PENDING TimeLimit=$tl"
+[ "${{arr%%\%*}}" = 0-0 ] && arr="0%${{arr##*%}}"          # Slurm shows a one-element range as its index
+[ -n "$arr" ] && rec="$rec ArrayJobId=$id ArrayTaskId=$arr ArrayTaskThrottle=${{arr##*%}}"
+echo "$rec" > {self.d}/job.$id
+[ "${{T_SLOW:-}}" = "$id" ] && sleep ${{T_SLOWSECS:-30}}
+[ "${{T_GARBLE:-}}" = "$id" ] && {{ echo "sbatch: error: Batch job submission failed: Socket timed out"; exit 0; }}
+echo $id''')
+        fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
+[ "$1" = release ] && touch {self.d}/released
+[ "$1" = show ] && [ -n "${{T_SLOWDIAG:-}}" ] && [ -f {self.d}/released ] && sleep 30
+if [ "$1" = show ]; then
+  rec=$(cat {self.d}/job.$3) || exit 1
+  t=${{T_TL:-$(cat {self.d}/tl.$3 2>/dev/null)}}; [ -n "$t" ] && rec=$(sed "s/TimeLimit=[^ ]*/TimeLimit=$t/" <<< "$rec")
+  [ -f {self.d}/edit.$3 ] && rec=$(sed -f {self.d}/edit.$3 <<< "$rec")
+  echo "$rec"; [ "${{T_SPLIT:-}}" = "$3" ] && echo "$rec"
+fi
+exit 0''')
+        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
+        fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
+                                "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*|'balance:'*printf*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
+                                'exec /usr/bin/awk "$@"')
+        fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
+                               '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_arrays_a.sh ]] && echo "# x" >> "${@: -1}"\n'
+                               f'[ -n "${{T_TABLETAMPER:-}}" ] && [[ "${{@: -1}}" == */tables/{TN} ]] && echo " " >> "${{@: -1}}"\n'
+                               'exit 0')
+        fake_bin(self.d, "hostname", "echo login01")
+        fake_bin(self.d, "fakepy", f'''case "$*" in
+  *run_arrays_a.py*) echo "preflight $*" >> {log}; printf '%s\\n' "gates: ok" "$T_PF"; exit ${{T_PREFLIGHT:-0}} ;;
+esac
+exec {sys.executable} "$@"''')
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def env(self, **env):
+        e = {k: v for k, v in os.environ.items() if k != "ENS_DRY_RUN" and not k.startswith(("SBATCH_", "SLURM_"))}
+        e.update(PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_PF=json.dumps(self.PF))
+        e.update(env)
+        return e
+
+    def go(self, *args, **env):
+        return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=self.env(**env),
+                              timeout=120, stdin=subprocess.DEVNULL)
+
+    def calls(self):
+        return self.log.read_text() if self.log.exists() else ""
+
+    def sbatches(self):
+        return [l for l in self.calls().splitlines() if l.startswith("sbatch")]
+
+    def clear(self):
+        for p in (self.d / "ps").iterdir():
+            shutil.rmtree(p)
+        if self.log.exists():
+            self.log.unlink()
+
+    def pws(self, prefix):
+        return sorted(p for p in (self.d / "ps").iterdir() if re.fullmatch(rf"{prefix}{TS_RE}", p.name))
+
+    def receipt(self):
+        return f"{self.d}/ps/ensemble-debug-arraysa-{CLS}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+
+    def assert_cancelled_by_name(self, names=NAMES):
+        for n in names:
+            self.assertIn(f"scancel -u josephrb -n {n}\n", self.calls())
+
+    def test_debug_submits_one_job_under_the_debug_qos(self):
+        r = self.go(M, "debug", CLS)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [pw] = self.pws(f"ensemble-debug-arraysa-{CLS}-")
+        self.assertTrue(ra.DEBUG_PW.fullmatch(pw.name))
+        self.assertTrue(ra.is_debug_pw(pw))                          # the driver's own test of the marker
+        [sb] = self.sbatches()
+        self.assertIn("-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -q debug -t 00:30:00 "
+                      "-J ensarradbg_uni", sb)
+        tsha = sha((PKG_DIR / "tables" / TN).read_bytes())
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {CLS} debug {pw}/tables/{TN}:{tsha}"), sb)
+        self.assertEqual((pw / "job/sbatch_arrays_a.sh").read_bytes(), (PKG_DIR / "sbatch_arrays_a.sh").read_bytes())
+        self.assertEqual((pw / "tables" / TN).read_bytes(), (PKG_DIR / "tables" / TN).read_bytes())
+        self.assertNotIn("preflight", self.calls())
+        self.assertIn("squeue -j 201 --start -o %i %T %r %S", self.calls())
+        self.assertEqual((pw / "debug.jobid").read_text(), "201\n")
+        # the two halves agree: the driver's sacct gate takes exactly this submit line for this PW, M and table
+        d = {"deploy_commit": M, "table": {"sha256": tsha}}
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, d, CLS))
+        self.assertFalse(ra.smoke_submit_line_ok(sb, pw, {**d, "deploy_commit": "d" * 40}, CLS))
+
+    def test_submit_runs_the_preflight_then_first_main_and_repeat(self):
+        rec = self.receipt()
+        r = self.go(M, "submit", CLS, rec)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [pw] = self.pws(f"ensemble-arraysa-{CLS}-")
+        self.assertFalse((pw / "ENS-DEBUG-PW.json").exists())
+        calls = self.calls()
+        [pf] = [l for l in calls.splitlines() if l.startswith("preflight")]
+        psha = sha((PKG_DIR / "plan.json").read_bytes())
+        tsha = sha((PKG_DIR / "tables" / TN).read_bytes())
+        self.assertIn(f"--pass preflight --class {CLS} --pw {pw} ", pf)
+        self.assertIn(f"--table {pw}/tables/{TN}:{tsha} --plan {pw}/deploy/wrapper/{PKG}/plan.json:{psha} "
+                      f"--debug-receipt {rec}", pf)
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        p = self.PF
+        self.assertIn("--hold", sb[0])
+        self.assertIn(f"-q regular -t {p['first_time_limit']} -J ensarra_first_uni", sb[0])
+        self.assertIn(f"-q regular -t {p['time_limit']} --array=0-10%4 --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                      "-J ensarra_main_uni", sb[1])
+        self.assertIn(f"-q regular -t {p['repeat_time_limit']} --array=0-10%4 --dependency=aftercorr:102 "
+                      "--kill-on-invalid-dep=yes -J ensarra_rep_uni", sb[2])
+        for s, which in zip(sb, ("first", "main", "repeat")):
+            self.assertIn(f" {CLS} {which} {pw}/tables/{TN}:{tsha} ", s)
+            self.assertTrue(s.endswith(f"plan.json:{psha} {rec}"), s)
+        self.assertNotIn("--array", sb[0])
+        self.assertLess(calls.index("preflight"), calls.index("sbatch"))
+        self.assertLess(calls.index("scontrol release 101"), calls.index("--start"))
+        self.assertIn("squeue -j 101,102,103 --start", calls)
+        for k, v in (("first", "101"), ("main", "102"), ("repeat", "103")):
+            self.assertEqual((pw / f"{k}.jobid").read_text(), v + "\n")
+        self.assertIn("balance_node_h=900.0 this=19.5", r.stdout)
+
+    def test_one_task_is_a_range_of_one(self):
+        r = self.go(M, "submit", CLS, self.receipt(), T_PF=json.dumps({**self.PF, "n_tasks": 1}))
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("--array=0-0%4", self.sbatches()[1])
+
+    def test_a_failed_start_estimate_is_reported_not_a_stop(self):
+        r = self.go(M, "debug", CLS, T_SQS_RC="1")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("squeue-start rc=1", r.stdout)
+
+    def test_gates_before_sbatch(self):
+        rec = self.receipt()
+        cases = {
+            "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
+            "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
+            "class": ("STOP class must be universes", (M, "debug", "seeds"), {}),
+            "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
+            "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
+            "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
+            "a receipt of an ll5d PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa-universes", "ensemble-debug-ll5d-rerun")), {}),
+            "a receipt not debug-run.json": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("debug-run.json", "x.json")), {}),
+            "a receipt with a short sha": ("STOP the receipt is not", (M, "submit", CLS, rec[:-1]), {}),
+            "ENS_DRY_RUN in the login": ("STOP ENS_DRY_RUN is set in the login environment", (M, "debug", CLS), {"ENS_DRY_RUN": "1"}),
+            "a queued ensarra job": ("job is queued or running", (M, "debug", CLS), {"T_QUEUED": "ensarra_main_uni"}),
+            "a queued smoke": ("job is queued or running", (M, "submit", CLS, rec), {"T_QUEUED": "ensarradbg_uni"}),
+            "squeue failed": ("STOP squeue failed", (M, "debug", CLS), {"T_SQ_RC": "1"}),
+            "an unended cov2d job": ("a cov2d job is unended", (M, "debug", CLS), {"T_COV": "1"}),
+            "other table bytes": ("the class table is not tables/SHA256SUMS", (M, "debug", CLS), {"T_TABLETAMPER": "1"}),
+            "the preflight": ("STOP the preflight", (M, "submit", CLS, rec), {"T_PREFLIGHT": "2"}),
+            "no preflight line": ("could not read the preflight's plan values", (M, "submit", CLS, rec), {"T_PF": "{}"}),
+            "a malformed plan value": ("could not read the preflight's plan values", (M, "submit", CLS, rec),
+                                       {"T_PF": json.dumps({**self.PF, "array_max_concurrent": "8; rm -rf /"})}),
+            "zero tasks": ("could not read the preflight's plan values", (M, "submit", CLS, rec), {"T_PF": json.dumps({**self.PF, "n_tasks": 0})}),
+            "a boolean count": ("could not read the preflight's plan values", (M, "submit", CLS, rec), {"T_PF": json.dumps({**self.PF, "n_tasks": True})}),
+            "a fractional concurrency": ("could not read the preflight's plan values", (M, "submit", CLS, rec),
+                                         {"T_PF": json.dumps({**self.PF, "array_max_concurrent": 2.5})}),
+            "a malformed time limit": ("could not read the preflight's plan values", (M, "submit", CLS, rec),
+                                       {"T_PF": json.dumps({**self.PF, "repeat_time_limit": "30:00"})}),
+            "no held node-h": ("could not read the preflight's plan values", (M, "submit", CLS, rec),
+                               {"T_PF": json.dumps({**self.PF, "held_node_h": 0})}),
+            "two preflight lines": ("could not read the preflight's plan values", (M, "submit", CLS, rec),
+                                    {"T_PF": json.dumps(self.PF) + "\n" + json.dumps(self.PF)}),
+            "iris": ("above half the balance", (M, "debug", CLS), {"T_USED": "999.5"}),
+            "the held node-h above half": ("above half the balance", (M, "submit", CLS, rec), {"T_ALLOC": "138"}),
+            "lfs": ("pscratch headroom", (M, "debug", CLS), {"T_KB": "21474836000"}),
+            "the plan's scratch need": ("pscratch headroom", (M, "submit", CLS, rec),
+                                        {"T_PF": json.dumps({**self.PF, "scratch_need_kib": 21474836480})}),
+            "an SBATCH_ input variable": ("STOP Slurm input variables in the login environment: SBATCH_ARRAY_INX",
+                                          (M, "debug", CLS), {"SBATCH_ARRAY_INX": "0-1"}),
+            "an SRUN_ input variable": ("STOP Slurm input variables", (M, "debug", CLS), {"SRUN_CPUS_PER_TASK": "1"}),
+            "inside a job": ("STOP Slurm input variables in the login environment: SLURM_JOB_ID", (M, "debug", CLS),
+                             {"SLURM_JOB_ID": "5"}),
+            "a failed queue count": ("STOP could not count the queued jobs", (M, "debug", CLS), {"T_AWKFAIL": "queue"}),
+            "a failed sacct read": ("STOP could not read sacct's rows", (M, "debug", CLS), {"T_AWKFAIL": "sacct"}),
+            "a failed quota parser": ("STOP could not read the pscratch quota", (M, "debug", CLS), {"T_AWKFAIL": "quota"}),
+            "a failed iris parser": ("STOP could not read iris's rows", (M, "debug", CLS), {"T_AWKFAIL": "iris"}),
+            "a failed balance parser": ("STOP could not read the m3246_g balance", (M, "debug", CLS), {"T_AWKFAIL": "balance"}),
+            "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", CLS, rec),
+                                          {"T_CPTAMPER": "1"}),
+        }
+        for what, (why, args, env) in cases.items():
+            with self.subTest(what=what):
+                self.clear()
+                r = self.go(*args, **env)
+                self.assertEqual(r.returncode, 2, what + r.stdout)
+                self.assertIn(why, r.stdout)
+                self.assertEqual(self.sbatches(), [])
+
+    def test_held_at_exactly_half_the_balance_passes(self):
+        # 19.5 node-h held; balance = alloc - used = 39.0 -> exactly half passes, 0.1 less refuses
+        self.assertEqual(self.go(M, "submit", CLS, self.receipt(), T_USED="100", T_ALLOC="139").returncode, 0)
+        self.clear()
+        self.assertEqual(self.go(M, "submit", CLS, self.receipt(), T_USED="100.1", T_ALLOC="139").returncode, 2)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_the_tables_producer_must_be_the_logins(self):
+        self.script.write_text(self.script.read_text().replace(f"\nPRODUCER={PRODUCER} ", f"\nPRODUCER={'e' * 40} ", 1))
+        r = self.go(M, "debug", CLS)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn(f"the table's producer commit {PRODUCER} is not {'e' * 40}", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_the_login_refuses_before_squeue_when_the_switch_is_set(self):
+        r = self.go(M, "debug", CLS, ENS_DRY_RUN="")
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(self.calls(), "")
+
+    def test_a_late_failure_cancels_every_job(self):
+        r = self.go(M, "submit", CLS, self.receipt(), T_REPFAIL="1")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP sbatch repeat", r.stdout)
+        self.assertIn("scancel 101 102", self.calls())
+        self.assert_cancelled_by_name()
+        [pw] = self.pws(f"ensemble-arraysa-{CLS}-")
+        self.assertIn("cancelled ids=[101 102]", (pw / "logs/cancel.txt").read_text())
+        self.assertNotIn("scontrol release", self.calls())
+        self.clear()
+        (self.d / "tl.102").write_text("02:00:00")
+        r = self.go(M, "submit", CLS, self.receipt())
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("STOP job 102's time limit", r.stdout)
+        self.assertIn("scancel 101 102 103", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
+        (self.d / "tl.102").unlink()
+        self.clear()
+        r = self.go(M, "debug", CLS, T_TL="01:00:00")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("scancel 201", self.calls())
+
+    def test_a_TERM_while_the_first_job_is_held_cancels_it(self):
+        p = subprocess.Popen(["bash", str(self.script), M, "submit", CLS, self.receipt()], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=self.env(T_SLOW="102"), start_new_session=True,
+                             stdin=subprocess.DEVNULL)
+        deadline = time.monotonic() + 60
+        while "_main_" not in self.calls():
+            self.assertLess(time.monotonic(), deadline, "the main sbatch never started")
+            time.sleep(0.05)
+        time.sleep(0.2)
+        os.killpg(p.pid, signal.SIGTERM)
+        self.assertEqual(p.wait(timeout=60), 2)
+        p.stdout.close()
+        calls = self.calls()
+        self.assertIn("scancel 101\n", calls)
+        self.assert_cancelled_by_name()
+        self.assertNotIn("scontrol release", calls)
+        self.assertNotIn("-J ensarra_rep_uni", calls)
+        [pw] = self.pws(f"ensemble-arraysa-{CLS}-")
+        self.assertRegex((pw / "logs/cancel.txt").read_text(), r"cancelled ids=\[101\] names=\[ensarra_first_uni ")
+
+    def test_a_failed_scancel_prints_FAILED_not_cancelled(self):
+        for what, env in (("a failed scancel", {"T_SCANCEL_RC": "1"}), ("a job still queued", {"T_RESID": "1"}),
+                          ("the readback's filter failed", {"T_RESID": "1", "T_AWKFAIL": "cancel"})):
+            with self.subTest(what=what):
+                self.clear()
+                r = self.go(M, "submit", CLS, self.receipt(), T_REPFAIL="1", **env)
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("CANCEL FAILED", r.stdout)
+                self.assertNotIn("cancelled ids", r.stdout)
+                [pw] = self.pws(f"ensemble-arraysa-{CLS}-")
+                self.assertIn("CANCEL FAILED", (pw / "logs/cancel.txt").read_text())
+
+    def test_a_TERM_after_SUBMITTED_leaves_the_jobs(self):
+        p = subprocess.Popen(["bash", str(self.script), M, "submit", CLS, self.receipt()], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=self.env(T_SLOWDIAG="1"), start_new_session=True,
+                             stdin=subprocess.DEVNULL)
+        deadline = time.monotonic() + 60
+        while not re.search(r"scontrol release 101\n(.*\n)*scontrol show job 101\n", self.calls()):
+            self.assertLess(time.monotonic(), deadline, "the diagnostics never started")
+            time.sleep(0.05)
+        os.killpg(p.pid, signal.SIGTERM)
+        self.assertEqual(p.wait(timeout=60), 2)
+        p.stdout.close()
+        self.assertNotIn("scancel", self.calls())
+        [pw] = self.pws(f"ensemble-arraysa-{CLS}-")
+        self.assertIn("AFTER SUBMITTED: ids=[101 102 103] stay queued", (pw / "logs/cancel.txt").read_text())
+
+    def test_a_dead_log_before_SUBMITTED_cancels_everything(self):
+        p = subprocess.Popen(["bash", str(self.script), M, "submit", CLS, self.receipt()], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=self.env(T_SLOW="101", T_SLOWSECS="2"),
+                             start_new_session=True, stdin=subprocess.DEVNULL)
+        deadline = time.monotonic() + 60
+        while "_first_" not in self.calls():
+            self.assertLess(time.monotonic(), deadline, "the first sbatch never started")
+            time.sleep(0.05)
+        p.stdout.close()
+        self.assertEqual(p.wait(timeout=60), 2)
+        self.assertNotIn("scontrol release", self.calls())
+        self.assertIn("scancel 101", self.calls())
+
+    def test_a_job_accepted_with_its_id_lost_is_cancelled_by_name(self):
+        r = self.go(M, "submit", CLS, self.receipt(), T_GARBLE="102")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("scancel 101\n", self.calls())
+        self.assert_cancelled_by_name()
+        self.clear()
+        r = self.go(M, "debug", CLS, T_GARBLE="201")
+        self.assertEqual(r.returncode, 2)
+        self.assertNotIn("scancel 2", self.calls())
+        self.assert_cancelled_by_name(("ensarradbg_uni",))
+
+    def test_the_cancel_names_reach_no_other_lanes_job(self):
+        src = (PKG_DIR / "login_arrays_a.sh").read_text()
+        [pat] = re.findall(r"^NAME_RE='([^']+)'", src, flags=re.M)
+        ours = set(ra.job_names(CLS).values())
+        self.assertEqual(ours, {"ensarradbg_uni", *NAMES})
+        self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
+        foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
+                   "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
+                   "ensarra_main_uni2", "xensarra_main_uni", "ensarradbg_see", "fs4_t0_full"}
+        listed = subprocess.run(["git", "-C", str(REPO), "ls-files", "*.sh"], capture_output=True, text=True,
+                                check=True).stdout.split()
+        for rel in listed:
+            if rel.startswith(PKG + "/"):
+                continue
+            text = (REPO / rel).read_text(errors="replace")
+            foreign |= set(re.findall(r"(?:-J|--job-name[= ])\s*\"?([A-Za-z0-9_]+)", text))
+            foreign |= set(re.findall(r"^\s*J=\"?([A-Za-z0-9_]+)", text, flags=re.M))
+        self.assertGreater(len(foreign), 50)
+        self.assertEqual(sorted(n for n in foreign if re.fullmatch(pat, n)), [])
+        self.script.write_text(self.script.read_text().replace("\nJ=ensarra\n", "\nJ=enspilot\n", 1))
+        r = self.go(M, "debug", CLS)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("is not this package's", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_each_job_is_read_back_whole(self):
+        cases = {
+            "an array split in two": ({"T_SPLIT": "102"}, None, "STOP job 102 has 2 records"),
+            "an array missing elements": ({}, ("102", "s/ArrayTaskId=[^ ]*/ArrayTaskId=0-9%4/"), "STOP array 102's ArrayTaskId"),
+            "another throttle": ({}, ("103", "s/ArrayTaskThrottle=4/ArrayTaskThrottle=5/"), "STOP array 103's throttle"),
+            "the two throttles disagree": ({}, ("103", "s/ArrayTaskId=0-10%4/ArrayTaskId=0-10%5/"), "STOP array 103's throttle"),
+            "no throttle shown": ({}, ("103", "s/ArrayTaskId=0-10%4 ArrayTaskThrottle=4/ArrayTaskId=0-10/"),
+                                  "STOP array 103 shows no throttle"),
+            "first is an array": ({}, ("101", "s/$/ ArrayJobId=101 ArrayTaskId=0-1/"), "STOP job 101 is an array"),
+            "another QOS": ({}, ("101", "s/QOS=gpu_regular/QOS=gpu_debug/"), "STOP job 101's QOS is not regular"),
+            "another name": ({}, ("102", "s/JobName=[^ ]*/JobName=ensarra_rep_uni/"), "STOP job 102 is not ensarra_main_uni"),
+            "another account": ({}, ("103", "s/Account=m3246_g/Account=m3246/"), "STOP job 103 is not ensarra_rep_uni"),
+        }
+        for what, (env, edit, why) in cases.items():
+            with self.subTest(what=what):
+                self.clear()
+                for f in self.d.glob("edit.*"):
+                    f.unlink()
+                if edit:
+                    (self.d / f"edit.{edit[0]}").write_text(edit[1] + "\n")
+                r = self.go(M, "submit", CLS, self.receipt(), **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(why, r.stdout)
+                self.assertIn("scancel 101 102 103", self.calls())
+                self.assertNotIn("scontrol release", self.calls())
+        for f in self.d.glob("edit.*"):
+            f.unlink()
+        for edit, why in (("s/QOS=gpu_debug/QOS=gpu_regular/", "STOP job 201's QOS is not debug"),
+                          ("s/$/ ArrayJobId=201 ArrayTaskId=0-1/", "STOP job 201 is an array")):
+            self.clear()
+            (self.d / "edit.201").write_text(edit + "\n")
+            r = self.go(M, "debug", CLS)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn(why, r.stdout)
+            self.assertIn("scancel 201", self.calls())
+        (self.d / "edit.201").unlink()
+        for edit in ("s/ArrayTaskId=0-10%4/ArrayTaskId=0-10/", "s/ ArrayTaskThrottle=4//"):
+            self.clear()
+            (self.d / "edit.102").write_text(edit + "\n")
+            r = self.go(M, "submit", CLS, self.receipt())
+            self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_the_debug_time_limit_cannot_exceed_30_min(self):
+        self.script.write_text(self.script.read_text().replace("DEBUG_TL=00:30:00;", "DEBUG_TL=00:30:01;", 1))
+        r = self.go(M, "debug", CLS)
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_changed_bound_blob_refuses_before_sbatch(self):
+        src = (self.d / "bin/git").read_text().replace(
+            "exit 0; fi", f'echo "# changed" >> "$4/{PKG}/sbatch_arrays_a.sh"; exit 0; fi', 1)
+        (self.d / "bin/git").write_text(src)
+        r = self.go(M, "debug", CLS)
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("bound blobs differ", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_each_run_gets_a_fresh_pw(self):
+        self.assertEqual(self.go(M, "debug", CLS).returncode, 0)
+        time.sleep(1.1)
+        self.assertEqual(self.go(M, "debug", CLS).returncode, 0)
+        self.assertEqual(len(self.pws(f"ensemble-debug-arraysa-{CLS}-")), 2)
+
+
+# -------------------------------------------------------------------------------------------------- the launcher
+
+class Launcher(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="arraysa-conn-")).resolve()
+        self.pkg = self.d / "pkg"
+        self.pkg.mkdir()
+        for f in ("login_arrays_a.sh", "fetch_arrays_a.sh"):
+            shutil.copy(PKG_DIR / f, self.pkg / f)
+        src = (PKG_DIR / "connect_arrays_a.sh").read_text()
+        b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
+        blk = src[b0:b1]
+        for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock",
+                         CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""',
+                         SNAPROOT=f"{self.d}/priv/snap", REPOROOT=f"{self.d}/repo").items():
+            blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
+            assert n == 1, k
+        (self.pkg / "connect_arrays_a.sh").write_text(src[:b0] + blk + src[b1:])
+        (self.d / "priv").mkdir(mode=0o700)
+        self.rows = list(bound_rows())
+        for rel in self.rows:
+            if rel.startswith(PKG + "/"):
+                (self.d / "repo" / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(REPO / rel, self.d / "repo" / rel)
+        (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
+        fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S)"\n'
+                                       'exit ${T_KEYGEN_RC:-0}')
+        fake_bin(self.d, "date", f'''case " $* " in *" -j "*) n=$(( $(cat {self.d}/date.n 2>/dev/null || echo 0) + 1 )); echo $n > {self.d}/date.n
+  [ "${{T_DATEFAIL_AT:-}}" = "$n" ] && exit 1 ;; esac
+exec /bin/date "$@"''')
+        fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit ${{T_RC:-0}}')
+        self.sha = sha((self.pkg / "connect_arrays_a.sh").read_bytes())
+        self.rec = f"/pscratch/sd/j/josephrb/ensemble-debug-arraysa-{CLS}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def go(self, *args, **env):
+        e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"], **env)
+        return subprocess.run(["bash", str(self.pkg / "connect_arrays_a.sh"), *args], capture_output=True, text=True,
+                              env=e, timeout=60, stdin=subprocess.DEVNULL)
+
+    def test_gates(self):
+        t = "ACK-COV2D-T1"
+        self.assertEqual(self.go("0" * 64, t, "debug", M, CLS).returncode, 3)
+        self.assertEqual(self.go(self.sha, "nope", "debug", M, CLS).returncode, 2)
+        self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "debug", M, CLS).returncode, 3)
+        for bad in (("debug", "abc", CLS), ("debug", M, "seeds"), ("debug", M), ("submit", M, CLS),
+                    ("submit", M, CLS, self.rec.replace("-debug", "")),
+                    ("submit", M, CLS, self.rec.replace("arraysa-universes", "ll5d-rerun")),
+                    ("submit", M, CLS, self.rec + "; rm -rf ~"), ("fetch", "ensemble-arraysa-universes-x"),
+                    ("fetch", "ensemble-ll5d-rerun-20261210T120000Z"), ("fetch", "../etc"), ("other",)):
+            with self.subTest(args=bad):
+                self.assertEqual(self.go(self.sha, t, *bad).returncode, 2)
+        self.assertEqual(self.go(self.sha, t, "debug", M, CLS, T_CERT="1000").returncode, 4)
+        r = self.go(self.sha, t, "debug", M, CLS, "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.go(self.sha, t, "submit", M, CLS, self.rec, "--check-only").returncode, 0)
+        for pwn in (f"ensemble-arraysa-{CLS}-20261210T120000Z", f"ensemble-debug-arraysa-{CLS}-20261210T120000Z"):
+            self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        self.assertFalse((self.d / "ssh.log").exists())
+        with open(self.pkg / "login_arrays_a.sh", "a") as fh:
+            fh.write("\n")
+        self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 3)
+
+    def test_the_cert_reads_fail_closed(self):
+        t = "ACK-COV2D-T1"
+        self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only", T_KEYGEN_RC="1").returncode, 4)
+        self.assertEqual(self.go(self.sha, t, "debug", M, CLS, T_DATEFAIL_AT="2").returncode, 4)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_blinding(self):
+        t = "ACK-COV2D-T1"
+        r = self.go(self.sha, t, "debug", M, CLS, "--check-only")
+        n = int(re.search(r"blinding: (\d+) bound package files", r.stdout).group(1))
+        self.assertEqual(n, len([x for x in self.rows if x.startswith(PKG + "/")]))
+        f = self.d / "repo" / PKG / "plan.json"
+        f.write_bytes(f.read_bytes() + b"\n")
+        r = self.go(self.sha, t, "debug", M, CLS, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+        f.write_bytes((REPO / PKG / "plan.json").read_bytes())
+        self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 0)
+        tab = self.d / "repo" / PKG / "tables" / TN
+        tab.write_text(tab.read_text().replace('"dtype": "float32"', '"dtype": "/pscratch/x/.tape/y"', 1))
+        self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 6)
+
+    def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
+        t = "ACK-COV2D-T1"
+        for args, tail, script in (
+                (("debug", M, CLS), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} debug {CLS}", "login_arrays_a.sh"),
+                (("submit", M, CLS, self.rec), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} submit {CLS} {self.rec}",
+                 "login_arrays_a.sh"),
+                (("fetch", f"ensemble-debug-arraysa-{CLS}-20261210T120000Z"),
+                 f"exec timeout -k 10 900 nice -n 19 bash -s fetch ensemble-debug-arraysa-{CLS}-20261210T120000Z",
+                 "fetch_arrays_a.sh")):
+            with self.subTest(mode=args[0]):
+                r = self.go(self.sha, t, *args)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                line = (self.d / "ssh.log").read_text().splitlines()[-1]
+                self.assertTrue(line.startswith("-F /dev/null "), line)
+                self.assertTrue(line.endswith("saul.nersc.gov " + tail), line)
+                self.assertEqual((self.d / "stdin").read_bytes(), (PKG_DIR / script).read_bytes())
+                time.sleep(1.1)
+
+
+# ----------------------------------------------------------------------------------------------------- the fetch
+
+FIND_SHIM = r'''import os, sys
+# GNU find, only as fetch_arrays_a.sh calls it: find PW -path PW/deploy -prune -o -type f -printf '%P\t%s\n'
+a = sys.argv[1:]
+root, skip = a[0], a[2]
+for d, dirs, files in os.walk(root):
+    if d == skip:
+        dirs[:] = []; continue
+    dirs[:] = [x for x in dirs if os.path.join(d, x) != skip]
+    for f in files:
+        p = os.path.join(d, f)
+        print(f"{os.path.relpath(p, root)}\t{os.path.getsize(p)}")
+'''
+
+
+class Fetch(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="arraysa-fetch-")).resolve()
+        src = (PKG_DIR / "fetch_arrays_a.sh").read_text()
+        for old, new in (("PS=/pscratch/sd/j/josephrb\n", f"PS={self.d}/ps\n"),
+                         ("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={sys.executable}")):
+            self.assertEqual(src.count(old), 1)
+            src = src.replace(old, new)
+        self.script = self.d / "fetch.sh"
+        self.script.write_text(src)
+        (self.d / "find.py").write_text(FIND_SHIM)
+        fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/find.py "$@"')
+        fake_bin(self.d, "stat", '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
+                                 '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"; exit 1')
+        fake_bin(self.d, "sacct", 'echo "sacct $*"')
+        fake_bin(self.d, "hostname", "echo login01")
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def go(self, *args):
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin")
+        return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=e, timeout=60,
+                              stdin=subprocess.DEVNULL)
+
+    def test_refusals(self):
+        for args in ((), ("fetch",), ("fetch", "../x"), ("fetch", f"ensemble-arraysa-{CLS}-20261210T120000Z"),
+                     ("submit", f"ensemble-arraysa-{CLS}-20261210T120000Z"),
+                     ("fetch", "ensemble-ll5d-rerun-20261210T120000Z")):
+            with self.subTest(args=args):
+                self.assertEqual(self.go(*args).returncode, 2)
+
+    def test_a_smoke_pw(self):
+        pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120000Z"
+        (pw / "debug/logs").mkdir(parents=True)
+        (pw / "debug/logs-table").mkdir(parents=True)
+        (pw / "deploy/wrapper").mkdir(parents=True)
+        (pw / "deploy/wrapper/secret.txt").write_text("deploy file")
+        (pw / "debug.jobid").write_text("201\n")
+        (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        (pw / "debug/debug-run.json").write_text(json.dumps({"attempts": {"S1_Flux_0": {"verdict": "PASS"}}}))
+        (pw / "debug/logs/S1_Flux_0.out").write_text("member log\n")
+        (pw / "debug/logs-table/make-table.out").write_text("table log\n")
+        (pw / "debug/S1_Flux_0/product").mkdir(parents=True)
+        (pw / "debug/S1_Flux_0/product/S1_Flux_0.npz").write_bytes(b"NPZBYTES")
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("sacct -j 201 -P", r.stdout)
+        self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+        self.assertIn("== FILE debug/logs-table/make-table.out", r.stdout)
+        self.assertIn("table log", r.stdout)
+        self.assertIn("member log", r.stdout)
+        self.assertIn(f"{sha(b'NPZBYTES')}\t8\tdebug/S1_Flux_0/product/S1_Flux_0.npz", r.stdout)
+        self.assertNotIn("NPZBYTES", r.stdout)
+        self.assertNotIn("secret.txt", r.stdout)
+        self.assertNotIn("deploy file", r.stdout)
+
+    def test_a_production_pw_tails_only_failed_members(self):
+        pw = self.d / f"ps/ensemble-arraysa-{CLS}-20261210T120000Z"
+        for k in ("first", "main", "repeat"):
+            (pw / f"{k}.jobid").parent.mkdir(parents=True, exist_ok=True)
+        (pw / "first.jobid").write_text("101\n")
+        (pw / "main.jobid").write_text("102\n")
+        (pw / "repeat.jobid").write_text("103\n")
+        t = pw / "main/task-0"
+        (t / "logs").mkdir(parents=True)
+        (t / "arrays-run.json").write_text(json.dumps({"attempts": {"S1_A_0": {"verdict": "PASS"},
+                                                                    "S1_B_0": {"verdict": "STOP"}}}))
+        (t / "logs/S1_A_0.out").write_text("PASSING MEMBER LOG\n")
+        (t / "logs/S1_B_0.out").write_text("FAILING MEMBER LOG\n")
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("sacct -j 101,102,103 -P", r.stdout)
+        self.assertIn("== FILE main/task-0/arrays-run.json", r.stdout)
+        self.assertIn("FAILING MEMBER LOG", r.stdout)
+        self.assertNotIn("PASSING MEMBER LOG", r.stdout)
+
+    def test_only_plain_files_are_read(self):
+        pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120001Z"
+        for d in ("debug/logs", "debug/m1", "deploy/wrapper", "logs", "elsewhere"):
+            (pw / d).mkdir(parents=True)
+        secret = pw / "deploy/wrapper/secret.txt"
+        secret.write_text("deploy file")
+        (pw / "debug/m1/x.npz").write_bytes(b"NPZBYTES")
+        (pw / "debug/debug-run.json").write_text(json.dumps({"attempts": {"m1": {"verdict": "PASS"},
+                                                                        "../../deploy/wrapper/secret": {}}}))
+        (pw / "debug/logs/m1.out").symlink_to(secret)
+        (pw / "debug/evil.json").symlink_to(pw / "debug/m1/x.npz")
+        (pw / "logs/evil.out").symlink_to(secret)
+        os.link(secret, pw / "logs/hard.log")
+        (pw / "elsewhere/x.json").write_text("ELSEWHERE")
+        (pw / "preflight").symlink_to(pw / "elsewhere")
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for leak in ("deploy file", "NPZBYTES", "ELSEWHERE"):
+            self.assertNotIn(leak, r.stdout)
+        for rel in ("logs/evil.out", "logs/hard.log", "debug/evil.json", "preflight/x.json"):
+            self.assertIn(f"== SKIPPED {rel} (not a plain file", r.stdout)
+
+
+class Shell(unittest.TestCase):
+    def test_syntax(self):
+        for f in ("sbatch_arrays_a.sh", "login_arrays_a.sh", "fetch_arrays_a.sh", "connect_arrays_a.sh"):
+            r = subprocess.run(["bash", "-n", str(PKG_DIR / f)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, f + r.stderr)
+
+
+if __name__ == "__main__":
+    import unittest.mock  # noqa: F401  (JobScript patches the environment through it)
+    unittest.main()

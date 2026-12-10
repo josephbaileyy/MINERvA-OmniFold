@@ -204,8 +204,20 @@ MUTANTS = {
 }
 
 
+#: a temporary path in a FAIL line (a subtest's parameters) differs run to run; it is masked so the baseline's red lines
+#: match the same lines under a mutant (unmasked, every mutant would score killed by the baseline's own reds)
+TMP_RE = re.compile("(?:/private)?(?:" + "|".join(re.escape(p) for p in sorted({tempfile.gettempdir().removeprefix("/private"),
+                                                                                  "/tmp"})) + r")/[^/\s'\"]+")
+#: controls: no-op substitutions that MUST survive (a scorer that kills them is broken)
+CONTROLS = {
+    "Z-control-noop-driver": ("Refused = rp.Refused\n", "Refused = rp.Refused  # control\n", "run_arrays_a.py"),
+    "Z-control-noop-cap": ("from run_pilot import Refused  # noqa: E402", "from run_pilot import Refused  # noqa: E402 control",
+                           "cap_arrays_a.py"),
+}
+
+
 def failures(text: str) -> set:
-    return {l for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
+    return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
 
 
 def run_tests(pkg: Path) -> tuple[set, bool, str]:
@@ -243,8 +255,8 @@ def main(argv: list[str]) -> int:
             print(text[-3000:])
             sys.exit(f"BASELINE did not run at {sha}: no mutant is meaningful")
         out = [f"rev {sha}", f"BASELINE ran; {len(base)} baseline FAIL/ERROR line(s):", *sorted(f"  {l}" for l in base)]
-        for name, (old, new, fname) in MUTANTS.items():
-            if only and name not in only:
+        for name, (old, new, fname) in {**CONTROLS, **MUTANTS}.items():
+            if only and name not in only and name not in CONTROLS:
                 continue
             f = pkg / fname
             orig = f.read_text()
@@ -265,9 +277,14 @@ def main(argv: list[str]) -> int:
             why = new_fails[0] if new_fails else ("the tests did not run to their end" if not ran else "no new failure")
             out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{fname}]: {why}")
         print("\n".join(out))
+        bad_controls = [l for l in out if l.split(" ", 2)[1:2] and l.split(" ", 2)[1] in CONTROLS
+                        and not l.startswith("SURVIVED")]
+        if bad_controls:
+            print("CONTROL FAILED (a no-op mutant did not survive): the scoring is broken")
+            return 2
         total = len(only) if only else len(MUTANTS)
-        killed = sum(l.startswith("KILLED") for l in out)
-        print(f"killed {killed} of {total}")
+        killed = sum(l.startswith("KILLED") and l.split(" ", 2)[1] not in CONTROLS for l in out)
+        print(f"controls survived {len(CONTROLS)} of {len(CONTROLS)}; killed {killed} of {total}")
         return 0 if killed == total else 1
 
 
