@@ -188,6 +188,14 @@ main job HELD, the repeat `afterany`, the TimeLimits read back, and the release.
   `input_npz_sha256` in their meta, as the real writers do (s5p_nullexp.py:349 @4f5a613f, s5n_pseudo.py:415
   @abdc88c5, pvl_unfold.py:194 @ee299e10), and the capture now requires it. m1's fixture is unchanged, and so is
   its identity. Class WrapperDelta tests the comparison and the record; `mutants-wrapper-delta.txt`: W1-W6 killed.
+- ORIGINS (`wrapper_delta_check.py --origins TREE`, also run by the full check): re-smoke 62939309/62939311 FAILED
+  only on m7. Its after-run origins check (`ens_capture.py` `origins_after`) derived the producer root from the first
+  producer dir, which for ens_pvl_unfold is `nd-unfolding/pv-ladder`, and refused "not its own git top level"
+  (receipts/pilot-c-smoke-20261209, `resmoke-verdict-20261210.txt`). The stand-in worlds never reach that path. The
+  check runs each producer_first wrapper's REAL `load_modules` on a stub producer checkout with the producer's layout
+  and evaluates the wrapper's own `module_origins_after` expression, with an untracked-file control.
+  `origins-red-at-5b3316d5.txt`: FAIL on ens_pvl_unfold only, at the re-smoke's M. Class Origins tests the verdict
+  and the record. The fix is ens-build's (the director, 2026-12-10).
 - `mutants-pilot-c.txt`: MA–MT on a mirror, rerun at the fix. A mutant counts as killed only if a test other than
   the HEAD-pin test fails. MH is the pilot's own `step()` gate, and ML–MR restore each defect read 1 found.
 - `red-at-291c100c.txt`: the fix's tests run against the read's head: the new STOP tests fail there.

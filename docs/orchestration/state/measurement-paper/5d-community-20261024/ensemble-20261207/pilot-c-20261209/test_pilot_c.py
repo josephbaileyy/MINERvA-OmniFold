@@ -866,6 +866,72 @@ class WorkDirs(unittest.TestCase):
             self.assertIn("REFUSED: work dir", str(cm.exception))
 
 
+class Origins(unittest.TestCase):
+    """Re-smoke 62939309: m7's after-run origins check refused on pvl's two-directory producer layout. wrapper_delta_check
+    now runs every producer_first wrapper's own after-run expression on a stub checkout (the director, 2026-12-10)."""
+
+    @staticmethod
+    def results(**over):
+        good = {"dirs": ["nd-unfolding", "2d-unfolding"], "after": {"pass": True, "error": None},
+                "control": {"pass": False, "error": "Refused: producer tree: untracked"}}
+        r = {name: copy.deepcopy(good) for name in wdc.WRAPPERS}
+        r.update(over)
+        return r
+
+    def test_all_pass(self):
+        bad, lines = wdc.origins_verdict(set(wdc.WRAPPERS), self.results())
+        self.assertEqual(bad, 0, lines)
+        self.assertEqual(lines[-1], "ORIGINS PASS (0 failures)")
+
+    def test_a_refusing_after_check_fails(self):
+        r = self.results(ens_pvl_unfold={"dirs": ["nd-unfolding/pv-ladder", "nd-unfolding"],
+                                         "after": {"pass": False, "error": "Refused: not its own git top level"},
+                                         "control": {"pass": False}})
+        bad, lines = wdc.origins_verdict(set(wdc.WRAPPERS), r)
+        self.assertEqual(bad, 1)
+        self.assertTrue(any(l.startswith("FAIL ORIGINS ens_pvl_unfold") for l in lines), lines)
+
+    def test_a_vacuous_check_fails(self):
+        r = self.results()
+        r["ens_s5n_pseudo"]["control"] = {"pass": True, "error": None}       # the untracked probe went unnoticed
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS), r)[0], 1)
+
+    def test_an_error_or_a_missing_result_fails(self):
+        r = self.results()
+        r["ens_ll5d_b"]["error"] = "NameError: name 'producer_root' is not defined"
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS), r)[0], 1)
+        r = self.results()
+        del r["ens_s5p_nullexp"]
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS), r)[0], 1)
+
+    def test_the_wrapper_set_must_be_exact(self):
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS) | {"ens_new"}, self.results())[0], 1)
+        self.assertEqual(wdc.origins_verdict(set(wdc.WRAPPERS) - {"ens_ll5d_b"}, self.results())[0], 1)
+
+    def test_the_tree_has_exactly_these_wrappers(self):
+        self.assertEqual(wdc.wrappers_in(REPO), set(wdc.WRAPPERS))
+
+    def test_the_stub_is_a_committed_checkout_with_the_pvl_layout(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            wdc.make_stub(root)
+            r = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True)
+            self.assertEqual(set(r.stdout.split()), set(wdc.STUBS))
+            r = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True)
+            self.assertEqual(r.stdout, "")
+            self.assertTrue((root / "nd-unfolding/pv-ladder/pvl_unfold.py").is_file())
+
+    def test_the_red_record_at_5b3316d5(self):
+        text = (HERE / "origins-red-at-5b3316d5.txt").read_text()
+        self.assertTrue(text.startswith("wrapper_delta_check --origins: tree 5b3316d546bdb71bc08b827c3324cf249e11523a\n"))
+        self.assertIn("FAIL ORIGINS ens_pvl_unfold: dirs ['nd-unfolding/pv-ladder', 'nd-unfolding', '2d-unfolding']",
+                      text)
+        self.assertIn("is not its own git top level", text)
+        for name in ("ens_ll5d_b", "ens_s5n_pseudo", "ens_s5p_nullexp"):
+            self.assertIn(f"ok   ORIGINS {name}: ", text)
+        self.assertEqual(text.strip().splitlines()[-1], "ORIGINS FAIL (1 failures)")
+
+
 class Shell(unittest.TestCase):
     def test_syntax_and_fetch_kind(self):
         for f in ("login_c.sh", "fetch_c.sh", "connect_c.sh"):
