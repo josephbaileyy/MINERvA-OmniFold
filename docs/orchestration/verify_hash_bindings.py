@@ -608,8 +608,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: Its dumper pin is at the producer commit, so it carries `revision` and is routed to the revision-pinned set
 #: (test_hash_bindings.py REVIEWED_REVISION_PINNED). Power-tested before the bump: one flipped hex digit in each of the
 #: twelve tracked pins gives MISMATCH on that path, rc 1. Delta and controls: .../lateral-redump-20261209/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 205
-RECEIPT_BINDING_SHA256 = "af10353bac7d5bf9325ae4d05e9f99c581510c38588467ce9f9e13efaa0a6390"
+#: 205 -> 210, digest af10353b -> 870a29e5 (2026-12-10, the fix study step (iv) T0 fix after job 62963719; PENDING the
+#: director's ruling at its PR:head). Its ratio-relocation.json maps the generator F nulls' fine ratios to cov2d's staged
+#: copies, holding each F-null hypothesis file at its pin and the map to cov2d's stage receipt. Enumerated with and
+#: without that file (receipt_inventory()): 5 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../step4/t0-run/stage-nullsF-20261210/run-20261210T210614Z/s.out              181fbe54
+#:   ADDED   .../s5p/ratios/nullsF/null-{genie_cv,genie_mec,gibuu_cv,nuwro_cv}-F.json   8c37f545 9033c952 0080495c 9297a698
+#: Power-tested before the bump: one flipped hex digit in each of the five pins gives MISMATCH on that path, rc 1.
+#: Delta and controls: .../fix-study-20261209/step4/t0-fix/binding-delta.txt.
+RECEIPT_BINDING_COUNT = 210
+RECEIPT_BINDING_SHA256 = "870a29e511ee0f4bde829a8db66fa402d9053d550c03e79264990117948e41fe"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
