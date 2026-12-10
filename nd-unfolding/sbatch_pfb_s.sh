@@ -194,8 +194,8 @@ ST="$OUT/job-status.json"
 status() { python3 -c 'import json, os, sys; d = json.loads(sys.argv[2]); d.update(job=sys.argv[3], pin=sys.argv[4], root=sys.argv[5]); t = sys.argv[1] + ".partial-%d" % os.getpid(); fd = os.open(t, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644); os.write(fd, json.dumps(d, indent=1).encode()); os.close(fd); os.replace(t, sys.argv[1])' "$ST" "$1" "$JOB" "$PIN" "$OUT"; }
 L="$OUT/logs"; mkdir -p "$L/tasks"
 status "{\"interrupted\": \"the job did not finish (time limit or interruption)\"}"
-NPZ=/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz
-BKG=/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz
+NPZ=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz
+BKG=/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz
 RATIO="$D/$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import rounding_mechanism_probe as r; print(r.STABILITY["ratio"])' "$D/nd-unfolding")"
 COMMON=(--npz "$NPZ" --bkg "$BKG" --expect-npz-sha256 07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f
         --expect-bkg-sha256 2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 --config R --iters 5

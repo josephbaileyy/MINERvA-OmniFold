@@ -7,6 +7,10 @@ import contextlib
 import fnmatch
 import hashlib
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -44,6 +48,10 @@ BOUND = {  # STEP3-INTERFACE-SPEC.md, the bound-files table (each equal to its b
     "pfb_smoke_prep.sh": "307109fee38eab867bc4dd0dd33f0e02198f2b838069d9ff38ff6791bdfd833f",
     "tests/test_fb_pilot.py": "a2acdd75b886bfcfe86b6868a82ac1fb0220548527d5c1d1493e05001fa8add6",
     "tests/fb_pilot_mutation.py": "3f09d061b5a7476e8793fb2b936f40b5693e7237ea88e99d544f9e6a53942add",
+}
+COPY_PARENTS = {  # STEP3-INTERFACE-SPEC-ERRATUM-2.md: the copy pair's parents, at 20194483
+    "pfb_copy_remote.py": "6e38baa49a13c41a9370fe3db048e26fe0a5e382c78aca898e95d1ebb2c6faba",
+    "pfb_copy_launch.sh": "72563b2114742a3dff82c46201012172c24bee4c559f5fdc389deff652dffa90",
 }
 STAB = P.rmp.STABILITY
 NS = types.SimpleNamespace(truth=STAB["truth"], amplitude=STAB["amplitude"], pseudo_seed=STAB["pseudo_seed"],
@@ -539,6 +547,153 @@ class T8Derived(unittest.TestCase):
             DV.derive("a\nb\n", {9: ("lines", ["c"])})
 
 
+# ------------------------------------------------------------ 12. the derived stage copy (STEP3 spec erratum 2)
+
+
+class T12CopyDerived(unittest.TestCase):
+    """The copy pair's four allowed changes act: the S stage, the pfbs_ fence beside pfb_, and the launcher's pin of
+    the derived remote. Every other line is the parent's (T8), so the parent's own tests (tests/test_pfb_copy.py)
+    cover it."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ND))
+        import pfb_copy_remote as C
+        import pfb_s_copy_remote as DS
+        self.C, self.DS = C, DS
+
+    def test_the_copy_stage_is_the_s_stage_and_binds_only_the_s_smoke(self):
+        C, DS = self.C, self.DS
+        self.assertEqual(DS.STAGE_DECLARED, SA.STAGE_DECLARED)
+        self.assertEqual(DS.production_config().stage, SA.STAGE_DECLARED)
+        self.assertNotEqual(DS.STAGE_DECLARED, C.STAGE_DECLARED)
+        for f in ("sbatch_pfb_s.sh", "pfb_s_smoke_prep.sh"):
+            self.assertIn(DS.STAGE_DECLARED, (ND / f).read_text(), f)
+        text = (ND / "pfb_s_copy_remote.py").read_text()
+        self.assertNotIn(DV.PARENT_ROOT, text)
+        self.assertIn('"usage: pfb_s_copy_remote.py <deploy>  |  pfb_s_copy_remote.py verify <manifest>\\n"', text)
+        for name in ("A0_DIR_DECLARED", "A0_PINS", "SIGMA_REL", "SIGMA_SHA256", "DEPLOY_PREFIX", "SACCT_DECLARED",
+                     "HOME_DECLARED", "SCHEMA", "TERMINAL"):
+            self.assertEqual(getattr(DS, name), getattr(C, name), name)
+        pin = "a" * 40
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "smoke-edges").mkdir()
+            index = b'{"schema": "pfb-edges/1"}'
+            (Path(d) / "smoke-edges" / "INDEX.json").write_bytes(index)
+            sfd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                for stage, ok in ((DS.STAGE_DECLARED, True), (C.STAGE_DECLARED, False)):
+                    (Path(d) / "smoke-receipt.json").write_text(json.dumps(
+                        {"stage": stage, "pin": pin, "local_test": False, "index_sha256": sha(index)}))
+                    if ok:
+                        self.assertEqual(DS.smoke_binding(DS.production_config(), sfd, pin)["stage"], DS.STAGE_DECLARED)
+                    else:
+                        with self.assertRaises(DS.Stop) as cm:
+                            DS.smoke_binding(DS.production_config(), sfd, pin)
+                        self.assertEqual(cm.exception.rc, 2)
+                        self.assertIn("is not " + DS.STAGE_DECLARED, cm.exception.why)
+            finally:
+                os.close(sfd)
+        why = "the stage or the A0 source directory is not the declared one"
+        for stage, flagged in ((DS.STAGE_DECLARED, False), (C.STAGE_DECLARED, True)):
+            p = DS.verify_problems({"schema": DS.SCHEMA, "stage": stage, "a0_dir": DS.A0_DIR_DECLARED})
+            self.assertEqual(why in p, flagged, (stage, p))
+
+    def test_the_copy_fence_holds_pfbs_beside_every_parent_family(self):
+        C, DS = self.C, self.DS
+        self.assertTrue(DS.FENCE.match("pfbs_run"))
+        self.assertFalse(C.FENCE.match("pfbs_run"), "the parent's fence does not see an S job: why the S copy exists")
+        for job in ("cov2d_a", "t2a_a", "ll5d_a", "e96data_a", "rpd_a", "rsn_a", "rdx_a", "pfb_run", "ibukt-a"):
+            self.assertTrue(C.FENCE.match(job), job)
+            self.assertTrue(DS.FENCE.match(job), job)
+        self.assertFalse(DS.FENCE.match("pfbsx_run"))
+        self.assertFalse(DS.FENCE.match("s5p_run"))
+        with tempfile.TemporaryDirectory() as d:
+            stub = Path(d) / "sacct"
+            for rows, clear in ((["1|pfbs_run|RUNNING"], False), (["1|pfbs_run|COMPLETED"], True),
+                                (["2|pfb_run|PENDING"], False), (["3|s5p_run|RUNNING", "1|pfbs_run|FAILED"], True)):
+                stub.write_text("#!/bin/sh\n" + "".join(f"echo '{r}'\n" for r in rows))
+                stub.chmod(0o755)
+                rec = DS.fence_read(str(stub))
+                self.assertNotIn("error", rec, rec)
+                self.assertEqual(rec["clear"], clear, rows)
+
+    def test_no_s_file_names_cov2d_originals_and_the_inputs_are_the_staged_copies(self):
+        """Erratum 3: the S files read the ensemble stage's copies of the two inputs, never cov2d's protected
+        originals; the sha256 pins are the parents'."""
+        s_files = ("fb_pilot_s.py", *DV.DERIVED)
+        # the originals, from the bound parents' own lines (none retyped): the full paths and their spellings below
+        # the user's pscratch root
+        parents = {(A.NPZ, A.BKG), (DV.ORIGINAL_NPZ, DV.ORIGINAL_BKG)}
+        self.assertEqual(len(parents), 1, "the bound analysis and the bound job name the same originals")
+        forbidden = [x for p in (A.NPZ, A.BKG) for x in (p, str(Path(p).relative_to("/pscratch/sd/j/josephrb")))]
+        self.assertTrue(all(len(x) > 20 for x in forbidden))
+        self.assertEqual(sorted(p.name for p in ND.glob("fb_pilot_s*.py")) + sorted(p.name for p in ND.glob("pfb_s_*")),
+                         sorted(f for f in s_files if f.startswith("fb_pilot_s")) + sorted(f for f in s_files if f.startswith("pfb_s_")),
+                         "every S file is checked")
+        for f in s_files:
+            t = (ND / f).read_text()
+            for orig in forbidden:
+                self.assertNotIn(orig, t, f"{f} names cov2d's original {orig}")
+        npz_sha = "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+        bkg_sha = "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955"
+        for f in ("sbatch_pfb_s.sh", "pfb_s_smoke_prep.sh"):
+            t = (ND / f).read_text()
+            self.assertIn(f"NPZ={DV.STAGED_NPZ}\nBKG={DV.STAGED_BKG}\n", t, f)
+            self.assertIn(f"--expect-npz-sha256 {npz_sha}", t, f)
+            self.assertIn(f"--expect-bkg-sha256 {bkg_sha}", t, f)
+        self.assertEqual((SA.NPZ, SA.BKG), (DV.STAGED_NPZ, DV.STAGED_BKG))
+        self.assertEqual(SA.g4_failing.__defaults__[1:3], (DV.STAGED_NPZ, DV.STAGED_BKG))
+
+    def test_the_copy_launcher_pins_and_sends_the_derived_remote(self):
+        launch, remote = ND / "pfb_s_copy_launch.sh", ND / "pfb_s_copy_remote.py"
+        text = launch.read_text()
+        want = sha(remote.read_bytes())
+        self.assertEqual(want, DV.COPY_REMOTE_S_SHA256)
+        self.assertIn(f'S="$HERE/pfb_s_copy_remote.py"; SHA={want}\n', text)
+        self.assertNotIn(DV.PARENT_COPY_REMOTE_SHA256, text)
+        self.assertNotIn("pfb_copy_remote.py", text)
+        self.assertIn("# Usage: bash pfb_s_copy_launch.sh ", text)
+
+        def boot(t):
+            return re.search(r"^BOOT=([0-9a-f]+)$", t, re.M).group(1)
+
+        self.assertEqual(boot(text), boot((ND / "pfb_copy_launch.sh").read_text()), "the bootstrap is the parent's")
+        cmd = ["/usr/bin/python3", "-I", "-S", "-c", "import sys;exec(bytes.fromhex(sys.argv[1]))", boot(text), want,
+               "/pscratch/sd/j/josephrb/dep"]
+        r = subprocess.run(cmd, input=(ND / "pfb_copy_remote.py").read_bytes(), capture_output=True, env={"PATH": "/usr/bin:/bin"})
+        self.assertEqual(r.returncode, 10, r.stderr)  # the parent's bytes are not the pinned script
+        r = subprocess.run(cmd, input=remote.read_bytes(), capture_output=True, env={"PATH": "/usr/bin:/bin"})
+        self.assertIn(r.returncode, (2, 3), r.stderr)  # the pinned bytes run and the production entry refuses here
+        self.assertNotIn(b"not the pinned one", r.stderr)
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "bin").mkdir()
+            (d / "bin" / "ssh").write_text('#!/bin/sh\ncat > "$STUB/stdin"\nprintf "%s\\n" "$@" > "$STUB/args"\nexit 0\n')
+            (d / "bin" / "ssh").chmod(0o755)
+            env = {"PATH": f"{d / 'bin'}:/usr/bin:/bin", "STUB": str(d)}
+            for body, rc in (((ND / "pfb_copy_remote.py").read_bytes(), 8), (remote.read_bytes(), None)):
+                w = d / "wt"
+                shutil.rmtree(w, ignore_errors=True)
+                w.mkdir()
+                shutil.copy(launch, w / launch.name)
+                (w / "pfb_s_copy_remote.py").write_bytes(body)
+                (w / "pfb_copy_remote.py").write_bytes(remote.read_bytes())  # a decoy: the launcher must not read it
+                out = d / "session"
+                shutil.rmtree(out, ignore_errors=True)
+                out.mkdir()
+                (d / "stdin").unlink(missing_ok=True)
+                r = subprocess.run(["bash", str(w / launch.name), str(out), "login27", "/pscratch/sd/j/josephrb/dep"],
+                                   capture_output=True, text=True, env=env)
+                if rc == 8:
+                    self.assertEqual(r.returncode, 8, r.stdout + r.stderr)
+                    self.assertIn("the captured copy script is not the approved one", r.stdout)
+                    self.assertFalse((d / "stdin").exists(), "ssh ran for an unapproved script")
+                else:
+                    self.assertIn("ssh rc=0", r.stdout, r.stdout + r.stderr)
+                    self.assertEqual((d / "stdin").read_bytes(), remote.read_bytes(), "ssh is sent the derived remote")
+                    self.assertIn(f"{boot(text)} {want} /pscratch/sd/j/josephrb/dep", (d / "args").read_text())
+
+
 # ---------------------------------------------------------------------------------------------- 9. the bound files
 
 
@@ -548,8 +703,11 @@ class T9BoundFilesUntouched(unittest.TestCase):
         self.assertEqual(got, BOUND)
 
     def test_the_derived_tables_parents_are_bound_files(self):
-        self.assertEqual({par for par, _ in DV.DERIVED.values()}, {"sbatch_pfb.sh", "pfb_smoke_prep.sh", "fb_pilot_analyze.py"})
-        self.assertTrue(all(par in BOUND for par, _ in DV.DERIVED.values()))
+        self.assertEqual({par for par, _ in DV.DERIVED.values()},
+                         {"sbatch_pfb.sh", "pfb_smoke_prep.sh", "fb_pilot_analyze.py", *COPY_PARENTS})
+        self.assertTrue(all(par in BOUND or par in COPY_PARENTS for par, _ in DV.DERIVED.values()))
+        self.assertEqual({f: sha((ND / f).read_bytes()) for f in COPY_PARENTS}, COPY_PARENTS)
+        self.assertEqual(COPY_PARENTS["pfb_copy_remote.py"], DV.PARENT_COPY_REMOTE_SHA256)
 
 
 # ---------------------------------------------------------------------------------------------- 10. O3
@@ -591,11 +749,11 @@ class T11Mutation(unittest.TestCase):
         sys.path.insert(0, str(HERE))
         import fb_pilot_s_mutation as M
         names = {n for c in (T1Identity, T2PlacementReadsOnlyP, T3ZFromTheFullF, T4RefReference, T5Index, T6ZWitness,
-                             T7DStrad, T8Derived, T9BoundFilesUntouched, T10O3) for n in dir(c) if n.startswith("test_")}
+                             T7DStrad, T8Derived, T9BoundFilesUntouched, T10O3, T12CopyDerived) for n in dir(c) if n.startswith("test_")}
         named = {m[4] for m in M.MUTATIONS}
         self.assertLessEqual(named, names, "a mutant names a test that does not exist")
         for c in (T1Identity, T2PlacementReadsOnlyP, T3ZFromTheFullF, T4RefReference, T5Index, T6ZWitness, T7DStrad,
-                  T8Derived, T9BoundFilesUntouched, T10O3):
+                  T8Derived, T9BoundFilesUntouched, T10O3, T12CopyDerived):
             self.assertTrue(named & {n for n in dir(c) if n.startswith("test_")}, f"{c.__name__} has no mutant")
         self.assertIn("fb_pilot_s_derived.py", M.COPIED_TESTS, "the derived table is copied into the mirror")
 
