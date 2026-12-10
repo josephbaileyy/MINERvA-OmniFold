@@ -63,7 +63,7 @@ PHASES = {
 KEEP_BYTES = str(1576830768 + 1548357412 + (1565020160 - 1548458731 - 16017201))
 FIXED = ["eavail139_b2_job.py", "eavail139_cexact.py", "eavail139_b2.sbatch.template", "protected-list.txt"]
 CAP_S = int(2.18 * 3600)              # the declaration's cap, 2.18 node-hours, for pilot + prod (one exclusive node each)
-P_ROOT = "/pscratch/sd/j/josephrb/eav139-b2-"
+P_BASE = "/pscratch/sd/j/josephrb/"          # each phase's root name is make_config_b2.ROOT_NAMES's
 
 
 def sha256(p):
@@ -173,7 +173,7 @@ def check_configs(bdir, phase, configs, parsed=None):
     for e in eps:
         n = f"config-{phase}-{e}.json"
         c = parsed[n] if parsed is not None else json.load(open(os.path.join(bdir, n)))
-        ns = f"{P_ROOT}{phase}/{e}"
+        ns = f"{P_BASE}{mk.ROOT_NAMES[phase]}/{e}"
         got = (c.get("schema"), c.get("pilot"), c.get("endpoint"), c.get("ns"), c.get("out"), "stage_dir" in c,
                c.get("s8_dump_dir"), c.get("env_prefix"), c.get("python"), c.get("protected_list_sha256"))
         want = ("eavail139-b2/1", phase == "pilot", e, ns, f"{ns}/out", False, mk.S8_DUMPS, mk.ENV_PREFIX, mk.PYTHON,
@@ -264,6 +264,7 @@ def deploy_bytes():
 
 
 def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
+    import make_config_b2 as mk
     v = dict(PHASES[phase], PAR=str(par))
     if limit_s is not None:
         v.update(LIMIT=f"{limit_s // 3600:02d}:{limit_s % 3600 // 60:02d}:00", LIMIT_S=str(limit_s))
@@ -271,7 +272,7 @@ def anchors(phase, configs, files_sha, par, env_sha="none", limit_s=None):
         "# EAVAIL139 binding 2: the connects for one phase (__PHASE__: pilot = BeamAngleX_1; prod = the other nine), per":
             f"# EAVAIL139 binding 2: the connects for one phase ({phase}: pilot = BeamAngleX_1; prod = the other nine), per",
         "PHASE=__PHASE__": f"PHASE={phase}",
-        "ROOT=/pscratch/sd/j/josephrb/eav139-b2-__PHASE__": f"ROOT=/pscratch/sd/j/josephrb/eav139-b2-{phase}",
+        "ROOT=/pscratch/sd/j/josephrb/eav139-b2-__PHASE__": f"ROOT={P_BASE}{mk.ROOT_NAMES[phase]}",
         "NAME=__NAME__": f"NAME={v['NAME']}",
         "LIMIT=__LIMIT__": f"LIMIT={v['LIMIT']}",
         "LIMIT_S=__LIMIT_S__": f"LIMIT_S={v['LIMIT_S']}",

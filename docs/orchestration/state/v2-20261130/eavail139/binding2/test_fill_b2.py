@@ -524,5 +524,66 @@ class TestRegen(unittest.TestCase):
             fill.main(["check", "pilot", str(HERE), "--hist", "/x"])
 
 
+
+class TestProbeImports(unittest.TestCase):
+    """AMENDMENT 2 (the director, 2026-12-10): pilot 62948219 STOPped because C-EXACT's function-level `import uproot`
+    was never matched to its interpreter. Each tool's P11 probe list must hold every third-party module the tool file
+    imports at ANY level, and every one its local closure imports at module level (so importing the tool pulls it in).
+    Function-level imports inside library modules (unfold_2d's sklearn, xgboost, lightgbm, omnifold) are left out: the
+    tools call none of those functions (cov2d's fence at 2e859a6b, item 2)."""
+    TOOLS = {"patch": "nd-unfolding/eavail139_patch.py", "cexact": f"{mk.BINDING}/eavail139_cexact.py"}
+
+    @staticmethod
+    def imports(path, module_level_only):
+        import ast
+        tree = ast.parse(open(path).read())
+        found = set()
+
+        def walk(node, in_def):
+            for ch in ast.iter_child_nodes(node):
+                deeper = in_def or isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
+                if isinstance(ch, ast.Import) and not (module_level_only and in_def):
+                    found.update(a.name.split(".")[0] for a in ch.names)
+                elif isinstance(ch, ast.ImportFrom) and ch.level == 0 and ch.module and not (module_level_only and in_def):
+                    found.add(ch.module.split(".")[0])
+                walk(ch, deeper)
+        walk(tree, False)
+        return found
+
+    def test_each_tools_probe_list_holds_the_modules_it_imports(self):
+        third = lambda ms, local: {m for m in ms if m not in sys.stdlib_module_names and m not in local
+                                   and m != "__future__"}
+        self.assertEqual(sorted(mk.PROBE), sorted(self.TOOLS))
+        for key, rel in self.TOOLS.items():
+            files = mk.closure(WT, [rel])
+            local = {f.rsplit("/", 1)[-1][:-3] for f in files}
+            need = third(self.imports(os.path.join(WT, rel), False), local)
+            for f in files:
+                need |= third(self.imports(os.path.join(WT, f), True), local)
+            self.assertTrue(need, key)
+            self.assertLessEqual(need, set(mk.PROBE[key]), f"{key}: {sorted(need - set(mk.PROBE[key]))} not probed")
+        self.assertIn("uproot", mk.PROBE["cexact"])             # the module whose absence stopped pilot 62948219
+
+    def test_the_guard_sees_a_function_level_import(self):
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "t.py"
+            f.write_text("import os\ndef g():\n    import uproot\n    from numpy import x\n")
+            self.assertEqual(self.imports(str(f), False), {"os", "uproot", "numpy"})
+            self.assertEqual(self.imports(str(f), True), {"os"})
+
+
+class TestFreshPilotRoot(unittest.TestCase):
+    """AMENDMENT 2: the first pilot's root (job 62948219) exists on pscratch as its incident record, and the connect
+    refuses an existing root, so the next pilot gets a new one: the generator's and the filled connect's alike."""
+    FIRST = "/pscratch/sd/j/josephrb/eav139-b2-pilot"
+
+    def test_the_pilot_root_is_new_and_the_fill_uses_it(self):
+        self.assertEqual(mk.job_root("pilot"), "/pscratch/sd/j/josephrb/eav139-b2-pilot2")
+        self.assertNotEqual(mk.job_root("pilot"), self.FIRST)
+        self.assertFalse(mk.job_root("pilot").startswith(self.FIRST + "/"))
+        a = fill.anchors("pilot", ["config-pilot-BeamAngleX_1.json"], [("r", "s")], 1)
+        self.assertEqual(a["ROOT=/pscratch/sd/j/josephrb/eav139-b2-__PHASE__"], f"ROOT={mk.job_root('pilot')}")
+        self.assertEqual(mk.job_root("prod"), "/pscratch/sd/j/josephrb/eav139-b2-prod")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

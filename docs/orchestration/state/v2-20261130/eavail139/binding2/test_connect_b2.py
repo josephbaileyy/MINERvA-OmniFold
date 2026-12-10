@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 B = "docs/orchestration/state/v2-20261130/eavail139/binding2"
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
-ROOT = "/pscratch/sd/j/josephrb/eav139-b2-pilot"
+ROOT = "/pscratch/sd/j/josephrb/eav139-b2-pilot2"
 NAME = "eav139_b2pil"
 CFG = "config-pilot-BeamAngleX_1"
 E = "BeamAngleX_1"

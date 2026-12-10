@@ -13,6 +13,7 @@ import contextlib
 import os
 import platform
 import socket
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -93,6 +94,9 @@ FAKE_TOOL = textwrap.dedent('''
         sys.exit(5)
     elif mode == "envdump":
         print(json.dumps({"atime_changed": [], "env": {k: v for k, v in os.environ.items() if k.startswith("PYTHON")}}))
+    elif mode == "whoami":
+        print(json.dumps({"atime_changed": [], "executable": os.path.realpath(sys.executable),
+                          "env": {k: v for k, v in os.environ.items() if k.startswith("PYTHON")}}))
     else:   # cexact
         out = arg("--out")
         verdict = sc.get("verdict", "EQUAL")
@@ -179,6 +183,9 @@ class Rig:
 
     def cfg(self, steps, pilot=True):
         ns = str(self.ns)
+        for st in steps:                # AMENDMENT 2: every tool step names its probe imports (stdlib json in the rig)
+            if st.get("kind") == "tool":
+                st.setdefault("probe_imports", ["json"])
         return {"schema": "eavail139-b2/1", "pilot": pilot, "python": os.path.realpath(sys.executable),
                 "python_version": platform.python_version(), "compute_host_prefix": "nid",
                 "pscratch_root": str(self.root), "ns": ns, "out": f"{ns}/out",
@@ -187,6 +194,23 @@ class Rig:
                 "protected_list_sha256": sha(self.pl), "root_opener": "ROOT",
                 "code": {str(self.tool): sha(self.tool)}, "steps": steps, "env": {},
                 "endpoint": "E", "env_prefix": str(self.root / "env")}
+
+    def foreign_env(self, name="cxenv", wrapper=False):
+        """AMENDMENT 2: a second env whose python binary lies inside it (venv --copies; the base's site packages, so
+        numpy imports) with a conda-meta listing. wrapper=True makes bin/python a script that execs the base python,
+        so the interpreter that runs is not the configured one."""
+        d = self.root / name
+        subprocess.run([sys.executable, "-m", "venv", "--copies", "--without-pip", "--system-site-packages", str(d)],
+                       check=True)
+        (d / "conda-meta").mkdir()
+        for n in ("numpy-1.26.4-py310.json", "uproot-5.6.9-py310.json"):
+            (d / "conda-meta" / n).write_text("{}")
+        py = d / "bin" / "python"
+        if wrapper:
+            py.unlink()
+            py.write_text(f"#!/bin/sh\nexec {os.path.realpath(sys.executable)} \"$@\"\n")
+            py.chmod(0o755)
+        return str(py), str(d)
 
     def env_sha(self):
         return hashlib.sha256(("\n".join(sorted(os.listdir(self.root / "env" / "conda-meta"))) + "\n").encode()).hexdigest()
@@ -945,6 +969,16 @@ class TestEndpointChain(unittest.TestCase):
         base = r.cfg([])
         cfg.update({k: base[k] for k in ("python", "python_version", "env_prefix", "compute_host_prefix")})
         cfg["pscratch_root"] = str(r.root)
+        # AMENDMENT 2: the plan names C-EXACT's own interpreter and every tool's probe imports
+        tools = {x["name"]: x for x in cfg["steps"] if x["kind"] == "tool"}
+        self.assertEqual({n: (x.get("python"), x.get("python_env_prefix"), x["probe_imports"]) for n, x in tools.items()},
+                         {"patch-E": (None, None, mk.PROBE["patch"]), "check": (None, None, mk.PROBE["patch"]),
+                          "cexact-E": (mk.CX_PYTHON, mk.CX_ENV_PREFIX, mk.PROBE["cexact"])})
+        # repointed like the NERSC roots: C-EXACT's env is a rig venv (numpy and uproot import from the base, as its
+        # probe list asks); the rig's python has no ROOT, so the patch's probe keeps numpy only
+        tools["cexact-E"]["python"], tools["cexact-E"]["python_env_prefix"] = r.foreign_env()
+        for n in ("patch-E", "check"):
+            tools[n]["probe_imports"] = ["numpy"]
         self.assertEqual([s["kind"] for s in cfg["steps"]],
                          ["verify", "consume", "consume", "cnull", "bkgrec", "tool", "tool", "tool"])
         rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
@@ -966,6 +1000,99 @@ class TestEndpointChain(unittest.TestCase):
                          ["verify-E", "consume-npz-E", "consume-bkg-E", "cnull-E", "bkg-E", "patch-E", "cexact-E"])
         self.assertTrue(r.cfs.is_file())
 
+
+
+class TestAmendment2(unittest.TestCase):
+    """AMENDMENT 2 (the director, 2026-12-10; pilot 62948219 STOPped in C-EXACT on "No module named 'uproot'"): a tool
+    step may run under its own interpreter in its own env, and P11 imports every tool's probe list on the node before
+    step 1."""
+
+    def tool(self, r, name="t", argv=("whoami",), **kw):
+        return dict({"name": name, "kind": "tool", "tool": str(r.tool), "tool_cwd": str(r.ns / "deploy"),
+                     "argv": list(argv)}, **kw)
+
+    def test_p11_a_module_the_interpreter_lacks_refuses_before_any_step(self):
+        r = Rig()
+        rc, out = said(lambda: r.run([r.verify_step(), self.tool(r, probe_imports=["json", "no_such_module_b2x"])]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("P11", out)
+        self.assertIn("no_such_module_b2x", out)
+        self.assertEqual(os.listdir(r.ns / "out"), [])          # refused before out/ is touched: no step ran
+
+    def test_p11_records_each_interpreter_and_its_modules(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        steps = [self.tool(r, "a", probe_imports=["json"]),
+                 self.tool(r, "b", probe_imports=["numpy"], python=py, python_env_prefix=prefix)]
+        rc, out = said(lambda: r.run(steps))
+        self.assertEqual(rc, 0, out + r.stop())
+        pf = json.loads((r.ns / "out" / "preflight.json").read_text())
+        got = {x["python"]: (x["steps"], sorted(x["modules"])) for x in pf["tool_pythons"]}
+        self.assertEqual(got, {os.path.realpath(sys.executable): (["a"], ["json"]), py: (["b"], ["numpy"])})
+        import numpy
+        self.assertEqual([x for x in pf["tool_pythons"] if x["python"] == py][0]["modules"]["numpy"], numpy.__version__)
+        self.assertIn(f"[b2] P11 {py}", out)
+
+    def test_a_step_with_its_own_python_runs_under_it_without_the_drivers_pythonpath(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        inside = r.root / "env" / "lib"
+        inside.mkdir()
+        os.environ["PYTHONPATH"] = str(inside)                  # a search path of the driver's env (P9 allows it)
+        try:
+            rc = r.run([self.tool(r, "own", python=py, python_env_prefix=prefix), self.tool(r, "drv")])
+        finally:
+            del os.environ["PYTHONPATH"]
+        self.assertEqual(rc, 0, r.stop())
+        own = json.loads((r.ns / "out" / "own.stdout.txt").read_text())
+        drv = json.loads((r.ns / "out" / "drv.stdout.txt").read_text())
+        self.assertEqual(own["executable"], os.path.realpath(py))
+        self.assertEqual(drv["executable"], os.path.realpath(sys.executable))
+        self.assertNotIn("PYTHONPATH", own["env"])
+        self.assertEqual(drv["env"].get("PYTHONPATH"), str(inside))
+
+    def test_p11_a_python_outside_its_env_refuses(self):
+        r = Rig()
+        _, prefix = r.foreign_env()
+        rc, out = said(lambda: r.run([self.tool(r, python=os.path.realpath(sys.executable), python_env_prefix=prefix)]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("is not inside its env", out)
+
+    def test_p11_an_interpreter_that_runs_another_python_refuses(self):
+        r = Rig()
+        py, prefix = r.foreign_env(wrapper=True)
+        rc, out = said(lambda: r.run([self.tool(r, python=py, python_env_prefix=prefix)]))
+        self.assertEqual(rc, job.PREFLIGHT, out)
+        self.assertIn("the probe ran", out)
+
+    def test_p10_a_foreign_env_joins_the_package_set(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        rc = r.run([self.tool(r, python=py, python_env_prefix=prefix)])
+        self.assertEqual(rc, 0, r.stop())
+        pf = json.loads((r.ns / "out" / "preflight.json").read_text())
+        names = sorted(os.listdir(r.root / "env" / "conda-meta"))
+        more = sorted(os.listdir(Path(prefix) / "conda-meta"))
+        want = hashlib.sha256(("\n".join(names) + "\n" + f"# {prefix}\n" + "\n".join(more) + "\n").encode()).hexdigest()
+        self.assertEqual((pf["env_sha256"], pf["env_packages"]), (want, len(names) + len(more)))
+        self.assertNotEqual(pf["env_sha256"], r.env_sha())        # the foreign env changes the set; prod must match it
+
+    def test_the_config_names_interpreters_on_tool_steps_only(self):
+        r = Rig()
+        py, prefix = r.foreign_env()
+        bad = [self.tool(r, probe_imports=[]), self.tool(r, probe_imports=["json", "json"]),
+               self.tool(r, probe_imports=["no space"]), self.tool(r, python=py),
+               self.tool(r, python_env_prefix=prefix), self.tool(r, python="rel/python", python_env_prefix=prefix),
+               dict(r.verify_step(), python=py, python_env_prefix=prefix), dict(r.verify_step(), probe_imports=["json"])]
+        for st in bad:
+            cfg = r.cfg([st])
+            rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+            self.assertEqual(rc, job.USAGE, (st, out))
+        st = self.tool(r)
+        cfg = r.cfg([st])
+        del cfg["steps"][0]["probe_imports"]
+        rc, out = said(lambda: job.main([r.write_cfg(cfg)], env=r.env(), host=HOST))
+        self.assertEqual(rc, job.USAGE, out)
 
 
 class TestReadA1R1(unittest.TestCase):

@@ -227,7 +227,7 @@ def main(argv):
     # ---- the generator, with its path constants repointed into ROOT
     m.P, m.CFSDIR, m.S8_DUMPS = str(R / "ps"), str(cfs), str(s8d)
     m.CVOMNI, m.PYTHON, m.ENV_PREFIX = str(cv_omni), py, str(envp)
-    jroot = f"{m.P}/eav139-b2-pilot"
+    jroot = m.job_root("pilot")
     deploy = f"{jroot}/deploy"
     code = {}
     for r in m.closure(repo, m.ROOTS_M):
@@ -260,7 +260,7 @@ def main(argv):
     spec = importlib.util.spec_from_file_location("make_config_b2_prod", os.path.join(repo, BINDING, "make_config_b2.py"))
     mp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mp)
-    proot = f"{mp.P}/eav139-b2-pilot"
+    proot = mp.job_root("pilot")
     pcode = {f"{proot}/deploy/{k[len(deploy) + 1:]}": v for k, v in code.items()}
     prod = mp.make_cfg("pilot", E, proot, mp.protected(repo), sha(pl), pcode, mp.root_opener(repo), active, ref,
                        sha(cv_omni), s8)
