@@ -1018,14 +1018,19 @@ OOFVC_CLAIMS = (
                    and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
                    and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
                    "(OOFVC ruling 3);" in ptmc()["decl"])),
-    # Sec. 6 (Conclusions, 2026-12-07) keeps the claim without naming the test: the cause is not identified. The one
-    # tested cause, the reclassification, leaves the OmniFold distance unchanged (r_ER LITTLE CHANGE, controls pass).
-    ("OOFVC in Sec. 6: the 2D shape difference's cause not identified (r_ER LITTLE CHANGE: the tested reclassification "
-     "does not account for it)", "sec6_conclusions.tex",
+    # Sec. 6 (Conclusions, 2026-12-07) kept the claim without naming the test: "whose cause we have not identified".
+    # Q3 (note-exec, 2026-12-09, a draft for director-note): Sec. 5.1 now says the shape difference "depends partly on
+    # the unfolding method" (sec:results-benchmarks), so Sec. 6 says that. The record: ten-iteration IBU differs from
+    # our result beyond the paired bootstrap (c2c1-T above c2c1-q95) and is closer to Ref. [7] (D_IBU_0 < D_ER_0),
+    # while the tested reclassification leaves our distance unchanged (r_ER LITTLE CHANGE, controls pass), so "partly".
+    ("OOFVC in Sec. 6: the 2D shape difference depends partly on the unfolding method (IBU differs beyond the bootstrap "
+     "and is closer, c2c1-T > c2c1-q95 and D_IBU_0 < D_ER_0; r_ER LITTLE CHANGE: the reclassification does not account "
+     "for it)", "sec6_conclusions.tex",
      "A separate unfolding of the two muon momenta alone reproduces the integrated cross section of Ruterbories "
-     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference whose cause we have not "
-     "identified.",
-     lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
+     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference that depends partly on the "
+     "unfolding method.",
+     lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d) and _s5r_oofvc_closer(d, s)
+                   and float(_fv(s, "c2c1-T")) > float(_fv(s, "c2c1-q95")))),
 )
 
 
@@ -7147,7 +7152,7 @@ def self_test() -> int:
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
                             ("records_r13_sec5.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
                             ("records_r13_sec5.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
-                            ("sec6_conclusions.tex", "whose cause we have not identified.", "whose cause we have identified."),
+                            ("sec6_conclusions.tex", "that depends partly on the unfolding method.", "that depends on the unfolding method."),
                             ("records_r13_sec5.tex", "This reclassification therefore does not account for the 2D shape",
                              "The signal convention of MINERvA's released comparison code therefore does not account for the 2D shape")):
         t = text(f, base)
