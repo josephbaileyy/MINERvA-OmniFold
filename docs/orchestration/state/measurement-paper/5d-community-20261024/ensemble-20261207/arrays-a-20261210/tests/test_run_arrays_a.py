@@ -56,6 +56,30 @@ def json_strings(obj):
             yield from json_strings(v)
 
 
+def write_member(out: Path, files: dict, *, run_verdict="PASS", done_verdict="PASS", products=None) -> Path:
+    """An attempt dir as ensemble_data.publish_verdict leaves it: ``files`` (rel -> bytes, under ``out``), run.json,
+    and the done marker whose products map every file (and run.json) to its sha256; ``products`` replaces that map."""
+    out.mkdir(parents=True, exist_ok=True)
+    digests = {}
+    for rel, raw in files.items():
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / rel).write_bytes(raw)
+        digests[rel] = sha(raw)
+    if run_verdict is not None:
+        raw = json.dumps({"verdict": run_verdict, "node": "nid1"}).encode()
+        (out / "run.json").write_bytes(raw)
+        digests["run.json"] = sha(raw)
+    if done_verdict is not None:
+        (out / ra.DONE_MARKER).write_text(json.dumps({"schema": "x", "verdict": done_verdict,
+                                                      "products": digests if products is None else products}))
+    return out
+
+
+def member_files(name: str) -> dict:
+    return {f"product/{name}.npz": b"ref", "product/ensemble-columns/c.npz": b"col",
+            "product/ensemble-union/u.npz": b"uni"}
+
+
 def real_table() -> tuple[dict, dict]:
     raw = TABLE_FILE.read_bytes()
     return json.loads(raw), {"path": str(TABLE_FILE), "sha256": sha(raw)}
@@ -246,30 +270,77 @@ class Tasks(Base):
                 self.refuses(ra.task_members, self.MS, 16, k)
 
     def test_member_checks_need_exactly_the_reference_and_its_side_files(self):
+        """5821e766 (read 1, F8): the evidence is bound through ensemble_data.done -- verdict PASS, a products map naming
+        run.json, exactly product/<ref> as the only product npz (also the only one on disk), ONE column and ONE union;
+        every named file regular, one link, no symlink, sha256 = the marker's; run.json PASS."""
         m = {"reference": "x/S1_Flux_0.npz"}
-
-        def world(npz=("S1_Flux_0.npz",), cols=1, unions=1):
-            out = self.t / f"o{self.n}"
-            self.n += 1
-            (out / "product" / "ensemble-columns").mkdir(parents=True)
-            (out / "product" / "ensemble-union").mkdir()
-            for f in npz:
-                (out / "product" / f).write_bytes(b"x")
-            for i in range(cols):
-                (out / "product" / "ensemble-columns" / f"c{i}.npz").write_bytes(b"c")
-            for i in range(unions):
-                (out / "product" / "ensemble-union" / f"u{i}.npz").write_bytes(b"u")
-            return out
+        good = member_files("S1_Flux_0")
         self.n = 0
-        self.assertTrue(ra.member_checks(m, world())["pass"])
-        for what, out in {"no product dir": self.t / "none",
-                          "no npz": world(npz=()),
-                          "another npz": world(npz=("S1_Flux_1.npz",)),
-                          "two npz": world(npz=("S1_Flux_0.npz", "extra.npz")),
-                          "no column": world(cols=0), "two columns": world(cols=2),
-                          "no union": world(unions=0)}.items():
+
+        def world(**kw):
+            self.n += 1
+            return write_member(self.t / f"o{self.n}", kw.pop("files", good), **kw)
+        out = world()
+        res = ra.member_checks(m, out)
+        self.assertTrue(res["pass"], res)
+        self.assertEqual(set(res), {"done", "exact_product", "column", "union", "run_json", "digests", "pass"})
+        cases = {"no attempt dir": (self.t / "none", "done"),
+                 "no done marker": (world(done_verdict=None), "done"),
+                 "a STOP marker": (world(done_verdict="STOP"), "done"),
+                 "products not a map": (world(products=["run.json"]), "done"),
+                 "no npz": (world(files={k: v for k, v in good.items() if "/ensemble-" in k}), "exact_product"),
+                 "another npz": (world(files={**{k: v for k, v in good.items() if "/ensemble-" in k},
+                                              "product/S1_Flux_1.npz": b"r"}), "exact_product"),
+                 "two npz": (world(files={**good, "product/extra.npz": b"e"}), "exact_product"),
+                 "no column": (world(files={k: v for k, v in good.items() if "columns" not in k}), "column"),
+                 "two columns": (world(files={**good, "product/ensemble-columns/d.npz": b"d"}), "column"),
+                 "no union": (world(files={k: v for k, v in good.items() if "union" not in k}), "union"),
+                 "two unions": (world(files={**good, "product/ensemble-union/v.npz": b"v"}), "union"),
+                 "run.json STOP": (world(run_verdict="STOP"), "run_json"),
+                 "no run.json": (world(run_verdict=None), "run_json")}
+        o = world()                                                  # an npz on disk the marker does not name
+        (o / "product" / "stray.npz").write_bytes(b"s")
+        cases["an unnamed npz on disk"] = (o, "exact_product")
+        o = world()                                                  # a product changed after the marker
+        (o / "product" / "S1_Flux_0.npz").write_bytes(b"changed")
+        cases["a changed product"] = (o, "digests")
+        o = world()                                                  # a named file gone
+        (o / "product" / "ensemble-union" / "u.npz").unlink()
+        cases["a named file missing"] = (o, "digests")
+        o = world()                                                  # the product a symlink to identical bytes
+        (self.t / "same.npz").write_bytes(b"ref")
+        (o / "product" / "S1_Flux_0.npz").unlink()
+        (o / "product" / "S1_Flux_0.npz").symlink_to(self.t / "same.npz")
+        cases["a symlinked product"] = (o, "digests")
+        o = world()                                                  # a hard link elsewhere
+        os.link(o / "product" / "ensemble-columns" / "c.npz", self.t / f"hard{self.n}")
+        cases["a hard-linked column"] = (o, "digests")
+        o = world()                                                  # a symlinked directory component
+        real = self.t / "realdir"
+        (o / "product" / "ensemble-union").rename(real)
+        (o / "product" / "ensemble-union").symlink_to(real)
+        cases["a symlinked directory"] = (o, "digests")
+        o = world()                                                  # the marker itself a symlink
+        (self.t / "m.done").write_bytes((o / ra.DONE_MARKER).read_bytes())
+        (o / ra.DONE_MARKER).unlink()
+        (o / ra.DONE_MARKER).symlink_to(self.t / "m.done")
+        cases["a symlinked marker"] = (o, "done")
+        o = world()
+        (o / ra.DONE_MARKER).write_text("{not json")
+        cases["a marker not JSON"] = (o, "done")
+        for what, (out, check) in cases.items():
             with self.subTest(what=what):
-                self.assertFalse(ra.member_checks(m, out)["pass"])
+                res = ra.member_checks(m, out)
+                self.assertFalse(res["pass"], res)
+                self.assertFalse(res[check], res)
+
+    def test_regular_refuses_every_path_that_is_not_a_plain_file_below_base(self):
+        write_member(self.t / "o", member_files("S1_Flux_0"))
+        self.assertEqual(ra.regular(self.t / "o", "run.json"), self.t / "o" / "run.json")
+        for rel in ("", "/etc/passwd", "../o/run.json", "product/../run.json", "./run.json", "product//x.npz",
+                    "product", "missing.json"):
+            with self.subTest(rel=rel):
+                self.assertIsNone(ra.regular(self.t / "o", rel))
 
 
 # ------------------------------------------------------------------------------- the director's requirement
@@ -536,30 +607,123 @@ class Plan(Base):
             out = ra.check_plan(self.plan(), CLS, self.members, {"sha256": "t"}, {}, self.t, "R", scratch=self.t,
                                 slurm=True)
         self.assertEqual(out["gates"], {"pilot_pass": {"pass": True, "path": "basis.txt"}, "debug_run": {"pass": True}})
-        self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True})])
+        self.assertEqual(seen, [("R", {"scratch": self.t, "slurm": True, "plan_sha256": None})])
+        seen.clear()
+        with mock.patch.object(ra, "debug_gate", lambda ref, *a, **k: seen.append((ref, k)) or {"pass": True}):
+            ra.check_plan(self.plan(), CLS, self.members, {"sha256": "t"}, {}, self.t, "R", plan_sha256="p" * 64)
+        self.assertEqual(seen[0][1]["plan_sha256"], "p" * 64)
         plan = self.plan()
         plan["gates"]["pilot_pass"] = put(self.t, "stop.txt", b"pilot-c REAL SUBMIT VERDICT: STOP\n")
         self.refuses(self.check, plan)
 
-    def test_gates_hands_check_plan_the_receipt_and_sacct_only_at_the_preflight(self):
+    def gates_world(self, table_path=None, plan_path=None):
+        """ra.gates with every check but the path bindings mocked; returns (call, seen)."""
         seen = []
-        with mock.patch.object(ra, "load_named", lambda spec, schema: ({"members": []}, {"sha256": "t"})), \
-                mock.patch.object(ra, "committed_table", lambda *x: seen.append("TABLE")), \
-                mock.patch.object(ra, "check_table", lambda *x: []), \
-                mock.patch.object(ra, "check_inputs", lambda *x: None), \
-                mock.patch.object(ra, "check_producer", lambda *x: None), \
-                mock.patch.object(ra, "check_reads", lambda *x: 0), \
-                mock.patch.object(ra, "check_plan", lambda *x, **k: seen.append((x[-1], k)) or {}):
-            for which in ("preflight", "first", "main", "repeat"):
-                a = SimpleNamespace(table="T", plan="P", which=which, cls=CLS, wrapper=self.t, producer=self.t,
-                                    debug_receipt="SPEC", pw=self.t / "ps" / "pw")
-                ra.gates(a)
-            a = SimpleNamespace(table="T", plan=None, which="debug", cls=CLS, wrapper=self.t, producer=self.t,
-                                debug_receipt=None, pw=self.t / "ps" / "pw")
-            self.assertIsNone(ra.gates(a)["plan"])
+        pw = self.t / "ps" / "pw"
+        tp = table_path or pw / "tables" / ra.TABLE_NAME
+        pp = plan_path or self.t / ra.PKG / "plan.json"
+
+        def load(spec, schema):
+            return ({"members": []}, {"path": str(tp), "sha256": "t" * 64}) if schema == ra.TABLE_SCHEMA else \
+                ({}, {"path": str(pp), "sha256": "p" * 64})
+        patches = [mock.patch.object(ra, "load_named", load),
+                   mock.patch.object(ra, "committed_table", lambda *x: seen.append("TABLE")),
+                   mock.patch.object(ra, "check_table", lambda *x: []),
+                   mock.patch.object(ra, "check_inputs", lambda *x: None),
+                   mock.patch.object(ra, "check_producer", lambda *x: None),
+                   mock.patch.object(ra, "check_reads", lambda *x: 0),
+                   mock.patch.object(ra, "debug_plan", lambda *x: seen.append(("DEBUG_PLAN", x)) or {"sha256": "c"}),
+                   mock.patch.object(ra, "check_plan", lambda *x, **k: seen.append((x[-1], k)) or {})]
+
+        def call(which, receipt="SPEC"):
+            for p in patches:
+                p.start()
+            try:
+                return ra.gates(SimpleNamespace(table="T", plan="P" if which != "debug" else None, which=which, cls=CLS,
+                                                wrapper=self.t, producer=self.t, debug_receipt=receipt, pw=pw))
+            finally:
+                for p in patches:
+                    p.stop()
+        return call, seen
+
+    def test_gates_hands_check_plan_the_receipt_and_sacct_only_at_the_preflight(self):
+        call, seen = self.gates_world()
+        for which in ("preflight", "first", "main", "repeat"):
+            call(which)
+        g = call("debug", receipt=None)
+        self.assertIsNone(g["plan"])
+        self.assertEqual(g["debug_plan"], {"sha256": "c"})
         self.assertEqual(seen, [x for w in ("preflight", "first", "main", "repeat")
-                                for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight"}))]
-                         + ["TABLE"])
+                                for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight",
+                                                             "plan_sha256": "p" * 64}))]
+                         + ["TABLE", ("DEBUG_PLAN", (self.t, CLS, 0))])
+
+    def test_gates_take_only_the_pws_table_and_the_deploys_plan(self):
+        """5821e766: --table must be <pw>/tables/<TABLE_NAME> (the login's copy); off the debug pass --plan must be
+        <wrapper>/<PKG>/plan.json (the deploy's committed plan)."""
+        for which in ("debug", "preflight", "first", "main", "repeat"):
+            for tp in (self.t / "elsewhere" / ra.TABLE_NAME, self.t / "ps" / "pw" / "tables" / "other.json",
+                       self.t / "ps" / "pw" / ra.TABLE_NAME, self.t / "ps" / "pw2" / "tables" / ra.TABLE_NAME):
+                with self.subTest(which=which, table=str(tp)):
+                    call, seen = self.gates_world(table_path=tp)
+                    self.refuses(call, which, contains="table")
+                    self.assertEqual(seen, [])
+        for which in ("preflight", "first", "main", "repeat"):
+            for pp in (self.t / "plan.json", self.t / ra.PKG / "plan2.json", self.t / "x" / ra.PKG / "plan.json"):
+                with self.subTest(which=which, plan=str(pp)):
+                    call, seen = self.gates_world(plan_path=pp)
+                    self.refuses(call, which, contains="plan")
+                    self.assertNotIn("SPEC", [x[0] for x in seen if isinstance(x, tuple)])
+        link = self.t / "ps" / "pw" / "tables"
+        link.parent.mkdir(parents=True)
+        (self.t / "real-tables").mkdir()
+        link.symlink_to(self.t / "real-tables")            # the PW's tables/ a link elsewhere: the resolved path differs
+        call, _ = self.gates_world(table_path=self.t / "real-tables" / ra.TABLE_NAME)
+        self.assertIsNotNone(call("debug", receipt=None))  # (a resolved alias of the same path is the same file)
+
+    def test_the_plan_has_exactly_its_keys_and_the_class_exactly_its_fields(self):
+        """5821e766 (read 1, F3): an extra class field (n_tasks, held_node_h) could shadow a computed value."""
+        for extra in ("n_tasks", "held_node_h", "n_members", "gates", "x"):
+            with self.subTest(extra=extra):
+                self.refuses(self.check, self.plan(**{extra: 1}), contains="fields")
+        plan = self.plan()
+        del plan["classes"][CLS]["run_tag"]
+        self.refuses(self.check, plan, contains="fields")
+        for k in ("schema", "note"):
+            plan = self.plan()
+            del plan[k]
+            with self.subTest(missing=k):
+                self.refuses(self.check, plan, contains="keys")
+        plan = self.plan()
+        plan["extra"] = 1
+        self.refuses(self.check, plan, contains="keys")
+        out = self.check(self.plan())
+        self.assertEqual(set(out), {*ra.SET_FIELDS, "n_members", "n_tasks", "held_node_h", "gates"})
+
+    def test_the_debug_pass_prices_the_committed_plan(self):
+        """5821e766: the smoke never runs at an M whose committed plan could not be submitted."""
+        out = ra.debug_plan(REPO, CLS, N_MEMBERS)
+        self.assertEqual(out, {"path": str(REPO / ra.PKG / "plan.json"), "sha256": sha(PLAN_FILE.read_bytes()),
+                               "n_tasks": 11, "held_node_h": 19.5})
+
+        def wrapper(n, **over):
+            plan = json.loads(PLAN_FILE.read_text())
+            plan["classes"][CLS].update(over)
+            put(self.t / f"w{n}", f"{ra.PKG}/plan.json", json.dumps(plan).encode())
+            return self.t / f"w{n}"
+        for i, (over, why) in enumerate((({"time_limit": None}, "UNBOUND"), ({"cap_node_h": 19.4}, "cap"),
+                                         ({"members_per_task": 15}, "over"), ({"n_tasks": 1}, "fields"),
+                                         ({"members_per_task": True}, None)), start=1):
+            with self.subTest(over=over):
+                self.assertRaises((ra.Refused, TypeError, ValueError), ra.debug_plan, wrapper(i, **over), CLS,
+                                  N_MEMBERS)
+                if why:
+                    self.refuses(ra.debug_plan, wrapper(i, **over), CLS, N_MEMBERS, contains=why)
+        w = wrapper(9)
+        plan = json.loads((w / ra.PKG / "plan.json").read_text())
+        plan["schema"] = "other/1"
+        (w / ra.PKG / "plan.json").write_text(json.dumps(plan))
+        self.refuses(ra.debug_plan, w, CLS, N_MEMBERS, contains="schema")
 
 
 # --------------------------------------------------------------------------------------------------- reads
@@ -626,6 +790,74 @@ class Reads(Base):
         self.roots[0] = "/OUTPUT"
         self.refuses(self.check, self.member(cmd=["{W}/e.py", "--in", "/OUTPUT/x.npz"]), contains="protected")
 
+    def json_member(self, rel, doc, raw=None):
+        f = self.t / "w" / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(raw if raw is not None else json.dumps(doc).encode())
+        return f
+
+    def test_a_protected_path_inside_a_committed_json_the_cmd_names_refuses(self):
+        """5821e766: the producer's real arguments live in the argv/read-pin JSON a cmd token names, so every string of
+        it is fence-checked, through --opt=value too."""
+        p = str(self.prot / "p3" / "x.npz")
+        for i, doc in enumerate(([p], {"in": p}, {"a": {"b": [1, f"--in={p}"]}}, {p: 1}, {"x": f"a,{p}"})):
+            f = self.json_member(f"argv{i}.json", doc)
+            for tok in (str(f), f"--argv-json={f}"):
+                with self.subTest(doc=doc, tok=tok[:12]):
+                    self.refuses(self.check, self.member(cmd=["{W}/e.py", tok]), contains="protected")
+        clean = self.json_member("clean.json", {"in": "/elsewhere/x", "n": 1})
+        self.assertEqual(self.check(self.member(cmd=["{W}/e.py", str(clean)])), 1)
+
+    def test_a_json_outside_the_wrapper_or_not_json_is_not_opened(self):
+        p = str(self.prot / "p3" / "x.npz")
+        out = self.t / "outside.json"
+        out.write_text(json.dumps([p]))
+        self.assertEqual(ra.json_named([str(out), "rel/x.json"], self.t / "w"), [])
+        self.json_member("argv.txt", None, raw=p.encode())
+        self.assertEqual(ra.json_named([str(self.t / "w" / "argv.txt")], self.t / "w"), [])
+
+    def test_a_relocation_maps_keys_are_excepted_and_its_values_tested(self):
+        p = str(self.prot / "p3" / "x.npz")
+        f = self.json_member("m/relocation.json", {"reference": {p: "/staged/x.npz"}})
+        self.assertEqual(self.check(self.member(cmd=["{W}/e.py", str(f)])), 1)         # a key: never opened
+        f = self.json_member("n/relocation.json", {"reference": {"/orig/x.npz": p}})
+        self.refuses(self.check, self.member(cmd=["{W}/e.py", str(f)]), contains="protected")
+        for i, doc in enumerate(([p], {"reference": [p]}, {"reference": {"/o": 1}}, {"reference": "x"},
+                                 {"reference": {"/o": {"nested": p}}}, "x")):
+            g = self.json_member(f"bad{i}/relocation.json", doc)
+            with self.subTest(doc=doc):
+                self.refuses(self.check, self.member(cmd=["{W}/e.py", str(g)]), contains="relocation")
+
+    def test_binding_2s_name_characters(self):
+        """5821e766's fence_hit = binding 2's embeds rule: a root anywhere, unless the next character continues a name."""
+        r = str(self.prot / "p5")
+        self.assertEqual(ra.NAME_CHARS, frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+~-"))
+        for tok in (f"-I{r}", f"root://h/{r}", f"{r}?q", f"{r}#x", f"{r}@1", f"{r}=1", f"{r}\t", f"{r})", f"x{r}x,{r}"):
+            with self.subTest(hit=tok):
+                self.assertTrue(ra.fence_hit(tok, self.roots))
+        for tok in (f"{r}.bak", f"{r}x", f"{r}_1", f"{r}-2", f"{r}+", f"{r}~", f"{r}0"):
+            with self.subTest(miss=tok):
+                self.assertFalse(ra.fence_hit(tok, self.roots))
+
+    def test_the_real_table_names_no_protected_path(self):
+        """The committed table and every committed JSON its members name, against the real 36-root fence: 0 hits once
+        the relocation maps' KEYS (recorded original paths, never opened) are excepted as json_named excepts them; the
+        exception covers exactly those keys (350 = 175 members x bank + flux_universe_file)."""
+        table, _ = real_table()
+        roots = ra.rp.fence_roots(REPO, table["fence"])
+        self.assertEqual(len(roots), 36)
+        reloc_keys = [k for m in table["members"] for v in (m.get("relocation") or {}).values() for k in v]
+        self.assertEqual(len(reloc_keys), 350)
+        bare = copy.deepcopy(table)
+        for m in bare["members"]:
+            m["relocation"] = {f: list(v.values()) for f, v in (m.get("relocation") or {}).items()}
+        toks = list(json_strings(bare))
+        for m in table["members"]:
+            toks += ra.json_named([str(t).replace("{W}", str(REPO)) for t in m["cmd"]], REPO)
+        self.assertGreater(len(toks), 5000)
+        self.assertEqual([t for t in toks if ra.fence_hit(t, roots)], [])
+        self.assertEqual(len([k for k in json_strings(table) if ra.fence_hit(k, roots)]), len(reloc_keys))
+
     def test_a_changed_receipted_read_refuses(self):
         (path, row), = self.read.items()
         self.refuses(self.check, self.member(reads_receipted={path: {**row, "size": row["size"] + 1}}))
@@ -665,20 +897,21 @@ class DebugReceipt(Base):
         doc = {"schema": ra.DEBUG_RECEIPT, "class": CLS, "pass_all": True, "table": {"sha256": "t" * 64},
                "producer_commit": "p" * 40, "code": self.CODE, "deploy_commit": "m" * 40, "table_step": {"rc": 0},
                "slurm_job": "201", "array_job": None, "node": "nid004242",
-               "attempts": {m["name"]: {"rc": 0, "verdict": "PASS"} for m in self.MEMBERS}}
+               "committed_plan": {"sha256": "c" * 64},
+               "attempts": {m["name"]: {"rc": 0, "verdict": "PASS", "seconds": 412.5} for m in self.MEMBERS}}
         doc.update(over)
         raw = json.dumps(doc).encode()
         put(d, "debug/debug-run.json", raw)
         return f"{d}/debug/debug-run.json:{sha(raw)}"
 
-    def gate(self, ref, rows=None, slurm=False, line=None):
+    def gate(self, ref, rows=None, slurm=False, line=None, plan_sha256=None):
         auto = line or (self.submit_line(Path(ref.rsplit(":", 1)[0]).parent.parent) if ref else "")
         with mock.patch.object(ra, "code_digests", lambda w: self.CODE), \
                 mock.patch.object(ra, "deploy_head", lambda w: "m" * 40), \
                 mock.patch.object(ra, "sacct_job", lambda jid: [[auto if x == "AUTO" else x for x in r]
                                                                  for r in (rows or [])]):
             return ra.debug_gate(ref, self.t, CLS, self.MEMBERS, self.TABLE, {"sha256": "t" * 64},
-                                 scratch=self.t / "ps", slurm=slurm)
+                                 scratch=self.t / "ps", slurm=slurm, plan_sha256=plan_sha256)
 
     @staticmethod
     def submit_line(pw, m="m" * 40, tsha="t" * 64, q="debug", name="ensarradbg_uni", script=None, pas="debug"):
@@ -705,11 +938,13 @@ class DebugReceipt(Base):
                "deploy": dict(deploy_commit="n" * 40), "table_step": dict(table_step={"rc": 1}),
                }
         attempts = {
-            "a member missing": {n: {"rc": 0, "verdict": "PASS"} for n in names[:3]},
-            "an extra member": {**{n: {"rc": 0, "verdict": "PASS"} for n in names}, "S1_Flux_1": {"rc": 0,
+            "a member missing": {n: {"rc": 0, "verdict": "PASS", "seconds": 1} for n in names[:3]},
+            "an extra member": {**{n: {"rc": 0, "verdict": "PASS", "seconds": 1} for n in names}, "S1_Flux_1": {"rc": 0,
                                                                                                 "verdict": "PASS"}},
-            "a member rc": {**{n: {"rc": 0, "verdict": "PASS"} for n in names}, names[2]: {"rc": 3, "verdict": "PASS"}},
-            "a member STOP": {**{n: {"rc": 0, "verdict": "PASS"} for n in names}, names[1]: {"rc": 0, "verdict": "STOP"}},
+            "a member rc": {**{n: {"rc": 0, "verdict": "PASS", "seconds": 1} for n in names},
+                            names[2]: {"rc": 3, "verdict": "PASS", "seconds": 1}},
+            "a member STOP": {**{n: {"rc": 0, "verdict": "PASS", "seconds": 1} for n in names},
+                              names[1]: {"rc": 0, "verdict": "STOP", "seconds": 1}},
         }
         i = 1
         for check, over in bad.items():
@@ -720,6 +955,63 @@ class DebugReceipt(Base):
             with self.subTest(members=what):
                 self.failed_check(self.receipt(n=i, attempts=att), "members")
             i += 1
+
+    def test_every_member_step_is_under_the_budget(self):
+        """5821e766: the smoke confirms the plan's limits -- every row's seconds a number, 0 < s < MEMBER_BUDGET_S
+        (pilot-c's longest member step 799 s x 1.25 = 999)."""
+        self.assertEqual(ra.MEMBER_BUDGET_S, 999)
+        names = list(ra.DEBUG_MEMBERS[CLS])
+        ok = {n: {"rc": 0, "verdict": "PASS", "seconds": 998.9} for n in names}
+        self.assertTrue(self.gate(self.receipt(n=1, attempts=ok))["pass"])
+        for i, bad in enumerate((999, 999.0, 1500, 0, -1, None, "100", True, float("nan")), start=2):
+            with self.subTest(seconds=bad):
+                att = {**ok, names[3]: {"rc": 0, "verdict": "PASS", "seconds": bad}}
+                self.failed_check(self.receipt(n=i, attempts=att), "member_time")
+        att = {**ok, names[0]: {"rc": 0, "verdict": "PASS"}}
+        self.failed_check(self.receipt(n=20, attempts=att), "member_time")
+
+    def test_the_receipt_names_the_plan_the_submit_binds(self):
+        ref = self.receipt()
+        self.assertTrue(self.gate(ref, plan_sha256="c" * 64)["pass"])
+        e = self.refuses(self.gate, ref, plan_sha256="d" * 64)
+        self.assertIn("'plan'", str(e))
+        for i, over in enumerate(({"committed_plan": None}, {"committed_plan": {}}, {"committed_plan": {"sha": "c"}}),
+                                 start=1):
+            with self.subTest(over=over):
+                self.assertRaises(ra.Refused, self.gate, self.receipt(n=i, **over), plan_sha256="c" * 64)
+
+    def test_a_receipt_field_of_another_type_refuses_not_crashes(self):
+        """FINDING F4 MINOR (5821e766): debug_gate reads ``(d.get(k) or {}).get(...)``, so a truthy non-dict
+        committed_plan / table / table_step raises AttributeError -- outside the STOP set (Refused, OSError, ValueError,
+        KeyError, TypeError), so main() would crash rc 1, not STOP rc 2."""
+        for i, over in enumerate(({"committed_plan": "c" * 64}, {"table_step": "x"}, {"table": ["t"]}), start=1):
+            with self.subTest(over=list(over)):
+                self.refuses(self.gate, self.receipt(n=i, **over), plan_sha256="c" * 64)
+
+    def test_the_debug_pass_records_the_committed_plan(self):
+        """main() on the debug pass writes debug/debug-run.json with committed_plan = gates' debug_plan (the value the
+        submit's debug_gate compares with its plan sha), and rc 0 only on a pass."""
+        for rc_want, ok in ((0, True), (3, False)):
+            with self.subTest(ok=ok):
+                pw = self.t / "ps" / f"ensemble-debug-arraysa-{CLS}-20261210T1300{rc_want:02d}Z"
+                pw.mkdir(parents=True)
+                (pw / ra.DEBUG_MARKER).write_text(json.dumps({"schema": "ensemble-debug-pw/1"}))
+                dplan = {"path": "w/plan.json", "sha256": "c" * 64, "n_tasks": 11, "held_node_h": 19.5}
+                g = {"table": {"producer_commit": "p" * 40}, "table_ref": {"path": "t", "sha256": "t" * 64},
+                     "plan": None, "plan_ref": None, "wrapper": self.t, "debug_plan": dplan, "n_reads": 0,
+                     "members": [{"name": n} for n in ra.DEBUG_MEMBERS[CLS]]}
+                argv = ["--pass", "debug", "--class", CLS, "--pw", str(pw), "--wrapper", str(self.t), "--producer",
+                        str(self.t), "--table", f"{pw}/tables/{ra.TABLE_NAME}:{'t' * 64}"]
+                with mock.patch.object(ra, "gates", lambda a: g), mock.patch.object(ra, "mode_guard", lambda a: None), \
+                        mock.patch.object(ra, "code_digests", lambda w: self.CODE), \
+                        mock.patch.object(ra, "deploy_head", lambda w: "m" * 40), \
+                        mock.patch.object(ra, "table_step", lambda *x: self.t / "table.npz"), \
+                        mock.patch.object(ra, "run_members", lambda *x: ok), mock.patch("builtins.print"), \
+                        mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if k != ra.DRY_ENV}, clear=True):
+                    self.assertEqual(ra.main(argv), rc_want)
+                rec = json.loads((pw / "debug" / "debug-run.json").read_text())
+                self.assertEqual((rec["schema"], rec["committed_plan"], rec["members"], rec["pass_all"]),
+                                 (ra.DEBUG_RECEIPT, dplan, list(ra.DEBUG_MEMBERS[CLS]), ok))
 
     def test_the_receipt_path_rules(self):
         good = self.receipt()
@@ -797,15 +1089,9 @@ class Members(Base):
             launched.append((name, list(srun)))
             m = next(x for x in members if x["name"] == name)
             rc, verdict, files = (behave or (lambda m: (0, "PASS", None)))(m)
-            out = root / name
-            prod = out / "product"
-            (prod / "ensemble-columns").mkdir(parents=True)
-            (prod / "ensemble-union").mkdir()
-            for f in (files if files is not None else [f"{name}.npz", "ensemble-columns/c.npz",
-                                                       "ensemble-union/u.npz"]):
-                (prod / f).write_bytes(b"x")
-            if verdict is not None:
-                (out / "run.json").write_text(json.dumps({"verdict": verdict, "node": "nid1"}))
+            write_member(root / name, member_files(name) if files is None else
+                         {f"product/{f}": b"x" for f in files}, run_verdict=verdict,
+                         done_verdict=None if verdict is None else verdict)
             log.with_suffix(".out").write_text("")
             return SimpleNamespace(wait=lambda: rc), ["fake", name], []
 

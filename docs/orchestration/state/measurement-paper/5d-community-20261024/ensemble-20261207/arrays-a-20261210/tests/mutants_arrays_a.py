@@ -26,9 +26,16 @@ COPY_PATHS = [
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/"
     "submit-verdict-20261210.txt",
     "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly",
+    # the login's BOUND files outside the package (the script tests' fake clone copies them)
+    "nd-unfolding/ensemble", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py")
 D, C = "run_arrays_a.py", "cap_arrays_a.py"
+SB, LG, CN, FT = "sbatch_arrays_a.sh", "login_arrays_a.sh", "connect_arrays_a.sh", "fetch_arrays_a.sh"
+SCRIPTS = "tests/test_arrays_a_scripts.py"
+#: a script mutant runs only the test class that drives that script: every changed pinned script fails Pins (and a changed
+#: login/fetch fails the launcher's own pins), which would score it killed for no behavioural reason
+SCRIPT_CLASSES = {SB: ("JobScript",), LG: ("Login",), CN: ("Launcher",), FT: ("Fetch",)}
 
 MUTANTS = {
     # --- the cap gate (eav139's file)
@@ -81,11 +88,23 @@ MUTANTS = {
     "P-clone-unchecked": ("        if rp.sha256_file(producer / rel) != digest:", "        if False:", D),
     "R-fence-off": ("            if fence_hit(p, roots):", "            if False:", D),
     "R-pins-unchecked": ('*(m.get("read_pins") or {}), ', "", D),
-    "R-cmd-unchecked": ('*(m.get("read_pins") or {}), *cmd]:', '*(m.get("read_pins") or {})]:', D),
+    "R-cmd-unchecked": ('*(m.get("read_pins") or {}), *cmd, *json_named', '*(m.get("read_pins") or {}), *json_named', D),
+    "R-json-unchecked": (", *json_named(cmd, wrapper)]:", "]:", D),
     "R-reads-unchecked": ('for p in [*reads, *(m.get("read_pins")', 'for p in [*(m.get("read_pins")', D),
     "FH-value-off": ('{tok, tok.split("=", 1)[-1]}', "{tok}", D),
-    "FH-embedded-off": ('    return any(re.search(re.escape(r) + r"(/|$)", tok) for r in roots)', "    return False", D),
-    "FH-no-boundary": ('r"(/|$)"', 'r""', D),
+    "FH-embedded-off": ("if end == len(tok) or tok[end]", "if False and tok[end]", D),
+    "FH-no-boundary": ("or tok[end] not in NAME_CHARS:", "or True:", D),
+    "FH-slash-only": ("or tok[end] not in NAME_CHARS:", 'or tok[end] == "/":', D),
+    "FH-first-only": ("k = tok.find(r, k + 1)", "k = -1", D),
+    "FH-end-only": ("if end == len(tok) or tok[end]", "if end == len(tok) or False and tok[end]", D),
+    "NC-dot-ends": ('0123456789._+~-")', '0123456789_+~-")', D),
+    "NC-dash-ends": ('0123456789._+~-")', '0123456789._+~")', D),
+    "JN-reloc-keys": ("out.extend(x for v in doc.values() for x in v.values())",
+                      "out.extend(x for v in doc.values() for x in v)", D),
+    "JN-reloc-shape-off": ("if not (isinstance(doc, dict) and all(", "if False and (isinstance(doc, dict) and all(", D),
+    "JN-reloc-all-strings": ('if p.name == "relocation.json":', 'if False:', D),
+    "JN-outside-wrapper": ("p.resolve().is_relative_to(wrapper)", "True", D),
+    "JN-no-opt-value": ('p = Path(str(tok).split("=", 1)[-1])', "p = Path(str(tok))", D),
     "FH-under-off": ('    if any(v.startswith("/") and rp.fenced(v, roots) for v in {tok, tok.split("=", 1)[-1]}):',
                      "    if False:", D),
     "R-lstat-off": ('            if (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):', "            if False:", D),
@@ -94,7 +113,19 @@ MUTANTS = {
     "R-blind-member-off": ('        rp.check_blinding(m["name"], cmd, list(reads), wrapper)', "        pass", D),
     # --- the plan and its gates
     "PL-gates-any": ('    if set(plan.get("gates") or {}) != PLAN_GATES:', "    if False:", D),
-    "PL-null-ok": ("    missing = [k for k in SET_FIELDS if s.get(k) is None]", "    missing = []", D),
+    "PL-null-ok": ('    if missing:\n        raise Refused(f"UNBOUND: plan class', '    if False:\n        raise Refused(f"UNBOUND: plan class', D),
+    "PC-plan-keys-off": ('    if set(plan) != {"schema", "classes", "gates", "note"}:', "    if False:", D),
+    "PC-extra-field-ok": ("    if set(s) != set(SET_FIELDS):", "    if not set(SET_FIELDS) <= set(s):", D),
+    "PC-missing-field-ok": ("    if set(s) != set(SET_FIELDS):", "    if not set(s) <= set(SET_FIELDS):", D),
+    "DP-null-ok": ('    if missing:\n        raise Refused(f"UNBOUND: the committed', '    if False:\n        raise Refused(f"UNBOUND: the committed', D),
+    "DP-schema-off": ('    if plan.get("schema") != PLAN_SCHEMA:\n        raise Refused(f"{path}: schema',
+                      '    if False:\n        raise Refused(f"{path}: schema', D),
+    "DP-ntasks-floor": ('n_tasks = math.ceil(n_members / s["members_per_task"])', 'n_tasks = n_members // s["members_per_task"]', D),
+    "DP-cap-unwired": ('math.ceil(n_members / s["members_per_task"])\n    held = cap.cap_gate(',
+                       'math.ceil(n_members / s["members_per_task"])\n    held = 19.5 or cap.cap_gate(', D),
+    "DP-sha-other": ('"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "n_tasks": n_tasks',
+                     '"sha256": "0" * 64, "n_tasks": n_tasks', D),
+    "DP-other-plan": ('    path = wrapper / PKG / "plan.json"\n', '    path = wrapper / PKG / "plan.json"\n    path = Path(str(path))\n', D),
     "PL-ints-bool-ok": (" and not isinstance(s[k], bool)", "", D),
     "PL-ints-zero-ok": ("s[k] >= 1 for k in ints", "s[k] >= 0 for k in ints", D),
     "PL-ints-any-type": ("all(isinstance(s[k], int) and", "all(", D),
@@ -106,7 +137,8 @@ MUTANTS = {
                          'ints = ("members_per_task", "array_max_concurrent")', D),
     "PL-tag-any": ('re.fullmatch(r"[a-z0-9]{1,16}", str(s["run_tag"]))', "True", D),
     "PL-basis-unchecked": ('    committed(wrapper, s["basis"], f"plan class {cls!r} basis")\n', "", D),
-    "PL-cap-unwired": ('    held = cap.cap_gate(n_tasks,', '    held = 19.5 or cap.cap_gate(n_tasks,', D),
+    "PL-cap-unwired": ('math.ceil(len(members) / s["members_per_task"])\n    held = cap.cap_gate(',
+                       'math.ceil(len(members) / s["members_per_task"])\n    held = 19.5 or cap.cap_gate(', D),
     "PL-ntasks-floor": ('n_tasks = math.ceil(len(members) / s["members_per_task"])', 'n_tasks = len(members) // s["members_per_task"]', D),
     "PL-pilot-unwired": ('"pilot_pass": pilot_gate(plan["gates"].get("pilot_pass"), wrapper),',
                          '"pilot_pass": {"pass": True, "path": "basis.txt"},', D),
@@ -115,8 +147,20 @@ MUTANTS = {
     "PV-any-line": ('    first = text.splitlines()[0] if text else ""', "    first = text", D),
     "GT-receipt-not-passed": ("check_plan(plan, a.cls, members, table_ref, table, wrapper, a.debug_receipt,",
                               "check_plan(plan, a.cls, members, table_ref, table, wrapper, None,", D),
-    "GT-sacct-every-pass": ('slurm=a.which == "preflight")', "slurm=True)", D),
-    "GT-sacct-no-pass": ('slurm=a.which == "preflight")', "slurm=False)", D),
+    "GT-sacct-every-pass": ('slurm=a.which == "preflight", plan_sha256', "slurm=True, plan_sha256", D),
+    "GT-sacct-no-pass": ('slurm=a.which == "preflight", plan_sha256', "slurm=False, plan_sha256", D),
+    "GT-plan-sha-dropped": ('plan_sha256=plan_ref["sha256"])', "plan_sha256=None)", D),
+    "GT-table-path-off": ('    if Path(table_ref["path"]) != (a.pw / "tables" / TABLE_NAME).resolve():', "    if False:", D),
+    "GT-table-any-name": ('(a.pw / "tables" / TABLE_NAME).resolve()', '(a.pw / "tables" / Path(table_ref["path"]).name).resolve()', D),
+    "GT-plan-path-off": ('    if Path(plan_ref["path"]) != (wrapper / PKG / "plan.json").resolve():', "    if False:", D),
+    "GT-debug-plan-off": ("        dplan = debug_plan(wrapper, a.cls, len(members))", "        dplan = None", D),
+    "MN-committed-plan-dropped": ('            record["committed_plan"] = g["debug_plan"]\n', "", D),
+    "DG-member-time-off": ('"member_time": bool(rows) and all(', '"member_time": True or all(', D),
+    "DG-budget-inclusive": ('0 < r["seconds"] < MEMBER_BUDGET_S', '0 < r["seconds"] <= MEMBER_BUDGET_S', D),
+    "DG-zero-ok": ('0 < r["seconds"] < MEMBER_BUDGET_S', '0 <= r["seconds"] < MEMBER_BUDGET_S', D),
+    "DG-bool-ok": ('                                                and not isinstance(r.get("seconds"), bool)\n', "", D),
+    "DG-budget-other": ("MEMBER_BUDGET_S = 999", "MEMBER_BUDGET_S = 1200", D),
+    "DG-plan-off": ('"plan": plan_sha256 is None or', '"plan": True or', D),
     "GT-table-not-committed": ("    committed_table(wrapper, table_ref)\n", "", D),
     # --- the debug receipt and its Slurm job
     "G-schema-unchecked": ('"schema": d.get("schema") == DEBUG_RECEIPT,', '"schema": True,', D),
@@ -180,9 +224,21 @@ MUTANTS = {
     # --- tasks, members, the step launcher
     "K-bound-any": ("    if not (isinstance(k, int) and 0 <= k and k * n < len(members)):", "    if False:", D),
     "K-negative-ok": ("isinstance(k, int) and 0 <= k and k * n", "isinstance(k, int) and k * n", D),
-    "MC-exact-any": ('"exact_product": npz == [Path(member["reference"]).name],', '"exact_product": bool(npz),', D),
-    "MC-column-many": ('len(list(prod.glob("ensemble-columns/*.npz"))) == 1', 'len(list(prod.glob("ensemble-columns/*.npz"))) >= 1', D),
-    "MC-union-any": ('len(list(prod.glob("ensemble-union/*.npz"))) >= 1', "True", D),
+    "MC-exact-any": ('res["exact_product"] = npz == [f"product/{ref}"] and on_disk == npz', 'res["exact_product"] = bool(npz)', D),
+    "MC-disk-unchecked": (" and on_disk == npz", "", D),
+    "MC-column-many": (r'r"product/ensemble-columns/[^/]+\.npz", k)]) == 1', r'r"product/ensemble-columns/[^/]+\.npz", k)]) >= 1', D),
+    "MC-union-many": (r'r"product/ensemble-union/[^/]+\.npz", k)]) == 1', r'r"product/ensemble-union/[^/]+\.npz", k)]) >= 1', D),
+    "MC-done-verdict-off": ('res["done"] = isinstance(prods, dict) and marker.get("verdict") == "PASS"',
+                            'res["done"] = isinstance(prods, dict)', D),
+    "MC-done-unchecked": ("    done = regular(out, DONE_MARKER)\n", "    done = out / DONE_MARKER\n", D),
+    "MC-run-json-off": ('res["run_json"] = "run.json" in prods and json.loads(', 'res["run_json"] = True or json.loads(', D),
+    "MC-digests-off": ("res[\"digests\"] = all(f is not None and", "res[\"digests\"] = True or all(f is not None and", D),
+    "MC-digest-value-off": ("rp.sha256_file(f) == prods[k]", "True", D),
+    "MC-named-narrow": ('named = [k for k in prods if k == "run.json" or k.startswith("product/")]',
+                        'named = [k for k in prods if k == "run.json"]', D),
+    "RG-symlink-ok": ("        if stat.S_ISLNK(st.st_mode):\n            return None", "        if False:\n            return None", D),
+    "RG-nlink-ok": ("stat.S_ISREG(st.st_mode) and st.st_nlink == 1 else None", "stat.S_ISREG(st.st_mode) else None", D),
+    "RG-dots-ok": ('any(c in ("", ".", "..") for c in rel.split("/"))', "False", D),
     "RM-checks-ignored": ('            if row.get("verdict") == "PASS" and not row["checks"]["pass"]:', "            if False:", D),
     "RM-rc-ignored": ('ok &= code == 0 and row.get("verdict") == "PASS"', 'ok &= row.get("verdict") == "PASS"', D),
     "RM-waves-skip": ("    for w0 in range(0, len(members), rp.LANES):", "    for w0 in range(0, len(members), 2 * rp.LANES):", D),
@@ -213,6 +269,72 @@ CONTROLS = {
     "Z-control-noop-driver": ("Refused = rp.Refused\n", "Refused = rp.Refused  # control\n", "run_arrays_a.py"),
     "Z-control-noop-cap": ("from run_pilot import Refused  # noqa: E402", "from run_pilot import Refused  # noqa: E402 control",
                            "cap_arrays_a.py"),
+    "Z-control-noop-login": ("# --- end BOUND\n", "# --- end BOUND\n# control\n", "login_arrays_a.sh"),
+}
+
+
+SCRIPT_MUTANTS = {
+    # --- the job script
+    "SB-dry-off": ('[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job', '[ -z "${ENS_DRY_RUN:-}" ] || stop "ENS_DRY_RUN is set in the job', SB),
+    "SB-dry-after-off": ('[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after', 'true || stop "ENS_DRY_RUN is set after', SB),
+    "SB-argc-debug": ('debug) [ "$#" -eq 5 ]', 'debug) [ "$#" -ge 5 ]', SB),
+    "SB-argc-prod": ('first|main|repeat) [ "$#" -eq 7 ]', 'first|main|repeat) [ "$#" -ge 6 ]', SB),
+    "SB-debug-pw-name-only": ('{ [[ $name == ensemble-debug-* ]] || [ -e "$PW/ENS-DEBUG-PW.json" ]; } && stop',
+                              '{ [[ $name == ensemble-debug-* ]]; } && stop', SB),
+    "SB-bound-off": ('(cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop', 'true || stop', SB),
+    "SB-one-producer-off": ('[ "${#PRODS[@]}" -eq 1 ] && [ -d "${PRODS[0]}" ] || stop', '[ -d "${PRODS[0]}" ] || stop', SB),
+    "SB-repeat-id-off": ('[[ $REPEAT =~ ^[0-9]+$ ]] || stop', 'true || stop', SB),
+    "SB-array-off": ('[[ $SLURM_ARRAY_TASK_ID =~ ^[0-9]+$ ]] || stop', 'true || stop', SB),
+    "SB-python-path-off": ('[ -n "$p3" ] && [ "$p3" = "$want" ] || stop', 'true || stop', SB),
+    "SB-python-version-off": ('[ "$pv" = 3.11 ] || stop', 'true || stop', SB),
+    "SB-root-off": ("python3 -c 'import ROOT' > /dev/null 2>&1 || stop", "true || stop", SB),
+    # --- the login
+    "LG-dry-empty-ok": ('[ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login',
+                        '[ -z "${ENS_DRY_RUN:-}" ] || { echo "STOP ENS_DRY_RUN is set in the login', LG),
+    "LG-debug-tl-off": ("exit !(a[1]*3600 + a[2]*60 + a[3] <= 1800)", "exit 0", LG),
+    "LG-queue-off": ('[ "$nq" = 0 ] || stop', 'true || stop', LG),
+    "LG-cov2d-off": ('[ -z "$cv" ] || stop', 'true || stop', LG),
+    "LG-bound-off": ('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"', 'true || stop "bound blobs differ"', LG),
+    "LG-table-sums-off": ('(cd "$PW/tables" && sha256sum -c "$W/$HERE/tables/SHA256SUMS") || stop', 'true || stop', LG),
+    "LG-producer-off": ('[ "$tp" = "$PRODUCER" ] || stop', 'true || stop', LG),
+    "LG-half-off": ("{ok = (t <= ($5 - $4) / 2); n++}", "{ok = 1; n++}", LG),
+    "LG-half-rounded": ("{ok = (t <= ($5 - $4) / 2); n++}", '{ok = (t <= sprintf("%.1f", $5 - $4) / 2); n++}', LG),
+    "LG-headroom-off": ('[ "$head" -ge "$NEED_KIB" ] || stop', 'true || stop', LG),
+    "LG-jobcopy-off": ('[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] || stop', 'true || stop', LG),
+    "LG-records-off": ('[ "$n" = 1 ] || stop "job $1 has', 'true || stop "job $1 has', LG),
+    "LG-tl-off": ('[[ $kv == *" TimeLimit=$3 "* ]] || stop', 'true || stop', LG),
+    "LG-qos-off": ('[[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop', 'true || stop', LG),
+    "LG-name-off": ('[[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop', 'true || stop', LG),
+    "LG-nodes-off": ("[[ $kv =~ \\ NumNodes=1(-1)?\\  ]] || stop", "true || stop", LG),
+    "LG-nodes-any-range": ("NumNodes=1(-1)?\\ ", "NumNodes=1(-[0-9]+)?\\ ", LG),
+    "LG-tasks-off": ('[ "$t" = "$5" ] || stop', 'true || stop', LG),
+    "LG-throttle-off": ('for x in "${th[@]}"; do [ "$x" = "$6" ] || stop', 'for x in "${th[@]}"; do true || stop', LG),
+    "LG-depcheck-main-off": ('depcheck "$main" afterok "$first"\n', "", LG),
+    "LG-depcheck-rep-off": ('depcheck "$rep" aftercorr "$main"\n', "", LG),
+    "LG-dep-prefix": ("Dependency=$2:$3[_\\(\\ ]", "Dependency=$2:$3", LG),
+    "LG-held-off": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]] || stop', "true || stop", LG),
+    "LG-held-state-only": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]]', '[[ $fk == *" JobState=PENDING "* ]]', LG),
+    "LG-no-hold": ("first=$(sbatch --parsable --hold ", "first=$(sbatch --parsable ", LG),
+    "LG-main-afterany": ('--dependency="afterok:$first"', '--dependency="afterany:$first"', LG),
+    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_uni$'", "NAME_RE='^ensarra'", LG),
+    "LG-cancel-by-name-off": ('    timeout 20 scancel -u josephrb -n "$n" || rc=1\n', "", LG),
+    # --- the launcher
+    "CN-dry-off": ('[ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN', 'true || { echo "REFUSED: ENS_DRY_RUN', CN),
+    "CN-dry-empty-ok": ('[ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN', '[ -z "${ENS_DRY_RUN:-}" ] || { echo "REFUSED: ENS_DRY_RUN', CN),
+    "CN-self-sha-off": ('[ "${l%% *}" = "$GOSHA" ] || {', 'true || {', CN),
+    "CN-snapcheck-off": ('snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3', 'snapcheck "$SCRIPT" "$SNAP" "$PIN" || true', CN),
+    "CN-lock-off": ('[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || {', 'true || {', CN),
+    "CN-blind-sha-off": ('[ "${s%% *}" = "$want" ] || { echo "REFUSED: blinding:', 'true || { echo "REFUSED: blinding:', CN),
+    "CN-tape-off": ('[ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names', 'true || { echo "REFUSED: blinding: $rel names', CN),
+    # --- the fetch
+    "FT-jobid-plain-off": ('plain "$PW/$k.jobid" || {', 'true || {', FT),
+    "FT-plain-link-ok": ('for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done',
+                         'for part in "${parts[@]}"; do cur=$cur/$part; done', FT),
+    "FT-plain-hardlink-ok": ('[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]', FT),
+    "FT-hardlink-read": ('if [ "$links" != 1 ]; then', 'if false; then', FT),
+    "FT-hash-fail-ok": ('echo "FETCH-ERROR sha256sum $rel"; d=error; lrc=3', 'echo "FETCH-ERROR sha256sum $rel"; d=error', FT),
+    "FT-hash-form-ok": ('[[ $d =~ ^[0-9a-f]{64}$ ]] || {', 'true || {', FT),
+    "FT-loop-rc-ignored": ('[ "${ps[2]}" = 0 ] || fail', 'true || fail', FT),
 }
 
 
@@ -220,11 +342,12 @@ def failures(text: str) -> set:
     return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
 
 
-def run_tests(pkg: Path) -> tuple[set, bool, str]:
+def run_tests(pkg: Path, tests=None) -> tuple[set, bool, str]:
     fails, ran, out = set(), True, ""
-    for t in TESTS:
-        r = subprocess.run([sys.executable, "-B", t], cwd=pkg, capture_output=True, text=True, timeout=900,
+    for t in tests or [[x] for x in TESTS]:
+        r = subprocess.run([sys.executable, "-B", *t], cwd=pkg, capture_output=True, text=True, timeout=900,
                            stdin=subprocess.DEVNULL)
+        t = " ".join(t)
         text = r.stdout + r.stderr
         fails |= {f"{t}: {l}" for l in failures(text)}
         ran &= bool(re.search(r"^Ran \d+ tests? in", text, re.M))
@@ -237,8 +360,9 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["--rev"]:
         rev, argv = argv[1], argv[2:]
     only = set(argv)
-    if only - set(MUTANTS):
-        sys.exit(f"unknown mutants: {sorted(only - set(MUTANTS))}")
+    ALL = {**MUTANTS, **SCRIPT_MUTANTS}
+    if only - set(ALL):
+        sys.exit(f"unknown mutants: {sorted(only - set(ALL))}")
     repo = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=Path(__file__).resolve().parent,
                                capture_output=True, text=True, check=True).stdout.strip())
     sha = subprocess.run(["git", "-C", str(repo), "rev-parse", rev], capture_output=True, text=True,
@@ -250,12 +374,21 @@ def main(argv: list[str]) -> int:
         with tarfile.open(tar) as tf:
             tf.extractall(copy, filter="data")
         pkg = copy / PKG
-        base, ran, text = run_tests(pkg)
-        if not ran:
-            print(text[-3000:])
-            sys.exit(f"BASELINE did not run at {sha}: no mutant is meaningful")
-        out = [f"rev {sha}", f"BASELINE ran; {len(base)} baseline FAIL/ERROR line(s):", *sorted(f"  {l}" for l in base)]
-        for name, (old, new, fname) in {**CONTROLS, **MUTANTS}.items():
+        # an index, so the scripts tests' `git ls-files` sees the copy (no commit: nothing is written to the real repo)
+        subprocess.run(["git", "init", "-q", str(copy)], check=True)
+        subprocess.run(["git", "-C", str(copy), "add", "-A"], check=True)
+        selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}}
+        bases = {}
+        for f, sel in selections.items():
+            bases[f], ran, text = run_tests(pkg, sel)
+            if not ran:
+                print(text[-3000:])
+                sys.exit(f"BASELINE {f or 'python'} did not run at {sha}: no mutant is meaningful")
+        out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
+               *sorted(f"  {l}" for b in bases.values() for l in b)]
+        for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
+            sel_key = fname if fname in SCRIPT_CLASSES else None
+            base = bases[sel_key]
             if only and name not in only and name not in CONTROLS:
                 continue
             f = pkg / fname
@@ -267,7 +400,7 @@ def main(argv: list[str]) -> int:
             try:
                 f.write_text(orig.replace(old, new))
                 try:
-                    fails, ran, _ = run_tests(pkg)
+                    fails, ran, _ = run_tests(pkg, selections[sel_key])
                 except subprocess.TimeoutExpired:
                     fails, ran = {"TIMEOUT"}, False
             finally:
@@ -282,7 +415,7 @@ def main(argv: list[str]) -> int:
         if bad_controls:
             print("CONTROL FAILED (a no-op mutant did not survive): the scoring is broken")
             return 2
-        total = len(only) if only else len(MUTANTS)
+        total = len(only) if only else len(ALL)
         killed = sum(l.startswith("KILLED") and l.split(" ", 2)[1] not in CONTROLS for l in out)
         print(f"controls survived {len(CONTROLS)} of {len(CONTROLS)}; killed {killed} of {total}")
         return 0 if killed == total else 1

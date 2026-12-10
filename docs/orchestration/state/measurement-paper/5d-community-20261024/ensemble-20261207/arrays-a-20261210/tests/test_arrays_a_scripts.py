@@ -329,10 +329,12 @@ case "$*" in *--start*) echo "1 PENDING Priority 2026-12-11T00:00:00"; exit ${{T
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
 id=; case "$*" in *_first_*) id=101;; *_main_*) id=102;; *_rep_*) id=103;; *dbg_*) id=201;; esac
 [ -n "${{T_REPFAIL:-}}" ] && [ "$id" = 103 ] && exit 1
-name=; q=; tl=; arr=
-while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; --array=*) arr=${{1#--array=}} ;; esac; shift; done
-rec="JobId=$id JobName=$name Account=m3246_g QOS=gpu_$q JobState=PENDING TimeLimit=$tl"
-[ "${{arr%%\%*}}" = 0-0 ] && arr="0%${{arr##*%}}"          # Slurm shows a one-element range as its index
+name=; q=; tl=; arr=; nn=; why=Priority; dep="(null)"
+while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; -N) nn=$2; shift ;;
+  --array=*) arr=${{1#--array=}} ;; --hold) why=JobHeldUser ;; --dependency=*) dep="${{1#--dependency=}}(unfulfilled)" ;;
+  esac; shift; done
+rec="JobId=$id JobName=$name Account=m3246_g QOS=gpu_$q JobState=PENDING Reason=$why Dependency=$dep NumNodes=$nn TimeLimit=$tl"
+[ "${{arr%%[%]*}}" = 0-0 ] && arr="0%${{arr##*%}}"          # Slurm shows a one-element range as its index
 [ -n "$arr" ] && rec="$rec ArrayJobId=$id ArrayTaskId=$arr ArrayTaskThrottle=${{arr##*%}}"
 echo "$rec" > {self.d}/job.$id
 [ "${{T_SLOW:-}}" = "$id" ] && sleep ${{T_SLOWSECS:-30}}
@@ -449,7 +451,6 @@ exec {sys.executable} "$@"''')
         self.assertIn("squeue -j 101,102,103 --start", calls)
         for k, v in (("first", "101"), ("main", "102"), ("repeat", "103")):
             self.assertEqual((pw / f"{k}.jobid").read_text(), v + "\n")
-        self.assertIn("balance_node_h=900.0 this=19.5", r.stdout)
 
     def test_one_task_is_a_range_of_one(self):
         r = self.go(M, "submit", CLS, self.receipt(), T_PF=json.dumps({**self.PF, "n_tasks": 1}))
@@ -525,6 +526,18 @@ exec {sys.executable} "$@"''')
         self.clear()
         self.assertEqual(self.go(M, "submit", CLS, self.receipt(), T_USED="100.1", T_ALLOC="139").returncode, 2)
         self.assertEqual(self.sbatches(), [])
+
+    def test_the_half_balance_gate_reads_iris_unrounded(self):
+        """5821e766 (read 1, F12): balance 38.96 -> half 19.48 < 19.5 held; a %.1f-rounded balance (39.0) admitted it."""
+        r = self.go(M, "submit", CLS, self.receipt(), T_USED="100.04", T_ALLOC="139")
+        self.assertEqual(r.returncode, 2, r.stdout[-300:])
+        self.assertIn("above half the balance", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+        for used, alloc in (("x", "139"), ("100", "1e3"), ("-5", "139")):
+            with self.subTest(used=used, alloc=alloc):
+                self.clear()
+                self.assertEqual(self.go(M, "submit", CLS, self.receipt(), T_USED=used, T_ALLOC=alloc).returncode, 2)
+                self.assertEqual(self.sbatches(), [])
 
     def test_the_tables_producer_must_be_the_logins(self):
         self.script.write_text(self.script.read_text().replace(f"\nPRODUCER={PRODUCER} ", f"\nPRODUCER={'e' * 40} ", 1))
@@ -668,6 +681,18 @@ exec {sys.executable} "$@"''')
             "another QOS": ({}, ("101", "s/QOS=gpu_regular/QOS=gpu_debug/"), "STOP job 101's QOS is not regular"),
             "another name": ({}, ("102", "s/JobName=[^ ]*/JobName=ensarra_rep_uni/"), "STOP job 102 is not ensarra_main_uni"),
             "another account": ({}, ("103", "s/Account=m3246_g/Account=m3246/"), "STOP job 103 is not ensarra_rep_uni"),
+            # 5821e766 (read 1, F12): one node, the dependencies read back, the first job held before the release
+            "two nodes": ({}, ("102", "s/NumNodes=1/NumNodes=2/"), "STOP job 102 does not ask for exactly one node"),
+            "a node range": ({}, ("101", "s/NumNodes=1/NumNodes=1-2/"), "STOP job 101 does not ask for exactly one node"),
+            "no node count": ({}, ("103", "s/ NumNodes=1//"), "STOP job 103 does not ask for exactly one node"),
+            "main on another job": ({}, ("102", "s/Dependency=[^ ]*/Dependency=afterok:999(unfulfilled)/"),
+                                    "STOP job 102's dependency is not afterok:101"),
+            "main on a longer id": ({}, ("102", "s/afterok:101/afterok:1011/"), "STOP job 102's dependency is not afterok:101"),
+            "main afterany": ({}, ("102", "s/afterok:/afterany:/"), "STOP job 102's dependency is not afterok:101"),
+            "main with none": ({}, ("102", "s/Dependency=[^ ]*/Dependency=(null)/"), "STOP job 102's dependency"),
+            "repeat afterok": ({}, ("103", "s/aftercorr:/afterok:/"), "STOP job 103's dependency is not aftercorr:102"),
+            "the first not held": ({}, ("101", "s/Reason=JobHeldUser/Reason=Priority/"), "STOP the first job 101 is not held"),
+            "the first running": ({}, ("101", "s/JobState=PENDING/JobState=RUNNING/"), "STOP the first job 101 is not held"),
         }
         for what, (env, edit, why) in cases.items():
             with self.subTest(what=what):
@@ -692,11 +717,15 @@ exec {sys.executable} "$@"''')
             self.assertIn(why, r.stdout)
             self.assertIn("scancel 201", self.calls())
         (self.d / "edit.201").unlink()
-        for edit in ("s/ArrayTaskId=0-10%4/ArrayTaskId=0-10/", "s/ ArrayTaskThrottle=4//"):
+        for edit in ("s/ArrayTaskId=0-10%4/ArrayTaskId=0-10/", "s/ ArrayTaskThrottle=4//", "s/NumNodes=1/NumNodes=1-1/",
+                     "s/Dependency=afterok:101(unfulfilled)/Dependency=afterok:101_*(unfulfilled)/",
+                     "s/Reason=JobHeldUser/Reason=JobHeld/"):
             self.clear()
-            (self.d / "edit.102").write_text(edit + "\n")
+            for f in self.d.glob("edit.*"):
+                f.unlink()
+            (self.d / ("edit.101" if "Reason" in edit else "edit.102")).write_text(edit + "\n")
             r = self.go(M, "submit", CLS, self.receipt())
-            self.assertEqual(r.returncode, 0, r.stdout)
+            self.assertEqual(r.returncode, 0, edit + r.stdout[-300:])
 
     def test_the_debug_time_limit_cannot_exceed_30_min(self):
         self.script.write_text(self.script.read_text().replace("DEBUG_TL=00:30:00;", "DEBUG_TL=00:30:01;", 1))
@@ -786,6 +815,14 @@ exec /bin/date "$@"''')
             fh.write("\n")
         self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only").returncode, 3)
 
+    def test_an_inherited_dry_run_switch_refuses(self):
+        """5821e766: the launcher refuses ENS_DRY_RUN, even empty (this class has no dry run)."""
+        for v in ("1", "", "0"):
+            with self.subTest(v=v):
+                r = self.go(self.sha, "ACK-COV2D-T1", "debug", M, CLS, "--check-only", ENS_DRY_RUN=v)
+                self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
     def test_the_cert_reads_fail_closed(self):
         t = "ACK-COV2D-T1"
         self.assertEqual(self.go(self.sha, t, "debug", M, CLS, "--check-only", T_KEYGEN_RC="1").returncode, 4)
@@ -828,17 +865,24 @@ exec /bin/date "$@"''')
 
 # ----------------------------------------------------------------------------------------------------- the fetch
 
-FIND_SHIM = r'''import os, sys
-# GNU find, only as fetch_arrays_a.sh calls it: find PW -path PW/deploy -prune -o -type f -printf '%P\t%s\n'
+FIND_SHIM = r'''import os, re, sys
+# GNU find, only as fetch_arrays_a.sh calls it: find PW -path PW/deploy -prune -o -type f -printf FORMAT, where FORMAT
+# uses only %P %s %n and the escapes \t \n \0
 a = sys.argv[1:]
-root, skip = a[0], a[2]
+root, skip, fmt = a[0], a[2], a[a.index("-printf") + 1]
+assert a == [root, "-path", skip, "-prune", "-o", "-type", "f", "-printf", fmt], a
+assert set(re.findall(r"%.", fmt)) <= {"%P", "%s", "%n"} and set(re.findall(r"\\.", fmt)) <= {"\\t", "\\n", "\\0"}, fmt
 for d, dirs, files in os.walk(root):
     if d == skip:
         dirs[:] = []; continue
     dirs[:] = [x for x in dirs if os.path.join(d, x) != skip]
     for f in files:
         p = os.path.join(d, f)
-        print(f"{os.path.relpath(p, root)}\t{os.path.getsize(p)}")
+        st = os.lstat(p)
+        if not __import__("stat").S_ISREG(st.st_mode):
+            continue
+        out = fmt.replace("%P", os.path.relpath(p, root)).replace("%s", str(st.st_size)).replace("%n", str(st.st_nlink))
+        sys.stdout.write(out.replace("\\t", "\t").replace("\\n", "\n").replace("\\0", "\0"))
 '''
 
 
@@ -940,6 +984,38 @@ class Fetch(unittest.TestCase):
             self.assertNotIn(leak, r.stdout)
         for rel in ("logs/evil.out", "logs/hard.log", "debug/evil.json", "preflight/x.json"):
             self.assertIn(f"== SKIPPED {rel} (not a plain file", r.stdout)
+        manifest = r.stdout.split("== MANIFEST", 1)[1]
+        self.assertIn("hard-linked-not-read\t11\tlogs/hard.log\n", manifest)  # listed, not read (5821e766)
+        self.assertNotIn("logs/evil.out", manifest)                             # a symlink is not a file of the PW
+
+    def test_a_jobid_that_is_not_a_plain_file_is_not_read(self):
+        pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120002Z"
+        (pw / "debug").mkdir(parents=True)
+        (self.d / "elsewhere.txt").write_text("999\n")
+        (pw / "debug.jobid").symlink_to(self.d / "elsewhere.txt")
+        r = self.go("fetch", pw.name)
+        self.assertIn("debug job: SKIPPED (not a plain file)", r.stdout)
+        self.assertNotIn("999", r.stdout)
+        (pw / "debug.jobid").unlink()
+        (pw / "debug.jobid").write_text("201\n")
+        os.link(pw / "debug.jobid", self.d / "hard.jobid")
+        r = self.go("fetch", pw.name)
+        self.assertIn("debug job: SKIPPED (not a plain file)", r.stdout)
+        self.assertNotIn("sacct -j 201", r.stdout)
+
+    def test_a_failed_hash_is_rc_3(self):
+        pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120003Z"
+        (pw / "debug").mkdir(parents=True)
+        (pw / "debug/x.txt").write_text("x")
+        real = shutil.which("sha256sum")
+        fake_bin(self.d, "sha256sum", f'[ $# -eq 0 ] && [ -n "${{T_SHAFAIL:-}}" ] && exit 1; exec {real} "$@"')
+        self.assertEqual(self.go("fetch", pw.name).returncode, 0)
+        fake_bin(self.d, "sha256sum", f'[ $# -eq 0 ] && exit 1; exec {real} "$@"')
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 3, r.stdout[-400:])
+        self.assertIn("FETCH-ERROR sha256sum debug/x.txt", r.stdout)
+        fake_bin(self.d, "sha256sum", f'[ $# -eq 0 ] && {{ echo "not-a-digest  -"; exit 0; }}; exec {real} "$@"')
+        self.assertEqual(self.go("fetch", pw.name).returncode, 3)
 
 
 class Shell(unittest.TestCase):
