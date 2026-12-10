@@ -55,7 +55,7 @@
 -SF_SHA=8848af732f89a4003c901ac28766711e94c1250c3d7ce52fb9437cbc1a49fbff
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=9dba021c21ecd7ee85685833f7cd01a038132ed9b0e492d45123e7cb235b4caf
++SL_SHA=fb07b624d2b6a1b9515f7e0afa560416535379ec44cf9a7d7548f5519f51021e
 +SF_SHA=e3581eaceff8c6f580776685008caf1e7d15c4e3ca92a5f860213c517d2a14c0
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -262,7 +262,7 @@
  sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
  echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
  nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
-@@ -117,29 +113,48 @@
+@@ -117,29 +113,49 @@
    || stop "could not read sacct's rows"
  [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
  mkdir "$PW" || stop "could not reserve $PW (exists?)"
@@ -274,7 +274,7 @@
 +exec 3>&1                                       # the connection itself, for relayed() below
 +exec > >(tee -a "$PW/logs/login.log"; echo "$?" > "$PW/logs/tee.rc") 2>&1
 +TRC=
-+publish() {   # publish <SUBMITTED line>: the LAST act before DONE (reads 2 and 3, r1 #5). The tee is closed and drained
++publish() {   # publish <SUBMITTED line>: the act that sets DONE (reads 2, 3 and 5, r1 #5). The tee is closed and drained
 +  # first (30 s at most, its own exit status; portable, no wait on a pid), so every earlier line has reached the
 +  # connection; then the SUBMITTED line is written STRAIGHT to the connection, its status checked: a failed write
 +  # stops and cancels (DONE is not yet set). It is appended to login.log too.
@@ -285,6 +285,7 @@
 +  done
 +  echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
 +  echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
++  DONE=1                                        # at once: nothing after the checked write may cancel (read 5)
 +  echo "$1" >> "$PW/logs/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
 +}
 +finish() {   # after DONE: rc 0, or rc 4 if the tee did not end cleanly (the submit stands; login.log may be short)
@@ -318,15 +319,15 @@
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 +06f62884442a2291a1ea3a3d91581796f55c08b63de6891d4b3c9511a8989878  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +107cdb3eea0796ff72356e16df0a7737f96df4ead1c5b4e6ced440b6c87b5268  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+8b7f722ae919d49c77a8aeab91ff03564e82e8f0ceecdf84c34a3b6eebf7aab9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-+180f8d0c7df91de671894056fa5caa735b8734c8e9c27da67b7de836059095bd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
++59e8facf0a38ab08fe8a5a3aabb16f9cdca5b3d936828b10ef489cd9fe4dee44  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++4c9db9e1d6da0888d1a1d35f0a617d13a90b7edb20ed74509c53055e04c4c57e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +c5d5e263e7ca8598dbd301d310af4516db70075e34f64ba61989b49291e776fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 +7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -155,26 +170,29 @@
+@@ -155,26 +171,29 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -365,7 +366,7 @@
    echo "$pf"
    vals=$(printf '%s\n' "$pf" | "$PYL" -I -B -c 'import json, re, sys
  d = [json.loads(l) for l in sys.stdin if l.startswith("{\"preflight\"")]
-@@ -182,32 +200,47 @@
+@@ -182,32 +201,47 @@
  d = d[0]
  tl = re.compile(r"\d{1,2}:[0-5]\d:[0-5]\d")
  assert all(isinstance(d[k], int) and not isinstance(d[k], bool) and d[k] >= 1 for k in ("n_tasks", "array_max_concurrent", "scratch_need_kib"))
@@ -427,7 +428,7 @@
  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
  SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
  jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-@@ -220,6 +253,7 @@
+@@ -220,6 +254,7 @@
    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
@@ -435,7 +436,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -229,55 +263,68 @@
+@@ -229,55 +264,66 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
@@ -460,9 +461,9 @@
    scontrol show job "$dbg" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|OverSubscribe|TresPerNode)=[^ ]*" | tr '\n' ' '; echo
 -  echo "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
    echo "end=$(date -u +%FT%TZ)"
-+  publish "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
-   DONE=1
+-  DONE=1
 -  exit 0
++  publish "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
 +  finish
  fi
  ARR=0-$((NT - 1))%$CONC
@@ -522,7 +523,6 @@
  done
  echo "end=$(date -u +%FT%TZ)"
 +publish "SUBMITTED first=$first main=$main repeat=$rep array=$ARR PW=$PW"
-+DONE=1
 +finish
 --- ll5d-launch-20261209/ll5d_fetch.sh
 +++ arrays-a-20261210/fetch_arrays_a.sh
@@ -762,10 +762,19 @@
  unset MINERVA_PREFIX CONDA_PREFIX
  : > "$SLOG" || stop "environment did not activate (cannot write the setup log $SLOG)"
  source "$W/setup_salloc_env.sh" > "$SLOG" 2>&1 || stop "environment did not activate (the setup script returned $?)"
-@@ -70,18 +74,41 @@
+@@ -70,18 +74,50 @@
  [ -n "${MINERVA_PREFIX:-}" ] && [ "$mp" = "$wmp" ] && [ -n "${CONDA_PREFIX:-}" ] && [ "$cp_" = "$wcp" ] \
    || stop "environment did not activate (the setup script did not run to its end: MINERVA_PREFIX=[${MINERVA_PREFIX:-}], CONDA_PREFIX=[${CONDA_PREFIX:-}])"
  [ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after the environment's setup script"
++# an EMPTY element of the setup's PYTHONPATH means the working directory (a setup's "X:$PYTHONPATH" after the
++# unsets above leaves one): dropped, so no member searches its cwd; the same cleaned path is what the probe checks
++# (read 5, #2)
++if [ -n "${PYTHONPATH+x}" ]; then
++  cl=; IFS=: read -r -a pp <<< "$PYTHONPATH"
++  for e in "${pp[@]}"; do [ -n "$e" ] && cl=${cl:+$cl:}$e; done
++  [ "$cl" = "$PYTHONPATH" ] || echo "PYTHONPATH [$PYTHONPATH]: empty elements dropped -> [$cl]"
++  if [ -n "$cl" ]; then export PYTHONPATH=$cl; else unset PYTHONPATH; fi
++fi
 +for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
 +  [ -z "${!v+x}" ] || echo "after the setup at M: $v=[${!v}]"
 +done
@@ -846,7 +855,17 @@
  
  A live debug job with no record yet has no member count: its last, short wave is reported as open (decided at the
  end-of-job fetch, where the record is required).
-@@ -35,7 +39,11 @@
+@@ -25,7 +29,8 @@
+     python3 -I -B check_packing.py FETCH_S_OUT
+ 
+ Prints a line per job and wave, then PACKING PASS or PACKING FAIL. Exit 0 on PASS, 1 on FAIL, 2 on an unreadable input
+-or when no wave could be checked.
++or when nothing failed but no wave could be checked. A production fetch whose planned tasks are missing (all still
++pending, with no member job) FAILs first, rc 1 (eav139's NIT).
+ """
+ import json
+ import re
+@@ -35,7 +40,11 @@
  
  TOL_S = 5
  LANES = 4                                   # run_pilot.LANES (the test binds the two)
@@ -859,7 +878,7 @@
  LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
  
  
-@@ -48,7 +56,7 @@
+@@ -48,7 +57,7 @@
      if not m:
          raise Unreadable("no '== sacct' block with a JobID| header")
      head = m[1].split("|")
@@ -868,7 +887,7 @@
          if col not in head:
              raise Unreadable(f"the sacct header has no {col} column")
      rows = []
-@@ -83,13 +91,67 @@
+@@ -83,13 +92,67 @@
          return False
  
  
@@ -938,7 +957,7 @@
      if recs:
          path, rec = recs[0]
          names = rec.get("members")
-@@ -99,16 +161,16 @@
+@@ -99,16 +162,16 @@
          want = {n: i // LANES + 1 for i, n in enumerate(names)}
          if waves != want:
              raise Unreadable(f"{path}: its attempts' waves {waves} are not its members {LANES} at a time")
@@ -962,7 +981,7 @@
  
  
  def check(text):
-@@ -117,13 +179,43 @@
+@@ -117,13 +180,48 @@
      for r in rows:
          m = JOB.fullmatch(r["JobName"])
          if m and re.fullmatch(r"\d+(_\d+)?", r["JobID"]):
@@ -988,6 +1007,11 @@
 +            lines.append(f"FAIL {kind}: arrays {sorted(arr)} with plan n_tasks {n_tasks!r} (one array, a preflight)")
 +            continue
 +        a_id = arr.pop()
++        past = sorted({r["JobID"] for r in rows if (mm := re.fullmatch(rf"{a_id}_(\d+)(\..*)?", r["JobID"]))
++                       and int(mm[1]) >= n_tasks})
++        if past:                                            # whatever its state (read 5)
++            ok = False
++            lines.append(f"FAIL {kind}: rows {past} name tasks outside the plan's 0..{n_tasks - 1}")
 +        brackets = [r for r in rows if r["JobID"].startswith(f"{a_id}_[")]
 +        pending = set().union(*[pending_ids(r["JobID"]) for r in brackets])
 +        if any(r["State"] != "PENDING" for r in brackets) or not pending <= set(range(n_tasks)):
@@ -1008,7 +1032,7 @@
      for job, (row, kind) in sorted(jobs.items()):
          name, words = row["JobName"], row["State"].split()
          state = words[0] if words else ""
-@@ -137,7 +229,16 @@
+@@ -137,7 +235,16 @@
              if "gres/gpu" in r["AllocTRES"]:
                  ok = False
                  lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
@@ -1026,7 +1050,7 @@
          live = state in LIVE
          if not live and rec is None:
              ok = False
-@@ -146,6 +247,7 @@
+@@ -146,6 +253,7 @@
              ok = False
              lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
          n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
@@ -1034,7 +1058,7 @@
          for w in range(n_waves):
              group = steps[w * LANES:(w + 1) * LANES]
              size = min(LANES, count - w * LANES) if count is not None else None
-@@ -160,18 +262,39 @@
+@@ -160,18 +268,39 @@
              if not group:
                  if live:
                      lines.append(f"--   {label}: not reached ({state})")
@@ -1074,7 +1098,7 @@
                      continue
                  ok = False
                  lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
-@@ -185,6 +308,10 @@
+@@ -185,6 +314,10 @@
                  continue
              spread = (max(starts) - min(starts)).total_seconds()
              good = spread <= TOL_S

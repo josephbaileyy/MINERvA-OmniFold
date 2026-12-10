@@ -5,6 +5,9 @@
                                                 SL_SHA/SF_SHA
     python3 -B fill_arrays_a_pins.py --check    exit 1 (and change nothing) if either file is not what a fill would write
 
+Both modes also run the launcher's static blinding scan (connect_arrays_a.sh's TAPE_RE) over the bound package files
+and the login, and exit 1 before writing anything if a line would match.
+
 Built from ll5d-launch's fill_ll5d_pins.py. The chain, in order: the bound files -> login_arrays_a.sh's heredoc (the
 deploy's blobs, checked by the login and by the job script) -> login_arrays_a.sh's and fetch_arrays_a.sh's sha256 in
 connect_arrays_a.sh -> the launcher's sha256 in the GO.
@@ -45,6 +48,21 @@ def bound_files() -> list[str]:
     return files
 
 
+#: connect_arrays_a.sh's TAPE_RE (an ERE), in Python: the launcher refuses (exit 6) if any bound package file or the
+#: login snapshot has a line it matches. Checked here too, so an edit fails at fill time, not at launch (read 5, #1).
+TAPE_RE = re.compile(r'(^|[/"\s=])[.]tape([/"\s]|$)')
+
+
+def tape_hits(login_text: str) -> list[str]:
+    """Each line the launcher's static blinding scan would refuse: in the bound package files and the login."""
+    hits = []
+    texts = [(f, (REPO / f).read_text(errors="replace")) for f in bound_files() if f.startswith(PKG + "/")]
+    for name, text in [*texts, (LOGIN.name, login_text)]:
+        hits += [f"{name}:{i}: {line.strip()[:120]}" for i, line in enumerate(text.splitlines(), 1)
+                 if TAPE_RE.search(line)]
+    return hits
+
+
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -74,6 +92,10 @@ def main(argv: list[str]) -> int:
     conn_old = CONNECT.read_text()
     conn_new = filled_connect(conn_old, login_sha, sha(FETCH))
     drift = [p.name for p, old, new in ((LOGIN, login_old, login_new), (CONNECT, conn_old, conn_new)) if old != new]
+    hits = tape_hits(login_new)
+    if hits:
+        print("fill_arrays_a_pins: the launcher's blinding scan would refuse (exit 6) on:\n  " + "\n  ".join(hits))
+        return 1
     if check:
         print(f"fill_arrays_a_pins --check: {'DRIFT ' + ' '.join(drift) if drift else 'OK'}")
         return 1 if drift else 0
