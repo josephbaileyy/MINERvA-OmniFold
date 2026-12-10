@@ -1,0 +1,842 @@
+#!/usr/bin/env python3
+"""Tests of step (iv) T0's code: W1-W3 (STEP4-T0-INTERFACE-SPEC.md §4 tests 1-4, 7 and 8; §9; AMENDMENT-1 §A).
+Tests 5 and 6 (the manifest, the witness equality) and test 7's map check are W4/W5's, in fs4-readout's files.
+Each class is one numbered test; tests/fs4_t0_mutation.py plants, for each, a defect the named test must catch.
+
+The W1/W2 runs go through the real entry, the real probe, and the bound ``s5p_numerics``/``s5p_nullexp``/
+``s5n_pseudo``/``s5e_candidate`` on a synthetic input, with stand-ins for the estimators (test_rounding_mechanism's
+``Hist``) and for the driver's refinement module (which imports ROOT). No LightGBM, no ROOT.
+Run: python3 -B nd-unfolding/tests/test_fs4_t0.py
+"""
+import contextlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ND = Path(__file__).resolve().parents[1]
+REPO = ND.parent
+sys.path.insert(0, str(ND))
+sys.path.insert(0, str(ND / "tests"))
+import estimator_stability_probe as esp  # noqa: E402
+import fs4_t0_derived as DV  # noqa: E402
+import fs4_t0_entry as E  # noqa: E402
+import fs4_t0_queue as Q  # noqa: E402
+import omnifold_nn_core as onc  # noqa: E402
+import s5e_candidate  # noqa: E402
+import s5n_pseudo  # noqa: E402
+import test_rounding_mechanism as trm  # noqa: E402
+
+for _m in (E, Q, DV):
+    if not Path(_m.__file__).resolve().is_relative_to(ND.resolve()):
+        raise SystemExit(f"{_m.__name__} was imported from {_m.__file__}, not this tree's {ND}")
+B0 = {"n_estimators": 100, "num_leaves": 8}  # §4.1: the base refine_params (s5n_pseudo.DRIVER_CLASSIFIER_DEFAULTS)
+R = {"n_estimators": 400, "num_leaves": 31}  # s5e_candidate.CANDIDATES["R"]
+ROOT = "/pscratch/sd/j/josephrb/fs4-20261210"
+PROBE_HEAD = ["estimator_stability_probe.py", "--candidate", "control"]
+
+
+# ---------------------------------------------------------------------------------------------- the fixture
+def refine_stay_positive(feat, signed_w, estimator, device, params, verbose):
+    clf = U2D._make_bkg_classifier(estimator, params, device)
+    clf.fit(feat, (signed_w > 0).astype(float), np.abs(signed_w))
+    g = np.clip(clf.predict_proba(feat)[:, 1], 1e-6, 1 - 1e-6)
+    f = 2 * g - 1
+    return np.abs(signed_w) * np.clip(f, 0, None), g, float((f < 0).mean())
+
+
+U2D = types.SimpleNamespace(
+    _make_bkg_classifier=lambda est, params, dev: trm.Hist(**{**s5n_pseudo.DRIVER_CLASSIFIER_DEFAULTS, **params}),
+    refine_stay_positive=refine_stay_positive)
+
+
+def write_fixture(d: Path) -> dict:
+    """A staged tree (inputs, bank, detector dir) that the bound closure runner accepts: the bank's cv.npz aligns with
+    the npz, with s5p_universe's 2801 sentinel rows."""
+    rng = np.random.default_rng(11)
+    n, ns, nb = 3600, 2801, 500
+    gen, reco, meas, br = trm.lattice(rng, n), trm.lattice(rng, n), trm.lattice(rng, 300), trm.lattice(rng, nb)
+    pt = np.ones(n, bool)
+    pt[:ns] = False
+    gen_npz, gen_bank = gen.copy(), gen.copy()
+    gen_npz[:ns], gen_bank[:ns] = -9999.0, np.nan
+    st = {"npz": d / "stage/inputs/of_inputs_5d.npz", "bkg": d / "stage/inputs/bkg_dump.npz", "bank": d / "stage/bank",
+          "detector_dir": d / "stage/bank_detector"}
+    for k in ("bank", "detector_dir"):
+        st[k].mkdir(parents=True)
+    st["npz"].parent.mkdir(parents=True)
+    np.savez(st["npz"], MCgen=gen_npz, MCreco=reco, measured=meas, pass_reco=np.ones(n, bool), pass_truth=pt,
+             w_truth=np.full(n, 0.5), w_reco=np.full(n, 0.5), measured_weights=np.ones(300),
+             denom_nd=np.full([2] * 5, 40.0), flux=np.ones(2), data_pot=np.array(1.0), n_nucleons=np.array(1.0),
+             nedges=np.array(5), **{f"edges_{i}": e for i, e in enumerate(trm.EDGES)})
+    np.savez(st["bkg"], bkg_reco=br, bkg_w=np.full(nb, 0.2), bkg_nd=np.zeros([2] * 5),
+             meta=json.dumps({"npz_sha256": s5n_pseudo.sha256_path(st["npz"])}))
+    np.savez(st["bank"] / "cv.npz", MCgen=gen_bank, MCreco=reco, pass_reco=np.ones(n, bool), pass_truth=pt,
+             measured=meas, bkg_cols=br)
+    for name in ("Flux_0_wr.npy", "MaRES_0_bkgw.npy", "GEANT_Neutron_0_bkgw.npy"):  # listed by the globs, never opened
+        np.save(st["bank"] / name, np.ones(3))
+    (d / "orig").mkdir()
+    np.save(d / "orig" / "x.npy", np.ones(3))
+    (d / "hyp.json").write_text(json.dumps({"schema": "s5p-coarse-ratio/1", "label": "t",
+                                            "coarse_edges": [[0.0, 1.0]] * 5, "rho": [1.0]}))
+    (d / "ratio.json").write_text(json.dumps({"schema": "test"}))
+    staged = {k: str(v) for k, v in st.items()}
+    staged["forbid"] = [str(d / "orig")]
+    staged["sha"] = (s5n_pseudo.sha256_path(st["npz"]), s5n_pseudo.sha256_path(st["bkg"]))
+    return staged
+
+
+def inputs_args(st):
+    return ["--npz", st["npz"], "--bkg", st["bkg"], "--expect-npz-sha256", st["sha"][0],
+            "--expect-bkg-sha256", st["sha"][1]]
+
+
+def stability_argv(st, d, tag, out, pair="-:1", **over):
+    a = inputs_args(st) + ["--config", "R", "--iters", "2", "--threads", "1", "--construction", "pseudo", "--truth",
+                           "nominal", "--amplitude", "0.0", "--eavail-ratio", str(d / "ratio.json"), "--pseudo-seed",
+                           str(esp.STABILITY_PSEUDO_SEED), f"--pairs={pair}", "--tag", tag, "--out", str(out)]
+    for k, v in over.items():
+        a[a.index(k) + 1] = v
+    return PROBE_HEAD + ["stability", "--"] + a
+
+
+def closure_argv(st, d, tag, out, **over):
+    a = inputs_args(st) + ["--config", "R", "--iters", "2", "--threads", "1", "--bank", st["bank"], "--detector-dir",
+                           st["detector_dir"], "--hypothesis", str(d / "hyp.json"), "--pseudo-seeds",
+                           f"{esp.CLOSURE_SEED}:{esp.CLOSURE_SEED}", "--no-nuisance", "--expectation",
+                           "--mc-fraction", "half", "--tag", tag, "--out", str(out)]
+    for k, v in over.items():
+        a[a.index(k) + 1] = v
+    return PROBE_HEAD + ["closure", "--"] + a
+
+
+def c3_argv(st, cand, out, seed=800000):
+    return ["s5e_candidate.py", "--candidate", cand, "--"] + inputs_args(st) + [
+        "--bkg-mode", "negweight-refined", "--truth", "nominal", "--amplitude", "0.0", "--pseudo-seeds",
+        f"{seed}:{seed}", "--threads", "1", "--out", str(out)]
+
+
+@contextlib.contextmanager
+def standins(staged):
+    """The stand-ins, and every module name the bound installers rebind, restored after."""
+    names = [(onc, "make_estimators"), (s5n_pseudo, "load_u2d"), (s5n_pseudo, "refine_params"),
+             (s5n_pseudo, "code_digests"), (s5n_pseudo, "truth_weight"), (E, "roots")]
+    saved = [(m, k, getattr(m, k)) for m, k in names]
+    onc.make_estimators = trm.standin_estimators
+    s5n_pseudo.load_u2d = lambda: U2D
+    E.roots = lambda repo: staged
+    try:
+        yield
+    finally:
+        for m, k, v in saved:
+            setattr(m, k, v)
+
+
+def run_entry(staged, argv):
+    """(rc, stderr) of one entry invocation, its rebindings restored after."""
+    err = io.StringIO()
+    with standins(staged), contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        try:
+            rc = E.main(argv)
+        except SystemExit as exc:
+            rc = exc.code
+    return rc, err.getvalue()
+
+
+def products(out: Path):
+    got = []
+    for p in sorted(Path(out).rglob("*.npz")):
+        with np.load(p, allow_pickle=False) as z:
+            got.append(({k: np.asarray(z[k]) for k in z.files if k != "meta"}, json.loads(str(z["meta"]))))
+    return got
+
+
+class Runs(unittest.TestCase):
+    """One fixture per class; every entry run once, shared by the tests."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.d = d = Path(cls.tmp.name)
+        cls.st = st = write_fixture(d)
+        runs = {
+            "S_B0": ["--install", "B0", "--"] + stability_argv(st, d, "fs4_T0B0", d / "runs/T0B0/stability"),
+            "S_R": ["--install", "R", "--"] + stability_argv(st, d, "fs4_T0R_w_S", d / "runs/T0R/witness/S"),
+            "C3_B0": ["--install", "B0", "--"] + c3_argv(st, "B0", d / "runs/T0B0/c3"),
+            "C3_R": ["--install", "R", "--"] + c3_argv(st, "R", d / "runs/T0R/witness/C3"),
+            "E_bkg_R": ["--install", "R", "--"] + closure_argv(st, d, "fs4_T0R_w_B_nominal", d / "runs/T0R/witness/B"),
+            "E_bkg_B0": ["--install", "B0", "--"] + closure_argv(st, d, "fs4_T0B0_nominal", d / "runs/T0B0/closure/nominal"),
+            "E_sig_R": ["--install", "R", "--signal-only", "--"] + closure_argv(st, d, "fs4_T0R_esig", d / "runs/T0R/esig"),
+            "E_sig_B0": ["--install", "B0", "--signal-only", "--"] + closure_argv(st, d, "fs4_T0B0_esig", d / "runs/T0B0/esig"),
+        }
+        cls.rc = {k: run_entry(st, v) for k, v in runs.items()}
+        cls.out = {k: Path(v[v.index("--out") + 1]) for k, v in runs.items()}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def one(self, key):
+        got = products(self.out[key])
+        self.assertEqual(len(got), 1, f"{key}: {self.rc[key]}")
+        return got[0]
+
+
+# --------------------------------------------------------------------------------------------- 1. the B0 install
+class T1Install(Runs):
+    def test_every_run_wrote_one_product(self):
+        self.assertEqual({k: v[0] for k, v in self.rc.items()}, {k: 0 for k in self.rc}, self.rc)
+
+    def test_the_cell_factor_and_every_refinement_fit_are_the_install(self):
+        for key, want, params in (("S_B0", "B0", B0), ("S_R", "R", R), ("C3_B0", "B0", B0), ("C3_R", "R", R),
+                                  ("E_bkg_R", "R", R), ("E_bkg_B0", "B0", B0)):
+            with self.subTest(key=key):
+                _, m = self.one(key)
+                self.assertEqual(m["code_sha256"]["candidate"], want)
+                self.assertEqual(m["code_sha256"]["candidate_refine_override"], {} if want == "B0" else R)
+                self.assertEqual((m["fs4"]["install"], m["fs4"]["install_calls"]), (want, 1))
+                fits = m["fs4"]["refine_fits"]
+                self.assertEqual(len(fits), 1, "one refinement classifier per background-inclusive unfold")
+                for f in fits:
+                    self.assertEqual({k: f[k] for k in params}, params)
+                self.assertEqual({k: m["refinement"]["classifier_params"][k] for k in params}, params)
+
+    def test_the_trap_config_still_reads_r_under_b0(self):
+        """The B factor is code_sha256.candidate; a product's config is R in both cells (argparse requires it)."""
+        for key in ("S_B0", "E_bkg_B0"):
+            self.assertEqual(self.one(key)[1]["config"], "R")
+
+    def test_a_config_other_than_r_is_refused_before_any_build(self):
+        d, st = self.d, self.st
+        seen = []
+        orig = s5n_pseudo.build_pseudo
+        s5n_pseudo.build_pseudo = lambda *a, **k: seen.append(1) or orig(*a, **k)
+        try:
+            for argv in (stability_argv(st, d, "x", d / "refused", **{"--config": "B0"}),
+                         closure_argv(st, d, "x", d / "refused", **{"--config": "B0"})):
+                rc, err = run_entry(st, ["--install", "B0", "--"] + argv)
+                self.assertEqual(rc, 2, err)
+        finally:
+            s5n_pseudo.build_pseudo = orig
+        self.assertEqual(seen, [])
+        self.assertFalse((d / "refused").exists())
+
+    def test_a_write_without_the_rebound_install_refuses(self):
+        import estimator_stability_probe as probe
+        d, st = self.d, self.st
+        saved = probe.main
+
+        def writes_without_install(rest):
+            return s5n_pseudo.write_product(d / "noinstall" / "x.npz", {"x": np.zeros(1)}, {})
+
+        probe.main = writes_without_install
+        try:
+            with standins(st), self.assertRaisesRegex(RuntimeError, "install ran 0 times"):
+                E.run(["--install", "B0", "--"] + stability_argv(st, d, "x", d / "noinstall"), REPO)
+        finally:
+            probe.main = saved
+        self.assertFalse((d / "noinstall" / "x.npz").exists())
+
+    def test_a_second_install_refuses(self):
+        st = self.st
+        with standins(st):
+            names = [(s5e_candidate, "install"), (s5n_pseudo, "write_product")]
+            saved = [(m, k, getattr(m, k)) for m, k in names]
+            import estimator_stability_probe as probe
+            pm = probe.main
+
+            def twice(rest):
+                s5e_candidate.install("R")
+                s5e_candidate.install("R")
+                return 0
+            probe.main = twice
+            try:
+                with self.assertRaisesRegex(RuntimeError, "more than once"):
+                    E.run(["--install", "B0", "--"] + stability_argv(st, self.d, "x", self.d / "twice"), REPO)
+            finally:
+                probe.main = pm
+                for m, k, v in saved:
+                    setattr(m, k, v)
+
+    def test_the_entry_forms_are_refused(self):
+        st, d = self.st, self.d
+        bad = [["--install", "B1", "--"] + stability_argv(st, d, "x", d / "f"),
+               ["--install", "B0", "--signal-only", "--"] + stability_argv(st, d, "x", d / "f"),
+               ["--install", "B0", "--"] + c3_argv(st, "R", d / "f"),
+               ["--install", "B0", "--signal-only", "--"] + c3_argv(st, "B0", d / "f"),
+               ["--install", "B0", "--", "s5n_pseudo.py"] + c3_argv(st, "B0", d / "f")[4:],
+               ["--install", "B0", "--", "estimator_stability_probe.py", "--candidate", "B2", "stability", "--"]]
+        for argv in bad:
+            with self.subTest(argv=argv[:6]):
+                self.assertEqual(run_entry(st, argv)[0], 2)
+        self.assertFalse((d / "f").exists())
+
+
+# ------------------------------------------------------------------------------------ 2. the signal-only closure
+class T2SignalOnly(Runs):
+    def test_e_sig_is_signal_only_with_no_refinement(self):
+        for key in ("E_sig_R", "E_sig_B0"):
+            with self.subTest(key=key):
+                _, m = self.one(key)
+                self.assertIs(m["fs4"]["signal_only"], True)
+                self.assertEqual(m["experiment"]["pseudo_background_events"], 0.0)
+                self.assertIs(m["refinement"]["ran"], False)
+                self.assertEqual(m["refinement"]["n_template_rows"], 0)
+                self.assertEqual(m["fs4"]["refine_fits"], [])
+
+    def test_e_bkg_has_its_background(self):
+        for key in ("E_bkg_R", "E_bkg_B0"):
+            _, m = self.one(key)
+            self.assertIs(m["fs4"]["signal_only"], False)
+            self.assertGreater(m["experiment"]["pseudo_background_events"], 0.0)
+            self.assertIs(m["refinement"]["ran"], True)
+
+    def test_p4_e_sig_b0_equals_e_sig_r_array_for_array(self):
+        (a, _), (b, _) = self.one("E_sig_B0"), self.one("E_sig_R")
+        self.assertEqual(sorted(a), sorted(b))
+        for k in a:
+            np.testing.assert_array_equal(a[k], b[k])
+
+    def fake_closure(self, body):
+        """E.run on a closure row whose runner is ``body`` (after a real parse and the rebound install)."""
+        import argparse
+        import estimator_stability_probe as probe
+        st, d = self.st, self.d
+        pm = probe.main
+
+        def main(rest):
+            ap = argparse.ArgumentParser()
+            for o in ("--npz", "--bkg", "--bank", "--detector-dir"):
+                ap.add_argument(o)
+            ap.parse_args(["--npz", st["npz"], "--bkg", st["bkg"], "--bank", st["bank"], "--detector-dir",
+                           st["detector_dir"]])
+            s5e_candidate.install("R")
+            return body()
+        probe.main = main
+        try:
+            with standins(st):
+                return E.run(["--install", "R", "--signal-only", "--"] + closure_argv(st, d, "x", d / "fake"), REPO)
+        finally:
+            probe.main = pm
+
+    def test_signal_only_outside_the_expectation_branch_refuses(self):
+        def body():
+            s5n_pseudo.build_pseudo({}, {}, "hypothesis", 1.0, 1, 1, None)
+            return 0
+        with self.assertRaisesRegex(RuntimeError, "expectation branch only"):
+            self.fake_closure(body)
+
+    def test_a_signal_only_product_with_background_refuses(self):
+        def body():
+            return s5n_pseudo.write_product(self.d / "fake" / "x.npz", {"x": np.zeros(1)},
+                                            {"experiment": {"pseudo_background_events": 5.0},
+                                             "refinement": {"ran": True, "n_template_rows": 3}})
+        with self.assertRaisesRegex(RuntimeError, "signal-only closure must build once"):
+            self.fake_closure(body)
+        self.assertFalse((self.d / "fake" / "x.npz").exists())
+
+
+# ------------------------------------------------------------------------------------------------- 3. the paths
+def forbidden_strings() -> list[str]:
+    """The originals no step (iv) file may name, built from the bound files' own lines (no literal copy here)."""
+    rel = json.loads((REPO / E.RELOCATION).read_text())
+    out = {rel["bank"][0], rel["detector_dir"][0], os.path.dirname(rel["detector_dir"][0])}
+    for line in (REPO / E.FDSTAB_QUEUE).read_text().splitlines():
+        cols = line.split("\t")
+        for opt in ("--npz", "--bkg", "--bank", "--detector-dir"):
+            if opt in cols:
+                v = cols[cols.index(opt) + 1]
+                out |= {v, os.path.dirname(v)}
+    out |= {os.path.basename(p.rstrip("/")) for p in list(out) if "bank_sweep" in p or p.endswith("-20260926")}
+    return sorted(out)
+
+
+STEP4_FILES_MIN = ("nd-unfolding/fs4_t0_entry.py", "nd-unfolding/fs4_t0_queue.py", "nd-unfolding/sbatch_fs4_t0.sh",
+                   "nd-unfolding/tests/test_fs4_t0.py", "nd-unfolding/tests/fs4_t0_derived.py",
+                   "nd-unfolding/tests/fs4_t0_mutation.py")
+
+
+def step4_files() -> list[Path]:
+    got = set()
+    for pat in ("nd-unfolding/fs4_*", "nd-unfolding/sbatch_fs4_*", "nd-unfolding/tests/*fs4_*"):
+        got |= {p for p in REPO.glob(pat) if p.is_file() and "__pycache__" not in p.parts}
+    return sorted(got)
+
+
+class T3Paths(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.q = Path(cls.tmp.name) / "q"
+        Q.write(Q.build(REPO, ROOT), cls.q)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_forbidden_strings_are_built_from_the_bound_files(self):
+        f = forbidden_strings()
+        self.assertGreaterEqual(len(f), 6)
+        self.assertTrue(all(s.startswith("/pscratch/") for s in f if s.startswith("/")))
+
+    def test_no_step4_file_or_generated_queue_names_an_original(self):
+        files = step4_files()
+        for need in STEP4_FILES_MIN:
+            self.assertIn(REPO / need, files, f"{need} is a step (iv) file")
+        files += sorted(self.q.glob("*.tsv"))
+        bad = [(str(p), s) for p in files for s in forbidden_strings() if s in p.read_text(errors="replace")]
+        self.assertEqual(bad, [])
+
+    def test_every_generated_row_names_the_staged_paths(self):
+        st = E.roots(REPO)
+        for line in (self.q / "queue.tsv").read_text().splitlines() + (self.q / "truth-control.tsv").read_text().splitlines():
+            cols = line.split("\t")
+            with self.subTest(row=cols[0]):
+                self.assertEqual(cols[cols.index("--npz") + 1], st["npz"])
+                self.assertEqual(cols[cols.index("--bkg") + 1], st["bkg"])
+                if "--bank" in cols:
+                    self.assertEqual(cols[cols.index("--bank") + 1], st["bank"])
+                    self.assertEqual(cols[cols.index("--detector-dir") + 1], st["detector_dir"])
+
+    def test_the_entry_refuses_an_original_input_or_bank(self):
+        d = Path(self.tmp.name)
+        st = write_fixture(d / "fx")
+        for argv in (stability_argv(st, d, "x", d / "o1", **{"--npz": str(d / "fx/orig/x.npy")}),
+                     closure_argv(st, d, "x", d / "o2", **{"--bank": str(d / "fx/orig")})):
+            rc, err = run_entry(st, ["--install", "R", "--"] + argv)
+            self.assertEqual(rc, 2, err)
+            self.assertIn("staged", err)
+
+    def test_the_audit_hook_refuses_an_open_under_an_original_root(self):
+        d = Path(self.tmp.name)
+        st = write_fixture(d / "fh")
+        import estimator_stability_probe as probe
+        pm = probe.main
+
+        def opens_original(rest):
+            import argparse
+            ap = argparse.ArgumentParser()
+            ap.add_argument("--npz")
+            ap.add_argument("--bkg")
+            ap.parse_args(["--npz", st["npz"], "--bkg", st["bkg"]])
+            s5e_candidate.install("R")
+            np.load(str(d / "fh/orig/x.npy"))
+            return 0
+        probe.main = opens_original
+        try:
+            with standins(st), self.assertRaises(PermissionError):
+                E.run(["--install", "R", "--"] + stability_argv(st, d, "x", d / "o3"), REPO)
+        finally:
+            probe.main = pm
+
+
+# ------------------------------------------------------------------------------------------------- 4. the queue
+def opt(cols, name):
+    return cols[cols.index(name) + 1]
+
+
+ALLOWED = {"--npz", "--bkg", "--bank", "--detector-dir", "--tag", "--out"}  # §2.3, plus the split columns below
+
+
+class T4Queue(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.q = Path(cls.tmp.name) / "q"
+        cls.summary = Q.write(Q.build(REPO, ROOT), cls.q)
+        cls.rows = [l.split("\t") for l in (cls.q / "queue.tsv").read_text().splitlines()]
+        cls.prod = [l.split("\t") for l in (cls.q / "products.tsv").read_text().splitlines()]
+        cls.fd = Q.read_rows(REPO / E.FDSTAB_QUEUE)
+        cls.s5e = Q.read_rows(REPO / Q.S5E_TASKS)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_counts(self):
+        """117 unfolds: (T0,B0) S 52, B 18, C3 40, E_sig 1; (T0,R) E_sig 1 and 5 witnesses (B's is E_bkg^R)."""
+        from collections import Counter
+        self.assertEqual(len(self.rows), 117)
+        self.assertTrue(all(r[1] == "1" for r in self.rows), "one unfold per row")
+        c = Counter((p[0], p[1]) for p in self.prod)
+        self.assertEqual(c, Counter({("T0B0", "S"): 52, ("T0B0", "B"): 18, ("T0B0", "C3"): 40, ("T0B0", "E"): 1,
+                                     ("T0R", "E"): 1, ("T0R", "S"): 2, ("T0R", "B"): 1, ("T0R", "C3"): 2}))
+        self.assertEqual(sorted(p[4] for p in self.prod), sorted(r[0] for r in self.rows), "one product per row")
+        self.assertEqual(len({p[5] for p in self.prod}), 117, "no two rows write one path")
+
+    def test_the_smoke_is_its_eight_rows_first(self):
+        smoke = [l.split("\t")[0] for l in (self.q / "smoke.tsv").read_text().splitlines()]
+        self.assertEqual(smoke, [r[0] for r in self.rows[:8]])
+        self.assertEqual(sorted(smoke), sorted([
+            "fs4_T0R_w_stability_j1", "fs4_T0R_w_stability_j4", "fs4_T0R_w_B_nominal", "fs4_T0R_w_C3_s800000",
+            "fs4_T0R_w_C3_s800004", "fs4_T0R_E_sig", "fs4_T0B0_E_sig", "fs4_T0B0_stability_j01"]))
+
+    def test_the_shards_are_disjoint_and_their_union_is_the_rest(self):
+        """For the ruled 8 nodes and the one-node fallback; no other shard file."""
+        self.assertEqual(Q.NODE_SETS, (8, 1))
+        self.assertEqual(sorted(p.name for p in self.q.glob("shard-*.tsv")),
+                         sorted([f"shard-8-{k}.tsv" for k in range(8)] + ["shard-1-0.tsv"]))
+        whole = {r[0]: r for r in self.rows}
+        for n in Q.NODE_SETS:
+            ids = [l.split("\t")[0] for k in range(n) for l in (self.q / f"shard-{n}-{k}.tsv").read_text().splitlines()]
+            self.assertEqual(len(ids), len(set(ids)), n)
+            self.assertEqual(sorted(ids), sorted(r[0] for r in self.rows[8:]), n)
+            for k in range(n):
+                for l in (self.q / f"shard-{n}-{k}.tsv").read_text().splitlines():
+                    self.assertEqual(l.split("\t"), whole[l.split("\t")[0]], "a shard row is its queue row")
+
+    def source_of(self, row, prod):
+        cell, fam, name = prod[0], prod[1], prod[2]
+        tail = row[3:]
+        sep = tail.index("--")
+        head, inner = tail[:sep], tail[sep + 1:]
+        if fam == "C3":
+            seed = int(name[1:])
+            return head, inner, self.s5e[f"aN_s{seed - (seed - 800000) % 5}"][1:]
+        if fam in ("B", "E"):
+            return head, inner, self.fd[f"stab_control_closure_{'nominal' if fam == 'E' else name}"][2:]
+        j = "-" if name == "base" else name[1:]
+        src = next(r for k, r in self.fd.items() if k.startswith("stab_control_stability_") and f"-:{j}" in Q.source_pairs(r))
+        return head, inner, src[2:]
+
+    def test_every_row_is_its_source_outside_the_allowed_columns(self):
+        st = E.roots(REPO)
+        by_id = {p[4]: p for p in self.prod}
+        for row in self.rows:
+            prod = by_id[row[0]]
+            head, inner, src = self.source_of(row, prod)
+            with self.subTest(row=row[0]):
+                self.assertEqual(row[2], "fs4_t0_entry.py")
+                self.assertEqual(head[:2], ["--install", "B0" if prod[0] == "T0B0" else "R"])
+                self.assertEqual(head[2:], ["--signal-only"] if prod[1] == "E" else [])
+                src_entry_end = src.index("--") + 1
+                ent, sargs = inner[:src_entry_end], inner[src_entry_end:]
+                if prod[1] == "C3":
+                    self.assertEqual(ent, ["s5e_candidate.py", "--candidate", "B0" if prod[0] == "T0B0" else "R", "--"])
+                else:
+                    self.assertEqual(ent, src[:src_entry_end])
+                want = src[src_entry_end:]
+                self.assertEqual(len(sargs), len(want), "no column added or dropped")
+                for i, (a, b) in enumerate(zip(sargs, want)):
+                    if a == b:
+                        continue
+                    if a.startswith("--pairs=") and b.startswith("--pairs="):
+                        self.assertEqual(len(Q.source_pairs([a])), 1)
+                        self.assertIn(Q.source_pairs([a])[0], Q.source_pairs([b]))
+                        continue
+                    name = sargs[i - 1]
+                    if name == "--pseudo-seeds" and prod[1] == "C3":
+                        lo, hi = (int(v) for v in b.split(":"))
+                        s = int(a.split(":")[0])
+                        self.assertEqual(a, f"{s}:{s}")
+                        self.assertTrue(lo <= s <= hi)
+                        continue
+                    self.assertIn(name, ALLOWED, f"column {name} changed: {b} -> {a}")
+                for k in ("--npz", "--bkg") + (("--bank", "--detector-dir") if "--bank" in sargs else ()):
+                    self.assertEqual(opt(sargs, k), st[{"--npz": "npz", "--bkg": "bkg", "--bank": "bank",
+                                                        "--detector-dir": "detector_dir"}[k]])
+                self.assertTrue(opt(sargs, "--out").startswith(ROOT + "/runs/"))
+
+    def test_the_splits_cover_their_sources_exactly(self):
+        """AMENDMENT-1 §A(1): each split row holds ONE of its source's pairs/seeds, and the union is the source's set."""
+        got_pairs, got_seeds = {}, {}
+        for row, p in zip(self.rows, [{x[4]: x for x in self.prod}[r[0]] for r in self.rows]):
+            if p[0] != "T0B0":
+                continue
+            if p[1] == "S":
+                got_pairs.setdefault(Q.source_pairs(row)[0], []).append(row[0])
+            if p[1] == "C3":
+                got_seeds.setdefault(opt(row, "--pseudo-seeds"), []).append(row[0])
+        want_pairs = [x for i in range(14) for x in Q.source_pairs(self.fd[f"stab_control_stability_{i:02d}"])]
+        self.assertEqual(sorted(got_pairs), sorted(want_pairs))
+        self.assertTrue(all(len(v) == 1 for v in got_pairs.values()))
+        want_seeds = []
+        for sid in Q.C3_SOURCES:
+            lo, hi = (int(v) for v in opt(self.s5e[sid], "--pseudo-seeds").split(":"))
+            want_seeds += [f"{s}:{s}" for s in range(lo, hi + 1)]
+        self.assertEqual(sorted(got_seeds), sorted(want_seeds))
+        self.assertTrue(all(len(v) == 1 for v in got_seeds.values()))
+
+    def test_e_bkg_rows_are_bs_nominal_row(self):
+        """E_bkg^R and both E_sig are the (T0,B0) B nominal row outside the install, --signal-only, --tag and --out."""
+        def core(r):
+            inner = r[r.index("--") + 1:]
+            return [x for i, x in enumerate(inner) if x not in ("--tag", "--out") and inner[i - 1] not in ("--tag", "--out")]
+        by = {r[0]: r for r in self.rows}
+        for tid in ("fs4_T0R_w_B_nominal", "fs4_T0B0_E_sig", "fs4_T0R_E_sig"):
+            self.assertEqual(core(by[tid]), core(by["fs4_T0B0_B_nominal"]), tid)
+
+    def test_the_products_and_the_reused_paths(self):
+        by = {p[4]: p for p in self.prod}
+        self.assertEqual(by["fs4_T0R_w_C3_s800004"][6].rsplit("/", 1)[1], "nominal_a0_s800004.npz")
+        self.assertEqual(by["fs4_T0B0_stability_base"][5], "runs/T0B0/stability/fs4_T0B0_b-_j-.npz")
+        self.assertEqual(by["fs4_T0B0_B_closure_nuwro"][5],
+                         "runs/T0B0/closure/closure_nuwro/fs4_T0B0_closure_nuwro_s991000.npz")
+        roles = {p[4]: p[3] for p in self.prod if p[3]}
+        self.assertEqual(roles["fs4_T0R_w_B_nominal"], "witness;E_bkg")
+        self.assertEqual(roles["fs4_T0B0_B_nominal"], "E_bkg")
+        self.assertEqual(sorted(k for k, v in roles.items() if v == "E_sig"), ["fs4_T0B0_E_sig", "fs4_T0R_E_sig"])
+        self.assertEqual(sum(1 for p in self.prod if p[6]), 5, "the five witnesses name their reused products")
+        stab = [p[5] for p in self.prod if p[0] == "T0B0" and p[1] == "S"]
+        self.assertTrue(all(p.startswith("runs/T0B0/stability/") for p in stab))
+        self.assertFalse(any(p[5].startswith("runs/T0B0/stability/") for p in self.prod if p[1] != "S" or p[0] != "T0B0"))
+
+    def test_the_truth_control_line_is_the_bound_closure_nuwro_row_at_the_staged_paths(self):
+        tc = (self.q / "truth-control.tsv").read_text().splitlines()
+        self.assertEqual(len(tc), 1)
+        a, b = tc[0].split("\t"), self.fd[esp.TRUTH_CONTROL_TASK]
+        self.assertEqual(a[0], esp.TRUTH_CONTROL_TASK)
+        diff = [(b[i - 1], x) for i, (x, y) in enumerate(zip(a, b)) if x != y]
+        self.assertEqual(len(a), len(b))
+        self.assertEqual(sorted(n for n, _ in diff), ["--bank", "--bkg", "--detector-dir", "--npz", "--out"])
+
+
+# --------------------------------------------------------------------------------------- 7. the opened-file witness
+class T7Opened(Runs):
+    def test_the_closures_record_what_they_opened_under_the_staged_roots(self):
+        for key in ("E_bkg_R", "E_bkg_B0", "E_sig_R", "E_sig_B0"):
+            _, m = self.one(key)
+            self.assertEqual(m["fs4"]["opened"], [str(Path(self.st["bank"]) / "cv.npz")], key)
+            self.assertEqual(m["fs4"]["opened_roots"], {"bank": self.st["bank"], "detector_dir": self.st["detector_dir"]})
+
+    def test_the_globs_list_but_do_not_open_the_unpinned_kinds(self):
+        _, m = self.one("E_bkg_R")
+        self.assertFalse(any("GEANT_" in p or "MaRES" in p or "Flux_" in p for p in m["fs4"]["opened"]))
+
+    def test_the_other_rows_open_nothing_under_the_roots(self):
+        for key in ("S_B0", "S_R", "C3_B0", "C3_R"):
+            self.assertEqual(self.one(key)[1]["fs4"]["opened"], [], key)
+
+
+# ------------------------------------------------------------------------------------------------ 8. the runner
+class T8Derived(unittest.TestCase):
+    def test_the_job_is_its_parent_with_only_the_tables_lines_changed(self):
+        want = DV.derive((ND / DV.PARENT).read_text(), DV.SBATCH_T0)
+        self.assertEqual((ND / DV.DERIVED).read_text(), want)
+
+    def test_the_lanes_are_the_parents_pipeline_byte_for_byte(self):
+        parent = (ND / DV.PARENT).read_text().split("\n")
+        job = (ND / DV.DERIVED).read_text().split("\n")
+        start = job.index("IFS= read -r -d '' LANES <<'EOF'") + 2
+        end = job.index("EOF", start)
+        self.assertEqual(job[start:end], parent[65:78])
+
+    def test_the_header_is_the_smokes_debug_1_node_30_minutes(self):
+        head = [l for l in (ND / DV.DERIVED).read_text().splitlines() if l.startswith("#SBATCH")]
+        for want in ("#SBATCH --qos=debug", "#SBATCH --nodes=1", "#SBATCH --time=00:30:00", "#SBATCH --exclusive"):
+            self.assertIn(want, head)
+        self.assertFalse(any("regular" in l for l in head))
+
+    def test_the_bound_parent_is_unchanged(self):
+        self.assertEqual(esp.sha256_path(ND / DV.PARENT), "8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df")
+
+    def test_the_table_refuses_a_stale_token(self):
+        with self.assertRaises(ValueError):
+            DV.derive("a\nb\n", {1: ("tokens", [("zz", "y")])})
+        with self.assertRaises(ValueError):
+            DV.derive("a\nb\n", {9: ("lines", ["x"])})
+
+
+class T8Job(unittest.TestCase):
+    """sbatch_fs4_t0.sh run locally on a stand-in deploy: the real gate, a stand-in srun that records its argv and
+    runs the step here, and an entry that only records its argv and environment."""
+
+    def setUp(self):
+        if not shutil.which("git") or not shutil.which("bash"):
+            self.skipTest("needs git and bash")
+        self.tmp = tempfile.TemporaryDirectory()
+        r = self.r = Path(self.tmp.name)
+        self.D, self.OUT = r / "deploy", r / "out"
+        nd = self.D / "nd-unfolding"
+        nd.mkdir(parents=True)
+        (nd / "estimator_stability_probe.py").write_text(
+            "import sys\n"
+            f"sys.path.insert(0, {str(ND)!r})\n"
+            "import estimator_stability_probe as p\n"
+            "if sys.argv[1] == 'truth-control':\n"
+            "    import json, os, pathlib\n"
+            "    pathlib.Path(sys.argv[sys.argv.index('--out') + 1]).write_text(json.dumps({'argv': sys.argv[1:]}))\n"
+            "    sys.exit(int(os.environ.get('FS4_TC_RC', '0')))\n"
+            "sys.exit(p.main(sys.argv[1:]))\n")
+        (nd / "fs4_t0_entry.py").write_text(
+            "import os, sys, json, time, hashlib, pathlib\n"
+            "line = ' '.join(sys.argv)\n"
+            "if os.environ.get('FS4_FAIL') and os.environ['FS4_FAIL'] in line: sys.exit(1)\n"
+            "time.sleep(0.2)\n"
+            "out = pathlib.Path(sys.argv[sys.argv.index('--out') + 1])\n"
+            "out.mkdir(parents=True, exist_ok=True)\n"
+            "rec = {'argv': sys.argv[1:], 'cpus': os.environ.get('SLURM_CPUS_PER_TASK')}\n"
+            "(out / (hashlib.sha256(line.encode()).hexdigest()[:12] + '.npz')).write_text(json.dumps(rec))\n")
+        for name in ("fs4_manifest.py", "fs4_readout.py"):  # fs4-readout's contract: --queue in smoke builds only
+            (nd / name).write_text(
+                "import os, sys, pathlib\n"
+                "a = sys.argv[1:]\n"
+                "if a[:1] == ['build'] and (('--queue' in a) != (a[a.index('--mode') + 1] == 'smoke')): sys.exit(4)\n"
+                "if '--out' in a: pathlib.Path(a[a.index('--out') + 1]).write_text(' '.join(a))\n"
+                f"sys.exit(int(os.environ.get('FS4_{name[4:-3].upper()}_RC', '0')))\n")
+        (nd / "s5c_coverage.py").write_text("")
+        (nd / "s1_assemble.py").write_text("")
+        (self.D / "setup_salloc_env.sh").write_text(f"export PYTHONPATH={str(r / 'mods')!r}\n")
+        (r / "mods").mkdir()
+        for m in ("lightgbm", "scipy"):
+            (r / "mods" / f"{m}.py").write_text("")
+        b = r / "bin"
+        b.mkdir()
+        stubs = {
+            "fake_time": '#!/bin/bash\nshift 3\nexec "$@"\n',
+            "sha256sum": '#!/bin/bash\nexec shasum -a 256 "$@"\n',
+            # the stand-in srun: records each call in its own file (8 run at once), records its options, exports SLURM_CPUS_PER_TASK as srun -c does, runs the step
+            "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" | tr "\\n" " " > "$f"\nc=""\nwhile [ "${1#--}" != "$1" ]; do\n'
+                    '  case "$1" in --cpus-per-task=*) c="${1#*=}";; esac; shift\ndone\n'
+                    'export SLURM_CPUS_PER_TASK="$c"\n'
+                    '[ -n "$FS4_NPROC_OFF" ] && [ "$1" = nproc ] && { echo 1; exit 0; }\nexec "$@"\n',
+            "nproc": '#!/bin/bash\necho 16\n',
+        }
+        for name, text in stubs.items():
+            (b / name).write_text(text)
+            (b / name).chmod(0o755)
+        g = ["git", "-C", str(self.D), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q", str(self.D)], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-q", "-m", "x"], check=True)
+        self.pin = subprocess.run(["git", "-C", str(self.D), "rev-parse", "HEAD"], capture_output=True,
+                                  text=True).stdout.strip()
+        Q.write(Q.build(REPO, str(self.OUT)), self.OUT)
+        self.F0B = r / "f0b.npz"
+        self.F0B.write_text("stand-in")
+        self.env = {**os.environ, "STAB_TIME_BIN": str(b / "fake_time"), "PATH": f"{b}:{os.environ['PATH']}",
+                    "FS4_SRUN_LOG": str(r / "srun")}
+        (r / "srun").mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def job(self, mode, nodes, cap=12.0):
+        script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t0.sh"))  # the harness's mutant
+        extra = [str(self.F0B)] if mode == "smoke" else []
+        env = {**self.env, "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": "1"}
+        return subprocess.run(["bash", script, mode, str(self.D), self.pin, str(self.OUT), str(cap)] + extra,
+                              capture_output=True, text=True, env=env, timeout=900)
+
+    def ended(self, mode):
+        return sorted(p.stem for p in (self.OUT / f"log-{mode}").glob("node-*/*.end"))
+
+    def test_smoke_then_full(self):
+        p = self.job("smoke", 1)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        L = self.OUT / "log-smoke"
+        smoke = [l.split("\t")[0] for l in (self.OUT / "smoke.tsv").read_text().splitlines()]
+        self.assertEqual(self.ended("smoke"), sorted(smoke))
+        self.assertEqual(json.loads((L / "DONE").read_text())["tasks"], 8)
+        self.assertEqual((L / "READOUT").read_text().strip(), "0")
+        tc = json.loads((L / "truth-control.json").read_text())["argv"]
+        self.assertEqual(tc[tc.index("--queue") + 1], str(self.OUT / "truth-control.tsv"))
+        p = self.job("full", 8)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        F = self.OUT / "log-full"
+        rest = [l.split("\t")[0] for l in (self.OUT / "queue.tsv").read_text().splitlines()][8:]
+        self.assertEqual(self.ended("full"), sorted(rest), "the full run runs only the rows outside the smoke")
+        for k in range(8):
+            shard = {l.split("\t")[0] for l in (self.OUT / f"shard-8-{k}.tsv").read_text().splitlines()}
+            self.assertEqual({p.stem for p in (F / f"node-{k}").glob("*.end")}, shard, f"node {k} ran its shard")
+        self.assertEqual(json.loads((F / "DONE").read_text())["ended"], 117)
+        calls = [f.read_text().split("\x1f")[:-1] for f in sorted((self.r / "srun").iterdir())]
+        self.assertEqual(len(calls), 2 * (1 + 8), "a CPU check and a lane step per node, smoke then full")
+        steps = [c for c in calls if "bash" in c]
+        self.assertEqual([c[c.index("bash") + 4:] for c in steps if "log-smoke" in c[-2]],
+                         [[str(self.OUT / "smoke.tsv"), str(self.OUT / "log-smoke/node-0"), "12"]])
+        rel = sorted(int(c[5].split("=")[1]) for c in steps)
+        self.assertEqual(rel, [0] + list(range(8)), "one lane step per node, smoke then full")
+        for c in calls:
+            self.assertEqual(c[:5], ["--nodes=1", "--ntasks=1", "--cpus-per-task=16", "--cpu-bind=none", "--exclusive"])
+        self.assertEqual(sorted(c[c.index("bash") + 5] for c in steps if "log-full" in c[c.index("bash") + 5]),
+                         sorted(str(self.OUT / f"log-full/node-{k}") for k in range(8)))
+        self.assertEqual({c[-1] for c in steps if "log-full" in c[-2]}, {"1.5"}, "each node's gate cap is CAP_LEFT/8")
+        cpus = {json.loads(p.read_text())["cpus"] for p in (self.OUT / "runs").rglob("*.npz")}
+        self.assertEqual(cpus, {None}, "the lanes unset srun's SLURM_CPUS_PER_TASK")
+        self.assertIn("cap_node=1.5", p.stdout)
+
+    def test_full_refuses_without_the_smokes_readout_rc_0(self):
+        self.env["FS4_READOUT_RC"] = "4"
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        self.assertEqual((self.OUT / "log-smoke" / "READOUT").read_text().strip(), "4")
+        f = self.job("full", 8)
+        self.assertEqual(f.returncode, 2)
+        self.assertIn("readout", f.stderr)
+        self.assertFalse((self.OUT / "log-full").exists())
+
+    def test_full_refuses_without_the_smoke(self):
+        f = self.job("full", 8)
+        self.assertEqual(f.returncode, 2)
+        self.assertIn("DONE", f.stderr)
+
+    def test_full_refuses_if_a_smoke_task_never_ended(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        next((self.OUT / "log-smoke" / "node-0").glob("*.end")).unlink()
+        self.assertEqual(self.job("full", 8).returncode, 2)
+
+    def test_the_node_count_must_be_the_modes(self):
+        self.assertEqual(self.job("smoke", 8).returncode, 2)
+        self.assertFalse((self.OUT / "log-smoke").exists())
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        for n in (3, 2):
+            f = self.job("full", n)
+            self.assertEqual(f.returncode, 2, n)
+            self.assertIn("8 nodes or the 1-node fallback", f.stderr)
+        self.assertFalse((self.OUT / "log-full").exists())
+
+    def test_the_one_node_fallback_runs_every_other_row_on_node_0(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        p = self.job("full", 1)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        F = self.OUT / "log-full"
+        rest = [l.split("\t")[0] for l in (self.OUT / "queue.tsv").read_text().splitlines()][8:]
+        self.assertEqual(sorted(x.stem for x in (F / "node-0").glob("*.end")), sorted(rest))
+        self.assertEqual(sorted(x.name for x in F.glob("node-*")), ["node-0"])
+        self.assertEqual(json.loads((F / "DONE").read_text())["ended"], 117)
+        self.assertIn("cap_node=12", p.stdout)
+
+    def test_a_step_that_does_not_see_the_whole_node_refuses(self):
+        self.env["FS4_NPROC_OFF"] = "1"
+        p = self.job("smoke", 1)
+        self.assertEqual(p.returncode, 7)
+        self.assertEqual(list((self.OUT / "log-smoke").glob("node-*/*.start")), [])
+
+    def test_a_failed_truth_control_stops_before_any_task(self):
+        self.env["FS4_TC_RC"] = "1"
+        p = self.job("smoke", 1)
+        self.assertEqual(p.returncode, 1)
+        self.assertTrue((self.OUT / "log-smoke" / "STOP").exists())
+        self.assertEqual(self.ended("smoke"), [])
+
+    def test_a_failed_task_on_one_node_fails_the_run(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        victim = (self.OUT / "shard-8-3.tsv").read_text().splitlines()[0].split("\t")[0]
+        row = next(l for l in (self.OUT / "queue.tsv").read_text().splitlines() if l.startswith(victim + "\t"))
+        self.env["FS4_FAIL"] = opt(row.split("\t"), "--out") + " "
+        p = self.job("full", 8)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertTrue((self.OUT / "log-full" / "FAILED").read_text().startswith("rc="), "the failed lane's rc")
+        self.assertFalse((self.OUT / "log-full" / "DONE").exists())
+
+    def test_a_gate_stop_on_one_node_stops_the_run(self):
+        self.assertEqual(self.job("smoke", 1).returncode, 0)
+        p = self.job("full", 8, cap=0.01)
+        self.assertEqual(p.returncode, 1)
+        self.assertTrue(list((self.OUT / "log-full").glob("node-*/STOP")))
+        self.assertIn("STOP", p.stderr)
+        self.assertFalse((self.OUT / "log-full" / "FAILED").exists(), "a node's STOP is a STOP, not a failure")
+        self.assertFalse((self.OUT / "log-full" / "DONE").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
