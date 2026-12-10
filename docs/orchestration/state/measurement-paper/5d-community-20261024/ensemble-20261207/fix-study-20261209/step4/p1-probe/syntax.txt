@@ -1,0 +1,11 @@
+# HEAD 67ddc6c162b45c2805bd827b496d8ecf5b2370be
+# clean clone, bash GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26), 2026-12-10T06:42:38Z
+# f6bf5d385a7eb235fb45e865e8f0225dcb6f937b0cdcfc01abd8ac972bab02c0  fs4_p1_probe.py
+# 1fac390718f6e37fe65e82be3c16cc704e4b3e6ca3037a1820d46593b96dad66  fs4_p1_launch.sh
+# ba217e5508d5bcd2a9dcfd90bebf4a6dae07b4fe83a4c1da0f946bcd0e069587  tests/test_fs4_p1_probe.py
+# 45f5dc462824b6deffa385887ea8323e53a964967885255c918fe862a506ee09  tests/fs4_p1_mutation.py
+# 72563b2114742a3dff82c46201012172c24bee4c559f5fdc389deff652dffa90  pfb_copy_launch.sh
+# 9da9e6b6f82d0632a00a720efdf30e4186d7acd5c432016fa79044a669423c1f  tests/fb_pilot_s_derived.py
+# command: bash -n on the launcher && the probe parsed as Python 3.6 && compiled by /usr/bin/python3 (no bytecode kept)
+# exit 0
+# clone status: 0 lines
