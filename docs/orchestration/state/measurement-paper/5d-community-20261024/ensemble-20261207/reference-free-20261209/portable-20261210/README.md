@@ -1,5 +1,9 @@
 # Portable copies of the reference-free mutant runners (rewrite-helper, 2026-12-10)
 
+**Status (compute-director ruling, 2026-12-10):** `mutants-delta/{run.sh,spot.sh}` and `mutants-read1/{run.sh,spot.sh}` here are the **current version**: use them for every future run.
+`../mutants-delta/{run.sh,spot.sh}` and `../mutants-read1/{run.sh,spot.sh}` are the **historical record** of how the committed outputs beside them were made. They are kept byte-identical and are not used for new work
+(the laptop check below does not run them: they need the old session scratch directories).
+
 For the compute-director's pull-forward (ops-director brief, 2026-12-10). The originals
 `../mutants-delta/{run.sh,spot.sh}` and `../mutants-read1/{run.sh,spot.sh}` (blobs at `d87d484d6f189de802dbc481ebf375f1adab6745`:
 016626c01022a77fb32acee9b550df7b68820659, 56f254a5826acd7d48ac23362498bd2532db6cce,
