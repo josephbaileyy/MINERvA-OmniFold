@@ -1056,6 +1056,230 @@ class L9Cli(Base):
         self.assertIn("not the file the T1 manifest paired with", doc["why"])
 
 
+
+# ----------------------------------------------------------------------------------- the fail-closed branches
+def has(test, items, want):
+    test.assertTrue(any(want in x for x in items), (want, items))
+
+
+class L11Refusals(Base):
+    def build_lines(self, f, lines, members_edit=None):
+        p = f.t1 / "products.tsv"
+        p.write_text("\n".join(lines) + "\n")
+        with ExitStack() as st:
+            for q in f.patches():
+                st.enter_context(q)
+            return T.build(f.t1, T.read_products(p), f.members_file(p, members_edit), f.t0m, f.repo,
+                           fd_root=str(f.base / "fd"))
+
+    def edit_line(self, f, prefix, col, value):
+        lines = f.lines()
+        i = next(k for k, ln in enumerate(lines) if ln.startswith(prefix))
+        cols = lines[i].split("\t")
+        cols[col] = value
+        lines[i] = "\t".join(cols)
+        return lines
+
+    def test_a_list_line_out_of_the_spec_refuses(self):
+        f = self.fx()
+        for prefix, col, value, want in (("T1B0\tS\tj7\t", 5, "/abs/runs/j7.npz", "is not a product path under the root"),
+                                         ("T1B0\tS\tj7\t", 5, "runs/T1B0/S/j7.txt", "is not a product path under the root"),
+                                         ("T1B0\tS\tj7\t", 6, "/elsewhere/j7.npz", "only the witness names a product it reruns"),
+                                         ("T1B0\tE\tE_sig\t", 2, "E_two", "family E is the signal-only closure"),
+                                         ("T1B0\tS\tj7\t", 3, "E_sig", "family E is the signal-only closure"),
+                                         ("T1B0\tS\tj7\t", 3, "E_bkg", "E_bkg is the cell's B nominal row")):
+            p = f.t1 / "p.tsv"
+            p.write_text("\n".join(self.edit_line(f, prefix, col, value)) + "\n")
+            with ExitStack() as st:
+                for q in f.patches():
+                    st.enter_context(q)
+                with self.assertRaisesRegex(M.Refusal, want, msg=(col, value)):
+                    T.read_products(p)
+
+    def test_a_members_document_out_of_the_spec_refuses(self):
+        for edit, want in ((lambda doc: doc.update(schema="fs4-t1-members/0"), "not a fs4-t1-members/1 document"),
+                           (lambda doc: doc.update(members=[]), "members and rows must be objects")):
+            with self.assertRaisesRegex(M.Refusal, want):
+                self.fx().manifest(members_edit=edit)
+        d = member_digest("E")
+        for edit, want in ((lambda doc: doc["members"].update(xyz={}), "not a sha256 key with an object"),
+                           (lambda doc: doc["members"][d]["sim"].pop("clf1"), "sim must hold the four roles' sha256"),
+                           (lambda doc: doc["members"][d].update(edges="/abs/edges/E"), "a rebuilt set lies under the root"),
+                           (lambda doc: doc["members"].update({"f" * 64: dict(doc["members"][d])}), "edges directory edges/E is also member"),
+                           (lambda doc: doc["members"][d].update(edges="edges/none"), "edges/none/INDEX.json is missing")):
+            man = self.fx().manifest(members_edit=edit)
+            has(self, man["refusals"], want)
+        man = self.fx().manifest(members_edit=lambda doc: doc["members"][d].update(edges="edges/none"))
+        has(self, man["refusals"], "T1B0/E/E_sig: edges 'edges/E' are not member")
+
+    def test_an_index_out_of_the_policy_refuses(self):
+        d = member_digest("E")
+        for edit, want in ((lambda i: i.update(schema="pfb-edges/0"), "INDEX schema/variant 'pfb-edges/0'"),
+                           (lambda i: i.update(variant="pfb-edges/1"), "INDEX schema/variant"),
+                           (lambda i: i["sets"].pop("E1"), "INDEX has no set E1"),
+                           (lambda i: i["sets"]["E1"]["roles"].pop("clf2"), "E1 lists roles"),
+                           (lambda i: i["sets"]["E1"]["roles"]["clf2"].update(file="../E1_clf2.json"), "E1/clf2 names the file")):
+            f = self.fx()
+            p = f.t1 / "edges" / "E" / "INDEX.json"
+            idx = json.loads(p.read_text())
+            edit(idx)
+            p.unlink()
+            p.write_text(json.dumps(idx))
+            sha = M.sha256_bytes(p.read_bytes())
+            man = f.manifest(members_edit=lambda doc: doc["members"][d].update(index_sha256=sha))
+            has(self, man["refusals"], want)
+
+    def test_a_row_and_its_member_must_agree_with_members_json(self):
+        d = member_digest("C3-s800007")
+        man = self.fx().manifest(members_edit=lambda doc: doc["members"].pop(d))
+        has(self, man["refusals"], f"member {d[:12]} is not in members.json")
+        man = self.fx().manifest(members_edit=lambda doc: doc["rows"].update(fs4t1_T1B0_C3_s800007=member_digest("E")))
+        has(self, man["refusals"], "members.json maps task fs4t1_T1B0_C3_s800007 to")
+        man = self.fx().manifest(members_edit=lambda doc: doc["rows"].update(ghost=member_digest("E")))
+        has(self, man["refusals"], "members.json maps tasks with no product line: ['ghost']")
+        f = self.fx()
+        man = self.build_lines(f, self.edit_line(f, "T1B0\tC3\ts800007\t", 8, "edges/other"))
+        has(self, man["refusals"], "T1B0/C3/s800007: edges 'edges/other' are not member")
+
+    def test_the_wrapper_block_is_checked_key_by_key(self):
+        for edit, want in ((lambda m: m.pop("fs4"), "no meta['fs4'] block of schema fs4-t1-product/1"),
+                           (lambda m: m["fs4"].update(schema="fs4-t0-product/1"), "no meta['fs4'] block of schema fs4-t1-product/1"),
+                           (lambda m: m["fs4"].update(install_calls=1.0), "the bound install ran 1.0 times"),
+                           (lambda m: m["fs4"].update(install_calls=2), "the bound install ran 2 times"),
+                           (lambda m: m["fs4"].update(signal_only=True), "signal_only is True on a row of role ''"),
+                           (lambda m: m["fs4"].update(refine_fits={}), "the fs4 block's refine_fits is not a list"),
+                           (lambda m: m["fs4"].update(opened=None), "the fs4 block's opened is not a list"),
+                           (lambda m: m["fs4"].update(opened_roots=[]), "the fs4 block's opened_roots is not a dict"),
+                           (lambda m: m["fs4"].update(code_sha256=None), "the fs4 block's code_sha256 is not a dict")):
+            f = self.fx()
+            f.change(f.new("T1B0", "B", "A7_gibuu"), meta=edit)
+            has(self, f.manifest()["refusals"], want)
+        f = self.fx()
+        f.change(f.new("T1R", "E", "E_sig"), meta=lambda m: m["fs4"].update(signal_only=False))
+        has(self, f.manifest()["refusals"], "signal_only is False on a row of role 'E_sig'")
+
+    def test_a_product_is_held_to_its_writer_and_its_name(self):
+        for target, edit, want in ((("T1B0", "B", "A7_gibuu"), lambda m: m.pop("code_sha256"), "no code_sha256 in meta"),
+                                   (("T1B0", "B", "A7_gibuu"), lambda m: m.update(schema="s5p-numerics/1"), "writer schema"),
+                                   (("T1B0", "S", "j7"), lambda m: m.update(jitter_seed=8), "named 'j7', but its seeds say 'j8'"),
+                                   (("T1B0", "C3", "s800007"), lambda m: m.update(pseudo_seed=800008), "named 's800007', but its seeds say 's800008'")):
+            f = self.fx()
+            f.change(f.new(*target), meta=edit)
+            has(self, f.manifest()["refusals"], want)
+
+    def test_a_credited_product_with_the_wrapper_block_is_a_failed_credit(self):
+        f = self.fx()
+        f.change(f.credited("j3"), meta=lambda m: m.update(fs4={"schema": T.PRODUCT_SCHEMA}))
+        f.resum()
+        man = f.manifest()
+        self.assertEqual((man["verdict"], man["credit"]["credited"], man["credit"]["fallback_required"]), ("BUILT", False, True))
+        has(self, man["credit"]["why"], "j3: a credited step (iii) product carries the step (iv) wrapper's block")
+
+    def test_fd_stabs_control_product_must_be_at_its_pin(self):
+        f = self.fx()
+        f.change(f.base / "fd" / T.FD_STAB_S / "stab_control_b-_j3.npz", meta=lambda m: m.update(note=1), sidecar=False)
+        man = f.manifest()
+        self.assertEqual(man["credit"]["credited"], False)
+        has(self, man["credit"]["why"], "stab_control_b-_j3.npz is not at its committed pin")
+
+    def test_no_witness_line_is_a_failed_credit(self):
+        man = self.fx().manifest(witness=False)
+        self.assertEqual((man["verdict"], man["credit"]["credited"]), ("BUILT", False))
+        has(self, man["credit"]["why"], "0 witness reruns of step (iii)'s base, not 1")
+
+    def test_a_witness_equal_to_a_base_off_its_pin_is_a_failed_credit(self):
+        f = self.fx()
+        for path in (f.credited("base"), f.new("T1R", "S", "base", witness=True)):
+            f.change(path, meta=lambda m: m.update(note=1))
+        man = f.manifest()
+        self.assertEqual((man["credit"]["witness"]["equal"], man["credit"]["credited"]), (True, False))
+        has(self, man["credit"]["why"], "the witness was compared with a base that is not at its committed pin")
+
+    def test_a_t1_row_with_no_t0_row_refuses(self):
+        f = self.fx()
+        f.t0m["rows"] = [r for r in f.t0m["rows"] if r["key"] != ["T0B0", "C3", "s800007"]]
+        has(self, f.manifest()["refusals"], "T1B0/C3/s800007: no row of T0B0 in the T0 manifest")
+
+    def test_two_rows_with_one_identity_refuse(self):
+        f = self.fx()
+        _, src = T0T.load(f.new("T1B0", "B", "A7_gibuu"))
+        def same_content(m):  # A7_gibuu's content; A7_nuwro's own member blocks
+            own = {k: m[k] for k in ("fs4", "pilot_fb", "pfb_s")}
+            m.clear()
+            m.update(json.loads(json.dumps(src)), **own)
+        f.change(f.new("T1B0", "B", "A7_nuwro"), meta=same_content)
+        has(self, f.manifest()["refusals"], "T1B0: one row identity on [('B', 'A7_gibuu'), ('B', 'A7_nuwro')]")
+
+    def test_the_determinism_pair_must_share_one_identity(self):
+        f = self.fx()
+        f.change(f.new("T1B0", "B", "A7_mnvtune"), meta=lambda m: m.update(split_key=[9, 9]))
+        has(self, f.manifest()["refusals"], "T1B0: the determinism pair ('nominal', 'A7_mnvtune') has two row identities")
+
+    def test_b_nominal_must_carry_the_e_bkg_role(self):
+        f = self.fx()
+        man = self.build_lines(f, self.edit_line(f, "T1R\tB\tnominal\t", 3, ""))
+        has(self, man["refusals"], "T1R/B/nominal: the list does not give it the E_bkg role")
+
+    # the readout's own refusals
+    def test_the_readout_reads_only_a_built_t1_manifest(self):
+        f = self.fx()
+        for man, want in (({"schema": "fs4-t1-manifest/0"}, ("STOP", 4)),
+                          ({"schema": T.SCHEMA, "verdict": "INCOMPLETE", "missing": ["x"]}, ("INCOMPLETE", 3)),
+                          ({"schema": T.SCHEMA, "verdict": "STOP", "refusals": ["y"]}, ("STOP", 4))):
+            out = f.readout(man=man)
+            self.assertEqual((out["verdict"], out["rc"]), want, man)
+        built = f.manifest()
+        built["schema"] = M.SCHEMA  # a BUILT manifest of T0's schema
+        out = f.readout(man=built)
+        self.assertEqual((out["verdict"], out["rc"], out["why"]), ("STOP", 4, "not an fs4-t1-manifest/1 document"))
+
+    def test_the_t0_readout_must_be_a_t0_reading(self):
+        f = self.fx()
+        man = f.manifest()
+        for edit, want in ((lambda t: t.update(schema="fs4-t0-readout/0"), "not an fs4-t0-readout/1 t0 document"),
+                           (lambda t: t.update(mode="smoke"), "not an fs4-t0-readout/1 t0 document"),
+                           (lambda t: t.update(verdict="INVALID"), "reads 'INVALID': T0 has no reading to build on")):
+            t0r = json.loads(json.dumps(f.t0r))
+            edit(t0r)
+            out = f.readout(man=json.loads(json.dumps(man)), t0r=t0r)
+            self.assertEqual(out["verdict"], "STOP")
+            has(self, out["why"], want)
+
+    def test_an_unreadable_sidecar_or_a_missing_witness_block_is_premise_failed(self):
+        f = self.fx()
+        side = Path(T.sidecar_of(str(f.new("T1R", "C3", "s800002"))))
+        side.unlink()
+        side.write_text("not json")
+        L7Witnesses.premise(self, f, "the sidecar is unreadable", "T1R/C3/s800002", "G4(b)")
+        g = self.fx()
+        g.change(g.new("T1R", "C3", "s800002"), meta=lambda m: m.pop("pfb_s"))
+        L7Witnesses.premise(self, g, "the product's meta has no pilot_fb or no pfb_s block", "T1R/C3/s800002", "G4(b)")
+
+    def test_a_sigma_receipt_of_other_functionals_stops(self):
+        f = self.fx()
+        receipt = json.loads(json.dumps(f.receipt))
+        receipt["functional_names"] = list(reversed(receipt["functional_names"]))
+        with self.assertRaisesRegex(Rd.Stop, "the sigma receipt's functionals are not s5c's"):
+            f.readout(receipt=receipt)
+
+    def test_the_rebound_load_reads_only_named_files_at_their_digests(self):
+        f = self.fx()
+        p = f.t1 / "x.npz"
+        np.savez(p, a=np.arange(3))
+        sha = M.sha256_bytes(p.read_bytes())
+        rec = {}
+        with Rd.recorded_load({M.norm(p): sha}, rec):
+            self.assertEqual(np.load(p)["a"].tolist(), [0, 1, 2])
+        self.assertEqual(rec, {M.norm(p): sha})
+        with self.assertRaisesRegex(Rd.Stop, "which this readout does not name"):
+            with Rd.recorded_load({}, {}):
+                np.load(p)
+        with self.assertRaisesRegex(Rd.Stop, "changed after the manifest was built"):
+            with Rd.recorded_load({M.norm(p): "0" * 64}, {}):
+                np.load(p)
+        self.assertIs(np.load, Rd.np.load)
+
+
 class L10Paths(Base):
     def test_no_module_names_an_input_original(self):
         """T0's test 3 over the T1 files: no original bank, detector or input root is named."""
