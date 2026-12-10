@@ -90,6 +90,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/orchestration/verify_hash_bindings.py
 
+      # director 2026-12-10: #1905, #1907 and #1917 moved blobs that ACTIVE launch logins pin and went green here; the
+      # logins then failed closed ("bound blobs differ"). login-pins.txt lists the ACTIVE packages and the FROZEN ones.
+      - name: Active launch logins pin the blobs at HEAD (check_login_pins.py)
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_login_pins.py
+
+      - name: Login-pin check self-test (test_check_login_pins.py)
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/test_check_login_pins.py
+
       - name: Registry citations and labels (check_registry.py)
         if: ${{ !cancelled() }}
         run: python3 tools/registry/check_registry.py
