@@ -1,0 +1,3 @@
+token ACK-COV2D-PERIODSTAGE-20261210T223530Z
+cert valid to 2026-12-11T15:55:21Z (62381 s left)
+ssh argv: /usr/bin/ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov <command.txt line> < <snapshot>
