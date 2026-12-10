@@ -1,0 +1,25 @@
+# The launch packages whose login pins check_login_pins.py holds current (the director, 2026-12-10).
+#
+#   ACTIVE <connect script>          its SL/SF pins and its login's SUMS pins must equal the blobs at the commit
+#   FROZEN <path or directory/> <reason>   excluded: history, or pinned to an old code set on purpose
+#
+# A PR that moves a blob an ACTIVE login pins is red until it re-pins that package (its fill_pins.py), or moves the
+# package to FROZEN here with a reason. Every tracked *.sh with an SL_SHA= line or a SUMS block must be listed below
+# (an ACTIVE entry's login counts as listed), so a new package cannot escape the check by omission. Exact repo paths;
+# a directory entry ends in "/".
+
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/connect_latredump.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/connect_c.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh
+
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/ the first ENSEMBLE pilot, run at M ac0f44df: history (the director, 2026-12-10)
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/repilot-lr-20261209/ LR's m5-m7 re-pilot: history (the director, 2026-12-10)
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-readout-20261209/ pilot_rerun.sh's C-RERUN pins the first pilot's code set on purpose
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/ committed receipts of past cov2d launches
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ll5d/ committed receipts of past LL5D launches
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/ committed receipts of a past launch
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rounding-stability-20261106/ a closed 2026-11 study
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s2r-20261124/ a closed 2026-11 campaign
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/tier3-20261110/ a closed 2026-11 campaign
+FROZEN docs/orchestration/state/2d-closeout/stageF/methods/pull-sd-relabel-20261117/ a closed 2D close-out method

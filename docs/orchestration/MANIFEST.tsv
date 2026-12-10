@@ -774,6 +774,7 @@ docs/orchestration/agentctl.py	tracked	MACHINE	script			generated		exact-path-on
 docs/orchestration/audit_gates_that_cannot_fail.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/audit_validator_tolerance_units.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/campaignctl.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/check_login_pins.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/compare_m1_m6.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/contracts/CONTRACT-20260908-pm-root-inspection.json	tracked	MACHINE	machine-data		20260908	generated		exact-path-only	no
 docs/orchestration/contracts/CONTRACT-20260909-pm-root-inspection.json	tracked	MACHINE	machine-data		20260909	generated		exact-path-only	no
@@ -797,6 +798,8 @@ docs/orchestration/generate_live_state.py	tracked	MACHINE	generator-script			gen
 docs/orchestration/generate_manifest.py	tracked	MACHINE	generator-script			generated		exact-path-only	no
 docs/orchestration/install_agent_notifications.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/live_doc_indexed.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/login-pins-mutants-run1.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/login-pins.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/m1m6_expected_differences.json	tracked	MACHINE	machine-data			generated		exact-path-only	no
 docs/orchestration/measure_k0_farend_f1b_f17b.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
 docs/orchestration/measure_k0_farend_f1b_f17b_round2.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
@@ -804,6 +807,7 @@ docs/orchestration/measure_m1_m6.py	tracked	MACHINE	script			generated		exact-pa
 docs/orchestration/measure_m_builder_equivalence.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/measure_m_builder_equivalence_controls.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/merge_guard.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/mutants_check_login_pins.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/mutation_whose_row_clean_merge.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/notification-config.json	tracked	MACHINE	machine-data			generated		exact-path-only	no
 docs/orchestration/notify_nominal.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
@@ -38058,6 +38062,7 @@ docs/orchestration/state_receipt_names.py	tracked	MACHINE	script			generated		ex
 docs/orchestration/test_agent_session_notify.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_agentctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_campaignctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
+docs/orchestration/test_check_login_pins.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_compare_m1_m6.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_dashboard_collector.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_dashboard_serve.py	tracked	MACHINE	test-script			generated		exact-path-only	no
