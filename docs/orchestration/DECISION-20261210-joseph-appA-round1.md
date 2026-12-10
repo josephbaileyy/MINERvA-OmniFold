@@ -41,6 +41,11 @@ The C-PUBLISH manifest edit is under the laptop director's OK of the same day.
    their Zenodo-deposit locators (their repository-record URLs go). The code repository link in App. A's "Code"
    subsection stays (it is the analysis code). App. A also uses no semicolons, like the rest of the body.
 
+7. **Round 2 (second Overleaf push, Joseph: "okay could we just do a double overleaf push?"):** A.3's joint-test
+   paragraph is shortened (about 150 -> 90 words) and no longer says "reviewers": the residuals were computed by an
+   independent AI review session (REVIEW-20260927-s5p-round2), after the statistics, family, rules and nulls were
+   fixed (contract amendment 8), and the design was frozen after they were seen (amendment 7's admission).
+
 ## Consequences in the checks
 
 - `check_sec4_receipts.py`: the App. A rows of B4-3, B4-17, B4-18 and B5-2 are retired (comments in place), with their
