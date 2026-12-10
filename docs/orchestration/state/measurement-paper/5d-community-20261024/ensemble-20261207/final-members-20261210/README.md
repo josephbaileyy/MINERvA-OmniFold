@@ -185,9 +185,9 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `e8afdd0e6d1671e3ca1a72c3381f771f75974bfffd49d2fd8cb36c4992b7ce5d` |
+| `make_final_c.py` | `17d3ffa884ccfc087feffc12032cb7f5ee0ef9307c414dd795e4520e16029ef1` |
 | `test_final_c.py` | `8faef8dc0d93ac77c65ac33078ef9d55c74331d922284d9be73081b235e16876` |
-| `mutants_final_c.py` | `e927c11e03edb11af5272095dd01eed880ffc7ee3a9938f9d756a4ac01251c71` |
+| `mutants_final_c.py` | `f08b93426675ff46277a214c4f65440649f90c3e516ffc4a3d25da44a9c6e231` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `f5ffe224eb11e4f497d8069c6fc429a8d6aa5d60e1194a3917a8fa093454feae` |
 | `login_f.sh` | `171d4e44dfc8be26383e9111a40fad8f4f56f70761d356d5ace5c2c184fa7449` |
