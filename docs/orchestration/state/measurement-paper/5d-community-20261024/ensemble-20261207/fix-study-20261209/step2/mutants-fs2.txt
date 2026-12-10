@@ -12,5 +12,9 @@ KILLED rc=1 pair check loosened
 KILLED rc=1 partition reused for a different matrix
 KILLED rc=1 the submit script reads a protected original
 KILLED rc=1 the job names an ancestor of a protected path
-13/13 killed
+KILLED rc=1 the real sbatch drops the debug QOS
+KILLED rc=1 the QOS readback is not enforced
+KILLED rc=1 the launcher accepts a malformed token
+KILLED rc=1 the submit script runs without a window token
+17/17 killed
 rc=0
