@@ -56,9 +56,11 @@ def json_strings(obj):
             yield from json_strings(v)
 
 
-def write_member(out: Path, files: dict, *, run_verdict="PASS", done_verdict="PASS", products=None) -> Path:
+def write_member(out: Path, files: dict, *, run_verdict="PASS", done_verdict="PASS", products=None,
+                 schema="ensemble-data/1", sums=True) -> Path:
     """An attempt dir as ensemble_data.publish_verdict leaves it: ``files`` (rel -> bytes, under ``out``), run.json,
-    and the done marker whose products map every file (and run.json) to its sha256; ``products`` replaces that map."""
+    SHA256SUMS of the products, and the done marker (schema, verdict, products = every file and run.json -> sha256,
+    sha256sums_sha256); ``products`` replaces that map."""
     out.mkdir(parents=True, exist_ok=True)
     digests = {}
     for rel, raw in files.items():
@@ -69,9 +71,13 @@ def write_member(out: Path, files: dict, *, run_verdict="PASS", done_verdict="PA
         raw = json.dumps({"verdict": run_verdict, "node": "nid1"}).encode()
         (out / "run.json").write_bytes(raw)
         digests["run.json"] = sha(raw)
+    raw = "".join(f"{d}  {k}\n" for k, d in sorted(digests.items())).encode()
+    if sums:
+        (out / "SHA256SUMS").write_bytes(raw)
     if done_verdict is not None:
-        (out / ra.DONE_MARKER).write_text(json.dumps({"schema": "x", "verdict": done_verdict,
-                                                      "products": digests if products is None else products}))
+        (out / ra.DONE_MARKER).write_text(json.dumps({"schema": schema, "verdict": done_verdict,
+                                                      "products": digests if products is None else products,
+                                                      "sha256sums_sha256": sha(raw)}))
     return out
 
 
@@ -283,15 +289,23 @@ class Tasks(Base):
         out = world()
         res = ra.member_checks(m, out)
         self.assertTrue(res["pass"], res)
-        self.assertEqual(set(res), {"done", "exact_product", "column", "union", "run_json", "digests", "pass"})
+        self.assertEqual(set(res), {"done", "exact_product", "column", "union", "listing", "sums", "run_json", "digests",
+                                    "pass"})
+        self.assertEqual(ra.DONE_SCHEMA, "ensemble-data/1")
         cases = {"no attempt dir": (self.t / "none", "done"),
                  "no done marker": (world(done_verdict=None), "done"),
                  "a STOP marker": (world(done_verdict="STOP"), "done"),
                  "products not a map": (world(products=["run.json"]), "done"),
+                 "another schema": (world(schema="ensemble-data/2"), "done"),
+                 "a digest not hex64": (world(products={**{k: sha(v) for k, v in good.items()}, "run.json": "X" * 64}),
+                                        "done"),
                  "no npz": (world(files={k: v for k, v in good.items() if "/ensemble-" in k}), "exact_product"),
                  "another npz": (world(files={**{k: v for k, v in good.items() if "/ensemble-" in k},
                                               "product/S1_Flux_1.npz": b"r"}), "exact_product"),
-                 "two npz": (world(files={**good, "product/extra.npz": b"e"}), "exact_product"),
+                 "two npz": (world(files={**good, "product/extra.npz": b"e"}), "listing"),
+                 "a fifth product of another kind": (world(files={**good, "product/notes.txt": b"n"}), "listing"),
+                 "a product outside product/": (world(files={**good, "extra.npz": b"e"}), "listing"),
+                 "no SHA256SUMS": (world(sums=False), "sums"),
                  "no column": (world(files={k: v for k, v in good.items() if "columns" not in k}), "column"),
                  "two columns": (world(files={**good, "product/ensemble-columns/d.npz": b"d"}), "column"),
                  "no union": (world(files={k: v for k, v in good.items() if "union" not in k}), "union"),
@@ -300,7 +314,23 @@ class Tasks(Base):
                  "no run.json": (world(run_verdict=None), "run_json")}
         o = world()                                                  # an npz on disk the marker does not name
         (o / "product" / "stray.npz").write_bytes(b"s")
-        cases["an unnamed npz on disk"] = (o, "exact_product")
+        cases["an unnamed npz on disk"] = (o, "listing")
+        o = world()                                                  # any unnamed file under product/
+        (o / "product" / "ensemble-union" / "README").write_bytes(b"s")
+        cases["an unnamed file deep in product/"] = (o, "listing")
+        o = world()
+        (o / "SHA256SUMS").write_bytes(b"changed\n")
+        cases["a changed SHA256SUMS"] = (o, "sums")
+        o = world()
+        (self.t / f"sums{self.n}").write_bytes((o / "SHA256SUMS").read_bytes())
+        (o / "SHA256SUMS").unlink()
+        (o / "SHA256SUMS").symlink_to(self.t / f"sums{self.n}")
+        cases["a symlinked SHA256SUMS"] = (o, "sums")
+        o = world()                                                  # run.json a symlink to a PASS elsewhere
+        (self.t / f"run{self.n}.json").write_bytes((o / "run.json").read_bytes())
+        (o / "run.json").unlink()
+        (o / "run.json").symlink_to(self.t / f"run{self.n}.json")
+        cases["a symlinked run.json"] = (o, "run_json")
         o = world()                                                  # a product changed after the marker
         (o / "product" / "S1_Flux_0.npz").write_bytes(b"changed")
         cases["a changed product"] = (o, "digests")
@@ -620,6 +650,10 @@ class Plan(Base):
         """ra.gates with every check but the path bindings mocked; returns (call, seen)."""
         seen = []
         pw = self.t / "ps" / "pw"
+        for f in (pw / "tables" / ra.TABLE_NAME, self.t / ra.PKG / "plan.json"):
+            if not f.exists() and not f.parent.is_symlink():
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text("{}")
         tp = table_path or pw / "tables" / ra.TABLE_NAME
         pp = plan_path or self.t / ra.PKG / "plan.json"
 
@@ -639,8 +673,9 @@ class Plan(Base):
             for p in patches:
                 p.start()
             try:
-                return ra.gates(SimpleNamespace(table="T", plan="P" if which != "debug" else None, which=which, cls=CLS,
-                                                wrapper=self.t, producer=self.t, debug_receipt=receipt, pw=pw))
+                return ra.gates(SimpleNamespace(table=f"{tp}:{'t' * 64}", plan=f"{pp}:{'p' * 64}" if which != "debug"
+                                                else None, which=which, cls=CLS, wrapper=self.t, producer=self.t,
+                                                debug_receipt=receipt, pw=pw))
             finally:
                 for p in patches:
                     p.stop()
@@ -674,12 +709,36 @@ class Plan(Base):
                     call, seen = self.gates_world(plan_path=pp)
                     self.refuses(call, which, contains="plan")
                     self.assertNotIn("SPEC", [x[0] for x in seen if isinstance(x, tuple)])
-        link = self.t / "ps" / "pw" / "tables"
-        link.parent.mkdir(parents=True)
+        # 97cc04d2 (read 2): checked by path BEFORE any read; a symlink at or below either base refuses
+        call, seen = self.gates_world()
+        self.assertIsNotNone(call("debug", receipt=None))
+        tab = self.t / "ps" / "pw" / "tables" / ra.TABLE_NAME
+        (self.t / "elsewhere.json").write_text("{}")
+        tab.unlink()
+        tab.symlink_to(self.t / "elsewhere.json")
+        for which in ("debug", "first"):
+            with self.subTest(link="the table", which=which):
+                call, seen = self.gates_world()
+                self.refuses(call, which, contains="table")
+                self.assertEqual(seen, [])
+        tab.unlink()
+        tab.write_text("{}")
+        plan = self.t / ra.PKG / "plan.json"
+        plan.unlink()
+        plan.symlink_to(self.t / "elsewhere.json")
+        call, seen = self.gates_world()
+        self.refuses(call, "main", contains="plan")
+        self.assertEqual(seen, [])
+        plan.unlink()
+        plan.write_text("{}")
+        tables = self.t / "ps" / "pw" / "tables"
         (self.t / "real-tables").mkdir()
-        link.symlink_to(self.t / "real-tables")            # the PW's tables/ a link elsewhere: the resolved path differs
-        call, _ = self.gates_world(table_path=self.t / "real-tables" / ra.TABLE_NAME)
-        self.assertIsNotNone(call("debug", receipt=None))  # (a resolved alias of the same path is the same file)
+        tab.rename(self.t / "real-tables" / ra.TABLE_NAME)
+        tables.rmdir()
+        tables.symlink_to(self.t / "real-tables")            # a symlinked tables/ dir
+        call, seen = self.gates_world()
+        self.refuses(call, "debug", contains="table")
+        self.assertEqual(seen, [])
 
     def test_the_plan_has_exactly_its_keys_and_the_class_exactly_its_fields(self):
         """5821e766 (read 1, F3): an extra class field (n_tasks, held_node_h) could shadow a computed value."""
@@ -710,6 +769,8 @@ class Plan(Base):
             plan = json.loads(PLAN_FILE.read_text())
             plan["classes"][CLS].update(over)
             put(self.t / f"w{n}", f"{ra.PKG}/plan.json", json.dumps(plan).encode())
+            for ref in (plan["gates"]["pilot_pass"], json.loads(PLAN_FILE.read_text())["classes"][CLS]["basis"]):
+                put(self.t / f"w{n}", ref["path"], (REPO / ref["path"]).read_bytes())
             return self.t / f"w{n}"
         for i, (over, why) in enumerate((({"time_limit": None}, "UNBOUND"), ({"cap_node_h": 19.4}, "cap"),
                                          ({"members_per_task": 15}, "over"), ({"n_tasks": 1}, "fields"),
@@ -724,6 +785,33 @@ class Plan(Base):
         plan["schema"] = "other/1"
         (w / ra.PKG / "plan.json").write_text(json.dumps(plan))
         self.refuses(ra.debug_plan, w, CLS, N_MEMBERS, contains="schema")
+        self.assertEqual(ra.debug_plan(wrapper(10), CLS, N_MEMBERS)["n_tasks"], 11)   # the fixture itself passes
+
+    def test_the_debug_pass_runs_every_plan_check_but_the_receipt(self):
+        """97cc04d2 (read 2, #8): debug_plan and check_plan share plan_fields -- types, the basis committed, the pilot
+        gate -- and the plan must be a plain committed file of the deploy."""
+        def wrapper(n, pilot=None, basis=None, **over):
+            plan = json.loads(PLAN_FILE.read_text())
+            plan["classes"][CLS].update(over)
+            w = self.t / f"v{n}"
+            for ref, text in ((plan["gates"]["pilot_pass"], None), (plan["classes"][CLS]["basis"], basis)):
+                put(w, ref["path"], text if text is not None else (REPO / ref["path"]).read_bytes())
+            if pilot is not None:                     # a committed verdict file (its sha matches) that is not a PASS
+                plan["gates"]["pilot_pass"] = put(w, "pilot-verdict.txt", pilot)
+            put(w, f"{ra.PKG}/plan.json", json.dumps(plan).encode())
+            return w
+        for i, (kw, why) in enumerate(((dict(members_per_task=True), "type"), (dict(array_max_concurrent="4"), None),
+                                       (dict(run_tag="UNI"), None),
+                                       (dict(pilot=b"pilot-c REAL SUBMIT VERDICT: STOP\n"), None),
+                                       (dict(basis=b"another basis\n"), None)), start=1):
+            with self.subTest(kw=list(kw)):
+                self.refuses(ra.debug_plan, wrapper(i, **kw), CLS, N_MEMBERS, contains=why)
+        w = wrapper(20)
+        real = w / ra.PKG / "plan.json"
+        (self.t / "plan-elsewhere.json").write_bytes(real.read_bytes())
+        real.unlink()
+        real.symlink_to(self.t / "plan-elsewhere.json")
+        self.refuses(ra.debug_plan, w, CLS, N_MEMBERS, contains="plain")
 
 
 # --------------------------------------------------------------------------------------------------- reads
@@ -808,13 +896,26 @@ class Reads(Base):
         clean = self.json_member("clean.json", {"in": "/elsewhere/x", "n": 1})
         self.assertEqual(self.check(self.member(cmd=["{W}/e.py", str(clean)])), 1)
 
-    def test_a_json_outside_the_wrapper_or_not_json_is_not_opened(self):
+    def test_a_json_argument_outside_the_deploy_or_not_plain_refuses(self):
+        """97cc04d2 (read 2, #1): an absolute *.json token must be a regular file below the wrapper, no symlink, else
+        Refused -- checked by path before it is opened. A relative or non-.json token is not a JSON argument."""
         p = str(self.prot / "p3" / "x.npz")
+        w = self.t / "w"
         out = self.t / "outside.json"
-        out.write_text(json.dumps([p]))
-        self.assertEqual(ra.json_named([str(out), "rel/x.json"], self.t / "w"), [])
+        out.write_text(json.dumps(["/clean"]))
+        inside = self.json_member("in.json", ["/clean"])
+        (w / "link.json").symlink_to(out)
+        (w / "d").mkdir()
+        (w / "dlink").symlink_to(w / "d")
+        (w / "d" / "x.json").write_text("[]")
+        os.link(inside, self.t / "hard.json")
+        for tok in (str(out), f"--argv-json={out}", str(w / "link.json"), str(w / "dlink" / "x.json"),
+                    str(w / "missing.json"), str(w / ".." / "outside.json"), str(inside)):
+            with self.subTest(tok=tok[-24:]):
+                self.refuses(ra.json_named, [tok], w)
+        self.assertEqual(ra.json_named(["rel/x.json", str(w / "d" / "x.json")], w), [])
         self.json_member("argv.txt", None, raw=p.encode())
-        self.assertEqual(ra.json_named([str(self.t / "w" / "argv.txt")], self.t / "w"), [])
+        self.assertEqual(ra.json_named([str(w / "argv.txt")], w), [])
 
     def test_a_relocation_maps_keys_are_excepted_and_its_values_tested(self):
         p = str(self.prot / "p3" / "x.npz")
@@ -827,6 +928,19 @@ class Reads(Base):
             g = self.json_member(f"bad{i}/relocation.json", doc)
             with self.subTest(doc=doc):
                 self.refuses(self.check, self.member(cmd=["{W}/e.py", str(g)]), contains="relocation")
+
+    def test_the_table_steps_command_is_fence_checked(self):
+        """97cc04d2 (read 2, #1): the table step reads too -- its cmd and the JSON it names go through fence_hit."""
+        p = str(self.prot / "p4")
+        for i, extra in enumerate(([f"--in={p}"], [f"{p},x"])):
+            with self.subTest(extra=extra):
+                self.table["table"]["cmd"] = ["{W}/e.py", "--table", "{TABLE}", *extra]
+                self.refuses(self.check, self.member(), contains="protected")
+        f = self.json_member("t/argv.json", {"in": p})
+        self.table["table"]["cmd"] = ["{W}/e.py", str(f)]
+        self.refuses(self.check, self.member(), contains="protected")
+        self.table["table"]["cmd"] = ["{W}/e.py", "--table", "{TABLE}"]
+        self.assertEqual(self.check(self.member()), 1)
 
     def test_binding_2s_name_characters(self):
         """5821e766's fence_hit = binding 2's embeds rule: a root anywhere, unless the next character continues a name."""
@@ -1093,12 +1207,13 @@ class Members(Base):
                          {f"product/{f}": b"x" for f in files}, run_verdict=verdict,
                          done_verdict=None if verdict is None else verdict)
             log.with_suffix(".out").write_text("")
-            return SimpleNamespace(wait=lambda: rc), ["fake", name], []
+            return SimpleNamespace(wait=lambda: rc, poll=lambda: rc), ["fake", name], []
 
         record = {"attempts": {}}
         g = {"wrapper": self.t}
         a = SimpleNamespace(producer=self.t, srun=list(ra.SRUN) if srun is None else srun, python="py")
-        with mock.patch.object(ra.rp, "launch", fake), mock.patch("builtins.print"):
+        with mock.patch.object(ra.rp, "launch", fake), mock.patch("builtins.print"), \
+                mock.patch.object(ra, "POLL_S", 0.0):
             ok = ra.run_members(g, a, root, members, self.t / "table.npz", record)
         return ok, record, launched
 

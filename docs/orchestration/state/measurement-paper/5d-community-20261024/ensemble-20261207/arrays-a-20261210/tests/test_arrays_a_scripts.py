@@ -34,6 +34,9 @@ CLS = "universes"
 TN = f"arrays-a-{CLS}.json"
 PRODUCER = json.loads((PKG_DIR / "tables" / TN).read_text())["producer_commit"]
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
+_PLAN = json.loads((PKG_DIR / "plan.json").read_text())
+#: committed files the clone at M carries beyond the BOUND block that the login's debug_plan reads (basis, pilot verdict)
+PLAN_READS = sorted({_PLAN["gates"]["pilot_pass"]["path"], _PLAN["classes"]["universes"]["basis"]["path"]})
 NAMES = ("ensarra_first_uni", "ensarra_main_uni", "ensarra_rep_uni")
 
 
@@ -121,7 +124,9 @@ case "$3" in rev-parse) if [[ $2 == */wrapper ]]; then echo {M}; else basename "
         fake_bin(self.d, "hostname", "echo nid1")
         fake_bin(self.d, "python3", f'''if [ "$1" = -c ]; then case "$2" in *ROOT*) exit ${{T_ROOTRC:-0}} ;; esac
   echo "${{T_PYV:-3.11}}"; exit ${{T_PYRC:-0}}; fi
-echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log}; exit ${{T_DRV:-0}}''')
+echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log}
+for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do echo "drv $v=${{!v-unset}}" >> {self.log}; done
+exit ${{T_DRV:-0}}''')
 
     def make_pw(self, name, marker=False):
         pw = self.d / name
@@ -131,6 +136,8 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
         (pw / "logs").mkdir()
         (w / "MINERvA101" / "opt").mkdir(parents=True)
         (w / "setup_salloc_env.sh").write_text('[ -n "${T_SETUP_DRY:-}" ] && export ENS_DRY_RUN=1\n'
+                                               f'echo "setup sees PYTHONPATH=${{PYTHONPATH-unset}}" >> {self.log}\n'
+                                               '[ -n "${T_SETUP_PYPATH:-}" ] && export PYTHONPATH=$T_SETUP_PYPATH\n'
                                                '[ -n "${T_SETUP_SHORT:-}" ] && return 0\n'
                                                '[ -n "${T_SETUP_RC:-}" ] && return "$T_SETUP_RC"\n'
                                                f'export CONDA_PREFIX={self.d}\n'
@@ -203,6 +210,19 @@ echo "driver $*" >> {self.log}; echo "dry=${{ENS_DRY_RUN-unset}}" >> {self.log};
                 with unittest.mock.patch.dict(os.environ, {"SLURM_ARRAY_TASK_ID": "3"}):
                     a = ra.parse(drv.split()[4:])
                 self.assertEqual(a.task, 3 if which != "first" else None)
+
+    def test_inherited_python_variables_are_cleared_before_the_setup(self):
+        """97cc04d2 (read 1, #9): the six PYTHON* variables never reach the setup or a member from the submitter."""
+        names = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE")
+        r = self.go(self.prod_pw, *self.prod_args("first"), **{n: f"/evil/{n}" for n in names})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("setup sees PYTHONPATH=unset", self.calls())
+        for n in names:
+            self.assertIn(f"drv {n}=unset", self.calls())
+        self.log.unlink()
+        r = self.go(self.prod_pw, *self.prod_args("first"), PYTHONPATH="/evil", T_SETUP_PYPATH="/from/setup")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("drv PYTHONPATH=/from/setup", self.calls())       # what the bound setup sets remains
 
     def test_the_driver_rc_is_the_job_rc(self):
         for rc in ("0", "2", "3"):
@@ -311,7 +331,7 @@ class Login(unittest.TestCase):
         (self.d / "ps").mkdir()
         log = self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''echo "git $*" >> {log}
-if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}")) | (cd "$4" && tar xf -); exit 0; fi
+if [ "$1" = clone ]; then mkdir -p "$4"; (cd {REPO} && tar cf - $(sed -n "s/^[0-9a-f]\\{{64\\}}  //p" "{self.script}") {" ".join(PLAN_READS)}) | (cd "$4" && tar xf -); exit 0; fi
 dir=$2; shift 2
 case "$1" in
   checkout) echo "$4" > "$dir/.head" ;;
@@ -324,7 +344,8 @@ case "$*" in *" -n "*) [ -n "${{T_RESID:-}}" ] && echo "102 ensarra_main_uni ${{
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-11T00:00:00"; exit ${{T_SQS_RC:-0}} ;; esac
 [ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
-        fake_bin(self.d, "iris", 'echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
+        fake_bin(self.d, "iris", '[ -n "${T_IRIS+x}" ] && { printf "%b\\n" "$T_IRIS"; exit 0; }\n'
+                                'echo "user x y z"; echo "m3246_g x y ${T_USED:-100} ${T_ALLOC:-1000}"')
         fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
 id=; case "$*" in *_first_*) id=101;; *_main_*) id=102;; *_rep_*) id=103;; *dbg_*) id=201;; esac
@@ -352,7 +373,7 @@ fi
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
         fake_bin(self.d, "awk", "case \"${T_AWKFAIL:-}:$*\" in 'queue:'*'index($2, j)'*|'sacct:'*cov2d*|'cancel:$3 != \"CANCELLED\"'*) "
-                                "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*|'balance:'*printf*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
+                                "exit 2 ;; 'quota:'*gsub*|'iris:'*m3246_g*) /usr/bin/awk \"$@\"; exit 2 ;; esac\n"
                                 'exec /usr/bin/awk "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_arrays_a.sh ]] && echo "# x" >> "${@: -1}"\n'
@@ -415,6 +436,8 @@ exec {sys.executable} "$@"''')
         self.assertNotIn("preflight", self.calls())
         self.assertIn("squeue -j 201 --start -o %i %T %r %S", self.calls())
         self.assertEqual((pw / "debug.jobid").read_text(), "201\n")
+        self.assertEqual((pw / "logs" / "tee.rc").read_text(), "0\n")            # the tee drained (97cc04d2)
+        self.assertEqual(r.stdout.rstrip().splitlines()[-1], "RELAYED tee_rc=0")
         # the two halves agree: the driver's sacct gate takes exactly this submit line for this PW, M and table
         d = {"deploy_commit": M, "table": {"sha256": tsha}}
         self.assertTrue(ra.smoke_submit_line_ok(sb, pw, d, CLS))
@@ -451,6 +474,27 @@ exec {sys.executable} "$@"''')
         self.assertIn("squeue -j 101,102,103 --start", calls)
         for k, v in (("first", "101"), ("main", "102"), ("repeat", "103")):
             self.assertEqual((pw / f"{k}.jobid").read_text(), v + "\n")
+
+    def test_the_debug_mode_prices_the_committed_plan_before_sbatch(self):
+        """97cc04d2 (read 2, #8): the smoke is never spent at an M whose committed plan could not be submitted."""
+        plan_rel = f"{PKG}/plan.json"
+        src = (self.d / "bin" / "git").read_text().replace(
+            "exit 0; fi", f"sed -i '' 's/\"cap_node_h\": 20.0/\"cap_node_h\": 19.0/' \"$4/{plan_rel}\"; exit 0; fi", 1)
+        (self.d / "bin" / "git").write_text(src)
+        # take the plan out of the BOUND block (the bound check would refuse the changed plan first)
+        lines = self.script.read_text().splitlines(keepends=True)
+        kept = [l for l in lines if not l.endswith(f"  {plan_rel}\n")]
+        self.assertEqual(len(lines) - len(kept), 1)
+        self.script.write_text("".join(kept))
+        r = self.go(M, "debug", CLS)
+        self.assertEqual(r.returncode, 2, r.stdout[-400:])
+        self.assertIn("STOP the plan committed at M is not submittable", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_python_variables_in_the_login_are_shown_not_refused(self):
+        r = self.go(M, "debug", CLS, PYTHONPATH="/x", PYTHONSTARTUP="/y")
+        self.assertEqual(r.returncode, 0, r.stdout[-300:])
+        self.assertEqual(len(self.sbatches()), 1)
 
     def test_one_task_is_a_range_of_one(self):
         r = self.go(M, "submit", CLS, self.receipt(), T_PF=json.dumps({**self.PF, "n_tasks": 1}))
@@ -494,8 +538,15 @@ exec {sys.executable} "$@"''')
                                {"T_PF": json.dumps({**self.PF, "held_node_h": 0})}),
             "two preflight lines": ("could not read the preflight's plan values", (M, "submit", CLS, rec),
                                     {"T_PF": json.dumps(self.PF) + "\n" + json.dumps(self.PF)}),
-            "iris": ("above half the balance", (M, "debug", CLS), {"T_USED": "999.5"}),
-            "the held node-h above half": ("above half the balance", (M, "submit", CLS, rec), {"T_ALLOC": "138"}),
+            "iris": ("STOP iris:", (M, "debug", CLS), {"T_USED": "999.5"}),
+            "the held node-h above half": ("STOP iris:", (M, "submit", CLS, rec), {"T_ALLOC": "138"}),
+            "two m3246_g rows": ("STOP iris:", (M, "submit", CLS, rec),
+                                 {"T_IRIS": "m3246_g x y 100 1000\\nm3246_g x y 900 1000"}),
+            "no m3246_g row": ("STOP", (M, "submit", CLS, rec), {"T_IRIS": "m3246 x y 100 1000"}),
+            "a short row": ("STOP iris:", (M, "submit", CLS, rec), {"T_IRIS": "m3246_g x y 100"}),
+            "an exponent": ("STOP iris:", (M, "submit", CLS, rec), {"T_IRIS": "m3246_g x y 1e2 1000"}),
+            "a negative used": ("STOP iris:", (M, "submit", CLS, rec), {"T_IRIS": "m3246_g x y -100 1000"}),
+            "a NaN": ("STOP iris:", (M, "submit", CLS, rec), {"T_IRIS": "m3246_g x y NaN 1000"}),
             "lfs": ("pscratch headroom", (M, "debug", CLS), {"T_KB": "21474836000"}),
             "the plan's scratch need": ("pscratch headroom", (M, "submit", CLS, rec),
                                         {"T_PF": json.dumps({**self.PF, "scratch_need_kib": 21474836480})}),
@@ -508,7 +559,6 @@ exec {sys.executable} "$@"''')
             "a failed sacct read": ("STOP could not read sacct's rows", (M, "debug", CLS), {"T_AWKFAIL": "sacct"}),
             "a failed quota parser": ("STOP could not read the pscratch quota", (M, "debug", CLS), {"T_AWKFAIL": "quota"}),
             "a failed iris parser": ("STOP could not read iris's rows", (M, "debug", CLS), {"T_AWKFAIL": "iris"}),
-            "a failed balance parser": ("STOP could not read the m3246_g balance", (M, "debug", CLS), {"T_AWKFAIL": "balance"}),
             "a changed job-script copy": ("STOP the job script copy is not the bound one", (M, "submit", CLS, rec),
                                           {"T_CPTAMPER": "1"}),
         }
@@ -521,7 +571,13 @@ exec {sys.executable} "$@"''')
                 self.assertEqual(self.sbatches(), [])
 
     def test_held_at_exactly_half_the_balance_passes(self):
-        # 19.5 node-h held; balance = alloc - used = 39.0 -> exactly half passes, 0.1 less refuses
+        # 19.5 node-h held; balance = alloc - used = 39.0 -> exactly half passes, 0.1 less refuses; in exact decimals
+        # (97cc04d2): 39.0000000001 passes, 38.9999999999 refuses
+        for used, alloc, rc in (("100", "139.0000000001", 0), ("100.0000000001", "139", 2)):
+            with self.subTest(used=used, alloc=alloc):
+                self.clear()
+                self.assertEqual(self.go(M, "submit", CLS, self.receipt(), T_USED=used, T_ALLOC=alloc).returncode, rc)
+        self.clear()
         self.assertEqual(self.go(M, "submit", CLS, self.receipt(), T_USED="100", T_ALLOC="139").returncode, 0)
         self.clear()
         self.assertEqual(self.go(M, "submit", CLS, self.receipt(), T_USED="100.1", T_ALLOC="139").returncode, 2)
@@ -531,7 +587,7 @@ exec {sys.executable} "$@"''')
         """5821e766 (read 1, F12): balance 38.96 -> half 19.48 < 19.5 held; a %.1f-rounded balance (39.0) admitted it."""
         r = self.go(M, "submit", CLS, self.receipt(), T_USED="100.04", T_ALLOC="139")
         self.assertEqual(r.returncode, 2, r.stdout[-300:])
-        self.assertIn("above half the balance", r.stdout)
+        self.assertIn("STOP iris:", r.stdout)
         self.assertEqual(self.sbatches(), [])
         for used, alloc in (("x", "139"), ("100", "1e3"), ("-5", "139")):
             with self.subTest(used=used, alloc=alloc):
@@ -686,11 +742,19 @@ exec {sys.executable} "$@"''')
             "a node range": ({}, ("101", "s/NumNodes=1/NumNodes=1-2/"), "STOP job 101 does not ask for exactly one node"),
             "no node count": ({}, ("103", "s/ NumNodes=1//"), "STOP job 103 does not ask for exactly one node"),
             "main on another job": ({}, ("102", "s/Dependency=[^ ]*/Dependency=afterok:999(unfulfilled)/"),
-                                    "STOP job 102's dependency is not afterok:101"),
-            "main on a longer id": ({}, ("102", "s/afterok:101/afterok:1011/"), "STOP job 102's dependency is not afterok:101"),
-            "main afterany": ({}, ("102", "s/afterok:/afterany:/"), "STOP job 102's dependency is not afterok:101"),
+                                    "STOP job 102's dependency"),
+            "main on a longer id": ({}, ("102", "s/afterok:101/afterok:1011/"), "STOP job 102's dependency"),
+            "main afterany": ({}, ("102", "s/afterok:/afterany:/"), "STOP job 102's dependency"),
             "main with none": ({}, ("102", "s/Dependency=[^ ]*/Dependency=(null)/"), "STOP job 102's dependency"),
-            "repeat afterok": ({}, ("103", "s/aftercorr:/afterok:/"), "STOP job 103's dependency is not aftercorr:102"),
+            "main with no field": ({}, ("102", "s/ Dependency=[^ ]*//"), "STOP job 102 shows no Dependency field"),
+            # 97cc04d2 (read 2): the WHOLE field is that one dependency
+            "main with a second dependency": ({}, ("102", "s/Dependency=[^ ]*/Dependency=afterok:101(unfulfilled),afterany:5/"),
+                                              "STOP job 102's dependency"),
+            "main or-ed": ({}, ("102", "s/Dependency=[^ ]*/Dependency=afterok:101?afterok:7/"), "STOP job 102's dependency"),
+            "main failed": ({}, ("102", "s/(unfulfilled)/(failed)/"), "STOP job 102's dependency"),
+            "main of another array element": ({}, ("102", "s/afterok:101/afterok:101_3/"), "STOP job 102's dependency"),
+            "repeat afterok": ({}, ("103", "s/aftercorr:/afterok:/"), "STOP job 103's dependency"),
+            "repeat on the first": ({}, ("103", "s/aftercorr:102/aftercorr:101/"), "STOP job 103's dependency"),
             "the first not held": ({}, ("101", "s/Reason=JobHeldUser/Reason=Priority/"), "STOP the first job 101 is not held"),
             "the first running": ({}, ("101", "s/JobState=PENDING/JobState=RUNNING/"), "STOP the first job 101 is not held"),
         }
@@ -719,6 +783,8 @@ exec {sys.executable} "$@"''')
         (self.d / "edit.201").unlink()
         for edit in ("s/ArrayTaskId=0-10%4/ArrayTaskId=0-10/", "s/ ArrayTaskThrottle=4//", "s/NumNodes=1/NumNodes=1-1/",
                      "s/Dependency=afterok:101(unfulfilled)/Dependency=afterok:101_*(unfulfilled)/",
+                     "s/Dependency=afterok:101(unfulfilled)/Dependency=afterok:101/",
+                     "s/Dependency=afterok:101(unfulfilled)/Dependency=afterok:101(fulfilled)/",
                      "s/Reason=JobHeldUser/Reason=JobHeld/"):
             self.clear()
             for f in self.d.glob("edit.*"):
@@ -1002,6 +1068,24 @@ class Fetch(unittest.TestCase):
         r = self.go("fetch", pw.name)
         self.assertIn("debug job: SKIPPED (not a plain file)", r.stdout)
         self.assertNotIn("sacct -j 201", r.stdout)
+
+    def test_the_manifest_lists_odd_names_whole(self):
+        """97cc04d2: NUL-delimited records (size, links, name) -- a tab-led or spaced name is listed whole and hashed;
+        a name holding a newline is reported, not read, and the fetch is rc 3."""
+        pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120004Z"
+        (pw / "debug").mkdir(parents=True)
+        for name, raw in (("\tlead.txt", b"tab"), ("a b\tc.txt", b"sp")):
+            (pw / "debug" / name).write_bytes(raw)
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout[-400:])
+        m = r.stdout.split("== MANIFEST", 1)[1]
+        self.assertIn(f"{sha(b'tab')}\t3\tdebug/\tlead.txt\n", m)
+        self.assertIn(f"{sha(b'sp')}\t2\tdebug/a b\tc.txt\n", m)
+        (pw / "debug" / "x\ny.txt").write_bytes(b"nl")
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 3, r.stdout[-400:])
+        self.assertIn("FETCH-ERROR a file name holds a newline", r.stdout)
+        self.assertNotIn(sha(b"nl"), r.stdout)
 
     def test_a_failed_hash_is_rc_3(self):
         pw = self.d / f"ps/ensemble-debug-arraysa-{CLS}-20261210T120003Z"
