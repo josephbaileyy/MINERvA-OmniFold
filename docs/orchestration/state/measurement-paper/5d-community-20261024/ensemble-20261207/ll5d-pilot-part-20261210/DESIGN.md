@@ -31,7 +31,15 @@ output re-hashes to the committed `tables/SHA256SUMS`: `ll5d-launch.json` `d1bbe
 - **member 8:** the `ll5d_ar23_toy_all_…` row named at `ENSEMBLE-DECLARATION.md:631`, with its tape reference in
   `mnv-ll5d-unfolds-r2-20261116/toys.tar`;
 - **member 9:** `ll5d_ar23_central_T`, with its tape reference in `null_roles.tar`;
-- **the clipmean extra:** PROPOSED `ll5d_ar23_clipmean_all`, the same `ar23` tune as members 8–9. The alternatives
+- **the clipmean extra:** `ll5d_ar23_clipmean_all`, KEPT by LR (2026-12-10). Within a tune, "all" bounds "minus2" by
+  construction:
+  - `clipmean_experiment` (`ll5d_b.py:197-212`) adds one observed row per row whose mean |λ-| is > 0;
+  - minus2 leaves `band:GEANT_Neutron` and `band:GEANT_Proton` out of that sum (`:429`), so its nonzero rows are a
+    subset of all's;
+  - between the tunes the code gives NO ordering: `g18` reads a different clip-prep file.
+  The receipt must say it bounds the `ar23` "all" wall and MaxRSS, and "minus2" by construction, NOT `g18`. If the
+  director wants `g18` covered, the cheap evidence is a count of g18's nonzero rows against ar23's, from the staged
+  clip-prep files at staging time. The same tune as members 8–9. The alternatives
   are `ll5d_ar23_clipmean_minus2`, `ll5d_g18_clipmean_all` and `ll5d_g18_clipmean_minus2`. It reads the table's
   `clip_prep.ar23`, the staged `ensemble-stage-20261208/clipprep/gate-ar23.clipprep.npz` (535,686,808 bytes,
   `c567183d…`).
