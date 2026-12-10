@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 32
+EXPECTED_TESTS = 43
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 # (label, file, old, new, the test that must fail); file "gen" regenerates after the edit
@@ -40,8 +40,29 @@ MUTATIONS = [
      "SmokeGate.test_each_submit_needs_its_smokes"),
     ("p-only needs no smoke", "gen", '"2.0", "01:00:00", ("smoke-p",)),', '"2.0", "01:00:00", ()),',
      "SmokeGate.test_each_submit_needs_its_smokes"),
-    ("a smoke-pass line need not be whole", "gen", "/usr/bin/grep -Fxq --", "/usr/bin/grep -Fq --",
+    # the director's ruling on read 1 (2): the smoke gate cites and checks the committed fetch receipt
+    ("a smoke-pass line of another M is accepted", "gen", '"^$k PASS M=$M RECEIPT=', '"^$k PASS M=[0-9a-f]{40} RECEIPT=',
      "SmokeGate.test_another_m_or_uncommitted_refuses"),
+    ("two lines for one kind are accepted", "gen",
+     """    [ "$(printf '%s\\n' "$line" | /usr/bin/wc -l | /usr/bin/tr -d ' ')" = 1 ] ||""", "    true ||",
+     "SmokeGate.test_another_m_or_uncommitted_refuses"),
+    ("a receipt off the cited sha is accepted", "gen", '    [ "${got%% *}" = "$want" ] ||', "    true ||",
+     "SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head"),
+    ("the receipt is read from the working tree, not HEAD", "gen",
+     """    "$GIT" -C "$top" cat-file -e "HEAD:$rp" 2> /dev/null || { echo "REFUSED: $k's receipt $rp is not a blob of HEAD"; exit 8; }
+    got=$("$GIT" -C "$top" cat-file blob "HEAD:$rp" | shasum -a 256)""",
+     """    got=$(shasum -a 256 < "$top/$rp")""",
+     "SmokeGate.test_the_receipt_must_be_the_cited_blob_of_head"),
+    ("a FAIL verdict is accepted", "gen",
+     """    if printf '%s\\n' "$rec" | /usr/bin/grep -Eq -- "^(pilot (main|repeat): FAIL|C-REPEAT FAIL)"; then""",
+     "    if false; then", "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
+    ("passes at another M are accepted", "gen", '/usr/bin/grep -cFx -- "wrapper head=$M porcelain=[]"',
+     '/usr/bin/grep -c -- "^wrapper head=[0-9a-f]* porcelain=\\[\\]$"', "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
+    ("another kind's receipt is accepted", "gen",
+     """    printf '%s\\n' "$rec" | /usr/bin/grep -Fq -- "== FILE /pscratch/sd/j/josephrb/$KPW/logs/" ||""", "    true ||",
+     "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
+    ("one run_pilot rc=0 suffices", "gen", """[ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt has $n [run_pilot""",
+     """[ "$n" -ge 1 ] || { echo "REFUSED: $k's receipt has $n [run_pilot""", "SmokeGate.test_the_receipt_must_show_both_passes_at_m"),
     ("the carrier keeps pilot-c's attempts", "gen", '    doc["attempts"] = []\n', "\n",
      "Separable.test_carrier_has_no_attempts"),
     ("the smoke is two waves", "gen", '            a["wave"] = 2\n', '            a["wave"] = 3\n',
@@ -103,6 +124,28 @@ MUTATIONS = [
     ("P's wrapper opens a reference outside the fifth root", "gen",
      '"--reference", STAGED_P["reference"], "--expect-reference-sha256"', '"--reference", "{W}/refs/5b_ALL_b-_j-.npz", "--expect-reference-sha256"',
      "PeriodTables.test_p_reads_and_reference_are_inside_the_fifth_root"),
+    # codex-school delta read 1's fixes
+    ("the step row is not pinned", "gen", "    if sha(row.encode()) != STEP_ROW_SHA:", "    if False:",
+     "Receipt.test_each_anchor_is_pinned_on_its_own"),
+    ("the B-roster line is not pinned", "gen", "    if sha(line.encode()) != B_ROSTER_LINE_SHA:", "    if False:",
+     "Receipt.test_each_anchor_is_pinned_on_its_own"),
+    ("P's producer parameters are not checked against META", "gen", "    for flag, key in META_PARAMS.items():",
+     "    for flag, key in {}.items():", "PeriodTables.test_a_producer_parameter_off_the_meta_refuses"),
+    ("a linked read passes the presubmit", "check_presubmit_f.py",
+     "ok = stat.S_ISREG(os.stat(path).st_mode) and os.path.realpath(path) == path",
+     "ok = stat.S_ISREG(os.stat(path).st_mode)", "Presubmit.test_links_missing_and_non_files_refuse"),
+    ("a missing root passes the presubmit", "check_presubmit_f.py",
+     "if not (os.path.isdir(root) and os.path.realpath(root) == root):", "if False:",
+     "Presubmit.test_links_missing_and_non_files_refuse"),
+    ("the presubmit counts unscheduled attempts", "check_presubmit_f.py",
+     'if a["attempt"] in names and not a.get("deferred")]', 'if not a.get("deferred")]',
+     "Presubmit.test_only_the_scheduled_roster"),
+    ("the login does not run the presubmit", "gen", """'"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$ROSTER" "${TF[@]}" || stop""",
+     """'true || stop""", "Presubmit.test_the_login_runs_it_after_the_preflight_and_binds_it"),
+    ("the presubmit is not bound", "gen", "    files[rel(PRESUB)] = sha(PRESUB)\n", "\n",
+     "Presubmit.test_the_login_runs_it_after_the_preflight_and_binds_it"),
+    ("submit-p after submit is admitted", "gen", """'[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW""", """'[ "$MODE" = submit-p ] && [ -f "$P/' + SUBMIT_PW""",
+     "SubmitPAfterSubmit.test_submit_p_after_submit_refuses"),
     ("a bound row is stale", "login_f.sh", "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
      "  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/check_input_roots_f.py\n",
      "DerivedDiffs.test_bound_rows_are_the_files"),

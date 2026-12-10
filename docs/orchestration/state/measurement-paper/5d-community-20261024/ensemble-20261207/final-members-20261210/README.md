@@ -31,9 +31,10 @@ s5p_numerics and s5p_universe (R1).
 | `tables/smoke-final.json` | `final-members.json` | m5, m6 and m7g only, with m7g moved to wave 2, so the smoke is one wave |
 | `tables/period-members.json`, `tables/attempts/mP/argv.json` | generated only from the committed `period-stage/receipt.txt` | P's attempt and its own table step (below) |
 | `check_input_roots_f.py` | pilot-c `check_input_roots.py` | ROOTS gains `ensemble-stage-20261208/inputs-periods` |
-| `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does) |
+| `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` is a directory and every read of a scheduled attempt a regular file, each its own real path (no link) |
+| `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does); `submit-p`'s STOP once `submit` has run; the `check_presubmit_f.py` call after the preflight |
 | `fetch_f.sh` | pilot-c `fetch_c.sh` | the kinds' PWs |
-| `connect_f.sh` | pilot-c `connect_c.sh` | the modes; the smoke-pass lines each submit needs; the blinding scan's table dirs; `OUTROOT=/Users/josephbailey/lr-data/ensemble-final`, where the launcher writes its evidence |
+| `connect_f.sh` | pilot-c `connect_c.sh` | the modes; the smoke gate, now machine-checked against each smoke's committed fetch receipt (below); the blinding scan's table dirs; `OUTROOT=/Users/josephbailey/lr-data/ensemble-final`, where the launcher writes its evidence |
 
 ## Modes
 
@@ -49,7 +50,8 @@ s5p_numerics and s5p_universe (R1).
 - The P stage receipt is committed (below), so every mode has its tables. Without a committed receipt the P modes'
   tables are empty strings and they STOP at login (`Separable.test_p_modes_stop_without_a_receipt`).
 
-**Use `p-only` if `submit` has already passed** (the director), not `submit-p`, which reruns m5–m7g.
+**Use `p-only` if `submit` has already passed** (the director), not `submit-p`, which would rerun m5–m7g: the login
+refuses `submit-p` once `submit`'s PW exists.
 
 **Same-M rule (pilot-c's).** A submit needs its smoke(s) at the SAME M. The receipt landed before any smoke ran, so
 every mode runs at the M of this package's final commit. A smoke that must be re-run at a new M needs a fresh PW,
@@ -100,34 +102,40 @@ Measured basis, pilot-c's submit (job 62947820, sacct): m5 458 s, m6 367 s, m7 7
 
 ## Gates
 
-These are pilot-c's, unchanged, in the order its README gives. Additions:
+These are pilot-c's, unchanged, in the order its README gives, with these changes:
 - the five-root input check at login;
-- a submit's smoke-pass lines;
-- the P modes' STOP without a receipt.
-
-The preflight `lstat`s every read of every attempt before any sbatch. That includes m7g's `genie_mec.json` and
-m5's `rho-genie_cv-F.npz`, which §6 asks to be checked before the submit. The wrappers then check their sha256 at
-run time.
+- **the smoke gate, machine-checked** (the director's ruling on read 1, finding 2). For each smoke kind a submit
+  needs, HEAD's `smoke-pass.txt` must hold exactly ONE line
+  `<kind> PASS M=<M> RECEIPT=<repo path of the smoke's fetch s.out> SHA256=<its sha256>`. The cited receipt must be
+  a blob of HEAD with that sha256; the working tree does not count. It must show, for that kind's PW: both passes at
+  wrapper head M (`wrapper head=<M> porcelain=[]` twice), `pilot main: PASS`, `pilot repeat: PASS`, `C-REPEAT PASS`,
+  two `run_pilot rc=0`, and no FAIL verdict. The launcher checks this on the laptop, where HEAD carries the receipt.
+  The login clones M, which predates the smoke and so cannot carry its receipt;
+- the P modes' STOP without a receipt, and `submit-p`'s STOP once `submit` has run;
+- `check_presubmit_f.py` after the preflight (delta read 1, findings 3 and 4). The runner only `lstat`s unreceipted
+  reads and fences the declared path. So the login also requires every read of a scheduled attempt to be a regular
+  file with no link on its path: m7g's `genie_mec.json` (§6's `stat` before the submit), m5's `rho-genie_cv-F.npz`,
+  and the rest. It also requires every declared `--input-root` to exist with no link. The staging receipts record
+  no links. The wrappers check each file's sha256 at run time.
 
 ## Evidence (this directory)
 
 | file | what |
 |---|---|
 | `check.txt` | `make_final_c.py --check`: OK |
-| `tests.txt` | 32 tests, OK |
-| `mutants.txt` | baseline 32 of 32; **31 of 31** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
+| `tests.txt` | 43 tests, OK |
+| `mutants.txt` | baseline 43 of 43; **47 of 47** mutants killed, each by its named test; the package restored byte for byte, and `--check` OK after |
 | `syntax.txt` | `bash -n` on the three scripts; Python 3.9 parses every `.py` |
 
-These ran at the commit that added the read-1 fixes, on a clean tree (named in each file). The tests call git, so
+These ran at the commit that added the delta-read fixes, on a clean tree (named in each file). The tests call git, so
 they run in the checkout, not in an archive. Four mutants die by ERROR, not FAIL: each is a refusal raised by design
 (`run_pilot_c.load_tables` on a bad roster, or the generator's own refusal under the test's build).
 
 **Off-package change:** `docs/orchestration/verify_receipt_artifacts.py` pins one more bare-token exemption, the
 same kind final-members.json and pilot-c's smoke table carry. It is the pair (`tables/smoke-final.json` at
 `a179bbdf…`, `.union.npz`): the side-file glob's tail, a cluster product, not a deliverable. File sha256
-`1e318d63…`. (P's table carries `product/ensemble-union/*.union.npz`, which the checker resolves by path; it needs
-no pin.)
-**For the director's approval** with this package.
+`1e318d633069bc622563a16fb41766af9337d5f267fad92ff1bb03750a110b1f`. **APPROVED by the director (2026-12-10).** (P's
+table carries `product/ensemble-union/*.union.npz`, which the checker resolves by path; it needs no pin.)
 
 ## Second read 1 (codex-school, gpt-6.2-sol, high, at `f5ae5c9a`, on a packet): BLOCK; what changed
 
@@ -145,23 +153,46 @@ The implementer's restatement. Eleven findings:
 - **Overtaken:**
   - (1) A missing fifth root would stop the table step. The stage has since created it.
   - (3) The same-M collision after a late receipt. The receipt landed before any smoke.
-- **Inherited from pilot-c's approved gates, unchanged and put to the director:**
-  - (2) The smoke-pass line is a committed attestation, not machine-checked evidence.
-  - (6) The queue and balance checks hold no lock across concurrent launches (one launch per GO).
-  - (8) Workers start with `-B`, not `-I`.
-  - (7, rest) A dangling `genie_mec.json` symlink passes `lstat`; the wrapper's sha check stops it at run time.
+- **Put to the director:**
+  - (2) The smoke-pass line was a committed attestation only. NOT accepted: it is now machine-checked (Gates).
+  - (6) The queue and balance checks hold no lock across concurrent launches. ACCEPTED as pilot-c's: one launch
+    per GO, and the GO names one mode.
+  - (8) Workers start with `-B`, not `-I`. ACCEPTED as pilot-c's: the validated reference ran so, and a change would
+    break parity.
+  - (7, rest) A dangling `genie_mec.json` link passed `lstat`. Fixed after the delta read (below).
+
+## Delta read 1 (codex-school, gpt-6.2-sol, high, over `f5ae5c9a..f58b6d70`): FIX-BEFORE-SUBMIT; what changed
+
+The implementer's restatement. The reader reproduced P's JSON byte for byte from the packet's inputs, loaded all five
+rosters with the runner, and matched the argv, the staged rows and the ten code digests. Seven findings:
+
+- **Fixed:**
+  - (1) HEAD's step row and B-roster line could drift together. Both texts are now pinned by digest. P's
+    `--config`, `--iters`, `--construction`, `--estimator-seed` and `--threads` must equal the reference META's.
+  - (3) m7g's `genie_mec.json` gets §6's `stat`, with links refused, in `check_presubmit_f.py`.
+  - (4) The carrier's fifth root could be absent at launch. The presubmit check refuses a missing or linked root
+    before any sbatch.
+  - (5) `submit-p` after `submit` reran m5–m7g. The login refuses it.
+- **Not changed:**
+  - (2) An argv changed between the preflight and the table worker. This is inherited: the clone at M is checked
+    against SUMS at login and for `porcelain=[]` at each pass's start, and a change needs the clone edited mid-job.
+  - (6) The pre-stage baseline. The receipt is committed, so that state cannot recur here.
+    `Separable.test_p_modes_stop_without_a_receipt` builds it.
+  - (7) Flux by the gate label only. m5 reads every bank column, `Flux_*` included, so a token rule would refuse
+    m5. No row of this job is a flux member (the director's rosters).
 
 ## Files (sha256)
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `ca022dd0968a0c61fbaf2e3b26bacf76ac803c1329a1028f682d3b8cc415a1f0` |
-| `test_final_c.py` | `7f6f6327d0e849dac8ff445e64bced205dc2a030301bd35dc3e2d6518f6cbd3e` |
-| `mutants_final_c.py` | `90f9601a1989b8aab25083979174892ea0d037a6776f9e4460c12c74c0857e0e` |
+| `make_final_c.py` | `e8afdd0e6d1671e3ca1a72c3381f771f75974bfffd49d2fd8cb36c4992b7ce5d` |
+| `test_final_c.py` | `8faef8dc0d93ac77c65ac33078ef9d55c74331d922284d9be73081b235e16876` |
+| `mutants_final_c.py` | `e927c11e03edb11af5272095dd01eed880ffc7ee3a9938f9d756a4ac01251c71` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
-| `login_f.sh` | `0a02608da1f1a4ae8955980cdbd95ce3e4afdcefb3485e1f3c7dda7d0c61f139` |
+| `check_presubmit_f.py` | `f5ffe224eb11e4f497d8069c6fc429a8d6aa5d60e1194a3917a8fa093454feae` |
+| `login_f.sh` | `171d4e44dfc8be26383e9111a40fad8f4f56f70761d356d5ace5c2c184fa7449` |
 | `fetch_f.sh` | `16d7078d57f1f7774a17d0b6f79a92751eed3a5e642bf67af8fa5aa3d7f16f80` |
-| `connect_f.sh` (the launcher the GO names) | `197c31a1d9f92d4b922e8a31ea966ff894aa78f02d768b9823c2a74eeacbae68` |
+| `connect_f.sh` (the launcher the GO names) | `95f168e03a7b77d711ef09e4792c23915d29d9115b4296f5ba8b41b02ebf445f` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
@@ -173,12 +204,14 @@ The implementer's restatement. Eleven findings:
 
     ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> smoke <M> [--check-only]
     ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> fetch smoke
-    # commit the fetch and the line "smoke PASS M=<M>" in smoke-pass.txt, then:
+    # commit the fetch, then commit smoke-pass.txt with the line
+    #   smoke PASS M=<M> RECEIPT=<repo path of that fetch's s.out> SHA256=<its sha256>
+    # then:
     ./connect_f.sh <sha256 of connect_f.sh> <cov2d window token> submit <M>
-    # P: the same with smoke-p ("smoke-p PASS M=<M>"), then p-only; or, both smokes passed, submit-p
+    # P: the same with smoke-p (its own line), then p-only; submit-p is for a job where submit is not used
 
 ## Open
 
-- A delta read of the read-1 fixes (codex-school, gpt-6.2-sol, high).
+- Delta read 2 (codex-school, gpt-6.2-sol, high) over the smoke-gate ruling and the delta-read-1 fixes.
 - C-COMPLETE on this job's roster, and the class validation it feeds: the reference-free leg (§6) is not part of this
   package.

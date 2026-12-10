@@ -51,7 +51,8 @@ def synthetic_receipt(path, meta_over=None, rows_over=None):
         top = "2d-unfolding" if k == "unfold_2d_omnifold_unbinned.py" else "nd-unfolding"
         code[k] = sha(mf.git_show(mf.P_PRODUCER, f"{top}/{k}"))
     meta = {"code_sha256": code, "input_npz_sha256": mf.STAGED_SHA["lat_npz"],
-            "bkg_dump_sha256": mf.STAGED_SHA["lat_bkg"], **(meta_over or {})}
+            "bkg_dump_sha256": mf.STAGED_SHA["lat_bkg"], "config": "R", "iters": 5, "construction": "data",
+            "estimator_seed": 42, "threads": 32, **(meta_over or {})}
     sizes = {"lat_npz": 1548311762, "lat_bkg": 28494515, "reference": 95555}
     lines = [f"RECEIPT\t{mf.STAGED_P[k]}\t{sizes[k]}\t{1797000000000000000 + i}\t{(rows_over or {}).get(k, mf.STAGED_SHA[k])}"
              for i, k in enumerate(sorted(mf.STAGED_P))]
@@ -209,6 +210,11 @@ class PeriodTables(WithReceipt, unittest.TestCase):
         with self.assertRaises(SystemExit):
             mf.build()
 
+    def test_a_producer_parameter_off_the_meta_refuses(self):
+        synthetic_receipt(self.rec, meta_over={"estimator_seed": 43})
+        with self.assertRaises(SystemExit):
+            mf.build()
+
     def test_a_staged_digest_off_the_spec_refuses(self):
         synthetic_receipt(self.rec, rows_over={"reference": "0" * 64})
         with self.assertRaises(SystemExit):
@@ -248,16 +254,49 @@ class Receipt(unittest.TestCase):
     def test_an_argv_off_the_b_roster_refuses(self):
         old = mf.capture_child
 
-        def perturbed(*a):
+        def perturbed(*a):     # the tag: a token the reference's META does not attest, so only the anchor sees it
             child, rec, out = old(*a)
-            i = child.index("--estimator-seed")
-            return child[:i + 1] + ["43"] + child[i + 2:], rec, out
+            i = child.index("--tag")
+            return child[:i + 1] + [child[i + 1] + "x"] + child[i + 2:], rec, out
         mf.capture_child = perturbed
         try:
-            with self.assertRaises(SystemExit):
+            with self.assertRaises(SystemExit) as cm:
                 mf.build()
         finally:
             mf.capture_child = old
+        self.assertIn("is not the B-roster's child line", str(cm.exception))
+
+    def test_both_anchors_drifting_together_refuse(self):
+        """Delta read 1, finding 1: the step row and the B-roster line both at seed 43 still refuse (their pins)."""
+        old = mf.git_show
+
+        def show(rev, path):
+            b = old(rev, path)
+            if path in (mf.STEP_TSV, mf.B_ROSTER_REL):
+                b = b.replace(b"--estimator-seed 42", b"--estimator-seed 43").replace(b"--estimator-seed\t42", b"--estimator-seed\t43")
+            return b
+        self.assertNotEqual(show("HEAD", mf.B_ROSTER_REL), old("HEAD", mf.B_ROSTER_REL))
+        mf.git_show = show
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                mf.build()
+        finally:
+            mf.git_show = old
+        self.assertIn("pinned", str(cm.exception))
+
+    def test_each_anchor_is_pinned_on_its_own(self):
+        old = mf.git_show
+        for path, word in ((mf.STEP_TSV, "step row"), (mf.B_ROSTER_REL, "B-roster line")):
+            def show(rev, p, path=path):
+                b = old(rev, p)
+                return b.replace(b"--estimator-seed", b"--estimator-seed ") if p == path else b
+            mf.git_show = show
+            try:
+                with self.assertRaises(SystemExit) as cm:
+                    mf.build()
+            finally:
+                mf.git_show = old
+            self.assertIn(f"is not the pinned {word}", str(cm.exception))
 
     def test_the_launcher_is_the_deploys_blob_not_the_working_tree(self):
         with tempfile.TemporaryDirectory() as t:
@@ -297,6 +336,80 @@ class Receipt(unittest.TestCase):
                     mf.build()
             finally:
                 mf.FINAL = old
+
+
+class Presubmit(unittest.TestCase):
+    """check_presubmit_f.py (delta read 1, findings 3 and 4), on real files under a resolved temporary root."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(os.path.realpath(self.tmp.name))
+        self.root = self.t / "root"
+        self.root.mkdir()
+        (self.root / "a.json").write_text("{}")
+        self.ps = load("presubmit_f", mf.PRESUB)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def table(self, reads, root=None, attempt="m7g", deferred=None):
+        r = str(root or self.root)
+        doc = {"table": {"cmd": ["x", "--input-root", r]},
+               "attempts": [{"attempt": attempt, "deferred": deferred, "cmd": ["x", "--input-root", r],
+                             "reads": {str(p): "0" * 64 for p in reads}, "reads_receipted": {}}]}
+        q = self.t / "t.json"
+        q.write_text(json.dumps(doc))
+        return str(q)
+
+    def test_real_files_and_roots_pass(self):
+        self.assertEqual(self.ps.problems("m7g", [self.table([self.root / "a.json", "{W}/x"])]), [])
+
+    def test_links_missing_and_non_files_refuse(self):
+        (self.root / "link.json").symlink_to(self.root / "a.json")
+        (self.root / "dangling.json").symlink_to(self.root / "gone.json")
+        (self.t / "rootlink").symlink_to(self.root)
+        for reads, root in (([self.root / "link.json"], None), ([self.root / "dangling.json"], None),
+                            ([self.root / "gone.json"], None), ([self.root], None),
+                            ([self.root / "a.json"], self.t / "rootlink"), ([self.root / "a.json"], self.t / "none")):
+            self.assertTrue(self.ps.problems("m7g", [self.table(reads, root)]), (reads, root))
+
+    def test_only_the_scheduled_roster(self):
+        gone = [self.root / "gone.json"]
+        self.assertEqual(self.ps.problems("m5", [self.table(gone)]), [])
+        self.assertEqual(self.ps.problems("m7g", [self.table(gone, deferred="flux")]), [])
+        self.assertEqual(self.ps.main(["m7g", self.table(gone)]), 1)
+
+    def test_the_login_runs_it_after_the_preflight_and_binds_it(self):
+        login = mf.LOGIN.read_text()
+        self.assertIn('"$W/$HF/check_presubmit_f.py" "$ROSTER" "${TF[@]}"', login)
+        i, j = login.index('stop "the preflight"'), login.index('"$W/$HF/check_presubmit_f.py" "$ROSTER" "${TF[@]}"')
+        self.assertLess(i, j)
+        self.assertLess(j, login.index("main=$(sbatch"))
+        self.assertIn(f"{hashlib.sha256(mf.PRESUB.read_bytes()).hexdigest()}  {mf.PRESUB.relative_to(REPO).as_posix()}\n", login)
+
+    def test_the_real_tables_name_no_placeholder_read_outside_w(self):
+        """Every read the check skips is a {W}, {PROD} or {REF} path (in the verified clones, or fetched by sha); the
+        rest it stats."""
+        for t in (mf.FINAL, mf.PERIOD, mf.CARRIER, mf.SMOKE_FINAL):
+            for a in json.loads(t.read_text())["attempts"]:
+                for path in {**(a.get("reads") or {}), **(a.get("reads_receipted") or {})}:
+                    self.assertTrue("{" not in path or path.startswith(("{W}/", "{PROD}/", "{REF}/")), path)
+
+
+class SubmitPAfterSubmit(unittest.TestCase):
+    def run_line(self, mode, made):
+        line = next(x for x in mf.LOGIN.read_text().splitlines() if x.startswith('[ "$MODE" = submit-p ]'))
+        with tempfile.TemporaryDirectory() as t:
+            if made:
+                Path(t, mf.MODES["submit"][1]).mkdir()
+            r = subprocess.run(["bash", "-c", f'set -u; P=$1; MODE=$2\n{line}\necho ON', "x", t, mode],
+                               capture_output=True, text=True)
+        return r.returncode, r.stdout.strip()
+
+    def test_submit_p_after_submit_refuses(self):
+        self.assertEqual(self.run_line("submit-p", True)[0], 2)
+        self.assertEqual(self.run_line("submit-p", False), (0, "ON"))
+        self.assertEqual(self.run_line("p-only", True), (0, "ON"))
 
 
 class InputRoots(unittest.TestCase):
@@ -340,35 +453,101 @@ echo GATE-OK
 '''
 
 
+def fetch_receipt(kind, m, drop=(), extra=(), pw=None):
+    """A synthetic smoke fetch s.out in the shape of pilot-c's (re2fetch-20261210T051040Z/s.out)."""
+    pw = pw or mf.MODES[kind][1]
+    lines = [f"== FILE /pscratch/sd/j/josephrb/{pw}/logs/enspilotf_main_1.out sha256={'1' * 64} bytes=1",
+             f"wrapper head={m} porcelain=[]", "wave 2: m5=rc0", "pilot main: PASS", "run_pilot rc=0",
+             f"== FILE /pscratch/sd/j/josephrb/{pw}/logs/enspilotf_repeat_2.out sha256={'2' * 64} bytes=1",
+             f"wrapper head={m} porcelain=[]", "C-REPEAT PASS", "pilot repeat: PASS", "run_pilot rc=0", *extra]
+    out, dropped = [], list(drop)
+    for x in lines:
+        if x in dropped:
+            dropped.remove(x)      # drop one occurrence
+            continue
+        out.append(x)
+    return "".join(f"{x}\n" for x in out)
+
+
 class SmokeGate(unittest.TestCase):
-    def gate(self, mode, lines, commit=True):
+    M = "a" * 40
+
+    def gate(self, mode, lines, receipts=None, commit=True, commit_receipts=True, dirty=None):
+        """lines: smoke-pass.txt lines; a "{sha:PATH}" in a line is replaced by PATH's sha256 in receipts (or in
+        dirty, the receipts rewritten on disk after the commit)."""
         src = mf.LAUNCHER.read_text()
         block = src[src.index('case "$MODE" in\n  submit) NEED='):src.index('echo "gates passed:')]
+        receipts = receipts or {}
         with tempfile.TemporaryDirectory() as t:
             env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+            git = lambda *a: subprocess.run(["git", "-C", t, *a], check=True, env=env, capture_output=True)  # noqa: E731
             subprocess.run(["git", "init", "-q", t], check=True, env=env)
-            Path(t, "smoke-pass.txt").write_text("".join(f"{x}\n" for x in lines))
+            pkg = Path(t, "pkg")
+            pkg.mkdir()
+            for rel, text in receipts.items():
+                Path(t, rel).parent.mkdir(parents=True, exist_ok=True)
+                Path(t, rel).write_text(text)
+            text = "".join(f"{x}\n" for x in lines)
+            for rel, body in {**receipts, **(dirty or {})}.items():
+                text = text.replace(f"{{sha:{rel}}}", hashlib.sha256(body.encode()).hexdigest())
+            (pkg / "smoke-pass.txt").write_text(text)
+            if commit_receipts and receipts:
+                git("add", *receipts)
             if commit:
-                subprocess.run(["git", "-C", t, "add", "smoke-pass.txt"], check=True, env=env)
-                subprocess.run(["git", "-C", t, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "t"],
-                               check=True, env=env)
-            r = subprocess.run(["bash", "-c", GATE_RUN.format(gate=block), "gate", t, "a" * 40, mode],
+                git("add", "pkg/smoke-pass.txt")
+            if commit or (commit_receipts and receipts):
+                git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "t", "--allow-empty")
+            for rel, body in (dirty or {}).items():
+                Path(t, rel).write_text(body)
+            r = subprocess.run(["bash", "-c", GATE_RUN.format(gate=block), "gate", str(pkg), self.M, mode],
                                capture_output=True, text=True, env=env)
         return r.returncode, r.stdout
 
+    def ok(self, kinds, m=None):
+        """smoke-pass lines and receipts for each kind, all valid at M (or m)."""
+        rec = {f"run/{k}/s.out": fetch_receipt(k, m or self.M) for k in kinds}
+        return [f"{k} PASS M={self.M} RECEIPT=run/{k}/s.out SHA256={{sha:run/{k}/s.out}}" for k in kinds], rec
+
     def test_each_submit_needs_its_smokes(self):
-        m = "a" * 40
-        self.assertEqual(self.gate("submit", [f"smoke PASS M={m}"])[0], 0)
-        self.assertEqual(self.gate("submit", [f"smoke-p PASS M={m}"])[0], 8)
-        self.assertEqual(self.gate("p-only", [f"smoke-p PASS M={m}"])[0], 0)
-        self.assertEqual(self.gate("p-only", [f"smoke PASS M={m}"])[0], 8)
-        self.assertEqual(self.gate("submit-p", [f"smoke PASS M={m}"])[0], 8)
-        self.assertEqual(self.gate("submit-p", [f"smoke PASS M={m}", f"smoke-p PASS M={m}"])[0], 0)
+        self.assertEqual(self.gate("submit", *self.ok(["smoke"]))[0], 0)
+        self.assertEqual(self.gate("submit", *self.ok(["smoke-p"]))[0], 8)
+        self.assertEqual(self.gate("p-only", *self.ok(["smoke-p"]))[0], 0)
+        self.assertEqual(self.gate("p-only", *self.ok(["smoke"]))[0], 8)
+        self.assertEqual(self.gate("submit-p", *self.ok(["smoke"]))[0], 8)
+        self.assertEqual(self.gate("submit-p", *self.ok(["smoke", "smoke-p"]))[0], 0)
 
     def test_another_m_or_uncommitted_refuses(self):
-        self.assertEqual(self.gate("submit", [f"smoke PASS M={'b' * 40}"])[0], 8)
-        self.assertEqual(self.gate("submit", [f"smoke PASS M={'a' * 40}"], commit=False)[0], 8)
-        self.assertEqual(self.gate("submit", [f"smoke PASS M={'a' * 40} (not this one)"])[0], 8)   # a whole line
+        lines, rec = self.ok(["smoke"])
+        self.assertEqual(self.gate("submit", [x.replace(f"M={self.M}", f"M={'b' * 40}") for x in lines], rec)[0], 8)
+        self.assertEqual(self.gate("submit", lines, rec, commit=False)[0], 8)
+        self.assertEqual(self.gate("submit", [lines[0] + " (not this one)"], rec)[0], 8)      # a whole line
+        self.assertEqual(self.gate("submit", lines * 2, rec)[0], 8)                             # exactly one
+        self.assertEqual(self.gate("submit", [f"smoke PASS M={self.M}"], rec)[0], 8)            # pilot-c's bare line
+
+    def test_the_receipt_must_be_the_cited_blob_of_head(self):
+        lines, rec = self.ok(["smoke"])
+        self.assertEqual(self.gate("submit", [re.sub(r"SHA256=\S+", "SHA256=" + "0" * 64, lines[0])], rec)[0], 8)
+        self.assertEqual(self.gate("submit", [lines[0].replace("run/smoke/s.out", "run/gone/s.out")], rec)[0], 8)
+        self.assertEqual(self.gate("submit", lines, rec, commit_receipts=False)[0], 8)   # on disk, not in HEAD
+        # committed, then changed on disk, the line citing the disk's sha: HEAD's blob is what counts
+        disk = {"run/smoke/s.out": fetch_receipt("smoke", self.M, extra=["edited"])}
+        self.assertEqual(self.gate("submit", lines, rec, dirty=disk)[0], 8)
+
+    def test_the_receipt_must_show_both_passes_at_m(self):
+        k, rel = "smoke", "run/smoke/s.out"
+        line = f"{k} PASS M={self.M} RECEIPT={rel} SHA256={{sha:{rel}}}"
+        bad = {
+            "a FAIL verdict": fetch_receipt(k, self.M, extra=["pilot repeat: FAIL"]),
+            "another M": fetch_receipt(k, "b" * 40),
+            "another kind's PW": fetch_receipt(k, self.M, pw=mf.MODES["smoke-p"][1]),
+            "one pass at M": fetch_receipt(k, self.M, drop=[f"wrapper head={self.M} porcelain=[]"]),
+            "one rc 0": fetch_receipt(k, self.M, drop=["run_pilot rc=0"]),
+            "no C-REPEAT": fetch_receipt(k, self.M, drop=["C-REPEAT PASS"]),
+            "no main PASS": fetch_receipt(k, self.M, drop=["pilot main: PASS"]),
+        }
+        for what, body in bad.items():
+            self.assertEqual(self.gate("submit", [line], {rel: body})[0], 8, what)
+        self.assertEqual(self.gate("submit", [line], {rel: fetch_receipt(k, self.M)})[0], 0)
 
     def test_smokes_need_no_pass(self):
         self.assertEqual(self.gate("smoke", []), (0, "GATE-OK\n"))
@@ -380,6 +559,7 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r'^  \*\) echo "STOP mode must be one of', r'^\[ -n "\$TABLES" \]', r'^"\$PYL" -I -B "\$W/\$HF/check_input_roots_f.py"',
         r"^d = \[json.load", r'^c = \{a\["producer_commit"\] for t in d', r'^c \|= \{t\["table"\]\["producer_commit"\]',
         r"^FLUX_SCHEDULED=0$", r"^[0-9a-f]{64}  \S+$",
+        r'^\[ "\$MODE" = submit-p \] && \[ -e "\$P/ensemble-final-20261211" \]', r'^"\$PYL" -I -B "\$W/\$HF/check_presubmit_f.py"',
         # pilot-c lines that go: its mode block, TABLES block, FLUX check, check_input_roots call and producer line
         r'^  (submit|smoke)\) +J=enspilotc', r"^          TABLES=\$TABLES_(SUBMIT|SMOKE); FLUX_SCHEDULED",
         r'^  \*\) echo "STOP mode must be submit or smoke"', r"^FLUX_(SUBMIT|SMOKE)=", r"^\[\[ \$FLUX_SCHEDULED =~",
@@ -390,10 +570,15 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r"^# ", r"^OUTROOT=", r"^SL=\$HERE/login_", r"^SF=\$HERE/fetch_", r"^SL_SHA=", r"^SF_SHA=",
         r"^  (submit\|smoke|submit\|submit-p)", r'^          case "\$KIND" in', r'^  \*\) echo "REFUSED: usage:',
         r"^  fetch\)  \[", r"^                       on && \(index",
-        # the smoke-pass gate: pilot-c's single-line check goes, the per-kind loop comes
+        # the smoke-pass gate: pilot-c's single-line check goes; the per-kind, receipt-checked loop comes
         r'^case "\$MODE" in$', r"^  (submit|submit-p|p-only)\) NEED=", r"^  \*\) NEED= ;;$", r"^esac$",
         r'^if \[ -n "\$NEED" \]; then$', r'^if \[ "\$MODE" = submit \]; then$', r"^  # ",
-        r"^  for k in \$NEED; do$", r'^    /usr/bin/grep -Fxq -- "\$k PASS M=\$M"', r"^  done$",
+        r'^  "\$GIT" -C "\$HERE" (ls-files|status)', r'^  (dirty|top|sprel|sp)=\$\("\$GIT" -C', r'^  \[ -z "\$dirty" \]',
+        r"^  SP=\$HERE/smoke-pass.txt$", r"^  for k in \$NEED; do$", r'^    case "\$k" in$', r"^      smoke(-p)?\) KPW=ensemble-final-smoke",
+        r'^      \*\) echo "REFUSED: unknown smoke kind', r"^    esac$", r"^    (line|rp|got|rec|n)=", r"^    \[ ",
+        r'^    "\$GIT" -C "\$top" cat-file -e', r"^    printf '%s\\n' \"\$rec\" \| /usr/bin/grep -Fq -- \"== FILE ",
+        r'^    for v in "pilot main: PASS"', r"^      printf '%s\\n' \"\$rec\" \| /usr/bin/grep -Fxq", r"^    done$",
+        r"^    if printf '%s\\n' \"\$rec\" \| /usr/bin/grep -Eq", r"^  done$",
         r'^  echo "smoke: (\[\$NEED\] )?passed', r"^  first=\$\(/usr/bin/head", r'^  \[ "\$first" = "smoke PASS'],
     ),
     "check_input_roots_f.py": ("check_input_roots.py", [r"^\"\"\"", r"^GENERATED|^the period member|^nothing else|^$",

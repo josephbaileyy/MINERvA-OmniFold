@@ -90,6 +90,13 @@ P_RECEIPT_REL = f"{REL}/period-stage-20261210/run-20261210T223530Z/RECEIPT.txt"
 P_RECEIPT_SHA = "e9875c582df5a9946ed15ab67d2725a99601b33f07a5a50fdbde573a7e327d6d"
 LAUNCHER_REL = "nd-unfolding/fd_ct_period_inputs.py"   # loaded from the 5B deploy's blob, not the working tree
 B_ROSTER_REL, B_ROSTER_LINE = f"{ENS.relative_to(REPO).as_posix()}/drafts/B-roster.txt", 27
+#: the two anchors' texts, pinned (delta read 1, finding 1: HEAD's step row and B-roster line could drift together)
+STEP_ROW_SHA = "dfe47e84d1b902f2dcbd5ca7b9bbec90db8970ab58eec73cf0c620964797f603"
+B_ROSTER_LINE_SHA = "a50090625523d7a47cb5ffcf3a06cbdb095e504fe17958267d589faed06461b5"
+#: the producer parameters the reference's META attests, checked against P's argv (same finding)
+META_PARAMS = {"--config": "config", "--iters": "iters", "--construction": "construction",
+               "--estimator-seed": "estimator_seed", "--threads": "threads"}
+PRESUB = HERE / "check_presubmit_f.py"
 ESS_CAPTURE = "nd-unfolding/ess_e/ess_capture.py"      # evw.ess: the wrapper's CODE_SHA for the table step
 TABLE_CODE = ("s5e_trace.py", "s5p_stage1_inspect.py", "xsec_nd.py")   # ensemble_data.py make-table's hash_pin set
 
@@ -243,7 +250,10 @@ def launcher_child_argv():
     """The child argv fd_ct_period_inputs.run_unfold builds for the 5B ALL step, captured from its own code: the step
     row of 5b-inputs-steps.tsv parsed by its own build_args, the receipt read from the committed check_ALL.json, and
     only its process and file effects stubbed (fresh, require, subprocess.run, unfold_products)."""
-    toks = [t for t in git_show("HEAD", STEP_TSV).decode().splitlines()[STEP_LINE - 1].split("\t")]
+    row = git_show("HEAD", STEP_TSV).decode().splitlines()[STEP_LINE - 1]
+    if sha(row.encode()) != STEP_ROW_SHA:
+        raise SystemExit(f"REFUSED: {STEP_TSV}:{STEP_LINE} is not the pinned step row")
+    toks = row.split("\t")
     if toks[2:4] != ["fd_ct_period_inputs.py", "unfold"]:
         raise SystemExit(f"REFUSED: {STEP_TSV}:{STEP_LINE} is not an fd_ct_period_inputs.py unfold step")
     tmp = Path(tempfile.mkdtemp(prefix="final-c-launcher-"))
@@ -295,6 +305,8 @@ def b_roster_argv():
     """The independent anchor (codex-school read 1, finding 5): HEAD's B-roster literal child line, its RP/ paths
     re-pointed to the staged copies and --out to $OUT/product."""
     line = git_show("HEAD", B_ROSTER_REL).decode().splitlines()[B_ROSTER_LINE - 1]
+    if sha(line.encode()) != B_ROSTER_LINE_SHA:
+        raise SystemExit(f"REFUSED: {B_ROSTER_REL}:{B_ROSTER_LINE} is not the pinned B-roster line")
     m = re.search(r"\*\*Child:\*\* `([^`]*)`", line)
     if not m:
         raise SystemExit(f"REFUSED: {B_ROSTER_REL}:{B_ROSTER_LINE} has no child line")
@@ -339,6 +351,9 @@ def period(staged):
     pins = (argv[argv.index("--expect-npz-sha256") + 1], argv[argv.index("--expect-bkg-sha256") + 1])
     if pins != (meta.get("input_npz_sha256"), meta.get("bkg_dump_sha256")):
         raise SystemExit("REFUSED: C-PINS: P's input pins are not the reference meta's")
+    for flag, key in META_PARAMS.items():
+        if argv.count(flag) != 1 or argv[argv.index(flag) + 1] != str(meta.get(key)):
+            raise SystemExit(f"REFUSED: P's {flag} is not the reference meta's {key} ({meta.get(key)!r})")
     argv_bytes = dump(argv)
     base = f"{REL}/tables/attempts/{P_ATTEMPT}"
     roots = [x for r in [*pc_make.roots_check.ROOTS, PERIODS_ROOT] for x in ("--input-root", r)]
@@ -415,6 +430,15 @@ def login_src(tables_doc, sums):
          'for t in $TABLES; do [[ ${t##*:} =~ ^[0-9a-f]{64}$ ]] || { echo "STOP a table digest is not filled"; exit 2; }; done\n'
          'FLUX_SCHEDULED=0\n', 1),
     ], "login_c.sh")
+    SUBMIT_PW = MODES["submit"][1]
+    src = subst(src, [
+        ('[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n',
+         '[ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }\n'
+         '[ "$MODE" = submit-p ] && [ -e "$P/' + SUBMIT_PW + '" ] && { echo "STOP submit has run: P goes by p-only"; exit 2; }\n', 1),
+        ('  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n',
+         '  --refs "$PW/refs" "${RT[@]}") || stop "the preflight"\n'
+         '"$PYL" -I -B "$W/$HF/check_presubmit_f.py" "$ROSTER" "${TF[@]}" || stop "a declared root or read is not its own real directory or file"\n', 1),
+    ], "login_c.sh (the final-members additions)")
     src, n = re.subn(r'case "\$MODE" in\n.*?\nesac\n', lambda m: modes, src, count=1, flags=re.S)
     if n != 1:
         raise SystemExit("REFUSED: no mode block")
@@ -457,20 +481,49 @@ fi
 
 
 def smoke_gate():
+    """A submit's smoke gate, machine-checked (the director's ruling on read 1, finding 2): for each smoke kind the
+    mode needs, ONE line "<kind> PASS M=<M> RECEIPT=<repo path> SHA256=<sha256>" in HEAD's smoke-pass.txt; the cited
+    receipt (the smoke's committed fetch s.out) must be HEAD's blob with that sha256 and show, for that kind's PW, both
+    passes at wrapper head M, "pilot main: PASS", "pilot repeat: PASS", "C-REPEAT PASS", two "run_pilot rc=0", and
+    no FAIL verdict. Checked on the laptop, where HEAD carries the receipt; the login clones M, which predates it."""
     need = "".join(f"  {mode}) NEED=\"{' '.join(kinds)}\" ;;\n" for mode, (*_r, kinds) in MODES.items() if kinds)
-    return ('case "$MODE" in\n' + need + '  *) NEED= ;;\nesac\n'
-            'if [ -n "$NEED" ]; then\n'
-            '  # read 1 B2 (pilot-c): a submit only after the passing smoke(s) its roster needs, at the SAME M, each a line\n'
-            '  # of a committed file of this checkout\n'
-            '  SP=$HERE/smoke-pass.txt\n'
-            '  "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }\n'
-            '  dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }\n'
-            '  [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }\n'
-            '  for k in $NEED; do\n'
-            '    /usr/bin/grep -Fxq -- "$k PASS M=$M" "$SP" || { echo "REFUSED: smoke-pass.txt has no line [$k PASS M=$M]"; exit 8; }\n'
-            '  done\n'
-            '  echo "smoke: [$NEED] passed at this M (smoke-pass.txt)"\n'
-            'fi\n')
+    kpw = "".join(f"      {mode}) KPW={pw} ;;\n" for mode, (_, pw, *_r) in MODES.items() if mode.startswith("smoke"))
+    return ('case "$MODE" in\n' + need + '  *) NEED= ;;\nesac\n' + SMOKE_GATE_BODY.replace("@KPW@\n", kpw))
+
+
+SMOKE_GATE_BODY = r"""if [ -n "$NEED" ]; then
+  # read 1 B2 (pilot-c), machine-checked: each smoke kind's committed line cites its committed fetch receipt
+  "$GIT" -C "$HERE" ls-files --error-unmatch smoke-pass.txt > /dev/null 2>&1 || { echo "REFUSED: no committed smoke-pass.txt"; exit 8; }
+  dirty=$("$GIT" -C "$HERE" status --porcelain -- smoke-pass.txt) || { echo "REFUSED: git status smoke-pass.txt"; exit 8; }
+  [ -z "$dirty" ] || { echo "REFUSED: smoke-pass.txt has an uncommitted change"; exit 8; }
+  top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: git toplevel"; exit 8; }
+  sprel=$("$GIT" -C "$HERE" ls-files --full-name -- smoke-pass.txt) || { echo "REFUSED: smoke-pass.txt path"; exit 8; }
+  sp=$("$GIT" -C "$top" cat-file blob "HEAD:$sprel") || { echo "REFUSED: cannot read HEAD's smoke-pass.txt"; exit 8; }
+  for k in $NEED; do
+    case "$k" in
+@KPW@
+      *) echo "REFUSED: unknown smoke kind $k"; exit 8 ;;
+    esac
+    line=$(printf '%s\n' "$sp" | /usr/bin/grep -E -- "^$k PASS M=$M RECEIPT=[^ ]+ SHA256=[0-9a-f]{64}\$") || { echo "REFUSED: smoke-pass.txt has no line [$k PASS M=$M RECEIPT=<path> SHA256=<sha256>]"; exit 8; }
+    [ "$(printf '%s\n' "$line" | /usr/bin/wc -l | /usr/bin/tr -d ' ')" = 1 ] || { echo "REFUSED: smoke-pass.txt has more than one [$k PASS M=$M] line"; exit 8; }
+    rp=${line#* RECEIPT=}; rp=${rp%% SHA256=*}; want=${line##* SHA256=}
+    "$GIT" -C "$top" cat-file -e "HEAD:$rp" 2> /dev/null || { echo "REFUSED: $k's receipt $rp is not a blob of HEAD"; exit 8; }
+    got=$("$GIT" -C "$top" cat-file blob "HEAD:$rp" | shasum -a 256) || { echo "REFUSED: cannot hash $k's receipt"; exit 8; }
+    [ "${got%% *}" = "$want" ] || { echo "REFUSED: $k's receipt $rp is ${got%% *} at HEAD, not $want"; exit 8; }
+    rec=$("$GIT" -C "$top" cat-file blob "HEAD:$rp") || { echo "REFUSED: cannot read $k's receipt"; exit 8; }
+    n=$(printf '%s\n' "$rec" | /usr/bin/grep -cFx -- "wrapper head=$M porcelain=[]") || n=0
+    [ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt shows $n passes at wrapper head $M, not 2"; exit 8; }
+    printf '%s\n' "$rec" | /usr/bin/grep -Fq -- "== FILE /pscratch/sd/j/josephrb/$KPW/logs/" || { echo "REFUSED: $k's receipt is not from $KPW"; exit 8; }
+    for v in "pilot main: PASS" "pilot repeat: PASS" "C-REPEAT PASS"; do
+      printf '%s\n' "$rec" | /usr/bin/grep -Fxq -- "$v" || { echo "REFUSED: $k's receipt has no [$v]"; exit 8; }
+    done
+    n=$(printf '%s\n' "$rec" | /usr/bin/grep -cFx -- "run_pilot rc=0") || n=0
+    [ "$n" -ge 2 ] || { echo "REFUSED: $k's receipt has $n [run_pilot rc=0] lines, not 2"; exit 8; }
+    if printf '%s\n' "$rec" | /usr/bin/grep -Eq -- "^(pilot (main|repeat): FAIL|C-REPEAT FAIL)"; then echo "REFUSED: $k's receipt has a FAIL verdict"; exit 8; fi
+  done
+  echo "smoke: [$NEED] passed at this M (receipts cited in smoke-pass.txt verified at HEAD)"
+fi
+"""
 
 
 def launcher_src(login_sha, fetch_sha):
@@ -528,6 +581,7 @@ def build():
     }
     files = {rel(p): sha(b) for p, b in out.items()}
     files[rel(FINAL)] = sha(FINAL)
+    files[rel(PRESUB)] = sha(PRESUB)
     if staged is not None:
         files[P_RECEIPT_REL] = P_RECEIPT_SHA     # the login verifies the receipt's blob at M (read 1, finding 4)
     login = login_src(tables_doc, bound_rows(files)).encode()
