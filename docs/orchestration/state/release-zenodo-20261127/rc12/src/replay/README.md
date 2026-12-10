@@ -20,7 +20,7 @@ RC12 differs from RC11 as follows. No number changes:
   takes `--figs` (default `1,2,3`) to draw only some figures, and `code/verify_rc.py` draws Figs. 2 and 3 from the
   subset alone and requires them to be byte-identical to those drawn from `data/figs/fig_arrays.npz`.
 - **Current expected outputs.** `expected/values.tex` is the analysis note's `docs/analysis-note/values.tex` at
-  main d87d484d. It defines RC11's 154 macros with the same values, and one more, `\tuneVoneTot`, which no replay step
+  main 93efb0d2. It defines RC11's 154 macros with the same values, and one more, `\tuneVoneTot`, which no replay step
   checks. No number the replay checks changes.
 - **Unchanged.** Every other file is byte-identical to RC11's, except this README and `SHA256SUMS`.
 

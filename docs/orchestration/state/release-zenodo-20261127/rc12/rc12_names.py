@@ -199,4 +199,46 @@ def check_rows(rows: list[dict[str, str]]) -> list[str]:
 
 
 OLD_NAME = re.compile(r"(^|/)(Q_R|C_rep|C_e|C_e_infl|C_model|C_resp|C_PL5D|C_eavailW|C_EW|C_Z|C_total)"
-                      r"(_[A-Za-z_]+)?(\.npy|\.csv)?$")
+                      r"(_[A-Za-z0-9_]+)?(\.npy|\.csv)?$")  # any suffix stem_of accepts
+
+MACRO = re.compile(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}")
+DEFINER = re.compile(r"\\(newcommand|renewcommand|providecommand|def|let|DeclareRobustCommand)\b")
+
+
+def macros(text: str) -> dict[str, str]:
+    """values.tex's macros, comments dropped. Stops unless every definition is a plain \\newcommand{\\name}{value},
+    each name once (no \\renewcommand, \\def, \\let ... that could change a value after its definition)."""
+    live = "\n".join(re.sub(r"(?<!\\)%.*", "", ln) for ln in text.splitlines())
+    found = MACRO.findall(live)
+    kinds = DEFINER.findall(live)
+    if len(kinds) != len(found) or any(k != "newcommand" for k in kinds):
+        raise SystemExit(f"values.tex: {len(kinds)} definitions ({sorted(set(kinds))}), {len(found)} plain \\newcommand")
+    names = [k for k, _ in found]
+    if len(names) != len(set(names)):
+        raise SystemExit(f"values.tex defines a macro twice: {sorted({k for k in names if names.count(k) > 1})}")
+    return dict(found)
+
+
+def tar_inventory(t, top: str) -> tuple[dict[str, object], list[str]]:
+    """{relative path: TarInfo} for a tarball's members, and its problems: a member outside top/, a path twice, a member
+    neither a regular file nor a directory, a path under a file, or a directory with no file below it."""
+    inv, bad = {}, []
+    for m in t.getmembers():
+        if m.name != top and not m.name.startswith(top + "/"):
+            bad.append(f"member {m.name} is outside {top}/")
+            continue
+        rel = m.name[len(top) + 1:]
+        if rel in inv:
+            bad.append(f"member {m.name} occurs twice")
+        if not (m.isfile() or m.isdir()):
+            bad.append(f"member {m.name} is not a regular file or directory")
+        inv[rel] = m
+    files = {r for r, m in inv.items() if m.isfile()}
+    for r in inv:
+        parts = r.split("/")
+        if any("/".join(parts[:i]) in files for i in range(1, len(parts))):
+            bad.append(f"member {top}/{r} lies under a regular file")
+    for r, m in inv.items():
+        if m.isdir() and r and not any(f.startswith(r + "/") for f in files):
+            bad.append(f"directory {top}/{r} holds no file")
+    return inv, bad

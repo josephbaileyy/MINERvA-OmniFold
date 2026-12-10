@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE))
 import rc12_names as rn  # noqa: E402
 
 RC11_SUMS_SHA = "e3f0833f3d928929bc22ec95b1240a9b53a9de1099c6033d5a613e8086dc65e9"  # package-rc11's SHA256SUMS
-RC12_REPLAY_SHA = "134b959f8abcce95e09254128014549d41480f98e35d78d6c1ece8a74dc38fc5"  # build-rc12-replay.log [6]
+RC12_REPLAY_SHA = "ce1b58595bd0b49f5b599dcaeb95cae1a2a078cac2184a080f2b8dad2f092fc3"  # build-rc12-replay.log [6]
 REPLAY_OLD = ("replay/minerva-omnifold-article-release-rc11.tar.gz", "replay/RC11-SHA256SUMS.txt")
 REPLAY_NEW = ("replay/minerva-omnifold-article-release-rc12.tar.gz", "replay/RC12-SHA256SUMS.txt")
 sha = lambda b: hashlib.sha256(b).hexdigest()
@@ -71,10 +71,10 @@ def main(argv):
         stop(f"{tbs} does not name the tarball's sha256")
     inner, comp = {}, [ln for ln in tbs.read_text().splitlines() if not ln.startswith("#")]
     with tarfile.open(tb, "r:gz") as t:
-        for m in t.getmembers():
-            rel = m.name.partition("/")[2]
-            if not (m.isfile() or m.isdir()) or (m.isfile() and rel in inner):
-                stop(f"{tb.name}: member {m.name} is not a regular file or directory, or occurs twice")
+        inv, bad = rn.tar_inventory(t, tb.name[:-len(".tar.gz")])
+        if bad:
+            stop(f"{tb.name}: {bad}")
+        for rel, m in inv.items():
             if m.isfile():
                 inner[rel] = t.extractfile(m).read()
     want = sorted(f"{sha(b)}  ./{r}" for r, b in inner.items() if r != "SHA256SUMS")

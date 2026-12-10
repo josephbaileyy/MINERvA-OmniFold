@@ -3,8 +3,8 @@
 [3] code/figs/make_figs.py: RC11's lines kept in order except 3 edited; 12 lines added
 [3] code/verify_rc.py: RC11's lines kept in order except 0 edited; 25 lines added
 [3] code/twod_numbers.py = RC11's with the 4 listed substitutions; README.md replaced
-[3b] expected/values.tex = docs/analysis-note/values.tex at main d87d484d6f189de802dbc481ebf375f1adab6745 (sha256 b90a4f2d3f687849c4ece55fde032a12189f03da81eca2ff68babe52afbcc909): RC11's 154 macros unchanged; added ['tuneVoneTot']
+[3b] expected/values.tex = docs/analysis-note/values.tex at main 93efb0d26a27bee3ef0ba1b21d54f7f9c5444f95 (sha256 b90a4f2d3f687849c4ece55fde032a12189f03da81eca2ff68babe52afbcc909): RC11's 154 macros unchanged; added ['tuneVoneTot']
 [4] check_subset.py --parent RC11's data/figs/fig_arrays.npz: SUBSET CHECK: OK (8 keys: W_edges eavail_edges gen_GENIE+MEC gen_GENIE-CV gen_GiBUU gen_NuWro hData2D hGenCV2D)
 [5] 30 members byte-identical to RC11's; changed ['README.md', 'code/figs/make_figs.py', 'code/twod_numbers.py', 'code/verify_rc.py', 'data/twod/result_2d.npz', 'expected/values.tex']; added ['code/figs/check_subset.py', 'data/figs/fig_arrays_fig2fig3.npz']
-[6] two builds byte-identical: 134b959f8abcce95e09254128014549d41480f98e35d78d6c1ece8a74dc38fc5; read back: 49 members, RC11's metadata where RC11 had them
-minerva-omnifold-article-release-rc12.tar.gz 134b959f8abcce95e09254128014549d41480f98e35d78d6c1ece8a74dc38fc5 18224285 bytes
+[6] two builds byte-identical: ce1b58595bd0b49f5b599dcaeb95cae1a2a078cac2184a080f2b8dad2f092fc3; read back: 49 members, RC11's metadata where RC11 had them
+minerva-omnifold-article-release-rc12.tar.gz ce1b58595bd0b49f5b599dcaeb95cae1a2a078cac2184a080f2b8dad2f092fc3 18224276 bytes

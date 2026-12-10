@@ -5,7 +5,8 @@
 # RC12 adds (cov2d's conditions for running verify_rc.py, 2026-12-09, via the compute-director): before verify_rc.py
 # runs, the unpacked data/figs/fig_arrays.npz must have sha256 FIGS_SHA (else this interpreter is skipped, rc=1); and
 # TMPDIR is a fresh directory under the private per-user DARWIN_USER_TEMP_DIR, removed after the run. Any failed step
-# (unpack, venv, pip, either SHA256SUMS check, verify_rc.py) counts toward the exit status.
+# (the version probe, unpack, venv, pip install and freeze, either SHA256SUMS check, verify_rc.py) counts toward the
+# exit status.
 # usage: verify_rc12_replay.sh TARBALL SCRATCH PYTHON...
 set -u
 FIGS_SHA=72394a2b4eff9f14b01903ff97525bcb690c2adee58ccaf573a8d95139b415b8
@@ -16,7 +17,8 @@ BASE=$(getconf DARWIN_USER_TEMP_DIR) || { echo "no DARWIN_USER_TEMP_DIR"; exit 9
 echo "tarball: $NM.tar.gz sha256 $(shasum -a 256 "$TB" | cut -c1-64)"
 fails=0
 for PY in "$@"; do
-  V=$("$PY" -c 'import platform; print(platform.python_version())'); D="$S/py$V"
+  V=$("$PY" -c 'import platform; print(platform.python_version())') && [ -n "$V" ] || { echo "== $PY: no version"; fails=$((fails + 1)); continue; }
+  D="$S/py$V"
   rm -rf "$D"; mkdir -p "$D/run" "$D/home"
   echo "== $PY (Python $V)"
   tar -xzf "$TB" -C "$D/run"; r=$?; echo "unpack rc=$r"; [ "$r" = 0 ] || { fails=$((fails + 1)); continue; }
@@ -26,7 +28,7 @@ for PY in "$@"; do
   "$PY" -m venv "$D/venv" > "$D/venv.log" 2>&1; r=$?; echo "venv rc=$r"; [ "$r" = 0 ] || { fails=$((fails + 1)); continue; }
   "$D/venv/bin/python3" -m pip install -q -r "$D/run/$NM/requirements.txt" > "$D/pip.log" 2>&1; r=$?; echo "pip rc=$r"
   [ "$r" = 0 ] || { fails=$((fails + 1)); continue; }
-  "$D/venv/bin/python3" -m pip freeze > "$D/freeze.txt"
+  "$D/venv/bin/python3" -m pip freeze > "$D/freeze.txt" || { echo "pip freeze failed"; fails=$((fails + 1)); }
   echo "resolved: $(/usr/bin/grep -E '^(numpy|scipy|matplotlib)==' "$D/freeze.txt" | tr '\n' ' ')"
   cd "$D/run/$NM" || exit 9
   shasum -a 256 -c SHA256SUMS > "$D/sums-pre.txt"; r=$?; echo "SHA256SUMS before rc=$r"; [ "$r" = 0 ] || fails=$((fails + 1))

@@ -21,8 +21,11 @@ Fails closed. Every failure is printed, and the exit status is 0 only if there a
   [4] arrays: in every npz container RENAMES.tsv names (package or replay tarball), RC12's member list is RC11's with
       the listed keys renamed, no member missing and none extra, and every member's bytes and compression are RC11's;
       each listed old key is in RC11's container; a replay npz without rows is RC11's byte for byte;
-  [5] the replay: both tarballs hold only regular files and directories under their top directory, no path twice;
-      RC12's members are RC11's, with bytes unchanged except REPLAY_CHANGED, plus REPLAY_ADDED;
+  [5] the replay: both tarballs hold only regular files and directories under their top directory, no path twice, no
+      path under a file, no directory without a file (rc12_names.tar_inventory), and RC12's directories are RC11's;
+      RC12's members are RC11's, with bytes unchanged except REPLAY_CHANGED, plus REPLAY_ADDED; the changed and added
+      members are the reviewed ones: the four edited sources and the subset pair by build_rc12_replay.py's sha256 pins,
+      and expected/values.tex defines RC11's macros with RC11's values and adds exactly ADDED_MACROS;
   [6] no file name and no npz key in RC12 (package and replay) is an old symbol name (rc12_names.OLD_NAME).
 """
 from __future__ import annotations
@@ -37,6 +40,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rc12_names as rn  # noqa: E402
+import build_rc12_replay as brp  # noqa: E402  (its pins: SRC_SHA, SUBSET_SHA, CHECK_SUBSET_SHA, ADDED_MACROS)
 
 D3_COMMIT = "bddd2bec120895fa9996b519b8823dcf64b3a028"  # origin/main when RC12 was built; D.3 as it then stood
 D3_COUNT = 11
@@ -69,19 +73,16 @@ def sums(d: Path, fails: list[str], tag: str) -> dict[str, str]:
     return rows
 
 
-def tar_files(blob: bytes, top: str, fails: list[str]) -> dict[str, bytes]:
-    out, seen = {}, set()
+def tar_files(blob: bytes, top: str, fails: list[str], dirs: set[str] | None = None) -> dict[str, bytes]:
+    out = {}
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as t:
-        for m in t.getmembers():
-            if m.name in seen:
-                fails.append(f"[5] {top}: member {m.name} occurs twice")
-            seen.add(m.name)
-            if m.name != top and not m.name.startswith(top + "/"):
-                fails.append(f"[5] member {m.name} is outside {top}/")
-            elif not (m.isfile() or m.isdir()):
-                fails.append(f"[5] {top}: member {m.name} is not a regular file or directory")
-            elif m.isfile():
-                out[m.name[len(top) + 1:]] = t.extractfile(m).read()
+        inv, bad = rn.tar_inventory(t, top)
+        fails += [f"[5] {b}" for b in bad]
+        for rel, m in inv.items():
+            if m.isfile():
+                out[rel] = t.extractfile(m).read()
+            elif dirs is not None:
+                dirs.add(rel)
     return out
 
 
@@ -144,7 +145,9 @@ def main(argv: list[str]) -> int:
     fails += [f"[1] {f}" for f in rn.check_rows(rows)]
     tpath = opts.get("--table", rn.TABLE)
     print(f"[1] D.3 at {D3_COMMIT[:8]}: {len(pairs)} pairs; RENAMES.tsv: {len(tpairs)} pairs, {len(rows)} rows; "
-          f"RENAMES.tsv sha256 {sha(Path(tpath).read_bytes())}; check_rc12.py sha256 {sha(Path(__file__).read_bytes())}")
+          f"RENAMES.tsv sha256 {sha(Path(tpath).read_bytes())}; check_rc12.py sha256 {sha(Path(__file__).read_bytes())}; "
+          f"rc12_names.py sha256 {sha((HERE / 'rc12_names.py').read_bytes())}; "
+          f"build_rc12_replay.py sha256 {sha((HERE / 'build_rc12_replay.py').read_bytes())}")
 
     # [2] sums
     if sha((p11 / "SHA256SUMS").read_bytes()) != RC11_SUMS_SHA:
@@ -196,8 +199,26 @@ def main(argv: list[str]) -> int:
         n_arr += check_npz(c, (p11 / c).read_bytes(), (p12 / c).read_bytes(), m, fails)
 
     # [5] the replay
-    t11 = tar_files((p11 / REPLAY11[0]).read_bytes(), TOP11, fails)
-    t12 = tar_files((p12 / REPLAY12[0]).read_bytes(), TOP12, fails) if (p12 / REPLAY12[0]).is_file() else {}
+    d11, d12 = set(), set()
+    t11 = tar_files((p11 / REPLAY11[0]).read_bytes(), TOP11, fails, d11)
+    t12 = tar_files((p12 / REPLAY12[0]).read_bytes(), TOP12, fails, d12) if (p12 / REPLAY12[0]).is_file() else {}
+    if t12 and d12 != d11:
+        fails.append(f"[5] replay directories: extra {sorted(d12 - d11)}, missing {sorted(d11 - d12)}")
+    # the changed and added members are the reviewed ones
+    pins = {**brp.SRC_SHA, "data/figs/fig_arrays_fig2fig3.npz": brp.SUBSET_SHA,
+            "code/figs/check_subset.py": brp.CHECK_SUBSET_SHA}
+    for n, h in sorted(pins.items()):
+        if n in t12 and sha(t12[n]) != h:
+            fails.append(f"[5] replay {n} is not the reviewed version (sha256 {sha(t12[n])[:16]}..., pinned {h[:16]}...)")
+    if "expected/values.tex" in t11 and "expected/values.tex" in t12:
+        try:
+            m11, m12 = rn.macros(t11["expected/values.tex"].decode()), rn.macros(t12["expected/values.tex"].decode())
+            moved = sorted(k for k in m11 if m12.get(k) != m11[k])
+            if moved or set(m12) - set(m11) != brp.ADDED_MACROS:
+                fails.append(f"[5] replay expected/values.tex: RC11's macros changed {moved}; added "
+                             f"{sorted(set(m12) - set(m11))}, not {sorted(brp.ADDED_MACROS)}")
+        except SystemExit as e:
+            fails.append(f"[5] replay expected/values.tex: {e}")
     if set(t12) != set(t11) | REPLAY_ADDED:
         fails.append(f"[5] replay members: extra {sorted(set(t12) - set(t11) - REPLAY_ADDED)}, missing "
                      f"{sorted((set(t11) | REPLAY_ADDED) - set(t12))}")

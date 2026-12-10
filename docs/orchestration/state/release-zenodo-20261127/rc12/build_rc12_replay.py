@@ -15,7 +15,8 @@ SHA256SUMS regenerated in the same format, two builds that must be byte-identica
      bytes RC11's (rc12_names.rename_npz), and no old name left;
   3b. expected/values.tex is the analysis note's docs/analysis-note/values.tex at M, origin/main when the build runs
      (the compute-director's ruling (a), 2026-12-09, as RC10 did): its bytes equal `git show M:...`, it defines every
-     macro RC11's defines with the same value, once, outside comments; the macros it adds are exactly ADDED_MACROS;
+     macro RC11's defines with the same value (rc12_names.macros: plain \\newcommand only, once each, outside
+     comments); the macros it adds are exactly ADDED_MACROS;
      and README.md names M;
   3. the four edited sources (src/replay/) have the sha256s in SRC_SHA, the versions reviewed; code/twod_numbers.py is
      RC11's with exactly the substitutions in TWOD_SUBS; code/figs/make_figs.py and code/verify_rc.py contain RC11's
@@ -24,7 +25,8 @@ SHA256SUMS regenerated in the same format, two builds that must be byte-identica
      its 8 arrays (dtype, shape, bytes) and reads no other array of the parent;
   5. every other member's bytes are RC11's; the members are RC11's plus ADDED;
   6. two builds are byte-identical; reading the built tarball back gives these bytes, with RC11's member metadata.
-Tarballs (RC11's and the built one) are read as regular files and directories only, no path twice.
+Tarballs (RC11's and the built one) are read with rc12_names.tar_inventory: regular files and directories only, no
+path twice, none under a file, no empty directory.
 """
 import difflib
 import re
@@ -49,10 +51,9 @@ OLD, NEW = "minerva-omnifold-article-release-rc11", "minerva-omnifold-article-re
 NPZ = "data/twod/result_2d.npz"
 SRC = {"README.md", "code/twod_numbers.py", "code/figs/make_figs.py", "code/verify_rc.py"}
 VALUES = "expected/values.tex"
-MACRO = re.compile(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}")
 ADDED_MACROS = {"tuneVoneTot"}  # main's macros since RC11 (55e6fb98); the README's change list names it
 SRC_SHA = {  # the reviewed src/replay/ files; a changed byte changes the pin, which goes back to review
-    "README.md": "0f1fc08af2bacca421d03dfad1939c5a340d5b5507f95a1451625859936ab029",
+    "README.md": "f80b614b85287c0179ab5ff8b2caf16a159113341566f7cba24b80fd613cce5e",
     "code/twod_numbers.py": "08928f225731ea4d62f5ccc15ea748a968ad36c09bbbaee9e029410a95af0eb4",
     "code/figs/make_figs.py": "c48453d003c62b5b06ca421760806e8e39d52efbca53b26fb341813af2d4a471",
     "code/verify_rc.py": "10b2164e3ae3b8b9c85c34a5e58159ae75e95d7c1a08b6f5790509c2b0a2ed93",
@@ -84,14 +85,10 @@ def stop(msg):
 def members(blob, top):
     out = {}
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as t:
-        for m in t.getmembers():
-            if m.name != top and not m.name.startswith(top + "/"):
-                stop(f"member {m.name} is outside {top}/")
-            if not (m.isfile() or m.isdir()):
-                stop(f"member {m.name} is not a regular file or directory")
-            rel = m.name[len(top) + 1:]
-            if rel in out:
-                stop(f"member {m.name} occurs twice")
+        inv, bad = rn.tar_inventory(t, top)
+        if bad:
+            stop(f"{top}: {bad}")
+        for rel, m in inv.items():
             data = t.extractfile(m).read() if m.isfile() else None
             out[rel] = ((m.type, m.mode, m.mtime, m.uid, m.gid, m.uname, m.gname), data)
     return out
@@ -177,13 +174,7 @@ def main(argv):
     git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True).stdout
     M = git("rev-parse", "origin/main^{commit}").decode().strip()
     vt = git("show", f"{M}:docs/analysis-note/values.tex")
-    def macros(text):
-        live = "\n".join(re.sub(r"(?<!\\)%.*", "", ln) for ln in text.splitlines())  # comments dropped
-        found = MACRO.findall(live)
-        if len(found) != len({k for k, _ in found}):
-            stop(f"values.tex defines a macro twice: {sorted(k for k, _ in found if [x for x, _ in found].count(k) > 1)}")
-        return dict(found)
-    old_m, new_m = macros(rc11[VALUES].decode()), macros(vt.decode())
+    old_m, new_m = rn.macros(rc11[VALUES].decode()), rn.macros(vt.decode())
     moved = sorted(k for k in old_m if new_m.get(k) != old_m[k])
     if moved or not old_m:
         stop(f"values.tex at {M}: RC11's macros missing or changed: {moved}")
