@@ -19,17 +19,6 @@ PW=$PS/$2
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
-ids=
-for k in debug first main repeat; do
-  [ -e "$PW/$k.jobid" ] || continue
-  id=$(cat "$PW/$k.jobid" 2>/dev/null)
-  if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: unreadable id file"; fi
-done
-[ -n "$ids" ] || echo "jobs: none recorded (partial submit)"
-if [ -n "$ids" ]; then
-  echo "== sacct $ids"
-  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
-fi
 plain() {   # plain <path under PW>
   local rel=${1#"$PW"/} cur=$PW part parts
   [ "$rel" != "$1" ] || return 1
@@ -39,6 +28,18 @@ plain() {   # plain <path under PW>
   for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done
   [ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]
 }
+ids=
+for k in debug first main repeat; do
+  [ -e "$PW/$k.jobid" ] || [ -L "$PW/$k.jobid" ] || continue
+  plain "$PW/$k.jobid" || { echo "$k job: SKIPPED (not a plain file)"; continue; }
+  id=$(cat "$PW/$k.jobid" 2>/dev/null)
+  if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: unreadable id file"; fi
+done
+[ -n "$ids" ] || echo "jobs: none recorded (partial submit)"
+if [ -n "$ids" ]; then
+  echo "== sacct $ids"
+  sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
+fi
 show() { echo "== FILE ${1#$PW/} sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
          "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
@@ -48,12 +49,22 @@ for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, deploy/ or npz)"; fi
 done
 # member log tails: every member of a smoke; in production only those whose record row is not PASS
-tails=$("$PYL" -I -B -c 'import json, pathlib, re, sys
+tails=$("$PYL" -I -B -c 'import json, os, pathlib, re, stat, sys
 pw = pathlib.Path(sys.argv[1]); debug = pw.name.startswith("ensemble-debug-")
+def plain(p):   # the shell plain(): no symlink below PW, a regular file with one link
+    cur = pw
+    for c in p.relative_to(pw).parts:
+        cur = cur / c
+        st = os.lstat(cur)
+        if stat.S_ISLNK(st.st_mode):
+            return False
+    return stat.S_ISREG(st.st_mode) and st.st_nlink == 1
 for rec in sorted([*pw.glob("debug/debug-run.json"), *pw.glob("main/task-*/arrays-run.json"), *pw.glob("repeat/task-*/arrays-run.json")]):
     try:
+        if not plain(rec):
+            print(f"{rec.parent}\t!"); continue
         rows = json.loads(rec.read_text()).get("attempts") or {}
-    except ValueError:
+    except (OSError, ValueError, AttributeError):
         print(f"{rec.parent}\t*"); continue
     for name, row in sorted(rows.items()):
         if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
@@ -72,16 +83,31 @@ while IFS=$'\t' read -r root name; do
     if plain "$f"; then echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
   done
 done <<< "$tails"
-echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above)"
-list=$(find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\n') || fail "find rc $?"
-while IFS=$'\t' read -r rel size; do
-  [ -n "$rel" ] || continue
-  if [ "$size" -lt 67108864 ]; then
-    d=$(sha256sum "$PW/$rel" | cut -d' ' -f1) || fail "sha256sum $rel"
-  else
-    d=size-only
-  fi
-  printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
-done <<< "$(printf '%s\n' "$list" | sort)"
+echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above; hard-linked: listed, not read)"
+# The loop runs in the pipeline's subshell (bash 3.2 has no lastpipe): it exits 3 on any failure, and every stage's
+# status is read from PIPESTATUS.
+find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%P\t%s\t%n\0' | sort -z | {
+  lrc=0
+  while IFS=$'\t' read -r -d '' rel size links; do
+    [ -n "$rel" ] || continue
+    case "$rel" in *$'\n'*) echo "FETCH-ERROR a file name holds a newline (not read)"; lrc=3; continue ;; esac
+    if [ "$links" != 1 ]; then
+      d=hard-linked-not-read
+    elif [ "$size" -lt 67108864 ]; then
+      if d=$(sha256sum < "$PW/$rel"); then
+        d=${d%% *}; [[ $d =~ ^[0-9a-f]{64}$ ]] || { echo "FETCH-ERROR sha256sum $rel gave [$d]"; d=error; lrc=3; }
+      else
+        echo "FETCH-ERROR sha256sum $rel"; d=error; lrc=3
+      fi
+    else
+      d=size-only
+    fi
+    printf '%s\t%s\t%s\n' "$d" "$size" "$rel"
+  done
+  exit "$lrc"
+}
+ps=("${PIPESTATUS[@]}")
+[ "${ps[0]}" = 0 ] && [ "${ps[1]}" = 0 ] || fail "find/sort rc ${ps[0]} ${ps[1]}"
+[ "${ps[2]}" = 0 ] || fail "the manifest loop reported a failure (rc ${ps[2]})"
 echo "end=$(date -u +%FT%TZ) rc=$RC"
 exit $RC

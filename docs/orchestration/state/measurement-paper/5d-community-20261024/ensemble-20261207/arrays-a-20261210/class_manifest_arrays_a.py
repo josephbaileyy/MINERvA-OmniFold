@@ -11,8 +11,9 @@ them (that is ensemble_class_verify.py's job, which hashes every file the manife
 - from the marker's ``products`` (path relative to the attempt -> sha256): the product is ``product/<reference file
   name>``, the side file the ONE ``product/ensemble-union/*.npz``, the column the ONE ``product/ensemble-columns/*.npz``;
   anything else ambiguous refuses (exit 2);
-- each ``repeat/task-K/arrays-run.json`` names its witness (``members``, one); the witness's row comes from its own
-  marker in ``repeat/task-K/<member>``.
+- for EVERY main task with a record, ``repeat/task-K/arrays-run.json`` must exist and be a passing C-REPEAT (pass_all,
+  c_repeat.pass) of that task's FIRST member on the same table, plan, preflight and kinematics table, or the hook
+  refuses; the witness's row comes from its own marker in ``repeat/task-K/<member>``.
 Writes DIR/class-manifest.tsv (``ensemble-class-manifest/2``'s columns) and DIR/class-repeats.tsv
 (``ensemble-class-repeats/1``'s), exclusively, and prints their sha256 and the verifier's command. A member the PW has
 no record of is LEFT OUT: the verifier then reports the class INCOMPLETE; nothing is substituted. ``rejected_attempts``
@@ -104,15 +105,23 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
             rows.append({"member": Path(refs[name]["reference"]).name,
                          "reference_sha256": refs[name]["reference_sha256"], **row,
                          "rejected_attempts": "-", "rerun_sha256": "-"})
+        # C-REPEAT is this package's own requirement (one witness per main task, run_arrays_a's repeat pass); the
+        # verifier demands witnesses only of reference-free members, so a missing or failed one is refused HERE
+        # (read 1 of the package, F7), never left out.
         rep_path = pw / "repeat" / f"task-{k}" / "arrays-run.json"
-        if rep_path.exists():
-            rep = load(rep_path)
-            wit = rep.get("members") or []
-            if rep.get("pass") != "repeat" or rep.get("task") != k or len(wit) != 1 or wit[0] not in seen:
-                raise Refused(f"{rep_path} is not repeat task {k} with one witness of a main member")
-            row = files_of(pw, f"repeat/task-{k}/{wit[0]}", Path(refs[wit[0]]["reference"]).name)
-            reps.append({"member": Path(refs[wit[0]]["reference"]).name,
-                         **{c: row[c] for c in REPEATS_COLUMNS if c != "member"}})
+        first = (rec.get("members") or [None])[0]
+        if not rep_path.exists():
+            raise Refused(f"main task {k} has no repeat record {rep_path}: C-REPEAT is incomplete")
+        rep = load(rep_path)
+        wit = rep.get("members") or []
+        same = all(rep.get(f) == rec.get(f) for f in ("table", "plan", "preflight", "kinematics_table", "class"))
+        if not (rep.get("pass") == "repeat" and rep.get("task") == k and wit == [first] and same
+                and rep.get("pass_all") is True and (rep.get("c_repeat") or {}).get("pass") is True):
+            raise Refused(f"{rep_path} is not a passing C-REPEAT of main task {k}'s first member {first!r} on the same "
+                          "table, plan, preflight and kinematics table")
+        row = files_of(pw, f"repeat/task-{k}/{wit[0]}", Path(refs[wit[0]]["reference"]).name)
+        reps.append({"member": Path(refs[wit[0]]["reference"]).name,
+                     **{c: row[c] for c in REPEATS_COLUMNS if c != "member"}})
     return rows, reps
 
 

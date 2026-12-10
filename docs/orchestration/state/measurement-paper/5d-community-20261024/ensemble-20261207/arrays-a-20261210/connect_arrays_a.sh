@@ -41,8 +41,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_arrays_a.sh
 SF=$HERE/fetch_arrays_a.sh
-SL_SHA=ad96d2c2b27998e3095008c396f648b364a3fada19a73e7a2c4e3b468a5d230d
-SF_SHA=002ec546881d41e714a185b7c1953a7b8db22cf427f3c59c001c885b0fc29548
+SL_SHA=a5c32db134f715658b6adba0ae54365123a5734dac3799d8680389936725c649
+SF_SHA=64a3a78b48aa30785441ac1abfc20ce3601bef7edfac50878dda822899c7a764
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -64,6 +64,7 @@ case "$MODE" in
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
   *) echo "REFUSED: usage: <sha> <token> debug <M> <class> | submit <M> <class> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
+[ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }

@@ -96,16 +96,42 @@ COMPLETED debug-QOS sacct job of the receipt's PW.
 
 ## Gates (each refuses before anything runs)
 
-- **Table:** named with its sha256, which must be the one the deploy's committed `tables/SHA256SUMS` names.
+- **Table:** named with its sha256, which must be the one the deploy's committed `tables/SHA256SUMS` names. Its path
+  must be this PW's `tables/arrays-a-universes.json`, the login's copy.
 - **Roster:** the table is the frozen roster.
 - **Inputs:** every committed input re-hashes.
 - **Producer:** the producer clone hashes to every member's `code_sha256`.
-- **Reads:** every read and absolute token is tested against the pinned fence's protected paths and the staged
-  root's `.tape` (`run_pilot.check_blinding`). Each receipted read has the receipt's size and mtime_ns.
-- **Plan:** fully bound, with the pilot gate and the cap gate.
-- **Debug receipt:** the debug-receipt gate above.
+- **Reads (`fence_hit`):** tested against the pinned fence's 36 protected paths. The set tested is every read, every
+  read-pin, every cmd token, and every string of every committed JSON file a token names. A relocation map's keys
+  are excepted: they are the reference's recorded original paths, compared and never opened. A token is a hit when:
+  - it, or its `--opt=value` value, lies under a protected root after normalization; or
+  - a root appears anywhere in it and the next character does not continue a file name (binding 2's cov2d-reviewed
+    rule).
+  The staged root's `.tape` is refused by `run_pilot.check_blinding`. Each receipted read has the receipt's size and
+  mtime_ns.
+- **Plan:**
+  - It must be the deploy's committed `plan.json`, with exactly the fields of `SET_FIELDS` and every one of them
+    bound.
+  - The pilot gate and the cap gate must pass.
+  - The task count and held node-h are computed, never read from the plan.
+  - The debug pass checks the same committed plan, bound and within its cap, so no smoke runs at an M that could not
+    be submitted.
+- **Debug receipt:** a PASS of this class, table, producer, code, deploy M and committed plan. Every member step must
+  be under 999 s, the plan's confirmation. At preflight, its sacct job must be a COMPLETED debug-QOS job of the
+  receipt's PW.
+- **Member verdict:** rc 0, and the wrapper's `ensemble_data.done` with verdict PASS. Its products must name
+  `run.json` (PASS), exactly `product/<reference name>` (the only product npz on disk), ONE column and ONE union file.
+  Each named file must be regular, unlinked and at the marker's sha256.
 
-The launcher re-scans every bound package file and the login snapshot for a `.tape` path before it connects (exit 6).
+The launcher refuses an inherited `ENS_DRY_RUN`. It also re-scans every bound package file and the login snapshot for
+a `.tape` path before it connects (exit 6).
+
+The login reads back, before it releases the first job:
+- each job's name, account, QOS, time limit and ONE node;
+- the arrays' range and throttle;
+- the first job held;
+- `afterok:<first>` and `aftercorr:<main>`.
+It compares the cap with half the iris balance on iris's own fields, unrounded.
 
 ## The launch sequence (each step on its own GO)
 
