@@ -1,0 +1,16 @@
+RED at 5b3316d5: the 9 new tests (as committed at 677927def614) run against 5b3316d5's nd-unfolding/{ensemble,tests,evw5d,ess_e}
+(git archive 5b3316d5; the four test files from git show 677927def614:nd-unfolding/tests/<f>); LR_REPO=<repo>:
+  python3 -B -m pytest -q -p no:cacheprovider test_ens_s5n_pseudo.py test_ens_ll5d_b.py test_ens_s5p_nullexp_pvl.py test_code_guard.py -k 'explicit_producer_root or ProducerRootTwoDirs' -rf
+rc=1
+
+E               AssertionError: 'error' unexpectedly found in {'pass': False, 'error': 'Refused: the producer checkout <tmp>/prod/nd-unfolding is not its own git top level'}
+FAILED test_ens_s5n_pseudo.py::Wrapper::test_origins_after_gets_the_explicit_producer_root
+FAILED test_ens_ll5d_b.py::Wrapper::test_origins_after_gets_the_explicit_producer_root
+FAILED test_ens_s5p_nullexp_pvl.py::NullExp::test_nullexp_origins_after_gets_the_explicit_producer_root
+FAILED test_ens_s5p_nullexp_pvl.py::Pvl::test_pvl_origins_after_gets_the_explicit_producer_root
+FAILED test_code_guard.py::ProducerRootTwoDirs::test_check_loaded_refuses_producer_dirs_without_a_root
+FAILED test_code_guard.py::ProducerRootTwoDirs::test_each_wrappers_load_records_the_explicit_root_and_origins_after_passes
+FAILED test_code_guard.py::ProducerRootTwoDirs::test_origins_after_without_an_explicit_root_fails_and_never_derives_one
+FAILED test_code_guard.py::ProducerRootTwoDirs::test_the_two_dir_shape_still_fails_on_an_untracked_module
+FAILED test_code_guard.py::ProducerRootTwoDirs::test_tracked_origins_takes_the_given_root_not_a_parent_of_the_dirs
+9 failed, 66 deselected in 1.60s

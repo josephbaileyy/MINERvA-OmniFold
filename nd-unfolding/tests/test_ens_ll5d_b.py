@@ -125,6 +125,23 @@ class Wrapper(unittest.TestCase):
         self.assertEqual(len(recs), 1)
         return json.loads(recs[0].read_text())
 
+    def test_origins_after_gets_the_explicit_producer_root(self):
+        """The pilot-c re-smoke (2026-12-10): run() hands origins_after the wrapper's recorded ``_producer_root``,
+        never a root derived from the directories."""
+        mods, _ = make_mods()
+        root = self.root / "the-explicit-producer-root"
+        mods["_producer_dirs"] = [self.root / "pv" / "nested", self.root / "pv"]
+        mods["_producer_root"] = root
+        seen = {}
+
+        def fake(dirs, pinned=None, **kw):
+            seen.update(kw, dirs=list(dirs))
+            return {"pass": True}
+        with mock.patch.object(cap, "origins_after", fake):
+            w.run(argv(self.root / "u"), None, mods, definition="135")
+        self.assertEqual(seen.get("dirs"), mods["_producer_dirs"])
+        self.assertEqual(seen.get("root"), root)
+
     def test_toys_pass(self):
         mods, seen = make_mods()
         out = self.root / "u"
